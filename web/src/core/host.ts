@@ -54,7 +54,7 @@ import {
   MachineStatusScrubEventSchema, MachineStatusTabEventSchema, MachineUsageTab,
   QuotaScreenRequestSchema, type MachineStatusViewModel, type PrepareCleanupSessionEffect, type QuotaViewModel,
 } from "../gen/remoteagent/core/v1/machine_view_pb";
-import type { NewSessionViewModel } from "../gen/remoteagent/core/v1/new_session_view_pb";
+import { NewSessionSetSwarmActionSchema, type NewSessionViewModel } from "../gen/remoteagent/core/v1/new_session_view_pb";
 import type { ProjectViewModel } from "../gen/remoteagent/core/v1/project_view_pb";
 import {
   SessionImageLoadStatus,
@@ -105,7 +105,7 @@ import {
   SessionResolveApprovalActionSchema, SessionRetryCommandActionSchema,
   SessionRetryLoadActionSchema, SessionScreenRequestSchema,
   SessionSetApprovalModeActionSchema, SessionSetDockFoldActionSchema, SessionSetModelActionSchema,
-  SessionSimpleCommandActionSchema, SessionSimpleCommandKind, SessionSlotActionSchema,
+  SessionSetSwarmActionSchema, SessionSimpleCommandActionSchema, SessionSimpleCommandKind, SessionSlotActionSchema,
   SessionToggleQuestionOptionActionSchema, SessionTrayItemActionSchema,
   SessionTraySessionActionSchema, SessionWindowRequestSchema, SetVisibleSessionActionSchema,
   type SessionHeaderView, type SessionRestoreComposerEffect, type SessionViewModel,
@@ -522,6 +522,7 @@ export class CoreHost {
     this.dispatchNavigation({ case: "newSessionSelectModel", value: create(NewSessionSelectModelActionSchema, patch) });
   newSessionRetryModels = (projectKey: string) => this.dispatchNavigation({ case: "newSessionRetryModels", value: create(NewSessionProjectActionSchema, { projectKey }) });
   newSessionRetrySaveConfig = (projectKey: string) => this.dispatchNavigation({ case: "newSessionRetrySaveConfig", value: create(NewSessionProjectActionSchema, { projectKey }) });
+  newSessionSetSwarm = (projectKey: string, enabled: boolean) => this.dispatchNavigation({ case: "newSessionSetSwarm", value: create(NewSessionSetSwarmActionSchema, { projectKey, enabled }) });
   newSessionSubmit = (projectKey: string) => {
     this.media.ensureAttachmentConfigured();
     this.dispatchNavigation({ case: "newSessionSubmit", value: create(NewSessionSubmitActionSchema, { projectKey }) });
@@ -854,6 +855,9 @@ export class CoreHost {
   }
   sessionSetDockFold(sessionId: string, foldKey: string, folded: boolean): void {
     this.dispatchSession({ case: "sessionSetDockFold", value: create(SessionSetDockFoldActionSchema, { sessionId, foldKey, folded }) });
+  }
+  sessionSetSwarm(sessionId: string, enabled: boolean): void {
+    if (sessionId) this.dispatchSession({ case: "sessionSetSwarm", value: create(SessionSetSwarmActionSchema, { sessionId, enabled }) });
   }
   sessionResolveApproval(sessionId: string, approvalId: string, allow: boolean, always: boolean, denyReason = "", fromPage = false): void {
     this.dispatchSession({ case: "sessionResolveApproval", value: create(SessionResolveApprovalActionSchema, { sessionId, approvalId, allow, always, denyReason, fromPage }) });

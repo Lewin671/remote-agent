@@ -329,6 +329,7 @@ func parseNewOptions(args []string, stdin io.Reader, getwd func() (string, error
 	executor := fs.String("executor", "", "")
 	modeFlag := fs.String("mode", "", "")
 	stdCtx := fs.Bool("standard-context", false, "")
+	swarmFlag := fs.Bool("swarm", false, "")
 	sessionTitle := fs.String("title", "", "")
 	firstPrompt := fs.String("prompt", "", "")
 	viaLoginShell := fs.Bool("login-shell", false, "")
@@ -387,6 +388,15 @@ func parseNewOptions(args []string, stdin io.Reader, getwd func() (string, error
 			return nil, "", err
 		}
 		promptBody = strings.TrimRight(string(b), "\n")
+	}
+	if *swarmFlag {
+		if spec.Kind != pb.Agent_AGENT_ANTIGRAVITY {
+			return nil, "", errors.New(i18n.NewSessionCliSwarmOnlyAgy(cliLocale))
+		}
+		if strings.TrimSpace(promptBody) == "" {
+			return nil, "", errors.New(i18n.NewSessionCliSwarmNeedsPrompt(cliLocale))
+		}
+		promptBody = formatSwarmPrompt(promptBody)
 	}
 	var env map[string]string
 	if !*viaLoginShell && getEnv != nil {
@@ -627,18 +637,42 @@ func runAttach(args []string) error {
 	return attach(s.TmuxSession)
 }
 
+func formatSwarmPrompt(text string) string {
+	trimmedLead := strings.TrimLeft(text, " \t\r\n")
+	if trimmedLead == "/swarm" {
+		return trimmedLead
+	}
+	if strings.HasPrefix(trimmedLead, "/swarm") && len(trimmedLead) > len("/swarm") {
+		c := trimmedLead[len("/swarm")]
+		if c == ' ' || c == '\t' || c == '\n' || c == '\r' {
+			return trimmedLead
+		}
+	}
+	if trimmedLead == "" {
+		return "/swarm"
+	}
+	return "/swarm " + trimmedLead
+}
+
 func runSend(args []string) error {
 	mode := pb.SendMode_SEND_MODE_STEER
+	swarm := false
 	var rest []string
 	for _, a := range args {
-		if a == "--queue" && len(rest) < 2 {
-			mode = pb.SendMode_SEND_MODE_QUEUE
-			continue
+		if len(rest) < 2 {
+			if a == "--queue" {
+				mode = pb.SendMode_SEND_MODE_QUEUE
+				continue
+			}
+			if a == "--swarm" {
+				swarm = true
+				continue
+			}
 		}
 		rest = append(rest, a)
 	}
 	args = rest
-	if err := needArgs(args, 2, "session send [--queue] ID TEXT"); err != nil {
+	if err := needArgs(args, 2, "session send [--queue] [--swarm] ID TEXT"); err != nil {
 		return err
 	}
 	text := strings.Join(args[1:], " ")
@@ -648,6 +682,16 @@ func runSend(args []string) error {
 			return err
 		}
 		text = strings.TrimRight(string(b), "\n")
+	}
+	if swarm {
+		s, err := getSession(args[0])
+		if err != nil {
+			return err
+		}
+		if s.Agent != pb.Agent_AGENT_ANTIGRAVITY {
+			return errors.New(i18n.NewSessionCliSwarmOnlyAgy(cliLocale))
+		}
+		text = formatSwarmPrompt(text)
 	}
 	id := randomID()
 	resp, err := dial().Send(context.Background(), connect.NewRequest(&pb.SendRequest{

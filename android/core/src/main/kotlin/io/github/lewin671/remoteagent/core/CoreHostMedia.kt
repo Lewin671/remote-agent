@@ -255,6 +255,14 @@ sealed interface CoreHostMediaOps {
         setMedia(MediaEvent.newBuilder().setDraftSendSession(DraftSendSessionAction.newBuilder().setSessionId(sessionId).setMode(mode)))
     }
 
+    fun setSessionSwarm(sessionId: String, enabled: Boolean) = host.send {
+        setSession(SessionEvent.newBuilder().setSessionSetSwarm(
+            SessionSetSwarmAction.newBuilder()
+                .setSessionId(sessionId)
+                .setEnabled(enabled),
+        ))
+    }
+
     fun putBackDraftInput(sessionId: String, requestId: String) = host.send {
         setMedia(MediaEvent.newBuilder().setDraftPutBackInput(DraftPutBackInputAction.newBuilder().setSessionId(sessionId).setRequestId(requestId)))
     }

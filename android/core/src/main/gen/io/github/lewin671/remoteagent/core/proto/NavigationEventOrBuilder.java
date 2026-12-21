@@ -307,5 +307,16 @@ public interface NavigationEventOrBuilder extends
    */
   io.github.lewin671.remoteagent.core.proto.NewSessionProjectAction getNewSessionAbandonStart();
 
+  /**
+   * <code>.remoteagent.core.v1.NewSessionSetSwarmAction new_session_set_swarm = 29 [json_name = "newSessionSetSwarm"];</code>
+   * @return Whether the newSessionSetSwarm field is set.
+   */
+  boolean hasNewSessionSetSwarm();
+  /**
+   * <code>.remoteagent.core.v1.NewSessionSetSwarmAction new_session_set_swarm = 29 [json_name = "newSessionSetSwarm"];</code>
+   * @return The newSessionSetSwarm.
+   */
+  io.github.lewin671.remoteagent.core.proto.NewSessionSetSwarmAction getNewSessionSetSwarm();
+
   public io.github.lewin671.remoteagent.core.proto.NavigationEvent.EventCase getEventCase();
 }

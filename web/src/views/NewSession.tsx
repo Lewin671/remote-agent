@@ -55,6 +55,7 @@ export function NewBoxView(p: {
   onSelectMachine: (machineId: string) => void;
   onSelectAgent: (agent: Agent) => void;
   onSelectModel: (patch: ModelSelectionPatch) => void;
+  onSetSwarm?: (enabled: boolean) => void;
   onRetryModels: () => void;
   onRetrySaveConfig: () => void;
   onSetPrompt: (prompt: string) => void;
@@ -158,7 +159,7 @@ export function NewBoxView(p: {
       className={"ask" + (prompt ? " typed" : "")}
       rows={1}
       value={prompt}
-      placeholder={t("new_session.prompt")}
+      placeholder={renderText(vm.promptPlaceholder) || t("new_session.prompt")}
       onChange={(e) => {
         const val = e.target.value;
         if (!prompt && val) onDraft?.();
@@ -316,12 +317,12 @@ export function NewBoxView(p: {
         <span className="nt-pad" />
       </header>
       <div className="nt-body">{banners}{busyNote}</div>
-      <div className="pbox" ref={composerRef}>{field}{trayView}<div className="acc">{attach}<NewTaskTools>{cli}{summary}</NewTaskTools>{send}</div></div>
+      <div className="pbox" ref={composerRef}>{field}{trayView}<div className="acc">{attach}<NewTaskTools>{cli}{summary}{vm.supportsSwarm ? renderSwarmToggle(vm, phone, p.onSetSwarm) : null}</NewTaskTools>{send}</div></div>
     </div>
   ) : (
     <div className={"wstart" + (drop.over ? " drop" : "")} {...drop.props} role="group" aria-label={t("new_session.project_session_label", { name: projectName })}>
       {banners}{sentence}
-      <div className="wbox">{field}{trayView}<div className="acc">{attach}{summary}{keys && <span className="kh">{t("new_session.start_shortcut", { keys })}</span>}{send}</div></div>
+      <div className="wbox">{field}{trayView}<div className="acc">{attach}{summary}{vm.supportsSwarm ? renderSwarmToggle(vm, phone, p.onSetSwarm) : null}{keys && <span className="kh">{t("new_session.start_shortcut", { keys })}</span>}{send}</div></div>
       {busyNote}
     </div>
   );
@@ -414,6 +415,7 @@ export function NewBox({ remote, projectKey, go, autoFocus, variant = "sheet", f
       onSelectMachine={host.newSessionSelectMachine}
       onSelectAgent={host.newSessionSelectAgent}
       onSelectModel={host.newSessionSelectModel}
+      onSetSwarm={(enabled) => host.newSessionSetSwarm(activeKey, enabled)}
       onRetryModels={() => host.newSessionRetryModels(activeKey)}
       onRetrySaveConfig={() => host.newSessionRetrySaveConfig(activeKey)}
       onSetPrompt={(text) => host.draftSetText(scope, text)}
@@ -519,6 +521,28 @@ export function ConfigSummary({ summary, bare, ...button }: {
         <span className="effort"> · {effort}</span>
       ) : null}
       <ChevronRight />
+    </button>
+  );
+}
+
+function renderSwarmToggle(
+  vm: NewSessionViewModel,
+  keepFocus: boolean,
+  onSetSwarm?: (enabled: boolean) => void,
+) {
+  return (
+    <button
+      type="button"
+      className={"tok swarm-toggle" + (vm.swarmEnabled ? " on" : "")}
+      disabled={vm.busy}
+      aria-pressed={vm.swarmEnabled}
+      aria-label={renderText(vm.swarmA11yLabel) || t("composer.swarm_a11y")}
+      onPointerDown={keepFocus ? keepComposerFocus : undefined}
+      onMouseDown={keepFocus ? keepComposerFocus : undefined}
+      onClick={() => onSetSwarm?.(!vm.swarmEnabled)}
+    >
+      <span className="swarm-dot" aria-hidden="true" />
+      <span>{renderText(vm.swarmLabel) || t("composer.swarm_label")}</span>
     </button>
   );
 }

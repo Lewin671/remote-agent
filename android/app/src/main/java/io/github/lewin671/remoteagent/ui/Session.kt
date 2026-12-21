@@ -69,6 +69,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -1059,6 +1060,16 @@ internal fun Composer(
         canInterrupt = composer.canInterrupt,
         hasDraft = hasDraftContent,
         demoted = demoted,
+        trailingAccessory = if (composer.supportsSwarm) ({
+            SwarmToggleChip(
+                enabled = composer.swarmEnabled,
+                label = if (composer.hasSwarmLabel()) uiText(composer.swarmLabel) else uiText(UiMessages.composerSwarmLabel()),
+                a11yLabel = if (composer.hasSwarmA11YLabel()) uiText(composer.swarmA11YLabel) else uiText(UiMessages.composerSwarmA11Y()),
+                clickableEnabled = composer.enabled,
+                onToggle = { remote.setSessionSwarm(sid, !composer.swarmEnabled) },
+                modifier = Modifier.testTag("session-swarm-toggle"),
+            )
+        }) else null,
         onFocus = onFocus,
         top = { AttachmentDraftStrip(draft = draft, scope = scope, remote = remote) },
     )
@@ -1068,7 +1079,7 @@ internal fun Composer(
     if (composer.showDisabledReason && composer.hasDisabledReason()) {
         Hint(uiText(composer.disabledReason), Modifier.padding(horizontal = ChatSide), inset = 0.dp)
     }
-    if (text.trimStart().startsWith("/")) {
+    if (draft.itemsCount == 0 && needsSlashWarning(text, composer.promptSlashCommandsList)) {
         val warn = uiText(composer.slashWarningText)
         if (warn.isNotEmpty()) {
             Text(warn, Modifier.padding(horizontal = ChatSide).padding(bottom = 8.dp), style = T.s13, color = p.orangeInk)

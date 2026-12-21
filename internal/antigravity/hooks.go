@@ -54,6 +54,10 @@ func (a *Adapter) DecodeHook(raw []byte) (*agent.Hook, error) {
 	case "SessionStart":
 		h.Subagent = a.isSubagentConversation(in.Conversation)
 	case "Stop":
+		if in.Termination == "TERMINAL_STEP_TYPE" || (h.FullyIdle != nil && *h.FullyIdle && a.hasWorkingSwarmMember(in.Conversation)) {
+			idle := false
+			h.FullyIdle = &idle
+		}
 	default:
 		return nil, fmt.Errorf("unknown agy hook event")
 	}

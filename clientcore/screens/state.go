@@ -105,6 +105,7 @@ type NewSessionDraft struct {
 	ActiveStartRequestID string
 	AutoModeSupported    bool
 	SubmittedSig         string
+	Swarm                bool
 }
 
 // HomeFocusKind identifies which top attention focus card Home is tracking.

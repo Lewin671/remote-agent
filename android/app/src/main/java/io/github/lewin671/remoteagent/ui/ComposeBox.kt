@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,6 +86,71 @@ private class AboveEndProvider(private val gap: Int) : PopupPositionProvider {
         IntOffset((anchorBounds.right - popupContentSize.width).coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0)), (anchorBounds.top - popupContentSize.height - gap).coerceAtLeast(0))
 }
 
+internal fun needsSlashWarning(raw: String, allowed: List<String>): Boolean {
+    val trimmed = raw.trim()
+    if (!trimmed.startsWith("/")) return false
+    if (allowed.isEmpty()) return true
+    val wsIdx = trimmed.indexOfFirst { it == ' ' || it == '\t' || it == '\n' || it == '\r' }
+    val cmd = if (wsIdx >= 0) trimmed.substring(0, wsIdx) else trimmed
+    val rest = if (wsIdx >= 0) trimmed.substring(wsIdx).trim() else ""
+    if (cmd !in allowed) return true
+    if (cmd == "/plan") return rest.isEmpty()
+    if (cmd == "/swarm") {
+        if (rest == "board") return true
+        if (rest.startsWith("board") && rest.length > 5) {
+            val c = rest[5]
+            if (c == ' ' || c == '\t' || c == '\n' || c == '\r') return true
+        }
+    }
+    return false
+}
+
+@Composable
+internal fun SwarmToggleChip(
+    enabled: Boolean,
+    label: String,
+    a11yLabel: String,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    clickableEnabled: Boolean = true,
+) {
+    val p = pal
+    val bg by animateColorAsState(if (enabled) p.fill2 else Color.Transparent, Motion.enter(Motion.FAST))
+    val fg by animateColorAsState(if (enabled) p.ink else p.ink2, Motion.enter(Motion.FAST))
+    val dotColor by animateColorAsState(if (enabled) p.ink else p.ink3.copy(alpha = 0.55f), Motion.enter(Motion.FAST))
+    Box(
+        modifier
+            .heightIn(min = 44.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .toggleable(
+                value = enabled,
+                enabled = clickableEnabled,
+                role = Role.Switch,
+                onValueChange = { onToggle() },
+            )
+            .semantics { contentDescription = a11yLabel },
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            Modifier
+                .clip(RoundedCornerShape(18.dp))
+                .background(bg)
+                .padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Box(Modifier.size(6.dp).clip(CircleShape).background(dotColor))
+            Text(
+                label,
+                style = if (enabled) T.s13b else T.s13,
+                color = if (clickableEnabled) fg else fg.copy(alpha = 0.4f),
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+    }
+}
+
 /**
  * The shared message box (design-system §6 输入框): a glass card hosting [top] (draft attachments)
  * above the field, optional [waitNote] (e.g. image-wait-idle notice), ＋ at the left, one to six
@@ -118,6 +184,7 @@ fun ComposeBox(
     canInterrupt: Boolean = false,
     hasDraft: Boolean = text.isNotBlank(),
     demoted: Boolean = false,
+    trailingAccessory: (@Composable () -> Unit)? = null,
     tools: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null,
 ) {
     val p = pal
@@ -274,7 +341,19 @@ fun ComposeBox(
                                         }
                                         field(fieldMod, 6)
                                     },
-                                    trailing = { send() },
+                                    trailing = {
+                                        if (trailingAccessory != null) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            ) {
+                                                trailingAccessory()
+                                                send()
+                                            }
+                                        } else {
+                                            send()
+                                        }
+                                    },
                                 )
                             },
                         )

@@ -86,6 +86,11 @@ struct NewSessionBox: View {
                     }
                 }
             },
+            onSetSwarm: { enabled in
+                Task {
+                    await context.coreHost.setNewSessionSwarm(projectKey: projectKey, enabled: enabled)
+                }
+            },
             onSubmit: {
                 guard vm.canStart else { return }
                 let promptText = textSync.text
@@ -144,6 +149,7 @@ struct NewSessionContent: View {
     var onReaddProject: () -> Void = {}
     var onSelectModel: (_ slug: String?, _ effort: String?, _ standardContext: Bool?) -> Void = { _, _, _ in }
     var onSelectOrchestrator: (ModelSelectionPatch) -> Void = { _ in }
+    var onSetSwarm: (Bool) -> Void = { _ in }
     var onSubmit: () -> Void = {}
     var onMachine: () -> Void = {}
     var onModel: () -> Void = {}
@@ -215,9 +221,10 @@ struct NewSessionContent: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, DS.Space.l)
             }
+            let boxPlaceholder = vm.hasPromptPlaceholder ? vm.promptPlaceholder.rendered() : L10n.newSessionIosDescribe()
             MessageCapsule(
                 text: $text,
-                placeholder: L10n.newSessionIosDescribe(),
+                placeholder: boxPlaceholder,
                 label: L10n.newSessionIosDescribe(),
                 identifier: "new-session-text",
                 focus: $focused
@@ -231,14 +238,27 @@ struct NewSessionContent: View {
                         .accessibilityLabel(L10n.newSessionIosAttach())
                 }
             } trailing: {
-                Button {
-                    focused = false
-                    onSubmit()
-                } label: { InkCircle(symbol: "arrow.up", enabled: canSend) }
-                    .buttonStyle(.plain)
-                    .disabled(!canSend)
-                    .accessibilityLabel(L10n.newSessionIosStart())
-                    .accessibilityIdentifier("new-session-start")
+                HStack(spacing: 6) {
+                    if vm.supportsSwarm {
+                        SwarmTogglePill(
+                            isOn: vm.swarmEnabled,
+                            label: vm.hasSwarmLabel ? vm.swarmLabel.rendered() : L10n.composerSwarmLabel(),
+                            a11yLabel: vm.hasSwarmA11YLabel ? vm.swarmA11YLabel.rendered() : L10n.composerSwarmA11Y(),
+                            enabled: !vm.busy
+                        ) {
+                            onSetSwarm(!vm.swarmEnabled)
+                        }
+                        .accessibilityIdentifier("new-session-swarm")
+                    }
+                    Button {
+                        focused = false
+                        onSubmit()
+                    } label: { InkCircle(symbol: "arrow.up", enabled: canSend) }
+                        .buttonStyle(.plain)
+                        .disabled(!canSend)
+                        .accessibilityLabel(L10n.newSessionIosStart())
+                        .accessibilityIdentifier("new-session-start")
+                }
             }
         }
         .readableColumn()
@@ -259,9 +279,10 @@ struct NewSessionContent: View {
                     .padding(.horizontal, DS.Space.l).padding(.top, 8)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                let taskPlaceholder = vm.hasPromptPlaceholder ? vm.promptPlaceholder.rendered() : L10n.newSessionPrompt()
                 MessageCard(
                     text: $text,
-                    placeholder: L10n.newSessionPrompt(),
+                    placeholder: taskPlaceholder,
                     label: L10n.newSessionIosPromptLabel(),
                     identifier: "new-session-text",
                     focus: $focused
@@ -282,6 +303,17 @@ struct NewSessionContent: View {
                         .anchorPreference(key: NewTaskPanelAnchors.self, value: .bounds) { ["model": $0] }
                     }
                     .layoutPriority(1)
+                    if vm.supportsSwarm {
+                        SwarmTogglePill(
+                            isOn: vm.swarmEnabled,
+                            label: vm.hasSwarmLabel ? vm.swarmLabel.rendered() : L10n.composerSwarmLabel(),
+                            a11yLabel: vm.hasSwarmA11YLabel ? vm.swarmA11YLabel.rendered() : L10n.composerSwarmA11Y(),
+                            enabled: !vm.busy
+                        ) {
+                            onSetSwarm(!vm.swarmEnabled)
+                        }
+                        .accessibilityIdentifier("new-session-swarm")
+                    }
                     Spacer(minLength: 0)
                     Button {
                         focused = false

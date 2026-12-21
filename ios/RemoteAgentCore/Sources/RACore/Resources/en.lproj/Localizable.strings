@@ -133,6 +133,9 @@
 "composer_shortcut" = "Message · %1$@ to send";
 "composer_slash_note" = "Content starting with / will be sent to the model as a regular message instead of running a slash command.";
 "composer_slash_title" = "Send as a regular message?";
+"composer_swarm_a11y" = "Swarm multi-agent mode (this message only)";
+"composer_swarm_label" = "Swarm";
+"composer_swarm_placeholder" = "Describe a task to run as a Swarm…";
 "composer_unconfirmed" = "Possibly not sent: written to terminal but unconfirmed";
 "composer_write_failed" = "Could not write to terminal";
 "connection_checking" = "Checking…";
@@ -638,6 +641,7 @@
 "new_session_start_shortcut" = "%1$@ Start";
 "new_session_start_unknown" = "Start unconfirmed: %1$@. Retrying sends the same request and will not start another session.";
 "new_session_starting_on" = "Starting on %1$@…";
+"new_session_swarm_placeholder" = "Describe a task to run as a Swarm…";
 "new_session_unexpected_reply" = "Unexpected response";
 "new_session_unknown_start_retry" = "The last start has an unknown result. Send again to retry the same request; the computer will not start it twice.";
 "new_session_use_machine" = "Use %1$@";

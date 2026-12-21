@@ -46,6 +46,7 @@ public  final class NavigationEvent extends
     NEW_SESSION_RETRY_SAVE_CONFIG(26),
     NEW_SESSION_SUBMIT(27),
     NEW_SESSION_ABANDON_START(28),
+    NEW_SESSION_SET_SWARM(29),
     EVENT_NOT_SET(0);
     private final int value;
     private EventCase(int value) {
@@ -88,6 +89,7 @@ public  final class NavigationEvent extends
         case 26: return NEW_SESSION_RETRY_SAVE_CONFIG;
         case 27: return NEW_SESSION_SUBMIT;
         case 28: return NEW_SESSION_ABANDON_START;
+        case 29: return NEW_SESSION_SET_SWARM;
         case 0: return EVENT_NOT_SET;
         default: return null;
       }
@@ -1513,6 +1515,58 @@ public  final class NavigationEvent extends
     }
   }
 
+  public static final int NEW_SESSION_SET_SWARM_FIELD_NUMBER = 29;
+  /**
+   * <code>.remoteagent.core.v1.NewSessionSetSwarmAction new_session_set_swarm = 29 [json_name = "newSessionSetSwarm"];</code>
+   */
+  @java.lang.Override
+  public boolean hasNewSessionSetSwarm() {
+    return eventCase_ == 29;
+  }
+  /**
+   * <code>.remoteagent.core.v1.NewSessionSetSwarmAction new_session_set_swarm = 29 [json_name = "newSessionSetSwarm"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.NewSessionSetSwarmAction getNewSessionSetSwarm() {
+    if (eventCase_ == 29) {
+       return (io.github.lewin671.remoteagent.core.proto.NewSessionSetSwarmAction) event_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.NewSessionSetSwarmAction.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.NewSessionSetSwarmAction new_session_set_swarm = 29 [json_name = "newSessionSetSwarm"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setNewSessionSetSwarm(io.github.lewin671.remoteagent.core.proto.NewSessionSetSwarmAction value) {
+    value.getClass();  // minimal bytecode null check
+    event_ = value;
+    eventCase_ = 29;
+  }
+  /**
+   * <code>.remoteagent.core.v1.NewSessionSetSwarmAction new_session_set_swarm = 29 [json_name = "newSessionSetSwarm"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeNewSessionSetSwarm(io.github.lewin671.remoteagent.core.proto.NewSessionSetSwarmAction value) {
+    value.getClass();  // minimal bytecode null check
+    if (eventCase_ == 29 &&
+        event_ != io.github.lewin671.remoteagent.core.proto.NewSessionSetSwarmAction.getDefaultInstance()) {
+      event_ = io.github.lewin671.remoteagent.core.proto.NewSessionSetSwarmAction.newBuilder((io.github.lewin671.remoteagent.core.proto.NewSessionSetSwarmAction) event_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      event_ = value;
+    }
+    eventCase_ = 29;
+  }
+  /**
+   * <code>.remoteagent.core.v1.NewSessionSetSwarmAction new_session_set_swarm = 29 [json_name = "newSessionSetSwarm"];</code>
+   */
+  private void clearNewSessionSetSwarm() {
+    if (eventCase_ == 29) {
+      eventCase_ = 0;
+      event_ = null;
+    }
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.NavigationEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -2918,6 +2972,54 @@ public  final class NavigationEvent extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.NewSessionSetSwarmAction new_session_set_swarm = 29 [json_name = "newSessionSetSwarm"];</code>
+     */
+    @java.lang.Override
+    public boolean hasNewSessionSetSwarm() {
+      return instance.hasNewSessionSetSwarm();
+    }
+    /**
+     * <code>.remoteagent.core.v1.NewSessionSetSwarmAction new_session_set_swarm = 29 [json_name = "newSessionSetSwarm"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.NewSessionSetSwarmAction getNewSessionSetSwarm() {
+      return instance.getNewSessionSetSwarm();
+    }
+    /**
+     * <code>.remoteagent.core.v1.NewSessionSetSwarmAction new_session_set_swarm = 29 [json_name = "newSessionSetSwarm"];</code>
+     */
+    public Builder setNewSessionSetSwarm(io.github.lewin671.remoteagent.core.proto.NewSessionSetSwarmAction value) {
+      copyOnWrite();
+      instance.setNewSessionSetSwarm(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.NewSessionSetSwarmAction new_session_set_swarm = 29 [json_name = "newSessionSetSwarm"];</code>
+     */
+    public Builder setNewSessionSetSwarm(
+        io.github.lewin671.remoteagent.core.proto.NewSessionSetSwarmAction.Builder builderForValue) {
+      copyOnWrite();
+      instance.setNewSessionSetSwarm(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.NewSessionSetSwarmAction new_session_set_swarm = 29 [json_name = "newSessionSetSwarm"];</code>
+     */
+    public Builder mergeNewSessionSetSwarm(io.github.lewin671.remoteagent.core.proto.NewSessionSetSwarmAction value) {
+      copyOnWrite();
+      instance.mergeNewSessionSetSwarm(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.NewSessionSetSwarmAction new_session_set_swarm = 29 [json_name = "newSessionSetSwarm"];</code>
+     */
+    public Builder clearNewSessionSetSwarm() {
+      copyOnWrite();
+      instance.clearNewSessionSetSwarm();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.NavigationEvent)
   }
   @java.lang.Override
@@ -2963,13 +3065,14 @@ public  final class NavigationEvent extends
             io.github.lewin671.remoteagent.core.proto.NewSessionProjectAction.class,
             io.github.lewin671.remoteagent.core.proto.NewSessionSubmitAction.class,
             io.github.lewin671.remoteagent.core.proto.NewSessionProjectAction.class,
+            io.github.lewin671.remoteagent.core.proto.NewSessionSetSwarmAction.class,
           };
           java.lang.String info =
-              "\u0000\u001b\u0001\u0000\u0001\u001c\u001b\u0000\u0000\u0000\u0001<\u0000\u0002<" +
+              "\u0000\u001c\u0001\u0000\u0001\u001d\u001c\u0000\u0000\u0000\u0001<\u0000\u0002<" +
               "\u0000\u0003<\u0000\u0004<\u0000\u0005<\u0000\u0006<\u0000\b<\u0000\t<\u0000\n<\u0000" +
               "\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000" +
               "\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018" +
-              "<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000";
+              "<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

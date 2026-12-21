@@ -84,6 +84,12 @@ func (d *Daemon) protectedImageSessions() map[string]bool {
 // capabilities says what this daemon offers that depends on the machine.
 func (d *Daemon) capabilities() *pb.MachineCapabilities {
 	c := &pb.MachineCapabilities{MachineStatus: true, ScheduledTasks: true, SharedFiles: true, MaxSharedFileBytes: maxSharedFileBytes, BlobChunkBytes: blobChunkBytes, UsageStats: true, CliSwitches: true, SessionSnapshots: true}
+	for _, ag := range d.adapters {
+		if sw, ok := ag.(agent.SwarmSupport); ok && sw.SupportsSwarm() {
+			c.AgySwarm = true
+			break
+		}
+	}
 	if d.uploads.Usable() {
 		c.ImageUpload = true
 		c.FileUpload = true

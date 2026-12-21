@@ -33,4 +33,6 @@ message MachineCapabilities {
   bool session_snapshots = 22;
   // Constant chunk length (786,432 bytes = 768 KiB) for WriteBlobChunk and ReadBlobChunk.
   uint32 blob_chunk_bytes = 23;
+  // Antigravity CLI supports /swarm multi-agent coordinator mode (agy >= 1.5.5).
+  bool agy_swarm = 24;
 }

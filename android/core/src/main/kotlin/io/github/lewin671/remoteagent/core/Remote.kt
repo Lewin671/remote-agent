@@ -1138,6 +1138,7 @@ class Remote(
     fun pauseAttachmentUpload(scope: DraftScope, itemId: String) = coreHost.pauseAttachmentUpload(scope, itemId)
     fun resumeAttachmentUpload(scope: DraftScope, itemId: String) = coreHost.resumeAttachmentUpload(scope, itemId)
     fun sendDraftSession(sessionId: String, mode: SendMode = SendMode.SEND_MODE_STEER) = coreHost.sendDraftSession(sessionId, mode)
+    fun setSessionSwarm(sessionId: String, enabled: Boolean) = coreHost.setSessionSwarm(sessionId, enabled)
     fun putBackDraftInput(sessionId: String, requestId: String) = coreHost.putBackDraftInput(sessionId, requestId)
     fun openDraftImageViewer(scope: DraftScope, index: Int) = coreHost.openDraftImageViewer(scope, index)
     fun navigateDraftImageViewer(scope: DraftScope, delta: Int = 0, setIndex: Boolean = false, index: Int = 0) = coreHost.navigateDraftImageViewer(scope, delta, setIndex, index)

@@ -172,6 +172,9 @@ export interface MessageArgs {
   "composer.shortcut": { keys: string };
   "composer.slash_note": { [name: string]: never };
   "composer.slash_title": { [name: string]: never };
+  "composer.swarm_a11y": { [name: string]: never };
+  "composer.swarm_label": { [name: string]: never };
+  "composer.swarm_placeholder": { [name: string]: never };
   "composer.unconfirmed": { [name: string]: never };
   "composer.write_failed": { [name: string]: never };
   "connection.checking": { [name: string]: never };
@@ -657,6 +660,7 @@ export interface MessageArgs {
   "new_session.start_shortcut": { keys: string };
   "new_session.start_unknown": { reason: string };
   "new_session.starting_on": { name: string };
+  "new_session.swarm_placeholder": { [name: string]: never };
   "new_session.unexpected_reply": { [name: string]: never };
   "new_session.unknown_start_retry": { [name: string]: never };
   "new_session.use_machine": { name: string };
@@ -2102,6 +2106,9 @@ export const defaultMessages = {
   "composer.shortcut": "消息 · {keys} 发送",
   "composer.slash_note": "以 / 开头的内容会作为普通消息发给模型，而不是执行斜杠命令。",
   "composer.slash_title": "作为普通消息发送？",
+  "composer.swarm_a11y": "Swarm 并行协作模式（仅本次发送）",
+  "composer.swarm_label": "Swarm",
+  "composer.swarm_placeholder": "描述要并行拆分的 Swarm 任务…",
   "composer.unconfirmed": "可能没发出去：已送到终端但没确认",
   "composer.write_failed": "写入终端失败",
   "connection.checking": "检测中…",
@@ -2757,6 +2764,7 @@ export const defaultMessages = {
   "new_session.start_shortcut": "{keys} 开始",
   "new_session.start_unknown": "不确定是否已经启动：{reason}。重试会发送同一个请求，不会重复启动",
   "new_session.starting_on": "正在 {name} 上启动…",
+  "new_session.swarm_placeholder": "描述要并行拆分的 Swarm 任务…",
   "new_session.unexpected_reply": "意外的回复",
   "new_session.unknown_start_retry": "上次的启动结果不确定。再点 ↑ 会重发同一个请求，电脑收到过就不会再启动一次",
   "new_session.use_machine": "改用 {name}",

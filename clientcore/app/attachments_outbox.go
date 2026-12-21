@@ -160,11 +160,30 @@ func (c *Core) handleDraftSendSession(ctx *sync.StepContext, act *corev1.DraftSe
 		}
 	}
 	reqID := c.m.sync.NextID(ctx)
-	sentText := d.text
+	draftText := d.text
+	sentText := draftText
+	clearSwarm := false
+	if c.m.state.SessionUIForFn != nil {
+		if ui := c.m.state.SessionUIForFn(sid); ui != nil && ui.Swarm {
+			clearSwarm = true
+			snap := c.m.sync.SessionSnapshot(sid)
+			if snap.Found && snap.Session != nil && lists.SessionAgent(snap.Session) == v1.Agent_AGENT_ANTIGRAVITY && !lists.Exited(snap.Session) && screens.MachineSupportsAgySwarm(c.m.findMachine(snap.Session.MachineID)) {
+				sentText = screens.FormatSwarmPrompt(sentText)
+			}
+		}
+	}
 
 	// Text-only send: submit immediately and clear draft text.
 	if len(snaps) == 0 {
 		c.submitSessionSendFromDraft(ctx, sid, machineID, reqID, sentText, mode, nil, nil, nil)
+		if clearSwarm && c.m.state.SessionUIForFn != nil {
+			if ui := c.m.state.SessionUIForFn(sid); ui != nil && ui.Swarm {
+				ui.Swarm = false
+				if c.m.sessions != nil {
+					c.m.sessions.pendingDirty = true
+				}
+			}
+		}
 		if strings.TrimSpace(d.text) == trimmed {
 			d.text = ""
 			d.textRev++
@@ -177,17 +196,19 @@ func (c *Core) handleDraftSendSession(ctx *sync.StepContext, act *corev1.DraftSe
 	}
 
 	pending := &attPendingSend{
-		sessionID: sid,
-		machineID: machineID,
-		requestID: reqID,
-		text:      sentText,
-		mode:      mode,
-		original:  d.original,
-		itemIDs:   itemIDs,
-		imageIDs:  imageIDs,
-		fileIDs:   fileIDs,
-		items:     snaps,
-		outboxKey: attachments.OutboxStorageKey(sid, reqID),
+		sessionID:  sid,
+		machineID:  machineID,
+		requestID:  reqID,
+		text:       sentText,
+		draftText:  draftText,
+		clearSwarm: clearSwarm,
+		mode:       mode,
+		original:   d.original,
+		itemIDs:    itemIDs,
+		imageIDs:   imageIDs,
+		fileIDs:    fileIDs,
+		items:      snaps,
+		outboxKey:  attachments.OutboxStorageKey(sid, reqID),
 	}
 
 	// Persist Outbox before detaching draft and submitting SendRequest when persist_outbox is enabled.
@@ -402,9 +423,17 @@ func (c *Core) commitSessionSend(
 		d.viewerIndex = 0
 	}
 	// Race-safe text clear: only clear if user didn't already type a new message while persisting.
-	if strings.TrimSpace(d.text) == strings.TrimSpace(pending.text) {
+	if strings.TrimSpace(d.text) == strings.TrimSpace(pending.draftText) {
 		d.text = ""
 		d.textRev++
+	}
+	if pending.clearSwarm && c.m.state.SessionUIForFn != nil {
+		if ui := c.m.state.SessionUIForFn(pending.sessionID); ui != nil && ui.Swarm {
+			ui.Swarm = false
+			if c.m.sessions != nil {
+				c.m.sessions.pendingDirty = true
+			}
+		}
 	}
 	c.scheduleDraftExpiryTimer(ctx, d)
 	if d.loadState == draftLoadLoaded {

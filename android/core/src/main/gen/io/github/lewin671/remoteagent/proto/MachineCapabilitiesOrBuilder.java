@@ -186,4 +186,14 @@ public interface MachineCapabilitiesOrBuilder extends
    * @return The blobChunkBytes.
    */
   int getBlobChunkBytes();
+
+  /**
+   * <pre>
+   * Antigravity CLI supports /swarm multi-agent coordinator mode (agy &gt;= 1.5.5).
+   * </pre>
+   *
+   * <code>bool agy_swarm = 24 [json_name = "agySwarm"];</code>
+   * @return The agySwarm.
+   */
+  boolean getAgySwarm();
 }

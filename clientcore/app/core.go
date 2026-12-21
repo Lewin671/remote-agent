@@ -670,6 +670,7 @@ func (c *Core) handleSettledBatch(batch []sync.SettledCommand, effects *[]*corev
 				d.DiskFull = false
 				d.ActiveStartRequestID = ""
 				d.SubmittedSig = ""
+				d.Swarm = false
 				hasCoreStart := c.m.attachments != nil && c.m.attachments.newSessionStarts[meta.projectKey] != nil
 				if !hasCoreStart {
 					d.Prompt = ""
@@ -1285,6 +1286,7 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 					d.ConfigInitialized = false
 					d.ResetOnNextOpen = false
 					d.DiskFull = false
+					d.Swarm = false
 				}
 				psr := c.m.resolveDraftConfig(key, d)
 				c.m.syncDraftAutoSupport(key, psr)
@@ -1336,6 +1338,9 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 				d.DiskFull = false
 				d.DisabledFromAgent = v1.Agent_AGENT_UNSPECIFIED
 				d.AgentOverride = d.Config.Agent
+				if lists.EffectiveAgent(d.Config.Agent) != v1.Agent_AGENT_ANTIGRAVITY || !screens.MachineSupportsAgySwarm(c.m.findMachine(d.Config.MachineID)) {
+					d.Swarm = false
+				}
 				c.m.maybeFetchMachineConfig(ctx, d.Config.MachineID, d.Config.Agent)
 				op := buildFullSettingsOp(d.Config, true)
 				c.m.sync.EnqueuePrefsOp(ctx, op, true, key)
@@ -1363,6 +1368,9 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 				d.ModelChosen = false
 				d.ResetOnNextOpen = false
 				d.DisabledFromAgent = v1.Agent_AGENT_UNSPECIFIED
+				if lists.EffectiveAgent(d.Config.Agent) != v1.Agent_AGENT_ANTIGRAVITY || !screens.MachineSupportsAgySwarm(c.m.findMachine(d.Config.MachineID)) {
+					d.Swarm = false
+				}
 				c.m.maybeFetchMachineConfig(ctx, d.Config.MachineID, d.Config.Agent)
 				op := buildFullSettingsOp(d.Config, false)
 				c.m.sync.EnqueuePrefsOp(ctx, op, true, key)
@@ -1470,11 +1478,15 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 						break
 					}
 				}
+				promptToSend := d.Prompt
+				if cfg.Swarm && lists.EffectiveAgent(cfg.Agent) == v1.Agent_AGENT_ANTIGRAVITY && screens.MachineSupportsAgySwarm(c.m.findMachine(cfg.MachineID)) {
+					promptToSend = screens.FormatSwarmPrompt(promptToSend)
+				}
 				cmd := &v1.Command{
 					Kind: &v1.Command_CreateSession{
 						CreateSession: &v1.CreateSessionRequest{
 							Cwd:             cfg.Cwd,
-							Prompt:          d.Prompt,
+							Prompt:          promptToSend,
 							Model:           cfg.Model,
 							Effort:          cfg.Effort,
 							Mode:            cfg.Mode,
@@ -1526,6 +1538,22 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 			key = k.NewSessionAbandonStart.ProjectKey
 		}
 		c.abandonNewSessionStart(ctx, c.m.activeNewSessionKey(key))
+
+	case *corev1.NavigationEvent_NewSessionSetSwarm:
+		if k.NewSessionSetSwarm != nil {
+			key := c.m.activeNewSessionKey(k.NewSessionSetSwarm.ProjectKey)
+			if d := c.m.ensureDraft(key); d != nil {
+				if !d.ConfigInitialized {
+					c.m.resolveDraftConfig(key, d)
+				}
+				supported := lists.EffectiveAgent(d.Config.Agent) == v1.Agent_AGENT_ANTIGRAVITY && screens.MachineSupportsAgySwarm(c.m.findMachine(d.Config.MachineID))
+				next := k.NewSessionSetSwarm.Enabled && supported
+				if d.Swarm != next {
+					d.Swarm = next
+					ctx.Dirty.Add(false, false, true)
+				}
+			}
+		}
 
 	}
 

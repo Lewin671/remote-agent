@@ -323,10 +323,12 @@ export function NewTaskTools({ children }: { children: ReactNode }) {
       const model = summary?.querySelector<HTMLElement>(".mdl");
       if (!cli || !name || !summary || !model) return;
       const pair = summary.querySelector<HTMLElement>(".orch-pair-sum");
+      const swarm = box.querySelector(".swarm-toggle") as HTMLElement | null;
+      const swarmW = swarm ? swarm.getBoundingClientRect().width + 2 : 0;
       const overflow = (model.scrollWidth - model.clientWidth) + (pair ? pair.scrollWidth - pair.clientWidth : 0);
       const fullCLI = cli.getBoundingClientRect().width + (box.dataset.compact === "true" ? name.scrollWidth + 4 : 0);
       const fullModel = summary.getBoundingClientRect().width + overflow;
-      box.dataset.compact = String(fullCLI + fullModel + 2 > box.clientWidth + 0.5);
+      box.dataset.compact = String(fullCLI + fullModel + swarmW + 2 > box.clientWidth + 0.5);
     };
     measure();
     const observer = new ResizeObserver(measure);

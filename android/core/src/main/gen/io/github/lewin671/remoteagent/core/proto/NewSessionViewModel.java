@@ -1888,6 +1888,202 @@ public  final class NewSessionViewModel extends
     bitField0_ = (bitField0_ & ~0x00002000);
   }
 
+  public static final int SUPPORTS_SWARM_FIELD_NUMBER = 47;
+  private boolean supportsSwarm_;
+  /**
+   * <code>bool supports_swarm = 47 [json_name = "supportsSwarm"];</code>
+   * @return The supportsSwarm.
+   */
+  @java.lang.Override
+  public boolean getSupportsSwarm() {
+    return supportsSwarm_;
+  }
+  /**
+   * <code>bool supports_swarm = 47 [json_name = "supportsSwarm"];</code>
+   * @param value The supportsSwarm to set.
+   */
+  private void setSupportsSwarm(boolean value) {
+    
+    supportsSwarm_ = value;
+  }
+  /**
+   * <code>bool supports_swarm = 47 [json_name = "supportsSwarm"];</code>
+   */
+  private void clearSupportsSwarm() {
+
+    supportsSwarm_ = false;
+  }
+
+  public static final int SWARM_ENABLED_FIELD_NUMBER = 48;
+  private boolean swarmEnabled_;
+  /**
+   * <code>bool swarm_enabled = 48 [json_name = "swarmEnabled"];</code>
+   * @return The swarmEnabled.
+   */
+  @java.lang.Override
+  public boolean getSwarmEnabled() {
+    return swarmEnabled_;
+  }
+  /**
+   * <code>bool swarm_enabled = 48 [json_name = "swarmEnabled"];</code>
+   * @param value The swarmEnabled to set.
+   */
+  private void setSwarmEnabled(boolean value) {
+    
+    swarmEnabled_ = value;
+  }
+  /**
+   * <code>bool swarm_enabled = 48 [json_name = "swarmEnabled"];</code>
+   */
+  private void clearSwarmEnabled() {
+
+    swarmEnabled_ = false;
+  }
+
+  public static final int SWARM_LABEL_FIELD_NUMBER = 49;
+  private io.github.lewin671.remoteagent.core.proto.Text swarmLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_label = 49 [json_name = "swarmLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasSwarmLabel() {
+    return ((bitField0_ & 0x00004000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_label = 49 [json_name = "swarmLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getSwarmLabel() {
+    return swarmLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : swarmLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_label = 49 [json_name = "swarmLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setSwarmLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    swarmLabel_ = value;
+    bitField0_ |= 0x00004000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_label = 49 [json_name = "swarmLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeSwarmLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (swarmLabel_ != null &&
+        swarmLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      swarmLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(swarmLabel_).mergeFrom(value).buildPartial();
+    } else {
+      swarmLabel_ = value;
+    }
+    bitField0_ |= 0x00004000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_label = 49 [json_name = "swarmLabel"];</code>
+   */
+  private void clearSwarmLabel() {
+    swarmLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00004000);
+  }
+
+  public static final int SWARM_A11Y_LABEL_FIELD_NUMBER = 50;
+  private io.github.lewin671.remoteagent.core.proto.Text swarmA11YLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_a11y_label = 50 [json_name = "swarmA11yLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasSwarmA11YLabel() {
+    return ((bitField0_ & 0x00008000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_a11y_label = 50 [json_name = "swarmA11yLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getSwarmA11YLabel() {
+    return swarmA11YLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : swarmA11YLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_a11y_label = 50 [json_name = "swarmA11yLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setSwarmA11YLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    swarmA11YLabel_ = value;
+    bitField0_ |= 0x00008000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_a11y_label = 50 [json_name = "swarmA11yLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeSwarmA11YLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (swarmA11YLabel_ != null &&
+        swarmA11YLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      swarmA11YLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(swarmA11YLabel_).mergeFrom(value).buildPartial();
+    } else {
+      swarmA11YLabel_ = value;
+    }
+    bitField0_ |= 0x00008000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_a11y_label = 50 [json_name = "swarmA11yLabel"];</code>
+   */
+  private void clearSwarmA11YLabel() {
+    swarmA11YLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00008000);
+  }
+
+  public static final int PROMPT_PLACEHOLDER_FIELD_NUMBER = 51;
+  private io.github.lewin671.remoteagent.core.proto.Text promptPlaceholder_;
+  /**
+   * <code>.remoteagent.core.v1.Text prompt_placeholder = 51 [json_name = "promptPlaceholder"];</code>
+   */
+  @java.lang.Override
+  public boolean hasPromptPlaceholder() {
+    return ((bitField0_ & 0x00010000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text prompt_placeholder = 51 [json_name = "promptPlaceholder"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getPromptPlaceholder() {
+    return promptPlaceholder_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : promptPlaceholder_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text prompt_placeholder = 51 [json_name = "promptPlaceholder"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setPromptPlaceholder(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    promptPlaceholder_ = value;
+    bitField0_ |= 0x00010000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text prompt_placeholder = 51 [json_name = "promptPlaceholder"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergePromptPlaceholder(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (promptPlaceholder_ != null &&
+        promptPlaceholder_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      promptPlaceholder_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(promptPlaceholder_).mergeFrom(value).buildPartial();
+    } else {
+      promptPlaceholder_ = value;
+    }
+    bitField0_ |= 0x00010000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text prompt_placeholder = 51 [json_name = "promptPlaceholder"];</code>
+   */
+  private void clearPromptPlaceholder() {
+    promptPlaceholder_ = null;
+    bitField0_ = (bitField0_ & ~0x00010000);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.NewSessionViewModel parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -3894,6 +4090,203 @@ public  final class NewSessionViewModel extends
       return this;
     }
 
+    /**
+     * <code>bool supports_swarm = 47 [json_name = "supportsSwarm"];</code>
+     * @return The supportsSwarm.
+     */
+    @java.lang.Override
+    public boolean getSupportsSwarm() {
+      return instance.getSupportsSwarm();
+    }
+    /**
+     * <code>bool supports_swarm = 47 [json_name = "supportsSwarm"];</code>
+     * @param value The supportsSwarm to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSupportsSwarm(boolean value) {
+      copyOnWrite();
+      instance.setSupportsSwarm(value);
+      return this;
+    }
+    /**
+     * <code>bool supports_swarm = 47 [json_name = "supportsSwarm"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSupportsSwarm() {
+      copyOnWrite();
+      instance.clearSupportsSwarm();
+      return this;
+    }
+
+    /**
+     * <code>bool swarm_enabled = 48 [json_name = "swarmEnabled"];</code>
+     * @return The swarmEnabled.
+     */
+    @java.lang.Override
+    public boolean getSwarmEnabled() {
+      return instance.getSwarmEnabled();
+    }
+    /**
+     * <code>bool swarm_enabled = 48 [json_name = "swarmEnabled"];</code>
+     * @param value The swarmEnabled to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSwarmEnabled(boolean value) {
+      copyOnWrite();
+      instance.setSwarmEnabled(value);
+      return this;
+    }
+    /**
+     * <code>bool swarm_enabled = 48 [json_name = "swarmEnabled"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSwarmEnabled() {
+      copyOnWrite();
+      instance.clearSwarmEnabled();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_label = 49 [json_name = "swarmLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasSwarmLabel() {
+      return instance.hasSwarmLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_label = 49 [json_name = "swarmLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getSwarmLabel() {
+      return instance.getSwarmLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_label = 49 [json_name = "swarmLabel"];</code>
+     */
+    public Builder setSwarmLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setSwarmLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_label = 49 [json_name = "swarmLabel"];</code>
+     */
+    public Builder setSwarmLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setSwarmLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_label = 49 [json_name = "swarmLabel"];</code>
+     */
+    public Builder mergeSwarmLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeSwarmLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_label = 49 [json_name = "swarmLabel"];</code>
+     */
+    public Builder clearSwarmLabel() {  copyOnWrite();
+      instance.clearSwarmLabel();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_a11y_label = 50 [json_name = "swarmA11yLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasSwarmA11YLabel() {
+      return instance.hasSwarmA11YLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_a11y_label = 50 [json_name = "swarmA11yLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getSwarmA11YLabel() {
+      return instance.getSwarmA11YLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_a11y_label = 50 [json_name = "swarmA11yLabel"];</code>
+     */
+    public Builder setSwarmA11YLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setSwarmA11YLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_a11y_label = 50 [json_name = "swarmA11yLabel"];</code>
+     */
+    public Builder setSwarmA11YLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setSwarmA11YLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_a11y_label = 50 [json_name = "swarmA11yLabel"];</code>
+     */
+    public Builder mergeSwarmA11YLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeSwarmA11YLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_a11y_label = 50 [json_name = "swarmA11yLabel"];</code>
+     */
+    public Builder clearSwarmA11YLabel() {  copyOnWrite();
+      instance.clearSwarmA11YLabel();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text prompt_placeholder = 51 [json_name = "promptPlaceholder"];</code>
+     */
+    @java.lang.Override
+    public boolean hasPromptPlaceholder() {
+      return instance.hasPromptPlaceholder();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text prompt_placeholder = 51 [json_name = "promptPlaceholder"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getPromptPlaceholder() {
+      return instance.getPromptPlaceholder();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text prompt_placeholder = 51 [json_name = "promptPlaceholder"];</code>
+     */
+    public Builder setPromptPlaceholder(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setPromptPlaceholder(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text prompt_placeholder = 51 [json_name = "promptPlaceholder"];</code>
+     */
+    public Builder setPromptPlaceholder(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setPromptPlaceholder(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text prompt_placeholder = 51 [json_name = "promptPlaceholder"];</code>
+     */
+    public Builder mergePromptPlaceholder(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergePromptPlaceholder(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text prompt_placeholder = 51 [json_name = "promptPlaceholder"];</code>
+     */
+    public Builder clearPromptPlaceholder() {  copyOnWrite();
+      instance.clearPromptPlaceholder();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.NewSessionViewModel)
   }
   @java.lang.Override
@@ -3959,15 +4352,21 @@ public  final class NewSessionViewModel extends
             "draft_",
             "orchestratorSummary_",
             "modelSummaryA11Y_",
+            "supportsSwarm_",
+            "swarmEnabled_",
+            "swarmLabel_",
+            "swarmA11YLabel_",
+            "promptPlaceholder_",
           };
           java.lang.String info =
-              "\u0000.\u0000\u0001\u0001..\u0000\u0002\u0000\u0001\u0007\u0002\u0208\u0003\u1009" +
+              "\u00003\u0000\u0001\u000133\u0000\u0002\u0000\u0001\u0007\u0002\u0208\u0003\u1009" +
               "\u0000\u0004\u0208\u0005\u0007\u0006\u0208\u0007\u0007\b\u0007\t\u0007\n\u0007\u000b" +
               "\u1009\u0001\f\u0208\r\u0007\u000e\u0208\u000f\u001b\u0010\u1009\u0002\u0011\u0208" +
               "\u0012\u1009\u0003\u0013\u1009\u0004\u0014\u001b\u0015\u0007\u0016\u1009\u0005\u0017" +
               "\u1009\u0006\u0018\u0007\u0019\f\u001a\u0007\u001b\u1009\u0007\u001c\u0007\u001d" +
               "\u0007\u001e\u0007\u001f\u0004 \u0004!\u0002\"\u1009\b#\u0007$\u1009\t%\u0007&\u0208" +
-              "\'\u0004(\u0208)\u0002*\u1009\n+\u1009\u000b,\u1009\f-\u0208.\u1009\r";
+              "\'\u0004(\u0208)\u0002*\u1009\n+\u1009\u000b,\u1009\f-\u0208.\u1009\r/\u00070\u0007" +
+              "1\u1009\u000e2\u1009\u000f3\u1009\u0010";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

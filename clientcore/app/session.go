@@ -1471,6 +1471,25 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 		}
 		return nil
 
+	case *corev1.SessionEvent_SessionSetSwarm:
+		act := k.SessionSetSwarm
+		if act == nil || act.SessionId == "" {
+			return nil
+		}
+		ui := store.ensureUI(act.SessionId)
+		supported := false
+		if snap := c.m.sync.SessionSnapshot(act.SessionId); snap.Found && snap.Session != nil && snap.Session.Info != nil {
+			if lists.SessionAgent(snap.Session) == v1.Agent_AGENT_ANTIGRAVITY && !lists.Exited(snap.Session) {
+				supported = screens.MachineSupportsAgySwarm(c.m.findMachine(snap.Session.MachineID))
+			}
+		}
+		next := act.Enabled && supported
+		if ui.Swarm != next {
+			ui.Swarm = next
+			store.pendingDirty = true
+		}
+		return nil
+
 	}
 	return nil
 }

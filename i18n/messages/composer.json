@@ -399,6 +399,54 @@
     "zh-CN": "作为普通消息发送？"
   },
   {
+    "en": "Swarm multi-agent mode (this message only)",
+    "key": "composer.swarm_a11y",
+    "notes": "会话输入框与新任务里 Swarm 单次开关的读屏说明；不占可视宽度，保持简明。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "en": "draft",
+      "zh-CN": "source"
+    },
+    "zh-CN": "Swarm 并行协作模式（仅本次发送）"
+  },
+  {
+    "en": "Swarm",
+    "key": "composer.swarm_label",
+    "notes": "Antigravity 输入框里的 Swarm 单次模式开关短标签，产品术语保持原文。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "en": "draft",
+      "zh-CN": "source"
+    },
+    "zh-CN": "Swarm"
+  },
+  {
+    "en": "Describe a task to run as a Swarm…",
+    "key": "composer.swarm_placeholder",
+    "notes": "Antigravity 会话输入框开启 Swarm 开关后的占位提示，单行省略。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "en": "draft",
+      "zh-CN": "source"
+    },
+    "zh-CN": "描述要并行拆分的 Swarm 任务…"
+  },
+  {
     "en": "Possibly not sent: written to terminal but unconfirmed",
     "key": "composer.unconfirmed",
     "notes": "会话输入框的操作/状态提示。可视短标签/状态提示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",

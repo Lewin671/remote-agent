@@ -216,4 +216,69 @@ public interface SessionComposerViewOrBuilder extends
    * @return The alternateSendMode.
    */
   io.github.lewin671.remoteagent.proto.SendMode getAlternateSendMode();
+
+  /**
+   * <code>bool supports_swarm = 24 [json_name = "supportsSwarm"];</code>
+   * @return The supportsSwarm.
+   */
+  boolean getSupportsSwarm();
+
+  /**
+   * <code>bool swarm_enabled = 25 [json_name = "swarmEnabled"];</code>
+   * @return The swarmEnabled.
+   */
+  boolean getSwarmEnabled();
+
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_label = 26 [json_name = "swarmLabel"];</code>
+   * @return Whether the swarmLabel field is set.
+   */
+  boolean hasSwarmLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_label = 26 [json_name = "swarmLabel"];</code>
+   * @return The swarmLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getSwarmLabel();
+
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_a11y_label = 27 [json_name = "swarmA11yLabel"];</code>
+   * @return Whether the swarmA11yLabel field is set.
+   */
+  boolean hasSwarmA11YLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_a11y_label = 27 [json_name = "swarmA11yLabel"];</code>
+   * @return The swarmA11yLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getSwarmA11YLabel();
+
+  /**
+   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
+   * @return A list containing the promptSlashCommands.
+   */
+  java.util.List<java.lang.String>
+      getPromptSlashCommandsList();
+  /**
+   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
+   * @return The count of promptSlashCommands.
+   */
+  int getPromptSlashCommandsCount();
+  /**
+   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
+   * @param index The index of the element to return.
+   * @return The promptSlashCommands at the given index.
+   */
+  java.lang.String getPromptSlashCommands(int index);
+  /**
+   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
+   * @param index The index of the element to return.
+   * @return The promptSlashCommands at the given index.
+   */
+  com.google.protobuf.ByteString
+      getPromptSlashCommandsBytes(int index);
+
+  /**
+   * <code>bool show_slash_warning = 29 [json_name = "showSlashWarning"];</code>
+   * @return The showSlashWarning.
+   */
+  boolean getShowSlashWarning();
 }

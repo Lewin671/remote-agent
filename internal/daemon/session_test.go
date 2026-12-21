@@ -657,6 +657,10 @@ func TestTitleFromFirstClause(t *testing.T) {
 		"Please review the whole authentication module for bugs":      "Please review the whole authentication m…",
 		"[Image #1] [Image #2] [Image #3] [Image #4] [Image #5]帮我处理下": "帮我处理下",
 		"[Image #1]\n看下这张图，哪里不对":                                      "看下这张图",
+		"/swarm 重构认证模块并补齐测试":                                          "重构认证模块并补齐测试",
+		"/swarm   Fix the login timeout, then release v0.8.0":         "Fix the login timeout",
+		"[Image #1] /swarm 修复图片上传失败":                                "修复图片上传失败",
+		"/swarm":                                                      "/swarm",
 		" [Image #1] ": "",
 		"":             "",
 	} {

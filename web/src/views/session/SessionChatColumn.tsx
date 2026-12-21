@@ -434,6 +434,7 @@ export function SessionChatColumn({
             onSend={onSend}
             onInterrupt={() => onSimpleCommand(SessionSimpleCommandKind.INTERRUPT)}
             onEditLatest={handleEditLatest}
+            onSetSwarm={(enabled) => host?.sessionSetSwarm(sid, enabled)}
             draft={draft}
             onDraft={onDraft}
             draftView={activeDraft}
@@ -561,6 +562,7 @@ function SessionDraftComposer({
       onSend={onSend}
       onInterrupt={onInterrupt}
       onEditLatest={onEditLatest}
+      onSetSwarm={(enabled) => host.sessionSetSwarm(sessionId, enabled)}
       draft={draft?.text ?? ""}
       onDraft={onDraft}
       draftView={draft}

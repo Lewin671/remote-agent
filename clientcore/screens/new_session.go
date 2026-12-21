@@ -81,6 +81,7 @@ func NewSessionSubmitConfig(d *NewSessionDraft, key string) lists.StartConfig {
 	if cfg.Cwd == "" {
 		cfg.Cwd = key
 	}
+	cfg.Swarm = d.Swarm
 	return cfg
 }
 
@@ -111,6 +112,10 @@ func BuildNewSessionStartSig(prompt string, cfg lists.StartConfig, draftView *co
 		b.WriteString(o.ExecutorModel)
 		b.WriteByte(':')
 		b.WriteString(o.ExecutorEffort)
+	}
+	if cfg.Swarm {
+		b.WriteByte(0)
+		b.WriteString("swarm")
 	}
 	if draftView != nil {
 		b.WriteByte(0)
@@ -593,6 +598,17 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 		modelSummaryA11y = orchestratorModelSummaryA11y(modelPanel.Orchestrator)
 	}
 
+	supportsSwarm := lists.EffectiveAgent(cfg.Agent) == v1.Agent_AGENT_ANTIGRAVITY && MachineSupportsAgySwarm(machine)
+	swarmEnabled := supportsSwarm && draft != nil && draft.Swarm
+	var swarmLabel, swarmA11yLabel, promptPlaceholder *corev1.Text
+	if supportsSwarm {
+		swarmLabel = text.Msg(text.KeyComposerSwarmLabel)
+		swarmA11yLabel = text.Msg(text.KeyComposerSwarmA11Y)
+	}
+	if swarmEnabled {
+		promptPlaceholder = text.Msg(text.KeyNewSessionSwarmPlaceholder)
+	}
+
 	return &corev1.NewSessionViewModel{
 		ProjectSelectable: projectSelectable,
 		ProjectKey:        key,
@@ -648,6 +664,11 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 		Draft:                    draftView,
 		OrchestratorSummary:      orchestratorSummary,
 		ModelSummaryA11Y:         modelSummaryA11y,
+		SupportsSwarm:            supportsSwarm,
+		SwarmEnabled:             swarmEnabled,
+		SwarmLabel:               swarmLabel,
+		SwarmA11YLabel:           swarmA11yLabel,
+		PromptPlaceholder:        promptPlaceholder,
 	}
 }
 

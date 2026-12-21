@@ -418,6 +418,14 @@ sealed interface CoreHostStorageOps {
     fun abandonNewSessionStart(projectKey: String = "") =
         host.send { setNavigation(NavigationEvent.newBuilder().setNewSessionAbandonStart(NewSessionProjectAction.newBuilder().setProjectKey(projectKey))) }
 
+    fun setNewSessionSwarm(projectKey: String = "", enabled: Boolean) = host.send {
+        setNavigation(NavigationEvent.newBuilder().setNewSessionSetSwarm(
+            NewSessionSetSwarmAction.newBuilder()
+                .setProjectKey(projectKey)
+                .setEnabled(enabled),
+        ))
+    }
+
     // --- Settings, Client Preferences, Quota, Usage & Schedule Actions ---
 
     fun openSettings() = host.dispatchAction {

@@ -3409,6 +3409,44 @@ public struct PBSessionComposerView: @unchecked Sendable {
     set {_uniqueStorage()._alternateSendMode = newValue}
   }
 
+  public var supportsSwarm: Bool {
+    get {return _storage._supportsSwarm}
+    set {_uniqueStorage()._supportsSwarm = newValue}
+  }
+
+  public var swarmEnabled: Bool {
+    get {return _storage._swarmEnabled}
+    set {_uniqueStorage()._swarmEnabled = newValue}
+  }
+
+  public var swarmLabel: PBCoreText {
+    get {return _storage._swarmLabel ?? PBCoreText()}
+    set {_uniqueStorage()._swarmLabel = newValue}
+  }
+  /// Returns true if `swarmLabel` has been explicitly set.
+  public var hasSwarmLabel: Bool {return _storage._swarmLabel != nil}
+  /// Clears the value of `swarmLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearSwarmLabel() {_uniqueStorage()._swarmLabel = nil}
+
+  public var swarmA11YLabel: PBCoreText {
+    get {return _storage._swarmA11YLabel ?? PBCoreText()}
+    set {_uniqueStorage()._swarmA11YLabel = newValue}
+  }
+  /// Returns true if `swarmA11YLabel` has been explicitly set.
+  public var hasSwarmA11YLabel: Bool {return _storage._swarmA11YLabel != nil}
+  /// Clears the value of `swarmA11YLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearSwarmA11YLabel() {_uniqueStorage()._swarmA11YLabel = nil}
+
+  public var promptSlashCommands: [String] {
+    get {return _storage._promptSlashCommands}
+    set {_uniqueStorage()._promptSlashCommands = newValue}
+  }
+
+  public var showSlashWarning: Bool {
+    get {return _storage._showSlashWarning}
+    set {_uniqueStorage()._showSlashWarning = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -5333,6 +5371,21 @@ public struct PBSessionSetDockFoldAction: Sendable {
   public var foldKey: String = String()
 
   public var folded: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// SessionSetSwarmAction toggles one-shot Swarm mode on a session composer.
+public struct PBSessionSetSwarmAction: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var sessionID: String = String()
+
+  public var enabled: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -8857,7 +8910,7 @@ extension PBSessionPendingTrayView: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionComposerView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}enabled\0\u{3}disabled_reason\0\u{1}placeholder\0\u{3}has_active_turn\0\u{3}supports_queue_mode\0\u{3}can_attach_images\0\u{3}can_attach_files\0\u{3}interrupt_visible\0\u{3}pending_tray\0\u{3}retained_attachment_request_ids\0\u{3}default_send_mode\0\u{3}is_default_placeholder\0\u{3}slash_warning_title\0\u{3}slash_warning_text\0\u{1}draft\0\u{3}can_send\0\u{3}can_interrupt\0\u{3}interrupt_error\0\u{3}tray_visible\0\u{3}show_disabled_reason\0\u{3}images_wait_idle\0\u{3}images_wait_idle_text\0\u{3}alternate_send_mode\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}enabled\0\u{3}disabled_reason\0\u{1}placeholder\0\u{3}has_active_turn\0\u{3}supports_queue_mode\0\u{3}can_attach_images\0\u{3}can_attach_files\0\u{3}interrupt_visible\0\u{3}pending_tray\0\u{3}retained_attachment_request_ids\0\u{3}default_send_mode\0\u{3}is_default_placeholder\0\u{3}slash_warning_title\0\u{3}slash_warning_text\0\u{1}draft\0\u{3}can_send\0\u{3}can_interrupt\0\u{3}interrupt_error\0\u{3}tray_visible\0\u{3}show_disabled_reason\0\u{3}images_wait_idle\0\u{3}images_wait_idle_text\0\u{3}alternate_send_mode\0\u{3}supports_swarm\0\u{3}swarm_enabled\0\u{3}swarm_label\0\u{3}swarm_a11y_label\0\u{3}prompt_slash_commands\0\u{3}show_slash_warning\0")
 
   fileprivate class _StorageClass {
     var _enabled: Bool = false
@@ -8883,6 +8936,12 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     var _imagesWaitIdle: Bool = false
     var _imagesWaitIdleText: PBCoreText? = nil
     var _alternateSendMode: PBSendMode = .unspecified
+    var _supportsSwarm: Bool = false
+    var _swarmEnabled: Bool = false
+    var _swarmLabel: PBCoreText? = nil
+    var _swarmA11YLabel: PBCoreText? = nil
+    var _promptSlashCommands: [String] = []
+    var _showSlashWarning: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -8916,6 +8975,12 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       _imagesWaitIdle = source._imagesWaitIdle
       _imagesWaitIdleText = source._imagesWaitIdleText
       _alternateSendMode = source._alternateSendMode
+      _supportsSwarm = source._supportsSwarm
+      _swarmEnabled = source._swarmEnabled
+      _swarmLabel = source._swarmLabel
+      _swarmA11YLabel = source._swarmA11YLabel
+      _promptSlashCommands = source._promptSlashCommands
+      _showSlashWarning = source._showSlashWarning
     }
   }
 
@@ -8957,6 +9022,12 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         case 21: try { try decoder.decodeSingularBoolField(value: &_storage._imagesWaitIdle) }()
         case 22: try { try decoder.decodeSingularMessageField(value: &_storage._imagesWaitIdleText) }()
         case 23: try { try decoder.decodeSingularEnumField(value: &_storage._alternateSendMode) }()
+        case 24: try { try decoder.decodeSingularBoolField(value: &_storage._supportsSwarm) }()
+        case 25: try { try decoder.decodeSingularBoolField(value: &_storage._swarmEnabled) }()
+        case 26: try { try decoder.decodeSingularMessageField(value: &_storage._swarmLabel) }()
+        case 27: try { try decoder.decodeSingularMessageField(value: &_storage._swarmA11YLabel) }()
+        case 28: try { try decoder.decodeRepeatedStringField(value: &_storage._promptSlashCommands) }()
+        case 29: try { try decoder.decodeSingularBoolField(value: &_storage._showSlashWarning) }()
         default: break
         }
       }
@@ -9038,6 +9109,24 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       if _storage._alternateSendMode != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._alternateSendMode, fieldNumber: 23)
       }
+      if _storage._supportsSwarm != false {
+        try visitor.visitSingularBoolField(value: _storage._supportsSwarm, fieldNumber: 24)
+      }
+      if _storage._swarmEnabled != false {
+        try visitor.visitSingularBoolField(value: _storage._swarmEnabled, fieldNumber: 25)
+      }
+      try { if let v = _storage._swarmLabel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 26)
+      } }()
+      try { if let v = _storage._swarmA11YLabel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
+      } }()
+      if !_storage._promptSlashCommands.isEmpty {
+        try visitor.visitRepeatedStringField(value: _storage._promptSlashCommands, fieldNumber: 28)
+      }
+      if _storage._showSlashWarning != false {
+        try visitor.visitSingularBoolField(value: _storage._showSlashWarning, fieldNumber: 29)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -9070,6 +9159,12 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if _storage._imagesWaitIdle != rhs_storage._imagesWaitIdle {return false}
         if _storage._imagesWaitIdleText != rhs_storage._imagesWaitIdleText {return false}
         if _storage._alternateSendMode != rhs_storage._alternateSendMode {return false}
+        if _storage._supportsSwarm != rhs_storage._supportsSwarm {return false}
+        if _storage._swarmEnabled != rhs_storage._swarmEnabled {return false}
+        if _storage._swarmLabel != rhs_storage._swarmLabel {return false}
+        if _storage._swarmA11YLabel != rhs_storage._swarmA11YLabel {return false}
+        if _storage._promptSlashCommands != rhs_storage._promptSlashCommands {return false}
+        if _storage._showSlashWarning != rhs_storage._showSlashWarning {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -12634,6 +12729,41 @@ extension PBSessionSetDockFoldAction: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if lhs.sessionID != rhs.sessionID {return false}
     if lhs.foldKey != rhs.foldKey {return false}
     if lhs.folded != rhs.folded {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBSessionSetSwarmAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SessionSetSwarmAction"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{1}enabled\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.enabled) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.sessionID.isEmpty {
+      try visitor.visitSingularStringField(value: self.sessionID, fieldNumber: 1)
+    }
+    if self.enabled != false {
+      try visitor.visitSingularBoolField(value: self.enabled, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSessionSetSwarmAction, rhs: PBSessionSetSwarmAction) -> Bool {
+    if lhs.sessionID != rhs.sessionID {return false}
+    if lhs.enabled != rhs.enabled {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

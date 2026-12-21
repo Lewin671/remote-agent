@@ -117,6 +117,12 @@ type MidTurnSteerer interface {
 	PromoteSteer(t Term, submitted func() bool) error
 }
 
+// SwarmSupport is optionally implemented by adapters whose CLI supports /swarm
+// multi-agent coordinator mode.
+type SwarmSupport interface {
+	SupportsSwarm() bool
+}
+
 // StatusLineAccount is optionally implemented by adapters whose account quota
 // is reported through a status line.
 type StatusLineAccount interface {

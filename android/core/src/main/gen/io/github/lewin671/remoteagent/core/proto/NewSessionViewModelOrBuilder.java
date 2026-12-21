@@ -430,4 +430,49 @@ public interface NewSessionViewModelOrBuilder extends
    * @return The modelSummaryA11y.
    */
   io.github.lewin671.remoteagent.core.proto.Text getModelSummaryA11Y();
+
+  /**
+   * <code>bool supports_swarm = 47 [json_name = "supportsSwarm"];</code>
+   * @return The supportsSwarm.
+   */
+  boolean getSupportsSwarm();
+
+  /**
+   * <code>bool swarm_enabled = 48 [json_name = "swarmEnabled"];</code>
+   * @return The swarmEnabled.
+   */
+  boolean getSwarmEnabled();
+
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_label = 49 [json_name = "swarmLabel"];</code>
+   * @return Whether the swarmLabel field is set.
+   */
+  boolean hasSwarmLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_label = 49 [json_name = "swarmLabel"];</code>
+   * @return The swarmLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getSwarmLabel();
+
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_a11y_label = 50 [json_name = "swarmA11yLabel"];</code>
+   * @return Whether the swarmA11yLabel field is set.
+   */
+  boolean hasSwarmA11YLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_a11y_label = 50 [json_name = "swarmA11yLabel"];</code>
+   * @return The swarmA11yLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getSwarmA11YLabel();
+
+  /**
+   * <code>.remoteagent.core.v1.Text prompt_placeholder = 51 [json_name = "promptPlaceholder"];</code>
+   * @return Whether the promptPlaceholder field is set.
+   */
+  boolean hasPromptPlaceholder();
+  /**
+   * <code>.remoteagent.core.v1.Text prompt_placeholder = 51 [json_name = "promptPlaceholder"];</code>
+   * @return The promptPlaceholder.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getPromptPlaceholder();
 }

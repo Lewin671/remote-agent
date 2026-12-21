@@ -246,4 +246,15 @@ message NewSessionViewModel {
   AttachmentDraftView draft = 44;
   string orchestrator_summary = 45;
   Text model_summary_a11y = 46;
+  bool supports_swarm = 47;
+  bool swarm_enabled = 48;
+  Text swarm_label = 49;
+  Text swarm_a11y_label = 50;
+  Text prompt_placeholder = 51;
+}
+
+// NewSessionSetSwarmAction toggles one-shot Swarm mode on the active New Task draft.
+message NewSessionSetSwarmAction {
+  string project_key = 1;
+  bool enabled = 2;
 }

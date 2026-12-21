@@ -150,6 +150,28 @@ func TestAnalyzeScreens(t *testing.T) {
 			t.Errorf("expected DraftEmpty=true")
 		}
 	})
+
+	t.Run("swarm-board-1.6.1", func(t *testing.T) {
+		styled := readScreenFixture(t, "swarm-board-1.6.1.txt")
+		scr := a.Analyze(styled)
+		if scr.Popup != "swarm board" {
+			t.Errorf("expected Popup='swarm board', got %q (%+v)", scr.Popup, scr)
+		}
+		if scr.ComposerReady || scr.DraftEmpty {
+			t.Errorf("swarm board must not report composer ready: %+v", scr)
+		}
+	})
+
+	t.Run("swarm-strip-1.6.1", func(t *testing.T) {
+		styled := readScreenFixture(t, "swarm-strip-1.6.1.txt")
+		scr := a.Analyze(styled)
+		if scr.Popup != "" {
+			t.Errorf("swarm status strip must not be treated as popup, got %q", scr.Popup)
+		}
+		if !scr.ComposerReady || !scr.DraftEmpty || scr.Busy {
+			t.Errorf("expected idle empty composer above swarm status strip, got %+v", scr)
+		}
+	})
 }
 
 func TestAuditMenusAndBackgroundInterrupt(t *testing.T) {

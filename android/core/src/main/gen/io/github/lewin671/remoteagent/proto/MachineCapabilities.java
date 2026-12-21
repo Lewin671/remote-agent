@@ -702,6 +702,44 @@ public  final class MachineCapabilities extends
     blobChunkBytes_ = 0;
   }
 
+  public static final int AGY_SWARM_FIELD_NUMBER = 24;
+  private boolean agySwarm_;
+  /**
+   * <pre>
+   * Antigravity CLI supports /swarm multi-agent coordinator mode (agy &gt;= 1.5.5).
+   * </pre>
+   *
+   * <code>bool agy_swarm = 24 [json_name = "agySwarm"];</code>
+   * @return The agySwarm.
+   */
+  @java.lang.Override
+  public boolean getAgySwarm() {
+    return agySwarm_;
+  }
+  /**
+   * <pre>
+   * Antigravity CLI supports /swarm multi-agent coordinator mode (agy &gt;= 1.5.5).
+   * </pre>
+   *
+   * <code>bool agy_swarm = 24 [json_name = "agySwarm"];</code>
+   * @param value The agySwarm to set.
+   */
+  private void setAgySwarm(boolean value) {
+    
+    agySwarm_ = value;
+  }
+  /**
+   * <pre>
+   * Antigravity CLI supports /swarm multi-agent coordinator mode (agy &gt;= 1.5.5).
+   * </pre>
+   *
+   * <code>bool agy_swarm = 24 [json_name = "agySwarm"];</code>
+   */
+  private void clearAgySwarm() {
+
+    agySwarm_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.proto.MachineCapabilities parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1500,6 +1538,46 @@ public  final class MachineCapabilities extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Antigravity CLI supports /swarm multi-agent coordinator mode (agy &gt;= 1.5.5).
+     * </pre>
+     *
+     * <code>bool agy_swarm = 24 [json_name = "agySwarm"];</code>
+     * @return The agySwarm.
+     */
+    @java.lang.Override
+    public boolean getAgySwarm() {
+      return instance.getAgySwarm();
+    }
+    /**
+     * <pre>
+     * Antigravity CLI supports /swarm multi-agent coordinator mode (agy &gt;= 1.5.5).
+     * </pre>
+     *
+     * <code>bool agy_swarm = 24 [json_name = "agySwarm"];</code>
+     * @param value The agySwarm to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAgySwarm(boolean value) {
+      copyOnWrite();
+      instance.setAgySwarm(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Antigravity CLI supports /swarm multi-agent coordinator mode (agy &gt;= 1.5.5).
+     * </pre>
+     *
+     * <code>bool agy_swarm = 24 [json_name = "agySwarm"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAgySwarm() {
+      copyOnWrite();
+      instance.clearAgySwarm();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.MachineCapabilities)
   }
   @java.lang.Override
@@ -1532,11 +1610,12 @@ public  final class MachineCapabilities extends
             "cliSwitches_",
             "sessionSnapshots_",
             "blobChunkBytes_",
+            "agySwarm_",
           };
           java.lang.String info =
-              "\u0000\u0010\u0000\u0000\u0002\u0017\u0010\u0000\u0001\u0000\u0002\u0007\u0003\u0004" +
+              "\u0000\u0011\u0000\u0000\u0002\u0018\u0011\u0000\u0001\u0000\u0002\u0007\u0003\u0004" +
               "\u0004\u0002\u0006,\n\u0007\f\u0007\r\u0007\u000e\u0002\u000f\u0004\u0010\u0007\u0011" +
-              "\u0002\u0013\u0007\u0014\u0007\u0015\u0007\u0016\u0007\u0017\u000b";
+              "\u0002\u0013\u0007\u0014\u0007\u0015\u0007\u0016\u0007\u0017\u000b\u0018\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

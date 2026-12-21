@@ -28,6 +28,19 @@ import { keepComposerFocus, useComposerMenuDismiss } from "./ComposerPicker";
 const DRAFT_MAX = 150;
 const LONG_PRESS_MS = 420;
 
+export function needsSlashWarning(raw: string, allowed?: readonly string[]): boolean {
+  const t = raw.trim();
+  if (!t.startsWith("/")) return false;
+  if (!allowed || allowed.length === 0) return true;
+  const ws = t.search(/[ \t\r\n]/);
+  const cmd = ws >= 0 ? t.slice(0, ws) : t;
+  const rest = ws >= 0 ? t.slice(ws).trim() : "";
+  if (!allowed.includes(cmd)) return true;
+  if (cmd === "/plan") return rest === "";
+  if (cmd === "/swarm") return rest === "board" || /^board[ \t\r\n]/.test(rest);
+  return false;
+}
+
 function sizesItself(el: HTMLElement): boolean {
   return typeof CSS !== "undefined" && !!CSS.supports?.("field-sizing", "content") && getComputedStyle(el).getPropertyValue("field-sizing") === "content";
 }
@@ -71,6 +84,7 @@ export function Composer({
   onSend,
   onInterrupt,
   onEditLatest,
+  onSetSwarm,
   draft,
   onDraft,
   draftView,
@@ -87,6 +101,7 @@ export function Composer({
   onSend: (text: string, mode: SendMode) => void;
   onInterrupt: () => void;
   onEditLatest?: () => void;
+  onSetSwarm?: (enabled: boolean) => void;
   draft: string;
   onDraft: (text: string) => void;
   draftView?: AttachmentDraftView;
@@ -148,7 +163,7 @@ export function Composer({
   const submit = (force = false, sendMode: SendMode = defaultMode) => {
     setAltOpen(false);
     if (!canSend) return;
-    if (t.startsWith("/") && !force && !itemCount) return setSlash(sendMode);
+    if (needsSlashWarning(t, composer?.promptSlashCommands) && !force && !itemCount) return setSlash(sendMode);
     onSend(t, sendMode);
     if (!draftView) setText("");
   };
@@ -294,6 +309,23 @@ export function Composer({
           }}
           aria-label={i18n.t("composer.message")}
         />
+        {composer?.supportsSwarm && (
+          <div className="cbar-tools">
+            <button
+              type="button"
+              className={"tok swarm-toggle" + (composer.swarmEnabled ? " on" : "")}
+              disabled={offline}
+              aria-pressed={composer.swarmEnabled}
+              aria-label={renderText(composer.swarmA11yLabel) || i18n.t("composer.swarm_a11y")}
+              onPointerDown={keepComposerFocus}
+              onMouseDown={keepComposerFocus}
+              onClick={() => onSetSwarm?.(!composer.swarmEnabled)}
+            >
+              <span className="swarm-dot" aria-hidden="true" />
+              <span>{renderText(composer.swarmLabel) || i18n.t("composer.swarm_label")}</span>
+            </button>
+          </div>
+        )}
         <Swap k={stopping ? "stop" : "send"} className="mo-send" hold>
           {send}
         </Swap>

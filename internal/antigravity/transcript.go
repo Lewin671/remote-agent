@@ -52,6 +52,7 @@ type transcriptMedia struct {
 type pendingCall struct {
 	id, name, title, input, digest string
 	kind                           pb.ToolKind
+	swarmAction                    string
 	isPlan                         bool
 	plan                           *agent.PlanFacts
 	artifact                       string
@@ -96,6 +97,7 @@ type Parser struct {
 	lineIndex             int
 	inTurn                bool
 	sawTurnStep           bool
+	turnWaitDone          bool
 	turnID                string
 	pendingCalls          map[int64]pendingCall
 	questions             map[string]*pb.QuestionAsked
@@ -127,9 +129,11 @@ func (p *Parser) Replay(e *pb.Event) {
 	case *pb.Event_TurnStarted:
 		p.inTurn, p.turnID = true, e.TurnId
 		p.sawTurnStep = false
+		p.turnWaitDone = false
 	case *pb.Event_TurnEnded:
 		p.inTurn = false
 		p.sawTurnStep = false
+		p.turnWaitDone = false
 		p.pendingOutcome = nil
 		p.pendingTime = ""
 		clear(p.pendingCalls)
@@ -174,6 +178,8 @@ func (p *Parser) Replay(e *pb.Event) {
 func (p *Parser) Reset() {
 	p.lineIndex = 0
 	p.inTurn = false
+	p.sawTurnStep = false
+	p.turnWaitDone = false
 	p.turnID = ""
 	clear(p.pendingCalls)
 	clear(p.questions)
@@ -272,10 +278,12 @@ read:
 		p.pendingOutcome, p.pendingTime, p.pendingLine = rebuilt.pendingOutcome, rebuilt.pendingTime, rebuilt.pendingLine
 		p.pendingCalls = rebuilt.pendingCalls
 		p.sawTurnStep = p.sawTurnStep || rebuilt.sawTurnStep
+		p.turnWaitDone = rebuilt.turnWaitDone
 	} else {
 		p.pendingOutcome = nil
 		p.pendingTime = ""
 		p.sawTurnStep = false
+		p.turnWaitDone = false
 		clear(p.pendingCalls)
 	}
 	return nil
@@ -419,6 +427,7 @@ func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 	start := func() {
 		p.inTurn = true
 		p.sawTurnStep = false
+		p.turnWaitDone = false
 		p.turnID = nativeCallID(p.conversation, r.StepIndex)
 		emit(&pb.TurnStarted{})
 		if p.ctx != nil {
@@ -432,9 +441,9 @@ func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 		if planWrapped {
 			text = strings.TrimPrefix(text, "/plan ")
 		}
-		if !planWrapped && strings.HasPrefix(text, "/") {
+		if !planWrapped && strings.HasPrefix(text, "/") && !isPromptSlashRecord(text, r.Content) {
 			break
-		} // slash command, not a model turn
+		} // UI/control slash command (e.g. /compact), not a model turn
 		var reviews []string
 		for _, line := range strings.Split(text, "\n") {
 			line = strings.TrimSpace(line)
@@ -512,6 +521,7 @@ func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 	case "PLANNER_RESPONSE":
 		p.pendingOutcome = nil
 		p.pendingTime = ""
+		p.turnWaitDone = false
 		if !p.inTurn {
 			start()
 		} // background continuation after an earlier Stop
@@ -535,7 +545,7 @@ func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 			}
 			digest := agent.InputDigest(tc.Name, args)
 			input, _ := truncateUTF8(string(args), maxToolFieldBytes)
-			call := pendingCall{id: id, name: tc.Name, title: describeTool(tc.Name, args).title, input: input, digest: digest, kind: toolKindFor(tc.Name)}
+			call := pendingCall{id: id, name: tc.Name, title: describeTool(tc.Name, args).title, input: input, digest: digest, kind: toolKindFor(tc.Name), swarmAction: swarmToolAction(tc.Name, args)}
 			if tc.Name == "write_file" {
 				call.artifact = userFacingArtifactPath(args)
 			}
@@ -627,10 +637,20 @@ func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 			}
 			output, truncated := truncateUTF8(r.Content, maxToolFieldBytes)
 			background := pb.ToolBackground_TOOL_BACKGROUND_UNSPECIFIED
-			if strings.Contains(r.Content, "Tool is running as a background task") || call.name == "invoke_subagent" {
+			if strings.Contains(r.Content, "Tool is running as a background task") ||
+				call.name == "invoke_subagent" ||
+				(r.Status != "ERROR" && (call.name == "swarm_wait" || (call.name == "swarm" && (call.swarmAction == "add" || call.swarmAction == "join")))) {
 				background = pb.ToolBackground_TOOL_BACKGROUND_TIMED_OUT
 			}
+			if call.name == "swarm_wait" && r.Status != "ERROR" {
+				p.turnWaitDone = true
+			}
 			emit(&pb.ToolCall{Background: background, CallId: call.id, Kind: call.kind, ItemType: call.name, Title: call.title, Input: call.input, InputDigest: call.digest, Output: output, OutputTruncated: truncated, Status: status, Images: p.readMedia(r.Media, pb.ImageSource_IMAGE_SOURCE_TOOL)})
+		}
+		if p.inTurn && p.turnWaitDone && len(p.pendingCalls) == 0 {
+			p.pendingOutcome = &pb.TurnEnded{Outcome: pb.TurnOutcome_TURN_OUTCOME_COMPLETED}
+			p.pendingTime = r.CreatedAt
+			p.pendingLine = line
 		}
 	case "CHECKPOINT":
 		emit(&pb.SettingsChanged{Compacted: true})
@@ -888,6 +908,10 @@ func describeTool(name string, raw json.RawMessage) toolDesc {
 	var m map[string]any
 	_ = json.Unmarshal(raw, &m)
 
+	if desc, ok := describeSwarmTool(name, m); ok {
+		return desc
+	}
+
 	switch name {
 	case "run_command":
 		if summary, ok := m["toolSummary"].(string); ok && summary != "" {
@@ -1044,7 +1068,7 @@ func (a *Adapter) Submitted(line []byte, match func(string) bool, id string) boo
 		Conversation string `json:"conversationId"`
 		Type         string `json:"type"`
 	}
-	if json.Unmarshal(line, &in) != nil || in.Type == "slash_command" && !strings.HasPrefix(in.Text, "/plan ") {
+	if json.Unmarshal(line, &in) != nil || (in.Type == "slash_command" && !strings.HasPrefix(in.Text, "/plan ") && !isSwarmPrompt(in.Text)) {
 		return false
 	}
 	if id == "" || in.Conversation == "" || in.Conversation != id {
@@ -1174,12 +1198,16 @@ func (p *Parser) EndPlanAnswer(success bool) []*pb.Event {
 	return events
 }
 
-// Plan-mode input is recorded by agy as /plan followed by the actual prompt.
-// This is a native control envelope, not a second human message or a slash-only
-// command; normalize both recorded input and a caller's explicit /plan prompt.
+// Plan-mode and Swarm-mode inputs are recorded by agy with their leading
+// /plan or /swarm command stripped from transcript USER_REQUEST (while
+// history.jsonl retains the full slash-prefixed display line). Normalize both
+// recorded input and a caller's explicit /plan or /swarm prompt.
 func (a *Adapter) NormalizeInput(text string) string {
 	if strings.HasPrefix(text, "/plan ") {
 		return strings.TrimPrefix(text, "/plan ")
+	}
+	if stripped, ok := stripSwarmPromptPrefix(text); ok {
+		return stripped
 	}
 	return text
 }
@@ -1188,7 +1216,7 @@ func (a *Adapter) NormalizeInput(text string) string {
 // Only successfully loaded, conversation-confined image refs supply evidence;
 // plain history text alone can never confirm an image send.
 func (a *Adapter) MessageInputText(message *pb.UserMessage) string {
-	text := message.Text
+	text := a.NormalizeInput(message.Text)
 	if len(agent.ImagePlaceholders(text)) > 0 {
 		return text
 	}

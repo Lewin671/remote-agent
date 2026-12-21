@@ -577,12 +577,20 @@ h1, h2, h3 { font-weight: var(--w7); }
 .pplain { min-height: 26px; padding: 0 4px; font-size: 12px; color: var(--ink3); white-space: nowrap; transition: color var(--m-fast) var(--ease-out), opacity var(--m-fast) var(--ease-out); }
 .pplain:disabled { opacity: .35; }
 
-.cline { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "plus in send"; align-items: end; padding: 6px; column-gap: 6px; min-width: 0; }
-.cline.wrap { grid-template-areas: "in in in" "plus . send"; row-gap: 4px; }
+.cline { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "plus in tools send"; align-items: end; padding: 6px; column-gap: 6px; min-width: 0; }
+.cline.wrap { grid-template-areas: "in in in in" "plus tools . send"; row-gap: 4px; }
 .cline > .attach-wrap { grid-area: plus; }
 .cline > .draft { grid-area: in; min-width: 0; }
+.cline > .cbar-tools { grid-area: tools; display: inline-flex; align-items: center; }
 .cline > .mo-send { grid-area: send; justify-self: end; }
 .cline.wrap > .draft { padding: 8px 10px 2px; }
+.swarm-toggle { flex: none; gap: 5px; height: 34px; padding: 0 10px; border-radius: 17px; background: none; color: var(--ink2); font-size: 13px; font-weight: var(--w5); }
+.swarm-toggle .swarm-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink3); opacity: .55; flex: none; }
+.swarm-toggle.on { background: var(--fill2); color: var(--ink); font-weight: var(--w6); box-shadow: inset 0 0 0 .5px var(--sep); }
+.swarm-toggle.on .swarm-dot { background: var(--ink); opacity: 1; }
+.pbox .acc .swarm-toggle.on { background: var(--fill2); color: var(--ink); font-weight: var(--w6); }
+.wbox .acc .swarm-toggle { background: none; color: var(--ink2); height: 32px; border-radius: 8px; font-size: 13px; }
+.wbox .acc .swarm-toggle.on { background: var(--fill2); color: var(--ink); font-weight: var(--w6); }
 .cm-plus { width: 36px; height: 36px; border-radius: 50%; background: var(--fill); color: var(--ink); font-size: 20px; display: flex; align-items: center; justify-content: center; position: relative; flex: none; }
 .cm-plus::before { content: ""; position: absolute; inset: -4px; }
 .cm-plus[aria-expanded="true"] { background: var(--fill2); }
@@ -1254,7 +1262,9 @@ h1, h2, h3 { font-weight: var(--w7); }
 .desk .cbar .cm-plus { font-size: 18px; }
 .desk .cbar .snd { font-size: 17px; }
 /* A desktop field: the text has the whole width, the controls sit on their own row under it. */
-.desk .cbar .cline { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "in in in" "plus . send"; align-items: center; gap: 4px 8px; padding: 8px; }
+.desk .cbar .cline { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "in in in" "plus tools send"; align-items: center; gap: 4px 8px; padding: 8px; }
+.desk .cbar .cbar-tools { justify-self: start; }
+.desk .cbar .swarm-toggle { height: 32px; border-radius: 8px; font-size: 13px; }
 .desk .cbar .draft { font-size: 15px; line-height: 1.55; min-height: 40px; padding: 6px 8px 2px; }
 .desk .dock { margin: 0 24px 8px; }
 .desk .dock > .tc { border-radius: 14px; padding: 16px 24px; max-width: none; }

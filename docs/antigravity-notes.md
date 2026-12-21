@@ -632,3 +632,20 @@ Gemini Flash 随后达到额度上限。分别用新会话请求 Claude Sonnet 5
   - 当 `  ⎿  Sending to agent...` 显示时按 `↑`（`\x1b[A`），消息会被拉回输入框（`> <原正文>`），与既有 `cancelHeld` 撤回流程兼容。
 - **transcript 记录**：运行中插入的 1 条或多条消息在当前工具的 `GENERIC` 结果写出后，不会触发 `Stop` hook，而是直接在当前轮内按顺序各追加一条 `USER_INPUT`（紧接着进入下一次 `PLANNER_RESPONSE`）。解析器据此将「已有 `PLANNER_RESPONSE`、当前无挂起工具调用且无 `pendingOutcome` 时的普通 `USER_INPUT`」归入当前轮次，不再误判为上一轮中断（`TURN_OUTCOME_ABORTED`）。
 - **步骤清单对忙碌判定的影响**：`agy 1.5.16+` 的 `update_steps` 清单最多在输入框上方展开 7 步加折叠行与排队提示行，会把 Braille spinner 推到输入框上边框 9~16 行之上，因此忙碌检测从上边框向上回扫 25 行（遇横分隔线即停），并同时将 `▸ ... to send immediately)` 与 `⎿ ... Sending to agent...` 视为忙碌信号。
+
+## 18. Swarm 多代理协作模式实测（1.6.1，2026-12-21）
+
+使用独立 tmux socket、本地中继、隔离状态目录与 `gemini-4-hydrogen --effort low` 对 `agy 1.6.1` 的 `/swarm` 多代理协作模式做了端到端实测：
+
+- **入口与日志记录**：
+  - `agy` 自 `1.5.5` 起内置 Swarm 模式，无独立 CLI 启动参数，首轮或会话中途直接提交 `/swarm <任务>` 即可进入协调者流程；`/swarm board`（快捷键 `Alt+S`）为 TUI 全屏看板视图，不触发模型轮次。
+  - `history.jsonl` 对 `/swarm <任务>` 记录完整 `"display": "/swarm <任务>"`（省略 `"type"`），对 `/swarm board` 记录 `"type": "slash_command"`。
+  - `transcript.jsonl` 的 `USER_INPUT` 中，`agy 1.6.1` 会把 `<USER_REQUEST>` 里的前导 `/swarm` 剥离仅保留任务正文（与 `/plan <任务>` 的行为一致）；同时在部分版本或自定义 skill 展开场景下也会保留前导 `/swarm` 或在 `<ADDITIONAL_METADATA>` 附带 `is a [Slash Command]:`。适配器据此在 `NormalizeInput` 与 `MessageInputText` 中对 `/swarm <任务>`（排除裸 `/swarm` 与 `/swarm board`）统一做前导剥离，保证首轮 `transcript.jsonl` 确认与后续轮 `history.jsonl` 确认均返回 `INPUT_STATUS_SUBMITTED`。
+- **协调者工具与子代理生命周期**：
+  - 协调者工具调用包括 `swarm`（`title`、`add`、`kill`、`model`、`status`、`models`、`join`、`channel`）、`post_message`、`read_board` 与 `swarm_wait`。
+  - 协调者派发子代理后会结束当前轮次（或通过 `swarm_wait` 挂起，`Stop` hook 的 `terminationReason` 为 `TERMINAL_STEP_TYPE`），待子代理在消息板发帖提及 `@coordinator` 后由系统注入 `[swarm] new board message #N` 自动唤醒协调者进入下一轮。
+  - 子代理对话目录不创建 `presence/<id>.lock`，因此 `Stop` / `PreToolUse` hook 天然与主会话隔离；主会话在 `Stop` hook 阶段会受限读取 `<home>/brain/<conversation>/.system_generated/swarm/members.json` 与未终止子代理的 `transcript.jsonl` 尾部，若仍有活跃子代理在执行轮次则保持 `FullyIdle = false`，防止 `idle_close` 误杀正在运行的 Swarm。
+- **TUI 状态栏与看板视图**：
+  - Swarm 运行及完成后，输入框下方会渲染由横分隔线包裹的被动状态托盘：`● Swarm  <最新消息摘要> · N posts · alt+s board · alt+x dismiss`（注意 `Swarm` 后为两个空格而非括号）以及活跃子代理行 `● Agent(worker: ...)  ...`。`backgroundRowRE` 放行该托盘后，空闲会话正确报告 `SESSION_STATUS_IDLE` 而非误判为未知弹窗；脱敏样本见 `internal/antigravity/testdata/screen/swarm-strip-1.6.1.txt`。
+  - 按 `Alt+S` 或运行 `/swarm board` 打开全屏看板，首部为 `Swarm board "<标题>" · N posts · [follow: on|off]`，底部操作栏以 `esc back` 结尾，无输入框；适配器将其识别为 `Popup: "swarm board"`（会话状态 `SESSION_STATUS_BLOCKED`，按 `Esc` 返回聊天界面后恢复 `SESSION_STATUS_IDLE`）。脱敏样本见 `internal/antigravity/testdata/screen/swarm-board-1.6.1.txt`。
+

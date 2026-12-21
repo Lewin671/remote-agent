@@ -547,6 +547,12 @@ message SessionComposerView {
   bool images_wait_idle = 21;
   Text images_wait_idle_text = 22;
   remoteagent.v1.SendMode alternate_send_mode = 23;
+  bool supports_swarm = 24;
+  bool swarm_enabled = 25;
+  Text swarm_label = 26;
+  Text swarm_a11y_label = 27;
+  repeated string prompt_slash_commands = 28;
+  bool show_slash_warning = 29;
 }
 
 message SessionTimelineBannerView {
@@ -1195,5 +1201,11 @@ message SessionSetDockFoldAction {
   string session_id = 1;
   string fold_key = 2;
   bool folded = 3;
+}
+
+// SessionSetSwarmAction toggles one-shot Swarm mode on a session composer.
+message SessionSetSwarmAction {
+  string session_id = 1;
+  bool enabled = 2;
 }
 

@@ -323,10 +323,25 @@ func TestSessionAndModelsCommandsEndToEnd(t *testing.T) {
 	}
 
 	createHelp := captureStdout(func() error { return runSession([]string{"create", "--help"}) })
-	for _, want := range []string{"--planner MODEL[:EFFORT]", "--executor MODEL[:EFFORT]"} {
+	for _, want := range []string{"--planner MODEL[:EFFORT]", "--executor MODEL[:EFFORT]", "--swarm"} {
 		if !strings.Contains(createHelp, want) {
 			t.Fatalf("session create --help missing %q:\n%s", want, createHelp)
 		}
+	}
+
+	reqSwarm, _, err := parseNewOptions([]string{"--agent", "agy", "--swarm", "--prompt", "split task"}, strings.NewReader(""), func() (string, error) { return "/work", nil }, nil)
+	if err != nil || reqSwarm.Prompt != "/swarm split task" {
+		t.Fatalf("parseNewOptions --swarm = (%+v, %v), want prompt '/swarm split task'", reqSwarm, err)
+	}
+	reqSwarmDedup, _, err := parseNewOptions([]string{"--agent", "agy", "--swarm", "--prompt", "/swarm split task"}, strings.NewReader(""), func() (string, error) { return "/work", nil }, nil)
+	if err != nil || reqSwarmDedup.Prompt != "/swarm split task" {
+		t.Fatalf("parseNewOptions --swarm dedup = (%+v, %v), want prompt '/swarm split task'", reqSwarmDedup, err)
+	}
+	if _, _, err := parseNewOptions([]string{"--agent", "codex", "--swarm", "--prompt", "x"}, strings.NewReader(""), func() (string, error) { return "/work", nil }, nil); err == nil {
+		t.Fatal("expected error for --swarm with codex")
+	}
+	if _, _, err := parseNewOptions([]string{"--agent", "agy", "--swarm"}, strings.NewReader(""), func() (string, error) { return "/work", nil }, nil); err == nil {
+		t.Fatal("expected error for --swarm without --prompt")
 	}
 
 	modelHelp := captureStdout(func() error { return runSession([]string{"model", "--help"}) })
@@ -435,5 +450,12 @@ func TestSessionAndModelsCommandsEndToEnd(t *testing.T) {
 		if removedSessionCommands[flat] == "" {
 			t.Fatalf("missing migration target for removed command %q", flat)
 		}
+	}
+
+	if got := formatSwarmPrompt("\n/swarm fix auth"); got != "/swarm fix auth" {
+		t.Fatalf("formatSwarmPrompt leading newline = %q", got)
+	}
+	if got := formatSwarmPrompt("  /swarm fix auth"); got != "/swarm fix auth" {
+		t.Fatalf("formatSwarmPrompt leading spaces = %q", got)
 	}
 }

@@ -146,6 +146,9 @@
     <string name="composer_shortcut">"Message · %1$s to send"</string>
     <string name="composer_slash_note" formatted="false">"Content starting with / will be sent to the model as a regular message instead of running a slash command."</string>
     <string name="composer_slash_title" formatted="false">"Send as a regular message?"</string>
+    <string name="composer_swarm_a11y" formatted="false">"Swarm multi-agent mode (this message only)"</string>
+    <string name="composer_swarm_label" formatted="false">"Swarm"</string>
+    <string name="composer_swarm_placeholder" formatted="false">"Describe a task to run as a Swarm…"</string>
     <string name="composer_unconfirmed" formatted="false">"Possibly not sent: written to terminal but unconfirmed"</string>
     <string name="composer_write_failed" formatted="false">"Could not write to terminal"</string>
     <string name="connection_android_disconnected_at">"Disconnected at  %1$s"</string>
@@ -771,6 +774,7 @@
     <string name="new_session_start_shortcut">"%1$s Start"</string>
     <string name="new_session_start_unknown">"Start unconfirmed: %1$s. Retrying sends the same request and will not start another session."</string>
     <string name="new_session_starting_on">"Starting on %1$s…"</string>
+    <string name="new_session_swarm_placeholder" formatted="false">"Describe a task to run as a Swarm…"</string>
     <string name="new_session_unexpected_reply" formatted="false">"Unexpected response"</string>
     <string name="new_session_unknown_start_retry" formatted="false">"The last start has an unknown result. Send again to retry the same request; the computer will not start it twice."</string>
     <string name="new_session_use_machine">"Use %1$s"</string>

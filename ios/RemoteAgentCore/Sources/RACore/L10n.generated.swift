@@ -183,6 +183,9 @@ public enum L10n {
     public static func composerShortcut(keys: String, locale: String = MessageLocale.current) -> String { f("composer_shortcut", locale, [keys]) }
     public static func composerSlashNote(locale: String = MessageLocale.current) -> String { f("composer_slash_note", locale) }
     public static func composerSlashTitle(locale: String = MessageLocale.current) -> String { f("composer_slash_title", locale) }
+    public static func composerSwarmA11Y(locale: String = MessageLocale.current) -> String { f("composer_swarm_a11y", locale) }
+    public static func composerSwarmLabel(locale: String = MessageLocale.current) -> String { f("composer_swarm_label", locale) }
+    public static func composerSwarmPlaceholder(locale: String = MessageLocale.current) -> String { f("composer_swarm_placeholder", locale) }
     public static func composerUnconfirmed(locale: String = MessageLocale.current) -> String { f("composer_unconfirmed", locale) }
     public static func composerWriteFailed(locale: String = MessageLocale.current) -> String { f("composer_write_failed", locale) }
     public static func connectionChecking(locale: String = MessageLocale.current) -> String { f("connection_checking", locale) }
@@ -726,6 +729,7 @@ public enum L10n {
     public static func newSessionStartShortcut(keys: String, locale: String = MessageLocale.current) -> String { f("new_session_start_shortcut", locale, [keys]) }
     public static func newSessionStartUnknown(reason: String, locale: String = MessageLocale.current) -> String { f("new_session_start_unknown", locale, [reason]) }
     public static func newSessionStartingOn(name: String, locale: String = MessageLocale.current) -> String { f("new_session_starting_on", locale, [name]) }
+    public static func newSessionSwarmPlaceholder(locale: String = MessageLocale.current) -> String { f("new_session_swarm_placeholder", locale) }
     public static func newSessionUnexpectedReply(locale: String = MessageLocale.current) -> String { f("new_session_unexpected_reply", locale) }
     public static func newSessionUnknownStartRetry(locale: String = MessageLocale.current) -> String { f("new_session_unknown_start_retry", locale) }
     public static func newSessionUseMachine(name: String, locale: String = MessageLocale.current) -> String { f("new_session_use_machine", locale, [name]) }
@@ -2283,6 +2287,9 @@ public enum L10nMessage {
     public static func composerShortcut(keys: String) -> LocalizedMessage { .init(key: "composer_shortcut", arguments: [.string(keys)]) }
     public static func composerSlashNote() -> LocalizedMessage { .init(key: "composer_slash_note") }
     public static func composerSlashTitle() -> LocalizedMessage { .init(key: "composer_slash_title") }
+    public static func composerSwarmA11Y() -> LocalizedMessage { .init(key: "composer_swarm_a11y") }
+    public static func composerSwarmLabel() -> LocalizedMessage { .init(key: "composer_swarm_label") }
+    public static func composerSwarmPlaceholder() -> LocalizedMessage { .init(key: "composer_swarm_placeholder") }
     public static func composerUnconfirmed() -> LocalizedMessage { .init(key: "composer_unconfirmed") }
     public static func composerWriteFailed() -> LocalizedMessage { .init(key: "composer_write_failed") }
     public static func connectionChecking() -> LocalizedMessage { .init(key: "connection_checking") }
@@ -2826,6 +2833,7 @@ public enum L10nMessage {
     public static func newSessionStartShortcut(keys: String) -> LocalizedMessage { .init(key: "new_session_start_shortcut", arguments: [.string(keys)]) }
     public static func newSessionStartUnknown(reason: String) -> LocalizedMessage { .init(key: "new_session_start_unknown", arguments: [.string(reason)]) }
     public static func newSessionStartingOn(name: String) -> LocalizedMessage { .init(key: "new_session_starting_on", arguments: [.string(name)]) }
+    public static func newSessionSwarmPlaceholder() -> LocalizedMessage { .init(key: "new_session_swarm_placeholder") }
     public static func newSessionUnexpectedReply() -> LocalizedMessage { .init(key: "new_session_unexpected_reply") }
     public static func newSessionUnknownStartRetry() -> LocalizedMessage { .init(key: "new_session_unknown_start_retry") }
     public static func newSessionUseMachine(name: String) -> LocalizedMessage { .init(key: "new_session_use_machine", arguments: [.string(name)]) }
@@ -4393,33 +4401,34 @@ composer.android_unknown_reason,composer.answer_first_placeholder,composer.compu
 composer.images_wait_idle_note,composer.input_unconfirmed,composer.ios_connect_send,composer.message
 composer.message_fallback,composer.message_unconfirmed,composer.not_written,composer.plan_placeholder
 composer.ready_timeout,composer.restore,composer.running_placeholder,composer.running_queue_placeholder,composer.send
-composer.send_after,composer.slash_note,composer.slash_title,composer.unconfirmed,composer.write_failed
-connection.checking,connection.connected,connection.connecting,connection.connecting_conn_check
-connection.connecting_conn_check_label,connection.ios_explanation,connection.ios_retry_now,connection.latency_computer
-connection.latency_computer_no_reply,connection.latency_footer_breakdown
-connection.latency_is_one_round_trip_the_server_row_measures,connection.latency_local,connection.latency_network
-connection.latency_no_reply,connection.latency_outdated,connection.latency_outdated_all
-connection.latency_outdated_computer,connection.latency_pending,connection.latency_rerouted,connection.latency_slow
-connection.latency_wait_direct,connection.live_push,connection.live_push_is_not_connected,connection.local_network
-connection.network_required,connection.no_network,connection.no_network_empty,connection.no_network_previous
-connection.no_response,connection.no_server,connection.not_checked,connection.previous_below
-connection.quality_approval_routes,connection.quality_clear,connection.quality_clear_confirm,connection.quality_copy
-connection.quality_direct_attempts,connection.quality_direct_fails,connection.quality_direct_pairs
-connection.quality_fg_resume,connection.quality_net_recovery,connection.quality_relay_drops
-connection.quality_relay_reasons,connection.quality_relay_recovery,connection.reconnect_now,connection.reconnecting
-connection.reconnecting_conn_check,connection.reconnecting_conn_check_label,connection.server_retrying
-connection.test_again,connection.this_device_has_no_network_it_will_reconnect_when,connection.unavailable
-connection.unreachable,connection.working,dock.agy_plan_note,dock.answer_title,dock.claude_plan_note,dock.handle
-dock.handle_terminal,dock.ios_question_answered,dock.multiselect,dock.none_fit,dock.other_terminal
-dock.plan_clear_record,dock.plan_full,dock.plan_implement_record,dock.plan_keep,dock.plan_unread,dock.question_answered
-dock.question_changed,dock.recommended,dock.select_then_submit,dock.submitting,dock.trust_folder
-dock.waiting_confirmation,errors.cannot_connect_to_terminal,errors.client_out_of_date,errors.command_failed
-errors.connection_timed_out,errors.connection_timed_out_reconnecting,errors.disconnected_from_server
-errors.establishing_push_connection,errors.executed_result_unavailable,errors.history_could_not_continue_loading_retry
-errors.history_has_a_gap_retry,errors.history_keys_unavailable_records_from_before_recovery_cannot_be
-errors.image_content_does_not_match_its_format,errors.invalid_ciphertext_signature_key_or_content_verification_failed
-errors.invalid_command,errors.ios_cannot_find_the_server_check_your_network,errors.ios_invalid_server_address
-errors.ios_terminal_closed,errors.it_may_have_been_deleted_or_belong_to_a
+composer.send_after,composer.slash_note,composer.slash_title,composer.swarm_a11y,composer.swarm_label
+composer.swarm_placeholder,composer.unconfirmed,composer.write_failed,connection.checking,connection.connected
+connection.connecting,connection.connecting_conn_check,connection.connecting_conn_check_label,connection.ios_explanation
+connection.ios_retry_now,connection.latency_computer,connection.latency_computer_no_reply
+connection.latency_footer_breakdown,connection.latency_is_one_round_trip_the_server_row_measures
+connection.latency_local,connection.latency_network,connection.latency_no_reply,connection.latency_outdated
+connection.latency_outdated_all,connection.latency_outdated_computer,connection.latency_pending
+connection.latency_rerouted,connection.latency_slow,connection.latency_wait_direct,connection.live_push
+connection.live_push_is_not_connected,connection.local_network,connection.network_required,connection.no_network
+connection.no_network_empty,connection.no_network_previous,connection.no_response,connection.no_server
+connection.not_checked,connection.previous_below,connection.quality_approval_routes,connection.quality_clear
+connection.quality_clear_confirm,connection.quality_copy,connection.quality_direct_attempts
+connection.quality_direct_fails,connection.quality_direct_pairs,connection.quality_fg_resume
+connection.quality_net_recovery,connection.quality_relay_drops,connection.quality_relay_reasons
+connection.quality_relay_recovery,connection.reconnect_now,connection.reconnecting,connection.reconnecting_conn_check
+connection.reconnecting_conn_check_label,connection.server_retrying,connection.test_again
+connection.this_device_has_no_network_it_will_reconnect_when,connection.unavailable,connection.unreachable
+connection.working,dock.agy_plan_note,dock.answer_title,dock.claude_plan_note,dock.handle,dock.handle_terminal
+dock.ios_question_answered,dock.multiselect,dock.none_fit,dock.other_terminal,dock.plan_clear_record,dock.plan_full
+dock.plan_implement_record,dock.plan_keep,dock.plan_unread,dock.question_answered,dock.question_changed,dock.recommended
+dock.select_then_submit,dock.submitting,dock.trust_folder,dock.waiting_confirmation,errors.cannot_connect_to_terminal
+errors.client_out_of_date,errors.command_failed,errors.connection_timed_out,errors.connection_timed_out_reconnecting
+errors.disconnected_from_server,errors.establishing_push_connection,errors.executed_result_unavailable
+errors.history_could_not_continue_loading_retry,errors.history_has_a_gap_retry
+errors.history_keys_unavailable_records_from_before_recovery_cannot_be,errors.image_content_does_not_match_its_format
+errors.invalid_ciphertext_signature_key_or_content_verification_failed,errors.invalid_command
+errors.ios_cannot_find_the_server_check_your_network,errors.ios_invalid_server_address,errors.ios_terminal_closed
+errors.it_may_have_been_deleted_or_belong_to_a
 errors.membership_chain_conflict_security_operations_stopped_verify_devices_and
 errors.names_can_only_be_changed_on_that_device,errors.not_connected
 errors.other_clients_kept_changing_the_project_list_changes_could,errors.push_backlog_reconnecting
@@ -4495,8 +4504,8 @@ new_session.follow_cli,new_session.ios_abandon,new_session.ios_attach,new_sessio
 new_session.ios_change_project,new_session.ios_choose_project,new_session.ios_cli_label,new_session.ios_describe
 new_session.ios_prompt_label,new_session.ios_start,new_session.ios_where,new_session.permissions,new_session.prompt
 new_session.reading_previous,new_session.reading_settings,new_session.removed_blocked,new_session.retry_save
-new_session.save_failed,new_session.saved_machine_unavailable_choose,new_session.start,new_session.unexpected_reply
-new_session.unknown_start_retry,notifications.android_a_conversation_turn_finished
+new_session.save_failed,new_session.saved_machine_unavailable_choose,new_session.start,new_session.swarm_placeholder
+new_session.unexpected_reply,new_session.unknown_start_retry,notifications.android_a_conversation_turn_finished
 notifications.android_a_session_needs_your_attention,notifications.android_background_push_is_disabled_in_this_build
 notifications.android_fix,notifications.android_system_notification_permission_is_disabled
 notifications.scheduled_tasks_have_new_results,notifications.the_browser_did_not_allow_notifications,projects.add_again

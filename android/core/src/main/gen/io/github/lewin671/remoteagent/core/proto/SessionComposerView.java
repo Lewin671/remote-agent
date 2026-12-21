@@ -16,6 +16,7 @@ public  final class SessionComposerView extends
     SessionComposerViewOrBuilder {
   private SessionComposerView() {
     retainedAttachmentRequestIds_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
+    promptSlashCommands_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
   }
   private int bitField0_;
   public static final int ENABLED_FIELD_NUMBER = 1;
@@ -891,6 +892,275 @@ public  final class SessionComposerView extends
   private void clearAlternateSendMode() {
 
     alternateSendMode_ = 0;
+  }
+
+  public static final int SUPPORTS_SWARM_FIELD_NUMBER = 24;
+  private boolean supportsSwarm_;
+  /**
+   * <code>bool supports_swarm = 24 [json_name = "supportsSwarm"];</code>
+   * @return The supportsSwarm.
+   */
+  @java.lang.Override
+  public boolean getSupportsSwarm() {
+    return supportsSwarm_;
+  }
+  /**
+   * <code>bool supports_swarm = 24 [json_name = "supportsSwarm"];</code>
+   * @param value The supportsSwarm to set.
+   */
+  private void setSupportsSwarm(boolean value) {
+    
+    supportsSwarm_ = value;
+  }
+  /**
+   * <code>bool supports_swarm = 24 [json_name = "supportsSwarm"];</code>
+   */
+  private void clearSupportsSwarm() {
+
+    supportsSwarm_ = false;
+  }
+
+  public static final int SWARM_ENABLED_FIELD_NUMBER = 25;
+  private boolean swarmEnabled_;
+  /**
+   * <code>bool swarm_enabled = 25 [json_name = "swarmEnabled"];</code>
+   * @return The swarmEnabled.
+   */
+  @java.lang.Override
+  public boolean getSwarmEnabled() {
+    return swarmEnabled_;
+  }
+  /**
+   * <code>bool swarm_enabled = 25 [json_name = "swarmEnabled"];</code>
+   * @param value The swarmEnabled to set.
+   */
+  private void setSwarmEnabled(boolean value) {
+    
+    swarmEnabled_ = value;
+  }
+  /**
+   * <code>bool swarm_enabled = 25 [json_name = "swarmEnabled"];</code>
+   */
+  private void clearSwarmEnabled() {
+
+    swarmEnabled_ = false;
+  }
+
+  public static final int SWARM_LABEL_FIELD_NUMBER = 26;
+  private io.github.lewin671.remoteagent.core.proto.Text swarmLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_label = 26 [json_name = "swarmLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasSwarmLabel() {
+    return ((bitField0_ & 0x00000100) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_label = 26 [json_name = "swarmLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getSwarmLabel() {
+    return swarmLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : swarmLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_label = 26 [json_name = "swarmLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setSwarmLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    swarmLabel_ = value;
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_label = 26 [json_name = "swarmLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeSwarmLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (swarmLabel_ != null &&
+        swarmLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      swarmLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(swarmLabel_).mergeFrom(value).buildPartial();
+    } else {
+      swarmLabel_ = value;
+    }
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_label = 26 [json_name = "swarmLabel"];</code>
+   */
+  private void clearSwarmLabel() {
+    swarmLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000100);
+  }
+
+  public static final int SWARM_A11Y_LABEL_FIELD_NUMBER = 27;
+  private io.github.lewin671.remoteagent.core.proto.Text swarmA11YLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_a11y_label = 27 [json_name = "swarmA11yLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasSwarmA11YLabel() {
+    return ((bitField0_ & 0x00000200) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_a11y_label = 27 [json_name = "swarmA11yLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getSwarmA11YLabel() {
+    return swarmA11YLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : swarmA11YLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_a11y_label = 27 [json_name = "swarmA11yLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setSwarmA11YLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    swarmA11YLabel_ = value;
+    bitField0_ |= 0x00000200;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_a11y_label = 27 [json_name = "swarmA11yLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeSwarmA11YLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (swarmA11YLabel_ != null &&
+        swarmA11YLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      swarmA11YLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(swarmA11YLabel_).mergeFrom(value).buildPartial();
+    } else {
+      swarmA11YLabel_ = value;
+    }
+    bitField0_ |= 0x00000200;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text swarm_a11y_label = 27 [json_name = "swarmA11yLabel"];</code>
+   */
+  private void clearSwarmA11YLabel() {
+    swarmA11YLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000200);
+  }
+
+  public static final int PROMPT_SLASH_COMMANDS_FIELD_NUMBER = 28;
+  private com.google.protobuf.Internal.ProtobufList<java.lang.String> promptSlashCommands_;
+  /**
+   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
+   * @return A list containing the promptSlashCommands.
+   */
+  @java.lang.Override
+  public java.util.List<java.lang.String> getPromptSlashCommandsList() {
+    return promptSlashCommands_;
+  }
+  /**
+   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
+   * @return The count of promptSlashCommands.
+   */
+  @java.lang.Override
+  public int getPromptSlashCommandsCount() {
+    return promptSlashCommands_.size();
+  }
+  /**
+   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
+   * @param index The index of the element to return.
+   * @return The promptSlashCommands at the given index.
+   */
+  @java.lang.Override
+  public java.lang.String getPromptSlashCommands(int index) {
+    return promptSlashCommands_.get(index);
+  }
+  /**
+   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
+   * @param index The index of the value to return.
+   * @return The bytes of the promptSlashCommands at the given index.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getPromptSlashCommandsBytes(int index) {
+    return com.google.protobuf.ByteString.copyFromUtf8(
+        promptSlashCommands_.get(index));
+  }
+  private void ensurePromptSlashCommandsIsMutable() {
+    com.google.protobuf.Internal.ProtobufList<java.lang.String> tmp =
+        promptSlashCommands_;  if (!tmp.isModifiable()) {
+      promptSlashCommands_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+  /**
+   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
+   * @param index The index to set the value at.
+   * @param value The promptSlashCommands to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setPromptSlashCommands(
+      int index, java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+    ensurePromptSlashCommandsIsMutable();
+    promptSlashCommands_.set(index, value);
+  }
+  /**
+   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
+   * @param value The promptSlashCommands to add.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addPromptSlashCommands(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+    ensurePromptSlashCommandsIsMutable();
+    promptSlashCommands_.add(value);
+  }
+  /**
+   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
+   * @param values The promptSlashCommands to add.
+   */
+  private void addAllPromptSlashCommands(
+      java.lang.Iterable<java.lang.String> values) {
+    ensurePromptSlashCommandsIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, promptSlashCommands_);
+  }
+  /**
+   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
+   */
+  private void clearPromptSlashCommands() {
+    promptSlashCommands_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
+  }
+  /**
+   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
+   * @param value The bytes of the promptSlashCommands to add.
+   */
+  private void addPromptSlashCommandsBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    ensurePromptSlashCommandsIsMutable();
+    promptSlashCommands_.add(value.toStringUtf8());
+  }
+
+  public static final int SHOW_SLASH_WARNING_FIELD_NUMBER = 29;
+  private boolean showSlashWarning_;
+  /**
+   * <code>bool show_slash_warning = 29 [json_name = "showSlashWarning"];</code>
+   * @return The showSlashWarning.
+   */
+  @java.lang.Override
+  public boolean getShowSlashWarning() {
+    return showSlashWarning_;
+  }
+  /**
+   * <code>bool show_slash_warning = 29 [json_name = "showSlashWarning"];</code>
+   * @param value The showSlashWarning to set.
+   */
+  private void setShowSlashWarning(boolean value) {
+    
+    showSlashWarning_ = value;
+  }
+  /**
+   * <code>bool show_slash_warning = 29 [json_name = "showSlashWarning"];</code>
+   */
+  private void clearShowSlashWarning() {
+
+    showSlashWarning_ = false;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionComposerView parseFrom(
@@ -1886,6 +2156,276 @@ public  final class SessionComposerView extends
       return this;
     }
 
+    /**
+     * <code>bool supports_swarm = 24 [json_name = "supportsSwarm"];</code>
+     * @return The supportsSwarm.
+     */
+    @java.lang.Override
+    public boolean getSupportsSwarm() {
+      return instance.getSupportsSwarm();
+    }
+    /**
+     * <code>bool supports_swarm = 24 [json_name = "supportsSwarm"];</code>
+     * @param value The supportsSwarm to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSupportsSwarm(boolean value) {
+      copyOnWrite();
+      instance.setSupportsSwarm(value);
+      return this;
+    }
+    /**
+     * <code>bool supports_swarm = 24 [json_name = "supportsSwarm"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSupportsSwarm() {
+      copyOnWrite();
+      instance.clearSupportsSwarm();
+      return this;
+    }
+
+    /**
+     * <code>bool swarm_enabled = 25 [json_name = "swarmEnabled"];</code>
+     * @return The swarmEnabled.
+     */
+    @java.lang.Override
+    public boolean getSwarmEnabled() {
+      return instance.getSwarmEnabled();
+    }
+    /**
+     * <code>bool swarm_enabled = 25 [json_name = "swarmEnabled"];</code>
+     * @param value The swarmEnabled to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSwarmEnabled(boolean value) {
+      copyOnWrite();
+      instance.setSwarmEnabled(value);
+      return this;
+    }
+    /**
+     * <code>bool swarm_enabled = 25 [json_name = "swarmEnabled"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSwarmEnabled() {
+      copyOnWrite();
+      instance.clearSwarmEnabled();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_label = 26 [json_name = "swarmLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasSwarmLabel() {
+      return instance.hasSwarmLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_label = 26 [json_name = "swarmLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getSwarmLabel() {
+      return instance.getSwarmLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_label = 26 [json_name = "swarmLabel"];</code>
+     */
+    public Builder setSwarmLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setSwarmLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_label = 26 [json_name = "swarmLabel"];</code>
+     */
+    public Builder setSwarmLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setSwarmLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_label = 26 [json_name = "swarmLabel"];</code>
+     */
+    public Builder mergeSwarmLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeSwarmLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_label = 26 [json_name = "swarmLabel"];</code>
+     */
+    public Builder clearSwarmLabel() {  copyOnWrite();
+      instance.clearSwarmLabel();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_a11y_label = 27 [json_name = "swarmA11yLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasSwarmA11YLabel() {
+      return instance.hasSwarmA11YLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_a11y_label = 27 [json_name = "swarmA11yLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getSwarmA11YLabel() {
+      return instance.getSwarmA11YLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_a11y_label = 27 [json_name = "swarmA11yLabel"];</code>
+     */
+    public Builder setSwarmA11YLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setSwarmA11YLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_a11y_label = 27 [json_name = "swarmA11yLabel"];</code>
+     */
+    public Builder setSwarmA11YLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setSwarmA11YLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_a11y_label = 27 [json_name = "swarmA11yLabel"];</code>
+     */
+    public Builder mergeSwarmA11YLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeSwarmA11YLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text swarm_a11y_label = 27 [json_name = "swarmA11yLabel"];</code>
+     */
+    public Builder clearSwarmA11YLabel() {  copyOnWrite();
+      instance.clearSwarmA11YLabel();
+      return this;
+    }
+
+    /**
+     * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
+     * @return A list containing the promptSlashCommands.
+     */
+    @java.lang.Override
+    public java.util.List<java.lang.String>
+        getPromptSlashCommandsList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getPromptSlashCommandsList());
+    }
+    /**
+     * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
+     * @return The count of promptSlashCommands.
+     */
+    @java.lang.Override
+    public int getPromptSlashCommandsCount() {
+      return instance.getPromptSlashCommandsCount();
+    }
+    /**
+     * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
+     * @param index The index of the element to return.
+     * @return The promptSlashCommands at the given index.
+     */
+    @java.lang.Override
+    public java.lang.String getPromptSlashCommands(int index) {
+      return instance.getPromptSlashCommands(index);
+    }
+    /**
+     * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the promptSlashCommands at the given index.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getPromptSlashCommandsBytes(int index) {
+      return instance.getPromptSlashCommandsBytes(index);
+    }
+    /**
+     * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
+     * @param index The index to set the value at.
+     * @param value The promptSlashCommands to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPromptSlashCommands(
+        int index, java.lang.String value) {
+      copyOnWrite();
+      instance.setPromptSlashCommands(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
+     * @param value The promptSlashCommands to add.
+     * @return This builder for chaining.
+     */
+    public Builder addPromptSlashCommands(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.addPromptSlashCommands(value);
+      return this;
+    }
+    /**
+     * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
+     * @param values The promptSlashCommands to add.
+     * @return This builder for chaining.
+     */
+    public Builder addAllPromptSlashCommands(
+        java.lang.Iterable<java.lang.String> values) {
+      copyOnWrite();
+      instance.addAllPromptSlashCommands(values);
+      return this;
+    }
+    /**
+     * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPromptSlashCommands() {
+      copyOnWrite();
+      instance.clearPromptSlashCommands();
+      return this;
+    }
+    /**
+     * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
+     * @param value The bytes of the promptSlashCommands to add.
+     * @return This builder for chaining.
+     */
+    public Builder addPromptSlashCommandsBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.addPromptSlashCommandsBytes(value);
+      return this;
+    }
+
+    /**
+     * <code>bool show_slash_warning = 29 [json_name = "showSlashWarning"];</code>
+     * @return The showSlashWarning.
+     */
+    @java.lang.Override
+    public boolean getShowSlashWarning() {
+      return instance.getShowSlashWarning();
+    }
+    /**
+     * <code>bool show_slash_warning = 29 [json_name = "showSlashWarning"];</code>
+     * @param value The showSlashWarning to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShowSlashWarning(boolean value) {
+      copyOnWrite();
+      instance.setShowSlashWarning(value);
+      return this;
+    }
+    /**
+     * <code>bool show_slash_warning = 29 [json_name = "showSlashWarning"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearShowSlashWarning() {
+      copyOnWrite();
+      instance.clearShowSlashWarning();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionComposerView)
   }
   @java.lang.Override
@@ -1926,13 +2466,20 @@ public  final class SessionComposerView extends
             "imagesWaitIdle_",
             "imagesWaitIdleText_",
             "alternateSendMode_",
+            "supportsSwarm_",
+            "swarmEnabled_",
+            "swarmLabel_",
+            "swarmA11YLabel_",
+            "promptSlashCommands_",
+            "showSlashWarning_",
           };
           java.lang.String info =
-              "\u0000\u0017\u0000\u0001\u0001\u0017\u0017\u0000\u0001\u0000\u0001\u0007\u0002\u1009" +
+              "\u0000\u001d\u0000\u0001\u0001\u001d\u001d\u0000\u0002\u0000\u0001\u0007\u0002\u1009" +
               "\u0000\u0003\u1009\u0001\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u0007" +
               "\t\u1009\u0002\n\u021a\u000b\f\f\u0007\r\u1009\u0003\u000e\u1009\u0004\u000f\u1009" +
               "\u0005\u0010\u0007\u0011\u0007\u0012\u1009\u0006\u0013\u0007\u0014\u0007\u0015\u0007" +
-              "\u0016\u1009\u0007\u0017\f";
+              "\u0016\u1009\u0007\u0017\f\u0018\u0007\u0019\u0007\u001a\u1009\b\u001b\u1009\t\u001c" +
+              "\u021a\u001d\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

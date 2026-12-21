@@ -89,6 +89,18 @@ func buildSessionComposer(
 	}
 	out.SlashWarningTitle = text.Msg(text.KeyComposerSlashTitle)
 	out.SlashWarningText = text.Msg(text.KeyComposerSlashNote)
+	supportsSwarm := caps.Agent == v1.Agent_AGENT_ANTIGRAVITY && !header.Exited && MachineSupportsAgySwarm(lm)
+	swarmEnabled := supportsSwarm && ui != nil && ui.Swarm
+	out.SupportsSwarm = supportsSwarm
+	out.SwarmEnabled = swarmEnabled
+	if supportsSwarm {
+		out.SwarmLabel = text.Msg(text.KeyComposerSwarmLabel)
+		out.SwarmA11YLabel = text.Msg(text.KeyComposerSwarmA11Y)
+	}
+	out.PromptSlashCommands = PromptSlashCommandsFor(caps.Agent, supportsSwarm)
+	if out.Draft != nil && len(out.Draft.Items) == 0 {
+		out.ShowSlashWarning = NeedsSlashWarning(out.Draft.Text, out.PromptSlashCommands)
+	}
 
 	switch {
 	case header.Exited:
@@ -118,6 +130,8 @@ func buildSessionComposer(
 		} else {
 			out.Placeholder = text.Msg(text.KeyComposerRunningPlaceholder)
 		}
+	case swarmEnabled:
+		out.Placeholder = text.Msg(text.KeyComposerSwarmPlaceholder)
 	default:
 		out.IsDefaultPlaceholder = true
 		out.Placeholder = text.Msg(text.KeyComposerMessage)

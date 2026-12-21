@@ -111,18 +111,20 @@ type pendingLocalReleaseBarrier struct {
 }
 
 type attPendingSend struct {
-	sessionID string
-	machineID string
-	requestID string
-	text      string
-	mode      v1.SendMode
-	original  bool
-	itemIDs   []string
-	imageIDs  []string
-	fileIDs   []string
-	items     []*attItem
-	writeOpID uint64
-	outboxKey string
+	sessionID  string
+	machineID  string
+	requestID  string
+	text       string
+	draftText  string
+	clearSwarm bool
+	mode       v1.SendMode
+	original   bool
+	itemIDs    []string
+	imageIDs   []string
+	fileIDs    []string
+	items      []*attItem
+	writeOpID  uint64
+	outboxKey  string
 }
 
 type attItem struct {

@@ -297,6 +297,14 @@ func NewSessionCliSessionUnknownOp(locale string, op string) string {
 	return render(locale, "new_session.cli_session_unknown_op", map[string]any{"op": op})
 }
 
+func NewSessionCliSwarmNeedsPrompt(locale string) string {
+	return render(locale, "new_session.cli_swarm_needs_prompt", map[string]any{})
+}
+
+func NewSessionCliSwarmOnlyAgy(locale string) string {
+	return render(locale, "new_session.cli_swarm_only_agy", map[string]any{})
+}
+
 func NewSessionCliTitleTooLong(locale string, count int, max int) string {
 	return render(locale, "new_session.cli_title_too_long", map[string]any{"count": count, "max": max})
 }

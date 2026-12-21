@@ -621,6 +621,13 @@ extension CoreHost {
         }
     }
 
+    func setSessionSwarm(sessionID: String, enabled: Bool) async {
+        guard !closed, !sessionID.isEmpty else { return }
+        await dispatch {
+            $0.session.sessionSetSwarm = .with { $0.sessionID = sessionID; $0.enabled = enabled }
+        }
+    }
+
     func putBackInput(sessionID: String, requestID: String) async {
         guard !closed, !sessionID.isEmpty, !requestID.isEmpty else { return }
         await dispatch {

@@ -326,6 +326,16 @@ extension CoreHost {
         }
     }
 
+    func setNewSessionSwarm(projectKey: String, enabled: Bool) async {
+        guard !closed else { return }
+        await dispatch {
+            $0.navigation.newSessionSetSwarm = .with {
+                $0.projectKey = projectKey
+                $0.enabled = enabled
+            }
+        }
+    }
+
     func setPersistClientPrefsHandler(_ handler: @escaping @MainActor @Sendable (PBPersistClientPrefsEffect) -> Void) {
         onPersistClientPrefs = handler
     }

@@ -221,6 +221,7 @@ type SessionUIState struct {
 	LastAutoEventRev, LastAutoFirstSeq   uint64
 	LastAutoTotalItems                   int32
 	Reconcile                            SessionReconcileKey
+	Swarm                                bool
 	timeline                             *timelineCache
 }
 

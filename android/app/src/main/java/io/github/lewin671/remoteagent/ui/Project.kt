@@ -196,7 +196,7 @@ fun NewSessionBox(
         ComposeBox(
             text, onText,
             modifier = Modifier.onGloballyPositioned { picker.composer = it.boundsInWindow() }.testTag("new-composer"),
-            placeholder = uiText(UiMessages.newSessionPrompt()),
+            placeholder = if (view.hasPromptPlaceholder()) uiText(view.promptPlaceholder) else uiText(UiMessages.newSessionPrompt()),
             canSend = canStart,
             onSend = { start() },
             onPlus = pick,
@@ -218,6 +218,16 @@ fun NewSessionBox(
                     agentModifier = Modifier.onGloballyPositioned { picker.agent = it.boundsInWindow() },
                     modelModifier = Modifier.onGloballyPositioned { picker.model = it.boundsInWindow() },
                 )
+                if (view.supportsSwarm) {
+                    SwarmToggleChip(
+                        enabled = view.swarmEnabled,
+                        label = if (view.hasSwarmLabel()) uiText(view.swarmLabel) else uiText(UiMessages.composerSwarmLabel()),
+                        a11yLabel = if (view.hasSwarmA11YLabel()) uiText(view.swarmA11YLabel) else uiText(UiMessages.composerSwarmA11Y()),
+                        clickableEnabled = !view.busy,
+                        onToggle = { remote.coreHost.setNewSessionSwarm(key, !view.swarmEnabled) },
+                        modifier = Modifier.testTag("new-swarm-toggle"),
+                    )
+                }
             },
         )
     }

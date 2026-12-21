@@ -53,7 +53,7 @@ func composerRegion(styled string) (lines []string, top, bottom int, ok bool) {
 	return
 }
 
-var backgroundRowRE = regexp.MustCompile(`^[●○✓✗] (?:\[\d{2}:\d{2}:\d{2}\] .+|(?:Agent|Swarm)\(.*)`)
+var backgroundRowRE = regexp.MustCompile(`^[●○✓✗] (?:\[\d{2}:\d{2}:\d{2}\] .+|Agent\(.*|Swarm(?:\(|  ).*)`)
 var backgroundMoreRE = regexp.MustCompile(`^[↑↓] \d+ more$`)
 
 // A panel may leave the composer visible. Its immediate trailing section is
@@ -158,6 +158,10 @@ func (a *Adapter) Analyze(styled string) agent.Screen {
 		if s.PlanOpen {
 			s.Popup = "plan"
 		}
+		return s
+	}
+	if !composer && isSwarmBoardScreen(plain) {
+		s.Popup = "swarm board"
 		return s
 	}
 	if composer {

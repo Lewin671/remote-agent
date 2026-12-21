@@ -828,7 +828,13 @@ func summary(text string, n int) string {
 // message of images alone gives no title and the next message names
 // the session.
 func titleFrom(text string) string {
-	r := []rune(summary(leadingImagesRE.ReplaceAllString(text, ""), 1<<20))
+	clean := leadingImagesRE.ReplaceAllString(text, "")
+	if m := leadingSwarmPromptRE.FindStringSubmatchIndex(clean); m != nil {
+		if rest := strings.TrimSpace(clean[m[1]:]); rest != "" && rest != "board" && !strings.HasPrefix(rest, "board ") && !strings.HasPrefix(rest, "board\t") {
+			clean = rest
+		}
+	}
+	r := []rune(summary(clean, 1<<20))
 	for i := titleMin; i < len(r); i++ {
 		if strings.ContainsRune("，。；：！？、", r[i]) ||
 			strings.ContainsRune(",.;:!?", r[i]) && i+1 < len(r) && r[i+1] == ' ' {
@@ -848,7 +854,10 @@ func titleFrom(text string) string {
 	return string(r)
 }
 
-var leadingImagesRE = regexp.MustCompile(`^(?:\s*\[Image #\d+\])+\s*`)
+var (
+	leadingImagesRE      = regexp.MustCompile(`^(?:\s*\[Image #\d+\])+\s*`)
+	leadingSwarmPromptRE = regexp.MustCompile(`(?i)^\s*/swarm[ \t\r\n]+`)
+)
 
 const (
 	titleMin = 4

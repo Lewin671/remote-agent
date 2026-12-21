@@ -51,8 +51,10 @@ type MachineCapabilities struct {
 	SessionSnapshots bool `protobuf:"varint,22,opt,name=session_snapshots,json=sessionSnapshots,proto3" json:"session_snapshots,omitempty"`
 	// Constant chunk length (786,432 bytes = 768 KiB) for WriteBlobChunk and ReadBlobChunk.
 	BlobChunkBytes uint32 `protobuf:"varint,23,opt,name=blob_chunk_bytes,json=blobChunkBytes,proto3" json:"blob_chunk_bytes,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Antigravity CLI supports /swarm multi-agent coordinator mode (agy >= 1.5.5).
+	AgySwarm      bool `protobuf:"varint,24,opt,name=agy_swarm,json=agySwarm,proto3" json:"agy_swarm,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *MachineCapabilities) Reset() {
@@ -197,11 +199,18 @@ func (x *MachineCapabilities) GetBlobChunkBytes() uint32 {
 	return 0
 }
 
+func (x *MachineCapabilities) GetAgySwarm() bool {
+	if x != nil {
+		return x.AgySwarm
+	}
+	return false
+}
+
 var File_remoteagent_v1_capabilities_proto protoreflect.FileDescriptor
 
 const file_remoteagent_v1_capabilities_proto_rawDesc = "" +
 	"\n" +
-	"!remoteagent/v1/capabilities.proto\x12\x0eremoteagent.v1\x1a\x1aremoteagent/v1/event.proto\"\xa0\x06\n" +
+	"!remoteagent/v1/capabilities.proto\x12\x0eremoteagent.v1\x1a\x1aremoteagent/v1/event.proto\"\xbd\x06\n" +
 	"\x13MachineCapabilities\x12!\n" +
 	"\fimage_upload\x18\x02 \x01(\bR\vimageUpload\x123\n" +
 	"\x16max_images_per_message\x18\x03 \x01(\x05R\x13maxImagesPerMessage\x12(\n" +
@@ -221,7 +230,8 @@ const file_remoteagent_v1_capabilities_proto_rawDesc = "" +
 	"usageStats\x12!\n" +
 	"\fcli_switches\x18\x15 \x01(\bR\vcliSwitches\x12+\n" +
 	"\x11session_snapshots\x18\x16 \x01(\bR\x10sessionSnapshots\x12(\n" +
-	"\x10blob_chunk_bytes\x18\x17 \x01(\rR\x0eblobChunkBytesJ\x04\b\x01\x10\x02J\x04\b\x05\x10\x06J\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
+	"\x10blob_chunk_bytes\x18\x17 \x01(\rR\x0eblobChunkBytes\x12\x1b\n" +
+	"\tagy_swarm\x18\x18 \x01(\bR\bagySwarmJ\x04\b\x01\x10\x02J\x04\b\x05\x10\x06J\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"J\x04\b\v\x10\fJ\x04\b\x12\x10\x13R\x0fmax_chunk_bytesR\x17shared_file_chunk_bytesB\xc3\x01\n" +
 	"\x12com.remoteagent.v1B\x11CapabilitiesProtoP\x01ZAgithub.com/Lewin671/remote-agent/gen/remoteagent/v1;remoteagentv1\xa2\x02\x03RXX\xaa\x02\x0eRemoteagent.V1\xca\x02\x0eRemoteagent\\V1\xe2\x02\x1aRemoteagent\\V1\\GPBMetadata\xea\x02\x0fRemoteagent::V1b\x06proto3"
 

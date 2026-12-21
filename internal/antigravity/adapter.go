@@ -19,7 +19,7 @@ import (
 )
 
 // TestedVersions lists the Antigravity CLI versions verified against this adapter.
-var TestedVersions = []string{"1.4.12", "1.5.0"}
+var TestedVersions = []string{"1.4.12", "1.5.0", "1.6.1"}
 
 // Adapter is Antigravity's agent.Adapter implementation.
 type Adapter struct {
@@ -43,6 +43,7 @@ var (
 	_ agent.StatusLineAccount   = (*Adapter)(nil)
 	_ agent.OrchestratorSupport = (*Adapter)(nil)
 	_ agent.MidTurnSteerer      = (*Adapter)(nil)
+	_ agent.SwarmSupport        = (*Adapter)(nil)
 )
 
 // New returns the adapter for the agy executable. home is its state directory (~/.gemini/antigravity-cli).

@@ -6,6 +6,42 @@ import RAProto
 import SwiftUI
 import UIKit
 
+/// Compact monochrome toggle pill for one-shot Antigravity Swarm mode.
+struct SwarmTogglePill: View {
+    let isOn: Bool
+    let label: String
+    let a11yLabel: String
+    var enabled: Bool = true
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            Haptics.selection()
+            action()
+        } label: {
+            HStack(spacing: 5) {
+                Circle()
+                    .fill(isOn ? DS.ink : DS.ink3.opacity(0.55))
+                    .frame(width: 6, height: 6)
+                Text(label)
+                    .font(.footnote.weight(isOn ? .semibold : .medium))
+                    .foregroundStyle(isOn ? DS.ink : DS.ink2)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 32)
+            .background(isOn ? DS.fill2 : Color.clear, in: Capsule())
+            .frame(minHeight: DS.minHit)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(PressScale())
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.4)
+        .accessibilityLabel(a11yLabel)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
 /// The box itself, without what it sends to.
 struct SessionComposeBox<Tray: View, Top: View>: View {
     @Binding var text: String
@@ -18,6 +54,12 @@ struct SessionComposeBox<Tray: View, Top: View>: View {
     var canInterrupt = false
     var hasDraft: Bool
     var hasTray = false
+    var supportsSwarm = false
+    var swarmEnabled = false
+    var swarmLabel = ""
+    var swarmA11yLabel = ""
+    var swarmInteractive = true
+    var onToggleSwarm: (() -> Void)?
     var focus: FocusState<Bool>.Binding
     var sendHint = ""
     @ViewBuilder var tray: Tray
@@ -34,6 +76,16 @@ struct SessionComposeBox<Tray: View, Top: View>: View {
 
     private var button: some View {
         HStack(spacing: 6) {
+            if supportsSwarm, let onToggleSwarm {
+                SwarmTogglePill(
+                    isOn: swarmEnabled,
+                    label: swarmLabel.isEmpty ? L10n.composerSwarmLabel() : swarmLabel,
+                    a11yLabel: swarmA11yLabel.isEmpty ? L10n.composerSwarmA11Y() : swarmA11yLabel,
+                    enabled: swarmInteractive,
+                    action: onToggleSwarm
+                )
+                .accessibilityIdentifier("session-swarm")
+            }
             if hasDraft, let onQueue {
                 Button(action: onQueue) {
                     Text(L10n.composerSendAfter())
@@ -217,6 +269,17 @@ struct SessionComposer: View {
                 canInterrupt: composer.canInterrupt,
                 hasDraft: hasDraft,
                 hasTray: showTray,
+                supportsSwarm: composer.supportsSwarm,
+                swarmEnabled: composer.swarmEnabled,
+                swarmLabel: composer.hasSwarmLabel ? composer.swarmLabel.rendered() : L10n.composerSwarmLabel(),
+                swarmA11yLabel: composer.hasSwarmA11YLabel ? composer.swarmA11YLabel.rendered() : L10n.composerSwarmA11Y(),
+                swarmInteractive: composer.enabled,
+                onToggleSwarm: {
+                    let next = !composer.swarmEnabled
+                    Task {
+                        await context.coreHost.setSessionSwarm(sessionID: sessionID, enabled: next)
+                    }
+                },
                 focus: focus,
                 sendHint: sendHint
             ) {
@@ -240,7 +303,7 @@ struct SessionComposer: View {
             if !interruptError.isEmpty {
                 Notice(interruptError, tone: .error).padding(.horizontal, DS.Space.m).padding(.bottom, 6)
             }
-            if slashWarning(text) {
+            if draft.items.isEmpty && slashWarning(text, allowed: composer.promptSlashCommands) {
                 let warningText = composer.hasSlashWarningText ? composer.slashWarningText.rendered() : L10n.composerSlashNote()
                 Text(warningText).font(.footnote).foregroundStyle(DS.orangeInk)
                     .frame(maxWidth: .infinity, alignment: .leading)

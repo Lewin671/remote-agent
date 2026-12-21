@@ -142,6 +142,9 @@
     <string name="composer_shortcut">"消息 · %1$s 发送"</string>
     <string name="composer_slash_note" formatted="false">"以 / 开头的内容会作为普通消息发给模型，而不是执行斜杠命令。"</string>
     <string name="composer_slash_title" formatted="false">"作为普通消息发送？"</string>
+    <string name="composer_swarm_a11y" formatted="false">"Swarm 并行协作模式（仅本次发送）"</string>
+    <string name="composer_swarm_label" formatted="false">"Swarm"</string>
+    <string name="composer_swarm_placeholder" formatted="false">"描述要并行拆分的 Swarm 任务…"</string>
     <string name="composer_unconfirmed" formatted="false">"可能没发出去：已送到终端但没确认"</string>
     <string name="composer_write_failed" formatted="false">"写入终端失败"</string>
     <string name="connection_android_disconnected_at">"断开于　%1$s"</string>
@@ -732,6 +735,7 @@
     <string name="new_session_start_shortcut">"%1$s 开始"</string>
     <string name="new_session_start_unknown">"不确定是否已经启动：%1$s。重试会发送同一个请求，不会重复启动"</string>
     <string name="new_session_starting_on">"正在 %1$s 上启动…"</string>
+    <string name="new_session_swarm_placeholder" formatted="false">"描述要并行拆分的 Swarm 任务…"</string>
     <string name="new_session_unexpected_reply" formatted="false">"意外的回复"</string>
     <string name="new_session_unknown_start_retry" formatted="false">"上次的启动结果不确定。再点 ↑ 会重发同一个请求，电脑收到过就不会再启动一次"</string>
     <string name="new_session_use_machine">"改用 %1$s"</string>

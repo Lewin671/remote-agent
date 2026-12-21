@@ -271,6 +271,7 @@ type StartConfig struct {
 	Mode            v1.ApprovalMode
 	StandardContext bool
 	Orchestrator    *v1.OrchestratorSelection
+	Swarm           bool
 }
 
 // OfflineMachineChoice represents a fallback online computer when the preferred machine is offline.

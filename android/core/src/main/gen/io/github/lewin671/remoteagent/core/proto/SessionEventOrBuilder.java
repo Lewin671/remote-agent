@@ -329,5 +329,16 @@ public interface SessionEventOrBuilder extends
    */
   io.github.lewin671.remoteagent.core.proto.SessionSetDockFoldAction getSessionSetDockFold();
 
+  /**
+   * <code>.remoteagent.core.v1.SessionSetSwarmAction session_set_swarm = 31 [json_name = "sessionSetSwarm"];</code>
+   * @return Whether the sessionSetSwarm field is set.
+   */
+  boolean hasSessionSetSwarm();
+  /**
+   * <code>.remoteagent.core.v1.SessionSetSwarmAction session_set_swarm = 31 [json_name = "sessionSetSwarm"];</code>
+   * @return The sessionSetSwarm.
+   */
+  io.github.lewin671.remoteagent.core.proto.SessionSetSwarmAction getSessionSetSwarm();
+
   public io.github.lewin671.remoteagent.core.proto.SessionEvent.EventCase getEventCase();
 }

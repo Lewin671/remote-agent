@@ -1214,11 +1214,63 @@ public struct PBCoreNewSessionViewModel: @unchecked Sendable {
   /// Clears the value of `modelSummaryA11Y`. Subsequent reads from it will return its default value.
   public mutating func clearModelSummaryA11Y() {_uniqueStorage()._modelSummaryA11Y = nil}
 
+  public var supportsSwarm: Bool {
+    get {return _storage._supportsSwarm}
+    set {_uniqueStorage()._supportsSwarm = newValue}
+  }
+
+  public var swarmEnabled: Bool {
+    get {return _storage._swarmEnabled}
+    set {_uniqueStorage()._swarmEnabled = newValue}
+  }
+
+  public var swarmLabel: PBCoreText {
+    get {return _storage._swarmLabel ?? PBCoreText()}
+    set {_uniqueStorage()._swarmLabel = newValue}
+  }
+  /// Returns true if `swarmLabel` has been explicitly set.
+  public var hasSwarmLabel: Bool {return _storage._swarmLabel != nil}
+  /// Clears the value of `swarmLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearSwarmLabel() {_uniqueStorage()._swarmLabel = nil}
+
+  public var swarmA11YLabel: PBCoreText {
+    get {return _storage._swarmA11YLabel ?? PBCoreText()}
+    set {_uniqueStorage()._swarmA11YLabel = newValue}
+  }
+  /// Returns true if `swarmA11YLabel` has been explicitly set.
+  public var hasSwarmA11YLabel: Bool {return _storage._swarmA11YLabel != nil}
+  /// Clears the value of `swarmA11YLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearSwarmA11YLabel() {_uniqueStorage()._swarmA11YLabel = nil}
+
+  public var promptPlaceholder: PBCoreText {
+    get {return _storage._promptPlaceholder ?? PBCoreText()}
+    set {_uniqueStorage()._promptPlaceholder = newValue}
+  }
+  /// Returns true if `promptPlaceholder` has been explicitly set.
+  public var hasPromptPlaceholder: Bool {return _storage._promptPlaceholder != nil}
+  /// Clears the value of `promptPlaceholder`. Subsequent reads from it will return its default value.
+  public mutating func clearPromptPlaceholder() {_uniqueStorage()._promptPlaceholder = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+/// NewSessionSetSwarmAction toggles one-shot Swarm mode on the active New Task draft.
+public struct PBCoreNewSessionSetSwarmAction: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var projectKey: String = String()
+
+  public var enabled: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
@@ -2286,7 +2338,7 @@ extension PBCoreNewSessionModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._
 
 extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".NewSessionViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_selectable\0\u{3}project_key\0\u{3}project_name\0\u{3}short_path\0\u{3}has_projects\0\u{1}prompt\0\u{1}drafting\0\u{1}busy\0\u{1}settled\0\u{1}frozen\0\u{1}config\0\u{3}machine_name\0\u{3}machine_selectable\0\u{3}agent_name\0\u{3}available_agents\0\u{3}model_label\0\u{3}effort_label\0\u{3}default_mode\0\u{3}location_text\0\u{1}notices\0\u{3}can_start\0\u{3}disabled_reason\0\u{3}model_panel\0\u{3}project_removed\0\u{3}auto_issue\0\u{3}prefs_blocked\0\u{3}prefs_blocked_reason\0\u{3}capabilities_loaded\0\u{3}supports_images\0\u{3}supports_files\0\u{3}max_images\0\u{3}max_files\0\u{3}max_file_bytes\0\u{3}image_upload_blocked_reason\0\u{3}disk_full\0\u{3}file_upload_blocked_reason\0\u{3}gallery_allows_video\0\u{3}gallery_accept_mime\0\u{3}max_file_name_bytes\0\u{3}max_file_size_text\0\u{3}original_image_max_bytes\0\u{3}original_image_hint\0\u{3}file_metadata_notice\0\u{1}draft\0\u{3}orchestrator_summary\0\u{3}model_summary_a11y\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_selectable\0\u{3}project_key\0\u{3}project_name\0\u{3}short_path\0\u{3}has_projects\0\u{1}prompt\0\u{1}drafting\0\u{1}busy\0\u{1}settled\0\u{1}frozen\0\u{1}config\0\u{3}machine_name\0\u{3}machine_selectable\0\u{3}agent_name\0\u{3}available_agents\0\u{3}model_label\0\u{3}effort_label\0\u{3}default_mode\0\u{3}location_text\0\u{1}notices\0\u{3}can_start\0\u{3}disabled_reason\0\u{3}model_panel\0\u{3}project_removed\0\u{3}auto_issue\0\u{3}prefs_blocked\0\u{3}prefs_blocked_reason\0\u{3}capabilities_loaded\0\u{3}supports_images\0\u{3}supports_files\0\u{3}max_images\0\u{3}max_files\0\u{3}max_file_bytes\0\u{3}image_upload_blocked_reason\0\u{3}disk_full\0\u{3}file_upload_blocked_reason\0\u{3}gallery_allows_video\0\u{3}gallery_accept_mime\0\u{3}max_file_name_bytes\0\u{3}max_file_size_text\0\u{3}original_image_max_bytes\0\u{3}original_image_hint\0\u{3}file_metadata_notice\0\u{1}draft\0\u{3}orchestrator_summary\0\u{3}model_summary_a11y\0\u{3}supports_swarm\0\u{3}swarm_enabled\0\u{3}swarm_label\0\u{3}swarm_a11y_label\0\u{3}prompt_placeholder\0")
 
   fileprivate class _StorageClass {
     var _projectSelectable: Bool = false
@@ -2335,6 +2387,11 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
     var _draft: PBAttachmentDraftView? = nil
     var _orchestratorSummary: String = String()
     var _modelSummaryA11Y: PBCoreText? = nil
+    var _supportsSwarm: Bool = false
+    var _swarmEnabled: Bool = false
+    var _swarmLabel: PBCoreText? = nil
+    var _swarmA11YLabel: PBCoreText? = nil
+    var _promptPlaceholder: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2391,6 +2448,11 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
       _draft = source._draft
       _orchestratorSummary = source._orchestratorSummary
       _modelSummaryA11Y = source._modelSummaryA11Y
+      _supportsSwarm = source._supportsSwarm
+      _swarmEnabled = source._swarmEnabled
+      _swarmLabel = source._swarmLabel
+      _swarmA11YLabel = source._swarmA11YLabel
+      _promptPlaceholder = source._promptPlaceholder
     }
   }
 
@@ -2455,6 +2517,11 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
         case 44: try { try decoder.decodeSingularMessageField(value: &_storage._draft) }()
         case 45: try { try decoder.decodeSingularStringField(value: &_storage._orchestratorSummary) }()
         case 46: try { try decoder.decodeSingularMessageField(value: &_storage._modelSummaryA11Y) }()
+        case 47: try { try decoder.decodeSingularBoolField(value: &_storage._supportsSwarm) }()
+        case 48: try { try decoder.decodeSingularBoolField(value: &_storage._swarmEnabled) }()
+        case 49: try { try decoder.decodeSingularMessageField(value: &_storage._swarmLabel) }()
+        case 50: try { try decoder.decodeSingularMessageField(value: &_storage._swarmA11YLabel) }()
+        case 51: try { try decoder.decodeSingularMessageField(value: &_storage._promptPlaceholder) }()
         default: break
         }
       }
@@ -2605,6 +2672,21 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
       try { if let v = _storage._modelSummaryA11Y {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 46)
       } }()
+      if _storage._supportsSwarm != false {
+        try visitor.visitSingularBoolField(value: _storage._supportsSwarm, fieldNumber: 47)
+      }
+      if _storage._swarmEnabled != false {
+        try visitor.visitSingularBoolField(value: _storage._swarmEnabled, fieldNumber: 48)
+      }
+      try { if let v = _storage._swarmLabel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 49)
+      } }()
+      try { if let v = _storage._swarmA11YLabel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 50)
+      } }()
+      try { if let v = _storage._promptPlaceholder {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 51)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2660,10 +2742,50 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
         if _storage._draft != rhs_storage._draft {return false}
         if _storage._orchestratorSummary != rhs_storage._orchestratorSummary {return false}
         if _storage._modelSummaryA11Y != rhs_storage._modelSummaryA11Y {return false}
+        if _storage._supportsSwarm != rhs_storage._supportsSwarm {return false}
+        if _storage._swarmEnabled != rhs_storage._swarmEnabled {return false}
+        if _storage._swarmLabel != rhs_storage._swarmLabel {return false}
+        if _storage._swarmA11YLabel != rhs_storage._swarmA11YLabel {return false}
+        if _storage._promptPlaceholder != rhs_storage._promptPlaceholder {return false}
         return true
       }
       if !storagesAreEqual {return false}
     }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBCoreNewSessionSetSwarmAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".NewSessionSetSwarmAction"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_key\0\u{1}enabled\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.projectKey) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.enabled) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.projectKey.isEmpty {
+      try visitor.visitSingularStringField(value: self.projectKey, fieldNumber: 1)
+    }
+    if self.enabled != false {
+      try visitor.visitSingularBoolField(value: self.enabled, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreNewSessionSetSwarmAction, rhs: PBCoreNewSessionSetSwarmAction) -> Bool {
+    if lhs.projectKey != rhs.projectKey {return false}
+    if lhs.enabled != rhs.enabled {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
