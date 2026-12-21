@@ -117,14 +117,14 @@ type Sessions interface {
 	ValidateAgent(ctx context.Context, kind pb.Agent, model, effort string, mode pb.ApprovalMode, orch *pb.OrchestratorSelection, checkArgs bool) (installed bool, err error)
 	MarkMCPReady(exactSessionID string) error
 	RefreshSession(ctx context.Context, exactSessionID string, backgroundOnly bool, now time.Time) error
-	AdmitSession(operation, sessionID string, exact bool) (*SessionSnapshot, error)
+	AdmitSession(operation, sessionID string, exact bool) (snap *SessionSnapshot, valid func() bool, err error)
 	PinSession(sessionID string, exact, scanAnchor bool) (*SessionSnapshot, func(), error)
 	InspectSessions(queries map[string]SessionTickQuery) map[string]SessionTickState
 	AppendUserNotification(spec UserNotificationSpec) (retry bool, err error)
 	EnsureFinishNotification(spec FinishNotificationSpec) FinishNotificationOutcome
 	LaunchSession(ctx context.Context, req LaunchRequest) (sessionID string, err error)
 	PrepareDispatch(ctx context.Context, sessionID string, resumeIfExited bool) (afterSeq uint64, release func(), err error)
-	EnqueueInput(sessionID, text, requestID string, origin *pb.Origin) (accepted bool, err error)
+	EnqueueInput(sessionID, text, requestID string, origin *pb.Origin) (accepted, aborted bool, err error)
 	ScheduledClosures(outcomes ClosureOutcomes) []string
 	CloseScheduledSession(ctx context.Context, sessionID string) error
 }

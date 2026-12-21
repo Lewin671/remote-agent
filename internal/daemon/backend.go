@@ -87,8 +87,9 @@ func (d *Daemon) ImageUploaded(sessionID, imageID string, ok bool, expiresMs int
 }
 
 // SessionPublicationFailed translates an unpublishable scheduled conversation
-// into a durable execution failure. Reads immutable creation provenance and
-// invokes schedules outside all session locks.
+// into a durable execution failure. Serializes publication refusal against
+// scheduled input enqueue on s.lifecycleMu before invoking schedules outside
+// all session locks.
 func (d *Daemon) SessionPublicationFailed(id, reason string) error {
 	if reason != "relay_session_limit" {
 		return nil
@@ -97,8 +98,13 @@ func (d *Daemon) SessionPublicationFailed(id, reason string) error {
 	if err != nil {
 		return err
 	}
+	s.lifecycleMu.Lock()
 	s.mu.Lock()
 	taskID, runID := s.meta.ScheduledTaskID, s.meta.ScheduledRunID
+	if runID != "" {
+		s.rejectedRunID = runID
+	}
 	s.mu.Unlock()
+	s.lifecycleMu.Unlock()
 	return d.schedulesMgr().FailSessionPublication(id, taskID, runID, reason)
 }

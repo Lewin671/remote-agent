@@ -188,6 +188,15 @@ func AppendRun(runs []schedule.Run, run schedule.Run) []schedule.Run {
 	return runs
 }
 
+func isKnownTaskMutationOp(op string) bool {
+	switch op {
+	case "update", "pause", "cancel", "resume", "run":
+		return true
+	default:
+		return false
+	}
+}
+
 func requiresScheduleAdmission(operation string) bool {
 	switch operation {
 	case "create", "update", "resume", "run", "notify_user":
@@ -208,6 +217,14 @@ func isTakeoverScheduleOp(op string) bool {
 func clearsLateRunOp(op string) bool {
 	return op != "pause" && op != "run"
 }
+
+type executeRetry uint8
+
+const (
+	retryNone executeRetry = iota
+	retryTaskRevision
+	retryStaleAdmission
+)
 
 // Execute handles one Schedule RPC operation.
 func (m *Manager) Execute(ctx context.Context, q *pb.ScheduleRequest, origin *pb.Origin, scope string) ([]byte, error) {
@@ -232,56 +249,87 @@ func (m *Manager) Execute(ctx context.Context, q *pb.ScheduleRequest, origin *pb
 		}
 		return []byte("{}"), nil
 	}
-	if scope != "" && requiresScheduleAdmission(q.Operation) {
-		if err := m.sessions.RefreshSession(ctx, scope, false, time.Now()); err != nil {
-			if errors.Is(err, agent.ErrNotFound) {
-				return nil, mcpScheduleDenied()
-			}
-			return nil, err
-		}
-	}
-	// Drain and commit the bound session transcript before locking m.mu so
-	// readMu and m.mu never overlap.
-	var boundSnap *SessionSnapshot
+	// Verify bound session existence early (before slow validation I/O), and
+	// refresh native mode observation for admission-gated MCP operations.
+	var hintSnap *SessionSnapshot
 	if scope != "" {
 		if requiresScheduleAdmission(q.Operation) {
-			var err error
-			boundSnap, err = m.sessions.AdmitSession(q.Operation, scope, true)
-			if err != nil {
+			if err := m.sessions.RefreshSession(ctx, scope, false, time.Now()); err != nil {
 				if errors.Is(err, agent.ErrNotFound) {
 					return nil, mcpScheduleDenied()
 				}
 				return nil, err
 			}
-		} else {
-			snap, unpin, err := m.sessions.PinSession(scope, true, false)
-			if err != nil {
-				return nil, mcpScheduleDenied()
-			}
-			unpin()
-			boundSnap = snap
 		}
+		snap, unpin, err := m.sessions.PinSession(scope, true, false)
+		if err != nil {
+			return nil, mcpScheduleDenied()
+		}
+		unpin()
+		hintSnap = snap
 	} else if q.SessionId != "" && requiresScheduleAdmission(q.Operation) {
-		var err error
-		boundSnap, err = m.sessions.AdmitSession(q.Operation, q.SessionId, false)
+		snap, unpin, err := m.sessions.PinSession(q.SessionId, false, false)
 		if err != nil {
 			return nil, err
 		}
+		unpin()
+		hintSnap = snap
 	}
 
 	path, syncFn := m.sessions.StateFile()
 	policy := m.sessions.Policy()
-	for attempt := 0; attempt < 2; attempt++ {
-		pf, releasePins := m.prefetchRequest(ctx, q, origin, scope, boundSnap, policy)
+	var lastRetry executeRetry
+	for attempt := 0; attempt < 3; attempt++ {
+		// Slow validation I/O (directory Stat, CLI model/arg validation, after_turn
+		// event scan) runs outside m.mu and BEFORE admission so the admitted
+		// snapshot reflects the freshest session state at commit time.
+		pf, releasePins := m.prefetchRequest(ctx, q, origin, scope, hintSnap, policy)
 		if err := ctx.Err(); err != nil {
 			releasePins()
 			return nil, err
 		}
-		res, retry, err := m.executeAdmitted(q, origin, scope, boundSnap, pf, path, syncFn, policy)
+		var boundSnap *SessionSnapshot
+		var boundValid func() bool
+		if scope != "" {
+			if requiresScheduleAdmission(q.Operation) {
+				var err error
+				boundSnap, boundValid, err = m.sessions.AdmitSession(q.Operation, scope, true)
+				if err != nil {
+					releasePins()
+					if errors.Is(err, agent.ErrNotFound) {
+						return nil, mcpScheduleDenied()
+					}
+					return nil, err
+				}
+			} else {
+				snap, unpin, err := m.sessions.PinSession(scope, true, false)
+				if err != nil {
+					releasePins()
+					return nil, mcpScheduleDenied()
+				}
+				unpin()
+				boundSnap = snap
+			}
+		} else if q.SessionId != "" && requiresScheduleAdmission(q.Operation) {
+			var err error
+			boundSnap, boundValid, err = m.sessions.AdmitSession(q.Operation, q.SessionId, false)
+			if err != nil {
+				releasePins()
+				return nil, err
+			}
+		}
+		res, retry, err := m.executeAdmitted(q, origin, scope, boundSnap, boundValid, pf, path, syncFn, policy, attempt < 2)
 		releasePins()
-		if !retry {
+		if retry == retryNone {
 			return res, err
 		}
+		lastRetry = retry
+		if boundSnap != nil {
+			hintSnap = boundSnap
+		}
+	}
+	if lastRetry == retryStaleAdmission {
+		return nil, connect.NewError(connect.CodeUnavailable, ErrModeObservationUnavailable)
 	}
 	return nil, revisionConflict()
 }
@@ -614,14 +662,17 @@ type TakenOverScheduleView struct {
 	MCPReadOnly bool               `json:"mcp_read_only"`
 }
 
-func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scope string, boundSnap *SessionSnapshot, pf *schedulePrefetch, path string, syncFn func(string) error, policy Policy) ([]byte, bool, error) {
+func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scope string, boundSnap *SessionSnapshot, boundValid func() bool, pf *schedulePrefetch, path string, syncFn func(string) error, policy Policy, canRetry bool) ([]byte, executeRetry, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.tasks == nil {
 		m.tasks = map[string]*schedule.Task{}
 	}
+	if requiresScheduleAdmission(q.Operation) && boundValid != nil && !boundValid() {
+		return nil, retryStaleAdmission, nil
+	}
 	if scope != "" && requiresScheduleAdmission(q.Operation) && m.sessionHasScheduledRunLocked(boundSnap) {
-		return nil, false, outcome.FinalError(connect.NewError(connect.CodePermissionDenied, errors.New("MCP cannot create, update, resume or run tasks during a scheduled execution")))
+		return nil, retryNone, outcome.FinalError(connect.NewError(connect.CodePermissionDenied, errors.New("MCP cannot create, update, resume or run tasks during a scheduled execution")))
 	}
 	now := time.Now().UTC()
 	if q.Operation == "list" {
@@ -658,15 +709,15 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 		b, err := json.Marshal(struct {
 			Tasks []any `json:"tasks"`
 		}{views})
-		return b, false, err
+		return b, retryNone, err
 	}
 	if q.Operation == "create" {
 		if len(q.SpecJson) > 64<<10 || len(q.RequestId) > 256 {
-			return nil, false, outcome.FinalError(errScheduleRequestTooLarge)
+			return nil, retryNone, outcome.FinalError(errScheduleRequestTooLarge)
 		}
 		spec, err := schedule.DecodeSpec(q.SpecJson)
 		if err != nil {
-			return nil, false, outcome.FinalError(err)
+			return nil, retryNone, outcome.FinalError(err)
 		}
 		b, _ := json.Marshal(spec)
 		sum := sha256.Sum256(append(append(b, 0), []byte(q.SessionId)...))
@@ -682,13 +733,13 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 			for _, t := range m.tasks {
 				if t.CreationKey == key {
 					if scope != "" && (t.ScopedSession != scope || t.SourceSession != scope) {
-						return nil, false, mcpTaskAccessDenied(t, scope)
+						return nil, retryNone, mcpTaskAccessDenied(t, scope)
 					}
 					if t.CreationHash != hash {
-						return nil, false, outcome.FinalError(errors.New("creation key already belongs to a different task"))
+						return nil, retryNone, outcome.FinalError(errors.New("creation key already belongs to a different task"))
 					}
 					raw, err := json.Marshal(t)
-					return raw, false, err
+					return raw, retryNone, err
 				}
 			}
 		}
@@ -703,30 +754,33 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 		}
 		if len(m.tasks) >= MaxScheduledTasks {
 			restoreEvicted()
-			return nil, false, scheduleAdmissionCapacityError()
+			return nil, retryNone, scheduleAdmissionCapacityError()
 		}
 		if m.nonTerminalTasksLocked() >= MaxNonTerminalTasks {
 			restoreEvicted()
-			return nil, false, scheduleCapacityError()
+			return nil, retryNone, scheduleCapacityError()
 		}
 		t := &schedule.Task{ID: newID(16), Revision: 1, Spec: spec, CreatedAt: now, UpdatedAt: now, SourceSession: q.SessionId, Source: "local", CreationKey: key, CreationHash: hash}
 		if scope != "" {
 			t.Source, t.ScopedSession = "agent", scope
 			if err := restrictMCPTaskWithSnapshot(t, boundSnap, true); err != nil {
 				restoreEvicted()
-				return nil, false, err
+				return nil, retryNone, err
 			}
 		}
 		if origin.Kind == pb.OriginKind_ORIGIN_KIND_CLIENT {
 			t.Source = "client"
 		}
-		if err := m.prepareTaskFromPrefetch(t, now, pf, policy); err != nil {
+		if retry, err := m.prepareTaskFromPrefetch(t, now, pf, boundSnap, policy, canRetry); retry {
 			restoreEvicted()
-			return nil, false, err
+			return nil, retryStaleAdmission, nil
+		} else if err != nil {
+			restoreEvicted()
+			return nil, retryNone, err
 		}
 		if err := checkScheduleDefinitionGrowth(nil, t.Spec); err != nil {
 			restoreEvicted()
-			return nil, false, err
+			return nil, retryNone, err
 		}
 		m.tasks[t.ID] = t
 		if err := m.saveLocked(path, syncFn); err != nil {
@@ -734,49 +788,49 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 				delete(m.tasks, t.ID)
 				restoreEvicted()
 			}
-			return nil, false, fmt.Errorf("could not persist scheduled task: %w", err)
+			return nil, retryNone, fmt.Errorf("could not persist scheduled task: %w", err)
 		}
 		raw, err := json.Marshal(t)
-		return raw, false, err
+		return raw, retryNone, err
 	}
 	t, ok := m.tasks[q.TaskId]
 	if !ok {
-		return nil, false, outcome.FinalError(agent.ErrNotFound)
+		return nil, retryNone, outcome.FinalError(agent.ErrNotFound)
 	}
 	if scope != "" && (t.ScopedSession != scope || t.SourceSession != scope) {
-		return nil, false, mcpTaskAccessDenied(t, scope)
+		return nil, retryNone, mcpTaskAccessDenied(t, scope)
 	}
 	if q.Operation == "get" {
 		raw, err := json.Marshal(t)
-		return raw, false, err
+		return raw, retryNone, err
 	}
 	if q.ExpectedRevision != 0 && q.ExpectedRevision != t.Revision {
-		return nil, false, revisionConflict()
+		return nil, retryNone, revisionConflict()
 	}
 	var updateSpec schedule.Spec
 	if q.Operation == "update" {
 		if len(q.SpecJson) > 64<<10 {
-			return nil, false, outcome.FinalError(errScheduleRequestTooLarge)
+			return nil, retryNone, outcome.FinalError(errScheduleRequestTooLarge)
 		}
 		var err error
 		updateSpec, err = schedule.DecodeSpec(q.SpecJson)
 		if err != nil {
-			return nil, false, outcome.FinalError(err)
+			return nil, retryNone, outcome.FinalError(err)
 		}
 		if onlyScheduleTitleOrNotifyChanged(t.Spec, updateSpec) {
 			if err := validateScheduleTitle(updateSpec.Title); err != nil {
-				return nil, false, err
+				return nil, retryNone, err
 			}
 			if err := validateScheduleNotify(updateSpec.Notify); err != nil {
-				return nil, false, err
+				return nil, retryNone, err
 			}
 			if scope != "" {
 				if err := restrictMCPTaskWithSnapshot(schedule.Clone(t), boundSnap, true); err != nil {
-					return nil, false, err
+					return nil, retryNone, err
 				}
 			}
 			if err := checkScheduleDefinitionGrowth(&t.Spec, updateSpec); err != nil {
-				return nil, false, err
+				return nil, retryNone, err
 			}
 			prev := schedule.Clone(t)
 			notifyChanged := effectiveNotify(t.Spec.Notify) != effectiveNotify(updateSpec.Notify)
@@ -789,37 +843,37 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 				if !fileReplaced(err) {
 					m.tasks[t.ID] = prev
 				}
-				return nil, false, fmt.Errorf("could not persist scheduled task: %w", err)
+				return nil, retryNone, fmt.Errorf("could not persist scheduled task: %w", err)
 			}
 			raw, err := json.Marshal(t)
-			return raw, false, err
+			return raw, retryNone, err
 		}
 	}
 	// If another operation modified this task or its lateRun between prefetch
 	// and locking m.mu, re-run prefetch once against the latest state.
-	if q.Operation != "run" && pf != nil && (pf.revision != t.Revision || pf.lateRunID != m.lateRuns[t.ID]) {
-		return nil, true, nil
+	if isKnownTaskMutationOp(q.Operation) && q.Operation != "run" && pf != nil && (pf.revision != t.Revision || pf.lateRunID != m.lateRuns[t.ID]) {
+		return nil, retryTaskRevision, nil
 	}
 	lateRun := m.lateRuns[t.ID]
 	var lateStates map[string]SessionTickState
 	if pf != nil {
 		lateStates = pf.lateStates
 	}
-	if before := schedule.Clone(t); q.Operation != "run" && m.reconfirmRunWithStates(t, now, policy.BackgroundTimeout, lateStates) {
+	if before := schedule.Clone(t); isKnownTaskMutationOp(q.Operation) && q.Operation != "run" && m.reconfirmRunWithStates(t, now, policy.BackgroundTimeout, lateStates) {
 		touchTask(t, now)
 		if err := m.saveLocked(path, syncFn); err != nil {
 			if !fileReplaced(err) {
 				m.tasks[t.ID] = before
 				m.lateRuns[t.ID] = lateRun
 			}
-			return nil, false, fmt.Errorf("could not persist scheduled task: %w", err)
+			return nil, retryNone, fmt.Errorf("could not persist scheduled task: %w", err)
 		}
 	}
 	prev := schedule.Clone(t)
 	switch q.Operation {
 	case "update":
 		if t.Active != nil {
-			return nil, false, outcome.FinalError(errors.New("wait for the active execution before replacing the task definition"))
+			return nil, retryNone, outcome.FinalError(errors.New("wait for the active execution before replacing the task definition"))
 		}
 		spec := updateSpec
 		if !sameIntervalTiming(t.Spec.Trigger, spec.Trigger) {
@@ -835,16 +889,19 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 		if scope != "" {
 			if err := restrictMCPTaskWithSnapshot(t, boundSnap, true); err != nil {
 				m.tasks[t.ID] = prev
-				return nil, false, err
+				return nil, retryNone, err
 			}
 		}
-		if err := m.prepareTaskFromPrefetch(t, now, pf, policy); err != nil {
+		if retry, err := m.prepareTaskFromPrefetch(t, now, pf, boundSnap, policy, canRetry); retry {
 			m.tasks[t.ID] = prev
-			return nil, false, err
+			return nil, retryStaleAdmission, nil
+		} else if err != nil {
+			m.tasks[t.ID] = prev
+			return nil, retryNone, err
 		}
 		if err := checkScheduleDefinitionGrowth(&prev.Spec, t.Spec); err != nil {
 			m.tasks[t.ID] = prev
-			return nil, false, err
+			return nil, retryNone, err
 		}
 		if t.Spec.Trigger.Type == "interval" {
 			at := nextInterval(t, now)
@@ -853,7 +910,7 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 		}
 	case "pause":
 		if t.Status == "cancelled" {
-			return nil, false, outcome.FinalError(errors.New("cancelled tasks cannot be paused"))
+			return nil, retryNone, outcome.FinalError(errors.New("cancelled tasks cannot be paused"))
 		}
 		t.Status = "paused"
 		t.Reason = "user_paused"
@@ -866,17 +923,17 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 	case "resume":
 		if scope != "" {
 			if err := restrictMCPTaskWithSnapshot(t, boundSnap, false); err != nil {
-				return nil, false, err
+				return nil, retryNone, err
 			}
 		}
 		if t.Status != "paused" && t.Status != "failed" && t.Status != "uncertain" {
-			return nil, false, outcome.FinalError(errors.New("only paused, failed or uncertain tasks can be resumed"))
+			return nil, retryNone, outcome.FinalError(errors.New("only paused, failed or uncertain tasks can be resumed"))
 		}
 		if t.Status == "failed" && OneShotTrigger(t.Spec.Trigger) {
-			return nil, false, outcome.FinalError(connect.NewError(connect.CodeFailedPrecondition, errors.New("failed one-shot tasks cannot be resumed; use run (立即运行一次) for an extra execution, or update the definition to retry the plan")))
+			return nil, retryNone, outcome.FinalError(connect.NewError(connect.CodeFailedPrecondition, errors.New("failed one-shot tasks cannot be resumed; use run (立即运行一次) for an extra execution, or update the definition to retry the plan")))
 		}
 		if t.Active != nil && !t.Active.Manual && t.Active.InputPaused {
-			return nil, false, outcome.FinalError(errors.New("execution input is paused; use resume-input or cancel that input first"))
+			return nil, retryNone, outcome.FinalError(errors.New("execution input is paused; use resume-input or cancel that input first"))
 		}
 		t.Reason = ""
 		if t.Active != nil && !t.Active.Manual {
@@ -886,35 +943,38 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 		} else if t.NextRunAt != nil {
 			t.Status = "scheduled"
 		} else if t.Spec.Trigger.Type == "after_turn" && prev.Reason != "completed_while_paused" {
-			if err := m.prepareTaskFromPrefetch(t, now, pf, policy); err != nil {
+			if retry, err := m.prepareTaskFromPrefetch(t, now, pf, boundSnap, policy, canRetry); retry {
 				m.tasks[t.ID] = prev
-				return nil, false, err
+				return nil, retryStaleAdmission, nil
+			} else if err != nil {
+				m.tasks[t.ID] = prev
+				return nil, retryNone, err
 			}
 		} else {
 			t.Status = "completed"
 		}
 	case "run":
 		if until := t.Spec.Trigger.Until; until != nil && now.After(*until) {
-			return nil, false, outcome.FinalError(errors.New("task deadline has passed; update until before running"))
+			return nil, retryNone, outcome.FinalError(errors.New("task deadline has passed; update until before running"))
 		}
 		if scope != "" {
 			if err := restrictMCPTaskWithSnapshot(t, boundSnap, false); err != nil {
-				return nil, false, err
+				return nil, retryNone, err
 			}
 		}
 		if t.Status == "uncertain" || t.Status == "failed" && !OneShotTrigger(t.Spec.Trigger) || t.Terminal() || m.lateRuns[t.ID] != "" || t.Active != nil && t.Active.Status == "uncertain" {
-			return nil, false, outcome.FinalError(fmt.Errorf("cannot run task in %s state; resume or update its definition first", t.Status))
+			return nil, retryNone, outcome.FinalError(fmt.Errorf("cannot run task in %s state; resume or update its definition first", t.Status))
 		}
 		if t.ManualRequest != nil {
-			return nil, false, outcome.FinalError(errors.New("a manual execution is already requested"))
+			return nil, retryNone, outcome.FinalError(errors.New("a manual execution is already requested"))
 		}
 		t.ManualRequest = &schedule.ManualRequest{RequestID: "schedule-" + newID(16), RequestedAt: now, RetryFailed: t.Status == "failed"}
 	default:
-		return nil, false, outcome.FinalError(errors.New("unknown schedule operation"))
+		return nil, retryNone, outcome.FinalError(errors.New("unknown schedule operation"))
 	}
 	if prev.Terminal() && !t.Terminal() && m.nonTerminalTasksLocked() > MaxNonTerminalTasks {
 		m.tasks[t.ID] = prev
-		return nil, false, scheduleCapacityError()
+		return nil, retryNone, scheduleCapacityError()
 	}
 	if scope == "" && isTakeoverScheduleOp(q.Operation) {
 		takeOverScheduledTask(t, origin)
@@ -924,13 +984,13 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 		if !fileReplaced(err) {
 			m.tasks[t.ID] = prev
 		}
-		return nil, false, fmt.Errorf("could not persist scheduled task: %w", err)
+		return nil, retryNone, fmt.Errorf("could not persist scheduled task: %w", err)
 	}
 	if clearsLateRunOp(q.Operation) {
 		delete(m.lateRuns, t.ID)
 	}
 	raw, err := json.Marshal(t)
-	return raw, false, err
+	return raw, retryNone, err
 }
 
 func effectiveNotify(notify string) string {
@@ -1014,10 +1074,11 @@ func (m *Manager) PrepareSchedule(ctx context.Context, t *schedule.Task, now tim
 		}
 	}()
 	m.prefetchSpecIO(ctx, pf, t.Spec, t.SourceSession, policy, &unpins)
-	return m.prepareTaskFromPrefetch(t, now, pf, policy)
+	_, err := m.prepareTaskFromPrefetch(t, now, pf, nil, policy, false)
+	return err
 }
 
-func (m *Manager) prepareTaskFromPrefetch(t *schedule.Task, now time.Time, pf *schedulePrefetch, policy Policy) (resultErr error) {
+func (m *Manager) prepareTaskFromPrefetch(t *schedule.Task, now time.Time, pf *schedulePrefetch, boundSnap *SessionSnapshot, policy Policy, canRetry bool) (retry bool, resultErr error) {
 	defer func() {
 		if resultErr != nil && !errors.Is(resultErr, context.Canceled) && !errors.Is(resultErr, context.DeadlineExceeded) {
 			resultErr = outcome.FinalError(resultErr)
@@ -1026,41 +1087,44 @@ func (m *Manager) prepareTaskFromPrefetch(t *schedule.Task, now time.Time, pf *s
 
 	spec := &t.Spec
 	if err := validateScheduleNotify(spec.Notify); err != nil {
-		return err
+		return false, err
 	}
 	tr := &spec.Trigger
 	target := &spec.Target
 	if err := validateScheduleTitle(spec.Title); err != nil {
-		return err
+		return false, err
 	}
 	if strings.TrimSpace(spec.Message) == "" || len(spec.Message) > 32<<10 || strings.ContainsRune(spec.Message, 0) {
-		return errors.New("message is required and must fit in 32768 bytes without NUL")
+		return false, errors.New("message is required and must fit in 32768 bytes without NUL")
 	}
 	const maxSeconds = int64(10 * 365 * 24 * 60 * 60)
 	if tr.DelaySeconds < 0 || tr.DelaySeconds > maxSeconds || tr.IntervalSeconds < 0 || tr.IntervalSeconds > maxSeconds || spec.LateSeconds < 0 || spec.LateSeconds > maxSeconds || tr.MaxRuns < 0 {
-		return errors.New("invalid time interval or run limit")
+		return false, errors.New("invalid time interval or run limit")
 	}
 	if tr.At != nil && (tr.At.Before(now.Add(-time.Duration(maxSeconds)*time.Second)) || tr.At.After(now.Add(time.Duration(maxSeconds)*time.Second))) {
-		return errors.New("timestamp must be within ten years of now")
+		return false, errors.New("timestamp must be within ten years of now")
 	}
 	if err := tr.ValidateCalendar(); err != nil {
-		return err
+		return false, err
 	}
 	if tr.Until != nil && tr.Type != "interval" && tr.Type != "calendar" && !(tr.Type == "after_turn" && tr.Repeat) {
-		return errors.New("until requires a recurring trigger")
+		return false, errors.New("until requires a recurring trigger")
 	}
 	if tr.Until != nil && now.After(*tr.Until) {
-		return errors.New("until must not be in the past")
+		return false, errors.New("until must not be in the past")
 	}
 	var source *SessionSnapshot
 	if t.SourceSession != "" {
 		if pf == nil || pf.sourceErr != nil || pf.sourceSnap == nil {
 			if pf != nil && pf.sourceErr != nil {
-				return pf.sourceErr
+				return false, pf.sourceErr
 			}
-			return agent.ErrNotFound
+			return false, agent.ErrNotFound
 		}
 		source = pf.sourceSnap
+		if boundSnap != nil && boundSnap.ID == source.ID {
+			source = boundSnap
+		}
 		t.SourceSession = source.ID
 	}
 	switch target.Type {
@@ -1071,17 +1135,17 @@ func (m *Manager) prepareTaskFromPrefetch(t *schedule.Task, now time.Time, pf *s
 		}
 		if pf == nil || pf.targetErr != nil || pf.targetSnap == nil {
 			if pf != nil && pf.targetErr != nil {
-				return pf.targetErr
+				return false, pf.targetErr
 			}
-			return agent.ErrNotFound
+			return false, agent.ErrNotFound
 		}
 		target.Session = pf.targetSnap.ID
 		if target.Cwd != "" || target.Agent != "" || target.Model != "" || target.Effort != "" || target.Mode != "" || !target.Orchestrator.IsEmpty() {
-			return errors.New("resume_session only accepts session; it preserves that conversation's settings")
+			return false, errors.New("resume_session only accepts session; it preserves that conversation's settings")
 		}
 	case "new_session":
 		if target.Session != "" {
-			return errors.New("new_session does not accept session")
+			return false, errors.New("new_session does not accept session")
 		}
 		if source != nil && source.Info != nil {
 			info := source.Info
@@ -1109,43 +1173,49 @@ func (m *Manager) prepareTaskFromPrefetch(t *schedule.Task, now time.Time, pf *s
 				target.Mode = source.ExactMode
 			}
 			if target.Mode == "" {
-				return errors.New("set an explicit mode for a new session when the source mode is unknown or nonstandard")
+				return false, errors.New("set an explicit mode for a new session when the source mode is unknown or nonstandard")
 			}
 		}
 		if !filepath.IsAbs(target.Cwd) {
-			return errors.New("new_session needs an absolute cwd or a creating session")
+			return false, errors.New("new_session needs an absolute cwd or a creating session")
+		}
+		if canRetry && pf != nil && pf.hasStat && pf.statCwd != target.Cwd {
+			return true, nil
 		}
 		if pf == nil || !pf.hasStat || pf.statCwd != target.Cwd || pf.statErr != nil || !pf.statOK {
 			if pf != nil && (errors.Is(pf.statErr, context.Canceled) || errors.Is(pf.statErr, context.DeadlineExceeded)) {
-				return pf.statErr
+				return false, pf.statErr
 			}
-			return errors.New("new_session cwd is not a directory")
+			return false, errors.New("new_session cwd is not a directory")
 		}
 		if target.Agent == "" {
 			target.Agent = policy.DefaultAgentID
 		}
+		mode, err := scheduleMode(target.Mode)
+		if canRetry && pf != nil && pf.hasAgent && (pf.agentName != target.Agent || (err == nil && (pf.agentModel != target.Model || pf.agentEffort != target.Effort || pf.agentMode != mode))) {
+			return true, nil
+		}
 		if pf == nil || !pf.hasAgent || pf.agentName != target.Agent || !pf.agentFindOK {
-			return fmt.Errorf("agent must be %s", strings.Join(policy.AgentIDs, " or "))
+			return false, fmt.Errorf("agent must be %s", strings.Join(policy.AgentIDs, " or "))
 		}
 		if !pf.agentInst && pf.agentErr == nil {
-			return errors.New("requested Agent is not installed")
+			return false, errors.New("requested Agent is not installed")
 		}
-		mode, err := scheduleMode(target.Mode)
 		if err != nil {
 			if pf.agentErr != nil && !pf.hasCheckArgs {
-				return pf.agentErr
+				return false, pf.agentErr
 			}
-			return err
+			return false, err
 		}
 		if target.Orchestrator.IsEmpty() {
 			target.Orchestrator = nil
 		}
 		_ = mode
 		if pf.agentErr != nil {
-			return pf.agentErr
+			return false, pf.agentErr
 		}
 	default:
-		return errors.New("target type must be resume_session or new_session")
+		return false, errors.New("target type must be resume_session or new_session")
 	}
 	t.AnchorSession = ""
 	t.AnchorSeq = 0
@@ -1167,14 +1237,14 @@ func (m *Manager) prepareTaskFromPrefetch(t *schedule.Task, now time.Time, pf *s
 		}
 	case "at":
 		if tr.At == nil || tr.At.IsZero() || tr.Repeat || tr.IntervalSeconds != 0 || tr.DelaySeconds != 0 {
-			return errors.New("at requires a timestamp and no recurrence or delay")
+			return false, errors.New("at requires a timestamp and no recurrence or delay")
 		}
 		at := tr.At.UTC()
 		t.NextRunAt = &at
 		t.Status = "scheduled"
 	case "interval":
 		if tr.IntervalSeconds < 1 || tr.Repeat {
-			return errors.New("interval requires interval_seconds >= 1; repeat is only for after_turn")
+			return false, errors.New("interval requires interval_seconds >= 1; repeat is only for after_turn")
 		}
 		at := now.Add(time.Duration(tr.DelaySeconds) * time.Second)
 		if tr.At != nil {
@@ -1188,13 +1258,16 @@ func (m *Manager) prepareTaskFromPrefetch(t *schedule.Task, now time.Time, pf *s
 		t.Status = "scheduled"
 	case "after_turn":
 		if tr.At != nil || tr.IntervalSeconds != 0 {
-			return errors.New("after_turn only accepts delay_seconds, repeat and max_runs")
+			return false, errors.New("after_turn only accepts delay_seconds, repeat and max_runs")
 		}
 		if pf == nil || pf.anchorErr != nil || pf.anchorSnap == nil {
-			return errors.New("after_turn needs a source session")
+			return false, errors.New("after_turn needs a source session")
 		}
 		if pf.anchorSnap.AnchorErr != nil {
-			return fmt.Errorf("read source session events: %w", pf.anchorSnap.AnchorErr)
+			return false, fmt.Errorf("read source session events: %w", pf.anchorSnap.AnchorErr)
+		}
+		if canRetry && boundSnap != nil && boundSnap.ID == pf.anchorSnap.ID && boundSnap.LastSeq > pf.anchorSnap.AnchorSeq {
+			return true, nil
 		}
 		t.AnchorSession = pf.anchorSnap.ID
 		t.AnchorSeq = pf.anchorSnap.AnchorSeq
@@ -1207,10 +1280,10 @@ func (m *Manager) prepareTaskFromPrefetch(t *schedule.Task, now time.Time, pf *s
 			t.Status = "scheduled"
 		}
 	default:
-		return errors.New("trigger type must be at, interval, calendar or after_turn")
+		return false, errors.New("trigger type must be at, interval, calendar or after_turn")
 	}
 	expireSchedule(t, now)
-	return nil
+	return false, nil
 }
 
 // Start launches the schedule loop and returns a stop function that waits for
@@ -1345,6 +1418,49 @@ func addTickQuery(queries map[string]SessionTickQuery, id string, scanAfter *uin
 	}
 }
 
+func (m *Manager) taskTickQueriesCoveredLocked(t *schedule.Task, queries map[string]SessionTickQuery) bool {
+	coveredScan := func(id string, seq uint64) bool {
+		if id == "" {
+			return true
+		}
+		q, ok := queries[id]
+		return ok && q.ScanAfter != nil && *q.ScanAfter <= seq
+	}
+	coveredSnap := func(id string) bool {
+		if id == "" {
+			return true
+		}
+		_, ok := queries[id]
+		return ok
+	}
+	for i := range t.Runs {
+		if pendingScheduledFollowup(&t.Runs[i]) && !coveredScan(t.Runs[i].SessionID, t.Runs[i].AfterSeq) {
+			return false
+		}
+	}
+	if t.Active != nil && t.Active.Status != "uncertain" && t.Active.Status != "dispatching" {
+		if !coveredScan(t.Active.SessionID, t.Active.AfterSeq) {
+			return false
+		}
+	} else if lateID := m.lateRuns[t.ID]; lateID != "" {
+		for i := range t.Runs {
+			if t.Runs[i].ID == lateID {
+				if !coveredScan(t.Runs[i].SessionID, t.Runs[i].AfterSeq) {
+					return false
+				}
+				break
+			}
+		}
+	}
+	if t.Status == "waiting_turn" && !coveredScan(t.AnchorSession, t.AnchorSeq) {
+		return false
+	}
+	if t.ScopedSession != "" && (t.ManualRequest != nil || t.Status == "scheduled" || t.Status == "waiting_turn") && !coveredSnap(t.ScopedSession) {
+		return false
+	}
+	return true
+}
+
 // PrepareDispatches advances active runs, followups, waiting_turn anchors,
 // finish notifications, and due automatic/manual dispatches without holding
 // m.mu across any call to Sessions.
@@ -1419,6 +1535,9 @@ func (m *Manager) PrepareDispatches(ctx context.Context, now time.Time) []*sched
 	m.mu.Lock()
 	for _, t := range m.tasks {
 		if !m.taskNeedsTickWorkLocked(t, now) {
+			continue
+		}
+		if !m.taskTickQueriesCoveredLocked(t, queries) {
 			continue
 		}
 		var prev *schedule.Task
@@ -1813,7 +1932,10 @@ func (m *Manager) QueueSession(ctx context.Context, snapshot *schedule.Task, now
 		ScheduledTaskId: snapshot.ID,
 		ScheduledRunId:  snapshot.Active.ID,
 	}
-	accepted, err := m.sessions.EnqueueInput(sessionID, snapshot.Spec.Message, snapshot.Active.RequestID, origin)
+	accepted, aborted, err := m.sessions.EnqueueInput(sessionID, snapshot.Spec.Message, snapshot.Active.RequestID, origin)
+	if aborted {
+		return
+	}
 	reason := ""
 	if !accepted {
 		reason = "could_not_queue_message"

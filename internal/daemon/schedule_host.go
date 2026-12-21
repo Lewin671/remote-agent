@@ -86,16 +86,30 @@ func (h scheduleSessions) RefreshSession(ctx context.Context, exactSessionID str
 }
 
 func (h scheduleSessions) snapshotSession(s *session) *schedules.SessionSnapshot {
+	snap, _ := h.snapshotSessionWithGen(s)
+	return snap
+}
+
+func (h scheduleSessions) snapshotSessionWithGen(s *session) (*schedules.SessionSnapshot, uint64) {
 	stale := s.scheduleObservationStale()
 	s.mu.Lock()
 	info := s.infoLocked()
-	sinfo := s.scheduleInfoLocked()
+	sinfo := info
+	if s.ag.Capabilities().ConversationIdentity && s.meta.Exited && !s.identityPending && !s.identityFailed && s.meta.CodexSessionID != "" && s.meta.ExpectedConversation == "" && s.context != nil {
+		sinfo = s.scheduleInfoLocked()
+	}
+	exact := exactScheduleMode(info)
+	sExact := exact
+	if sinfo != info {
+		sExact = exactScheduleMode(sinfo)
+	}
+	gen := s.admissionGen.Load()
 	snap := &schedules.SessionSnapshot{
 		ID:                 s.meta.ID,
 		Info:               info,
-		ExactMode:          exactScheduleMode(info),
+		ExactMode:          exact,
 		ScheduleInfo:       sinfo,
-		ScheduleExactMode:  exactScheduleMode(sinfo),
+		ScheduleExactMode:  sExact,
 		AgentID:            h.d.agentID(info.Agent),
 		ObservationStale:   stale,
 		Exited:             s.meta.Exited,
@@ -109,7 +123,7 @@ func (h scheduleSessions) snapshotSession(s *session) *schedules.SessionSnapshot
 		LastSeq:            s.log.LastSeq(),
 	}
 	s.mu.Unlock()
-	return snap
+	return snap, gen
 }
 
 func (h scheduleSessions) lookupSession(id string, exact bool) (*session, error) {
@@ -119,19 +133,20 @@ func (h scheduleSessions) lookupSession(id string, exact bool) (*session, error)
 	return h.d.session(id)
 }
 
-func (h scheduleSessions) AdmitSession(operation, sessionID string, exact bool) (*schedules.SessionSnapshot, error) {
+func (h scheduleSessions) AdmitSession(operation, sessionID string, exact bool) (*schedules.SessionSnapshot, func() bool, error) {
 	s, err := h.lookupSession(sessionID, exact)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	var snap *schedules.SessionSnapshot
+	var gen uint64
 	if err := s.admitScheduledContext(operation, func() error {
-		snap = h.snapshotSession(s)
+		snap, gen = h.snapshotSessionWithGen(s)
 		return nil
 	}); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return snap, nil
+	return snap, func() bool { return s.admissionGen.Load() == gen }, nil
 }
 
 func (h scheduleSessions) PinSession(sessionID string, exact, scanAnchor bool) (*schedules.SessionSnapshot, func(), error) {
@@ -376,13 +391,21 @@ func (h scheduleSessions) PrepareDispatch(ctx context.Context, sessionID string,
 	return after, release, nil
 }
 
-func (h scheduleSessions) EnqueueInput(sessionID, text, requestID string, origin *pb.Origin) (bool, error) {
+func (h scheduleSessions) EnqueueInput(sessionID, text, requestID string, origin *pb.Origin) (bool, bool, error) {
 	s, err := h.d.exact(sessionID)
 	if err != nil {
-		return false, err
+		return false, false, err
+	}
+	s.lifecycleMu.Lock()
+	defer s.lifecycleMu.Unlock()
+	s.mu.Lock()
+	rejected := origin.GetScheduledRunId() != "" && s.rejectedRunID == origin.GetScheduledRunId()
+	s.mu.Unlock()
+	if rejected {
+		return false, true, nil
 	}
 	_, err = s.enqueueMode(text, requestID, nil, origin, pb.SendMode_SEND_MODE_QUEUE)
-	return queueAccepted(err), err
+	return queueAccepted(err), false, err
 }
 
 func (h scheduleSessions) ScheduledClosures(outcomes schedules.ClosureOutcomes) []string {

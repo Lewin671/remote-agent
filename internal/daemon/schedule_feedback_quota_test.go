@@ -186,3 +186,54 @@ func TestQuotaClosureDoesNotBlockScheduleLoop(t *testing.T) {
 	defer func() { release(); stop() }()
 	eventually(t, "scheduler advances while quota closer waits for ctlMu", func() bool { return readTask(t, h.d, other.ID).Dispatches == 1 })
 }
+
+func TestPublicationRefusalBetweenPersistAndEnqueueAbortsPrompt(t *testing.T) {
+	t.Parallel()
+	h, task, snapshot, _ := unpublishedRun(t, false)
+	defer h.s.log.Close()
+
+	refused := make(chan error, 1)
+	var once sync.Once
+	h.d.syncStateDir = func(dir string) error {
+		err := syncDir(dir)
+		if dir == h.d.dir {
+			once.Do(func() {
+				// Deliver publication refusal right after Active.SessionID is
+				// written to schedules.json and before EnqueueInput runs.
+				go func() {
+					refused <- h.d.SessionPublicationFailed(h.s.meta.ID, "relay_session_limit")
+				}()
+				// Wait deterministically until SessionPublicationFailed has
+				// recorded rejectedRunID under s.lifecycleMu + s.mu.
+				for {
+					h.s.mu.Lock()
+					rej := h.s.rejectedRunID
+					h.s.mu.Unlock()
+					if rej == snapshot.Active.ID {
+						break
+					}
+				}
+			})
+		}
+		return err
+	}
+
+	h.d.queueScheduledSession(context.Background(), snapshot, time.Now(), h.s)
+	if err := <-refused; err != nil {
+		t.Fatal(err)
+	}
+
+	h.s.mu.Lock()
+	queued := len(h.s.queue.Queue) + len(h.s.queue.Held)
+	h.s.mu.Unlock()
+	if queued != 0 || len(h.term.written()) != 0 {
+		t.Fatalf("refused session still accepted scheduled prompt: queued=%d written=%d", queued, len(h.term.written()))
+	}
+	got := readTask(t, h.d, task.ID)
+	if got.Active != nil || len(got.Runs) != 1 || got.Runs[0].ID != snapshot.Active.ID || got.Runs[0].Status != "failed" || got.Runs[0].Reason != "relay_session_limit" {
+		t.Fatalf("unexpected task state after mid-dispatch publication refusal: %+v", got)
+	}
+	if len(h.d.scheduledClosures()) != 1 {
+		t.Fatalf("rejected session missing from scheduledClosures: %d", len(h.d.scheduledClosures()))
+	}
+}

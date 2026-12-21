@@ -308,6 +308,7 @@ func (s *session) restoreReceived(l *logged) {
 	}
 	if found {
 		s.settleReceived()
+		s.flushPostReadAttachments()
 	}
 }
 

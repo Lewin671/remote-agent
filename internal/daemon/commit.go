@@ -60,6 +60,9 @@ func (s *session) appendBatchesLocked(batches []eventlog.Batch) (int, error) {
 			s.observe(e)
 		}
 	}
+	if hasEvents {
+		s.admissionGen.Add(1)
+	}
 	return n, nil
 }
 

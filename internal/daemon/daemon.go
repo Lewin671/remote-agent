@@ -1464,6 +1464,7 @@ func (s *session) resumeStateLocked(pendingInput bool) {
 	s.mcpWarmupSince = time.Time{}
 	s.meta.MCPPending = s.ag.Capabilities().WaitMCPReady
 	s.meta.Exited = false
+	s.admissionGen.Add(1)
 	s.identityPending = s.ag.Capabilities().ConversationIdentity && s.meta.CodexSessionID != ""
 	s.identityResume = s.identityPending
 	s.identityObservedAt = time.Now()

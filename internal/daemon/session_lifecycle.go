@@ -179,6 +179,7 @@ func (s *session) markExitedWithCauseLocked(detail string, cause exitCause) erro
 	}
 	s.cancelHeldSweepLocked()
 	s.meta.Exited = true
+	s.admissionGen.Add(1)
 	s.meta.ScheduledClosed, s.meta.IdleClosed = scheduledClosed, idleClosed
 	m := s.meta
 	var canceled []*approval

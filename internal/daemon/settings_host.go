@@ -35,8 +35,8 @@ func (d *Daemon) settingsMgr() *settings.Store {
 	return d.settingsStore
 }
 
-func (h settingsHost) StateFile() (string, func(string) error) {
-	return filepath.Join(h.d.dir, "settings.json"), h.d.syncStateDir
+func (h settingsHost) StateFile() string {
+	return filepath.Join(h.d.dir, "settings.json")
 }
 
 func (h settingsHost) DefaultApprovalTimeout() time.Duration {

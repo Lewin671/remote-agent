@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -133,6 +134,8 @@ type session struct {
 	schedulePins           int
 	scheduledDispatching   int
 	schedulePinGen         uint64
+	rejectedRunID          string
+	admissionGen           atomic.Uint64
 	closing                bool
 	pruned                 bool
 	mu                     sync.Mutex // 4. leaf state mutex (see Lock Hierarchy above)
@@ -684,6 +687,7 @@ func (s *session) recordStatusLine(report *agent.StatusLine, now time.Time) {
 		s.statusLineMode = report.CycleMode
 		s.statusLineAt = now
 		s.statusLineIdle = report.IdleKnown
+		s.admissionGen.Add(1)
 		next := proto.CloneOf(c)
 		// An incomplete metadata observation must not erase a model already
 		// confirmed by the CLI (e.g. while catalog discovery is unavailable).

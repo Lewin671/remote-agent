@@ -215,6 +215,7 @@ func (d *Daemon) tryDetachPrunedSession(s *session, now time.Time, age time.Dura
 			if latest.LastSeq == info.LastSeq && latest.Title == info.Title && latest.TaskOwned == info.TaskOwned && s.lastEventAt.Equal(lastEventAt) {
 				delete(d.sessions, id)
 				s.pruned = true
+				s.admissionGen.Add(1)
 				s.cancelHeldSweepLocked()
 				detached = true
 			}

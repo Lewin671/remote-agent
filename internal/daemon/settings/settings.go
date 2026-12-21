@@ -56,7 +56,7 @@ func ErrOrchestratorUnsupported(agentName string) error {
 // Store never holds mu when calling Host methods, and resolves paths/adapters
 // before acquiring commitMu.
 type Host interface {
-	StateFile() (path string, syncDir func(string) error)
+	StateFile() string
 	DefaultApprovalTimeout() time.Duration
 	Adapters() []agent.Adapter
 	ResolveKind(pb.Agent) pb.Agent
@@ -81,15 +81,14 @@ func (s *Store) TryLock() bool { return s.commitMu.TryLock() }
 func (s *Store) Unlock()       { s.commitMu.Unlock() }
 
 func (s *Store) Path() string {
-	path, _ := s.stateFile()
-	return path
+	return s.stateFile()
 }
 
-func (s *Store) stateFile() (string, func(string) error) {
+func (s *Store) stateFile() string {
 	if s.host != nil {
 		return s.host.StateFile()
 	}
-	return "settings.json", nil
+	return "settings.json"
 }
 
 func (s *Store) defaultApprovalTimeout() time.Duration {
@@ -137,7 +136,7 @@ func (s *Store) GetContext(ctx context.Context) (*pb.DaemonSettings, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	path, _ := s.stateFile()
+	path := s.stateFile()
 	defTimeout := s.defaultApprovalTimeout()
 	return s.getWith(ctx, path, defTimeout)
 }
@@ -235,7 +234,7 @@ func (s *Store) ReconcileEnabledAgents() {
 	if len(installed) == 0 {
 		return
 	}
-	path, syncFn := s.stateFile()
+	path := s.stateFile()
 	defTimeout := s.defaultApprovalTimeout()
 
 	s.commitMu.Lock()
@@ -256,9 +255,7 @@ func (s *Store) ReconcileEnabledAgents() {
 	}
 	st.DisabledAgents = NormalizeDisabledAgents(nextDisabled)
 	st.Revision = cur.Revision + 1
-	_, _ = s.saveLocked(st, path, defTimeout, func(p string, b []byte) error {
-		return writeFileSyncDir(p, b, syncFn)
-	})
+	_, _ = s.saveLocked(st, path, defTimeout, writeFileSync)
 }
 
 func (s *Store) UpdateSettings(st *pb.DaemonSettings) (*pb.DaemonSettings, error) {
@@ -281,7 +278,7 @@ func (s *Store) Update(req *pb.UpdateSettingsRequest) (res *pb.DaemonSettings, r
 
 	adapters := s.adapters()
 	installed := InstalledKinds(adapters)
-	path, syncFn := s.stateFile()
+	path := s.stateFile()
 	defTimeout := s.defaultApprovalTimeout()
 	var toggleTarget pb.Agent
 	if req.ToggleAgent != nil {
@@ -358,14 +355,12 @@ func (s *Store) Update(req *pb.UpdateSettingsRequest) (res *pb.DaemonSettings, r
 	}
 	st.Revision = cur.Revision + 1
 	saving = true
-	return s.saveLocked(st, path, defTimeout, func(p string, b []byte) error {
-		return writeFileSyncDir(p, b, syncFn)
-	})
+	return s.saveLocked(st, path, defTimeout, writeFileSync)
 }
 
 // SaveWith commits the file and its in-memory projection together.
 func (s *Store) SaveWith(st *pb.DaemonSettings, write func(string, []byte) error) (*pb.DaemonSettings, error) {
-	path, _ := s.stateFile()
+	path := s.stateFile()
 	defTimeout := s.defaultApprovalTimeout()
 	s.commitMu.Lock()
 	defer s.commitMu.Unlock()
@@ -424,6 +419,10 @@ type fileReplacedError struct{ error }
 
 func (e *fileReplacedError) Unwrap() error      { return e.error }
 func (e *fileReplacedError) FileReplaced() bool { return true }
+
+func writeFileSync(path string, data []byte) error {
+	return writeFileSyncDir(path, data, syncDir)
+}
 
 func writeFileSyncDir(path string, data []byte, syncFn func(string) error) error {
 	if syncFn == nil {

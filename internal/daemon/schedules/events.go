@@ -42,7 +42,7 @@ func (m *Manager) sessionHasScheduledRunLocked(snap *SessionSnapshot) bool {
 // dispatch source under m.mu, releases m.mu, and asks Sessions to append the
 // notification event under the session's transcript/state locks.
 func (m *Manager) notifyScheduled(q *pb.ScheduleRequest, scope string) ([]byte, error) {
-	snap, err := m.sessions.AdmitSession("notify_user", scope, true)
+	snap, _, err := m.sessions.AdmitSession("notify_user", scope, true)
 	if err != nil {
 		return nil, err
 	}
@@ -92,7 +92,7 @@ func (m *Manager) notifyScheduled(q *pb.ScheduleRequest, scope string) ([]byte, 
 			}
 			return []byte(`{"notified":true}`), nil
 		}
-		snap, err = m.sessions.AdmitSession("notify_user", scope, true)
+		snap, _, err = m.sessions.AdmitSession("notify_user", scope, true)
 		if err != nil {
 			return nil, err
 		}

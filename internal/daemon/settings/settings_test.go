@@ -41,9 +41,9 @@ func (h *fakeHost) checkUnlocked() {
 	h.store.mu.Unlock()
 }
 
-func (h *fakeHost) StateFile() (string, func(string) error) {
+func (h *fakeHost) StateFile() string {
 	h.checkUnlocked()
-	return h.path, nil
+	return h.path
 }
 func (h *fakeHost) DefaultApprovalTimeout() time.Duration {
 	h.checkUnlocked()
