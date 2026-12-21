@@ -16,6 +16,7 @@ public  final class PqUpgradeCardView extends
     PqUpgradeCardViewOrBuilder {
   private PqUpgradeCardView() {
     unreadyDevices_ = emptyProtobufList();
+    readyDevices_ = emptyProtobufList();
   }
   private int bitField0_;
   public static final int VISIBLE_FIELD_NUMBER = 1;
@@ -343,6 +344,279 @@ public  final class PqUpgradeCardView extends
   private void clearStatusText() {
     statusText_ = null;
     bitField0_ = (bitField0_ & ~0x00000001);
+  }
+
+  public static final int READY_DEVICES_FIELD_NUMBER = 10;
+  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceView> readyDevices_;
+  /**
+   * <pre>
+   * Members that have published their post-quantum keys, this device first,
+   * then by last online, most recent first.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceView> getReadyDevicesList() {
+    return readyDevices_;
+  }
+  /**
+   * <pre>
+   * Members that have published their post-quantum keys, this device first,
+   * then by last online, most recent first.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+   */
+  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceViewOrBuilder> 
+      getReadyDevicesOrBuilderList() {
+    return readyDevices_;
+  }
+  /**
+   * <pre>
+   * Members that have published their post-quantum keys, this device first,
+   * then by last online, most recent first.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+   */
+  @java.lang.Override
+  public int getReadyDevicesCount() {
+    return readyDevices_.size();
+  }
+  /**
+   * <pre>
+   * Members that have published their post-quantum keys, this device first,
+   * then by last online, most recent first.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceView getReadyDevices(int index) {
+    return readyDevices_.get(index);
+  }
+  /**
+   * <pre>
+   * Members that have published their post-quantum keys, this device first,
+   * then by last online, most recent first.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+   */
+  public io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceViewOrBuilder getReadyDevicesOrBuilder(
+      int index) {
+    return readyDevices_.get(index);
+  }
+  private void ensureReadyDevicesIsMutable() {
+    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceView> tmp = readyDevices_;
+    if (!tmp.isModifiable()) {
+      readyDevices_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+
+  /**
+   * <pre>
+   * Members that have published their post-quantum keys, this device first,
+   * then by last online, most recent first.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setReadyDevices(
+      int index, io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureReadyDevicesIsMutable();
+    readyDevices_.set(index, value);
+  }
+  /**
+   * <pre>
+   * Members that have published their post-quantum keys, this device first,
+   * then by last online, most recent first.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addReadyDevices(io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureReadyDevicesIsMutable();
+    readyDevices_.add(value);
+  }
+  /**
+   * <pre>
+   * Members that have published their post-quantum keys, this device first,
+   * then by last online, most recent first.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addReadyDevices(
+      int index, io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureReadyDevicesIsMutable();
+    readyDevices_.add(index, value);
+  }
+  /**
+   * <pre>
+   * Members that have published their post-quantum keys, this device first,
+   * then by last online, most recent first.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+   */
+  private void addAllReadyDevices(
+      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceView> values) {
+    ensureReadyDevicesIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, readyDevices_);
+  }
+  /**
+   * <pre>
+   * Members that have published their post-quantum keys, this device first,
+   * then by last online, most recent first.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+   */
+  private void clearReadyDevices() {
+    readyDevices_ = emptyProtobufList();
+  }
+  /**
+   * <pre>
+   * Members that have published their post-quantum keys, this device first,
+   * then by last online, most recent first.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+   */
+  private void removeReadyDevices(int index) {
+    ensureReadyDevicesIsMutable();
+    readyDevices_.remove(index);
+  }
+
+  public static final int UNREADY_SECTION_TITLE_FIELD_NUMBER = 11;
+  private io.github.lewin671.remoteagent.core.proto.Text unreadySectionTitle_;
+  /**
+   * <pre>
+   * Headings over unready_devices and ready_devices, each with its count;
+   * set only when the list is not empty.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text unready_section_title = 11 [json_name = "unreadySectionTitle"];</code>
+   */
+  @java.lang.Override
+  public boolean hasUnreadySectionTitle() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <pre>
+   * Headings over unready_devices and ready_devices, each with its count;
+   * set only when the list is not empty.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text unready_section_title = 11 [json_name = "unreadySectionTitle"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getUnreadySectionTitle() {
+    return unreadySectionTitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : unreadySectionTitle_;
+  }
+  /**
+   * <pre>
+   * Headings over unready_devices and ready_devices, each with its count;
+   * set only when the list is not empty.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text unready_section_title = 11 [json_name = "unreadySectionTitle"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setUnreadySectionTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    unreadySectionTitle_ = value;
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <pre>
+   * Headings over unready_devices and ready_devices, each with its count;
+   * set only when the list is not empty.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text unready_section_title = 11 [json_name = "unreadySectionTitle"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeUnreadySectionTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (unreadySectionTitle_ != null &&
+        unreadySectionTitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      unreadySectionTitle_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(unreadySectionTitle_).mergeFrom(value).buildPartial();
+    } else {
+      unreadySectionTitle_ = value;
+    }
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <pre>
+   * Headings over unready_devices and ready_devices, each with its count;
+   * set only when the list is not empty.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text unready_section_title = 11 [json_name = "unreadySectionTitle"];</code>
+   */
+  private void clearUnreadySectionTitle() {
+    unreadySectionTitle_ = null;
+    bitField0_ = (bitField0_ & ~0x00000002);
+  }
+
+  public static final int READY_SECTION_TITLE_FIELD_NUMBER = 12;
+  private io.github.lewin671.remoteagent.core.proto.Text readySectionTitle_;
+  /**
+   * <code>.remoteagent.core.v1.Text ready_section_title = 12 [json_name = "readySectionTitle"];</code>
+   */
+  @java.lang.Override
+  public boolean hasReadySectionTitle() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text ready_section_title = 12 [json_name = "readySectionTitle"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getReadySectionTitle() {
+    return readySectionTitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : readySectionTitle_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text ready_section_title = 12 [json_name = "readySectionTitle"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setReadySectionTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    readySectionTitle_ = value;
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text ready_section_title = 12 [json_name = "readySectionTitle"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeReadySectionTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (readySectionTitle_ != null &&
+        readySectionTitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      readySectionTitle_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(readySectionTitle_).mergeFrom(value).buildPartial();
+    } else {
+      readySectionTitle_ = value;
+    }
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text ready_section_title = 12 [json_name = "readySectionTitle"];</code>
+   */
+  private void clearReadySectionTitle() {
+    readySectionTitle_ = null;
+    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView parseFrom(
@@ -787,6 +1061,292 @@ public  final class PqUpgradeCardView extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Members that have published their post-quantum keys, this device first,
+     * then by last online, most recent first.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceView> getReadyDevicesList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getReadyDevicesList());
+    }
+    /**
+     * <pre>
+     * Members that have published their post-quantum keys, this device first,
+     * then by last online, most recent first.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+     */
+    @java.lang.Override
+    public int getReadyDevicesCount() {
+      return instance.getReadyDevicesCount();
+    }/**
+     * <pre>
+     * Members that have published their post-quantum keys, this device first,
+     * then by last online, most recent first.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceView getReadyDevices(int index) {
+      return instance.getReadyDevices(index);
+    }
+    /**
+     * <pre>
+     * Members that have published their post-quantum keys, this device first,
+     * then by last online, most recent first.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+     */
+    public Builder setReadyDevices(
+        int index, io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceView value) {
+      copyOnWrite();
+      instance.setReadyDevices(index, value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Members that have published their post-quantum keys, this device first,
+     * then by last online, most recent first.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+     */
+    public Builder setReadyDevices(
+        int index, io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setReadyDevices(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Members that have published their post-quantum keys, this device first,
+     * then by last online, most recent first.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+     */
+    public Builder addReadyDevices(io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceView value) {
+      copyOnWrite();
+      instance.addReadyDevices(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Members that have published their post-quantum keys, this device first,
+     * then by last online, most recent first.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+     */
+    public Builder addReadyDevices(
+        int index, io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceView value) {
+      copyOnWrite();
+      instance.addReadyDevices(index, value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Members that have published their post-quantum keys, this device first,
+     * then by last online, most recent first.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+     */
+    public Builder addReadyDevices(
+        io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addReadyDevices(builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Members that have published their post-quantum keys, this device first,
+     * then by last online, most recent first.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+     */
+    public Builder addReadyDevices(
+        int index, io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addReadyDevices(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Members that have published their post-quantum keys, this device first,
+     * then by last online, most recent first.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+     */
+    public Builder addAllReadyDevices(
+        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceView> values) {
+      copyOnWrite();
+      instance.addAllReadyDevices(values);
+      return this;
+    }
+    /**
+     * <pre>
+     * Members that have published their post-quantum keys, this device first,
+     * then by last online, most recent first.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+     */
+    public Builder clearReadyDevices() {
+      copyOnWrite();
+      instance.clearReadyDevices();
+      return this;
+    }
+    /**
+     * <pre>
+     * Members that have published their post-quantum keys, this device first,
+     * then by last online, most recent first.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+     */
+    public Builder removeReadyDevices(int index) {
+      copyOnWrite();
+      instance.removeReadyDevices(index);
+      return this;
+    }
+
+    /**
+     * <pre>
+     * Headings over unready_devices and ready_devices, each with its count;
+     * set only when the list is not empty.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text unready_section_title = 11 [json_name = "unreadySectionTitle"];</code>
+     */
+    @java.lang.Override
+    public boolean hasUnreadySectionTitle() {
+      return instance.hasUnreadySectionTitle();
+    }
+    /**
+     * <pre>
+     * Headings over unready_devices and ready_devices, each with its count;
+     * set only when the list is not empty.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text unready_section_title = 11 [json_name = "unreadySectionTitle"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getUnreadySectionTitle() {
+      return instance.getUnreadySectionTitle();
+    }
+    /**
+     * <pre>
+     * Headings over unready_devices and ready_devices, each with its count;
+     * set only when the list is not empty.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text unready_section_title = 11 [json_name = "unreadySectionTitle"];</code>
+     */
+    public Builder setUnreadySectionTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setUnreadySectionTitle(value);
+      return this;
+      }
+    /**
+     * <pre>
+     * Headings over unready_devices and ready_devices, each with its count;
+     * set only when the list is not empty.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text unready_section_title = 11 [json_name = "unreadySectionTitle"];</code>
+     */
+    public Builder setUnreadySectionTitle(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setUnreadySectionTitle(builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Headings over unready_devices and ready_devices, each with its count;
+     * set only when the list is not empty.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text unready_section_title = 11 [json_name = "unreadySectionTitle"];</code>
+     */
+    public Builder mergeUnreadySectionTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeUnreadySectionTitle(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Headings over unready_devices and ready_devices, each with its count;
+     * set only when the list is not empty.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text unready_section_title = 11 [json_name = "unreadySectionTitle"];</code>
+     */
+    public Builder clearUnreadySectionTitle() {  copyOnWrite();
+      instance.clearUnreadySectionTitle();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text ready_section_title = 12 [json_name = "readySectionTitle"];</code>
+     */
+    @java.lang.Override
+    public boolean hasReadySectionTitle() {
+      return instance.hasReadySectionTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text ready_section_title = 12 [json_name = "readySectionTitle"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getReadySectionTitle() {
+      return instance.getReadySectionTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text ready_section_title = 12 [json_name = "readySectionTitle"];</code>
+     */
+    public Builder setReadySectionTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setReadySectionTitle(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text ready_section_title = 12 [json_name = "readySectionTitle"];</code>
+     */
+    public Builder setReadySectionTitle(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setReadySectionTitle(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text ready_section_title = 12 [json_name = "readySectionTitle"];</code>
+     */
+    public Builder mergeReadySectionTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeReadySectionTitle(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text ready_section_title = 12 [json_name = "readySectionTitle"];</code>
+     */
+    public Builder clearReadySectionTitle() {  copyOnWrite();
+      instance.clearReadySectionTitle();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.PqUpgradeCardView)
   }
   @java.lang.Override
@@ -814,10 +1374,15 @@ public  final class PqUpgradeCardView extends
             io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceView.class,
             "canStartUpgrade_",
             "statusText_",
+            "readyDevices_",
+            io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceView.class,
+            "unreadySectionTitle_",
+            "readySectionTitle_",
           };
           java.lang.String info =
-              "\u0000\t\u0000\u0001\u0001\t\t\u0000\u0001\u0000\u0001\u0007\u0002\u0007\u0003\u0007" +
-              "\u0004\u0007\u0005\u0004\u0006\u0004\u0007\u001b\b\u0007\t\u1009\u0000";
+              "\u0000\f\u0000\u0001\u0001\f\f\u0000\u0002\u0000\u0001\u0007\u0002\u0007\u0003\u0007" +
+              "\u0004\u0007\u0005\u0004\u0006\u0004\u0007\u001b\b\u0007\t\u1009\u0000\n\u001b\u000b" +
+              "\u1009\u0001\f\u1009\u0002";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

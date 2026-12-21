@@ -92,4 +92,25 @@ public interface PqUpgradeUnreadyDeviceViewOrBuilder extends
    * @return The removeConfirmOk.
    */
   io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmOk();
+
+  /**
+   * <pre>
+   * Second line under the name: when a not-ready device was last online, or
+   * that a ready device is ready.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text subtitle = 8 [json_name = "subtitle"];</code>
+   * @return Whether the subtitle field is set.
+   */
+  boolean hasSubtitle();
+  /**
+   * <pre>
+   * Second line under the name: when a not-ready device was last online, or
+   * that a ready device is ready.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text subtitle = 8 [json_name = "subtitle"];</code>
+   * @return The subtitle.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getSubtitle();
 }

@@ -2594,6 +2594,8 @@ func (x *AddDeviceViewModel) GetBanner() *SecurityBannerView {
 	return nil
 }
 
+// A member device on the upgrade card, in either the not-ready or the ready
+// list; a ready device never carries a remove action.
 type PqUpgradeUnreadyDeviceView struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	DeviceId    string                 `protobuf:"bytes,1,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
@@ -2605,8 +2607,11 @@ type PqUpgradeUnreadyDeviceView struct {
 	RemoveConfirmTitle *Text `protobuf:"bytes,5,opt,name=remove_confirm_title,json=removeConfirmTitle,proto3" json:"remove_confirm_title,omitempty"`
 	RemoveConfirmText  *Text `protobuf:"bytes,6,opt,name=remove_confirm_text,json=removeConfirmText,proto3" json:"remove_confirm_text,omitempty"`
 	RemoveConfirmOk    *Text `protobuf:"bytes,7,opt,name=remove_confirm_ok,json=removeConfirmOk,proto3" json:"remove_confirm_ok,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Second line under the name: when a not-ready device was last online, or
+	// that a ready device is ready.
+	Subtitle      *Text `protobuf:"bytes,8,opt,name=subtitle,proto3" json:"subtitle,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PqUpgradeUnreadyDeviceView) Reset() {
@@ -2688,6 +2693,13 @@ func (x *PqUpgradeUnreadyDeviceView) GetRemoveConfirmOk() *Text {
 	return nil
 }
 
+func (x *PqUpgradeUnreadyDeviceView) GetSubtitle() *Text {
+	if x != nil {
+		return x.Subtitle
+	}
+	return nil
+}
+
 type PqUpgradeCardView struct {
 	state              protoimpl.MessageState        `protogen:"open.v1"`
 	Visible            bool                          `protobuf:"varint,1,opt,name=visible,proto3" json:"visible,omitempty"`
@@ -2699,8 +2711,15 @@ type PqUpgradeCardView struct {
 	UnreadyDevices     []*PqUpgradeUnreadyDeviceView `protobuf:"bytes,7,rep,name=unready_devices,json=unreadyDevices,proto3" json:"unready_devices,omitempty"`
 	CanStartUpgrade    bool                          `protobuf:"varint,8,opt,name=can_start_upgrade,json=canStartUpgrade,proto3" json:"can_start_upgrade,omitempty"`
 	StatusText         *Text                         `protobuf:"bytes,9,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Members that have published their post-quantum keys, this device first,
+	// then by last online, most recent first.
+	ReadyDevices []*PqUpgradeUnreadyDeviceView `protobuf:"bytes,10,rep,name=ready_devices,json=readyDevices,proto3" json:"ready_devices,omitempty"`
+	// Headings over unready_devices and ready_devices, each with its count;
+	// set only when the list is not empty.
+	UnreadySectionTitle *Text `protobuf:"bytes,11,opt,name=unready_section_title,json=unreadySectionTitle,proto3" json:"unready_section_title,omitempty"`
+	ReadySectionTitle   *Text `protobuf:"bytes,12,opt,name=ready_section_title,json=readySectionTitle,proto3" json:"ready_section_title,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *PqUpgradeCardView) Reset() {
@@ -2792,6 +2811,27 @@ func (x *PqUpgradeCardView) GetCanStartUpgrade() bool {
 func (x *PqUpgradeCardView) GetStatusText() *Text {
 	if x != nil {
 		return x.StatusText
+	}
+	return nil
+}
+
+func (x *PqUpgradeCardView) GetReadyDevices() []*PqUpgradeUnreadyDeviceView {
+	if x != nil {
+		return x.ReadyDevices
+	}
+	return nil
+}
+
+func (x *PqUpgradeCardView) GetUnreadySectionTitle() *Text {
+	if x != nil {
+		return x.UnreadySectionTitle
+	}
+	return nil
+}
+
+func (x *PqUpgradeCardView) GetReadySectionTitle() *Text {
+	if x != nil {
+		return x.ReadySectionTitle
 	}
 	return nil
 }
@@ -5489,7 +5529,7 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\tcan_retry\x18\x14 \x01(\bR\bcanRetry\x12\x12\n" +
 	"\x04busy\x18\x15 \x01(\bR\x04busy\x12G\n" +
 	"\x12remove_old_warning\x18\x16 \x01(\v2\x19.remoteagent.core.v1.TextR\x10removeOldWarning\x12?\n" +
-	"\x06banner\x18\x17 \x01(\v2'.remoteagent.core.v1.SecurityBannerViewR\x06banner\"\xa5\x03\n" +
+	"\x06banner\x18\x17 \x01(\v2'.remoteagent.core.v1.SecurityBannerViewR\x06banner\"\xdc\x03\n" +
 	"\x1aPqUpgradeUnreadyDeviceView\x12\x1b\n" +
 	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\x12<\n" +
 	"\fdisplay_name\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\vdisplayName\x12.\n" +
@@ -5498,7 +5538,8 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"can_remove\x18\x04 \x01(\bR\tcanRemove\x12K\n" +
 	"\x14remove_confirm_title\x18\x05 \x01(\v2\x19.remoteagent.core.v1.TextR\x12removeConfirmTitle\x12I\n" +
 	"\x13remove_confirm_text\x18\x06 \x01(\v2\x19.remoteagent.core.v1.TextR\x11removeConfirmText\x12E\n" +
-	"\x11remove_confirm_ok\x18\a \x01(\v2\x19.remoteagent.core.v1.TextR\x0fremoveConfirmOk\"\xad\x03\n" +
+	"\x11remove_confirm_ok\x18\a \x01(\v2\x19.remoteagent.core.v1.TextR\x0fremoveConfirmOk\x125\n" +
+	"\bsubtitle\x18\b \x01(\v2\x19.remoteagent.core.v1.TextR\bsubtitle\"\x9d\x05\n" +
 	"\x11PqUpgradeCardView\x12\x18\n" +
 	"\avisible\x18\x01 \x01(\bR\avisible\x12\x1a\n" +
 	"\bupgraded\x18\x02 \x01(\bR\bupgraded\x12+\n" +
@@ -5511,7 +5552,11 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x0funready_devices\x18\a \x03(\v2/.remoteagent.core.v1.PqUpgradeUnreadyDeviceViewR\x0eunreadyDevices\x12*\n" +
 	"\x11can_start_upgrade\x18\b \x01(\bR\x0fcanStartUpgrade\x12:\n" +
 	"\vstatus_text\x18\t \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
-	"statusText\"\x8f\x02\n" +
+	"statusText\x12T\n" +
+	"\rready_devices\x18\n" +
+	" \x03(\v2/.remoteagent.core.v1.PqUpgradeUnreadyDeviceViewR\freadyDevices\x12M\n" +
+	"\x15unready_section_title\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\x13unreadySectionTitle\x12I\n" +
+	"\x13ready_section_title\x18\f \x01(\v2\x19.remoteagent.core.v1.TextR\x11readySectionTitle\"\x8f\x02\n" +
 	"\x19AccountSecurityBannerView\x12;\n" +
 	"\x04tone\x18\x01 \x01(\x0e2'.remoteagent.core.v1.SecurityBannerToneR\x04tone\x12-\n" +
 	"\x04text\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x04text\x12H\n" +
@@ -5993,54 +6038,58 @@ var file_remoteagent_core_v1_security_view_proto_depIdxs = []int32{
 	78, // 45: remoteagent.core.v1.PqUpgradeUnreadyDeviceView.remove_confirm_title:type_name -> remoteagent.core.v1.Text
 	78, // 46: remoteagent.core.v1.PqUpgradeUnreadyDeviceView.remove_confirm_text:type_name -> remoteagent.core.v1.Text
 	78, // 47: remoteagent.core.v1.PqUpgradeUnreadyDeviceView.remove_confirm_ok:type_name -> remoteagent.core.v1.Text
-	36, // 48: remoteagent.core.v1.PqUpgradeCardView.unready_devices:type_name -> remoteagent.core.v1.PqUpgradeUnreadyDeviceView
-	78, // 49: remoteagent.core.v1.PqUpgradeCardView.status_text:type_name -> remoteagent.core.v1.Text
-	0,  // 50: remoteagent.core.v1.AccountSecurityBannerView.tone:type_name -> remoteagent.core.v1.SecurityBannerTone
-	78, // 51: remoteagent.core.v1.AccountSecurityBannerView.text:type_name -> remoteagent.core.v1.Text
-	9,  // 52: remoteagent.core.v1.AccountSecurityBannerView.action:type_name -> remoteagent.core.v1.AccountSecurityBannerAction
-	78, // 53: remoteagent.core.v1.AccountSecurityBannerView.action_label:type_name -> remoteagent.core.v1.Text
-	78, // 54: remoteagent.core.v1.AccountSecurityPendingOpView.description:type_name -> remoteagent.core.v1.Text
-	78, // 55: remoteagent.core.v1.AccountSecurityPendingOpView.continue_label:type_name -> remoteagent.core.v1.Text
-	78, // 56: remoteagent.core.v1.AccountSecurityPendingOpView.discard_label:type_name -> remoteagent.core.v1.Text
-	78, // 57: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_title:type_name -> remoteagent.core.v1.Text
-	78, // 58: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_body:type_name -> remoteagent.core.v1.Text
-	78, // 59: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_ok:type_name -> remoteagent.core.v1.Text
-	8,  // 60: remoteagent.core.v1.AccountSecurityViewModel.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
-	78, // 61: remoteagent.core.v1.AccountSecurityViewModel.manager_display:type_name -> remoteagent.core.v1.Text
-	78, // 62: remoteagent.core.v1.AccountSecurityViewModel.lease_expiry_text:type_name -> remoteagent.core.v1.Text
-	78, // 63: remoteagent.core.v1.AccountSecurityViewModel.lease_renewal_advice:type_name -> remoteagent.core.v1.Text
-	78, // 64: remoteagent.core.v1.AccountSecurityViewModel.success_notice:type_name -> remoteagent.core.v1.Text
-	24, // 65: remoteagent.core.v1.AccountSecurityViewModel.error_banner:type_name -> remoteagent.core.v1.SecurityBannerView
-	78, // 66: remoteagent.core.v1.AccountSecurityViewModel.delete_account_error:type_name -> remoteagent.core.v1.Text
-	38, // 67: remoteagent.core.v1.AccountSecurityViewModel.overview_banners:type_name -> remoteagent.core.v1.AccountSecurityBannerView
-	78, // 68: remoteagent.core.v1.AccountSecurityViewModel.rotation_notice:type_name -> remoteagent.core.v1.Text
-	39, // 69: remoteagent.core.v1.AccountSecurityViewModel.pending_op:type_name -> remoteagent.core.v1.AccountSecurityPendingOpView
-	37, // 70: remoteagent.core.v1.AccountSecurityViewModel.pq_upgrade:type_name -> remoteagent.core.v1.PqUpgradeCardView
-	78, // 71: remoteagent.core.v1.HandoffCandidateItemView.display_name:type_name -> remoteagent.core.v1.Text
-	10, // 72: remoteagent.core.v1.HandoffViewModel.role:type_name -> remoteagent.core.v1.HandoffRole
-	41, // 73: remoteagent.core.v1.HandoffViewModel.candidates:type_name -> remoteagent.core.v1.HandoffCandidateItemView
-	78, // 74: remoteagent.core.v1.HandoffViewModel.confirm_dialog_body:type_name -> remoteagent.core.v1.Text
-	78, // 75: remoteagent.core.v1.HandoffViewModel.message_banner:type_name -> remoteagent.core.v1.Text
-	24, // 76: remoteagent.core.v1.HandoffViewModel.error_banner:type_name -> remoteagent.core.v1.SecurityBannerView
-	11, // 77: remoteagent.core.v1.ExitConfirmView.intent:type_name -> remoteagent.core.v1.ExitIntentKind
-	12, // 78: remoteagent.core.v1.ExitConfirmView.step:type_name -> remoteagent.core.v1.ExitConfirmStep
-	78, // 79: remoteagent.core.v1.ExitConfirmView.warning_body:type_name -> remoteagent.core.v1.Text
-	78, // 80: remoteagent.core.v1.ExitConfirmView.title:type_name -> remoteagent.core.v1.Text
-	78, // 81: remoteagent.core.v1.ExitConfirmView.confirm_label:type_name -> remoteagent.core.v1.Text
-	13, // 82: remoteagent.core.v1.ClientInitEvent.exit_push_unregister_mode:type_name -> remoteagent.core.v1.ExitPushUnregisterMode
-	3,  // 83: remoteagent.core.v1.OnboardingSetModeAction.mode:type_name -> remoteagent.core.v1.OnboardingMode
-	14, // 84: remoteagent.core.v1.OnboardingRecoveryAction.kind:type_name -> remoteagent.core.v1.OnboardingRecoveryActionKind
-	15, // 85: remoteagent.core.v1.AddDeviceAction.kind:type_name -> remoteagent.core.v1.AddDeviceActionKind
-	8,  // 86: remoteagent.core.v1.AccountSecurityOpenAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
-	16, // 87: remoteagent.core.v1.AccountSecurityAction.kind:type_name -> remoteagent.core.v1.AccountSecurityActionKind
-	8,  // 88: remoteagent.core.v1.AccountSecurityAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
-	17, // 89: remoteagent.core.v1.HandoffAction.kind:type_name -> remoteagent.core.v1.HandoffActionKind
-	11, // 90: remoteagent.core.v1.ExitRequestAction.intent:type_name -> remoteagent.core.v1.ExitIntentKind
-	91, // [91:91] is the sub-list for method output_type
-	91, // [91:91] is the sub-list for method input_type
-	91, // [91:91] is the sub-list for extension type_name
-	91, // [91:91] is the sub-list for extension extendee
-	0,  // [0:91] is the sub-list for field type_name
+	78, // 48: remoteagent.core.v1.PqUpgradeUnreadyDeviceView.subtitle:type_name -> remoteagent.core.v1.Text
+	36, // 49: remoteagent.core.v1.PqUpgradeCardView.unready_devices:type_name -> remoteagent.core.v1.PqUpgradeUnreadyDeviceView
+	78, // 50: remoteagent.core.v1.PqUpgradeCardView.status_text:type_name -> remoteagent.core.v1.Text
+	36, // 51: remoteagent.core.v1.PqUpgradeCardView.ready_devices:type_name -> remoteagent.core.v1.PqUpgradeUnreadyDeviceView
+	78, // 52: remoteagent.core.v1.PqUpgradeCardView.unready_section_title:type_name -> remoteagent.core.v1.Text
+	78, // 53: remoteagent.core.v1.PqUpgradeCardView.ready_section_title:type_name -> remoteagent.core.v1.Text
+	0,  // 54: remoteagent.core.v1.AccountSecurityBannerView.tone:type_name -> remoteagent.core.v1.SecurityBannerTone
+	78, // 55: remoteagent.core.v1.AccountSecurityBannerView.text:type_name -> remoteagent.core.v1.Text
+	9,  // 56: remoteagent.core.v1.AccountSecurityBannerView.action:type_name -> remoteagent.core.v1.AccountSecurityBannerAction
+	78, // 57: remoteagent.core.v1.AccountSecurityBannerView.action_label:type_name -> remoteagent.core.v1.Text
+	78, // 58: remoteagent.core.v1.AccountSecurityPendingOpView.description:type_name -> remoteagent.core.v1.Text
+	78, // 59: remoteagent.core.v1.AccountSecurityPendingOpView.continue_label:type_name -> remoteagent.core.v1.Text
+	78, // 60: remoteagent.core.v1.AccountSecurityPendingOpView.discard_label:type_name -> remoteagent.core.v1.Text
+	78, // 61: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_title:type_name -> remoteagent.core.v1.Text
+	78, // 62: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_body:type_name -> remoteagent.core.v1.Text
+	78, // 63: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_ok:type_name -> remoteagent.core.v1.Text
+	8,  // 64: remoteagent.core.v1.AccountSecurityViewModel.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
+	78, // 65: remoteagent.core.v1.AccountSecurityViewModel.manager_display:type_name -> remoteagent.core.v1.Text
+	78, // 66: remoteagent.core.v1.AccountSecurityViewModel.lease_expiry_text:type_name -> remoteagent.core.v1.Text
+	78, // 67: remoteagent.core.v1.AccountSecurityViewModel.lease_renewal_advice:type_name -> remoteagent.core.v1.Text
+	78, // 68: remoteagent.core.v1.AccountSecurityViewModel.success_notice:type_name -> remoteagent.core.v1.Text
+	24, // 69: remoteagent.core.v1.AccountSecurityViewModel.error_banner:type_name -> remoteagent.core.v1.SecurityBannerView
+	78, // 70: remoteagent.core.v1.AccountSecurityViewModel.delete_account_error:type_name -> remoteagent.core.v1.Text
+	38, // 71: remoteagent.core.v1.AccountSecurityViewModel.overview_banners:type_name -> remoteagent.core.v1.AccountSecurityBannerView
+	78, // 72: remoteagent.core.v1.AccountSecurityViewModel.rotation_notice:type_name -> remoteagent.core.v1.Text
+	39, // 73: remoteagent.core.v1.AccountSecurityViewModel.pending_op:type_name -> remoteagent.core.v1.AccountSecurityPendingOpView
+	37, // 74: remoteagent.core.v1.AccountSecurityViewModel.pq_upgrade:type_name -> remoteagent.core.v1.PqUpgradeCardView
+	78, // 75: remoteagent.core.v1.HandoffCandidateItemView.display_name:type_name -> remoteagent.core.v1.Text
+	10, // 76: remoteagent.core.v1.HandoffViewModel.role:type_name -> remoteagent.core.v1.HandoffRole
+	41, // 77: remoteagent.core.v1.HandoffViewModel.candidates:type_name -> remoteagent.core.v1.HandoffCandidateItemView
+	78, // 78: remoteagent.core.v1.HandoffViewModel.confirm_dialog_body:type_name -> remoteagent.core.v1.Text
+	78, // 79: remoteagent.core.v1.HandoffViewModel.message_banner:type_name -> remoteagent.core.v1.Text
+	24, // 80: remoteagent.core.v1.HandoffViewModel.error_banner:type_name -> remoteagent.core.v1.SecurityBannerView
+	11, // 81: remoteagent.core.v1.ExitConfirmView.intent:type_name -> remoteagent.core.v1.ExitIntentKind
+	12, // 82: remoteagent.core.v1.ExitConfirmView.step:type_name -> remoteagent.core.v1.ExitConfirmStep
+	78, // 83: remoteagent.core.v1.ExitConfirmView.warning_body:type_name -> remoteagent.core.v1.Text
+	78, // 84: remoteagent.core.v1.ExitConfirmView.title:type_name -> remoteagent.core.v1.Text
+	78, // 85: remoteagent.core.v1.ExitConfirmView.confirm_label:type_name -> remoteagent.core.v1.Text
+	13, // 86: remoteagent.core.v1.ClientInitEvent.exit_push_unregister_mode:type_name -> remoteagent.core.v1.ExitPushUnregisterMode
+	3,  // 87: remoteagent.core.v1.OnboardingSetModeAction.mode:type_name -> remoteagent.core.v1.OnboardingMode
+	14, // 88: remoteagent.core.v1.OnboardingRecoveryAction.kind:type_name -> remoteagent.core.v1.OnboardingRecoveryActionKind
+	15, // 89: remoteagent.core.v1.AddDeviceAction.kind:type_name -> remoteagent.core.v1.AddDeviceActionKind
+	8,  // 90: remoteagent.core.v1.AccountSecurityOpenAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
+	16, // 91: remoteagent.core.v1.AccountSecurityAction.kind:type_name -> remoteagent.core.v1.AccountSecurityActionKind
+	8,  // 92: remoteagent.core.v1.AccountSecurityAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
+	17, // 93: remoteagent.core.v1.HandoffAction.kind:type_name -> remoteagent.core.v1.HandoffActionKind
+	11, // 94: remoteagent.core.v1.ExitRequestAction.intent:type_name -> remoteagent.core.v1.ExitIntentKind
+	95, // [95:95] is the sub-list for method output_type
+	95, // [95:95] is the sub-list for method input_type
+	95, // [95:95] is the sub-list for extension type_name
+	95, // [95:95] is the sub-list for extension extendee
+	0,  // [0:95] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_security_view_proto_init() }

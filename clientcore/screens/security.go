@@ -1,6 +1,8 @@
 package screens
 
 import (
+	"cmp"
+	"slices"
 	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
@@ -163,9 +165,12 @@ type SecurityViewContext struct {
 	Devices             []*world.SyncDevice
 	ManagerDisplay      *corev1.Text
 	MachineDisplayName  func(id string) string
-	IsDemo              bool
-	PQEnabled           bool
-	PQReadiness         security.PQReadinessInfo
+	// MachineLastSeen reports when a computer was last online, from the
+	// machine list: the directory does not track it for computers.
+	MachineLastSeen func(id string) (lastSeenMs int64, online bool)
+	IsDemo          bool
+	PQEnabled       bool
+	PQReadiness     security.PQReadinessInfo
 }
 
 // FormatSpacedPairingCode formats an 8-digit pairing code as "1234 5678" (or returns trimmed partial digits).
@@ -949,33 +954,19 @@ func buildPQUpgradeCard(ui *SecurityUIState, vc SecurityViewContext, isManager, 
 		}
 	}
 	sortedClients := machine.SortClients(vc.Devices, vc.SelfDeviceID)
-	for _, id := range r.UnreadyDeviceIDs {
+	for _, id := range pqMembersByRecency(r.UnreadyDeviceIDs, byID, vc) {
 		d := byID[id]
-		var kind v1.DeviceKind
-		var name *corev1.Text
-		if d != nil {
-			kind = d.Kind
-			if d.Kind == v1.DeviceKind_DEVICE_KIND_CLIENT {
-				name = machine.ReadableClientNameText(d, sortedClients)
-			}
-		}
-		if text.IsEmpty(name) && vc.MachineDisplayName != nil {
-			if m := vc.MachineDisplayName(id); m != "" {
-				name = text.Plain(m)
-			}
-		}
-		if text.IsEmpty(name) {
-			short := id
-			if len(short) > 8 {
-				short = short[:8]
-			}
-			name = text.Plain(short)
-		}
+		name := pqMemberName(id, d, sortedClients, vc)
 		dev := &corev1.PqUpgradeUnreadyDeviceView{
 			DeviceId:    id,
 			DisplayName: name,
-			Kind:        kind,
+			Kind:        pqMemberKind(d),
 			CanRemove:   id != vc.SelfDeviceID && !ui.SecBusy && !hasPendingOp,
+		}
+		if id == vc.SelfDeviceID {
+			dev.Subtitle = text.Msg(text.KeySecurityThisDevice)
+		} else {
+			dev.Subtitle = FormatCandidateLastActive(pqMemberLastSeen(id, d, vc), vc.NowMs)
 		}
 		if dev.CanRemove {
 			// Same confirmation as removing the device from device management.
@@ -984,6 +975,25 @@ func buildPQUpgradeCard(ui *SecurityUIState, vc SecurityViewContext, isManager, 
 			dev.RemoveConfirmOk = text.Msg(text.KeyCommonRemove)
 		}
 		card.UnreadyDevices = append(card.UnreadyDevices, dev)
+	}
+	for _, id := range pqMembersByRecency(r.ReadyDeviceIDs, byID, vc) {
+		d := byID[id]
+		sub := text.Msg(text.KeySecurityPqUpgradeDeviceReady)
+		if id == vc.SelfDeviceID {
+			sub = text.JoinLiteral(" · ", text.Msg(text.KeySecurityThisDevice), sub)
+		}
+		card.ReadyDevices = append(card.ReadyDevices, &corev1.PqUpgradeUnreadyDeviceView{
+			DeviceId:    id,
+			DisplayName: pqMemberName(id, d, sortedClients, vc),
+			Kind:        pqMemberKind(d),
+			Subtitle:    sub,
+		})
+	}
+	if n := len(card.UnreadyDevices); n > 0 {
+		card.UnreadySectionTitle = text.Msg(text.KeySecurityPqUpgradeUnreadySection, text.Int("count", int64(n)))
+	}
+	if n := len(card.ReadyDevices); n > 0 {
+		card.ReadySectionTitle = text.Msg(text.KeySecurityPqUpgradeReadySection, text.Int("count", int64(n)))
 	}
 	switch {
 	case hasPendingOp:
@@ -1003,6 +1013,74 @@ func buildPQUpgradeCard(ui *SecurityUIState, vc SecurityViewContext, isManager, 
 		card.StatusText = text.Msg(text.KeySecurityPqUpgradeChecking)
 	}
 	return card
+}
+
+// pqMembersByRecency orders member IDs for the upgrade card: this device
+// first, then by last online, most recent first, so the devices still in use
+// (the ones worth updating) come before those that can be removed.
+func pqMembersByRecency(ids []string, byID map[string]*world.SyncDevice, vc SecurityViewContext) []string {
+	out := slices.Clone(ids)
+	lastSeen := make(map[string]int64, len(out))
+	for _, id := range out {
+		lastSeen[id] = pqMemberLastSeen(id, byID[id], vc)
+	}
+	selfID := vc.SelfDeviceID
+	slices.SortStableFunc(out, func(a, b string) int {
+		if (a == selfID) != (b == selfID) {
+			if a == selfID {
+				return -1
+			}
+			return 1
+		}
+		return cmp.Compare(lastSeen[b], lastSeen[a])
+	})
+	return out
+}
+
+// pqMemberLastSeen is when a member was last online: now for a computer
+// that is online, the machine list's time for one that is not, and the
+// directory's time for a client (the relay stamps clients in use as now).
+func pqMemberLastSeen(id string, d *world.SyncDevice, vc SecurityViewContext) int64 {
+	if (d == nil || d.Kind == v1.DeviceKind_DEVICE_KIND_MACHINE) && vc.MachineLastSeen != nil {
+		if ms, online := vc.MachineLastSeen(id); online && vc.NowMs > 0 {
+			return vc.NowMs
+		} else if ms > 0 {
+			return ms
+		}
+	}
+	if d != nil {
+		return d.LastSeenMs
+	}
+	return 0
+}
+
+func pqMemberKind(d *world.SyncDevice) v1.DeviceKind {
+	if d == nil {
+		return v1.DeviceKind_DEVICE_KIND_UNSPECIFIED
+	}
+	return d.Kind
+}
+
+// pqMemberName names a member the way device management does: a client by
+// its readable client name, a computer by its machine name, else a short ID.
+func pqMemberName(id string, d *world.SyncDevice, sortedClients []*world.SyncDevice, vc SecurityViewContext) *corev1.Text {
+	var name *corev1.Text
+	if d != nil && d.Kind == v1.DeviceKind_DEVICE_KIND_CLIENT {
+		name = machine.ReadableClientNameText(d, sortedClients)
+	}
+	if text.IsEmpty(name) && vc.MachineDisplayName != nil {
+		if m := vc.MachineDisplayName(id); m != "" {
+			name = text.Plain(m)
+		}
+	}
+	if text.IsEmpty(name) {
+		short := id
+		if len(short) > 8 {
+			short = short[:8]
+		}
+		name = text.Plain(short)
+	}
+	return name
 }
 
 // BuildHandoff builds Screen 54 (HandoffViewModel).

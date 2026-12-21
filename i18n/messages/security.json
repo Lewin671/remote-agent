@@ -4637,6 +4637,64 @@
     }
   },
   {
+    "key": "security.pq_upgrade_unready_section",
+    "zh-CN": "未就绪（{count}）",
+    "en": "Not ready ({count})",
+    "notes": "抗量子加密升级卡里未就绪设备小节的标题，下面列出尚未上报抗量子公钥的设备。count 为该小节的设备数。",
+    "params": {
+      "count": {
+        "type": "integer",
+        "example": 10
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "security.pq_upgrade_ready_section",
+    "zh-CN": "已就绪（{count}）",
+    "en": "Ready ({count})",
+    "notes": "抗量子加密升级卡里已就绪设备小节的标题，下面列出已上报抗量子公钥的设备。count 为该小节的设备数。",
+    "params": {
+      "count": {
+        "type": "integer",
+        "example": 3
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "security.pq_upgrade_device_ready",
+    "zh-CN": "已就绪",
+    "en": "Ready",
+    "notes": "抗量子加密升级卡里已就绪设备名下面的第二行，表示这台设备已上报抗量子公钥。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
     "key": "security.pq_upgrade_ready",
     "zh-CN": "全部设备与中继已就绪，可以升级到抗量子加密。升级将生成新的恢复码并轮换内容密钥。",
     "en": "All devices and the relay are ready. Upgrading will generate a new recovery code and rotate content keys.",

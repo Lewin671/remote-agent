@@ -76,4 +76,65 @@ public interface PqUpgradeCardViewOrBuilder extends
    * @return The statusText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getStatusText();
+
+  /**
+   * <pre>
+   * Members that have published their post-quantum keys, this device first,
+   * then by last online, most recent first.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+   */
+  java.util.List<io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceView> 
+      getReadyDevicesList();
+  /**
+   * <pre>
+   * Members that have published their post-quantum keys, this device first,
+   * then by last online, most recent first.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+   */
+  io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceView getReadyDevices(int index);
+  /**
+   * <pre>
+   * Members that have published their post-quantum keys, this device first,
+   * then by last online, most recent first.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.PqUpgradeUnreadyDeviceView ready_devices = 10 [json_name = "readyDevices"];</code>
+   */
+  int getReadyDevicesCount();
+
+  /**
+   * <pre>
+   * Headings over unready_devices and ready_devices, each with its count;
+   * set only when the list is not empty.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text unready_section_title = 11 [json_name = "unreadySectionTitle"];</code>
+   * @return Whether the unreadySectionTitle field is set.
+   */
+  boolean hasUnreadySectionTitle();
+  /**
+   * <pre>
+   * Headings over unready_devices and ready_devices, each with its count;
+   * set only when the list is not empty.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text unready_section_title = 11 [json_name = "unreadySectionTitle"];</code>
+   * @return The unreadySectionTitle.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getUnreadySectionTitle();
+
+  /**
+   * <code>.remoteagent.core.v1.Text ready_section_title = 12 [json_name = "readySectionTitle"];</code>
+   * @return Whether the readySectionTitle field is set.
+   */
+  boolean hasReadySectionTitle();
+  /**
+   * <code>.remoteagent.core.v1.Text ready_section_title = 12 [json_name = "readySectionTitle"];</code>
+   * @return The readySectionTitle.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getReadySectionTitle();
 }

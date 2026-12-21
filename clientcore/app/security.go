@@ -161,9 +161,15 @@ func (c *Core) securityViewContext() screens.SecurityViewContext {
 		Devices:             snap.Devices,
 		ManagerDisplay:      screens.ManagerNameText(w),
 		MachineDisplayName:  c.m.sync.MachineDisplayName,
-		IsDemo:              c.m.sync.IsDemoMode(),
-		PQEnabled:           snap.PQEnabled,
-		PQReadiness:         c.m.sync.SecurityEngine().PQReadiness(),
+		MachineLastSeen: func(id string) (int64, bool) {
+			if m := c.m.sync.MachineEntry(id); m != nil {
+				return m.LastSeenMs, m.Online
+			}
+			return 0, false
+		},
+		IsDemo:      c.m.sync.IsDemoMode(),
+		PQEnabled:   snap.PQEnabled,
+		PQReadiness: c.m.sync.SecurityEngine().PQReadiness(),
 	}
 }
 

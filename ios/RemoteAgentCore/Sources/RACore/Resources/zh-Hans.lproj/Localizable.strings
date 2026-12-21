@@ -1127,10 +1127,13 @@
 "security_pq_upgrade_checking" = "正在检查设备与中继的抗量子支持状态…";
 "security_pq_upgrade_completed_notice" = "已升级到抗量子加密，新恢复码已生效，旧恢复码已作废。";
 "security_pq_upgrade_confirm_publish" = "确认升级并启用抗量子加密";
+"security_pq_upgrade_device_ready" = "已就绪";
 "security_pq_upgrade_enabled" = "已启用抗量子加密（ML-KEM-768 与 ML-DSA-65）";
 "security_pq_upgrade_ready" = "全部设备与中继已就绪，可以升级到抗量子加密。升级将生成新的恢复码并轮换内容密钥。";
+"security_pq_upgrade_ready_section" = "已就绪（%1$lld）";
 "security_pq_upgrade_relay_unsupported" = "当前中继尚未升级到支持抗量子加密的版本，请先升级中继服务器。";
 "security_pq_upgrade_title" = "抗量子加密";
+"security_pq_upgrade_unready_section" = "未就绪（%1$lld）";
 "security_prepare_recovery" = "准备恢复";
 "security_processing" = "处理中…";
 "security_publishing" = "正在发布…";

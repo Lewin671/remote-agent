@@ -1587,10 +1587,13 @@ export const messages = {
   "security.pq_upgrade_checking": "Checking post-quantum readiness for devices and relay…",
   "security.pq_upgrade_completed_notice": "Upgraded to post-quantum encryption. The new recovery code is active and the previous code is invalidated.",
   "security.pq_upgrade_confirm_publish": "Confirm and enable post-quantum encryption",
+  "security.pq_upgrade_device_ready": "Ready",
   "security.pq_upgrade_enabled": "Post-quantum encryption enabled (ML-KEM-768 and ML-DSA-65)",
   "security.pq_upgrade_ready": "All devices and the relay are ready. Upgrading will generate a new recovery code and rotate content keys.",
+  "security.pq_upgrade_ready_section": "Ready ({count})",
   "security.pq_upgrade_relay_unsupported": "This relay does not support post-quantum encryption yet. Upgrade the relay server first.",
   "security.pq_upgrade_title": "Post-quantum encryption",
+  "security.pq_upgrade_unready_section": "Not ready ({count})",
   "security.pq_upgrade_waiting_devices": {
     "forms": {
       "one": "{count} device is not ready yet. Update and bring it online, or remove it if no longer used.",

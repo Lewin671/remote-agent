@@ -520,7 +520,8 @@ func TestPQUpgradeV3ToV4ReadinessUnreadyRemovalPrevSecretAndPairingV2(t *testing
 		t.Fatalf("RefreshPQReadiness failed: %+v", rd)
 	}
 	info := a.eng.PQReadiness()
-	if !info.Known || !info.RelaySupported || info.ReadyCount != 2 || info.TotalCount != 3 || !slices.Equal(info.UnreadyDeviceIDs, []string{fix.machID}) {
+	if !info.Known || !info.RelaySupported || info.ReadyCount != 2 || info.TotalCount != 3 || !slices.Equal(info.UnreadyDeviceIDs, []string{fix.machID}) ||
+		len(info.ReadyDeviceIDs) != 2 || slices.Contains(info.ReadyDeviceIDs, fix.machID) {
 		t.Fatalf("unexpected readiness before removing offline machine: %+v", info)
 	}
 	// PreparePQUpgrade must refuse while an unready device remains.

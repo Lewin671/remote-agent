@@ -257,6 +257,8 @@ enum AccountSecuritySubpage {
   ACCOUNT_SECURITY_SUBPAGE_UPGRADE_PQ = 4;
 }
 
+// A member device on the upgrade card, in either the not-ready or the ready
+// list; a ready device never carries a remove action.
 message PqUpgradeUnreadyDeviceView {
   string device_id = 1;
   Text display_name = 2;
@@ -267,6 +269,9 @@ message PqUpgradeUnreadyDeviceView {
   Text remove_confirm_title = 5;
   Text remove_confirm_text = 6;
   Text remove_confirm_ok = 7;
+  // Second line under the name: when a not-ready device was last online, or
+  // that a ready device is ready.
+  Text subtitle = 8;
 }
 
 message PqUpgradeCardView {
@@ -279,6 +284,13 @@ message PqUpgradeCardView {
   repeated PqUpgradeUnreadyDeviceView unready_devices = 7;
   bool can_start_upgrade = 8;
   Text status_text = 9;
+  // Members that have published their post-quantum keys, this device first,
+  // then by last online, most recent first.
+  repeated PqUpgradeUnreadyDeviceView ready_devices = 10;
+  // Headings over unready_devices and ready_devices, each with its count;
+  // set only when the list is not empty.
+  Text unready_section_title = 11;
+  Text ready_section_title = 12;
 }
 
 enum AccountSecurityBannerAction {

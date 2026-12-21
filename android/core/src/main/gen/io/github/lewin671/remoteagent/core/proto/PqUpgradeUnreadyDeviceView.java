@@ -6,6 +6,11 @@
 package io.github.lewin671.remoteagent.core.proto;
 
 /**
+ * <pre>
+ * A member device on the upgrade card, in either the not-ready or the ready
+ * list; a ready device never carries a remove action.
+ * </pre>
+ *
  * Protobuf type {@code remoteagent.core.v1.PqUpgradeUnreadyDeviceView}
  */
 @com.google.protobuf.Generated
@@ -351,6 +356,79 @@ public  final class PqUpgradeUnreadyDeviceView extends
     bitField0_ = (bitField0_ & ~0x00000008);
   }
 
+  public static final int SUBTITLE_FIELD_NUMBER = 8;
+  private io.github.lewin671.remoteagent.core.proto.Text subtitle_;
+  /**
+   * <pre>
+   * Second line under the name: when a not-ready device was last online, or
+   * that a ready device is ready.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text subtitle = 8 [json_name = "subtitle"];</code>
+   */
+  @java.lang.Override
+  public boolean hasSubtitle() {
+    return ((bitField0_ & 0x00000010) != 0);
+  }
+  /**
+   * <pre>
+   * Second line under the name: when a not-ready device was last online, or
+   * that a ready device is ready.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text subtitle = 8 [json_name = "subtitle"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getSubtitle() {
+    return subtitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : subtitle_;
+  }
+  /**
+   * <pre>
+   * Second line under the name: when a not-ready device was last online, or
+   * that a ready device is ready.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text subtitle = 8 [json_name = "subtitle"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setSubtitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    subtitle_ = value;
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <pre>
+   * Second line under the name: when a not-ready device was last online, or
+   * that a ready device is ready.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text subtitle = 8 [json_name = "subtitle"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeSubtitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (subtitle_ != null &&
+        subtitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      subtitle_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(subtitle_).mergeFrom(value).buildPartial();
+    } else {
+      subtitle_ = value;
+    }
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <pre>
+   * Second line under the name: when a not-ready device was last online, or
+   * that a ready device is ready.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text subtitle = 8 [json_name = "subtitle"];</code>
+   */
+  private void clearSubtitle() {
+    subtitle_ = null;
+    bitField0_ = (bitField0_ & ~0x00000010);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.PqUpgradeUnreadyDeviceView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -435,6 +513,11 @@ public  final class PqUpgradeUnreadyDeviceView extends
   }
 
   /**
+   * <pre>
+   * A member device on the upgrade card, in either the not-ready or the ready
+   * list; a ready device never carries a remove action.
+   * </pre>
+   *
    * Protobuf type {@code remoteagent.core.v1.PqUpgradeUnreadyDeviceView}
    */
   public static final class Builder extends
@@ -789,6 +872,83 @@ public  final class PqUpgradeUnreadyDeviceView extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Second line under the name: when a not-ready device was last online, or
+     * that a ready device is ready.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text subtitle = 8 [json_name = "subtitle"];</code>
+     */
+    @java.lang.Override
+    public boolean hasSubtitle() {
+      return instance.hasSubtitle();
+    }
+    /**
+     * <pre>
+     * Second line under the name: when a not-ready device was last online, or
+     * that a ready device is ready.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text subtitle = 8 [json_name = "subtitle"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getSubtitle() {
+      return instance.getSubtitle();
+    }
+    /**
+     * <pre>
+     * Second line under the name: when a not-ready device was last online, or
+     * that a ready device is ready.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text subtitle = 8 [json_name = "subtitle"];</code>
+     */
+    public Builder setSubtitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setSubtitle(value);
+      return this;
+      }
+    /**
+     * <pre>
+     * Second line under the name: when a not-ready device was last online, or
+     * that a ready device is ready.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text subtitle = 8 [json_name = "subtitle"];</code>
+     */
+    public Builder setSubtitle(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setSubtitle(builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Second line under the name: when a not-ready device was last online, or
+     * that a ready device is ready.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text subtitle = 8 [json_name = "subtitle"];</code>
+     */
+    public Builder mergeSubtitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeSubtitle(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Second line under the name: when a not-ready device was last online, or
+     * that a ready device is ready.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text subtitle = 8 [json_name = "subtitle"];</code>
+     */
+    public Builder clearSubtitle() {  copyOnWrite();
+      instance.clearSubtitle();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.PqUpgradeUnreadyDeviceView)
   }
   @java.lang.Override
@@ -813,10 +973,11 @@ public  final class PqUpgradeUnreadyDeviceView extends
             "removeConfirmTitle_",
             "removeConfirmText_",
             "removeConfirmOk_",
+            "subtitle_",
           };
           java.lang.String info =
-              "\u0000\u0007\u0000\u0001\u0001\u0007\u0007\u0000\u0000\u0000\u0001\u0208\u0002\u1009" +
-              "\u0000\u0003\f\u0004\u0007\u0005\u1009\u0001\u0006\u1009\u0002\u0007\u1009\u0003" +
+              "\u0000\b\u0000\u0001\u0001\b\b\u0000\u0000\u0000\u0001\u0208\u0002\u1009\u0000\u0003" +
+              "\f\u0004\u0007\u0005\u1009\u0001\u0006\u1009\u0002\u0007\u1009\u0003\b\u1009\u0004" +
               "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }

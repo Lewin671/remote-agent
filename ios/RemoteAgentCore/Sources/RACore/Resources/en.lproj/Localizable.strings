@@ -1127,10 +1127,13 @@
 "security_pq_upgrade_checking" = "Checking post-quantum readiness for devices and relay…";
 "security_pq_upgrade_completed_notice" = "Upgraded to post-quantum encryption. The new recovery code is active and the previous code is invalidated.";
 "security_pq_upgrade_confirm_publish" = "Confirm and enable post-quantum encryption";
+"security_pq_upgrade_device_ready" = "Ready";
 "security_pq_upgrade_enabled" = "Post-quantum encryption enabled (ML-KEM-768 and ML-DSA-65)";
 "security_pq_upgrade_ready" = "All devices and the relay are ready. Upgrading will generate a new recovery code and rotate content keys.";
+"security_pq_upgrade_ready_section" = "Ready (%1$lld)";
 "security_pq_upgrade_relay_unsupported" = "This relay does not support post-quantum encryption yet. Upgrade the relay server first.";
 "security_pq_upgrade_title" = "Post-quantum encryption";
+"security_pq_upgrade_unready_section" = "Not ready (%1$lld)";
 "security_prepare_recovery" = "Prepare recovery";
 "security_processing" = "Processing…";
 "security_publishing" = "Publishing…";

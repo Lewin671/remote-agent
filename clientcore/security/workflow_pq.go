@@ -17,6 +17,7 @@ type PQReadinessInfo struct {
 	RelaySupported   bool
 	ReadyCount       int
 	TotalCount       int
+	ReadyDeviceIDs   []string
 	UnreadyDeviceIDs []string
 	MemberMLKemPubs  map[string][]byte
 }
@@ -32,6 +33,7 @@ func (e *Engine) PQReadiness() PQReadinessInfo {
 		RelaySupported:   r.RelaySupported,
 		ReadyCount:       r.ReadyCount,
 		TotalCount:       r.TotalCount,
+		ReadyDeviceIDs:   slices.Clone(r.ReadyDeviceIDs),
 		UnreadyDeviceIDs: slices.Clone(r.UnreadyDeviceIDs),
 	}
 	return out
@@ -109,6 +111,7 @@ func (e *Engine) evaluatePQReadinessFromList(resp *v1.ListDevicesResponse) *PQRe
 		if mlkem, ok := verifyDevicePQBinding(e.pin.Account, m, byID[m.ID], headIsPQ); ok {
 			info.MemberMLKemPubs[m.ID] = mlkem
 			info.ReadyCount++
+			info.ReadyDeviceIDs = append(info.ReadyDeviceIDs, m.ID)
 			continue
 		}
 		// Self device may have generated its local PQ key before PutDevicePQKeys completes.
@@ -122,6 +125,7 @@ func (e *Engine) evaluatePQReadinessFromList(resp *v1.ListDevicesResponse) *PQRe
 			if selfOK {
 				info.MemberMLKemPubs[m.ID] = slices.Clone(wf.deviceMLKemPub)
 				info.ReadyCount++
+				info.ReadyDeviceIDs = append(info.ReadyDeviceIDs, m.ID)
 				continue
 			}
 		}

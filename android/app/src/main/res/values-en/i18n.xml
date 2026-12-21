@@ -1455,10 +1455,13 @@
     <string name="security_pq_upgrade_checking" formatted="false">"Checking post-quantum readiness for devices and relay…"</string>
     <string name="security_pq_upgrade_completed_notice" formatted="false">"Upgraded to post-quantum encryption. The new recovery code is active and the previous code is invalidated."</string>
     <string name="security_pq_upgrade_confirm_publish" formatted="false">"Confirm and enable post-quantum encryption"</string>
+    <string name="security_pq_upgrade_device_ready" formatted="false">"Ready"</string>
     <string name="security_pq_upgrade_enabled" formatted="false">"Post-quantum encryption enabled (ML-KEM-768 and ML-DSA-65)"</string>
     <string name="security_pq_upgrade_ready" formatted="false">"All devices and the relay are ready. Upgrading will generate a new recovery code and rotate content keys."</string>
+    <string name="security_pq_upgrade_ready_section">"Ready (%1$d)"</string>
     <string name="security_pq_upgrade_relay_unsupported" formatted="false">"This relay does not support post-quantum encryption yet. Upgrade the relay server first."</string>
     <string name="security_pq_upgrade_title" formatted="false">"Post-quantum encryption"</string>
+    <string name="security_pq_upgrade_unready_section">"Not ready (%1$d)"</string>
     <plurals name="security_pq_upgrade_waiting_devices">
         <item quantity="one">"%1$d device is not ready yet. Update and bring it online, or remove it if no longer used."</item>
         <item quantity="other">"%1$d devices are not ready yet. Update and bring them online, or remove any that are no longer used."</item>
