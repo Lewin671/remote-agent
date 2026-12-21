@@ -2758,3 +2758,322 @@ func TestFailedSyncStatesTouchDoesNotRefreshTransportFreshness(t *testing.T) {
 		t.Fatalf("expected StartedAt=%d after successful GetSecurityStates, got %d", tRecover, ciOk.StartedAt)
 	}
 }
+
+func TestAuthorizeDropPathsAndHungSyncRecovery(t *testing.T) {
+	nowMs := int64(1_700_000_000_000)
+	phone := newSyncTestActor(t, 11)
+	machine := newSyncTestActor(t, 12)
+	rec := newSyncTestActor(t, 13)
+	dom := devicesec.Digest("authorize-drop-paths", []byte{7})
+	sec := bytes.Repeat([]byte{0x5d}, 32)
+	actors := map[string]syncTestActor{phone.id: phone, machine.id: machine}
+	s0, s0Raw := buildSyncPQGenesis(t, phone.id, dom, phone, rec, sec, uint64(nowMs))
+	gen, _ := s0.Hash()
+	s1, s1Raw := buildSyncPQNextState(t, s0, phone, []devicesec.Member{phone.member(devicesec.Client), machine.member(devicesec.Machine)}, nil, sec, sec, uint64(nowMs+10), actors)
+	leaseRaw := buildSyncPQLease(t, s1, phone, uint64(nowMs+10))
+
+	detEntropy := make([]byte, 2048)
+	for off := range detEntropy {
+		detEntropy[off] = byte(off*29 + 5)
+	}
+
+	// Path 1: requestSyncSecurity before security bootstrap (and when secEngine == nil)
+	// must report AuthorizeDone(false) so the transport gate does not stay stuck.
+	t.Run("unbootstrapped_and_nil_sec_engine", func(t *testing.T) {
+		e := NewEngine()
+		e.HandleEvent(&corev1.Event{NowMs: nowMs, Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{RandomBytes: detEntropy}}}}})
+		e.HandleEvent(&corev1.Event{
+			NowMs: nowMs + 1,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
+				TransportConfig: &corev1.TransportConfigEvent{Supported: true, Account: phone.id, ProtocolVersion: PeerVersion, ServerHost: "127.0.0.1"},
+			}}},
+		})
+		c := e.ensureTransportCoord()
+		e.Run(func(ctx *StepContext) {
+			e.emitCoordEffects(ctx, c.SetLifecycle(nowMs+2, true))
+			e.emitCoordEffects(ctx, c.SetMainLeg(nowMs+2, true))
+		})
+		// Unbootstrapped secEngine returned early; OnAuthorizeDone(false) must have cleared the gate,
+		// so a tick after AuthorizeNearGapMs retries once security bootstraps.
+		bootstrapTestSecurityRecord(t, e, phone, nowMs+3, &security.PersistedRecord{
+			Pin:      devicesec.Pin{Account: phone.id, Domain: dom, Genesis: gen},
+			MemberID: phone.id,
+			Member:   true,
+			Server:   "https://relay.example.com",
+			States:   [][]byte{s0Raw, s1Raw},
+			Lease:    leaseRaw,
+			FloorMs:  nowMs + 60_000,
+		}, "tok-boot")
+		e.secEngine.SetAuthToken("tok-boot", nowMs+3*24*3600_000)
+
+		// Advance past FreshMs so a tick requests CoordAuthorize again.
+		tRetry := nowMs + 25_000
+		res := e.Run(func(ctx *StepContext) {
+			e.nowMs = tRetry
+			e.emitCoordEffects(ctx, c.OnEngineTimer(tRetry))
+		})
+		var gotRPC bool
+		for _, ef := range res.Effects {
+			if sr := ef.GetTransport().GetRelayRpc(); sr != nil && sr.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
+				gotRPC = true
+			}
+		}
+		if !gotRPC {
+			t.Fatal("expected CoordAuthorize after unbootstrapped skip to remain unlocked and emit GET_SECURITY_STATES")
+		}
+
+		// Also verify nil secEngine does not panic and clears the gate.
+		eNil := NewEngine()
+		eNil.secEngine = nil
+		eNil.nowMs = nowMs + 10
+		eNil.Run(func(ctx *StepContext) {
+			if eNil.requestSyncSecurity(ctx, true) {
+				t.Fatal("expected requestSyncSecurity with nil secEngine to return false")
+			}
+			eNil.emitCoordEffects(ctx, []transport.CoordEffect{transport.CoordAuthorize{}})
+		})
+	})
+
+	// Path 2: OnSyncStatesDone arriving while activeStepCtx == nil must defer into the
+	// next step instead of dropping AuthorizeDone.
+	t.Run("deferred_when_active_step_ctx_nil", func(t *testing.T) {
+		e := NewEngine()
+		e.HandleEvent(&corev1.Event{NowMs: nowMs, Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{RandomBytes: detEntropy}}}}})
+		bootstrapTestSecurityRecord(t, e, phone, nowMs, &security.PersistedRecord{
+			Pin:      devicesec.Pin{Account: phone.id, Domain: dom, Genesis: gen},
+			MemberID: phone.id,
+			Member:   true,
+			Server:   "https://relay.example.com",
+			States:   [][]byte{s0Raw, s1Raw},
+			Lease:    leaseRaw,
+			FloorMs:  nowMs + 60_000,
+		}, "tok-defer")
+		e.HandleEvent(&corev1.Event{
+			NowMs: nowMs + 5,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
+				TransportConfig: &corev1.TransportConfigEvent{Supported: true, Account: phone.id, ProtocolVersion: PeerVersion, ServerHost: "127.0.0.1"},
+			}}},
+		})
+		e.secEngine.SetAuthToken("tok-defer", nowMs+3*24*3600_000)
+		c := e.ensureTransportCoord()
+		e.Run(func(ctx *StepContext) {
+			e.emitCoordEffects(ctx, c.SetLifecycle(nowMs+10, true))
+			e.emitCoordEffects(ctx, c.SetMainLeg(nowMs+10, true))
+		})
+		// Trigger CoordAuthorize past FreshMs to set transport authorizing=true and emit GET_SECURITY_STATES.
+		t1 := nowMs + 25_000
+		res1 := e.Run(func(ctx *StepContext) {
+			e.nowMs = t1
+			e.emitCoordEffects(ctx, c.OnEngineTimer(t1))
+		})
+		var rpcOp1 uint64
+		for _, ef := range res1.Effects {
+			if sr := ef.GetTransport().GetRelayRpc(); sr != nil && sr.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
+				rpcOp1 = sr.OpId
+			}
+		}
+		if rpcOp1 == 0 || e.activeSecOpID == 0 {
+			t.Fatalf("expected GET_SECURITY_STATES and activeSecOpID after CoordAuthorize, got rpcOp=%d activeSecOpID=%d", rpcOp1, e.activeSecOpID)
+		}
+		// Deliver the RPC failure directly to secEngine while activeStepCtx == nil so OnSyncStatesDone
+		// runs outside any active step.
+		if e.activeStepCtx != nil {
+			t.Fatal("expected activeStepCtx == nil outside step")
+		}
+		_ = e.secEngine.HandleRelayRpcResult(t1+100, &corev1.RelayRpcResultEvent{
+			OpId:               rpcOp1,
+			TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NETWORK,
+			DiagnosticMessage:  "offline",
+		})
+		if len(e.pendingSyncDone) != 1 {
+			t.Fatalf("expected deferred completion queued, got %d", len(e.pendingSyncDone))
+		}
+		// Next step flushes pendingSyncDone, clears activeSecOpID, and releases authorizing gate.
+		// Advance past AuthorizeNearGapMs (2s) but well below AuthorizeTimeoutMs (15s) to prove
+		// the flush itself released the gate (not the 15s timeout fallback).
+		t2 := t1 + transport.AuthorizeNearGapMs
+		res := e.Run(func(ctx *StepContext) {
+			e.nowMs = t2
+			e.emitCoordEffects(ctx, c.OnEngineTimer(t2))
+		})
+		if e.activeSecOpID == 0 {
+			t.Fatal("expected next tick after deferred flush to issue a fresh sync")
+		}
+		if len(e.pendingSyncDone) != 0 {
+			t.Fatalf("expected pendingSyncDone drained, got %d", len(e.pendingSyncDone))
+		}
+		var rpcOp2 uint64
+		for _, ef := range res.Effects {
+			if sr := ef.GetTransport().GetRelayRpc(); sr != nil && sr.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
+				rpcOp2 = sr.OpId
+			}
+		}
+		if rpcOp2 == 0 || rpcOp2 == rpcOp1 {
+			t.Fatalf("expected flushed OnSyncStatesDone to unlock authorizing gate within 2s (before 15s timeout), got rpcOp2=%d", rpcOp2)
+		}
+	})
+
+	// Path 3: OnSyncStatesDone(tag, nil) when CoordInfo() is false and neither Removed nor
+	// Cleared must still report OnAuthorizeDone(false).
+	t.Run("sync_ok_without_coord_info_or_removed", func(t *testing.T) {
+		e := NewEngine()
+		e.HandleEvent(&corev1.Event{NowMs: nowMs, Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{RandomBytes: detEntropy}}}}})
+		e.HandleEvent(&corev1.Event{
+			NowMs: nowMs + 5,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
+				TransportConfig: &corev1.TransportConfigEvent{Supported: true, Account: phone.id, ProtocolVersion: PeerVersion, ServerHost: "127.0.0.1"},
+			}}},
+		})
+		// Leave secEngine uninitialized: CoordInfo() == false, Removed == false, Cleared == false.
+		if _, ok := e.secEngine.CoordInfo(); ok {
+			t.Fatal("expected CoordInfo() == false on uninitialized secEngine")
+		}
+		snap := e.secEngine.Snapshot()
+		if snap.Removed || snap.Cleared {
+			t.Fatalf("expected Removed=false Cleared=false, got %+v", snap)
+		}
+		c := e.ensureTransportCoord()
+		e.Run(func(ctx *StepContext) {
+			// Put transport into authorizing=true directly via SetLifecycle+SetMainLeg (without going through emitCoordEffects).
+			_ = c.SetLifecycle(nowMs+10, true)
+			effs := c.SetMainLeg(nowMs+10, true)
+			var sawAuth bool
+			for _, ef := range effs {
+				if _, ok := ef.(transport.CoordAuthorize); ok {
+					sawAuth = true
+				}
+			}
+			if !sawAuth {
+				t.Fatal("expected CoordAuthorize")
+			}
+			e.activeSecOpID = e.allocOpID()
+			tag := e.allocSecOp(&pendingSecOp{kind: secOpSyncStates, opID: e.activeSecOpID})
+			e.nowMs = nowMs + 11
+			e.OnSyncStatesDone(tag, nil)
+		})
+		// Verify authorizing gate is now open (can re-authorize after AuthorizeNearGapMs, well before 15s).
+		t2 := nowMs + 10 + transport.AuthorizeNearGapMs
+		effs := c.OnEngineTimer(t2)
+		var sawRetry bool
+		for _, ef := range effs {
+			if _, ok := ef.(transport.CoordAuthorize); ok {
+				sawRetry = true
+			}
+		}
+		if !sawRetry {
+			t.Fatal("expected OnSyncStatesDone(nil) with !CoordInfo && !Removed && !Cleared to release authorizing gate")
+		}
+	})
+
+	// Path 4: Hung GET_SECURITY_STATES RPC (never answered) must recover after AuthorizeTimeoutMs
+	// and allow a subsequent sync to succeed and resume discovery.
+	t.Run("hung_sync_rpc_recovers_after_timeout", func(t *testing.T) {
+		e := NewEngine()
+		e.HandleEvent(&corev1.Event{NowMs: nowMs, Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{RandomBytes: detEntropy}}}}})
+		bootstrapTestSecurityRecord(t, e, phone, nowMs, &security.PersistedRecord{
+			Pin:      devicesec.Pin{Account: phone.id, Domain: dom, Genesis: gen},
+			MemberID: phone.id,
+			Member:   true,
+			Server:   "https://relay.example.com",
+			States:   [][]byte{s0Raw, s1Raw},
+			Lease:    leaseRaw,
+			FloorMs:  nowMs + 120_000,
+		}, "tok-hung")
+		e.HandleEvent(&corev1.Event{
+			NowMs: nowMs + 5,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
+				TransportConfig: &corev1.TransportConfigEvent{Supported: true, Account: phone.id, ProtocolVersion: PeerVersion, ServerHost: "127.0.0.1"},
+			}}},
+		})
+		e.secEngine.SetAuthToken("tok-hung", nowMs+3*24*3600_000)
+		_, startRes := e.HandleEvent(&corev1.Event{NowMs: nowMs + 10, Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START}}}}})
+		_, fgRes := e.HandleEvent(&corev1.Event{NowMs: nowMs + 10, Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND}}}}})
+		var legID, initOp uint64
+		for _, effs := range [][]*corev1.Effect{startRes.Effects, fgRes.Effects} {
+			for _, ef := range effs {
+				if os := ef.GetTransport().GetOpenStream(); os != nil {
+					legID = os.LegId
+				}
+				if sr := ef.GetTransport().GetRelayRpc(); sr != nil && sr.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
+					initOp = sr.OpId
+				}
+			}
+		}
+		respBytes, _ := proto.Marshal(&v1.GetSecurityStatesResponse{HeadEpoch: 2})
+		if initOp != 0 {
+			_, r := e.HandleEvent(&corev1.Event{
+				NowMs: nowMs + 15, MonoMs: 15,
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+					RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: initOp, ResponseBytes: respBytes},
+				}}},
+			})
+			pumpSecurityEffects(t, e, phone, nowMs+15, r)
+		}
+		_, streamRes := e.HandleEvent(&corev1.Event{NowMs: nowMs + 20, MonoMs: 20, Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{StreamReady: &corev1.StreamReadyEvent{LegId: legID}}}}})
+		pumpSecurityEffects(t, e, phone, nowMs+20, streamRes)
+
+		fireDirectTick := func(at int64) StepResult {
+			_, res := e.HandleEvent(&corev1.Event{
+				NowMs: at, MonoMs: at - nowMs,
+				Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+					TimerFired: &corev1.TimerFiredEvent{
+						TimerId: e.timers[timerKey{kind: corev1.TimerKind_TIMER_KIND_DIRECT_ENGINE}].id,
+						Kind:    corev1.TimerKind_TIMER_KIND_DIRECT_ENGINE,
+					},
+				}}},
+			})
+			return res
+		}
+		findSyncRPC := func(effs []*corev1.Effect) uint64 {
+			for _, ef := range effs {
+				if sr := ef.GetTransport().GetRelayRpc(); sr != nil && sr.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
+					return sr.OpId
+				}
+			}
+			return 0
+		}
+
+		// Expire FreshMs so tick issues GET_SECURITY_STATES (rpcOp1), then drop its response forever.
+		t1 := nowMs + 25_000
+		rpcOp1 := findSyncRPC(fireDirectTick(t1).Effects)
+		if rpcOp1 == 0 {
+			t.Fatal("expected first GET_SECURITY_STATES RPC")
+		}
+		// Before AuthorizeTimeoutMs, ticks must not re-issue GET_SECURITY_STATES.
+		for _, delta := range []int64{5_000, 10_000, 14_000} {
+			if op := findSyncRPC(fireDirectTick(t1 + delta).Effects); op != 0 {
+				t.Fatalf("unexpected duplicate GET_SECURITY_STATES at +%dms before timeout: op=%d", delta, op)
+			}
+		}
+		// At AuthorizeTimeoutMs (15s), both transport.Engine and security.Engine recover and emit a fresh RPC.
+		t2 := t1 + transport.AuthorizeTimeoutMs
+		rpcOp2 := findSyncRPC(fireDirectTick(t2).Effects)
+		if rpcOp2 == 0 || rpcOp2 == rpcOp1 {
+			t.Fatalf("expected fresh GET_SECURITY_STATES after timeout, got rpcOp2=%d (rpcOp1=%d)", rpcOp2, rpcOp1)
+		}
+		// A late failure on the superseded rpcOp1 must NOT clobber rpcOp2.
+		_, lateErr := e.HandleEvent(&corev1.Event{
+			NowMs: t2 + 100, MonoMs: t2 + 100 - nowMs,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+				RelayRpcResult: &corev1.RelayRpcResultEvent{
+					OpId:               rpcOp1,
+					TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_TIMEOUT,
+					DiagnosticMessage:  "late stale error",
+				},
+			}}},
+		})
+		pumpSecurityEffects(t, e, phone, t2+100, lateErr)
+
+		// Completing rpcOp2 refreshes security proof and resumes direct discovery.
+		_, okRes := e.HandleEvent(&corev1.Event{
+			NowMs: t2 + 200, MonoMs: t2 + 200 - nowMs,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+				RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: rpcOp2, ResponseBytes: respBytes},
+			}}},
+		})
+		pumpSecurityEffects(t, e, phone, t2+200, okRes)
+		if st := e.ensureTransportCoord().Status(t2+200, machine.id); st.Reason == transport.ReasonSecurityPending {
+			t.Fatalf("expected direct status to leave ReasonSecurityPending after recovery, got %+v", st)
+		}
+	})
+}

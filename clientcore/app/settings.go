@@ -131,11 +131,12 @@ func (c *Core) viewSettings(screen *corev1.Screen) (*corev1.ViewModel, bool, err
 		id := s.DirectDiagnostics.GetMachineId()
 		mac := c.m.findMachine(id)
 		online := mac != nil && !mac.Archived && lists.MachineReachable(mac) && !lists.WorldUnlinked(&c.m.state.World)
+		localNetworkDenied := mac != nil && mac.Meta != nil && mac.Meta.GetDirectLocalNetworkDenied()
 		prefEnabled, daemonDisabled, status, rounds, blockedAt, blocked := c.m.sync.DirectMachineReport(id)
 		return &corev1.ViewModel{
 			View: &corev1.ViewModel_DirectDiagnostics{
 				DirectDiagnostics: screens.BuildDirectDiagnosticsView(
-					id, status, prefEnabled, daemonDisabled, rounds, blockedAt, blocked,
+					id, status, prefEnabled, daemonDisabled, localNetworkDenied, rounds, blockedAt, blocked,
 					c.m.state.Cal.NowMs, c.m.sync.PlatformAgent(), online, extra.Machines[id],
 				),
 			},

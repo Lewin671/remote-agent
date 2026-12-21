@@ -173,7 +173,7 @@ func New(ctx context.Context, cfg Config) (*Path, error) {
 		// once it is a destination here; such candidates are never checked.
 		se.SetRemoteIPFilter(func(ip net.IP) bool { return !ip.IsLoopback() && !ip.IsUnspecified() && !ip.IsMulticast() })
 	}
-	if mux := cfg.Port.current(); mux != nil {
+	if mux := cfg.Port.currentWithStats(&p.diag.sends); mux != nil {
 		se.SetICEUDPMux(mux)
 	}
 	servers := []webrtc.ICEServer{}
@@ -753,6 +753,7 @@ func (p *Path) snapshotEnd() endSnapshot {
 func (p *Path) Close() {
 	p.once.Do(func() {
 		p.cancel()
+		p.cfg.Port.observePathEnd(&p.diag.sends)
 		p.diag.end(p.cfg.Use, p.cfg.Generation, p.cfg.Peer, p.snapshotEnd())
 		if p.cfg.Ended != nil {
 			p.cfg.Ended()

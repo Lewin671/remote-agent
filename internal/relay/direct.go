@@ -216,6 +216,10 @@ func (m *directManager) stunServers() []string {
 	return nil
 }
 
+func (m *directManager) localNetworkDenied() bool {
+	return m != nil && m.port != nil && m.port.LocalNetworkDenied()
+}
+
 func (m *directManager) nowTime() time.Time {
 	if m.clock != nil {
 		return m.clock()

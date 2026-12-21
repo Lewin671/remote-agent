@@ -1041,3 +1041,80 @@ func TestEngineOfflineIdleCancelsTickAndSortedRoundsScales(t *testing.T) {
 		t.Fatalf("O5: unexpected sortedRounds order: %+v", got)
 	}
 }
+
+// Guards the authorize gate fallback: an unanswered Authorize times out after
+// AuthorizeTimeoutMs without spamming retries before the ceiling, and
+// foreground / main-leg / network transitions reset a wedged gate.
+func TestAuthorizeTimeoutFallbackAndResets(t *testing.T) {
+	r := newRig(t, 0.5)
+	// Expire initial security proof so ticks ask to authorize.
+	r.advance(FreshMs)
+	if out := r.do(Tick{}); !has[Authorize](out) {
+		t.Fatalf("expected initial Authorize after proof expiry, got %#v", out)
+	}
+	// Never deliver AuthorizeDone: ticks below AuthorizeTimeoutMs must not resend.
+	for sec := 1; sec < AuthorizeTimeoutMs/1000; sec++ {
+		r.advance(1000)
+		if out := r.do(Tick{}); has[Authorize](out) {
+			t.Fatalf("unexpected duplicate Authorize at +%ds before AuthorizeTimeoutMs: %#v", sec, out)
+		}
+	}
+	// Reaching AuthorizeTimeoutMs treats the stuck Authorize as failed and retries once.
+	r.advance(1000)
+	if out := r.do(Tick{}); !has[Authorize](out) {
+		t.Fatalf("expected retry Authorize at AuthorizeTimeoutMs, got %#v", out)
+	}
+	// Another tick immediately after must not spam while the new Authorize is in flight.
+	r.advance(1000)
+	if out := r.do(Tick{}); has[Authorize](out) {
+		t.Fatalf("unexpected Authorize spam right after timeout retry: %#v", out)
+	}
+	// Completing the retry resumes discovery immediately.
+	r.sync("m1")
+	if !has[StartRound](r.out) {
+		t.Fatalf("expected StartRound after recovered Authorize, got %#v", r.out)
+	}
+
+	// Background -> foreground resets a wedged authorizing gate immediately.
+	r2 := newRig(t, 0.5)
+	r2.advance(FreshMs)
+	if out := r2.do(Tick{}); !has[Authorize](out) {
+		t.Fatalf("expected Authorize before backgrounding, got %#v", out)
+	}
+	r2.advance(1000)
+	r2.do(Lifecycle{Foreground: false})
+	if out := r2.do(Lifecycle{Foreground: true}); !has[Authorize](out) {
+		t.Fatalf("expected Lifecycle(Foreground: true) to clear stuck authorizing and re-authorize, got %#v", out)
+	}
+
+	// MainLeg drop -> ready resets a wedged authorizing gate, while a duplicate Ready while already ready does not spam.
+	r3 := newRig(t, 0.5)
+	r3.advance(FreshMs)
+	if out := r3.do(Tick{}); !has[Authorize](out) {
+		t.Fatalf("expected Authorize before leg flap, got %#v", out)
+	}
+	r3.advance(500)
+	if out := r3.do(MainLeg{Ready: true}); has[Authorize](out) {
+		t.Fatalf("duplicate MainLeg(Ready: true) while already ready must not spam Authorize: %#v", out)
+	}
+	r3.do(MainLeg{Ready: false})
+	if out := r3.do(MainLeg{Ready: true}); !has[Authorize](out) {
+		t.Fatalf("expected MainLeg(Ready: true) after drop to reset stuck authorizing and re-authorize, got %#v", out)
+	}
+
+	// NetworkChanged resets a wedged authorizing gate; next tick still respects AuthorizeNearGapMs.
+	r4 := newRig(t, 0.5)
+	r4.advance(FreshMs)
+	if out := r4.do(Tick{}); !has[Authorize](out) {
+		t.Fatalf("expected Authorize before NetworkChanged, got %#v", out)
+	}
+	r4.advance(1000)
+	r4.do(NetworkChanged{})
+	if out := r4.do(Tick{}); has[Authorize](out) {
+		t.Fatalf("expected AuthorizeNearGapMs to prevent immediate retry 1s after previous Authorize: %#v", out)
+	}
+	r4.advance(AuthorizeNearGapMs - 1000)
+	if out := r4.do(Tick{}); !has[Authorize](out) {
+		t.Fatalf("expected Authorize after NetworkChanged once AuthorizeNearGapMs elapsed, got %#v", out)
+	}
+}

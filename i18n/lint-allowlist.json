@@ -5778,5 +5778,10 @@
     "path": "internal/testutil/securityfixture/main.go",
     "literal": "external member needs EdPublic, XPublic, and MLKemPublic only",
     "reason": "Test-only synthetic fixture CLI error diagnostic; never linked into any product binary."
+  },
+  {
+    "path": "internal/transport/direct/senderr.go",
+    "literal": "direct UDP sends to local network failed with EHOSTUNREACH; on macOS enable remote-agent in System Settings -> Privacy & Security -> Local Network (系统设置 → 隐私与安全性 → 本地网络)",
+    "reason": "Internal daemon slog.Warn diagnostic log for suspected macOS Local Network permission denial; never rendered as client UI copy."
   }
 ]

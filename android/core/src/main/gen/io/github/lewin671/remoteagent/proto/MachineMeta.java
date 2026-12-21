@@ -1310,6 +1310,50 @@ public  final class MachineMeta extends
 
   }
 
+  public static final int DIRECT_LOCAL_NETWORK_DENIED_FIELD_NUMBER = 19;
+  private boolean directLocalNetworkDenied_;
+  /**
+   * <pre>
+   * True when this macOS daemon observed repeated on-link UDP EHOSTUNREACH
+   * errors with zero successful on-link sends, indicating macOS Local Network
+   * privacy permission is likely disabled for remote-agent.
+   * </pre>
+   *
+   * <code>bool direct_local_network_denied = 19 [json_name = "directLocalNetworkDenied"];</code>
+   * @return The directLocalNetworkDenied.
+   */
+  @java.lang.Override
+  public boolean getDirectLocalNetworkDenied() {
+    return directLocalNetworkDenied_;
+  }
+  /**
+   * <pre>
+   * True when this macOS daemon observed repeated on-link UDP EHOSTUNREACH
+   * errors with zero successful on-link sends, indicating macOS Local Network
+   * privacy permission is likely disabled for remote-agent.
+   * </pre>
+   *
+   * <code>bool direct_local_network_denied = 19 [json_name = "directLocalNetworkDenied"];</code>
+   * @param value The directLocalNetworkDenied to set.
+   */
+  private void setDirectLocalNetworkDenied(boolean value) {
+    
+    directLocalNetworkDenied_ = value;
+  }
+  /**
+   * <pre>
+   * True when this macOS daemon observed repeated on-link UDP EHOSTUNREACH
+   * errors with zero successful on-link sends, indicating macOS Local Network
+   * privacy permission is likely disabled for remote-agent.
+   * </pre>
+   *
+   * <code>bool direct_local_network_denied = 19 [json_name = "directLocalNetworkDenied"];</code>
+   */
+  private void clearDirectLocalNetworkDenied() {
+
+    directLocalNetworkDenied_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.proto.MachineMeta parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -2730,6 +2774,52 @@ public  final class MachineMeta extends
       return this;
     }
 
+    /**
+     * <pre>
+     * True when this macOS daemon observed repeated on-link UDP EHOSTUNREACH
+     * errors with zero successful on-link sends, indicating macOS Local Network
+     * privacy permission is likely disabled for remote-agent.
+     * </pre>
+     *
+     * <code>bool direct_local_network_denied = 19 [json_name = "directLocalNetworkDenied"];</code>
+     * @return The directLocalNetworkDenied.
+     */
+    @java.lang.Override
+    public boolean getDirectLocalNetworkDenied() {
+      return instance.getDirectLocalNetworkDenied();
+    }
+    /**
+     * <pre>
+     * True when this macOS daemon observed repeated on-link UDP EHOSTUNREACH
+     * errors with zero successful on-link sends, indicating macOS Local Network
+     * privacy permission is likely disabled for remote-agent.
+     * </pre>
+     *
+     * <code>bool direct_local_network_denied = 19 [json_name = "directLocalNetworkDenied"];</code>
+     * @param value The directLocalNetworkDenied to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDirectLocalNetworkDenied(boolean value) {
+      copyOnWrite();
+      instance.setDirectLocalNetworkDenied(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * True when this macOS daemon observed repeated on-link UDP EHOSTUNREACH
+     * errors with zero successful on-link sends, indicating macOS Local Network
+     * privacy permission is likely disabled for remote-agent.
+     * </pre>
+     *
+     * <code>bool direct_local_network_denied = 19 [json_name = "directLocalNetworkDenied"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearDirectLocalNetworkDenied() {
+      copyOnWrite();
+      instance.clearDirectLocalNetworkDenied();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.MachineMeta)
   }
   @java.lang.Override
@@ -2765,11 +2855,12 @@ public  final class MachineMeta extends
             "disabledAgents_",
             "settingsRevision_",
             "daemonVersion_",
+            "directLocalNetworkDenied_",
           };
           java.lang.String info =
-              "\u0000\u000f\u0000\u0001\u0001\u0012\u000f\u0000\u0004\u0000\u0001\u0208\u0002\u0208" +
+              "\u0000\u0010\u0000\u0001\u0001\u0013\u0010\u0000\u0004\u0000\u0001\u0208\u0002\u0208" +
               "\u0006\u0208\u0007\u0208\b\u0007\t\u001b\n\u1009\u0000\u000b\u001b\f\u000b\r\u001b" +
-              "\u000e\u0003\u000f\u1009\u0001\u0010,\u0011\u0003\u0012\u0208";
+              "\u000e\u0003\u000f\u1009\u0001\u0010,\u0011\u0003\u0012\u0208\u0013\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

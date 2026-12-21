@@ -1697,6 +1697,7 @@ export interface MessageArgs {
   "transport.diag_count": { count: number };
   "transport.diag_dtls": { [name: string]: never };
   "transport.diag_explain_generic": { [name: string]: never };
+  "transport.diag_explain_local_network_denied": { [name: string]: never };
   "transport.diag_explain_lost": { [name: string]: never };
   "transport.diag_explain_lost_detail": { summary: string };
   "transport.diag_explain_nat": { [name: string]: never };
@@ -1725,6 +1726,7 @@ export interface MessageArgs {
   "transport.diag_pair_traffic": { got: number; sent: number };
   "transport.diag_pair_wait": { count: number };
   "transport.diag_path_failed": { [name: string]: never };
+  "transport.diag_path_local_network_denied": { [name: string]: never };
   "transport.diag_path_nat": { [name: string]: never };
   "transport.diag_path_udp_blocked": { [name: string]: never };
   "transport.diag_peer_no_reply_desc": { [name: string]: never };
@@ -1756,6 +1758,7 @@ export interface MessageArgs {
   "transport.diag_rej_value": { count: number; kind: string; reason: string };
   "transport.diag_rejected": { [name: string]: never };
   "transport.diag_report_browser": { value: string };
+  "transport.diag_report_local_network_denied": { [name: string]: never };
   "transport.diag_report_round": { age: string; n: number };
   "transport.diag_report_title": { [name: string]: never };
   "transport.diag_report_verdict": { verdict: string };
@@ -1809,6 +1812,7 @@ export interface MessageArgs {
   "transport.diag_stun_error": { code: number; count: number; family: string };
   "transport.diag_stun_errors": { [name: string]: never };
   "transport.diag_title_generic": { [name: string]: never };
+  "transport.diag_title_local_network_denied": { [name: string]: never };
   "transport.diag_title_lost": { [name: string]: never };
   "transport.diag_title_no_reply": { [name: string]: never };
   "transport.diag_title_probe_blocked": { [name: string]: never };
@@ -4118,6 +4122,7 @@ export const defaultMessages = {
   "transport.diag_count": "×{count}",
   "transport.diag_dtls": "加密握手",
   "transport.diag_explain_generic": "本次协商没有在时限内完成，网络稳定后会自动再试。当前所有操作都已自动走中继，不影响正常使用。",
+  "transport.diag_explain_local_network_denied": "macOS 拦下了电脑发往局域网的直连包。在电脑上打开「系统设置 → 隐私与安全性 → 本地网络」，打开 remote-agent 就能恢复。在此之前会自动走中继，使用不受影响。",
   "transport.diag_explain_lost": "直连连上后又断开了。当前所有操作都已自动走中继，不影响正常使用。",
   "transport.diag_explain_lost_detail": "{summary}。当前所有操作都已自动走中继，不影响正常使用。",
   "transport.diag_explain_nat": "本机与电脑各自处在限制直连的网络里，常见于蜂窝网络或公司内网。当前所有操作都已自动走中继，不影响正常使用。",
@@ -4146,6 +4151,7 @@ export const defaultMessages = {
   "transport.diag_pair_traffic": "发出 {sent} · 收到 {got}",
   "transport.diag_pair_wait": "进行中 {count}",
   "transport.diag_path_failed": "未能建立直连通道",
+  "transport.diag_path_local_network_denied": "电脑发往局域网的包被 macOS 本地网络权限拦下",
   "transport.diag_path_nat": "两边都在运营商共享网关后，未能直通",
   "transport.diag_path_udp_blocked": "UDP 直连探测被当前网络拦截",
   "transport.diag_peer_no_reply_desc": "握手等待超时，未收到电脑应答",
@@ -4177,6 +4183,7 @@ export const defaultMessages = {
   "transport.diag_rej_value": "{kind}：{reason} ×{count}",
   "transport.diag_rejected": "被拒绝的消息",
   "transport.diag_report_browser": "浏览器：{value}",
+  "transport.diag_report_local_network_denied": "电脑：局域网 UDP 发送被系统拒绝（macOS「本地网络」权限没开）",
   "transport.diag_report_round": "第 {n} 次 · {age}",
   "transport.diag_report_title": "直连诊断",
   "transport.diag_report_verdict": "结论：{verdict}",
@@ -4235,6 +4242,7 @@ export const defaultMessages = {
   "transport.diag_stun_error": "{code} · {family} ×{count}",
   "transport.diag_stun_errors": "STUN 错误",
   "transport.diag_title_generic": "暂时没连上，稍后会自动再试",
+  "transport.diag_title_local_network_denied": "电脑没开本地网络权限",
   "transport.diag_title_lost": "直连连上后又断开了",
   "transport.diag_title_no_reply": "电脑没有回应直连握手，可能在电脑上关了直连",
   "transport.diag_title_probe_blocked": "所在网络限制了直连探测，不能直接连通",

@@ -379,6 +379,8 @@ type workflowState struct {
 	lastLeaseRenewAttemptMs int64
 	recoveryStatusStale     bool
 	syncInFlight            bool
+	syncStartedAtMs         int64
+	syncGen                 uint64
 	syncWaiters             []syncWaiter
 
 	onStateChanged func()

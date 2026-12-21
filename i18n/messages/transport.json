@@ -3914,5 +3914,69 @@
       "zh-CN": "source",
       "en": "draft"
     }
+  },
+  {
+    "key": "transport.diag_title_local_network_denied",
+    "zh-CN": "电脑没开本地网络权限",
+    "en": "Local Network is off on the computer",
+    "notes": "人话排障单结论标题：macOS 电脑端向局域网发送直连 UDP 探测连续返回 EHOSTUNREACH，疑似未开启系统本地网络权限。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "transport.diag_explain_local_network_denied",
+    "zh-CN": "macOS 拦下了电脑发往局域网的直连包。在电脑上打开「系统设置 → 隐私与安全性 → 本地网络」，打开 remote-agent 就能恢复。在此之前会自动走中继，使用不受影响。",
+    "en": "macOS is blocking the computer's direct packets to your local network. On the computer, open System Settings → Privacy & Security → Local Network and turn on remote-agent. Until then everything goes through the relay as usual.",
+    "notes": "人话排障单正文说明：提示用户去 macOS 系统设置打开 remote-agent 的本地网络权限。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "transport.diag_path_local_network_denied",
+    "zh-CN": "电脑发往局域网的包被 macOS 本地网络权限拦下",
+    "en": "macOS Local Network permission blocks the computer's LAN packets",
+    "notes": "自检第 2 行第二行说明：macOS 电脑端本地网络权限被拒。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "transport.diag_report_local_network_denied",
+    "zh-CN": "电脑：局域网 UDP 发送被系统拒绝（macOS「本地网络」权限没开）",
+    "en": "Computer: LAN UDP sends refused by the OS (macOS Local Network permission is off)",
+    "notes": "可复制的直连诊断报告中的附加说明行：电脑侧上报了疑似 macOS 本地网络权限被拒。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
   }
 ]

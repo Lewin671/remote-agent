@@ -19,6 +19,7 @@ const (
 	AuthorizeEveryMs   = 12_000  // proactive security sync cadence
 	AuthorizeNearMs    = 7_000   // freshness left that counts as "near expiry"
 	AuthorizeNearGapMs = 2_000   // cadence once near expiry
+	AuthorizeTimeoutMs = 15_000  // ceiling before an unanswered Authorize is treated as failed
 	RetryFirstMs       = 1_000   // round retry: full jitter below 1 s, 2 s, 4 s …
 	RetryMaxMs         = 30_000  // … up to 30 s
 	StableMs           = 30_000  // a path up this long starts the sequence again
@@ -147,6 +148,7 @@ func (e *Engine) Handle(now int64, ev Event) []Effect {
 	case MainLeg:
 		e.mainLeg(now, ev.Ready)
 	case NetworkChanged:
+		e.authorizing = false
 		e.invalidate(now, CloseNetworkChanged)
 	case DiscoverNow:
 		e.refreshAndDiscover(now)
@@ -177,6 +179,7 @@ func (e *Engine) Handle(now int64, ev Event) []Effect {
 		e.invalidate(now, CloseEngine)
 	case SecurityInstalled:
 		if !ev.Member || ev.Account != e.account || ev.Head != e.head {
+			e.authorizing = false
 			e.invalidate(now, CloseEngine)
 			if ev.Member && e.foreground && e.legReady {
 				e.refreshAndDiscover(now)
@@ -295,9 +298,11 @@ func (e *Engine) setForeground(now int64, active bool) {
 	if !active {
 		e.cancelTick()
 		e.hasAuthAt = false
+		e.authorizing = false
 		e.invalidate(now, CloseBackground)
 		return
 	}
+	e.authorizing = false
 	if e.legReady {
 		e.ensureTick()
 	}
@@ -306,8 +311,16 @@ func (e *Engine) setForeground(now int64, active bool) {
 }
 
 func (e *Engine) mainLeg(now int64, ready bool) {
+	wasReady := e.legReady
 	e.legReady = ready
-	if !ready || !e.foreground {
+	if !ready {
+		e.authorizing = false
+		return
+	}
+	if !wasReady {
+		e.authorizing = false
+	}
+	if !e.foreground {
 		return
 	}
 	e.ensureTick()
@@ -333,6 +346,7 @@ func (e *Engine) setSupported(now int64, supported bool) {
 	if !supported {
 		e.cancelTick()
 		e.hasAuthAt = false
+		e.authorizing = false
 		e.invalidate(now, CloseEngine)
 		return
 	}
@@ -386,10 +400,17 @@ func (e *Engine) tick(now int64) {
 }
 
 // authorize asks for a security sync: at most every 12 s, every 2 s when the
-// proof is about to lapse, at once when forced.
+// proof is about to lapse, at once when forced. An unanswered Authorize times
+// out after AuthorizeTimeoutMs so a dropped callback cannot wedge discovery.
 func (e *Engine) authorize(now int64, force bool) {
-	if !e.supported || !e.foreground || !e.legReady || e.authorizing {
+	if !e.supported || !e.foreground || !e.legReady {
 		return
+	}
+	if e.authorizing {
+		if !e.hasAuthAt || now-e.authorizeAt < AuthorizeTimeoutMs {
+			return
+		}
+		e.authorizing = false
 	}
 	if !force && e.hasAuthAt {
 		gap := int64(AuthorizeEveryMs)

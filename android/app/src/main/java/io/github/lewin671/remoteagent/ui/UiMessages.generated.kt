@@ -1544,6 +1544,7 @@ private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["transport.diag_copy_permission"] = R.string.transport_diag_copy_permission
     m["transport.diag_dtls"] = R.string.transport_diag_dtls
     m["transport.diag_explain_generic"] = R.string.transport_diag_explain_generic
+    m["transport.diag_explain_local_network_denied"] = R.string.transport_diag_explain_local_network_denied
     m["transport.diag_explain_lost"] = R.string.transport_diag_explain_lost
     m["transport.diag_explain_nat"] = R.string.transport_diag_explain_nat
     m["transport.diag_explain_no_reply"] = R.string.transport_diag_explain_no_reply
@@ -1564,6 +1565,7 @@ private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["transport.diag_not_sampled"] = R.string.transport_diag_not_sampled
     m["transport.diag_outcome"] = R.string.transport_diag_outcome
     m["transport.diag_path_failed"] = R.string.transport_diag_path_failed
+    m["transport.diag_path_local_network_denied"] = R.string.transport_diag_path_local_network_denied
     m["transport.diag_path_nat"] = R.string.transport_diag_path_nat
     m["transport.diag_path_udp_blocked"] = R.string.transport_diag_path_udp_blocked
     m["transport.diag_peer_no_reply_desc"] = R.string.transport_diag_peer_no_reply_desc
@@ -1585,6 +1587,7 @@ private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["transport.diag_rej_sdp"] = R.string.transport_diag_rej_sdp
     m["transport.diag_rej_signal"] = R.string.transport_diag_rej_signal
     m["transport.diag_rejected"] = R.string.transport_diag_rejected
+    m["transport.diag_report_local_network_denied"] = R.string.transport_diag_report_local_network_denied
     m["transport.diag_report_title"] = R.string.transport_diag_report_title
     m["transport.diag_result_cancelled"] = R.string.transport_diag_result_cancelled
     m["transport.diag_result_lost"] = R.string.transport_diag_result_lost
@@ -1628,6 +1631,7 @@ private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["transport.diag_status_wait_update"] = R.string.transport_diag_status_wait_update
     m["transport.diag_stun_errors"] = R.string.transport_diag_stun_errors
     m["transport.diag_title_generic"] = R.string.transport_diag_title_generic
+    m["transport.diag_title_local_network_denied"] = R.string.transport_diag_title_local_network_denied
     m["transport.diag_title_lost"] = R.string.transport_diag_title_lost
     m["transport.diag_title_no_reply"] = R.string.transport_diag_title_no_reply
     m["transport.diag_title_probe_blocked"] = R.string.transport_diag_title_probe_blocked

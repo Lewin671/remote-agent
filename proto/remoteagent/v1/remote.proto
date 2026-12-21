@@ -52,6 +52,10 @@ message MachineMeta {
   // "0.94.0-dev.abc1234" or "dev". Shown to people only: compatibility is
   // decided by protocol_version.
   string daemon_version = 18;
+  // True when this macOS daemon observed repeated on-link UDP EHOSTUNREACH
+  // errors with zero successful on-link sends, indicating macOS Local Network
+  // privacy permission is likely disabled for remote-agent.
+  bool direct_local_network_denied = 19;
 }
 
 // ProjectSummary is what a machine knows of a project beyond its live

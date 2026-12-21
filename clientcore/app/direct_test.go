@@ -12,10 +12,12 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/machine"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
+	"github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	"github.com/Lewin671/remote-agent/clientcore/transport"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 func TestAppDirectDiagnosticsViewAndPreferences(t *testing.T) {
@@ -64,7 +66,7 @@ func TestAppDirectDiagnosticsViewAndPreferences(t *testing.T) {
 	if dd.ShowDiagnostics || dd.EffectiveFooterText.GetKey() != text.KeyTransportFooter {
 		t.Fatalf("expected transport.footer when show_diagnostics=false, got show=%v footer=%+v", dd.ShowDiagnostics, dd.EffectiveFooterText)
 	}
-	ddShown := screens.BuildDirectDiagnosticsView("m-1", transport.Status{State: transport.StateNone, Reason: transport.ReasonNoTraversal}, true, false, nil, 0, false, now, "iOS", true, nil)
+	ddShown := screens.BuildDirectDiagnosticsView("m-1", transport.Status{State: transport.StateNone, Reason: transport.ReasonNoTraversal}, true, false, false, nil, 0, false, now, "iOS", true, nil)
 	if !ddShown.ShowDiagnostics || ddShown.EffectiveFooterText.GetKey() != text.KeyTransportDiagPrivacyFooter {
 		t.Fatalf("expected privacy footer when show_diagnostics=true, got show=%v footer=%+v", ddShown.ShowDiagnostics, ddShown.EffectiveFooterText)
 	}
@@ -108,13 +110,13 @@ func TestAppDirectDiagnosticsViewAndPreferences(t *testing.T) {
 
 	// Verify BuildDirectDiagnosticsView cases (peer outdated, no reply, probe blocked, nat blocked) & BuildSessionDirectChip.
 	rOutdated := []*transport.RoundData{{N: 1, StartedAt: now - 2000, EndedAt: 500, End: transport.EndPeerUnsupported, Unsupported: true}}
-	dOutdated := screens.BuildDirectDiagnosticsView("m-1", transport.Status{State: transport.StateNone, Reason: transport.ReasonPeerUnsupported}, true, false, rOutdated, 0, false, now, "Chrome/131", true, nil)
+	dOutdated := screens.BuildDirectDiagnosticsView("m-1", transport.Status{State: transport.StateNone, Reason: transport.ReasonPeerUnsupported}, true, false, false, rOutdated, 0, false, now, "Chrome/131", true, nil)
 	if !dOutdated.PeerOutdated || dOutdated.CanRetry || dOutdated.TitleText.GetKey() != text.KeyTransportReasonPeerUnsupported {
 		t.Fatalf("unexpected peer outdated diag: %+v", dOutdated)
 	}
 
 	rNoReply := []*transport.RoundData{{N: 1, StartedAt: now - 3000, EndedAt: 10000, End: transport.EndNoResponse}}
-	dNoReply := screens.BuildDirectDiagnosticsView("m-1", transport.Status{State: transport.StateNone, Reason: transport.ReasonNoResponse}, true, false, rNoReply, 0, false, now, "Chrome/131", true, nil)
+	dNoReply := screens.BuildDirectDiagnosticsView("m-1", transport.Status{State: transport.StateNone, Reason: transport.ReasonNoResponse}, true, false, false, rNoReply, 0, false, now, "Chrome/131", true, nil)
 	if dNoReply.TitleText.GetKey() != text.KeyTransportDiagTitleNoReply || !dNoReply.CanRetry {
 		t.Fatalf("unexpected no_reply diag: %+v", dNoReply)
 	}
@@ -386,7 +388,7 @@ func TestDirectDiagnosticsConnectedThenDropped(t *testing.T) {
 	}
 
 	rounds, blockedAt, blocked := e.Diagnostics("m-1")
-	dd := screens.BuildDirectDiagnosticsView("m-1", stRetry, true, false, rounds, blockedAt, blocked, dropAt, "Android/RemoteAgent", true, nil)
+	dd := screens.BuildDirectDiagnosticsView("m-1", stRetry, true, false, false, rounds, blockedAt, blocked, dropAt, "Android/RemoteAgent", true, nil)
 	if dd.Connected {
 		t.Fatal("diagnostics card MUST NOT report Connected when status.State != StateConnected")
 	}
@@ -451,7 +453,7 @@ func TestDirectDiagnosticsConnectedThenDropped(t *testing.T) {
 		HasEstablished: true,
 		End:            transport.EndNone,
 	}}
-	ddStale := screens.BuildDirectDiagnosticsView("m-1", transport.Status{State: transport.StateNone, Reason: transport.ReasonFailed}, true, false, staleRound, 0, false, now, "Android", true, nil)
+	ddStale := screens.BuildDirectDiagnosticsView("m-1", transport.Status{State: transport.StateNone, Reason: transport.ReasonFailed}, true, false, false, staleRound, 0, false, now, "Android", true, nil)
 	if ddStale.Connected || ddStale.TitleText.GetKey() == text.KeyTransportDiagConnectedTitle || ddStale.VerdictText.GetKey() == text.KeyTransportDiagVerdictConnected {
 		t.Fatalf("stale round must never claim connected when status.State!=StateConnected: %+v", ddStale)
 	}
@@ -520,7 +522,7 @@ func TestDirectDiagnosticsRowVariants(t *testing.T) {
 				},
 			}
 			r.Pcs[0].HasMark[transport.MarkReady] = true
-			dd := screens.BuildDirectDiagnosticsView("m-1", transport.Status{State: transport.StateNone, Reason: transport.ReasonLost}, true, false, []*transport.RoundData{r}, 0, false, now, "Android", true, nil)
+			dd := screens.BuildDirectDiagnosticsView("m-1", transport.Status{State: transport.StateNone, Reason: transport.ReasonLost}, true, false, false, []*transport.RoundData{r}, 0, false, now, "Android", true, nil)
 			joined := renderTextZh(dict, dd.ReportText)
 			for _, w := range tc.wantLines {
 				if !strings.Contains(joined, w) {
@@ -833,20 +835,20 @@ func TestDirectSheetStateMachine(t *testing.T) {
 
 	// Verify BuildDirectDiagnosticsView sticky diagnostics & button label transitions directly.
 	me := &screens.MachineSettingsExtra{DirectOpen: true, DirectWasDiag: true}
-	ddFail := screens.BuildDirectDiagnosticsView(mid, transport.Status{State: transport.StateNone, Reason: transport.ReasonNoTraversal}, true, false, nil, 0, false, now, "Chrome/131", true, me)
+	ddFail := screens.BuildDirectDiagnosticsView(mid, transport.Status{State: transport.StateNone, Reason: transport.ReasonNoTraversal}, true, false, false, nil, 0, false, now, "Chrome/131", true, me)
 	if !ddFail.ShowDiagnostics || !ddFail.CanRetry || ddFail.RetryLabel.GetKey() != text.KeyTransportRowRetryDirect {
 		t.Fatalf("expected Stage 4 diagnostics visible and retry enabled, got %+v", ddFail)
 	}
-	ddRetrying := screens.BuildDirectDiagnosticsView(mid, transport.Status{State: transport.StateConnecting}, true, false, nil, 0, false, now, "Chrome/131", true, me)
+	ddRetrying := screens.BuildDirectDiagnosticsView(mid, transport.Status{State: transport.StateConnecting}, true, false, false, nil, 0, false, now, "Chrome/131", true, me)
 	if !ddRetrying.ShowDiagnostics || !ddRetrying.Trying || ddRetrying.CanRetry || ddRetrying.RetryLabel.GetKey() != text.KeyTransportDiagRetrying {
 		t.Fatalf("expected sticky diagnostics during retry attempt, got %+v", ddRetrying)
 	}
 	me.DirectCooldown = true
-	ddCool := screens.BuildDirectDiagnosticsView(mid, transport.Status{State: transport.StateNone, Reason: transport.ReasonNoTraversal}, true, false, nil, 0, false, now, "Chrome/131", true, me)
+	ddCool := screens.BuildDirectDiagnosticsView(mid, transport.Status{State: transport.StateNone, Reason: transport.ReasonNoTraversal}, true, false, false, nil, 0, false, now, "Chrome/131", true, me)
 	if !ddCool.ShowDiagnostics || ddCool.CanRetry || ddCool.RetryLabel.GetKey() != text.KeyTransportDiagRetryCooldown {
 		t.Fatalf("expected cooldown label and disabled retry button, got %+v", ddCool)
 	}
-	ddConn := screens.BuildDirectDiagnosticsView(mid, transport.Status{State: transport.StateConnected}, true, false, nil, 0, false, now, "Chrome/131", true, me)
+	ddConn := screens.BuildDirectDiagnosticsView(mid, transport.Status{State: transport.StateConnected}, true, false, false, nil, 0, false, now, "Chrome/131", true, me)
 	if ddConn.ShowDiagnostics || ddConn.CanRetry {
 		t.Fatalf("expected diagnostics hidden once connected, got %+v", ddConn)
 	}
@@ -1052,5 +1054,93 @@ func TestDirectSheetPollingAndRoundEndViaDispatch(t *testing.T) {
 	me := c.m.settings.Machines[mid]
 	if me.DirectPoll || me.DirectCooldown || me.DirectTrying || me.DirectPrevTry || me.DirectPrefOp != 0 {
 		t.Fatalf("expected STOP to clear all direct sheet flags including active DirectPoll, got %+v", me)
+	}
+}
+
+func TestDirectDiagnosticsLocalNetworkDenied(t *testing.T) {
+	dict := loadTransportZhCN(t)
+	now := int64(1_791_078_010_000)
+
+	// Direct builder check: localNetworkDenied takes precedence over generic NAT/UDP failures
+	// and appends a computer-side note to the copyable report.
+	dd := screens.BuildDirectDiagnosticsView(
+		"m-mac",
+		transport.Status{State: transport.StateNone, Reason: transport.ReasonNoTraversal},
+		true, false, true,
+		nil, 0, false, now, "iOS", true, nil,
+	)
+	if !dd.ShowDiagnostics || !dd.Report.GetHasDiagnostics() {
+		t.Fatalf("expected ShowDiagnostics and Report.HasDiagnostics when localNetworkDenied=true, got show=%v has=%v", dd.ShowDiagnostics, dd.Report.GetHasDiagnostics())
+	}
+	if dd.TitleText.GetKey() != text.KeyTransportDiagTitleLocalNetworkDenied {
+		t.Fatalf("unexpected title key: %+v", dd.TitleText)
+	}
+	if dd.BodyText.GetKey() != text.KeyTransportDiagExplainLocalNetworkDenied {
+		t.Fatalf("unexpected body key: %+v", dd.BodyText)
+	}
+	if len(dd.Checks) < 2 || dd.Checks[1].GetDetailText().GetKey() != text.KeyTransportDiagPathLocalNetworkDenied {
+		t.Fatalf("unexpected path check detail: %+v", dd.Checks)
+	}
+	report := renderTextZh(dict, dd.ReportText)
+	if !strings.Contains(report, "本地网络") {
+		t.Fatalf("expected copyable report to mention 本地网络, got:\n%s", report)
+	}
+
+	// Connected state must never be overridden by a stale localNetworkDenied flag.
+	ddConn := screens.BuildDirectDiagnosticsView(
+		"m-mac",
+		transport.Status{State: transport.StateConnected},
+		true, false, true,
+		nil, 0, false, now, "iOS", true, nil,
+	)
+	if !ddConn.Connected || ddConn.TitleText.GetKey() != text.KeyTransportDiagConnectedTitle {
+		t.Fatalf("connected state must override localNetworkDenied: %+v", ddConn)
+	}
+
+	// End-to-end Core.View reads MachineMeta.DirectLocalNetworkDenied from synced machine metadata.
+	c := New()
+	defer c.Close()
+	c.Dispatch(&corev1.Event{
+		NowMs:  now,
+		MonoMs: now,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
+			TransportConfig: &corev1.TransportConfigEvent{Supported: true, Account: "acct-1", ProtocolVersion: sync.PeerVersion, ServerHost: "127.0.0.1"},
+		}}},
+	})
+	rawMeta, err := proto.Marshal(&v1.MachineMeta{
+		Hostname:                 "MacBook",
+		Os:                       "darwin",
+		ProtocolVersion:          sync.PeerVersion,
+		DirectLocalNetworkDenied: true,
+	})
+	if err != nil {
+		t.Fatalf("marshal MachineMeta: %v", err)
+	}
+	c.Dispatch(&corev1.Event{
+		NowMs:  now + 10,
+		MonoMs: now + 10,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				ReplaceMachines: true,
+				Machines: []*corev1.DemoMachine{{
+					MachineId:  "m-mac",
+					Online:     true,
+					LastSeenMs: now + 10,
+					RawMeta:    rawMeta,
+				}},
+			},
+		}}},
+	})
+	vm, err := c.View(&corev1.Screen{
+		Screen: &corev1.Screen_DirectDiagnostics{
+			DirectDiagnostics: &corev1.DirectDiagnosticsScreenRequest{MachineId: "m-mac"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("View(DirectDiagnostics): %v", err)
+	}
+	got := vm.GetDirectDiagnostics()
+	if got.GetTitleText().GetKey() != text.KeyTransportDiagTitleLocalNetworkDenied || !got.GetShowDiagnostics() {
+		t.Fatalf("expected Core.View to surface MachineMeta.DirectLocalNetworkDenied, got title=%+v show=%v", got.GetTitleText(), got.GetShowDiagnostics())
 	}
 }

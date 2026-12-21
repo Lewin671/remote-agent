@@ -177,11 +177,14 @@ func BuildSessionDirectChip(report *corev1.DirectRouteReport, computerName *core
 // BuildDirectDiagnosticsView constructs the localized DirectDiagnosticsViewModel
 // (summary cards, expert groups, and privacy-safe copyable report lines) from Coordinator state.
 func BuildDirectDiagnosticsView(
-	machineID string, status transport.Status, enabled, daemonDisabled bool,
+	machineID string, status transport.Status, enabled, daemonDisabled, localNetworkDenied bool,
 	rounds []*transport.RoundData, blockedAt int64, blocked bool, nowMs int64,
 	platformAgent string, online bool, me *MachineSettingsExtra,
 ) *corev1.DirectDiagnosticsViewModel {
 	report := BuildDirectRouteReport(status, enabled, daemonDisabled, len(rounds))
+	if localNetworkDenied {
+		report.HasDiagnostics = true
+	}
 
 	var chosen *transport.RoundData
 	for _, r := range rounds {
@@ -214,8 +217,9 @@ func BuildDirectDiagnosticsView(
 	peerOutdated := !connected && (status.Reason == transport.ReasonPeerUnsupported || verdict == transport.VerdictPeerRefused)
 	noReply := !connected && !peerOutdated && (status.Reason == transport.ReasonNoResponse || verdict == transport.VerdictNoReply)
 	lost := !connected && !peerOutdated && !noReply && (status.Reason == transport.ReasonLost || verdict == transport.VerdictLost)
-	probeBlocked := !connected && !peerOutdated && !noReply && !lost && (verdict == transport.VerdictNoSTUN || verdict == transport.VerdictNoLocal)
-	natBlocked := !connected && !peerOutdated && !noReply && !lost && !probeBlocked &&
+	daemonLocalNetDenied := !connected && !peerOutdated && !noReply && !lost && localNetworkDenied
+	probeBlocked := !connected && !peerOutdated && !noReply && !lost && !daemonLocalNetDenied && (verdict == transport.VerdictNoSTUN || verdict == transport.VerdictNoLocal)
+	natBlocked := !connected && !peerOutdated && !noReply && !lost && !daemonLocalNetDenied && !probeBlocked &&
 		(status.Reason == transport.ReasonNoTraversal ||
 			verdict == transport.VerdictAllFailed ||
 			verdict == transport.VerdictIPv6Silent ||
@@ -244,6 +248,9 @@ func BuildDirectDiagnosticsView(
 		} else {
 			bodyText = text.Msg(text.KeyTransportDiagExplainLost)
 		}
+	case daemonLocalNetDenied:
+		titleText = text.Msg(text.KeyTransportDiagTitleLocalNetworkDenied)
+		bodyText = text.Msg(text.KeyTransportDiagExplainLocalNetworkDenied)
 	case probeBlocked:
 		titleText = text.Msg(text.KeyTransportDiagTitleProbeBlocked)
 		bodyText = text.Msg(text.KeyTransportDiagExplainProbeBlocked)
@@ -258,7 +265,7 @@ func BuildDirectDiagnosticsView(
 	supported, hasFailure, rawTrying := status.State != transport.StateUnsupported, status.Reason >= transport.ReasonPeerUnsupported && status.Reason <= transport.ReasonLost, status.State == transport.StateConnecting
 	tryingPending := me != nil && me.DirectTrying && supported && enabled && !daemonDisabled && !connected && status.State == transport.StateNone && !hasFailure
 	trying, cooldown := rawTrying || tryingPending, me != nil && me.DirectCooldown && !rawTrying && !tryingPending && !connected
-	showDiag := online && supported && enabled && !daemonDisabled && !connected && !tryingPending && (hasFailure || (me != nil && me.DirectWasDiag && rawTrying))
+	showDiag := online && supported && enabled && !daemonDisabled && !connected && !tryingPending && (hasFailure || localNetworkDenied || (me != nil && me.DirectWasDiag && rawTrying))
 	retryLabel := text.Msg(text.KeyTransportRowRetryDirect)
 	if trying {
 		retryLabel = text.Msg(text.KeyTransportDiagRetrying)
@@ -317,6 +324,13 @@ func BuildDirectDiagnosticsView(
 			DetailText: dropSummary,
 			StatusText: text.Msg(text.KeyTransportDiagStatusDropped),
 		}
+	case daemonLocalNetDenied:
+		pathCheck = &corev1.PlainDiagCheckView{
+			Mark:       corev1.DiagCheckMark_DIAG_CHECK_MARK_OFF,
+			LabelText:  text.Msg(text.KeyTransportDiagCheckPath),
+			DetailText: text.Msg(text.KeyTransportDiagPathLocalNetworkDenied),
+			StatusText: text.Msg(text.KeyTransportDiagStatusBlocked),
+		}
 	case probeBlocked:
 		pathCheck = &corev1.PlainDiagCheckView{
 			Mark:       corev1.DiagCheckMark_DIAG_CHECK_MARK_OFF,
@@ -357,7 +371,7 @@ func BuildDirectDiagnosticsView(
 		}
 	}
 
-	reportText := text.JoinLiteral("\n", buildDiagReportLines(verdictText, rounds, connected, nowMs, platformAgent)...)
+	reportText := text.JoinLiteral("\n", buildDiagReportLines(verdictText, rounds, connected, localNetworkDenied, nowMs, platformAgent)...)
 	effectiveFooter := text.Msg(text.KeyTransportFooter)
 	if showDiag {
 		effectiveFooter = text.Msg(text.KeyTransportDiagPrivacyFooter)
@@ -396,10 +410,13 @@ func diagAppendGroup(lines *[]*corev1.Text, g *corev1.DiagGroupView, indent stri
 	}
 }
 
-func buildDiagReportLines(verdictText *corev1.Text, rounds []*transport.RoundData, connected bool, nowMs int64, platformAgent string) []*corev1.Text {
+func buildDiagReportLines(verdictText *corev1.Text, rounds []*transport.RoundData, connected, localNetworkDenied bool, nowMs int64, platformAgent string) []*corev1.Text {
 	lines := []*corev1.Text{
 		text.Msg(text.KeyTransportDiagReportTitle),
 		text.Msg(text.KeyTransportDiagReportVerdict, text.ArgText("verdict", verdictText)),
+	}
+	if !connected && localNetworkDenied {
+		lines = append(lines, text.Msg(text.KeyTransportDiagReportLocalNetworkDenied))
 	}
 	if platformAgent != "" {
 		lines = append(lines, text.Msg(text.KeyTransportDiagReportBrowser, text.Str("value", platformAgent)))

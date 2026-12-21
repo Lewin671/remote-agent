@@ -2161,6 +2161,7 @@
     <string name="transport_diag_count">"×%1$d"</string>
     <string name="transport_diag_dtls" formatted="false">"Encryption handshake"</string>
     <string name="transport_diag_explain_generic" formatted="false">"Direct negotiation did not finish within the time budget and will retry when the network changes. Everything currently uses relay automatically with no impact on use."</string>
+    <string name="transport_diag_explain_local_network_denied" formatted="false">"macOS is blocking the computer\'s direct packets to your local network. On the computer, open System Settings → Privacy &amp; Security → Local Network and turn on remote-agent. Until then everything goes through the relay as usual."</string>
     <string name="transport_diag_explain_lost" formatted="false">"Direct connected, then dropped. Everything now uses the relay automatically, so nothing is affected."</string>
     <string name="transport_diag_explain_lost_detail">"%1$s. Everything currently uses relay automatically with no impact on use."</string>
     <string name="transport_diag_explain_nat" formatted="false">"Both devices are behind restrictive networks such as cellular NAT or a corporate LAN. Everything currently uses relay automatically with no impact on use."</string>
@@ -2189,6 +2190,7 @@
     <string name="transport_diag_pair_traffic">"sent %2$d · got %1$d"</string>
     <string name="transport_diag_pair_wait">"%1$d pending"</string>
     <string name="transport_diag_path_failed" formatted="false">"Could not establish a direct path"</string>
+    <string name="transport_diag_path_local_network_denied" formatted="false">"macOS Local Network permission blocks the computer\'s LAN packets"</string>
     <string name="transport_diag_path_nat" formatted="false">"Both sides are behind shared NAT; direct traversal failed"</string>
     <string name="transport_diag_path_udp_blocked" formatted="false">"UDP direct probing appears blocked on this network"</string>
     <string name="transport_diag_peer_no_reply_desc" formatted="false">"Timed out waiting for the computer to respond"</string>
@@ -2220,6 +2222,7 @@
     <string name="transport_diag_rej_value">"%2$s: %3$s ×%1$d"</string>
     <string name="transport_diag_rejected" formatted="false">"Refused messages"</string>
     <string name="transport_diag_report_browser">"Browser: %1$s"</string>
+    <string name="transport_diag_report_local_network_denied" formatted="false">"Computer: LAN UDP sends refused by the OS (macOS Local Network permission is off)"</string>
     <string name="transport_diag_report_round">"Attempt %2$d · %1$s"</string>
     <string name="transport_diag_report_title" formatted="false">"Direct connection diagnostics"</string>
     <string name="transport_diag_report_verdict">"Summary: %1$s"</string>
@@ -2276,6 +2279,7 @@
     <string name="transport_diag_stun_error">"%1$d · %3$s ×%2$d"</string>
     <string name="transport_diag_stun_errors" formatted="false">"STUN errors"</string>
     <string name="transport_diag_title_generic" formatted="false">"Couldn’t connect; will try again shortly"</string>
+    <string name="transport_diag_title_local_network_denied" formatted="false">"Local Network is off on the computer"</string>
     <string name="transport_diag_title_lost" formatted="false">"Direct connected, then dropped"</string>
     <string name="transport_diag_title_no_reply" formatted="false">"Computer didn’t reply to handshake"</string>
     <string name="transport_diag_title_probe_blocked" formatted="false">"Current network restricts direct probing"</string>

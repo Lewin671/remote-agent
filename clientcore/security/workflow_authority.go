@@ -1643,7 +1643,9 @@ func (e *Engine) cancelNonClearTasksForClear(target taskTarget) {
 	// up after CLEAR_ALL and no callback/busy flag hangs if CLEAR_ALL fails.
 	syncWaiters := wf.syncWaiters
 	wf.syncWaiters = nil
+	wf.syncGen++
 	wf.syncInFlight = false
+	wf.syncStartedAtMs = 0
 
 	unlockWaiters := e.onUnlock
 	e.onUnlock = nil

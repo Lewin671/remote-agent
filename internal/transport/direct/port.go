@@ -28,14 +28,47 @@ type PortMux struct {
 	closed   bool
 	muxes    map[netip.Addr]*ice.UDPMuxDefault
 	addrs    func() ([]netip.Addr, error)
+	subnets  func() []netip.Prefix
+	localNet *localNetworkTracker
 }
 
 // NewPortMux shares port among paths; loopback is for isolated tests only and
 // takes loopback addresses instead of the real ones.
 func NewPortMux(port int, loopback bool) *PortMux {
-	m := &PortMux{port: port, loopback: loopback, muxes: map[netip.Addr]*ice.UDPMuxDefault{}}
+	m := &PortMux{
+		port:     port,
+		loopback: loopback,
+		muxes:    map[netip.Addr]*ice.UDPMuxDefault{},
+		localNet: newLocalNetworkTracker(),
+	}
 	m.addrs = func() ([]netip.Addr, error) { return localAddrs(loopback) }
+	m.subnets = func() []netip.Prefix { return localOnLinkPrefixes(loopback) }
 	return m
+}
+
+// LocalNetworkDenied reports whether the last direct path on macOS that sent to
+// the LAN had repeated on-link EHOSTUNREACH errors.
+func (m *PortMux) LocalNetworkDenied() bool {
+	return m != nil && m.localNet.Denied()
+}
+
+func (m *PortMux) currentWithStats(stats *sendStats) ice.UDPMux {
+	mux := m.current()
+	if mux == nil || stats == nil {
+		return mux
+	}
+	var prefixes []netip.Prefix
+	if m.subnets != nil {
+		prefixes = m.subnets()
+	}
+	return &countingUDPMux{inner: mux, stats: stats, prefixes: prefixes}
+}
+
+func (m *PortMux) observePathEnd(stats *sendStats) {
+	if m == nil || stats == nil {
+		return
+	}
+	m.localNet.Observe(stats.snapshot())
 }
 
 func localAddrs(loopback bool) ([]netip.Addr, error) {

@@ -35,6 +35,7 @@ type pathDiag struct {
 	pairTag                    atomic.Value  // last selected pair tag (e.g. v6host-v6prflx)
 	iceState, connState        atomic.Value  // last state word
 	drops                      iceDrops      // ICE messages Pion discarded, by kind
+	sends                      sendStats     // UDP send errors on this path's muxed sockets
 }
 
 type endSnapshot struct {
@@ -280,7 +281,9 @@ func (d *pathDiag) end(use, generation uint64, peer string, snap endSnapshot) {
 		"checks", snap.checks, "remotes", snap.remotes,
 		"drop_unknown_src", d.drops.unknownSrc.Load(), "drop_asym", d.drops.asym.Load(),
 		"drop_bad_resp", d.drops.badResp.Load(), "drop_unknown_tx", d.drops.unknownTx.Load(),
-		"drop_bad_req", d.drops.badReq.Load(), "role_conflict", d.drops.roleConflict.Load())
+		"drop_bad_req", d.drops.badReq.Load(), "role_conflict", d.drops.roleConflict.Load(),
+		"send_err_v4_unreach", d.sends.v4Unreach.Load(), "send_err_v6_unreach", d.sends.v6Unreach.Load(),
+		"send_err_other", d.sends.otherErr.Load())
 }
 
 func srttSecondsToMs(sec float64) int64 {

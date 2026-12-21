@@ -293,6 +293,11 @@ func (e *Engine) SyncStatesTag(nowMs int64, touch bool, authToken string, tag ui
 	return e.DrainEffects()
 }
 
+// syncInFlightTimeoutMs bounds how long a coalesced SyncStates run may stay
+// in flight without completing before a subsequent SyncStatesTag treats it as
+// stalled and starts a fresh attempt.
+const syncInFlightTimeoutMs = 15_000
+
 type syncStatesTask struct {
 	server        string
 	authToken     string
@@ -301,6 +306,7 @@ type syncStatesTask struct {
 	accountGen    uint64
 	startedNetGen uint64
 	startedAtMs   int64
+	syncGen       uint64
 	cur           *PersistedRecord
 	head          devicesec.State
 	stage         uint8
@@ -312,7 +318,12 @@ const (
 	syncStageInstall
 )
 
-func (t *syncStatesTask) onError(e *Engine, err error) { e.finishSyncWaiters(err) }
+func (t *syncStatesTask) onError(e *Engine, err error) {
+	if e.ensureWF().syncGen != t.syncGen {
+		return
+	}
+	e.finishSyncWaiters(err)
+}
 
 //go:noinline
 func (e *Engine) syncStates(touch bool, authToken string, target taskTarget) {
@@ -321,13 +332,19 @@ func (e *Engine) syncStates(touch bool, authToken string, target taskTarget) {
 
 func (e *Engine) syncWait(touch bool, authToken string, waiter syncWaiter) {
 	wf := e.ensureWF()
+	if wf.syncInFlight && wf.syncStartedAtMs > 0 && e.lastNowMs > wf.syncStartedAtMs && e.lastNowMs-wf.syncStartedAtMs >= syncInFlightTimeoutMs {
+		wf.syncGen++
+		e.finishSyncWaiters(devicesec.ErrStale)
+	}
 	if waiter.hasSink || waiter.target.kind != targetNone {
 		wf.syncWaiters = append(wf.syncWaiters, waiter)
 	}
 	if wf.syncInFlight {
 		return
 	}
+	wf.syncGen++
 	wf.syncInFlight = true
+	wf.syncStartedAtMs = e.lastNowMs
 	server := e.effectiveServer()
 	if server == "" || wf.record == nil || !e.hasHead {
 		if !wf.bootstrapped {
@@ -336,12 +353,13 @@ func (e *Engine) syncWait(touch bool, authToken string, waiter syncWaiter) {
 		e.finishSyncWaiters(ErrNotInitialized)
 		return
 	}
-	(&syncStatesTask{server: server, authToken: authToken, touch: touch, accountGen: wf.accountGen, startedNetGen: e.netGen}).nextPage(e)
+	(&syncStatesTask{server: server, authToken: authToken, touch: touch, accountGen: wf.accountGen, startedNetGen: e.netGen, syncGen: wf.syncGen}).nextPage(e)
 }
 
 func (e *Engine) finishSyncWaiters(err error) {
 	wf := e.ensureWF()
 	wf.syncInFlight = false
+	wf.syncStartedAtMs = 0
 	waiters := wf.syncWaiters
 	wf.syncWaiters = nil
 	ev := &secEvent{err: err}
@@ -363,6 +381,9 @@ func (e *Engine) finishSyncWaiters(err error) {
 
 func (t *syncStatesTask) nextPage(e *Engine) {
 	wf := e.ensureWF()
+	if wf.syncGen != t.syncGen {
+		return
+	}
 	if wf.accountGen != t.accountGen {
 		e.finishSyncWaiters(devicesec.ErrStale)
 		return
@@ -388,6 +409,9 @@ func (t *syncStatesTask) nextPage(e *Engine) {
 }
 
 func (t *syncStatesTask) fetchAfterTouch(e *Engine, rec *PersistedRecord) {
+	if e.ensureWF().syncGen != t.syncGen {
+		return
+	}
 	if rec == nil || len(rec.States) == 0 {
 		e.finishSyncWaiters(ErrNotInitialized)
 		return
@@ -409,6 +433,9 @@ func (t *syncStatesTask) fetchAfterTouch(e *Engine, rec *PersistedRecord) {
 
 func (t *syncStatesTask) step(e *Engine, ev *secEvent) error {
 	wf := e.ensureWF()
+	if wf.syncGen != t.syncGen {
+		return nil
+	}
 	if wf.accountGen != t.accountGen {
 		return devicesec.ErrStale
 	}

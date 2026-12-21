@@ -120,6 +120,7 @@ func (e *Engine) BeginStep() (prev, ctx *StepContext) {
 	prev = e.activeStepCtx
 	e.activeStepCtx = ctx
 	e.entropyNeedRequested = false
+	e.flushPendingSyncDone(ctx)
 	return prev, ctx
 }
 

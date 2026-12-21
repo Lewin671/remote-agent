@@ -270,8 +270,12 @@ type MachineMeta struct {
 	// "0.94.0-dev.abc1234" or "dev". Shown to people only: compatibility is
 	// decided by protocol_version.
 	DaemonVersion string `protobuf:"bytes,18,opt,name=daemon_version,json=daemonVersion,proto3" json:"daemon_version,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// True when this macOS daemon observed repeated on-link UDP EHOSTUNREACH
+	// errors with zero successful on-link sends, indicating macOS Local Network
+	// privacy permission is likely disabled for remote-agent.
+	DirectLocalNetworkDenied bool `protobuf:"varint,19,opt,name=direct_local_network_denied,json=directLocalNetworkDenied,proto3" json:"direct_local_network_denied,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
 }
 
 func (x *MachineMeta) Reset() {
@@ -407,6 +411,13 @@ func (x *MachineMeta) GetDaemonVersion() string {
 		return x.DaemonVersion
 	}
 	return ""
+}
+
+func (x *MachineMeta) GetDirectLocalNetworkDenied() bool {
+	if x != nil {
+		return x.DirectLocalNetworkDenied
+	}
+	return false
 }
 
 // ProjectSummary is what a machine knows of a project beyond its live
@@ -5043,7 +5054,7 @@ var File_remoteagent_v1_remote_proto protoreflect.FileDescriptor
 
 const file_remoteagent_v1_remote_proto_rawDesc = "" +
 	"\n" +
-	"\x1bremoteagent/v1/remote.proto\x12\x0eremoteagent.v1\x1a\x1aremoteagent/v1/event.proto\x1a!remoteagent/v1/capabilities.proto\x1a\x1aremoteagent/v1/local.proto\x1a\x1aremoteagent/v1/relay.proto\"\xc0\x05\n" +
+	"\x1bremoteagent/v1/remote.proto\x12\x0eremoteagent.v1\x1a\x1aremoteagent/v1/event.proto\x1a!remoteagent/v1/capabilities.proto\x1a\x1aremoteagent/v1/local.proto\x1a\x1aremoteagent/v1/relay.proto\"\xff\x05\n" +
 	"\vMachineMeta\x12\x1a\n" +
 	"\bhostname\x18\x01 \x01(\tR\bhostname\x12\x0e\n" +
 	"\x02os\x18\x02 \x01(\tR\x02os\x12\x12\n" +
@@ -5061,7 +5072,8 @@ const file_remoteagent_v1_remote_proto_rawDesc = "" +
 	"diskStatus\x12>\n" +
 	"\x0fdisabled_agents\x18\x10 \x03(\x0e2\x15.remoteagent.v1.AgentR\x0edisabledAgents\x12+\n" +
 	"\x11settings_revision\x18\x11 \x01(\x04R\x10settingsRevision\x12%\n" +
-	"\x0edaemon_version\x18\x12 \x01(\tR\rdaemonVersionJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06\"\x8e\x01\n" +
+	"\x0edaemon_version\x18\x12 \x01(\tR\rdaemonVersion\x12=\n" +
+	"\x1bdirect_local_network_denied\x18\x13 \x01(\bR\x18directLocalNetworkDeniedJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06\"\x8e\x01\n" +
 	"\x0eProjectSummary\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x14\n" +
 	"\x05ended\x18\x02 \x01(\rR\x05ended\x12*\n" +

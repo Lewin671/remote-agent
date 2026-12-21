@@ -547,6 +547,11 @@ func (p *entropyPool) maybeRequest(ctx *StepContext) {
 	}
 }
 
+type deferredSyncStatesDone struct {
+	opID uint64
+	err  error
+}
+
 // Engine holds the full sans-IO sync state machine for a single client account.
 type Engine struct {
 	// w is the core's single synchronized world. The engine is its only
@@ -598,6 +603,7 @@ type Engine struct {
 
 	activeTokenOpID   uint64
 	activeSecOpID     uint64
+	pendingSyncDone   []deferredSyncStatesDone
 	lastSecPushSeq    uint64
 	activeCacheBootID uint64
 	cachedToken       string
@@ -999,6 +1005,7 @@ func (e *Engine) handleEvent(ev *corev1.Event) (consumed bool, res StepResult) {
 	}
 	e.advanceClocks(ev.NowMs, ev.MonoMs, cal)
 	e.expireDisplayGraceOnClock(ctx)
+	e.flushPendingSyncDone(ctx)
 	e.entropy.PushLegacy(ev.RandomIds, ev.UnitFloats)
 	if ep := ev.GetLifecycle().GetEntropyProvided(); ep != nil {
 		e.entropy.PushLegacy(ep.RandomIds, ep.UnitFloats)

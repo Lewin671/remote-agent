@@ -236,9 +236,9 @@ func (e *Engine) clearDemoState() {
 	e.demoDeletedMachines = nil
 }
 
-func (e *Engine) syncSecurityStateFromEngine(ctx *StepContext, pushToTransport bool) {
+func (e *Engine) syncSecurityStateFromEngine(ctx *StepContext, pushToTransport bool) bool {
 	if e.secEngine == nil {
-		return
+		return false
 	}
 	snap := e.secEngine.Snapshot()
 	if snap.Cleared || snap.Loaded || e.secEngine.Locked() {
@@ -266,6 +266,7 @@ func (e *Engine) syncSecurityStateFromEngine(ctx *StepContext, pushToTransport b
 	e.security.NetworkGen = snap.NetworkGen
 	e.security.VerifiedNetGen = snap.VerifiedNetGen
 
+	notifiedTransport := false
 	if pushToTransport {
 		c := e.ensureTransportCoord()
 		if ci, ok := e.secEngine.CoordInfo(); ok {
@@ -295,8 +296,10 @@ func (e *Engine) syncSecurityStateFromEngine(ctx *StepContext, pushToTransport b
 				Members:       members,
 			}
 			e.emitCoordEffects(ctx, c.OnSecuritySnapshot(e.nowMs, ts))
+			notifiedTransport = true
 		} else if snap.Removed || snap.Cleared {
 			e.emitCoordEffects(ctx, c.OnSecurityRejected(e.nowMs))
+			notifiedTransport = true
 		}
 	}
 	e.recomputeMachineReplacements()
@@ -305,6 +308,7 @@ func (e *Engine) syncSecurityStateFromEngine(ctx *StepContext, pushToTransport b
 	e.updateLivePollers(ctx)
 	ctx.Dirty.MarkAll()
 	ctx.Dirty.MarkSecurity()
+	return notifiedTransport
 }
 
 func (e *Engine) recomputeMachineReplacements() {
@@ -951,20 +955,41 @@ func (e *Engine) OnSyncStatesDone(tag uint64, err error) {
 	if op == nil {
 		return
 	}
-	if e.activeSecOpID == op.opID {
-		e.activeSecOpID = 0
-	}
 	stepCtx := e.activeStepCtx
 	if stepCtx == nil {
+		// Defer until the next step enters a StepContext instead of dropping
+		// the completion or mutating transport state outside the step model.
+		e.pendingSyncDone = append(e.pendingSyncDone, deferredSyncStatesDone{opID: op.opID, err: err})
 		return
+	}
+	e.applySyncStatesDone(stepCtx, op.opID, err)
+}
+
+func (e *Engine) applySyncStatesDone(stepCtx *StepContext, opID uint64, err error) {
+	isLatest := e.activeSecOpID == 0 || e.activeSecOpID == opID
+	if e.activeSecOpID == opID {
+		e.activeSecOpID = 0
 	}
 	if err != nil {
 		e.syncSecurityStateFromEngine(stepCtx, false)
+		if isLatest {
+			e.emitCoordEffects(stepCtx, e.ensureTransportCoord().OnAuthorizeDone(e.nowMs, false))
+		}
+	} else if !e.syncSecurityStateFromEngine(stepCtx, true) && isLatest {
 		e.emitCoordEffects(stepCtx, e.ensureTransportCoord().OnAuthorizeDone(e.nowMs, false))
-	} else {
-		e.syncSecurityStateFromEngine(stepCtx, true)
 	}
 	e.maybeRequestEntropy(stepCtx)
+}
+
+func (e *Engine) flushPendingSyncDone(ctx *StepContext) {
+	if ctx == nil || len(e.pendingSyncDone) == 0 {
+		return
+	}
+	pending := e.pendingSyncDone
+	e.pendingSyncDone = nil
+	for _, item := range pending {
+		e.applySyncStatesDone(ctx, item.opID, item.err)
+	}
 }
 
 // OnAuthTokenDone implements security.AsyncSink.
@@ -2562,6 +2587,7 @@ func (e *Engine) StopAllForLogout(ctx *StepContext) {
 		}
 		clear(e.secOps)
 	}
+	e.pendingSyncDone = nil
 }
 
 // DeviceDisplayName returns the human-readable name for a synced device ID, if known.

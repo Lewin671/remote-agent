@@ -324,4 +324,16 @@ public interface MachineMetaOrBuilder extends
    */
   com.google.protobuf.ByteString
       getDaemonVersionBytes();
+
+  /**
+   * <pre>
+   * True when this macOS daemon observed repeated on-link UDP EHOSTUNREACH
+   * errors with zero successful on-link sends, indicating macOS Local Network
+   * privacy permission is likely disabled for remote-agent.
+   * </pre>
+   *
+   * <code>bool direct_local_network_denied = 19 [json_name = "directLocalNetworkDenied"];</code>
+   * @return The directLocalNetworkDenied.
+   */
+  boolean getDirectLocalNetworkDenied();
 }

@@ -169,7 +169,7 @@ func (c *conn) publishLoop(ctx context.Context) {
 		if err != nil && ctx.Err() == nil && checkpointWarn.allow(timing.now()) {
 			slog.Warn("relay: current checkpoint pending; retrying during synchronization", "code", connect.CodeOf(err).String())
 		}
-		meta := c.r.backend.MachineMeta()
+		meta := c.machineMeta()
 		err = c.putMachine(ctx, meta)
 		if err == nil {
 			err = c.syncLoop(ctx, meta)

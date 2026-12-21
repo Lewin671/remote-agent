@@ -447,19 +447,20 @@ func (e *Engine) setSecNetworkGen(ctx *StepContext, gen uint64) {
 	e.emitSecurityEffects(ctx, e.secEngine.DrainEffects())
 }
 
-func (e *Engine) requestSyncSecurity(ctx *StepContext, touch bool) {
+func (e *Engine) requestSyncSecurity(ctx *StepContext, touch bool) bool {
 	if e.secEngine == nil {
-		return
+		return false
 	}
 	e.setSecNetworkGen(ctx, e.networkGen)
 	if !e.secEngine.HasWorkflowBootstrapped() {
-		return
+		return false
 	}
 	e.activeSecOpID = e.allocOpID()
 	tag := e.allocSecOp(&pendingSecOp{kind: secOpSyncStates, opID: e.activeSecOpID})
 	effs := e.secEngine.SyncStatesTag(e.nowMs, touch, e.cachedToken, tag)
 	e.emitSecurityEffects(ctx, effs)
 	e.maybeRequestEntropy(ctx)
+	return true
 }
 
 // RetrySecuritySyncIfStale re-issues GetSecurityStates when an earlier sync left recovery status stale.

@@ -436,7 +436,7 @@ func (c *conn) publishCurrentCheckpoint(ctx context.Context, startedEpoch uint64
 	}
 
 	opTimeout := c.r.sessionPublishTimeout()
-	machineMeta := c.r.backend.MachineMeta()
+	machineMeta := c.machineMeta()
 	if c.publishedMachine == nil || !proto.Equal(c.publishedMachine, machineMeta) {
 		mctx, mcancel := c.r.withPublishTimeout(ctx, opTimeout)
 		err := c.putMachine(mctx, machineMeta)
@@ -593,6 +593,18 @@ func (c *conn) ensurePublished(ctx context.Context) error {
 		return nil
 	}
 	return c.publishCurrentCheckpoint(ctx, head.Core.ContentEpoch, markerMatches)
+}
+
+func (c *conn) machineMeta() *pb.MachineMeta {
+	meta := c.r.backend.MachineMeta()
+	if meta == nil {
+		return nil
+	}
+	if dm := c.r.directRef.Load(); dm != nil && dm.localNetworkDenied() {
+		meta = proto.CloneOf(meta)
+		meta.DirectLocalNetworkDenied = true
+	}
+	return meta
 }
 
 func (c *conn) putMachine(ctx context.Context, meta *pb.MachineMeta) error {

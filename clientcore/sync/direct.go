@@ -350,7 +350,8 @@ func (e *Engine) syncDirectWatched(ctx *StepContext) {
 
 func (e *Engine) emitCoordEffects(ctx *StepContext, effs []transport.CoordEffect) {
 	c := e.transportCoord
-	for _, raw := range effs {
+	for i := 0; i < len(effs); i++ {
+		raw := effs[i]
 		switch eff := raw.(type) {
 		case transport.CoordNeedEntropy:
 			ctx.emit(lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_RequestEntropy{
@@ -390,7 +391,9 @@ func (e *Engine) emitCoordEffects(ctx *StepContext, effs []transport.CoordEffect
 			}
 
 		case transport.CoordAuthorize:
-			e.requestSyncSecurity(ctx, true)
+			if !e.requestSyncSecurity(ctx, true) {
+				effs = append(effs, e.ensureTransportCoord().OnAuthorizeDone(e.nowMs, false)...)
+			}
 
 		case transport.CoordKeySign:
 			if e.secEngine != nil {

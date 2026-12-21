@@ -1897,6 +1897,7 @@ public enum L10n {
     public static func transportDiagCount(count: Int, locale: String = MessageLocale.current) -> String { f("transport_diag_count", locale, [Int64(count)]) }
     public static func transportDiagDtls(locale: String = MessageLocale.current) -> String { f("transport_diag_dtls", locale) }
     public static func transportDiagExplainGeneric(locale: String = MessageLocale.current) -> String { f("transport_diag_explain_generic", locale) }
+    public static func transportDiagExplainLocalNetworkDenied(locale: String = MessageLocale.current) -> String { f("transport_diag_explain_local_network_denied", locale) }
     public static func transportDiagExplainLost(locale: String = MessageLocale.current) -> String { f("transport_diag_explain_lost", locale) }
     public static func transportDiagExplainLostDetail(summary: String, locale: String = MessageLocale.current) -> String { f("transport_diag_explain_lost_detail", locale, [summary]) }
     public static func transportDiagExplainNat(locale: String = MessageLocale.current) -> String { f("transport_diag_explain_nat", locale) }
@@ -1925,6 +1926,7 @@ public enum L10n {
     public static func transportDiagPairTraffic(got: Int, sent: Int, locale: String = MessageLocale.current) -> String { f("transport_diag_pair_traffic", locale, [Int64(got), Int64(sent)]) }
     public static func transportDiagPairWait(count: Int, locale: String = MessageLocale.current) -> String { f("transport_diag_pair_wait", locale, [Int64(count)]) }
     public static func transportDiagPathFailed(locale: String = MessageLocale.current) -> String { f("transport_diag_path_failed", locale) }
+    public static func transportDiagPathLocalNetworkDenied(locale: String = MessageLocale.current) -> String { f("transport_diag_path_local_network_denied", locale) }
     public static func transportDiagPathNat(locale: String = MessageLocale.current) -> String { f("transport_diag_path_nat", locale) }
     public static func transportDiagPathUdpBlocked(locale: String = MessageLocale.current) -> String { f("transport_diag_path_udp_blocked", locale) }
     public static func transportDiagPeerNoReplyDesc(locale: String = MessageLocale.current) -> String { f("transport_diag_peer_no_reply_desc", locale) }
@@ -1956,6 +1958,7 @@ public enum L10n {
     public static func transportDiagRejValue(count: Int, kind: String, reason: String, locale: String = MessageLocale.current) -> String { f("transport_diag_rej_value", locale, [Int64(count), kind, reason]) }
     public static func transportDiagRejected(locale: String = MessageLocale.current) -> String { f("transport_diag_rejected", locale) }
     public static func transportDiagReportBrowser(value: String, locale: String = MessageLocale.current) -> String { f("transport_diag_report_browser", locale, [value]) }
+    public static func transportDiagReportLocalNetworkDenied(locale: String = MessageLocale.current) -> String { f("transport_diag_report_local_network_denied", locale) }
     public static func transportDiagReportRound(age: String, n: Int, locale: String = MessageLocale.current) -> String { f("transport_diag_report_round", locale, [age, Int64(n)]) }
     public static func transportDiagReportTitle(locale: String = MessageLocale.current) -> String { f("transport_diag_report_title", locale) }
     public static func transportDiagReportVerdict(verdict: String, locale: String = MessageLocale.current) -> String { f("transport_diag_report_verdict", locale, [verdict]) }
@@ -2009,6 +2012,7 @@ public enum L10n {
     public static func transportDiagStunError(code: Int, count: Int, family: String, locale: String = MessageLocale.current) -> String { f("transport_diag_stun_error", locale, [Int64(code), Int64(count), family]) }
     public static func transportDiagStunErrors(locale: String = MessageLocale.current) -> String { f("transport_diag_stun_errors", locale) }
     public static func transportDiagTitleGeneric(locale: String = MessageLocale.current) -> String { f("transport_diag_title_generic", locale) }
+    public static func transportDiagTitleLocalNetworkDenied(locale: String = MessageLocale.current) -> String { f("transport_diag_title_local_network_denied", locale) }
     public static func transportDiagTitleLost(locale: String = MessageLocale.current) -> String { f("transport_diag_title_lost", locale) }
     public static func transportDiagTitleNoReply(locale: String = MessageLocale.current) -> String { f("transport_diag_title_no_reply", locale) }
     public static func transportDiagTitleProbeBlocked(locale: String = MessageLocale.current) -> String { f("transport_diag_title_probe_blocked", locale) }
@@ -4001,6 +4005,7 @@ public enum L10nMessage {
     public static func transportDiagCount(count: Int) -> LocalizedMessage { .init(key: "transport_diag_count", arguments: [.integer(Int64(count))]) }
     public static func transportDiagDtls() -> LocalizedMessage { .init(key: "transport_diag_dtls") }
     public static func transportDiagExplainGeneric() -> LocalizedMessage { .init(key: "transport_diag_explain_generic") }
+    public static func transportDiagExplainLocalNetworkDenied() -> LocalizedMessage { .init(key: "transport_diag_explain_local_network_denied") }
     public static func transportDiagExplainLost() -> LocalizedMessage { .init(key: "transport_diag_explain_lost") }
     public static func transportDiagExplainLostDetail(summary: String) -> LocalizedMessage { .init(key: "transport_diag_explain_lost_detail", arguments: [.string(summary)]) }
     public static func transportDiagExplainNat() -> LocalizedMessage { .init(key: "transport_diag_explain_nat") }
@@ -4029,6 +4034,7 @@ public enum L10nMessage {
     public static func transportDiagPairTraffic(got: Int, sent: Int) -> LocalizedMessage { .init(key: "transport_diag_pair_traffic", arguments: [.integer(Int64(got)), .integer(Int64(sent))]) }
     public static func transportDiagPairWait(count: Int) -> LocalizedMessage { .init(key: "transport_diag_pair_wait", arguments: [.integer(Int64(count))]) }
     public static func transportDiagPathFailed() -> LocalizedMessage { .init(key: "transport_diag_path_failed") }
+    public static func transportDiagPathLocalNetworkDenied() -> LocalizedMessage { .init(key: "transport_diag_path_local_network_denied") }
     public static func transportDiagPathNat() -> LocalizedMessage { .init(key: "transport_diag_path_nat") }
     public static func transportDiagPathUdpBlocked() -> LocalizedMessage { .init(key: "transport_diag_path_udp_blocked") }
     public static func transportDiagPeerNoReplyDesc() -> LocalizedMessage { .init(key: "transport_diag_peer_no_reply_desc") }
@@ -4060,6 +4066,7 @@ public enum L10nMessage {
     public static func transportDiagRejValue(count: Int, kind: String, reason: String) -> LocalizedMessage { .init(key: "transport_diag_rej_value", arguments: [.integer(Int64(count)), .string(kind), .string(reason)]) }
     public static func transportDiagRejected() -> LocalizedMessage { .init(key: "transport_diag_rejected") }
     public static func transportDiagReportBrowser(value: String) -> LocalizedMessage { .init(key: "transport_diag_report_browser", arguments: [.string(value)]) }
+    public static func transportDiagReportLocalNetworkDenied() -> LocalizedMessage { .init(key: "transport_diag_report_local_network_denied") }
     public static func transportDiagReportRound(age: String, n: Int) -> LocalizedMessage { .init(key: "transport_diag_report_round", arguments: [.string(age), .integer(Int64(n))]) }
     public static func transportDiagReportTitle() -> LocalizedMessage { .init(key: "transport_diag_report_title") }
     public static func transportDiagReportVerdict(verdict: String) -> LocalizedMessage { .init(key: "transport_diag_report_verdict", arguments: [.string(verdict)]) }
@@ -4113,6 +4120,7 @@ public enum L10nMessage {
     public static func transportDiagStunError(code: Int, count: Int, family: String) -> LocalizedMessage { .init(key: "transport_diag_stun_error", arguments: [.integer(Int64(code)), .integer(Int64(count)), .string(family)]) }
     public static func transportDiagStunErrors() -> LocalizedMessage { .init(key: "transport_diag_stun_errors") }
     public static func transportDiagTitleGeneric() -> LocalizedMessage { .init(key: "transport_diag_title_generic") }
+    public static func transportDiagTitleLocalNetworkDenied() -> LocalizedMessage { .init(key: "transport_diag_title_local_network_denied") }
     public static func transportDiagTitleLost() -> LocalizedMessage { .init(key: "transport_diag_title_lost") }
     public static func transportDiagTitleNoReply() -> LocalizedMessage { .init(key: "transport_diag_title_no_reply") }
     public static func transportDiagTitleProbeBlocked() -> LocalizedMessage { .init(key: "transport_diag_title_probe_blocked") }
@@ -4824,31 +4832,33 @@ transport.diag_check_peer,transport.diag_check_retry,transport.diag_close_backgr
 transport.diag_close_disabled,transport.diag_close_engine,transport.diag_close_network_changed
 transport.diag_close_pc_disconnected,transport.diag_close_pc_failed,transport.diag_close_peer_closed
 transport.diag_close_timeout,transport.diag_connected_body,transport.diag_connected_title,transport.diag_copy_permission
-transport.diag_dtls,transport.diag_explain_generic,transport.diag_explain_lost,transport.diag_explain_nat
-transport.diag_explain_no_reply,transport.diag_explain_peer_old,transport.diag_explain_probe_blocked
-transport.diag_family_unknown,transport.diag_g_checks,transport.diag_g_local,transport.diag_g_peer
-transport.diag_g_result,transport.diag_gather,transport.diag_hidden,transport.diag_ice,transport.diag_ipv4
-transport.diag_ipv6,transport.diag_no_attempt,transport.diag_none,transport.diag_not_sampled,transport.diag_outcome
-transport.diag_path_failed,transport.diag_path_nat,transport.diag_path_udp_blocked,transport.diag_peer_no_reply_desc
-transport.diag_peer_old_desc,transport.diag_privacy_footer,transport.diag_probes,transport.diag_range_cgnat
-transport.diag_range_global,transport.diag_range_link_local,transport.diag_range_loopback,transport.diag_range_other
-transport.diag_range_private,transport.diag_range_public,transport.diag_range_ula,transport.diag_rej_browser
-transport.diag_rej_candidates,transport.diag_rej_confirm,transport.diag_rej_end,transport.diag_rej_sdp
-transport.diag_rej_signal,transport.diag_rejected,transport.diag_report_title,transport.diag_result_cancelled
-transport.diag_result_lost,transport.diag_result_no_response,transport.diag_result_ok,transport.diag_result_refused
-transport.diag_result_retired,transport.diag_result_timeout,transport.diag_result_trying,transport.diag_retry_auto_desc
-transport.diag_retry_cooldown,transport.diag_retry_wait_desc,transport.diag_retrying,transport.diag_rx
-transport.diag_section_auto,transport.diag_sig_refused,transport.diag_signal,transport.diag_stage
+transport.diag_dtls,transport.diag_explain_generic,transport.diag_explain_local_network_denied
+transport.diag_explain_lost,transport.diag_explain_nat,transport.diag_explain_no_reply,transport.diag_explain_peer_old
+transport.diag_explain_probe_blocked,transport.diag_family_unknown,transport.diag_g_checks,transport.diag_g_local
+transport.diag_g_peer,transport.diag_g_result,transport.diag_gather,transport.diag_hidden,transport.diag_ice
+transport.diag_ipv4,transport.diag_ipv6,transport.diag_no_attempt,transport.diag_none,transport.diag_not_sampled
+transport.diag_outcome,transport.diag_path_failed,transport.diag_path_local_network_denied,transport.diag_path_nat
+transport.diag_path_udp_blocked,transport.diag_peer_no_reply_desc,transport.diag_peer_old_desc
+transport.diag_privacy_footer,transport.diag_probes,transport.diag_range_cgnat,transport.diag_range_global
+transport.diag_range_link_local,transport.diag_range_loopback,transport.diag_range_other,transport.diag_range_private
+transport.diag_range_public,transport.diag_range_ula,transport.diag_rej_browser,transport.diag_rej_candidates
+transport.diag_rej_confirm,transport.diag_rej_end,transport.diag_rej_sdp,transport.diag_rej_signal
+transport.diag_rejected,transport.diag_report_local_network_denied,transport.diag_report_title
+transport.diag_result_cancelled,transport.diag_result_lost,transport.diag_result_no_response,transport.diag_result_ok
+transport.diag_result_refused,transport.diag_result_retired,transport.diag_result_timeout,transport.diag_result_trying
+transport.diag_retry_auto_desc,transport.diag_retry_cooldown,transport.diag_retry_wait_desc,transport.diag_retrying
+transport.diag_rx,transport.diag_section_auto,transport.diag_sig_refused,transport.diag_signal,transport.diag_stage
 transport.diag_stage_channel,transport.diag_stage_confirm,transport.diag_stage_dtls,transport.diag_stage_handshake
 transport.diag_stage_ice,transport.diag_stage_ready,transport.diag_stage_sdp,transport.diag_state_closed
 transport.diag_state_doing,transport.diag_state_dropped,transport.diag_state_failed,transport.diag_state_none
 transport.diag_state_ok,transport.diag_status_blocked,transport.diag_status_checking,transport.diag_status_connected
 transport.diag_status_dropped,transport.diag_status_enabled,transport.diag_status_no_reply
 transport.diag_status_not_started,transport.diag_status_ok,transport.diag_status_peer_old
-transport.diag_status_wait_update,transport.diag_stun_errors,transport.diag_title_generic,transport.diag_title_lost
-transport.diag_title_no_reply,transport.diag_title_probe_blocked,transport.diag_type_host,transport.diag_type_other
-transport.diag_type_prflx,transport.diag_type_relay,transport.diag_type_srflx,transport.diag_use_file
-transport.diag_use_read,transport.diag_verdict_all_failed,transport.diag_verdict_budget,transport.diag_verdict_cancelled
+transport.diag_status_wait_update,transport.diag_stun_errors,transport.diag_title_generic
+transport.diag_title_local_network_denied,transport.diag_title_lost,transport.diag_title_no_reply
+transport.diag_title_probe_blocked,transport.diag_type_host,transport.diag_type_other,transport.diag_type_prflx
+transport.diag_type_relay,transport.diag_type_srflx,transport.diag_use_file,transport.diag_use_read
+transport.diag_verdict_all_failed,transport.diag_verdict_budget,transport.diag_verdict_cancelled
 transport.diag_verdict_channel,transport.diag_verdict_confirm,transport.diag_verdict_connected
 transport.diag_verdict_create_failed,transport.diag_verdict_dtls,transport.diag_verdict_ipv6_silent
 transport.diag_verdict_lost,transport.diag_verdict_no_local,transport.diag_verdict_no_remote
