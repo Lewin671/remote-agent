@@ -5,7 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/Lewin671/remote-agent/internal/outcome"
+	"github.com/Lewin671/remote-agent/shared/outcome"
 	"io"
 	"log/slog"
 	"os/exec"

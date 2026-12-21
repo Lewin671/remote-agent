@@ -2,7 +2,7 @@ package daemon
 
 import (
 	"errors"
-	"github.com/Lewin671/remote-agent/internal/outcome"
+	"github.com/Lewin671/remote-agent/shared/outcome"
 
 	"connectrpc.com/connect"
 )

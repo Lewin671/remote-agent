@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 
 	"connectrpc.com/connect"
-	"github.com/Lewin671/remote-agent/internal/outcome"
 	"github.com/Lewin671/remote-agent/internal/schedule"
+	"github.com/Lewin671/remote-agent/shared/outcome"
 )
 
 // ErrModeObservationUnavailable indicates a native CLI has no fresh mode observation yet.

@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/shared/outcome"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 )

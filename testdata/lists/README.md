@@ -1,7 +1,7 @@
 # Client lists & config shared contract, version 1
 
 `vectors.json` is the shared, manually specified oracle for `clientcore/domain/lists`
-and `clientcore/domain/outcome`.
+and `shared/outcome`.
 
 Inputs use protobuf JSON (numeric or symbolic enums, decimal strings for 64-bit
 integers) decoded through `protojson` into `gen/remoteagent` messages and passed
@@ -15,5 +15,5 @@ independent of `time/tzdata`.
 Run from the repository root:
 
 ```sh
-(cd clientcore && go test ./domain/lists/ ./domain/outcome/ ./corebind/)
+(cd clientcore && go test ./domain/lists/ ./corebind/)
 ```

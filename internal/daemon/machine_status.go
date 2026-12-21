@@ -12,9 +12,9 @@ import (
 	"github.com/Lewin671/remote-agent/internal/daemon/settings"
 	"github.com/Lewin671/remote-agent/internal/i18n"
 	"github.com/Lewin671/remote-agent/internal/machinestatus"
-	"github.com/Lewin671/remote-agent/internal/outcome"
 	"github.com/Lewin671/remote-agent/internal/protocol"
 	"github.com/Lewin671/remote-agent/internal/usagestats"
+	"github.com/Lewin671/remote-agent/shared/outcome"
 )
 
 func (d *Daemon) machineRoots() map[int]string {

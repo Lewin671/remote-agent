@@ -17,7 +17,6 @@ import (
 	"github.com/Lewin671/remote-agent/internal/daemon"
 	"github.com/Lewin671/remote-agent/internal/deviceauth"
 	"github.com/Lewin671/remote-agent/internal/eventlog"
-	"github.com/Lewin671/remote-agent/internal/outcome"
 	"github.com/Lewin671/remote-agent/internal/relay"
 	"github.com/Lewin671/remote-agent/internal/remoteclient"
 	"github.com/Lewin671/remote-agent/internal/schedule"
@@ -25,6 +24,7 @@ import (
 	"github.com/Lewin671/remote-agent/internal/tmux"
 	"github.com/Lewin671/remote-agent/internal/updater"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"github.com/Lewin671/remote-agent/shared/outcome"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 

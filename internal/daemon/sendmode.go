@@ -3,7 +3,7 @@ package daemon
 import (
 	"context"
 	"fmt"
-	"github.com/Lewin671/remote-agent/internal/outcome"
+	"github.com/Lewin671/remote-agent/shared/outcome"
 	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"

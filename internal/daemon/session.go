@@ -19,8 +19,8 @@ import (
 	"github.com/Lewin671/remote-agent/internal/agent"
 	"github.com/Lewin671/remote-agent/internal/daemon/attachments"
 	"github.com/Lewin671/remote-agent/internal/eventlog"
-	"github.com/Lewin671/remote-agent/internal/outcome"
 	"github.com/Lewin671/remote-agent/internal/tail"
+	"github.com/Lewin671/remote-agent/shared/outcome"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )

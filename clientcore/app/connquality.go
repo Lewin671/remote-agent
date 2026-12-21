@@ -2,9 +2,9 @@ package app
 
 import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/connquality"
-	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	"github.com/Lewin671/remote-agent/shared/outcome"
 )
 
 const (

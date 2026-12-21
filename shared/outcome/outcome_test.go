@@ -11,7 +11,7 @@ import (
 )
 
 func TestOutcomeVectors(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "testdata", "transport", "outcomes.json"))
+	raw, err := os.ReadFile(filepath.Join("..", "..", "testdata", "transport", "outcomes.json"))
 	if err != nil {
 		t.Fatalf("read outcomes.json: %v", err)
 	}

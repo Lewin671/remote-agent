@@ -22,9 +22,9 @@ import (
 	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
 	"github.com/Lewin671/remote-agent/internal/deviceauth"
 	"github.com/Lewin671/remote-agent/internal/e2e"
-	"github.com/Lewin671/remote-agent/internal/outcome"
 	"github.com/Lewin671/remote-agent/internal/protocol"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"github.com/Lewin671/remote-agent/shared/outcome"
 	"github.com/coder/websocket"
 	"google.golang.org/protobuf/proto"
 )

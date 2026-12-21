@@ -9,7 +9,7 @@ import (
 	"testing/synctest"
 
 	"github.com/Lewin671/remote-agent/internal/agent"
-	"github.com/Lewin671/remote-agent/internal/outcome"
+	"github.com/Lewin671/remote-agent/shared/outcome"
 )
 
 // testdata/model/model-2.1.300.txt is a real capture of /model on Claude

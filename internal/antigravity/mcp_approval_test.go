@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/Lewin671/remote-agent/internal/agent"
-	"github.com/Lewin671/remote-agent/internal/outcome"
+	"github.com/Lewin671/remote-agent/shared/outcome"
 )
 
 func mcpHook(path string) *agent.Hook {

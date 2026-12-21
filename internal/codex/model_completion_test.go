@@ -3,7 +3,7 @@ package codex
 import (
 	"context"
 	"github.com/Lewin671/remote-agent/internal/agent"
-	"github.com/Lewin671/remote-agent/internal/outcome"
+	"github.com/Lewin671/remote-agent/shared/outcome"
 	"testing"
 	"testing/synctest"
 )

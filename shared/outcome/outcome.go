@@ -1,7 +1,9 @@
-// Package outcome classifies verified execution evidence. Diagnostic error codes
-// never decide whether a command ran.
+// Package outcome classifies verified execution evidence. It is shared by the
+// daemon and the client core so both apply the same rules.
+// Diagnostic error codes never decide whether a command ran.
 package outcome
 
+// Category identifies the verified execution outcome of a command attempt.
 type Category string
 
 const (
@@ -12,21 +14,23 @@ const (
 	Conflict Category = "conflict"
 )
 
+// Evidence holds the authenticated outcome inputs from local, server, or daemon sources.
 type Evidence struct {
-	Source       string   `json:"source"`
-	Code         string   `json:"code"`   // diagnostic only
-	Signed       bool     `json:"signed"` // signature, hashes, scope and inner/outer consistency verified
-	Prior        bool     `json:"prior"`
-	ReadOnly     bool     `json:"readOnly"` // diagnostic only; completion is explicit
-	Declared     Category `json:"declared"`
-	Reason       string   `json:"reason"`
-	ConflictKind string   `json:"conflictKind"`
-	Dispatched   bool     `json:"dispatched"`
-	NotForwarded bool     `json:"notForwarded"`
-	AttemptBound bool     `json:"attemptBound"`
-	Admitted     bool     `json:"admitted"`
+	Source       string
+	Code         string
+	Signed       bool
+	Prior        bool
+	ReadOnly     bool
+	Declared     Category
+	Reason       string
+	ConflictKind string
+	Dispatched   bool
+	NotForwarded bool
+	AttemptBound bool
+	Admitted     bool
 }
 
+// Classify maps authenticated Evidence to a Category.
 func Classify(e Evidence) Category {
 	switch e.Source {
 	case "local":

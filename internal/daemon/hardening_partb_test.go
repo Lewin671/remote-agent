@@ -14,8 +14,8 @@ import (
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
 	"github.com/Lewin671/remote-agent/internal/daemon/settings"
-	"github.com/Lewin671/remote-agent/internal/outcome"
 	"github.com/Lewin671/remote-agent/internal/usagestats"
+	"github.com/Lewin671/remote-agent/shared/outcome"
 )
 
 func TestPrunedSessionRejectsConcurrentOperationsAndClosesWatch(t *testing.T) {

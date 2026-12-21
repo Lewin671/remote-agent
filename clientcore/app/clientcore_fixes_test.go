@@ -4,7 +4,6 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/domain/sharedfiles"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
@@ -12,6 +11,7 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/shared/outcome"
 )
 
 func TestSyncStopCancelsPushAndDirectAppTimersWithoutOrphaningOtherAppTimers(t *testing.T) {

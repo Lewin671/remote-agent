@@ -50,7 +50,7 @@ var allowed = map[string][]string{
 	"google.golang.org/protobuf/encoding/protowire":   nil,
 	"google.golang.org/protobuf/proto":                {"shared/devicesec", "shared/sessionproj"},
 	"google.golang.org/protobuf/reflect/protoreflect": {"shared/devicesec"},
-	module + "gen/remoteagent/v1":                     {"shared/devicesec", "shared/sessionproj"},
+	module + "gen/remoteagent/v1":                     {"shared/devicesec", "shared/outcome", "shared/sessionproj"},
 }
 
 // forbidden documents why the sans-IO / ambient-authority candidates are excluded;
@@ -84,7 +84,7 @@ var gateways = map[string][]string{
 	"google.golang.org/protobuf/encoding/protowire":   nil,
 	"google.golang.org/protobuf/proto":                {"shared/devicesec", "shared/sessionproj"},
 	"google.golang.org/protobuf/reflect/protoreflect": {"shared/devicesec"},
-	module + "gen/remoteagent/v1":                     {"shared/devicesec", "shared/sessionproj"},
+	module + "gen/remoteagent/v1":                     {"shared/devicesec", "shared/outcome", "shared/sessionproj"},
 }
 
 // disallowedCalls read the process-global random source or allocate stateful

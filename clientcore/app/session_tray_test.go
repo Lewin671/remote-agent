@@ -935,14 +935,14 @@ func TestPendingTrayBodyCollapseAndActionAvailability(t *testing.T) {
 func TestSessionTrayIgnoresStaleFailedInputsBeforeLatestUserMessage(t *testing.T) {
 	baseSnap := func(events []*v1.Event, proj *projection.State) world.SessionSnapshot {
 		return world.SessionSnapshot{
-			Found:       true,
-			LiveLoaded:  true,
-			Conn:        lists.ConnConnected,
-			EventRev:    1,
-			Events:      events,
-			Session:     &lists.Session{ID: "s1", MachineID: "m1", Info: &v1.Session{Id: "s1", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_IDLE}},
-			Machine:     &lists.Machine{ID: "m1", Online: true, LastSeenMs: 1_791_078_060_000, Meta: &v1.MachineMeta{Hostname: "Mac"}},
-			Projection:  proj,
+			Found:      true,
+			LiveLoaded: true,
+			Conn:       lists.ConnConnected,
+			EventRev:   1,
+			Events:     events,
+			Session:    &lists.Session{ID: "s1", MachineID: "m1", Info: &v1.Session{Id: "s1", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_IDLE}},
+			Machine:    &lists.Machine{ID: "m1", Online: true, LastSeenMs: 1_791_078_060_000, Meta: &v1.MachineMeta{Hostname: "Mac"}},
+			Projection: proj,
 		}
 	}
 	st := screens.NewState(nil)
