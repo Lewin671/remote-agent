@@ -14,7 +14,6 @@ import (
 	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
-	"github.com/Lewin671/remote-agent/internal/deviceauth"
 	"github.com/Lewin671/remote-agent/internal/e2e"
 	"github.com/Lewin671/remote-agent/internal/relayproto"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
@@ -390,7 +389,7 @@ func (m *machineService) PutSession(ctx context.Context, req *connect.Request[pb
 		if _, err := checkEnvelope(req.Msg.Key, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_SESSION_KEY, MachineId: id, SessionId: sid}); err != nil {
 			return nil, err
 		}
-		if wire, err := deviceauth.FromEnvelope(req.Msg.Key); err == nil {
+		if wire, err := devicesec.FromProtoEnvelope(req.Msg.Key); err == nil {
 			if h, err := devicesec.ParseHeader(wire.Header); err == nil {
 				keyEpoch = h.ContentEpoch
 			}

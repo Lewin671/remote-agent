@@ -13,14 +13,14 @@ import (
 
 	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
-	"github.com/Lewin671/remote-agent/internal/deviceauth"
+	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/proto"
 )
 
 const relayEpochHeader = "Remote-Agent-Relay-Epoch"
 const maxForwardAttempts = 65536
 const maxAccountForwardAttempts = 8192
-const resultQueryGrace = int64(deviceauth.ResultRetention / time.Millisecond)
+const resultQueryGrace = int64(devicesec.ResultRetentionMs)
 const attemptGrace = int64(time.Minute / time.Millisecond)
 const maxAttemptDeadline = int64(10 * time.Minute / time.Millisecond)
 
