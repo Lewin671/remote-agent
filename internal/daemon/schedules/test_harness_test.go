@@ -17,6 +17,8 @@ import (
 	"github.com/Lewin671/remote-agent/internal/fsutil"
 	"github.com/Lewin671/remote-agent/internal/schedule"
 	"google.golang.org/protobuf/types/known/timestamppb"
+
+	"connectrpc.com/connect"
 )
 
 const (
@@ -842,3 +844,21 @@ func unconfirmedTask(t *testing.T, h *harness, now time.Time) (*schedule.Task, *
 }
 
 var _ = errors.New
+
+// prepareSchedule validates and normalizes a candidate task outside Manager.mu.
+func (m *Manager) prepareSchedule(ctx context.Context, t *schedule.Task, now time.Time) error {
+	policy := m.sessions.Policy()
+	pf := &schedulePrefetch{}
+	var unpins []func()
+	defer func() {
+		for i := len(unpins) - 1; i >= 0; i-- {
+			unpins[i]()
+		}
+	}()
+	m.prefetchSpecIO(ctx, pf, t.Spec, t.SourceSession, policy, &unpins)
+	retry, err := m.prepareTaskFromPrefetch(t, now, pf, nil, policy)
+	if retry {
+		return connect.NewError(connect.CodeUnavailable, ErrModeObservationUnavailable)
+	}
+	return err
+}

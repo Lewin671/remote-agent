@@ -315,7 +315,7 @@ func (m *Manager) Execute(ctx context.Context, q *pb.ScheduleRequest, origin *pb
 			releasePins()
 			return nil, err
 		}
-		res, retry, err := m.executeAdmitted(q, origin, scope, boundSnap, boundValid, pf, path, syncFn, policy, attempt < 2)
+		res, retry, err := m.executeAdmitted(q, origin, scope, boundSnap, boundValid, pf, path, syncFn, policy)
 		releasePins()
 		if retry == retryNone {
 			return res, err
@@ -641,7 +641,7 @@ type TakenOverScheduleView struct {
 	MCPReadOnly bool               `json:"mcp_read_only"`
 }
 
-func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scope string, boundSnap *SessionSnapshot, boundValid func() bool, pf *schedulePrefetch, path string, syncFn func(string) error, policy Policy, canRetry bool) ([]byte, executeRetry, error) {
+func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scope string, boundSnap *SessionSnapshot, boundValid func() bool, pf *schedulePrefetch, path string, syncFn func(string) error, policy Policy) ([]byte, executeRetry, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.tasks == nil {
@@ -750,7 +750,7 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 		if origin.Kind == pb.OriginKind_ORIGIN_KIND_CLIENT {
 			t.Source = "client"
 		}
-		if retry, err := m.prepareTaskFromPrefetch(t, now, pf, boundSnap, policy, canRetry); retry {
+		if retry, err := m.prepareTaskFromPrefetch(t, now, pf, boundSnap, policy); retry {
 			restoreEvicted()
 			return nil, retryStaleAdmission, nil
 		} else if err != nil {
@@ -871,7 +871,7 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 				return nil, retryNone, err
 			}
 		}
-		if retry, err := m.prepareTaskFromPrefetch(t, now, pf, boundSnap, policy, canRetry); retry {
+		if retry, err := m.prepareTaskFromPrefetch(t, now, pf, boundSnap, policy); retry {
 			m.tasks[t.ID] = prev
 			return nil, retryStaleAdmission, nil
 		} else if err != nil {
@@ -922,7 +922,7 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 		} else if t.NextRunAt != nil {
 			t.Status = "scheduled"
 		} else if t.Spec.Trigger.Type == "after_turn" && prev.Reason != "completed_while_paused" {
-			if retry, err := m.prepareTaskFromPrefetch(t, now, pf, boundSnap, policy, canRetry); retry {
+			if retry, err := m.prepareTaskFromPrefetch(t, now, pf, boundSnap, policy); retry {
 				m.tasks[t.ID] = prev
 				return nil, retryStaleAdmission, nil
 			} else if err != nil {
@@ -1042,22 +1042,7 @@ func scheduleMode(name string) (pb.ApprovalMode, error) {
 	return 0, outcome.FinalError(errors.New("mode must be ask, auto, full or plan"))
 }
 
-// prepareSchedule validates and normalizes a candidate task outside Manager.mu.
-func (m *Manager) prepareSchedule(ctx context.Context, t *schedule.Task, now time.Time) error {
-	policy := m.sessions.Policy()
-	pf := &schedulePrefetch{}
-	var unpins []func()
-	defer func() {
-		for i := len(unpins) - 1; i >= 0; i-- {
-			unpins[i]()
-		}
-	}()
-	m.prefetchSpecIO(ctx, pf, t.Spec, t.SourceSession, policy, &unpins)
-	_, err := m.prepareTaskFromPrefetch(t, now, pf, nil, policy, false)
-	return err
-}
-
-func (m *Manager) prepareTaskFromPrefetch(t *schedule.Task, now time.Time, pf *schedulePrefetch, boundSnap *SessionSnapshot, policy Policy, canRetry bool) (retry bool, resultErr error) {
+func (m *Manager) prepareTaskFromPrefetch(t *schedule.Task, now time.Time, pf *schedulePrefetch, boundSnap *SessionSnapshot, policy Policy) (retry bool, resultErr error) {
 	defer func() {
 		if resultErr != nil && !errors.Is(resultErr, context.Canceled) && !errors.Is(resultErr, context.DeadlineExceeded) {
 			resultErr = outcome.FinalError(resultErr)
@@ -1158,7 +1143,7 @@ func (m *Manager) prepareTaskFromPrefetch(t *schedule.Task, now time.Time, pf *s
 		if !filepath.IsAbs(target.Cwd) {
 			return false, errors.New("new_session needs an absolute cwd or a creating session")
 		}
-		if canRetry && pf != nil && pf.hasStat && pf.statCwd != target.Cwd {
+		if pf != nil && pf.hasStat && pf.statCwd != target.Cwd {
 			return true, nil
 		}
 		if pf == nil || !pf.hasStat || pf.statCwd != target.Cwd || pf.statErr != nil || !pf.statOK {
@@ -1171,7 +1156,7 @@ func (m *Manager) prepareTaskFromPrefetch(t *schedule.Task, now time.Time, pf *s
 			target.Agent = policy.DefaultAgentID
 		}
 		mode, err := scheduleMode(target.Mode)
-		if canRetry && pf != nil && pf.hasAgent && (pf.agentName != target.Agent || (err == nil && (pf.agentModel != target.Model || pf.agentEffort != target.Effort || pf.agentMode != mode))) {
+		if pf != nil && pf.hasAgent && (pf.agentName != target.Agent || (err == nil && (pf.agentModel != target.Model || pf.agentEffort != target.Effort || pf.agentMode != mode))) {
 			return true, nil
 		}
 		if pf == nil || !pf.hasAgent || pf.agentName != target.Agent || !pf.agentFindOK {
@@ -1245,7 +1230,7 @@ func (m *Manager) prepareTaskFromPrefetch(t *schedule.Task, now time.Time, pf *s
 		if pf.anchorSnap.AnchorErr != nil {
 			return false, fmt.Errorf("read source session events: %w", pf.anchorSnap.AnchorErr)
 		}
-		if canRetry && boundSnap != nil && boundSnap.ID == pf.anchorSnap.ID && boundSnap.LastSeq > pf.anchorSnap.AnchorSeq {
+		if boundSnap != nil && boundSnap.ID == pf.anchorSnap.ID && boundSnap.LastSeq > pf.anchorSnap.AnchorSeq {
 			return true, nil
 		}
 		t.AnchorSession = pf.anchorSnap.ID
