@@ -1048,20 +1048,21 @@ func TestWorkflowLeaseRenewalClockSkewLegacyAndNotify(t *testing.T) {
 
 	origIssued := h.eng.lease.IssuedAt
 
-	// +13h: remaining 59h > 24h -> NO auto-renewal
-	h.nowMs += 13 * 60 * 60 * 1000
+	// +5h: issued less than 6h ago -> NO auto-renewal
+	h.nowMs += 5 * 60 * 60 * 1000
 	relay.nowMs = h.nowMs
 	_ = h.runAction(WorkflowRequest{Kind: WorkflowSyncNow, Touch: true})
 	if h.eng.lease.IssuedAt != origIssued {
-		t.Fatal("should NOT renew lease when >24h remaining")
+		t.Fatal("should NOT renew a lease issued less than 6h ago")
 	}
 
-	// +50h total: remaining 22h < 24h AND elapsed 50h >= 12h -> AUTO-RENEW!
-	h.nowMs += 37 * 60 * 60 * 1000
+	// +7h total: 65h still remaining, but opening the app 6h+ after issue
+	// renews, so the owner's last visit always leaves close to a full lease.
+	h.nowMs += 2 * 60 * 60 * 1000
 	relay.nowMs = h.nowMs
 	_ = h.runAction(WorkflowRequest{Kind: WorkflowSyncNow, Touch: true})
 	if h.eng.lease.IssuedAt <= origIssued {
-		t.Fatalf("expected auto lease renewal when <24h remaining & >=12h elapsed: orig=%d cur=%d", origIssued, h.eng.lease.IssuedAt)
+		t.Fatalf("expected auto lease renewal 6h after issue with time remaining: orig=%d cur=%d", origIssued, h.eng.lease.IssuedAt)
 	}
 
 	// Floor rollback protection: wall clock jumping backward never regresses effectiveNow below FloorMs!

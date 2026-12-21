@@ -21,7 +21,7 @@ const (
 	recoveryDonePrefix = "ra3/recovery-complete\x00"
 
 	dayMs                          int64 = 24 * 60 * 60 * 1000
-	halfDayMs                      int64 = 12 * 60 * 60 * 1000
+	leaseRenewAfterMs              int64 = 6 * 60 * 60 * 1000
 	maxPairWindowMs                int64 = 5 * 60 * 1000
 	maxPairWindowSlack             int64 = 5 * 1000
 	pairPollIntervalMs             int64 = 1000
@@ -2123,23 +2123,17 @@ func (t *leaseTask) step(e *Engine, ev *secEvent) error {
 	return nil
 }
 
-// needsLeaseRenewal matches docs/architecture.md: renew when remaining < 24h AND elapsed since issue >= 12h.
+// needsLeaseRenewal matches docs/architecture.md: the authority renews on any
+// foreground sync once the lease is leaseRenewAfterMs old, so every time the
+// owner opens the app the machines get close to a full lease again.
 func needsLeaseRenewal(lease *devicesec.LeaseCertificate, nowMs uint64) bool {
 	if lease == nil {
 		return true
 	}
-	if nowMs == 0 {
-		nowMs = 1
-	}
 	if nowMs < lease.IssuedAt {
 		return false
 	}
-	var remaining int64
-	if nowMs < lease.NotAfter {
-		remaining = int64(lease.NotAfter - nowMs)
-	}
-	elapsed := int64(nowMs - lease.IssuedAt)
-	return remaining < dayMs && elapsed >= halfDayMs
+	return int64(nowMs-lease.IssuedAt) >= leaseRenewAfterMs
 }
 
 func isValidNotifyPrefix(req string) bool {
