@@ -1435,9 +1435,10 @@ func (t *discardPendingTask) step(e *Engine, ev *secEvent) error {
 			e.discardCandidatePair(op.Create.EdSlot, op.Create.XSlot)
 			e.discardCandidatePQ(op.Create.MLKemSlot, op.Create.MLDSASlot)
 		}
-	case op.Kind == PendingOpKindState && op.Action == "upgrade-pq":
-		// Retired v3->v4 upgrade op left on disk from an earlier release can
-		// always be discarded, even if it had already been signed locally.
+	case op.Kind == PendingOpKindState && (op.Action == "upgrade-pq" || !e.HeadIsPQ()):
+		// Retired v3->v4 upgrade ops (and any leftover v3 state op on an
+		// un-upgraded v3 head) can always be discarded so the user is never
+		// blocked from clearing or deleting the account.
 	case op.Kind == PendingOpKindState && op.Phase == PendingOpPhasePrepared && len(op.Signed) == 0 && !(op.Action == PendingOpActionRecovery && op.CodeSaved):
 	case op.Kind == PendingOpKindRecovery && op.Phase == PendingOpPhasePrepared && len(op.Signed) == 0:
 		if op.Recovery != nil {

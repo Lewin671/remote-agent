@@ -1091,7 +1091,8 @@ func TestCoordinatorEarlyReturnEmitsRoundEnded(t *testing.T) {
 }
 
 func TestCoordinatorCodecReadyPreservesRealNetworkBackoff(t *testing.T) {
-	coord := NewCoordinator(CoordConfig{Supported: true, Account: "acct-1", ProtocolVersion: 19})
+	acct := "0123456789abcdef0123456789abcdef"
+	coord := NewCoordinator(CoordConfig{Supported: true, Account: acct, ProtocolVersion: 19})
 	now := int64(1_700_000_000_000)
 	machID := "mach-000000000000000000000000001"
 	coord.ProvideRandomBytes(now, make([]byte, 512))
@@ -1099,8 +1100,10 @@ func TestCoordinatorCodecReadyPreservesRealNetworkBackoff(t *testing.T) {
 	// First establish head-2 so SecuritySynced does not treat head-2 as a brand-new head change.
 	snapPending := CoordSecuritySnapshot{
 		Member:        true,
-		Account:       "acct-1",
+		Account:       acct,
+		Domain:        [32]byte{1},
 		Head:          "head-2",
+		HeadHash:      [32]byte{2},
 		Epoch:         2,
 		StartedAt:     now,
 		LeaseNotAfter: now + 600_000,
@@ -1108,6 +1111,9 @@ func TestCoordinatorCodecReadyPreservesRealNetworkBackoff(t *testing.T) {
 		Members:       []CoordMember{{ID: machID, Kind: MemberKindMachine}},
 	}
 	coord.OnSecuritySnapshot(now, snapPending)
+	if coord.CodecReady() {
+		t.Fatal("expected CodecReady=false when PeerPSK is nil")
+	}
 	// Seed a real network failure backoff on machID for the same head.
 	coord.engine.failureCount[machID] = 3
 	coord.engine.retryAfter[machID] = now + 120_000
@@ -1117,12 +1123,64 @@ func TestCoordinatorCodecReadyPreservesRealNetworkBackoff(t *testing.T) {
 	snapReady.PeerPSK = make([]byte, 32)
 	snapReady.PeerPSK[0] = 7
 	coord.OnSecuritySnapshot(now+100, snapReady)
+	if !coord.CodecReady() {
+		t.Fatal("expected CodecReady=true once PeerPSK is provided")
+	}
 
 	if got := coord.engine.failureCount[machID]; got != 3 {
 		t.Fatalf("failureCount cleared on codec ready: got %d, want 3", got)
 	}
 	if got := coord.engine.retryAfter[machID]; got != now+120_000 {
 		t.Fatalf("retryAfter cleared on codec ready: got %d, want %d", got, now+120_000)
+	}
+}
+
+func TestCoordinatorNoEmptyRoundSpinWhileCodecNotReady(t *testing.T) {
+	acct := "0123456789abcdef0123456789abcdef"
+	coord := NewCoordinator(CoordConfig{Supported: true, Account: acct, ProtocolVersion: 19})
+	now := int64(1_700_000_000_000)
+	machID := "mach-000000000000000000000000001"
+	coord.ProvideRandomBytes(now, make([]byte, 512))
+	coord.SetMainLeg(now, true)
+	snapPending := CoordSecuritySnapshot{
+		Member:        true,
+		Account:       acct,
+		Domain:        [32]byte{1},
+		Head:          "head-1",
+		HeadHash:      [32]byte{2},
+		Epoch:         1,
+		StartedAt:     now,
+		LeaseNotAfter: now + 600_000,
+		SelfID:        "client-0000000000000000000000001",
+		Members:       []CoordMember{{ID: machID, Kind: MemberKindMachine}},
+	}
+	coord.OnSecuritySnapshot(now, snapPending)
+	if coord.CodecReady() {
+		t.Fatal("expected CodecReady=false when PeerPSK is nil")
+	}
+	for i := int64(1); i <= 5; i++ {
+		coord.OnEngineTimer(now + i*TickMs)
+	}
+	if len(coord.engine.rounds) != 0 || len(coord.rounds) != 0 {
+		t.Fatalf("rounds created while codec==nil: engine=%d coord=%d", len(coord.engine.rounds), len(coord.rounds))
+	}
+	if got := len(coord.engine.diag.Rounds(machID)); got != 0 {
+		t.Fatalf("diagnostic rounds grew while codec==nil: got %d, want 0", got)
+	}
+	if got := coord.engine.failureCount[machID]; got != 0 {
+		t.Fatalf("failureCount incremented while codec==nil: got %d, want 0", got)
+	}
+
+	// Once PeerPSK arrives and codec becomes ready, discovery starts immediately.
+	snapReady := snapPending
+	snapReady.PeerPSK = make([]byte, 32)
+	snapReady.PeerPSK[0] = 9
+	coord.OnSecuritySnapshot(now+6*TickMs, snapReady)
+	if !coord.CodecReady() {
+		t.Fatal("expected CodecReady=true once PeerPSK is provided")
+	}
+	if len(coord.engine.rounds) == 0 && len(coord.rounds) == 0 {
+		t.Fatal("expected discovery round to start once codec became ready")
 	}
 }
 

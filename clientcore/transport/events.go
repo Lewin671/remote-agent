@@ -129,10 +129,9 @@ type PathClosed struct {
 
 // RoundEnded: the round closed; Failure names the cause when known.
 type RoundEnded struct {
-	Round       RoundID
-	Failure     Failure
-	TimedOut    bool
-	SkipBackoff bool
+	Round    RoundID
+	Failure  Failure
+	TimedOut bool
 }
 
 // CapabilitySnapshot: Control 14 opened on the round. Caps is nil when the

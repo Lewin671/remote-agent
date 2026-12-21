@@ -74,6 +74,7 @@ type Engine struct {
 	supported  bool
 	foreground bool
 	legReady   bool
+	codecReady bool
 	ticking    bool
 
 	member      bool
@@ -121,6 +122,7 @@ func NewEngine(supported bool) *Engine {
 	return &Engine{
 		supported:    supported,
 		foreground:   true,
+		codecReady:   true,
 		prefs:        map[string]bool{},
 		owners:       map[string]uint64{},
 		peers:        map[string]*round{},
@@ -504,10 +506,15 @@ func (e *Engine) retryNow(now int64, m string) {
 
 // ---- rounds ----
 
+// SetCodecReady tells the discovery loop whether the coordinator currently has
+// a ready peerwire codec (PeerPSK unlocked). While false, discover does not
+// create empty rounds on ticks or pollute diagnostic history / failure counts.
+func (e *Engine) SetCodecReady(ready bool) { e.codecReady = ready }
+
 // discover starts a round with every computer that has none and is not
 // waiting out a retry, up to MaxPeers computers.
 func (e *Engine) discover(now int64) {
-	if !e.supported || !e.current(now) || !e.legReady {
+	if !e.supported || !e.current(now) || !e.legReady || !e.codecReady {
 		return
 	}
 	for _, m := range e.machines {
@@ -688,13 +695,6 @@ func (e *Engine) ended(now int64, ev RoundEnded) {
 	p.paths = [3]pathState{}
 	delete(e.rounds, p.id)
 	e.finished(now, p, ev.TimedOut, CloseNone)
-	if ev.SkipBackoff {
-		if e.peers[p.machine] == p {
-			delete(e.peers, p.machine)
-		}
-		e.markChanged()
-		return
-	}
 	e.closed(now, p, UseBoth)
 }
 

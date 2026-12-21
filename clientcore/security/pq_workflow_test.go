@@ -542,6 +542,28 @@ func TestStoreCodecPQTrailerAndV3HeadRejection(t *testing.T) {
 	if res := hCatchup.runAction(WorkflowRequest{Kind: WorkflowStartPairing}); res.Ok {
 		t.Fatal("expected WorkflowStartPairing to fail on un-caught-up v3 head")
 	}
+	// A signed v3 state op on an un-upgraded v3 head can be discarded so DeleteAccount is never blocked.
+	v3SignedOp := &PersistedOperation{
+		ID:       "legacy-v3-state-op",
+		Server:   "https://relay.example.com",
+		MemberID: upCatchup.auth.id,
+		Kind:     PendingOpKindState,
+		Action:   PendingOpActionRemove,
+		Phase:    PendingOpPhasePrepared,
+		Parent:   hCatchup.eng.headHash,
+		Signed:   []byte("legacy-v3-signed-remove"),
+		Revision: 1,
+	}
+	v3OpRaw, err := v3SignedOp.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	hCatchup.store[mockStoreKey{bucket: bktOp, key: "pending"}] = mockStoreEntry{rev: "1", data: v3OpRaw}
+	hCatchup.eng.ensureWF().pendingOp = v3SignedOp
+	hCatchup.eng.ensureWF().pendingOpRev = "1"
+	if disc := hCatchup.runAction(WorkflowRequest{Kind: WorkflowDiscardPendingOp}); !disc.Ok || hCatchup.eng.ensureWF().pendingOp != nil {
+		t.Fatalf("WorkflowDiscardPendingOp on signed v3 state op failed: %+v", disc)
+	}
 	if syncRes := hCatchup.runAction(WorkflowRequest{Kind: WorkflowSyncNow}); !syncRes.Ok {
 		t.Fatalf("WorkflowSyncNow catch-up across 3->4 failed: %+v", syncRes)
 	}

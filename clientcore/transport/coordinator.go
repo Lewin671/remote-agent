@@ -779,6 +779,7 @@ func (c *Coordinator) stepProbeTrackers(now int64) {
 // OnSecuritySnapshot installs a verified directory/lease/codec snapshot.
 func (c *Coordinator) OnSecuritySnapshot(now int64, snap CoordSecuritySnapshot) []CoordEffect {
 	prevSelfX := c.snap.SelfXPub
+	prevCodecReady := c.codec != nil
 	c.snap = snap
 	c.hasSnap = true
 	if prevSelfX != snap.SelfXPub {
@@ -825,6 +826,9 @@ func (c *Coordinator) OnSecuritySnapshot(now int64, snap CoordSecuritySnapshot) 
 	}
 	if c.codec != nil {
 		c.drainPendingStarts(now)
+		if !prevCodecReady {
+			c.handleEngine(now, DiscoverNow{})
+		}
 	}
 	return c.take()
 }
@@ -859,14 +863,17 @@ func (c *Coordinator) CodecReady() bool { return c.codec != nil }
 func (c *Coordinator) rebuildCodec() {
 	if !c.hasSnap || c.snap.Account == "" || c.snap.Epoch == 0 {
 		c.codec = nil
+		c.engine.SetCodecReady(false)
 		return
 	}
 	codec, err := peerwire.NewCodec(c.snap.Account, c.snap.Domain, c.snap.HeadHash, c.snap.Epoch, c.cfg.ProtocolVersion, c.snap.PeerPSK)
 	if err != nil {
 		c.codec = nil
+		c.engine.SetCodecReady(false)
 		return
 	}
 	c.codec = codec
+	c.engine.SetCodecReady(true)
 }
 
 func (c *Coordinator) ensureAgree(peerID string, xPub [32]byte) ([]byte, bool) {
@@ -1982,15 +1989,8 @@ func (c *Coordinator) maybeNeedPendingEntropy() {
 }
 
 func (c *Coordinator) onStartRound(now int64, eff StartRound) {
-	if !c.hasSnap || !c.snap.Member {
+	if c.codec == nil || !c.hasSnap || !c.snap.Member {
 		c.handleEngine(now, RoundEnded{Round: eff.Round})
-		return
-	}
-	if c.codec == nil {
-		// Codec is not yet ready (e.g. PQ PeerPSK still unlocking): end the round
-		// cleanly without poisoning real network backoff; discovery will start
-		// automatically when OnSecuritySnapshot delivers a ready codec.
-		c.handleEngine(now, RoundEnded{Round: eff.Round, SkipBackoff: true})
 		return
 	}
 	m, ok := c.members[eff.Machine]
