@@ -59,33 +59,21 @@ func TestRelayErrorDetails(t *testing.T) {
 	}
 
 	// Prepare a pairing that is already joined for PAIRING_ALREADY_JOINED.
-	pairKey, _ := e2e.NewPairKey()
-	createdPair, err := authPairing.CreatePairing(ctx, connect.NewRequest(&pb.CreatePairingRequest{
-		Commit: devicesec.PairDomainCommit(pairKey.Public(), ts.pairTrust(t, authPhone.phoneID)),
-	}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := anonPairing.JoinPairing(ctx, connect.NewRequest(&pb.JoinPairingRequest{
-		ProtocolVersion:     relayproto.Version,
-		Code:                createdPair.Msg.Code,
-		JoinerPublic:        pairKey.Public(),
-		DevicePublicKey:     pairKey.Public(),
-		DeviceHpkePublicKey: pairKey.Public(),
-		JoinerKind:          pb.DeviceKind_DEVICE_KIND_CLIENT,
-	})); err != nil {
+	createdPair, _ := testPQCreatePairing(t, ts, authPairing)
+	joinPairReq, _, _ := testPQJoinReq(t, createdPair.Code)
+	if _, err := anonPairing.JoinPairing(ctx, connect.NewRequest(joinPairReq)); err != nil {
 		t.Fatal(err)
 	}
 
 	// Prepare a pending recovery for RECOVERY_NOT_READY and a vetoed one for RECOVERY_REJECTED.
-	recTS, recHead, recKey, _ := recoveryFixture(t)
+	recTS, recHead, recKey, recChain := recoveryFixture(t)
 	recClient := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, recTS.url)
-	pendingRec := buildRecovery(t, recHead, recKey, 0xaa)
+	pendingRec := buildRecovery(t, recHead, recKey, recChain.mlkemPubs, 0xaa)
 	pendingRecID := submitRecovery(t, recClient, pendingRec)
 
-	vetoTS, vetoHead, vetoKey, _ := recoveryFixture(t)
+	vetoTS, vetoHead, vetoKey, vetoChain := recoveryFixture(t)
 	vetoClient := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, vetoTS.url)
-	vetoRec := buildRecovery(t, vetoHead, vetoKey, 0xbb)
+	vetoRec := buildRecovery(t, vetoHead, vetoKey, vetoChain.mlkemPubs, 0xbb)
 	vetoRecID := submitRecovery(t, vetoClient, vetoRec)
 	if _, err := vetoTS.srv.store.db.ExecContext(ctx, `UPDATE security_recovery SET rejected_ms = ? WHERE recovery_id = ?`, nowMs(), vetoRecID); err != nil {
 		t.Fatal(err)
@@ -185,10 +173,11 @@ func TestRelayErrorDetails(t *testing.T) {
 				keys, _ := e2e.Derive(e2e.NewKey())
 				reg, sig, pub, priv := makeRawReg(keys, pb.DeviceKind_DEVICE_KIND_CLIENT)
 				res, err := noDomTS.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
-					ProtocolVersion: relayproto.Version,
-					Registration:    reg,
-					Signature:       sig,
-					SetupToken:      "setup",
+					ProtocolVersion:      relayproto.Version,
+					Registration:         reg,
+					Signature:            sig,
+					SetupToken:           "setup",
+					DeviceMlkemPublicKey: testMLKemPub(t),
 				}))
 				if err != nil {
 					t.Fatal(err)
@@ -206,7 +195,9 @@ func TestRelayErrorDetails(t *testing.T) {
 			want:     pb.RelayErrorReason_RELAY_ERROR_REASON_NOT_AUTHORITY,
 			call: func(t *testing.T) error {
 				_, err := nonAuthPairing.CreatePairing(ctx, connect.NewRequest(&pb.CreatePairingRequest{
-					Commit: make([]byte, 32),
+					Commit:          make([]byte, 32),
+					InitiatorPublic: make([]byte, devicesec.MLKEM768HybridPublicSize),
+					Trust:           ts.pairTrust(t, authPhone.phoneID),
 				}))
 				return err
 			},
@@ -229,10 +220,11 @@ func TestRelayErrorDetails(t *testing.T) {
 				keys, _ := e2e.Derive(e2e.NewKey())
 				reg, sig, pub, priv := makeRawReg(keys, pb.DeviceKind_DEVICE_KIND_CLIENT)
 				res, err := clkTS.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
-					ProtocolVersion: relayproto.Version,
-					Registration:    reg,
-					Signature:       sig,
-					SetupToken:      "setup",
+					ProtocolVersion:      relayproto.Version,
+					Registration:         reg,
+					Signature:            sig,
+					SetupToken:           "setup",
+					DeviceMlkemPublicKey: testMLKemPub(t),
 				}))
 				if err != nil {
 					t.Fatal(err)
@@ -243,18 +235,35 @@ func TestRelayErrorDetails(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
+				_, mlkemPub, err := deviceauth.NewMLKEM768Key()
+				if err != nil {
+					t.Fatal(err)
+				}
+				mlkemHash, err := devicesec.PQPubHashMLKEM768(mlkemPub)
+				if err != nil {
+					t.Fatal(err)
+				}
+				mldsaSeed, mldsaPub, err := deviceauth.NewMLDSA65Key()
+				if err != nil {
+					t.Fatal(err)
+				}
 				member, err := devicesec.NewMember(pub, xpub, devicesec.Client)
 				if err != nil {
 					t.Fatal(err)
 				}
-				_, recPub := newRecoveryKey(t, 0xcc)
-				futureGenesis, err := deviceauth.BuildGenesis(
+				member.MLKemPubHash = mlkemHash
+				recKP := newRecoveryKeyPQ(t, 0xcc)
+				futureGenesis, err := deviceauth.BuildGenesisPQ(
 					e2e.AccountID(keys.AccountPublicKey()),
 					devicesec.Digest("test/domain", []byte("clock-ahead")),
 					member,
-					recPub,
+					mlkemPub,
+					recKP.edPub,
+					recKP.mldsaPub,
 					make([]byte, 32),
 					priv,
+					mldsaSeed,
+					mldsaPub,
 					uint64(time.Now().Add(time.Hour).UnixMilli()),
 				)
 				if err != nil {
@@ -286,10 +295,11 @@ func TestRelayErrorDetails(t *testing.T) {
 				keys, _ := e2e.Derive(e2e.NewKey())
 				reg, sig, _, _ := makeRawReg(keys, pb.DeviceKind_DEVICE_KIND_CLIENT)
 				_, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
-					ProtocolVersion: relayproto.Version,
-					Registration:    reg,
-					Signature:       sig,
-					SetupToken:      "wrong",
+					ProtocolVersion:      relayproto.Version,
+					Registration:         reg,
+					Signature:            sig,
+					SetupToken:           "wrong",
+					DeviceMlkemPublicKey: testMLKemPub(t),
 				}))
 				return err
 			},
@@ -302,9 +312,10 @@ func TestRelayErrorDetails(t *testing.T) {
 				keys, _ := e2e.Derive(e2e.NewKey())
 				reg, sig, _, _ := makeRawReg(keys, pb.DeviceKind_DEVICE_KIND_CLIENT)
 				_, err := openTS.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
-					ProtocolVersion: relayproto.Version,
-					Registration:    reg,
-					Signature:       sig,
+					ProtocolVersion:      relayproto.Version,
+					Registration:         reg,
+					Signature:            sig,
+					DeviceMlkemPublicKey: testMLKemPub(t),
 				}))
 				return err
 			},
@@ -317,10 +328,11 @@ func TestRelayErrorDetails(t *testing.T) {
 				keys, _ := e2e.Derive(e2e.NewKey())
 				reg, sig, _, _ := makeRawReg(keys, pb.DeviceKind_DEVICE_KIND_CLIENT)
 				_, err := openTS.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
-					ProtocolVersion: relayproto.Version,
-					Registration:    reg,
-					Signature:       sig,
-					SignupProof:     &pb.SignupProof{Challenge: make([]byte, 32), Nonce: []byte("bad")},
+					ProtocolVersion:      relayproto.Version,
+					Registration:         reg,
+					Signature:            sig,
+					SignupProof:          &pb.SignupProof{Challenge: make([]byte, 32), Nonce: []byte("bad")},
+					DeviceMlkemPublicKey: testMLKemPub(t),
 				}))
 				return err
 			},
@@ -375,10 +387,11 @@ func TestRelayErrorDetails(t *testing.T) {
 				keys, _ := e2e.Derive(e2e.NewKey())
 				reg, sig, _, _ := makeRawReg(keys, pb.DeviceKind_DEVICE_KIND_CLIENT)
 				_, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
-					ProtocolVersion: relayproto.Version,
-					Registration:    reg,
-					Signature:       sig,
-					SetupToken:      "setup",
+					ProtocolVersion:      relayproto.Version,
+					Registration:         reg,
+					Signature:            sig,
+					SetupToken:           "setup",
+					DeviceMlkemPublicKey: testMLKemPub(t),
 				}))
 				return err
 			},
@@ -436,14 +449,8 @@ func TestRelayErrorDetails(t *testing.T) {
 			wantCode: connect.CodeFailedPrecondition,
 			want:     pb.RelayErrorReason_RELAY_ERROR_REASON_PAIRING_ALREADY_JOINED,
 			call: func(t *testing.T) error {
-				_, err := anonPairing.JoinPairing(ctx, connect.NewRequest(&pb.JoinPairingRequest{
-					ProtocolVersion:     relayproto.Version,
-					Code:                createdPair.Msg.Code,
-					JoinerPublic:        pairKey.Public(),
-					DevicePublicKey:     pairKey.Public(),
-					DeviceHpkePublicKey: pairKey.Public(),
-					JoinerKind:          pb.DeviceKind_DEVICE_KIND_CLIENT,
-				}))
+				req, _, _ := testPQJoinReq(t, createdPair.Code)
+				_, err := anonPairing.JoinPairing(ctx, connect.NewRequest(req))
 				return err
 			},
 		},

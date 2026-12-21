@@ -35,7 +35,7 @@ func DevInit(ctx context.Context, server, setupToken string) (*Account, error) {
 	if err != nil {
 		return nil, err
 	}
-	acct := &Account{Server: authority.Server, Root: authority.Root, DeviceSeed: ed.Seed(), DeviceID: enrolled.ID, Security: &SecurityConfig{Pin: authority.Pin, XPrivate: x}}
+	acct := &Account{Server: authority.Server, Root: authority.Root, DeviceSeed: ed.Seed(), DeviceID: enrolled.ID, Security: &SecurityConfig{Pin: authority.Pin, XPrivate: x, MLKemSeed: enrolled.MLKemSeed}}
 	if err := enrolled.Endpoint.Save(securityPath()); err != nil {
 		return nil, err
 	}

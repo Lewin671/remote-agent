@@ -7,6 +7,7 @@ import (
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"google.golang.org/protobuf/proto"
 )
 
 func TestPQPairingEnvelopeDeflateAndDowngradeRejection(t *testing.T) {
@@ -23,27 +24,37 @@ func TestPQPairingEnvelopeDeflateAndDowngradeRejection(t *testing.T) {
 		},
 	}
 	hdr := &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: "pair-pq-1"}
-	envPQ, err := SealMessagePQ(key, hdr, payload)
+	envPQ, err := SealMessage(key, hdr, payload)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var got pb.PairingPayload
-	gotH, err := OpenMessageExpectedVersion(key, envPQ, hdr, VersionPQ, &got)
+	gotH, err := OpenMessage(key, envPQ, hdr, &got)
 	if err != nil {
-		t.Fatalf("OpenMessageExpectedVersion v2 failed: %v", err)
+		t.Fatalf("OpenMessage v2 failed: %v", err)
 	}
-	if gotH.Version != VersionPQ || gotH.Compression != pb.Compression_COMPRESSION_DEFLATE {
+	if gotH.Version != Version || gotH.Compression != pb.Compression_COMPRESSION_DEFLATE {
 		t.Fatalf("unexpected header version=%d compression=%v", gotH.Version, gotH.Compression)
 	}
 	if !bytes.Equal(got.ApprovalPqSignature, payload.ApprovalPqSignature) {
 		t.Fatal("ApprovalPqSignature mismatch after DEFLATE round-trip")
 	}
-	// Negative: v1 envelope must be rejected when VersionPQ (2) is required.
-	envV1, err := SealMessage(key, hdr, payload)
+	// Negative: classic v1 envelope must be rejected with ErrVersion.
+	rawPayload, err := proto.Marshal(payload)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := OpenMessageExpectedVersion(key, envV1, hdr, VersionPQ, &got); err != ErrVersion {
+	v1Hdr, err := proto.MarshalOptions{Deterministic: true}.Marshal(&pb.Header{Version: 1, Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: "pair-pq-1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	aead, err := newGCM(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	nonce := make([]byte, 12)
+	envV1 := &pb.Envelope{Header: v1Hdr, Nonce: nonce, Ciphertext: aead.Seal(nil, nonce, rawPayload, v1Hdr)}
+	if _, err := OpenMessage(key, envV1, hdr, &got); err != ErrVersion {
 		t.Fatalf("expected ErrVersion on v1 downgrade, got %v", err)
 	}
 }

@@ -242,7 +242,6 @@ func (t *prepareCreationTask) buildDraft(e *Engine) error {
 	t.acctPub, t.memberID, t.regReqBytes, t.recSeed, t.stage = acctPub, member.ID, regReqBytes, recoverySeed, prepCreateKEM
 	params := kemBuildParams{
 		kind:             kemBuildGenesis,
-		isPQ:             true,
 		pqKeyKind:        keyCandMLDSA,
 		pqSlot:           t.mldsaSlot,
 		accountID:        devicesec.ID(acctPub),
@@ -257,7 +256,7 @@ func (t *prepareCreationTask) buildDraft(e *Engine) error {
 		mlkemPubByMember: map[string][]byte{member.ID: slices.Clone(t.mlkemPub)},
 		now:              now,
 	}
-	e.buildAndSignStateWithKEM(keyCandEd, t.edSlot, true, t.fgGen, params, []devicesec.Member{member}, parentTarget(t, 0))
+	e.buildAndSignStateWithKEM(keyCandEd, t.edSlot, true, t.fgGen, params, parentTarget(t, 0))
 	return nil
 }
 
@@ -481,11 +480,7 @@ func (t *continueCreationTask) step(e *Engine, ev *secEvent) error {
 			return err
 		}
 		t.stage = contCreateLease
-		if t.genesis.Core.IsPQ() {
-			e.buildAndSignLeasePQ(t.genesis, keyCandEd, t.edSlot, keyCandMLDSA, t.op.Create.MLDSASlot, t.op.Create.MLDSAPub, max(uint64(max(1, e.lastNowMs)), t.genesis.Core.IssuedAt), parentTarget(t, 0))
-		} else {
-			e.buildAndSignLease(t.genesis, keyCandEd, t.edSlot, max(uint64(max(1, e.lastNowMs)), t.genesis.Core.IssuedAt), parentTarget(t, 0))
-		}
+		e.buildAndSignLeasePQ(t.genesis, keyCandEd, t.edSlot, keyCandMLDSA, t.op.Create.MLDSASlot, t.op.Create.MLDSAPub, max(uint64(max(1, e.lastNowMs)), t.genesis.Core.IssuedAt), parentTarget(t, 0))
 	case contCreateLease:
 		if err := e.checkFG(t.fgGen); err != nil {
 			return err
@@ -796,7 +791,6 @@ func (t *deleteMachineRecordsTask) step(e *Engine, ev *secEvent) error {
 		t.stage = delMachClaim
 		op := e.newPreparedOp(e.effectiveServer(), e.selfDeviceID, PendingOpKindDeleteRecords, "", hh)
 		op.TargetDeviceID = t.machineID
-		op.Signed = mustMarshal((&v1.DeleteMachineRecordsRequest{MachineId: t.machineID}))
 		e.claimOperationCAS(op, &hh, e.selfDeviceID, parentTarget(t, 0))
 	case delMachClaim:
 		e.startResumePendingOp(t.fgGen, t.target)
@@ -870,15 +864,8 @@ func (t *deleteAccountTask) step(e *Engine, ev *secEvent) error {
 			return err
 		}
 		t.edSig = slices.Clone(ev.bytes)
-		if e.head.Core.IsPQ() {
-			t.stage = delAcctSignPQ
-			e.waitSignPQ(keyDevMLDSA, "", t.msg, devicesec.PQDeleteAccountCtx, t, 0)
-			return nil
-		}
-		t.stage = delAcctClear
-		e.callAuthedProtoRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_DELETE_ACCOUNT, t.server, t.fgGen, &v1.DeleteAccountRequest{
-			StateHash: t.head[:], Challenge: t.challenge, Signature: t.edSig,
-		}, parentTarget(t, 0))
+		t.stage = delAcctSignPQ
+		e.waitSignPQ(keyDevMLDSA, "", t.msg, devicesec.PQDeleteAccountCtx, t, 0)
 	case delAcctSignPQ:
 		if len(ev.bytes) != devicesec.MLDSA65SignatureSize {
 			return devicesec.ErrUntrusted
@@ -957,42 +944,25 @@ func (t *prepareCodeTask) step(e *Engine, ev *secEvent) error {
 		if !e.readRandom(seed[:]) {
 			return ErrNeedEntropy
 		}
-		var pub []byte
-		var pqHash devicesec.Hash
-		var pqPub []byte
-		var code string
-		if e.head.Core.IsPQ() {
-			recEd, recMLDSAPub, recPQHash, err := DerivePQRecoveryPublicKeys(seed[:])
-			if err != nil {
-				zeroBytes(seed[:])
-				return err
-			}
-			pub, pqHash, pqPub = slices.Clone(recEd[:]), recPQHash, recMLDSAPub
-			code = EncodeRecoveryCodePQ(seed, e.pin.Genesis)
-		} else {
-			var err error
-			pub, err = devicesec.Ed25519PublicFromSeed(seed[:])
-			if err != nil {
-				zeroBytes(seed[:])
-				return err
-			}
-			code = EncodeRecoveryCode(seed, e.pin.Genesis)
+		recEd, recMLDSAPub, recPQHash, err := DerivePQRecoveryPublicKeys(seed[:])
+		if err != nil {
+			zeroBytes(seed[:])
+			return err
 		}
+		code := EncodeRecoveryCodePQ(seed, e.pin.Genesis)
 		zeroBytes(seed[:])
 		action := PendingOpActionNone
 		if t.kind == PendingOpKindState {
 			action = PendingOpActionRecovery
 		}
 		wf.codeDraft = &codeDraft{
-			kind: t.kind, action: action, parent: e.headHash, recoveryEd: pub,
-			recoveryPQHash: pqHash, recoveryPQPub: pqPub, storagePersisted: t.storagePersisted,
+			kind: t.kind, action: action, parent: e.headHash, recoveryEd: slices.Clone(recEd[:]),
+			recoveryPQHash: recPQHash, recoveryPQPub: recMLDSAPub, storagePersisted: t.storagePersisted,
 		}
 		res := &WorkflowResult{RecoveryCode: code}
 		if t.kind == PendingOpKindOffer {
 			res.Flag = t.storagePersisted
-			if e.head.Core.IsPQ() {
-				e.maybeEnsurePQKeysPublished()
-			}
+			e.maybeEnsurePQKeysPublished()
 		}
 		e.okTarget(t.target, res)
 	}
@@ -1225,18 +1195,16 @@ func (t *handoffAuthorityTask) proceed(e *Engine, list []*HandoffCandidate) erro
 	t.stage = handoffClaim
 	op := e.newPreparedOp(e.effectiveServer(), e.selfDeviceID, PendingOpKindState, PendingOpActionHandoff, hh)
 	op.TargetDeviceID, op.RecoveryEd = t.incomingID, slices.Clone(offer.RecoveryEd)
-	if e.head.Core.IsPQ() {
-		if len(offer.RecoveryPQPub) != devicesec.MLDSA65PublicKeySize || len(offer.AuthorityPQPub) != devicesec.MLDSA65PublicKeySize {
-			return newWfError("invalid", WorkflowReasonGenerateRecoveryCodeOnSuccessor)
-		}
-		pqHash, err := devicesec.PQPubHashMLDSA65(offer.RecoveryPQPub)
-		if err != nil {
-			return err
-		}
-		op.RecoveryPQHash = pqHash
-		op.RecoveryPQPub = slices.Clone(offer.RecoveryPQPub)
-		op.AuthorityPQPub = slices.Clone(offer.AuthorityPQPub)
+	if len(offer.RecoveryPQPub) != devicesec.MLDSA65PublicKeySize || len(offer.AuthorityPQPub) != devicesec.MLDSA65PublicKeySize {
+		return newWfError("invalid", WorkflowReasonGenerateRecoveryCodeOnSuccessor)
 	}
+	pqHash, err := devicesec.PQPubHashMLDSA65(offer.RecoveryPQPub)
+	if err != nil {
+		return err
+	}
+	op.RecoveryPQHash = pqHash
+	op.RecoveryPQPub = slices.Clone(offer.RecoveryPQPub)
+	op.AuthorityPQPub = slices.Clone(offer.AuthorityPQPub)
 	e.claimOperationCAS(op, &hh, e.selfDeviceID, parentTarget(t, 0))
 	return nil
 }
@@ -1462,41 +1430,24 @@ func (t *completeAccountPublicProfileTask) step(e *Engine, ev *secEvent) error {
 			if !e.loaded || !e.hasHead || wf.record == nil {
 				return ErrNotInitialized
 			}
-			seed, genPrefix, isPQ, ok := DecodeRecoveryCodeVersioned(t.code)
+			seed, genPrefix, ok := DecodeRecoveryCodePQ(t.code)
 			if !ok {
 				return errInvalidRecoveryCode
 			}
-			if isPQ != e.head.Core.IsPQ() {
-				zeroBytes(seed[:])
-				return errInvalidRecoveryCode
+			edSeed, mldsaSeed, err := DerivePQRecoverySeeds(seed[:])
+			zeroBytes(seed[:])
+			zeroBytes(mldsaSeed[:])
+			if err != nil {
+				return err
 			}
-			var lookupSeed [32]byte
-			var recPub []byte
-			if isPQ {
-				edSeed, mldsaSeed, err := DerivePQRecoverySeeds(seed[:])
-				zeroBytes(seed[:])
-				zeroBytes(mldsaSeed[:])
-				if err != nil {
-					return err
-				}
-				lookupSeed = edSeed
-				recPub, err = devicesec.Ed25519PublicFromSeed(edSeed[:])
-				if err != nil {
-					zeroBytes(lookupSeed[:])
-					return err
-				}
-			} else {
-				var err error
-				lookupSeed = seed
-				recPub, err = devicesec.Ed25519PublicFromSeed(seed[:])
-				if err != nil {
-					zeroBytes(lookupSeed[:])
-					return err
-				}
+			recPub, err := devicesec.Ed25519PublicFromSeed(edSeed[:])
+			if err != nil {
+				zeroBytes(edSeed[:])
+				return err
 			}
 			t.server = server
-			e.startFetchRecoveryCtxWithSeed(server, recPub, genPrefix, isPQ, wf.record, t.fgGen, lookupSeed, parentTarget(t, 0))
-			zeroBytes(lookupSeed[:])
+			e.startFetchRecoveryCtxWithSeed(server, recPub, genPrefix, wf.record, t.fgGen, edSeed, parentTarget(t, 0))
+			zeroBytes(edSeed[:])
 			return nil
 		}
 		rc, cur := ev.recCtx, wf.record
@@ -1758,7 +1709,7 @@ func (t *clearLocalSecurityTask) step(e *Engine, ev *secEvent) error {
 	wf.cachedToken, wf.tokenExpiresMs = "", 0
 	wf.deviceEdPresent, wf.deviceEdPub, wf.deviceXPresent, wf.deviceXPub = false, nil, false, nil
 	wf.deviceMLKemPresent, wf.deviceMLKemPub, wf.deviceMLDSAPresent, wf.deviceMLDSAPub = false, nil, false, nil
-	wf.relayPQUnsupported, wf.pqBindInFlight, wf.pqBindWaiters, wf.pqReadiness = false, false, nil, nil
+	wf.pqBindInFlight, wf.pqBindWaiters = false, nil
 	clear(wf.publicProfiles)
 	e.emitTokenUpdated("", 0, true)
 	e.notifyStateChanged()

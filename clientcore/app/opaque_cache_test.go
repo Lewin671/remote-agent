@@ -2,8 +2,7 @@ package app
 
 import (
 	"bytes"
-	"crypto/ed25519"
-	"crypto/rand"
+	"slices"
 	"strings"
 	"testing"
 
@@ -39,47 +38,22 @@ func setupOpaqueCacheTestCore(t *testing.T, inlineCrypto bool) (
 	dom = devicesec.Digest("opaque-cache-domain", []byte{1})
 	sec = bytes.Repeat([]byte{0x44}, 32)
 	sec2 := bytes.Repeat([]byte{0x55}, 32)
+	actors := map[string]appTestActor{phone.id: phone, trusted.id: trusted}
 
-	u0, err := devicesec.NewGenesis(phone.id, dom, phone.member(devicesec.Client), [32]byte(recActor.edP), sec, uint64(nowMs), appTestHPKE{})
-	if err != nil {
-		t.Fatalf("NewGenesis: %v", err)
-	}
-	sb0, _ := u0.SigningBytes()
-	u0.Signature = ed25519.Sign(phone.ed, sb0)
-	s0Raw, _ := u0.MarshalBinary()
-	s0, _ := devicesec.ParseState(s0Raw)
+	s0, s0Raw := buildAppPQGenesis(t, phone.id, dom, phone, recActor, sec, uint64(nowMs))
 	gen, _ := s0.Hash()
-
-	u1, err := devicesec.NewMembershipState(s0, []devicesec.Member{
+	var s1Raw []byte
+	s1, s1Raw = buildAppPQNextState(t, s0, phone, []devicesec.Member{
 		phone.member(devicesec.Client),
 		trusted.member(devicesec.Machine),
-	}, nil, sec, sec, uint64(nowMs+10), appTestHPKE{}, rand.Reader)
-	if err != nil {
-		t.Fatalf("NewMembershipState s1: %v", err)
-	}
-	sb1, _ := u1.SigningBytes()
-	u1.Signature = ed25519.Sign(phone.ed, sb1)
-	s1Raw, _ := u1.MarshalBinary()
-	s1, _ = devicesec.ParseState(s1Raw)
-	lease1, _ := devicesec.NewLease(s1, uint64(nowMs+10))
-	lb1, _ := lease1.SigningBytes()
-	lease1.Signature = ed25519.Sign(phone.ed, lb1)
-	lease1Raw, _ := lease1.MarshalBinary()
+	}, nil, sec, sec, uint64(nowMs+10), actors)
+	lease1Raw := buildAppPQLease(t, s1, phone, uint64(nowMs+10))
 
-	u2, err := devicesec.NewMembershipState(s1, []devicesec.Member{
+	var s2 devicesec.State
+	s2, s2Raw = buildAppPQNextState(t, s1, phone, []devicesec.Member{
 		phone.member(devicesec.Client),
-	}, []string{trusted.id}, sec, sec2, uint64(nowMs+20), appTestHPKE{}, rand.Reader)
-	if err != nil {
-		t.Fatalf("NewMembershipState s2: %v", err)
-	}
-	sb2, _ := u2.SigningBytes()
-	u2.Signature = ed25519.Sign(phone.ed, sb2)
-	s2Raw, _ = u2.MarshalBinary()
-	s2, _ := devicesec.ParseState(s2Raw)
-	lease2, _ := devicesec.NewLease(s2, uint64(nowMs+20))
-	lb2, _ := lease2.SigningBytes()
-	lease2.Signature = ed25519.Sign(phone.ed, lb2)
-	lease2Raw, _ = lease2.MarshalBinary()
+	}, []string{trusted.id}, sec, sec2, uint64(nowMs+20), actors)
+	lease2Raw = buildAppPQLease(t, s2, phone, uint64(nowMs+20))
 
 	c = New()
 	t.Cleanup(c.Close)
@@ -97,12 +71,14 @@ func setupOpaqueCacheTestCore(t *testing.T, inlineCrypto bool) (
 		}}},
 	})
 	rec := &security.PersistedRecord{
-		Server:   "https://relay.example.com",
-		MemberID: phone.id,
-		Member:   true,
-		Pin:      devicesec.Pin{Account: phone.id, Domain: dom, Genesis: gen},
-		States:   [][]byte{s0Raw, s1Raw},
-		Lease:    lease1Raw,
+		Server:            "https://relay.example.com",
+		MemberID:          phone.id,
+		Member:            true,
+		Pin:               devicesec.Pin{Account: phone.id, Domain: dom, Genesis: gen},
+		States:            [][]byte{s0Raw, s1Raw},
+		Lease:             lease1Raw,
+		DeviceMLKemPub:    slices.Clone(phone.mlkemPub),
+		AuthorityMLDSAPub: slices.Clone(phone.mldsaPub),
 	}
 	recBytes, err := rec.Encode()
 	if err != nil {
@@ -133,11 +109,15 @@ func setupOpaqueCacheTestCore(t *testing.T, inlineCrypto bool) (
 		MonoMs: 1011,
 		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
-				OpId:        readOp,
-				HasDeviceEd: true,
-				DeviceEdPub: phone.edP,
-				HasDeviceX:  true,
-				DeviceXPub:  phone.xPub[:],
+				OpId:           readOp,
+				HasDeviceEd:    true,
+				DeviceEdPub:    phone.edP,
+				HasDeviceX:     true,
+				DeviceXPub:     phone.xPub[:],
+				HasDeviceMlkem: true,
+				DeviceMlkemPub: phone.mlkemPub,
+				HasDeviceMldsa: true,
+				DeviceMldsaPub: phone.mldsaPub,
 				Entries: []*corev1.SecurityStorageEntry{{
 					Bucket:   corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD,
 					Key:      "record",

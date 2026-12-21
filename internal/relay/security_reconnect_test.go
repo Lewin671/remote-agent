@@ -71,11 +71,15 @@ func TestSecurityPullInstallsStateAndLeaseAtomically(t *testing.T) {
 	}
 	var pub [32]byte
 	copy(pub[:], recovery.Public().(ed25519.PublicKey))
-	nextState, err := deviceauth.BuildRecoveryKeyRotation(keys.states[len(keys.states)-1], keys.secret, pub, keys.phone, now)
+	_, recPQPub, err := deviceauth.NewMLDSA65Key()
 	if err != nil {
 		t.Fatal(err)
 	}
-	nextLease, err := deviceauth.BuildLease(nextState, keys.phone, now)
+	nextState, err := deviceauth.BuildRecoveryKeyRotationPQ(keys.states[len(keys.states)-1], keys.mlkemPubs, keys.secret, pub, recPQPub, keys.phone, keys.phoneMLDSASeed, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	nextLease, err := deviceauth.BuildLeasePQ(nextState, keys.phone, keys.phoneMLDSASeed, now)
 	if err != nil {
 		t.Fatal(err)
 	}

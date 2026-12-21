@@ -30,7 +30,7 @@ public interface SecurityEncapsulateRecipientOrBuilder extends
 
   /**
    * <pre>
-   * When set (1184 B), performs MLKEM768-X25519 ExportOnly encapsulation.
+   * Required 1184-byte ML-KEM-768 public key for MLKEM768-X25519 ExportOnly encapsulation.
    * </pre>
    *
    * <code>bytes mlkem_public = 3 [json_name = "mlkemPublic"];</code>

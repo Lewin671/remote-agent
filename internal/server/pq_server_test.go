@@ -2,10 +2,17 @@ package server
 
 import (
 	"bytes"
+	"cmp"
 	"context"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/ecdh"
 	"crypto/ed25519"
+	"crypto/hpke"
 	"crypto/rand"
+	"encoding/binary"
 	"net/http"
+	"slices"
 	"testing"
 	"time"
 
@@ -19,6 +26,90 @@ import (
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/proto"
 )
+
+func buildHistoricalV3State(t *testing.T, core devicesec.Core, secret, prevSecret []byte, signer ed25519.PrivateKey) devicesec.State {
+	t.Helper()
+	core.Version = devicesec.StateVersionV3
+	core.Members = slices.Clone(core.Members)
+	slices.SortFunc(core.Members, func(a, b devicesec.Member) int { return cmp.Compare(a.ID, b.ID) })
+	core.Removed = slices.Clone(core.Removed)
+	slices.Sort(core.Removed)
+	ch, err := core.Hash()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := devicesec.State{Core: core}
+	if len(prevSecret) > 0 {
+		nonce := make([]byte, 12)
+		_, _ = rand.Read(nonce)
+		blk, err := aes.NewCipher(secret)
+		if err != nil {
+			t.Fatal(err)
+		}
+		aead, err := cipher.NewGCM(blk)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.PrevSecret = append(nonce, aead.Seal(nil, nonce, prevSecret, []byte("ra3/prev-secret\x00"))...)
+	}
+	kem := hpke.DHKEM(ecdh.X25519())
+	for _, m := range core.Members {
+		pub, err := kem.NewPublicKey(m.XPublic[:])
+		if err != nil {
+			t.Fatal(err)
+		}
+		var ctx []byte
+		ctx = binary.BigEndian.AppendUint32(ctx, uint32(len(core.Account)))
+		ctx = append(ctx, core.Account...)
+		ctx = append(ctx, core.Domain[:]...)
+		ctx = binary.BigEndian.AppendUint64(ctx, core.ContentEpoch)
+		ctx = append(ctx, ch[:]...)
+		ctx = binary.BigEndian.AppendUint32(ctx, uint32(len(m.ID)))
+		ctx = append(ctx, m.ID...)
+		info := append([]byte("ra3/grant-info\x00"), ctx...)
+		aad := append([]byte("ra3/grant-aad\x00"), ctx...)
+		enc, sender, err := hpke.NewSender(pub, hpke.HKDFSHA256(), hpke.AES256GCM(), info)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ct, err := sender.Seal(aad, secret)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var enc32 [32]byte
+		copy(enc32[:], enc)
+		s.Grants = append(s.Grants, devicesec.Grant{Recipient: m.ID, Enc: enc32, Cipher: ct})
+	}
+	sb, err := s.SigningBytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Signature = ed25519.Sign(signer, sb)
+	return s
+}
+
+func buildHistoricalV3LeaseBytes(t *testing.T, head devicesec.State, signer ed25519.PrivateKey) []byte {
+	t.Helper()
+	h, err := head.Hash()
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := max(uint64(time.Now().UnixMilli()), head.Core.IssuedAt)
+	notAfter := now + uint64(devicesec.MaxLease)
+	var body []byte
+	body = append(body, []byte("ra3/lease\x00")...)
+	body = append(body, head.Core.Domain[:]...)
+	body = append(body, h[:]...)
+	body = binary.BigEndian.AppendUint64(body, now)
+	body = binary.BigEndian.AppendUint64(body, notAfter)
+	sig := ed25519.Sign(signer, body)
+	var out []byte
+	out = binary.BigEndian.AppendUint32(out, uint32(len(body)))
+	out = append(out, body...)
+	out = binary.BigEndian.AppendUint32(out, uint32(len(sig)))
+	out = append(out, sig...)
+	return out
+}
 
 type pqMemberKeys struct {
 	id        string
@@ -154,7 +245,6 @@ func setupPQUpgradedAccount(t *testing.T) (
 ) {
 	t.Helper()
 	ts = newTestServer(t)
-	ctx := context.Background()
 	ta := ts.account(t, ts.keys)
 	acct = e2e.AccountID(ts.keys.AccountPublicKey())
 	auth = ts.authority(t)
@@ -164,53 +254,25 @@ func setupPQUpgradedAccount(t *testing.T) (
 	authAPI = remoteagentv1connect.NewClientServiceClient(http.DefaultClient, ts.url, withToken(authTok))
 	machineAPI = remoteagentv1connect.NewClientServiceClient(http.DefaultClient, ts.url, withToken(ta.mtok))
 
-	parent := auth.states[len(auth.states)-1]
-	authMLDSA = newPQMemberKeys(t, true)
-	recMLDSA = newPQMemberKeys(t, true)
-	var err error
-	_, recEd, err = ed25519.GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
+	authMLDSA = pqMemberKeys{
+		id:        auth.phoneID,
+		edPriv:    auth.phoneEd,
+		mlkemSeed: auth.phoneMLKemSeed,
+		mlkemPub:  auth.phoneMLKemPub,
+		mldsaSeed: auth.phoneMLDSASeed,
+		mldsaPub:  auth.phoneMLDSAPub,
 	}
-	var newRecEd [32]byte
-	copy(newRecEd[:], recEd.Public().(ed25519.PublicKey))
-
-	mlkemByID = make(map[string][]byte, len(parent.Core.Members))
-	mlkemHashByID := make(map[string]devicesec.Hash, len(parent.Core.Members))
-	for _, m := range parent.Core.Members {
-		mk := newPQMemberKeys(t, false)
-		mlkemByID[m.ID] = mk.mlkemPub
-		mlkemHashByID[m.ID] = mk.mlkemHash
+	recEd = auth.recovery
+	recMLDSA = pqMemberKeys{
+		mldsaSeed: auth.recoveryMLDSASeed,
+		mldsaPub:  auth.recoveryMLDSAPub,
 	}
-
-	secret = make([]byte, 32)
-	_, _ = rand.Read(secret)
-	prevSealed, err := devicesec.SealPQPrevSecret(secret, auth.secret, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
+	mlkemByID = make(map[string][]byte, len(auth.mlkemPubs))
+	for k, v := range auth.mlkemPubs {
+		mlkemByID[k] = bytes.Clone(v)
 	}
-	core, ch, err := devicesec.NewPQUpgradeCore(parent, mlkemHashByID, authMLDSA.mldsaPub, recMLDSA.mldsaPub, newRecEd, secret, uint64(time.Now().UnixMilli()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	wraps := buildPQWraps(t, core, ch, mlkemByID)
-	st, err := devicesec.NewStateForCorePQ(core, secret, prevSealed, wraps, authMLDSA.mldsaPub, recMLDSA.mldsaPub)
-	if err != nil {
-		t.Fatal(err)
-	}
-	st = signPQState(t, st, auth.phoneEd, authMLDSA.mldsaSeed)
-	raw, err := st.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
-	leaseRaw := signPQLease(t, st, auth.phoneEd, authMLDSA.mldsaSeed)
-	if _, err := authAPI.PutSecurityState(ctx, connect.NewRequest(&pb.PutSecurityStateRequest{
-		States: []*pb.SecurityState{{State: raw}},
-		Lease:  leaseRaw,
-	})); err != nil {
-		t.Fatalf("3->4 PQ upgrade PutSecurityState failed: %v", err)
-	}
-	head = st
+	head = auth.states[len(auth.states)-1]
+	secret = bytes.Clone(auth.secret)
 	return
 }
 
@@ -254,13 +316,10 @@ func TestServerPutDevicePQKeysAndListDevices(t *testing.T) {
 		t.Fatalf("idempotent PutDevicePQKeys(seq=1): %v", err)
 	}
 
-	// ListDevices(include_pq_keys=false) advertises pq_state_supported without PQ key blobs.
+	// ListDevices(include_pq_keys=false) omits PQ key blobs.
 	listNoPQ, err := authAPI.ListDevices(ctx, connect.NewRequest(&pb.ListDevicesRequest{IncludePqKeys: false}))
 	if err != nil {
 		t.Fatal(err)
-	}
-	if !listNoPQ.Msg.PqStateSupported {
-		t.Fatal("ListDevices did not advertise pq_state_supported=true")
 	}
 	for _, d := range listNoPQ.Msg.Devices {
 		if len(d.MlkemPublicKey) != 0 || len(d.MldsaPublicKey) != 0 {
@@ -329,14 +388,39 @@ func TestServerPQUpgradeChainGrantsAndDowngradeRejection(t *testing.T) {
 	ctx := context.Background()
 
 	// 1. Reject 4 -> 3 downgrade.
-	v3Down, err := deviceauth.BuildMembershipState(head, head.Core.Members, head.Core.Removed, secret, make([]byte, 32), auth.phoneEd, head.Core.IssuedAt+1000)
-	if err == nil {
-		downRaw, _ := v3Down.MarshalBinary()
-		if _, err := authAPI.PutSecurityState(ctx, connect.NewRequest(&pb.PutSecurityStateRequest{
-			States: []*pb.SecurityState{{State: downRaw}},
-		})); connect.CodeOf(err) != connect.CodePermissionDenied {
-			t.Fatalf("4->3 downgrade accepted: %v", err)
-		}
+	phDown, _ := head.Hash()
+	downMembers := make([]devicesec.Member, len(head.Core.Members))
+	for i, m := range head.Core.Members {
+		m.MLKemPubHash = devicesec.Hash{}
+		downMembers[i] = m
+	}
+	downCore := devicesec.Core{
+		Version:      devicesec.StateVersionV3,
+		Account:      head.Core.Account,
+		Domain:       head.Core.Domain,
+		Epoch:        head.Core.Epoch + 1,
+		Parent:       phDown,
+		ContentEpoch: head.Core.ContentEpoch + 1,
+		IssuedAt:     head.Core.IssuedAt + 1000,
+		AuthorityID:  head.Core.AuthorityID,
+		RecoveryEd:   head.Core.RecoveryEd,
+		Members:      downMembers,
+		Removed:      head.Core.Removed,
+	}
+	v3Down := buildHistoricalV3State(t, downCore, bytes.Repeat([]byte{0x61}, 32), secret, auth.phoneEd)
+	downRaw, _ := v3Down.MarshalBinary()
+	if _, err := authAPI.PutSecurityState(ctx, connect.NewRequest(&pb.PutSecurityStateRequest{
+		States: []*pb.SecurityState{{State: downRaw}},
+	})); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("4->3 downgrade accepted: %v", err)
+	}
+
+	// 1b. Reject v3 lease on PutSecurityState.
+	v3LeaseRaw := buildHistoricalV3LeaseBytes(t, head, auth.phoneEd)
+	if _, err := authAPI.PutSecurityState(ctx, connect.NewRequest(&pb.PutSecurityStateRequest{
+		Lease: v3LeaseRaw,
+	})); err == nil {
+		t.Fatal("v3 lease accepted by PutSecurityState")
 	}
 
 	// 2. Build a 4 -> 4 PQ state (removing nothing? Rotate recovery key -> same ContentEpoch).
@@ -424,15 +508,14 @@ func TestServerPQPairingV2AndRegisterDevice(t *testing.T) {
 	pairAuth := remoteagentv1connect.NewPairingServiceClient(http.DefaultClient, ts.url, withToken(authTok))
 	pairAnon := remoteagentv1connect.NewPairingServiceClient(http.DefaultClient, ts.url)
 
-	// 1. V1 pairing must be rejected on PQ account.
+	// 1. Classic v1-style CreatePairing without InitiatorPublic/Trust must be rejected.
 	if _, err := pairAuth.CreatePairing(ctx, connect.NewRequest(&pb.CreatePairingRequest{
-		Commit:         make([]byte, 32),
-		PairingVersion: 1,
+		Commit: make([]byte, 32),
 	})); connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("v1 CreatePairing accepted on PQ account: %v", err)
+		t.Fatalf("classic CreatePairing without PQ fields accepted: %v", err)
 	}
 
-	// 2. Full PQ pairing v2 flow.
+	// 2. Full PQ pairing flow.
 	initPQ, err := e2e.NewPairKeyPQ()
 	if err != nil {
 		t.Fatal(err)
@@ -450,12 +533,11 @@ func TestServerPQPairingV2AndRegisterDevice(t *testing.T) {
 	commit := devicesec.PairPQCommit(initPQ.Public(), trust, rI)
 	created, err := pairAuth.CreatePairing(ctx, connect.NewRequest(&pb.CreatePairingRequest{
 		Commit:          commit,
-		PairingVersion:  2,
 		InitiatorPublic: initPQ.Public(),
 		Trust:           trust,
 	}))
 	if err != nil {
-		t.Fatalf("CreatePairing(v2): %v", err)
+		t.Fatalf("CreatePairing(PQ): %v", err)
 	}
 
 	peeked, err := pairAnon.PeekPairing(ctx, connect.NewRequest(&pb.PeekPairingRequest{
@@ -463,10 +545,10 @@ func TestServerPQPairingV2AndRegisterDevice(t *testing.T) {
 		ProtocolVersion: relayproto.Version,
 	}))
 	if err != nil {
-		t.Fatalf("PeekPairing(v2): %v", err)
+		t.Fatalf("PeekPairing(PQ): %v", err)
 	}
-	if peeked.Msg.PairingVersion != 2 || !bytes.Equal(peeked.Msg.InitiatorPublic, initPQ.Public()) || !bytes.Equal(peeked.Msg.Trust, trust) {
-		t.Fatalf("PeekPairing(v2) returned mismatched data")
+	if !bytes.Equal(peeked.Msg.InitiatorPublic, initPQ.Public()) || !bytes.Equal(peeked.Msg.Trust, trust) {
+		t.Fatalf("PeekPairing(PQ) returned mismatched data")
 	}
 
 	joiner := newPQMemberKeys(t, false)
@@ -529,7 +611,7 @@ func TestServerPQPairingV2AndRegisterDevice(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	payloadEnv, err := e2e.SealMessagePQ(secrets.Key, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: created.Msg.PairingId}, &pb.PairingPayload{AccountPublicKey: ts.keys.AccountPublicKey()})
+	payloadEnv, err := e2e.SealMessage(secrets.Key, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: created.Msg.PairingId}, &pb.PairingPayload{AccountPublicKey: ts.keys.AccountPublicKey()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -571,12 +653,22 @@ func TestServerPQPairingV2AndRegisterDevice(t *testing.T) {
 		CreatedMs:        time.Now().UnixMilli(),
 	})
 	if _, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
-		ProtocolVersion:   relayproto.Version,
-		Registration:      regBytes,
-		Approval:          appRaw,
-		ApprovalSignature: appEdSig,
+		ProtocolVersion:      relayproto.Version,
+		Registration:         regBytes,
+		Approval:             appRaw,
+		ApprovalSignature:    appEdSig,
+		DeviceMlkemPublicKey: joiner.mlkemPub,
 	})); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("RegisterDevice without approval_pq_signature accepted: %v", err)
+	}
+	if _, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
+		ProtocolVersion:     relayproto.Version,
+		Registration:        regBytes,
+		Approval:            appRaw,
+		ApprovalSignature:   appEdSig,
+		ApprovalPqSignature: appPQSig,
+	})); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("RegisterDevice without device_mlkem_public_key accepted: %v", err)
 	}
 	if _, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
 		ProtocolVersion:      relayproto.Version,
@@ -609,7 +701,7 @@ func TestServerPQRecoveryDualSigAndGrantStripping(t *testing.T) {
 	ts, acct, auth, _, recEd, recMLDSA, mlkemByID, head, _, _, machineID, _ := setupPQUpgradedAccount(t)
 	ctx := context.Background()
 	// Seed machine's ML-KEM key in device_pq_keys so GetRecoveryContext exposes it.
-	if _, err := ts.srv.store.db.ExecContext(ctx, `INSERT INTO device_pq_keys (account_id, device_id, mlkem_pub, bind_seq, bind_sig, updated_ms) VALUES (?, ?, ?, 0, X'', 1)`,
+	if _, err := ts.srv.store.db.ExecContext(ctx, `INSERT OR REPLACE INTO device_pq_keys (account_id, device_id, mlkem_pub, bind_seq, bind_sig, updated_ms) VALUES (?, ?, ?, 0, X'', 1)`,
 		acct, machineID, mlkemByID[machineID]); err != nil {
 		t.Fatal(err)
 	}
@@ -728,8 +820,9 @@ func TestServerPQRecoveryDualSigAndGrantStripping(t *testing.T) {
 	badStmtRaw, _ := badStmt.MarshalBinary()
 	recStateRaw, _ := recState.MarshalBinary()
 	if _, err := recAPI.SubmitRecovery(ctx, connect.NewRequest(&pb.SubmitRecoveryRequest{
-		Statement: badStmtRaw,
-		State:     recStateRaw,
+		Statement:                  badStmtRaw,
+		State:                      recStateRaw,
+		NewAuthorityMlkemPublicKey: newAuth.mlkemPub,
 	})); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("SubmitRecovery accepted tampered PQ signature: %v", err)
 	}
@@ -879,4 +972,246 @@ func TestServerPQDeleteMachineRecordsAndDeleteAccount(t *testing.T) {
 	if err := ts.srv.store.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM device_pq_keys WHERE account_id = ?`, acct).Scan(&pqRows); err != nil || pqRows != 0 {
 		t.Fatalf("device_pq_keys rows left after DeleteAccount: %d err=%v", pqRows, err)
 	}
+}
+
+func TestServerRejectsV3WritesAndPreservesV3PrefixUpgradeContinuity(t *testing.T) {
+	ctx := context.Background()
+
+	// 1. Negative: PinSecurityDomain rejects v3 genesis.
+	t.Run("reject-v3-pin-and-v3-recovery", func(t *testing.T) {
+		ts := newTestServer(t)
+		pub, priv, _ := ed25519.GenerateKey(nil)
+		reg, _ := proto.Marshal(&pb.DeviceRegistration{
+			AccountPublicKey: ts.keys.AccountPublicKey(),
+			DevicePublicKey:  pub,
+			Kind:             pb.DeviceKind_DEVICE_KIND_CLIENT,
+		})
+		res, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
+			ProtocolVersion:      relayproto.Version,
+			Registration:         reg,
+			Signature:            ts.keys.SignRegistration(reg),
+			SetupToken:           "setup",
+			DeviceMlkemPublicKey: testMLKemPub(t),
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, xpub, _ := deviceauth.NewXKey()
+		m, err := devicesec.NewMember(pub, xpub, devicesec.Client)
+		if err != nil {
+			t.Fatal(err)
+		}
+		recKP := newRecoveryKeyPQ(t, 0x44)
+		v3Genesis := buildHistoricalV3State(t, devicesec.Core{
+			Version:      devicesec.StateVersionV3,
+			Account:      ts.acct(),
+			Domain:       devicesec.Digest("test/domain", []byte("v3-reject")),
+			Epoch:        1,
+			ContentEpoch: 1,
+			IssuedAt:     uint64(time.Now().UnixMilli()),
+			AuthorityID:  m.ID,
+			RecoveryEd:   recKP.edPub,
+			Members:      []devicesec.Member{m},
+		}, bytes.Repeat([]byte{0x11}, 32), nil, priv)
+		v3GenRaw, _ := v3Genesis.MarshalBinary()
+		cli := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, ts.url, withToken(ts.login(t, priv, res.Msg.DeviceId)))
+		if _, err := cli.PinSecurityDomain(ctx, connect.NewRequest(&pb.PinSecurityDomainRequest{GenesisState: v3GenRaw})); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Fatalf("PinSecurityDomain accepted v3 genesis: %v", err)
+		}
+
+		// Negative: SubmitRecovery rejects v3 recovery statement/state against a PQ head.
+		tsPQ, pqHead, pqRec, _ := recoveryFixture(t)
+		newAuthPub, newAuthPriv, _ := ed25519.GenerateKey(nil)
+		_, newAuthXPub, _ := deviceauth.NewXKey()
+		newAuthMember, _ := devicesec.NewMember(newAuthPub, newAuthXPub, devicesec.Client)
+		ph, _ := pqHead.Hash()
+		v3RecState := buildHistoricalV3State(t, devicesec.Core{
+			Version:      devicesec.StateVersionV3,
+			Account:      tsPQ.acct(),
+			Domain:       pqHead.Core.Domain,
+			Epoch:        pqHead.Core.Epoch + 1,
+			Parent:       ph,
+			ContentEpoch: pqHead.Core.ContentEpoch + 1,
+			IssuedAt:     uint64(time.Now().UnixMilli()),
+			AuthorityID:  newAuthMember.ID,
+			RecoveryEd:   recKP.edPub,
+			Members:      []devicesec.Member{newAuthMember},
+			Removed:      append(append([]string(nil), pqHead.Core.Removed...), pqHead.Core.AuthorityID),
+		}, bytes.Repeat([]byte{0x22}, 32), nil, newAuthPriv)
+		v3RecHash, _ := v3RecState.Hash()
+		var nonce devicesec.Hash
+		_, _ = rand.Read(nonce[:])
+		v3Stmt := devicesec.RecoveryStatement{
+			Version:        devicesec.StateVersionV3,
+			Account:        tsPQ.acct(),
+			Domain:         pqHead.Core.Domain,
+			Parent:         ph,
+			NewAuthorityID: newAuthMember.ID,
+			NewMember:      newAuthMember,
+			NewRecoveryEd:  recKP.edPub,
+			StateHash:      v3RecHash,
+			Nonce:          nonce,
+			IssuedAt:       v3RecState.Core.IssuedAt,
+		}
+		sb, err := v3Stmt.SigningBytes()
+		if err != nil {
+			t.Fatal(err)
+		}
+		v3Stmt.Signature = ed25519.Sign(pqRec.ed, sb)
+		v3RecRaw, _ := v3RecState.MarshalBinary()
+		v3StmtRaw, _ := v3Stmt.MarshalBinary()
+		recAPI := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, tsPQ.url)
+		if _, err := recAPI.SubmitRecovery(ctx, connect.NewRequest(&pb.SubmitRecoveryRequest{
+			Statement: v3StmtRaw,
+			State:     v3RecRaw,
+		})); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Fatalf("SubmitRecovery accepted v3 recovery: %v", err)
+		}
+	})
+
+	// 2. Positive upgrade continuity: an account seeded with a historical v3 genesis
+	// prefix and an already-upgraded v4 head serves GetSecurityStates cleanly,
+	// derives the pre-upgrade v3 secret via PrevSecret, and accepts new 4->4 writes.
+	t.Run("v3-prefix-upgraded-v4-continuity", func(t *testing.T) {
+		ts := newTestServer(t)
+		auth := newPQMemberKeys(t, true)
+		authPub := auth.edPriv.Public().(ed25519.PublicKey)
+		reg, _ := proto.Marshal(&pb.DeviceRegistration{
+			AccountPublicKey: ts.keys.AccountPublicKey(),
+			DevicePublicKey:  authPub,
+			Kind:             pb.DeviceKind_DEVICE_KIND_CLIENT,
+		})
+		if _, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
+			ProtocolVersion:      relayproto.Version,
+			Registration:         reg,
+			Signature:            ts.keys.SignRegistration(reg),
+			SetupToken:           "setup",
+			DeviceMlkemPublicKey: auth.mlkemPub,
+		})); err != nil {
+			t.Fatal(err)
+		}
+
+		recV3 := newRecoveryKeyPQ(t, 0x31)
+		recV4 := newRecoveryKeyPQ(t, 0x32)
+		authV3Member, _ := devicesec.NewMember(authPub, auth.xPub, devicesec.Client)
+		now := uint64(time.Now().UnixMilli()) - 10_000
+		secretV3 := bytes.Repeat([]byte{0x51}, 32)
+		secretV4 := bytes.Repeat([]byte{0x52}, 32)
+		domain := devicesec.Digest("test/domain", []byte("v3-prefix-continuity"))
+
+		// Epoch 1: historical v3 genesis.
+		ep1 := buildHistoricalV3State(t, devicesec.Core{
+			Version:      devicesec.StateVersionV3,
+			Account:      ts.acct(),
+			Domain:       domain,
+			Epoch:        1,
+			ContentEpoch: 1,
+			IssuedAt:     now,
+			AuthorityID:  authV3Member.ID,
+			RecoveryEd:   recV3.edPub,
+			Members:      []devicesec.Member{authV3Member},
+		}, secretV3, nil, auth.edPriv)
+		ep1Raw, _ := ep1.MarshalBinary()
+		ep1Hash, _ := ep1.Hash()
+
+		// Epoch 2: historical 3 -> 4 upgrade head.
+		authV4Member := authV3Member
+		authV4Member.MLKemPubHash = auth.mlkemHash
+		authPQHash, _ := devicesec.PQPubHashMLDSA65(auth.mldsaPub)
+		recV4PQHash, _ := devicesec.PQPubHashMLDSA65(recV4.mldsaPub)
+		ep2Core := devicesec.Core{
+			Version:         devicesec.StateVersionPQ,
+			Account:         ts.acct(),
+			Domain:          domain,
+			Epoch:           2,
+			Parent:          ep1Hash,
+			ContentEpoch:    2,
+			IssuedAt:        now + 1000,
+			AuthorityID:     authV4Member.ID,
+			AuthorityPQHash: authPQHash,
+			RecoveryEd:      recV4.edPub,
+			RecoveryPQHash:  recV4PQHash,
+			Members:         []devicesec.Member{authV4Member},
+		}
+		ep2Core, ep2CH, err := devicesec.PreparePQCore(ep2Core, secretV4)
+		if err != nil {
+			t.Fatal(err)
+		}
+		mlkemByID := map[string][]byte{authV4Member.ID: auth.mlkemPub}
+		prevSealed, err := devicesec.SealPQPrevSecret(secretV4, secretV3, rand.Reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ep2, err := devicesec.NewStateForCorePQ(ep2Core, secretV4, prevSealed, buildPQWraps(t, ep2Core, ep2CH, mlkemByID), auth.mldsaPub, recV4.mldsaPub)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ep2 = signPQState(t, ep2, auth.edPriv, auth.mldsaSeed)
+		ep2Raw, _ := ep2.MarshalBinary()
+		ep2Hash, _ := ep2.Hash()
+		ep2Lease := signPQLease(t, ep2, auth.edPriv, auth.mldsaSeed)
+
+		// Seed the v3 -> v4 chain directly in the database as an already-upgraded account.
+		if _, err := ts.srv.store.db.ExecContext(ctx, `UPDATE accounts SET security_genesis=?, recovery_ed=? WHERE id=?`, ep1Raw, recV4.edPub[:], ts.acct()); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ts.srv.store.db.ExecContext(ctx, `INSERT INTO security_states (account_id, epoch, state, hash) VALUES (?, 1, ?, ?), (?, 2, ?, ?)`,
+			ts.acct(), ep1Raw, ep1Hash[:], ts.acct(), ep2Raw, ep2Hash[:]); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ts.srv.store.db.ExecContext(ctx, `INSERT OR REPLACE INTO security_leases (account_id, certificate) VALUES (?, ?)`, ts.acct(), ep2Lease); err != nil {
+			t.Fatal(err)
+		}
+		ts.srv.store.invalidateSecurityHead(ts.acct())
+
+		api := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, ts.url, withToken(ts.login(t, auth.edPriv, auth.id)))
+		got, err := api.GetSecurityStates(ctx, connect.NewRequest(&pb.GetSecurityStatesRequest{}))
+		if err != nil {
+			t.Fatalf("GetSecurityStates on v3->v4 account: %v", err)
+		}
+		if got.Msg.HeadEpoch != 2 || len(got.Msg.States) != 2 {
+			t.Fatalf("unexpected v3->v4 chain: head=%d len=%d", got.Msg.HeadEpoch, len(got.Msg.States))
+		}
+		gotEp1, err := devicesec.ParseState(got.Msg.States[0].State)
+		if err != nil {
+			t.Fatal(err)
+		}
+		gotEp2, err := devicesec.ParseState(got.Msg.States[1].State)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pin, err := gotEp1.Pin()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := pin.VerifyGenesis(gotEp1); err != nil {
+			t.Fatalf("VerifyGenesis on v3 prefix: %v", err)
+		}
+		if err := devicesec.VerifyTransitionWithPQ(gotEp1, gotEp2, nil, &devicesec.ChainPQKeys{}); err != nil {
+			t.Fatalf("VerifyTransitionWithPQ(3->4): %v", err)
+		}
+		openedV4, err := deviceauth.OpenGrantPQ(pin, gotEp2, auth.id, auth.xPriv, auth.mlkemSeed)
+		if err != nil || !bytes.Equal(openedV4, secretV4) {
+			t.Fatalf("OpenGrantPQ on v4 head failed: err=%v", err)
+		}
+		openedV3, err := devicesec.OpenPrevSecret(openedV4, gotEp2.PrevSecret)
+		if err != nil || !bytes.Equal(openedV3, secretV3) {
+			t.Fatalf("OpenPrevSecret across 3->4 boundary failed: err=%v", err)
+		}
+
+		// Publish a new 4->4 transition (recovery key rotation) without wiping.
+		recV4Next := newRecoveryKeyPQ(t, 0x33)
+		ep3, err := deviceauth.BuildRecoveryKeyRotationPQ(ep2, mlkemByID, secretV4, recV4Next.edPub, recV4Next.mldsaPub, auth.edPriv, auth.mldsaSeed, now+2000)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ep3Raw, _ := ep3.MarshalBinary()
+		ep3Lease := signPQLease(t, ep3, auth.edPriv, auth.mldsaSeed)
+		if _, err := api.PutSecurityState(ctx, connect.NewRequest(&pb.PutSecurityStateRequest{
+			States: []*pb.SecurityState{{State: ep3Raw}},
+			Lease:  ep3Lease,
+		})); err != nil {
+			t.Fatalf("4->4 PutSecurityState atop v3->v4 chain failed: %v", err)
+		}
+	})
 }

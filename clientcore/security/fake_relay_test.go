@@ -22,31 +22,29 @@ import (
 )
 
 type fakePairingRow struct {
-	id             string
-	code           string
-	accountID      string
-	initiator      string
-	approverEd     []byte
-	pairingVersion uint32
-	commit         []byte
-	expiresMs      int64
-	state          v1.PairingState
-	joinerPub      []byte
-	joinerKemEnc   []byte
-	joinerNonce    []byte
-	joinerKind     v1.DeviceKind
-	candEd         []byte
-	candX          []byte
-	candMLKEM      []byte
-	candToken      string
-	initPub        []byte
-	initNonce      []byte
-	trust          []byte
-	payload        *v1.Envelope
-	joinerMeta     *v1.Envelope
-	approval       []byte
-	appSig         []byte
-	appPQSig       []byte
+	id           string
+	code         string
+	accountID    string
+	initiator    string
+	approverEd   []byte
+	commit       []byte
+	expiresMs    int64
+	state        v1.PairingState
+	joinerKemEnc []byte
+	joinerNonce  []byte
+	joinerKind   v1.DeviceKind
+	candEd       []byte
+	candX        []byte
+	candMLKEM    []byte
+	candToken    string
+	initPub      []byte
+	initNonce    []byte
+	trust        []byte
+	payload      *v1.Envelope
+	joinerMeta   *v1.Envelope
+	approval     []byte
+	appSig       []byte
+	appPQSig     []byte
 }
 
 type fakeRecoveryRow struct {
@@ -528,17 +526,16 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 			code = u64Str(uint64(len(r.pairings) + 12345679))
 		}
 		row := &fakePairingRow{
-			id:             pid,
-			code:           code,
-			accountID:      acctID,
-			initiator:      devID,
-			approverEd:     slices.Clone(r.devicePubs[devID]),
-			pairingVersion: req.PairingVersion,
-			commit:         slices.Clone(commit),
-			initPub:        slices.Clone(req.InitiatorPublic),
-			trust:          slices.Clone(req.Trust),
-			expiresMs:      r.nowMs + 5*60*1000,
-			state:          v1.PairingState_PAIRING_STATE_OPEN,
+			id:         pid,
+			code:       code,
+			accountID:  acctID,
+			initiator:  devID,
+			approverEd: slices.Clone(r.devicePubs[devID]),
+			commit:     slices.Clone(commit),
+			initPub:    slices.Clone(req.InitiatorPublic),
+			trust:      slices.Clone(req.Trust),
+			expiresMs:  r.nowMs + 5*60*1000,
+			state:      v1.PairingState_PAIRING_STATE_OPEN,
 		}
 		r.pairings[pid] = row
 		r.byPairCode[code] = row
@@ -559,7 +556,6 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 		return mustMarshal(&v1.PeekPairingResponse{
 			PairingId:       row.id,
 			Commit:          row.commit,
-			PairingVersion:  row.pairingVersion,
 			InitiatorPublic: row.initPub,
 			Trust:           row.trust,
 		}), nil
@@ -572,7 +568,6 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 			return nil, &rpcError{code: connectCodeFailedPrecondition, msg: "not open"}
 		}
 		row.state = v1.PairingState_PAIRING_STATE_JOINED
-		row.joinerPub = slices.Clone(req.JoinerPublic)
 		row.joinerKemEnc = slices.Clone(req.JoinerKemEnc)
 		row.joinerNonce = slices.Clone(req.JoinerNonce)
 		row.joinerKind = req.JoinerKind
@@ -597,13 +592,7 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 		if row == nil || row.initiator != devID {
 			return nil, &rpcError{code: connectCodeNotFound, msg: "no pairing"}
 		}
-		if len(req.InitiatorPublic) > 0 {
-			row.initPub = slices.Clone(req.InitiatorPublic)
-		}
 		row.initNonce = slices.Clone(req.InitiatorNonce)
-		if len(req.Trust) > 0 {
-			row.trust = slices.Clone(req.Trust)
-		}
 		row.state = v1.PairingState_PAIRING_STATE_REVEALED
 		return nil, nil
 
@@ -667,7 +656,6 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 		resp := &v1.GetPairingResponse{
 			State:                row.state,
 			Commit:               row.commit,
-			JoinerPublic:         row.joinerPub,
 			JoinerKemEnc:         row.joinerKemEnc,
 			JoinerKind:           row.joinerKind,
 			InitiatorPublic:      row.initPub,
@@ -675,7 +663,6 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 			DevicePublicKey:      row.candEd,
 			DeviceHpkePublicKey:  row.candX,
 			Trust:                row.trust,
-			PairingVersion:       row.pairingVersion,
 			InitiatorNonce:       row.initNonce,
 			JoinerNonce:          row.joinerNonce,
 			DeviceMlkemPublicKey: row.candMLKEM,
@@ -717,7 +704,7 @@ func (r *fakeRelay) call(method corev1.RelayRpcMethod, token string, reqBytes []
 				devs = append(devs, cp)
 			}
 		}
-		return mustMarshal(&v1.ListDevicesResponse{Devices: devs, PqStateSupported: !r.pqUnsupported}), nil
+		return mustMarshal(&v1.ListDevicesResponse{Devices: devs}), nil
 
 	case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_MACHINES:
 		_, acctID, aErr := r.auth(token)

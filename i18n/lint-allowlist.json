@@ -5733,5 +5733,50 @@
     "path": "web/src/sw-notify.ts",
     "literal": "missing pq notify key",
     "reason": "Internal Service Worker push decryption diagnostic; triggers generic fallback notification, never rendered as UI copy."
+  },
+  {
+    "path": "web/src/core/security-store-v4.ts",
+    "literal": "missing recipient mlkem public key",
+    "reason": "Internal WebCrypto/WASM PQ encapsulation exception diagnostic; never rendered directly as UI copy."
+  },
+  {
+    "path": "internal/e2e/pair_pq.go",
+    "literal": "e2e: bad pairing key",
+    "reason": "Internal Go protocol error sentinel moved from retired pair.go; never rendered directly as UI copy."
+  },
+  {
+    "path": "internal/server/account_delete.go",
+    "literal": "post-quantum security state required",
+    "reason": "Relay ConnectRPC diagnostic error text for retired v3 security states; clients map errors via structured status codes."
+  },
+  {
+    "path": "internal/server/directory.go",
+    "literal": "post-quantum security state required",
+    "reason": "Relay ConnectRPC diagnostic error text for retired v3 security states; clients map errors via structured status codes."
+  },
+  {
+    "path": "internal/server/pairing.go",
+    "literal": "post-quantum security state required",
+    "reason": "Relay ConnectRPC diagnostic error text for retired v3 security states; clients map errors via structured status codes."
+  },
+  {
+    "path": "internal/server/pairing.go",
+    "literal": "PQ pairing initiator_nonce must be 32 bytes",
+    "reason": "Relay ConnectRPC diagnostic error text for malformed pairing RPC payloads; clients map errors via structured status codes."
+  },
+  {
+    "path": "internal/server/security_lease.go",
+    "literal": "post-quantum security state required",
+    "reason": "Relay ConnectRPC diagnostic error text for retired v3 security states; clients map errors via structured status codes."
+  },
+  {
+    "path": "internal/server/security_state.go",
+    "literal": "post-quantum security state required",
+    "reason": "Relay ConnectRPC diagnostic error text for retired v3 security states; clients map errors via structured status codes."
+  },
+  {
+    "path": "internal/testutil/securityfixture/main.go",
+    "literal": "external member needs EdPublic, XPublic, and MLKemPublic only",
+    "reason": "Test-only synthetic fixture CLI error diagnostic; never linked into any product binary."
   }
 ]

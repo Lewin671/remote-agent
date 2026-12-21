@@ -52,8 +52,11 @@ func TestDirectSyncWholeRoundDeadlineAndUnavailable(t *testing.T) {
 					_, recovery, _ := ed25519.GenerateKey(nil)
 					var public [32]byte
 					copy(public[:], recovery.Public().(ed25519.PublicKey))
-					var err error
-					rotation, err = deviceauth.BuildRecoveryKeyRotation(keys.states[len(keys.states)-1], keys.secret, public, keys.phone, s.now())
+					_, recPQPub, err := deviceauth.NewMLDSA65Key()
+					if err != nil {
+						t.Fatal(err)
+					}
+					rotation, err = deviceauth.BuildRecoveryKeyRotationPQ(keys.states[len(keys.states)-1], keys.mlkemPubs, keys.secret, public, recPQPub, keys.phone, keys.phoneMLDSASeed, s.now())
 					if err != nil {
 						t.Fatal(err)
 					}
@@ -170,7 +173,11 @@ func TestDirectInstallAndLeaseGates(t *testing.T) {
 	_, recovery, _ := ed25519.GenerateKey(nil)
 	var public [32]byte
 	copy(public[:], recovery.Public().(ed25519.PublicKey))
-	next, err := deviceauth.BuildRecoveryKeyRotation(keys.states[len(keys.states)-1], keys.secret, public, keys.phone, now)
+	_, recPQPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	next, err := deviceauth.BuildRecoveryKeyRotationPQ(keys.states[len(keys.states)-1], keys.mlkemPubs, keys.secret, public, recPQPub, keys.phone, keys.phoneMLDSASeed, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,7 +187,7 @@ func TestDirectInstallAndLeaseGates(t *testing.T) {
 	if s.directCurrent(self, peer, hash) {
 		t.Fatal("installed head did not invalidate old direct binding")
 	}
-	lease, err := deviceauth.BuildLease(next, keys.phone, now)
+	lease, err := deviceauth.BuildLeasePQ(next, keys.phone, keys.phoneMLDSASeed, now)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -18,17 +18,21 @@ func TestPeerwirePSKOverlayAndIsolation(t *testing.T) {
 	if err != nil || len(psk) != 32 {
 		t.Fatalf("DerivePeerPSK: %v (len %d)", err, len(psk))
 	}
-	codecPQ, err := NewCodec(account, domain, head, 5, 16, true, psk)
+	codecPQ, err := NewCodec(account, domain, head, 5, 19, psk)
 	if err != nil {
 		t.Fatal(err)
 	}
-	codecClassic, err := NewCodec(account, domain, head, 5, 16, false, nil)
-	if err != nil {
-		t.Fatal(err)
+	// Construct a zero-PSK codec directly to verify PSK is actually mixed into IKM.
+	codecNoPSK := &Codec{
+		account:       []byte(account),
+		accountDomain: append([]byte(nil), domain[:]...),
+		head:          append([]byte(nil), head[:]...),
+		memberEpoch:   5,
+		protocol:      19,
 	}
 	wrongPSK := append([]byte(nil), psk...)
 	wrongPSK[0] ^= 0xff
-	codecWrongPSK, err := NewCodec(account, domain, head, 5, 16, true, wrongPSK)
+	codecWrongPSK, err := NewCodec(account, domain, head, 5, 19, wrongPSK)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,9 +83,9 @@ func TestPeerwirePSKOverlayAndIsolation(t *testing.T) {
 	if err != nil || string(opened.Payload) != "probe" {
 		t.Fatalf("codecPQ.Open failed: %v", err)
 	}
-	// Classic codec (no PSK) MUST reject PQ packet.
-	if _, err := codecClassic.Open(raw, from, to, shared, 15_000); err == nil {
-		t.Fatal("codecClassic opened PQ PSK packet")
+	// Zero-PSK codec MUST reject PQ packet.
+	if _, err := codecNoPSK.Open(raw, from, to, shared, 15_000); err == nil {
+		t.Fatal("codecNoPSK opened PQ PSK packet")
 	}
 	// Wrong PSK MUST reject PQ packet.
 	if _, err := codecWrongPSK.Open(raw, from, to, shared, 15_000); err == nil {
@@ -89,25 +93,22 @@ func TestPeerwirePSKOverlayAndIsolation(t *testing.T) {
 	}
 }
 
-// A PQ head must never yield a codec without its 32-byte psk (that would
-// silently fall back to classic peer security), and a classic head takes none.
-func TestNewCodecRequiresPSKExactlyForPQ(t *testing.T) {
+// NewCodec always requires a 32-byte PQ PSK (no classic fallback).
+func TestNewCodecRequires32BytePSK(t *testing.T) {
 	account := "0123456789abcdef0123456789abcdef"
 	domain, head := [32]byte{1}, [32]byte{2}
 	for _, tc := range []struct {
 		name string
-		pq   bool
 		psk  []byte
 		ok   bool
 	}{
-		{"classic", false, nil, true},
-		{"classic with psk", false, make([]byte, 32), false},
-		{"pq", true, make([]byte, 32), true},
-		{"pq without psk", true, nil, false},
-		{"pq short psk", true, make([]byte, 16), false},
-		{"pq long psk", true, make([]byte, 33), false},
+		{"valid 32-byte psk", make([]byte, 32), true},
+		{"nil psk", nil, false},
+		{"empty psk", []byte{}, false},
+		{"short psk", make([]byte, 16), false},
+		{"long psk", make([]byte, 33), false},
 	} {
-		if _, err := NewCodec(account, domain, head, 5, 16, tc.pq, tc.psk); (err == nil) != tc.ok {
+		if _, err := NewCodec(account, domain, head, 5, 19, tc.psk); (err == nil) != tc.ok {
 			t.Errorf("%s: err = %v, want ok=%v", tc.name, err, tc.ok)
 		}
 	}

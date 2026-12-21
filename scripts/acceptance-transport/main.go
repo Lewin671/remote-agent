@@ -579,7 +579,7 @@ func main() {
 	machine.Endpoint.Close()
 	must(os.Setenv("REMOTE_AGENT_HOME", env["REMOTE_AGENT_HOME"]))
 	fmt.Println("ISOLATION verified before account save", env["REMOTE_AGENT_HOME"])
-	must((&relay.Account{Server: front.URL, Root: auth.Root, DeviceSeed: ed.Seed(), DeviceID: machine.ID, Security: &relay.SecurityConfig{Pin: auth.Pin, XPrivate: x}}).Save())
+	must((&relay.Account{Server: front.URL, Root: auth.Root, DeviceSeed: ed.Seed(), DeviceID: machine.ID, Security: &relay.SecurityConfig{Pin: auth.Pin, XPrivate: x, MLKemSeed: machine.MLKemSeed}}).Save())
 	if migrateV3 {
 		before := mustRead(filepath.Join(env["REMOTE_AGENT_HOME"], "account.json"))
 		for _, dry := range []bool{true, false} {
@@ -597,7 +597,7 @@ func main() {
 		write(filepath.Join(root, "migration-verified"), []byte("original v3 implementation; dry run and migration; account unchanged; state generation 4"))
 	}
 
-	endpoint, e := deviceauth.InitEndpoint("", auth.Pin, auth.States, auth.Proofs, auth.Member.ID, auth.Ed.Seed(), auth.X, auth.Lease)
+	endpoint, e := deviceauth.InitEndpointPQ("", auth.Pin, auth.States, auth.Proofs, auth.Member.ID, auth.Ed.Seed(), auth.X, auth.MLKemSeed, auth.Lease)
 	must(e)
 	defer endpoint.Close()
 	client := remoteclient.NewClient(front.URL, auth.Token, auth.Member.ID, endpoint)

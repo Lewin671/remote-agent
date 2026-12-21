@@ -5,7 +5,6 @@ import (
 	"context"
 	"crypto/ed25519"
 	"database/sql"
-	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -24,6 +23,7 @@ import (
 	localclient "github.com/Lewin671/remote-agent/internal/client"
 	"github.com/Lewin671/remote-agent/internal/deviceauth"
 	"github.com/Lewin671/remote-agent/internal/e2e"
+	"github.com/Lewin671/remote-agent/internal/pqcrypto"
 	"github.com/Lewin671/remote-agent/internal/relay"
 	"github.com/Lewin671/remote-agent/internal/relayproto"
 	"github.com/Lewin671/remote-agent/internal/remoteclient"
@@ -225,7 +225,7 @@ func TestLiveDaemonPhoneAuthority(t *testing.T) {
 	}
 	head := phone.States[len(phone.States)-1]
 	headRaw, _ := head.MarshalBinary()
-	renewed, err := deviceauth.BuildLease(head, phone.Ed, uint64(time.Now().UnixMilli()))
+	renewed, err := deviceauth.BuildLeasePQ(head, phone.Ed, phone.MLDSASeed, uint64(time.Now().UnixMilli()))
 	mustLive(t, err)
 	lr, _ := renewed.MarshalBinary()
 	_, err = phoneAPI.PutSecurityState(ctx, connect.NewRequest(&pb.PutSecurityStateRequest{Lease: lr}))
@@ -249,12 +249,16 @@ func TestLiveDaemonPhoneAuthority(t *testing.T) {
 	// independently backed-up recovery key, and old history remains readable.
 	_, handoffRecovery, err := ed25519.GenerateKey(nil)
 	mustLive(t, err)
+	handoffRecPQSeed, handoffRecPQPub, err := deviceauth.NewMLDSA65Key()
+	mustLive(t, err)
+	nextPhoneMLDSASeed, nextPhoneMLDSAPub, err := deviceauth.NewMLDSA65Key()
+	mustLive(t, err)
 	var recoveryPub [32]byte
 	copy(recoveryPub[:], handoffRecovery.Public().(ed25519.PublicKey))
 	handoffSecret := e2e.NewKey()
-	handoff, err := deviceauth.BuildHandoff(head, nextPhone.ID, recoveryPub, phone.Secret, handoffSecret, phone.Ed, uint64(time.Now().UnixMilli()))
+	handoff, err := deviceauth.BuildHandoffPQ(head, nextPhone.ID, nextPhoneMLDSAPub, recoveryPub, handoffRecPQPub, phone.MLKemPubs, phone.Secret, handoffSecret, phone.Ed, phone.MLDSASeed, uint64(time.Now().UnixMilli()))
 	mustLive(t, err)
-	handoffLease, err := deviceauth.BuildLease(handoff, nextEd, uint64(time.Now().UnixMilli()))
+	handoffLease, err := deviceauth.BuildLeasePQ(handoff, nextEd, nextPhoneMLDSASeed, uint64(time.Now().UnixMilli()))
 	mustLive(t, err)
 	nextClient := remoteclient.NewClient(hs.URL, nextPhone.Token, nextPhone.ID, nextPhone.Endpoint)
 	mustLive(t, nextClient.Sync(ctx))
@@ -281,9 +285,15 @@ func TestLiveDaemonPhoneAuthority(t *testing.T) {
 	mustLive(t, err)
 	recoveredX, recoveredXPub, err := deviceauth.NewXKey()
 	mustLive(t, err)
-	recoveredMember, err := devicesec.NewMember(recoveredEd.Public().(ed25519.PublicKey), recoveredXPub, devicesec.Client)
+	recoveredMLKemSeed, recoveredMLKemPub, err := deviceauth.NewMLKEM768Key()
+	mustLive(t, err)
+	recoveredMLDSASeed, recoveredMLDSAPub, err := deviceauth.NewMLDSA65Key()
+	mustLive(t, err)
+	recoveredMember, err := devicesec.NewMemberPQ(recoveredEd.Public().(ed25519.PublicKey), recoveredXPub, recoveredMLKemPub, devicesec.Client)
 	mustLive(t, err)
 	_, newRecovery, err := ed25519.GenerateKey(nil)
+	mustLive(t, err)
+	_, newRecoveryPQPub, err := deviceauth.NewMLDSA65Key()
 	mustLive(t, err)
 	var newRecoveryPub [32]byte
 	copy(newRecoveryPub[:], newRecovery.Public().(ed25519.PublicKey))
@@ -294,8 +304,13 @@ func TestLiveDaemonPhoneAuthority(t *testing.T) {
 		}
 	}
 	members = append(members, recoveredMember)
+	recoveredMLKemPubs := map[string][]byte{}
+	for k, v := range phone.MLKemPubs {
+		recoveredMLKemPubs[k] = v
+	}
+	recoveredMLKemPubs[recoveredMember.ID] = recoveredMLKemPub
 	recoverySecret := e2e.NewKey()
-	recoveredState, statement, err := deviceauth.BuildRecovery(handoff, recoveredMember, members, recoverySecret, recoveredEd, handoffRecovery, newRecoveryPub, uint64(time.Now().UnixMilli()))
+	recoveredState, statement, err := deviceauth.BuildRecoveryPQ(handoff, recoveredMember, members, recoveredMLKemPubs, recoverySecret, recoveredEd, recoveredMLDSASeed, recoveredMLDSAPub, handoffRecovery, handoffRecPQSeed, newRecoveryPub, newRecoveryPQPub, uint64(time.Now().UnixMilli()))
 	mustLive(t, err)
 	recoveryAPI := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, hs.URL)
 	sr, _ := recoveredState.MarshalBinary()
@@ -313,7 +328,7 @@ func TestLiveDaemonPhoneAuthority(t *testing.T) {
 	mustLive(t, err)
 	recoveredToken := liveLogin(t, ctx, hs.URL, recoveredMember.ID, recoveredEd)
 	recoveredAPI := liveAPI(hs.URL, recoveredToken)
-	recoveryLease, err := deviceauth.BuildLease(recoveredState, recoveredEd, uint64(time.Now().UnixMilli()))
+	recoveryLease, err := deviceauth.BuildLeasePQ(recoveredState, recoveredEd, recoveredMLDSASeed, uint64(time.Now().UnixMilli()))
 	mustLive(t, err)
 	lr, _ = recoveryLease.MarshalBinary()
 	_, err = recoveredAPI.PutSecurityState(ctx, connect.NewRequest(&pb.PutSecurityStateRequest{Lease: lr}))
@@ -321,7 +336,7 @@ func TestLiveDaemonPhoneAuthority(t *testing.T) {
 	states := append(append(append([]devicesec.State{}, phone.States...), handoff), recoveredState)
 	proofs := make([]*devicesec.RecoveryStatement, len(states))
 	proofs[len(proofs)-1] = &statement
-	recoveredEndpoint, err := deviceauth.InitEndpoint("", phone.Pin, states, proofs, recoveredMember.ID, recoveredEd.Seed(), recoveredX, recoveryLease)
+	recoveredEndpoint, err := deviceauth.InitEndpointPQ("", phone.Pin, states, proofs, recoveredMember.ID, recoveredEd.Seed(), recoveredX, recoveredMLKemSeed, recoveryLease)
 	mustLive(t, err)
 	recoveredClient := remoteclient.NewClient(hs.URL, recoveredToken, recoveredMember.ID, recoveredEndpoint)
 	defer recoveredClient.Close()
@@ -383,9 +398,9 @@ func TestLiveDaemonPhoneAuthority(t *testing.T) {
 	removed := append(append([]string{}, recoveredState.Core.Removed...), machine)
 	slices.Sort(removed)
 	removedSecret := e2e.NewKey()
-	removedState, err := deviceauth.BuildMembershipState(recoveredState, retained, removed, recoverySecret, removedSecret, recoveredEd, uint64(time.Now().UnixMilli()))
+	removedState, err := deviceauth.BuildMembershipStatePQ(recoveredState, retained, removed, recoveredMLKemPubs, recoverySecret, removedSecret, recoveredEd, recoveredMLDSASeed, uint64(time.Now().UnixMilli()))
 	mustLive(t, err)
-	removedLease, err := deviceauth.BuildLease(removedState, recoveredEd, uint64(time.Now().UnixMilli()))
+	removedLease, err := deviceauth.BuildLeasePQ(removedState, recoveredEd, recoveredMLDSASeed, uint64(time.Now().UnixMilli()))
 	mustLive(t, err)
 	livePutState(t, ctx, recoveredAPI, removedState, nil, removedLease)
 	mustLive(t, recoveredClient.Sync(ctx))
@@ -417,7 +432,7 @@ func TestLiveDaemonPhoneAuthority(t *testing.T) {
 		t.Fatal("removed machine logged in")
 	}
 	oldMachine := machine
-	replacementPhone := &remoteclient.Authority{Server: hs.URL, AccountPublicKey: phone.AccountPublicKey, Ed: recoveredEd, Member: recoveredMember, Pin: phone.Pin, States: append(append([]devicesec.State{}, states...), removedState), Proofs: append(append([]*devicesec.RecoveryStatement{}, proofs...), nil), Lease: removedLease, Secret: removedSecret, Token: recoveredToken}
+	replacementPhone := &remoteclient.Authority{Server: hs.URL, AccountPublicKey: phone.AccountPublicKey, Ed: recoveredEd, MLDSASeed: recoveredMLDSASeed, MLDSAPub: recoveredMLDSAPub, MLKemPubs: recoveredMLKemPubs, Member: recoveredMember, Pin: phone.Pin, States: append(append([]devicesec.State{}, states...), removedState), Proofs: append(append([]*devicesec.RecoveryStatement{}, proofs...), nil), Lease: removedLease, Secret: removedSecret, Token: recoveredToken}
 	machine = livePairCLI(t, ctx, replacementPhone, bin, env, time.Hour, oldMachine)
 	if machine == oldMachine {
 		t.Fatal("rejoin restored revoked identity")
@@ -469,12 +484,25 @@ func TestLiveDaemonPhoneAuthority(t *testing.T) {
 	}
 	gone := append(append([]string{}, latest.Core.Removed...), machine)
 	slices.Sort(gone)
-	finalState, err := deviceauth.BuildMembershipState(latest, keep, gone, replacementPhone.Secret, e2e.NewKey(), recoveredEd, uint64(time.Now().UnixMilli()))
+	finalState, err := deviceauth.BuildMembershipStatePQ(latest, keep, gone, replacementPhone.MLKemPubs, replacementPhone.Secret, e2e.NewKey(), recoveredEd, recoveredMLDSASeed, uint64(time.Now().UnixMilli()))
 	mustLive(t, err)
-	finalLease, err := deviceauth.BuildLease(finalState, recoveredEd, uint64(time.Now().UnixMilli()))
+	finalLease, err := deviceauth.BuildLeasePQ(finalState, recoveredEd, recoveredMLDSASeed, uint64(time.Now().UnixMilli()))
 	mustLive(t, err)
 	livePutState(t, ctx, recoveredAPI, finalState, nil, finalLease)
-	_, err = recoveredAPI.DeleteMachineRecords(ctx, connect.NewRequest(&pb.DeleteMachineRecordsRequest{MachineId: machine}))
+	dmCh, err := auth.GetChallenge(ctx, connect.NewRequest(&pb.GetChallengeRequest{DeviceId: recoveredMember.ID}))
+	mustLive(t, err)
+	finalHash, err := finalState.Hash()
+	mustLive(t, err)
+	dmMsg := devicesec.MachineRecordsDeletionMessage(phone.Pin.Account, machine, finalHash[:], dmCh.Msg.Challenge)
+	dmPQSig, err := pqcrypto.MLDSA65Sign(recoveredMLDSASeed, dmMsg, devicesec.PQDeleteMachineCtx)
+	mustLive(t, err)
+	_, err = recoveredAPI.DeleteMachineRecords(ctx, connect.NewRequest(&pb.DeleteMachineRecordsRequest{
+		MachineId:   machine,
+		StateHash:   finalHash[:],
+		Challenge:   dmCh.Msg.Challenge,
+		Signature:   ed25519.Sign(recoveredEd, dmMsg),
+		PqSignature: dmPQSig,
+	}))
 	mustLive(t, err)
 	listed, err = recoveredAPI.ListRemoteSessions(ctx, connect.NewRequest(&pb.ListRemoteSessionsRequest{}))
 	mustLive(t, err)
@@ -580,12 +608,14 @@ func liveLocal(dir string) remoteagentv1connect.LocalServiceClient {
 func livePairCLI(t *testing.T, ctx context.Context, phone *remoteclient.Authority, bin string, env []string, duration time.Duration, replaces string) string {
 	t.Helper()
 	api := remoteagentv1connect.NewPairingServiceClient(http.DefaultClient, phone.Server, connect.WithInterceptors(bearerFor(phone.Token)))
-	key, err := e2e.NewPairKey()
+	key, err := e2e.NewPairKeyPQ()
 	mustLive(t, err)
 	trust, err := devicesec.PairTrustDescriptor(phone.Pin, phone.Member.ID)
 	mustLive(t, err)
-	commit := devicesec.PairDomainCommit(key.Public(), trust)
-	created, err := api.CreatePairing(ctx, connect.NewRequest(&pb.CreatePairingRequest{Commit: commit}))
+	var rI [32]byte
+	rI[0] = 0x55
+	commit := devicesec.PairPQCommit(key.Public(), trust, rI)
+	created, err := api.CreatePairing(ctx, connect.NewRequest(&pb.CreatePairingRequest{Commit: commit, InitiatorPublic: key.Public(), Trust: trust}))
 	mustLive(t, err)
 	cmd := exec.CommandContext(ctx, bin, "account", "join", (relay.PairLink{Code: created.Msg.Code, Commit: commit, Server: phone.Server}).URL("https://example.com"))
 	cmd.Env = env
@@ -614,37 +644,42 @@ func livePairCLI(t *testing.T, ctx context.Context, phone *remoteclient.Authorit
 		status = r.Msg
 		return status.State >= pb.PairingState_PAIRING_STATE_JOINED
 	})
-	candidate, err := devicesec.NewMember(status.DevicePublicKey, status.DeviceHpkePublicKey, devicesec.Kind(status.JoinerKind))
+	candidate, err := devicesec.NewMemberPQ(status.DevicePublicKey, status.DeviceHpkePublicKey, status.DeviceMlkemPublicKey, devicesec.Kind(status.JoinerKind))
 	mustLive(t, err)
-	approval, sig, err := e2e.NewPairApprovalReplacing(phone.Pin.Account, created.Msg.PairingId, phone.Ed, candidate.EdPublic[:], pb.DeviceKind_DEVICE_KIND_MACHINE, created.Msg.ExpiresMs, replaces)
+	approval, sig, pqSig, err := e2e.NewPairApprovalReplacingPQ(phone.Pin.Account, created.Msg.PairingId, phone.Ed, phone.MLDSASeed, candidate.EdPublic[:], pb.DeviceKind_DEVICE_KIND_MACHINE, created.Msg.ExpiresMs, replaces)
 	mustLive(t, err)
 	registration, err := proto.Marshal(&pb.DeviceRegistration{AccountPublicKey: phone.AccountPublicKey, DevicePublicKey: candidate.EdPublic[:], Kind: pb.DeviceKind_DEVICE_KIND_MACHINE, CreatedMs: time.Now().UnixMilli()})
 	mustLive(t, err)
 	auth := remoteagentv1connect.NewAuthServiceClient(http.DefaultClient, phone.Server)
-	_, err = auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: registration, Approval: approval, ApprovalSignature: sig}))
+	_, err = auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: registration, Approval: approval, ApprovalSignature: sig, ApprovalPqSignature: pqSig, DeviceMlkemPublicKey: status.DeviceMlkemPublicKey}))
 	mustLive(t, err)
 	secret := e2e.NewKey()
 	parent := phone.States[len(phone.States)-1]
-	state, err := deviceauth.BuildPairState(parent, candidate, status.DeviceHpkePublicKey, phone.Secret, secret, phone.Ed, uint64(time.Now().UnixMilli()))
+	phone.MLKemPubs[candidate.ID] = bytes.Clone(status.DeviceMlkemPublicKey)
+	state, err := deviceauth.BuildPairStatePQ(parent, candidate, phone.MLKemPubs, phone.Secret, secret, phone.Ed, phone.MLDSASeed, uint64(time.Now().UnixMilli()))
 	mustLive(t, err)
-	lease, err := deviceauth.BuildLease(state, phone.Ed, uint64(time.Now().UnixMilli()))
+	lease, err := deviceauth.BuildLeasePQ(state, phone.Ed, phone.MLDSASeed, uint64(time.Now().UnixMilli()))
 	mustLive(t, err)
 	lease.NotAfter = lease.IssuedAt + uint64(duration.Milliseconds())
-	// Marshal gives the canonical signing body; shorten and re-sign exactly
-	// the same public certificate format used by every endpoint.
-	lr, err := lease.MarshalBinary()
+	sb, err := lease.SigningBytes()
 	mustLive(t, err)
-	n := int(binary.BigEndian.Uint32(lr[:4]))
-	lease.Signature = ed25519.Sign(phone.Ed, lr[4:4+n])
+	lease.Signature = ed25519.Sign(phone.Ed, sb)
+	lease.PQSignature, err = pqcrypto.MLDSA65Sign(phone.MLDSASeed, sb, devicesec.PQLeaseContext)
+	mustLive(t, err)
 	livePutState(t, ctx, liveAPI(phone.Server, phone.Token), state, nil, lease)
 	phone.States = append(phone.States, state)
 	phone.Proofs = append(phone.Proofs, nil)
 	phone.Secret = secret
 	phone.Lease = lease
-	_, err = api.RevealPairing(ctx, connect.NewRequest(&pb.RevealPairingRequest{PairingId: created.Msg.PairingId, InitiatorPublic: key.Public(), Trust: trust}))
+	_, err = api.RevealPairing(ctx, connect.NewRequest(&pb.RevealPairingRequest{PairingId: created.Msg.PairingId, InitiatorNonce: rI[:]}))
 	mustLive(t, err)
-	transcript := devicesec.PairDomainTranscript(created.Msg.PairingId, key.Public(), status.JoinerPublic, status.DevicePublicKey, status.DeviceHpkePublicKey, int32(status.JoinerKind), trust)
-	secrets, err := key.Derive(status.JoinerPublic, transcript)
+	info := devicesec.PairPQHPKEInfo(created.Msg.PairingId, commit, key.Public(), trust, int32(status.JoinerKind), status.DevicePublicKey, status.DeviceHpkePublicKey, status.DeviceMlkemPublicKey)
+	ss, err := key.Decapsulate(status.JoinerKemEnc, info)
+	mustLive(t, err)
+	var rJ [32]byte
+	copy(rJ[:], status.JoinerNonce)
+	transcript := devicesec.PairPQTranscript(created.Msg.PairingId, commit, key.Public(), trust, status.JoinerKemEnc, int32(status.JoinerKind), status.DevicePublicKey, status.DeviceHpkePublicKey, status.DeviceMlkemPublicKey)
+	secrets, err := devicesec.DerivePQPairSecrets(ss, transcript, rI, rJ)
 	mustLive(t, err)
 	chain := []*pb.SecurityState{}
 	for i, s := range phone.States {
@@ -655,10 +690,10 @@ func livePairCLI(t *testing.T, ctx context.Context, phone *remoteclient.Authorit
 		}
 		chain = append(chain, entry)
 	}
-	lr, _ = lease.MarshalBinary()
-	payload, err := e2e.SealMessage(secrets.Key, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: created.Msg.PairingId, Sender: phone.Member.ID}, &pb.PairingPayload{Server: phone.Server, Approval: approval, ApprovalSignature: sig, SecurityStates: chain, AccountPublicKey: phone.AccountPublicKey, Lease: lr})
+	lr, _ := lease.MarshalBinary()
+	payload, err := e2e.SealMessage(secrets.Key, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: created.Msg.PairingId, Sender: phone.Member.ID}, &pb.PairingPayload{Server: phone.Server, Approval: approval, ApprovalSignature: sig, ApprovalPqSignature: pqSig, SecurityStates: chain, AccountPublicKey: phone.AccountPublicKey, Lease: lr})
 	mustLive(t, err)
-	_, err = api.ApprovePairing(ctx, connect.NewRequest(&pb.ApprovePairingRequest{PairingId: created.Msg.PairingId, Payload: payload, Approval: approval, ApprovalSignature: sig}))
+	_, err = api.ApprovePairing(ctx, connect.NewRequest(&pb.ApprovePairingRequest{PairingId: created.Msg.PairingId, Payload: payload, Approval: approval, ApprovalSignature: sig, ApprovalPqSignature: pqSig}))
 	mustLive(t, err)
 	if err := cmd.Wait(); err != nil {
 		t.Fatalf("account join failed: %v %s", err, output.String())

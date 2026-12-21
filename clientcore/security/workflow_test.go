@@ -473,23 +473,7 @@ func (h *fakeClientHarness) pump(effs []*corev1.Effect) {
 						})
 						continue
 					}
-					eph, err := ecdh.X25519().GenerateKey(rand.Reader)
-					if err != nil {
-						h.t.Fatal(err)
-					}
-					peer, err := ecdh.X25519().NewPublicKey(rec.XPublic)
-					if err != nil {
-						h.t.Fatal(err)
-					}
-					dh, err := eph.ECDH(peer)
-					if err != nil {
-						h.t.Fatal(err)
-					}
-					pairs = append(pairs, &corev1.SecurityEncapsulatedPair{
-						MemberId: rec.MemberId,
-						Enc:      slices.Clone(eph.PublicKey().Bytes()),
-						Dh:       dh,
-					})
+					h.t.Fatalf("unexpected non-PQ SecurityKeyEncapsulate recipient %s", rec.MemberId)
 				}
 				queue = append(queue, h.eng.HandleKeyEncapsulated(h.nowMs, &corev1.SecurityKeyEncapsulatedEvent{
 					OpId:  ke.OpId,
@@ -2794,39 +2778,34 @@ func fakeMachineJoinPairing(t *testing.T, relay *fakeRelay, code string, machMem
 		DeviceHpkePublicKey: machMem.XPublic[:],
 		ProtocolVersion:     testRelayVersion,
 	}
-	if pr.PairingVersion == 2 {
-		dk, err := mlkem.NewDecapsulationKey768(bytes.Repeat([]byte{seed + 5}, mlkem.SeedSize))
-		if err != nil {
-			t.Fatal(err)
-		}
-		mlkemPub := dk.EncapsulationKey().Bytes()
-		info := devicesec.PairPQHPKEInfo(
-			pr.PairingId, pr.Commit, pr.InitiatorPublic, pr.Trust,
-			int32(v1.DeviceKind_DEVICE_KIND_MACHINE), machMem.EdPublic[:], machMem.XPublic[:], mlkemPub,
-		)
-		ek, err := mlkem.NewEncapsulationKey768(pr.InitiatorPublic[:devicesec.MLKEM768PublicKeySize])
-		if err != nil {
-			t.Fatal(err)
-		}
-		xPub, err := ecdh.X25519().NewPublicKey(pr.InitiatorPublic[devicesec.MLKEM768PublicKeySize:])
-		if err != nil {
-			t.Fatal(err)
-		}
-		hPub, err := hpke.NewHybridPublicKey(ek, xPub)
-		if err != nil {
-			t.Fatal(err)
-		}
-		enc, _, err := hpke.NewSender(hPub, hpke.HKDFSHA256(), hpke.ExportOnly(), info)
-		if err != nil {
-			t.Fatal(err)
-		}
-		req.JoinerKemEnc = enc
-		req.JoinerNonce = bytes.Repeat([]byte{seed + 6}, 32)
-		req.DeviceMlkemPublicKey = mlkemPub
-	} else {
-		machEphem, _ := ecdh.X25519().NewPrivateKey(bytes.Repeat([]byte{seed}, 32))
-		req.JoinerPublic = machEphem.PublicKey().Bytes()
+	dk, err := mlkem.NewDecapsulationKey768(bytes.Repeat([]byte{seed + 5}, mlkem.SeedSize))
+	if err != nil {
+		t.Fatal(err)
 	}
+	mlkemPub := dk.EncapsulationKey().Bytes()
+	info := devicesec.PairPQHPKEInfo(
+		pr.PairingId, pr.Commit, pr.InitiatorPublic, pr.Trust,
+		int32(v1.DeviceKind_DEVICE_KIND_MACHINE), machMem.EdPublic[:], machMem.XPublic[:], mlkemPub,
+	)
+	ek, err := mlkem.NewEncapsulationKey768(pr.InitiatorPublic[:devicesec.MLKEM768PublicKeySize])
+	if err != nil {
+		t.Fatal(err)
+	}
+	xPub, err := ecdh.X25519().NewPublicKey(pr.InitiatorPublic[devicesec.MLKEM768PublicKeySize:])
+	if err != nil {
+		t.Fatal(err)
+	}
+	hPub, err := hpke.NewHybridPublicKey(ek, xPub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	enc, _, err := hpke.NewSender(hPub, hpke.HKDFSHA256(), hpke.ExportOnly(), info)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.JoinerKemEnc = enc
+	req.JoinerNonce = bytes.Repeat([]byte{seed + 6}, 32)
+	req.DeviceMlkemPublicKey = mlkemPub
 	joinBytes, _ := proto.Marshal(req)
 	if _, rpcErr := relay.call(corev1.RelayRpcMethod_RELAY_RPC_METHOD_JOIN_PAIRING, "", joinBytes); rpcErr != nil {
 		t.Fatalf("machine join failed: %+v", rpcErr)

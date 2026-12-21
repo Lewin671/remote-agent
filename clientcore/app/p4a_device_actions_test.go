@@ -4,13 +4,17 @@ import (
 	"bytes"
 	"crypto/ecdh"
 	"crypto/ed25519"
+	"crypto/hpke"
+	"crypto/mlkem"
 	"crypto/rand"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/machine"
 	"github.com/Lewin671/remote-agent/clientcore/domain/schedule"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
+	"github.com/Lewin671/remote-agent/clientcore/pqverify"
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
@@ -61,6 +65,7 @@ type p4aSecHarness struct {
 	server       string
 	selfID       string
 	machineID    string
+	selfActor    appTestActor
 	edPub        ed25519.PublicKey
 	edPriv       ed25519.PrivateKey
 	xPub         []byte
@@ -78,85 +83,22 @@ func newP4ASecHarness(t *testing.T, withMachine bool) *p4aSecHarness {
 	t.Helper()
 	nowMs := int64(1_760_000_000_000)
 	server := "https://ra.example.com"
-	edPub, edPriv, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	xPriv, err := ecdh.X25519().GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	xPub := xPriv.PublicKey().Bytes()
-	recEdPub, _, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	selfMember, err := devicesec.NewMember(edPub, xPub, devicesec.Client)
-	if err != nil {
-		t.Fatal(err)
-	}
-	domain := devicesec.Digest("p4a-test-domain", edPub)
-	var epochSecret [32]byte
-	if _, err := rand.Read(epochSecret[:]); err != nil {
-		t.Fatal(err)
-	}
-	u0, err := devicesec.NewGenesis(selfMember.ID, domain, selfMember, [32]byte(recEdPub), epochSecret[:], uint64(nowMs-2_000), appTestHPKE{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb0, err := u0.SigningBytes()
-	if err != nil {
-		t.Fatal(err)
-	}
-	u0.Signature = ed25519.Sign(edPriv, sb0)
-	s0Raw, err := u0.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
-	s0, err := devicesec.ParseState(s0Raw)
-	if err != nil {
-		t.Fatal(err)
-	}
+	self := newAppTestActor(t, 0x61)
+	recActor := newAppTestActor(t, 0x62)
+	domain := devicesec.Digest("p4a-test-domain", self.edP)
+	epochSecret := bytes.Repeat([]byte{0x63}, 32)
+	s0, s0Raw := buildAppPQGenesis(t, self.id, domain, self, recActor, epochSecret, uint64(nowMs-2_000))
 	states := []*v1.SecurityState{{State: s0Raw}}
 	rawStates := [][]byte{s0Raw}
 	proofs := [][]byte{nil}
 	head := s0
 	var machineID string
 	if withMachine {
-		mEdPub, _, err := ed25519.GenerateKey(rand.Reader)
-		if err != nil {
-			t.Fatal(err)
-		}
-		mXPriv, err := ecdh.X25519().GenerateKey(rand.Reader)
-		if err != nil {
-			t.Fatal(err)
-		}
-		mMember, err := devicesec.NewMember(mEdPub, mXPriv.PublicKey().Bytes(), devicesec.Machine)
-		if err != nil {
-			t.Fatal(err)
-		}
-		machineID = mMember.ID
-		var epoch1 [32]byte
-		if _, err := rand.Read(epoch1[:]); err != nil {
-			t.Fatal(err)
-		}
-		u1, err := devicesec.NewMembershipState(head, []devicesec.Member{selfMember, mMember}, nil, epoch1[:], epoch1[:], uint64(nowMs-1_500), appTestHPKE{}, rand.Reader)
-		if err != nil {
-			t.Fatal(err)
-		}
-		sb1, err := u1.SigningBytes()
-		if err != nil {
-			t.Fatal(err)
-		}
-		u1.Signature = ed25519.Sign(edPriv, sb1)
-		s1Raw, err := u1.MarshalBinary()
-		if err != nil {
-			t.Fatal(err)
-		}
-		s1, err := devicesec.ParseState(s1Raw)
-		if err != nil {
-			t.Fatal(err)
-		}
+		mach := newAppTestActor(t, 0x64)
+		machineID = mach.id
+		epoch1 := bytes.Repeat([]byte{0x65}, 32)
+		actors := map[string]appTestActor{self.id: self, mach.id: mach}
+		s1, s1Raw := buildAppPQNextState(t, head, self, []devicesec.Member{self.member(devicesec.Client), mach.member(devicesec.Machine)}, nil, epochSecret, epoch1, uint64(nowMs-1_500), actors)
 		states = append(states, &v1.SecurityState{State: s1Raw})
 		rawStates = append(rawStates, s1Raw)
 		proofs = append(proofs, nil)
@@ -167,28 +109,20 @@ func newP4ASecHarness(t *testing.T, withMachine bool) *p4aSecHarness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	lease, err := devicesec.NewLease(head, uint64(nowMs-1_000))
-	if err != nil {
-		t.Fatal(err)
-	}
-	lb, err := lease.SigningBytes()
-	if err != nil {
-		t.Fatal(err)
-	}
-	lease.Signature = ed25519.Sign(edPriv, lb)
-	leaseRaw, err := lease.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
+	leaseRaw := buildAppPQLease(t, head, self, uint64(nowMs-1_000))
 
 	rec := &security.PersistedRecord{
-		Server:         server,
-		Pin:            pin,
-		MemberID:       selfMember.ID,
-		Member:         true,
-		States:         rawStates,
-		RecoveryProofs: proofs,
-		Lease:          leaseRaw,
+		Server:            server,
+		Pin:               pin,
+		MemberID:          self.id,
+		Member:            true,
+		States:            rawStates,
+		RecoveryProofs:    proofs,
+		Lease:             leaseRaw,
+		DeviceMLKemPub:    slices.Clone(self.mlkemPub),
+		AuthorityMLDSAPub: slices.Clone(self.mldsaPub),
+		PQBindSeq:         1,
+		PQBindUploadedSeq: 1,
 	}
 	recBytes, err := rec.Encode()
 	if err != nil {
@@ -200,12 +134,13 @@ func newP4ASecHarness(t *testing.T, withMachine bool) *p4aSecHarness {
 		core:       New(),
 		nowMs:      nowMs,
 		server:     server,
-		selfID:     selfMember.ID,
+		selfID:     self.id,
 		machineID:  machineID,
-		edPub:      edPub,
-		edPriv:     edPriv,
-		xPub:       xPub,
-		xPriv:      xPriv,
+		selfActor:  self,
+		edPub:      self.edP,
+		edPriv:     self.ed,
+		xPub:       slices.Clone(self.xPub[:]),
+		xPriv:      self.x,
 		domain:     domain,
 		states:     states,
 		leaseRaw:   leaseRaw,
@@ -300,21 +235,23 @@ func (h *p4aSecHarness) pumpUntil(initial *corev1.EffectBatch, stopAt func(*core
 				}}},
 			}
 		} else if ks := eff.GetSecurity().GetSecurityKeySign(); ks != nil {
-			sig := ed25519.Sign(h.edPriv, ks.Message)
+			var sig []byte
+			if ks.KeyKind == corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_MLDSA {
+				var err error
+				sig, err = pqverify.SignWithSeed(h.selfActor.mldsaSeed, ks.Message, ks.Context)
+				if err != nil {
+					h.t.Fatal(err)
+				}
+			} else {
+				sig = ed25519.Sign(h.edPriv, ks.Message)
+			}
 			reply = &corev1.Event{
 				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{
 					SecurityKeySigned: &corev1.SecurityKeySignedEvent{OpId: ks.OpId, Signature: sig},
 				}}},
 			}
 		} else if ka := eff.GetSecurity().GetSecurityKeyAgree(); ka != nil {
-			peerPub, err := ecdh.X25519().NewPublicKey(ka.PeerPublic)
-			if err != nil {
-				h.t.Fatalf("peer pubkey: %v", err)
-			}
-			shared, err := h.xPriv.ECDH(peerPub)
-			if err != nil {
-				h.t.Fatalf("ecdh: %v", err)
-			}
+			shared := h.selfActor.agreeEffect(h.t, ka)
 			reply = &corev1.Event{
 				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeyAgreed{
 					SecurityKeyAgreed: &corev1.SecurityKeyAgreedEvent{OpId: ka.OpId, Shared: shared},
@@ -323,7 +260,7 @@ func (h *p4aSecHarness) pumpUntil(initial *corev1.EffectBatch, stopAt func(*core
 		} else if ke := eff.GetSecurity().GetSecurityKeyEncapsulate(); ke != nil {
 			pairs := make([]*corev1.SecurityEncapsulatedPair, 0, len(ke.Recipients))
 			for _, rec := range ke.Recipients {
-				ephem, err := ecdh.X25519().GenerateKey(rand.Reader)
+				ek, err := mlkem.NewEncapsulationKey768(rec.MlkemPublic)
 				if err != nil {
 					h.t.Fatal(err)
 				}
@@ -331,14 +268,22 @@ func (h *p4aSecHarness) pumpUntil(initial *corev1.EffectBatch, stopAt func(*core
 				if err != nil {
 					h.t.Fatal(err)
 				}
-				dh, err := ephem.ECDH(peerPub)
+				hpk, err := hpke.NewHybridPublicKey(ek, peerPub)
+				if err != nil {
+					h.t.Fatal(err)
+				}
+				enc, sender, err := hpke.NewSender(hpk, hpke.HKDFSHA256(), hpke.ExportOnly(), rec.Info)
+				if err != nil {
+					h.t.Fatal(err)
+				}
+				exported, err := sender.Export(string(rec.ExportLabel), 32)
 				if err != nil {
 					h.t.Fatal(err)
 				}
 				pairs = append(pairs, &corev1.SecurityEncapsulatedPair{
-					MemberId: rec.MemberId,
-					Enc:      ephem.PublicKey().Bytes(),
-					Dh:       dh,
+					MemberId:    rec.MemberId,
+					Enc:         enc,
+					ExportedKey: exported,
 				})
 			}
 			reply = &corev1.Event{
@@ -391,6 +336,10 @@ func (h *p4aSecHarness) execStorage(st *corev1.SecurityStorageEffect) *corev1.Se
 		res.DeviceEdPub = h.edPub
 		res.HasDeviceX = len(h.xPub) > 0
 		res.DeviceXPub = h.xPub
+		res.HasDeviceMlkem = len(h.selfActor.mlkemPub) > 0
+		res.DeviceMlkemPub = h.selfActor.mlkemPub
+		res.HasDeviceMldsa = len(h.selfActor.mldsaPub) > 0
+		res.DeviceMldsaPub = h.selfActor.mldsaPub
 		res.LoginToken = h.loginToken
 		res.LoginTokenExpiresMs = h.nowMs + 7*24*3600_000
 		for _, entry := range h.storage {
@@ -817,12 +766,14 @@ func TestRemoveDeviceAndDeleteMachineRecordsActions(t *testing.T) {
 		h.rpcHandler = func(eff *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
 			switch eff.Method {
 			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES:
-				if holdRefresh {
+				var req v1.ListDevicesRequest
+				_ = proto.Unmarshal(eff.RequestBytes, &req)
+				if holdRefresh && !req.IncludePqKeys {
 					return nil
 				}
 				return okRPC(eff.OpId, &v1.ListDevicesResponse{
 					Devices: []*v1.Device{
-						{Id: h.selfID, Kind: v1.DeviceKind_DEVICE_KIND_CLIENT},
+						{Id: h.selfID, Kind: v1.DeviceKind_DEVICE_KIND_CLIENT, MlkemPublicKey: h.selfActor.mlkemPub},
 						{Id: h.machineID, Kind: v1.DeviceKind_DEVICE_KIND_MACHINE},
 					},
 				})

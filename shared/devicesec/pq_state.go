@@ -373,52 +373,7 @@ func NewStateForCorePQ(c Core, secret, prevSecret []byte, wrapByMember map[strin
 	return s, nil
 }
 
-// NewPQUpgradeCore builds the Core for a 3 -> 4 PQ upgrade transition (before signing).
-// mlkemHashByMember must provide a non-zero MLKemPubHash for every current member.
-func NewPQUpgradeCore(parent State, mlkemHashByMember map[string]Hash, authorityPQPub, recoveryPQPub []byte, newRecoveryEd [32]byte, secret []byte, now uint64) (Core, Hash, error) {
-	if parent.Core.EffectiveVersion() != StateVersionV3 || newRecoveryEd == [32]byte{} || newRecoveryEd == parent.Core.RecoveryEd || len(secret) != 32 {
-		return Core{}, Hash{}, ErrInvalid
-	}
-	authPQHash, err := PQPubHashMLDSA65(authorityPQPub)
-	if err != nil {
-		return Core{}, Hash{}, err
-	}
-	recPQHash, err := PQPubHashMLDSA65(recoveryPQPub)
-	if err != nil {
-		return Core{}, Hash{}, err
-	}
-	ph, err := parent.Hash()
-	if err != nil {
-		return Core{}, Hash{}, err
-	}
-	members := make([]Member, len(parent.Core.Members))
-	for i, pm := range parent.Core.Members {
-		h, ok := mlkemHashByMember[pm.ID]
-		if !ok || h == (Hash{}) {
-			return Core{}, Hash{}, ErrInvalid
-		}
-		pm.MLKemPubHash = h
-		members[i] = pm
-	}
-	c := Core{
-		Version:         StateVersionPQ,
-		Account:         parent.Core.Account,
-		Domain:          parent.Core.Domain,
-		Epoch:           parent.Core.Epoch + 1,
-		Parent:          ph,
-		ContentEpoch:    parent.Core.ContentEpoch + 1,
-		IssuedAt:        max(now, parent.Core.IssuedAt),
-		AuthorityID:     parent.Core.AuthorityID,
-		AuthorityPQHash: authPQHash,
-		RecoveryEd:      newRecoveryEd,
-		RecoveryPQHash:  recPQHash,
-		Members:         members,
-		Removed:         slices.Clone(parent.Core.Removed),
-	}
-	return PreparePQCore(c, secret)
-}
-
-// SealPQPrevSecret is an alias for SealPrevSecret used on 3 -> 4 and 4 -> 4 content rotations.
+// SealPQPrevSecret is an alias for SealPrevSecret used on 4 -> 4 content rotations.
 func SealPQPrevSecret(newSecret, oldSecret []byte, random io.Reader) ([]byte, error) {
 	return SealPrevSecret(newSecret, oldSecret, random)
 }

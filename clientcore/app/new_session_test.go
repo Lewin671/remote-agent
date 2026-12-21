@@ -127,7 +127,7 @@ func seedOneMachine(t *testing.T, c *Core) uint64 {
 				Machines: []*corev1.DemoMachine{
 					testrelay.DemoMachine("m-1", true, 0, &v1.MachineMeta{
 						Hostname:        "Workstation",
-						ProtocolVersion: 18,
+						ProtocolVersion: 19,
 						Agents: []*v1.AgentInfo{
 							{Agent: v1.Agent_AGENT_CODEX, DefaultMode: v1.ApprovalMode_APPROVAL_MODE_ASK},
 							{Agent: v1.Agent_AGENT_CLAUDE, DefaultMode: v1.ApprovalMode_APPROVAL_MODE_ASK},
@@ -546,7 +546,7 @@ func TestHomeLoadMoreEndedShortPageAndInFlightGuard(t *testing.T) {
 	// First page has only 2 ended sessions out of 50 reported on the machine summary.
 	deliverAppRefreshGuarded(t, g, nowMs+30, ops,
 		[]*v1.Machine{fx.MachineWire(fx.M1, true, 0, &v1.MachineMeta{
-			Hostname: "Mac1", ProtocolVersion: 18,
+			Hostname: "Mac1", ProtocolVersion: 19,
 			Projects: []*v1.ProjectSummary{{Path: "/repo", Ended: 50}},
 		})},
 		[]*v1.RemoteSession{
@@ -787,7 +787,7 @@ func TestFailedProjectPrefsReconciledOnRemoteUpdate(t *testing.T) {
 	g := newRenderCompletenessGuard(c)
 	ops := testrelay.MustFindRefreshOps(t, bReady.Effects)
 	deliverAppRefreshGuarded(t, g, nowMs+30, ops,
-		[]*v1.Machine{fx.MachineWire(fx.M1, true, 0, &v1.MachineMeta{Hostname: "Mac1", ProtocolVersion: 18})},
+		[]*v1.Machine{fx.MachineWire(fx.M1, true, 0, &v1.MachineMeta{Hostname: "Mac1", ProtocolVersion: 19})},
 		[]*v1.RemoteSession{
 			fx.SessionWire("s1", fx.M1, 1, 0, 0, &v1.Session{Id: "s1", Cwd: "/work/alpha", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_EXITED}, nil),
 			fx.SessionWire("s2", fx.M1, 1, 0, 0, &v1.Session{Id: "s2", Cwd: "/work/beta", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_EXITED}, nil),
@@ -1615,7 +1615,7 @@ func TestNewSessionNoticeActionLabelsAndModelPanelRules(t *testing.T) {
 				Online: true,
 				Meta: &v1.MachineMeta{
 					Hostname:        "Workstation",
-					ProtocolVersion: 18,
+					ProtocolVersion: 19,
 					Agents: []*v1.AgentInfo{
 						{Agent: v1.Agent_AGENT_CODEX, DefaultMode: v1.ApprovalMode_APPROVAL_MODE_ASK},
 						{Agent: v1.Agent_AGENT_CLAUDE, DefaultMode: v1.ApprovalMode_APPROVAL_MODE_ASK},

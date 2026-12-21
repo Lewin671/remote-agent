@@ -350,19 +350,11 @@ func createStore(db *sql.DB) error {
 	return tx.Commit()
 }
 
-// InitEndpoint verifies a chain from the pinned genesis and stores the local
-// device state. An empty path keeps it in memory.
-func InitEndpoint(path string, pin devicesec.Pin, states []devicesec.State, proofs []*devicesec.RecoveryStatement, id string, edSeed, xPrivate []byte, leases ...devicesec.LeaseCertificate) (*Endpoint, error) {
-	return InitEndpointPQ(path, pin, states, proofs, id, edSeed, xPrivate, nil, leases...)
-}
-
-// InitEndpointPQ verifies a classic or PQ chain from the pinned genesis and stores
-// the local device state alongside the device's 64-byte ML-KEM-768 seed.
+// InitEndpointPQ verifies a chain (which may start from a historical v3 genesis
+// and must have a PQ head) and stores the local device state alongside the
+// device's 64-byte ML-KEM-768 seed.
 func InitEndpointPQ(path string, pin devicesec.Pin, states []devicesec.State, proofs []*devicesec.RecoveryStatement, id string, edSeed, xPrivate, mlkemSeed []byte, leases ...devicesec.LeaseCertificate) (*Endpoint, error) {
-	if len(edSeed) != 32 || devicesec.ID(ed25519.NewKeyFromSeed(edSeed).Public().(ed25519.PublicKey)) != id || len(xPrivate) != 32 {
-		return nil, devicesec.ErrInvalid
-	}
-	if len(mlkemSeed) > 0 && len(mlkemSeed) != devicesec.MLKEM768SeedSize {
+	if len(edSeed) != 32 || devicesec.ID(ed25519.NewKeyFromSeed(edSeed).Public().(ed25519.PublicKey)) != id || len(xPrivate) != 32 || len(mlkemSeed) != devicesec.MLKEM768SeedSize {
 		return nil, devicesec.ErrInvalid
 	}
 	pqKeys, err := verifyChain(pin, states, proofs)
@@ -370,7 +362,10 @@ func InitEndpointPQ(path string, pin devicesec.Pin, states []devicesec.State, pr
 		return nil, err
 	}
 	head := states[len(states)-1]
-	secret, err := OpenGrantAny(pin, head, id, xPrivate, mlkemSeed)
+	if !head.Core.IsPQ() {
+		return nil, devicesec.ErrInvalid
+	}
+	secret, err := OpenGrantPQ(pin, head, id, xPrivate, mlkemSeed)
 	if err != nil {
 		return nil, err
 	}
@@ -866,6 +861,9 @@ func (e *Endpoint) validate() error {
 		return ErrStorage
 	}
 	head := chainHead(*r)
+	if !head.Core.IsPQ() {
+		return ErrStorage
+	}
 	_, present := head.Core.Member(r.MemberID)
 	if present != r.Member {
 		return ErrStorage
@@ -874,7 +872,7 @@ func (e *Endpoint) validate() error {
 		if len(r.Secret) != 32 {
 			return ErrStorage
 		}
-		secret, err := OpenGrantAny(r.Pin, head, r.MemberID, r.XPrivate, r.MLKemSeed)
+		secret, err := OpenGrantPQ(r.Pin, head, r.MemberID, r.XPrivate, r.MLKemSeed)
 		if err != nil || !bytes.Equal(secret, r.Secret) {
 			return ErrStorage
 		}
@@ -1088,7 +1086,7 @@ func (e *Endpoint) PQBindPayload() (mlkemPub []byte, seq uint64, sig []byte, err
 }
 
 // PeerPSK returns the 32-byte peerwire PQ pre-shared key derived from the current
-// content secret when the installed head is PQ, or nil for classic v3 heads.
+// content secret for the installed PQ head.
 func (e *Endpoint) PeerPSK() ([]byte, error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -1096,10 +1094,7 @@ func (e *Endpoint) PeerPSK() ([]byte, error) {
 		return nil, devicesec.ErrUntrusted
 	}
 	head := chainHead(e.data)
-	if !head.Core.IsPQ() {
-		return nil, nil
-	}
-	if len(e.data.Secret) != 32 {
+	if !head.Core.IsPQ() || len(e.data.Secret) != 32 {
 		return nil, devicesec.ErrUntrusted
 	}
 	h := e.cachedHeadHash
@@ -1195,12 +1190,15 @@ func (e *Endpoint) InstallWithLease(states []devicesec.State, proofs []*devicese
 		if proofs[i] != nil {
 			cacheDerivableKeys(&next)
 		}
+		if !s.Core.IsPQ() {
+			return devicesec.ErrInvalid
+		}
 		if err := devicesec.VerifyTransitionWithPQ(prev, s, proofs[i], &next.PQKeys); err != nil {
 			return err
 		}
 		_, member := s.Core.Member(d.MemberID)
 		if member {
-			secret, err := OpenGrantAny(d.Pin, s, d.MemberID, d.XPrivate, d.MLKemSeed)
+			secret, err := OpenGrantPQ(d.Pin, s, d.MemberID, d.XPrivate, d.MLKemSeed)
 			if err != nil {
 				return err
 			}
@@ -1441,8 +1439,8 @@ func (e *Endpoint) cacheChainKeys() error {
 		if !ok {
 			break
 		}
-		if s.Core.ContentEpoch == ep {
-			key, err := OpenGrantAny(d.Pin, s, d.MemberID, d.XPrivate, d.MLKemSeed)
+		if s.Core.ContentEpoch == ep && s.Core.IsPQ() {
+			key, err := OpenGrantPQ(d.Pin, s, d.MemberID, d.XPrivate, d.MLKemSeed)
 			if err == nil {
 				d.ContentKeys[ep] = key
 			}

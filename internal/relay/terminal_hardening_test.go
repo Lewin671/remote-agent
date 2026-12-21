@@ -403,7 +403,7 @@ func TestAdmissionWaiterStopDecrementsActiveAndCancelsPC(t *testing.T) {
 				c := &conn{r: r}
 				keys := initializeTestSecurityKeys(t, c)
 				pin, head, selfID := c.security.endpoint.Snapshot()
-				c.acct.Security = &SecurityConfig{XPrivate: keys.x}
+				c.acct.Security = &SecurityConfig{XPrivate: keys.x, MLKemSeed: keys.mlkemSeed}
 				hash, err := head.Hash()
 				if err != nil {
 					t.Fatal(err)
@@ -422,11 +422,11 @@ func TestAdmissionWaiterStopDecrementsActiveAndCancelsPC(t *testing.T) {
 				defer ep.admission.close()
 
 				clientID := head.Core.AuthorityID
-				lease, err := deviceauth.BuildLease(head, keys.phone, head.Core.IssuedAt)
+				lease, err := deviceauth.BuildLeasePQ(head, keys.phone, keys.phoneMLDSASeed, head.Core.IssuedAt)
 				if err != nil {
 					t.Fatal(err)
 				}
-				clientEndpoint, err := deviceauth.InitEndpoint("", pin, keys.states, make([]*devicesec.RecoveryStatement, len(keys.states)), clientID, keys.phone.Seed(), keys.phoneX, lease)
+				clientEndpoint, err := deviceauth.InitEndpointPQ("", pin, keys.states, make([]*devicesec.RecoveryStatement, len(keys.states)), clientID, keys.phone.Seed(), keys.phoneX, keys.phoneMLKemSeed, lease)
 				if err != nil {
 					t.Fatal(err)
 				}

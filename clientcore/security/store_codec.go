@@ -38,12 +38,11 @@ const (
 	PendingOpKindState         PendingOpKind = "state"
 	PendingOpKindDeleteRecords PendingOpKind = "delete-records"
 
-	PendingOpActionNone      PendingOpAction = ""
-	PendingOpActionRecovery  PendingOpAction = "recovery"
-	PendingOpActionPair      PendingOpAction = "pair"
-	PendingOpActionRemove    PendingOpAction = "remove"
-	PendingOpActionHandoff   PendingOpAction = "handoff"
-	PendingOpActionUpgradePQ PendingOpAction = "upgrade-pq"
+	PendingOpActionNone     PendingOpAction = ""
+	PendingOpActionRecovery PendingOpAction = "recovery"
+	PendingOpActionPair     PendingOpAction = "pair"
+	PendingOpActionRemove   PendingOpAction = "remove"
+	PendingOpActionHandoff  PendingOpAction = "handoff"
 
 	PendingOpPhaseNone      PendingOpPhase = ""
 	PendingOpPhasePrepared  PendingOpPhase = "PREPARED"

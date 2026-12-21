@@ -191,7 +191,7 @@ func (ts *testServer) signup(t *testing.T, keys *e2e.Keys, kind pb.DeviceKind, p
 	t.Helper()
 	pub, priv, _ := ed25519.GenerateKey(nil)
 	reg, _ := proto.Marshal(&pb.DeviceRegistration{AccountPublicKey: keys.AccountPublicKey(), DevicePublicKey: pub, Kind: kind})
-	res, err := ts.auth.RegisterDevice(context.Background(), connect.NewRequest(&pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: reg, Signature: keys.SignRegistration(reg), SignupProof: proof}))
+	res, err := ts.auth.RegisterDevice(context.Background(), connect.NewRequest(&pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: reg, Signature: keys.SignRegistration(reg), SignupProof: proof, DeviceMlkemPublicKey: testMLKemPub(t)}))
 	if err == nil {
 		ts.rememberKey(res.Msg.DeviceId, priv)
 	}
@@ -263,7 +263,7 @@ func TestOpenSignup(t *testing.T) {
 	stolen, _ := proto.Marshal(&pb.DeviceRegistration{AccountPublicKey: thief.AccountPublicKey(), DevicePublicKey: takenReg.DevicePublicKey, Kind: machine})
 	again := ts.proof(t)
 	for range signupsPerHour + 1 {
-		_, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: stolen, Signature: thief.SignRegistration(stolen), SignupProof: again}))
+		_, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: stolen, Signature: thief.SignRegistration(stolen), SignupProof: again, DeviceMlkemPublicKey: testMLKemPub(t)}))
 		if connect.CodeOf(err) != connect.CodePermissionDenied || !strings.Contains(err.Error(), "another account") {
 			t.Fatalf("another account's device key: %v", err)
 		}
@@ -660,10 +660,11 @@ func TestAdminDeleteInvalidatesSecurityHeadCacheAndDataVersion(t *testing.T) {
 	}
 	regSig := ts.keys.SignRegistration(regBytes)
 	res, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
-		ProtocolVersion: relayproto.Version,
-		Registration:    regBytes,
-		Signature:       regSig,
-		SetupToken:      "setup",
+		ProtocolVersion:      relayproto.Version,
+		Registration:         regBytes,
+		Signature:            regSig,
+		SetupToken:           "setup",
+		DeviceMlkemPublicKey: testMLKemPub(t),
 	}))
 	if err != nil {
 		t.Fatalf("recreate account after admin delete: %v", err)
@@ -675,11 +676,28 @@ func TestAdminDeleteInvalidatesSecurityHeadCacheAndDataVersion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	_, mlkemPub, err := deviceauth.NewMLKEM768Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	mlkemHash, err := devicesec.PQPubHashMLKEM768(mlkemPub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mldsaSeed, mldsaPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, recMLDSAPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		t.Fatal(err)
+	}
 	member, err := devicesec.NewMember(newPub, xpub, devicesec.Client)
 	if err != nil {
 		t.Fatal(err)
 	}
-	genesis, err := deviceauth.BuildGenesis(acctID, devicesec.Digest("test/domain", []byte("recreated")), member, [32]byte{0x44}, bytes.Repeat([]byte{0x22}, 32), newPriv, uint64(time.Now().UnixMilli()))
+	member.MLKemPubHash = mlkemHash
+	genesis, err := deviceauth.BuildGenesisPQ(acctID, devicesec.Digest("test/domain", []byte("recreated")), member, mlkemPub, [32]byte{0x44}, recMLDSAPub, bytes.Repeat([]byte{0x22}, 32), newPriv, mldsaSeed, mldsaPub, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}

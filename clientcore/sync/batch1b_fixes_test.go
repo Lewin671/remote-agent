@@ -288,7 +288,7 @@ func TestOnKeySignDoneFailureNotifiesCoordAndActiveStepCtxGuards(t *testing.T) {
 	daemon := newDirectTestActor(t, 12, 2)
 	var dom [32]byte
 	dom[0] = 0x42
-	_, headHash, epoch, _, _ := makeDirectTestChain(t, "00000000000000000000000000000001", dom, client, daemon, now)
+	_, headHash, epoch, _, _, psk := makeDirectTestChain(t, "00000000000000000000000000000001", dom, client, daemon, now)
 
 	c := e.ensureTransportCoord()
 	c.Configure(now, transport.CoordConfig{
@@ -312,6 +312,7 @@ func TestOnKeySignDoneFailureNotifiesCoordAndActiveStepCtxGuards(t *testing.T) {
 		SelfID:        client.id,
 		SelfEdPub:     client.signPub,
 		SelfXPub:      client.xPub,
+		PeerPSK:       psk,
 		Members: []transport.CoordMember{
 			{ID: client.id, EdPub: client.signPub, XPub: client.xPub, Self: true, Kind: transport.MemberKindClient},
 			{ID: daemon.id, EdPub: daemon.signPub, XPub: daemon.xPub, Kind: transport.MemberKindMachine},

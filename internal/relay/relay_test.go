@@ -348,7 +348,7 @@ func setupWithHandler(t *testing.T, wrap func(http.Handler) http.Handler, config
 		t.Fatal(err)
 	}
 	e.acct = &relay.Account{Server: authority.Server, Root: authority.Root, DeviceSeed: med.Seed(), DeviceID: machine.ID,
-		Security: &relay.SecurityConfig{Pin: authority.Pin, XPrivate: mx}}
+		Security: &relay.SecurityConfig{Pin: authority.Pin, XPrivate: mx, MLKemSeed: machine.MLKemSeed}}
 	if err := machine.Endpoint.Save(filepath.Join(os.Getenv("REMOTE_AGENT_HOME"), "security-v4.db")); err != nil {
 		t.Fatal(err)
 	}

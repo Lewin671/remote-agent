@@ -84,7 +84,8 @@ func driveEstablishedPair(t *testing.T) (*Coordinator, *coordActor, *coordActor,
 	domain := sha256.Sum256([]byte("d-pair"))
 	headHash := sha256.Sum256([]byte("h-pair"))
 	acct := "00000000000000000000000000000001"
-	codec, err := peerwire.NewCodec(acct, domain, headHash, 1, 18, false, nil)
+	psk := bytes.Repeat([]byte{0x42}, 32)
+	codec, err := peerwire.NewCodec(acct, domain, headHash, 1, 19, psk)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,14 +93,14 @@ func driveEstablishedPair(t *testing.T) (*Coordinator, *coordActor, *coordActor,
 	coord := NewCoordinator(CoordConfig{
 		Supported:       true,
 		Account:         acct,
-		ProtocolVersion: 18,
+		ProtocolVersion: 19,
 	})
 	coord.ProvideRandomBytes(now, testOSRandom(CoordEntropyRefillBytes))
 	coord.SetMainLeg(now, true)
 	effs := coord.OnSecuritySnapshot(now, CoordSecuritySnapshot{
 		Member: true, Account: acct, Domain: domain,
 		Head: "head-pair", HeadHash: headHash, Epoch: 1, StartedAt: now, LeaseNotAfter: now + 600_000,
-		SelfID: client.id, SelfEdPub: client.signPub, SelfXPub: client.xPub,
+		SelfID: client.id, SelfEdPub: client.signPub, SelfXPub: client.xPub, PeerPSK: psk,
 		Members: []CoordMember{
 			{ID: client.id, EdPub: client.signPub, XPub: client.xPub, Self: true, Kind: MemberKindClient},
 			{ID: daemon.id, EdPub: daemon.signPub, XPub: daemon.xPub, Kind: MemberKindMachine},

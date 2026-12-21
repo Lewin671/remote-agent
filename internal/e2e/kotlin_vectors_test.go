@@ -97,39 +97,12 @@ func TestKotlinVectors(t *testing.T) {
 		t.Error("login signature does not verify")
 	}
 
+	// Classic v1 pairing envelope from legacy Kotlin vector must now be rejected with ErrVersion.
 	p := v.Pairing
-	ik, err := pairKeyFrom(unhex(t, p.InitiatorPrivate))
-	if err != nil {
-		t.Fatal(err)
-	}
-	jk, err := pairKeyFrom(unhex(t, p.JoinerPrivate))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if hex.EncodeToString(ik.Public()) != p.InitiatorPublic || hex.EncodeToString(jk.Public()) != p.JoinerPublic {
-		t.Error("pairing public keys differ")
-	}
-	tr := devicesec.PairTranscript(p.PairingID, ik.Public(), jk.Public(), p.JoinerKind)
-	if hex.EncodeToString(tr) != p.Transcript {
-		t.Error("transcript differs")
-	}
-	s, err := jk.Derive(ik.Public(), tr)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if hex.EncodeToString(s.SAS[:]) != p.SAS || hex.EncodeToString(s.Key) != p.Key || !slices.Equal(s.Emoji(), p.Emoji) {
-		t.Error("pairing secrets differ")
-	}
 	var payload pb.PairingPayload
 	penv := &pb.Envelope{Header: unhex(t, p.Payload.Header), Nonce: unhex(t, p.Payload.Nonce), Ciphertext: unhex(t, p.Payload.Ciphertext)}
-	if _, err := OpenMessage(s.Key, penv, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: p.PairingID}, &payload); err != nil {
-		t.Fatal(err)
+	if _, err := OpenMessage(unhex(t, p.Key), penv, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: p.PairingID}, &payload); err != ErrVersion {
+		t.Fatalf("expected ErrVersion for retired classic v1 pairing envelope, got %v", err)
 	}
-	rootKeys, err := Derive(unhex(t, v.Root))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !slices.Equal(payload.AccountPublicKey, rootKeys.AccountPublicKey()) || payload.Server != "https://ra.example.com" {
-		t.Errorf("pairing payload account %x, server %q", payload.AccountPublicKey, payload.Server)
-	}
+	_ = slices.Equal(devicesec.SASEmoji[:], p.Emoji)
 }

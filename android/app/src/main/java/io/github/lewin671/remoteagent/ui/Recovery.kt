@@ -1,11 +1,8 @@
 package io.github.lewin671.remoteagent.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -19,9 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.CoreHost
 import io.github.lewin671.remoteagent.core.UiMessages
@@ -132,9 +126,6 @@ fun RecoveryScreen() {
         vm.subpage == AccountSecuritySubpage.ACCOUNT_SECURITY_SUBPAGE_ROTATE_RECOVERY -> {
             RotateRecoveryScreen { onSubpageBack() }
         }
-        vm.subpage == AccountSecuritySubpage.ACCOUNT_SECURITY_SUBPAGE_UPGRADE_PQ -> {
-            UpgradePqScreen { onSubpageBack() }
-        }
         vm.subpage == AccountSecuritySubpage.ACCOUNT_SECURITY_SUBPAGE_PENDING_OP -> {
             PendingSecurityOperationPage(
                 vm = vm,
@@ -172,15 +163,6 @@ fun RecoveryScreen() {
                 onRenew = {
                     host.accountSecurityAction(AccountSecurityActionKind.ACCOUNT_SECURITY_ACTION_KIND_RENEW_LEASE)
                 },
-                onPreparePqUpgrade = {
-                    host.accountSecurityAction(AccountSecurityActionKind.ACCOUNT_SECURITY_ACTION_KIND_PREPARE_PQ_UPGRADE)
-                },
-                onRemoveUnreadyDevice = { deviceId ->
-                    host.accountSecurityAction(
-                        AccountSecurityActionKind.ACCOUNT_SECURITY_ACTION_KIND_REMOVE_UNREADY_DEVICE,
-                        deviceId = deviceId,
-                    )
-                },
             )
         }
     }
@@ -194,32 +176,12 @@ internal fun AccountSecurityContent(
     onRecovery: () -> Unit = {},
     onHandoff: () -> Unit = {},
     onRenew: () -> Unit = {},
-    onPreparePqUpgrade: () -> Unit = {},
-    onRemoveUnreadyDevice: (String) -> Unit = {},
 ) {
     val copy = uiText()
     val managerName = uiText(vm.managerDisplay)
     val leaseExpiry = uiText(vm.leaseExpiryText)
     val err = if (vm.errorBanner.visible) uiText(vm.errorBanner.text) else ""
     val success = uiText(vm.successNotice)
-    var removeUnreadyId by remember { mutableStateOf<String?>(null) }
-    val removeUnready = if (vm.hasPqUpgrade()) {
-        vm.pqUpgrade.unreadyDevicesList.firstOrNull { it.deviceId == removeUnreadyId && it.canRemove }
-    } else {
-        null
-    }
-    if (removeUnready != null) {
-        Alert(
-            uiText(removeUnready.removeConfirmTitle),
-            uiText(removeUnready.removeConfirmText),
-            uiText(removeUnready.removeConfirmOk),
-            danger = true,
-            onDismiss = { removeUnreadyId = null },
-        ) {
-            removeUnreadyId = null
-            onRemoveUnreadyDevice(removeUnready.deviceId)
-        }
-    }
     PageScaffold(copy(UiMessages.securityAccountSecurity()), readable = true) {
         Column(Modifier.fillMaxWidth().verticalScrollFaded().padding(vertical = 16.dp)) {
             for (b in vm.overviewBannersList) {
@@ -266,88 +228,29 @@ internal fun AccountSecurityContent(
             if (actionRows.isNotEmpty()) {
                 Group(rows = actionRows)
             }
-            if (vm.hasPqUpgrade() && vm.pqUpgrade.visible) {
-                val pq = vm.pqUpgrade
-                val statusText = uiText(pq.statusText)
-                val progressValue = if (!pq.upgraded && pq.totalCount > 0) "${pq.readyCount}/${pq.totalCount}" else ""
-                val pqRows = buildList<@Composable () -> Unit> {
-                    add { GRow(copy(UiMessages.securityPqUpgradeTitle()), progressValue) }
-                    if (statusText.isNotEmpty()) add { PqCardNote(statusText) }
-                    if (!pq.upgraded) {
-                        if (pq.unreadyDevicesCount > 0) {
-                            add { PqCardNote(uiText(pq.unreadySectionTitle), heading = true) }
-                        }
-                        for (dev in pq.unreadyDevicesList) {
-                            add {
-                                PqDeviceRow(
-                                    uiText(dev.displayName),
-                                    uiText(dev.subtitle),
-                                    onRemove = if (dev.canRemove) {
-                                        { removeUnreadyId = dev.deviceId }
-                                    } else {
-                                        null
-                                    },
-                                    removeEnabled = !vm.busy,
-                                )
-                            }
-                        }
-                        if (pq.readyDevicesCount > 0) {
-                            add { PqCardNote(uiText(pq.readySectionTitle), heading = true) }
-                        }
-                        for (dev in pq.readyDevicesList) {
-                            add { PqDeviceRow(uiText(dev.displayName), uiText(dev.subtitle)) }
-                        }
-                        if (pq.canStartUpgrade) {
-                            add {
-                                GRow(
-                                    copy(UiMessages.securityPqUpgradeAction()),
-                                    action = true,
-                                    enabled = !vm.busy,
-                                    onClick = onPreparePqUpgrade,
-                                )
-                            }
-                        }
-                    }
-                }
-                Group(rows = pqRows)
+            val pqStatus = uiText(vm.pqProtectionStatus)
+            if (pqStatus.isNotEmpty()) {
+                Group(
+                    rows = listOf<@Composable () -> Unit>(
+                        { GRow(copy(UiMessages.securityPqUpgradeTitle()), "") },
+                        { PqCardNote(pqStatus) },
+                    ),
+                )
             }
         }
     }
 }
 
-/** A line of 13 muted text in the upgrade card: what the card says, or a list's heading. */
+/** A line of 13 muted text in the post-quantum protection status card. */
 @Composable
-private fun PqCardNote(text: String, heading: Boolean = false) {
+private fun PqCardNote(text: String) {
     Text(
         text,
         style = T.s13,
         color = pal.ink2,
         modifier = Modifier.fillMaxWidth()
-            .then(if (heading) Modifier.semantics { heading() } else Modifier)
             .padding(start = 18.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
     )
-}
-
-/** A member in the upgrade card: its name, when it was last online or that it is ready, and red 移除 where it can be removed. */
-@Composable
-private fun PqDeviceRow(name: String, subtitle: String, onRemove: (() -> Unit)? = null, removeEnabled: Boolean = true) {
-    val p = pal
-    val copy = uiText()
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(start = 18.dp, end = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
-            Text(name, style = T.s17, color = p.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (subtitle.isNotEmpty()) {
-                Text(subtitle, style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
-            }
-        }
-        if (onRemove != null) {
-            TextAction(copy(UiMessages.commonRemove()), onRemove, color = p.red, style = T.s15, enabled = removeEnabled, alignment = Alignment.CenterEnd)
-        }
-    }
 }
 
 /** 紧急恢复: Core drives EmergencyRecoveryView and SecurityRecoveryPhase. */
@@ -598,49 +501,6 @@ internal fun RotateRecoveryContent(
                     ButtonKind.SECONDARY,
                     enabled = !vm.busy,
                 )
-            }
-        }
-    }
-}
-
-@Composable
-fun UpgradePqScreen(onBack: () -> Unit = {}) {
-    val copy = uiText()
-    val remote = LocalRemote.current
-    val host = remote.coreHost
-    val vm by host.accountSecurityView.collectAsState()
-    val err = if (vm.errorBanner.visible) uiText(vm.errorBanner.text) else ""
-    PageScaffold(copy(UiMessages.securityPqUpgradeTitle()), onBack = onBack) {
-        FormColumn(
-            Modifier.fillMaxWidth()
-                .verticalScrollFaded()
-                .imePadding(),
-        ) {
-            if (vm.preparedCode.isNotEmpty()) {
-                GLabel(copy(UiMessages.securityNewRecoveryCodeShownOnlyOnce()))
-                RecoveryCodeFigure(vm.preparedCode)
-                Hint(copy(UiMessages.securityAndroidWriteItDownOrPhotographItBeforePublishingPublishingImmediately()), Modifier)
-                if (err.isNotEmpty()) Notice(err, Modifier.padding(vertical = 8.dp), bannerTone(vm.errorBanner.tone))
-                PillButton(
-                    if (vm.busy) copy(UiMessages.securityAndroidPublishing()) else copy(UiMessages.securityPqUpgradeConfirmPublish()),
-                    {
-                        host.accountSecurityAction(AccountSecurityActionKind.ACCOUNT_SECURITY_ACTION_KIND_SET_PQ_UPGRADE_SAVED, flag = true)
-                        host.accountSecurityAction(AccountSecurityActionKind.ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_PQ_UPGRADE)
-                    },
-                    Modifier.fillMaxWidth().padding(top = 12.dp),
-                    ButtonKind.INK,
-                    enabled = !vm.busy,
-                )
-                PillButton(
-                    copy(UiMessages.securityAndroidDoNotPublishYet()),
-                    onBack,
-                    Modifier.fillMaxWidth().padding(top = 6.dp),
-                    ButtonKind.SECONDARY,
-                    enabled = !vm.busy,
-                )
-            } else {
-                Hint(copy(UiMessages.securityPqUpgradeReady()), Modifier.padding(vertical = 8.dp))
-                if (err.isNotEmpty()) Notice(err, Modifier.padding(vertical = 8.dp), bannerTone(vm.errorBanner.tone))
             }
         }
     }

@@ -6,7 +6,9 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"maps"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -22,21 +24,28 @@ import (
 )
 
 // Authority is a synthetic phone for Go tests and the isolated development
-// environment. It holds the account root and the phone's signing key; the
-// production phone is the Android app.
+// environment. It holds the account root and the phone's PQ v4 signing keys;
+// the production phone is the Android/iOS/Web client.
 type Authority struct {
 	Server           string
 	Root             []byte
 	AccountPublicKey []byte
 	Ed               ed25519.PrivateKey
 	X                []byte
+	MLKemSeed        []byte
+	MLKemPub         []byte
+	MLDSASeed        []byte
+	MLDSAPub         []byte
 	Member           devicesec.Member
 	Recovery         ed25519.PrivateKey
+	RecoveryMLDSASeed []byte
+	RecoveryMLDSAPub []byte
 	Pin              devicesec.Pin
 	States           []devicesec.State
 	Proofs           []*devicesec.RecoveryStatement
 	Lease            devicesec.LeaseCertificate
 	Secret           []byte
+	MLKemPubs        map[string][]byte
 	Token            string
 
 	api  remoteagentv1connect.ClientServiceClient
@@ -45,14 +54,16 @@ type Authority struct {
 
 // Enrolled is one device that joined the test authority's account.
 type Enrolled struct {
-	ID       string
-	Token    string
-	Endpoint *deviceauth.Endpoint
-	State    devicesec.State
+	ID        string
+	Token     string
+	Endpoint  *deviceauth.Endpoint
+	State     devicesec.State
+	MLKemSeed []byte
+	MLKemPub  []byte
 }
 
-// NewAuthority creates an account with a phone client as its first device,
-// builds the genesis state and pins it on the relay.
+// NewAuthority creates a PQ v4 account with a phone client as its first device,
+// builds the PQ genesis state and pins it on the relay.
 func NewAuthority(ctx context.Context, server, setupToken string) (*Authority, error) {
 	server, err := checkServer(server)
 	if err != nil {
@@ -73,15 +84,34 @@ func NewAuthority(ctx context.Context, server, setupToken string) (*Authority, e
 	if err != nil {
 		return nil, err
 	}
-	phone, err := devicesec.NewMember(phoneEd.Public().(ed25519.PublicKey), phoneXPub, devicesec.Client)
+	phoneMLKemSeed, phoneMLKemPub, err := deviceauth.NewMLKEM768Key()
 	if err != nil {
 		return nil, err
 	}
-	reg, err := proto.Marshal(&pb.DeviceRegistration{AccountPublicKey: keys.AccountPublicKey(), DevicePublicKey: phoneEd.Public().(ed25519.PublicKey), Kind: pb.DeviceKind_DEVICE_KIND_CLIENT, CreatedMs: time.Now().UnixMilli()})
+	phoneMLDSASeed, phoneMLDSAPub, err := deviceauth.NewMLDSA65Key()
 	if err != nil {
 		return nil, err
 	}
-	res, err := auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: reg, Signature: keys.SignRegistration(reg), SetupToken: setupToken}))
+	phone, err := devicesec.NewMemberPQ(phoneEd.Public().(ed25519.PublicKey), phoneXPub, phoneMLKemPub, devicesec.Client)
+	if err != nil {
+		return nil, err
+	}
+	reg, err := proto.Marshal(&pb.DeviceRegistration{
+		AccountPublicKey: keys.AccountPublicKey(),
+		DevicePublicKey:  phoneEd.Public().(ed25519.PublicKey),
+		Kind:             pb.DeviceKind_DEVICE_KIND_CLIENT,
+		CreatedMs:        time.Now().UnixMilli(),
+	})
+	if err != nil {
+		return nil, err
+	}
+	res, err := auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
+		ProtocolVersion:      relayproto.Version,
+		Registration:         reg,
+		Signature:            keys.SignRegistration(reg),
+		SetupToken:           setupToken,
+		DeviceMlkemPublicKey: phoneMLKemPub,
+	}))
 	if err != nil {
 		return nil, err
 	}
@@ -95,6 +125,10 @@ func NewAuthority(ctx context.Context, server, setupToken string) (*Authority, e
 	}
 	var recoveryPub [32]byte
 	copy(recoveryPub[:], recovery.Public().(ed25519.PublicKey))
+	recMLDSASeed, recMLDSAPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		return nil, err
+	}
 	domain := devicesec.Hash{}
 	if _, err := rand.Read(domain[:]); err != nil {
 		return nil, err
@@ -103,7 +137,19 @@ func NewAuthority(ctx context.Context, server, setupToken string) (*Authority, e
 	if _, err := rand.Read(secret); err != nil {
 		return nil, err
 	}
-	genesis, err := deviceauth.BuildGenesis(e2e.AccountID(keys.AccountPublicKey()), domain, phone, recoveryPub, secret, phoneEd, uint64(time.Now().UnixMilli()))
+	genesis, err := deviceauth.BuildGenesisPQ(
+		e2e.AccountID(keys.AccountPublicKey()),
+		domain,
+		phone,
+		phoneMLKemPub,
+		recoveryPub,
+		recMLDSAPub,
+		secret,
+		phoneEd,
+		phoneMLDSASeed,
+		phoneMLDSAPub,
+		uint64(time.Now().UnixMilli()),
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -116,7 +162,7 @@ func NewAuthority(ctx context.Context, server, setupToken string) (*Authority, e
 	if _, err := api.PinSecurityDomain(ctx, connect.NewRequest(&pb.PinSecurityDomainRequest{GenesisState: raw})); err != nil {
 		return nil, err
 	}
-	lease, err := deviceauth.BuildLease(genesis, phoneEd, uint64(time.Now().UnixMilli()))
+	lease, err := deviceauth.BuildLeasePQ(genesis, phoneEd, phoneMLDSASeed, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		return nil, err
 	}
@@ -126,20 +172,30 @@ func NewAuthority(ctx context.Context, server, setupToken string) (*Authority, e
 	}
 	return &Authority{
 		Server: server, Root: root, AccountPublicKey: keys.AccountPublicKey(),
-		Ed: phoneEd, X: phoneX, Member: phone, Recovery: recovery, Pin: pin,
-		States: []devicesec.State{genesis}, Proofs: []*devicesec.RecoveryStatement{nil},
-		Lease: lease, Secret: secret, Token: token, api: api, auth: auth,
+		Ed: phoneEd, X: phoneX,
+		MLKemSeed: phoneMLKemSeed, MLKemPub: phoneMLKemPub,
+		MLDSASeed: phoneMLDSASeed, MLDSAPub: phoneMLDSAPub,
+		Member: phone, Recovery: recovery,
+		RecoveryMLDSASeed: recMLDSASeed, RecoveryMLDSAPub: recMLDSAPub,
+		Pin: pin, States: []devicesec.State{genesis}, Proofs: []*devicesec.RecoveryStatement{nil},
+		Lease: lease, Secret: secret,
+		MLKemPubs: map[string][]byte{phone.ID: slices.Clone(phoneMLKemPub)},
+		Token:     token, api: api, auth: auth,
 	}, nil
 }
 
-// Enroll registers a new device with a phone-signed approval, adds it to the
+// Enroll registers a new device with a dual-signed approval, adds it to the PQ
 // chain and returns its endpoint and login token.
 func (a *Authority) Enroll(ctx context.Context, ed ed25519.PrivateKey, x []byte, kind devicesec.Kind) (*Enrolled, error) {
 	xpub, err := deviceauth.XPublic(x)
 	if err != nil {
 		return nil, err
 	}
-	member, err := devicesec.NewMember(ed.Public().(ed25519.PublicKey), xpub, kind)
+	mlkemSeed, mlkemPub, err := deviceauth.NewMLKEM768Key()
+	if err != nil {
+		return nil, err
+	}
+	member, err := devicesec.NewMemberPQ(ed.Public().(ed25519.PublicKey), xpub, mlkemPub, kind)
 	if err != nil {
 		return nil, err
 	}
@@ -147,19 +203,31 @@ func (a *Authority) Enroll(ctx context.Context, ed ed25519.PrivateKey, x []byte,
 	if kind == devicesec.Client {
 		pbKind = pb.DeviceKind_DEVICE_KIND_CLIENT
 	}
-	approval, sig, err := e2e.NewPairApproval(a.Pin.Account, randomID(), a.Ed, member.EdPublic[:], pbKind, time.Now().Add(time.Minute).UnixMilli())
+	approval, sig, pqSig, err := e2e.NewPairApprovalPQ(a.Pin.Account, randomID(), a.Ed, a.MLDSASeed, member.EdPublic[:], pbKind, time.Now().Add(time.Minute).UnixMilli())
 	if err != nil {
 		return nil, err
 	}
-	reg, err := proto.Marshal(&pb.DeviceRegistration{AccountPublicKey: a.AccountPublicKey, DevicePublicKey: member.EdPublic[:], Kind: pbKind, CreatedMs: time.Now().UnixMilli()})
+	reg, err := proto.Marshal(&pb.DeviceRegistration{
+		AccountPublicKey: a.AccountPublicKey,
+		DevicePublicKey:  member.EdPublic[:],
+		Kind:             pbKind,
+		CreatedMs:        time.Now().UnixMilli(),
+	})
 	if err != nil {
 		return nil, err
 	}
-	res, err := a.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: reg, Approval: approval, ApprovalSignature: sig}))
+	res, err := a.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
+		ProtocolVersion:      relayproto.Version,
+		Registration:         reg,
+		Approval:             approval,
+		ApprovalSignature:    sig,
+		ApprovalPqSignature:  pqSig,
+		DeviceMlkemPublicKey: mlkemPub,
+	}))
 	if err != nil {
 		return nil, err
 	}
-	state, err := a.addMember(ctx, member, xpub)
+	state, err := a.addMember(ctx, member, mlkemPub)
 	if err != nil {
 		return nil, err
 	}
@@ -167,42 +235,48 @@ func (a *Authority) Enroll(ctx context.Context, ed ed25519.PrivateKey, x []byte,
 	if err != nil {
 		return nil, err
 	}
-	endpoint, err := deviceauth.InitEndpoint("", a.Pin, a.States, a.Proofs, member.ID, ed.Seed(), x, a.Lease)
+	endpoint, err := deviceauth.InitEndpointPQ("", a.Pin, a.States, a.Proofs, member.ID, ed.Seed(), x, mlkemSeed, a.Lease)
 	if err != nil {
 		return nil, err
 	}
-	return &Enrolled{ID: res.Msg.DeviceId, Token: token, Endpoint: endpoint, State: state}, nil
+	return &Enrolled{ID: res.Msg.DeviceId, Token: token, Endpoint: endpoint, State: state, MLKemSeed: mlkemSeed, MLKemPub: mlkemPub}, nil
 }
 
-func (a *Authority) addMember(ctx context.Context, member devicesec.Member, xpub []byte) (devicesec.State, error) {
+func (a *Authority) addMember(ctx context.Context, member devicesec.Member, mlkemPub []byte) (devicesec.State, error) {
 	newSecret := make([]byte, 32)
 	if _, err := rand.Read(newSecret); err != nil {
 		return devicesec.State{}, err
 	}
+	mlkemPubs := maps.Clone(a.MLKemPubs)
+	mlkemPubs[member.ID] = slices.Clone(mlkemPub)
 	parent := a.States[len(a.States)-1]
-	state, err := deviceauth.BuildPairState(parent, member, xpub, a.Secret, newSecret, a.Ed, uint64(time.Now().UnixMilli()))
+	state, err := deviceauth.BuildPairStatePQ(parent, member, mlkemPubs, a.Secret, newSecret, a.Ed, a.MLDSASeed, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		return devicesec.State{}, err
 	}
 	raw, _ := state.MarshalBinary()
-	lease, err := deviceauth.BuildLease(state, a.Ed, uint64(time.Now().UnixMilli()))
+	lease, err := deviceauth.BuildLeasePQ(state, a.Ed, a.MLDSASeed, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		return devicesec.State{}, err
 	}
 	lr, _ := lease.MarshalBinary()
-	if _, err := a.api.PutSecurityState(ctx, connect.NewRequest(&pb.PutSecurityStateRequest{States: []*pb.SecurityState{{State: raw}}, Lease: lr})); err != nil {
+	if _, err := a.api.PutSecurityState(ctx, connect.NewRequest(&pb.PutSecurityStateRequest{
+		States: []*pb.SecurityState{{State: raw}},
+		Lease:  lr,
+	})); err != nil {
 		return devicesec.State{}, err
 	}
 	a.States = append(a.States, state)
 	a.Proofs = append(a.Proofs, nil)
 	a.Secret = newSecret
 	a.Lease = lease
+	a.MLKemPubs = mlkemPubs
 	return state, nil
 }
 
-// AddMember adds an already registered member to the signed chain.
-func (a *Authority) AddMember(ctx context.Context, member devicesec.Member, xpub []byte) (devicesec.State, error) {
-	return a.addMember(ctx, member, xpub)
+// AddMember adds an already registered member to the signed PQ chain.
+func (a *Authority) AddMember(ctx context.Context, member devicesec.Member, mlkemPub []byte) (devicesec.State, error) {
+	return a.addMember(ctx, member, mlkemPub)
 }
 
 // Client returns a client for an enrolled device.

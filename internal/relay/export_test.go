@@ -307,20 +307,25 @@ func NewProbeEchoHarnessForTest(t *testing.T, backend Backend) *ProbeEchoHarness
 	if err != nil {
 		t.Fatal(err)
 	}
-	c2Member, err := devicesec.NewMember(c2Ed.Public().(ed25519.PublicKey), c2XPub, devicesec.Client)
+	c2MLKemSeed, c2MLKemPub, err := deviceauth.NewMLKEM768Key()
 	if err != nil {
 		t.Fatal(err)
 	}
+	c2Member, err := devicesec.NewMemberPQ(c2Ed.Public().(ed25519.PublicKey), c2XPub, c2MLKemPub, devicesec.Client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys.mlkemPubs[c2Member.ID] = c2MLKemPub
 	secret3 := make([]byte, 32)
 	secret3[0] = 3
 	nowMs := uint64(time.Now().UnixMilli())
 	parent := keys.states[len(keys.states)-1]
 	issuedAt := max(nowMs, parent.Core.IssuedAt+1000)
-	state3, err := deviceauth.BuildPairState(parent, c2Member, c2XPub, keys.secret, secret3, keys.phone, issuedAt)
+	state3, err := deviceauth.BuildPairStatePQ(parent, c2Member, keys.mlkemPubs, keys.secret, secret3, keys.phone, keys.phoneMLDSASeed, issuedAt)
 	if err != nil {
 		t.Fatal(err)
 	}
-	lease3, err := deviceauth.BuildLease(state3, keys.phone, state3.Core.IssuedAt)
+	lease3, err := deviceauth.BuildLeasePQ(state3, keys.phone, keys.phoneMLDSASeed, state3.Core.IssuedAt)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -332,13 +337,13 @@ func NewProbeEchoHarnessForTest(t *testing.T, backend Backend) *ProbeEchoHarness
 	proofs3 := []*devicesec.RecoveryStatement{nil, nil, nil}
 	pin, head, selfID := ep.security.endpoint.Snapshot()
 
-	authClient, err := deviceauth.InitEndpoint("", pin, states3, proofs3, head.Core.AuthorityID, keys.phone.Seed(), keys.phoneX, lease3)
+	authClient, err := deviceauth.InitEndpointPQ("", pin, states3, proofs3, head.Core.AuthorityID, keys.phone.Seed(), keys.phoneX, keys.phoneMLKemSeed, lease3)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { authClient.Close() })
 
-	c2Client, err := deviceauth.InitEndpoint("", pin, states3, proofs3, c2Member.ID, c2Ed.Seed(), c2X, lease3)
+	c2Client, err := deviceauth.InitEndpointPQ("", pin, states3, proofs3, c2Member.ID, c2Ed.Seed(), c2X, c2MLKemSeed, lease3)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -383,11 +388,11 @@ func (h *ProbeEchoHarnessForTest) RemoveSecondMember(t *testing.T) {
 	secret4[0] = 4
 	nowMs := uint64(time.Now().UnixMilli())
 	issuedAt := max(nowMs, h.state3.Core.IssuedAt+1000)
-	state4, err := deviceauth.BuildMembershipState(h.state3, remaining, []string{h.secondMember.ID}, h.secret3, secret4, h.keys.phone, issuedAt)
+	state4, err := deviceauth.BuildMembershipStatePQ(h.state3, remaining, []string{h.secondMember.ID}, h.keys.mlkemPubs, h.secret3, secret4, h.keys.phone, h.keys.phoneMLDSASeed, issuedAt)
 	if err != nil {
 		t.Fatal(err)
 	}
-	lease4, err := deviceauth.BuildLease(state4, h.keys.phone, state4.Core.IssuedAt)
+	lease4, err := deviceauth.BuildLeasePQ(state4, h.keys.phone, h.keys.phoneMLDSASeed, state4.Core.IssuedAt)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -47,10 +47,4 @@ public interface JoinPairingResponseOrBuilder extends
    */
   com.google.protobuf.ByteString
       getCandidateTokenBytes();
-
-  /**
-   * <code>uint32 pairing_version = 4 [json_name = "pairingVersion"];</code>
-   * @return The pairingVersion.
-   */
-  int getPairingVersion();
 }

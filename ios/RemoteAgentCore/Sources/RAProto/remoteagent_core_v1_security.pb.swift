@@ -738,8 +738,6 @@ public struct PBDemoSecurity: Sendable {
 
   public var networkGeneration: UInt64 = 0
 
-  public var pqEnabled: Bool = false
-
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -965,7 +963,7 @@ public struct PBSecurityEncapsulateRecipient: Sendable {
 
   public var xPublic: Data = Data()
 
-  /// When set (1184 B), performs MLKEM768-X25519 ExportOnly encapsulation.
+  /// Required 1184-byte ML-KEM-768 public key for MLKEM768-X25519 ExportOnly encapsulation.
   public var mlkemPublic: Data = Data()
 
   public var info: Data = Data()
@@ -999,8 +997,6 @@ public struct PBSecurityEncapsulatedPair: Sendable {
   public var memberID: String = String()
 
   public var enc: Data = Data()
-
-  public var dh: Data = Data()
 
   /// 32-byte exported wrap key / pairing secret for MLKEM768-X25519 ExportOnly.
   public var exportedKey: Data = Data()
@@ -1412,11 +1408,6 @@ public struct PBSecurityWorkflowStatus: @unchecked Sendable {
   public var hasPendingRemoveNotice: Bool {return _storage._pendingRemoveNotice != nil}
   /// Clears the value of `pendingRemoveNotice`. Subsequent reads from it will return its default value.
   public mutating func clearPendingRemoveNotice() {_uniqueStorage()._pendingRemoveNotice = nil}
-
-  public var pqEnabled: Bool {
-    get {return _storage._pqEnabled}
-    set {_uniqueStorage()._pqEnabled = newValue}
-  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2950,7 +2941,7 @@ extension PBDemoSessionEvents: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBDemoSecurity: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DemoSecurity"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}is_member\0\u{1}removed\0\u{3}self_device_id\0\u{3}authority_device_id\0\u{3}trusted_machine_ids\0\u{3}trusted_client_ids\0\u{3}archive_machine_ids\0\u{3}head_epoch\0\u{3}lease_end_ms\0\u{3}clock_skewed\0\u{3}recovery_pending\0\u{3}recovery_ready_ms\0\u{3}recovery_objects_pending\0\u{3}network_generation\0\u{3}pq_enabled\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}is_member\0\u{1}removed\0\u{3}self_device_id\0\u{3}authority_device_id\0\u{3}trusted_machine_ids\0\u{3}trusted_client_ids\0\u{3}archive_machine_ids\0\u{3}head_epoch\0\u{3}lease_end_ms\0\u{3}clock_skewed\0\u{3}recovery_pending\0\u{3}recovery_ready_ms\0\u{3}recovery_objects_pending\0\u{3}network_generation\0\u{b}pq_enabled\0\u{c}\u{f}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2972,7 +2963,6 @@ extension PBDemoSecurity: SwiftProtobuf.Message, SwiftProtobuf._MessageImplement
       case 12: try { try decoder.decodeSingularInt64Field(value: &self.recoveryReadyMs) }()
       case 13: try { try decoder.decodeSingularBoolField(value: &self.recoveryObjectsPending) }()
       case 14: try { try decoder.decodeSingularUInt64Field(value: &self.networkGeneration) }()
-      case 15: try { try decoder.decodeSingularBoolField(value: &self.pqEnabled) }()
       default: break
       }
     }
@@ -3021,9 +3011,6 @@ extension PBDemoSecurity: SwiftProtobuf.Message, SwiftProtobuf._MessageImplement
     if self.networkGeneration != 0 {
       try visitor.visitSingularUInt64Field(value: self.networkGeneration, fieldNumber: 14)
     }
-    if self.pqEnabled != false {
-      try visitor.visitSingularBoolField(value: self.pqEnabled, fieldNumber: 15)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -3042,7 +3029,6 @@ extension PBDemoSecurity: SwiftProtobuf.Message, SwiftProtobuf._MessageImplement
     if lhs.recoveryReadyMs != rhs.recoveryReadyMs {return false}
     if lhs.recoveryObjectsPending != rhs.recoveryObjectsPending {return false}
     if lhs.networkGeneration != rhs.networkGeneration {return false}
-    if lhs.pqEnabled != rhs.pqEnabled {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -3542,7 +3528,7 @@ extension PBSecurityKeyEncapsulateEffect: SwiftProtobuf.Message, SwiftProtobuf._
 
 extension PBSecurityEncapsulatedPair: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SecurityEncapsulatedPair"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}member_id\0\u{1}enc\0\u{1}dh\0\u{3}exported_key\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}member_id\0\u{1}enc\0\u{4}\u{2}exported_key\0\u{b}dh\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3552,7 +3538,6 @@ extension PBSecurityEncapsulatedPair: SwiftProtobuf.Message, SwiftProtobuf._Mess
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.memberID) }()
       case 2: try { try decoder.decodeSingularBytesField(value: &self.enc) }()
-      case 3: try { try decoder.decodeSingularBytesField(value: &self.dh) }()
       case 4: try { try decoder.decodeSingularBytesField(value: &self.exportedKey) }()
       default: break
       }
@@ -3566,9 +3551,6 @@ extension PBSecurityEncapsulatedPair: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if !self.enc.isEmpty {
       try visitor.visitSingularBytesField(value: self.enc, fieldNumber: 2)
     }
-    if !self.dh.isEmpty {
-      try visitor.visitSingularBytesField(value: self.dh, fieldNumber: 3)
-    }
     if !self.exportedKey.isEmpty {
       try visitor.visitSingularBytesField(value: self.exportedKey, fieldNumber: 4)
     }
@@ -3578,7 +3560,6 @@ extension PBSecurityEncapsulatedPair: SwiftProtobuf.Message, SwiftProtobuf._Mess
   public static func ==(lhs: PBSecurityEncapsulatedPair, rhs: PBSecurityEncapsulatedPair) -> Bool {
     if lhs.memberID != rhs.memberID {return false}
     if lhs.enc != rhs.enc {return false}
-    if lhs.dh != rhs.dh {return false}
     if lhs.exportedKey != rhs.exportedKey {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -4182,7 +4163,7 @@ extension PBSecurityPendingOpSummary: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBSecurityWorkflowStatus: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SecurityWorkflowStatus"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}bootstrap\0\u{3}legacy_repair_notice\0\u{3}is_member\0\u{3}is_authority\0\u{1}removed\0\u{1}server\0\u{3}device_id\0\u{3}account_id\0\u{3}head_epoch\0\u{3}lease_end_ms\0\u{3}lease_valid\0\u{3}clock_skewed\0\u{3}recovery_pending\0\u{3}recovery_ready_ms\0\u{3}recovery_status_stale\0\u{3}recovery_objects_pending\0\u{3}needs_recovery_code_rotation\0\u{3}has_account_public_profile\0\u{3}has_handoff_offer\0\u{3}taking_over\0\u{3}pending_op\0\u{4}\u{2}error_text\0\u{3}pending_remove_device_ids\0\u{3}pending_remove_notice\0\u{3}pq_enabled\0\u{b}error\0\u{c}\u{16}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}bootstrap\0\u{3}legacy_repair_notice\0\u{3}is_member\0\u{3}is_authority\0\u{1}removed\0\u{1}server\0\u{3}device_id\0\u{3}account_id\0\u{3}head_epoch\0\u{3}lease_end_ms\0\u{3}lease_valid\0\u{3}clock_skewed\0\u{3}recovery_pending\0\u{3}recovery_ready_ms\0\u{3}recovery_status_stale\0\u{3}recovery_objects_pending\0\u{3}needs_recovery_code_rotation\0\u{3}has_account_public_profile\0\u{3}has_handoff_offer\0\u{3}taking_over\0\u{3}pending_op\0\u{4}\u{2}error_text\0\u{3}pending_remove_device_ids\0\u{3}pending_remove_notice\0\u{b}error\0\u{b}pq_enabled\0\u{c}\u{16}\u{1}\u{c}\u{1a}\u{1}")
 
   fileprivate class _StorageClass {
     var _bootstrap: PBSecurityBootstrapKind = .unspecified
@@ -4209,7 +4190,6 @@ extension PBSecurityWorkflowStatus: SwiftProtobuf.Message, SwiftProtobuf._Messag
     var _errorText: PBCoreText? = nil
     var _pendingRemoveDeviceIds: [String] = []
     var _pendingRemoveNotice: PBCoreText? = nil
-    var _pqEnabled: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -4244,7 +4224,6 @@ extension PBSecurityWorkflowStatus: SwiftProtobuf.Message, SwiftProtobuf._Messag
       _errorText = source._errorText
       _pendingRemoveDeviceIds = source._pendingRemoveDeviceIds
       _pendingRemoveNotice = source._pendingRemoveNotice
-      _pqEnabled = source._pqEnabled
     }
   }
 
@@ -4287,7 +4266,6 @@ extension PBSecurityWorkflowStatus: SwiftProtobuf.Message, SwiftProtobuf._Messag
         case 23: try { try decoder.decodeSingularMessageField(value: &_storage._errorText) }()
         case 24: try { try decoder.decodeRepeatedStringField(value: &_storage._pendingRemoveDeviceIds) }()
         case 25: try { try decoder.decodeSingularMessageField(value: &_storage._pendingRemoveNotice) }()
-        case 26: try { try decoder.decodeSingularBoolField(value: &_storage._pqEnabled) }()
         default: break
         }
       }
@@ -4372,9 +4350,6 @@ extension PBSecurityWorkflowStatus: SwiftProtobuf.Message, SwiftProtobuf._Messag
       try { if let v = _storage._pendingRemoveNotice {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
       } }()
-      if _storage._pqEnabled != false {
-        try visitor.visitSingularBoolField(value: _storage._pqEnabled, fieldNumber: 26)
-      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -4408,7 +4383,6 @@ extension PBSecurityWorkflowStatus: SwiftProtobuf.Message, SwiftProtobuf._Messag
         if _storage._errorText != rhs_storage._errorText {return false}
         if _storage._pendingRemoveDeviceIds != rhs_storage._pendingRemoveDeviceIds {return false}
         if _storage._pendingRemoveNotice != rhs_storage._pendingRemoveNotice {return false}
-        if _storage._pqEnabled != rhs_storage._pqEnabled {return false}
         return true
       }
       if !storagesAreEqual {return false}

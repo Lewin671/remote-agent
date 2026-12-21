@@ -120,7 +120,7 @@ public  final class DeleteAccountRequest extends
   private com.google.protobuf.ByteString pqSignature_;
   /**
    * <pre>
-   * ML-DSA-65 over the same message (ctx="ra-pq/delete-account") for PQ accounts.
+   * ML-DSA-65 over the same message (ctx="ra-pq/delete-account").
    * </pre>
    *
    * <code>bytes pq_signature = 4 [json_name = "pqSignature"];</code>
@@ -132,7 +132,7 @@ public  final class DeleteAccountRequest extends
   }
   /**
    * <pre>
-   * ML-DSA-65 over the same message (ctx="ra-pq/delete-account") for PQ accounts.
+   * ML-DSA-65 over the same message (ctx="ra-pq/delete-account").
    * </pre>
    *
    * <code>bytes pq_signature = 4 [json_name = "pqSignature"];</code>
@@ -145,7 +145,7 @@ public  final class DeleteAccountRequest extends
   }
   /**
    * <pre>
-   * ML-DSA-65 over the same message (ctx="ra-pq/delete-account") for PQ accounts.
+   * ML-DSA-65 over the same message (ctx="ra-pq/delete-account").
    * </pre>
    *
    * <code>bytes pq_signature = 4 [json_name = "pqSignature"];</code>
@@ -353,7 +353,7 @@ public  final class DeleteAccountRequest extends
 
     /**
      * <pre>
-     * ML-DSA-65 over the same message (ctx="ra-pq/delete-account") for PQ accounts.
+     * ML-DSA-65 over the same message (ctx="ra-pq/delete-account").
      * </pre>
      *
      * <code>bytes pq_signature = 4 [json_name = "pqSignature"];</code>
@@ -365,7 +365,7 @@ public  final class DeleteAccountRequest extends
     }
     /**
      * <pre>
-     * ML-DSA-65 over the same message (ctx="ra-pq/delete-account") for PQ accounts.
+     * ML-DSA-65 over the same message (ctx="ra-pq/delete-account").
      * </pre>
      *
      * <code>bytes pq_signature = 4 [json_name = "pqSignature"];</code>
@@ -379,7 +379,7 @@ public  final class DeleteAccountRequest extends
     }
     /**
      * <pre>
-     * ML-DSA-65 over the same message (ctx="ra-pq/delete-account") for PQ accounts.
+     * ML-DSA-65 over the same message (ctx="ra-pq/delete-account").
      * </pre>
      *
      * <code>bytes pq_signature = 4 [json_name = "pqSignature"];</code>

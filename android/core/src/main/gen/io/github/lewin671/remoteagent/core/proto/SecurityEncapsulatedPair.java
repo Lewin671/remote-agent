@@ -17,7 +17,6 @@ public  final class SecurityEncapsulatedPair extends
   private SecurityEncapsulatedPair() {
     memberId_ = "";
     enc_ = com.google.protobuf.ByteString.EMPTY;
-    dh_ = com.google.protobuf.ByteString.EMPTY;
     exportedKey_ = com.google.protobuf.ByteString.EMPTY;
   }
   public static final int MEMBER_ID_FIELD_NUMBER = 1;
@@ -93,33 +92,6 @@ public  final class SecurityEncapsulatedPair extends
   private void clearEnc() {
 
     enc_ = getDefaultInstance().getEnc();
-  }
-
-  public static final int DH_FIELD_NUMBER = 3;
-  private com.google.protobuf.ByteString dh_;
-  /**
-   * <code>bytes dh = 3 [json_name = "dh"];</code>
-   * @return The dh.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString getDh() {
-    return dh_;
-  }
-  /**
-   * <code>bytes dh = 3 [json_name = "dh"];</code>
-   * @param value The dh to set.
-   */
-  private void setDh(com.google.protobuf.ByteString value) {
-    java.lang.Class<?> valueClass = value.getClass();
-  
-    dh_ = value;
-  }
-  /**
-   * <code>bytes dh = 3 [json_name = "dh"];</code>
-   */
-  private void clearDh() {
-
-    dh_ = getDefaultInstance().getDh();
   }
 
   public static final int EXPORTED_KEY_FIELD_NUMBER = 4;
@@ -336,34 +308,6 @@ public  final class SecurityEncapsulatedPair extends
     }
 
     /**
-     * <code>bytes dh = 3 [json_name = "dh"];</code>
-     * @return The dh.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString getDh() {
-      return instance.getDh();
-    }
-    /**
-     * <code>bytes dh = 3 [json_name = "dh"];</code>
-     * @param value The dh to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDh(com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setDh(value);
-      return this;
-    }
-    /**
-     * <code>bytes dh = 3 [json_name = "dh"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearDh() {
-      copyOnWrite();
-      instance.clearDh();
-      return this;
-    }
-
-    /**
      * <pre>
      * 32-byte exported wrap key / pairing secret for MLKEM768-X25519 ExportOnly.
      * </pre>
@@ -421,12 +365,11 @@ public  final class SecurityEncapsulatedPair extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "memberId_",
             "enc_",
-            "dh_",
             "exportedKey_",
           };
           java.lang.String info =
-              "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u0208\u0002\n" +
-              "\u0003\n\u0004\n";
+              "\u0000\u0003\u0000\u0000\u0001\u0004\u0003\u0000\u0000\u0000\u0001\u0208\u0002\n" +
+              "\u0004\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

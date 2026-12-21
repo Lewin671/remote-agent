@@ -350,6 +350,10 @@ func withHarness<T>(
             let clientEdPub: Data
             let clientXPriv: Data
             let clientXPub: Data
+            let clientMLKemSeed: Data
+            let clientMLKemPub: Data
+            let clientMLDSASeed: Data
+            let clientMLDSAPub: Data
             let clientRecord: Data
         }
         try await withHarness { h in
@@ -363,7 +367,11 @@ func withHarness<T>(
                 edPublic: fix.clientEdPub,
                 xPrivate: fix.clientXPriv,
                 xPublic: fix.clientXPub,
-                recordBytes: fix.clientRecord
+                recordBytes: fix.clientRecord,
+                mlkemPrivate: fix.clientMLKemSeed,
+                mlkemPublic: fix.clientMLKemPub,
+                mldsaPrivate: fix.clientMLDSASeed,
+                mldsaPublic: fix.clientMLDSAPub
             )
 
             h.model.setForeground(true)

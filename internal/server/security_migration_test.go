@@ -35,17 +35,34 @@ func TestUpgradedAccountCannotPinOverTheNetwork(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	_, mlkemPub, err := deviceauth.NewMLKEM768Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	mlkemHash, err := devicesec.PQPubHashMLKEM768(mlkemPub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mldsaSeed, mldsaPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, recMLDSAPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		t.Fatal(err)
+	}
 	m, err := devicesec.NewMember(priv.Public().(ed25519.PublicKey), xpub, devicesec.Client)
 	if err != nil {
 		t.Fatal(err)
 	}
+	m.MLKemPubHash = mlkemHash
 	var recovery [32]byte
 	recovery[0] = 5
 	var domain devicesec.Hash
 	domain[0] = 6
 	secret := make([]byte, 32)
 	secret[0] = 7
-	genesis, err := deviceauth.BuildGenesis(ts.acct(), domain, m, recovery, secret, priv, uint64(time.Now().UnixMilli()))
+	genesis, err := deviceauth.BuildGenesisPQ(ts.acct(), domain, m, mlkemPub, recovery, recMLDSAPub, secret, priv, mldsaSeed, mldsaPub, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,17 +102,22 @@ func TestSeededGenesisMustBelongToItsAccount(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, xpub, _ := deviceauth.NewXKey()
+	_, mlkemPub, _ := deviceauth.NewMLKEM768Key()
+	mlkemHash, _ := devicesec.PQPubHashMLKEM768(mlkemPub)
+	mldsaSeed, mldsaPub, _ := deviceauth.NewMLDSA65Key()
+	_, recMLDSAPub, _ := deviceauth.NewMLDSA65Key()
 	m, err := devicesec.NewMember(priv.Public().(ed25519.PublicKey), xpub, devicesec.Client)
 	if err != nil {
 		t.Fatal(err)
 	}
+	m.MLKemPubHash = mlkemHash
 	var recovery [32]byte
 	recovery[0] = 1
 	var domain devicesec.Hash
 	domain[0] = 2
 	secret := make([]byte, 32)
 	secret[0] = 3
-	genesis, err := deviceauth.BuildGenesis(ts.acct(), domain, m, recovery, secret, priv, uint64(time.Now().UnixMilli()))
+	genesis, err := deviceauth.BuildGenesisPQ(ts.acct(), domain, m, mlkemPub, recovery, recMLDSAPub, secret, priv, mldsaSeed, mldsaPub, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}

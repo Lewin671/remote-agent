@@ -39,8 +39,8 @@ func TestOverlappingStateUploadDoesNotRewindRecoveryKeyOrVetoPending(t *testing.
 	for _, advanceAgain := range []bool{false, true} {
 		t.Run(fmt.Sprint(advanceAgain), func(t *testing.T) {
 			ts, parent, _, c := recoveryFixture(t)
-			key4, pub4 := newRecoveryKey(t, 0xd1)
-			fourth, err := deviceauth.BuildRecoveryKeyRotation(parent, c.secret, pub4, c.phoneEd, uint64(time.Now().UnixMilli()))
+			key4 := newRecoveryKeyPQ(t, 0xd1)
+			fourth, err := deviceauth.BuildRecoveryKeyRotationPQ(parent, c.mlkemPubs, c.secret, key4.edPub, key4.mldsaPub, c.phoneEd, c.phoneMLDSASeed, uint64(time.Now().UnixMilli()))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -52,8 +52,8 @@ func TestOverlappingStateUploadDoesNotRewindRecoveryKeyOrVetoPending(t *testing.
 			}
 			current, key := fourth, key4
 			if advanceAgain {
-				key5, pub5 := newRecoveryKey(t, 0xd2)
-				current, err = deviceauth.BuildRecoveryKeyRotation(fourth, c.secret, pub5, c.phoneEd, uint64(time.Now().UnixMilli()))
+				key5 := newRecoveryKeyPQ(t, 0xd2)
+				current, err = deviceauth.BuildRecoveryKeyRotationPQ(fourth, c.mlkemPubs, c.secret, key5.edPub, key5.mldsaPub, c.phoneEd, c.phoneMLDSASeed, uint64(time.Now().UnixMilli()))
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -63,7 +63,7 @@ func TestOverlappingStateUploadDoesNotRewindRecoveryKeyOrVetoPending(t *testing.
 				}
 			}
 			api := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, ts.url)
-			pending := buildRecovery(t, current, key, 0xd3)
+			pending := buildRecovery(t, current, key, c.mlkemPubs, 0xd3)
 			id := submitRecovery(t, api, pending)
 			got, _, err := ts.tenant().commitSecurityStates(context.Background(), validated)
 			if err != nil {

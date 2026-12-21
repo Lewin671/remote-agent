@@ -16,7 +16,6 @@ public  final class GetPairingResponse extends
     GetPairingResponseOrBuilder {
   private GetPairingResponse() {
     commit_ = com.google.protobuf.ByteString.EMPTY;
-    joinerPublic_ = com.google.protobuf.ByteString.EMPTY;
     initiatorPublic_ = com.google.protobuf.ByteString.EMPTY;
     devicePublicKey_ = com.google.protobuf.ByteString.EMPTY;
     deviceHpkePublicKey_ = com.google.protobuf.ByteString.EMPTY;
@@ -94,33 +93,6 @@ public  final class GetPairingResponse extends
   private void clearCommit() {
 
     commit_ = getDefaultInstance().getCommit();
-  }
-
-  public static final int JOINER_PUBLIC_FIELD_NUMBER = 3;
-  private com.google.protobuf.ByteString joinerPublic_;
-  /**
-   * <code>bytes joiner_public = 3 [json_name = "joinerPublic"];</code>
-   * @return The joinerPublic.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString getJoinerPublic() {
-    return joinerPublic_;
-  }
-  /**
-   * <code>bytes joiner_public = 3 [json_name = "joinerPublic"];</code>
-   * @param value The joinerPublic to set.
-   */
-  private void setJoinerPublic(com.google.protobuf.ByteString value) {
-    java.lang.Class<?> valueClass = value.getClass();
-  
-    joinerPublic_ = value;
-  }
-  /**
-   * <code>bytes joiner_public = 3 [json_name = "joinerPublic"];</code>
-   */
-  private void clearJoinerPublic() {
-
-    joinerPublic_ = getDefaultInstance().getJoinerPublic();
   }
 
   public static final int JOINER_KIND_FIELD_NUMBER = 4;
@@ -318,8 +290,8 @@ public  final class GetPairingResponse extends
   private com.google.protobuf.ByteString trust_;
   /**
    * <pre>
-   * The initiator's public PairTrustDescriptor, revealed with its ephemeral
-   * key. It carries account, domain, genesis hash and approver, no secret.
+   * The initiator's public PairTrustDescriptor, pre-committed at CreatePairing.
+   * It carries account, domain, genesis hash and approver, no secret.
    * </pre>
    *
    * <code>bytes trust = 9 [json_name = "trust"];</code>
@@ -331,8 +303,8 @@ public  final class GetPairingResponse extends
   }
   /**
    * <pre>
-   * The initiator's public PairTrustDescriptor, revealed with its ephemeral
-   * key. It carries account, domain, genesis hash and approver, no secret.
+   * The initiator's public PairTrustDescriptor, pre-committed at CreatePairing.
+   * It carries account, domain, genesis hash and approver, no secret.
    * </pre>
    *
    * <code>bytes trust = 9 [json_name = "trust"];</code>
@@ -345,8 +317,8 @@ public  final class GetPairingResponse extends
   }
   /**
    * <pre>
-   * The initiator's public PairTrustDescriptor, revealed with its ephemeral
-   * key. It carries account, domain, genesis hash and approver, no secret.
+   * The initiator's public PairTrustDescriptor, pre-committed at CreatePairing.
+   * It carries account, domain, genesis hash and approver, no secret.
    * </pre>
    *
    * <code>bytes trust = 9 [json_name = "trust"];</code>
@@ -422,32 +394,6 @@ public  final class GetPairingResponse extends
   private void clearJoinerMeta() {
     joinerMeta_ = null;
     bitField0_ = (bitField0_ & ~0x00000002);
-  }
-
-  public static final int PAIRING_VERSION_FIELD_NUMBER = 11;
-  private int pairingVersion_;
-  /**
-   * <code>uint32 pairing_version = 11 [json_name = "pairingVersion"];</code>
-   * @return The pairingVersion.
-   */
-  @java.lang.Override
-  public int getPairingVersion() {
-    return pairingVersion_;
-  }
-  /**
-   * <code>uint32 pairing_version = 11 [json_name = "pairingVersion"];</code>
-   * @param value The pairingVersion to set.
-   */
-  private void setPairingVersion(int value) {
-    
-    pairingVersion_ = value;
-  }
-  /**
-   * <code>uint32 pairing_version = 11 [json_name = "pairingVersion"];</code>
-   */
-  private void clearPairingVersion() {
-
-    pairingVersion_ = 0;
   }
 
   public static final int JOINER_KEM_ENC_FIELD_NUMBER = 12;
@@ -730,34 +676,6 @@ public  final class GetPairingResponse extends
     }
 
     /**
-     * <code>bytes joiner_public = 3 [json_name = "joinerPublic"];</code>
-     * @return The joinerPublic.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString getJoinerPublic() {
-      return instance.getJoinerPublic();
-    }
-    /**
-     * <code>bytes joiner_public = 3 [json_name = "joinerPublic"];</code>
-     * @param value The joinerPublic to set.
-     * @return This builder for chaining.
-     */
-    public Builder setJoinerPublic(com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setJoinerPublic(value);
-      return this;
-    }
-    /**
-     * <code>bytes joiner_public = 3 [json_name = "joinerPublic"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearJoinerPublic() {
-      copyOnWrite();
-      instance.clearJoinerPublic();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.v1.DeviceKind joiner_kind = 4 [json_name = "joinerKind"];</code>
      * @return The enum numeric value on the wire for joinerKind.
      */
@@ -960,8 +878,8 @@ public  final class GetPairingResponse extends
 
     /**
      * <pre>
-     * The initiator's public PairTrustDescriptor, revealed with its ephemeral
-     * key. It carries account, domain, genesis hash and approver, no secret.
+     * The initiator's public PairTrustDescriptor, pre-committed at CreatePairing.
+     * It carries account, domain, genesis hash and approver, no secret.
      * </pre>
      *
      * <code>bytes trust = 9 [json_name = "trust"];</code>
@@ -973,8 +891,8 @@ public  final class GetPairingResponse extends
     }
     /**
      * <pre>
-     * The initiator's public PairTrustDescriptor, revealed with its ephemeral
-     * key. It carries account, domain, genesis hash and approver, no secret.
+     * The initiator's public PairTrustDescriptor, pre-committed at CreatePairing.
+     * It carries account, domain, genesis hash and approver, no secret.
      * </pre>
      *
      * <code>bytes trust = 9 [json_name = "trust"];</code>
@@ -988,8 +906,8 @@ public  final class GetPairingResponse extends
     }
     /**
      * <pre>
-     * The initiator's public PairTrustDescriptor, revealed with its ephemeral
-     * key. It carries account, domain, genesis hash and approver, no secret.
+     * The initiator's public PairTrustDescriptor, pre-committed at CreatePairing.
+     * It carries account, domain, genesis hash and approver, no secret.
      * </pre>
      *
      * <code>bytes trust = 9 [json_name = "trust"];</code>
@@ -1069,34 +987,6 @@ public  final class GetPairingResponse extends
      */
     public Builder clearJoinerMeta() {  copyOnWrite();
       instance.clearJoinerMeta();
-      return this;
-    }
-
-    /**
-     * <code>uint32 pairing_version = 11 [json_name = "pairingVersion"];</code>
-     * @return The pairingVersion.
-     */
-    @java.lang.Override
-    public int getPairingVersion() {
-      return instance.getPairingVersion();
-    }
-    /**
-     * <code>uint32 pairing_version = 11 [json_name = "pairingVersion"];</code>
-     * @param value The pairingVersion to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPairingVersion(int value) {
-      copyOnWrite();
-      instance.setPairingVersion(value);
-      return this;
-    }
-    /**
-     * <code>uint32 pairing_version = 11 [json_name = "pairingVersion"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPairingVersion() {
-      copyOnWrite();
-      instance.clearPairingVersion();
       return this;
     }
 
@@ -1231,7 +1121,6 @@ public  final class GetPairingResponse extends
             "bitField0_",
             "state_",
             "commit_",
-            "joinerPublic_",
             "joinerKind_",
             "initiatorPublic_",
             "payload_",
@@ -1239,16 +1128,14 @@ public  final class GetPairingResponse extends
             "deviceHpkePublicKey_",
             "trust_",
             "joinerMeta_",
-            "pairingVersion_",
             "joinerKemEnc_",
             "joinerNonce_",
             "initiatorNonce_",
             "deviceMlkemPublicKey_",
           };
           java.lang.String info =
-              "\u0000\u000f\u0000\u0001\u0001\u000f\u000f\u0000\u0000\u0000\u0001\f\u0002\n\u0003" +
-              "\n\u0004\f\u0005\n\u0006\u1009\u0000\u0007\n\b\n\t\n\n\u1009\u0001\u000b\u000b\f" +
-              "\n\r\n\u000e\n\u000f\n";
+              "\u0000\r\u0000\u0001\u0001\u000f\r\u0000\u0000\u0000\u0001\f\u0002\n\u0004\f\u0005" +
+              "\n\u0006\u1009\u0000\u0007\n\b\n\t\n\n\u1009\u0001\f\n\r\n\u000e\n\u000f\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

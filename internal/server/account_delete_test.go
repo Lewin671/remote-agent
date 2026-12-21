@@ -12,9 +12,11 @@ import (
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
 	"github.com/Lewin671/remote-agent/internal/e2e"
+	"github.com/Lewin671/remote-agent/internal/pqcrypto"
+	"github.com/Lewin671/remote-agent/shared/devicesec"
 )
 
-func deletionProof(t *testing.T, ts *testServer, key ed25519.PrivateKey, id string) *pb.DeleteAccountRequest {
+func deletionProof(t *testing.T, ts *testServer, key ed25519.PrivateKey, pqSeed []byte, id string) *pb.DeleteAccountRequest {
 	t.Helper()
 	_, head, err := ts.tenant().securityHead(context.Background())
 	if err != nil {
@@ -24,12 +26,24 @@ func deletionProof(t *testing.T, ts *testServer, key ed25519.PrivateKey, id stri
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &pb.DeleteAccountRequest{StateHash: head[:], Challenge: ch.Msg.Challenge,
-		Signature: ed25519.Sign(key, e2e.AccountDeletionMessage(ts.acct(), head[:], ch.Msg.Challenge))}
+	msg := e2e.AccountDeletionMessage(ts.acct(), head[:], ch.Msg.Challenge)
+	var pqSig []byte
+	if len(pqSeed) > 0 {
+		pqSig, err = pqcrypto.MLDSA65Sign(pqSeed, msg, devicesec.PQDeleteAccountCtx)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	return &pb.DeleteAccountRequest{
+		StateHash:   head[:],
+		Challenge:   ch.Msg.Challenge,
+		Signature:   ed25519.Sign(key, msg),
+		PqSignature: pqSig,
+	}
 }
 
 func TestAccountDeletionProofs(t *testing.T) {
-	for _, scenario := range []string{"valid", "non-authority", "login-proof", "tampered", "wrong-account", "expired", "wrong-device", "stale-head", "rollback"} {
+	for _, scenario := range []string{"valid", "non-authority", "login-proof", "tampered", "missing-pq", "tampered-pq", "wrong-account", "expired", "wrong-device", "stale-head", "rollback"} {
 		t.Run(scenario, func(t *testing.T) {
 			ts := newTestServer(t)
 			ctx := context.Background()
@@ -38,9 +52,9 @@ func TestAccountDeletionProofs(t *testing.T) {
 				t.Fatal(err)
 			}
 			authority := ts.authority(t)
-			key, id := authority.phoneEd, authority.phoneID
+			key, pqSeed, id := authority.phoneEd, authority.phoneMLDSASeed, authority.phoneID
 			if scenario == "non-authority" {
-				key, id = cp, cid
+				key, pqSeed, id = cp, nil, cid
 			}
 			token := ts.login(t, key, id)
 			client := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, ts.url, withToken(token))
@@ -65,12 +79,16 @@ func TestAccountDeletionProofs(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			req := deletionProof(t, ts, key, id)
+			req := deletionProof(t, ts, key, pqSeed, id)
 			switch scenario {
 			case "login-proof":
 				req.Signature = ed25519.Sign(key, append([]byte("remote-agent/v1/login\x00"), req.Challenge...))
 			case "tampered":
 				req.Signature[0] ^= 1
+			case "missing-pq":
+				req.PqSignature = nil
+			case "tampered-pq":
+				req.PqSignature[0] ^= 1
 			case "wrong-account":
 				req.Signature = ed25519.Sign(key, e2e.AccountDeletionMessage("another-account", req.StateHash, req.Challenge))
 			case "expired":

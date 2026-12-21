@@ -99,22 +99,38 @@ func TestEnsurePublishedAfterRecoveryMarker(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	newMember, err := devicesec.NewMember(newEd.Public().(ed25519.PublicKey), nxpub, devicesec.Client)
+	_, newMLKemPub, err := deviceauth.NewMLKEM768Key()
 	if err != nil {
 		t.Fatal(err)
 	}
+	newMLDSASeed, newMLDSAPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, nextRecPQPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	newMember, err := devicesec.NewMemberPQ(newEd.Public().(ed25519.PublicKey), nxpub, newMLKemPub, devicesec.Client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys.mlkemPubs[newMember.ID] = newMLKemPub
 	secret := make([]byte, 32)
 	secret[0] = 9
 	var newRecovery [32]byte
 	newRecovery[0] = 8
-	state, stmt, err := deviceauth.BuildRecovery(head, newMember, []devicesec.Member{keys.machine, newMember}, secret, newEd, keys.recovery, newRecovery, uint64(time.Now().UnixMilli()))
+	state, stmt, err := deviceauth.BuildRecoveryPQ(head, newMember, []devicesec.Member{keys.machine, newMember}, keys.mlkemPubs, secret, newEd, newMLDSASeed, newMLDSAPub, keys.recovery, keys.recoveryMLDSASeed, newRecovery, nextRecPQPub, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := c.security.endpoint.Install([]devicesec.State{state}, []*devicesec.RecoveryStatement{&stmt}); err != nil {
 		t.Fatal(err)
 	}
-	lease, _ := deviceauth.BuildLease(state, newEd, state.Core.IssuedAt)
+	lease, err := deviceauth.BuildLeasePQ(state, newEd, newMLDSASeed, state.Core.IssuedAt)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := c.security.endpoint.InstallLease(lease, uint64(time.Now().UnixMilli())); err != nil {
 		t.Fatal(err)
 	}
@@ -140,12 +156,16 @@ func TestPublishMarkerCapturesStartingHead(t *testing.T) {
 	_, head, _ := c.security.endpoint.Snapshot()
 	_, ed, _ := ed25519.GenerateKey(nil)
 	_, xp, _ := deviceauth.NewXKey()
-	member, _ := devicesec.NewMember(ed.Public().(ed25519.PublicKey), xp, devicesec.Client)
+	_, newMLKemPub, _ := deviceauth.NewMLKEM768Key()
+	newMLDSASeed, newMLDSAPub, _ := deviceauth.NewMLDSA65Key()
+	_, nextRecPQPub, _ := deviceauth.NewMLDSA65Key()
+	member, _ := devicesec.NewMemberPQ(ed.Public().(ed25519.PublicKey), xp, newMLKemPub, devicesec.Client)
+	keys.mlkemPubs[member.ID] = newMLKemPub
 	secret := make([]byte, 32)
 	secret[0] = 9
 	var rec [32]byte
 	rec[0] = 8
-	next, proof, err := deviceauth.BuildRecovery(head, member, []devicesec.Member{keys.machine, member}, secret, ed, keys.recovery, rec, uint64(time.Now().UnixMilli()))
+	next, proof, err := deviceauth.BuildRecoveryPQ(head, member, []devicesec.Member{keys.machine, member}, keys.mlkemPubs, secret, ed, newMLDSASeed, newMLDSAPub, keys.recovery, keys.recoveryMLDSASeed, rec, nextRecPQPub, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,7 +188,10 @@ func TestPublishMarkerCapturesStartingHead(t *testing.T) {
 		t.Fatalf("marker covered an unrepublished recovery: %d %v", marker, err)
 	}
 	service.onPut = nil
-	lease, _ := deviceauth.BuildLease(next, ed, next.Core.IssuedAt)
+	lease, err := deviceauth.BuildLeasePQ(next, ed, newMLDSASeed, next.Core.IssuedAt)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := c.security.endpoint.InstallLease(lease, uint64(time.Now().UnixMilli())); err != nil {
 		t.Fatal(err)
 	}

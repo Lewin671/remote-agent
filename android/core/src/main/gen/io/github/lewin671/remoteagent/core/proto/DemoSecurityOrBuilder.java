@@ -162,10 +162,4 @@ public interface DemoSecurityOrBuilder extends
    * @return The networkGeneration.
    */
   long getNetworkGeneration();
-
-  /**
-   * <code>bool pq_enabled = 15 [json_name = "pqEnabled"];</code>
-   * @return The pqEnabled.
-   */
-  boolean getPqEnabled();
 }

@@ -43,6 +43,10 @@ internal data class FixtureRecord(
     val genesis: ByteArray,
     val member: String,
     val xPrivate: ByteArray,
+    val mlkemSeed: ByteArray,
+    val mlkemPublic: ByteArray,
+    val mldsaSeed: ByteArray?,
+    val mldsaPublic: ByteArray?,
     val states: List<ByteArray>,
     val proofs: List<ByteArray?>,
 )
@@ -57,19 +61,27 @@ private fun lpStr(out: DataOutputStream, s: String) =
 
 internal fun parseLeaseIssuedAt(lease: ByteArray): Long {
     if (lease.size < 86) return 0L
+    val bodyLen = ByteBuffer.wrap(lease, 0, 4).int
+    if (bodyLen == 92 && lease.size >= 88) {
+        return ByteBuffer.wrap(lease, 80, 8).long
+    }
     return ByteBuffer.wrap(lease, 78, 8).long
 }
 
 internal fun parseStateContentEpochAndParent(state: ByteArray): Pair<Long, ByteArray> {
-    // Wire state framing: u32 coreLen, then inside core: u32 ver, lp account, 32 domain, lp authorityId,
-    // 32 recoveryEd, 32 parent, u64 epoch, u64 contentEpoch.
     val bb = ByteBuffer.wrap(state)
     val coreLen = bb.int
     require(coreLen > 0 && state.size >= 4 + coreLen) { "invalid state" }
     val ver = bb.int
-    require(ver == 3) { "unexpected state version $ver" }
     val accLen = bb.int; bb.position(bb.position() + accLen)
     bb.position(bb.position() + 32) // domain
+    if (ver == 4) {
+        bb.long // epoch
+        val parent = ByteArray(32).also { bb.get(it) }
+        val contentEpoch = bb.long
+        return contentEpoch to parent
+    }
+    require(ver == 3) { "unexpected state version $ver" }
     val authLen = bb.int; bb.position(bb.position() + authLen)
     bb.position(bb.position() + 32) // recoveryEd
     val parent = ByteArray(32).also { bb.get(it) }
@@ -79,10 +91,17 @@ internal fun parseStateContentEpochAndParent(state: ByteArray): Pair<Long, ByteA
 }
 
 internal fun stateHashDigest(state: ByteArray): ByteArray {
-    // ra3 state framing: lp coreBytes, u32 grantCount + grants..., lp prevSecret, lp sig.
     val bb = ByteBuffer.wrap(state)
     val coreLen = bb.int
     val coreBytes = ByteArray(coreLen).also { bb.get(it) }
+    val ver = ByteBuffer.wrap(coreBytes, 0, 4).int
+    if (ver == 4) {
+        val psLen = bb.int
+        val prevSecret = ByteArray(psLen).also { bb.get(it) }
+        val psLenBytes = ByteBuffer.allocate(4).putInt(prevSecret.size).array()
+        val coreHash = sha256("ra-pq/core\u0000".toByteArray(), coreBytes)
+        return sha256("ra-pq/state\u0000".toByteArray(), coreHash, psLenBytes, prevSecret)
+    }
     val grantStart = bb.position()
     val grantCount = bb.int
     repeat(grantCount) {
@@ -93,8 +112,8 @@ internal fun stateHashDigest(state: ByteArray): ByteArray {
     val grantBytes = state.copyOfRange(grantStart, bb.position())
     val psLen = bb.int
     val prevSecret = ByteArray(psLen).also { bb.get(it) }
-    val coreHash = sha256("ra3/core\u0000".toByteArray(), coreBytes)
     val psLenBytes = ByteBuffer.allocate(4).putInt(prevSecret.size).array()
+    val coreHash = sha256("ra3/core\u0000".toByteArray(), coreBytes)
     return sha256("ra3/state\u0000".toByteArray(), coreHash, grantBytes, psLenBytes, prevSecret)
 }
 
@@ -113,6 +132,8 @@ internal fun encodeV4RecordBytes(
     contentKeys: List<Pair<Long, ByteArray>> = emptyList(),
     needsRecoveryRotation: Boolean = false,
     recoveryObjectsPending: Boolean = false,
+    deviceMLKemPub: ByteArray = ByteArray(0),
+    authorityMLDSAPub: ByteArray = ByteArray(0),
 ): ByteArray {
     val bos = ByteArrayOutputStream()
     DataOutputStream(bos).use { s ->
@@ -141,6 +162,14 @@ internal fun encodeV4RecordBytes(
         }
         s.writeByte(if (needsRecoveryRotation) 1 else 0)
         s.writeByte(if (recoveryObjectsPending) 1 else 0)
+        if (deviceMLKemPub.isNotEmpty() || authorityMLDSAPub.isNotEmpty()) {
+            s.writeInt(0) // pendingRemoveDeviceIDs
+            s.writeByte(1) // pq trailer version
+            lpBytes(s, deviceMLKemPub)
+            lpBytes(s, authorityMLDSAPub)
+            s.writeLong(0L)
+            s.writeLong(0L)
+        }
     }
     return bos.toByteArray()
 }
@@ -229,6 +258,7 @@ class TestSecurity private constructor(private val process: Process, val serverU
     val stores = ConcurrentHashMap<String, MemorySecurityStoreV4>()
     val deviceSeeds = ConcurrentHashMap<String, ByteArray>()
     val xPrivates = ConcurrentHashMap<String, ByteArray>()
+    val mldsaSeeds = ConcurrentHashMap<String, ByteArray>()
     val accountRoots = ConcurrentHashMap<String, ByteArray>()
     val domains = ConcurrentHashMap<String, ByteArray>()
 
@@ -265,6 +295,10 @@ class TestSecurity private constructor(private val process: Process, val serverU
             genesis = Base64.getDecoder().decode(o["genesis"]!!.jsonPrimitive.content),
             member = o["member"]!!.jsonPrimitive.content,
             xPrivate = Base64.getDecoder().decode(o["x"]!!.jsonPrimitive.content),
+            mlkemSeed = Base64.getDecoder().decode(o["mlkem"]!!.jsonPrimitive.content),
+            mlkemPublic = Base64.getDecoder().decode(o["mlkem_pub"]!!.jsonPrimitive.content),
+            mldsaSeed = o["mldsa"]?.let { if (it is JsonNull) null else Base64.getDecoder().decode(it.jsonPrimitive.content) },
+            mldsaPublic = o["mldsa_pub"]?.let { if (it is JsonNull) null else Base64.getDecoder().decode(it.jsonPrimitive.content) },
             states = states,
             proofs = proofs,
         )
@@ -273,6 +307,9 @@ class TestSecurity private constructor(private val process: Process, val serverU
     internal fun seedMemberStore(rec: FixtureRecord, edSeed: ByteArray, store: MemorySecurityStoreV4 = stores.getOrPut(rec.member) { MemorySecurityStoreV4() }): MemorySecurityStoreV4 {
         deviceSeeds[rec.member] = edSeed.copyOf()
         xPrivates[rec.member] = rec.xPrivate.copyOf()
+        if (rec.mldsaSeed != null) {
+            mldsaSeeds[rec.member] = rec.mldsaSeed.copyOf()
+        }
         domains[rec.account] = rec.domain.copyOf()
         val edPub = Corebind.ed25519PublicKey(edSeed)
         val xPub = Corebind.x25519PublicKey(rec.xPrivate)
@@ -287,8 +324,14 @@ class TestSecurity private constructor(private val process: Process, val serverU
             states = rec.states,
             proofs = rec.proofs,
             lease = rec.lease,
+            deviceMLKemPub = rec.mlkemPublic,
+            authorityMLDSAPub = rec.mldsaPublic ?: ByteArray(0),
         )
-        store.seedTestRecord(edSeed, edPub, rec.xPrivate, xPub, recBytes)
+        store.seedTestRecord(
+            edSeed, edPub, rec.xPrivate, xPub, recBytes,
+            mlkemPrivate = rec.mlkemSeed, mlkemPublic = rec.mlkemPublic,
+            mldsaPrivate = rec.mldsaSeed, mldsaPublic = rec.mldsaPublic,
+        )
         return store
     }
 
@@ -360,6 +403,13 @@ class TestSecurity private constructor(private val process: Process, val serverU
         domains.clear()
     }
 
+    class VectorMember(
+        val memberId: String,
+        val edSeed: ByteArray,
+        val xPriv: ByteArray,
+        val mlkemSeed: ByteArray,
+    )
+
     companion object {
         private val all = ConcurrentHashMap<String, TestSecurity>()
 
@@ -414,7 +464,7 @@ class TestSecurity private constructor(private val process: Process, val serverU
             genesis: ByteArray,
             states: List<ByteArray>,
             lease: ByteArray,
-            members: List<Triple<String, ByteArray, ByteArray>>,
+            members: List<VectorMember>,
             proofs: List<ByteArray?> = emptyList(),
         ): TestSecurity {
             val bin = File(
@@ -426,7 +476,7 @@ class TestSecurity private constructor(private val process: Process, val serverU
                 .start()
             val fixture = TestSecurity(process, "https://vectors.example.com")
             try {
-                for ((memberId, edSeed, xPriv) in members) {
+                for (m in members) {
                     fixture.call(
                         "load",
                         "Account" to JsonPrimitive(account),
@@ -435,9 +485,10 @@ class TestSecurity private constructor(private val process: Process, val serverU
                         "States" to JsonArray(states.map { blob(it) }),
                         "Proofs" to JsonArray(proofs.map { if (it == null) JsonNull else blob(it) }),
                         "Lease" to blob(lease),
-                        "Member" to JsonPrimitive(memberId),
-                        "Seed" to blob(edSeed),
-                        "X" to blob(xPriv),
+                        "Member" to JsonPrimitive(m.memberId),
+                        "Seed" to blob(m.edSeed),
+                        "X" to blob(m.xPriv),
+                        "MLKem" to blob(m.mlkemSeed),
                     )
                 }
             } catch (t: Throwable) {

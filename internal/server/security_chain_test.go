@@ -97,7 +97,7 @@ func TestRecoveryPendingCanBeReplacedForANewPhone(t *testing.T) {
 	c := ts.authority(t)
 	pc := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, ts.url)
 	head := c.states[len(c.states)-1]
-	build := func() (devicesec.State, devicesec.RecoveryStatement, ed25519.PrivateKey, devicesec.Member) {
+	build := func() (devicesec.State, devicesec.RecoveryStatement, ed25519.PrivateKey, []byte, devicesec.Member) {
 		_, ed, err := ed25519.GenerateKey(nil)
 		if err != nil {
 			t.Fatal(err)
@@ -106,10 +106,24 @@ func TestRecoveryPendingCanBeReplacedForANewPhone(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		_, mlkemPub, err := deviceauth.NewMLKEM768Key()
+		if err != nil {
+			t.Fatal(err)
+		}
+		mlkemHash, err := devicesec.PQPubHashMLKEM768(mlkemPub)
+		if err != nil {
+			t.Fatal(err)
+		}
+		mldsaSeed, mldsaPub, err := deviceauth.NewMLDSA65Key()
+		if err != nil {
+			t.Fatal(err)
+		}
 		m, err := devicesec.NewMember(ed.Public().(ed25519.PublicKey), xpub, devicesec.Client)
 		if err != nil {
 			t.Fatal(err)
 		}
+		m.MLKemPubHash = mlkemHash
+		c.mlkemPubs[m.ID] = mlkemPub
 		members := []devicesec.Member{m}
 		for _, old := range head.Core.Members {
 			if old.ID != head.Core.AuthorityID {
@@ -118,27 +132,26 @@ func TestRecoveryPendingCanBeReplacedForANewPhone(t *testing.T) {
 		}
 		secret := make([]byte, 32)
 		_, _ = rand.Read(secret)
-		var recPub [32]byte
-		recPub[0] = byte(len(m.ID))
-		state, stmt, err := deviceauth.BuildRecovery(head, m, members, secret, ed, c.recovery, recPub, uint64(time.Now().UnixMilli()))
+		recKP := newRecoveryKeyPQ(t, byte(len(m.ID)))
+		state, stmt, err := deviceauth.BuildRecoveryPQ(head, m, members, c.mlkemPubs, secret, ed, mldsaSeed, mldsaPub, c.recovery, c.recoveryMLDSASeed, recKP.edPub, recKP.mldsaPub, uint64(time.Now().UnixMilli()))
 		if err != nil {
 			t.Fatal(err)
 		}
-		return state, stmt, ed, m
+		return state, stmt, ed, mlkemPub, m
 	}
-	submit := func(state devicesec.State, stmt devicesec.RecoveryStatement) string {
+	submit := func(state devicesec.State, stmt devicesec.RecoveryStatement, mlkemPub []byte) string {
 		sraw, _ := state.MarshalBinary()
 		stmtRaw, _ := stmt.MarshalBinary()
-		res, err := pc.SubmitRecovery(ctx, connect.NewRequest(&pb.SubmitRecoveryRequest{Statement: stmtRaw, State: sraw}))
+		res, err := pc.SubmitRecovery(ctx, connect.NewRequest(&pb.SubmitRecoveryRequest{Statement: stmtRaw, State: sraw, NewAuthorityMlkemPublicKey: mlkemPub}))
 		if err != nil {
 			t.Fatal(err)
 		}
 		return res.Msg.RecoveryId
 	}
-	firstState, firstStmt, firstEd, _ := build()
-	first := submit(firstState, firstStmt)
-	secondState, secondStmt, secondEd, secondMember := build()
-	second := submit(secondState, secondStmt)
+	firstState, firstStmt, firstEd, firstMLKem, _ := build()
+	first := submit(firstState, firstStmt, firstMLKem)
+	secondState, secondStmt, secondEd, secondMLKem, secondMember := build()
+	second := submit(secondState, secondStmt, secondMLKem)
 	if first == second {
 		t.Fatal("a different new phone reused the pending recovery ID")
 	}
@@ -183,10 +196,24 @@ func TestRecoveryPendingVetoAndComplete(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	_, nMLKemPub, err := deviceauth.NewMLKEM768Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	nMLKemHash, err := devicesec.PQPubHashMLKEM768(nMLKemPub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	nMLDSASeed, nMLDSAPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		t.Fatal(err)
+	}
 	newMember, err := devicesec.NewMember(newEd.Public().(ed25519.PublicKey), nxpub, devicesec.Client)
 	if err != nil {
 		t.Fatal(err)
 	}
+	newMember.MLKemPubHash = nMLKemHash
+	c.mlkemPubs[newMember.ID] = nMLKemPub
 	build := func() (devicesec.State, devicesec.RecoveryStatement) {
 		head := c.states[len(c.states)-1]
 		members := []devicesec.Member{newMember}
@@ -195,11 +222,10 @@ func TestRecoveryPendingVetoAndComplete(t *testing.T) {
 				members = append(members, m)
 			}
 		}
-		var recoveryPub [32]byte
-		recoveryPub[0] = 9
+		recKP := newRecoveryKeyPQ(t, 9)
 		secret := make([]byte, 32)
 		_, _ = rand.Read(secret)
-		state, stmt, err := deviceauth.BuildRecovery(head, newMember, members, secret, newEd, c.recovery, recoveryPub, uint64(time.Now().UnixMilli()))
+		state, stmt, err := deviceauth.BuildRecoveryPQ(head, newMember, members, c.mlkemPubs, secret, newEd, nMLDSASeed, nMLDSAPub, c.recovery, c.recoveryMLDSASeed, recKP.edPub, recKP.mldsaPub, uint64(time.Now().UnixMilli()))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -214,7 +240,7 @@ func TestRecoveryPendingVetoAndComplete(t *testing.T) {
 		if _, err := devicesec.ParseRecoveryStatement(stmtRaw); err != nil {
 			t.Fatalf("round trip statement: %v", err)
 		}
-		return pc.SubmitRecovery(ctx, connect.NewRequest(&pb.SubmitRecoveryRequest{Statement: stmtRaw, State: sraw}))
+		return pc.SubmitRecovery(ctx, connect.NewRequest(&pb.SubmitRecoveryRequest{Statement: stmtRaw, State: sraw, NewAuthorityMlkemPublicKey: nMLKemPub}))
 	}
 
 	state, stmt := build()
@@ -256,15 +282,8 @@ func TestRecoveryPendingVetoAndComplete(t *testing.T) {
 	}
 	// An in-flight pairing created by the old authority is cancelled by the recovery.
 	pairClient := remoteagentv1connect.NewPairingServiceClient(http.DefaultClient, ts.url, withToken(ts.login(t, c.phoneEd, c.phoneID)))
-	pkey, err := e2e.NewPairKey()
-	if err != nil {
-		t.Fatal(err)
-	}
-	createdPairing, err := pairClient.CreatePairing(ctx, connect.NewRequest(&pb.CreatePairingRequest{Commit: devicesec.PairDomainCommit(pkey.Public(), ts.pairTrust(t, c.phoneID))}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	pairingID := createdPairing.Msg.PairingId
+	createdPairing, _ := testPQCreatePairing(t, ts, pairClient)
+	pairingID := createdPairing.PairingId
 	if _, err := ts.srv.store.db.ExecContext(ctx, `INSERT INTO pairing_admissions (pairing_id, account_id, approver_device_id, candidate_device_id, candidate_kind, approval, signature, candidate_token_hash, expires_ms) VALUES (?, ?, ?, ?, ?, X'01', X'01', zeroblob(32), ?)`,
 		pairingID, ts.acct(), c.phoneID, randomHex(16), int32(pb.DeviceKind_DEVICE_KIND_MACHINE), time.Now().Add(time.Minute).UnixMilli()); err != nil {
 		t.Fatal(err)
@@ -332,12 +351,12 @@ func TestStreamMembershipRejectsNonMember(t *testing.T) {
 	c := ts.authority(t)
 	pub, priv, _ := ed25519.GenerateKey(nil)
 	_, xpub, _ := deviceauth.NewXKey()
-	approval, sig, err := e2e.NewPairApproval(ts.acct(), randomHex(16), c.phoneEd, pub, pb.DeviceKind_DEVICE_KIND_CLIENT, time.Now().Add(time.Minute).UnixMilli())
+	approval, sig, pqSig, err := e2e.NewPairApprovalPQ(ts.acct(), randomHex(16), c.phoneEd, c.phoneMLDSASeed, pub, pb.DeviceKind_DEVICE_KIND_CLIENT, time.Now().Add(time.Minute).UnixMilli())
 	if err != nil {
 		t.Fatal(err)
 	}
 	reg, _ := proto.Marshal(&pb.DeviceRegistration{AccountPublicKey: ts.keys.AccountPublicKey(), DevicePublicKey: pub, Kind: pb.DeviceKind_DEVICE_KIND_CLIENT})
-	res, err := ts.auth.RegisterDevice(context.Background(), connect.NewRequest(&pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: reg, Approval: approval, ApprovalSignature: sig}))
+	res, err := ts.auth.RegisterDevice(context.Background(), connect.NewRequest(&pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: reg, Approval: approval, ApprovalSignature: sig, ApprovalPqSignature: pqSig, DeviceMlkemPublicKey: testMLKemPub(t)}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -354,9 +373,8 @@ func TestAuthorityRotationUpdatesServerRecoveryKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := ts.authority(t)
-	var newRecovery [32]byte
-	newRecovery[0] = 0x42
-	rotated, err := deviceauth.BuildRecoveryKeyRotation(c.states[len(c.states)-1], c.secret, newRecovery, c.phoneEd, uint64(time.Now().UnixMilli()))
+	newRec := newRecoveryKeyPQ(t, 0x42)
+	rotated, err := deviceauth.BuildRecoveryKeyRotationPQ(c.states[len(c.states)-1], c.mlkemPubs, c.secret, newRec.edPub, newRec.mldsaPub, c.phoneEd, c.phoneMLDSASeed, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -367,7 +385,7 @@ func TestAuthorityRotationUpdatesServerRecoveryKey(t *testing.T) {
 	if err := ts.srv.store.db.QueryRowContext(context.Background(), `SELECT recovery_ed FROM accounts WHERE id = ?`, ts.acct()).Scan(&stored); err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(stored, newRecovery[:]) {
+	if !bytes.Equal(stored, newRec.edPub[:]) {
 		t.Fatalf("recovery_ed = %x", stored)
 	}
 }
@@ -379,7 +397,8 @@ func TestStateFromTheFutureRejected(t *testing.T) {
 	}
 	c := ts.authority(t)
 	future := uint64(time.Now().Add(10 * time.Minute).UnixMilli())
-	state, err := deviceauth.BuildRecoveryKeyRotation(c.states[len(c.states)-1], c.secret, [32]byte{0x91}, c.phoneEd, future)
+	newRec := newRecoveryKeyPQ(t, 0x91)
+	state, err := deviceauth.BuildRecoveryKeyRotationPQ(c.states[len(c.states)-1], c.mlkemPubs, c.secret, newRec.edPub, newRec.mldsaPub, c.phoneEd, c.phoneMLDSASeed, future)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -396,13 +415,17 @@ func TestRemovedHalfAddedMemberIsTombstoned(t *testing.T) {
 	c := ts.authority(t)
 	pub, _, _ := ed25519.GenerateKey(nil)
 	_, xpub, _ := deviceauth.NewXKey()
+	_, ghostMLKemPub, _ := deviceauth.NewMLKEM768Key()
+	ghostMLKemHash, _ := devicesec.PQPubHashMLKEM768(ghostMLKemPub)
 	ghost, err := devicesec.NewMember(pub, xpub, devicesec.Machine)
 	if err != nil {
 		t.Fatal(err)
 	}
+	ghost.MLKemPubHash = ghostMLKemHash
+	c.mlkemPubs[ghost.ID] = ghostMLKemPub
 	newSecret := make([]byte, 32)
 	newSecret[0] = 0x91
-	added, err := deviceauth.BuildPairState(c.states[len(c.states)-1], ghost, xpub, c.secret, newSecret, c.phoneEd, uint64(time.Now().UnixMilli()))
+	added, err := deviceauth.BuildPairStatePQ(c.states[len(c.states)-1], ghost, c.mlkemPubs, c.secret, newSecret, c.phoneEd, c.phoneMLDSASeed, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -423,11 +446,11 @@ func TestRemovedHalfAddedMemberIsTombstoned(t *testing.T) {
 	}
 	nextRemoved := append([]string(nil), added.Core.Removed...)
 	nextRemoved = append(nextRemoved, ghost.ID)
-	removed, err := deviceauth.BuildMembershipState(added, members, nextRemoved, newSecret, newSecret2, c.phoneEd, uint64(time.Now().UnixMilli()))
+	removed, err := deviceauth.BuildMembershipStatePQ(added, members, nextRemoved, c.mlkemPubs, newSecret, newSecret2, c.phoneEd, c.phoneMLDSASeed, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := devicesec.VerifyTransition(added, removed, nil); err != nil {
+	if err := devicesec.VerifyTransitionWithPQ(added, removed, nil, &devicesec.ChainPQKeys{AuthorityPQPub: c.phoneMLDSAPub, RecoveryPQPub: c.recoveryMLDSAPub}); err != nil {
 		t.Fatalf("local removal transition: %v", err)
 	}
 	if err := ts.putState(t, removed); err != nil {
@@ -454,13 +477,17 @@ func TestRemovingDevicePreservesUnrelatedPairingAdmission(t *testing.T) {
 	// Add device A (old device to be removed).
 	oldPub, _, _ := ed25519.GenerateKey(nil)
 	_, oldXPub, _ := deviceauth.NewXKey()
+	_, oldMLKemPub, _ := deviceauth.NewMLKEM768Key()
+	oldMLKemHash, _ := devicesec.PQPubHashMLKEM768(oldMLKemPub)
 	oldMember, err := devicesec.NewMember(oldPub, oldXPub, devicesec.Client)
 	if err != nil {
 		t.Fatal(err)
 	}
+	oldMember.MLKemPubHash = oldMLKemHash
+	c.mlkemPubs[oldMember.ID] = oldMLKemPub
 	secret1 := make([]byte, 32)
 	secret1[0] = 0xa1
-	stateWithOld, err := deviceauth.BuildPairState(c.states[len(c.states)-1], oldMember, oldXPub, c.secret, secret1, c.phoneEd, uint64(time.Now().UnixMilli()))
+	stateWithOld, err := deviceauth.BuildPairStatePQ(c.states[len(c.states)-1], oldMember, c.mlkemPubs, c.secret, secret1, c.phoneEd, c.phoneMLDSASeed, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -471,13 +498,17 @@ func TestRemovingDevicePreservesUnrelatedPairingAdmission(t *testing.T) {
 	// Add device B (new device being paired concurrently, approved but not yet registered).
 	newPub, _, _ := ed25519.GenerateKey(nil)
 	_, newXPub, _ := deviceauth.NewXKey()
+	_, newMLKemPub, _ := deviceauth.NewMLKEM768Key()
+	newMLKemHash, _ := devicesec.PQPubHashMLKEM768(newMLKemPub)
 	newMember, err := devicesec.NewMember(newPub, newXPub, devicesec.Client)
 	if err != nil {
 		t.Fatal(err)
 	}
+	newMember.MLKemPubHash = newMLKemHash
+	c.mlkemPubs[newMember.ID] = newMLKemPub
 	secret2 := make([]byte, 32)
 	secret2[0] = 0xa2
-	stateWithBoth, err := deviceauth.BuildPairState(stateWithOld, newMember, newXPub, secret1, secret2, c.phoneEd, uint64(time.Now().UnixMilli()))
+	stateWithBoth, err := deviceauth.BuildPairStatePQ(stateWithOld, newMember, c.mlkemPubs, secret1, secret2, c.phoneEd, c.phoneMLDSASeed, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -493,12 +524,15 @@ func TestRemovingDevicePreservesUnrelatedPairingAdmission(t *testing.T) {
 		oldPairingID, ts.acct(), c.phoneID, oldMember.ID, int32(pb.DeviceKind_DEVICE_KIND_CLIENT), expires); err != nil {
 		t.Fatal(err)
 	}
-	newApproval, newSig, err := e2e.NewPairApproval(ts.acct(), newPairingID, c.phoneEd, newPub, pb.DeviceKind_DEVICE_KIND_CLIENT, expires)
+	newApproval, newSig, newPQSig, err := e2e.NewPairApprovalPQ(ts.acct(), newPairingID, c.phoneEd, c.phoneMLDSASeed, newPub, pb.DeviceKind_DEVICE_KIND_CLIENT, expires)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := ts.srv.store.db.ExecContext(ctx, `INSERT INTO pairing_admissions (pairing_id, account_id, approver_device_id, candidate_device_id, candidate_kind, approval, signature, candidate_token_hash, expires_ms) VALUES (?, ?, ?, ?, ?, ?, ?, zeroblob(32), ?)`,
 		newPairingID, ts.acct(), c.phoneID, newMember.ID, int32(pb.DeviceKind_DEVICE_KIND_CLIENT), newApproval, newSig, expires); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ts.srv.store.db.ExecContext(ctx, `INSERT INTO pairing_admission_pq (pairing_id, pq_signature) VALUES (?, ?)`, newPairingID, newPQSig); err != nil {
 		t.Fatal(err)
 	}
 
@@ -512,7 +546,7 @@ func TestRemovingDevicePreservesUnrelatedPairingAdmission(t *testing.T) {
 		}
 	}
 	nextRemoved := append(append([]string(nil), stateWithBoth.Core.Removed...), oldMember.ID)
-	removedOld, err := deviceauth.BuildMembershipState(stateWithBoth, kept, nextRemoved, secret2, secret3, c.phoneEd, uint64(time.Now().UnixMilli()))
+	removedOld, err := deviceauth.BuildMembershipStatePQ(stateWithBoth, kept, nextRemoved, c.mlkemPubs, secret2, secret3, c.phoneEd, c.phoneMLDSASeed, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -531,10 +565,12 @@ func TestRemovingDevicePreservesUnrelatedPairingAdmission(t *testing.T) {
 	// The unrelated new device can still finish RegisterDevice with its approval.
 	reg, _ := proto.Marshal(&pb.DeviceRegistration{AccountPublicKey: ts.keys.AccountPublicKey(), DevicePublicKey: newPub, Kind: pb.DeviceKind_DEVICE_KIND_CLIENT})
 	res, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
-		ProtocolVersion:   relayproto.Version,
-		Registration:      reg,
-		Approval:          newApproval,
-		ApprovalSignature: newSig,
+		ProtocolVersion:      relayproto.Version,
+		Registration:         reg,
+		Approval:             newApproval,
+		ApprovalSignature:    newSig,
+		ApprovalPqSignature:  newPQSig,
+		DeviceMlkemPublicKey: newMLKemPub,
 	}))
 	if err != nil || res.Msg.DeviceId != newMember.ID {
 		t.Fatalf("new device registration failed after removing unrelated device: res=%v err=%v", res, err)
@@ -550,12 +586,16 @@ func TestRecoveryTombstoneStopsCompletion(t *testing.T) {
 	pc := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, ts.url)
 	_, newEd, _ := ed25519.GenerateKey(nil)
 	_, nxpub, _ := deviceauth.NewXKey()
+	_, nMLKemPub, _ := deviceauth.NewMLKEM768Key()
+	nMLKemHash, _ := devicesec.PQPubHashMLKEM768(nMLKemPub)
+	nMLDSASeed, nMLDSAPub, _ := deviceauth.NewMLDSA65Key()
 	newMember, err := devicesec.NewMember(newEd.Public().(ed25519.PublicKey), nxpub, devicesec.Client)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var recPub [32]byte
-	recPub[0] = 3
+	newMember.MLKemPubHash = nMLKemHash
+	c.mlkemPubs[newMember.ID] = nMLKemPub
+	recKP := newRecoveryKeyPQ(t, 3)
 	secret := make([]byte, 32)
 	secret[0] = 4
 	head := c.states[len(c.states)-1]
@@ -565,13 +605,13 @@ func TestRecoveryTombstoneStopsCompletion(t *testing.T) {
 			members = append(members, m)
 		}
 	}
-	state, stmt, err := deviceauth.BuildRecovery(head, newMember, members, secret, newEd, c.recovery, recPub, uint64(time.Now().UnixMilli()))
+	state, stmt, err := deviceauth.BuildRecoveryPQ(head, newMember, members, c.mlkemPubs, secret, newEd, nMLDSASeed, nMLDSAPub, c.recovery, c.recoveryMLDSASeed, recKP.edPub, recKP.mldsaPub, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}
 	raw, _ := state.MarshalBinary()
 	stmtRaw, _ := stmt.MarshalBinary()
-	sub, err := pc.SubmitRecovery(context.Background(), connect.NewRequest(&pb.SubmitRecoveryRequest{Statement: stmtRaw, State: raw}))
+	sub, err := pc.SubmitRecovery(context.Background(), connect.NewRequest(&pb.SubmitRecoveryRequest{Statement: stmtRaw, State: raw, NewAuthorityMlkemPublicKey: nMLKemPub}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -638,7 +678,8 @@ func TestStateFromTheFutureIsAClockWarning(t *testing.T) {
 	c := ts.authority(t)
 	tok := ts.login(t, c.phoneEd, c.phoneID)
 	api := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, ts.url, withToken(tok))
-	next, err := deviceauth.BuildRecoveryKeyRotation(c.states[len(c.states)-1], c.secret, [32]byte{0x91}, c.phoneEd, uint64(time.Now().Add(10*time.Minute).UnixMilli()))
+	newRec := newRecoveryKeyPQ(t, 0x91)
+	next, err := deviceauth.BuildRecoveryKeyRotationPQ(c.states[len(c.states)-1], c.mlkemPubs, c.secret, newRec.edPub, newRec.mldsaPub, c.phoneEd, c.phoneMLDSASeed, uint64(time.Now().Add(10*time.Minute).UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}

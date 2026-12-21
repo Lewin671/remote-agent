@@ -38,14 +38,14 @@ func generateIOS() iosVector {
 	account := e2e.DeviceID(key(30).Public().(ed25519.PublicKey))
 	var v iosVector
 	add := func(name string, s devicesec.State, proof []byte, signer ed25519.PrivateKey) {
-		l := must(da.BuildLease(s, signer, max(now+100, s.Core.IssuedAt)))
-		v.Entries = append(v.Entries, Entry{name, must(s.MarshalBinary()), proof, must(l.MarshalBinary())})
+		l := v3Lease(s, signer, max(now+100, s.Core.IssuedAt))
+		v.Entries = append(v.Entries, Entry{name, must(s.MarshalBinary()), proof, l})
 	}
-	g := fixed(must(da.BuildGenesis(account, domain, admin, pub, fill(32, 40), key(1), now)), fill(32, 40), key(1), nil)
+	g := fixed(v3Genesis(account, domain, admin, pub, now), fill(32, 40), key(1), nil)
 	add("genesis", g, nil, key(1))
-	p := fixed(must(da.BuildPairState(g, incoming, incoming.XPublic[:], fill(32, 40), fill(32, 41), key(1), now-10)), fill(32, 41), key(1), iosPrev(fill(32, 40), fill(32, 41)))
+	p := fixed(v3PairState(g, incoming, incoming.XPublic[:], now-10), fill(32, 41), key(1), iosPrev(fill(32, 40), fill(32, 41)))
 	add("pair", p, nil, key(1))
-	m := fixed(must(da.BuildMembershipState(p, append(slices.Clone(p.Core.Members), machine), p.Core.Removed, fill(32, 41), fill(32, 42), key(1), now+1)), fill(32, 42), key(1), iosPrev(fill(32, 41), fill(32, 42)))
+	m := fixed(v3MembershipState(p, append(slices.Clone(p.Core.Members), machine), p.Core.Removed, now+1), fill(32, 42), key(1), iosPrev(fill(32, 41), fill(32, 42)))
 	add("membership", m, nil, key(1))
 	members := slices.Clone(m.Core.Members)
 	for i := range members {
@@ -53,25 +53,20 @@ func generateIOS() iosVector {
 			members[i].XPublic = [32]byte(must(da.XPublic(fill(32, 70))))
 		}
 	}
-	r := fixed(must(da.BuildMembershipState(m, members, m.Core.Removed, fill(32, 42), fill(32, 43), key(1), now+2)), fill(32, 43), key(1), iosPrev(fill(32, 42), fill(32, 43)))
+	r := fixed(v3MembershipState(m, members, m.Core.Removed, now+2), fill(32, 43), key(1), iosPrev(fill(32, 42), fill(32, 43)))
 	add("rotateX", r, nil, key(1))
 	members = slices.DeleteFunc(slices.Clone(r.Core.Members), func(m devicesec.Member) bool { return m.ID == machine.ID })
-	rm := fixed(must(da.BuildMembershipState(r, members, []string{machine.ID}, fill(32, 43), fill(32, 44), key(1), now+3)), fill(32, 44), key(1), iosPrev(fill(32, 43), fill(32, 44)))
+	rm := fixed(v3MembershipState(r, members, []string{machine.ID}, now+3), fill(32, 44), key(1), iosPrev(fill(32, 43), fill(32, 44)))
 	add("remove", rm, nil, key(1))
-	veto := fixed(must(da.BuildRecoveryKeyRotation(rm, fill(32, 44), nextPub, key(1), now+4)), fill(32, 44), key(1), nil)
+	veto := fixed(v3RecoveryKeyRotation(rm, nextPub, now+4), fill(32, 44), key(1), nil)
 	add("veto", veto, nil, key(1))
-	h := fixed(must(da.BuildHandoff(veto, incoming.ID, finalPub, fill(32, 44), fill(32, 45), key(1), now+5)), fill(32, 45), key(1), iosPrev(fill(32, 44), fill(32, 45)))
+	h := fixed(v3Handoff(veto, incoming.ID, finalPub, now+5), fill(32, 45), key(1), iosPrev(fill(32, 44), fill(32, 45)))
 	add("handoff", h, nil, key(2))
-	s, proof, err := da.BuildRecovery(h, recovered, []devicesec.Member{recovered}, fill(32, 46), key(4), key(23), pub, now+6)
-	if err != nil {
-		panic(err)
-	}
+	s, proof := v3Recovery(h, recovered, []devicesec.Member{recovered}, pub, now+6)
 	s = fixed(s, fill(32, 46), key(4), nil)
 	proof.StateHash = must(s.Hash())
 	proof.Nonce = devicesec.Hash(fill(32, 88))
-	if err := da.SignRecoveryStatement(&proof, key(23)); err != nil {
-		panic(err)
-	}
+	signV3RecoveryStatement(&proof, key(23))
 	add("recovery", s, must(proof.MarshalBinary()), key(4))
 	a := &pb.PairApproval{AccountId: account, PairingId: "0123456789abcdef0123456789abcdef", ApproverDeviceId: admin.ID, ApproverPublicKey: admin.EdPublic[:], CandidateDevicePublicKey: machine.EdPublic[:], CandidateKind: pb.DeviceKind_DEVICE_KIND_MACHINE, ExpiresMs: int64(now + 300000), Nonce: fill(16, 88), ReplacesDeviceId: recovered.ID}
 	v.Approval = must(proto.MarshalOptions{Deterministic: true}.Marshal(a))
@@ -121,16 +116,12 @@ func verifyIOS(v iosVector) {
 				panic(fmt.Errorf("%s: %w", e.Name, err))
 			}
 		}
-		l := must(devicesec.ParseLease(e.Lease))
-		if err := l.Verify(s); err != nil {
-			panic(err)
-		}
-		refLease := must(devicesec.ParseLease(want.Lease))
-		l.Signature = refLease.Signature
-		if !bytes.Equal(must(l.MarshalBinary()), want.Lease) {
+		lBody, _ := parseAndVerifyV3Lease(e.Lease, s)
+		refBody, _ := parseAndVerifyV3Lease(want.Lease, reference)
+		if !bytes.Equal(lBody, refBody) {
 			panic("lease byte mismatch")
 		}
-		// The production Go HPKE recipient opens every Swift grant.
+		// The Go crypto/hpke recipient opens every Swift grant.
 		for _, m := range s.Core.Members {
 			var x []byte
 			for b := 1; b <= 4; b++ {
@@ -144,7 +135,7 @@ func verifyIOS(v iosVector) {
 			if len(x) == 0 {
 				panic("unknown member")
 			}
-			if _, err := da.OpenGrant(pin, s, m.ID, x); err != nil {
+			if _, err := openV3Grant(pin, s, m.ID, x); err != nil {
 				panic(err)
 			}
 		}

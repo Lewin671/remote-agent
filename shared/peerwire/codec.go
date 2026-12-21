@@ -33,34 +33,27 @@ func DerivePeerPSK(contentSecret []byte, domain, head [32]byte) ([]byte, error) 
 	return hkdf.Key(sha256.New, contentSecret, domain[:], string(info), 32)
 }
 
-// Codec binds an immutable verified membership snapshot. A new head requires
+// Codec binds an immutable verified PQ membership snapshot. A new head requires
 // a new Codec; do not mutate an existing generation's cryptographic context.
 type Codec struct {
 	account, accountDomain, head []byte
-	psk                          []byte // 32-byte PQ PSK overlaid onto static X25519 IKM; nil for a classic head
+	psk                          []byte // mandatory 32-byte PQ PSK overlaid onto static X25519 IKM
 	memberEpoch, protocol        uint64
 }
 
 // NewCodec binds the protocol version the caller speaks; it is signed into
-// every context and AAD, so both ends must pass the same value. pq states
-// whether the verified head is a PQ state: then psk must be exactly 32 bytes
-// and is concatenated onto the static X25519 shared secret (IKM = shared ||
-// psk) rather than replacing it. A classic head must pass no psk. A PQ head
-// without its psk is an error, never a silent classic codec.
-func NewCodec(account string, domain, head [32]byte, epoch, protocol uint64, pq bool, psk []byte) (*Codec, error) {
-	if len(account) != 32 || domain == [32]byte{} || head == [32]byte{} || epoch == 0 || protocol == 0 {
-		return nil, ErrPacket
-	}
-	if pq != (len(psk) != 0) || (pq && len(psk) != 32) {
+// every context and AAD, so both ends must pass the same value. psk must be
+// exactly 32 bytes (derived from the current PQ head's content secret via
+// DerivePeerPSK) and is concatenated onto the static X25519 shared secret
+// (IKM = shared || psk) rather than replacing it.
+func NewCodec(account string, domain, head [32]byte, epoch, protocol uint64, psk []byte) (*Codec, error) {
+	if len(account) != 32 || domain == [32]byte{} || head == [32]byte{} || epoch == 0 || protocol == 0 || len(psk) != 32 {
 		return nil, ErrPacket
 	}
 	return &Codec{[]byte(account), append([]byte(nil), domain[:]...), append([]byte(nil), head[:]...), bytes.Clone(psk), epoch, protocol}, nil
 }
 
 func (w *Codec) ikm(shared []byte) []byte {
-	if len(w.psk) == 0 {
-		return shared
-	}
 	out := make([]byte, len(shared)+len(w.psk))
 	copy(out, shared)
 	copy(out[len(shared):], w.psk)
@@ -317,11 +310,7 @@ func (w *Codec) Prepare(from, to Public, shared []byte, c Context, typ uint64, p
 	frameID, nonceC, nonceB := entropy[:16], entropy[16:28], entropy[28:40]
 	ad := w.aad(from.ID, to.ID, c.Class, frameID)
 	ikm := w.ikm(shared)
-	defer func() {
-		if len(w.psk) > 0 {
-			clear(ikm)
-		}
-	}()
+	defer clear(ikm)
 	wrapKey := KDF(ikm, w.wrapInfo(from.ID, to.ID))
 	ec, e := GCM(wrapKey, nonceC, ad, w.encode(c), true)
 	clear(wrapKey)
@@ -402,11 +391,7 @@ func (w *Codec) openShared(raw []byte, from, to Public, shared []byte, now uint6
 		return fail()
 	}
 	ikm := w.ikm(shared)
-	defer func() {
-		if len(w.psk) > 0 {
-			clear(ikm)
-		}
-	}()
+	defer clear(ikm)
 	wrapKey := KDF(ikm, w.wrapInfo(from.ID, to.ID))
 	rawCtx, e := GCM(wrapKey, nc, ad, ec, false)
 	clear(wrapKey)

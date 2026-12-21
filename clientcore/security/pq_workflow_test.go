@@ -2,17 +2,15 @@ package security
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/ecdh"
 	"crypto/ed25519"
-	"crypto/hpke"
 	"crypto/mlkem"
 	"crypto/rand"
-	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"flag"
 	"os"
 	"path/filepath"
@@ -20,27 +18,13 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Lewin671/remote-agent/clientcore/domain/entropy"
 	"github.com/Lewin671/remote-agent/clientcore/pqverify"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/proto"
 )
-
-type testClassicHPKESender struct{}
-
-func (testClassicHPKESender) Seal(recipient, info, aad, plaintext []byte) ([]byte, []byte, error) {
-	pub, err := hpke.DHKEM(ecdh.X25519()).NewPublicKey(recipient)
-	if err != nil {
-		return nil, nil, err
-	}
-	enc, sender, err := hpke.NewSender(pub, hpke.HKDFSHA256(), hpke.AES256GCM(), info)
-	if err != nil {
-		return nil, nil, err
-	}
-	ct, err := sender.Seal(aad, plaintext)
-	return enc, ct, err
-}
 
 func testSealEnvelopeWithSecret(t *testing.T, edPriv ed25519.PrivateKey, secret []byte, h devicesec.Header, plain []byte) *v1.Envelope {
 	t.Helper()
@@ -72,7 +56,244 @@ func testSealEnvelopeWithSecret(t *testing.T, edPriv ed25519.PrivateKey, secret 
 	return env
 }
 
-func TestRecoveryCodeVersionBitAndZeroFallbackAntiDowngrade(t *testing.T) {
+// buildHistoricalV3State constructs a valid v3 state (StateVersionV3) solely for
+// testing v3-head rejection and v3->v4 upgrade continuity.
+func buildHistoricalV3State(
+	t *testing.T,
+	core devicesec.Core,
+	prevSecret []byte,
+	auth testIdentity,
+) (devicesec.State, []byte) {
+	t.Helper()
+	core.Version = devicesec.StateVersionV3
+	sorted := slices.Clone(core.Members)
+	slices.SortFunc(sorted, func(a, b devicesec.Member) int { return cmp.Compare(a.ID, b.ID) })
+	core.Members = sorted
+	grants := make([]devicesec.Grant, len(sorted))
+	for i, m := range sorted {
+		var enc32 [32]byte
+		copy(enc32[:], bytes.Repeat([]byte{byte(0x31 + i)}, 32))
+		grants[i] = devicesec.Grant{
+			Recipient: m.ID,
+			Enc:       enc32,
+			Cipher:    bytes.Repeat([]byte{byte(0x41 + i)}, 48),
+		}
+	}
+	s := devicesec.State{
+		Core:       core,
+		Grants:     grants,
+		PrevSecret: prevSecret,
+	}
+	sb, err := s.SigningBytes()
+	if err != nil {
+		t.Fatalf("v3 SigningBytes: %v", err)
+	}
+	s.Signature = ed25519.Sign(auth.ed, sb)
+	raw, err := s.MarshalBinary()
+	if err != nil {
+		t.Fatalf("v3 MarshalBinary: %v", err)
+	}
+	parsed, err := devicesec.ParseState(raw)
+	if err != nil {
+		t.Fatalf("ParseState(v3): %v", err)
+	}
+	return parsed, raw
+}
+
+type upgradedV3ToV4Fixture struct {
+	pin        devicesec.Pin
+	acctPub    []byte
+	auth       testIdentity
+	member     testIdentity
+	rec        testIdentity
+	v3Genesis  devicesec.State
+	v3Raw      []byte
+	v3State2   devicesec.State
+	v3S2Raw    []byte
+	v3Secret   [32]byte
+	v4Head     devicesec.State
+	v4Raw      []byte
+	v4Secret   [32]byte
+	leaseRaw   []byte
+	authRecord *PersistedRecord
+	memRecord  *PersistedRecord
+}
+
+// seedUpgradedV3ToV4Fixture builds an already-upgraded v4 chain whose genesis is
+// a historical v3 state (v3 genesis -> v3 member add -> v4 upgrade) and seeds it onto relay.
+func seedUpgradedV3ToV4Fixture(t *testing.T, relay *fakeRelay, tag byte) *upgradedV3ToV4Fixture {
+	t.Helper()
+	acctPriv := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{tag}, 32))
+	acctPub := slices.Clone(acctPriv.Public().(ed25519.PublicKey))
+	acctID := devicesec.ID(acctPub)
+
+	auth := newTestIdentity(t, tag+1)
+	member := newTestIdentity(t, tag+2)
+	recOld := newTestIdentity(t, tag+3)
+	recNew := newTestIdentity(t, tag+4)
+
+	var domain, v3Sec1, v3Sec2, v4Sec [32]byte
+	copy(domain[:], bytes.Repeat([]byte{tag + 5}, 32))
+	copy(v3Sec1[:], bytes.Repeat([]byte{tag + 6}, 32))
+	copy(v3Sec2[:], bytes.Repeat([]byte{tag + 7}, 32))
+	copy(v4Sec[:], bytes.Repeat([]byte{tag + 8}, 32))
+
+	authM3, err := devicesec.NewMember(auth.edP, auth.xPub[:], devicesec.Client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	memM3, err := devicesec.NewMember(member.edP, member.xPub[:], devicesec.Client)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	now := uint64(relay.nowMs)
+	v3Gen, v3Raw := buildHistoricalV3State(t, devicesec.Core{
+		Account:      acctID,
+		Domain:       domain,
+		Epoch:        1,
+		ContentEpoch: 1,
+		IssuedAt:     now,
+		AuthorityID:  auth.id,
+		RecoveryEd:   [32]byte(recOld.edP),
+		Members:      []devicesec.Member{authM3},
+	}, nil, auth)
+	pin, err := v3Gen.Pin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	v3GenHash, err := v3Gen.Hash()
+	if err != nil {
+		t.Fatal(err)
+	}
+	prevV3, err := devicesec.SealPrevSecret(v3Sec2[:], v3Sec1[:], rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v3S2, v3S2Raw := buildHistoricalV3State(t, devicesec.Core{
+		Account:      acctID,
+		Domain:       domain,
+		Epoch:        2,
+		Parent:       v3GenHash,
+		ContentEpoch: 2,
+		IssuedAt:     now + 500,
+		AuthorityID:  auth.id,
+		RecoveryEd:   [32]byte(recOld.edP),
+		Members:      []devicesec.Member{authM3, memM3},
+	}, prevV3, auth)
+
+	// Build 3 -> 4 upgrade state with real hybrid KEM grants and PrevSecret sealing v3Sec2 under v4Sec.
+	v3S2Hash, err := v3S2.Hash()
+	if err != nil {
+		t.Fatal(err)
+	}
+	actors := map[string]testIdentity{auth.id: auth, member.id: member}
+	v4Head, v4Raw := buildTestPQState(t, devicesec.Core{
+		Account:         acctID,
+		Domain:          domain,
+		Epoch:           3,
+		Parent:          v3S2Hash,
+		ContentEpoch:    3,
+		IssuedAt:        now + 1000,
+		AuthorityID:     auth.id,
+		AuthorityPQHash: auth.mldsaPubHash,
+		RecoveryEd:      [32]byte(recNew.edP),
+		RecoveryPQHash:  recNew.mldsaPubHash,
+		Members:         []devicesec.Member{auth.member(devicesec.Client), member.member(devicesec.Client)},
+	}, v4Sec[:], v3Sec2[:], actors, auth, auth.mldsaPub, recNew.mldsaPub)
+	_, leaseRaw := buildTestPQLease(t, v4Head, auth, now+1000)
+
+	// Seed relay state and device PQ bindings.
+	relay.mu.Lock()
+	relay.accounts[acctID] = slices.Clone(acctPub)
+	for _, a := range []testIdentity{auth, member} {
+		relay.deviceAcct[a.id] = acctID
+		relay.devicePubs[a.id] = slices.Clone(a.edP)
+		relay.devices[a.id] = &v1.Device{Id: a.id, Kind: v1.DeviceKind_DEVICE_KIND_CLIENT}
+		relay.deviceMLKEM[a.id] = slices.Clone(a.mlkemPub)
+		var mldsaPub []byte
+		if a.id == auth.id {
+			mldsaPub = slices.Clone(a.mldsaPub)
+			relay.deviceMLDSA[a.id] = mldsaPub
+		}
+		relay.devicePQBindSeq[a.id] = 1
+		msg := devicesec.PQBindSigningBytes(acctID, a.id, a.xPub, 1, a.mlkemPub, mldsaPub)
+		relay.devicePQBindSig[a.id] = ed25519.Sign(a.ed, msg)
+	}
+	relay.states[acctID] = []*v1.SecurityState{{State: v3Raw}, {State: v3S2Raw}, {State: v4Raw}}
+	relay.leases[acctID] = leaseRaw
+	relay.mu.Unlock()
+
+	makeRec := func(a testIdentity, isAuth bool) *PersistedRecord {
+		rec := &PersistedRecord{
+			Pin:               pin,
+			Server:            "https://relay.example.com",
+			MemberID:          a.id,
+			AccountPublicKey:  slices.Clone(acctPub),
+			States:            [][]byte{v3Raw, v3S2Raw, v4Raw},
+			RecoveryProofs:    [][]byte{nil, nil, nil},
+			Lease:             leaseRaw,
+			FloorMs:           int64(now + 1000),
+			Member:            true,
+			DeviceMLKemPub:    slices.Clone(a.mlkemPub),
+			PQBindSeq:         1,
+			PQBindUploadedSeq: 1,
+		}
+		if isAuth {
+			rec.AuthorityMLDSAPub = slices.Clone(auth.mldsaPub)
+		}
+		return rec
+	}
+
+	return &upgradedV3ToV4Fixture{
+		pin:        pin,
+		acctPub:    acctPub,
+		auth:       auth,
+		member:     member,
+		rec:        recNew,
+		v3Genesis:  v3Gen,
+		v3Raw:      v3Raw,
+		v3State2:   v3S2,
+		v3S2Raw:    v3S2Raw,
+		v3Secret:   v3Sec2,
+		v4Head:     v4Head,
+		v4Raw:      v4Raw,
+		v4Secret:   v4Sec,
+		leaseRaw:   leaseRaw,
+		authRecord: makeRec(auth, true),
+		memRecord:  makeRec(member, false),
+	}
+}
+
+func attachPQHarness(t *testing.T, relay *fakeRelay, tag byte, actor testIdentity, includeMLDSA bool, rec *PersistedRecord) *fakeClientHarness {
+	t.Helper()
+	h := newFakeClientHarness(t, relay, tag)
+	h.deviceEd = actor.ed
+	h.deviceX = actor.x
+	dk, err := mlkem.NewDecapsulationKey768(actor.mlkemSeed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.deviceMLKEM = dk
+	if includeMLDSA {
+		h.deviceMLDSA = slices.Clone(actor.mldsaSeed)
+	}
+	raw, err := rec.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.store[mockStoreKey{bktRec, "record"}] = mockStoreEntry{rev: "1", data: raw}
+	prof := &PersistedPublicProfile{Server: rec.Server, Pin: rec.Pin}
+	copy(prof.AccountPublicKey[:], rec.AccountPublicKey)
+	profRaw, err := prof.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.store[mockStoreKey{bktProf, PublicProfileStorageKey(rec.Server, rec.Pin)}] = mockStoreEntry{rev: "1", data: profRaw}
+	return h
+}
+
+func TestRecoveryCodePQAndClassicRejection(t *testing.T) {
 	var seed [32]byte
 	var gen [32]byte
 	for i := range seed {
@@ -80,58 +301,32 @@ func TestRecoveryCodeVersionBitAndZeroFallbackAntiDowngrade(t *testing.T) {
 		gen[i] = byte(0x51 + i)
 	}
 
-	classicCode := EncodeRecoveryCode(seed, gen)
+	classicCode := encodeRecoveryCodeWithPad(seed, gen, 0)
 	pqCode := EncodeRecoveryCodePQ(seed, gen)
 	if classicCode == pqCode {
-		t.Fatal("PQ recovery code must differ from classic recovery code via version bit")
+		t.Fatal("PQ recovery code must differ from classic 0b0000 recovery code")
 	}
 
-	// Legacy decoder accepts classic (pad=0) and rejects PQ (pad=1).
-	if s, p, ok := DecodeRecoveryCode(classicCode); !ok || s != seed || !bytes.Equal(p[:], gen[:10]) {
-		t.Fatalf("DecodeRecoveryCode failed on classic code: ok=%v", ok)
+	// PQ decoder accepts pad=1 and rejects classic pad=0.
+	if s, p, ok := DecodeRecoveryCodePQ(pqCode); !ok || s != seed || !bytes.Equal(p[:], gen[:10]) {
+		t.Fatalf("DecodeRecoveryCodePQ failed on valid PQ code: ok=%v", ok)
 	}
-	if _, _, ok := DecodeRecoveryCode(pqCode); ok {
-		t.Fatal("legacy DecodeRecoveryCode must reject PQ versioned recovery code")
-	}
-
-	// Versioned decoder distinguishes pad=0 (classic) and pad=1 (PQ).
-	if s, p, isPQ, ok := DecodeRecoveryCodeVersioned(classicCode); !ok || isPQ || s != seed || !bytes.Equal(p[:], gen[:10]) {
-		t.Fatalf("DecodeRecoveryCodeVersioned classic mismatch: ok=%v isPQ=%v", ok, isPQ)
-	}
-	if s, p, isPQ, ok := DecodeRecoveryCodeVersioned(pqCode); !ok || !isPQ || s != seed || !bytes.Equal(p[:], gen[:10]) {
-		t.Fatalf("DecodeRecoveryCodeVersioned PQ mismatch: ok=%v isPQ=%v", ok, isPQ)
+	if _, _, ok := DecodeRecoveryCodePQ(classicCode); ok {
+		t.Fatal("DecodeRecoveryCodePQ must reject classic 0b0000 recovery code")
 	}
 
 	// Reserved pad bit values 2..15 must be rejected.
-	const alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
 	clean := strings.ReplaceAll(classicCode, "-", "")
-	lastIdx := strings.IndexByte(alpha, clean[len(clean)-1])
+	lastIdx := strings.IndexByte(crockfordAlphabet, clean[len(clean)-1])
 	for pad := 2; pad < 16; pad++ {
-		mutated := clean[:len(clean)-1] + string(alpha[(lastIdx&0x10)|pad])
-		if _, _, _, ok := DecodeRecoveryCodeVersioned(mutated); ok {
+		mutated := clean[:len(clean)-1] + string(crockfordAlphabet[(lastIdx&0x10)|pad])
+		if _, _, ok := DecodeRecoveryCodePQ(mutated); ok {
 			t.Fatalf("expected reserved pad=%d to be rejected", pad)
 		}
 	}
 
-	// Zero-fallback anti-downgrade test:
-	// 1. Seed a v3 account on fakeRelay and verify a PQ-flagged recovery code derived
-	//    from the same seed/genesis NEVER falls back to v3.
-	relay := newFakeRelay(1_700_000_000_000)
-	v3 := seedV3AccountFixture(t, relay, 0x21)
-	pqFakeCode := EncodeRecoveryCodePQ(v3.recSeed, v3.pin.Genesis)
-	recClient := newFakeClientHarness(t, relay, 0x29)
-	_ = recClient.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
-	res := recClient.runAction(WorkflowRequest{
-		Kind:   WorkflowPrepareEmergencyRecovery,
-		Server: "https://relay.example.com",
-		Code:   pqFakeCode,
-	})
-	if res.Ok {
-		t.Fatal("expected PQ recovery code to fail against v3 head without falling back")
-	}
-
-	// 2. Create a PQ account and verify a classic-flagged recovery code derived from
-	//    the same seed/genesis is rejected against a PQ head.
+	// Live PQ account: a classic-flagged (0b0000) recovery code derived from the
+	// same seed/genesis must be rejected by WorkflowPrepareEmergencyRecovery.
 	relayPQ := newFakeRelay(1_700_000_000_000)
 	a := newFakeClientHarness(t, relayPQ, 0x31)
 	_ = a.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
@@ -140,24 +335,23 @@ func TestRecoveryCodeVersionBitAndZeroFallbackAntiDowngrade(t *testing.T) {
 	if cont := a.runAction(WorkflowRequest{Kind: WorkflowContinueCreation}); !cont.Ok {
 		t.Fatalf("ContinueCreation failed: %+v", cont)
 	}
-	pqSeed, _, isPQ, ok := DecodeRecoveryCodeVersioned(prepA.RecoveryCode)
-	if !ok || !isPQ {
-		t.Fatalf("expected PQ recovery code from CreateAccount, ok=%v isPQ=%v", ok, isPQ)
+	pqSeed, _, ok := DecodeRecoveryCodePQ(prepA.RecoveryCode)
+	if !ok {
+		t.Fatal("expected PQ recovery code from CreateAccount")
 	}
-	classicSpoof := EncodeRecoveryCode(pqSeed, a.eng.pin.Genesis)
-	recClient2 := newFakeClientHarness(t, relayPQ, 0x39)
-	_ = recClient2.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
-	res2 := recClient2.runAction(WorkflowRequest{
+	classicSpoof := encodeRecoveryCodeWithPad(pqSeed, a.eng.pin.Genesis, 0)
+	recClient := newFakeClientHarness(t, relayPQ, 0x39)
+	_ = recClient.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	if res := recClient.runAction(WorkflowRequest{
 		Kind:   WorkflowPrepareEmergencyRecovery,
 		Server: "https://relay.example.com",
 		Code:   classicSpoof,
-	})
-	if res2.Ok {
-		t.Fatal("expected classic recovery code to be rejected against PQ head")
+	}); res.Ok {
+		t.Fatal("expected classic 0b0000 recovery code to be rejected by WorkflowPrepareEmergencyRecovery")
 	}
 }
 
-func TestStoreCodecPQTrailerAndFailClosedLocalStartupVerify(t *testing.T) {
+func TestStoreCodecPQTrailerAndV3HeadRejection(t *testing.T) {
 	relay := newFakeRelay(1_700_000_000_000)
 	a := newFakeClientHarness(t, relay, 0x41)
 	_ = a.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
@@ -210,7 +404,7 @@ func TestStoreCodecPQTrailerAndFailClosedLocalStartupVerify(t *testing.T) {
 		t.Fatalf("decoded PQ trailer + pendingRemove mismatch")
 	}
 
-	// 3. Fail-closed: wrong self DeviceMLKemPub must be rejected by DecodePersistedRecord and ApplyRecord.
+	// 3. Fail-closed: wrong self DeviceMLKemPub must be rejected by DecodePersistedRecord.
 	badMLKemRec := rec.Clone()
 	badMLKemRec.DeviceMLKemPub = slices.Clone(rec.DeviceMLKemPub)
 	badMLKemRec.DeviceMLKemPub[0] ^= 0xff
@@ -249,343 +443,273 @@ func TestStoreCodecPQTrailerAndFailClosedLocalStartupVerify(t *testing.T) {
 		t.Fatal("expected DecodePersistedRecord to reject tampered PQ head signature")
 	}
 
-	// 6. Legacy v3 PersistedRecord without PQ trailer decodes cleanly.
-	relayV3 := newFakeRelay(1_700_000_000_000)
-	v3 := seedV3AccountFixture(t, relayV3, 0x49)
-	v3Rec := v3.authRecord
-	v3Raw, err := v3Rec.Encode()
+	// 6. Negative: v3 chain head must be rejected in DecodePersistedRecord, ApplyRecord, and SyncNow.
+	authV3 := newTestIdentity(t, 0x51)
+	recV3 := newTestIdentity(t, 0x52)
+	domV3 := devicesec.Digest("v3-reject-dom", []byte{1})
+	mV3, err := devicesec.NewMember(authV3.edP, authV3.xPub[:], devicesec.Client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v3Gen, v3Raw := buildHistoricalV3State(t, devicesec.Core{
+		Account:      authV3.id,
+		Domain:       domV3,
+		Epoch:        1,
+		ContentEpoch: 1,
+		IssuedAt:     uint64(relay.nowMs),
+		AuthorityID:  authV3.id,
+		RecoveryEd:   [32]byte(recV3.edP),
+		Members:      []devicesec.Member{mV3},
+	}, nil, authV3)
+	v3Pin, err := v3Gen.Pin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	v3Rec := &PersistedRecord{
+		Pin:              v3Pin,
+		Server:           "https://relay.example.com",
+		MemberID:         authV3.id,
+		AccountPublicKey: slices.Clone(authV3.edP),
+		States:           [][]byte{v3Raw},
+		RecoveryProofs:   [][]byte{nil},
+		FloorMs:          relay.nowMs,
+		Member:           true,
+	}
+	v3RecRaw, err := v3Rec.Encode()
 	if err != nil {
 		t.Fatalf("v3 Encode: %v", err)
 	}
-	v3Dec, err := DecodePersistedRecord(v3Raw)
-	if err != nil {
-		t.Fatalf("v3 DecodePersistedRecord: %v", err)
+	if _, err := DecodePersistedRecord(v3RecRaw); err == nil {
+		t.Fatal("expected DecodePersistedRecord to reject v3 chain head")
 	}
-	if len(v3Dec.DeviceMLKemPub) != 0 || v3Dec.PQBindSeq != 0 {
-		t.Fatal("expected legacy v3 record to have empty PQ trailer fields")
-	}
-}
-
-type v3Fixture struct {
-	pin        devicesec.Pin
-	acctPub    []byte
-	recSeed    [32]byte
-	authEd     ed25519.PrivateKey
-	authX      *ecdh.PrivateKey
-	authID     string
-	memberEd   ed25519.PrivateKey
-	memberX    *ecdh.PrivateKey
-	memberID   string
-	machEd     ed25519.PrivateKey
-	machX      *ecdh.PrivateKey
-	machID     string
-	authRecord *PersistedRecord
-	memRecord  *PersistedRecord
-	v3Secret   [32]byte
-	headState  devicesec.State
-	headRaw    []byte
-}
-
-func seedV3AccountFixture(t *testing.T, relay *fakeRelay, tag byte) *v3Fixture {
-	t.Helper()
-	acctPriv := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{tag}, 32))
-	acctPub := slices.Clone(acctPriv.Public().(ed25519.PublicKey))
-	acctID := devicesec.ID(acctPub)
-
-	authEd := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{tag + 1}, 32))
-	authX, _ := ecdh.X25519().NewPrivateKey(bytes.Repeat([]byte{tag + 2}, 32))
-	authMem, err := devicesec.NewMember(authEd.Public().(ed25519.PublicKey), authX.PublicKey().Bytes(), devicesec.Client)
-	if err != nil {
-		t.Fatal(err)
+	if frozenV3, err := os.ReadFile(filepath.Join("testdata", "frozen_v3_client_record.bin")); err == nil {
+		if _, err := DecodePersistedRecord(frozenV3); err == nil {
+			t.Fatal("expected DecodePersistedRecord to reject frozen legacy v3 client record")
+		}
+	} else {
+		t.Fatalf("read frozen_v3_client_record.bin: %v", err)
 	}
 
-	memEd := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{tag + 3}, 32))
-	memX, _ := ecdh.X25519().NewPrivateKey(bytes.Repeat([]byte{tag + 4}, 32))
-	memB, err := devicesec.NewMember(memEd.Public().(ed25519.PublicKey), memX.PublicKey().Bytes(), devicesec.Client)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	machEd := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{tag + 5}, 32))
-	machX, _ := ecdh.X25519().NewPrivateKey(bytes.Repeat([]byte{tag + 6}, 32))
-	machM, err := devicesec.NewMember(machEd.Public().(ed25519.PublicKey), machX.PublicKey().Bytes(), devicesec.Machine)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	var domain, recSeed, sec1, sec2, sec3 [32]byte
-	copy(domain[:], bytes.Repeat([]byte{tag + 7}, 32))
-	copy(recSeed[:], bytes.Repeat([]byte{tag + 8}, 32))
-	copy(sec1[:], bytes.Repeat([]byte{tag + 9}, 32))
-	copy(sec2[:], bytes.Repeat([]byte{tag + 10}, 32))
-	copy(sec3[:], bytes.Repeat([]byte{tag + 11}, 32))
-	recPub := ed25519.NewKeyFromSeed(recSeed[:]).Public().(ed25519.PublicKey)
-	var recEd [32]byte
-	copy(recEd[:], recPub)
-
-	hpkeSender := testClassicHPKESender{}
-
-	now := uint64(relay.nowMs)
-	s1, err := devicesec.NewGenesis(acctID, domain, authMem, recEd, sec1[:], now, hpkeSender)
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb1, _ := s1.SigningBytes()
-	s1.Signature = ed25519.Sign(authEd, sb1)
-	s1Raw, err := s1.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
-	pin, err := s1.Pin()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	s2, err := devicesec.NewMembershipState(s1, []devicesec.Member{authMem, memB}, nil, sec1[:], sec2[:], now+1000, hpkeSender, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb2, _ := s2.SigningBytes()
-	s2.Signature = ed25519.Sign(authEd, sb2)
-	s2Raw, err := s2.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	s3, err := devicesec.NewMembershipState(s2, []devicesec.Member{authMem, memB, machM}, nil, sec2[:], sec3[:], now+2000, hpkeSender, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb3, _ := s3.SigningBytes()
-	s3.Signature = ed25519.Sign(authEd, sb3)
-	s3Raw, err := s3.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	lease, err := devicesec.NewLease(s3, now+2000)
-	if err != nil {
-		t.Fatal(err)
-	}
-	lb, _ := lease.SigningBytes()
-	lease.Signature = ed25519.Sign(authEd, lb)
-	leaseRaw, err := lease.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	relay.mu.Lock()
-	relay.accounts[acctID] = slices.Clone(acctPub)
-	for _, m := range []devicesec.Member{authMem, memB, machM} {
-		relay.deviceAcct[m.ID] = acctID
-		relay.devicePubs[m.ID] = slices.Clone(m.EdPublic[:])
-		relay.devices[m.ID] = &v1.Device{Id: m.ID, Kind: v1.DeviceKind(m.Kind)}
-	}
-	relay.machines[acctID] = map[string]bool{machM.ID: true}
-	relay.states[acctID] = []*v1.SecurityState{{State: s1Raw}, {State: s2Raw}, {State: s3Raw}}
-	relay.leases[acctID] = leaseRaw
-	relay.mu.Unlock()
-
-	authRec := &PersistedRecord{
-		Pin:              pin,
-		Server:           "https://relay.example.com",
-		MemberID:         authMem.ID,
-		AccountPublicKey: slices.Clone(acctPub),
-		States:           [][]byte{s1Raw, s2Raw, s3Raw},
-		RecoveryProofs:   [][]byte{nil, nil, nil},
-		Lease:            leaseRaw,
-		FloorMs:          int64(now + 2000),
-		Member:           true,
-	}
-	memRec := &PersistedRecord{
-		Pin:              pin,
-		Server:           "https://relay.example.com",
-		MemberID:         memB.ID,
-		AccountPublicKey: slices.Clone(acctPub),
-		States:           [][]byte{s1Raw, s2Raw, s3Raw},
-		RecoveryProofs:   [][]byte{nil, nil, nil},
-		Lease:            leaseRaw,
-		FloorMs:          int64(now + 2000),
-		Member:           true,
-	}
-
-	return &v3Fixture{
-		pin:        pin,
-		acctPub:    acctPub,
-		recSeed:    recSeed,
-		authEd:     authEd,
-		authX:      authX,
-		authID:     authMem.ID,
-		memberEd:   memEd,
-		memberX:    memX,
-		memberID:   memB.ID,
-		machEd:     machEd,
-		machX:      machX,
-		machID:     machM.ID,
-		authRecord: authRec,
-		memRecord:  memRec,
-		v3Secret:   sec3,
-		headState:  s3,
-		headRaw:    s3Raw,
-	}
-}
-
-func attachV3Harness(t *testing.T, relay *fakeRelay, tag byte, ed ed25519.PrivateKey, x *ecdh.PrivateKey, rec *PersistedRecord) *fakeClientHarness {
-	t.Helper()
-	h := newFakeClientHarness(t, relay, tag)
-	h.deviceEd = ed
-	h.deviceX = x
-	raw, err := rec.Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	h.store[mockStoreKey{bktRec, "record"}] = mockStoreEntry{rev: "1", data: raw}
-	prof := &PersistedPublicProfile{Server: rec.Server, Pin: rec.Pin}
-	copy(prof.AccountPublicKey[:], rec.AccountPublicKey)
-	profRaw, err := prof.Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	h.store[mockStoreKey{bktProf, PublicProfileStorageKey(rec.Server, rec.Pin)}] = mockStoreEntry{rev: "1", data: profRaw}
-	return h
-}
-
-func TestPQUpgradeV3ToV4ReadinessUnreadyRemovalPrevSecretAndPairingV2(t *testing.T) {
-	relay := newFakeRelay(1_700_000_000_000)
-	fix := seedV3AccountFixture(t, relay, 0x60)
-
-	// 1. Legacy relay without PQ support: PutDevicePQKeys returns Unimplemented -> backs off cleanly.
-	relay.pqUnsupported = true
-	a := attachV3Harness(t, relay, 0x61, fix.authEd, fix.authX, fix.authRecord)
-	b := attachV3Harness(t, relay, 0x62, fix.memberEd, fix.memberX, fix.memRecord)
-	if bootA := a.runAction(WorkflowRequest{Kind: WorkflowBootstrap}); !bootA.Ok || bootA.Status.PqEnabled {
-		t.Fatalf("expected v3 authority bootstrap, got %+v", bootA)
-	}
-	if bootB := b.runAction(WorkflowRequest{Kind: WorkflowBootstrap}); !bootB.Ok || bootB.Status.PqEnabled {
-		t.Fatalf("expected v3 member bootstrap, got %+v", bootB)
-	}
-	// Sync on legacy relay triggers PutDevicePQKeys -> HTTP 404 (NotFound, no detail) -> relayPQUnsupported=true.
-	if s := a.runAction(WorkflowRequest{Kind: WorkflowSyncNow}); !s.Ok {
-		t.Fatalf("SyncNow on legacy relay failed: %+v", s)
-	}
-	if !a.eng.wf.relayPQUnsupported {
-		t.Fatal("expected relayPQUnsupported backoff flag after a legacy relay rejected PutDevicePQKeys with 404")
-	}
-	if rd := a.runAction(WorkflowRequest{Kind: WorkflowRefreshPQReadiness}); !rd.Ok {
-		t.Fatalf("RefreshPQReadiness on legacy relay failed: %+v", rd)
-	}
-	if info := a.eng.PQReadiness(); !info.Known || info.RelaySupported {
-		t.Fatalf("expected RelaySupported=false on legacy relay, got %+v", info)
-	}
-
-	// 2. Relay upgrades to dual v3/PQ support. Restart both clients so they publish self-signed PQ keys.
-	relay.pqUnsupported = false
-	// Without a new network generation the remembered verdict stands, so a
-	// failed probe is not retried on every sync; a new generation (reconnect or
-	// network change) asks the relay again without any restart.
-	_ = a.runAction(WorkflowRequest{Kind: WorkflowSyncNow})
-	if !a.eng.wf.relayPQUnsupported {
-		t.Fatal("relay PQ verdict was dropped without a network generation change")
-	}
-	a.eng.SetNetworkGeneration(a.eng.netGen + 1)
-	if a.eng.wf.relayPQUnsupported {
-		t.Fatal("relay PQ verdict survived a network generation change")
-	}
-	b.restart("https://relay.example.com", false)
-	_ = b.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
-	_ = a.runAction(WorkflowRequest{Kind: WorkflowSyncNow})
-	_ = b.runAction(WorkflowRequest{Kind: WorkflowSyncNow})
-	relay.mu.Lock()
-	aPublished := len(relay.deviceMLKEM[a.eng.selfDeviceID]) == devicesec.MLKEM768PublicKeySize
-	relay.mu.Unlock()
-	if !aPublished {
-		t.Fatal("authority did not publish its PQ keys after the relay gained PQ support")
-	}
-
-	// Capture a pre-upgrade v3 content-epoch envelope before upgrading so we verify PrevSecret decryption after 3 -> 4!
-	v3HeadHash, _ := fix.headState.Hash()
-	v3Hdr := devicesec.Header{
-		Account: fix.pin.Account, Domain: fix.pin.Domain, Epoch: fix.headState.Core.Epoch, State: v3HeadHash,
-		ContentEpoch: fix.headState.Core.ContentEpoch, Sender: fix.authID, Kind: devicesec.DeviceMeta.Kind(),
-		Purpose: devicesec.DeviceMeta, Request: fix.authID, Seq: 1,
-	}
-	if err := v3Hdr.ScopeWithHash(fix.headState, v3HeadHash); err != nil {
-		t.Fatal(err)
-	}
-	v3Plain, _ := proto.Marshal(&v1.DeviceMeta{Name: "Pre-PQ Phone"})
-	v3Env := testSealEnvelopeWithSecret(t, fix.authEd, fix.v3Secret[:], v3Hdr, v3Plain)
-
-	// 3. Check PQ readiness: A and B ready, offline machine M unready.
-	if rd := a.runAction(WorkflowRequest{Kind: WorkflowRefreshPQReadiness}); !rd.Ok {
-		t.Fatalf("RefreshPQReadiness failed: %+v", rd)
-	}
-	info := a.eng.PQReadiness()
-	if !info.Known || !info.RelaySupported || info.ReadyCount != 2 || info.TotalCount != 3 || !slices.Equal(info.UnreadyDeviceIDs, []string{fix.machID}) ||
-		len(info.ReadyDeviceIDs) != 2 || slices.Contains(info.ReadyDeviceIDs, fix.machID) {
-		t.Fatalf("unexpected readiness before removing offline machine: %+v", info)
-	}
-	// PreparePQUpgrade must refuse while an unready device remains.
-	if prepBlocked := a.runAction(WorkflowRequest{Kind: WorkflowPreparePQUpgrade}); prepBlocked.Ok {
-		t.Fatal("expected PreparePQUpgrade to fail while unready device exists")
-	}
-
-	// 4. Remove offline machine M and re-check readiness -> 2/2 ready.
-	if rem := a.runAction(WorkflowRequest{Kind: WorkflowRemoveDevice, DeviceID: fix.machID}); !rem.Ok {
-		t.Fatalf("RemoveDevice(unready machine) failed: %+v", rem)
-	}
-	if rd := a.runAction(WorkflowRequest{Kind: WorkflowRefreshPQReadiness}); !rd.Ok {
-		t.Fatalf("RefreshPQReadiness after removal failed: %+v", rd)
-	}
-	info = a.eng.PQReadiness()
-	if !info.RelaySupported || info.ReadyCount != 2 || info.TotalCount != 2 || len(info.UnreadyDeviceIDs) != 0 {
-		t.Fatalf("expected 2/2 ready after removal, got %+v", info)
-	}
-
-	// 5. Execute 3 -> 4 PQ upgrade on authority A.
-	prepPQ := a.runAction(WorkflowRequest{Kind: WorkflowPreparePQUpgrade})
-	if !prepPQ.Ok || prepPQ.RecoveryCode == "" {
-		t.Fatalf("PreparePQUpgrade failed: %+v", prepPQ)
-	}
-	if _, _, isPQ, ok := DecodeRecoveryCodeVersioned(prepPQ.RecoveryCode); !ok || !isPQ {
-		t.Fatalf("expected PQ-versioned recovery code from PreparePQUpgrade, ok=%v isPQ=%v", ok, isPQ)
-	}
-	confPQ := a.runAction(WorkflowRequest{Kind: WorkflowConfirmPQUpgrade})
-	if !confPQ.Ok || !confPQ.Status.PqEnabled || !confPQ.Status.LeaseValid || !a.eng.head.Core.IsPQ() {
-		t.Fatalf("ConfirmPQUpgrade failed: %+v", confPQ)
-	}
-	if a.eng.head.Core.Version != devicesec.StateVersionPQ {
-		t.Fatalf("head version = %d, want %d", a.eng.head.Core.Version, devicesec.StateVersionPQ)
-	}
-	aCoord, okA := a.eng.CoordInfo()
-	if !okA || len(aCoord.PeerPSK) != 32 {
-		t.Fatalf("expected 32-byte PeerPSK after PQ upgrade, ok=%v len=%d", okA, len(aCoord.PeerPSK))
-	}
-
-	// 6. Member B syncs in-place without re-pairing and opens both pre-upgrade v3 history (via PrevSecret) and new PQ state!
-	if syncB := b.runAction(WorkflowRequest{Kind: WorkflowSyncNow}); !syncB.Ok || !syncB.Status.PqEnabled || !syncB.Status.IsMember {
-		t.Fatalf("member B SyncNow after 3->4 upgrade failed: %+v", syncB)
-	}
-	// Verify B's PeerPSK matches A's PeerPSK.
-	bCoord, okB := b.eng.CoordInfo()
-	if !okB || !bytes.Equal(aCoord.PeerPSK, bCoord.PeerPSK) {
-		t.Fatal("authority A and member B derived different PeerPSK on upgraded PQ head")
-	}
-
-	// Open pre-upgrade v3 envelope on member B using PrevSecret chain!
-	var openedV3 []OpenResult
-	openEffs := b.eng.OpenBatch(b.nowMs, []OpenItem{openDeviceMetaItem(fix.authID, v3Env)}, func(res []OpenResult) {
-		openedV3 = res
+	engV3 := NewEngine(&entropy.Pool{}, testRelayVersion)
+	engV3.Configure(&corev1.SecurityConfigEvent{Account: v3Pin.Account, DeviceId: authV3.id, InlineCrypto: true})
+	_ = engV3.ApplyRecord(relay.nowMs+10, RecordUpdate{
+		Account:      v3Pin.Account,
+		Domain:       v3Pin.Domain[:],
+		Genesis:      v3Pin.Genesis[:],
+		States:       [][]byte{v3Raw},
+		SelfMLKemPub: authV3.mlkemPub,
 	})
-	b.pump(openEffs)
-	if len(openedV3) != 1 || openedV3[0].Err != nil {
-		t.Fatalf("member B failed to decrypt pre-upgrade v3 envelope via PrevSecret: %+v", openedV3)
-	}
-	if dm, ok := openedV3[0].Body.(*v1.DeviceMeta); !ok || dm.Name != "Pre-PQ Phone" {
-		t.Fatalf("unexpected pre-upgrade decrypted body: %+v", openedV3[0].Body)
+	if engV3.Snapshot().IsMember || engV3.Snapshot().Loaded {
+		t.Fatalf("expected ApplyRecord to reject v3 chain head, got %+v", engV3.Snapshot())
 	}
 
-	// Verify Web SW HandleOpenNotify Path B (RecordBlob + PQ Grant unwrap) on upgraded PQ member B!
-	// Pair a live PQ machine M2 onto the upgraded PQ account so it can send an authentic Notify envelope.
+	// SyncNow against a relay serving only a v3 head (for an already-upgraded v3->v4 client)
+	// must reject the v3 head cleanly.
+	relaySyncV3 := newFakeRelay(1_700_000_000_000)
+	upFix := seedUpgradedV3ToV4Fixture(t, relaySyncV3, 0x55)
+	hV3 := attachPQHarness(t, relaySyncV3, 0x56, upFix.auth, true, upFix.authRecord)
+	if boot := hV3.runAction(WorkflowRequest{Kind: WorkflowBootstrap}); !boot.Ok {
+		t.Fatalf("bootstrap upgraded v3->v4 record failed: %+v", boot)
+	}
+	// Roll relay back to only the v3 genesis state so GetSecurityStates returns a v3 head.
+	relaySyncV3.mu.Lock()
+	relaySyncV3.states[upFix.pin.Account] = []*v1.SecurityState{{State: upFix.v3Raw}}
+	relaySyncV3.leases[upFix.pin.Account] = nil
+	relaySyncV3.mu.Unlock()
+	if syncRes := hV3.runAction(WorkflowRequest{Kind: WorkflowSyncNow}); syncRes.Ok {
+		t.Fatal("expected SyncNow to reject v3 head returned by relay")
+	}
+}
+
+func TestClassicPairingV1Rejected(t *testing.T) {
+	relay := newFakeRelay(1_700_000_000_000)
+	a := newFakeClientHarness(t, relay, 0x20)
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowPrepareCreation, Server: "https://relay.example.com"})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowConfirmCreationCodeSaved})
+	if res := a.runAction(WorkflowRequest{Kind: WorkflowContinueCreation}); !res.Ok {
+		t.Fatalf("PQ account creation failed: %+v", res)
+	}
+
+	// 1. Joiner rejects a classic v1 pairing row whose InitiatorPublic is 32-byte X25519 only.
+	st1 := a.runAction(WorkflowRequest{Kind: WorkflowStartPairing})
+	if !st1.Ok || st1.Pairing == nil {
+		t.Fatalf("StartPairing failed: %+v", st1)
+	}
+	relay.mu.Lock()
+	relay.pairings[st1.Pairing.PairingId].initPub = bytes.Repeat([]byte{0x44}, 32)
+	relay.mu.Unlock()
+
+	joiner := newFakeClientHarness(t, relay, 0x21)
+	_ = joiner.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	jRes := joiner.runAction(WorkflowRequest{
+		Kind:   WorkflowStartJoinPairing,
+		Server: "https://relay.example.com",
+		Code:   st1.Pairing.Code,
+	})
+	if jRes.Ok {
+		t.Fatal("expected joiner to reject classic v1 32-byte InitiatorPublic")
+	}
+
+	// 2. Initiator rejects a classic v1 joiner submission lacking JoinerKemEnc / DeviceMlkemPublicKey.
+	st2 := a.runAction(WorkflowRequest{Kind: WorkflowStartPairing})
+	if !st2.Ok || st2.Pairing == nil {
+		t.Fatalf("StartPairing #2 failed: %+v", st2)
+	}
+	classicJoiner := newTestIdentity(t, 0x22)
+	joinBytes, _ := proto.Marshal(&v1.JoinPairingRequest{
+		Code:                st2.Pairing.Code,
+		JoinerKind:          v1.DeviceKind_DEVICE_KIND_CLIENT,
+		DevicePublicKey:     classicJoiner.edP,
+		DeviceHpkePublicKey: classicJoiner.xPub[:],
+		ProtocolVersion:     testRelayVersion,
+	})
+	if _, rpcErr := relay.call(corev1.RelayRpcMethod_RELAY_RPC_METHOD_JOIN_PAIRING, "", joinBytes); rpcErr != nil {
+		t.Fatalf("classic join relay call failed: %+v", rpcErr)
+	}
+	if poll := a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: st2.Pairing.PairingId}); poll.Ok {
+		t.Fatalf("expected initiator PollPairing to reject classic v1 joiner without JoinerKemEnc/ML-KEM key, got %+v", poll)
+	}
+}
+
+// TestPQUpgradeContinuityFromHistoricalV3Genesis verifies full post-upgrade
+// continuity for an already-upgraded v4 PersistedRecord whose chain starts with
+// a historical v3 genesis (v3 -> v4):
+//   - DecodePersistedRecord succeeds
+//   - Bootstrap loads cleanly without wiping
+//   - Hybrid KEM unlocks the v4 head grant and derives PeerPSK
+//   - PrevSecret derives the historical v3 content key and decrypts historical v3 envelopes
+//   - Normal 4 -> 4 operations continue: rotate recovery, pair new device, renew lease,
+//     PQ HandleOpenNotify Path B, and dual-signed delete operations.
+func TestPQUpgradeContinuityFromHistoricalV3Genesis(t *testing.T) {
+	relay := newFakeRelay(1_700_000_000_000)
+	fix := seedUpgradedV3ToV4Fixture(t, relay, 0x60)
+
+	// 1. DecodePersistedRecord succeeds on both authority and member v3->v4 records.
+	authRaw, err := fix.authRecord.Encode()
+	if err != nil {
+		t.Fatalf("Encode auth v3->v4 record: %v", err)
+	}
+	if dec, err := DecodePersistedRecord(authRaw); err != nil || len(dec.States) != 3 {
+		t.Fatalf("DecodePersistedRecord(v3->v4 auth) failed: err=%v len=%d", err, len(dec.States))
+	}
+	memRaw, err := fix.memRecord.Encode()
+	if err != nil {
+		t.Fatalf("Encode member v3->v4 record: %v", err)
+	}
+	if dec, err := DecodePersistedRecord(memRaw); err != nil || len(dec.States) != 3 {
+		t.Fatalf("DecodePersistedRecord(v3->v4 member) failed: err=%v len=%d", err, len(dec.States))
+	}
+
+	// Prepare a historical v3 envelope sealed under v3 state2 + v3 secret.
+	v3S2Hash, _ := fix.v3State2.Hash()
+	v3Hdr := devicesec.Header{
+		Account: fix.pin.Account, Domain: fix.pin.Domain, Epoch: fix.v3State2.Core.Epoch, State: v3S2Hash,
+		ContentEpoch: fix.v3State2.Core.ContentEpoch, Sender: fix.auth.id, Kind: devicesec.DeviceMeta.Kind(),
+		Purpose: devicesec.DeviceMeta, Request: fix.auth.id, Seq: 1,
+	}
+	if err := v3Hdr.ScopeWithHash(fix.v3State2, v3S2Hash); err != nil {
+		t.Fatal(err)
+	}
+	v3Plain, _ := proto.Marshal(&v1.DeviceMeta{Name: "Historical V3 Phone"})
+	v3Env := testSealEnvelopeWithSecret(t, fix.auth.ed, fix.v3Secret[:], v3Hdr, v3Plain)
+
+	// 2. Bootstrap authority A and member B cleanly without wiping.
+	a := attachPQHarness(t, relay, 0x61, fix.auth, true, fix.authRecord)
+	b := attachPQHarness(t, relay, 0x62, fix.member, false, fix.memRecord)
+	bootA := a.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	if !bootA.Ok || !bootA.Status.IsMember || !bootA.Status.IsAuthority || !bootA.Status.LeaseValid || bootA.Status.HeadEpoch != 3 {
+		t.Fatalf("authority v3->v4 bootstrap failed: %+v", bootA)
+	}
+	bootB := b.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	if !bootB.Ok || !bootB.Status.IsMember || bootB.Status.IsAuthority || bootB.Status.HeadEpoch != 3 {
+		t.Fatalf("member v3->v4 bootstrap failed: %+v", bootB)
+	}
+
+	// Verify hybrid KEM grant unlock + matching 32-byte PeerPSK.
+	aCoord, okA := a.eng.CoordInfo()
+	bCoord, okB := b.eng.CoordInfo()
+	if !okA || !okB || len(aCoord.PeerPSK) != 32 || !bytes.Equal(aCoord.PeerPSK, bCoord.PeerPSK) {
+		t.Fatalf("PeerPSK mismatch after v3->v4 bootstrap: okA=%v okB=%v lenA=%d", okA, okB, len(aCoord.PeerPSK))
+	}
+
+	// 3. Both authority A and member B derive the historical v3 content key via PrevSecret and decrypt v3Env.
+	for label, h := range map[string]*fakeClientHarness{"authority": a, "member": b} {
+		var opened []OpenResult
+		effs := h.eng.OpenBatch(h.nowMs, []OpenItem{openDeviceMetaItem(fix.auth.id, v3Env)}, func(res []OpenResult) {
+			opened = res
+		})
+		h.pump(effs)
+		if len(opened) != 1 || opened[0].Err != nil {
+			t.Fatalf("%s failed to decrypt historical v3 envelope via PrevSecret: %+v", label, opened)
+		}
+		if dm, ok := opened[0].Body.(*v1.DeviceMeta); !ok || dm.Name != "Historical V3 Phone" {
+			t.Fatalf("%s decrypted unexpected historical body: %+v", label, opened[0].Body)
+		}
+	}
+
+	// 4. Continue normal 4 -> 4 operations on the upgraded chain:
+	// (a) Rotate recovery code (4 -> 4).
+	prepRot := a.runAction(WorkflowRequest{Kind: WorkflowPrepareRecoveryRotation})
+	if !prepRot.Ok || prepRot.RecoveryCode == "" {
+		t.Fatalf("PrepareRecoveryRotation on v3->v4 chain failed: %+v", prepRot)
+	}
+	if _, _, ok := DecodeRecoveryCodePQ(prepRot.RecoveryCode); !ok {
+		t.Fatal("expected PQ recovery code from PrepareRecoveryRotation")
+	}
+	if confRot := a.runAction(WorkflowRequest{Kind: WorkflowConfirmRecoveryRotation}); !confRot.Ok || confRot.Status.HeadEpoch != 4 {
+		t.Fatalf("ConfirmRecoveryRotation on v3->v4 chain failed: %+v", confRot)
+	}
+
+	// (b) Renew lease (4 -> 4 PQ lease).
+	a.nowMs += 60_000
+	relay.nowMs = a.nowMs
+	if ren := a.runAction(WorkflowRequest{Kind: WorkflowRenewLease}); !ren.Ok || !ren.Status.LeaseValid {
+		t.Fatalf("RenewLease on v3->v4 chain failed: %+v", ren)
+	}
+
+	// (c) Pair a new client C via PQ v2 pairing (DEFLATE Version=2 payload).
+	stP := a.runAction(WorkflowRequest{Kind: WorkflowStartPairing})
+	if !stP.Ok || stP.Pairing == nil {
+		t.Fatalf("StartPairing on v3->v4 chain failed: %+v", stP)
+	}
+	c := newFakeClientHarness(t, relay, 0x63)
+	_ = c.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	jC := c.startAction(WorkflowRequest{
+		Kind:   WorkflowStartJoinPairing,
+		Server: "https://relay.example.com",
+		Code:   stP.Pairing.Code,
+	})
+	pollA := a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: stP.Pairing.PairingId})
+	if !pollA.Ok || !pollA.Pairing.Joined || len(pollA.Pairing.SasEmoji) != 4 {
+		t.Fatalf("PollPairing v2 failed: %+v", pollA)
+	}
+	c.pumpPollTicks(5, func() bool { return c.actionResults[jC] != nil })
+	jRes := c.actionResults[jC]
+	if jRes == nil || !jRes.Ok || !slices.Equal(jRes.Pairing.SasEmoji, pollA.Pairing.SasEmoji) {
+		t.Fatalf("PQ v2 joiner SAS mismatch: joiner=%+v init=%v", jRes, pollA.Pairing.SasEmoji)
+	}
+	confC := c.startAction(WorkflowRequest{Kind: WorkflowConfirmJoinSAS, PairingID: stP.Pairing.PairingId})
+	if appC := a.runAction(WorkflowRequest{Kind: WorkflowApprovePairing, PairingID: stP.Pairing.PairingId, SASConfirmed: true}); !appC.Ok {
+		t.Fatalf("ApprovePairing PQ v2 failed: %+v", appC)
+	}
+	relay.mu.Lock()
+	var payloadHdr v1.Header
+	if prow := relay.pairings[stP.Pairing.PairingId]; prow != nil && prow.payload != nil {
+		_ = proto.Unmarshal(prow.payload.Header, &payloadHdr)
+	}
+	relay.mu.Unlock()
+	if payloadHdr.Version != 2 || payloadHdr.Compression != v1.Compression_COMPRESSION_DEFLATE {
+		t.Fatalf("expected Version=2 COMPRESSION_DEFLATE PairingPayload, got version=%d compression=%v", payloadHdr.Version, payloadHdr.Compression)
+	}
+	c.pumpPollTicks(5, func() bool { return c.actionResults[confC] != nil })
+	if resC := c.actionResults[confC]; resC == nil || !resC.Ok || !resC.Status.IsMember {
+		t.Fatalf("joiner C failed to adopt upgraded v3->v4 chain: %+v", resC)
+	}
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowFinishPairingDelivery, PairingID: stP.Pairing.PairingId})
+
+	// (d) Pair a PQ machine M2 and verify Web SW HandleOpenNotify Path B (RecordBlob + PQ Grant unwrap)
+	// plus dual-signed DeleteMachineRecords and DeleteAccount.
 	m2Ed := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{0x77}, 32))
 	m2X, _ := ecdh.X25519().NewPrivateKey(bytes.Repeat([]byte{0x78}, 32))
 	m2Mem, err := devicesec.NewMember(m2Ed.Public().(ed25519.PublicKey), m2X.PublicKey().Bytes(), devicesec.Machine)
@@ -605,11 +729,12 @@ func TestPQUpgradeV3ToV4ReadinessUnreadyRemovalPrevSecretAndPairingV2(t *testing
 		relay.devicePubs[m2Mem.ID] = slices.Clone(m2Mem.EdPublic[:])
 		relay.devices[m2Mem.ID] = &v1.Device{Id: m2Mem.ID, Kind: v1.DeviceKind_DEVICE_KIND_MACHINE}
 		relay.deviceMLKEM[m2Mem.ID] = slices.Clone(pr.candMLKEM)
+		relay.machines[fix.pin.Account] = map[string]bool{m2Mem.ID: true}
 	}
 	relay.mu.Unlock()
 	_ = a.runAction(WorkflowRequest{Kind: WorkflowFinishPairingDelivery, PairingID: pM2.Pairing.PairingId})
-	if syncB2 := b.runAction(WorkflowRequest{Kind: WorkflowSyncNow}); !syncB2.Ok {
-		t.Fatalf("member B SyncNow after M2 pair failed: %+v", syncB2)
+	if syncB := b.runAction(WorkflowRequest{Kind: WorkflowSyncNow}); !syncB.Ok {
+		t.Fatalf("member B SyncNow after M2 pair failed: %+v", syncB)
 	}
 
 	pqHeadHash, _ := a.eng.head.Hash()
@@ -642,59 +767,16 @@ func TestPQUpgradeV3ToV4ReadinessUnreadyRemovalPrevSecretAndPairingV2(t *testing
 		t.Fatalf("PQ HandleOpenNotify Path B failed: opened=%+v outcome=%+v", b.notifyOpened[777], out)
 	}
 
-	// 7. Pair a new device C onto the upgraded PQ account via PQ v2 pairing (DEFLATE VersionPQ=2 payload).
-	stP := a.runAction(WorkflowRequest{Kind: WorkflowStartPairing})
-	if !stP.Ok || stP.Pairing == nil {
-		t.Fatalf("StartPairing on upgraded PQ account failed: %+v", stP)
+	// Remove M2 and exercise dual-signed DeleteMachineRecords and DeleteAccount.
+	if remM2 := a.runAction(WorkflowRequest{Kind: WorkflowRemoveDevice, DeviceID: m2Mem.ID}); !remM2.Ok {
+		t.Fatalf("RemoveDevice(M2) failed: %+v", remM2)
 	}
-	c := newFakeClientHarness(t, relay, 0x63)
-	_ = c.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
-	jC := c.startAction(WorkflowRequest{
-		Kind:   WorkflowStartJoinPairing,
-		Server: "https://relay.example.com",
-		Code:   stP.Pairing.Code,
-	})
-	pollA := a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: stP.Pairing.PairingId})
-	if !pollA.Ok || !pollA.Pairing.Joined || len(pollA.Pairing.SasEmoji) != 4 {
-		t.Fatalf("PollPairing v2 failed: %+v", pollA)
-	}
-	c.pumpPollTicks(5, func() bool { return c.actionResults[jC] != nil })
-	jRes := c.actionResults[jC]
-	if jRes == nil || !jRes.Ok || !slices.Equal(jRes.Pairing.SasEmoji, pollA.Pairing.SasEmoji) {
-		t.Fatalf("PQ v2 joiner SAS mismatch: joiner=%+v init=%v", jRes, pollA.Pairing.SasEmoji)
-	}
-
-	confC := c.startAction(WorkflowRequest{Kind: WorkflowConfirmJoinSAS, PairingID: stP.Pairing.PairingId})
-	appC := a.runAction(WorkflowRequest{Kind: WorkflowApprovePairing, PairingID: stP.Pairing.PairingId, SASConfirmed: true})
-	if !appC.Ok {
-		t.Fatalf("ApprovePairing PQ v2 failed: %+v", appC)
-	}
-	// Verify delivered PairingPayload envelope uses Header.Version=2 and COMPRESSION_DEFLATE.
-	relay.mu.Lock()
-	var payloadHdr v1.Header
-	if prow := relay.pairings[stP.Pairing.PairingId]; prow != nil && prow.payload != nil {
-		_ = proto.Unmarshal(prow.payload.Header, &payloadHdr)
-	}
-	relay.mu.Unlock()
-	if payloadHdr.Version != 2 || payloadHdr.Compression != v1.Compression_COMPRESSION_DEFLATE {
-		t.Fatalf("expected Version=2 COMPRESSION_DEFLATE PairingPayload, got version=%d compression=%v", payloadHdr.Version, payloadHdr.Compression)
-	}
-	c.pumpPollTicks(5, func() bool { return c.actionResults[confC] != nil })
-	if resC := c.actionResults[confC]; resC == nil || !resC.Ok || !resC.Status.PqEnabled || !resC.Status.IsMember {
-		t.Fatalf("joiner C failed to adopt upgraded PQ account: %+v", resC)
-	}
-
-	// 8. Verify dual-signed DeleteMachineRecords and DeleteAccount succeed on upgraded PQ account.
-	if delM := a.runAction(WorkflowRequest{Kind: WorkflowDeleteMachineRecords, DeviceID: fix.machID}); !delM.Ok {
+	if delM := a.runAction(WorkflowRequest{Kind: WorkflowDeleteMachineRecords, DeviceID: m2Mem.ID}); !delM.Ok {
 		t.Fatalf("dual-signed DeleteMachineRecords failed: %+v", delM)
 	}
 	if delA := a.runAction(WorkflowRequest{Kind: WorkflowDeleteAccount}); !delA.Ok {
 		t.Fatalf("dual-signed DeleteAccount failed: %+v", delA)
 	}
-
-	// Sanity-check unused imports guard (mlkem/hpke exercised via fakeClientHarness).
-	_ = mlkem.SeedSize
-	_ = hpke.ExportOnly
 }
 
 // TestPQHandoffTakesSuccessorMLDSAKeyFromItsOffer hands the authority over on a
@@ -702,42 +784,34 @@ func TestPQUpgradeV3ToV4ReadinessUnreadyRemovalPrevSecretAndPairingV2(t *testing
 // successor's ML-DSA key. The retiring authority must install the key from the
 // content-key encrypted offer, never from the directory the relay controls.
 func TestPQHandoffTakesSuccessorMLDSAKeyFromItsOffer(t *testing.T) {
-	for name, tamper := range map[string]func(relay *fakeRelay, fix *v3Fixture){
-		"directory key removed": func(relay *fakeRelay, fix *v3Fixture) { delete(relay.deviceMLDSA, fix.memberID) },
+	for name, tamper := range map[string]func(relay *fakeRelay, fix *upgradedV3ToV4Fixture){
+		"directory key removed": func(relay *fakeRelay, fix *upgradedV3ToV4Fixture) { delete(relay.deviceMLDSA, fix.member.id) },
 		// A relay that can forge the successor's Ed25519 binding swaps in another
 		// valid ML-DSA key together with a matching, validly signed binding.
-		"directory key swapped": func(relay *fakeRelay, fix *v3Fixture) {
+		"directory key swapped": func(relay *fakeRelay, fix *upgradedV3ToV4Fixture) {
 			other, err := pqverify.PublicKeyFromSeed(bytes.Repeat([]byte{0x5a}, 32))
 			if err != nil {
 				t.Fatal(err)
 			}
-			id := fix.memberID
+			id := fix.member.id
 			seq := relay.devicePQBindSeq[id] + 1
-			msg := devicesec.PQBindSigningBytes(fix.pin.Account, id, [32]byte(fix.memberX.PublicKey().Bytes()), seq, relay.deviceMLKEM[id], other)
+			msg := devicesec.PQBindSigningBytes(fix.pin.Account, id, fix.member.xPub, seq, relay.deviceMLKEM[id], other)
 			relay.deviceMLDSA[id], relay.devicePQBindSeq[id] = other, seq
-			relay.devicePQBindSig[id] = ed25519.Sign(fix.memberEd, msg)
+			relay.devicePQBindSig[id] = ed25519.Sign(fix.member.ed, msg)
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			relay := newFakeRelay(1_700_000_000_000)
-			fix := seedV3AccountFixture(t, relay, 0x40)
-			a := attachV3Harness(t, relay, 0x41, fix.authEd, fix.authX, fix.authRecord)
-			b := attachV3Harness(t, relay, 0x42, fix.memberEd, fix.memberX, fix.memRecord)
+			fix := seedUpgradedV3ToV4Fixture(t, relay, 0x40)
+			a := attachPQHarness(t, relay, 0x41, fix.auth, true, fix.authRecord)
+			b := attachPQHarness(t, relay, 0x42, fix.member, false, fix.memRecord)
 			for _, h := range []*fakeClientHarness{a, b} {
-				_ = h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
-				_ = h.runAction(WorkflowRequest{Kind: WorkflowSyncNow})
-			}
-			if rem := a.runAction(WorkflowRequest{Kind: WorkflowRemoveDevice, DeviceID: fix.machID}); !rem.Ok {
-				t.Fatalf("RemoveDevice(unready machine) failed: %+v", rem)
-			}
-			if prep := a.runAction(WorkflowRequest{Kind: WorkflowPreparePQUpgrade}); !prep.Ok {
-				t.Fatalf("PreparePQUpgrade failed: %+v", prep)
-			}
-			if conf := a.runAction(WorkflowRequest{Kind: WorkflowConfirmPQUpgrade}); !conf.Ok || !a.eng.head.Core.IsPQ() {
-				t.Fatalf("ConfirmPQUpgrade failed: %+v", conf)
-			}
-			if syncB := b.runAction(WorkflowRequest{Kind: WorkflowSyncNow}); !syncB.Ok || !syncB.Status.PqEnabled {
-				t.Fatalf("member SyncNow after upgrade failed: %+v", syncB)
+				if boot := h.runAction(WorkflowRequest{Kind: WorkflowBootstrap}); !boot.Ok {
+					t.Fatalf("bootstrap failed: %+v", boot)
+				}
+				if s := h.runAction(WorkflowRequest{Kind: WorkflowSyncNow}); !s.Ok {
+					t.Fatalf("sync failed: %+v", s)
+				}
 			}
 
 			if prep := b.runAction(WorkflowRequest{Kind: WorkflowPrepareHandoffCode, StoragePersisted: true}); !prep.Ok {
@@ -777,33 +851,22 @@ func TestPQHandoffTakesSuccessorMLDSAKeyFromItsOffer(t *testing.T) {
 // on keys from such an envelope.
 func TestPQHandoffIgnoresOfferKeysFromV3State(t *testing.T) {
 	relay := newFakeRelay(1_700_000_000_000)
-	fix := seedV3AccountFixture(t, relay, 0x60)
-	a := attachV3Harness(t, relay, 0x61, fix.authEd, fix.authX, fix.authRecord)
-	b := attachV3Harness(t, relay, 0x62, fix.memberEd, fix.memberX, fix.memRecord)
-	for _, h := range []*fakeClientHarness{a, b} {
-		_ = h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
-		_ = h.runAction(WorkflowRequest{Kind: WorkflowSyncNow})
+	fix := seedUpgradedV3ToV4Fixture(t, relay, 0x65)
+	a := attachPQHarness(t, relay, 0x66, fix.auth, true, fix.authRecord)
+	if boot := a.runAction(WorkflowRequest{Kind: WorkflowBootstrap}); !boot.Ok {
+		t.Fatalf("bootstrap failed: %+v", boot)
 	}
-	if rem := a.runAction(WorkflowRequest{Kind: WorkflowRemoveDevice, DeviceID: fix.machID}); !rem.Ok {
-		t.Fatalf("RemoveDevice(unready machine) failed: %+v", rem)
-	}
-	v3HeadHash, _ := fix.headState.Hash()
-	if prep := a.runAction(WorkflowRequest{Kind: WorkflowPreparePQUpgrade}); !prep.Ok {
-		t.Fatalf("PreparePQUpgrade failed: %+v", prep)
-	}
-	if conf := a.runAction(WorkflowRequest{Kind: WorkflowConfirmPQUpgrade}); !conf.Ok || !a.eng.head.Core.IsPQ() {
-		t.Fatalf("ConfirmPQUpgrade failed: %+v", conf)
-	}
-	if syncB := b.runAction(WorkflowRequest{Kind: WorkflowSyncNow}); !syncB.Ok || !syncB.Status.PqEnabled {
-		t.Fatalf("member SyncNow after upgrade failed: %+v", syncB)
+	if s := a.runAction(WorkflowRequest{Kind: WorkflowSyncNow}); !s.Ok {
+		t.Fatalf("sync failed: %+v", s)
 	}
 
+	v3S2Hash, _ := fix.v3State2.Hash()
 	hdr := devicesec.Header{
-		Account: fix.pin.Account, Domain: fix.pin.Domain, Epoch: fix.headState.Core.Epoch, State: v3HeadHash,
-		ContentEpoch: fix.headState.Core.ContentEpoch, Sender: fix.memberID, Kind: devicesec.DeviceMeta.Kind(),
-		Purpose: devicesec.DeviceMeta, Request: fix.memberID, Seq: 1,
+		Account: fix.pin.Account, Domain: fix.pin.Domain, Epoch: fix.v3State2.Core.Epoch, State: v3S2Hash,
+		ContentEpoch: fix.v3State2.Core.ContentEpoch, Sender: fix.member.id, Kind: devicesec.DeviceMeta.Kind(),
+		Purpose: devicesec.DeviceMeta, Request: fix.member.id, Seq: 1,
 	}
-	if err := hdr.ScopeWithHash(fix.headState, v3HeadHash); err != nil {
+	if err := hdr.ScopeWithHash(fix.v3State2, v3S2Hash); err != nil {
 		t.Fatal(err)
 	}
 	plain, err := proto.Marshal(&v1.DeviceMeta{
@@ -815,63 +878,16 @@ func TestPQHandoffIgnoresOfferKeysFromV3State(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	forged := testSealEnvelopeWithSecret(t, fix.memberEd, fix.v3Secret[:], hdr, plain)
+	forged := testSealEnvelopeWithSecret(t, fix.member.ed, fix.v3Secret[:], hdr, plain)
 	relay.mu.Lock()
-	relay.devices[fix.memberID].Meta, relay.devices[fix.memberID].MetaRevision = forged, 1
+	relay.devices[fix.member.id].Meta, relay.devices[fix.member.id].MetaRevision = forged, 1
 	relay.mu.Unlock()
 
-	if ho := a.runAction(WorkflowRequest{Kind: WorkflowHandoffAuthority, DeviceID: fix.memberID}); ho.Ok {
+	if ho := a.runAction(WorkflowRequest{Kind: WorkflowHandoffAuthority, DeviceID: fix.member.id}); ho.Ok {
 		t.Fatal("HandoffAuthority accepted ML-DSA keys from an offer bound to a v3 state")
 	}
-	if a.eng.head.Core.AuthorityID != fix.authID {
+	if a.eng.head.Core.AuthorityID != fix.auth.id {
 		t.Fatal("authority changed hands on an offer bound to a v3 state")
-	}
-}
-
-// TestPQUpgradeRefusedWhileHandoffOfferOutstanding: an offer published before
-// the upgrade has no PQ keys, so the authority must not upgrade over it, whether
-// the offer already existed when the upgrade was prepared or appeared between
-// prepare and confirm.
-func TestPQUpgradeRefusedWhileHandoffOfferOutstanding(t *testing.T) {
-	for name, offerBeforePrepare := range map[string]bool{"before prepare": true, "between prepare and confirm": false} {
-		t.Run(name, func(t *testing.T) {
-			relay := newFakeRelay(1_700_000_000_000)
-			fix := seedV3AccountFixture(t, relay, 0x50)
-			a := attachV3Harness(t, relay, 0x51, fix.authEd, fix.authX, fix.authRecord)
-			b := attachV3Harness(t, relay, 0x52, fix.memberEd, fix.memberX, fix.memRecord)
-			for _, h := range []*fakeClientHarness{a, b} {
-				_ = h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
-				_ = h.runAction(WorkflowRequest{Kind: WorkflowSyncNow})
-			}
-			if rem := a.runAction(WorkflowRequest{Kind: WorkflowRemoveDevice, DeviceID: fix.machID}); !rem.Ok {
-				t.Fatalf("RemoveDevice(unready machine) failed: %+v", rem)
-			}
-			publishOffer := func() {
-				if prep := b.runAction(WorkflowRequest{Kind: WorkflowPrepareHandoffCode, StoragePersisted: true}); !prep.Ok {
-					t.Fatalf("PrepareHandoffCode failed: %+v", prep)
-				}
-				if pub := b.runAction(WorkflowRequest{Kind: WorkflowPublishHandoffOffer}); !pub.Ok {
-					t.Fatalf("PublishHandoffOffer failed: %+v", pub)
-				}
-				if cands := a.runAction(WorkflowRequest{Kind: WorkflowListHandoffCandidates}); !cands.Ok || len(cands.HandoffCandidates) != 1 {
-					t.Fatalf("authority does not see the offer: %+v", cands)
-				}
-			}
-			if offerBeforePrepare {
-				publishOffer()
-				if prep := a.runAction(WorkflowRequest{Kind: WorkflowPreparePQUpgrade}); prep.Ok {
-					t.Fatal("PreparePQUpgrade accepted while a handoff offer is outstanding")
-				}
-				return
-			}
-			if prep := a.runAction(WorkflowRequest{Kind: WorkflowPreparePQUpgrade}); !prep.Ok {
-				t.Fatalf("PreparePQUpgrade failed: %+v", prep)
-			}
-			publishOffer()
-			if conf := a.runAction(WorkflowRequest{Kind: WorkflowConfirmPQUpgrade}); conf.Ok || a.eng.head.Core.IsPQ() {
-				t.Fatalf("ConfirmPQUpgrade accepted while a handoff offer is outstanding: %+v", conf)
-			}
-		})
 	}
 }
 
@@ -885,7 +901,6 @@ func TestPQPairingSASIgnoresRelayChangesAfterReveal(t *testing.T) {
 	for name, tamper := range map[string]func(*v1.GetPairingResponse){
 		"joiner kem enc":    func(st *v1.GetPairingResponse) { st.JoinerKemEnc = flipFirstBit(st.JoinerKemEnc) },
 		"initiator public":  func(st *v1.GetPairingResponse) { st.InitiatorPublic = flipFirstBit(st.InitiatorPublic) },
-		"pairing version":   func(st *v1.GetPairingResponse) { st.PairingVersion = 1 },
 		"joiner kind":       func(st *v1.GetPairingResponse) { st.JoinerKind = v1.DeviceKind_DEVICE_KIND_MACHINE },
 		"joiner nonce":      func(st *v1.GetPairingResponse) { st.JoinerNonce = flipFirstBit(st.JoinerNonce) },
 		"joiner public key": func(st *v1.GetPairingResponse) { st.DeviceMlkemPublicKey = flipFirstBit(st.DeviceMlkemPublicKey) },
@@ -944,238 +959,6 @@ func flipFirstBit(b []byte) []byte {
 		out[0] ^= 0x80
 	}
 	return out
-}
-
-var updateV3ClientRecord = flag.Bool("update-v3-client-record", false, "regenerate clientcore/security/testdata/frozen_v3_client_record.bin")
-
-// TestFrozenV3ClientRecordInPlacePQUpgrade verifies that a byte-frozen v3
-// client PersistedRecord (matching internal/relay/testdata/pq_v3_snapshot) loads
-// in-place via fast local startup verification without clearing keys, completes
-// the 3 -> 4 PQ upgrade, persists the PQ tail, and reboots cleanly on PQ head.
-//
-// The fixture bytes were checked against the pre-PQ encoder: encoding the same
-// manifest with PersistedRecord.Encode from origin/main (v0.117.0, 0b3b44e8d,
-// before any PQ tail existed) yields a byte-identical file, so this proves that
-// records written by released clients stay readable. Regenerating it with the
-// flag above uses the current encoder, which only matches while the PQ tail
-// stays optional.
-func TestFrozenV3ClientRecordInPlacePQUpgrade(t *testing.T) {
-	manifestPath := filepath.Join("..", "..", "internal", "relay", "testdata", "pq_v3_snapshot", "manifest.json")
-	rawManifest, err := os.ReadFile(manifestPath)
-	if err != nil {
-		t.Fatalf("read shared frozen v3 manifest: %v", err)
-	}
-	var m struct {
-		AccountID           string `json:"account_id"`
-		AccountPublicKeyHex string `json:"account_public_key_hex"`
-		AuthorityID         string `json:"authority_id"`
-		AuthorityEdSeedHex  string `json:"authority_ed_seed_hex"`
-		AuthorityXPrivHex   string `json:"authority_x_priv_hex"`
-		MachineID           string `json:"machine_id"`
-		MachineEdSeedHex    string `json:"machine_ed_seed_hex"`
-		MachineXPrivHex     string `json:"machine_x_priv_hex"`
-		GenesisStateB64     string `json:"genesis_state_b64"`
-		Epoch2StateB64      string `json:"epoch2_state_b64"`
-		Lease2B64           string `json:"lease2_b64"`
-	}
-	if err := json.Unmarshal(rawManifest, &m); err != nil {
-		t.Fatal(err)
-	}
-	mustDecHex := func(s string) []byte {
-		b, err := hex.DecodeString(s)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return b
-	}
-	mustDecB64 := func(s string) []byte {
-		b, err := base64.StdEncoding.DecodeString(s)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return b
-	}
-
-	acctPub := mustDecHex(m.AccountPublicKeyHex)
-	authEd := ed25519.NewKeyFromSeed(mustDecHex(m.AuthorityEdSeedHex))
-	authX, err := ecdh.X25519().NewPrivateKey(mustDecHex(m.AuthorityXPrivHex))
-	if err != nil {
-		t.Fatal(err)
-	}
-	machEd := ed25519.NewKeyFromSeed(mustDecHex(m.MachineEdSeedHex))
-	machX, err := ecdh.X25519().NewPrivateKey(mustDecHex(m.MachineXPrivHex))
-	if err != nil {
-		t.Fatal(err)
-	}
-	genesisRaw := mustDecB64(m.GenesisStateB64)
-	epoch2Raw := mustDecB64(m.Epoch2StateB64)
-	lease2Raw := mustDecB64(m.Lease2B64)
-	genesis, err := devicesec.ParseState(genesisRaw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	epoch2, err := devicesec.ParseState(epoch2Raw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	pin, err := genesis.Pin()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	recPath := filepath.Join("testdata", "frozen_v3_client_record.bin")
-	if *updateV3ClientRecord {
-		if err := os.MkdirAll(filepath.Dir(recPath), 0755); err != nil {
-			t.Fatal(err)
-		}
-		v3Rec := &PersistedRecord{
-			Pin:              pin,
-			Server:           "https://relay.example.com",
-			MemberID:         m.AuthorityID,
-			AccountPublicKey: acctPub,
-			States:           [][]byte{genesisRaw, epoch2Raw},
-			RecoveryProofs:   [][]byte{nil, nil},
-			Lease:            lease2Raw,
-			FloorMs:          int64(epoch2.Core.IssuedAt),
-			Member:           true,
-		}
-		encoded, err := v3Rec.Encode()
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(recPath, encoded, 0644); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	frozenRecBytes, err := os.ReadFile(recPath)
-	if err != nil {
-		t.Fatalf("read frozen v3 client record: %v", err)
-	}
-	decodedRec, err := DecodePersistedRecord(frozenRecBytes)
-	if err != nil {
-		t.Fatalf("DecodePersistedRecord(frozen v3): %v", err)
-	}
-	if decodedRec.PQBindSeq != 0 || len(decodedRec.DeviceMLKemPub) != 0 || len(decodedRec.AuthorityMLDSAPub) != 0 {
-		t.Fatalf("frozen v3 client record unexpectedly contains PQ tail")
-	}
-	states, _, _, _, err := parseAndVerifyLocalRecordChain(decodedRec.Pin, decodedRec.States, decodedRec.RecoveryProofs, decodedRec.MemberID, nil)
-	if err != nil || len(states) != 2 || states[len(states)-1].Core.Version != devicesec.Version {
-		t.Fatalf("parseAndVerifyLocalRecordChain(frozen v3) failed: err=%v len=%d", err, len(states))
-	}
-
-	// Seed relay matching the frozen v3 snapshot and let the authority client upgrade 3 -> 4 in-place.
-	lease2, err := devicesec.ParseLease(lease2Raw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	now := max(int64(epoch2.Core.IssuedAt), int64(lease2.IssuedAt)) + 10_000
-	relay := newFakeRelay(now)
-	relay.mu.Lock()
-	relay.accounts[m.AccountID] = slices.Clone(acctPub)
-	relay.deviceAcct[m.AuthorityID] = m.AccountID
-	relay.devicePubs[m.AuthorityID] = slices.Clone(authEd.Public().(ed25519.PublicKey))
-	relay.devices[m.AuthorityID] = &v1.Device{Id: m.AuthorityID, Kind: v1.DeviceKind_DEVICE_KIND_CLIENT}
-	relay.deviceAcct[m.MachineID] = m.AccountID
-	relay.devicePubs[m.MachineID] = slices.Clone(machEd.Public().(ed25519.PublicKey))
-	relay.devices[m.MachineID] = &v1.Device{Id: m.MachineID, Kind: v1.DeviceKind_DEVICE_KIND_MACHINE}
-	relay.machines[m.AccountID] = map[string]bool{m.MachineID: true}
-	relay.states[m.AccountID] = []*v1.SecurityState{{State: genesisRaw}, {State: epoch2Raw}}
-	relay.leases[m.AccountID] = lease2Raw
-	relay.mu.Unlock()
-
-	// Register machine's ML-KEM binding on relay (simulating upgraded daemon).
-	machMLKEM, err := mlkem.GenerateKey768()
-	if err != nil {
-		t.Fatal(err)
-	}
-	var machXPub32 [32]byte
-	copy(machXPub32[:], machX.PublicKey().Bytes())
-	machBindSig := ed25519.Sign(machEd, devicesec.PQBindSigningBytes(m.AccountID, m.MachineID, machXPub32, 1, machMLKEM.EncapsulationKey().Bytes(), nil))
-	relay.mu.Lock()
-	relay.deviceMLKEM[m.MachineID] = slices.Clone(machMLKEM.EncapsulationKey().Bytes())
-	relay.devicePQBindSeq[m.MachineID] = 1
-	relay.devicePQBindSig[m.MachineID] = machBindSig
-	relay.mu.Unlock()
-
-	h := newFakeClientHarness(t, relay, 0x71)
-	h.deviceEd = authEd
-	h.deviceX = authX
-	h.store[mockStoreKey{bktRec, "record"}] = mockStoreEntry{rev: "1", data: frozenRecBytes}
-	prof := &PersistedPublicProfile{Server: "https://relay.example.com", Pin: pin}
-	copy(prof.AccountPublicKey[:], acctPub)
-	profRaw, err := prof.Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	h.store[mockStoreKey{bktProf, PublicProfileStorageKey("https://relay.example.com", pin)}] = mockStoreEntry{rev: "1", data: profRaw}
-
-	boot := h.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
-	if !boot.Ok || boot.Status.PqEnabled || !boot.Status.IsAuthority {
-		t.Fatalf("bootstrap from frozen v3 client record failed: %+v", boot)
-	}
-	sync1 := h.runAction(WorkflowRequest{Kind: WorkflowSyncNow})
-	if !sync1.Ok || sync1.Status.PqEnabled {
-		t.Fatalf("sync after frozen v3 bootstrap failed: %+v", sync1)
-	}
-	if rd := h.runAction(WorkflowRequest{Kind: WorkflowRefreshPQReadiness}); !rd.Ok {
-		t.Fatalf("RefreshPQReadiness failed: %+v", rd)
-	}
-	info := h.eng.PQReadiness()
-	if !info.Known || !info.RelaySupported || info.ReadyCount != 2 || info.TotalCount != 2 || len(info.UnreadyDeviceIDs) != 0 {
-		t.Fatalf("expected 2/2 PQ ready after machine+authority bind, got: %+v", info)
-	}
-
-	stUp := h.runAction(WorkflowRequest{Kind: WorkflowPreparePQUpgrade})
-	if !stUp.Ok || stUp.RecoveryCode == "" {
-		t.Fatalf("PreparePQUpgrade failed: %+v", stUp)
-	}
-	if _, _, isPQ, ok := DecodeRecoveryCodeVersioned(stUp.RecoveryCode); !ok || !isPQ {
-		t.Fatalf("expected versioned PQ recovery code, got ok=%v isPQ=%v", ok, isPQ)
-	}
-	doneUp := h.runAction(WorkflowRequest{Kind: WorkflowConfirmPQUpgrade})
-	if !doneUp.Ok || !doneUp.Status.PqEnabled || doneUp.Status.HeadEpoch != 3 {
-		t.Fatalf("ConfirmPQUpgrade from frozen v3 client record failed: %+v", doneUp)
-	}
-
-	// Reboot fresh client harness from the upgraded persisted record bytes and verify fast local chain load.
-	updatedRecBytes := h.store[mockStoreKey{bktRec, "record"}].data
-	updatedRec, err := DecodePersistedRecord(updatedRecBytes)
-	if err != nil || len(updatedRec.DeviceMLKemPub) != devicesec.MLKEM768PublicKeySize || len(updatedRec.AuthorityMLDSAPub) != devicesec.MLDSA65PublicKeySize || updatedRec.PQBindSeq == 0 {
-		t.Fatalf("upgraded persisted record missing PQ tail: err=%v mlkemLen=%d mldsaLen=%d seq=%d", err, len(updatedRec.DeviceMLKemPub), len(updatedRec.AuthorityMLDSAPub), updatedRec.PQBindSeq)
-	}
-	h2 := newFakeClientHarness(t, relay, 0x72)
-	h2.deviceEd = h.deviceEd
-	h2.deviceX = h.deviceX
-	h2.deviceMLKEM = h.deviceMLKEM
-	h2.deviceMLDSA = h.deviceMLDSA
-	h2.store[mockStoreKey{bktRec, "record"}] = h.store[mockStoreKey{bktRec, "record"}]
-	h2.store[mockStoreKey{bktProf, PublicProfileStorageKey("https://relay.example.com", pin)}] = h.store[mockStoreKey{bktProf, PublicProfileStorageKey("https://relay.example.com", pin)}]
-	boot2 := h2.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
-	if !boot2.Ok || !boot2.Status.PqEnabled || boot2.Status.HeadEpoch != 3 || !boot2.Status.IsAuthority {
-		t.Fatalf("reboot after in-place PQ upgrade failed: %+v", boot2)
-	}
-}
-
-func TestIsUnimplementedRPC(t *testing.T) {
-	withDetail := &v1.RelayErrorDetail{Reason: v1.RelayErrorReason_RELAY_ERROR_REASON_UNSPECIFIED}
-	for name, tc := range map[string]struct {
-		err  error
-		want bool
-	}{
-		"unimplemented":            {&rpcError{code: ConnectCodeUnimplemented}, true},
-		"bare not found":           {&rpcError{code: connectCodeNotFound}, true},
-		"old relay unknown method": {oldRelayUnknownMethodError(), true},
-		"not found with detail":    {&rpcError{code: connectCodeNotFound, detail: withDetail}, false},
-		"unavailable":              {&rpcError{code: connectCodeUnavailable}, false},
-		"not an rpc error":         {errors.New("boom"), false},
-	} {
-		t.Run(name, func(t *testing.T) {
-			if got := isUnimplementedRPC(tc.err); got != tc.want {
-				t.Fatalf("isUnimplementedRPC = %v, want %v", got, tc.want)
-			}
-		})
-	}
 }
 
 var updatePQSyncFixture = flag.Bool("update-pq-sync-fixture", false, "regenerate clientcore/sync/testdata/pq_client_*")
@@ -1249,7 +1032,7 @@ func TestUpdatePQSyncFixture(t *testing.T) {
 	for name, data := range map[string][]byte{
 		"pq_client_record.bin":         initial,
 		"pq_client_record_rotated.bin": rotated,
-		"pq_client_keys.json":          append(manifest, '\n'),
+		"pq_client_manifest.json":      append(manifest, '\n'),
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), data, 0o644); err != nil {
 			t.Fatal(err)

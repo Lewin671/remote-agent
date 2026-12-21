@@ -1,8 +1,6 @@
 package screens
 
 import (
-	"cmp"
-	"slices"
 	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
@@ -126,16 +124,14 @@ type SecurityUIState struct {
 	AddBanner                SecurityBannerState
 
 	// AccountSecurity
-	SecSubpage            corev1.AccountSecuritySubpage
-	SecBusy               bool
-	SecSuccessNotice      *corev1.Text
-	SecErrorBanner        SecurityBannerState
-	SecRotationCode       string
-	SecRotationCodeSaved  bool
-	SecPQUpgradeCode      string
-	SecPQUpgradeCodeSaved bool
-	DeleteAccountBusy     bool
-	DeleteAccountError    *corev1.Text
+	SecSubpage           corev1.AccountSecuritySubpage
+	SecBusy              bool
+	SecSuccessNotice     *corev1.Text
+	SecErrorBanner       SecurityBannerState
+	SecRotationCode      string
+	SecRotationCodeSaved bool
+	DeleteAccountBusy    bool
+	DeleteAccountError   *corev1.Text
 
 	// Handoff
 	HandoffCandidates       []*security.HandoffCandidate
@@ -165,12 +161,7 @@ type SecurityViewContext struct {
 	Devices             []*world.SyncDevice
 	ManagerDisplay      *corev1.Text
 	MachineDisplayName  func(id string) string
-	// MachineLastSeen reports when a computer was last online, from the
-	// machine list: the directory does not track it for computers.
-	MachineLastSeen func(id string) (lastSeenMs int64, online bool)
-	IsDemo          bool
-	PQEnabled       bool
-	PQReadiness     security.PQReadinessInfo
+	IsDemo              bool
 }
 
 // FormatSpacedPairingCode formats an 8-digit pairing code as "1234 5678" (or returns trimmed partial digits).
@@ -744,13 +735,9 @@ func BuildAccountSecurity(ui *SecurityUIState, vc SecurityViewContext) *corev1.A
 	leaseAdvice := leaseRenewalAdvice(st != nil || vc.SyncLoaded, isManager, mgrDisplay)
 	canOpenHandoff := isManager || canPrepareHandoff(isManager, vc.SelfDeviceID, vc.Devices)
 
-	preparedCode := ui.SecRotationCode
-	codeSavedChecked := ui.SecRotationCodeSaved
-	canPublishRotation := isManager && ui.SecRotationCode != "" && ui.SecRotationCodeSaved && !ui.SecBusy
-	if sub == corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_UPGRADE_PQ {
-		preparedCode = ui.SecPQUpgradeCode
-		codeSavedChecked = ui.SecPQUpgradeCodeSaved
-		canPublishRotation = isManager && ui.SecPQUpgradeCode != "" && ui.SecPQUpgradeCodeSaved && !ui.SecBusy
+	var pqStatus *corev1.Text
+	if !vc.IsDemo {
+		pqStatus = text.Msg(text.KeySecurityPqUpgradeEnabled)
 	}
 
 	vm := &corev1.AccountSecurityViewModel{
@@ -765,15 +752,15 @@ func BuildAccountSecurity(ui *SecurityUIState, vc SecurityViewContext) *corev1.A
 		CanOpenHandoff:     canOpenHandoff,
 		SuccessNotice:      ui.SecSuccessNotice,
 		ErrorBanner:        buildSecurityBanner(ui.SecErrorBanner),
-		PreparedCode:       preparedCode,
-		CodeSavedChecked:   codeSavedChecked,
+		PreparedCode:       ui.SecRotationCode,
+		CodeSavedChecked:   ui.SecRotationCodeSaved,
 		CanPrepareRotation: isManager && ui.SecRotationCode == "" && !ui.SecBusy && pendingOp == nil,
-		CanPublishRotation: canPublishRotation,
+		CanPublishRotation: isManager && ui.SecRotationCode != "" && ui.SecRotationCodeSaved && !ui.SecBusy,
 		Busy:               ui.SecBusy,
 		CanDeleteAccount:   isManager && !vc.IsDemo,
 		DeleteAccountBusy:  ui.DeleteAccountBusy,
 		DeleteAccountError: ui.DeleteAccountError,
-		PqUpgrade:          buildPQUpgradeCard(ui, vc, isManager, pendingOp != nil),
+		PqProtectionStatus: pqStatus,
 	}
 
 	recPending := vc.SyncRecoveryPending
@@ -888,199 +875,13 @@ func buildAccountSecurityPendingOp(p *corev1.SecurityPendingOpSummary, busy bool
 		out.DiscardConfirmBody = text.Msg(text.KeySecurityThePublicKeyMayAlreadyBePublishedAbandoningOnly)
 		out.DiscardConfirmOk = text.Msg(text.KeyNewSessionAndroidAbandon)
 	case security.PendingOpKindState:
-		act := security.SummaryOpAction(p)
-		if act == security.PendingOpActionRecovery || act == security.PendingOpActionUpgradePQ {
+		if security.SummaryOpAction(p) == security.PendingOpActionRecovery {
 			out.DiscardLabel = text.Msg(text.KeySecurityAbandonUnpublishedRecoveryCode)
 		} else {
 			out.DiscardLabel = text.Msg(text.KeySecurityAbandonUnsignedOperation)
 		}
 	}
 	return out
-}
-
-// hasHandoffOffer reports whether another trusted client has a management
-// handoff offer outstanding.
-func hasHandoffOffer(vc SecurityViewContext) bool {
-	for _, d := range vc.Devices {
-		if d != nil && d.Trusted && d.DeviceID != vc.SelfDeviceID && d.Meta != nil && len(d.Meta.HandoffRecoveryEd) == 32 {
-			return true
-		}
-	}
-	return false
-}
-
-func buildPQUpgradeCard(ui *SecurityUIState, vc SecurityViewContext, isManager, hasPendingOp bool) *corev1.PqUpgradeCardView {
-	if vc.IsDemo {
-		return nil
-	}
-	if !isManager {
-		// Members cannot act on the upgrade, but once it is done they show
-		// that the account is protected, the same status the manager sees.
-		if !vc.PQEnabled {
-			return nil
-		}
-		return &corev1.PqUpgradeCardView{
-			Visible:    true,
-			Upgraded:   true,
-			StatusText: text.Msg(text.KeySecurityPqUpgradeEnabled),
-		}
-	}
-	card := &corev1.PqUpgradeCardView{
-		Visible:            true,
-		Upgraded:           vc.PQEnabled,
-		BlockedByPendingOp: hasPendingOp,
-	}
-	if vc.PQEnabled {
-		card.StatusText = text.Msg(text.KeySecurityPqUpgradeEnabled)
-		return card
-	}
-	r := vc.PQReadiness
-	if !r.Known {
-		card.StatusText = text.Msg(text.KeySecurityPqUpgradeChecking)
-		return card
-	}
-	if !r.RelaySupported {
-		card.RelayUnsupported = true
-		card.StatusText = text.Msg(text.KeySecurityPqUpgradeRelayUnsupported)
-		return card
-	}
-	card.ReadyCount = int32(r.ReadyCount)
-	card.TotalCount = int32(r.TotalCount)
-
-	byID := make(map[string]*world.SyncDevice, len(vc.Devices))
-	for _, d := range vc.Devices {
-		if d != nil && d.DeviceID != "" {
-			byID[d.DeviceID] = d
-		}
-	}
-	sortedClients := machine.SortClients(vc.Devices, vc.SelfDeviceID)
-	for _, id := range pqMembersByRecency(r.UnreadyDeviceIDs, byID, vc) {
-		d := byID[id]
-		name := pqMemberName(id, d, sortedClients, vc)
-		dev := &corev1.PqUpgradeUnreadyDeviceView{
-			DeviceId:    id,
-			DisplayName: name,
-			Kind:        pqMemberKind(d),
-			CanRemove:   id != vc.SelfDeviceID && !ui.SecBusy && !hasPendingOp,
-		}
-		if id == vc.SelfDeviceID {
-			dev.Subtitle = text.Msg(text.KeySecurityThisDevice)
-		} else {
-			dev.Subtitle = FormatCandidateLastActive(pqMemberLastSeen(id, d, vc), vc.NowMs)
-		}
-		if dev.CanRemove {
-			// Same confirmation as removing the device from device management.
-			dev.RemoveConfirmTitle = text.Msg(text.KeyProjectsRemoveTitle, text.ArgText("name", name))
-			dev.RemoveConfirmText = text.Msg(text.KeySecurityRemovalImmediatelyStopsRemoteAccessFromThisDeviceThe)
-			dev.RemoveConfirmOk = text.Msg(text.KeyCommonRemove)
-		}
-		card.UnreadyDevices = append(card.UnreadyDevices, dev)
-	}
-	for _, id := range pqMembersByRecency(r.ReadyDeviceIDs, byID, vc) {
-		d := byID[id]
-		sub := text.Msg(text.KeySecurityPqUpgradeDeviceReady)
-		if id == vc.SelfDeviceID {
-			sub = text.JoinLiteral(" · ", text.Msg(text.KeySecurityThisDevice), sub)
-		}
-		card.ReadyDevices = append(card.ReadyDevices, &corev1.PqUpgradeUnreadyDeviceView{
-			DeviceId:    id,
-			DisplayName: pqMemberName(id, d, sortedClients, vc),
-			Kind:        pqMemberKind(d),
-			Subtitle:    sub,
-		})
-	}
-	if n := len(card.UnreadyDevices); n > 0 {
-		card.UnreadySectionTitle = text.Msg(text.KeySecurityPqUpgradeUnreadySection, text.Int("count", int64(n)))
-	}
-	if n := len(card.ReadyDevices); n > 0 {
-		card.ReadySectionTitle = text.Msg(text.KeySecurityPqUpgradeReadySection, text.Int("count", int64(n)))
-	}
-	switch {
-	case hasPendingOp:
-		card.StatusText = text.Msg(text.KeySecurityPqUpgradeBlockedPendingOp)
-	case hasHandoffOffer(vc):
-		// A successor's offer made before the upgrade carries no PQ keys.
-		card.StatusText = text.Msg(text.KeySecurityPqUpgradeBlockedHandoffOffer)
-	case len(r.UnreadyDeviceIDs) > 0:
-		card.StatusText = text.Msg(
-			text.KeySecurityPqUpgradeWaitingDevices,
-			text.Int("count", int64(len(r.UnreadyDeviceIDs))),
-		)
-	case r.TotalCount > 0:
-		card.CanStartUpgrade = !ui.SecBusy
-		card.StatusText = text.Msg(text.KeySecurityPqUpgradeReady)
-	default:
-		card.StatusText = text.Msg(text.KeySecurityPqUpgradeChecking)
-	}
-	return card
-}
-
-// pqMembersByRecency orders member IDs for the upgrade card: this device
-// first, then by last online, most recent first, so the devices still in use
-// (the ones worth updating) come before those that can be removed.
-func pqMembersByRecency(ids []string, byID map[string]*world.SyncDevice, vc SecurityViewContext) []string {
-	out := slices.Clone(ids)
-	lastSeen := make(map[string]int64, len(out))
-	for _, id := range out {
-		lastSeen[id] = pqMemberLastSeen(id, byID[id], vc)
-	}
-	selfID := vc.SelfDeviceID
-	slices.SortStableFunc(out, func(a, b string) int {
-		if (a == selfID) != (b == selfID) {
-			if a == selfID {
-				return -1
-			}
-			return 1
-		}
-		return cmp.Compare(lastSeen[b], lastSeen[a])
-	})
-	return out
-}
-
-// pqMemberLastSeen is when a member was last online: now for a computer
-// that is online, the machine list's time for one that is not, and the
-// directory's time for a client (the relay stamps clients in use as now).
-func pqMemberLastSeen(id string, d *world.SyncDevice, vc SecurityViewContext) int64 {
-	if (d == nil || d.Kind == v1.DeviceKind_DEVICE_KIND_MACHINE) && vc.MachineLastSeen != nil {
-		if ms, online := vc.MachineLastSeen(id); online && vc.NowMs > 0 {
-			return vc.NowMs
-		} else if ms > 0 {
-			return ms
-		}
-	}
-	if d != nil {
-		return d.LastSeenMs
-	}
-	return 0
-}
-
-func pqMemberKind(d *world.SyncDevice) v1.DeviceKind {
-	if d == nil {
-		return v1.DeviceKind_DEVICE_KIND_UNSPECIFIED
-	}
-	return d.Kind
-}
-
-// pqMemberName names a member the way device management does: a client by
-// its readable client name, a computer by its machine name, else a short ID.
-func pqMemberName(id string, d *world.SyncDevice, sortedClients []*world.SyncDevice, vc SecurityViewContext) *corev1.Text {
-	var name *corev1.Text
-	if d != nil && d.Kind == v1.DeviceKind_DEVICE_KIND_CLIENT {
-		name = machine.ReadableClientNameText(d, sortedClients)
-	}
-	if text.IsEmpty(name) && vc.MachineDisplayName != nil {
-		if m := vc.MachineDisplayName(id); m != "" {
-			name = text.Plain(m)
-		}
-	}
-	if text.IsEmpty(name) {
-		short := id
-		if len(short) > 8 {
-			short = short[:8]
-		}
-		name = text.Plain(short)
-	}
-	return name
 }
 
 // BuildHandoff builds Screen 54 (HandoffViewModel).

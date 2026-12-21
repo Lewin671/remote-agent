@@ -175,7 +175,7 @@ public  final class ApprovePairingRequest extends
   private com.google.protobuf.ByteString approvalPqSignature_;
   /**
    * <pre>
-   * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval") for PQ accounts.
+   * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval").
    * </pre>
    *
    * <code>bytes approval_pq_signature = 5 [json_name = "approvalPqSignature"];</code>
@@ -187,7 +187,7 @@ public  final class ApprovePairingRequest extends
   }
   /**
    * <pre>
-   * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval") for PQ accounts.
+   * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval").
    * </pre>
    *
    * <code>bytes approval_pq_signature = 5 [json_name = "approvalPqSignature"];</code>
@@ -200,7 +200,7 @@ public  final class ApprovePairingRequest extends
   }
   /**
    * <pre>
-   * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval") for PQ accounts.
+   * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval").
    * </pre>
    *
    * <code>bytes approval_pq_signature = 5 [json_name = "approvalPqSignature"];</code>
@@ -461,7 +461,7 @@ public  final class ApprovePairingRequest extends
 
     /**
      * <pre>
-     * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval") for PQ accounts.
+     * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval").
      * </pre>
      *
      * <code>bytes approval_pq_signature = 5 [json_name = "approvalPqSignature"];</code>
@@ -473,7 +473,7 @@ public  final class ApprovePairingRequest extends
     }
     /**
      * <pre>
-     * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval") for PQ accounts.
+     * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval").
      * </pre>
      *
      * <code>bytes approval_pq_signature = 5 [json_name = "approvalPqSignature"];</code>
@@ -487,7 +487,7 @@ public  final class ApprovePairingRequest extends
     }
     /**
      * <pre>
-     * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval") for PQ accounts.
+     * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval").
      * </pre>
      *
      * <code>bytes approval_pq_signature = 5 [json_name = "approvalPqSignature"];</code>

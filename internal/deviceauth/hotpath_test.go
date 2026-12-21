@@ -84,7 +84,7 @@ func TestEndpointCacheInvalidationOnHeadAndLeaseChange(t *testing.T) {
 	extra, _, _ := testMember(t, 0x77, devicesec.Client)
 	members := append([]devicesec.Member{}, head1.Core.Members...)
 	members = append(members, extra)
-	head2, err := BuildMembershipState(head1, members, nil, oldSecret, secretNext, c.phoneEd, now+500)
+	head2, err := testBuildMembershipState(head1, members, nil, oldSecret, secretNext, c.phoneEd, now+500)
 	if err != nil {
 		t.Fatalf("BuildMembershipState: %v", err)
 	}
@@ -115,7 +115,7 @@ func TestEndpointCacheInvalidationOnHeadAndLeaseChange(t *testing.T) {
 	ep.mu.Unlock()
 
 	// Now install lease for head2: CheckLease, CheckPeer(h2), and LeaseExpiration recover.
-	lease2, err := BuildLease(head2, c.phoneEd, now+600)
+	lease2, err := testBuildLease(head2, c.phoneEd, now+600)
 	if err != nil {
 		t.Fatalf("BuildLease head2: %v", err)
 	}

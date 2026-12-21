@@ -34,35 +34,34 @@ func generateWeb() webVector {
 	now := uint64(1700000000000)
 	account := devicesec.ID(publicBytes(0x61))
 	states := map[string]devicesec.State{}
-	g := canonical(must(da.BuildGenesis(account, domain, authority, public(0x31), fill(32, 0x41), signer, now)), fill(32, 0x41), nil, signer)
+	g := canonical(v3Genesis(account, domain, authority, public(0x31), now), fill(32, 0x41), nil, signer)
 	states["genesis"] = g
-	p := canonical(must(da.BuildPairState(g, machine, machine.XPublic[:], fill(32, 0x41), fill(32, 0x42), signer, now+1)), fill(32, 0x42), webPrev(fill(32, 0x42), fill(32, 0x41)), signer)
+	p := canonical(v3PairState(g, machine, machine.XPublic[:], now+1), fill(32, 0x42), webPrev(fill(32, 0x42), fill(32, 0x41)), signer)
 	states["pairMachine"] = p
-	p2 := canonical(must(da.BuildPairState(p, client, client.XPublic[:], fill(32, 0x42), fill(32, 0x43), signer, now+2)), fill(32, 0x43), webPrev(fill(32, 0x43), fill(32, 0x42)), signer)
+	p2 := canonical(v3PairState(p, client, client.XPublic[:], now+2), fill(32, 0x43), webPrev(fill(32, 0x43), fill(32, 0x42)), signer)
 	states["pairClient"] = p2
 	members := []devicesec.Member{client, authority}
 	removed := []string{machine.ID}
-	r := canonical(must(da.BuildMembershipState(p2, members, removed, fill(32, 0x43), fill(32, 0x44), signer, now+3)), fill(32, 0x44), webPrev(fill(32, 0x44), fill(32, 0x43)), signer)
+	r := canonical(v3MembershipState(p2, members, removed, now+3), fill(32, 0x44), webPrev(fill(32, 0x44), fill(32, 0x43)), signer)
 	states["remove"] = r
 	rotated := client
 	copy(rotated.XPublic[:], must(da.XPublic(fill(32, 0x25))))
-	rot := canonical(must(da.BuildMembershipState(r, []devicesec.Member{rotated, authority}, removed, fill(32, 0x44), fill(32, 0x45), signer, 1)), fill(32, 0x45), webPrev(fill(32, 0x45), fill(32, 0x44)), signer)
+	rot := canonical(v3MembershipState(r, []devicesec.Member{rotated, authority}, removed, 1), fill(32, 0x45), webPrev(fill(32, 0x45), fill(32, 0x44)), signer)
 	states["rotateX"] = rot
-	v := canonical(must(da.BuildRecoveryKeyRotation(rot, fill(32, 0x45), public(0x32), signer, 1)), fill(32, 0x45), nil, signer)
+	v := canonical(v3RecoveryKeyRotation(rot, public(0x32), 1), fill(32, 0x45), nil, signer)
 	states["veto"] = v
-	h := canonical(must(da.BuildHandoff(v, client.ID, public(0x33), fill(32, 0x45), fill(32, 0x46), signer, now+4)), fill(32, 0x46), webPrev(fill(32, 0x46), fill(32, 0x45)), signer)
+	h := canonical(v3Handoff(v, client.ID, public(0x33), now+4), fill(32, 0x46), webPrev(fill(32, 0x46), fill(32, 0x45)), signer)
 	states["handoff"] = h
-	rec, _, err := da.BuildRecovery(v, incoming, []devicesec.Member{rotated, incoming}, fill(32, 0x47), key(0x14), key(0x32), public(0x33), 1)
-	check(err)
+	rec, _ := v3Recovery(v, incoming, []devicesec.Member{rotated, incoming}, public(0x33), 1)
 	rec = canonical(rec, fill(32, 0x47), nil, key(0x14))
 	states["recovery"] = rec
 	ph := must(v.Hash())
 	rh := must(rec.Hash())
 	nonce := devicesec.Hash(fill(32, 0x73))
-	statement := devicesec.RecoveryStatement{Account: account, Domain: domain, Parent: ph, NewAuthorityID: incoming.ID, NewRecoveryEd: public(0x33), NewMember: incoming, IssuedAt: rec.Core.IssuedAt, StateHash: rh, Nonce: nonce}
-	check(da.SignRecoveryStatement(&statement, key(0x32)))
-	lease := must(da.BuildLease(v, signer, now+100))
-	hl := must(da.BuildLease(h, key(0x13), now+4))
+	statement := devicesec.RecoveryStatement{Version: devicesec.StateVersionV3, Account: account, Domain: domain, Parent: ph, NewAuthorityID: incoming.ID, NewRecoveryEd: public(0x33), NewMember: incoming, IssuedAt: rec.Core.IssuedAt, StateHash: rh, Nonce: nonce}
+	signV3RecoveryStatement(&statement, key(0x32))
+	lease := v3Lease(v, signer, now+100)
+	hl := v3Lease(h, key(0x13), now+4)
 	a := &pb.PairApproval{AccountId: account, PairingId: "0123456789abcdef0123456789abcdef", ApproverDeviceId: authority.ID, ApproverPublicKey: authority.EdPublic[:], CandidateDevicePublicKey: machine.EdPublic[:], CandidateKind: pb.DeviceKind_DEVICE_KIND_MACHINE, ExpiresMs: int64(now + 300000), Nonce: fill(16, 0x74), ReplacesDeviceId: machine.ID}
 	// A replacement approval needs a fresh candidate distinct from the retired ID.
 	a.CandidateDevicePublicKey = incoming.EdPublic[:]
@@ -73,7 +72,7 @@ func generateWeb() webVector {
 	normal.ReplacesDeviceId = ""
 	normalApproval := must(proto.MarshalOptions{Deterministic: true}.Marshal(normal))
 	normalSignature := ed25519.Sign(signer, join([]byte(e2e.PairApprovalContext), normalApproval))
-	result := webVector{States: map[string][]byte{}, Recovery: must(statement.MarshalBinary()), Lease: must(lease.MarshalBinary()), HandoffLease: must(hl.MarshalBinary()), Approval: approval, ApprovalSignature: signature}
+	result := webVector{States: map[string][]byte{}, Recovery: must(statement.MarshalBinary()), Lease: lease, HandoffLease: hl, Approval: approval, ApprovalSignature: signature}
 	result.NormalApproval, result.NormalApprovalSignature = normalApproval, normalSignature
 	for name, s := range states {
 		result.States[name] = must(s.MarshalBinary())
@@ -101,8 +100,8 @@ func verifyWeb(v webVector) {
 	}
 	statement := must(devicesec.ParseRecoveryStatement(v.Recovery))
 	check(devicesec.VerifyTransition(states["veto"], states["recovery"], &statement))
-	check(must(devicesec.ParseLease(v.Lease)).Verify(states["veto"]))
-	check(must(devicesec.ParseLease(v.HandoffLease)).Verify(states["handoff"]))
+	parseAndVerifyV3Lease(v.Lease, states["veto"])
+	parseAndVerifyV3Lease(v.HandoffLease, states["handoff"])
 	_, err := e2e.VerifyPairApproval(v.Approval, v.ApprovalSignature)
 	check(err)
 	_, err = e2e.VerifyPairApproval(v.NormalApproval, v.NormalApprovalSignature)
@@ -125,7 +124,7 @@ func verifyWeb(v webVector) {
 			if m.ID == member(0x13, 0x23, devicesec.Client).ID && i >= 4 {
 				x = 0x25
 			}
-			if !bytes.Equal(must(da.OpenGrant(pin, s, m.ID, fill(32, x))), fill(32, secretByte)) {
+			if !bytes.Equal(must(openV3Grant(pin, s, m.ID, fill(32, x))), fill(32, secretByte)) {
 				panic("grant plaintext mismatch")
 			}
 		}

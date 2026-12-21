@@ -48,20 +48,25 @@ func newAuditTestEnv(t *testing.T, extraClients int) (*auditTestEnv, []ed25519.P
 		_, head, _ := c.security.endpoint.Snapshot()
 		_, edPriv, _ := ed25519.GenerateKey(rand.Reader)
 		xPriv, _ := ecdh.X25519().GenerateKey(rand.Reader)
-		mem, err := devicesec.NewMember(edPriv.Public().(ed25519.PublicKey), xPriv.PublicKey().Bytes(), devicesec.Client)
+		_, cMLKemPub, err := deviceauth.NewMLKEM768Key()
 		if err != nil {
 			t.Fatal(err)
 		}
+		mem, err := devicesec.NewMemberPQ(edPriv.Public().(ed25519.PublicKey), xPriv.PublicKey().Bytes(), cMLKemPub, devicesec.Client)
+		if err != nil {
+			t.Fatal(err)
+		}
+		keys.mlkemPubs[mem.ID] = cMLKemPub
 		nextSecret := make([]byte, 32)
 		nextSecret[0] = byte(10 + i)
-		next, err := deviceauth.BuildPairState(head, mem, xPriv.PublicKey().Bytes(), curSecret, nextSecret, keys.phone, nowMs.Load()+uint64(i+1))
+		next, err := deviceauth.BuildPairStatePQ(head, mem, keys.mlkemPubs, curSecret, nextSecret, keys.phone, keys.phoneMLDSASeed, nowMs.Load()+uint64(i+1))
 		if err != nil {
 			t.Fatal(err)
 		}
 		if err := c.security.endpoint.Install([]devicesec.State{next}, []*devicesec.RecoveryStatement{nil}); err != nil {
 			t.Fatal(err)
 		}
-		lease, err := deviceauth.BuildLease(next, keys.phone, nowMs.Load()+uint64(i+1))
+		lease, err := deviceauth.BuildLeasePQ(next, keys.phone, keys.phoneMLDSASeed, nowMs.Load()+uint64(i+1))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -86,7 +91,7 @@ func newAuditTestEnv(t *testing.T, extraClients int) (*auditTestEnv, []ed25519.P
 
 	ctx, cancel := context.WithCancel(context.Background())
 	link := transport.NewLink(ctx)
-	c.acct.Security = &SecurityConfig{XPrivate: keys.x}
+	c.acct.Security = &SecurityConfig{XPrivate: keys.x, MLKemSeed: keys.mlkemSeed}
 	c.r = &Relay{
 		directLoopback: true,
 		directClock:    func() time.Time { return time.UnixMilli(int64(nowMs.Load())) },
@@ -352,7 +357,11 @@ func TestCapabilityRefreshRespectsBackoffWhenControl14Fails(t *testing.T) {
 	peerMem, _ := head.Core.Member(head.Core.AuthorityID)
 	hash, _ := head.Hash()
 	pin, _, _ := env.c.security.endpoint.Snapshot()
-	codec, _ := peerwire.NewCodec(pin.Account, pin.Domain, hash, head.Core.Epoch, protocol.PeerVersion, false, nil)
+	psk, err := env.c.security.endpoint.PeerPSK()
+	if err != nil {
+		t.Fatal(err)
+	}
+	codec, _ := peerwire.NewCodec(pin.Account, pin.Domain, hash, head.Core.Epoch, protocol.PeerVersion, psk)
 
 	var sent atomic.Int32
 	sess, err := direct.NewSession(env.ctx, direct.SessionConfig{

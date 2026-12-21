@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"connectrpc.com/connect"
 	"context"
-	"crypto/ed25519"
 	"encoding/base64"
 	"encoding/json"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -121,10 +120,8 @@ func TestCreateSessionRetryRetainsOriginalPayloadBytes(t *testing.T) {
 }
 
 func TestForwardRefreshesTheSealWhenVerifiedAuthorizationChanges(t *testing.T) {
-	var head devicesec.State
-	var key []byte
-	var authority ed25519.PrivateKey
-	client, machine, mid := syntheticTerminalSecurity(t, func(h devicesec.State, k []byte, a ed25519.PrivateKey) { head, key, authority = h, k, a })
+	var info syntheticInspect
+	client, machine, mid := syntheticTerminalSecurity(t, func(s syntheticInspect) { info = s })
 	raw, err := os.ReadFile("../../testdata/transport/prepared-command.json")
 	if err != nil {
 		t.Fatal(err)
@@ -140,7 +137,11 @@ func TestForwardRefreshesTheSealWhenVerifiedAuthorizationChanges(t *testing.T) {
 	env, _ := deviceauth.Envelope(sealed)
 	var recovery [32]byte
 	recovery[0] = 2
-	next, err := deviceauth.BuildRecoveryKeyRotation(head, key, recovery, authority, head.Core.IssuedAt+1)
+	_, nextRecPQPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	next, err := deviceauth.BuildRecoveryKeyRotationPQ(info.head, info.mlkemPubs, info.secret, recovery, nextRecPQPub, info.ed, info.mldsaSeed, info.head.Core.IssuedAt+1)
 	if err != nil {
 		t.Fatal(err)
 	}

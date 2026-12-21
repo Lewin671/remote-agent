@@ -5,7 +5,7 @@ package io.github.lewin671.remoteagent.core
  * (RegisterDevice, Login, PeekPairing, JoinPairing). Keep it in step with
  * Version in Go's internal/relayproto, clientcore, web/src and iOS.
  */
-const val RELAY_PROTOCOL_VERSION = 17
+const val RELAY_PROTOCOL_VERSION = 18
 
 /**
  * The peer protocol version this app speaks with daemons: Command.protocol_version,
@@ -13,4 +13,4 @@ const val RELAY_PROTOCOL_VERSION = 17
  * versions do not work together; keep it in step with PeerVersion in Go's
  * internal/protocol, clientcore, web/src and iOS.
  */
-const val PEER_PROTOCOL_VERSION = 18
+const val PEER_PROTOCOL_VERSION = 19

@@ -12,8 +12,9 @@ import (
 func TestFailedFirstInitializationCanRetry(t *testing.T) {
 	g, pin, ed, x, _ := testGenesis(t)
 	path := filepath.Join(t.TempDir(), "security.db")
+	mlkemSeed, _ := testMLKemForEdSeed(ed.Seed())
 	// An invalid lease fails after the schema and placeholder have been committed.
-	if ep, err := InitEndpoint(path, pin, []devicesec.State{g}, []*devicesec.RecoveryStatement{nil}, g.Core.AuthorityID, ed.Seed(), x, devicesec.LeaseCertificate{}); err == nil {
+	if ep, err := InitEndpointPQ(path, pin, []devicesec.State{g}, []*devicesec.RecoveryStatement{nil}, g.Core.AuthorityID, ed.Seed(), x, mlkemSeed, devicesec.LeaseCertificate{}); err == nil {
 		ep.Close()
 		t.Fatal("invalid lease accepted")
 	}

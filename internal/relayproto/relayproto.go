@@ -14,7 +14,7 @@ import (
 // of different versions refuse each other rather than falling back feature by
 // feature. Raise it with any change to the relay-visible surface that an older
 // relay or client would misread, in step with clientcore, web, Android and iOS.
-const Version = 17
+const Version = 18
 
 // Mismatch is the error returned by the relay when a device speaks a different
 // relay protocol version.

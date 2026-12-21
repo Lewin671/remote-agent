@@ -195,7 +195,11 @@ func startPhase3PionHarnessWithOpt(t *testing.T, opt func(*relay.Relay)) *phase3
 	authority := e.authority
 	head := authority.States[len(authority.States)-1]
 	hash, _ := head.Hash()
-	codec, err := peerwire.NewCodec(authority.Pin.Account, authority.Pin.Domain, hash, head.Core.Epoch, protocol.PeerVersion, false, nil)
+	psk, err := peerwire.DerivePeerPSK(authority.Secret, authority.Pin.Domain, hash)
+	if err != nil {
+		t.Fatal(err)
+	}
+	codec, err := peerwire.NewCodec(authority.Pin.Account, authority.Pin.Domain, hash, head.Core.Epoch, protocol.PeerVersion, psk)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -320,7 +324,7 @@ func startPhase3PionHarnessWithOpt(t *testing.T, opt func(*relay.Relay)) *phase3
 		}
 	}
 
-	ep, err := deviceauth.InitEndpoint("", authority.Pin, authority.States, authority.Proofs, authority.Member.ID, authority.Ed.Seed(), authority.X, authority.Lease)
+	ep, err := deviceauth.InitEndpointPQ("", authority.Pin, authority.States, authority.Proofs, authority.Member.ID, authority.Ed.Seed(), authority.X, authority.MLKemSeed, authority.Lease)
 	if err != nil {
 		t.Fatal(err)
 	}

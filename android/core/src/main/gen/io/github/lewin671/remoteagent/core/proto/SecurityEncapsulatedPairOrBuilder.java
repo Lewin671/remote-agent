@@ -29,12 +29,6 @@ public interface SecurityEncapsulatedPairOrBuilder extends
   com.google.protobuf.ByteString getEnc();
 
   /**
-   * <code>bytes dh = 3 [json_name = "dh"];</code>
-   * @return The dh.
-   */
-  com.google.protobuf.ByteString getDh();
-
-  /**
    * <pre>
    * 32-byte exported wrap key / pairing secret for MLKEM768-X25519 ExportOnly.
    * </pre>

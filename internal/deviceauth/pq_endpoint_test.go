@@ -12,7 +12,7 @@ import (
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 )
 
-func TestEndpointInPlaceV3ToPQUpgradeAndFailClosed(t *testing.T) {
+func TestEndpointV3PrefixUpgradeContinuityAndFailClosed(t *testing.T) {
 	now := uint64(time.Now().UnixMilli())
 	acct := devicesec.ID(randBytes(t, 32))
 	var domain devicesec.Hash
@@ -20,94 +20,114 @@ func TestEndpointInPlaceV3ToPQUpgradeAndFailClosed(t *testing.T) {
 
 	phonePub, phonePriv, _ := ed25519.GenerateKey(rand.Reader)
 	_, phoneXPub, _ := NewXKey()
-	phoneM, _ := devicesec.NewMember(phonePub, phoneXPub, devicesec.Client)
+	phoneM3, _ := devicesec.NewMember(phonePub, phoneXPub, devicesec.Client)
 
 	machPub, machPriv, _ := ed25519.GenerateKey(rand.Reader)
 	machXPriv, machXPub, _ := NewXKey()
-	machM, _ := devicesec.NewMember(machPub, machXPub, devicesec.Machine)
+	machM3, _ := devicesec.NewMember(machPub, machXPub, devicesec.Machine)
 
 	rec1Pub, _, _ := ed25519.GenerateKey(rand.Reader)
 	var rec1 [32]byte
 	copy(rec1[:], rec1Pub)
 
+	// Historical v3 genesis (epoch 1) -> v3 add machine (epoch 2).
 	secret1 := randBytes(t, 32)
-	g, err := BuildGenesis(acct, domain, phoneM, rec1, secret1, phonePriv, now)
-	if err != nil {
-		t.Fatal(err)
-	}
+	g := testBuildHistoricalV3State(t, devicesec.Core{
+		Version:      devicesec.StateVersionV3,
+		Account:      acct,
+		Domain:       domain,
+		Epoch:        1,
+		ContentEpoch: 1,
+		IssuedAt:     now - 1000,
+		AuthorityID:  phoneM3.ID,
+		RecoveryEd:   rec1,
+		Members:      []devicesec.Member{phoneM3},
+	}, nil, phonePriv)
 	pin, err := g.Pin()
 	if err != nil {
 		t.Fatal(err)
 	}
+	gh, _ := g.Hash()
 	secret2 := randBytes(t, 32)
-	s2, err := BuildPairState(g, machM, machXPub, secret1, secret2, phonePriv, now+10)
+	prev2, err := devicesec.SealPrevSecret(secret2, secret1, rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
-	l2, err := BuildLease(s2, phonePriv, now+20)
-	if err != nil {
-		t.Fatal(err)
+	s2 := testBuildHistoricalV3State(t, devicesec.Core{
+		Version:      devicesec.StateVersionV3,
+		Account:      acct,
+		Domain:       domain,
+		Epoch:        2,
+		Parent:       gh,
+		ContentEpoch: 2,
+		IssuedAt:     now - 500,
+		AuthorityID:  phoneM3.ID,
+		RecoveryEd:   rec1,
+		Members:      []devicesec.Member{phoneM3, machM3},
+	}, prev2, phonePriv)
+	s2h, _ := s2.Hash()
+
+	// Negative: InitEndpointPQ must reject a v3-only chain (head not PQ).
+	machMLKEMSeed, _ := pqcrypto.GenerateMLKEM768Seed()
+	machMLKEMPub, _ := pqcrypto.MLKEM768PublicKey(machMLKEMSeed)
+	if ep, err := InitEndpointPQ("", pin, []devicesec.State{g, s2}, []*devicesec.RecoveryStatement{nil, nil}, machM3.ID, machPriv.Seed(), machXPriv, machMLKEMSeed); err == nil {
+		ep.Close()
+		t.Fatal("InitEndpointPQ accepted a v3-only head")
 	}
 
-	dbPath := filepath.Join(t.TempDir(), "security-v4.db")
-	ep, err := InitEndpoint(dbPath, pin, []devicesec.State{g, s2}, []*devicesec.RecoveryStatement{nil, nil}, machM.ID, machPriv.Seed(), machXPriv, l2)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer ep.Close()
-
-	// On v3 head, PeerPSK must be nil.
-	if psk, err := ep.PeerPSK(); err != nil || psk != nil {
-		t.Fatalf("v3 PeerPSK = (%v, %v), want (nil, nil)", psk, err)
-	}
-
-	// Device auto-generates ML-KEM seed and signs pq-bind.
-	machMLKEMPub, seq, bindSig, err := ep.PQBindPayload()
-	if err != nil || seq != 1 || len(machMLKEMPub) != devicesec.MLKEM768PublicKeySize {
-		t.Fatalf("PQBindPayload failed: seq=%d err=%v", seq, err)
-	}
-	var machXPub32 [32]byte
-	copy(machXPub32[:], machXPub)
-	if !ed25519.Verify(machPub, devicesec.PQBindSigningBytes(acct, machM.ID, machXPub32, seq, machMLKEMPub, nil), bindSig) {
-		t.Fatal("pq-bind signature failed verification")
-	}
-
-	// Build 3 -> 4 upgrade state with real hybrid HPKE grants.
+	// Build historical 3 -> 4 upgrade state (epoch 3) with real hybrid HPKE grants.
 	phoneMLKEMSeed, _ := pqcrypto.GenerateMLKEM768Seed()
 	phoneMLKEMPub, _ := pqcrypto.MLKEM768PublicKey(phoneMLKEMSeed)
 	phonePQSeed, _ := pqcrypto.GenerateMLDSA65Seed()
 	phonePQPub, _ := pqcrypto.MLDSA65PublicKey(phonePQSeed)
+	phonePQHash, _ := devicesec.PQPubHashMLDSA65(phonePQPub)
 	rec2PQSeed, _ := pqcrypto.GenerateMLDSA65Seed()
 	rec2PQPub, _ := pqcrypto.MLDSA65PublicKey(rec2PQSeed)
+	rec2PQHash, _ := devicesec.PQPubHashMLDSA65(rec2PQPub)
 	rec2EdPub, _, _ := ed25519.GenerateKey(rand.Reader)
 	var rec2Ed [32]byte
 	copy(rec2Ed[:], rec2EdPub)
 
 	phoneH, _ := devicesec.PQPubHashMLKEM768(phoneMLKEMPub)
 	machH, _ := devicesec.PQPubHashMLKEM768(machMLKEMPub)
+	phoneM4 := phoneM3
+	phoneM4.MLKemPubHash = phoneH
+	machM4 := machM3
+	machM4.MLKemPubHash = machH
+
 	secret3 := randBytes(t, 32)
 	prev3, err := devicesec.SealPrevSecret(secret3, secret2, rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
-	upCore, ch, err := devicesec.NewPQUpgradeCore(s2, map[string]devicesec.Hash{
-		phoneM.ID: phoneH,
-		machM.ID:  machH,
-	}, phonePQPub, rec2PQPub, rec2Ed, secret3, now+30)
+	upCore, ch, err := devicesec.PreparePQCore(devicesec.Core{
+		Version:         devicesec.StateVersionPQ,
+		Account:         acct,
+		Domain:          domain,
+		Epoch:           3,
+		Parent:          s2h,
+		ContentEpoch:    3,
+		IssuedAt:        now - 100,
+		AuthorityID:     phoneM4.ID,
+		AuthorityPQHash: phonePQHash,
+		RecoveryEd:      rec2Ed,
+		RecoveryPQHash:  rec2PQHash,
+		Members:         []devicesec.Member{phoneM4, machM4},
+	}, secret3)
 	if err != nil {
 		t.Fatal(err)
 	}
-	encP, wrapP, err := pqcrypto.HPKEExportSeal(phoneMLKEMPub, phoneXPub, devicesec.GrantHPKEInfo(upCore, ch, phoneM.ID), []byte(devicesec.PQGrantExportLabel))
+	encP, wrapP, err := pqcrypto.HPKEExportSeal(phoneMLKEMPub, phoneXPub, devicesec.GrantHPKEInfo(upCore, ch, phoneM4.ID), []byte(devicesec.PQGrantExportLabel))
 	if err != nil {
 		t.Fatal(err)
 	}
-	encM, wrapM, err := pqcrypto.HPKEExportSeal(machMLKEMPub, machXPub, devicesec.GrantHPKEInfo(upCore, ch, machM.ID), []byte(devicesec.PQGrantExportLabel))
+	encM, wrapM, err := pqcrypto.HPKEExportSeal(machMLKEMPub, machXPub, devicesec.GrantHPKEInfo(upCore, ch, machM4.ID), []byte(devicesec.PQGrantExportLabel))
 	if err != nil {
 		t.Fatal(err)
 	}
 	upState, err := devicesec.NewStateForCorePQ(upCore, secret3, prev3, map[string]devicesec.PQWrapKeyOutput{
-		phoneM.ID: {Enc: encP, WrapKey: wrapP},
-		machM.ID:  {Enc: encM, WrapKey: wrapM},
+		phoneM4.ID: {Enc: encP, WrapKey: wrapP},
+		machM4.ID:  {Enc: encM, WrapKey: wrapM},
 	}, phonePQPub, rec2PQPub)
 	if err != nil {
 		t.Fatal(err)
@@ -119,18 +139,21 @@ func TestEndpointInPlaceV3ToPQUpgradeAndFailClosed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	upLease, err := BuildLeasePQ(upState, phonePriv, phonePQSeed, now+40)
+	upLease, err := BuildLeasePQ(upState, phonePriv, phonePQSeed, now)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	// Install trimmed PQ state (only machine's 1 grant) + PQ lease.
-	trimmed := upState.TrimGrants(machM.ID)
-	if err := ep.InstallWithLease([]devicesec.State{trimmed}, []*devicesec.RecoveryStatement{nil}, &upLease, now+50); err != nil {
-		t.Fatalf("InstallWithLease 3->4 failed: %v", err)
+	// Positive: InitEndpointPQ loads already-upgraded v3 -> v3 -> v4 chain with trimmed PQ grant + PQ lease.
+	dbPath := filepath.Join(t.TempDir(), "security-v4.db")
+	trimmed := upState.TrimGrants(machM4.ID)
+	ep, err := InitEndpointPQ(dbPath, pin, []devicesec.State{g, s2, trimmed}, []*devicesec.RecoveryStatement{nil, nil, nil}, machM4.ID, machPriv.Seed(), machXPriv, machMLKEMSeed, upLease)
+	if err != nil {
+		t.Fatalf("InitEndpointPQ on v3->v3->v4 chain failed: %v", err)
 	}
+	defer ep.Close()
 
-	// Verify PeerPSK is now 32 B and pre-upgrade ContentEpoch 2 secret is still readable.
+	// Verify PeerPSK is 32 B and BOTH pre-upgrade v3 content secrets (epochs 2 and 1) are derivable via PrevSecret.
 	psk, err := ep.PeerPSK()
 	if err != nil || len(psk) != 32 {
 		t.Fatalf("PQ PeerPSK = (%d B, %v)", len(psk), err)
@@ -139,15 +162,30 @@ func TestEndpointInPlaceV3ToPQUpgradeAndFailClosed(t *testing.T) {
 	if err != nil || !bytes.Equal(gotS2, secret2) {
 		t.Fatalf("historical ContentSecret(2) after PQ upgrade failed: %v", err)
 	}
+	gotS1, err := ep.ContentSecret(1)
+	if err != nil || !bytes.Equal(gotS1, secret1) {
+		t.Fatalf("historical ContentSecret(1) after PQ upgrade failed: %v", err)
+	}
+
+	// Verify PQBindPayload still produces valid signature.
+	gotPub, seq, bindSig, err := ep.PQBindPayload()
+	if err != nil || seq != 1 || !bytes.Equal(gotPub, machMLKEMPub) {
+		t.Fatalf("PQBindPayload failed: seq=%d err=%v", seq, err)
+	}
+	var machXPub32 [32]byte
+	copy(machXPub32[:], machXPub)
+	if !ed25519.Verify(machPub, devicesec.PQBindSigningBytes(acct, machM4.ID, machXPub32, seq, gotPub, nil), bindSig) {
+		t.Fatal("pq-bind signature failed verification")
+	}
 
 	// Re-open security-v4.db from disk and verify persisted PQ state & lease survive reload.
 	ep.Close()
 	reopened, err := OpenEndpoint(dbPath)
 	if err != nil {
-		t.Fatalf("OpenEndpoint after PQ upgrade failed: %v", err)
+		t.Fatalf("OpenEndpoint after v3->v4 load failed: %v", err)
 	}
 	defer reopened.Close()
-	if err := reopened.CheckLease(now + 60); err != nil {
+	if err := reopened.CheckLease(now + 10); err != nil {
 		t.Fatalf("CheckLease after reload failed: %v", err)
 	}
 	if _, head, _ := reopened.Snapshot(); !head.Core.IsPQ() {
@@ -158,12 +196,10 @@ func TestEndpointInPlaceV3ToPQUpgradeAndFailClosed(t *testing.T) {
 	wrongMLKEMSeed, _ := pqcrypto.GenerateMLKEM768Seed()
 	wrongMLKEMPub, _ := pqcrypto.MLKEM768PublicKey(wrongMLKEMSeed)
 	wrongH, _ := devicesec.PQPubHashMLKEM768(wrongMLKEMPub)
-	badMach := machM
+	badMach := machM4
 	badMach.MLKemPubHash = wrongH
-	badPhone := phoneM
-	badPhone.MLKemPubHash = phoneH
-	secret4 := randBytes(t, 32)
-	prev4, _ := devicesec.SealPrevSecret(secret4, secret3, rand.Reader)
+	secretBad := randBytes(t, 32)
+	prevBad, _ := devicesec.SealPrevSecret(secretBad, secret3, rand.Reader)
 	badCore, badCH, err := devicesec.PreparePQCore(devicesec.Core{
 		Version:         devicesec.StateVersionPQ,
 		Account:         acct,
@@ -171,21 +207,21 @@ func TestEndpointInPlaceV3ToPQUpgradeAndFailClosed(t *testing.T) {
 		Epoch:           4,
 		Parent:          upH,
 		ContentEpoch:    4,
-		IssuedAt:        now + 70,
-		AuthorityID:     phoneM.ID,
+		IssuedAt:        now + 20,
+		AuthorityID:     phoneM4.ID,
 		AuthorityPQHash: upCore.AuthorityPQHash,
 		RecoveryEd:      rec2Ed,
 		RecoveryPQHash:  upCore.RecoveryPQHash,
-		Members:         []devicesec.Member{badPhone, badMach},
-	}, secret4)
+		Members:         []devicesec.Member{phoneM4, badMach},
+	}, secretBad)
 	if err != nil {
 		t.Fatal(err)
 	}
-	encP4, wrapP4, _ := pqcrypto.HPKEExportSeal(phoneMLKEMPub, phoneXPub, devicesec.GrantHPKEInfo(badCore, badCH, phoneM.ID), []byte(devicesec.PQGrantExportLabel))
-	encM4, wrapM4, _ := pqcrypto.HPKEExportSeal(wrongMLKEMPub, machXPub, devicesec.GrantHPKEInfo(badCore, badCH, machM.ID), []byte(devicesec.PQGrantExportLabel))
-	badState, err := devicesec.NewStateForCorePQ(badCore, secret4, prev4, map[string]devicesec.PQWrapKeyOutput{
-		phoneM.ID: {Enc: encP4, WrapKey: wrapP4},
-		machM.ID:  {Enc: encM4, WrapKey: wrapM4},
+	encP4, wrapP4, _ := pqcrypto.HPKEExportSeal(phoneMLKEMPub, phoneXPub, devicesec.GrantHPKEInfo(badCore, badCH, phoneM4.ID), []byte(devicesec.PQGrantExportLabel))
+	encM4, wrapM4, _ := pqcrypto.HPKEExportSeal(wrongMLKEMPub, machXPub, devicesec.GrantHPKEInfo(badCore, badCH, machM4.ID), []byte(devicesec.PQGrantExportLabel))
+	badState, err := devicesec.NewStateForCorePQ(badCore, secretBad, prevBad, map[string]devicesec.PQWrapKeyOutput{
+		phoneM4.ID: {Enc: encP4, WrapKey: wrapP4},
+		machM4.ID:  {Enc: encM4, WrapKey: wrapM4},
 	}, nil, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -196,6 +232,34 @@ func TestEndpointInPlaceV3ToPQUpgradeAndFailClosed(t *testing.T) {
 	badState.PQSignature, _ = pqcrypto.MLDSA65Sign(phonePQSeed, bh[:], devicesec.PQStateSigContext)
 	if err := reopened.Install([]devicesec.State{badState}, []*devicesec.RecoveryStatement{nil}); err == nil {
 		t.Fatal("accepted PQ state with mismatched machine MLKemPubHash")
+	}
+
+	// Positive: a valid subsequent 4 -> 4 transition installs cleanly on the upgraded endpoint without wiping.
+	extraEdPub, _, _ := ed25519.GenerateKey(rand.Reader)
+	_, extraXPub, _ := NewXKey()
+	_, extraMLKEMPub, _ := NewMLKEM768Key()
+	extraM, err := devicesec.NewMemberPQ(extraEdPub, extraXPub, extraMLKEMPub, devicesec.Client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	secret4 := randBytes(t, 32)
+	s4, err := BuildPairStatePQ(upState, extraM, map[string][]byte{
+		phoneM4.ID: phoneMLKEMPub,
+		machM4.ID:  machMLKEMPub,
+		extraM.ID:  extraMLKEMPub,
+	}, secret3, secret4, phonePriv, phonePQSeed, now+30)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l4, err := BuildLeasePQ(s4, phonePriv, phonePQSeed, now+30)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := reopened.InstallWithLease([]devicesec.State{s4.TrimGrants(machM4.ID)}, []*devicesec.RecoveryStatement{nil}, &l4, now+40); err != nil {
+		t.Fatalf("subsequent 4->4 InstallWithLease failed: %v", err)
+	}
+	if got, err := reopened.ContentSecret(4); err != nil || !bytes.Equal(got, secret4) {
+		t.Fatalf("ContentSecret(4) after 4->4 transition failed: %v", err)
 	}
 }
 

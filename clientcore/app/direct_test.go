@@ -32,7 +32,7 @@ func TestAppDirectDiagnosticsViewAndPreferences(t *testing.T) {
 			TransportConfig: &corev1.TransportConfigEvent{
 				Supported:       true,
 				Account:         acct,
-				ProtocolVersion: 18,
+				ProtocolVersion: 19,
 				PlatformAgent:   "TestBrowser/1.0",
 			},
 		}}},
@@ -593,7 +593,7 @@ func TestDirectSheetStateMachine(t *testing.T) {
 	dispatch("transportConfig", &corev1.Event{
 		RandomIds: []string{"r1", "r2", "r3", "r4"},
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
-			TransportConfig: &corev1.TransportConfigEvent{Supported: true, Account: "00000000000000000000000000000001", ProtocolVersion: 18, PlatformAgent: "Chrome/131"},
+			TransportConfig: &corev1.TransportConfigEvent{Supported: true, Account: "00000000000000000000000000000001", ProtocolVersion: 19, PlatformAgent: "Chrome/131"},
 		}}},
 	})
 	dispatch("start", &corev1.Event{
@@ -909,7 +909,7 @@ func TestDirectSheetPollingAndRoundEndViaDispatch(t *testing.T) {
 	})
 	dispatch("transportConfig", &corev1.Event{
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
-			TransportConfig: &corev1.TransportConfigEvent{Supported: true, Account: "00000000000000000000000000000001", ProtocolVersion: 18, PlatformAgent: "Chrome/131"},
+			TransportConfig: &corev1.TransportConfigEvent{Supported: true, Account: "00000000000000000000000000000001", ProtocolVersion: 19, PlatformAgent: "Chrome/131"},
 		}}},
 	})
 	bStart := dispatch("start", &corev1.Event{

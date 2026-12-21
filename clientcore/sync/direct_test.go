@@ -4,12 +4,16 @@ import (
 	"bytes"
 	"crypto/ecdh"
 	"crypto/ed25519"
+	"crypto/hpke"
+	"crypto/mlkem"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"slices"
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
+	"github.com/Lewin671/remote-agent/clientcore/pqverify"
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/transport"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
@@ -29,12 +33,18 @@ func testSyncRandomBytes(n int) []byte {
 }
 
 type directTestActor struct {
-	t        *testing.T
-	id       string
-	signPriv ed25519.PrivateKey
-	signPub  [32]byte
-	xPriv    *ecdh.PrivateKey
-	xPub     [32]byte
+	t            *testing.T
+	id           string
+	signPriv     ed25519.PrivateKey
+	signPub      [32]byte
+	xPriv        *ecdh.PrivateKey
+	xPub         [32]byte
+	mlkem        *mlkem.DecapsulationKey768
+	mlkemPub     []byte
+	mlkemPubHash devicesec.Hash
+	mldsaSeed    []byte
+	mldsaPub     []byte
+	mldsaPubHash devicesec.Hash
 }
 
 func newDirectTestActor(t *testing.T, tag byte, role byte) *directTestActor {
@@ -47,20 +57,63 @@ func newDirectTestActor(t *testing.T, tag byte, role byte) *directTestActor {
 	if err != nil {
 		t.Fatal(err)
 	}
+	mlkemSeedA := sha256.Sum256([]byte{tag, role, 0x66})
+	mlkemSeedB := sha256.Sum256([]byte{tag, role, 0x77})
+	mlkemSeed := append(mlkemSeedA[:], mlkemSeedB[:]...)
+	dk, err := mlkem.NewDecapsulationKey768(mlkemSeed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mlkemPub := dk.EncapsulationKey().Bytes()
+	mlkemHash, err := devicesec.PQPubHashMLKEM768(mlkemPub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mldsaSeed := sha256.Sum256([]byte{tag, role, 0x88})
+	mldsaPub, err := pqverify.PublicKeyFromSeed(mldsaSeed[:])
+	if err != nil {
+		t.Fatal(err)
+	}
+	mldsaHash, err := devicesec.PQPubHashMLDSA65(mldsaPub)
+	if err != nil {
+		t.Fatal(err)
+	}
 	idHash := sha256.Sum256(signPub)
 	a := &directTestActor{
-		t:        t,
-		id:       hex.EncodeToString(idHash[:16]),
-		signPriv: signPriv,
-		xPriv:    xPriv,
+		t:            t,
+		id:           hex.EncodeToString(idHash[:16]),
+		signPriv:     signPriv,
+		xPriv:        xPriv,
+		mlkem:        dk,
+		mlkemPub:     mlkemPub,
+		mlkemPubHash: mlkemHash,
+		mldsaSeed:    slices.Clone(mldsaSeed[:]),
+		mldsaPub:     mldsaPub,
+		mldsaPubHash: mldsaHash,
 	}
 	copy(a.signPub[:], signPub)
 	copy(a.xPub[:], xPriv.PublicKey().Bytes())
 	return a
 }
 
+func (a *directTestActor) syncActor() syncTestActor {
+	return syncTestActor{
+		id:           a.id,
+		ed:           a.signPriv,
+		edP:          a.signPub[:],
+		x:            a.xPriv,
+		xPub:         a.xPub,
+		mlkem:        a.mlkem,
+		mlkemPub:     a.mlkemPub,
+		mlkemPubHash: a.mlkemPubHash,
+		mldsaSeed:    a.mldsaSeed,
+		mldsaPub:     a.mldsaPub,
+		mldsaPubHash: a.mldsaPubHash,
+	}
+}
+
 func (a *directTestActor) member(k devicesec.Kind) devicesec.Member {
-	return devicesec.Member{ID: a.id, EdPublic: a.signPub, XPublic: a.xPub, Kind: k}
+	return devicesec.Member{ID: a.id, EdPublic: a.signPub, XPublic: a.xPub, Kind: k, MLKemPubHash: a.mlkemPubHash}
 }
 
 func makeDirectTestChain(
@@ -69,39 +122,25 @@ func makeDirectTestChain(
 	dom [32]byte,
 	client, daemon *directTestActor,
 	now int64,
-) (genHash, headHash [32]byte, epoch uint64, statesRaw [][]byte, leaseRaw []byte) {
+) (genHash, headHash [32]byte, epoch uint64, statesRaw [][]byte, leaseRaw []byte, psk []byte) {
 	t.Helper()
-	rec := newDirectTestActor(t, 99, 1)
+	rec := newDirectTestActor(t, 99, 1).syncActor()
+	ca := client.syncActor()
+	da := daemon.syncActor()
 	sec1 := bytes.Repeat([]byte{0x11}, 32)
 	sec2 := bytes.Repeat([]byte{0x22}, 32)
-	u0, err := devicesec.NewGenesis(account, dom, client.member(devicesec.Client), rec.signPub, sec1, uint64(now), syncTestHPKE{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb0, _ := u0.SigningBytes()
-	u0.Signature = ed25519.Sign(client.signPriv, sb0)
-	s0Raw, _ := u0.MarshalBinary()
-	s0, _ := devicesec.ParseState(s0Raw)
+	actors := map[string]syncTestActor{ca.id: ca, da.id: da}
+	s0, s0Raw := buildSyncPQGenesis(t, account, dom, ca, rec, sec1, uint64(now))
 	genHash, _ = s0.Hash()
-
-	u1, err := devicesec.NewMembershipState(s0, []devicesec.Member{client.member(devicesec.Client), daemon.member(devicesec.Machine)}, nil, sec1, sec2, uint64(now+1), syncTestHPKE{}, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb1, _ := u1.SigningBytes()
-	u1.Signature = ed25519.Sign(client.signPriv, sb1)
-	s1Raw, _ := u1.MarshalBinary()
-	s1, _ := devicesec.ParseState(s1Raw)
+	s1, s1Raw := buildSyncPQNextState(t, s0, ca, []devicesec.Member{ca.member(devicesec.Client), da.member(devicesec.Machine)}, nil, sec1, sec2, uint64(now+1), actors)
 	headHash, _ = s1.Hash()
-
-	l, err := devicesec.NewLease(s1, uint64(now+1))
+	leaseRaw = buildSyncPQLease(t, s1, ca, uint64(now+1))
+	var err error
+	psk, err = peerwire.DerivePeerPSK(sec2, dom, headHash)
 	if err != nil {
 		t.Fatal(err)
 	}
-	lb, _ := l.SigningBytes()
-	l.Signature = ed25519.Sign(client.signPriv, lb)
-	leaseRaw, _ = l.MarshalBinary()
-	return genHash, headHash, s1.Core.Epoch, [][]byte{s0Raw, s1Raw}, leaseRaw
+	return genHash, headHash, s1.Core.Epoch, [][]byte{s0Raw, s1Raw}, leaseRaw, psk
 }
 
 func (a *directTestActor) agree(peerX [32]byte) []byte {
@@ -178,8 +217,8 @@ func newDirectSyncHarness(t *testing.T) *directSyncHarness {
 	daemon := newDirectTestActor(t, 2, 2)
 	account := "00000000000000000000000000000001"
 	domain := sha256.Sum256([]byte("direct-sync-domain"))
-	genHash, headHash, headEpoch, statesRaw, leaseRaw := makeDirectTestChain(t, account, domain, client, daemon, now)
-	codec, err := peerwire.NewCodec(account, domain, headHash, headEpoch, uint64(PeerVersion), false, nil)
+	genHash, headHash, headEpoch, statesRaw, leaseRaw, psk := makeDirectTestChain(t, account, domain, client, daemon, now)
+	codec, err := peerwire.NewCodec(account, domain, headHash, headEpoch, uint64(PeerVersion), psk)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -218,17 +257,40 @@ func (h *directSyncHarness) drainCryptoEffects(effs []*corev1.Effect) []*corev1.
 		out = append(out, eff)
 		switch k := eff.GetSecurity().GetEffect().(type) {
 		case *corev1.SecurityEffect_SecurityKeySign:
-			sig := ed25519.Sign(h.client.signPriv, k.SecurityKeySign.Message)
+			var sig []byte
+			if k.SecurityKeySign.KeyKind == corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_MLDSA {
+				var err error
+				sig, err = pqverify.SignWithSeed(h.client.mldsaSeed, k.SecurityKeySign.Message, k.SecurityKeySign.Context)
+				if err != nil {
+					h.t.Fatal(err)
+				}
+			} else {
+				sig = ed25519.Sign(h.client.signPriv, k.SecurityKeySign.Message)
+			}
 			res := h.step(&corev1.Event{
 				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{SecurityKeySigned: &corev1.SecurityKeySignedEvent{OpId: k.SecurityKeySign.OpId, Signature: sig}}}},
 			})
 			queue = append(queue, res.Effects...)
 		case *corev1.SecurityEffect_SecurityKeyAgree:
-			peer, err := ecdh.X25519().NewPublicKey(k.SecurityKeyAgree.PeerPublic)
-			if err != nil {
-				h.t.Fatal(err)
+			var shared []byte
+			var err error
+			if k.SecurityKeyAgree.MlkemKeyKind != corev1.SecurityKeyKind_SECURITY_KEY_KIND_UNSPECIFIED {
+				var priv hpke.PrivateKey
+				priv, err = hpke.NewHybridPrivateKey(h.client.mlkem, h.client.xPriv)
+				if err == nil {
+					var recip *hpke.Recipient
+					recip, err = hpke.NewRecipient(k.SecurityKeyAgree.PeerPublic, priv, hpke.HKDFSHA256(), hpke.ExportOnly(), k.SecurityKeyAgree.Info)
+					if err == nil {
+						shared, err = recip.Export(string(k.SecurityKeyAgree.ExportLabel), 32)
+					}
+				}
+			} else {
+				var peer *ecdh.PublicKey
+				peer, err = ecdh.X25519().NewPublicKey(k.SecurityKeyAgree.PeerPublic)
+				if err == nil {
+					shared, err = h.client.xPriv.ECDH(peer)
+				}
 			}
-			shared, err := h.client.xPriv.ECDH(peer)
 			if err != nil {
 				h.t.Fatal(err)
 			}
@@ -264,20 +326,8 @@ func (h *directSyncHarness) connectMainAndList(sessionID string) {
 	}
 	var sec2 [32]byte
 	copy(sec2[:], bytes.Repeat([]byte{0x22}, 32))
-	clientActor := syncTestActor{
-		id:   h.client.id,
-		ed:   h.client.signPriv,
-		edP:  h.client.signPub[:],
-		x:    h.client.xPriv,
-		xPub: h.client.xPub,
-	}
-	daemonActor := syncTestActor{
-		id:   h.daemon.id,
-		ed:   h.daemon.signPriv,
-		edP:  h.daemon.signPub[:],
-		x:    h.daemon.xPriv,
-		xPub: h.daemon.xPub,
-	}
+	clientActor := h.client.syncActor()
+	daemonActor := h.daemon.syncActor()
 	rec := &security.PersistedRecord{
 		Server: "https://relay.example.com",
 		Pin: devicesec.Pin{
@@ -294,6 +344,8 @@ func (h *directSyncHarness) connectMainAndList(sessionID string) {
 			Epoch:  s1.Core.ContentEpoch,
 			Secret: sec2,
 		}},
+		DeviceMLKemPub:    slices.Clone(h.client.mlkemPub),
+		AuthorityMLDSAPub: slices.Clone(h.client.mldsaPub),
 	}
 	bootstrapTestSecurityRecord(h.t, h.eng, clientActor, h.now, rec, "tok-1")
 	res := h.step(&corev1.Event{
@@ -484,8 +536,8 @@ func connectDirectForExistingEngine(
 	t.Helper()
 	account := "00000000000000000000000000000001"
 	domain := sha256.Sum256([]byte("direct-sync-domain"))
-	genHash, headHash, headEpoch, statesRaw, leaseRaw := makeDirectTestChain(t, account, domain, client, daemon, now)
-	codec, err := peerwire.NewCodec(account, domain, headHash, headEpoch, uint64(PeerVersion), false, nil)
+	genHash, headHash, headEpoch, statesRaw, leaseRaw, psk := makeDirectTestChain(t, account, domain, client, daemon, now)
+	codec, err := peerwire.NewCodec(account, domain, headHash, headEpoch, uint64(PeerVersion), psk)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -695,6 +747,7 @@ func (h *directSyncHarness) driveDirectHandshake() {
 		Genesis:           h.genHash[:],
 		States:            h.statesRaw,
 		Lease:             h.leaseRaw,
+		SelfMLKemPub:      h.client.mlkemPub,
 	})
 	drainEffects(recEffs)
 	drainEffects(h.eng.Run(func(ctx *StepContext) {

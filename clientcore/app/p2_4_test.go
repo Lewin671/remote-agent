@@ -2,16 +2,21 @@ package app
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/ecdh"
 	"crypto/ed25519"
+	"crypto/hpke"
+	"crypto/mlkem"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/binary"
+	"slices"
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
+	"github.com/Lewin671/remote-agent/clientcore/pqverify"
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
@@ -706,11 +711,17 @@ func TestSessionRenderTargetOnConnectionChangeVsSingleSessionEvent(t *testing.T)
 // --- Real cryptographic helpers for sealed-result Core verification tests ---
 
 type appTestActor struct {
-	id   string
-	ed   ed25519.PrivateKey
-	edP  ed25519.PublicKey
-	x    *ecdh.PrivateKey
-	xPub [32]byte
+	id           string
+	ed           ed25519.PrivateKey
+	edP          ed25519.PublicKey
+	x            *ecdh.PrivateKey
+	xPub         [32]byte
+	mlkem        *mlkem.DecapsulationKey768
+	mlkemPub     []byte
+	mlkemPubHash devicesec.Hash
+	mldsaSeed    []byte
+	mldsaPub     []byte
+	mldsaPubHash devicesec.Hash
 }
 
 func newAppTestActor(t *testing.T, tag byte) appTestActor {
@@ -723,39 +734,201 @@ func newAppTestActor(t *testing.T, tag byte) appTestActor {
 	}
 	var xp [32]byte
 	copy(xp[:], xPriv.PublicKey().Bytes())
+	mlkemSeed := bytes.Repeat([]byte{tag + 0x70}, mlkem.SeedSize)
+	dk, err := mlkem.NewDecapsulationKey768(mlkemSeed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mlkemPub := dk.EncapsulationKey().Bytes()
+	mlkemHash, err := devicesec.PQPubHashMLKEM768(mlkemPub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mldsaSeed := bytes.Repeat([]byte{tag + 0x90}, 32)
+	mldsaPub, err := pqverify.PublicKeyFromSeed(mldsaSeed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mldsaHash, err := devicesec.PQPubHashMLDSA65(mldsaPub)
+	if err != nil {
+		t.Fatal(err)
+	}
 	return appTestActor{
-		id:   devicesec.ID(edPub),
-		ed:   edPriv,
-		edP:  edPub,
-		x:    xPriv,
-		xPub: xp,
+		id:           devicesec.ID(edPub),
+		ed:           edPriv,
+		edP:          edPub,
+		x:            xPriv,
+		xPub:         xp,
+		mlkem:        dk,
+		mlkemPub:     mlkemPub,
+		mlkemPubHash: mlkemHash,
+		mldsaSeed:    mldsaSeed,
+		mldsaPub:     mldsaPub,
+		mldsaPubHash: mldsaHash,
 	}
 }
 
 func (a appTestActor) member(k devicesec.Kind) devicesec.Member {
-	return devicesec.Member{ID: a.id, EdPublic: [32]byte(a.edP), XPublic: a.xPub, Kind: k}
+	return devicesec.Member{ID: a.id, EdPublic: [32]byte(a.edP), XPublic: a.xPub, Kind: k, MLKemPubHash: a.mlkemPubHash}
 }
 
-type appTestHPKE struct{}
+func (a appTestActor) agreeEffect(t *testing.T, ka *corev1.SecurityKeyAgreeEffect) []byte {
+	t.Helper()
+	if ka.MlkemKeyKind != corev1.SecurityKeyKind_SECURITY_KEY_KIND_UNSPECIFIED {
+		priv, err := hpke.NewHybridPrivateKey(a.mlkem, a.x)
+		if err != nil {
+			t.Fatal(err)
+		}
+		rec, err := hpke.NewRecipient(ka.PeerPublic, priv, hpke.HKDFSHA256(), hpke.ExportOnly(), ka.Info)
+		if err != nil {
+			t.Fatal(err)
+		}
+		shared, err := rec.Export(string(ka.ExportLabel), 32)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return shared
+	}
+	peer, err := ecdh.X25519().NewPublicKey(ka.PeerPublic)
+	if err != nil {
+		t.Fatal(err)
+	}
+	shared, err := a.x.ECDH(peer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return shared
+}
 
-func (appTestHPKE) Seal(recipient, info, aad, plaintext []byte) ([]byte, []byte, error) {
-	eph, err := ecdh.X25519().GenerateKey(rand.Reader)
+func buildAppPQState(
+	t *testing.T,
+	core devicesec.Core,
+	secret, prevSecret []byte,
+	actors map[string]appTestActor,
+	auth appTestActor,
+	authPQPub, recPQPub []byte,
+) (devicesec.State, []byte) {
+	t.Helper()
+	core.Version = devicesec.StateVersionPQ
+	slices.SortFunc(core.Members, func(a, b devicesec.Member) int { return cmp.Compare(a.ID, b.ID) })
+	prepared, ch, err := devicesec.PreparePQCore(core, secret)
 	if err != nil {
-		return nil, nil, err
+		t.Fatalf("PreparePQCore: %v", err)
 	}
-	rec, err := ecdh.X25519().NewPublicKey(recipient)
+	wraps := make(map[string]devicesec.PQWrapKeyOutput, len(prepared.Members))
+	for _, m := range prepared.Members {
+		a, ok := actors[m.ID]
+		if !ok {
+			t.Fatalf("missing app test actor %s", m.ID)
+		}
+		info := devicesec.GrantHPKEInfo(prepared, ch, m.ID)
+		ek, err := mlkem.NewEncapsulationKey768(a.mlkemPub)
+		if err != nil {
+			t.Fatal(err)
+		}
+		xp, err := ecdh.X25519().NewPublicKey(m.XPublic[:])
+		if err != nil {
+			t.Fatal(err)
+		}
+		hpk, err := hpke.NewHybridPublicKey(ek, xp)
+		if err != nil {
+			t.Fatal(err)
+		}
+		enc, sender, err := hpke.NewSender(hpk, hpke.HKDFSHA256(), hpke.ExportOnly(), info)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wk, err := sender.Export(devicesec.PQGrantExportLabel, 32)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wraps[m.ID] = devicesec.PQWrapKeyOutput{Enc: enc, WrapKey: wk}
+	}
+	var prevSealed []byte
+	if len(prevSecret) == 32 {
+		prevSealed, err = devicesec.SealPQPrevSecret(secret, prevSecret, rand.Reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	u, err := devicesec.NewStateForCorePQ(prepared, secret, prevSealed, wraps, authPQPub, recPQPub)
 	if err != nil {
-		return nil, nil, err
+		t.Fatalf("NewStateForCorePQ: %v", err)
 	}
-	dh, err := eph.ECDH(rec)
+	sb, err := u.SigningBytes()
 	if err != nil {
-		return nil, nil, err
+		t.Fatal(err)
 	}
-	ct, err := devicesec.HPKESealWithDH(recipient, eph.PublicKey().Bytes(), dh, info, aad, plaintext)
+	u.Signature = ed25519.Sign(auth.ed, sb)
+	h, err := u.Hash()
 	if err != nil {
-		return nil, nil, err
+		t.Fatal(err)
 	}
-	return eph.PublicKey().Bytes(), ct, nil
+	u.PQSignature, err = pqverify.SignWithSeed(auth.mldsaSeed, h[:], devicesec.PQStateSigContext)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := u.MarshalBinary()
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, err := devicesec.ParseState(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return st, raw
+}
+
+func buildAppPQGenesis(t *testing.T, account string, dom devicesec.Hash, auth, rec appTestActor, secret []byte, nowMs uint64) (devicesec.State, []byte) {
+	t.Helper()
+	return buildAppPQState(t, devicesec.Core{
+		Account:         account,
+		Domain:          dom,
+		Epoch:           1,
+		ContentEpoch:    1,
+		IssuedAt:        nowMs,
+		AuthorityID:     auth.id,
+		AuthorityPQHash: auth.mldsaPubHash,
+		RecoveryEd:      [32]byte(rec.edP),
+		RecoveryPQHash:  rec.mldsaPubHash,
+		Members:         []devicesec.Member{auth.member(devicesec.Client)},
+	}, secret, nil, map[string]appTestActor{auth.id: auth}, auth, auth.mldsaPub, rec.mldsaPub)
+}
+
+func buildAppPQNextState(t *testing.T, parent devicesec.State, auth appTestActor, members []devicesec.Member, removed []string, prevSecret, secret []byte, nowMs uint64, actors map[string]appTestActor) (devicesec.State, []byte) {
+	t.Helper()
+	ph, _ := parent.Hash()
+	c := parent.Core
+	c.Epoch = parent.Core.Epoch + 1
+	c.Parent = ph
+	c.ContentEpoch = parent.Core.ContentEpoch + 1
+	c.IssuedAt = nowMs
+	c.Members = members
+	c.Removed = append(slices.Clone(parent.Core.Removed), removed...)
+	slices.Sort(c.Removed)
+	return buildAppPQState(t, c, secret, prevSecret, actors, auth, nil, nil)
+}
+
+func buildAppPQLease(t *testing.T, head devicesec.State, auth appTestActor, nowMs uint64) []byte {
+	t.Helper()
+	l, err := devicesec.NewLease(head, nowMs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lb, err := l.SigningBytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.Signature = ed25519.Sign(auth.ed, lb)
+	l.PQSignature, err = pqverify.SignWithSeed(auth.mldsaSeed, lb, devicesec.PQLeaseContext)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := l.MarshalBinary()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
 }
 
 func sealAppWireObj(
@@ -853,7 +1026,16 @@ func pumpCoreSecurityEffects(t *testing.T, c *Core, actor appTestActor, store *a
 				all = append(all, b.Effects...)
 			}
 		case *corev1.SecurityEffect_SecurityKeySign:
-			sig := ed25519.Sign(actor.ed, k.SecurityKeySign.Message)
+			var sig []byte
+			if k.SecurityKeySign.KeyKind == corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_MLDSA {
+				var err error
+				sig, err = pqverify.SignWithSeed(actor.mldsaSeed, k.SecurityKeySign.Message, k.SecurityKeySign.Context)
+				if err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				sig = ed25519.Sign(actor.ed, k.SecurityKeySign.Message)
+			}
 			b := c.Dispatch(&corev1.Event{
 				NowMs: nowMs,
 				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{
@@ -862,14 +1044,7 @@ func pumpCoreSecurityEffects(t *testing.T, c *Core, actor appTestActor, store *a
 			})
 			all = append(all, b.Effects...)
 		case *corev1.SecurityEffect_SecurityKeyAgree:
-			peer, err := ecdh.X25519().NewPublicKey(k.SecurityKeyAgree.PeerPublic)
-			if err != nil {
-				t.Fatal(err)
-			}
-			shared, err := actor.x.ECDH(peer)
-			if err != nil {
-				t.Fatal(err)
-			}
+			shared := actor.agreeEffect(t, k.SecurityKeyAgree)
 			b := c.Dispatch(&corev1.Event{
 				NowMs: nowMs,
 				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeyAgreed{
@@ -920,44 +1095,16 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 	recActor := newAppTestActor(t, 0x44)
 	dom := devicesec.Digest("sync-domain", []byte{1})
 	sec := bytes.Repeat([]byte{0x44}, 32)
-
-	u0, err := devicesec.NewGenesis(phone.id, dom, phone.member(devicesec.Client), [32]byte(recActor.edP), sec, uint64(nowMs), appTestHPKE{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb0, _ := u0.SigningBytes()
-	u0.Signature = ed25519.Sign(phone.ed, sb0)
-	s0Raw, _ := u0.MarshalBinary()
-	s0, _ := devicesec.ParseState(s0Raw)
+	actors := map[string]appTestActor{phone.id: phone, trusted.id: trusted}
+	s0, s0Raw := buildAppPQGenesis(t, phone.id, dom, phone, recActor, sec, uint64(nowMs))
 	gen, _ := s0.Hash()
+	s1, s1Raw := buildAppPQNextState(t, s0, phone, []devicesec.Member{phone.member(devicesec.Client), trusted.member(devicesec.Machine)}, nil, sec, sec, uint64(nowMs+10), actors)
+	lease1Raw := buildAppPQLease(t, s1, phone, uint64(nowMs+10))
 
-	u1, err := devicesec.NewMembershipState(s0, []devicesec.Member{phone.member(devicesec.Client), trusted.member(devicesec.Machine)}, nil, sec, sec, uint64(nowMs+10), appTestHPKE{}, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb1, _ := u1.SigningBytes()
-	u1.Signature = ed25519.Sign(phone.ed, sb1)
-	s1Raw, _ := u1.MarshalBinary()
-	s1, _ := devicesec.ParseState(s1Raw)
-	lease1, _ := devicesec.NewLease(s1, uint64(nowMs+10))
-	lb1, _ := lease1.SigningBytes()
-	lease1.Signature = ed25519.Sign(phone.ed, lb1)
-	lease1Raw, _ := lease1.MarshalBinary()
-
-	// Epoch 2 revokes trusted machine.
+	// Epoch 3 revokes trusted machine.
 	sec2 := bytes.Repeat([]byte{0x55}, 32)
-	u2, err := devicesec.NewMembershipState(s1, []devicesec.Member{phone.member(devicesec.Client)}, []string{trusted.id}, sec, sec2, uint64(nowMs+20), appTestHPKE{}, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb2, _ := u2.SigningBytes()
-	u2.Signature = ed25519.Sign(phone.ed, sb2)
-	s2Raw, _ := u2.MarshalBinary()
-	s2, _ := devicesec.ParseState(s2Raw)
-	lease2, _ := devicesec.NewLease(s2, uint64(nowMs+20))
-	lb2, _ := lease2.SigningBytes()
-	lease2.Signature = ed25519.Sign(phone.ed, lb2)
-	lease2Raw, _ := lease2.MarshalBinary()
+	s2, s2Raw := buildAppPQNextState(t, s1, phone, []devicesec.Member{phone.member(devicesec.Client)}, []string{trusted.id}, sec, sec2, uint64(nowMs+20), actors)
+	lease2Raw := buildAppPQLease(t, s2, phone, uint64(nowMs+20))
 
 	c := New()
 	defer c.Close()
@@ -980,12 +1127,14 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 		}}},
 	})
 	rec := &security.PersistedRecord{
-		Pin:      devicesec.Pin{Account: phone.id, Domain: dom, Genesis: gen},
-		MemberID: phone.id,
-		Member:   true,
-		Server:   "https://relay.example.com",
-		States:   [][]byte{s0Raw, s1Raw},
-		Lease:    lease1Raw,
+		Pin:               devicesec.Pin{Account: phone.id, Domain: dom, Genesis: gen},
+		MemberID:          phone.id,
+		Member:            true,
+		Server:            "https://relay.example.com",
+		States:            [][]byte{s0Raw, s1Raw},
+		Lease:             lease1Raw,
+		DeviceMLKemPub:    slices.Clone(phone.mlkemPub),
+		AuthorityMLDSAPub: slices.Clone(phone.mldsaPub),
 	}
 	recRaw, err := rec.Encode()
 	if err != nil {
@@ -1023,9 +1172,15 @@ func TestScheduleCacheGateAndRevocationDuringWrite(t *testing.T) {
 		NowMs: nowMs + 50,
 		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
-				OpId:        storOp,
-				HasDeviceEd: true,
-				HasDeviceX:  true,
+				OpId:           storOp,
+				HasDeviceEd:    true,
+				DeviceEdPub:    slices.Clone(phone.edP),
+				HasDeviceX:     true,
+				DeviceXPub:     slices.Clone(phone.xPub[:]),
+				HasDeviceMlkem: true,
+				DeviceMlkemPub: slices.Clone(phone.mlkemPub),
+				HasDeviceMldsa: true,
+				DeviceMldsaPub: slices.Clone(phone.mldsaPub),
 				Entries: []*corev1.SecurityStorageEntry{{
 					Bucket:   corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD,
 					Key:      "record",

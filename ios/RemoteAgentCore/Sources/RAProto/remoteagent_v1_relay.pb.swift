@@ -467,11 +467,11 @@ public struct PBRegisterDeviceRequest: Sendable {
   public var protocolVersion: UInt32 = 0
 
   /// ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval"), required when
-  /// the account's current security head is PQ (StateVersionPQ).
+  /// registering a device to an existing account.
   public var approvalPqSignature: Data = Data()
 
-  /// Optional 1184-byte ML-KEM-768 public key of the registering device, seeded
-  /// into the relay PQ key directory at registration time.
+  /// 1184-byte ML-KEM-768 public key of the registering device, seeded into the
+  /// relay PQ key directory at registration time.
   public var deviceMlkemPublicKey: Data = Data()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -607,13 +607,10 @@ public struct PBCreatePairingRequest: Sendable {
   /// SHA-256 commitment to the initiator's pairing parameters.
   public var commit: Data = Data()
 
-  /// 0/1 = classic X25519 pairing; 2 = PQ hybrid KEM pairing.
-  public var pairingVersion: UInt32 = 0
-
-  /// For pairing_version == 2: initiator's 1216-byte ephemeral MLKEM768-X25519 public key.
+  /// Initiator's 1216-byte ephemeral MLKEM768-X25519 public key.
   public var initiatorPublic: Data = Data()
 
-  /// For pairing_version == 2: public PairTrustDescriptor committed inside commit.
+  /// Public PairTrustDescriptor committed inside commit.
   public var trust: Data = Data()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -695,8 +692,6 @@ public struct PBPeekPairingResponse: Sendable {
 
   public var commit: Data = Data()
 
-  public var pairingVersion: UInt32 = 0
-
   public var initiatorPublic: Data = Data()
 
   public var trust: Data = Data()
@@ -713,8 +708,6 @@ public struct PBJoinPairingRequest: Sendable {
 
   public var code: String = String()
 
-  public var joinerPublic: Data = Data()
-
   public var joinerKind: PBDeviceKind = .unspecified
 
   /// Ed25519 signing identity, generated before comparing the SAS.
@@ -726,10 +719,10 @@ public struct PBJoinPairingRequest: Sendable {
   /// Relay protocol version (internal/relayproto.Version), checked by the relay.
   public var protocolVersion: UInt32 = 0
 
-  /// For pairing_version == 2: 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
+  /// 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
   public var joinerKemEnc: Data = Data()
 
-  /// For pairing_version == 2: 32-byte joiner SAS nonce r_J.
+  /// 32-byte joiner SAS nonce r_J.
   public var joinerNonce: Data = Data()
 
   /// Independent long-term 1184-byte ML-KEM-768 recipient key, bound by the SAS.
@@ -751,8 +744,6 @@ public struct PBJoinPairingResponse: Sendable {
 
   /// Authorizes this joiner's GetPairing and CancelPairing.
   public var candidateToken: String = String()
-
-  public var pairingVersion: UInt32 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -809,11 +800,6 @@ public struct PBGetPairingResponse: @unchecked Sendable {
     set {_uniqueStorage()._commit = newValue}
   }
 
-  public var joinerPublic: Data {
-    get {return _storage._joinerPublic}
-    set {_uniqueStorage()._joinerPublic = newValue}
-  }
-
   public var joinerKind: PBDeviceKind {
     get {return _storage._joinerKind}
     set {_uniqueStorage()._joinerKind = newValue}
@@ -844,8 +830,8 @@ public struct PBGetPairingResponse: @unchecked Sendable {
     set {_uniqueStorage()._deviceHpkePublicKey = newValue}
   }
 
-  /// The initiator's public PairTrustDescriptor, revealed with its ephemeral
-  /// key. It carries account, domain, genesis hash and approver, no secret.
+  /// The initiator's public PairTrustDescriptor, pre-committed at CreatePairing.
+  /// It carries account, domain, genesis hash and approver, no secret.
   public var trust: Data {
     get {return _storage._trust}
     set {_uniqueStorage()._trust = newValue}
@@ -860,11 +846,6 @@ public struct PBGetPairingResponse: @unchecked Sendable {
   public var hasJoinerMeta: Bool {return _storage._joinerMeta != nil}
   /// Clears the value of `joinerMeta`. Subsequent reads from it will return its default value.
   public mutating func clearJoinerMeta() {_uniqueStorage()._joinerMeta = nil}
-
-  public var pairingVersion: UInt32 {
-    get {return _storage._pairingVersion}
-    set {_uniqueStorage()._pairingVersion = newValue}
-  }
 
   public var joinerKemEnc: Data {
     get {return _storage._joinerKemEnc}
@@ -900,12 +881,7 @@ public struct PBRevealPairingRequest: Sendable {
 
   public var pairingID: String = String()
 
-  public var initiatorPublic: Data = Data()
-
-  /// Public PairTrustDescriptor. The pairing commitment must match it.
-  public var trust: Data = Data()
-
-  /// For pairing_version == 2: 32-byte initiator SAS nonce r_I.
+  /// 32-byte initiator SAS nonce r_I matching the pre-committed commit.
   public var initiatorNonce: Data = Data()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -943,7 +919,7 @@ public struct PBApprovePairingRequest: Sendable {
 
   public var approvalSignature: Data = Data()
 
-  /// ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval") for PQ accounts.
+  /// ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval").
   public var approvalPqSignature: Data = Data()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -2422,9 +2398,6 @@ public struct PBListDevicesResponse: Sendable {
   /// The calling device.
   public var currentDeviceID: String = String()
 
-  /// True when this relay supports PQ security states (StateVersionPQ).
-  public var pqStateSupported: Bool = false
-
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2697,7 +2670,7 @@ public struct PBDeleteMachineRecordsRequest: Sendable {
 
   public var machineID: String = String()
 
-  /// Required when the account's current security head is PQ (StateVersionPQ).
+  /// Required dual-signed proof bound to the current head and a fresh challenge.
   public var stateHash: Data = Data()
 
   public var challenge: Data = Data()
@@ -2734,7 +2707,7 @@ public struct PBDeleteAccountRequest: Sendable {
   /// state_hash (32 bytes), and challenge (32 bytes), in that order.
   public var signature: Data = Data()
 
-  /// ML-DSA-65 over the same message (ctx="ra-pq/delete-account") for PQ accounts.
+  /// ML-DSA-65 over the same message (ctx="ra-pq/delete-account").
   public var pqSignature: Data = Data()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -3184,7 +3157,7 @@ extension PBLoginResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
 
 extension PBCreatePairingRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CreatePairingRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}commit\0\u{3}pairing_version\0\u{3}initiator_public\0\u{1}trust\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}commit\0\u{4}\u{2}initiator_public\0\u{1}trust\0\u{b}pairing_version\0\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3193,7 +3166,6 @@ extension PBCreatePairingRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularBytesField(value: &self.commit) }()
-      case 2: try { try decoder.decodeSingularUInt32Field(value: &self.pairingVersion) }()
       case 3: try { try decoder.decodeSingularBytesField(value: &self.initiatorPublic) }()
       case 4: try { try decoder.decodeSingularBytesField(value: &self.trust) }()
       default: break
@@ -3204,9 +3176,6 @@ extension PBCreatePairingRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageI
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.commit.isEmpty {
       try visitor.visitSingularBytesField(value: self.commit, fieldNumber: 1)
-    }
-    if self.pairingVersion != 0 {
-      try visitor.visitSingularUInt32Field(value: self.pairingVersion, fieldNumber: 2)
     }
     if !self.initiatorPublic.isEmpty {
       try visitor.visitSingularBytesField(value: self.initiatorPublic, fieldNumber: 3)
@@ -3219,7 +3188,6 @@ extension PBCreatePairingRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
   public static func ==(lhs: PBCreatePairingRequest, rhs: PBCreatePairingRequest) -> Bool {
     if lhs.commit != rhs.commit {return false}
-    if lhs.pairingVersion != rhs.pairingVersion {return false}
     if lhs.initiatorPublic != rhs.initiatorPublic {return false}
     if lhs.trust != rhs.trust {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -3379,7 +3347,7 @@ extension PBPeekPairingRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension PBPeekPairingResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".PeekPairingResponse"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}pairing_id\0\u{1}commit\0\u{3}pairing_version\0\u{3}initiator_public\0\u{1}trust\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}pairing_id\0\u{1}commit\0\u{4}\u{2}initiator_public\0\u{1}trust\0\u{b}pairing_version\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3389,7 +3357,6 @@ extension PBPeekPairingResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.pairingID) }()
       case 2: try { try decoder.decodeSingularBytesField(value: &self.commit) }()
-      case 3: try { try decoder.decodeSingularUInt32Field(value: &self.pairingVersion) }()
       case 4: try { try decoder.decodeSingularBytesField(value: &self.initiatorPublic) }()
       case 5: try { try decoder.decodeSingularBytesField(value: &self.trust) }()
       default: break
@@ -3404,9 +3371,6 @@ extension PBPeekPairingResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     if !self.commit.isEmpty {
       try visitor.visitSingularBytesField(value: self.commit, fieldNumber: 2)
     }
-    if self.pairingVersion != 0 {
-      try visitor.visitSingularUInt32Field(value: self.pairingVersion, fieldNumber: 3)
-    }
     if !self.initiatorPublic.isEmpty {
       try visitor.visitSingularBytesField(value: self.initiatorPublic, fieldNumber: 4)
     }
@@ -3419,7 +3383,6 @@ extension PBPeekPairingResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
   public static func ==(lhs: PBPeekPairingResponse, rhs: PBPeekPairingResponse) -> Bool {
     if lhs.pairingID != rhs.pairingID {return false}
     if lhs.commit != rhs.commit {return false}
-    if lhs.pairingVersion != rhs.pairingVersion {return false}
     if lhs.initiatorPublic != rhs.initiatorPublic {return false}
     if lhs.trust != rhs.trust {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -3429,7 +3392,7 @@ extension PBPeekPairingResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBJoinPairingRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".JoinPairingRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}code\0\u{3}joiner_public\0\u{3}joiner_kind\0\u{3}device_public_key\0\u{3}device_hpke_public_key\0\u{3}protocol_version\0\u{3}joiner_kem_enc\0\u{3}joiner_nonce\0\u{3}device_mlkem_public_key\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}code\0\u{4}\u{2}joiner_kind\0\u{3}device_public_key\0\u{3}device_hpke_public_key\0\u{3}protocol_version\0\u{3}joiner_kem_enc\0\u{3}joiner_nonce\0\u{3}device_mlkem_public_key\0\u{b}joiner_public\0\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3438,7 +3401,6 @@ extension PBJoinPairingRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.code) }()
-      case 2: try { try decoder.decodeSingularBytesField(value: &self.joinerPublic) }()
       case 3: try { try decoder.decodeSingularEnumField(value: &self.joinerKind) }()
       case 4: try { try decoder.decodeSingularBytesField(value: &self.devicePublicKey) }()
       case 5: try { try decoder.decodeSingularBytesField(value: &self.deviceHpkePublicKey) }()
@@ -3454,9 +3416,6 @@ extension PBJoinPairingRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.code.isEmpty {
       try visitor.visitSingularStringField(value: self.code, fieldNumber: 1)
-    }
-    if !self.joinerPublic.isEmpty {
-      try visitor.visitSingularBytesField(value: self.joinerPublic, fieldNumber: 2)
     }
     if self.joinerKind != .unspecified {
       try visitor.visitSingularEnumField(value: self.joinerKind, fieldNumber: 3)
@@ -3484,7 +3443,6 @@ extension PBJoinPairingRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
   public static func ==(lhs: PBJoinPairingRequest, rhs: PBJoinPairingRequest) -> Bool {
     if lhs.code != rhs.code {return false}
-    if lhs.joinerPublic != rhs.joinerPublic {return false}
     if lhs.joinerKind != rhs.joinerKind {return false}
     if lhs.devicePublicKey != rhs.devicePublicKey {return false}
     if lhs.deviceHpkePublicKey != rhs.deviceHpkePublicKey {return false}
@@ -3499,7 +3457,7 @@ extension PBJoinPairingRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension PBJoinPairingResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".JoinPairingResponse"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}pairing_id\0\u{1}commit\0\u{3}candidate_token\0\u{3}pairing_version\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}pairing_id\0\u{1}commit\0\u{3}candidate_token\0\u{b}pairing_version\0\u{c}\u{4}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3510,7 +3468,6 @@ extension PBJoinPairingResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       case 1: try { try decoder.decodeSingularStringField(value: &self.pairingID) }()
       case 2: try { try decoder.decodeSingularBytesField(value: &self.commit) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.candidateToken) }()
-      case 4: try { try decoder.decodeSingularUInt32Field(value: &self.pairingVersion) }()
       default: break
       }
     }
@@ -3526,9 +3483,6 @@ extension PBJoinPairingResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     if !self.candidateToken.isEmpty {
       try visitor.visitSingularStringField(value: self.candidateToken, fieldNumber: 3)
     }
-    if self.pairingVersion != 0 {
-      try visitor.visitSingularUInt32Field(value: self.pairingVersion, fieldNumber: 4)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -3536,7 +3490,6 @@ extension PBJoinPairingResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     if lhs.pairingID != rhs.pairingID {return false}
     if lhs.commit != rhs.commit {return false}
     if lhs.candidateToken != rhs.candidateToken {return false}
-    if lhs.pairingVersion != rhs.pairingVersion {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -3593,12 +3546,11 @@ extension PBGetPairingRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBGetPairingResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".GetPairingResponse"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}state\0\u{1}commit\0\u{3}joiner_public\0\u{3}joiner_kind\0\u{3}initiator_public\0\u{1}payload\0\u{3}device_public_key\0\u{3}device_hpke_public_key\0\u{1}trust\0\u{3}joiner_meta\0\u{3}pairing_version\0\u{3}joiner_kem_enc\0\u{3}joiner_nonce\0\u{3}initiator_nonce\0\u{3}device_mlkem_public_key\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}state\0\u{1}commit\0\u{4}\u{2}joiner_kind\0\u{3}initiator_public\0\u{1}payload\0\u{3}device_public_key\0\u{3}device_hpke_public_key\0\u{1}trust\0\u{3}joiner_meta\0\u{4}\u{2}joiner_kem_enc\0\u{3}joiner_nonce\0\u{3}initiator_nonce\0\u{3}device_mlkem_public_key\0\u{b}joiner_public\0\u{b}pairing_version\0\u{c}\u{3}\u{1}\u{c}\u{b}\u{1}")
 
   fileprivate class _StorageClass {
     var _state: PBPairingState = .unspecified
     var _commit: Data = Data()
-    var _joinerPublic: Data = Data()
     var _joinerKind: PBDeviceKind = .unspecified
     var _initiatorPublic: Data = Data()
     var _payload: PBEnvelope? = nil
@@ -3606,7 +3558,6 @@ extension PBGetPairingResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     var _deviceHpkePublicKey: Data = Data()
     var _trust: Data = Data()
     var _joinerMeta: PBEnvelope? = nil
-    var _pairingVersion: UInt32 = 0
     var _joinerKemEnc: Data = Data()
     var _joinerNonce: Data = Data()
     var _initiatorNonce: Data = Data()
@@ -3623,7 +3574,6 @@ extension PBGetPairingResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     init(copying source: _StorageClass) {
       _state = source._state
       _commit = source._commit
-      _joinerPublic = source._joinerPublic
       _joinerKind = source._joinerKind
       _initiatorPublic = source._initiatorPublic
       _payload = source._payload
@@ -3631,7 +3581,6 @@ extension PBGetPairingResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       _deviceHpkePublicKey = source._deviceHpkePublicKey
       _trust = source._trust
       _joinerMeta = source._joinerMeta
-      _pairingVersion = source._pairingVersion
       _joinerKemEnc = source._joinerKemEnc
       _joinerNonce = source._joinerNonce
       _initiatorNonce = source._initiatorNonce
@@ -3656,7 +3605,6 @@ extension PBGetPairingResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         switch fieldNumber {
         case 1: try { try decoder.decodeSingularEnumField(value: &_storage._state) }()
         case 2: try { try decoder.decodeSingularBytesField(value: &_storage._commit) }()
-        case 3: try { try decoder.decodeSingularBytesField(value: &_storage._joinerPublic) }()
         case 4: try { try decoder.decodeSingularEnumField(value: &_storage._joinerKind) }()
         case 5: try { try decoder.decodeSingularBytesField(value: &_storage._initiatorPublic) }()
         case 6: try { try decoder.decodeSingularMessageField(value: &_storage._payload) }()
@@ -3664,7 +3612,6 @@ extension PBGetPairingResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         case 8: try { try decoder.decodeSingularBytesField(value: &_storage._deviceHpkePublicKey) }()
         case 9: try { try decoder.decodeSingularBytesField(value: &_storage._trust) }()
         case 10: try { try decoder.decodeSingularMessageField(value: &_storage._joinerMeta) }()
-        case 11: try { try decoder.decodeSingularUInt32Field(value: &_storage._pairingVersion) }()
         case 12: try { try decoder.decodeSingularBytesField(value: &_storage._joinerKemEnc) }()
         case 13: try { try decoder.decodeSingularBytesField(value: &_storage._joinerNonce) }()
         case 14: try { try decoder.decodeSingularBytesField(value: &_storage._initiatorNonce) }()
@@ -3687,9 +3634,6 @@ extension PBGetPairingResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       if !_storage._commit.isEmpty {
         try visitor.visitSingularBytesField(value: _storage._commit, fieldNumber: 2)
       }
-      if !_storage._joinerPublic.isEmpty {
-        try visitor.visitSingularBytesField(value: _storage._joinerPublic, fieldNumber: 3)
-      }
       if _storage._joinerKind != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._joinerKind, fieldNumber: 4)
       }
@@ -3711,9 +3655,6 @@ extension PBGetPairingResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       try { if let v = _storage._joinerMeta {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
       } }()
-      if _storage._pairingVersion != 0 {
-        try visitor.visitSingularUInt32Field(value: _storage._pairingVersion, fieldNumber: 11)
-      }
       if !_storage._joinerKemEnc.isEmpty {
         try visitor.visitSingularBytesField(value: _storage._joinerKemEnc, fieldNumber: 12)
       }
@@ -3737,7 +3678,6 @@ extension PBGetPairingResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         let rhs_storage = _args.1
         if _storage._state != rhs_storage._state {return false}
         if _storage._commit != rhs_storage._commit {return false}
-        if _storage._joinerPublic != rhs_storage._joinerPublic {return false}
         if _storage._joinerKind != rhs_storage._joinerKind {return false}
         if _storage._initiatorPublic != rhs_storage._initiatorPublic {return false}
         if _storage._payload != rhs_storage._payload {return false}
@@ -3745,7 +3685,6 @@ extension PBGetPairingResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         if _storage._deviceHpkePublicKey != rhs_storage._deviceHpkePublicKey {return false}
         if _storage._trust != rhs_storage._trust {return false}
         if _storage._joinerMeta != rhs_storage._joinerMeta {return false}
-        if _storage._pairingVersion != rhs_storage._pairingVersion {return false}
         if _storage._joinerKemEnc != rhs_storage._joinerKemEnc {return false}
         if _storage._joinerNonce != rhs_storage._joinerNonce {return false}
         if _storage._initiatorNonce != rhs_storage._initiatorNonce {return false}
@@ -3761,7 +3700,7 @@ extension PBGetPairingResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension PBRevealPairingRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".RevealPairingRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}pairing_id\0\u{3}initiator_public\0\u{1}trust\0\u{3}initiator_nonce\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}pairing_id\0\u{4}\u{3}initiator_nonce\0\u{b}initiator_public\0\u{b}trust\0\u{c}\u{2}\u{1}\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3770,8 +3709,6 @@ extension PBRevealPairingRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.pairingID) }()
-      case 2: try { try decoder.decodeSingularBytesField(value: &self.initiatorPublic) }()
-      case 3: try { try decoder.decodeSingularBytesField(value: &self.trust) }()
       case 4: try { try decoder.decodeSingularBytesField(value: &self.initiatorNonce) }()
       default: break
       }
@@ -3782,12 +3719,6 @@ extension PBRevealPairingRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     if !self.pairingID.isEmpty {
       try visitor.visitSingularStringField(value: self.pairingID, fieldNumber: 1)
     }
-    if !self.initiatorPublic.isEmpty {
-      try visitor.visitSingularBytesField(value: self.initiatorPublic, fieldNumber: 2)
-    }
-    if !self.trust.isEmpty {
-      try visitor.visitSingularBytesField(value: self.trust, fieldNumber: 3)
-    }
     if !self.initiatorNonce.isEmpty {
       try visitor.visitSingularBytesField(value: self.initiatorNonce, fieldNumber: 4)
     }
@@ -3796,8 +3727,6 @@ extension PBRevealPairingRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
   public static func ==(lhs: PBRevealPairingRequest, rhs: PBRevealPairingRequest) -> Bool {
     if lhs.pairingID != rhs.pairingID {return false}
-    if lhs.initiatorPublic != rhs.initiatorPublic {return false}
-    if lhs.trust != rhs.trust {return false}
     if lhs.initiatorNonce != rhs.initiatorNonce {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -6558,7 +6487,7 @@ extension PBListDevicesRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension PBListDevicesResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ListDevicesResponse"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}devices\0\u{3}current_device_id\0\u{3}pq_state_supported\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}devices\0\u{3}current_device_id\0\u{b}pq_state_supported\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -6568,7 +6497,6 @@ extension PBListDevicesResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       switch fieldNumber {
       case 1: try { try decoder.decodeRepeatedMessageField(value: &self.devices) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.currentDeviceID) }()
-      case 3: try { try decoder.decodeSingularBoolField(value: &self.pqStateSupported) }()
       default: break
       }
     }
@@ -6581,16 +6509,12 @@ extension PBListDevicesResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     if !self.currentDeviceID.isEmpty {
       try visitor.visitSingularStringField(value: self.currentDeviceID, fieldNumber: 2)
     }
-    if self.pqStateSupported != false {
-      try visitor.visitSingularBoolField(value: self.pqStateSupported, fieldNumber: 3)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBListDevicesResponse, rhs: PBListDevicesResponse) -> Bool {
     if lhs.devices != rhs.devices {return false}
     if lhs.currentDeviceID != rhs.currentDeviceID {return false}
-    if lhs.pqStateSupported != rhs.pqStateSupported {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -33,6 +33,10 @@ export interface FixtureRecordJSON {
   genesis: string;
   member: string;
   x: string;
+  mlkem: string;
+  mlkem_pub: string;
+  mldsa?: string;
+  mldsa_pub?: string;
   states: string[];
   proofs: (string | null)[];
 }
@@ -73,6 +77,10 @@ export interface DecodedFixtureRecord {
   xPrivate: CryptoKey;
   edPublic: B;
   xPublic: B;
+  mlkemSeed: B;
+  mlkemPublic: B;
+  mldsaSeed?: B;
+  mldsaPublic?: B;
   server: string;
 }
 
@@ -80,8 +88,8 @@ export async function recordFromJSON(
   r: FixtureRecordJSON,
   server = "https://ra.example.com",
 ): Promise<DecodedFixtureRecord> {
-  if (r.version !== 3 || !r.states?.length || r.states.length !== r.proofs.length) {
-    throw new Error("bad synthetic v3 record");
+  if (r.version !== 4 || !r.states?.length || r.states.length !== r.proofs.length) {
+    throw new Error("bad synthetic v4 record");
   }
   const rawStates = r.states.map(raw64);
   const rawProofs = r.proofs.map((p) => (p ? raw64(p) : undefined));
@@ -96,6 +104,10 @@ export async function recordFromJSON(
     genesis: raw64(r.genesis),
   };
   const xPrivate = await xKey(raw64(r.x));
+  const mlkemSeed = raw64(r.mlkem);
+  const mlkemPublic = raw64(r.mlkem_pub);
+  const mldsaSeed = r.mldsa ? raw64(r.mldsa) : undefined;
+  const mldsaPublic = r.mldsa_pub ? raw64(r.mldsa_pub) : undefined;
   const recordBlob = encodeV4Record({
     pin,
     memberID: r.member,
@@ -105,6 +117,8 @@ export async function recordFromJSON(
     rawProofs,
     rawLease: lease.raw,
     floorMs: lease.issuedAt,
+    deviceMLKemPub: mlkemPublic,
+    authorityMLDSAPub: mldsaPublic,
   });
   return {
     recordBlob,
@@ -118,6 +132,10 @@ export async function recordFromJSON(
     xPrivate,
     edPublic: self.edPublic,
     xPublic: self.xPublic,
+    mlkemSeed,
+    mlkemPublic,
+    mldsaSeed,
+    mldsaPublic,
     server,
   };
 }
@@ -141,6 +159,10 @@ export async function createTestSecurityStore(
     xPrivate: record.xPrivate,
     edPublic: record.edPublic,
     xPublic: record.xPublic,
+    mlkemSeed: record.mlkemSeed,
+    mlkemPublic: record.mlkemPublic,
+    mldsaSeed: record.mldsaSeed,
+    mldsaPublic: record.mldsaPublic,
   });
   const store = new SecurityStoreV4(() => idb);
   return { store, idb, record, edPrivate };

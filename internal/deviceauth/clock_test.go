@@ -18,7 +18,7 @@ func TestFutureStateIsAClockError(t *testing.T) {
 	var recoveryPub [32]byte
 	recoveryPub[0] = 0x22
 	secret := bytes.Repeat([]byte{0x33}, 32)
-	g, err := BuildGenesis("0123456789abcdef0123456789abcdef", devicesec.Digest("test/domain", []byte("clock")), phone, recoveryPub, secret, phoneEd, now)
+	g, err := testBuildGenesis("0123456789abcdef0123456789abcdef", devicesec.Digest("test/domain", []byte("clock")), phone, recoveryPub, secret, phoneEd, now)
 	if err != nil {
 		t.Fatal(err)
 	}

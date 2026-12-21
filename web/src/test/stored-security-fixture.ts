@@ -30,7 +30,7 @@ export enum Purpose {
   TerminalResize = 14,
   TerminalHistory = 15,
 }
-import vectors from "../../../internal/deviceauth/testdata/domain-v3.json";
+import vectors from "../../../internal/deviceauth/testdata/domain-v4.json";
 
 type B = Uint8Array<ArrayBuffer>;
 
@@ -83,6 +83,7 @@ export interface TestMember {
 }
 
 export interface TestCore {
+  version: number;
   account: string;
   domain: B;
   authorityID: string;
@@ -120,6 +121,10 @@ class TestReader {
   constructor(private readonly b: Uint8Array) {
     this.view = new DataView(b.buffer, b.byteOffset, b.byteLength);
   }
+  u8(): number {
+    if (this.pos + 1 > this.b.length) throw new Error("security: invalid");
+    return this.b[this.pos++];
+  }
   u32(): number {
     if (this.pos + 4 > this.b.length) throw new Error("security: invalid");
     const v = this.view.getUint32(this.pos, false);
@@ -154,43 +159,110 @@ export function parseTestState(raw: Uint8Array): TestState {
   const r = new TestReader(bytes);
   const coreBytes = r.lp();
   const cr = new TestReader(coreBytes);
-  if (cr.u32() !== 3) throw new Error("security: invalid");
-  const core: TestCore = {
-    account: cr.str(),
-    domain: cr.raw(32),
-    authorityID: cr.str(),
-    recoveryEd: cr.raw(32),
-    parent: cr.raw(32),
-    epoch: cr.u64(),
-    contentEpoch: cr.u64(),
-    issuedAt: cr.u64(),
-    members: [],
-    removed: [],
-  };
-  const mc = cr.u32();
-  for (let i = 0; i < mc; i++) {
-    core.members.push({
-      id: cr.str(),
-      edPublic: cr.raw(32),
-      xPublic: cr.raw(32),
-      kind: cr.u32(),
-    });
+  const ver = cr.u32();
+  let core: TestCore;
+  if (ver === 3) {
+    core = {
+      version: 3,
+      account: cr.str(),
+      domain: cr.raw(32),
+      authorityID: cr.str(),
+      recoveryEd: cr.raw(32),
+      parent: cr.raw(32),
+      epoch: cr.u64(),
+      contentEpoch: cr.u64(),
+      issuedAt: cr.u64(),
+      members: [],
+      removed: [],
+    };
+    const mc = cr.u32();
+    for (let i = 0; i < mc; i++) {
+      core.members.push({
+        id: cr.str(),
+        edPublic: cr.raw(32),
+        xPublic: cr.raw(32),
+        kind: cr.u32(),
+      });
+    }
+    const rc = cr.u32();
+    for (let i = 0; i < rc; i++) {
+      core.removed.push(cr.str());
+    }
+    cr.done();
+  } else if (ver === 4) {
+    const account = cr.str();
+    const domain = cr.raw(32);
+    const epoch = cr.u64();
+    const parent = cr.raw(32);
+    const contentEpoch = cr.u64();
+    const issuedAt = cr.u64();
+    const authorityID = cr.str();
+    cr.raw(32); // authorityPQHash
+    const recoveryEd = cr.raw(32);
+    cr.raw(32); // recoveryPQHash
+    const members: TestMember[] = [];
+    const mc = cr.u32();
+    for (let i = 0; i < mc; i++) {
+      const id = cr.str();
+      const kind = cr.u32();
+      const edPublic = cr.raw(32);
+      const xPublic = cr.raw(32);
+      cr.raw(32); // mlkemPubHash
+      members.push({ id, edPublic, xPublic, kind });
+    }
+    const removed: string[] = [];
+    const rc = cr.u32();
+    for (let i = 0; i < rc; i++) {
+      removed.push(cr.str());
+    }
+    cr.raw(32); // contentCommit
+    cr.done();
+    core = {
+      version: 4,
+      account,
+      domain,
+      authorityID,
+      recoveryEd,
+      parent,
+      epoch,
+      contentEpoch,
+      issuedAt,
+      members,
+      removed,
+    };
+  } else {
+    throw new Error("security: invalid");
   }
-  const rc = cr.u32();
-  for (let i = 0; i < rc; i++) {
-    core.removed.push(cr.str());
-  }
-  cr.done();
 
-  const grantStart = r.pos;
-  const gc = r.u32();
+  let prevSecret: B;
+  let grantBytes: B;
   const grants: { recipient: string; enc: B; cipher: B }[] = [];
-  for (let i = 0; i < gc; i++) {
-    grants.push({ recipient: r.str(), enc: r.lp(), cipher: r.lp() });
+  if (ver === 4) {
+    prevSecret = r.lp();
+    const grantStart = r.pos;
+    const gc = r.u32();
+    for (let i = 0; i < gc; i++) {
+      const recipient = r.str();
+      r.u8(); // grant alg
+      grants.push({ recipient, enc: r.lp(), cipher: r.lp() });
+    }
+    grantBytes = toAB(bytes.subarray(grantStart, r.pos));
+  } else {
+    const grantStart = r.pos;
+    const gc = r.u32();
+    for (let i = 0; i < gc; i++) {
+      const recipient = r.str();
+      grants.push({ recipient, enc: r.lp(), cipher: r.lp() });
+    }
+    grantBytes = toAB(bytes.subarray(grantStart, r.pos));
+    prevSecret = r.lp();
   }
-  const grantBytes = toAB(bytes.subarray(grantStart, r.pos));
-  const prevSecret = r.lp();
   const signature = r.lp();
+  if (ver === 4) {
+    r.lp(); // pqSignature
+    r.lp(); // authorityPQPub
+    r.lp(); // recoveryPQPub
+  }
   r.done();
   return { raw: bytes, coreBytes, grantBytes, core, grants, prevSecret, signature };
 }
@@ -200,12 +272,19 @@ export function parseTestLease(raw: Uint8Array): TestLease {
   const r = new TestReader(bytes);
   const body = r.lp();
   const signature = r.lp();
-  r.done();
-  const prefix = utf8("ra3/lease\0");
-  if (body.length < prefix.length || !body.subarray(0, prefix.length).every((v, i) => v === prefix[i])) {
+  const pqPrefix = utf8("ra-pq/lease\0");
+  const v3Prefix = utf8("ra3/lease\0");
+  let prefixLen = 0;
+  if (body.length >= pqPrefix.length && pqPrefix.every((v, i) => body[i] === v)) {
+    prefixLen = pqPrefix.length;
+    r.lp(); // pqSignature
+  } else if (body.length >= v3Prefix.length && v3Prefix.every((v, i) => body[i] === v)) {
+    prefixLen = v3Prefix.length;
+  } else {
     throw new Error("security: invalid");
   }
-  const br = new TestReader(body.subarray(prefix.length));
+  r.done();
+  const br = new TestReader(body.subarray(prefixLen));
   const domain = br.raw(32);
   const head = br.raw(32);
   const issuedAt = br.u64();
@@ -215,6 +294,14 @@ export function parseTestLease(raw: Uint8Array): TestLease {
 }
 
 export async function stateHash(state: TestState): Promise<B> {
+  if (state.core.version === 4) {
+    const coreHash = new Uint8Array(
+      await crypto.subtle.digest("SHA-256", concat(utf8("ra-pq/core\0"), state.coreBytes)),
+    );
+    return new Uint8Array(
+      await crypto.subtle.digest("SHA-256", concat(utf8("ra-pq/state\0"), coreHash, lpBytes(state.prevSecret))),
+    );
+  }
   const coreHash = new Uint8Array(
     await crypto.subtle.digest("SHA-256", concat(utf8("ra3/core\0"), state.coreBytes)),
   );
@@ -402,6 +489,8 @@ export interface EncodeV4RecordParams {
   contentKeys?: { epoch: bigint; secret: Uint8Array }[];
   needsRecoveryRotation?: boolean;
   recoveryObjectsPending?: boolean;
+  deviceMLKemPub?: Uint8Array;
+  authorityMLDSAPub?: Uint8Array;
 }
 
 export function encodeV4Record(p: EncodeV4RecordParams): B {
@@ -431,6 +520,15 @@ export function encodeV4Record(p: EncodeV4RecordParams): B {
   }
   parts.push(u8byte(p.needsRecoveryRotation ?? false));
   parts.push(u8byte(p.recoveryObjectsPending ?? false));
+  const hasPQ = (p.deviceMLKemPub?.length ?? 0) > 0 || (p.authorityMLDSAPub?.length ?? 0) > 0;
+  if (hasPQ) {
+    parts.push(u32be(0)); // pendingRemoveDeviceIDs count
+    parts.push(new Uint8Array([1])); // pq trailer version
+    parts.push(lpBytes(p.deviceMLKemPub ?? new Uint8Array(0)));
+    parts.push(lpBytes(p.authorityMLDSAPub ?? new Uint8Array(0)));
+    parts.push(u64be(0n)); // pqBindSeq
+    parts.push(u64be(0n)); // pqBindUploadedSeq
+  }
   return concat(...parts);
 }
 
@@ -442,9 +540,25 @@ export async function seedV4Database(
     xPrivate: CryptoKey;
     edPublic: Uint8Array;
     xPublic: Uint8Array;
+    mlkemSeed?: Uint8Array;
+    mlkemPublic?: Uint8Array;
+    mldsaSeed?: Uint8Array;
+    mldsaPublic?: Uint8Array;
     revision?: string;
   },
 ): Promise<void> {
+  let sealedMLKem: { binding: string; key: CryptoKey; iv: Uint8Array<ArrayBuffer>; ciphertext: ArrayBuffer } | undefined;
+  if (params.mlkemSeed?.length && params.mlkemPublic?.length) {
+    const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const binding = `ra-key:${SecurityKeyKind.DEVICE_MLKEM}:`;
+    const ciphertext = await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv, additionalData: utf8(binding) },
+      key,
+      toAB(params.mlkemSeed),
+    );
+    sealedMLKem = { binding, key, iv, ciphertext };
+  }
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
     const req = idb.open(V4_DB_NAME, 1);
     req.onupgradeneeded = () => {
@@ -475,6 +589,18 @@ export async function seedV4Database(
       { privateKey: params.xPrivate, publicKey: toAB(params.xPublic) },
       `${SecurityKeyKind.DEVICE_X}:`,
     );
+    if (sealedMLKem && params.mlkemPublic?.length) {
+      tx.objectStore(V4_STORE_KEYS).put(
+        { sealedSeed: sealedMLKem, publicKey: toAB(params.mlkemPublic) },
+        `${SecurityKeyKind.DEVICE_MLKEM}:`,
+      );
+    }
+    if (params.mldsaSeed?.length && params.mldsaPublic?.length) {
+      tx.objectStore(V4_STORE_KEYS).put(
+        { rawSeed: toAB(params.mldsaSeed), publicKey: toAB(params.mldsaPublic) },
+        `${SecurityKeyKind.DEVICE_MLDSA}:`,
+      );
+    }
     tx.oncomplete = () => {
       db.close();
       resolve();
@@ -570,6 +696,10 @@ async function buildFixture() {
     memberID,
     edPublic: selfMember.edPublic,
     xPublic: selfMember.xPublic,
+    mlkemSeed: fromHex(vectors.phone_mlkem),
+    mlkemPublic: fromHex(vectors.phone_mlkem_pub),
+    mldsaSeed: fromHex(vectors.phone_mldsa),
+    mldsaPublic: fromHex(vectors.phone_mldsa_pub),
     x,
     ed,
     machineEd,
@@ -591,6 +721,8 @@ export async function storedSecurity() {
     rawLease: f.lease.raw,
     floorMs: f.lease.issuedAt,
     contentKeys: [{ epoch: 2n, secret: f.secret }],
+    deviceMLKemPub: f.mlkemPublic,
+    authorityMLDSAPub: f.mldsaPublic,
   });
   await seedV4Database(idb, {
     recordBlob,
@@ -598,6 +730,10 @@ export async function storedSecurity() {
     xPrivate: f.x,
     edPublic: f.edPublic,
     xPublic: f.xPublic,
+    mlkemSeed: f.mlkemSeed,
+    mlkemPublic: f.mlkemPublic,
+    mldsaSeed: f.mldsaSeed,
+    mldsaPublic: f.mldsaPublic,
   });
   return { ...f, idb, recordBlob };
 }

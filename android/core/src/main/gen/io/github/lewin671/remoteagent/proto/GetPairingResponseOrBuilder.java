@@ -28,12 +28,6 @@ public interface GetPairingResponseOrBuilder extends
   com.google.protobuf.ByteString getCommit();
 
   /**
-   * <code>bytes joiner_public = 3 [json_name = "joinerPublic"];</code>
-   * @return The joinerPublic.
-   */
-  com.google.protobuf.ByteString getJoinerPublic();
-
-  /**
    * <code>.remoteagent.v1.DeviceKind joiner_kind = 4 [json_name = "joinerKind"];</code>
    * @return The enum numeric value on the wire for joinerKind.
    */
@@ -83,8 +77,8 @@ public interface GetPairingResponseOrBuilder extends
 
   /**
    * <pre>
-   * The initiator's public PairTrustDescriptor, revealed with its ephemeral
-   * key. It carries account, domain, genesis hash and approver, no secret.
+   * The initiator's public PairTrustDescriptor, pre-committed at CreatePairing.
+   * It carries account, domain, genesis hash and approver, no secret.
    * </pre>
    *
    * <code>bytes trust = 9 [json_name = "trust"];</code>
@@ -110,12 +104,6 @@ public interface GetPairingResponseOrBuilder extends
    * @return The joinerMeta.
    */
   io.github.lewin671.remoteagent.proto.Envelope getJoinerMeta();
-
-  /**
-   * <code>uint32 pairing_version = 11 [json_name = "pairingVersion"];</code>
-   * @return The pairingVersion.
-   */
-  int getPairingVersion();
 
   /**
    * <code>bytes joiner_kem_enc = 12 [json_name = "joinerKemEnc"];</code>

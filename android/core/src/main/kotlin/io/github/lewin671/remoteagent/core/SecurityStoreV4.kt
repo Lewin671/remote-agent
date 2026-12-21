@@ -223,28 +223,19 @@ class SecurityStoreV4Core(
         recipients.map { r ->
             val peerPub = r.xPublic.toByteArray()
             require(peerPub.size == KEY_SIZE) { "invalid recipient x25519 public key" }
-            if (!r.mlkemPublic.isEmpty) {
-                val out = Corebind.hpkeHybridExportSeal(
-                    r.mlkemPublic.toByteArray(),
-                    peerPub,
-                    r.info.toByteArray(),
-                    r.exportLabel.toByteArray(),
-                )
-                require(out.size == MLKEM_HYBRID_ENC_SIZE + KEY_SIZE) { "invalid hybrid seal output" }
-                SecurityEncapsulatedPair.newBuilder()
-                    .setMemberId(r.memberId)
-                    .setEnc(ByteString.copyFrom(out, 0, MLKEM_HYBRID_ENC_SIZE))
-                    .setExportedKey(ByteString.copyFrom(out, MLKEM_HYBRID_ENC_SIZE, KEY_SIZE))
-                    .build()
-            } else {
-                val eph = generateRawKey(KEY_SIZE, Corebind::x25519PublicKey)
-                val dh = Corebind.x25519Shared(eph.privateKey, peerPub)
-                SecurityEncapsulatedPair.newBuilder()
-                    .setMemberId(r.memberId)
-                    .setEnc(ByteString.copyFrom(eph.publicKey))
-                    .setDh(ByteString.copyFrom(dh))
-                    .build()
-            }
+            require(!r.mlkemPublic.isEmpty) { "missing recipient mlkem public key" }
+            val out = Corebind.hpkeHybridExportSeal(
+                r.mlkemPublic.toByteArray(),
+                peerPub,
+                r.info.toByteArray(),
+                r.exportLabel.toByteArray(),
+            )
+            require(out.size == MLKEM_HYBRID_ENC_SIZE + KEY_SIZE) { "invalid hybrid seal output" }
+            SecurityEncapsulatedPair.newBuilder()
+                .setMemberId(r.memberId)
+                .setEnc(ByteString.copyFrom(out, 0, MLKEM_HYBRID_ENC_SIZE))
+                .setExportedKey(ByteString.copyFrom(out, MLKEM_HYBRID_ENC_SIZE, KEY_SIZE))
+                .build()
         }
 
     override fun discardKey(kind: SecurityKeyKind, slot: String) {
@@ -598,11 +589,23 @@ class MemorySecurityStoreV4(
         xPublic: ByteArray,
         recordBytes: ByteArray,
         notifyBytes: ByteArray? = null,
+        mlkemPrivate: ByteArray? = null,
+        mlkemPublic: ByteArray? = null,
+        mldsaPrivate: ByteArray? = null,
+        mldsaPublic: ByteArray? = null,
     ) = synchronized(lock) {
         persistentKeys[SecurityStoreKeyId(SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_ED.number, "")] =
             SecurityStoreStoredKey(edPrivate.copyOf(), edPublic.copyOf())
         persistentKeys[SecurityStoreKeyId(SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_X.number, "")] =
             SecurityStoreStoredKey(xPrivate.copyOf(), xPublic.copyOf())
+        if (mlkemPrivate != null && mlkemPublic != null && mlkemPrivate.isNotEmpty() && mlkemPublic.isNotEmpty()) {
+            persistentKeys[SecurityStoreKeyId(SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_MLKEM.number, "")] =
+                SecurityStoreStoredKey(mlkemPrivate.copyOf(), mlkemPublic.copyOf())
+        }
+        if (mldsaPrivate != null && mldsaPublic != null && mldsaPrivate.isNotEmpty() && mldsaPublic.isNotEmpty()) {
+            persistentKeys[SecurityStoreKeyId(SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_MLDSA.number, "")] =
+                SecurityStoreStoredKey(mldsaPrivate.copyOf(), mldsaPublic.copyOf())
+        }
         buckets[SecurityStoreBucketId(SecurityStoreBucket.SECURITY_STORE_BUCKET_RECORD.number, "record")] =
             SecurityStoreStoredBucket(SecurityStoreBucket.SECURITY_STORE_BUCKET_RECORD.number, "record", "rev-1", recordBytes.copyOf())
         if (notifyBytes != null && notifyBytes.isNotEmpty()) {

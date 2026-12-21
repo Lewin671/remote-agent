@@ -60,7 +60,7 @@ func (s *stubSingleAuthTerminal) Resize(cols, rows int, _ bool) error {
 func newSingleAuthTestPair(t testing.TB) (machineEp, clientEp *deviceauth.Endpoint, machineID, clientID string) {
 	t.Helper()
 	now := uint64(time.Now().UnixMilli())
-	mkMember := func(kind devicesec.Kind) (devicesec.Member, ed25519.PrivateKey, []byte) {
+	mkMember := func(kind devicesec.Kind) (devicesec.Member, ed25519.PrivateKey, []byte, []byte, []byte) {
 		pub, priv, err := ed25519.GenerateKey(rand.Reader)
 		if err != nil {
 			t.Fatal(err)
@@ -69,13 +69,26 @@ func newSingleAuthTestPair(t testing.TB) (machineEp, clientEp *deviceauth.Endpoi
 		if err != nil {
 			t.Fatal(err)
 		}
-		var edA, xA [32]byte
-		copy(edA[:], pub)
-		copy(xA[:], xPub)
-		return devicesec.Member{ID: devicesec.ID(pub), EdPublic: edA, XPublic: xA, Kind: kind}, priv, xPriv
+		mlkemSeed, mlkemPub, err := deviceauth.NewMLKEM768Key()
+		if err != nil {
+			t.Fatal(err)
+		}
+		m, err := devicesec.NewMemberPQ(pub, xPub, mlkemPub, kind)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return m, priv, xPriv, mlkemSeed, mlkemPub
 	}
-	client, clientEd, clientX := mkMember(devicesec.Client)
-	machine, machineEd, machineX := mkMember(devicesec.Machine)
+	client, clientEd, clientX, clientMLKemSeed, clientMLKemPub := mkMember(devicesec.Client)
+	machine, machineEd, machineX, machineMLKemSeed, machineMLKemPub := mkMember(devicesec.Machine)
+	clientMLDSASeed, clientMLDSAPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, recPQPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		t.Fatal(err)
+	}
 	recPub, _, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
@@ -85,7 +98,7 @@ func newSingleAuthTestPair(t testing.TB) (machineEp, clientEp *deviceauth.Endpoi
 
 	secret1 := bytes.Repeat([]byte{0x11}, 32)
 	secret2 := bytes.Repeat([]byte{0x22}, 32)
-	genesis, err := deviceauth.BuildGenesis("0123456789abcdef0123456789abcdef", devicesec.Digest("test/domain", []byte("term-single-auth")), client, recA, secret1, clientEd, now-2000)
+	genesis, err := deviceauth.BuildGenesisPQ("0123456789abcdef0123456789abcdef", devicesec.Digest("test/domain", []byte("term-single-auth")), client, clientMLKemPub, recA, recPQPub, secret1, clientEd, clientMLDSASeed, clientMLDSAPub, now-2000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,25 +106,22 @@ func newSingleAuthTestPair(t testing.TB) (machineEp, clientEp *deviceauth.Endpoi
 	if err != nil {
 		t.Fatal(err)
 	}
-	machineXPub, err := deviceauth.XPublic(machineX)
+	mlkemPubs := map[string][]byte{client.ID: clientMLKemPub, machine.ID: machineMLKemPub}
+	added, err := deviceauth.BuildPairStatePQ(genesis, machine, mlkemPubs, secret1, secret2, clientEd, clientMLDSASeed, now-1000)
 	if err != nil {
 		t.Fatal(err)
 	}
-	added, err := deviceauth.BuildPairState(genesis, machine, machineXPub, secret1, secret2, clientEd, now-1000)
-	if err != nil {
-		t.Fatal(err)
-	}
-	lease, err := deviceauth.BuildLease(added, clientEd, now-500)
+	lease, err := deviceauth.BuildLeasePQ(added, clientEd, clientMLDSASeed, now-500)
 	if err != nil {
 		t.Fatal(err)
 	}
 	states := []devicesec.State{genesis, added}
 	proofs := []*devicesec.RecoveryStatement{nil, nil}
-	machineEp, err = deviceauth.InitEndpoint("", pin, states, proofs, machine.ID, machineEd.Seed(), machineX, lease)
+	machineEp, err = deviceauth.InitEndpointPQ("", pin, states, proofs, machine.ID, machineEd.Seed(), machineX, machineMLKemSeed, lease)
 	if err != nil {
 		t.Fatal(err)
 	}
-	clientEp, err = deviceauth.InitEndpoint("", pin, states, proofs, client.ID, clientEd.Seed(), clientX, lease)
+	clientEp, err = deviceauth.InitEndpointPQ("", pin, states, proofs, client.ID, clientEd.Seed(), clientX, clientMLKemSeed, lease)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -240,7 +240,6 @@ type openNotifyTask struct {
 	ct   devicesec.Ciphertext
 	rec  *PersistedRecord
 	head devicesec.State
-	isPQ bool
 }
 
 func (t *openNotifyTask) onError(e *Engine, err error) {
@@ -255,13 +254,7 @@ func (t *openNotifyTask) step(e *Engine, ev *secEvent) error {
 	if ev.err != nil {
 		return ev.err
 	}
-	var sec []byte
-	var err error
-	if t.isPQ {
-		sec, err = t.rec.Pin.OpenGrantWithWrapKey(t.head, t.rec.MemberID, t.rec.DeviceMLKemPub, ev.bytes)
-	} else {
-		sec, err = t.rec.Pin.OpenGrantWithDH(t.head, t.rec.MemberID, ev.bytes)
-	}
+	sec, err := t.rec.Pin.OpenGrantWithWrapKey(t.head, t.rec.MemberID, t.rec.DeviceMLKemPub, ev.bytes)
 	if err != nil || len(sec) != 32 {
 		return devicesec.ErrUntrusted
 	}
@@ -382,19 +375,11 @@ func (e *Engine) handleOpenNotifyErr(ev *corev1.SecurityOpenNotifyEvent) error {
 		if _, err := ct.VerifyOrigin(srcState, head, false, uint64(atNow)); err != nil {
 			return err
 		}
-		if head.Core.IsPQ() {
-			enc, info, _, err := rec.Pin.PQGrantChallenge(head, rec.MemberID, rec.DeviceMLKemPub)
-			if err != nil {
-				return err
-			}
-			e.waitAgreeHybrid(keyDevX, "", keyDevMLKEM, "", enc, info, []byte(devicesec.PQGrantExportLabel), &openNotifyTask{ev: ev, h: h, ct: ct, rec: rec, head: head, isPQ: true}, 0)
-			return nil
-		}
-		enc, _, err := rec.Pin.GrantChallenge(head, rec.MemberID)
+		enc, info, _, err := rec.Pin.PQGrantChallenge(head, rec.MemberID, rec.DeviceMLKemPub)
 		if err != nil {
 			return err
 		}
-		e.waitAgree(corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_X, "", enc, false, &openNotifyTask{ev: ev, h: h, ct: ct, rec: rec, head: head}, 0)
+		e.waitAgreeHybrid(keyDevX, "", keyDevMLKEM, "", enc, info, []byte(devicesec.PQGrantExportLabel), &openNotifyTask{ev: ev, h: h, ct: ct, rec: rec, head: head}, 0)
 		return nil
 	}
 	return devicesec.ErrInvalid

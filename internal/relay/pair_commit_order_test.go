@@ -18,6 +18,7 @@ import (
 	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
+	"github.com/Lewin671/remote-agent/shared/devicesec"
 )
 
 type changingPairRelay struct {
@@ -35,7 +36,25 @@ func (r *changingPairRelay) PeekPairing(_ context.Context, req *connect.Request[
 	if id == "" {
 		id = "frozen-before-dh-public"
 	}
-	return connect.NewResponse(&pb.PeekPairingResponse{PairingId: id, Commit: make([]byte, 32)}), nil
+	initKey, err := e2e.NewPairKeyPQ()
+	if err != nil {
+		return nil, err
+	}
+	pin := devicesec.Pin{
+		Account: "0123456789abcdef0123456789abcdef",
+		Domain:  devicesec.Hash{1},
+		Genesis: devicesec.Hash{2},
+	}
+	trust, err := devicesec.PairTrustDescriptor(pin, "11111111111111111111111111111111")
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&pb.PeekPairingResponse{
+		PairingId:       id,
+		Commit:          make([]byte, 32),
+		InitiatorPublic: initKey.Public(),
+		Trust:           trust,
+	}), nil
 }
 func (r *changingPairRelay) JoinPairing(_ context.Context, req *connect.Request[pb.JoinPairingRequest]) (*connect.Response[pb.JoinPairingResponse], error) {
 	if r.requireDurable != nil {
@@ -52,7 +71,7 @@ func (r *changingPairRelay) JoinPairing(_ context.Context, req *connect.Request[
 	if r.candidate != nil {
 		r.candidate <- bytes.Clone(req.Msg.DevicePublicKey)
 	}
-	if !r.peeked.Load() || len(req.Msg.JoinerPublic) != 32 {
+	if !r.peeked.Load() || len(req.Msg.JoinerKemEnc) != devicesec.MLKEM768HybridEncSize || len(req.Msg.JoinerNonce) != 32 {
 		return nil, devicePairOrderError()
 	}
 	r.joined.Store(true)

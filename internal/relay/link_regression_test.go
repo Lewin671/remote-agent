@@ -108,11 +108,11 @@ func TestReadLoopPathCancelLeavesAdmittedExecutionDurable(t *testing.T) {
 	keys := initializeEndpointSecurityKeys(t, ep)
 	pin, _, _ := ep.security.endpoint.Snapshot()
 	member := keys.states[0].Core.Members[0]
-	lease, err := deviceauth.BuildLease(keys.states[1], keys.phone, keys.states[1].Core.IssuedAt)
+	lease, err := deviceauth.BuildLeasePQ(keys.states[1], keys.phone, keys.phoneMLDSASeed, keys.states[1].Core.IssuedAt)
 	if err != nil {
 		t.Fatal(err)
 	}
-	client, err := deviceauth.InitEndpoint("", pin, keys.states, []*devicesec.RecoveryStatement{nil, nil}, member.ID, keys.phone.Seed(), keys.phoneX, lease)
+	client, err := deviceauth.InitEndpointPQ("", pin, keys.states, []*devicesec.RecoveryStatement{nil, nil}, member.ID, keys.phone.Seed(), keys.phoneX, keys.phoneMLKemSeed, lease)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -2,10 +2,13 @@ package security
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/ecdh"
 	"crypto/ed25519"
+	"crypto/hpke"
+	"crypto/mlkem"
 	"crypto/rand"
 	"errors"
 	"slices"
@@ -13,6 +16,7 @@ import (
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/entropy"
+	"github.com/Lewin671/remote-agent/clientcore/pqverify"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
@@ -21,11 +25,17 @@ import (
 )
 
 type testIdentity struct {
-	id   string
-	ed   ed25519.PrivateKey
-	edP  ed25519.PublicKey
-	x    *ecdh.PrivateKey
-	xPub [32]byte
+	id           string
+	ed           ed25519.PrivateKey
+	edP          ed25519.PublicKey
+	x            *ecdh.PrivateKey
+	xPub         [32]byte
+	mlkemSeed    []byte
+	mlkemPub     []byte
+	mlkemPubHash devicesec.Hash
+	mldsaSeed    []byte
+	mldsaPub     []byte
+	mldsaPubHash devicesec.Hash
 }
 
 func newTestIdentity(t *testing.T, tag byte) testIdentity {
@@ -40,45 +50,179 @@ func newTestIdentity(t *testing.T, tag byte) testIdentity {
 	}
 	var xp [32]byte
 	copy(xp[:], xPriv.PublicKey().Bytes())
+	mlkemSeed := bytes.Repeat([]byte{tag + 0x70}, mlkem.SeedSize)
+	dk, err := mlkem.NewDecapsulationKey768(mlkemSeed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mlkemPub := dk.EncapsulationKey().Bytes()
+	mlkemHash, err := devicesec.PQPubHashMLKEM768(mlkemPub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mldsaSeed := bytes.Repeat([]byte{tag + 0x90}, 32)
+	mldsaPub, err := pqverify.PublicKeyFromSeed(mldsaSeed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mldsaHash, err := devicesec.PQPubHashMLDSA65(mldsaPub)
+	if err != nil {
+		t.Fatal(err)
+	}
 	return testIdentity{
-		id:   devicesec.ID(edPub),
-		ed:   edPriv,
-		edP:  edPub,
-		x:    xPriv,
-		xPub: xp,
+		id:           devicesec.ID(edPub),
+		ed:           edPriv,
+		edP:          edPub,
+		x:            xPriv,
+		xPub:         xp,
+		mlkemSeed:    mlkemSeed,
+		mlkemPub:     mlkemPub,
+		mlkemPubHash: mlkemHash,
+		mldsaSeed:    mldsaSeed,
+		mldsaPub:     mldsaPub,
+		mldsaPubHash: mldsaHash,
 	}
 }
 
 func (id testIdentity) member(k devicesec.Kind) devicesec.Member {
 	return devicesec.Member{
-		ID:       id.id,
-		EdPublic: [32]byte(id.edP),
-		XPublic:  id.xPub,
-		Kind:     k,
+		ID:           id.id,
+		EdPublic:     [32]byte(id.edP),
+		XPublic:      id.xPub,
+		Kind:         k,
+		MLKemPubHash: id.mlkemPubHash,
 	}
 }
 
-type stdHPKESender struct{}
+func buildTestPQState(
+	t *testing.T,
+	core devicesec.Core,
+	secret, prevSecret []byte,
+	actors map[string]testIdentity,
+	auth testIdentity,
+	authPQPub, recPQPub []byte,
+) (devicesec.State, []byte) {
+	t.Helper()
+	core.Version = devicesec.StateVersionPQ
+	slices.SortFunc(core.Members, func(a, b devicesec.Member) int { return cmp.Compare(a.ID, b.ID) })
+	prepared, ch, err := devicesec.PreparePQCore(core, secret)
+	if err != nil {
+		t.Fatalf("PreparePQCore: %v", err)
+	}
+	wraps := make(map[string]devicesec.PQWrapKeyOutput, len(prepared.Members))
+	for _, m := range prepared.Members {
+		a, ok := actors[m.ID]
+		if !ok {
+			t.Fatalf("missing test actor %s", m.ID)
+		}
+		info := devicesec.GrantHPKEInfo(prepared, ch, m.ID)
+		ek, err := mlkem.NewEncapsulationKey768(a.mlkemPub)
+		if err != nil {
+			t.Fatalf("NewEncapsulationKey768(%s): %v", m.ID, err)
+		}
+		xp, err := ecdh.X25519().NewPublicKey(m.XPublic[:])
+		if err != nil {
+			t.Fatalf("NewPublicKey(%s): %v", m.ID, err)
+		}
+		hpk, err := hpke.NewHybridPublicKey(ek, xp)
+		if err != nil {
+			t.Fatalf("NewHybridPublicKey(%s): %v", m.ID, err)
+		}
+		enc, sender, err := hpke.NewSender(hpk, hpke.HKDFSHA256(), hpke.ExportOnly(), info)
+		if err != nil {
+			t.Fatalf("NewSender(%s): %v", m.ID, err)
+		}
+		wk, err := sender.Export(devicesec.PQGrantExportLabel, 32)
+		if err != nil {
+			t.Fatalf("Export(%s): %v", m.ID, err)
+		}
+		wraps[m.ID] = devicesec.PQWrapKeyOutput{Enc: enc, WrapKey: wk}
+	}
+	var prevSealed []byte
+	if len(prevSecret) == 32 {
+		prevSealed, err = devicesec.SealPQPrevSecret(secret, prevSecret, rand.Reader)
+		if err != nil {
+			t.Fatalf("SealPQPrevSecret: %v", err)
+		}
+	}
+	u, err := devicesec.NewStateForCorePQ(prepared, secret, prevSealed, wraps, authPQPub, recPQPub)
+	if err != nil {
+		t.Fatalf("NewStateForCorePQ: %v", err)
+	}
+	sb, err := u.SigningBytes()
+	if err != nil {
+		t.Fatalf("SigningBytes: %v", err)
+	}
+	u.Signature = ed25519.Sign(auth.ed, sb)
+	h, err := u.Hash()
+	if err != nil {
+		t.Fatalf("Hash: %v", err)
+	}
+	u.PQSignature, err = pqverify.SignWithSeed(auth.mldsaSeed, h[:], devicesec.PQStateSigContext)
+	if err != nil {
+		t.Fatalf("ML-DSA sign state: %v", err)
+	}
+	raw, err := u.MarshalBinary()
+	if err != nil {
+		t.Fatalf("MarshalBinary: %v", err)
+	}
+	st, err := devicesec.ParseState(raw)
+	if err != nil {
+		t.Fatalf("ParseState: %v", err)
+	}
+	return st, raw
+}
 
-func (stdHPKESender) Seal(recipient, info, aad, plaintext []byte) ([]byte, []byte, error) {
-	eph, err := ecdh.X25519().GenerateKey(rand.Reader)
+func buildTestPQLease(t *testing.T, head devicesec.State, auth testIdentity, nowMs uint64) (devicesec.LeaseCertificate, []byte) {
+	t.Helper()
+	l, err := devicesec.NewLease(head, nowMs)
 	if err != nil {
-		return nil, nil, err
+		t.Fatalf("NewLease: %v", err)
 	}
-	rec, err := ecdh.X25519().NewPublicKey(recipient)
+	lb, err := l.SigningBytes()
 	if err != nil {
-		return nil, nil, err
+		t.Fatalf("lease SigningBytes: %v", err)
 	}
-	dh, err := eph.ECDH(rec)
+	l.Signature = ed25519.Sign(auth.ed, lb)
+	l.PQSignature, err = pqverify.SignWithSeed(auth.mldsaSeed, lb, devicesec.PQLeaseContext)
 	if err != nil {
-		return nil, nil, err
+		t.Fatalf("ML-DSA sign lease: %v", err)
 	}
-	enc := eph.PublicKey().Bytes()
-	ct, err := devicesec.HPKESealWithDH(recipient, enc, dh, info, aad, plaintext)
+	raw, err := l.MarshalBinary()
 	if err != nil {
-		return nil, nil, err
+		t.Fatalf("lease MarshalBinary: %v", err)
 	}
-	return enc, ct, nil
+	parsed, err := devicesec.ParseLease(raw)
+	if err != nil {
+		t.Fatalf("ParseLease: %v", err)
+	}
+	return parsed, raw
+}
+
+func buildTestPQRecoveryStatement(t *testing.T, parent, next devicesec.State, oldRec testIdentity) (devicesec.RecoveryStatement, []byte) {
+	t.Helper()
+	stmtU, err := devicesec.NewRecoveryStatement(parent, next, rand.Reader)
+	if err != nil {
+		t.Fatalf("NewRecoveryStatement: %v", err)
+	}
+	stmtSB, err := stmtU.SigningBytes()
+	if err != nil {
+		t.Fatalf("stmt SigningBytes: %v", err)
+	}
+	stmtU.Signature = ed25519.Sign(oldRec.ed, stmtSB)
+	stmtU.PQSignature, err = pqverify.SignWithSeed(oldRec.mldsaSeed, stmtSB, devicesec.PQRecoveryContext)
+	if err != nil {
+		t.Fatalf("ML-DSA sign recovery statement: %v", err)
+	}
+	stmtRaw, err := stmtU.MarshalBinary()
+	if err != nil {
+		t.Fatalf("stmt MarshalBinary: %v", err)
+	}
+	parsed, err := devicesec.ParseRecoveryStatement(stmtRaw)
+	if err != nil {
+		t.Fatalf("ParseRecoveryStatement: %v", err)
+	}
+	return parsed, stmtRaw
 }
 
 func executeHostEffects(t *testing.T, e *Engine, actor testIdentity, nowMs int64, effs []*corev1.Effect) []*corev1.Effect {
@@ -91,7 +235,16 @@ func executeHostEffects(t *testing.T, e *Engine, actor testIdentity, nowMs int64
 		out = append(out, eff)
 		switch k := eff.GetSecurity().GetEffect().(type) {
 		case *corev1.SecurityEffect_SecurityKeySign:
-			sig := ed25519.Sign(actor.ed, k.SecurityKeySign.Message)
+			var sig []byte
+			if k.SecurityKeySign.KeyKind == corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_MLDSA {
+				var err error
+				sig, err = pqverify.SignWithSeed(actor.mldsaSeed, k.SecurityKeySign.Message, k.SecurityKeySign.Context)
+				if err != nil {
+					t.Fatalf("ML-DSA sign failed: %v", err)
+				}
+			} else {
+				sig = ed25519.Sign(actor.ed, k.SecurityKeySign.Message)
+			}
 			next := e.HandleKeySigned(nowMs, &corev1.SecurityKeySignedEvent{
 				OpId:      k.SecurityKeySign.OpId,
 				Signature: sig,
@@ -99,13 +252,31 @@ func executeHostEffects(t *testing.T, e *Engine, actor testIdentity, nowMs int64
 			queue = append(queue, next...)
 
 		case *corev1.SecurityEffect_SecurityKeyAgree:
-			peer, err := ecdh.X25519().NewPublicKey(k.SecurityKeyAgree.PeerPublic)
-			if err != nil {
-				t.Fatalf("invalid peer key in KeyAgree: %v", err)
+			var shared []byte
+			var err error
+			if k.SecurityKeyAgree.MlkemKeyKind != corev1.SecurityKeyKind_SECURITY_KEY_KIND_UNSPECIFIED {
+				var dk *mlkem.DecapsulationKey768
+				dk, err = mlkem.NewDecapsulationKey768(actor.mlkemSeed)
+				if err == nil {
+					var priv hpke.PrivateKey
+					priv, err = hpke.NewHybridPrivateKey(dk, actor.x)
+					if err == nil {
+						var rec *hpke.Recipient
+						rec, err = hpke.NewRecipient(k.SecurityKeyAgree.PeerPublic, priv, hpke.HKDFSHA256(), hpke.ExportOnly(), k.SecurityKeyAgree.Info)
+						if err == nil {
+							shared, err = rec.Export(string(k.SecurityKeyAgree.ExportLabel), 32)
+						}
+					}
+				}
+			} else {
+				var peer *ecdh.PublicKey
+				peer, err = ecdh.X25519().NewPublicKey(k.SecurityKeyAgree.PeerPublic)
+				if err == nil {
+					shared, err = actor.x.ECDH(peer)
+				}
 			}
-			shared, err := actor.x.ECDH(peer)
 			if err != nil {
-				t.Fatalf("ECDH failed: %v", err)
+				t.Fatalf("KeyAgree failed: %v", err)
 			}
 			next := e.HandleKeyAgreed(nowMs, &corev1.SecurityKeyAgreedEvent{
 				OpId:   k.SecurityKeyAgree.OpId,
@@ -169,61 +340,32 @@ func makeTestSecFixture(t *testing.T, nowMs uint64) testSecFixture {
 	dom := devicesec.Digest("test-domain", []byte{1})
 	sec1 := bytes.Repeat([]byte{0x33}, 32)
 	sec2 := bytes.Repeat([]byte{0x55}, 32)
+	actors := map[string]testIdentity{phone.id: phone, machine.id: machine}
 
-	u0, err := devicesec.NewGenesis(phone.id, dom, phone.member(devicesec.Client), [32]byte(rec.edP), sec1, nowMs, stdHPKESender{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb0, err := u0.SigningBytes()
-	if err != nil {
-		t.Fatal(err)
-	}
-	u0.Signature = ed25519.Sign(phone.ed, sb0)
-	s0Raw, err := u0.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
-	s0, err := devicesec.ParseState(s0Raw)
-	if err != nil {
-		t.Fatal(err)
-	}
+	s0, s0Raw := buildTestPQState(t, devicesec.Core{
+		Account:         phone.id,
+		Domain:          dom,
+		Epoch:           1,
+		ContentEpoch:    1,
+		IssuedAt:        nowMs,
+		AuthorityID:     phone.id,
+		AuthorityPQHash: phone.mldsaPubHash,
+		RecoveryEd:      [32]byte(rec.edP),
+		RecoveryPQHash:  rec.mldsaPubHash,
+		Members:         []devicesec.Member{phone.member(devicesec.Client)},
+	}, sec1, nil, actors, phone, phone.mldsaPub, rec.mldsaPub)
 
 	// Add machine in state 1 so machine can sign events cleanly.
-	u1, err := devicesec.NewMembershipState(s0, []devicesec.Member{phone.member(devicesec.Client), machine.member(devicesec.Machine)}, nil, sec1, sec2, nowMs+10, stdHPKESender{}, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb1, err := u1.SigningBytes()
-	if err != nil {
-		t.Fatal(err)
-	}
-	u1.Signature = ed25519.Sign(phone.ed, sb1)
-	s1Raw, err := u1.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
-	s1, err := devicesec.ParseState(s1Raw)
-	if err != nil {
-		t.Fatal(err)
-	}
+	s0Hash, _ := s0.Hash()
+	c1 := s0.Core
+	c1.Epoch = 2
+	c1.Parent = s0Hash
+	c1.ContentEpoch = 2
+	c1.IssuedAt = nowMs + 10
+	c1.Members = []devicesec.Member{phone.member(devicesec.Client), machine.member(devicesec.Machine)}
+	s1, s1Raw := buildTestPQState(t, c1, sec2, sec1, actors, phone, nil, nil)
 
-	l, err := devicesec.NewLease(s1, nowMs+10)
-	if err != nil {
-		t.Fatal(err)
-	}
-	lb, err := l.SigningBytes()
-	if err != nil {
-		t.Fatal(err)
-	}
-	l.Signature = ed25519.Sign(phone.ed, lb)
-	lRaw, err := l.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
-	lParsed, err := devicesec.ParseLease(lRaw)
-	if err != nil {
-		t.Fatal(err)
-	}
+	lParsed, lRaw := buildTestPQLease(t, s1, phone, nowMs+10)
 	_ = s0Raw
 	return testSecFixture{
 		account:   phone.id,
@@ -249,48 +391,31 @@ func makeGenesisAndTwoStateRecord(t *testing.T, nowMs uint64) (account string, d
 	dom = devicesec.Digest("test-domain", []byte{7})
 	sec1 = bytes.Repeat([]byte{0x11}, 32)
 	sec2 = bytes.Repeat([]byte{0x22}, 32)
+	actors := map[string]testIdentity{phone.id: phone, machine.id: machine}
 
-	u0, err := devicesec.NewGenesis(account, dom, phone.member(devicesec.Client), [32]byte(rec.edP), sec1, nowMs, stdHPKESender{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb0, _ := u0.SigningBytes()
-	u0.Signature = ed25519.Sign(phone.ed, sb0)
-	s0Raw, err := u0.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
-	s0, err := devicesec.ParseState(s0Raw)
-	if err != nil {
-		t.Fatal(err)
-	}
+	s0, s0Raw := buildTestPQState(t, devicesec.Core{
+		Account:         account,
+		Domain:          dom,
+		Epoch:           1,
+		ContentEpoch:    1,
+		IssuedAt:        nowMs,
+		AuthorityID:     phone.id,
+		AuthorityPQHash: phone.mldsaPubHash,
+		RecoveryEd:      [32]byte(rec.edP),
+		RecoveryPQHash:  rec.mldsaPubHash,
+		Members:         []devicesec.Member{phone.member(devicesec.Client)},
+	}, sec1, nil, actors, phone, phone.mldsaPub, rec.mldsaPub)
 	gen, _ = s0.Hash()
 
-	u1, err := devicesec.NewMembershipState(s0, []devicesec.Member{phone.member(devicesec.Client), machine.member(devicesec.Machine)}, nil, sec1, sec2, nowMs+10, stdHPKESender{}, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb1, _ := u1.SigningBytes()
-	u1.Signature = ed25519.Sign(phone.ed, sb1)
-	s1Raw, err := u1.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
-	s1, err := devicesec.ParseState(s1Raw)
-	if err != nil {
-		t.Fatal(err)
-	}
+	c1 := s0.Core
+	c1.Epoch = 2
+	c1.Parent = gen
+	c1.ContentEpoch = 2
+	c1.IssuedAt = nowMs + 10
+	c1.Members = []devicesec.Member{phone.member(devicesec.Client), machine.member(devicesec.Machine)}
+	s1, s1Raw := buildTestPQState(t, c1, sec2, sec1, actors, phone, nil, nil)
 
-	l, err := devicesec.NewLease(s1, nowMs+10)
-	if err != nil {
-		t.Fatal(err)
-	}
-	lb, _ := l.SigningBytes()
-	l.Signature = ed25519.Sign(phone.ed, lb)
-	leaseRaw, err = l.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
+	_, leaseRaw = buildTestPQLease(t, s1, phone, nowMs+10)
 	return account, dom, gen, phone, machine, rec, sec1, sec2, [][]byte{s0Raw, s1Raw}, leaseRaw, []devicesec.State{s0, s1}
 }
 
@@ -364,17 +489,18 @@ func TestEngineUnlockSealOpenAndBatchThresholds(t *testing.T) {
 			Genesis:           gen[:],
 			States:            rawStates,
 			Lease:             leaseRaw,
+			SelfMLKemPub:      phone.mlkemPub,
 		})
-		// Must emit SecurityKeyAgreeEffect matching GrantChallenge.
+		// Must emit SecurityKeyAgreeEffect matching PQGrantChallenge.
 		var sawAgree bool
-		expectedEnc, _, err := (devicesec.Pin{Account: acct, Domain: dom, Genesis: gen}).GrantChallenge(states[1], phone.id)
+		expectedEnc, _, _, err := (devicesec.Pin{Account: acct, Domain: dom, Genesis: gen}).PQGrantChallenge(states[1], phone.id, phone.mlkemPub)
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, ef := range effs {
 			if ka := ef.GetSecurity().GetSecurityKeyAgree(); ka != nil {
 				sawAgree = true
-				if !bytes.Equal(ka.PeerPublic, expectedEnc[:]) {
+				if !bytes.Equal(ka.PeerPublic, expectedEnc) {
 					t.Fatalf("KeyAgree PeerPublic mismatch")
 				}
 			}
@@ -512,11 +638,12 @@ func TestEngineGatesErrorsUnknownFieldsAndRecoveryBoundary(t *testing.T) {
 		InlineCrypto: true,
 	})
 	effs := eng.ApplyRecord(nowMs+100, RecordUpdate{
-		Account: acct,
-		Domain:  dom[:],
-		Genesis: gen[:],
-		States:  rawStates,
-		Lease:   leaseRaw,
+		Account:      acct,
+		Domain:       dom[:],
+		Genesis:      gen[:],
+		States:       rawStates,
+		Lease:        leaseRaw,
+		SelfMLKemPub: phone.mlkemPub,
 	})
 	executeHostEffects(t, eng, phone, nowMs+100, effs)
 
@@ -536,7 +663,7 @@ func TestEngineGatesErrorsUnknownFieldsAndRecoveryBoundary(t *testing.T) {
 	skewEng := NewEngine(pool, 0)
 	skewEng.Configure(&corev1.SecurityConfigEvent{Account: acct, DeviceId: phone.id, InlineCrypto: true})
 	executeHostEffects(t, skewEng, phone, nowMs-int64(devicesec.MaxClockSkew)-100, skewEng.ApplyRecord(nowMs-int64(devicesec.MaxClockSkew)-100, RecordUpdate{
-		Account: acct, Domain: dom[:], Genesis: gen[:], States: rawStates, Lease: leaseRaw,
+		Account: acct, Domain: dom[:], Genesis: gen[:], States: rawStates, Lease: leaseRaw, SelfMLKemPub: phone.mlkemPub,
 	}))
 	if err := skewEng.CanSeal(nowMs - int64(devicesec.MaxClockSkew) - 100); !errors.Is(err, ErrClockSkewed) || StructuredErrorCode(err) != corev1.SecurityErrorCode_SECURITY_ERROR_CODE_CLOCK_SKEWED {
 		t.Fatalf("expected ErrClockSkewed, got %v", err)
@@ -627,34 +754,22 @@ func TestEngineGatesErrorsUnknownFieldsAndRecoveryBoundary(t *testing.T) {
 	newPhone := newTestIdentity(t, 4)
 	newRec := newTestIdentity(t, 5)
 	sec3 := bytes.Repeat([]byte{0x66}, 32)
-	recU, err := devicesec.NewRecovery(states[1], newPhone.member(devicesec.Client), []devicesec.Member{machine.member(devicesec.Machine), newPhone.member(devicesec.Client)}, sec3, [32]byte(newRec.edP), uint64(nowMs+20), stdHPKESender{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	rsb, _ := recU.SigningBytes()
-	recU.Signature = ed25519.Sign(newPhone.ed, rsb)
-	recRaw, err := recU.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
-	recParsed, err := devicesec.ParseState(recRaw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	stmtU, err := devicesec.NewRecoveryStatement(states[1], recParsed, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	stmtSB, _ := stmtU.SigningBytes()
-	stmtU.Signature = ed25519.Sign(rec.ed, stmtSB)
-	stmtRaw, err := stmtU.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
-	recLease, _ := devicesec.NewLease(recParsed, uint64(nowMs+20))
-	rlb, _ := recLease.SigningBytes()
-	recLease.Signature = ed25519.Sign(newPhone.ed, rlb)
-	recLeaseRaw, _ := recLease.MarshalBinary()
+	s1Hash, _ := states[1].Hash()
+	recCore := states[1].Core
+	recCore.Epoch = states[1].Core.Epoch + 1
+	recCore.Parent = s1Hash
+	recCore.ContentEpoch = states[1].Core.ContentEpoch + 1
+	recCore.IssuedAt = uint64(nowMs + 20)
+	recCore.AuthorityID = newPhone.id
+	recCore.AuthorityPQHash = newPhone.mldsaPubHash
+	recCore.RecoveryEd = [32]byte(newRec.edP)
+	recCore.RecoveryPQHash = newRec.mldsaPubHash
+	recCore.Members = []devicesec.Member{machine.member(devicesec.Machine), newPhone.member(devicesec.Client)}
+	recCore.Removed = append(slices.Clone(states[1].Core.Removed), phone.id)
+	recActors := map[string]testIdentity{machine.id: machine, newPhone.id: newPhone}
+	recParsed, recRaw := buildTestPQState(t, recCore, sec3, nil, recActors, newPhone, newPhone.mldsaPub, newRec.mldsaPub)
+	_, stmtRaw := buildTestPQRecoveryStatement(t, states[1], recParsed, rec)
+	_, recLeaseRaw := buildTestPQLease(t, recParsed, newPhone, uint64(nowMs+20))
 
 	recEng := NewEngine(pool, 0)
 	recEng.Configure(&corev1.SecurityConfigEvent{Account: acct, DeviceId: newPhone.id, InlineCrypto: true})
@@ -665,6 +780,7 @@ func TestEngineGatesErrorsUnknownFieldsAndRecoveryBoundary(t *testing.T) {
 		States:         append(slices.Clone(rawStates), recRaw),
 		RecoveryProofs: [][]byte{stmtRaw},
 		Lease:          recLeaseRaw,
+		SelfMLKemPub:   newPhone.mlkemPub,
 	}))
 	recEng.SeedSessionKey("sess-old", seed)
 
@@ -688,19 +804,22 @@ func TestEngineGatesErrorsUnknownFieldsAndRecoveryBoundary(t *testing.T) {
 
 	// 5. PrevSecret continuity mismatch rejected when extending chain with a real member addition.
 	extra := newTestIdentity(t, 9)
-	badNext, err := devicesec.NewMembershipState(recParsed, append(slices.Clone(recParsed.Core.Members), extra.member(devicesec.Client)), recParsed.Core.Removed, bytes.Repeat([]byte{0xee}, 32), bytes.Repeat([]byte{0x77}, 32), uint64(nowMs+30), stdHPKESender{}, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	bnb, _ := badNext.SigningBytes()
-	badNext.Signature = ed25519.Sign(newPhone.ed, bnb)
-	badRaw, _ := badNext.MarshalBinary()
+	recHash, _ := recParsed.Hash()
+	badCore := recParsed.Core
+	badCore.Epoch = recParsed.Core.Epoch + 1
+	badCore.Parent = recHash
+	badCore.ContentEpoch = recParsed.Core.ContentEpoch + 1
+	badCore.IssuedAt = uint64(nowMs + 30)
+	badCore.Members = append(slices.Clone(recParsed.Core.Members), extra.member(devicesec.Client))
+	badActors := map[string]testIdentity{machine.id: machine, newPhone.id: newPhone, extra.id: extra}
+	_, badRaw := buildTestPQState(t, badCore, bytes.Repeat([]byte{0x77}, 32), bytes.Repeat([]byte{0xee}, 32), badActors, newPhone, nil, nil)
 	executeHostEffects(t, recEng, newPhone, nowMs+200, recEng.ApplyRecord(nowMs+200, RecordUpdate{
 		Account:        acct,
 		Domain:         dom[:],
 		Genesis:        gen[:],
 		States:         append(append(slices.Clone(rawStates), recRaw), badRaw),
 		RecoveryProofs: [][]byte{stmtRaw},
+		SelfMLKemPub:   newPhone.mlkemPub,
 	}))
 	if recEng.Snapshot().IsMember {
 		t.Fatalf("expected PrevSecret continuity mismatch to reject member state, recordErr=%q", recEng.recordErr)
@@ -714,17 +833,15 @@ func TestEngineRecoveryContentKeysAndNonEventUnavailable(t *testing.T) {
 	// Add a secondary retained client before recovery so recovery removes phone while keeping retained.
 	retained := newTestIdentity(t, 6)
 	sec2Ret := bytes.Repeat([]byte{0x2b}, 32)
-	sRetU, err := devicesec.NewMembershipState(states[1], []devicesec.Member{phone.member(devicesec.Client), machine.member(devicesec.Machine), retained.member(devicesec.Client)}, nil, sec2, sec2Ret, uint64(nowMs+15), stdHPKESender{}, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	sRetSB, _ := sRetU.SigningBytes()
-	sRetU.Signature = ed25519.Sign(phone.ed, sRetSB)
-	sRetRaw, _ := sRetU.MarshalBinary()
-	sRetParsed, err := devicesec.ParseState(sRetRaw)
-	if err != nil {
-		t.Fatal(err)
-	}
+	s1Hash, _ := states[1].Hash()
+	sRetCore := states[1].Core
+	sRetCore.Epoch = states[1].Core.Epoch + 1
+	sRetCore.Parent = s1Hash
+	sRetCore.ContentEpoch = states[1].Core.ContentEpoch + 1
+	sRetCore.IssuedAt = uint64(nowMs + 15)
+	sRetCore.Members = []devicesec.Member{phone.member(devicesec.Client), machine.member(devicesec.Machine), retained.member(devicesec.Client)}
+	retActors := map[string]testIdentity{phone.id: phone, machine.id: machine, retained.id: retained}
+	sRetParsed, sRetRaw := buildTestPQState(t, sRetCore, sec2Ret, sec2, retActors, phone, nil, nil)
 	baseRaw := append(slices.Clone(rawStates), sRetRaw)
 
 	// Seal both a pre-recovery Event and a pre-recovery Prefs object at sRetParsed.
@@ -757,22 +874,21 @@ func TestEngineRecoveryContentKeysAndNonEventUnavailable(t *testing.T) {
 	newPhone := newTestIdentity(t, 4)
 	newRec := newTestIdentity(t, 5)
 	sec3 := bytes.Repeat([]byte{0x66}, 32)
-	recU, err := devicesec.NewRecovery(sRetParsed, newPhone.member(devicesec.Client), []devicesec.Member{machine.member(devicesec.Machine), newPhone.member(devicesec.Client), retained.member(devicesec.Client)}, sec3, [32]byte(newRec.edP), uint64(nowMs+20), stdHPKESender{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	rsb, _ := recU.SigningBytes()
-	recU.Signature = ed25519.Sign(newPhone.ed, rsb)
-	recRaw, _ := recU.MarshalBinary()
-	recParsed, _ := devicesec.ParseState(recRaw)
-	stmtU, _ := devicesec.NewRecoveryStatement(sRetParsed, recParsed, rand.Reader)
-	stmtSB, _ := stmtU.SigningBytes()
-	stmtU.Signature = ed25519.Sign(rec.ed, stmtSB)
-	stmtRaw, _ := stmtU.MarshalBinary()
-	recLease, _ := devicesec.NewLease(recParsed, uint64(nowMs+20))
-	rlb, _ := recLease.SigningBytes()
-	recLease.Signature = ed25519.Sign(newPhone.ed, rlb)
-	recLeaseRaw, _ := recLease.MarshalBinary()
+	recCore := sRetParsed.Core
+	recCore.Epoch = sRetParsed.Core.Epoch + 1
+	recCore.Parent = shRet
+	recCore.ContentEpoch = sRetParsed.Core.ContentEpoch + 1
+	recCore.IssuedAt = uint64(nowMs + 20)
+	recCore.AuthorityID = newPhone.id
+	recCore.AuthorityPQHash = newPhone.mldsaPubHash
+	recCore.RecoveryEd = [32]byte(newRec.edP)
+	recCore.RecoveryPQHash = newRec.mldsaPubHash
+	recCore.Members = []devicesec.Member{machine.member(devicesec.Machine), newPhone.member(devicesec.Client), retained.member(devicesec.Client)}
+	recCore.Removed = append(slices.Clone(sRetParsed.Core.Removed), phone.id)
+	recActors := map[string]testIdentity{machine.id: machine, newPhone.id: newPhone, retained.id: retained}
+	recParsed, recRaw := buildTestPQState(t, recCore, sec3, nil, recActors, newPhone, newPhone.mldsaPub, newRec.mldsaPub)
+	_, stmtRaw := buildTestPQRecoveryStatement(t, sRetParsed, recParsed, rec)
+	_, recLeaseRaw := buildTestPQLease(t, recParsed, newPhone, uint64(nowMs+20))
 	pool := &entropy.Pool{}
 
 	// (b) Without ContentKeys, pre-recovery historical Prefs/DeviceMeta also report ErrRecoveryHistoryUnavailable.
@@ -785,6 +901,7 @@ func TestEngineRecoveryContentKeysAndNonEventUnavailable(t *testing.T) {
 		States:         append(slices.Clone(baseRaw), recRaw),
 		RecoveryProofs: [][]byte{stmtRaw},
 		Lease:          recLeaseRaw,
+		SelfMLKemPub:   newPhone.mlkemPub,
 	}))
 	var noKeysRes []OpenResult
 	noKeysEng.OpenBatch(nowMs+100, []OpenItem{{Env: oldPrefs, ExpectedPurpose: devicesec.Prefs, RequestID: "project-prefs", Seq: 1, History: true}}, func(r []OpenResult) {
@@ -805,6 +922,7 @@ func TestEngineRecoveryContentKeysAndNonEventUnavailable(t *testing.T) {
 		States:         append(slices.Clone(baseRaw), recRaw),
 		RecoveryProofs: [][]byte{stmtRaw},
 		Lease:          recLeaseRaw,
+		SelfMLKemPub:   retained.mlkemPub,
 		ContentKeys: []ContentKey{
 			{ContentEpoch: sRetParsed.Core.ContentEpoch, Secret: sec2Ret},
 			{ContentEpoch: recParsed.Core.ContentEpoch, Secret: bytes.Repeat([]byte{0x99}, 32)},
@@ -841,32 +959,28 @@ func TestEngineApplyRecordGuardsTransientErrorAndRemovedHistory(t *testing.T) {
 	seed := bytes.Repeat([]byte{0x77}, 32)
 	removedClient := newTestIdentity(t, 8)
 	sec2b := bytes.Repeat([]byte{0x44}, 32)
-	s2U, err := devicesec.NewMembershipState(states[1], []devicesec.Member{phone.member(devicesec.Client), machine.member(devicesec.Machine), removedClient.member(devicesec.Client)}, nil, sec2, sec2b, uint64(nowMs+15), stdHPKESender{}, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	s2SB, _ := s2U.SigningBytes()
-	s2U.Signature = ed25519.Sign(phone.ed, s2SB)
-	s2Raw, _ := s2U.MarshalBinary()
-	s2Parsed, _ := devicesec.ParseState(s2Raw)
+	s1Hash, _ := states[1].Hash()
+	s2Core := states[1].Core
+	s2Core.Epoch = states[1].Core.Epoch + 1
+	s2Core.Parent = s1Hash
+	s2Core.ContentEpoch = states[1].Core.ContentEpoch + 1
+	s2Core.IssuedAt = uint64(nowMs + 15)
+	s2Core.Members = []devicesec.Member{phone.member(devicesec.Client), machine.member(devicesec.Machine), removedClient.member(devicesec.Client)}
+	actors := map[string]testIdentity{phone.id: phone, machine.id: machine, removedClient.id: removedClient}
+	s2Parsed, s2Raw := buildTestPQState(t, s2Core, sec2b, sec2, actors, phone, nil, nil)
 	oldEv := sealEventProto(t, machine, dom, s2Parsed, sec2b, seed, acct, "sess-rem", 1, uint64(nowMs+15), "before removal")
 
 	sec3 := bytes.Repeat([]byte{0x55}, 32)
-	remU, err := devicesec.NewMembershipState(s2Parsed, []devicesec.Member{phone.member(devicesec.Client), machine.member(devicesec.Machine)}, []string{removedClient.id}, sec2b, sec3, uint64(nowMs+20), stdHPKESender{}, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	rsb, _ := remU.SigningBytes()
-	remU.Signature = ed25519.Sign(phone.ed, rsb)
-	remRaw, err := remU.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
-	remParsed, _ := devicesec.ParseState(remRaw)
-	remLease, _ := devicesec.NewLease(remParsed, uint64(nowMs+20))
-	rlb, _ := remLease.SigningBytes()
-	remLease.Signature = ed25519.Sign(phone.ed, rlb)
-	remLeaseRaw, _ := remLease.MarshalBinary()
+	s2Hash, _ := s2Parsed.Hash()
+	remCore := s2Parsed.Core
+	remCore.Epoch = s2Parsed.Core.Epoch + 1
+	remCore.Parent = s2Hash
+	remCore.ContentEpoch = s2Parsed.Core.ContentEpoch + 1
+	remCore.IssuedAt = uint64(nowMs + 20)
+	remCore.Members = []devicesec.Member{phone.member(devicesec.Client), machine.member(devicesec.Machine)}
+	remCore.Removed = []string{removedClient.id}
+	remParsed, remRaw := buildTestPQState(t, remCore, sec3, sec2b, actors, phone, nil, nil)
+	_, remLeaseRaw := buildTestPQLease(t, remParsed, phone, uint64(nowMs+20))
 
 	pool := &entropy.Pool{}
 	eng := NewEngine(pool, 0)
@@ -874,12 +988,13 @@ func TestEngineApplyRecordGuardsTransientErrorAndRemovedHistory(t *testing.T) {
 
 	// Zero-op with PushSeq 2 advances, PushSeq 1 and unsequenced PushSeq 0 are ignored.
 	executeHostEffects(t, eng, phone, nowMs+100, eng.ApplyRecord(nowMs+100, RecordUpdate{
-		PushSeq: 2,
-		Account: acct,
-		Domain:  dom[:],
-		Genesis: gen[:],
-		States:  rawStates,
-		Lease:   leaseRaw,
+		PushSeq:      2,
+		Account:      acct,
+		Domain:       dom[:],
+		Genesis:      gen[:],
+		States:       rawStates,
+		Lease:        leaseRaw,
+		SelfMLKemPub: phone.mlkemPub,
 	}))
 	if effs := eng.ApplyRecord(nowMs+101, RecordUpdate{PushSeq: 1, Cleared: true}); len(effs) != 0 || !eng.Snapshot().IsMember {
 		t.Fatalf("expected stale PushSeq=1 overwrite to be ignored")
@@ -896,11 +1011,12 @@ func TestEngineApplyRecordGuardsTransientErrorAndRemovedHistory(t *testing.T) {
 
 	// Monotonic chain guard rejects shorter epoch even on fresh PushSeq.
 	eng.ApplyRecord(nowMs+104, RecordUpdate{
-		PushSeq: 4,
-		Account: acct,
-		Domain:  dom[:],
-		Genesis: gen[:],
-		States:  rawStates[:1],
+		PushSeq:      4,
+		Account:      acct,
+		Domain:       dom[:],
+		Genesis:      gen[:],
+		States:       rawStates[:1],
+		SelfMLKemPub: phone.mlkemPub,
 	})
 	if eng.Snapshot().HeadEpoch != states[1].Core.Epoch {
 		t.Fatalf("expected monotonic chain guard to keep epoch %d, got %d", states[1].Core.Epoch, eng.Snapshot().HeadEpoch)
@@ -910,12 +1026,13 @@ func TestEngineApplyRecordGuardsTransientErrorAndRemovedHistory(t *testing.T) {
 	remEng := NewEngine(pool, 0)
 	remEng.Configure(&corev1.SecurityConfigEvent{Account: acct, DeviceId: removedClient.id, InlineCrypto: true})
 	applyEffs := remEng.ApplyRecord(nowMs+110, RecordUpdate{
-		PushSeq: 5,
-		Account: acct,
-		Domain:  dom[:],
-		Genesis: gen[:],
-		States:  append(append(slices.Clone(rawStates), s2Raw), remRaw),
-		Lease:   remLeaseRaw,
+		PushSeq:      5,
+		Account:      acct,
+		Domain:       dom[:],
+		Genesis:      gen[:],
+		States:       append(append(slices.Clone(rawStates), s2Raw), remRaw),
+		Lease:        remLeaseRaw,
+		SelfMLKemPub: removedClient.mlkemPub,
 	})
 	executeHostEffects(t, remEng, removedClient, nowMs+110, applyEffs)
 	if remEng.Snapshot().IsMember {
@@ -949,11 +1066,12 @@ func TestEngineOverrideSessionSeedAndNotifyOpening(t *testing.T) {
 	eng := NewEngine(pool, 0)
 	eng.Configure(&corev1.SecurityConfigEvent{Account: acct, DeviceId: phone.id, InlineCrypto: true})
 	executeHostEffects(t, eng, phone, nowMs+100, eng.ApplyRecord(nowMs+100, RecordUpdate{
-		Account: acct,
-		Domain:  dom[:],
-		Genesis: gen[:],
-		States:  rawStates,
-		Lease:   leaseRaw,
+		Account:      acct,
+		Domain:       dom[:],
+		Genesis:      gen[:],
+		States:       rawStates,
+		Lease:        leaseRaw,
+		SelfMLKemPub: phone.mlkemPub,
 	}))
 
 	overrideSeed := bytes.Repeat([]byte{0x5a}, 32)
@@ -1064,51 +1182,49 @@ func TestDevicesecVerifyTransitionAndSecurityGates(t *testing.T) {
 	nowMs := int64(1_700_000_000_000)
 	acct, dom, gen, phone, machine, rec, _, sec2, rawStates, leaseRaw, states := makeGenesisAndTwoStateRecord(t, uint64(nowMs))
 
-	// 1. VerifyTransition across multi-epoch, bad signer, and recovery transitions.
+	// 1. VerifyTransitionWithPQ across multi-epoch, bad signer, and recovery transitions.
 	extra := newTestIdentity(t, 5)
 	sec3 := bytes.Repeat([]byte{0x44}, 32)
-	s3U, err := devicesec.NewPairState(states[1], extra.member(devicesec.Client), extra.xPub[:], sec2, sec3, uint64(nowMs+20), stdHPKESender{}, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	s3SB, _ := s3U.SigningBytes()
-	s3 := s3U
-	s3.Signature = ed25519.Sign(phone.ed, s3SB)
-	s3Raw, _ := s3.MarshalBinary()
-	s3Parsed, err := devicesec.ParseState(s3Raw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := devicesec.VerifyTransition(states[1], s3Parsed, nil); err != nil || s3Parsed.Core.Epoch != 3 {
-		t.Fatalf("expected multi-epoch VerifyTransition to succeed, got %v (epoch=%d)", err, s3Parsed.Core.Epoch)
+	s1Hash, _ := states[1].Hash()
+	s3Core := states[1].Core
+	s3Core.Epoch = states[1].Core.Epoch + 1
+	s3Core.Parent = s1Hash
+	s3Core.ContentEpoch = states[1].Core.ContentEpoch + 1
+	s3Core.IssuedAt = uint64(nowMs + 20)
+	s3Core.Members = []devicesec.Member{phone.member(devicesec.Client), machine.member(devicesec.Machine), extra.member(devicesec.Client)}
+	s3Actors := map[string]testIdentity{phone.id: phone, machine.id: machine, extra.id: extra}
+	s3Parsed, _ := buildTestPQState(t, s3Core, sec3, sec2, s3Actors, phone, nil, nil)
+	pqKeys := devicesec.ChainPQKeys{AuthorityPQPub: phone.mldsaPub, RecoveryPQPub: rec.mldsaPub}
+	if err := devicesec.VerifyTransitionWithPQ(states[1], s3Parsed, nil, &pqKeys); err != nil || s3Parsed.Core.Epoch != 3 {
+		t.Fatalf("expected multi-epoch VerifyTransitionWithPQ to succeed, got %v (epoch=%d)", err, s3Parsed.Core.Epoch)
 	}
 
-	badS3 := s3U
-	badS3.Signature = ed25519.Sign(machine.ed, s3SB)
-	badS3Raw, _ := badS3.MarshalBinary()
-	badS3Parsed, _ := devicesec.ParseState(badS3Raw)
-	if err := devicesec.VerifyTransition(states[1], badS3Parsed, nil); !errors.Is(err, devicesec.ErrUntrusted) {
+	badS3Parsed, _ := buildTestPQState(t, s3Core, sec3, sec2, s3Actors, machine, nil, nil)
+	badKeys := devicesec.ChainPQKeys{AuthorityPQPub: phone.mldsaPub, RecoveryPQPub: rec.mldsaPub}
+	if err := devicesec.VerifyTransitionWithPQ(states[1], badS3Parsed, nil, &badKeys); !errors.Is(err, devicesec.ErrUntrusted) {
 		t.Fatalf("expected untrusted error for unauthorized signer, got %v", err)
 	}
 
 	newPhone := newTestIdentity(t, 6)
 	newRec := newTestIdentity(t, 7)
-	recU, err := devicesec.NewRecovery(states[1], newPhone.member(devicesec.Client), []devicesec.Member{machine.member(devicesec.Machine), newPhone.member(devicesec.Client)}, sec3, [32]byte(newRec.edP), uint64(nowMs+30), stdHPKESender{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	recSB, _ := recU.SigningBytes()
-	recU.Signature = ed25519.Sign(newPhone.ed, recSB)
-	recRaw, _ := recU.MarshalBinary()
-	recParsed, _ := devicesec.ParseState(recRaw)
-	stmtU, _ := devicesec.NewRecoveryStatement(states[1], recParsed, rand.Reader)
-	stmtSB, _ := stmtU.SigningBytes()
-	stmtU.Signature = ed25519.Sign(rec.ed, stmtSB)
-	stmtRaw, _ := stmtU.MarshalBinary()
-	stmtParsed, _ := devicesec.ParseRecoveryStatement(stmtRaw)
+	recCore := states[1].Core
+	recCore.Epoch = states[1].Core.Epoch + 1
+	recCore.Parent = s1Hash
+	recCore.ContentEpoch = states[1].Core.ContentEpoch + 1
+	recCore.IssuedAt = uint64(nowMs + 30)
+	recCore.AuthorityID = newPhone.id
+	recCore.AuthorityPQHash = newPhone.mldsaPubHash
+	recCore.RecoveryEd = [32]byte(newRec.edP)
+	recCore.RecoveryPQHash = newRec.mldsaPubHash
+	recCore.Members = []devicesec.Member{machine.member(devicesec.Machine), newPhone.member(devicesec.Client)}
+	recCore.Removed = append(slices.Clone(states[1].Core.Removed), phone.id)
+	recActors := map[string]testIdentity{machine.id: machine, newPhone.id: newPhone}
+	recParsed, _ := buildTestPQState(t, recCore, sec3, nil, recActors, newPhone, newPhone.mldsaPub, newRec.mldsaPub)
+	stmtParsed, _ := buildTestPQRecoveryStatement(t, states[1], recParsed, rec)
 
-	if err := devicesec.VerifyTransition(states[1], recParsed, &stmtParsed); err != nil || recParsed.Core.Epoch != 3 {
-		t.Fatalf("expected recovery VerifyTransition to succeed, got %v (epoch=%d)", err, recParsed.Core.Epoch)
+	recKeys := devicesec.ChainPQKeys{AuthorityPQPub: phone.mldsaPub, RecoveryPQPub: rec.mldsaPub}
+	if err := devicesec.VerifyTransitionWithPQ(states[1], recParsed, &stmtParsed, &recKeys); err != nil || recParsed.Core.Epoch != 3 {
+		t.Fatalf("expected recovery VerifyTransitionWithPQ to succeed, got %v (epoch=%d)", err, recParsed.Core.Epoch)
 	}
 
 	// 2. Dynamic clock skew clearance + SealEnvelope scope check + OpenBatch(History: true) control rejection.
@@ -1118,7 +1234,7 @@ func TestDevicesecVerifyTransitionAndSecurityGates(t *testing.T) {
 	eng := NewEngine(pool, 0)
 	eng.Configure(&corev1.SecurityConfigEvent{Account: acct, DeviceId: phone.id, InlineCrypto: true})
 	executeHostEffects(t, eng, phone, skewedNow, eng.ApplyRecord(skewedNow, RecordUpdate{
-		Account: acct, Domain: dom[:], Genesis: gen[:], States: rawStates, Lease: leaseRaw,
+		Account: acct, Domain: dom[:], Genesis: gen[:], States: rawStates, Lease: leaseRaw, SelfMLKemPub: phone.mlkemPub,
 	}))
 	if !eng.Snapshot().ClockSkewed {
 		t.Fatalf("expected ClockSkewed=true in past window")
@@ -1166,7 +1282,7 @@ func TestRetiredHistoryEnvelopeRejectedWithoutMutatingVerifiedState(t *testing.T
 	eng := NewEngine(pool, 0)
 	eng.Configure(&corev1.SecurityConfigEvent{Account: acct, DeviceId: phone.id, InlineCrypto: true})
 	executeHostEffects(t, eng, phone, nowMs+100, eng.ApplyRecord(nowMs+100, RecordUpdate{
-		Account: acct, Domain: dom[:], Genesis: gen[:], States: rawStates, Lease: leaseRaw,
+		Account: acct, Domain: dom[:], Genesis: gen[:], States: rawStates, Lease: leaseRaw, SelfMLKemPub: phone.mlkemPub,
 	}))
 
 	// Seal valid current SessionKey (seq=1) and SessionMeta (seq=2) and verify opening them succeeds.
@@ -1268,7 +1384,7 @@ func TestPairingUnknownFieldBoundaries(t *testing.T) {
 	}
 	dmWithUnknown := append(append([]byte(nil), dmRaw...), 0xb8, 0x3e, 0x01) // tag 999 varint 1
 	hdrBytes, err := proto.Marshal(&v1.Header{
-		Version:     1,
+		Version:     2,
 		Kind:        v1.PayloadKind_PAYLOAD_KIND_PAIRING,
 		RequestId:   pairingID,
 		Seq:         joinerMetaHeaderSeq,
@@ -1282,14 +1398,27 @@ func TestPairingUnknownFieldBoundaries(t *testing.T) {
 		t.Fatal(err)
 	}
 	envMeta := &v1.Envelope{Header: hdrBytes, Nonce: nonce, Ciphertext: ctMeta}
-	gotMeta := openJoinerMetaEnvelope(pairKey, pairingID, 1, envMeta)
+	gotMeta := openJoinerMetaEnvelope(pairKey, pairingID, envMeta)
 	if gotMeta == nil || gotMeta.Name != "iPhone" || !devicesec.HasUnknownFields(gotMeta) {
 		t.Fatalf("expected openJoinerMetaEnvelope to accept unknown fields in DeviceMeta, got %+v", gotMeta)
 	}
 
+	// Classic v1 pairing header version must be rejected.
+	v1HdrBytes, _ := proto.Marshal(&v1.Header{
+		Version:     1,
+		Kind:        v1.PayloadKind_PAYLOAD_KIND_PAIRING,
+		RequestId:   pairingID,
+		Seq:         joinerMetaHeaderSeq,
+		Compression: v1.Compression_COMPRESSION_NONE,
+	})
+	ctV1Hdr, _ := sealPairingEnvelopeAESGCM(pairKey, nonce, v1HdrBytes, dmRaw)
+	if openJoinerMetaEnvelope(pairKey, pairingID, &v1.Envelope{Header: v1HdrBytes, Nonce: nonce, Ciphertext: ctV1Hdr}) != nil {
+		t.Fatal("expected openJoinerMetaEnvelope to reject classic v1 pairing header")
+	}
+
 	hdrWithUnknown := append(append([]byte(nil), hdrBytes...), 0xb8, 0x3e, 0x01)
 	ctBadHdr, _ := sealPairingEnvelopeAESGCM(pairKey, nonce, hdrWithUnknown, dmRaw)
-	if openJoinerMetaEnvelope(pairKey, pairingID, 1, &v1.Envelope{Header: hdrWithUnknown, Nonce: nonce, Ciphertext: ctBadHdr}) != nil {
+	if openJoinerMetaEnvelope(pairKey, pairingID, &v1.Envelope{Header: hdrWithUnknown, Nonce: nonce, Ciphertext: ctBadHdr}) != nil {
 		t.Fatal("expected openJoinerMetaEnvelope to reject unknown fields in Header")
 	}
 
@@ -1298,7 +1427,7 @@ func TestPairingUnknownFieldBoundaries(t *testing.T) {
 	if err := proto.Unmarshal(append(rawMetaEnv, 0xb8, 0x3e, 0x01), &metaEnvOuterUnknown); err != nil {
 		t.Fatal(err)
 	}
-	if openJoinerMetaEnvelope(pairKey, pairingID, 1, &metaEnvOuterUnknown) != nil {
+	if openJoinerMetaEnvelope(pairKey, pairingID, &metaEnvOuterUnknown) != nil {
 		t.Fatal("expected openJoinerMetaEnvelope to reject unknown fields in outer Envelope")
 	}
 
@@ -1312,7 +1441,7 @@ func TestPairingUnknownFieldBoundaries(t *testing.T) {
 	task := &pollJoinTask{pairingID: pairingID, sess: sess}
 
 	payloadHdrBytes, _ := proto.Marshal(&v1.Header{
-		Version:     1,
+		Version:     2,
 		Kind:        v1.PayloadKind_PAYLOAD_KIND_PAIRING,
 		RequestId:   pairingID,
 		Seq:         0,

@@ -74,12 +74,24 @@ func TestOpenRejectsTampering(t *testing.T) {
 
 func TestOpenRejectsOtherVersion(t *testing.T) {
 	key := NewKey()
-	env, err := Seal(key, &pb.Header{Version: VersionPQ + 1, Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING}, nil)
+	// Seal rejects both retired v1 and future versions.
+	for _, ver := range []uint32{1, Version + 1} {
+		if _, err := Seal(key, &pb.Header{Version: ver, Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING}, []byte("hello")); !errors.Is(err, ErrVersion) {
+			t.Fatalf("Seal version %d: err = %v, want ErrVersion", ver, err)
+		}
+	}
+	// Open rejects forged/legacy v1 and future-version envelopes even with a valid GCM tag.
+	aead, err := newGCM(key)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := Open(key, env); !errors.Is(err, ErrVersion) {
-		t.Fatalf("err = %v", err)
+	for _, ver := range []uint32{1, Version + 1} {
+		header, _ := proto.MarshalOptions{Deterministic: true}.Marshal(&pb.Header{Version: ver, Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING})
+		nonce := make([]byte, 12)
+		env := &pb.Envelope{Header: header, Nonce: nonce, Ciphertext: aead.Seal(nil, nonce, []byte("hello"), header)}
+		if _, _, err := Open(key, env); !errors.Is(err, ErrVersion) {
+			t.Fatalf("Open version %d: err = %v, want ErrVersion", ver, err)
+		}
 	}
 }
 
@@ -158,66 +170,67 @@ type vectors struct {
 }
 
 func TestVectors(t *testing.T) {
+	const path = "testdata/vectors.json"
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want vectors
+	if err := json.Unmarshal(raw, &want); err != nil {
+		t.Fatal(err)
+	}
 	root := bytes.Repeat([]byte{0x42}, KeySize)
 	k, err := Derive(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var v vectors
-	v.Root = hex.EncodeToString(root)
-	v.AccountPublicKey = hex.EncodeToString(k.AccountPublicKey())
-	v.DeviceID = DeviceID(k.AccountPublicKey())
-	v.Secret = Secret{Root: root, Server: "https://ra.example.com"}.String()
+	secret := Secret{Root: root, Server: "https://ra.example.com"}.String()
+	if hex.EncodeToString(root) != want.Root ||
+		hex.EncodeToString(k.AccountPublicKey()) != want.AccountPublicKey ||
+		DeviceID(k.AccountPublicKey()) != want.DeviceID ||
+		secret != want.Secret {
+		t.Fatal("root/account/secret vector mismatch")
+	}
 	reg := []byte("registration")
-	v.RegisterSignature.Message = hex.EncodeToString(reg)
-	v.RegisterSignature.Signature = hex.EncodeToString(k.SignRegistration(reg))
-
-	ip, jp := bytes.Repeat([]byte{0x11}, 32), bytes.Repeat([]byte{0x22}, 32)
-	ik, _ := pairKeyFrom(ip)
-	jk, _ := pairKeyFrom(jp)
-	pv := &v.Pairing
-	pv.InitiatorPrivate, pv.JoinerPrivate = hex.EncodeToString(ip), hex.EncodeToString(jp)
-	pv.InitiatorPublic, pv.JoinerPublic = hex.EncodeToString(ik.Public()), hex.EncodeToString(jk.Public())
-	pv.PairingID, pv.JoinerKind = "0123456789abcdef0123456789abcdef", 2
-	tr := devicesec.PairTranscript(pv.PairingID, ik.Public(), jk.Public(), pv.JoinerKind)
-	pv.Transcript = hex.EncodeToString(tr)
-	ps, err := ik.Derive(jk.Public(), tr)
-	if err != nil {
-		t.Fatal(err)
+	if hex.EncodeToString(reg) != want.RegisterSignature.Message ||
+		hex.EncodeToString(k.SignRegistration(reg)) != want.RegisterSignature.Signature {
+		t.Fatal("register signature vector mismatch")
 	}
-	pv.SAS, pv.Key = hex.EncodeToString(ps.SAS[:]), hex.EncodeToString(ps.Key)
-	pv.Emoji = devicesec.SASEmoji[:]
-
-	const path = "testdata/vectors.json"
-
-	got, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		t.Fatal(err)
+	if len(want.Pairing.Emoji) != len(devicesec.SASEmoji) {
+		t.Fatalf("emoji table len = %d", len(want.Pairing.Emoji))
 	}
-	got = append(got, '\n')
-	if *update {
-		if err := os.WriteFile(path, got, 0o644); err != nil {
-			t.Fatal(err)
+	for i, e := range devicesec.SASEmoji {
+		if want.Pairing.Emoji[i] != e {
+			t.Fatalf("emoji[%d] = %q, want %q", i, e, want.Pairing.Emoji[i])
 		}
-	}
-	want, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(got, want) {
-		t.Fatalf("%s is out of date; run go test ./internal/e2e -update", path)
 	}
 }
 
 func TestPairing(t *testing.T) {
-	init, _ := NewPairKey()
-	join, _ := NewPairKey()
-	tr := devicesec.PairTranscript("pid", init.Public(), join.Public(), 2)
-	a, err := init.Derive(join.Public(), tr)
+	initKey, err := NewPairKeyPQ()
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := join.Derive(init.Public(), tr)
+	trust := bytes.Repeat([]byte{0x11}, 96)
+	var rI, rJ [32]byte
+	rI[0], rJ[0] = 0xaa, 0xbb
+	commit := devicesec.PairPQCommit(initKey.Public(), trust, rI)
+	devEd, devX, devMLKEM := bytes.Repeat([]byte{0x01}, 32), bytes.Repeat([]byte{0x02}, 32), bytes.Repeat([]byte{0x03}, devicesec.MLKEM768PublicKeySize)
+	info := devicesec.PairPQHPKEInfo("pid", commit, initKey.Public(), trust, 2, devEd, devX, devMLKEM)
+	enc, ssJ, err := EncapsulatePairPQ(initKey.Public(), info)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ssI, err := initKey.Decapsulate(enc, info)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := devicesec.PairPQTranscript("pid", commit, initKey.Public(), trust, enc, 2, devEd, devX, devMLKEM)
+	a, err := devicesec.DerivePQPairSecrets(ssI, tr, rI, rJ)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := devicesec.DerivePQPairSecrets(ssJ, tr, rI, rJ)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -225,13 +238,26 @@ func TestPairing(t *testing.T) {
 		t.Fatal("sides disagree")
 	}
 	// A swapped key gives other emoji (with overwhelming probability).
-	mitm, _ := NewPairKey()
-	c, _ := join.Derive(mitm.Public(), devicesec.PairTranscript("pid", mitm.Public(), join.Public(), 2))
+	mitm, err := NewPairKeyPQ()
+	if err != nil {
+		t.Fatal(err)
+	}
+	commitM := devicesec.PairPQCommit(mitm.Public(), trust, rI)
+	infoM := devicesec.PairPQHPKEInfo("pid", commitM, mitm.Public(), trust, 2, devEd, devX, devMLKEM)
+	encM, ssM, err := EncapsulatePairPQ(mitm.Public(), infoM)
+	if err != nil {
+		t.Fatal(err)
+	}
+	trM := devicesec.PairPQTranscript("pid", commitM, mitm.Public(), trust, encM, 2, devEd, devX, devMLKEM)
+	c, err := devicesec.DerivePQPairSecrets(ssM, trM, rI, rJ)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if c.SAS == a.SAS {
 		t.Fatal("swapped key gave the same SAS")
 	}
-	if _, err := init.Derive(make([]byte, 32), tr); err == nil {
-		t.Fatal("accepted an all-zero public key")
+	if _, _, err := EncapsulatePairPQ(make([]byte, 32), info); err == nil {
+		t.Fatal("accepted an invalid public key")
 	}
 	seen := map[string]bool{}
 	for _, e := range devicesec.SASEmoji {

@@ -208,13 +208,21 @@ public interface AccountSecurityViewModelOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.AccountSecurityPendingOpView getPendingOp();
 
   /**
-   * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
-   * @return Whether the pqUpgrade field is set.
+   * <pre>
+   * Read-only post-quantum protection status shown to real accounts; unset in demo mode.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text pq_protection_status = 42 [json_name = "pqProtectionStatus"];</code>
+   * @return Whether the pqProtectionStatus field is set.
    */
-  boolean hasPqUpgrade();
+  boolean hasPqProtectionStatus();
   /**
-   * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
-   * @return The pqUpgrade.
+   * <pre>
+   * Read-only post-quantum protection status shown to real accounts; unset in demo mode.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text pq_protection_status = 42 [json_name = "pqProtectionStatus"];</code>
+   * @return The pqProtectionStatus.
    */
-  io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView getPqUpgrade();
+  io.github.lewin671.remoteagent.core.proto.Text getPqProtectionStatus();
 }

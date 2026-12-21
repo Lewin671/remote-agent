@@ -98,7 +98,8 @@ func TestCoordinatorLoopbackHandshakeControlAndDiagnostics(t *testing.T) {
 	daemon := newCoordActor(t, 2, 2)
 	domain := sha256.Sum256([]byte("test-domain"))
 	headHash := sha256.Sum256([]byte("test-head"))
-	codec, err := peerwire.NewCodec("00000000000000000000000000000001", domain, headHash, 1, 18, false, nil)
+	psk := bytes.Repeat([]byte{0x42}, 32)
+	codec, err := peerwire.NewCodec("00000000000000000000000000000001", domain, headHash, 1, 19, psk)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +108,7 @@ func TestCoordinatorLoopbackHandshakeControlAndDiagnostics(t *testing.T) {
 	coord := NewCoordinator(CoordConfig{
 		Supported:       true,
 		Account:         "00000000000000000000000000000001",
-		ProtocolVersion: 18,
+		ProtocolVersion: 19,
 	})
 	coord.ProvideRandomBytes(now, testOSRandom(CoordEntropyRefillBytes))
 	coord.SetMainLeg(now, true)
@@ -125,6 +126,7 @@ func TestCoordinatorLoopbackHandshakeControlAndDiagnostics(t *testing.T) {
 		SelfID:        client.id,
 		SelfEdPub:     client.signPub,
 		SelfXPub:      client.xPub,
+		PeerPSK:       psk,
 		Members: []CoordMember{
 			{ID: client.id, EdPub: client.signPub, XPub: client.xPub, Self: true, Kind: MemberKindClient},
 			{ID: daemon.id, EdPub: daemon.signPub, XPub: daemon.xPub, Kind: MemberKindMachine},
@@ -349,10 +351,11 @@ func TestCoordinatorUnsupportedAndTerminalReopen(t *testing.T) {
 	daemon := newCoordActor(t, 4, 2)
 	domain := sha256.Sum256([]byte("d2"))
 	headHash := sha256.Sum256([]byte("h2"))
-	codec, _ := peerwire.NewCodec("00000000000000000000000000000001", domain, headHash, 1, 18, false, nil)
+	psk := bytes.Repeat([]byte{0x42}, 32)
+	codec, _ := peerwire.NewCodec("00000000000000000000000000000001", domain, headHash, 1, 19, psk)
 	now := int64(1_700_000_000_000)
 
-	coord := NewCoordinator(CoordConfig{Supported: true, Account: "00000000000000000000000000000001", ProtocolVersion: 18})
+	coord := NewCoordinator(CoordConfig{Supported: true, Account: "00000000000000000000000000000001", ProtocolVersion: 19})
 	// Fixed entropy: reconnect backoff uses full jitter, so random bytes can
 	// draw a delay of ~0 ms and reopen immediately, failing the "backoff before
 	// second reopen" check about once in a few hundred runs.
@@ -361,7 +364,7 @@ func TestCoordinatorUnsupportedAndTerminalReopen(t *testing.T) {
 	coord.OnSecuritySnapshot(now, CoordSecuritySnapshot{
 		Member: true, Account: "00000000000000000000000000000001", Domain: domain,
 		Head: "h2", HeadHash: headHash, Epoch: 1, StartedAt: now, LeaseNotAfter: now + 60_000,
-		SelfID: client.id, SelfEdPub: client.signPub, SelfXPub: client.xPub,
+		SelfID: client.id, SelfEdPub: client.signPub, SelfXPub: client.xPub, PeerPSK: psk,
 		Members: []CoordMember{
 			{ID: client.id, EdPub: client.signPub, XPub: client.xPub, Self: true, Kind: MemberKindClient},
 			{ID: daemon.id, EdPub: daemon.signPub, XPub: daemon.xPub, Kind: MemberKindMachine},
@@ -436,7 +439,7 @@ func TestCoordinatorEntropyPoolLowWaterExhaustionAndRefill(t *testing.T) {
 	snapEffs := coord.OnSecuritySnapshot(now, CoordSecuritySnapshot{
 		Member: true, Account: "00000000000000000000000000000001", Domain: domain,
 		Head: "head-ent", HeadHash: headHash, Epoch: 1, StartedAt: now, LeaseNotAfter: now + 60_000,
-		SelfID: client.id, SelfEdPub: client.signPub, SelfXPub: client.xPub,
+		SelfID: client.id, SelfEdPub: client.signPub, SelfXPub: client.xPub, PeerPSK: bytes.Repeat([]byte{0x42}, 32),
 		Members: []CoordMember{
 			{ID: client.id, EdPub: client.signPub, XPub: client.xPub, Self: true, Kind: MemberKindClient},
 			{ID: daemon.id, EdPub: daemon.signPub, XPub: daemon.xPub, Kind: MemberKindMachine},
@@ -495,7 +498,8 @@ func driveEstablishedCoordRound(t *testing.T, relayStun, configuredStun string) 
 	domain := sha256.Sum256([]byte("d-helper"))
 	headHash := sha256.Sum256([]byte("h-helper"))
 	acct := "00000000000000000000000000000001"
-	codec, err := peerwire.NewCodec(acct, domain, headHash, 1, 18, false, nil)
+	psk := bytes.Repeat([]byte{0x42}, 32)
+	codec, err := peerwire.NewCodec(acct, domain, headHash, 1, 19, psk)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -503,7 +507,7 @@ func driveEstablishedCoordRound(t *testing.T, relayStun, configuredStun string) 
 	coord := NewCoordinator(CoordConfig{
 		Supported:       true,
 		Account:         acct,
-		ProtocolVersion: 18,
+		ProtocolVersion: 19,
 		ConfiguredStun:  configuredStun,
 	})
 	if relayStun != "" {
@@ -514,7 +518,7 @@ func driveEstablishedCoordRound(t *testing.T, relayStun, configuredStun string) 
 	effs := coord.OnSecuritySnapshot(now, CoordSecuritySnapshot{
 		Member: true, Account: acct, Domain: domain,
 		Head: "head-helper", HeadHash: headHash, Epoch: 1, StartedAt: now, LeaseNotAfter: now + 600_000,
-		SelfID: client.id, SelfEdPub: client.signPub, SelfXPub: client.xPub,
+		SelfID: client.id, SelfEdPub: client.signPub, SelfXPub: client.xPub, PeerPSK: psk,
 		Members: []CoordMember{
 			{ID: client.id, EdPub: client.signPub, XPub: client.xPub, Self: true, Kind: MemberKindClient},
 			{ID: daemon.id, EdPub: daemon.signPub, XPub: daemon.xPub, Kind: MemberKindMachine},
@@ -723,7 +727,7 @@ func TestCoordinatorNextTimersNoBusyLoopAfterDeadline(t *testing.T) {
 	coord2.SetMainLeg(t2, true)
 	effs2 := coord2.OnSecuritySnapshot(t2, CoordSecuritySnapshot{
 		Member: true, Account: acct2, Domain: dom2, Head: "head-retire", HeadHash: hh2, Epoch: 1,
-		StartedAt: t2, LeaseNotAfter: t2 + 600_000, SelfID: client2.id, SelfEdPub: client2.signPub, SelfXPub: client2.xPub,
+		StartedAt: t2, LeaseNotAfter: t2 + 600_000, SelfID: client2.id, SelfEdPub: client2.signPub, SelfXPub: client2.xPub, PeerPSK: bytes.Repeat([]byte{0x42}, 32),
 		Members: []CoordMember{
 			{ID: client2.id, EdPub: client2.signPub, XPub: client2.xPub, Self: true, Kind: MemberKindClient},
 			{ID: daemon2.id, EdPub: daemon2.signPub, XPub: daemon2.xPub, Kind: MemberKindMachine},
@@ -765,16 +769,17 @@ func TestCoordinatorFiltersNonMachineMembers(t *testing.T) {
 	domain := sha256.Sum256([]byte("filter-domain"))
 	headHash := sha256.Sum256([]byte("filter-head"))
 	acct := "00000000000000000000000000000001"
-	codec, _ := peerwire.NewCodec(acct, domain, headHash, 1, 18, false, nil)
+	psk := bytes.Repeat([]byte{0x42}, 32)
+	codec, _ := peerwire.NewCodec(acct, domain, headHash, 1, 19, psk)
 	now := int64(1_700_000_000_000)
 
-	coord := NewCoordinator(CoordConfig{Supported: true, Account: acct, ProtocolVersion: 18})
+	coord := NewCoordinator(CoordConfig{Supported: true, Account: acct, ProtocolVersion: 19})
 	coord.ProvideRandomBytes(now, testOSRandom(CoordEntropyRefillBytes))
 	coord.SetMainLeg(now, true)
 	effs := coord.OnSecuritySnapshot(now, CoordSecuritySnapshot{
 		Member: true, Account: acct, Domain: domain,
 		Head: "head-filter", HeadHash: headHash, Epoch: 1, StartedAt: now, LeaseNotAfter: now + 60_000,
-		SelfID: client.id, SelfEdPub: client.signPub, SelfXPub: client.xPub,
+		SelfID: client.id, SelfEdPub: client.signPub, SelfXPub: client.xPub, PeerPSK: psk,
 		Members: []CoordMember{
 			{ID: client.id, EdPub: client.signPub, XPub: client.xPub, Self: true, Kind: MemberKindClient},
 			{ID: phone.id, EdPub: phone.signPub, XPub: phone.xPub, Kind: MemberKindClient},
@@ -1497,7 +1502,8 @@ func driveUnconfirmedCoordReadPC(t *testing.T) (*Coordinator, int64, string, Rou
 	domain := sha256.Sum256([]byte("d-unconf"))
 	headHash := sha256.Sum256([]byte("h-unconf"))
 	acct := "00000000000000000000000000000001"
-	codec, err := peerwire.NewCodec(acct, domain, headHash, 1, 18, false, nil)
+	psk := bytes.Repeat([]byte{0x42}, 32)
+	codec, err := peerwire.NewCodec(acct, domain, headHash, 1, 19, psk)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1505,14 +1511,14 @@ func driveUnconfirmedCoordReadPC(t *testing.T) (*Coordinator, int64, string, Rou
 	coord := NewCoordinator(CoordConfig{
 		Supported:       true,
 		Account:         acct,
-		ProtocolVersion: 18,
+		ProtocolVersion: 19,
 	})
 	coord.ProvideRandomBytes(now, testOSRandom(CoordEntropyRefillBytes))
 	coord.SetMainLeg(now, true)
 	effs := coord.OnSecuritySnapshot(now, CoordSecuritySnapshot{
 		Member: true, Account: acct, Domain: domain,
 		Head: "head-unconf", HeadHash: headHash, Epoch: 1, StartedAt: now, LeaseNotAfter: now + 600_000,
-		SelfID: client.id, SelfEdPub: client.signPub, SelfXPub: client.xPub,
+		SelfID: client.id, SelfEdPub: client.signPub, SelfXPub: client.xPub, PeerPSK: psk,
 		Members: []CoordMember{
 			{ID: client.id, EdPub: client.signPub, XPub: client.xPub, Self: true, Kind: MemberKindClient},
 			{ID: daemon.id, EdPub: daemon.signPub, XPub: daemon.xPub, Kind: MemberKindMachine},
@@ -1794,6 +1800,7 @@ func TestCoordinatorKeyAgreeFailureReclaimsPendingRoundAndBacksOff(t *testing.T)
 		SelfID:        client.id,
 		SelfEdPub:     client.signPub,
 		SelfXPub:      client.xPub,
+		PeerPSK:       bytes.Repeat([]byte{0x42}, 32),
 		Members: []CoordMember{
 			{ID: client.id, EdPub: client.signPub, XPub: client.xPub, Self: true, Kind: MemberKindClient},
 			{ID: daemon.id, EdPub: daemon.signPub, XPub: daemon.xPub, Kind: MemberKindMachine},

@@ -240,7 +240,7 @@ func TestImages(t *testing.T) {
 	}
 	phone := ts.authority(t)
 	admin := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, ts.url, withToken(ts.login(t, phone.phoneEd, phone.phoneID)))
-	if _, err := admin.DeleteMachineRecords(ctx, connect.NewRequest(&pb.DeleteMachineRecordsRequest{MachineId: mid})); err != nil {
+	if err := ts.deleteMachineRecords(t, admin, mid); err != nil {
 		t.Fatal(err)
 	}
 	_ = ts.srv.store.db.QueryRow(`SELECT COUNT(*) FROM images`).Scan(&n)

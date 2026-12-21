@@ -5,23 +5,22 @@ import (
 	"crypto/ed25519"
 )
 
-// Lease is an independent certificate for one membership head. Renewal never
-// changes the membership chain, grants, or a prepared recovery's parent.
+// LeaseCertificate is an independent dual-signed (Ed25519 + ML-DSA-65)
+// certificate for one PQ membership head. Renewal never changes the membership
+// chain, grants, or a prepared recovery's parent.
 type LeaseCertificate struct {
-	Version     uint32 // 0 or StateVersionV3 (3) = classic; StateVersionPQ (4) = dual-signed PQ
+	Version     uint32 // 0 or StateVersionPQ (4)
 	Domain      Hash
 	Head        Hash
 	IssuedAt    uint64
 	NotAfter    uint64
 	Signature   []byte
-	PQSignature []byte // PQ only (3309 B)
+	PQSignature []byte // 3309 B ML-DSA-65 signature
 }
 
 func (l LeaseCertificate) EffectiveVersion() uint32 {
 	switch l.Version {
-	case 0, StateVersionV3:
-		return StateVersionV3
-	case StateVersionPQ:
+	case 0, StateVersionPQ:
 		return StateVersionPQ
 	default:
 		return 0
@@ -30,46 +29,34 @@ func (l LeaseCertificate) EffectiveVersion() uint32 {
 
 func (l LeaseCertificate) IsPQ() bool { return l.EffectiveVersion() == StateVersionPQ }
 
-// SigningBytes is what the head's authority signs into Signature (and PQSignature for PQ).
+// SigningBytes is what the head's authority signs into Signature and PQSignature.
 func (l LeaseCertificate) SigningBytes() ([]byte, error) {
-	ver := l.EffectiveVersion()
-	if ver == 0 || l.Domain == (Hash{}) || l.Head == (Hash{}) || l.IssuedAt == 0 || l.NotAfter <= l.IssuedAt || l.NotAfter-l.IssuedAt > MaxLease {
+	if !l.IsPQ() || l.Domain == (Hash{}) || l.Head == (Hash{}) || l.IssuedAt == 0 || l.NotAfter <= l.IssuedAt || l.NotAfter-l.IssuedAt > MaxLease {
 		return nil, ErrInvalid
 	}
-	prefix := "ra3/lease\x00"
-	if ver == StateVersionPQ {
-		prefix = "ra-pq/lease\x00"
-	}
-	e := Encoder{B: []byte(prefix)}
+	e := Encoder{B: []byte("ra-pq/lease\x00")}
 	e.Raw(l.Domain[:])
 	e.Raw(l.Head[:])
 	e.U64(l.IssuedAt)
 	e.U64(l.NotAfter)
 	return e.B, nil
 }
+
 func (l LeaseCertificate) MarshalBinary() ([]byte, error) {
 	b, err := l.SigningBytes()
-	if err != nil || len(l.Signature) != 64 {
+	if err != nil || len(l.Signature) != 64 || len(l.PQSignature) != MLDSA65SignatureSize {
 		return nil, ErrInvalid
 	}
 	e := Encoder{}
 	e.LP(b)
 	e.LP(l.Signature)
-	if l.IsPQ() {
-		if len(l.PQSignature) != MLDSA65SignatureSize {
-			return nil, ErrInvalid
-		}
-		e.LP(l.PQSignature)
-		if len(e.B) > 4096 {
-			return nil, ErrInvalid
-		}
-		return e.B, nil
-	}
-	if len(l.PQSignature) != 0 {
+	e.LP(l.PQSignature)
+	if len(e.B) > 4096 {
 		return nil, ErrInvalid
 	}
 	return e.B, nil
 }
+
 func ParseLease(b []byte) (l LeaseCertificate, err error) {
 	if len(b) > 4096 {
 		return l, ErrInvalid
@@ -77,27 +64,15 @@ func ParseLease(b []byte) (l LeaseCertificate, err error) {
 	d := decoder{b: b}
 	body := d.lp(160)
 	l.Signature = bytes.Clone(d.lp(64))
-	switch {
-	case bytes.HasPrefix(body, []byte("ra3/lease\x00")):
-		if len(b) > 256 || len(body) > 128 {
-			return l, ErrInvalid
-		}
-		l.Version = StateVersionV3
-		if d.done() != nil {
-			return l, ErrInvalid
-		}
-		body = body[len("ra3/lease\x00"):]
-	case bytes.HasPrefix(body, []byte("ra-pq/lease\x00")):
-		l.Version = StateVersionPQ
-		l.PQSignature = bytes.Clone(d.lp(MLDSA65SignatureSize))
-		if d.done() != nil || len(l.PQSignature) != MLDSA65SignatureSize {
-			return l, ErrInvalid
-		}
-		body = body[len("ra-pq/lease\x00"):]
-	default:
+	if !bytes.HasPrefix(body, []byte("ra-pq/lease\x00")) {
 		return l, ErrInvalid
 	}
-	r := decoder{b: body}
+	l.Version = StateVersionPQ
+	l.PQSignature = bytes.Clone(d.lp(MLDSA65SignatureSize))
+	if d.done() != nil || len(l.PQSignature) != MLDSA65SignatureSize {
+		return l, ErrInvalid
+	}
+	r := decoder{b: body[len("ra-pq/lease\x00"):]}
 	l.Domain = r.hash()
 	l.Head = r.hash()
 	l.IssuedAt = r.u64()
@@ -112,9 +87,12 @@ func ParseLease(b []byte) (l LeaseCertificate, err error) {
 	return l, nil
 }
 
-// NewLease builds the unsigned lease for head starting at now (never before
-// the head was issued); head's authority signs SigningBytes.
+// NewLease builds the unsigned PQ lease for head starting at now (never before
+// the head was issued); head's authority signs SigningBytes with Ed25519 + ML-DSA-65.
 func NewLease(head State, now uint64) (LeaseCertificate, error) {
+	if !head.Core.IsPQ() {
+		return LeaseCertificate{}, ErrInvalid
+	}
 	if _, ok := head.Core.Member(head.Core.AuthorityID); !ok {
 		return LeaseCertificate{}, ErrUntrusted
 	}
@@ -124,7 +102,7 @@ func NewLease(head State, now uint64) (LeaseCertificate, error) {
 	}
 	now = max(now, head.Core.IssuedAt)
 	l := LeaseCertificate{
-		Version:  head.Core.EffectiveVersion(),
+		Version:  StateVersionPQ,
 		Domain:   head.Core.Domain,
 		Head:     h,
 		IssuedAt: now,
@@ -136,14 +114,13 @@ func NewLease(head State, now uint64) (LeaseCertificate, error) {
 	return l, nil
 }
 
-// VerifyPQ checks l against head using authorityPQPub when head is PQ.
-// Classic v3 leases are strictly rejected for PQ heads.
+// VerifyPQ checks l against a PQ head using authorityPQPub.
 func (l LeaseCertificate) VerifyPQ(head State, authorityPQPub []byte) error {
-	h, err := head.Hash()
-	if err != nil || h != l.Head || l.Domain != head.Core.Domain || l.IssuedAt < head.Core.IssuedAt {
+	if !head.Core.IsPQ() || !l.IsPQ() {
 		return ErrUntrusted
 	}
-	if l.EffectiveVersion() != head.Core.EffectiveVersion() {
+	h, err := head.Hash()
+	if err != nil || h != l.Head || l.Domain != head.Core.Domain || l.IssuedAt < head.Core.IssuedAt {
 		return ErrUntrusted
 	}
 	m, ok := head.Core.Member(head.Core.AuthorityID)
@@ -151,13 +128,11 @@ func (l LeaseCertificate) VerifyPQ(head State, authorityPQPub []byte) error {
 	if !ok || err != nil || !ed25519.Verify(m.EdPublic[:], b, l.Signature) {
 		return ErrUntrusted
 	}
-	if head.Core.IsPQ() {
-		if len(authorityPQPub) != MLDSA65PublicKeySize || validateOptionalPQPub(authorityPQPub, head.Core.AuthorityPQHash) != nil {
-			return ErrUntrusted
-		}
-		if !VerifyMLDSA65(authorityPQPub, b, PQLeaseContext, l.PQSignature) {
-			return ErrUntrusted
-		}
+	if len(authorityPQPub) != MLDSA65PublicKeySize || validateOptionalPQPub(authorityPQPub, head.Core.AuthorityPQHash) != nil {
+		return ErrUntrusted
+	}
+	if !VerifyMLDSA65(authorityPQPub, b, PQLeaseContext, l.PQSignature) {
+		return ErrUntrusted
 	}
 	return nil
 }

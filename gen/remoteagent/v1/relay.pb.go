@@ -518,10 +518,10 @@ type RegisterDeviceRequest struct {
 	// Relay protocol version (internal/relayproto.Version), checked by the relay.
 	ProtocolVersion uint32 `protobuf:"varint,7,opt,name=protocol_version,json=protocolVersion,proto3" json:"protocol_version,omitempty"`
 	// ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval"), required when
-	// the account's current security head is PQ (StateVersionPQ).
+	// registering a device to an existing account.
 	ApprovalPqSignature []byte `protobuf:"bytes,8,opt,name=approval_pq_signature,json=approvalPqSignature,proto3" json:"approval_pq_signature,omitempty"`
-	// Optional 1184-byte ML-KEM-768 public key of the registering device, seeded
-	// into the relay PQ key directory at registration time.
+	// 1184-byte ML-KEM-768 public key of the registering device, seeded into the
+	// relay PQ key directory at registration time.
 	DeviceMlkemPublicKey []byte `protobuf:"bytes,9,opt,name=device_mlkem_public_key,json=deviceMlkemPublicKey,proto3" json:"device_mlkem_public_key,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
@@ -1040,11 +1040,9 @@ type CreatePairingRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// SHA-256 commitment to the initiator's pairing parameters.
 	Commit []byte `protobuf:"bytes,1,opt,name=commit,proto3" json:"commit,omitempty"`
-	// 0/1 = classic X25519 pairing; 2 = PQ hybrid KEM pairing.
-	PairingVersion uint32 `protobuf:"varint,2,opt,name=pairing_version,json=pairingVersion,proto3" json:"pairing_version,omitempty"`
-	// For pairing_version == 2: initiator's 1216-byte ephemeral MLKEM768-X25519 public key.
+	// Initiator's 1216-byte ephemeral MLKEM768-X25519 public key.
 	InitiatorPublic []byte `protobuf:"bytes,3,opt,name=initiator_public,json=initiatorPublic,proto3" json:"initiator_public,omitempty"`
-	// For pairing_version == 2: public PairTrustDescriptor committed inside commit.
+	// Public PairTrustDescriptor committed inside commit.
 	Trust         []byte `protobuf:"bytes,4,opt,name=trust,proto3" json:"trust,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1085,13 +1083,6 @@ func (x *CreatePairingRequest) GetCommit() []byte {
 		return x.Commit
 	}
 	return nil
-}
-
-func (x *CreatePairingRequest) GetPairingVersion() uint32 {
-	if x != nil {
-		return x.PairingVersion
-	}
-	return 0
 }
 
 func (x *CreatePairingRequest) GetInitiatorPublic() []byte {
@@ -1345,7 +1336,6 @@ type PeekPairingResponse struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	PairingId       string                 `protobuf:"bytes,1,opt,name=pairing_id,json=pairingId,proto3" json:"pairing_id,omitempty"`
 	Commit          []byte                 `protobuf:"bytes,2,opt,name=commit,proto3" json:"commit,omitempty"`
-	PairingVersion  uint32                 `protobuf:"varint,3,opt,name=pairing_version,json=pairingVersion,proto3" json:"pairing_version,omitempty"`
 	InitiatorPublic []byte                 `protobuf:"bytes,4,opt,name=initiator_public,json=initiatorPublic,proto3" json:"initiator_public,omitempty"`
 	Trust           []byte                 `protobuf:"bytes,5,opt,name=trust,proto3" json:"trust,omitempty"`
 	unknownFields   protoimpl.UnknownFields
@@ -1396,13 +1386,6 @@ func (x *PeekPairingResponse) GetCommit() []byte {
 	return nil
 }
 
-func (x *PeekPairingResponse) GetPairingVersion() uint32 {
-	if x != nil {
-		return x.PairingVersion
-	}
-	return 0
-}
-
 func (x *PeekPairingResponse) GetInitiatorPublic() []byte {
 	if x != nil {
 		return x.InitiatorPublic
@@ -1418,19 +1401,18 @@ func (x *PeekPairingResponse) GetTrust() []byte {
 }
 
 type JoinPairingRequest struct {
-	state        protoimpl.MessageState `protogen:"open.v1"`
-	Code         string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
-	JoinerPublic []byte                 `protobuf:"bytes,2,opt,name=joiner_public,json=joinerPublic,proto3" json:"joiner_public,omitempty"`
-	JoinerKind   DeviceKind             `protobuf:"varint,3,opt,name=joiner_kind,json=joinerKind,proto3,enum=remoteagent.v1.DeviceKind" json:"joiner_kind,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Code       string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	JoinerKind DeviceKind             `protobuf:"varint,3,opt,name=joiner_kind,json=joinerKind,proto3,enum=remoteagent.v1.DeviceKind" json:"joiner_kind,omitempty"`
 	// Ed25519 signing identity, generated before comparing the SAS.
 	DevicePublicKey []byte `protobuf:"bytes,4,opt,name=device_public_key,json=devicePublicKey,proto3" json:"device_public_key,omitempty"`
 	// Independent long-term X25519 recipient key, bound by the SAS.
 	DeviceHpkePublicKey []byte `protobuf:"bytes,5,opt,name=device_hpke_public_key,json=deviceHpkePublicKey,proto3" json:"device_hpke_public_key,omitempty"`
 	// Relay protocol version (internal/relayproto.Version), checked by the relay.
 	ProtocolVersion uint32 `protobuf:"varint,6,opt,name=protocol_version,json=protocolVersion,proto3" json:"protocol_version,omitempty"`
-	// For pairing_version == 2: 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
+	// 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
 	JoinerKemEnc []byte `protobuf:"bytes,7,opt,name=joiner_kem_enc,json=joinerKemEnc,proto3" json:"joiner_kem_enc,omitempty"`
-	// For pairing_version == 2: 32-byte joiner SAS nonce r_J.
+	// 32-byte joiner SAS nonce r_J.
 	JoinerNonce []byte `protobuf:"bytes,8,opt,name=joiner_nonce,json=joinerNonce,proto3" json:"joiner_nonce,omitempty"`
 	// Independent long-term 1184-byte ML-KEM-768 recipient key, bound by the SAS.
 	DeviceMlkemPublicKey []byte `protobuf:"bytes,9,opt,name=device_mlkem_public_key,json=deviceMlkemPublicKey,proto3" json:"device_mlkem_public_key,omitempty"`
@@ -1473,13 +1455,6 @@ func (x *JoinPairingRequest) GetCode() string {
 		return x.Code
 	}
 	return ""
-}
-
-func (x *JoinPairingRequest) GetJoinerPublic() []byte {
-	if x != nil {
-		return x.JoinerPublic
-	}
-	return nil
 }
 
 func (x *JoinPairingRequest) GetJoinerKind() DeviceKind {
@@ -1537,7 +1512,6 @@ type JoinPairingResponse struct {
 	Commit    []byte                 `protobuf:"bytes,2,opt,name=commit,proto3" json:"commit,omitempty"`
 	// Authorizes this joiner's GetPairing and CancelPairing.
 	CandidateToken string `protobuf:"bytes,3,opt,name=candidate_token,json=candidateToken,proto3" json:"candidate_token,omitempty"`
-	PairingVersion uint32 `protobuf:"varint,4,opt,name=pairing_version,json=pairingVersion,proto3" json:"pairing_version,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -1591,13 +1565,6 @@ func (x *JoinPairingResponse) GetCandidateToken() string {
 		return x.CandidateToken
 	}
 	return ""
-}
-
-func (x *JoinPairingResponse) GetPairingVersion() uint32 {
-	if x != nil {
-		return x.PairingVersion
-	}
-	return 0
 }
 
 type GetPairingRequest struct {
@@ -1680,19 +1647,17 @@ type GetPairingResponse struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	State           PairingState           `protobuf:"varint,1,opt,name=state,proto3,enum=remoteagent.v1.PairingState" json:"state,omitempty"`
 	Commit          []byte                 `protobuf:"bytes,2,opt,name=commit,proto3" json:"commit,omitempty"`
-	JoinerPublic    []byte                 `protobuf:"bytes,3,opt,name=joiner_public,json=joinerPublic,proto3" json:"joiner_public,omitempty"`
 	JoinerKind      DeviceKind             `protobuf:"varint,4,opt,name=joiner_kind,json=joinerKind,proto3,enum=remoteagent.v1.DeviceKind" json:"joiner_kind,omitempty"`
 	InitiatorPublic []byte                 `protobuf:"bytes,5,opt,name=initiator_public,json=initiatorPublic,proto3" json:"initiator_public,omitempty"`
 	// PAIRING envelope, for the joiner once approved.
 	Payload             *Envelope `protobuf:"bytes,6,opt,name=payload,proto3" json:"payload,omitempty"`
 	DevicePublicKey     []byte    `protobuf:"bytes,7,opt,name=device_public_key,json=devicePublicKey,proto3" json:"device_public_key,omitempty"`
 	DeviceHpkePublicKey []byte    `protobuf:"bytes,8,opt,name=device_hpke_public_key,json=deviceHpkePublicKey,proto3" json:"device_hpke_public_key,omitempty"`
-	// The initiator's public PairTrustDescriptor, revealed with its ephemeral
-	// key. It carries account, domain, genesis hash and approver, no secret.
+	// The initiator's public PairTrustDescriptor, pre-committed at CreatePairing.
+	// It carries account, domain, genesis hash and approver, no secret.
 	Trust []byte `protobuf:"bytes,9,opt,name=trust,proto3" json:"trust,omitempty"`
 	// Opaque PAIRING envelope uploaded by the joiner and returned to the initiator.
 	JoinerMeta           *Envelope `protobuf:"bytes,10,opt,name=joiner_meta,json=joinerMeta,proto3" json:"joiner_meta,omitempty"`
-	PairingVersion       uint32    `protobuf:"varint,11,opt,name=pairing_version,json=pairingVersion,proto3" json:"pairing_version,omitempty"`
 	JoinerKemEnc         []byte    `protobuf:"bytes,12,opt,name=joiner_kem_enc,json=joinerKemEnc,proto3" json:"joiner_kem_enc,omitempty"`
 	JoinerNonce          []byte    `protobuf:"bytes,13,opt,name=joiner_nonce,json=joinerNonce,proto3" json:"joiner_nonce,omitempty"`
 	InitiatorNonce       []byte    `protobuf:"bytes,14,opt,name=initiator_nonce,json=initiatorNonce,proto3" json:"initiator_nonce,omitempty"`
@@ -1741,13 +1706,6 @@ func (x *GetPairingResponse) GetState() PairingState {
 func (x *GetPairingResponse) GetCommit() []byte {
 	if x != nil {
 		return x.Commit
-	}
-	return nil
-}
-
-func (x *GetPairingResponse) GetJoinerPublic() []byte {
-	if x != nil {
-		return x.JoinerPublic
 	}
 	return nil
 }
@@ -1801,13 +1759,6 @@ func (x *GetPairingResponse) GetJoinerMeta() *Envelope {
 	return nil
 }
 
-func (x *GetPairingResponse) GetPairingVersion() uint32 {
-	if x != nil {
-		return x.PairingVersion
-	}
-	return 0
-}
-
 func (x *GetPairingResponse) GetJoinerKemEnc() []byte {
 	if x != nil {
 		return x.JoinerKemEnc
@@ -1837,12 +1788,9 @@ func (x *GetPairingResponse) GetDeviceMlkemPublicKey() []byte {
 }
 
 type RevealPairingRequest struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	PairingId       string                 `protobuf:"bytes,1,opt,name=pairing_id,json=pairingId,proto3" json:"pairing_id,omitempty"`
-	InitiatorPublic []byte                 `protobuf:"bytes,2,opt,name=initiator_public,json=initiatorPublic,proto3" json:"initiator_public,omitempty"`
-	// Public PairTrustDescriptor. The pairing commitment must match it.
-	Trust []byte `protobuf:"bytes,3,opt,name=trust,proto3" json:"trust,omitempty"`
-	// For pairing_version == 2: 32-byte initiator SAS nonce r_I.
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	PairingId string                 `protobuf:"bytes,1,opt,name=pairing_id,json=pairingId,proto3" json:"pairing_id,omitempty"`
+	// 32-byte initiator SAS nonce r_I matching the pre-committed commit.
 	InitiatorNonce []byte `protobuf:"bytes,4,opt,name=initiator_nonce,json=initiatorNonce,proto3" json:"initiator_nonce,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
@@ -1883,20 +1831,6 @@ func (x *RevealPairingRequest) GetPairingId() string {
 		return x.PairingId
 	}
 	return ""
-}
-
-func (x *RevealPairingRequest) GetInitiatorPublic() []byte {
-	if x != nil {
-		return x.InitiatorPublic
-	}
-	return nil
-}
-
-func (x *RevealPairingRequest) GetTrust() []byte {
-	if x != nil {
-		return x.Trust
-	}
-	return nil
 }
 
 func (x *RevealPairingRequest) GetInitiatorNonce() []byte {
@@ -1948,7 +1882,7 @@ type ApprovePairingRequest struct {
 	Payload           *Envelope              `protobuf:"bytes,2,opt,name=payload,proto3" json:"payload,omitempty"`
 	Approval          []byte                 `protobuf:"bytes,3,opt,name=approval,proto3" json:"approval,omitempty"`
 	ApprovalSignature []byte                 `protobuf:"bytes,4,opt,name=approval_signature,json=approvalSignature,proto3" json:"approval_signature,omitempty"`
-	// ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval") for PQ accounts.
+	// ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval").
 	ApprovalPqSignature []byte `protobuf:"bytes,5,opt,name=approval_pq_signature,json=approvalPqSignature,proto3" json:"approval_pq_signature,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
@@ -5979,10 +5913,8 @@ type ListDevicesResponse struct {
 	Devices []*Device              `protobuf:"bytes,1,rep,name=devices,proto3" json:"devices,omitempty"`
 	// The calling device.
 	CurrentDeviceId string `protobuf:"bytes,2,opt,name=current_device_id,json=currentDeviceId,proto3" json:"current_device_id,omitempty"`
-	// True when this relay supports PQ security states (StateVersionPQ).
-	PqStateSupported bool `protobuf:"varint,3,opt,name=pq_state_supported,json=pqStateSupported,proto3" json:"pq_state_supported,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *ListDevicesResponse) Reset() {
@@ -6027,13 +5959,6 @@ func (x *ListDevicesResponse) GetCurrentDeviceId() string {
 		return x.CurrentDeviceId
 	}
 	return ""
-}
-
-func (x *ListDevicesResponse) GetPqStateSupported() bool {
-	if x != nil {
-		return x.PqStateSupported
-	}
-	return false
 }
 
 type PutDevicePQKeysRequest struct {
@@ -6677,7 +6602,7 @@ func (x *DeviceRemoved) GetDeviceId() string {
 type DeleteMachineRecordsRequest struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	MachineId string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
-	// Required when the account's current security head is PQ (StateVersionPQ).
+	// Required dual-signed proof bound to the current head and a fresh challenge.
 	StateHash     []byte `protobuf:"bytes,2,opt,name=state_hash,json=stateHash,proto3" json:"state_hash,omitempty"`
 	Challenge     []byte `protobuf:"bytes,3,opt,name=challenge,proto3" json:"challenge,omitempty"`
 	Signature     []byte `protobuf:"bytes,4,opt,name=signature,proto3" json:"signature,omitempty"`
@@ -6794,7 +6719,7 @@ type DeleteAccountRequest struct {
 	// Ed25519 over "remote-agent/v1/delete-account\x00", account ID, a NUL,
 	// state_hash (32 bytes), and challenge (32 bytes), in that order.
 	Signature []byte `protobuf:"bytes,3,opt,name=signature,proto3" json:"signature,omitempty"`
-	// ML-DSA-65 over the same message (ctx="ra-pq/delete-account") for PQ accounts.
+	// ML-DSA-65 over the same message (ctx="ra-pq/delete-account").
 	PqSignature   []byte `protobuf:"bytes,4,opt,name=pq_signature,json=pqSignature,proto3" json:"pq_signature,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -7000,12 +6925,11 @@ const file_remoteagent_v1_relay_proto_rawDesc = "" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x12\x1d\n" +
 	"\n" +
 	"expires_ms\x18\x02 \x01(\x03R\texpiresMs\x12*\n" +
-	"\x11device_public_key\x18\x03 \x01(\fR\x0fdevicePublicKey\"\x98\x01\n" +
+	"\x11device_public_key\x18\x03 \x01(\fR\x0fdevicePublicKey\"\x86\x01\n" +
 	"\x14CreatePairingRequest\x12\x16\n" +
-	"\x06commit\x18\x01 \x01(\fR\x06commit\x12'\n" +
-	"\x0fpairing_version\x18\x02 \x01(\rR\x0epairingVersion\x12)\n" +
+	"\x06commit\x18\x01 \x01(\fR\x06commit\x12)\n" +
 	"\x10initiator_public\x18\x03 \x01(\fR\x0finitiatorPublic\x12\x14\n" +
-	"\x05trust\x18\x04 \x01(\fR\x05trust\"\x99\x01\n" +
+	"\x05trust\x18\x04 \x01(\fR\x05trustJ\x04\b\x02\x10\x03R\x0fpairing_version\"\x99\x01\n" +
 	"\x15CreatePairingResponse\x12\x1d\n" +
 	"\n" +
 	"pairing_id\x18\x01 \x01(\tR\tpairingId\x12\x12\n" +
@@ -7028,17 +6952,15 @@ const file_remoteagent_v1_relay_proto_rawDesc = "" +
 	"\x12replaces_device_id\x18\t \x01(\tR\x10replacesDeviceId\"S\n" +
 	"\x12PeekPairingRequest\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12)\n" +
-	"\x10protocol_version\x18\x02 \x01(\rR\x0fprotocolVersion\"\xb6\x01\n" +
+	"\x10protocol_version\x18\x02 \x01(\rR\x0fprotocolVersion\"\xa4\x01\n" +
 	"\x13PeekPairingResponse\x12\x1d\n" +
 	"\n" +
 	"pairing_id\x18\x01 \x01(\tR\tpairingId\x12\x16\n" +
-	"\x06commit\x18\x02 \x01(\fR\x06commit\x12'\n" +
-	"\x0fpairing_version\x18\x03 \x01(\rR\x0epairingVersion\x12)\n" +
+	"\x06commit\x18\x02 \x01(\fR\x06commit\x12)\n" +
 	"\x10initiator_public\x18\x04 \x01(\fR\x0finitiatorPublic\x12\x14\n" +
-	"\x05trust\x18\x05 \x01(\fR\x05trust\"\x96\x03\n" +
+	"\x05trust\x18\x05 \x01(\fR\x05trustJ\x04\b\x03\x10\x04R\x0fpairing_version\"\x86\x03\n" +
 	"\x12JoinPairingRequest\x12\x12\n" +
-	"\x04code\x18\x01 \x01(\tR\x04code\x12#\n" +
-	"\rjoiner_public\x18\x02 \x01(\fR\fjoinerPublic\x12;\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12;\n" +
 	"\vjoiner_kind\x18\x03 \x01(\x0e2\x1a.remoteagent.v1.DeviceKindR\n" +
 	"joinerKind\x12*\n" +
 	"\x11device_public_key\x18\x04 \x01(\fR\x0fdevicePublicKey\x123\n" +
@@ -7046,24 +6968,22 @@ const file_remoteagent_v1_relay_proto_rawDesc = "" +
 	"\x10protocol_version\x18\x06 \x01(\rR\x0fprotocolVersion\x12$\n" +
 	"\x0ejoiner_kem_enc\x18\a \x01(\fR\fjoinerKemEnc\x12!\n" +
 	"\fjoiner_nonce\x18\b \x01(\fR\vjoinerNonce\x125\n" +
-	"\x17device_mlkem_public_key\x18\t \x01(\fR\x14deviceMlkemPublicKey\"\x9e\x01\n" +
+	"\x17device_mlkem_public_key\x18\t \x01(\fR\x14deviceMlkemPublicKeyJ\x04\b\x02\x10\x03R\rjoiner_public\"\x8c\x01\n" +
 	"\x13JoinPairingResponse\x12\x1d\n" +
 	"\n" +
 	"pairing_id\x18\x01 \x01(\tR\tpairingId\x12\x16\n" +
 	"\x06commit\x18\x02 \x01(\fR\x06commit\x12'\n" +
-	"\x0fcandidate_token\x18\x03 \x01(\tR\x0ecandidateToken\x12'\n" +
-	"\x0fpairing_version\x18\x04 \x01(\rR\x0epairingVersion\"\xb2\x01\n" +
+	"\x0fcandidate_token\x18\x03 \x01(\tR\x0ecandidateTokenJ\x04\b\x04\x10\x05R\x0fpairing_version\"\xb2\x01\n" +
 	"\x11GetPairingRequest\x12\x1d\n" +
 	"\n" +
 	"pairing_id\x18\x01 \x01(\tR\tpairingId\x12'\n" +
 	"\x0fcandidate_token\x18\x02 \x01(\tR\x0ecandidateToken\x12\x1a\n" +
 	"\breceived\x18\x03 \x01(\bR\breceived\x129\n" +
 	"\vjoiner_meta\x18\x04 \x01(\v2\x18.remoteagent.v1.EnvelopeR\n" +
-	"joinerMeta\"\xa5\x05\n" +
+	"joinerMeta\"\x83\x05\n" +
 	"\x12GetPairingResponse\x122\n" +
 	"\x05state\x18\x01 \x01(\x0e2\x1c.remoteagent.v1.PairingStateR\x05state\x12\x16\n" +
-	"\x06commit\x18\x02 \x01(\fR\x06commit\x12#\n" +
-	"\rjoiner_public\x18\x03 \x01(\fR\fjoinerPublic\x12;\n" +
+	"\x06commit\x18\x02 \x01(\fR\x06commit\x12;\n" +
 	"\vjoiner_kind\x18\x04 \x01(\x0e2\x1a.remoteagent.v1.DeviceKindR\n" +
 	"joinerKind\x12)\n" +
 	"\x10initiator_public\x18\x05 \x01(\fR\x0finitiatorPublic\x122\n" +
@@ -7073,18 +6993,15 @@ const file_remoteagent_v1_relay_proto_rawDesc = "" +
 	"\x05trust\x18\t \x01(\fR\x05trust\x129\n" +
 	"\vjoiner_meta\x18\n" +
 	" \x01(\v2\x18.remoteagent.v1.EnvelopeR\n" +
-	"joinerMeta\x12'\n" +
-	"\x0fpairing_version\x18\v \x01(\rR\x0epairingVersion\x12$\n" +
+	"joinerMeta\x12$\n" +
 	"\x0ejoiner_kem_enc\x18\f \x01(\fR\fjoinerKemEnc\x12!\n" +
 	"\fjoiner_nonce\x18\r \x01(\fR\vjoinerNonce\x12'\n" +
 	"\x0finitiator_nonce\x18\x0e \x01(\fR\x0einitiatorNonce\x125\n" +
-	"\x17device_mlkem_public_key\x18\x0f \x01(\fR\x14deviceMlkemPublicKey\"\x9f\x01\n" +
+	"\x17device_mlkem_public_key\x18\x0f \x01(\fR\x14deviceMlkemPublicKeyJ\x04\b\x03\x10\x04J\x04\b\v\x10\fR\rjoiner_publicR\x0fpairing_version\"\x83\x01\n" +
 	"\x14RevealPairingRequest\x12\x1d\n" +
 	"\n" +
-	"pairing_id\x18\x01 \x01(\tR\tpairingId\x12)\n" +
-	"\x10initiator_public\x18\x02 \x01(\fR\x0finitiatorPublic\x12\x14\n" +
-	"\x05trust\x18\x03 \x01(\fR\x05trust\x12'\n" +
-	"\x0finitiator_nonce\x18\x04 \x01(\fR\x0einitiatorNonce\"\x17\n" +
+	"pairing_id\x18\x01 \x01(\tR\tpairingId\x12'\n" +
+	"\x0finitiator_nonce\x18\x04 \x01(\fR\x0einitiatorNonceJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\x10initiator_publicR\x05trust\"\x17\n" +
 	"\x15RevealPairingResponse\"\xe9\x01\n" +
 	"\x15ApprovePairingRequest\x12\x1d\n" +
 	"\n" +
@@ -7381,11 +7298,10 @@ const file_remoteagent_v1_relay_proto_rawDesc = "" +
 	"\x11pq_bind_signature\x18\n" +
 	" \x01(\fR\x0fpqBindSignature\"<\n" +
 	"\x12ListDevicesRequest\x12&\n" +
-	"\x0finclude_pq_keys\x18\x01 \x01(\bR\rincludePqKeys\"\xa1\x01\n" +
+	"\x0finclude_pq_keys\x18\x01 \x01(\bR\rincludePqKeys\"\x8d\x01\n" +
 	"\x13ListDevicesResponse\x120\n" +
 	"\adevices\x18\x01 \x03(\v2\x16.remoteagent.v1.DeviceR\adevices\x12*\n" +
-	"\x11current_device_id\x18\x02 \x01(\tR\x0fcurrentDeviceId\x12,\n" +
-	"\x12pq_state_supported\x18\x03 \x01(\bR\x10pqStateSupported\"\xb3\x01\n" +
+	"\x11current_device_id\x18\x02 \x01(\tR\x0fcurrentDeviceIdJ\x04\b\x03\x10\x04R\x12pq_state_supported\"\xb3\x01\n" +
 	"\x16PutDevicePQKeysRequest\x12(\n" +
 	"\x10mlkem_public_key\x18\x01 \x01(\fR\x0emlkemPublicKey\x12(\n" +
 	"\x10mldsa_public_key\x18\x02 \x01(\fR\x0emldsaPublicKey\x12\x1e\n" +

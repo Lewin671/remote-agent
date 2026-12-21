@@ -83,9 +83,8 @@ type securitySession struct {
 	onAuthLost           func()
 	streams              map[uint64]*authorizedStream
 	nextStream           uint64
-	pqBindMu             sync.Mutex
-	pqBindSeqUploaded    uint64
-	pqBindUnsupported    bool
+	pqBindMu          sync.Mutex
+	pqBindSeqUploaded uint64
 }
 
 func openSecuritySession(acct *Account, client remoteagentv1connect.ClientServiceClient) (*securitySession, error) {
@@ -433,10 +432,6 @@ func (s *securitySession) ensurePQKeysPublished(ctx context.Context) {
 		return
 	}
 	s.pqBindMu.Lock()
-	if s.pqBindUnsupported {
-		s.pqBindMu.Unlock()
-		return
-	}
 	uploadedSeq := s.pqBindSeqUploaded
 	s.pqBindMu.Unlock()
 
@@ -453,12 +448,6 @@ func (s *securitySession) ensurePQKeysPublished(ctx context.Context) {
 		BindSignature:  sig,
 	}))
 	if err != nil {
-		code := connect.CodeOf(err)
-		if code == connect.CodeUnimplemented || (code == connect.CodeNotFound && !hasRelayErrorDetail(err)) {
-			s.pqBindMu.Lock()
-			s.pqBindUnsupported = true
-			s.pqBindMu.Unlock()
-		}
 		return
 	}
 	s.pqBindMu.Lock()
@@ -466,19 +455,6 @@ func (s *securitySession) ensurePQKeysPublished(ctx context.Context) {
 		s.pqBindSeqUploaded = seq
 	}
 	s.pqBindMu.Unlock()
-}
-
-func hasRelayErrorDetail(err error) bool {
-	var ce *connect.Error
-	if !errors.As(err, &ce) {
-		return false
-	}
-	for _, d := range ce.Details() {
-		if devicesec.UnmarshalRelayErrorDetail(d.Type(), d.Bytes()) != nil {
-			return true
-		}
-	}
-	return false
 }
 
 func isRetryableSyncTransportError(ctx context.Context, err error) bool {

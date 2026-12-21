@@ -239,7 +239,7 @@ func (c *clientService) PinSecurityDomain(ctx context.Context, req *connect.Requ
 		return nil, invalid("invalid security genesis")
 	}
 	state, err := devicesec.ParseState(raw)
-	if err != nil {
+	if err != nil || !state.Core.IsPQ() {
 		return nil, invalid("invalid security genesis")
 	}
 	if now := nowMs(); state.Core.IssuedAt > uint64(now)+devicesec.MaxClockSkew {
@@ -363,6 +363,9 @@ func (c *clientService) PutSecurityState(ctx context.Context, req *connect.Reque
 		}
 		if haveHead && s.Core.Epoch != prev.Core.Epoch+1 {
 			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("security chain gap"))
+		}
+		if !s.Core.IsPQ() || (haveHead && !prev.Core.IsPQ()) {
+			return nil, connect.NewError(connect.CodePermissionDenied, errors.New("post-quantum security state required"))
 		}
 		if haveHead {
 			if err := devicesec.VerifyTransitionWithPQ(prev, s, proof, &pqKeys); err != nil {

@@ -35,6 +35,7 @@ func TestOnKeySignedFailureAbortsProbeRound(t *testing.T) {
 		SelfID:        client.id,
 		SelfEdPub:     client.signPub,
 		SelfXPub:      client.xPub,
+		PeerPSK:       make([]byte, 32),
 		Members: []CoordMember{
 			{ID: client.id, EdPub: client.signPub, XPub: client.xPub, Self: true, Kind: MemberKindClient},
 			{ID: daemon.id, EdPub: daemon.signPub, XPub: daemon.xPub, Kind: MemberKindMachine},

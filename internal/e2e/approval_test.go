@@ -3,25 +3,38 @@ package e2e
 import (
 	"bytes"
 	"crypto/ed25519"
+	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"os"
 	"testing"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/internal/pqcrypto"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/proto"
 )
 
 func TestApprovalRejectsSignatureAndIdentitySubstitution(t *testing.T) {
 	signer := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{1}, 32))
+	mldsaSeed, err := pqcrypto.GenerateMLDSA65Seed()
+	if err != nil {
+		t.Fatal(err)
+	}
+	mldsaPub, err := pqcrypto.MLDSA65PublicKey(mldsaSeed)
+	if err != nil {
+		t.Fatal(err)
+	}
 	candidate := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{2}, 32)).Public().(ed25519.PublicKey)
-	raw, sig, err := NewPairApproval("11111111111111111111111111111111", "22222222222222222222222222222222", signer, candidate, pb.DeviceKind_DEVICE_KIND_CLIENT, 4102444800000)
+	raw, sig, pqSig, err := NewPairApprovalPQ("11111111111111111111111111111111", "22222222222222222222222222222222", signer, mldsaSeed, candidate, pb.DeviceKind_DEVICE_KIND_CLIENT, 4102444800000)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := VerifyPairApproval(raw, sig); err != nil {
 		t.Fatal(err)
+	}
+	if !devicesec.VerifyMLDSA65(mldsaPub, raw, devicesec.PQPairApprovalCtx, pqSig) {
+		t.Fatal("PQ approval signature failed to verify")
 	}
 	for _, change := range []func(*pb.PairApproval){
 		func(a *pb.PairApproval) { a.CandidateDevicePublicKey[0] ^= 1 },
@@ -36,20 +49,41 @@ func TestApprovalRejectsSignatureAndIdentitySubstitution(t *testing.T) {
 		if _, err := VerifyPairApproval(changed, sig); err == nil {
 			t.Fatal("substituted approval verified")
 		}
+		if devicesec.VerifyMLDSA65(mldsaPub, changed, devicesec.PQPairApprovalCtx, pqSig) {
+			t.Fatal("substituted approval verified under PQ signature")
+		}
 	}
-	x, _ := NewPairKey()
-	y, _ := NewPairKey()
-	first := devicesec.PairIdentityTranscript("pair", x.Public(), y.Public(), candidate, 2)
+	initKey, err := NewPairKeyPQ()
+	if err != nil {
+		t.Fatal(err)
+	}
+	trust := bytes.Repeat([]byte{0x42}, 96)
+	var rI [32]byte
+	_, _ = rand.Read(rI[:])
+	commit := devicesec.PairPQCommit(initKey.Public(), trust, rI)
+	devX := bytes.Repeat([]byte{0x07}, 32)
+	devMLKEM := bytes.Repeat([]byte{0x09}, devicesec.MLKEM768PublicKeySize)
+	enc := bytes.Repeat([]byte{0x0b}, devicesec.MLKEM768HybridEncSize)
+	first := devicesec.PairPQTranscript("pair", commit, initKey.Public(), trust, enc, 2, candidate, devX, devMLKEM)
 	candidate[0] ^= 1
-	second := devicesec.PairIdentityTranscript("pair", x.Public(), y.Public(), candidate, 2)
+	second := devicesec.PairPQTranscript("pair", commit, initKey.Public(), trust, enc, 2, candidate, devX, devMLKEM)
 	if bytes.Equal(first, second) {
-		t.Fatal("SAS is not bound to the permanent signing identity")
+		t.Fatal("PQ SAS transcript is not bound to the permanent signing identity")
 	}
 }
 
 // Fixed synthetic identities, never deployment keys. Other client languages
-// independently verify these signed bytes and the identity-bound SAS.
+// independently verify these signed approval bytes.
 func TestPairApprovalVectors(t *testing.T) {
+	const path = "testdata/pair-approval-vectors.json"
+	stored, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var values map[string]string
+	if err := json.Unmarshal(stored, &values); err != nil {
+		t.Fatal(err)
+	}
 	signerSeed, candidateSeed, root := bytes.Repeat([]byte{0x11}, 32), bytes.Repeat([]byte{0x22}, 32), bytes.Repeat([]byte{0x33}, 32)
 	signer := ed25519.NewKeyFromSeed(signerSeed)
 	candidate := ed25519.NewKeyFromSeed(candidateSeed)
@@ -57,21 +91,13 @@ func TestPairApprovalVectors(t *testing.T) {
 	a := &pb.PairApproval{AccountId: AccountID(keys.AccountPublicKey()), PairingId: "0123456789abcdef0123456789abcdef", ApproverDeviceId: DeviceID(signer.Public().(ed25519.PublicKey)), ApproverPublicKey: signer.Public().(ed25519.PublicKey), CandidateDevicePublicKey: candidate.Public().(ed25519.PublicKey), CandidateKind: pb.DeviceKind_DEVICE_KIND_CLIENT, ExpiresMs: 4102444800000, Nonce: bytes.Repeat([]byte{0x44}, 16)}
 	raw, _ := proto.MarshalOptions{Deterministic: true}.Marshal(a)
 	sig := ed25519.Sign(signer, append([]byte(PairApprovalContext), raw...))
-	x, _ := pairKeyFrom(bytes.Repeat([]byte{0x55}, 32))
-	y, _ := pairKeyFrom(bytes.Repeat([]byte{0x66}, 32))
-	tr := devicesec.PairIdentityTranscript(a.PairingId, x.Public(), y.Public(), a.CandidateDevicePublicKey, 2)
-	shared, _ := x.Derive(y.Public(), tr)
-	values := map[string]string{"root": hex.EncodeToString(root), "approver_seed": hex.EncodeToString(signerSeed), "candidate_seed": hex.EncodeToString(candidateSeed), "candidate_public": hex.EncodeToString(a.CandidateDevicePublicKey), "approval": hex.EncodeToString(raw), "signature": hex.EncodeToString(sig), "initiator_public": hex.EncodeToString(x.Public()), "joiner_public": hex.EncodeToString(y.Public()), "transcript": hex.EncodeToString(tr), "sas": hex.EncodeToString(shared.SAS[:]), "pairing_id": a.PairingId}
-	b, _ := json.MarshalIndent(values, "", "  ")
-	b = append(b, '\n')
-	const path = "testdata/pair-approval-vectors.json"
-	if *update {
-		if err := os.WriteFile(path, b, 0o644); err != nil {
-			t.Fatal(err)
-		}
+	if hex.EncodeToString(raw) != values["approval"] {
+		t.Fatalf("approval bytes mismatch")
 	}
-	stored, err := os.ReadFile(path)
-	if err != nil || !bytes.Equal(stored, b) {
-		t.Fatalf("approval vectors need regeneration: %v", err)
+	if hex.EncodeToString(sig) != values["signature"] {
+		t.Fatalf("approval signature mismatch")
+	}
+	if _, err := VerifyPairApproval(raw, sig); err != nil {
+		t.Fatalf("VerifyPairApproval failed: %v", err)
 	}
 }

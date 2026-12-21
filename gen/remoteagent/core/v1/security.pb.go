@@ -1625,7 +1625,6 @@ type DemoSecurity struct {
 	RecoveryReadyMs        int64                  `protobuf:"varint,12,opt,name=recovery_ready_ms,json=recoveryReadyMs,proto3" json:"recovery_ready_ms,omitempty"`
 	RecoveryObjectsPending bool                   `protobuf:"varint,13,opt,name=recovery_objects_pending,json=recoveryObjectsPending,proto3" json:"recovery_objects_pending,omitempty"`
 	NetworkGeneration      uint64                 `protobuf:"varint,14,opt,name=network_generation,json=networkGeneration,proto3" json:"network_generation,omitempty"`
-	PqEnabled              bool                   `protobuf:"varint,15,opt,name=pq_enabled,json=pqEnabled,proto3" json:"pq_enabled,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -1756,13 +1755,6 @@ func (x *DemoSecurity) GetNetworkGeneration() uint64 {
 		return x.NetworkGeneration
 	}
 	return 0
-}
-
-func (x *DemoSecurity) GetPqEnabled() bool {
-	if x != nil {
-		return x.PqEnabled
-	}
-	return false
 }
 
 type DemoDirectReport struct {
@@ -2267,7 +2259,7 @@ type SecurityEncapsulateRecipient struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	MemberId string                 `protobuf:"bytes,1,opt,name=member_id,json=memberId,proto3" json:"member_id,omitempty"`
 	XPublic  []byte                 `protobuf:"bytes,2,opt,name=x_public,json=xPublic,proto3" json:"x_public,omitempty"`
-	// When set (1184 B), performs MLKEM768-X25519 ExportOnly encapsulation.
+	// Required 1184-byte ML-KEM-768 public key for MLKEM768-X25519 ExportOnly encapsulation.
 	MlkemPublic   []byte `protobuf:"bytes,3,opt,name=mlkem_public,json=mlkemPublic,proto3" json:"mlkem_public,omitempty"`
 	Info          []byte `protobuf:"bytes,4,opt,name=info,proto3" json:"info,omitempty"`
 	ExportLabel   []byte `protobuf:"bytes,5,opt,name=export_label,json=exportLabel,proto3" json:"export_label,omitempty"`
@@ -2396,7 +2388,6 @@ type SecurityEncapsulatedPair struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	MemberId string                 `protobuf:"bytes,1,opt,name=member_id,json=memberId,proto3" json:"member_id,omitempty"`
 	Enc      []byte                 `protobuf:"bytes,2,opt,name=enc,proto3" json:"enc,omitempty"`
-	Dh       []byte                 `protobuf:"bytes,3,opt,name=dh,proto3" json:"dh,omitempty"`
 	// 32-byte exported wrap key / pairing secret for MLKEM768-X25519 ExportOnly.
 	ExportedKey   []byte `protobuf:"bytes,4,opt,name=exported_key,json=exportedKey,proto3" json:"exported_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2443,13 +2434,6 @@ func (x *SecurityEncapsulatedPair) GetMemberId() string {
 func (x *SecurityEncapsulatedPair) GetEnc() []byte {
 	if x != nil {
 		return x.Enc
-	}
-	return nil
-}
-
-func (x *SecurityEncapsulatedPair) GetDh() []byte {
-	if x != nil {
-		return x.Dh
 	}
 	return nil
 }
@@ -3295,7 +3279,6 @@ type SecurityWorkflowStatus struct {
 	ErrorText                 *Text                     `protobuf:"bytes,23,opt,name=error_text,json=errorText,proto3" json:"error_text,omitempty"`
 	PendingRemoveDeviceIds    []string                  `protobuf:"bytes,24,rep,name=pending_remove_device_ids,json=pendingRemoveDeviceIds,proto3" json:"pending_remove_device_ids,omitempty"`
 	PendingRemoveNotice       *Text                     `protobuf:"bytes,25,opt,name=pending_remove_notice,json=pendingRemoveNotice,proto3" json:"pending_remove_notice,omitempty"`
-	PqEnabled                 bool                      `protobuf:"varint,26,opt,name=pq_enabled,json=pqEnabled,proto3" json:"pq_enabled,omitempty"`
 	unknownFields             protoimpl.UnknownFields
 	sizeCache                 protoimpl.SizeCache
 }
@@ -3496,13 +3479,6 @@ func (x *SecurityWorkflowStatus) GetPendingRemoveNotice() *Text {
 		return x.PendingRemoveNotice
 	}
 	return nil
-}
-
-func (x *SecurityWorkflowStatus) GetPqEnabled() bool {
-	if x != nil {
-		return x.PqEnabled
-	}
-	return false
 }
 
 type SecurityPairingReplacementCandidate struct {
@@ -5106,7 +5082,7 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\vunavailable\x18\x05 \x01(\bR\vunavailable\x12\x1d\n" +
 	"\n" +
 	"load_error\x18\x06 \x01(\tR\tloadError\x12\x18\n" +
-	"\areplace\x18\a \x01(\bR\areplaceJ\x04\b\x02\x10\x03R\x06events\"\xec\x04\n" +
+	"\areplace\x18\a \x01(\bR\areplaceJ\x04\b\x02\x10\x03R\x06events\"\xdf\x04\n" +
 	"\fDemoSecurity\x12\x1b\n" +
 	"\tis_member\x18\x01 \x01(\bR\bisMember\x12\x18\n" +
 	"\aremoved\x18\x02 \x01(\bR\aremoved\x12$\n" +
@@ -5124,9 +5100,8 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\x10recovery_pending\x18\v \x01(\bR\x0frecoveryPending\x12*\n" +
 	"\x11recovery_ready_ms\x18\f \x01(\x03R\x0frecoveryReadyMs\x128\n" +
 	"\x18recovery_objects_pending\x18\r \x01(\bR\x16recoveryObjectsPending\x12-\n" +
-	"\x12network_generation\x18\x0e \x01(\x04R\x11networkGeneration\x12\x1d\n" +
-	"\n" +
-	"pq_enabled\x18\x0f \x01(\bR\tpqEnabled\"\x8b\x01\n" +
+	"\x12network_generation\x18\x0e \x01(\x04R\x11networkGenerationJ\x04\b\x0f\x10\x10R\n" +
+	"pq_enabled\"\x8b\x01\n" +
 	"\x10DemoDirectReport\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x18\n" +
@@ -5186,12 +5161,11 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12Q\n" +
 	"\n" +
 	"recipients\x18\x02 \x03(\v21.remoteagent.core.v1.SecurityEncapsulateRecipientR\n" +
-	"recipients\"|\n" +
+	"recipients\"v\n" +
 	"\x18SecurityEncapsulatedPair\x12\x1b\n" +
 	"\tmember_id\x18\x01 \x01(\tR\bmemberId\x12\x10\n" +
-	"\x03enc\x18\x02 \x01(\fR\x03enc\x12\x0e\n" +
-	"\x02dh\x18\x03 \x01(\fR\x02dh\x12!\n" +
-	"\fexported_key\x18\x04 \x01(\fR\vexportedKey\"\x8e\x01\n" +
+	"\x03enc\x18\x02 \x01(\fR\x03enc\x12!\n" +
+	"\fexported_key\x18\x04 \x01(\fR\vexportedKeyJ\x04\b\x03\x10\x04R\x02dh\"\x8e\x01\n" +
 	"\x1cSecurityKeyEncapsulatedEvent\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12C\n" +
 	"\x05pairs\x18\x02 \x03(\v2-.remoteagent.core.v1.SecurityEncapsulatedPairR\x05pairs\x12\x14\n" +
@@ -5275,7 +5249,7 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	" \x01(\x03R\x0frecoveryReadyMs\x12\x1a\n" +
 	"\brejected\x18\v \x01(\bR\brejected\x12(\n" +
 	"\x10target_device_id\x18\f \x01(\tR\x0etargetDeviceId\x12\x16\n" +
-	"\x06server\x18\r \x01(\tR\x06server\"\x95\t\n" +
+	"\x06server\x18\r \x01(\tR\x06server\"\x88\t\n" +
 	"\x16SecurityWorkflowStatus\x12H\n" +
 	"\tbootstrap\x18\x01 \x01(\x0e2*.remoteagent.core.v1.SecurityBootstrapKindR\tbootstrap\x120\n" +
 	"\x14legacy_repair_notice\x18\x02 \x01(\bR\x12legacyRepairNotice\x12\x1b\n" +
@@ -5308,9 +5282,8 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\n" +
 	"error_text\x18\x17 \x01(\v2\x19.remoteagent.core.v1.TextR\terrorText\x129\n" +
 	"\x19pending_remove_device_ids\x18\x18 \x03(\tR\x16pendingRemoveDeviceIds\x12M\n" +
-	"\x15pending_remove_notice\x18\x19 \x01(\v2\x19.remoteagent.core.v1.TextR\x13pendingRemoveNotice\x12\x1d\n" +
-	"\n" +
-	"pq_enabled\x18\x1a \x01(\bR\tpqEnabledJ\x04\b\x16\x10\x17R\x05error\"\xb4\x02\n" +
+	"\x15pending_remove_notice\x18\x19 \x01(\v2\x19.remoteagent.core.v1.TextR\x13pendingRemoveNoticeJ\x04\b\x16\x10\x17J\x04\b\x1a\x10\x1bR\x05errorR\n" +
+	"pq_enabled\"\xb4\x02\n" +
 	"#SecurityPairingReplacementCandidate\x12\x1b\n" +
 	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\x12!\n" +
 	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12 \n" +

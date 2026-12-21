@@ -902,51 +902,71 @@ public  final class AccountSecurityViewModel extends
     bitField0_ = (bitField0_ & ~0x00000080);
   }
 
-  public static final int PQ_UPGRADE_FIELD_NUMBER = 41;
-  private io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView pqUpgrade_;
+  public static final int PQ_PROTECTION_STATUS_FIELD_NUMBER = 42;
+  private io.github.lewin671.remoteagent.core.proto.Text pqProtectionStatus_;
   /**
-   * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+   * <pre>
+   * Read-only post-quantum protection status shown to real accounts; unset in demo mode.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text pq_protection_status = 42 [json_name = "pqProtectionStatus"];</code>
    */
   @java.lang.Override
-  public boolean hasPqUpgrade() {
+  public boolean hasPqProtectionStatus() {
     return ((bitField0_ & 0x00000100) != 0);
   }
   /**
-   * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+   * <pre>
+   * Read-only post-quantum protection status shown to real accounts; unset in demo mode.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text pq_protection_status = 42 [json_name = "pqProtectionStatus"];</code>
    */
   @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView getPqUpgrade() {
-    return pqUpgrade_ == null ? io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView.getDefaultInstance() : pqUpgrade_;
+  public io.github.lewin671.remoteagent.core.proto.Text getPqProtectionStatus() {
+    return pqProtectionStatus_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : pqProtectionStatus_;
   }
   /**
-   * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+   * <pre>
+   * Read-only post-quantum protection status shown to real accounts; unset in demo mode.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text pq_protection_status = 42 [json_name = "pqProtectionStatus"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setPqUpgrade(io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView value) {
+  private void setPqProtectionStatus(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
-    pqUpgrade_ = value;
+    pqProtectionStatus_ = value;
     bitField0_ |= 0x00000100;
   }
   /**
-   * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+   * <pre>
+   * Read-only post-quantum protection status shown to real accounts; unset in demo mode.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text pq_protection_status = 42 [json_name = "pqProtectionStatus"];</code>
    */
   @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergePqUpgrade(io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView value) {
+  private void mergePqProtectionStatus(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
-    if (pqUpgrade_ != null &&
-        pqUpgrade_ != io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView.getDefaultInstance()) {
-      pqUpgrade_ =
-        io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView.newBuilder(pqUpgrade_).mergeFrom(value).buildPartial();
+    if (pqProtectionStatus_ != null &&
+        pqProtectionStatus_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      pqProtectionStatus_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(pqProtectionStatus_).mergeFrom(value).buildPartial();
     } else {
-      pqUpgrade_ = value;
+      pqProtectionStatus_ = value;
     }
     bitField0_ |= 0x00000100;
   }
   /**
-   * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+   * <pre>
+   * Read-only post-quantum protection status shown to real accounts; unset in demo mode.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text pq_protection_status = 42 [json_name = "pqProtectionStatus"];</code>
    */
-  private void clearPqUpgrade() {
-    pqUpgrade_ = null;
+  private void clearPqProtectionStatus() {
+    pqProtectionStatus_ = null;
     bitField0_ = (bitField0_ & ~0x00000100);
   }
 
@@ -1957,49 +1977,73 @@ public  final class AccountSecurityViewModel extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+     * <pre>
+     * Read-only post-quantum protection status shown to real accounts; unset in demo mode.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text pq_protection_status = 42 [json_name = "pqProtectionStatus"];</code>
      */
     @java.lang.Override
-    public boolean hasPqUpgrade() {
-      return instance.hasPqUpgrade();
+    public boolean hasPqProtectionStatus() {
+      return instance.hasPqProtectionStatus();
     }
     /**
-     * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+     * <pre>
+     * Read-only post-quantum protection status shown to real accounts; unset in demo mode.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text pq_protection_status = 42 [json_name = "pqProtectionStatus"];</code>
      */
     @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView getPqUpgrade() {
-      return instance.getPqUpgrade();
+    public io.github.lewin671.remoteagent.core.proto.Text getPqProtectionStatus() {
+      return instance.getPqProtectionStatus();
     }
     /**
-     * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+     * <pre>
+     * Read-only post-quantum protection status shown to real accounts; unset in demo mode.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text pq_protection_status = 42 [json_name = "pqProtectionStatus"];</code>
      */
-    public Builder setPqUpgrade(io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView value) {
+    public Builder setPqProtectionStatus(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
-      instance.setPqUpgrade(value);
+      instance.setPqProtectionStatus(value);
       return this;
       }
     /**
-     * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+     * <pre>
+     * Read-only post-quantum protection status shown to real accounts; unset in demo mode.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text pq_protection_status = 42 [json_name = "pqProtectionStatus"];</code>
      */
-    public Builder setPqUpgrade(
-        io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView.Builder builderForValue) {
+    public Builder setPqProtectionStatus(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
       copyOnWrite();
-      instance.setPqUpgrade(builderForValue.build());
+      instance.setPqProtectionStatus(builderForValue.build());
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+     * <pre>
+     * Read-only post-quantum protection status shown to real accounts; unset in demo mode.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text pq_protection_status = 42 [json_name = "pqProtectionStatus"];</code>
      */
-    public Builder mergePqUpgrade(io.github.lewin671.remoteagent.core.proto.PqUpgradeCardView value) {
+    public Builder mergePqProtectionStatus(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
-      instance.mergePqUpgrade(value);
+      instance.mergePqProtectionStatus(value);
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.PqUpgradeCardView pq_upgrade = 41 [json_name = "pqUpgrade"];</code>
+     * <pre>
+     * Read-only post-quantum protection status shown to real accounts; unset in demo mode.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text pq_protection_status = 42 [json_name = "pqProtectionStatus"];</code>
      */
-    public Builder clearPqUpgrade() {  copyOnWrite();
-      instance.clearPqUpgrade();
+    public Builder clearPqProtectionStatus() {  copyOnWrite();
+      instance.clearPqProtectionStatus();
       return this;
     }
 
@@ -2044,14 +2088,14 @@ public  final class AccountSecurityViewModel extends
             io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView.class,
             "rotationNotice_",
             "pendingOp_",
-            "pqUpgrade_",
+            "pqProtectionStatus_",
           };
           java.lang.String info =
-              "\u0000\u0018\u0000\u0001\u0001)\u0018\u0000\u0001\u0000\u0001\f\u0002\u0007\u0003" +
+              "\u0000\u0018\u0000\u0001\u0001*\u0018\u0000\u0001\u0000\u0001\f\u0002\u0007\u0003" +
               "\u1009\u0000\u0004\u0002\u0005\u1009\u0001\u0006\u1009\u0002\u0007\u0007\b\u0007" +
               "\t\u0007\u0013\u1009\u0003\u0014\u1009\u0004\u0015\u0007\u001e\u0208\u001f\u0007" +
               " \u0007!\u0007\"\u0007#\u0007$\u0007%\u1009\u0005&\u001b\'\u1009\u0006(\u1009\u0007" +
-              ")\u1009\b";
+              "*\u1009\b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

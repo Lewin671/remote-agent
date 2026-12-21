@@ -14,48 +14,62 @@ import (
 	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
 	"github.com/Lewin671/remote-agent/internal/deviceauth"
 	"github.com/Lewin671/remote-agent/internal/e2e"
+	"github.com/Lewin671/remote-agent/internal/pqcrypto"
 	"github.com/Lewin671/remote-agent/internal/relayproto"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/proto"
 )
 
-func newRecoveryKey(t *testing.T, fill byte) (ed25519.PrivateKey, [32]byte) {
+type recoveryKeyPair struct {
+	ed        ed25519.PrivateKey
+	edPub     [32]byte
+	mldsaSeed []byte
+	mldsaPub  []byte
+}
+
+func newRecoveryKeyPQ(t *testing.T, fill byte) recoveryKeyPair {
 	t.Helper()
 	seed := bytes.Repeat([]byte{fill}, 32)
 	key := ed25519.NewKeyFromSeed(seed)
 	var pub [32]byte
 	copy(pub[:], key.Public().(ed25519.PublicKey))
-	return key, pub
+	pqSeed := bytes.Repeat([]byte{fill ^ 0x5a}, devicesec.MLDSA65SeedSize)
+	pqPub, err := pqcrypto.MLDSA65PublicKey(pqSeed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return recoveryKeyPair{ed: key, edPub: pub, mldsaSeed: pqSeed, mldsaPub: pqPub}
 }
 
 // recoveryFixture makes the test account's recovery key one this test knows,
 // so it can play the phone that lost the old one.
-func recoveryFixture(t *testing.T) (*testServer, devicesec.State, ed25519.PrivateKey, *testChain) {
+func recoveryFixture(t *testing.T) (*testServer, devicesec.State, recoveryKeyPair, *testChain) {
 	t.Helper()
 	ts := newTestServer(t)
 	if _, _, err := ts.register(t, ts.keys, pb.DeviceKind_DEVICE_KIND_CLIENT, "setup"); err != nil {
 		t.Fatal(err)
 	}
 	c := ts.authority(t)
-	key, pub := newRecoveryKey(t, 0xa1)
-	rotated, err := deviceauth.BuildRecoveryKeyRotation(c.states[len(c.states)-1], c.secret, pub, c.phoneEd, uint64(time.Now().UnixMilli()))
+	rk := newRecoveryKeyPQ(t, 0xa1)
+	rotated, err := deviceauth.BuildRecoveryKeyRotationPQ(c.states[len(c.states)-1], c.mlkemPubs, c.secret, rk.edPub, rk.mldsaPub, c.phoneEd, c.phoneMLDSASeed, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := ts.putState(t, rotated); err != nil {
 		t.Fatal(err)
 	}
-	return ts, rotated, key, c
+	return ts, rotated, rk, c
 }
 
 type recoveryBuild struct {
-	state  devicesec.State
-	stmt   devicesec.RecoveryStatement
-	ed     ed25519.PrivateKey
-	member devicesec.Member
+	state    devicesec.State
+	stmt     devicesec.RecoveryStatement
+	ed       ed25519.PrivateKey
+	mlkemPub []byte
+	member   devicesec.Member
 }
 
-func buildRecovery(t *testing.T, parent devicesec.State, oldRecovery ed25519.PrivateKey, fill byte) recoveryBuild {
+func buildRecovery(t *testing.T, parent devicesec.State, oldRecovery recoveryKeyPair, mlkemPubs map[string][]byte, fill byte) recoveryBuild {
 	t.Helper()
 	_, ed, err := ed25519.GenerateKey(nil)
 	if err != nil {
@@ -65,10 +79,24 @@ func buildRecovery(t *testing.T, parent devicesec.State, oldRecovery ed25519.Pri
 	if err != nil {
 		t.Fatal(err)
 	}
+	_, mlkemPub, err := deviceauth.NewMLKEM768Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	mlkemHash, err := devicesec.PQPubHashMLKEM768(mlkemPub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mldsaSeed, mldsaPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		t.Fatal(err)
+	}
 	member, err := devicesec.NewMember(ed.Public().(ed25519.PublicKey), xpub, devicesec.Client)
 	if err != nil {
 		t.Fatal(err)
 	}
+	member.MLKemPubHash = mlkemHash
+	mlkemPubs[member.ID] = mlkemPub
 	members := []devicesec.Member{member}
 	for _, m := range parent.Core.Members {
 		if m.ID != parent.Core.AuthorityID {
@@ -79,19 +107,19 @@ func buildRecovery(t *testing.T, parent devicesec.State, oldRecovery ed25519.Pri
 	if _, err := rand.Read(secret); err != nil {
 		t.Fatal(err)
 	}
-	_, newRecovery := newRecoveryKey(t, fill)
-	state, stmt, err := deviceauth.BuildRecovery(parent, member, members, secret, ed, oldRecovery, newRecovery, uint64(time.Now().UnixMilli()))
+	newRec := newRecoveryKeyPQ(t, fill)
+	state, stmt, err := deviceauth.BuildRecoveryPQ(parent, member, members, mlkemPubs, secret, ed, mldsaSeed, mldsaPub, oldRecovery.ed, oldRecovery.mldsaSeed, newRec.edPub, newRec.mldsaPub, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}
-	return recoveryBuild{state, stmt, ed, member}
+	return recoveryBuild{state: state, stmt: stmt, ed: ed, mlkemPub: mlkemPub, member: member}
 }
 
 func submitRecovery(t *testing.T, pc remoteagentv1connect.RecoveryServiceClient, b recoveryBuild) string {
 	t.Helper()
 	sraw, _ := b.state.MarshalBinary()
 	stmtRaw, _ := b.stmt.MarshalBinary()
-	res, err := pc.SubmitRecovery(context.Background(), connect.NewRequest(&pb.SubmitRecoveryRequest{Statement: stmtRaw, State: sraw}))
+	res, err := pc.SubmitRecovery(context.Background(), connect.NewRequest(&pb.SubmitRecoveryRequest{Statement: stmtRaw, State: sraw, NewAuthorityMlkemPublicKey: b.mlkemPub}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,16 +140,16 @@ func completeRecovery(t *testing.T, ts *testServer, pc remoteagentv1connect.Reco
 // TestRecoveryCanHappenASecondTime is finding B1 sequence A: after a
 // completed recovery the new phone's code must be able to recover again.
 func TestRecoveryCanHappenASecondTime(t *testing.T) {
-	ts, head, oldRecovery, _ := recoveryFixture(t)
+	ts, head, oldRecovery, c := recoveryFixture(t)
 	pc := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, ts.url)
 
-	first := buildRecovery(t, head, oldRecovery, 0xb1)
+	first := buildRecovery(t, head, oldRecovery, c.mlkemPubs, 0xb1)
 	id := submitRecovery(t, pc, first)
 	completeRecovery(t, ts, pc, id, first)
 
 	// The completed row must not stand in for a new recovery.
-	key, _ := newRecoveryKey(t, 0xb1)
-	got, err := getRecoveryContext(t, pc, key, mustPub(t, key), "")
+	key := newRecoveryKeyPQ(t, 0xb1)
+	got, err := getRecoveryContext(t, pc, key.ed, mustPub(t, key.ed), "")
 	if err != nil {
 		t.Fatalf("context after completion: %v", err)
 	}
@@ -129,7 +157,7 @@ func TestRecoveryCanHappenASecondTime(t *testing.T) {
 		t.Fatal("a completed recovery was offered as the pending one")
 	}
 
-	second := buildRecovery(t, first.state, key, 0xb2)
+	second := buildRecovery(t, first.state, key, c.mlkemPubs, 0xb2)
 	id2 := submitRecovery(t, pc, second)
 	completeRecovery(t, ts, pc, id2, second)
 	now, _, _ := ts.srv.store.tenant(ts.acct()).securityHead(context.Background())
@@ -144,20 +172,20 @@ func TestRecoveryAfterVetoNeedsNoOldCode(t *testing.T) {
 	ts, head, oldRecovery, c := recoveryFixture(t)
 	pc := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, ts.url)
 
-	first := buildRecovery(t, head, oldRecovery, 0xc1)
+	first := buildRecovery(t, head, oldRecovery, c.mlkemPubs, 0xc1)
 	_ = submitRecovery(t, pc, first)
 
 	// The old phone vetoes with a fresh code (K3) and the pending statement
 	// is rejected.
-	vetoKey, vetoPub := newRecoveryKey(t, 0xc2)
-	veto, err := deviceauth.BuildRecoveryKeyRotation(head, c.secret, vetoPub, c.phoneEd, uint64(time.Now().UnixMilli()))
+	vetoKey := newRecoveryKeyPQ(t, 0xc2)
+	veto, err := deviceauth.BuildRecoveryKeyRotationPQ(head, c.mlkemPubs, c.secret, vetoKey.edPub, vetoKey.mldsaPub, c.phoneEd, c.phoneMLDSASeed, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := ts.putState(t, veto); err != nil {
 		t.Fatal(err)
 	}
-	got, err := getRecoveryContext(t, pc, vetoKey, mustPub(t, vetoKey), "")
+	got, err := getRecoveryContext(t, pc, vetoKey.ed, mustPub(t, vetoKey.ed), "")
 	if err != nil {
 		t.Fatalf("context with the new code: %v", err)
 	}
@@ -166,7 +194,7 @@ func TestRecoveryAfterVetoNeedsNoOldCode(t *testing.T) {
 	}
 
 	// The phone holding K3 submits a fresh recovery from the vetoed head.
-	second := buildRecovery(t, veto, vetoKey, 0xc3)
+	second := buildRecovery(t, veto, vetoKey, c.mlkemPubs, 0xc3)
 	id := submitRecovery(t, pc, second)
 	completeRecovery(t, ts, pc, id, second)
 	now, _, _ := ts.srv.store.tenant(ts.acct()).securityHead(context.Background())
@@ -209,7 +237,7 @@ func TestRegisterDeviceCannotWipeAnotherDevice(t *testing.T) {
 		t.Fatal(err)
 	}
 	reg, _ := proto.Marshal(&pb.DeviceRegistration{AccountPublicKey: ts.keys.AccountPublicKey(), DevicePublicKey: victimPub, Kind: pb.DeviceKind_DEVICE_KIND_CLIENT, CreatedMs: time.Now().UnixMilli()})
-	_, err = ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: reg, Approval: approval, ApprovalSignature: approvalSig}))
+	_, err = ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: reg, Approval: approval, ApprovalSignature: approvalSig, DeviceMlkemPublicKey: testMLKemPub(t)}))
 	if err == nil {
 		t.Fatal("an unauthorized replacement was accepted")
 	}
@@ -229,7 +257,7 @@ func TestRegisterDeviceCannotWipeAnotherDevice(t *testing.T) {
 // prove possession of the recovery key over a server challenge, and a rotated
 // key can no longer read the account.
 func TestRecoveryContextNeedsAKeyBoundSignature(t *testing.T) {
-	ts, head, oldRecovery, _ := recoveryFixture(t)
+	ts, head, oldRecovery, c := recoveryFixture(t)
 	pc := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, ts.url)
 	ctx := context.Background()
 	ch, err := pc.GetRecoveryChallenge(ctx, connect.NewRequest(&pb.GetRecoveryChallengeRequest{}))
@@ -237,15 +265,15 @@ func TestRecoveryContextNeedsAKeyBoundSignature(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, attacker, _ := ed25519.GenerateKey(nil)
-	req := &pb.GetRecoveryContextRequest{RecoveryEd: mustPub(t, oldRecovery), Challenge: ch.Msg.Challenge, Signature: ed25519.Sign(attacker, recoveryContextBytes(ch.Msg.Challenge, mustPub(t, oldRecovery), ""))}
+	req := &pb.GetRecoveryContextRequest{RecoveryEd: mustPub(t, oldRecovery.ed), Challenge: ch.Msg.Challenge, Signature: ed25519.Sign(attacker, recoveryContextBytes(ch.Msg.Challenge, mustPub(t, oldRecovery.ed), ""))}
 	if _, err := pc.GetRecoveryContext(ctx, connect.NewRequest(req)); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("an unbound signature was accepted: %v", err)
 	}
-	if _, err := pc.GetRecoveryContext(ctx, connect.NewRequest(&pb.GetRecoveryContextRequest{RecoveryEd: mustPub(t, oldRecovery)})); connect.CodeOf(err) != connect.CodePermissionDenied {
+	if _, err := pc.GetRecoveryContext(ctx, connect.NewRequest(&pb.GetRecoveryContextRequest{RecoveryEd: mustPub(t, oldRecovery.ed)})); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("a lookup without a challenge was accepted: %v", err)
 	}
 
-	first := buildRecovery(t, head, oldRecovery, 0xd1)
+	first := buildRecovery(t, head, oldRecovery, c.mlkemPubs, 0xd1)
 	id := submitRecovery(t, pc, first)
 	completeRecovery(t, ts, pc, id, first)
 	// The old code is no longer the account's recovery key: it cannot read
@@ -254,20 +282,20 @@ func TestRecoveryContextNeedsAKeyBoundSignature(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	req = &pb.GetRecoveryContextRequest{RecoveryEd: mustPub(t, oldRecovery), Challenge: ch.Msg.Challenge, Signature: ed25519.Sign(oldRecovery, recoveryContextBytes(ch.Msg.Challenge, mustPub(t, oldRecovery), ""))}
+	req = &pb.GetRecoveryContextRequest{RecoveryEd: mustPub(t, oldRecovery.ed), Challenge: ch.Msg.Challenge, Signature: ed25519.Sign(oldRecovery.ed, recoveryContextBytes(ch.Msg.Challenge, mustPub(t, oldRecovery.ed), ""))}
 	if _, err := pc.GetRecoveryContext(ctx, connect.NewRequest(req)); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("a rotated-out recovery key still read the account: %v", err)
 	}
 }
 
 func TestCompletedRecoveryRetryAfterNextSubmission(t *testing.T) {
-	ts, head, key, _ := recoveryFixture(t)
+	ts, head, key, c := recoveryFixture(t)
 	pc := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, ts.url)
-	first := buildRecovery(t, head, key, 0xb1)
+	first := buildRecovery(t, head, key, c.mlkemPubs, 0xb1)
 	id := submitRecovery(t, pc, first)
 	completeRecovery(t, ts, pc, id, first)
-	nextKey, _ := newRecoveryKey(t, 0xb1)
-	second := buildRecovery(t, first.state, nextKey, 0xb2)
+	nextKey := newRecoveryKeyPQ(t, 0xb1)
+	second := buildRecovery(t, first.state, nextKey, c.mlkemPubs, 0xb2)
 	_ = submitRecovery(t, pc, second)
 	label := append([]byte("ra3/recovery-complete\x00"), []byte(id)...)
 	res, err := pc.CompleteRecovery(context.Background(), connect.NewRequest(&pb.CompleteRecoveryRequest{RecoveryId: id, Signature: ed25519.Sign(first.ed, label)}))
@@ -308,13 +336,13 @@ func TestExistingAdmissionRequiresExactUncanceledApproval(t *testing.T) {
 }
 
 func TestArchivedRecoveryDoesNotExposeChainToRemovedPhone(t *testing.T) {
-	ts, head, key, _ := recoveryFixture(t)
+	ts, head, key, c := recoveryFixture(t)
 	pc := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, ts.url)
-	first := buildRecovery(t, head, key, 0xb1)
+	first := buildRecovery(t, head, key, c.mlkemPubs, 0xb1)
 	id := submitRecovery(t, pc, first)
 	completeRecovery(t, ts, pc, id, first)
-	nextKey, _ := newRecoveryKey(t, 0xb1)
-	second := buildRecovery(t, first.state, nextKey, 0xb2)
+	nextKey := newRecoveryKeyPQ(t, 0xb1)
+	second := buildRecovery(t, first.state, nextKey, c.mlkemPubs, 0xb2)
 	id2 := submitRecovery(t, pc, second)
 	if _, err := getRecoveryContext(t, pc, first.ed, nil, id); err != nil {
 		t.Fatalf("current phone cannot resume archived recovery: %v", err)
@@ -336,12 +364,16 @@ func TestRecoveryChainByteBudgetAndPutSecurityStateDiskLow(t *testing.T) {
 	//    - removing a compromised device is allowed
 	_, extraEd, _ := ed25519.GenerateKey(nil)
 	_, extraX, _ := deviceauth.NewXKey()
+	_, extraMLKemPub, _ := deviceauth.NewMLKEM768Key()
+	extraMLKemHash, _ := devicesec.PQPubHashMLKEM768(extraMLKemPub)
 	extraMember, err := devicesec.NewMember(extraEd.Public().(ed25519.PublicKey), extraX, devicesec.Client)
 	if err != nil {
 		t.Fatal(err)
 	}
+	extraMember.MLKemPubHash = extraMLKemHash
+	c.mlkemPubs[extraMember.ID] = extraMLKemPub
 	newSec := bytes.Repeat([]byte{0x51}, 32)
-	addedState, err := deviceauth.BuildPairState(head, extraMember, extraX, c.secret, newSec, c.phoneEd, uint64(time.Now().UnixMilli()))
+	addedState, err := deviceauth.BuildPairStatePQ(head, extraMember, c.mlkemPubs, c.secret, newSec, c.phoneEd, c.phoneMLDSASeed, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -351,8 +383,8 @@ func TestRecoveryChainByteBudgetAndPutSecurityStateDiskLow(t *testing.T) {
 	c.secret = newSec
 
 	ts.srv.diskLow.Store(true)
-	_, rotPub := newRecoveryKey(t, 0xe1)
-	nonUrgentRot, err := deviceauth.BuildRecoveryKeyRotation(addedState, c.secret, rotPub, c.phoneEd, uint64(time.Now().UnixMilli()))
+	rotKey := newRecoveryKeyPQ(t, 0xe1)
+	nonUrgentRot, err := deviceauth.BuildRecoveryKeyRotationPQ(addedState, c.mlkemPubs, c.secret, rotKey.edPub, rotKey.mldsaPub, c.phoneEd, c.phoneMLDSASeed, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -361,7 +393,7 @@ func TestRecoveryChainByteBudgetAndPutSecurityStateDiskLow(t *testing.T) {
 	}
 
 	// Submitting a recovery creates a pending row; vetoing it via rotation MUST succeed under diskLow.
-	recAttempt := buildRecovery(t, addedState, recKey, 0xe2)
+	recAttempt := buildRecovery(t, addedState, recKey, c.mlkemPubs, 0xe2)
 	_ = submitRecovery(t, pc, recAttempt)
 	if err := ts.putState(t, nonUrgentRot); err != nil {
 		t.Fatalf("recovery veto PutSecurityState blocked under diskLow: %v", err)
@@ -375,7 +407,7 @@ func TestRecoveryChainByteBudgetAndPutSecurityStateDiskLow(t *testing.T) {
 			kept = append(kept, m)
 		}
 	}
-	remState, err := deviceauth.BuildMembershipState(nonUrgentRot, kept, append(append([]string(nil), nonUrgentRot.Core.Removed...), extraMember.ID), c.secret, remSec, c.phoneEd, uint64(time.Now().UnixMilli()))
+	remState, err := deviceauth.BuildMembershipStatePQ(nonUrgentRot, kept, append(append([]string(nil), nonUrgentRot.Core.Removed...), extraMember.ID), c.mlkemPubs, c.secret, remSec, c.phoneEd, c.phoneMLDSASeed, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -391,8 +423,7 @@ func TestRecoveryChainByteBudgetAndPutSecurityStateDiskLow(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	rotKey, _ := newRecoveryKey(t, 0xe1)
-	if _, err := getRecoveryContext(t, pc, rotKey, mustPub(t, rotKey), ""); connect.CodeOf(err) != connect.CodeResourceExhausted {
+	if _, err := getRecoveryContext(t, pc, rotKey.ed, mustPub(t, rotKey.ed), ""); connect.CodeOf(err) != connect.CodeResourceExhausted {
 		t.Fatalf("oversized recovery chain was not rejected by byte budget: %v", err)
 	}
 }
@@ -401,10 +432,10 @@ func TestCompleteRecoverySuspendedIdempotencyAndErrorMapping(t *testing.T) {
 	// 1. Suspended account cannot complete recovery (early + in-tx check) and
 	// returns CodePermissionDenied with ACCOUNT_SUSPENDED detail.
 	t.Run("suspended", func(t *testing.T) {
-		ts, head, oldRecovery, _ := recoveryFixture(t)
+		ts, head, oldRecovery, c := recoveryFixture(t)
 		ctx := context.Background()
 		pc := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, ts.url)
-		rec := buildRecovery(t, head, oldRecovery, 0xf1)
+		rec := buildRecovery(t, head, oldRecovery, c.mlkemPubs, 0xf1)
 		id := submitRecovery(t, pc, rec)
 		if _, err := ts.srv.store.db.ExecContext(ctx, `UPDATE security_recovery SET ready_ms = 0 WHERE recovery_id = ?`, id); err != nil {
 			t.Fatal(err)
@@ -433,10 +464,10 @@ func TestCompleteRecoverySuspendedIdempotencyAndErrorMapping(t *testing.T) {
 	// 2. Concurrent CompleteRecovery racing into the write transaction both
 	// return idempotent success instead of CodeFailedPrecondition("the recovery is stale").
 	t.Run("concurrent-idempotent", func(t *testing.T) {
-		ts, head, oldRecovery, _ := recoveryFixture(t)
+		ts, head, oldRecovery, c := recoveryFixture(t)
 		ctx := context.Background()
 		pc := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, ts.url)
-		rec := buildRecovery(t, head, oldRecovery, 0xf2)
+		rec := buildRecovery(t, head, oldRecovery, c.mlkemPubs, 0xf2)
 		id := submitRecovery(t, pc, rec)
 		if _, err := ts.srv.store.db.ExecContext(ctx, `UPDATE security_recovery SET ready_ms = 0 WHERE recovery_id = ?`, id); err != nil {
 			t.Fatal(err)
@@ -475,10 +506,10 @@ func TestCompleteRecoverySuspendedIdempotencyAndErrorMapping(t *testing.T) {
 	// 3. errDeviceRevoked -> CodeFailedPrecondition, errOtherAccount -> CodePermissionDenied
 	// (never 500 CodeInternal).
 	t.Run("error-mapping", func(t *testing.T) {
-		ts, head, oldRecovery, _ := recoveryFixture(t)
+		ts, head, oldRecovery, c := recoveryFixture(t)
 		ctx := context.Background()
 		pc := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, ts.url)
-		rec := buildRecovery(t, head, oldRecovery, 0xf3)
+		rec := buildRecovery(t, head, oldRecovery, c.mlkemPubs, 0xf3)
 		id := submitRecovery(t, pc, rec)
 		if _, err := ts.srv.store.db.ExecContext(ctx, `UPDATE security_recovery SET ready_ms = 0 WHERE recovery_id = ?`, id); err != nil {
 			t.Fatal(err)
@@ -522,8 +553,8 @@ func TestCompleteRecoverySuspendedIdempotencyAndErrorMapping(t *testing.T) {
 			t.Fatal(err)
 		}
 		c := ts.authority(t)
-		oldRecovery, oldRecoveryPub := newRecoveryKey(t, 0xa9)
-		curHead, err := deviceauth.BuildRecoveryKeyRotation(c.states[len(c.states)-1], c.secret, oldRecoveryPub, c.phoneEd, uint64(time.Now().UnixMilli()))
+		oldRecovery := newRecoveryKeyPQ(t, 0xa9)
+		curHead, err := deviceauth.BuildRecoveryKeyRotationPQ(c.states[len(c.states)-1], c.mlkemPubs, c.secret, oldRecovery.edPub, oldRecovery.mldsaPub, c.phoneEd, c.phoneMLDSASeed, uint64(time.Now().UnixMilli()))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -544,12 +575,16 @@ func TestCompleteRecoverySuspendedIdempotencyAndErrorMapping(t *testing.T) {
 			}
 		}
 		secret := bytes.Repeat([]byte{0x77}, 32)
-		_, newRecPub := newRecoveryKey(t, 0xf4)
-		state, stmt, err := deviceauth.BuildRecovery(curHead, m, nextMembers, secret, cPriv, oldRecovery, newRecPub, uint64(time.Now().UnixMilli()))
+		cMLDSASeed, cMLDSAPub, err := deviceauth.NewMLDSA65Key()
 		if err != nil {
 			t.Fatal(err)
 		}
-		rb := recoveryBuild{state: state, stmt: stmt, ed: cPriv, member: m}
+		newRec := newRecoveryKeyPQ(t, 0xf4)
+		state, stmt, err := deviceauth.BuildRecoveryPQ(curHead, m, nextMembers, c.mlkemPubs, secret, cPriv, cMLDSASeed, cMLDSAPub, oldRecovery.ed, oldRecovery.mldsaSeed, newRec.edPub, newRec.mldsaPub, uint64(time.Now().UnixMilli()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		rb := recoveryBuild{state: state, stmt: stmt, ed: cPriv, mlkemPub: c.mlkemPubs[cID], member: m}
 		id := submitRecovery(t, pc, rb)
 		completeRecovery(t, ts, pc, id, rb)
 

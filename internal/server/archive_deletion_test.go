@@ -27,8 +27,7 @@ func TestArchiveDeletionRequiresRemovedMachine(t *testing.T) {
 	phone := ts.authority(t)
 	admin := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, ts.url, withToken(ts.login(t, phone.phoneEd, phone.phoneID)))
 	remove := func() error {
-		_, err := admin.DeleteMachineRecords(ctx, connect.NewRequest(&pb.DeleteMachineRecordsRequest{MachineId: mid}))
-		return err
+		return ts.deleteMachineRecords(t, admin, mid)
 	}
 	if err := remove(); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("current member archive deletion = %v, want failed_precondition", err)

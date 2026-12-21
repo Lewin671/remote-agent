@@ -250,47 +250,12 @@ message AddDeviceViewModel {
 // ---- AccountSecurityViewModel (Screen 53) ----
 
 enum AccountSecuritySubpage {
+  reserved 4;
+  reserved "ACCOUNT_SECURITY_SUBPAGE_UPGRADE_PQ";
   ACCOUNT_SECURITY_SUBPAGE_UNSPECIFIED = 0;
   ACCOUNT_SECURITY_SUBPAGE_OVERVIEW = 1;
   ACCOUNT_SECURITY_SUBPAGE_PENDING_OP = 2;
   ACCOUNT_SECURITY_SUBPAGE_ROTATE_RECOVERY = 3;
-  ACCOUNT_SECURITY_SUBPAGE_UPGRADE_PQ = 4;
-}
-
-// A member device on the upgrade card, in either the not-ready or the ready
-// list; a ready device never carries a remove action.
-message PqUpgradeUnreadyDeviceView {
-  string device_id = 1;
-  Text display_name = 2;
-  remoteagent.v1.DeviceKind kind = 3;
-  bool can_remove = 4;
-  // Confirmation shown before removing the device; same wording as the
-  // device management page. Set only when can_remove.
-  Text remove_confirm_title = 5;
-  Text remove_confirm_text = 6;
-  Text remove_confirm_ok = 7;
-  // Second line under the name: when a not-ready device was last online, or
-  // that a ready device is ready.
-  Text subtitle = 8;
-}
-
-message PqUpgradeCardView {
-  bool visible = 1;
-  bool upgraded = 2;
-  bool relay_unsupported = 3;
-  bool blocked_by_pending_op = 4;
-  int32 ready_count = 5;
-  int32 total_count = 6;
-  repeated PqUpgradeUnreadyDeviceView unready_devices = 7;
-  bool can_start_upgrade = 8;
-  Text status_text = 9;
-  // Members that have published their post-quantum keys, this device first,
-  // then by last online, most recent first.
-  repeated PqUpgradeUnreadyDeviceView ready_devices = 10;
-  // Headings over unready_devices and ready_devices, each with its count;
-  // set only when the list is not empty.
-  Text unready_section_title = 11;
-  Text ready_section_title = 12;
 }
 
 enum AccountSecurityBannerAction {
@@ -320,8 +285,8 @@ message AccountSecurityPendingOpView {
 }
 
 message AccountSecurityViewModel {
-  reserved 11, 12, 13, 14, 15, 16, 17, 18, 22, 23, 24, 25;
-  reserved "recovery_pending", "recovery_takeover_banner", "can_veto_recovery", "recovery_status_stale", "taking_over", "needs_rotation_banner", "pending_remove_banner", "authority_error_banner", "pending_kind", "can_continue_pending", "can_discard_pending", "discard_requires_confirm";
+  reserved 11, 12, 13, 14, 15, 16, 17, 18, 22, 23, 24, 25, 41;
+  reserved "recovery_pending", "recovery_takeover_banner", "can_veto_recovery", "recovery_status_stale", "taking_over", "needs_rotation_banner", "pending_remove_banner", "authority_error_banner", "pending_kind", "can_continue_pending", "can_discard_pending", "discard_requires_confirm", "pq_upgrade";
   AccountSecuritySubpage subpage = 1;
   bool is_manager = 2;
   Text manager_display = 3;
@@ -350,7 +315,8 @@ message AccountSecurityViewModel {
   repeated AccountSecurityBannerView overview_banners = 38;
   Text rotation_notice = 39;
   AccountSecurityPendingOpView pending_op = 40;
-  PqUpgradeCardView pq_upgrade = 41;
+  // Read-only post-quantum protection status shown to real accounts; unset in demo mode.
+  Text pq_protection_status = 42;
 }
 
 // ---- HandoffViewModel (Screen 54) ----
@@ -562,6 +528,8 @@ message AccountSecurityCloseAction {}
 message ExternalLogoutEvent {}
 
 enum AccountSecurityActionKind {
+  reserved 10, 11, 12, 13;
+  reserved "ACCOUNT_SECURITY_ACTION_KIND_PREPARE_PQ_UPGRADE", "ACCOUNT_SECURITY_ACTION_KIND_SET_PQ_UPGRADE_SAVED", "ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_PQ_UPGRADE", "ACCOUNT_SECURITY_ACTION_KIND_REMOVE_UNREADY_DEVICE";
   ACCOUNT_SECURITY_ACTION_KIND_UNSPECIFIED = 0;
   ACCOUNT_SECURITY_ACTION_KIND_SET_SUBPAGE = 1;
   ACCOUNT_SECURITY_ACTION_KIND_REFRESH = 2;
@@ -572,10 +540,6 @@ enum AccountSecurityActionKind {
   ACCOUNT_SECURITY_ACTION_KIND_SET_ROTATION_SAVED = 7;
   ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_ROTATION = 8;
   ACCOUNT_SECURITY_ACTION_KIND_RETRY_PENDING_REMOVE = 9;
-  ACCOUNT_SECURITY_ACTION_KIND_PREPARE_PQ_UPGRADE = 10;
-  ACCOUNT_SECURITY_ACTION_KIND_SET_PQ_UPGRADE_SAVED = 11;
-  ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_PQ_UPGRADE = 12;
-  ACCOUNT_SECURITY_ACTION_KIND_REMOVE_UNREADY_DEVICE = 13;
 }
 
 message AccountSecurityAction {

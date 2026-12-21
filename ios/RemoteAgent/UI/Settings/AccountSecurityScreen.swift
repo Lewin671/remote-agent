@@ -12,29 +12,20 @@ struct AccountSecurityScreen: View {
     @Environment(Navigator.self) private var nav
     @State private var confirmDiscard = false
     @State private var confirmPublish = false
-    @State private var removingUnreadyID: String?
 
     var body: some View {
         let vm = context.core.accountSecurity
-        let removingUnready = removingUnreadyID.flatMap { id in
-            vm.hasPqUpgrade ? vm.pqUpgrade.unreadyDevices.first { $0.deviceID == id && $0.canRemove } : nil
-        }
         let showPending = !app.isDemo && vm.subpage == .pendingOp && vm.hasPendingOp_p
         let showRotate = !app.isDemo && vm.subpage == .rotateRecovery
-        let showUpgradePq = !app.isDemo && vm.subpage == .upgradePq
-        let inSubpage = showPending || showRotate || showUpgradePq
+        let inSubpage = showPending || showRotate
         let navTitle = showPending
             ? L10n.securityUnfinishedSecurityOperation()
-            : (showRotate
-                ? L10n.securityRecoveryCode()
-                : (showUpgradePq ? L10n.securityPqUpgradeTitle() : L10n.securityAccountSecurity()))
+            : (showRotate ? L10n.securityRecoveryCode() : L10n.securityAccountSecurity())
         SettingsPage {
             if showPending {
                 pendingOpBody(vm)
             } else if showRotate {
                 RecoveryCodeContent(vm: vm, onRequestPublish: { confirmPublish = true })
-            } else if showUpgradePq {
-                upgradePqBody(vm)
             } else {
                 overviewBody(vm)
             }
@@ -85,20 +76,6 @@ struct AccountSecurityScreen: View {
                 confirmDiscard = false
                 let ack = vm.pendingOp.discardRequiresConfirm
                 Task { await context.coreHost.accountSecurityAction(.discardPending, flag: ack) }
-            }
-        )
-        .confirm(
-            isPresented: removingUnready != nil,
-            title: removingUnready?.removeConfirmTitle.rendered() ?? "",
-            text: removingUnready?.removeConfirmText.rendered() ?? "",
-            confirm: removingUnready?.removeConfirmOk.rendered() ?? "",
-            danger: true,
-            busy: vm.busy,
-            onCancel: { removingUnreadyID = nil },
-            onConfirm: {
-                guard let target = removingUnready else { return }
-                removingUnreadyID = nil
-                Task { await context.coreHost.accountSecurityAction(.removeUnreadyDevice, deviceID: target.deviceID) }
             }
         )
         .confirm(
@@ -185,74 +162,12 @@ struct AccountSecurityScreen: View {
                 }
             }
         }
-        if !app.isDemo && vm.hasPqUpgrade && vm.pqUpgrade.visible {
-            let pq = vm.pqUpgrade
-            let progressValue = (!pq.upgraded && pq.totalCount > 0) ? "\(pq.readyCount)/\(pq.totalCount)" : ""
-            let statusText = pq.statusText.rendered()
+        let pqStatus = vm.pqProtectionStatus.rendered()
+        if !app.isDemo && !pqStatus.isEmpty {
             GroupCard {
-                GRow(L10n.securityPqUpgradeTitle(), value: progressValue)
-                if !statusText.isEmpty {
-                    PqCardNote(statusText)
-                }
-                if !pq.upgraded {
-                    if !pq.unreadyDevices.isEmpty {
-                        PqCardNote(pq.unreadySectionTitle.rendered(), heading: true)
-                    }
-                    ForEach(pq.unreadyDevices, id: \.deviceID) { dev in
-                        if dev.canRemove {
-                            // The whole row is the remove button, so VoiceOver reads the
-                            // device, when it was last online and the action as one.
-                            GRow(
-                                dev.displayName.rendered(),
-                                sub: dev.subtitle.rendered(),
-                                value: L10n.commonRemove(),
-                                enabled: !vm.busy,
-                                valueColor: DS.red
-                            ) {
-                                removingUnreadyID = dev.deviceID
-                            }
-                        } else {
-                            GRow(dev.displayName.rendered(), sub: dev.subtitle.rendered())
-                        }
-                    }
-                    if !pq.readyDevices.isEmpty {
-                        PqCardNote(pq.readySectionTitle.rendered(), heading: true)
-                    }
-                    ForEach(pq.readyDevices, id: \.deviceID) { dev in
-                        GRow(dev.displayName.rendered(), sub: dev.subtitle.rendered())
-                    }
-                    if pq.canStartUpgrade {
-                        GRow(L10n.securityPqUpgradeAction(), action: true, enabled: !vm.busy) {
-                            Task { await context.coreHost.accountSecurityAction(.preparePqUpgrade) }
-                        }
-                    }
-                }
+                GRow(L10n.securityPqUpgradeTitle(), value: "")
+                PqCardNote(pqStatus)
             }
-        }
-    }
-
-    @ViewBuilder private func upgradePqBody(_ vm: PBAccountSecurityViewModel) -> some View {
-        GroupLabel(L10n.securityPqUpgradeTitle())
-        if !vm.preparedCode.isEmpty {
-            RecoveryCodeFigure(
-                code: vm.preparedCode,
-                saved: Binding(
-                    get: { vm.codeSavedChecked },
-                    set: { checked in
-                        Task { await context.coreHost.accountSecurityAction(.setPqUpgradeSaved, flag: checked) }
-                    }
-                )
-            )
-            Btn(
-                L10n.securityPqUpgradeConfirmPublish(),
-                kind: .primary,
-                enabled: vm.canPublishRotation && !vm.busy
-            ) {
-                Task { await context.coreHost.accountSecurityAction(.publishPqUpgrade) }
-            }
-            .padding(.horizontal, 16)
-        } else {
-            GroupNote(L10n.securityPqUpgradeReady())
         }
     }
 
@@ -346,20 +261,17 @@ struct RecoveryCodeContent: View {
     }
 }
 
-/// A line of 13 muted text in the upgrade card: what the card says, or a list's heading.
+/// A line of 13 muted text in the post-quantum protection status card.
 private struct PqCardNote: View {
     private let text: String
-    private let heading: Bool
 
-    init(_ text: String, heading: Bool = false) {
+    init(_ text: String) {
         self.text = text
-        self.heading = heading
     }
 
     var body: some View {
         Text(text).font(.subheadline).ink(DS.ink2)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 14).padding(.vertical, 10)
-            .accessibilityAddTraits(heading ? .isHeader : [])
     }
 }

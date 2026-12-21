@@ -34,7 +34,7 @@ func newCurrentChain(t *testing.T) *currentChain {
 	var rec [32]byte
 	rec[0] = 0x22
 	secret1 := bytes.Repeat([]byte{0x33}, 32)
-	genesis, err := BuildGenesis("0123456789abcdef0123456789abcdef", devicesec.Digest("test/domain", []byte("current")), phone, rec, secret1, phoneEd, now-3000)
+	genesis, err := testBuildGenesis("0123456789abcdef0123456789abcdef", devicesec.Digest("test/domain", []byte("current")), phone, rec, secret1, phoneEd, now-3000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +55,7 @@ func newCurrentChain(t *testing.T) *currentChain {
 
 func mustBuildCurrent(t *testing.T, parent devicesec.State, members []devicesec.Member, removed []string, newSecret, oldSecret []byte, signer ed25519.PrivateKey, now uint64) devicesec.State {
 	t.Helper()
-	s, err := BuildState(parent, members, removed, newSecret, mustPrev(t, newSecret, oldSecret), signer, now)
+	s, err := testBuildStateWithRawPrev(parent, members, removed, newSecret, mustPrev(t, newSecret, oldSecret), signer, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -231,7 +231,7 @@ func TestAcceptedRequestSurvivesAContentEpochChange(t *testing.T) {
 	extra, _, _ := testMember(t, 0x88, devicesec.Machine)
 	secret4 := bytes.Repeat([]byte{0x99}, 32)
 	phone, _ := c.genesis.Core.Member(c.genesis.Core.AuthorityID)
-	next, err := BuildState(c.withClient, []devicesec.Member{c.machine, c.client, extra, phone}, nil, secret4, mustPrev(t, secret4, bytes.Repeat([]byte{0x77}, 32)), c.phoneEd, uint64(time.Now().UnixMilli()))
+	next, err := testBuildStateWithRawPrev(c.withClient, []devicesec.Member{c.machine, c.client, extra, phone}, nil, secret4, mustPrev(t, secret4, bytes.Repeat([]byte{0x77}, 32)), c.phoneEd, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -251,7 +251,7 @@ func TestAcceptedRequestSurvivesAContentEpochChange(t *testing.T) {
 		t.Fatalf("re-sealed retry after epoch change: %q %v calls=%d", out, err, calls)
 	}
 	// A new epoch requires its own independently signed head lease.
-	lease, _ := BuildLease(next, c.phoneEd, next.Core.IssuedAt)
+	lease, _ := testBuildLease(next, c.phoneEd, next.Core.IssuedAt)
 	if err := machine.InstallLease(lease, now); err != nil {
 		t.Fatal(err)
 	}
@@ -419,7 +419,7 @@ func TestRecoveryKeepsEveryDerivableContentKey(t *testing.T) {
 	var recPub [32]byte
 	copy(recPub[:], recKey.Public().(ed25519.PublicKey))
 	secret1 := bytes.Repeat([]byte{0x31}, 32)
-	genesis, err := BuildGenesis("0123456789abcdef0123456789abcdef", devicesec.Digest("test/domain", []byte("keys")), phone, recPub, secret1, phoneEd, now-4000)
+	genesis, err := testBuildGenesis("0123456789abcdef0123456789abcdef", devicesec.Digest("test/domain", []byte("keys")), phone, recPub, secret1, phoneEd, now-4000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -430,13 +430,13 @@ func TestRecoveryKeepsEveryDerivableContentKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	added, err := BuildPairState(genesis, machine, machineXPub, secret1, secret2, phoneEd, now-3000)
+	added, err := testBuildPairState(genesis, machine, machineXPub, secret1, secret2, phoneEd, now-3000)
 	if err != nil {
 		t.Fatal(err)
 	}
 	client, _, _ := testMember(t, 0x51, devicesec.Client)
 	secret3 := bytes.Repeat([]byte{0x33}, 32)
-	withClient, err := BuildState(added, []devicesec.Member{phone, machine, client}, nil, secret3, mustPrev(t, secret3, secret2), phoneEd, now-2000)
+	withClient, err := testBuildStateWithRawPrev(added, []devicesec.Member{phone, machine, client}, nil, secret3, mustPrev(t, secret3, secret2), phoneEd, now-2000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -453,7 +453,7 @@ func TestRecoveryKeepsEveryDerivableContentKey(t *testing.T) {
 	_, newRecKey, _ := testMember(t, 0x71, devicesec.Client)
 	var newRecovery [32]byte
 	copy(newRecovery[:], newRecKey.Public().(ed25519.PublicKey))
-	rec, stmt, err := BuildRecovery(withClient, newPhone, []devicesec.Member{machine, client, newPhone}, secret4, newPhoneEd, recKey, newRecovery, now-1000)
+	rec, stmt, err := testBuildRecovery(withClient, newPhone, []devicesec.Member{machine, client, newPhone}, secret4, newPhoneEd, recKey, newRecovery, now-1000)
 	if err != nil {
 		t.Fatal(err)
 	}

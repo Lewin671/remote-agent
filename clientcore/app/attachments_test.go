@@ -78,7 +78,7 @@ func newAttHarness(t *testing.T, persistDrafts, persistOutbox bool) *attHarness 
 						RawMeta: testrelay.MustRaw(&v1.MachineMeta{
 							Hostname:        "Alpha",
 							Home:            "/Users/me",
-							ProtocolVersion: 18,
+							ProtocolVersion: 19,
 							Capabilities: &v1.MachineCapabilities{
 								ImageUpload:    true,
 								FileUpload:     true,
@@ -93,7 +93,7 @@ func newAttHarness(t *testing.T, persistDrafts, persistOutbox bool) *attHarness 
 						RawMeta: testrelay.MustRaw(&v1.MachineMeta{
 							Hostname:        "Beta",
 							Home:            "/Users/me",
-							ProtocolVersion: 18,
+							ProtocolVersion: 19,
 							Capabilities: &v1.MachineCapabilities{
 								ImageUpload: true,
 								FileUpload:  false, // Beta does NOT support files
@@ -155,7 +155,7 @@ func (h *attHarness) pushMachineA(online bool, rev uint64) *corev1.EffectBatch {
 	_ = rev
 	return h.dispatch(&corev1.Event{
 		Domain: testrelay.DemoMachineEvent(testrelay.DemoMachine(h.machineA, online, 0, &v1.MachineMeta{
-			Hostname: "Alpha", Home: "/Users/me", ProtocolVersion: 18,
+			Hostname: "Alpha", Home: "/Users/me", ProtocolVersion: 19,
 			Capabilities: &v1.MachineCapabilities{ImageUpload: true, FileUpload: true},
 		})),
 	})

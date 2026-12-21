@@ -164,7 +164,7 @@ func TestInstallRejectsDifferentSecretAtSameContentEpoch(t *testing.T) {
 	var nextRecovery [32]byte
 	nextRecovery[0] = 0xAB
 	wrongSecret := bytes.Repeat([]byte{0xEE}, 32)
-	rot, err := BuildRecoveryKeyRotation(c.withClient, wrongSecret, nextRecovery, c.phoneEd, c.withClient.Core.IssuedAt+1000)
+	rot, err := testBuildRecoveryKeyRotation(c.withClient, wrongSecret, nextRecovery, c.phoneEd, c.withClient.Core.IssuedAt+1000)
 	if err != nil {
 		t.Fatal(err)
 	}

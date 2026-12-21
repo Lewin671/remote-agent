@@ -152,8 +152,8 @@ class AccountLogoutTest {
 
     private fun seedValidReadyAccountStore(): MemorySecurityStoreV4 {
         val vectorFile = listOf(
-            File("../internal/deviceauth/testdata/domain-v3.json"),
-            File("../../internal/deviceauth/testdata/domain-v3.json"),
+            File("../internal/deviceauth/testdata/domain-v4.json"),
+            File("../../internal/deviceauth/testdata/domain-v4.json"),
         ).first { it.exists() }
         val v = Json.parseToJsonElement(vectorFile.readText()).jsonObject
         val genesisRaw = Base64.getDecoder().decode(v["genesis"]!!.jsonObject["state"]!!.jsonPrimitive.content)
@@ -164,6 +164,10 @@ class AccountLogoutTest {
         val accountId = v["account"]!!.jsonPrimitive.content
         val phoneSeed = hexBytes(v["phone_seed"]!!.jsonPrimitive.content)
         val phoneX = hexBytes(v["phone_x"]!!.jsonPrimitive.content)
+        val phoneMLKem = hexBytes(v["phone_mlkem"]!!.jsonPrimitive.content)
+        val phoneMLKemPub = hexBytes(v["phone_mlkem_pub"]!!.jsonPrimitive.content)
+        val phoneMLDSA = hexBytes(v["phone_mldsa"]!!.jsonPrimitive.content)
+        val phoneMLDSAPub = hexBytes(v["phone_mldsa_pub"]!!.jsonPrimitive.content)
         val phoneEdPub = Corebind.ed25519PublicKey(phoneSeed)
         val digest = MessageDigest.getInstance("SHA-256").digest(phoneEdPub)
         val phoneId = digest.take(16).joinToString("") { "%02x".format(it) }
@@ -188,9 +192,25 @@ class AccountLogoutTest {
             s.writeInt(0)
             s.writeByte(0)
             s.writeByte(0)
+            s.writeInt(0) // pendingRemoveDeviceIDs
+            s.writeByte(1) // pq trailer version
+            lp(phoneMLKemPub)
+            lp(phoneMLDSAPub)
+            s.writeLong(0L)
+            s.writeLong(0L)
         }
         return MemorySecurityStoreV4().apply {
-            seedTestRecord(phoneSeed, phoneEdPub, phoneX, Corebind.x25519PublicKey(phoneX), bos.toByteArray())
+            seedTestRecord(
+                phoneSeed,
+                phoneEdPub,
+                phoneX,
+                Corebind.x25519PublicKey(phoneX),
+                bos.toByteArray(),
+                mlkemPrivate = phoneMLKem,
+                mlkemPublic = phoneMLKemPub,
+                mldsaPrivate = phoneMLDSA,
+                mldsaPublic = phoneMLDSAPub,
+            )
         }
     }
 

@@ -1581,26 +1581,8 @@ export const messages = {
   "security.patterns_differ_return_to_code_entry": "Patterns differ, return to code entry",
   "security.patterns_match_the_new_device_confirmed_first": "Patterns match; the new device confirmed first",
   "security.patterns_match_trust_and_continue": "Patterns match, trust and continue",
-  "security.pq_upgrade_action": "Upgrade to post-quantum encryption",
-  "security.pq_upgrade_blocked_handoff_offer": "A device is waiting to take over management. Finish the handoff or remove that device before upgrading to post-quantum encryption.",
-  "security.pq_upgrade_blocked_pending_op": "Finish or discard the current security operation before upgrading to post-quantum encryption.",
-  "security.pq_upgrade_checking": "Checking post-quantum readiness for devices and relay…",
-  "security.pq_upgrade_completed_notice": "Upgraded to post-quantum encryption. The new recovery code is active and the previous code is invalidated.",
-  "security.pq_upgrade_confirm_publish": "Confirm and enable post-quantum encryption",
-  "security.pq_upgrade_device_ready": "Ready",
   "security.pq_upgrade_enabled": "Post-quantum encryption enabled (ML-KEM-768 and ML-DSA-65)",
-  "security.pq_upgrade_ready": "All devices and the relay are ready. Upgrading will generate a new recovery code and rotate content keys.",
-  "security.pq_upgrade_ready_section": "Ready ({count})",
-  "security.pq_upgrade_relay_unsupported": "This relay does not support post-quantum encryption yet. Upgrade the relay server first.",
   "security.pq_upgrade_title": "Post-quantum encryption",
-  "security.pq_upgrade_unready_section": "Not ready ({count})",
-  "security.pq_upgrade_waiting_devices": {
-    "forms": {
-      "one": "{count} device is not ready yet. Update and bring it online, or remove it if no longer used.",
-      "other": "{count} devices are not ready yet. Update and bring them online, or remove any that are no longer used."
-    },
-    "plural": "count"
-  },
   "security.prepare_recovery": "Prepare recovery",
   "security.processing": "Processing…",
   "security.publishing": "Publishing…",

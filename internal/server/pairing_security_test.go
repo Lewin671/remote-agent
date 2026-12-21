@@ -4,9 +4,11 @@ import (
 	"connectrpc.com/connect"
 	"context"
 	"crypto/ed25519"
+	"crypto/rand"
 	"fmt"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
+	"github.com/Lewin671/remote-agent/internal/deviceauth"
 	"github.com/Lewin671/remote-agent/internal/e2e"
 	"github.com/Lewin671/remote-agent/internal/relayproto"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
@@ -16,23 +18,59 @@ import (
 	"time"
 )
 
+func testPQCreatePairing(t *testing.T, ts *testServer, pc remoteagentv1connect.PairingServiceClient) (*pb.CreatePairingResponse, [32]byte) {
+	t.Helper()
+	ikey, err := e2e.NewPairKeyPQ()
+	if err != nil {
+		t.Fatal(err)
+	}
+	trust := ts.pairTrust(t, ts.authority(t).phoneID)
+	var rI [32]byte
+	_, _ = rand.Read(rI[:])
+	created, err := pc.CreatePairing(context.Background(), connect.NewRequest(&pb.CreatePairingRequest{
+		Commit:          devicesec.PairPQCommit(ikey.Public(), trust, rI),
+		InitiatorPublic: ikey.Public(),
+		Trust:           trust,
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return created.Msg, rI
+}
+
+func testPQJoinReq(t *testing.T, code string) (*pb.JoinPairingRequest, ed25519.PublicKey, []byte) {
+	t.Helper()
+	candPub, _, _ := ed25519.GenerateKey(nil)
+	_, candXPub, _ := deviceauth.NewXKey()
+	_, candMLKemPub, _ := deviceauth.NewMLKEM768Key()
+	var rJ [32]byte
+	_, _ = rand.Read(rJ[:])
+	return &pb.JoinPairingRequest{
+		ProtocolVersion:      relayproto.Version,
+		Code:                 code,
+		JoinerKemEnc:         make([]byte, devicesec.MLKEM768HybridEncSize),
+		JoinerNonce:          rJ[:],
+		DeviceHpkePublicKey:  candXPub,
+		DeviceMlkemPublicKey: candMLKemPub,
+		DevicePublicKey:      candPub,
+		JoinerKind:           pb.DeviceKind_DEVICE_KIND_CLIENT,
+	}, candPub, candMLKemPub
+}
+
 func TestPairingRateLimitDoesNotRevealValidCodes(t *testing.T) {
 	ts := newTestServer(t)
 	_, _, _ = ts.register(t, ts.keys, pb.DeviceKind_DEVICE_KIND_CLIENT, "setup")
 	pc := remoteagentv1connect.NewPairingServiceClient(http.DefaultClient, ts.url, withToken(ts.login(t, ts.authority(t).phoneEd, ts.authority(t).phoneID)))
 	anon := remoteagentv1connect.NewPairingServiceClient(http.DefaultClient, ts.url)
-	key, _ := e2e.NewPairKey()
-	created, err := pc.CreatePairing(context.Background(), connect.NewRequest(&pb.CreatePairingRequest{Commit: devicesec.PairDomainCommit(key.Public(), ts.pairTrust(t, ts.authority(t).phoneID))}))
-	if err != nil {
-		t.Fatal(err)
-	}
+	created, _ := testPQCreatePairing(t, ts, pc)
 	ts.srv.pairing.mu.Lock()
 	for range badCodesPerMinute {
 		ts.srv.pairing.badCodes = append(ts.srv.pairing.badCodes, time.Now())
 	}
 	ts.srv.pairing.mu.Unlock()
-	for _, code := range []string{"invalid-code", created.Msg.Code} {
-		_, err := anon.JoinPairing(context.Background(), connect.NewRequest(&pb.JoinPairingRequest{ProtocolVersion: relayproto.Version, Code: code, JoinerPublic: key.Public(), DeviceHpkePublicKey: key.Public(), DevicePublicKey: key.Public(), JoinerKind: pb.DeviceKind_DEVICE_KIND_CLIENT}))
+	for _, code := range []string{"invalid-code", created.Code} {
+		req, _, _ := testPQJoinReq(t, code)
+		_, err := anon.JoinPairing(context.Background(), connect.NewRequest(req))
 		if connect.CodeOf(err) != connect.CodeResourceExhausted {
 			t.Fatalf("rate-limited lookup leaked validity: %v", err)
 		}
@@ -45,22 +83,22 @@ func TestCanceledPairingCannotReleaseApprovedPayload(t *testing.T) {
 	pc := remoteagentv1connect.NewPairingServiceClient(http.DefaultClient, ts.url, withToken(ts.login(t, ts.authority(t).phoneEd, ts.authority(t).phoneID)))
 	anon := remoteagentv1connect.NewPairingServiceClient(http.DefaultClient, ts.url)
 	ctx := context.Background()
-	key, _ := e2e.NewPairKey()
-	created, err := pc.CreatePairing(ctx, connect.NewRequest(&pb.CreatePairingRequest{Commit: devicesec.PairDomainCommit(key.Public(), ts.pairTrust(t, ts.authority(t).phoneID))}))
+	created, rI := testPQCreatePairing(t, ts, pc)
+	joinReq, candPub, _ := testPQJoinReq(t, created.Code)
+	joined, err := anon.JoinPairing(ctx, connect.NewRequest(joinReq))
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined, err := anon.JoinPairing(ctx, connect.NewRequest(&pb.JoinPairingRequest{ProtocolVersion: relayproto.Version, Code: created.Msg.Code, JoinerPublic: key.Public(), DeviceHpkePublicKey: key.Public(), DevicePublicKey: key.Public(), JoinerKind: pb.DeviceKind_DEVICE_KIND_CLIENT}))
+	id := created.PairingId
+	if _, err := pc.RevealPairing(ctx, connect.NewRequest(&pb.RevealPairingRequest{PairingId: id, InitiatorNonce: rI[:]})); err != nil {
+		t.Fatal(err)
+	}
+	env, _ := e2e.Seal(e2e.NewKey(), &pb.Header{Version: e2e.Version, Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: id}, []byte("sealed account secret"))
+	approval, sig, pqSig, err := e2e.NewPairApprovalPQ(ts.acct(), id, ts.authority(t).phoneEd, ts.authority(t).phoneMLDSASeed, candPub, pb.DeviceKind_DEVICE_KIND_CLIENT, created.ExpiresMs)
 	if err != nil {
 		t.Fatal(err)
 	}
-	id := created.Msg.PairingId
-	if _, err := pc.RevealPairing(ctx, connect.NewRequest(&pb.RevealPairingRequest{Trust: ts.pairTrust(t, ts.authority(t).phoneID), PairingId: id, InitiatorPublic: key.Public()})); err != nil {
-		t.Fatal(err)
-	}
-	env, _ := e2e.Seal(e2e.NewKey(), &pb.Header{Version: 1, Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: id}, []byte("sealed account secret"))
-	approval, sig, _ := e2e.NewPairApproval(ts.acct(), id, ts.authority(t).phoneEd, key.Public(), pb.DeviceKind_DEVICE_KIND_CLIENT, created.Msg.ExpiresMs)
-	if _, err := pc.ApprovePairing(ctx, connect.NewRequest(&pb.ApprovePairingRequest{PairingId: id, Payload: env, Approval: approval, ApprovalSignature: sig})); err != nil {
+	if _, err := pc.ApprovePairing(ctx, connect.NewRequest(&pb.ApprovePairingRequest{PairingId: id, Payload: env, Approval: approval, ApprovalSignature: sig, ApprovalPqSignature: pqSig})); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pc.CancelPairing(ctx, connect.NewRequest(&pb.CancelPairingRequest{PairingId: id})); err != nil {
@@ -92,25 +130,25 @@ SELECT 'capacity-' || i, ?, 'synthetic-approver', 'synthetic-candidate', 2, X'01
 			}
 			pc := remoteagentv1connect.NewPairingServiceClient(http.DefaultClient, ts.url, withToken(ts.login(t, ts.authority(t).phoneEd, ts.authority(t).phoneID)))
 			anon := remoteagentv1connect.NewPairingServiceClient(http.DefaultClient, ts.url)
-			key, _ := e2e.NewPairKey()
-			created, err := pc.CreatePairing(ctx, connect.NewRequest(&pb.CreatePairingRequest{Commit: devicesec.PairDomainCommit(key.Public(), ts.pairTrust(t, ts.authority(t).phoneID))}))
+			created, rI := testPQCreatePairing(t, ts, pc)
+			id := created.PairingId
+			joinReq, candPub, _ := testPQJoinReq(t, created.Code)
+			joined, err := anon.JoinPairing(ctx, connect.NewRequest(joinReq))
 			if err != nil {
 				t.Fatal(err)
 			}
-			id := created.Msg.PairingId
-			joined, err := anon.JoinPairing(ctx, connect.NewRequest(&pb.JoinPairingRequest{ProtocolVersion: relayproto.Version, Code: created.Msg.Code, JoinerPublic: key.Public(), DeviceHpkePublicKey: key.Public(), DevicePublicKey: key.Public(), JoinerKind: pb.DeviceKind_DEVICE_KIND_CLIENT}))
+			if _, err = pc.RevealPairing(ctx, connect.NewRequest(&pb.RevealPairingRequest{PairingId: id, InitiatorNonce: rI[:]})); err != nil {
+				t.Fatal(err)
+			}
+			env, _ := e2e.Seal(e2e.NewKey(), &pb.Header{Version: e2e.Version, Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: id}, []byte("synthetic payload"))
+			raw, sig, pqSig, err := e2e.NewPairApprovalPQ(ts.acct(), id, ts.authority(t).phoneEd, ts.authority(t).phoneMLDSASeed, candPub, pb.DeviceKind_DEVICE_KIND_CLIENT, created.ExpiresMs)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err = pc.RevealPairing(ctx, connect.NewRequest(&pb.RevealPairingRequest{Trust: ts.pairTrust(t, ts.authority(t).phoneID), PairingId: id, InitiatorPublic: key.Public()})); err != nil {
-				t.Fatal(err)
-			}
-			env, _ := e2e.Seal(e2e.NewKey(), &pb.Header{Version: 1, Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: id}, []byte("synthetic payload"))
-			raw, sig, _ := e2e.NewPairApproval(ts.acct(), id, ts.authority(t).phoneEd, key.Public(), pb.DeviceKind_DEVICE_KIND_CLIENT, created.Msg.ExpiresMs)
-			req := &pb.ApprovePairingRequest{PairingId: id, Payload: env, Approval: raw, ApprovalSignature: sig}
+			req := &pb.ApprovePairingRequest{PairingId: id, Payload: env, Approval: raw, ApprovalSignature: sig, ApprovalPqSignature: pqSig}
 			var args []any
 			if scenario.name == "capacity" {
-				args = []any{maxPairings, ts.acct(), created.Msg.ExpiresMs}
+				args = []any{maxPairings, ts.acct(), created.ExpiresMs}
 			}
 			if _, err = ts.srv.store.db.ExecContext(ctx, scenario.setup, args...); err != nil {
 				t.Fatal(err)
@@ -144,33 +182,23 @@ func TestPairingJoinerMetaForwardingValidationAndCleanup(t *testing.T) {
 	}
 	pc := remoteagentv1connect.NewPairingServiceClient(http.DefaultClient, ts.url, withToken(ts.login(t, ts.authority(t).phoneEd, ts.authority(t).phoneID)))
 	anon := remoteagentv1connect.NewPairingServiceClient(http.DefaultClient, ts.url)
-	key, _ := e2e.NewPairKey()
-	created, err := pc.CreatePairing(ctx, connect.NewRequest(&pb.CreatePairingRequest{Commit: devicesec.PairDomainCommit(key.Public(), ts.pairTrust(t, ts.authority(t).phoneID))}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	id := created.Msg.PairingId
-	joined, err := anon.JoinPairing(ctx, connect.NewRequest(&pb.JoinPairingRequest{
-		ProtocolVersion:     relayproto.Version,
-		Code:                created.Msg.Code,
-		JoinerPublic:        key.Public(),
-		DeviceHpkePublicKey: key.Public(),
-		DevicePublicKey:     key.Public(),
-		JoinerKind:          pb.DeviceKind_DEVICE_KIND_CLIENT,
-	}))
+	created, rI := testPQCreatePairing(t, ts, pc)
+	id := created.PairingId
+	joinReq, _, _ := testPQJoinReq(t, created.Code)
+	joined, err := anon.JoinPairing(ctx, connect.NewRequest(joinReq))
 	if err != nil {
 		t.Fatal(err)
 	}
 	// Before reveal, joiner_meta is ignored.
 	metaKey := e2e.NewKey()
-	validMeta, err := e2e.Seal(metaKey, &pb.Header{Version: 1, Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: id, Seq: 1}, []byte("opaque-meta"))
+	validMeta, err := e2e.Seal(metaKey, &pb.Header{Version: e2e.Version, Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: id, Seq: 1}, []byte("opaque-meta"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := anon.GetPairing(ctx, connect.NewRequest(&pb.GetPairingRequest{PairingId: id, CandidateToken: joined.Msg.CandidateToken, JoinerMeta: validMeta})); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pc.RevealPairing(ctx, connect.NewRequest(&pb.RevealPairingRequest{Trust: ts.pairTrust(t, ts.authority(t).phoneID), PairingId: id, InitiatorPublic: key.Public()})); err != nil {
+	if _, err := pc.RevealPairing(ctx, connect.NewRequest(&pb.RevealPairingRequest{PairingId: id, InitiatorNonce: rI[:]})); err != nil {
 		t.Fatal(err)
 	}
 	initRes, err := pc.GetPairing(ctx, connect.NewRequest(&pb.GetPairingRequest{PairingId: id}))
@@ -180,8 +208,10 @@ func TestPairingJoinerMetaForwardingValidationAndCleanup(t *testing.T) {
 	if initRes.Msg.JoinerMeta != nil {
 		t.Fatalf("expected nil joiner_meta before post-reveal upload, got %v", initRes.Msg.JoinerMeta)
 	}
-	// Oversized metadata is rejected.
-	oversized, err := e2e.Seal(metaKey, &pb.Header{Version: 1, Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: id, Seq: 1}, make([]byte, maxDeviceMetaBytes+1))
+	// Oversized metadata is rejected (use random bytes so v2 compression cannot shrink it under the limit).
+	bigMeta := make([]byte, maxDeviceMetaBytes+1)
+	_, _ = rand.Read(bigMeta)
+	oversized, err := e2e.Seal(metaKey, &pb.Header{Version: e2e.Version, Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: id, Seq: 1}, bigMeta)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +219,7 @@ func TestPairingJoinerMetaForwardingValidationAndCleanup(t *testing.T) {
 		t.Fatalf("expected invalid argument for oversized joiner_meta, got %v", err)
 	}
 	// Wrong envelope request_id is rejected.
-	wrongReq, err := e2e.Seal(metaKey, &pb.Header{Version: 1, Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: "wrong-pairing-id", Seq: 1}, []byte("bad"))
+	wrongReq, err := e2e.Seal(metaKey, &pb.Header{Version: e2e.Version, Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: "wrong-pairing-id", Seq: 1}, []byte("bad"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -238,11 +268,11 @@ func TestPairApprovalMaxTTLAndAdmissionIsolation(t *testing.T) {
 	// both approveAdmission and RegisterDevice (consumeAdmission).
 	candPub, _, _ := ed25519.GenerateKey(nil)
 	farExp := time.Now().Add(maxApprovalTTL + time.Minute).UnixMilli()
-	farRaw, farSig, err := e2e.NewPairApproval(acctAID, randomHex(16), authA.phoneEd, candPub, pb.DeviceKind_DEVICE_KIND_CLIENT, farExp)
+	farRaw, farSig, farPQSig, err := e2e.NewPairApprovalPQ(acctAID, randomHex(16), authA.phoneEd, authA.phoneMLDSASeed, candPub, pb.DeviceKind_DEVICE_KIND_CLIENT, farExp)
 	if err != nil {
 		t.Fatal(err)
 	}
-	farApproval, err := parseApproval(farRaw, farSig, nil)
+	farApproval, err := parseApproval(farRaw, farSig, farPQSig)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -256,10 +286,12 @@ func TestPairApprovalMaxTTLAndAdmissionIsolation(t *testing.T) {
 		CreatedMs:        time.Now().UnixMilli(),
 	})
 	if _, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
-		ProtocolVersion:   relayproto.Version,
-		Registration:      regBytes,
-		Approval:          farRaw,
-		ApprovalSignature: farSig,
+		ProtocolVersion:      relayproto.Version,
+		Registration:         regBytes,
+		Approval:             farRaw,
+		ApprovalSignature:    farSig,
+		ApprovalPqSignature:  farPQSig,
+		DeviceMlkemPublicKey: testMLKemPub(t),
 	})); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("RegisterDevice accepted far-future approval: %v", err)
 	}
@@ -283,18 +315,24 @@ func TestPairApprovalMaxTTLAndAdmissionIsolation(t *testing.T) {
 	}
 	// Account A is capped at maxAccountAdmissions, while account B can still approve.
 	candA2, _, _ := ed25519.GenerateKey(nil)
-	rawA2, sigA2, _ := e2e.NewPairApproval(acctAID, randomHex(16), authA.phoneEd, candA2, pb.DeviceKind_DEVICE_KIND_CLIENT, exp)
+	rawA2, sigA2, pqSigA2, err := e2e.NewPairApprovalPQ(acctAID, randomHex(16), authA.phoneEd, authA.phoneMLDSASeed, candA2, pb.DeviceKind_DEVICE_KIND_CLIENT, exp)
+	if err != nil {
+		t.Fatal(err)
+	}
 	regA2, _ := proto.Marshal(&pb.DeviceRegistration{AccountPublicKey: ts.keys.AccountPublicKey(), DevicePublicKey: candA2, Kind: pb.DeviceKind_DEVICE_KIND_CLIENT, CreatedMs: now})
 	if _, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
-		ProtocolVersion: relayproto.Version, Registration: regA2, Approval: rawA2, ApprovalSignature: sigA2,
+		ProtocolVersion: relayproto.Version, Registration: regA2, Approval: rawA2, ApprovalSignature: sigA2, ApprovalPqSignature: pqSigA2, DeviceMlkemPublicKey: testMLKemPub(t),
 	})); connect.CodeOf(err) != connect.CodeResourceExhausted {
 		t.Fatalf("account A exceeded per-account admission cap: %v", err)
 	}
 	// Account B's authority client can still approve and register cleanly.
 	bChain := ts.chains[acctBID]
 	candB, _, _ := ed25519.GenerateKey(nil)
-	rawB, sigB, _ := e2e.NewPairApproval(acctBID, randomHex(16), bChain.phoneEd, candB, pb.DeviceKind_DEVICE_KIND_CLIENT, exp)
-	appB, err := parseApproval(rawB, sigB, nil)
+	rawB, sigB, pqSigB, err := e2e.NewPairApprovalPQ(acctBID, randomHex(16), bChain.phoneEd, bChain.phoneMLDSASeed, candB, pb.DeviceKind_DEVICE_KIND_CLIENT, exp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	appB, err := parseApproval(rawB, sigB, pqSigB)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -315,7 +353,7 @@ func TestPairApprovalMaxTTLAndAdmissionIsolation(t *testing.T) {
 	}
 	ts.srv.diskLow.Store(true)
 	if _, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
-		ProtocolVersion: relayproto.Version, Registration: regA2, Approval: rawA2, ApprovalSignature: sigA2,
+		ProtocolVersion: relayproto.Version, Registration: regA2, Approval: rawA2, ApprovalSignature: sigA2, ApprovalPqSignature: pqSigA2, DeviceMlkemPublicKey: testMLKemPub(t),
 	})); connect.CodeOf(err) != connect.CodeResourceExhausted {
 		t.Fatalf("consumeAdmission allowed new row during diskLow: %v", err)
 	}
@@ -336,7 +374,7 @@ func TestAddDeviceForbidsKindFlipAndRevokesStreamsOnTokenReset(t *testing.T) {
 		t.Fatal(err)
 	}
 	flipExp := time.Now().Add(time.Minute).UnixMilli()
-	flipRaw, flipSig, err := e2e.NewPairApproval(acctID, randomHex(16), auth.phoneEd, mDev.publicKey, pb.DeviceKind_DEVICE_KIND_CLIENT, flipExp)
+	flipRaw, flipSig, flipPQSig, err := e2e.NewPairApprovalPQ(acctID, randomHex(16), auth.phoneEd, auth.phoneMLDSASeed, mDev.publicKey, pb.DeviceKind_DEVICE_KIND_CLIENT, flipExp)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -347,10 +385,12 @@ func TestAddDeviceForbidsKindFlipAndRevokesStreamsOnTokenReset(t *testing.T) {
 		CreatedMs:        time.Now().UnixMilli(),
 	})
 	if _, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
-		ProtocolVersion:   relayproto.Version,
-		Registration:      flipReg,
-		Approval:          flipRaw,
-		ApprovalSignature: flipSig,
+		ProtocolVersion:      relayproto.Version,
+		Registration:         flipReg,
+		Approval:             flipRaw,
+		ApprovalSignature:    flipSig,
+		ApprovalPqSignature:  flipPQSig,
+		DeviceMlkemPublicKey: testMLKemPub(t),
 	})); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("kind flip MACHINE->CLIENT was accepted: %v", err)
 	}
@@ -368,11 +408,11 @@ func TestAddDeviceForbidsKindFlipAndRevokesStreamsOnTokenReset(t *testing.T) {
 	}
 	rePID := randomHex(16)
 	reExp := time.Now().Add(time.Minute).UnixMilli()
-	reRaw, reSig, err := e2e.NewPairApproval(acctID, rePID, auth.phoneEd, cDev.publicKey, pb.DeviceKind_DEVICE_KIND_CLIENT, reExp)
+	reRaw, reSig, rePQSig, err := e2e.NewPairApprovalPQ(acctID, rePID, auth.phoneEd, auth.phoneMLDSASeed, cDev.publicKey, pb.DeviceKind_DEVICE_KIND_CLIENT, reExp)
 	if err != nil {
 		t.Fatal(err)
 	}
-	reApp, err := parseApproval(reRaw, reSig, nil)
+	reApp, err := parseApproval(reRaw, reSig, rePQSig)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -386,10 +426,12 @@ func TestAddDeviceForbidsKindFlipAndRevokesStreamsOnTokenReset(t *testing.T) {
 		CreatedMs:        time.Now().UnixMilli() + 1,
 	})
 	if _, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
-		ProtocolVersion:   relayproto.Version,
-		Registration:      reReg,
-		Approval:          reRaw,
-		ApprovalSignature: reSig,
+		ProtocolVersion:      relayproto.Version,
+		Registration:         reReg,
+		Approval:             reRaw,
+		ApprovalSignature:    reSig,
+		ApprovalPqSignature:  rePQSig,
+		DeviceMlkemPublicKey: testMLKemPub(t),
 	})); err != nil {
 		t.Fatalf("valid same-kind re-registration failed: %v", err)
 	}

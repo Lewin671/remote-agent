@@ -97,11 +97,12 @@ func TestRePairPreservesAcceptanceAndTimeFloor(t *testing.T) {
 	next := mustBuildCurrent(t, c.withClient, []devicesec.Member{phone, machine, c.client}, nil, bytes.Repeat([]byte{0x89}, 32), bytes.Repeat([]byte{0x77}, 32), c.phoneEd, now)
 	states := append(c.states(), next)
 	proofs := append(c.proofs(), nil)
-	lease, err := BuildLease(next, c.phoneEd, now)
+	lease, err := testBuildLease(next, c.phoneEd, now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err = InitEndpoint(path, c.pin, states, proofs, machine.ID, c.machineEd.Seed(), x, lease)
+	mlkemSeed, _ := testMLKemForEdSeed(c.machineEd.Seed())
+	m, err = InitEndpointPQ(path, c.pin, states, proofs, machine.ID, c.machineEd.Seed(), x, mlkemSeed, lease)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +190,7 @@ func TestRePairRevokedMachineUsesNewIdentityAndKeepsLocalFloor(t *testing.T) {
 	phone, _ := c.genesis.Core.Member(c.genesis.Core.AuthorityID)
 	removed := mustBuildCurrent(t, c.withClient, []devicesec.Member{phone, c.client}, []string{c.machine.ID}, bytes.Repeat([]byte{0x88}, 32), bytes.Repeat([]byte{0x77}, 32), c.phoneEd, now)
 	replacement, ed, x := testMember(t, 0x99, devicesec.Machine)
-	paired, err := BuildPairState(removed, replacement, replacement.XPublic[:], bytes.Repeat([]byte{0x88}, 32), bytes.Repeat([]byte{0xaa}, 32), c.phoneEd, now)
+	paired, err := testBuildPairState(removed, replacement, replacement.XPublic[:], bytes.Repeat([]byte{0x88}, 32), bytes.Repeat([]byte{0xaa}, 32), c.phoneEd, now)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -95,32 +95,6 @@ public  final class PeekPairingResponse extends
     commit_ = getDefaultInstance().getCommit();
   }
 
-  public static final int PAIRING_VERSION_FIELD_NUMBER = 3;
-  private int pairingVersion_;
-  /**
-   * <code>uint32 pairing_version = 3 [json_name = "pairingVersion"];</code>
-   * @return The pairingVersion.
-   */
-  @java.lang.Override
-  public int getPairingVersion() {
-    return pairingVersion_;
-  }
-  /**
-   * <code>uint32 pairing_version = 3 [json_name = "pairingVersion"];</code>
-   * @param value The pairingVersion to set.
-   */
-  private void setPairingVersion(int value) {
-    
-    pairingVersion_ = value;
-  }
-  /**
-   * <code>uint32 pairing_version = 3 [json_name = "pairingVersion"];</code>
-   */
-  private void clearPairingVersion() {
-
-    pairingVersion_ = 0;
-  }
-
   public static final int INITIATOR_PUBLIC_FIELD_NUMBER = 4;
   private com.google.protobuf.ByteString initiatorPublic_;
   /**
@@ -350,34 +324,6 @@ public  final class PeekPairingResponse extends
     }
 
     /**
-     * <code>uint32 pairing_version = 3 [json_name = "pairingVersion"];</code>
-     * @return The pairingVersion.
-     */
-    @java.lang.Override
-    public int getPairingVersion() {
-      return instance.getPairingVersion();
-    }
-    /**
-     * <code>uint32 pairing_version = 3 [json_name = "pairingVersion"];</code>
-     * @param value The pairingVersion to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPairingVersion(int value) {
-      copyOnWrite();
-      instance.setPairingVersion(value);
-      return this;
-    }
-    /**
-     * <code>uint32 pairing_version = 3 [json_name = "pairingVersion"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPairingVersion() {
-      copyOnWrite();
-      instance.clearPairingVersion();
-      return this;
-    }
-
-    /**
      * <code>bytes initiator_public = 4 [json_name = "initiatorPublic"];</code>
      * @return The initiatorPublic.
      */
@@ -451,13 +397,12 @@ public  final class PeekPairingResponse extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "pairingId_",
             "commit_",
-            "pairingVersion_",
             "initiatorPublic_",
             "trust_",
           };
           java.lang.String info =
-              "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0208\u0002\n" +
-              "\u0003\u000b\u0004\n\u0005\n";
+              "\u0000\u0004\u0000\u0000\u0001\u0005\u0004\u0000\u0000\u0000\u0001\u0208\u0002\n" +
+              "\u0004\n\u0005\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

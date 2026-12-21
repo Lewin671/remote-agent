@@ -496,8 +496,8 @@ func main() {
 			machine.Endpoint.Close()
 			// Save uses only this explicitly isolated state, never the caller's account.
 			must(os.Setenv("REMOTE_AGENT_HOME", e["REMOTE_AGENT_HOME"]))
-			must((&relay.Account{Server: server, Root: auth.Root, DeviceSeed: ed.Seed(), DeviceID: machine.ID, Security: &relay.SecurityConfig{Pin: auth.Pin, XPrivate: x}}).Save())
-			endpoint, err := deviceauth.InitEndpoint("", auth.Pin, auth.States, auth.Proofs, auth.Member.ID, auth.Ed.Seed(), auth.X, auth.Lease)
+			must((&relay.Account{Server: server, Root: auth.Root, DeviceSeed: ed.Seed(), DeviceID: machine.ID, Security: &relay.SecurityConfig{Pin: auth.Pin, XPrivate: x, MLKemSeed: machine.MLKemSeed}}).Save())
+			endpoint, err := deviceauth.InitEndpointPQ("", auth.Pin, auth.States, auth.Proofs, auth.Member.ID, auth.Ed.Seed(), auth.X, auth.MLKemSeed, auth.Lease)
 			must(err)
 			defer endpoint.Close()
 			client := remoteclient.NewClient(server, auth.Token, auth.Member.ID, endpoint)

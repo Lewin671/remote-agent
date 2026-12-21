@@ -23,14 +23,8 @@ var (
 	errInvalidRecoveryCode = newWfError("invalid", WorkflowReasonInvalidRecoveryCode)
 )
 
-// EncodeRecoveryCode encodes 10 bytes of genesis prefix + 32-byte Ed25519 seed in Crockford Base32.
-func EncodeRecoveryCode(seed, genesis [32]byte) string {
-	return encodeRecoveryCodeWithPad(seed, genesis, 0)
-}
-
 // EncodeRecoveryCodePQ encodes 10 bytes of genesis prefix + 32-byte master seed
 // with low padding bit 0b0001 marking a post-quantum (Ed25519 + ML-DSA-65) recovery code.
-// Legacy decoders enforce zero padding bits and therefore reject PQ codes cleanly.
 func EncodeRecoveryCodePQ(seed, genesis [32]byte) string {
 	return encodeRecoveryCodeWithPad(seed, genesis, 1)
 }
@@ -67,18 +61,10 @@ func encodeRecoveryCodeWithPad(seed, genesis [32]byte, padBits uint32) string {
 	return out.String()
 }
 
-// DecodeRecoveryCode parses a classic (padding == 0) Crockford Base32 recovery code.
-func DecodeRecoveryCode(text string) (seed [32]byte, genesisPrefix [10]byte, ok bool) {
-	s, gp, isPQ, ok := DecodeRecoveryCodeVersioned(text)
-	if !ok || isPQ {
-		return [32]byte{}, [10]byte{}, false
-	}
-	return s, gp, true
-}
-
-// DecodeRecoveryCodeVersioned parses Crockford Base32 into a 32-byte seed, 10-byte
-// genesis prefix, and version flag (pad==0 classic, pad==1 PQ; pad 2..15 rejected).
-func DecodeRecoveryCodeVersioned(text string) (seed [32]byte, genesisPrefix [10]byte, isPQ bool, ok bool) {
+// DecodeRecoveryCodePQ parses a post-quantum (padding == 1) Crockford Base32
+// recovery code into a 32-byte master seed and 10-byte genesis prefix.
+// Classic v3 codes (padding == 0) and reserved padding values are rejected.
+func DecodeRecoveryCodePQ(text string) (seed [32]byte, genesisPrefix [10]byte, ok bool) {
 	var out []byte
 	var bits, value uint32
 	for i := 0; i < len(text); i++ {
@@ -97,7 +83,7 @@ func DecodeRecoveryCodeVersioned(text string) (seed [32]byte, genesisPrefix [10]
 		}
 		idx := strings.IndexByte(crockfordAlphabet, c)
 		if idx < 0 {
-			return seed, genesisPrefix, false, false
+			return seed, genesisPrefix, false
 		}
 		value = (value << 5) | uint32(idx)
 		bits += 5
@@ -105,20 +91,19 @@ func DecodeRecoveryCodeVersioned(text string) (seed [32]byte, genesisPrefix [10]
 			bits -= 8
 			out = append(out, byte((value>>bits)&0xff))
 			if len(out) > 42 {
-				return seed, genesisPrefix, false, false
+				return seed, genesisPrefix, false
 			}
 		}
 	}
 	if bits != 4 || len(out) != 42 {
-		return seed, genesisPrefix, false, false
+		return seed, genesisPrefix, false
 	}
-	pad := value & 0x0f
-	if pad != 0 && pad != 1 {
-		return seed, genesisPrefix, false, false
+	if (value & 0x0f) != 1 {
+		return seed, genesisPrefix, false
 	}
 	copy(genesisPrefix[:], out[:10])
 	copy(seed[:], out[10:42])
-	return seed, genesisPrefix, pad == 1, true
+	return seed, genesisPrefix, true
 }
 
 // DerivePQRecoverySeeds derives independent Ed25519 and ML-DSA-65 32-byte seeds

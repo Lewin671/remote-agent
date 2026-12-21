@@ -9,7 +9,9 @@ import (
 	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/e2e"
+	"github.com/Lewin671/remote-agent/internal/pqcrypto"
 	"github.com/Lewin671/remote-agent/internal/relayproto"
+	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 )
@@ -41,8 +43,12 @@ func TestRejoiningMachineTransfersItsRetainedSession(t *testing.T) {
 	raw = protowire.AppendTag(raw, 9, protowire.BytesType)
 	raw = protowire.AppendString(raw, old)
 	sig := ed25519.Sign(c.phoneEd, append([]byte(e2e.PairApprovalContext), raw...))
+	pqSig, err := pqcrypto.MLDSA65Sign(c.phoneMLDSASeed, raw, devicesec.PQPairApprovalCtx)
+	if err != nil {
+		t.Fatal(err)
+	}
 	reg, _ := proto.Marshal(&pb.DeviceRegistration{AccountPublicKey: ts.keys.AccountPublicKey(), DevicePublicKey: pub, Kind: pb.DeviceKind_DEVICE_KIND_MACHINE, CreatedMs: time.Now().UnixMilli()})
-	req := &pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: reg, Approval: raw, ApprovalSignature: sig}
+	req := &pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: reg, Approval: raw, ApprovalSignature: sig, ApprovalPqSignature: pqSig, DeviceMlkemPublicKey: testMLKemPub(t)}
 	res, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(req))
 	if err != nil {
 		t.Fatal(err)
@@ -94,7 +100,11 @@ func TestReplacementAdmissionRejectsUnsafeSourcesAndRollsBack(t *testing.T) {
 			case "current-with-tombstone":
 				_, err = ts.srv.store.db.Exec(`INSERT INTO revoked_devices (id,account_id,revoked_ms) VALUES (?,?,1)`, old, ts.acct())
 			case "deleted-records":
-				err = ts.tenant().deleteMachineRecords(ctx, old, nil)
+				_, headHash, herr := ts.tenant().securityHead(ctx)
+				if herr != nil {
+					t.Fatal(herr)
+				}
+				err = ts.tenant().deleteMachineRecords(ctx, old, headHash[:])
 			}
 			if err != nil {
 				t.Fatal(err)
@@ -117,11 +127,15 @@ func TestReplacementAdmissionRejectsUnsafeSourcesAndRollsBack(t *testing.T) {
 			raw = protowire.AppendTag(raw, 9, protowire.BytesType)
 			raw = protowire.AppendString(raw, old)
 			sig := ed25519.Sign(c.phoneEd, append([]byte(e2e.PairApprovalContext), raw...))
+			pqSig, err := pqcrypto.MLDSA65Sign(c.phoneMLDSASeed, raw, devicesec.PQPairApprovalCtx)
+			if err != nil {
+				t.Fatal(err)
+			}
 			reg := &pb.DeviceRegistration{AccountPublicKey: ts.keys.AccountPublicKey(), DevicePublicKey: pub, Kind: kind, CreatedMs: time.Now().UnixMilli()}
 			registration, _ := proto.Marshal(reg)
-			request := &pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: registration, Approval: raw, ApprovalSignature: sig}
+			request := &pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: registration, Approval: raw, ApprovalSignature: sig, ApprovalPqSignature: pqSig, DeviceMlkemPublicKey: testMLKemPub(t)}
 			if scenario == "quota" {
-				a, err := parseApproval(raw, sig, nil)
+				a, err := parseApproval(raw, sig, pqSig)
 				if err != nil {
 					t.Fatal(err)
 				}

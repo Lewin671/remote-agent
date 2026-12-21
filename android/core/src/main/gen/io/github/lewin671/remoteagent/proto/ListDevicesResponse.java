@@ -183,44 +183,6 @@ public  final class ListDevicesResponse extends
 
   }
 
-  public static final int PQ_STATE_SUPPORTED_FIELD_NUMBER = 3;
-  private boolean pqStateSupported_;
-  /**
-   * <pre>
-   * True when this relay supports PQ security states (StateVersionPQ).
-   * </pre>
-   *
-   * <code>bool pq_state_supported = 3 [json_name = "pqStateSupported"];</code>
-   * @return The pqStateSupported.
-   */
-  @java.lang.Override
-  public boolean getPqStateSupported() {
-    return pqStateSupported_;
-  }
-  /**
-   * <pre>
-   * True when this relay supports PQ security states (StateVersionPQ).
-   * </pre>
-   *
-   * <code>bool pq_state_supported = 3 [json_name = "pqStateSupported"];</code>
-   * @param value The pqStateSupported to set.
-   */
-  private void setPqStateSupported(boolean value) {
-    
-    pqStateSupported_ = value;
-  }
-  /**
-   * <pre>
-   * True when this relay supports PQ security states (StateVersionPQ).
-   * </pre>
-   *
-   * <code>bool pq_state_supported = 3 [json_name = "pqStateSupported"];</code>
-   */
-  private void clearPqStateSupported() {
-
-    pqStateSupported_ = false;
-  }
-
   public static io.github.lewin671.remoteagent.proto.ListDevicesResponse parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -489,46 +451,6 @@ public  final class ListDevicesResponse extends
       return this;
     }
 
-    /**
-     * <pre>
-     * True when this relay supports PQ security states (StateVersionPQ).
-     * </pre>
-     *
-     * <code>bool pq_state_supported = 3 [json_name = "pqStateSupported"];</code>
-     * @return The pqStateSupported.
-     */
-    @java.lang.Override
-    public boolean getPqStateSupported() {
-      return instance.getPqStateSupported();
-    }
-    /**
-     * <pre>
-     * True when this relay supports PQ security states (StateVersionPQ).
-     * </pre>
-     *
-     * <code>bool pq_state_supported = 3 [json_name = "pqStateSupported"];</code>
-     * @param value The pqStateSupported to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPqStateSupported(boolean value) {
-      copyOnWrite();
-      instance.setPqStateSupported(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * True when this relay supports PQ security states (StateVersionPQ).
-     * </pre>
-     *
-     * <code>bool pq_state_supported = 3 [json_name = "pqStateSupported"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPqStateSupported() {
-      copyOnWrite();
-      instance.clearPqStateSupported();
-      return this;
-    }
-
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.ListDevicesResponse)
   }
   @java.lang.Override
@@ -548,11 +470,10 @@ public  final class ListDevicesResponse extends
             "devices_",
             io.github.lewin671.remoteagent.proto.Device.class,
             "currentDeviceId_",
-            "pqStateSupported_",
           };
           java.lang.String info =
-              "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0001\u0000\u0001\u001b\u0002\u0208" +
-              "\u0003\u0007";
+              "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0001\u0000\u0001\u001b\u0002\u0208" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

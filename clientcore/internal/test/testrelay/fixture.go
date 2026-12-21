@@ -11,6 +11,8 @@ import (
 	"crypto/cipher"
 	"crypto/ecdh"
 	"crypto/ed25519"
+	"crypto/hpke"
+	"crypto/mlkem"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
@@ -20,6 +22,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/Lewin671/remote-agent/clientcore/pqverify"
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -29,13 +32,20 @@ import (
 
 const ProjectPrefsObjectID = "project-prefs"
 
-// Actor holds a deterministic Ed25519 + X25519 identity for a test client or machine.
+// Actor holds a deterministic Ed25519 + X25519 + ML-KEM-768 + ML-DSA-65 identity
+// for a test client or machine.
 type Actor struct {
-	ID    string
-	Ed    ed25519.PrivateKey
-	EdPub ed25519.PublicKey
-	X     *ecdh.PrivateKey
-	XPub  [32]byte
+	ID            string
+	Ed            ed25519.PrivateKey
+	EdPub         ed25519.PublicKey
+	X             *ecdh.PrivateKey
+	XPub          [32]byte
+	MLKemSeed     []byte
+	MLKemPub      []byte
+	MLKemPubHash  devicesec.Hash
+	MLDSASeed     []byte
+	MLDSAPub      []byte
+	MLDSAPubHash  devicesec.Hash
 }
 
 func newActor(t testing.TB, tag byte) Actor {
@@ -48,39 +58,149 @@ func newActor(t testing.TB, tag byte) Actor {
 	}
 	var xp [32]byte
 	copy(xp[:], xPriv.PublicKey().Bytes())
+	mlkemSeed := bytes.Repeat([]byte{tag + 0x70}, mlkem.SeedSize)
+	dk, err := mlkem.NewDecapsulationKey768(mlkemSeed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mlkemPub := dk.EncapsulationKey().Bytes()
+	mlkemHash, err := devicesec.PQPubHashMLKEM768(mlkemPub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mldsaSeed := bytes.Repeat([]byte{tag + 0x90}, 32)
+	mldsaPub, err := pqverify.PublicKeyFromSeed(mldsaSeed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mldsaHash, err := devicesec.PQPubHashMLDSA65(mldsaPub)
+	if err != nil {
+		t.Fatal(err)
+	}
 	return Actor{
-		ID:    devicesec.ID(edPub),
-		Ed:    edPriv,
-		EdPub: edPub,
-		X:     xPriv,
-		XPub:  xp,
+		ID:           devicesec.ID(edPub),
+		Ed:           edPriv,
+		EdPub:        edPub,
+		X:            xPriv,
+		XPub:         xp,
+		MLKemSeed:    mlkemSeed,
+		MLKemPub:     mlkemPub,
+		MLKemPubHash: mlkemHash,
+		MLDSASeed:    mldsaSeed,
+		MLDSAPub:     mldsaPub,
+		MLDSAPubHash: mldsaHash,
 	}
 }
 
 func (a Actor) member(k devicesec.Kind) devicesec.Member {
-	return devicesec.Member{ID: a.ID, EdPublic: [32]byte(a.EdPub), XPublic: a.XPub, Kind: k}
+	return devicesec.Member{
+		ID:           a.ID,
+		EdPublic:     [32]byte(a.EdPub),
+		XPublic:      a.XPub,
+		Kind:         k,
+		MLKemPubHash: a.MLKemPubHash,
+	}
 }
 
-type testHPKE struct{}
+func buildTestPQState(
+	t testing.TB,
+	core devicesec.Core,
+	secret []byte,
+	prevSecret []byte,
+	actors map[string]Actor,
+	auth Actor,
+	authPQPub, recPQPub []byte,
+) (devicesec.State, []byte) {
+	t.Helper()
+	core.Version = devicesec.StateVersionPQ
+	prepared, ch, err := devicesec.PreparePQCore(core, secret)
+	if err != nil {
+		t.Fatalf("PreparePQCore: %v", err)
+	}
+	wraps := make(map[string]devicesec.PQWrapKeyOutput, len(prepared.Members))
+	for _, m := range prepared.Members {
+		a, ok := actors[m.ID]
+		if !ok {
+			t.Fatalf("missing actor %s", m.ID)
+		}
+		info := devicesec.GrantHPKEInfo(prepared, ch, m.ID)
+		ek, err := mlkem.NewEncapsulationKey768(a.MLKemPub)
+		if err != nil {
+			t.Fatalf("NewEncapsulationKey768(%s): %v", m.ID, err)
+		}
+		xp, err := ecdh.X25519().NewPublicKey(m.XPublic[:])
+		if err != nil {
+			t.Fatalf("NewPublicKey(%s): %v", m.ID, err)
+		}
+		hpk, err := hpke.NewHybridPublicKey(ek, xp)
+		if err != nil {
+			t.Fatalf("NewHybridPublicKey(%s): %v", m.ID, err)
+		}
+		enc, sender, err := hpke.NewSender(hpk, hpke.HKDFSHA256(), hpke.ExportOnly(), info)
+		if err != nil {
+			t.Fatalf("NewSender(%s): %v", m.ID, err)
+		}
+		wk, err := sender.Export(devicesec.PQGrantExportLabel, 32)
+		if err != nil {
+			t.Fatalf("Export(%s): %v", m.ID, err)
+		}
+		wraps[m.ID] = devicesec.PQWrapKeyOutput{Enc: enc, WrapKey: wk}
+	}
+	var prevSealed []byte
+	if len(prevSecret) == 32 {
+		prevSealed, err = devicesec.SealPQPrevSecret(secret, prevSecret, rand.Reader)
+		if err != nil {
+			t.Fatalf("SealPQPrevSecret: %v", err)
+		}
+	}
+	u, err := devicesec.NewStateForCorePQ(prepared, secret, prevSealed, wraps, authPQPub, recPQPub)
+	if err != nil {
+		t.Fatalf("NewStateForCorePQ: %v", err)
+	}
+	sb, err := u.SigningBytes()
+	if err != nil {
+		t.Fatalf("SigningBytes: %v", err)
+	}
+	u.Signature = ed25519.Sign(auth.Ed, sb)
+	h, err := u.Hash()
+	if err != nil {
+		t.Fatalf("Hash: %v", err)
+	}
+	u.PQSignature, err = pqverify.SignWithSeed(auth.MLDSASeed, h[:], devicesec.PQStateSigContext)
+	if err != nil {
+		t.Fatalf("ML-DSA sign state: %v", err)
+	}
+	raw, err := u.MarshalBinary()
+	if err != nil {
+		t.Fatalf("MarshalBinary: %v", err)
+	}
+	st, err := devicesec.ParseState(raw)
+	if err != nil {
+		t.Fatalf("ParseState: %v", err)
+	}
+	return st, raw
+}
 
-func (testHPKE) Seal(recipient, info, aad, plaintext []byte) ([]byte, []byte, error) {
-	eph, err := ecdh.X25519().GenerateKey(rand.Reader)
+func buildTestPQLease(t testing.TB, head devicesec.State, auth Actor, nowMs uint64) []byte {
+	t.Helper()
+	lease, err := devicesec.NewLease(head, nowMs)
 	if err != nil {
-		return nil, nil, err
+		t.Fatalf("NewLease: %v", err)
 	}
-	rec, err := ecdh.X25519().NewPublicKey(recipient)
+	lb, err := lease.SigningBytes()
 	if err != nil {
-		return nil, nil, err
+		t.Fatalf("lease SigningBytes: %v", err)
 	}
-	dh, err := eph.ECDH(rec)
+	lease.Signature = ed25519.Sign(auth.Ed, lb)
+	lease.PQSignature, err = pqverify.SignWithSeed(auth.MLDSASeed, lb, devicesec.PQLeaseContext)
 	if err != nil {
-		return nil, nil, err
+		t.Fatalf("ML-DSA sign lease: %v", err)
 	}
-	ct, err := devicesec.HPKESealWithDH(recipient, eph.PublicKey().Bytes(), dh, info, aad, plaintext)
+	raw, err := lease.MarshalBinary()
 	if err != nil {
-		return nil, nil, err
+		t.Fatalf("lease MarshalBinary: %v", err)
 	}
-	return eph.PublicKey().Bytes(), ct, nil
+	return raw
 }
 
 // Fixture holds a complete real cryptographic security chain (1 client + N machines)
@@ -125,19 +245,24 @@ func New(t testing.TB, nowMs int64) *Fixture {
 		newActor(t, 13),
 		newActor(t, 14),
 	}
+	byID := map[string]Actor{client.ID: client}
+	for _, m := range machines {
+		byID[m.ID] = m
+	}
 	dom := devicesec.Digest("testrelay-domain", []byte{1})
 	curSec := bytes.Repeat([]byte{0x60}, 32)
-	u0, err := devicesec.NewGenesis(client.ID, dom, client.member(devicesec.Client), [32]byte(rec.EdPub), curSec, uint64(nowMs), testHPKE{})
-	if err != nil {
-		t.Fatalf("NewGenesis: %v", err)
-	}
-	sb0, _ := u0.SigningBytes()
-	u0.Signature = ed25519.Sign(client.Ed, sb0)
-	s0Raw, _ := u0.MarshalBinary()
-	curState, err := devicesec.ParseState(s0Raw)
-	if err != nil {
-		t.Fatalf("ParseState(s0): %v", err)
-	}
+	curState, s0Raw := buildTestPQState(t, devicesec.Core{
+		Account:         client.ID,
+		Domain:          dom,
+		Epoch:           1,
+		ContentEpoch:    1,
+		IssuedAt:        uint64(nowMs),
+		AuthorityID:     client.ID,
+		AuthorityPQHash: client.MLDSAPubHash,
+		RecoveryEd:      [32]byte(rec.EdPub),
+		RecoveryPQHash:  rec.MLDSAPubHash,
+		Members:         []devicesec.Member{client.member(devicesec.Client)},
+	}, curSec, nil, byID, client, client.MLDSAPub, rec.MLDSAPub)
 	gen, _ := curState.Hash()
 
 	statesRaw := [][]byte{s0Raw}
@@ -146,33 +271,20 @@ func New(t testing.TB, nowMs int64) *Fixture {
 		members = append(members, m.member(devicesec.Machine))
 		slices.SortFunc(members, func(a, b devicesec.Member) int { return cmp.Compare(a.ID, b.ID) })
 		nextSec := bytes.Repeat([]byte{byte(0x61 + i)}, 32)
-		u, err := devicesec.NewMembershipState(curState, members, nil, curSec, nextSec, uint64(nowMs+int64(i+1)), testHPKE{}, rand.Reader)
-		if err != nil {
-			t.Fatalf("NewMembershipState(%d): %v", i, err)
-		}
-		sb, _ := u.SigningBytes()
-		u.Signature = ed25519.Sign(client.Ed, sb)
-		raw, _ := u.MarshalBinary()
-		st, err := devicesec.ParseState(raw)
-		if err != nil {
-			t.Fatalf("ParseState(%d): %v", i, err)
-		}
+		ph, _ := curState.Hash()
+		c := curState.Core
+		c.Epoch = curState.Core.Epoch + 1
+		c.Parent = ph
+		c.ContentEpoch = curState.Core.ContentEpoch + 1
+		c.IssuedAt = uint64(nowMs + int64(i+1))
+		c.Members = slices.Clone(members)
+		st, raw := buildTestPQState(t, c, nextSec, curSec, byID, client, nil, nil)
 		statesRaw = append(statesRaw, raw)
 		curState = st
 		curSec = nextSec
 	}
-	lease, err := devicesec.NewLease(curState, uint64(nowMs+10))
-	if err != nil {
-		t.Fatalf("NewLease: %v", err)
-	}
-	lb, _ := lease.SigningBytes()
-	lease.Signature = ed25519.Sign(client.Ed, lb)
-	leaseRaw, _ := lease.MarshalBinary()
+	leaseRaw := buildTestPQLease(t, curState, client, uint64(nowMs+10))
 
-	byID := map[string]Actor{client.ID: client}
-	for _, m := range machines {
-		byID[m.ID] = m
-	}
 	return &Fixture{
 		t:            t,
 		Account:      client.ID,
@@ -234,6 +346,8 @@ func (f *Fixture) PersistedRecord() *security.PersistedRecord {
 			Epoch:  f.State.Core.ContentEpoch,
 			Secret: sec,
 		}},
+		DeviceMLKemPub:    slices.Clone(f.Client.MLKemPub),
+		AuthorityMLDSAPub: slices.Clone(f.Client.MLDSAPub),
 	}
 }
 
@@ -295,9 +409,15 @@ func (f *Fixture) Bootstrap(dispatch func(*corev1.Event) []*corev1.Effect, nowMs
 		NowMs: nowMs,
 		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
-				OpId:        storOp,
-				HasDeviceEd: true,
-				HasDeviceX:  true,
+				OpId:           storOp,
+				HasDeviceEd:    true,
+				DeviceEdPub:    slices.Clone(f.Client.EdPub),
+				HasDeviceX:     true,
+				DeviceXPub:     slices.Clone(f.Client.XPub[:]),
+				HasDeviceMlkem: true,
+				DeviceMlkemPub: slices.Clone(f.Client.MLKemPub),
+				HasDeviceMldsa: true,
+				DeviceMldsaPub: slices.Clone(f.Client.MLDSAPub),
 				Entries: []*corev1.SecurityStorageEntry{{
 					Bucket:   corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD,
 					Key:      "record",
@@ -321,7 +441,16 @@ func (f *Fixture) Pump(dispatch func(*corev1.Event) []*corev1.Effect, nowMs int6
 		case *corev1.Effect_Security:
 			switch k := _dom.Security.GetEffect().(type) {
 			case *corev1.SecurityEffect_SecurityKeySign:
-				sig := ed25519.Sign(f.Client.Ed, k.SecurityKeySign.Message)
+				var sig []byte
+				if k.SecurityKeySign.KeyKind == corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_MLDSA {
+					var err error
+					sig, err = pqverify.SignWithSeed(f.Client.MLDSASeed, k.SecurityKeySign.Message, k.SecurityKeySign.Context)
+					if err != nil {
+						f.t.Fatal(err)
+					}
+				} else {
+					sig = ed25519.Sign(f.Client.Ed, k.SecurityKeySign.Message)
+				}
 				all = append(all, dispatch(&corev1.Event{
 					NowMs: nowMs,
 					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{
@@ -329,11 +458,29 @@ func (f *Fixture) Pump(dispatch func(*corev1.Event) []*corev1.Effect, nowMs int6
 					}}},
 				})...)
 			case *corev1.SecurityEffect_SecurityKeyAgree:
-				peer, err := ecdh.X25519().NewPublicKey(k.SecurityKeyAgree.PeerPublic)
-				if err != nil {
-					f.t.Fatal(err)
+				var shared []byte
+				var err error
+				if k.SecurityKeyAgree.MlkemKeyKind != corev1.SecurityKeyKind_SECURITY_KEY_KIND_UNSPECIFIED {
+					var dk *mlkem.DecapsulationKey768
+					dk, err = mlkem.NewDecapsulationKey768(f.Client.MLKemSeed)
+					if err == nil {
+						var priv hpke.PrivateKey
+						priv, err = hpke.NewHybridPrivateKey(dk, f.Client.X)
+						if err == nil {
+							var rec *hpke.Recipient
+							rec, err = hpke.NewRecipient(k.SecurityKeyAgree.PeerPublic, priv, hpke.HKDFSHA256(), hpke.ExportOnly(), k.SecurityKeyAgree.Info)
+							if err == nil {
+								shared, err = rec.Export(string(k.SecurityKeyAgree.ExportLabel), 32)
+							}
+						}
+					}
+				} else {
+					var peer *ecdh.PublicKey
+					peer, err = ecdh.X25519().NewPublicKey(k.SecurityKeyAgree.PeerPublic)
+					if err == nil {
+						shared, err = f.Client.X.ECDH(peer)
+					}
 				}
-				shared, err := f.Client.X.ECDH(peer)
 				if err != nil {
 					f.t.Fatal(err)
 				}
@@ -497,19 +644,24 @@ func NewWithRecovery(t testing.TB, nowMs int64) (*Fixture, func(sid, mid string,
 		newActor(t, 13),
 		newActor(t, 14),
 	}
+	allActors := map[string]Actor{oldClient.ID: oldClient, client.ID: client}
+	for _, m := range machines {
+		allActors[m.ID] = m
+	}
 	dom := devicesec.Digest("testrelay-recovery-domain", []byte{1})
 	curSec := bytes.Repeat([]byte{0x4a}, 32)
-	u0, err := devicesec.NewGenesis(oldClient.ID, dom, oldClient.member(devicesec.Client), [32]byte(rec1.EdPub), curSec, uint64(nowMs), testHPKE{})
-	if err != nil {
-		t.Fatalf("NewGenesis: %v", err)
-	}
-	sb0, _ := u0.SigningBytes()
-	u0.Signature = ed25519.Sign(oldClient.Ed, sb0)
-	s0Raw, _ := u0.MarshalBinary()
-	curState, err := devicesec.ParseState(s0Raw)
-	if err != nil {
-		t.Fatalf("ParseState(s0): %v", err)
-	}
+	curState, s0Raw := buildTestPQState(t, devicesec.Core{
+		Account:         oldClient.ID,
+		Domain:          dom,
+		Epoch:           1,
+		ContentEpoch:    1,
+		IssuedAt:        uint64(nowMs),
+		AuthorityID:     oldClient.ID,
+		AuthorityPQHash: oldClient.MLDSAPubHash,
+		RecoveryEd:      [32]byte(rec1.EdPub),
+		RecoveryPQHash:  rec1.MLDSAPubHash,
+		Members:         []devicesec.Member{oldClient.member(devicesec.Client)},
+	}, curSec, nil, allActors, oldClient, oldClient.MLDSAPub, rec1.MLDSAPub)
 	gen, _ := curState.Hash()
 
 	statesRaw := [][]byte{s0Raw}
@@ -518,17 +670,14 @@ func NewWithRecovery(t testing.TB, nowMs int64) (*Fixture, func(sid, mid string,
 		mems1 = append(mems1, m.member(devicesec.Machine))
 		slices.SortFunc(mems1, func(a, b devicesec.Member) int { return cmp.Compare(a.ID, b.ID) })
 		nextSec := bytes.Repeat([]byte{byte(0x50 + i)}, 32)
-		u, err := devicesec.NewMembershipState(curState, mems1, nil, curSec, nextSec, uint64(nowMs+int64(i+1)), testHPKE{}, rand.Reader)
-		if err != nil {
-			t.Fatalf("NewMembershipState(%d): %v", i, err)
-		}
-		sb, _ := u.SigningBytes()
-		u.Signature = ed25519.Sign(oldClient.Ed, sb)
-		raw, _ := u.MarshalBinary()
-		st, err := devicesec.ParseState(raw)
-		if err != nil {
-			t.Fatalf("ParseState(%d): %v", i, err)
-		}
+		ph, _ := curState.Hash()
+		c := curState.Core
+		c.Epoch = curState.Core.Epoch + 1
+		c.Parent = ph
+		c.ContentEpoch = curState.Core.ContentEpoch + 1
+		c.IssuedAt = uint64(nowMs + int64(i+1))
+		c.Members = slices.Clone(mems1)
+		st, raw := buildTestPQState(t, c, nextSec, curSec, allActors, oldClient, nil, nil)
 		statesRaw = append(statesRaw, raw)
 		curState = st
 		curSec = nextSec
@@ -542,32 +691,35 @@ func NewWithRecovery(t testing.TB, nowMs int64) (*Fixture, func(sid, mid string,
 		mems2 = append(mems2, m.member(devicesec.Machine))
 	}
 	slices.SortFunc(mems2, func(a, b devicesec.Member) int { return cmp.Compare(a.ID, b.ID) })
-	u2, err := devicesec.NewRecovery(s1, client.member(devicesec.Client), mems2, sec2, [32]byte(rec2.EdPub), uint64(nowMs+10), testHPKE{})
-	if err != nil {
-		t.Fatalf("NewRecovery: %v", err)
-	}
-	sb2, _ := u2.SigningBytes()
-	u2.Signature = ed25519.Sign(client.Ed, sb2)
-	s2Raw, _ := u2.MarshalBinary()
-	s2, _ := devicesec.ParseState(s2Raw)
+	ph1, _ := s1.Hash()
+	c2 := s1.Core
+	c2.Epoch = s1.Core.Epoch + 1
+	c2.Parent = ph1
+	c2.ContentEpoch = s1.Core.ContentEpoch + 1
+	c2.IssuedAt = uint64(nowMs + 10)
+	c2.AuthorityID = client.ID
+	c2.AuthorityPQHash = client.MLDSAPubHash
+	c2.RecoveryEd = [32]byte(rec2.EdPub)
+	c2.RecoveryPQHash = rec2.MLDSAPubHash
+	c2.Members = mems2
+	c2.Removed = append(slices.Clone(s1.Core.Removed), oldClient.ID)
+	s2, s2Raw := buildTestPQState(t, c2, sec2, nil, allActors, client, client.MLDSAPub, rec2.MLDSAPub)
 	stmtU, err := devicesec.NewRecoveryStatement(s1, s2, rand.Reader)
 	if err != nil {
 		t.Fatalf("NewRecoveryStatement: %v", err)
 	}
 	stmtSB, _ := stmtU.SigningBytes()
 	stmtU.Signature = ed25519.Sign(rec1.Ed, stmtSB)
+	stmtU.PQSignature, err = pqverify.SignWithSeed(rec1.MLDSASeed, stmtSB, devicesec.PQRecoveryContext)
+	if err != nil {
+		t.Fatalf("ML-DSA sign recovery: %v", err)
+	}
 	stmtRaw, _ := stmtU.MarshalBinary()
 	statesRaw = append(statesRaw, s2Raw)
 	proofs := make([][]byte, len(statesRaw))
 	proofs[len(proofs)-1] = stmtRaw
 
-	lease, err := devicesec.NewLease(s2, uint64(nowMs+10))
-	if err != nil {
-		t.Fatal(err)
-	}
-	lb, _ := lease.SigningBytes()
-	lease.Signature = ed25519.Sign(client.Ed, lb)
-	leaseRaw, _ := lease.MarshalBinary()
+	leaseRaw := buildTestPQLease(t, s2, client, uint64(nowMs+10))
 
 	byID := map[string]Actor{client.ID: client}
 	for _, m := range machines {

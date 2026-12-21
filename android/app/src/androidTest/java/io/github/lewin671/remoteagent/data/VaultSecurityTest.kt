@@ -147,17 +147,31 @@ class VaultSecurityTest {
         val sig = reopened.signKey(SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_ED, "", "verify-me".toByteArray())
         assertTrue(Corebind.ed25519Verify(candEd, "verify-me".toByteArray(), sig))
 
+        val mlkemPub = reopened.generateKey(SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_MLKEM, "", persist = true)
+        val info = "vault-test-info".toByteArray()
+        val label = "vault-test-label".toByteArray()
         val encap = reopened.encapsulate(
             listOf(
                 SecurityEncapsulateRecipient.newBuilder()
                     .setMemberId("self")
                     .setXPublic(ByteString.copyFrom(candX))
+                    .setMlkemPublic(ByteString.copyFrom(mlkemPub))
+                    .setInfo(ByteString.copyFrom(info))
+                    .setExportLabel(ByteString.copyFrom(label))
                     .build(),
             ),
         )
         assertEquals(1, encap.size)
-        val agreed = reopened.agreeKey(SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_X, "", encap[0].enc.toByteArray())
-        assertArrayEquals(encap[0].dh.toByteArray(), agreed)
+        val agreed = reopened.agreeKey(
+            SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_X,
+            "",
+            encap[0].enc.toByteArray(),
+            SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_MLKEM,
+            "",
+            info,
+            label,
+        )
+        assertArrayEquals(encap[0].exportedKey.toByteArray(), agreed)
     }
 
     @Test

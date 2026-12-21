@@ -144,7 +144,7 @@ func TestSessionRetentionEndToEndThroughRelay(t *testing.T) {
 		Root:       auth.Root,
 		DeviceSeed: med.Seed(),
 		DeviceID:   machine.ID,
-		Security:   &relay.SecurityConfig{Pin: auth.Pin, XPrivate: mx},
+		Security:   &relay.SecurityConfig{Pin: auth.Pin, XPrivate: mx, MLKemSeed: machine.MLKemSeed},
 	}
 	if err := acct.Save(); err != nil {
 		t.Fatal(err)

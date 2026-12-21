@@ -109,15 +109,29 @@ import Testing
         #expect(!store.hasUpgradeNotice())
 
         let xPub = try store.generateKey(kind: .deviceX, slot: "", persist: true)
+        let mlkemPub = try store.generateKey(kind: .deviceMlkem, slot: "", persist: true)
+        let info = Data("test-info".utf8)
+        let label = Data("test-label".utf8)
         let pairs = try store.encapsulate(recipients: [
             PBSecurityEncapsulateRecipient.with {
                 $0.memberID = "m-1"
                 $0.xPublic = xPub
+                $0.mlkemPublic = mlkemPub
+                $0.info = info
+                $0.exportLabel = label
             }
         ])
         #expect(pairs.count == 1)
-        let agree = try store.agreeKey(kind: .deviceX, slot: "", peerPublic: pairs[0].enc)
-        #expect(pairs[0].dh == agree)
+        let agree = try store.agreeKey(
+            kind: .deviceX,
+            slot: "",
+            peerPublic: pairs[0].enc,
+            mlkemKind: .deviceMlkem,
+            mlkemSlot: "",
+            info: info,
+            exportLabel: label
+        )
+        #expect(pairs[0].exportedKey == agree)
     }
 
     @Test func securityStorePersistsPendingCreationDraftAndSurvivesRebootstrap() async throws {

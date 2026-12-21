@@ -23,19 +23,27 @@ import (
 	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
 	"github.com/Lewin671/remote-agent/internal/deviceauth"
 	"github.com/Lewin671/remote-agent/internal/e2e"
+	"github.com/Lewin671/remote-agent/internal/pqcrypto"
 	"github.com/Lewin671/remote-agent/internal/relayproto"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/proto"
 )
 
 type testChain struct {
-	phoneEd  ed25519.PrivateKey
-	phoneID  string
-	phoneX   []byte
-	recovery ed25519.PrivateKey
-	secret   []byte
-	states   []devicesec.State
-	proofs   []*devicesec.RecoveryStatement
+	phoneEd           ed25519.PrivateKey
+	phoneID           string
+	phoneX            []byte
+	phoneMLKemSeed    []byte
+	phoneMLKemPub     []byte
+	phoneMLDSASeed    []byte
+	phoneMLDSAPub     []byte
+	recovery          ed25519.PrivateKey
+	recoveryMLDSASeed []byte
+	recoveryMLDSAPub  []byte
+	mlkemPubs         map[string][]byte
+	secret            []byte
+	states            []devicesec.State
+	proofs            []*devicesec.RecoveryStatement
 }
 
 type testServer struct {
@@ -77,11 +85,21 @@ func (ts *testServer) acct() string { return e2e.AccountID(ts.keys.AccountPublic
 // tenant is the store of the test server's account.
 func (ts *testServer) tenant() *tstore { return ts.srv.store.tenant(ts.acct()) }
 
+func testMLKemPub(t *testing.T) []byte {
+	t.Helper()
+	_, pub, err := deviceauth.NewMLKEM768Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return pub
+}
+
 func (ts *testServer) register(t *testing.T, keys *e2e.Keys, kind pb.DeviceKind, token string) (ed25519.PrivateKey, string, error) {
 	t.Helper()
 	pub, priv, _ := ed25519.GenerateKey(nil)
+	mlkemPub := testMLKemPub(t)
 	reg, _ := proto.Marshal(&pb.DeviceRegistration{AccountPublicKey: keys.AccountPublicKey(), DevicePublicKey: pub, Kind: kind})
-	req := &pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: reg, Signature: keys.SignRegistration(reg), SetupToken: token}
+	req := &pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: reg, Signature: keys.SignRegistration(reg), SetupToken: token, DeviceMlkemPublicKey: mlkemPub}
 	ts.admitRegistration(t, req)
 	res, err := ts.auth.RegisterDevice(context.Background(), connect.NewRequest(req))
 	if err != nil {
@@ -93,14 +111,14 @@ func (ts *testServer) register(t *testing.T, keys *e2e.Keys, kind pb.DeviceKind,
 	}
 	ts.enrollmentKeys[res.Msg.DeviceId] = priv
 	ts.enrollmentMu.Unlock()
-	ts.extendChain(t, res.Msg.DeviceId, priv, kind)
+	ts.extendChain(t, res.Msg.DeviceId, priv, kind, mlkemPub)
 	return priv, res.Msg.DeviceId, nil
 }
 
 // extendChain adds the newly registered device to its account's signed
 // membership chain, bootstrapping a synthetic phone authority on the first
 // registration of that account.
-func (ts *testServer) extendChain(t *testing.T, id string, priv ed25519.PrivateKey, kind pb.DeviceKind) {
+func (ts *testServer) extendChain(t *testing.T, id string, priv ed25519.PrivateKey, kind pb.DeviceKind, mlkemPub []byte) {
 	t.Helper()
 	d, err := ts.srv.store.device(context.Background(), id)
 	if err != nil {
@@ -113,10 +131,14 @@ func (ts *testServer) extendChain(t *testing.T, id string, priv ed25519.PrivateK
 	}
 	c := ts.chains[d.account]
 	if c == nil {
-		ts.chains[d.account] = ts.bootstrapChain(t, d.account, priv, kind)
+		ts.chains[d.account] = ts.bootstrapChain(t, d.account, priv, kind, mlkemPub)
 		return
 	}
 	_, xpub, err := deviceauth.NewXKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	mlkemHash, err := devicesec.PQPubHashMLKEM768(mlkemPub)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,10 +146,11 @@ func (ts *testServer) extendChain(t *testing.T, id string, priv ed25519.PrivateK
 	if err != nil {
 		t.Fatal(err)
 	}
-	ts.addMemberLocked(t, d.account, c, m, xpub)
+	m.MLKemPubHash = mlkemHash
+	ts.addMemberLocked(t, d.account, c, m, xpub, mlkemPub)
 }
 
-func (ts *testServer) bootstrapChain(t *testing.T, acct string, priv ed25519.PrivateKey, kind pb.DeviceKind) *testChain {
+func (ts *testServer) bootstrapChain(t *testing.T, acct string, priv ed25519.PrivateKey, kind pb.DeviceKind, firstMLKemPub []byte) *testChain {
 	t.Helper()
 	ctx := context.Background()
 	_, phoneEd, err := ed25519.GenerateKey(nil)
@@ -138,10 +161,23 @@ func (ts *testServer) bootstrapChain(t *testing.T, acct string, priv ed25519.Pri
 	if err != nil {
 		t.Fatal(err)
 	}
+	phoneMLKemSeed, phoneMLKemPub, err := deviceauth.NewMLKEM768Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	phoneMLKemHash, err := devicesec.PQPubHashMLKEM768(phoneMLKemPub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	phoneMLDSASeed, phoneMLDSAPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		t.Fatal(err)
+	}
 	phone, err := devicesec.NewMember(phoneEd.Public().(ed25519.PublicKey), pxpub, devicesec.Client)
 	if err != nil {
 		t.Fatal(err)
 	}
+	phone.MLKemPubHash = phoneMLKemHash
 	approval, sig, err := e2e.NewPairApproval(acct, randomHex(16), priv, phone.EdPublic[:], pb.DeviceKind_DEVICE_KIND_CLIENT, time.Now().Add(time.Minute).UnixMilli())
 	if err != nil {
 		t.Fatal(err)
@@ -163,20 +199,43 @@ func (ts *testServer) bootstrapChain(t *testing.T, acct string, priv ed25519.Pri
 	}
 	var recoveryPub [32]byte
 	copy(recoveryPub[:], recovery.Public().(ed25519.PublicKey))
+	recoveryMLDSASeed, recoveryMLDSAPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		t.Fatal(err)
+	}
 	var domain devicesec.Hash
 	domain[0] = 7
 	secret := make([]byte, 32)
 	secret[0] = 3
-	genesis, err := deviceauth.BuildGenesis(acct, domain, phone, recoveryPub, secret, phoneEd, 1_700_000_000_000)
+	genesis, err := deviceauth.BuildGenesisPQ(acct, domain, phone, phoneMLKemPub, recoveryPub, recoveryMLDSAPub, secret, phoneEd, phoneMLDSASeed, phoneMLDSAPub, 1_700_000_000_000)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := ts.pinChain(t, acct, genesis); err != nil {
 		t.Fatal(err)
 	}
-	c := &testChain{phoneEd: phoneEd, phoneID: phone.ID, phoneX: px, recovery: recovery, secret: secret, states: []devicesec.State{genesis}, proofs: []*devicesec.RecoveryStatement{nil}}
+	c := &testChain{
+		phoneEd:           phoneEd,
+		phoneID:           phone.ID,
+		phoneX:            px,
+		phoneMLKemSeed:    phoneMLKemSeed,
+		phoneMLKemPub:     phoneMLKemPub,
+		phoneMLDSASeed:    phoneMLDSASeed,
+		phoneMLDSAPub:     phoneMLDSAPub,
+		recovery:          recovery,
+		recoveryMLDSASeed: recoveryMLDSASeed,
+		recoveryMLDSAPub:  recoveryMLDSAPub,
+		mlkemPubs:         map[string][]byte{phone.ID: phoneMLKemPub},
+		secret:            secret,
+		states:            []devicesec.State{genesis},
+		proofs:            []*devicesec.RecoveryStatement{nil},
+	}
 	ts.rememberKey(phone.ID, phoneEd)
 	_, xpub, err := deviceauth.NewXKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	firstMLKemHash, err := devicesec.PQPubHashMLKEM768(firstMLKemPub)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -184,7 +243,8 @@ func (ts *testServer) bootstrapChain(t *testing.T, acct string, priv ed25519.Pri
 	if err != nil {
 		t.Fatal(err)
 	}
-	ts.addMemberLocked(t, acct, c, first, xpub)
+	first.MLKemPubHash = firstMLKemHash
+	ts.addMemberLocked(t, acct, c, first, xpub, firstMLKemPub)
 	return c
 }
 
@@ -211,12 +271,13 @@ func (ts *testServer) pinChain(t *testing.T, acct string, genesis devicesec.Stat
 	return err
 }
 
-func (ts *testServer) addMemberLocked(t *testing.T, acct string, c *testChain, m devicesec.Member, xpub []byte) {
+func (ts *testServer) addMemberLocked(t *testing.T, acct string, c *testChain, m devicesec.Member, xpub, mlkemPub []byte) {
 	t.Helper()
 	newSecret := make([]byte, 32)
 	newSecret[0] = byte(len(c.states) + 1)
 	parent := c.states[len(c.states)-1]
-	s, err := deviceauth.BuildPairState(parent, m, xpub, c.secret, newSecret, c.phoneEd, 1_700_000_100_000+uint64(len(c.states))*1000)
+	c.mlkemPubs[m.ID] = mlkemPub
+	s, err := deviceauth.BuildPairStatePQ(parent, m, c.mlkemPubs, c.secret, newSecret, c.phoneEd, c.phoneMLDSASeed, 1_700_000_100_000+uint64(len(c.states))*1000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -252,7 +313,7 @@ func (ts *testServer) removeViaState(t *testing.T, ids ...string) error {
 	}
 	newSecret := make([]byte, 32)
 	newSecret[0] = byte(len(c.states) + 1)
-	state, err := deviceauth.BuildMembershipState(parent, members, removed, c.secret, newSecret, c.phoneEd, 1_700_000_200_000+uint64(len(c.states))*1000)
+	state, err := deviceauth.BuildMembershipStatePQ(parent, members, removed, c.mlkemPubs, c.secret, newSecret, c.phoneEd, c.phoneMLDSASeed, 1_700_000_200_000+uint64(len(c.states))*1000)
 	if err != nil {
 		ts.chainMu.Unlock()
 		return err
@@ -265,6 +326,34 @@ func (ts *testServer) removeViaState(t *testing.T, ids ...string) error {
 	token := ts.login(t, c.phoneEd, c.phoneID)
 	api := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, ts.url, withToken(token))
 	_, err = api.PutSecurityState(context.Background(), connect.NewRequest(&pb.PutSecurityStateRequest{States: []*pb.SecurityState{{State: raw}}}))
+	return err
+}
+
+func (ts *testServer) deleteMachineRecords(t *testing.T, admin remoteagentv1connect.ClientServiceClient, machineID string) error {
+	t.Helper()
+	ctx := context.Background()
+	phone := ts.authority(t)
+	_, headHash, err := ts.tenant().securityHead(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ch, err := ts.auth.GetChallenge(ctx, connect.NewRequest(&pb.GetChallengeRequest{DeviceId: phone.phoneID}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	msg := devicesec.MachineRecordsDeletionMessage(ts.acct(), machineID, headHash[:], ch.Msg.Challenge)
+	edSig := ed25519.Sign(phone.phoneEd, msg)
+	pqSig, err := pqcrypto.MLDSA65Sign(phone.phoneMLDSASeed, msg, devicesec.PQDeleteMachineCtx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = admin.DeleteMachineRecords(ctx, connect.NewRequest(&pb.DeleteMachineRecordsRequest{
+		MachineId:   machineID,
+		StateHash:   headHash[:],
+		Challenge:   ch.Msg.Challenge,
+		Signature:   edSig,
+		PqSignature: pqSig,
+	}))
 	return err
 }
 
@@ -340,18 +429,29 @@ func (ts *testServer) admitRegistration(t *testing.T, req *pb.RegisterDeviceRequ
 		if err != nil || state.status != accountActive {
 			continue
 		}
-		raw, sig, err := e2e.NewPairApproval(acct, randomHex(16), priv, reg.DevicePublicKey, reg.Kind, time.Now().Add(time.Minute).UnixMilli())
+		var raw, sig, pqSig []byte
+		if authority != "" {
+			ts.chainMu.Lock()
+			c := ts.chains[acct]
+			ts.chainMu.Unlock()
+			if c == nil || len(c.phoneMLDSASeed) == 0 {
+				t.Fatal("missing PQ authority signing key for test admission")
+			}
+			raw, sig, pqSig, err = e2e.NewPairApprovalPQ(acct, randomHex(16), priv, c.phoneMLDSASeed, reg.DevicePublicKey, reg.Kind, time.Now().Add(time.Minute).UnixMilli())
+		} else {
+			raw, sig, err = e2e.NewPairApproval(acct, randomHex(16), priv, reg.DevicePublicKey, reg.Kind, time.Now().Add(time.Minute).UnixMilli())
+		}
 		if err != nil {
 			t.Fatal(err)
 		}
-		a, err := parseApproval(raw, sig, nil)
+		a, err := parseApproval(raw, sig, pqSig)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if err := ts.srv.store.approveAdmission(context.Background(), a, hashToken("synthetic-candidate-token")); err != nil {
 			t.Fatal(err)
 		}
-		req.Approval, req.ApprovalSignature = raw, sig
+		req.Approval, req.ApprovalSignature, req.ApprovalPqSignature = raw, sig, pqSig
 		return
 	}
 }
@@ -412,7 +512,7 @@ func TestRegistration(t *testing.T) {
 	// A registration signed by someone else is refused.
 	pub, _, _ := ed25519.GenerateKey(nil)
 	reg, _ := proto.Marshal(&pb.DeviceRegistration{AccountPublicKey: ts.keys.AccountPublicKey(), DevicePublicKey: pub, Kind: pb.DeviceKind_DEVICE_KIND_CLIENT})
-	_, err := ts.auth.RegisterDevice(context.Background(), connect.NewRequest(&pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: reg, Signature: other.SignRegistration(reg)}))
+	_, err := ts.auth.RegisterDevice(context.Background(), connect.NewRequest(&pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: reg, Signature: other.SignRegistration(reg), DeviceMlkemPublicKey: testMLKemPub(t)}))
 	if connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("forged registration: %v", err)
 	}
@@ -692,7 +792,7 @@ func TestPushAndRemoveDevice(t *testing.T) {
 	}
 	phone := ts.authority(t)
 	admin := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, ts.url, withToken(ts.login(t, phone.phoneEd, phone.phoneID)))
-	if _, err := admin.DeleteMachineRecords(ctx, connect.NewRequest(&pb.DeleteMachineRecordsRequest{MachineId: mid})); err != nil {
+	if err := ts.deleteMachineRecords(t, admin, mid); err != nil {
 		t.Fatal(err)
 	}
 	ss, _ = c.ListRemoteSessions(ctx, connect.NewRequest(&pb.ListRemoteSessionsRequest{}))
@@ -713,18 +813,37 @@ func TestPairingLimits(t *testing.T) {
 	ctx := context.Background()
 	pc := remoteagentv1connect.NewPairingServiceClient(http.DefaultClient, ts.url, withToken(ts.login(t, ts.authority(t).phoneEd, ts.authority(t).phoneID)))
 	anon := remoteagentv1connect.NewPairingServiceClient(http.DefaultClient, ts.url)
-	ikey, _ := e2e.NewPairKey()
-	if _, err := anon.CreatePairing(ctx, connect.NewRequest(&pb.CreatePairingRequest{Commit: devicesec.PairDomainCommit(ikey.Public(), ts.pairTrust(t, ts.authority(t).phoneID))})); connect.CodeOf(err) != connect.CodeUnauthenticated {
-		t.Fatalf("anonymous create: %v", err)
-	}
-	created, err := pc.CreatePairing(ctx, connect.NewRequest(&pb.CreatePairingRequest{Commit: devicesec.PairDomainCommit(ikey.Public(), ts.pairTrust(t, ts.authority(t).phoneID))}))
+	ikey, err := e2e.NewPairKeyPQ()
 	if err != nil {
 		t.Fatal(err)
 	}
-	jkey, _ := e2e.NewPairKey()
+	trust := ts.pairTrust(t, ts.authority(t).phoneID)
+	var rI [32]byte
+	_, _ = rand.Read(rI[:])
+	commit := devicesec.PairPQCommit(ikey.Public(), trust, rI)
+	if _, err := anon.CreatePairing(ctx, connect.NewRequest(&pb.CreatePairingRequest{Commit: commit, InitiatorPublic: ikey.Public(), Trust: trust})); connect.CodeOf(err) != connect.CodeUnauthenticated {
+		t.Fatalf("anonymous create: %v", err)
+	}
+	created, err := pc.CreatePairing(ctx, connect.NewRequest(&pb.CreatePairingRequest{Commit: commit, InitiatorPublic: ikey.Public(), Trust: trust}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, jXPub, _ := deviceauth.NewXKey()
+	_, jMLKemPub, _ := deviceauth.NewMLKEM768Key()
 	candidate, _, _ := ed25519.GenerateKey(nil)
+	var rJ [32]byte
+	_, _ = rand.Read(rJ[:])
 	join := func(code string) (*connect.Response[pb.JoinPairingResponse], error) {
-		return anon.JoinPairing(ctx, connect.NewRequest(&pb.JoinPairingRequest{ProtocolVersion: relayproto.Version, Code: code, JoinerPublic: jkey.Public(), DeviceHpkePublicKey: jkey.Public(), DevicePublicKey: candidate, JoinerKind: pb.DeviceKind_DEVICE_KIND_CLIENT}))
+		return anon.JoinPairing(ctx, connect.NewRequest(&pb.JoinPairingRequest{
+			ProtocolVersion:      relayproto.Version,
+			Code:                 code,
+			JoinerKemEnc:         make([]byte, devicesec.MLKEM768HybridEncSize),
+			JoinerNonce:          rJ[:],
+			DeviceHpkePublicKey:  jXPub,
+			DeviceMlkemPublicKey: jMLKemPub,
+			DevicePublicKey:      candidate,
+			JoinerKind:           pb.DeviceKind_DEVICE_KIND_CLIENT,
+		}))
 	}
 	joined, err := join(created.Msg.Code)
 	if err != nil {
@@ -739,16 +858,20 @@ func TestPairingLimits(t *testing.T) {
 		t.Fatalf("wrong token: %v", err)
 	}
 	// The reveal must match the commitment.
-	other, _ := e2e.NewPairKey()
-	if _, err := pc.RevealPairing(ctx, connect.NewRequest(&pb.RevealPairingRequest{Trust: ts.pairTrust(t, ts.authority(t).phoneID), PairingId: joined.Msg.PairingId, InitiatorPublic: other.Public()})); connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("reveal of another key: %v", err)
+	badNonce := make([]byte, 32)
+	badNonce[0] = rI[0] ^ 1
+	if _, err := pc.RevealPairing(ctx, connect.NewRequest(&pb.RevealPairingRequest{PairingId: joined.Msg.PairingId, InitiatorNonce: badNonce})); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("reveal of wrong nonce: %v", err)
 	}
-	if _, err := pc.RevealPairing(ctx, connect.NewRequest(&pb.RevealPairingRequest{Trust: ts.pairTrust(t, ts.authority(t).phoneID), PairingId: joined.Msg.PairingId, InitiatorPublic: ikey.Public()})); err != nil {
+	if _, err := pc.RevealPairing(ctx, connect.NewRequest(&pb.RevealPairingRequest{PairingId: joined.Msg.PairingId, InitiatorNonce: rI[:]})); err != nil {
 		t.Fatal(err)
 	}
-	env, _ := e2e.Seal(e2e.NewKey(), &pb.Header{Version: 1, Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: joined.Msg.PairingId}, []byte("x"))
-	approval, approvalSig, _ := e2e.NewPairApproval(ts.acct(), joined.Msg.PairingId, ts.authority(t).phoneEd, candidate, pb.DeviceKind_DEVICE_KIND_CLIENT, created.Msg.ExpiresMs)
-	if _, err := pc.ApprovePairing(ctx, connect.NewRequest(&pb.ApprovePairingRequest{PairingId: joined.Msg.PairingId, Payload: env, Approval: approval, ApprovalSignature: approvalSig})); err != nil {
+	env, _ := e2e.Seal(e2e.NewKey(), &pb.Header{Version: e2e.Version, Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: joined.Msg.PairingId}, []byte("x"))
+	approval, approvalSig, approvalPQSig, err := e2e.NewPairApprovalPQ(ts.acct(), joined.Msg.PairingId, ts.authority(t).phoneEd, ts.authority(t).phoneMLDSASeed, candidate, pb.DeviceKind_DEVICE_KIND_CLIENT, created.Msg.ExpiresMs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pc.ApprovePairing(ctx, connect.NewRequest(&pb.ApprovePairingRequest{PairingId: joined.Msg.PairingId, Payload: env, Approval: approval, ApprovalSignature: approvalSig, ApprovalPqSignature: approvalPQSig})); err != nil {
 		t.Fatal(err)
 	}
 	get := func(received bool) (*connect.Response[pb.GetPairingResponse], error) {
@@ -775,7 +898,7 @@ func TestPairingLimits(t *testing.T) {
 		t.Fatalf("unregistered candidate claimed delivery: %v", err)
 	}
 	raw, _ := proto.Marshal(&pb.DeviceRegistration{AccountPublicKey: ts.keys.AccountPublicKey(), DevicePublicKey: candidate, Kind: pb.DeviceKind_DEVICE_KIND_CLIENT})
-	if _, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: raw, Signature: ts.keys.SignRegistration(raw), Approval: approval, ApprovalSignature: approvalSig})); err != nil {
+	if _, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: raw, Signature: ts.keys.SignRegistration(raw), Approval: approval, ApprovalSignature: approvalSig, ApprovalPqSignature: approvalPQSig, DeviceMlkemPublicKey: jMLKemPub})); err != nil {
 		t.Fatal(err)
 	}
 	if res, err := get(true); err != nil || res.Msg.State != pb.PairingState_PAIRING_STATE_DELIVERED {
@@ -788,7 +911,7 @@ func TestPairingLimits(t *testing.T) {
 		t.Fatalf("initiator after confirmation: %v", st)
 	}
 	// An approval reply may be lost even after the candidate confirmed delivery.
-	if _, err := pc.ApprovePairing(ctx, connect.NewRequest(&pb.ApprovePairingRequest{PairingId: joined.Msg.PairingId, Payload: env, Approval: approval, ApprovalSignature: approvalSig})); err != nil {
+	if _, err := pc.ApprovePairing(ctx, connect.NewRequest(&pb.ApprovePairingRequest{PairingId: joined.Msg.PairingId, Payload: env, Approval: approval, ApprovalSignature: approvalSig, ApprovalPqSignature: approvalPQSig})); err != nil {
 		t.Fatalf("completed approval retry rejected: %v", err)
 	}
 	// Wrong codes are limited.

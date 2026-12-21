@@ -41,16 +41,16 @@ type fetchRecoveryCtxTask struct {
 	recPub, challenge              []byte
 	genPrefix                      [10]byte
 	existingRec                    *PersistedRecord
-	useSeed, verifyChain, expectPQ bool
+	useSeed, verifyChain           bool
 	seed                           [32]byte
 }
 
 func (e *Engine) startFetchRecoveryCtxWithSeed(
-	server string, recPub []byte, genPrefix [10]byte, expectPQ bool, existingRec *PersistedRecord, fgGen uint64, seed [32]byte, target taskTarget,
+	server string, recPub []byte, genPrefix [10]byte, existingRec *PersistedRecord, fgGen uint64, seed [32]byte, target taskTarget,
 ) {
 	t := &fetchRecoveryCtxTask{
 		taskBase: taskBase{fgGen: fgGen, target: target}, server: server, recPub: recPub,
-		genPrefix: genPrefix, existingRec: existingRec, useSeed: true, verifyChain: true, expectPQ: expectPQ, seed: seed,
+		genPrefix: genPrefix, existingRec: existingRec, useSeed: true, verifyChain: true, seed: seed,
 	}
 	zeroBytes(seed[:])
 	e.waitProtoRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_RECOVERY_CHALLENGE, server, "", &v1.GetRecoveryChallengeRequest{}, t)
@@ -149,9 +149,7 @@ func (t *fetchRecoveryCtxTask) step(e *Engine, ev *secEvent) error {
 			return err
 		}
 		head := states[len(states)-1]
-		// Strict zero-fallback anti-downgrade: PQ recovery code (0b0001) only
-		// accepts a PQ chain head; classic code (0b0000) only accepts a v3 head.
-		if t.expectPQ != head.Core.IsPQ() {
+		if !head.Core.IsPQ() {
 			return devicesec.ErrUntrusted
 		}
 		if t.existingRec != nil {
@@ -176,20 +174,17 @@ func (t *fetchRecoveryCtxTask) step(e *Engine, ev *secEvent) error {
 		if len(t.recPub) == 32 && resp.RecoveryId == "" && !bytes.Equal(head.Core.RecoveryEd[:], t.recPub) {
 			return devicesec.ErrUntrusted
 		}
-		var memberMLKem map[string][]byte
-		if head.Core.IsPQ() {
-			memberMLKem = make(map[string][]byte, len(head.Core.Members))
-			for _, m := range head.Core.Members {
-				if m.ID == head.Core.AuthorityID {
-					continue
-				}
-				pub := resp.MemberMlkemPublicKeys[m.ID]
-				h, herr := devicesec.PQPubHashMLKEM768(pub)
-				if herr != nil || h != m.MLKemPubHash {
-					return devicesec.ErrUntrusted
-				}
-				memberMLKem[m.ID] = slices.Clone(pub)
+		memberMLKem := make(map[string][]byte, len(head.Core.Members))
+		for _, m := range head.Core.Members {
+			if m.ID == head.Core.AuthorityID {
+				continue
 			}
+			pub := resp.MemberMlkemPublicKeys[m.ID]
+			h, herr := devicesec.PQPubHashMLKEM768(pub)
+			if herr != nil || h != m.MLKemPubHash {
+				return devicesec.ErrUntrusted
+			}
+			memberMLKem[m.ID] = slices.Clone(pub)
 		}
 		var acctPub32 [32]byte
 		copy(acctPub32[:], resp.AccountPublicKey)
@@ -205,7 +200,6 @@ func (t *fetchRecoveryCtxTask) step(e *Engine, ev *secEvent) error {
 type prepareEmergencyRecoveryTask struct {
 	taskBase
 	rawServer, code, server, retiring, edSlot, xSlot, mlkemSlot, mldsaSlot, newCode string
-	isPQ                                                                            bool
 	oldSeed                                                                         [32]byte
 	resp                                                                            *v1.GetRecoveryContextResponse
 	pin                                                                             devicesec.Pin
@@ -255,42 +249,27 @@ func (t *prepareEmergencyRecoveryTask) finalizeDraft(e *Engine) error {
 		zeroBytes(newSecret[:])
 		return ErrNeedEntropy
 	}
-	var newRecPub []byte
-	var newRecPQHash devicesec.Hash
-	var newRecPQPub []byte
-	if t.isPQ {
-		edPub, mldsaPub, pqHash, err := DerivePQRecoveryPublicKeys(newRecSeed[:])
-		if err != nil {
-			zeroBytes(newRecSeed[:])
-			zeroBytes(newSecret[:])
-			return err
-		}
-		newRecPub, newRecPQHash, newRecPQPub = slices.Clone(edPub[:]), pqHash, mldsaPub
-		t.newCode = EncodeRecoveryCodePQ(newRecSeed, t.pin.Genesis)
-	} else {
-		var err error
-		newRecPub, err = devicesec.Ed25519PublicFromSeed(newRecSeed[:])
-		if err != nil {
-			zeroBytes(newRecSeed[:])
-			zeroBytes(newSecret[:])
-			return err
-		}
-		t.newCode = EncodeRecoveryCode(newRecSeed, t.pin.Genesis)
+	edPub, mldsaPub, pqHash, err := DerivePQRecoveryPublicKeys(newRecSeed[:])
+	if err != nil {
+		zeroBytes(newRecSeed[:])
+		zeroBytes(newSecret[:])
+		return err
 	}
+	t.newCode = EncodeRecoveryCodePQ(newRecSeed, t.pin.Genesis)
 	zeroBytes(newRecSeed[:])
 	headHash, _ := t.head.Hash()
 	candID := devicesec.ID(t.candEdPub)
 	now := max(uint64(max(1, e.lastNowMs)), t.head.Core.IssuedAt)
 	op := e.newPreparedOp(t.server, candID, PendingOpKindRecovery, "", headHash)
-	op.RecoveryPQHash = newRecPQHash
-	op.RecoveryPQPub = newRecPQPub
+	op.RecoveryPQHash = pqHash
+	op.RecoveryPQPub = mldsaPub
 	op.Recovery = &PersistedRecoveryDraft{
 		AccountID: t.pin.Account, AccountPublicKey: slices.Clone(t.acctPub[:]), Domain: t.pin.Domain, Genesis: t.pin.Genesis,
 		EdSlot: t.edSlot, XSlot: t.xSlot, MLKemSlot: t.mlkemSlot, MLDSASlot: t.mldsaSlot,
 		CandidateEdPub: slices.Clone(t.candEdPub), CandidateXPub: slices.Clone(t.candXPub),
 		CandidateMLKemPub: slices.Clone(t.candMLKemPub), CandidateMLDSAPub: slices.Clone(t.candMLDSAPub),
-		RecoveryEd: slices.Clone(newRecPub), Secret: slices.Clone(newSecret[:]), NowMs: int64(now), RetiringMemberID: t.retiring,
-		States: t.rawStates, RecoveryProofs: t.rawProofs, IsPQ: t.isPQ, MemberMLKemPubs: t.memberMLKemPubs,
+		RecoveryEd: slices.Clone(edPub[:]), Secret: slices.Clone(newSecret[:]), NowMs: int64(now), RetiringMemberID: t.retiring,
+		States: t.rawStates, RecoveryProofs: t.rawProofs, IsPQ: true, MemberMLKemPubs: t.memberMLKemPubs,
 	}
 	zeroBytes(newSecret[:])
 	t.stage = prepRecClaim
@@ -317,38 +296,26 @@ func (t *prepareEmergencyRecoveryTask) step(e *Engine, ev *secEvent) error {
 			if wf.pendingOp != nil || wf.regIntent != nil || wf.bootstrapInvalid {
 				return newWfError("pending", WorkflowReasonFinishCurrentOpFirst)
 			}
-			oldSeed, genPrefix, isPQ, ok := DecodeRecoveryCodeVersioned(t.code)
+			oldSeed, genPrefix, ok := DecodeRecoveryCodePQ(t.code)
 			if !ok {
 				return errInvalidRecoveryCode
 			}
-			var lookupSeed [32]byte
-			var oldRecPub []byte
-			if isPQ {
-				edSeed, mldsaSeed, err := DerivePQRecoverySeeds(oldSeed[:])
-				zeroBytes(mldsaSeed[:])
-				if err != nil {
-					zeroBytes(oldSeed[:])
-					return err
-				}
-				lookupSeed = edSeed
-				oldRecPub, err = devicesec.Ed25519PublicFromSeed(edSeed[:])
-				if err != nil {
-					zeroBytes(oldSeed[:])
-					zeroBytes(lookupSeed[:])
-					return err
-				}
-			} else {
-				lookupSeed = oldSeed
-				oldRecPub, err = devicesec.Ed25519PublicFromSeed(oldSeed[:])
-				if err != nil {
-					zeroBytes(oldSeed[:])
-					return err
-				}
+			edSeed, mldsaSeed, err := DerivePQRecoverySeeds(oldSeed[:])
+			zeroBytes(mldsaSeed[:])
+			if err != nil {
+				zeroBytes(oldSeed[:])
+				return err
 			}
-			t.server, t.isPQ, t.oldSeed = server, isPQ, oldSeed
+			oldRecPub, err := devicesec.Ed25519PublicFromSeed(edSeed[:])
+			if err != nil {
+				zeroBytes(oldSeed[:])
+				zeroBytes(edSeed[:])
+				return err
+			}
+			t.server, t.oldSeed = server, oldSeed
 			zeroBytes(oldSeed[:])
-			e.startFetchRecoveryCtxWithSeed(server, oldRecPub, genPrefix, isPQ, wf.record, t.fgGen, lookupSeed, parentTarget(t, 0))
-			zeroBytes(lookupSeed[:])
+			e.startFetchRecoveryCtxWithSeed(server, oldRecPub, genPrefix, wf.record, t.fgGen, edSeed, parentTarget(t, 0))
+			zeroBytes(edSeed[:])
 			return nil
 		}
 		rc := ev.recCtx
@@ -375,22 +342,15 @@ func (t *prepareEmergencyRecoveryTask) step(e *Engine, ev *secEvent) error {
 		}
 		tok := e.nextWorkflowToken()
 		t.edSlot, t.xSlot = "rec-ed-"+tok, "rec-x-"+tok
-		if t.isPQ {
-			t.mlkemSlot, t.mldsaSlot = "rec-mlkem-"+tok, "rec-mldsa-"+tok
-		}
+		t.mlkemSlot, t.mldsaSlot = "rec-mlkem-"+tok, "rec-mldsa-"+tok
 		t.stage = prepRecKeyEd
 		e.waitKeyGen(keyCandEd, t.edSlot, true, t, 0)
 	case prepRecKeyEd:
 		t.candEdPub, t.cleanEd, t.stage = ev.bytes, true, prepRecKeyX
 		e.waitKeyGen(keyCandX, t.xSlot, true, t, 0)
 	case prepRecKeyX:
-		t.candXPub, t.cleanX = slices.Clone(ev.bytes), true
-		if t.isPQ {
-			t.stage = prepRecKeyMLKEM
-			e.waitKeyGen(keyCandMLKEM, t.mlkemSlot, true, t, 0)
-			return nil
-		}
-		return t.finalizeDraft(e)
+		t.candXPub, t.cleanX, t.stage = slices.Clone(ev.bytes), true, prepRecKeyMLKEM
+		e.waitKeyGen(keyCandMLKEM, t.mlkemSlot, true, t, 0)
 	case prepRecKeyMLKEM:
 		if len(ev.bytes) != devicesec.MLKEM768PublicKeySize {
 			return devicesec.ErrInvalid
@@ -409,7 +369,7 @@ func (t *prepareEmergencyRecoveryTask) step(e *Engine, ev *secEvent) error {
 		seed := t.oldSeed
 		zeroBytes(t.oldSeed[:])
 		t.stage = prepRecSigned
-		e.startSignRecoveryDraft(ev.op, seed, t.isPQ, t.fgGen, parentTarget(t, 0))
+		e.startSignRecoveryDraft(ev.op, seed, t.fgGen, parentTarget(t, 0))
 		zeroBytes(seed[:])
 	case prepRecSigned:
 		e.okTarget(t.target, &WorkflowResult{
@@ -428,7 +388,6 @@ const (
 type signRecoveryDraftTask struct {
 	taskBase
 	op           *PersistedOperation
-	isPQ         bool
 	oldEdSeed    [32]byte
 	oldMLDSASeed [32]byte
 	pqKeys       devicesec.ChainPQKeys
@@ -445,7 +404,7 @@ func (t *signRecoveryDraftTask) onError(e *Engine, err error) {
 	e.failTarget(t.target, err)
 }
 
-func (e *Engine) startSignRecoveryDraft(op *PersistedOperation, oldSeed [32]byte, codeIsPQ bool, fgGen uint64, target taskTarget) {
+func (e *Engine) startSignRecoveryDraft(op *PersistedOperation, oldSeed [32]byte, fgGen uint64, target taskTarget) {
 	defer zeroBytes(oldSeed[:])
 	if err := e.checkFG(fgGen); err != nil {
 		e.failTarget(target, err)
@@ -466,40 +425,29 @@ func (e *Engine) startSignRecoveryDraft(op *PersistedOperation, oldSeed [32]byte
 		return
 	}
 	parent := states[len(states)-1]
-	if codeIsPQ != parent.Core.IsPQ() || draft.IsPQ != parent.Core.IsPQ() {
+	if !parent.Core.IsPQ() {
 		e.failTarget(target, errInvalidRecoveryCode)
 		return
 	}
-	var oldEdSeed, oldMLDSASeed [32]byte
-	if parent.Core.IsPQ() {
-		oldEdSeed, oldMLDSASeed, err = DerivePQRecoverySeeds(oldSeed[:])
-		if err != nil {
-			e.failTarget(target, err)
-			return
-		}
-		oldRecPub, err := devicesec.Ed25519PublicFromSeed(oldEdSeed[:])
-		if err != nil || !bytes.Equal(parent.Core.RecoveryEd[:], oldRecPub) {
-			zeroBytes(oldEdSeed[:])
-			zeroBytes(oldMLDSASeed[:])
-			e.failTarget(target, errInvalidRecoveryCode)
-			return
-		}
-		oldPQPub, err := pqverify.PublicKeyFromSeed(oldMLDSASeed[:])
-		oldPQHash, herr := devicesec.PQPubHashMLDSA65(oldPQPub)
-		if err != nil || herr != nil || oldPQHash != parent.Core.RecoveryPQHash {
-			zeroBytes(oldEdSeed[:])
-			zeroBytes(oldMLDSASeed[:])
-			e.failTarget(target, errInvalidRecoveryCode)
-			return
-		}
-	} else {
-		oldEdSeed = oldSeed
-		oldRecPub, err := devicesec.Ed25519PublicFromSeed(oldEdSeed[:])
-		if err != nil || !bytes.Equal(parent.Core.RecoveryEd[:], oldRecPub) {
-			zeroBytes(oldEdSeed[:])
-			e.failTarget(target, errInvalidRecoveryCode)
-			return
-		}
+	oldEdSeed, oldMLDSASeed, err := DerivePQRecoverySeeds(oldSeed[:])
+	if err != nil {
+		e.failTarget(target, err)
+		return
+	}
+	oldRecPub, err := devicesec.Ed25519PublicFromSeed(oldEdSeed[:])
+	if err != nil || !bytes.Equal(parent.Core.RecoveryEd[:], oldRecPub) {
+		zeroBytes(oldEdSeed[:])
+		zeroBytes(oldMLDSASeed[:])
+		e.failTarget(target, errInvalidRecoveryCode)
+		return
+	}
+	oldPQPub, err := pqverify.PublicKeyFromSeed(oldMLDSASeed[:])
+	oldPQHash, herr := devicesec.PQPubHashMLDSA65(oldPQPub)
+	if err != nil || herr != nil || oldPQHash != parent.Core.RecoveryPQHash {
+		zeroBytes(oldEdSeed[:])
+		zeroBytes(oldMLDSASeed[:])
+		e.failTarget(target, errInvalidRecoveryCode)
+		return
 	}
 	newMember, err := devicesec.NewMember(draft.CandidateEdPub, draft.CandidateXPub, devicesec.Client)
 	if err != nil {
@@ -508,16 +456,14 @@ func (e *Engine) startSignRecoveryDraft(op *PersistedOperation, oldSeed [32]byte
 		e.failTarget(target, err)
 		return
 	}
-	if parent.Core.IsPQ() {
-		mh, herr := devicesec.PQPubHashMLKEM768(draft.CandidateMLKemPub)
-		if herr != nil {
-			zeroBytes(oldEdSeed[:])
-			zeroBytes(oldMLDSASeed[:])
-			e.failTarget(target, herr)
-			return
-		}
-		newMember.MLKemPubHash = mh
+	mh, herr := devicesec.PQPubHashMLKEM768(draft.CandidateMLKemPub)
+	if herr != nil {
+		zeroBytes(oldEdSeed[:])
+		zeroBytes(oldMLDSASeed[:])
+		e.failTarget(target, herr)
+		return
 	}
+	newMember.MLKemPubHash = mh
 	members := make([]devicesec.Member, 0, len(parent.Core.Members)+1)
 	var replaced bool
 	for _, m := range parent.Core.Members {
@@ -535,7 +481,7 @@ func (e *Engine) startSignRecoveryDraft(op *PersistedOperation, oldSeed [32]byte
 	}
 	now := max(max(uint64(max(1, draft.NowMs)), uint64(max(1, e.lastNowMs))), parent.Core.IssuedAt)
 	t := &signRecoveryDraftTask{
-		taskBase: taskBase{fgGen: fgGen, target: target}, op: op, isPQ: parent.Core.IsPQ(),
+		taskBase: taskBase{fgGen: fgGen, target: target}, op: op,
 		oldEdSeed: oldEdSeed, oldMLDSASeed: oldMLDSASeed, pqKeys: pqKeys,
 		parent: parent, newMember: newMember, members: members, now: now,
 	}
@@ -557,38 +503,35 @@ func (t *signRecoveryDraftTask) step(e *Engine, ev *secEvent) error {
 		draft := t.op.Recovery
 		var secretCopy [32]byte
 		copy(secretCopy[:], draft.Secret)
-		params := kemBuildParams{
-			kind:       kemBuildRecovery,
-			parent:     t.parent,
-			member:     t.newMember,
-			members:    t.members,
-			newSecret:  secretCopy,
-			recoveryEd: t.newRecEd,
-			now:        t.now,
+		authPQHash, err := devicesec.PQPubHashMLDSA65(draft.CandidateMLDSAPub)
+		if err != nil {
+			zeroBytes(secretCopy[:])
+			return err
 		}
-		if t.isPQ {
-			authPQHash, err := devicesec.PQPubHashMLDSA65(draft.CandidateMLDSAPub)
-			if err != nil {
-				zeroBytes(secretCopy[:])
-				return err
-			}
-			mlkemMap := make(map[string][]byte, len(draft.MemberMLKemPubs)+1)
-			for id, pub := range draft.MemberMLKemPubs {
-				mlkemMap[id] = slices.Clone(pub)
-			}
-			mlkemMap[t.newMember.ID] = slices.Clone(draft.CandidateMLKemPub)
-			params.isPQ = true
-			params.pqKeyKind = keyCandMLDSA
-			params.pqSlot = draft.MLDSASlot
-			params.authorityPQHash = authPQHash
-			params.authorityPQPub = slices.Clone(draft.CandidateMLDSAPub)
-			params.recoveryPQHash = t.op.RecoveryPQHash
-			params.recoveryPQPub = slices.Clone(t.op.RecoveryPQPub)
-			params.mlkemPubByMember = mlkemMap
+		mlkemMap := make(map[string][]byte, len(draft.MemberMLKemPubs)+1)
+		for id, pub := range draft.MemberMLKemPubs {
+			mlkemMap[id] = slices.Clone(pub)
+		}
+		mlkemMap[t.newMember.ID] = slices.Clone(draft.CandidateMLKemPub)
+		params := kemBuildParams{
+			kind:             kemBuildRecovery,
+			pqKeyKind:        keyCandMLDSA,
+			pqSlot:           draft.MLDSASlot,
+			parent:           t.parent,
+			member:           t.newMember,
+			members:          t.members,
+			newSecret:        secretCopy,
+			recoveryEd:       t.newRecEd,
+			authorityPQHash:  authPQHash,
+			authorityPQPub:   slices.Clone(draft.CandidateMLDSAPub),
+			recoveryPQHash:   t.op.RecoveryPQHash,
+			recoveryPQPub:    slices.Clone(t.op.RecoveryPQPub),
+			mlkemPubByMember: mlkemMap,
+			now:              t.now,
 		}
 		zeroBytes(secretCopy[:])
 		t.stage = signRecDraftKEM
-		e.buildAndSignStateWithKEM(keyCandEd, draft.EdSlot, true, t.fgGen, params, t.members, parentTarget(t, 0))
+		e.buildAndSignStateWithKEM(keyCandEd, draft.EdSlot, true, t.fgGen, params, parentTarget(t, 0))
 	case signRecDraftKEM:
 		if err := e.checkFG(t.fgGen); err != nil {
 			return err
@@ -609,21 +552,14 @@ func (t *signRecoveryDraftTask) step(e *Engine, ev *secEvent) error {
 			return err
 		}
 		stmt.Signature = stmtSig
-		if t.isPQ {
-			pqSig, err := pqverify.SignWithSeed(t.oldMLDSASeed[:], stmtSB, devicesec.PQRecoveryContext)
-			zeroBytes(t.oldMLDSASeed[:])
-			if err != nil {
-				return err
-			}
-			stmt.PQSignature = pqSig
-			if err := stmt.VerifyPQ(t.parent, target, t.pqKeys.RecoveryPQPub); err != nil {
-				return err
-			}
-		} else {
-			zeroBytes(t.oldMLDSASeed[:])
-			if err := stmt.Verify(t.parent, target); err != nil {
-				return err
-			}
+		pqSig, err := pqverify.SignWithSeed(t.oldMLDSASeed[:], stmtSB, devicesec.PQRecoveryContext)
+		zeroBytes(t.oldMLDSASeed[:])
+		if err != nil {
+			return err
+		}
+		stmt.PQSignature = pqSig
+		if err := stmt.VerifyPQ(t.parent, target, t.pqKeys.RecoveryPQPub); err != nil {
+			return err
 		}
 		targetBytes, err := target.MarshalBinary()
 		if err != nil {
@@ -633,9 +569,10 @@ func (t *signRecoveryDraftTask) step(e *Engine, ev *secEvent) error {
 		if err != nil {
 			return err
 		}
-		req := &v1.SubmitRecoveryRequest{Statement: proofBytes, State: targetBytes}
-		if t.isPQ {
-			req.NewAuthorityMlkemPublicKey = slices.Clone(t.op.Recovery.CandidateMLKemPub)
+		req := &v1.SubmitRecoveryRequest{
+			Statement:                  proofBytes,
+			State:                      targetBytes,
+			NewAuthorityMlkemPublicKey: slices.Clone(t.op.Recovery.CandidateMLKemPub),
 		}
 		reqBytes, err := proto.Marshal(req)
 		if err != nil {
@@ -691,13 +628,13 @@ func (t *continueRecoverySigningTask) step(e *Engine, ev *secEvent) error {
 			t.submitSigned(e, op)
 			return nil
 		}
-		oldSeed, genPrefix, isPQ, ok := DecodeRecoveryCodeVersioned(t.oldCode)
-		if !ok || isPQ != op.Recovery.IsPQ || !bytes.Equal(op.Recovery.Genesis[:10], genPrefix[:]) {
+		oldSeed, genPrefix, ok := DecodeRecoveryCodePQ(t.oldCode)
+		if !ok || !bytes.Equal(op.Recovery.Genesis[:10], genPrefix[:]) {
 			zeroBytes(oldSeed[:])
 			return errInvalidRecoveryCode
 		}
 		t.stage = contRecSigned
-		e.startSignRecoveryDraft(op, oldSeed, isPQ, t.fgGen, parentTarget(t, 0))
+		e.startSignRecoveryDraft(op, oldSeed, t.fgGen, parentTarget(t, 0))
 		zeroBytes(oldSeed[:])
 	case contRecSigned:
 		if err := e.checkFG(t.fgGen); err != nil {
@@ -982,11 +919,7 @@ func (t *completeRecoveryTask) step(e *Engine, ev *secEvent) error {
 		}
 		t.states, t.proofs = append(states, curOp.Recovery.TargetState), append(proofs, curOp.Recovery.Proof)
 		t.signAt, t.stage = max(e.currentSigningTime(e.lastNowMs), t.targetState.Core.IssuedAt), compRecLease
-		if t.targetState.Core.IsPQ() {
-			e.buildAndSignLeasePQ(t.targetState, keyCandEd, curOp.Recovery.EdSlot, keyCandMLDSA, curOp.Recovery.MLDSASlot, curOp.Recovery.CandidateMLDSAPub, t.signAt, parentTarget(t, 0))
-		} else {
-			e.buildAndSignLease(t.targetState, keyCandEd, curOp.Recovery.EdSlot, t.signAt, parentTarget(t, 0))
-		}
+		e.buildAndSignLeasePQ(t.targetState, keyCandEd, curOp.Recovery.EdSlot, keyCandMLDSA, curOp.Recovery.MLDSASlot, curOp.Recovery.CandidateMLDSAPub, t.signAt, parentTarget(t, 0))
 	case compRecLease:
 		leaseRaw, _ := ev.lease.MarshalBinary()
 		t.leaseRaw, t.stage = leaseRaw, compRecPutLease
@@ -1026,31 +959,32 @@ func (t *completeRecoveryTask) step(e *Engine, ev *secEvent) error {
 		rNow := max(t.signAt, t.targetState.Core.IssuedAt)
 		t.retNow, t.retSecret = rNow, retSecret
 		copy(secret32[:], t.op.Recovery.Secret)
-		params := kemBuildParams{kind: kemBuildMembership, parent: t.targetState, members: members, removed: removed, oldSecret: secret32, newSecret: retSecret, now: rNow}
-		if t.targetState.Core.IsPQ() {
-			mlkemMap := make(map[string][]byte, len(t.op.Recovery.MemberMLKemPubs)+1)
-			for id, pub := range t.op.Recovery.MemberMLKemPubs {
-				mlkemMap[id] = slices.Clone(pub)
-			}
-			mlkemMap[t.op.MemberID] = slices.Clone(t.op.Recovery.CandidateMLKemPub)
-			params.isPQ = true
-			params.pqKeyKind = keyCandMLDSA
-			params.pqSlot = t.op.Recovery.MLDSASlot
-			params.mlkemPubByMember = mlkemMap
+		mlkemMap := make(map[string][]byte, len(t.op.Recovery.MemberMLKemPubs)+1)
+		for id, pub := range t.op.Recovery.MemberMLKemPubs {
+			mlkemMap[id] = slices.Clone(pub)
+		}
+		mlkemMap[t.op.MemberID] = slices.Clone(t.op.Recovery.CandidateMLKemPub)
+		params := kemBuildParams{
+			kind:             kemBuildMembership,
+			pqKeyKind:        keyCandMLDSA,
+			pqSlot:           t.op.Recovery.MLDSASlot,
+			parent:           t.targetState,
+			members:          members,
+			removed:          removed,
+			oldSecret:        secret32,
+			newSecret:        retSecret,
+			mlkemPubByMember: mlkemMap,
+			now:              rNow,
 		}
 		zeroBytes(secret32[:])
 		zeroBytes(retSecret[:])
 		t.stage = compRecRetKEM
-		e.buildAndSignStateWithKEM(keyCandEd, t.op.Recovery.EdSlot, true, t.fgGen, params, members, parentTarget(t, 0))
+		e.buildAndSignStateWithKEM(keyCandEd, t.op.Recovery.EdSlot, true, t.fgGen, params, parentTarget(t, 0))
 	case compRecRetKEM:
 		t.retState = *ev.state
 		t.retStateRaw, _ = ev.state.MarshalBinary()
 		t.stage = compRecRetLease
-		if ev.state.Core.IsPQ() {
-			e.buildAndSignLeasePQ(*ev.state, keyCandEd, t.op.Recovery.EdSlot, keyCandMLDSA, t.op.Recovery.MLDSASlot, t.op.Recovery.CandidateMLDSAPub, t.retNow, parentTarget(t, 0))
-		} else {
-			e.buildAndSignLease(*ev.state, keyCandEd, t.op.Recovery.EdSlot, t.retNow, parentTarget(t, 0))
-		}
+		e.buildAndSignLeasePQ(*ev.state, keyCandEd, t.op.Recovery.EdSlot, keyCandMLDSA, t.op.Recovery.MLDSASlot, t.op.Recovery.CandidateMLDSAPub, t.retNow, parentTarget(t, 0))
 	case compRecRetLease:
 		retLeaseRaw, _ := ev.lease.MarshalBinary()
 		putRetBytes := mustMarshal((&v1.PutSecurityStateRequest{States: []*v1.SecurityState{{State: t.retStateRaw}}, Lease: retLeaseRaw}))

@@ -28,13 +28,25 @@ func fixture(t *testing.T) (string, []byte) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := devicesec.NewMember(ed.Public().(ed25519.PublicKey), xpub, devicesec.Client)
+	mlkemSeed, mlkemPub, err := deviceauth.NewMLKEM768Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	mldsaSeed, mldsaPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, recPQPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := devicesec.NewMemberPQ(ed.Public().(ed25519.PublicKey), xpub, mlkemPub, devicesec.Client)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var recovery [32]byte
 	recovery[0] = 1
-	genesis, err := deviceauth.BuildGenesis("0123456789abcdef0123456789abcdef", devicesec.Hash{1}, m, recovery, bytes.Repeat([]byte{2}, 32), ed, uint64(time.Now().UnixMilli())-1000)
+	genesis, err := deviceauth.BuildGenesisPQ("0123456789abcdef0123456789abcdef", devicesec.Hash{1}, m, mlkemPub, recovery, recPQPub, bytes.Repeat([]byte{2}, 32), ed, mldsaSeed, mldsaPub, uint64(time.Now().UnixMilli())-1000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,12 +54,12 @@ func fixture(t *testing.T) (string, []byte) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	lease, err := deviceauth.BuildLease(genesis, ed, genesis.Core.IssuedAt)
+	lease, err := deviceauth.BuildLeasePQ(genesis, ed, mldsaSeed, genesis.Core.IssuedAt)
 	if err != nil {
 		t.Fatal(err)
 	}
 	path := filepath.Join(home, "security-v3.db")
-	ep, err := deviceauth.InitEndpoint(path, pin, []devicesec.State{genesis}, []*devicesec.RecoveryStatement{nil}, m.ID, ed.Seed(), x, lease)
+	ep, err := deviceauth.InitEndpointPQ(path, pin, []devicesec.State{genesis}, []*devicesec.RecoveryStatement{nil}, m.ID, ed.Seed(), x, mlkemSeed, lease)
 	if err != nil {
 		t.Fatal(err)
 	}

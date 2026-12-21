@@ -174,40 +174,33 @@ async function openNotifyViaCore(
       fallbackBody,
     );
     for (let rounds = 0; rounds < 8 && step.step === "agree"; rounds++) {
-      const { opId, peerPublic, mlkemKeyKind, info, exportLabel } = step;
+      const { opId, peerPublic, info, exportLabel } = step;
       try {
-        if (mlkemKeyKind || peerPublic.byteLength === 1120) {
-          // The seed is unsealed only now that the core needs a hybrid agreement.
-          const mlkemSeed = await unlockMLKemSeed();
-          try {
-            if (peerPublic.byteLength !== 1120 || !mlkemSeed || mlkemSeed.byteLength !== 64 || !xPublic || xPublic.byteLength !== 32) {
-              throw new Error("missing pq notify key");
-            }
-            const epkX = peerPublic.subarray(1088, 1120);
-            const peerKey = await crypto.subtle.importKey("raw", new Uint8Array(epkX), "X25519", false, []);
-            const dh = new Uint8Array(await crypto.subtle.deriveBits({ name: "X25519", public: peerKey }, xPrivate, 256));
-            try {
-              const exported = core.hpkeHybridExportOpenWithDH(
-                mlkemSeed,
-                xPublic,
-                epkX,
-                dh,
-                peerPublic,
-                info ?? new Uint8Array(),
-                exportLabel ?? new Uint8Array(),
-              );
-              step = appCore.openNotifyKeyAgreed(Date.now(), opId, exported, "");
-            } finally {
-              dh.fill(0);
-            }
-          } finally {
-            mlkemSeed?.fill(0);
+        // The seed is unsealed only now that the core needs a hybrid agreement.
+        const mlkemSeed = await unlockMLKemSeed();
+        try {
+          if (peerPublic.byteLength !== 1120 || !mlkemSeed || mlkemSeed.byteLength !== 64 || !xPublic || xPublic.byteLength !== 32) {
+            throw new Error("missing pq notify key");
           }
-        } else {
-          if (peerPublic.byteLength !== 32) throw new Error("invalid peer public");
-          const peerKey = await crypto.subtle.importKey("raw", new Uint8Array(peerPublic), "X25519", false, []);
-          const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "X25519", public: peerKey }, xPrivate, 256));
-          step = appCore.openNotifyKeyAgreed(Date.now(), opId, shared, "");
+          const epkX = peerPublic.subarray(1088, 1120);
+          const peerKey = await crypto.subtle.importKey("raw", new Uint8Array(epkX), "X25519", false, []);
+          const dh = new Uint8Array(await crypto.subtle.deriveBits({ name: "X25519", public: peerKey }, xPrivate, 256));
+          try {
+            const exported = core.hpkeHybridExportOpenWithDH(
+              mlkemSeed,
+              xPublic,
+              epkX,
+              dh,
+              peerPublic,
+              info ?? new Uint8Array(),
+              exportLabel ?? new Uint8Array(),
+            );
+            step = appCore.openNotifyKeyAgreed(Date.now(), opId, exported, "");
+          } finally {
+            dh.fill(0);
+          }
+        } finally {
+          mlkemSeed?.fill(0);
         }
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);

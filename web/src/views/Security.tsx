@@ -44,7 +44,6 @@ export function SecurityPage({
   const handoff = useHandoffView(host);
   const [showHandoff, setShowHandoff] = useState(false);
   const [abandonConfirm, setAbandonConfirm] = useState(false);
-  const [removeUnreadyId, setRemoveUnreadyId] = useState("");
   // Secret input stays in shell local state and is passed on submit.
   const [profileCode, setProfileCode] = useState("");
 
@@ -64,11 +63,9 @@ export function SecurityPage({
       : l10n.t("security.take_over_management")
     : vm.subpage === AccountSecuritySubpage.ROTATE_RECOVERY
       ? l10n.t("security.recovery_code")
-      : vm.subpage === AccountSecuritySubpage.UPGRADE_PQ
-        ? l10n.t("security.pq_upgrade_title")
-        : vm.subpage === AccountSecuritySubpage.PENDING_OP
-          ? l10n.t("security.unfinished_security_operation")
-          : l10n.t("security.account_security");
+      : vm.subpage === AccountSecuritySubpage.PENDING_OP
+        ? l10n.t("security.unfinished_security_operation")
+        : l10n.t("security.account_security");
 
   const handleBack = () => {
     if (showHandoff) {
@@ -101,10 +98,6 @@ export function SecurityPage({
     }
   };
 
-  const removeUnready = vm.pqUpgrade?.unreadyDevices.find((dev) => {
-    return dev.deviceId === removeUnreadyId && dev.canRemove;
-  });
-
   return (
     <div className="page set" data-route="account-security">
       {abandonConfirm && pendingOp && (
@@ -118,21 +111,6 @@ export function SecurityPage({
             setAbandonConfirm(false);
             host.accountSecurityAction(AccountSecurityActionKind.DISCARD_PENDING, {
               flag: pendingOp.discardRequiresConfirm,
-            });
-          }}
-        />
-      )}
-      {removeUnready && (
-        <Alert
-          title={fmt(removeUnready.removeConfirmTitle)}
-          text={fmt(removeUnready.removeConfirmText)}
-          ok={fmt(removeUnready.removeConfirmOk)}
-          danger
-          onCancel={() => setRemoveUnreadyId("")}
-          onOk={() => {
-            setRemoveUnreadyId("");
-            host.accountSecurityAction(AccountSecurityActionKind.REMOVE_UNREADY_DEVICE, {
-              deviceId: removeUnready.deviceId,
             });
           }}
         />
@@ -220,96 +198,11 @@ export function SecurityPage({
                 </button>
               )}
             </div>
-            {vm.pqUpgrade?.visible && (
+            {fmt(vm.pqProtectionStatus) && (
               <div className="grp">
-                <div className="row">
-                  {l10n.t("security.pq_upgrade_title")}
-                  {!vm.pqUpgrade.upgraded && vm.pqUpgrade.totalCount > 0 && (
-                    <span className="v">{`${vm.pqUpgrade.readyCount}/${vm.pqUpgrade.totalCount}`}</span>
-                  )}
-                </div>
-                {fmt(vm.pqUpgrade.statusText) && (
-                  <div className="row help">{fmt(vm.pqUpgrade.statusText)}</div>
-                )}
-                {!vm.pqUpgrade.upgraded && vm.pqUpgrade.unreadyDevices.length > 0 && (
-                  <>
-                    <div className="row help" role="heading" aria-level={3}>
-                      {fmt(vm.pqUpgrade.unreadySectionTitle)}
-                    </div>
-                    {vm.pqUpgrade.unreadyDevices.map((dev) => (
-                      <div key={dev.deviceId} className="row">
-                        <span className="row-name">
-                          <b>{fmt(dev.displayName)}</b>
-                          {fmt(dev.subtitle) && <small>{fmt(dev.subtitle)}</small>}
-                        </span>
-                        {dev.canRemove && (
-                          <button
-                            type="button"
-                            className="link red"
-                            disabled={vm.busy}
-                            onClick={() => setRemoveUnreadyId(dev.deviceId)}
-                          >
-                            {l10n.t("common.remove")}
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </>
-                )}
-                {!vm.pqUpgrade.upgraded && vm.pqUpgrade.readyDevices.length > 0 && (
-                  <>
-                    <div className="row help" role="heading" aria-level={3}>
-                      {fmt(vm.pqUpgrade.readySectionTitle)}
-                    </div>
-                    {vm.pqUpgrade.readyDevices.map((dev) => (
-                      <div key={dev.deviceId} className="row">
-                        <span className="row-name">
-                          <b>{fmt(dev.displayName)}</b>
-                          {fmt(dev.subtitle) && <small>{fmt(dev.subtitle)}</small>}
-                        </span>
-                      </div>
-                    ))}
-                  </>
-                )}
-                {!vm.pqUpgrade.upgraded && vm.pqUpgrade.canStartUpgrade && (
-                  <button
-                    className="row"
-                    disabled={vm.busy}
-                    onClick={() => host.accountSecurityAction(AccountSecurityActionKind.PREPARE_PQ_UPGRADE)}
-                  >
-                    {l10n.t("security.pq_upgrade_action")}
-                    <ChevronRight className="chev" />
-                  </button>
-                )}
+                <div className="row">{l10n.t("security.pq_upgrade_title")}</div>
+                <div className="row help">{fmt(vm.pqProtectionStatus)}</div>
               </div>
-            )}
-          </>
-        )}
-
-        {!showHandoff && vm.subpage === AccountSecuritySubpage.UPGRADE_PQ && (
-          <>
-            {vm.preparedCode ? (
-              <>
-                <CodeBackup
-                  code={vm.preparedCode}
-                  saved={vm.codeSavedChecked}
-                  onSaved={(checked) =>
-                    host.accountSecurityAction(AccountSecurityActionKind.SET_PQ_UPGRADE_SAVED, { flag: checked })
-                  }
-                />
-                <button
-                  className="btn pri"
-                  disabled={!vm.canPublishRotation}
-                  onClick={() => host.accountSecurityAction(AccountSecurityActionKind.PUBLISH_PQ_UPGRADE)}
-                >
-                  {vm.busy ? l10n.t("security.publishing") : l10n.t("security.pq_upgrade_confirm_publish")}
-                </button>
-                <p className="gf">
-                  {l10n.t("security.nothing_is_published_before_you_save_it_an_unpublished")}
-                </p>
-              </>
-            ) : (
-              <p className="txt">{l10n.t("security.pq_upgrade_ready")}</p>
             )}
           </>
         )}

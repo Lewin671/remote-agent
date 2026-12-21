@@ -37,7 +37,7 @@ func TestPeerBindingIsRecheckedAfterExecutionSlotWait(t *testing.T) {
 		if err = endpoint.Install([]devicesec.State{next}, []*devicesec.RecoveryStatement{nil}); err != nil {
 			t.Fatal(err)
 		}
-		lease, err := BuildLease(next, chain.phoneEd, now)
+		lease, err := testBuildLease(next, chain.phoneEd, now)
 		if err != nil {
 			t.Fatal(err)
 		}

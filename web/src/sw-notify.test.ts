@@ -32,7 +32,7 @@ it("opens the actual Go sender's signed and compressed NotifyContent using store
   try {
     const idb = new IDBFactory();
     vi.stubGlobal("indexedDB", idb);
-    const { recordBlob, edPublic, xPublic, xPrivate } = await recordFromJSON(
+    const { recordBlob, edPublic, xPublic, xPrivate, mlkemSeed, mlkemPublic } = await recordFromJSON(
       await f.fixture.record(f.phone.json.member),
     );
     const edPrivate = await crypto.subtle.importKey(
@@ -43,10 +43,10 @@ it("opens the actual Go sender's signed and compressed NotifyContent using store
       ["sign"],
     );
     await seedV4Database(idb, { recordBlob, edPrivate, xPrivate, edPublic, xPublic });
-    // A v3 account that also holds a sealed ML-KEM seed never needs it for a push.
+    // Store the real PQ ML-KEM seed sealed with a non-extractable AES-GCM key, matching SecurityStoreV4.
     const sealKey = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: new TextEncoder().encode("seed") }, sealKey, new Uint8Array(64));
+    const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: new TextEncoder().encode("seed") }, sealKey, mlkemSeed);
     const idbDb = await new Promise<IDBDatabase>((resolve, reject) => {
       const open = idb.open("remote-agent-security-v4", 1);
       open.onsuccess = () => resolve(open.result);
@@ -54,7 +54,7 @@ it("opens the actual Go sender's signed and compressed NotifyContent using store
     });
     await new Promise<void>((resolve, reject) => {
       const tx = idbDb.transaction("keys", "readwrite");
-      tx.objectStore("keys").put({ sealedSeed: { binding: "seed", key: sealKey, iv, ciphertext } }, "6:");
+      tx.objectStore("keys").put({ sealedSeed: { binding: "seed", key: sealKey, iv, ciphertext }, publicKey: mlkemPublic }, "6:");
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
@@ -78,7 +78,7 @@ it("opens the actual Go sender's signed and compressed NotifyContent using store
       }))));
     expect(await pushContent({ session: "session", tag: "session/NOTIFY_KIND_TURN_ENDED", body: "A turn ended",
       content: btoa(String.fromCharCode(...toBinary(EnvelopeSchema, turn))) })).toEqual({ title: "remote-agent", body: "A turn ended 附 2 个文件" });
-    expect(decrypt).not.toHaveBeenCalled();
+    expect(decrypt).toHaveBeenCalled();
   } finally { await f.fixture.close(); }
 }, 20000);
 

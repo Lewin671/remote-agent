@@ -80,7 +80,8 @@ func (k *testKey) seal(t *testing.T, codec *peerwire.Codec, to peerwire.Public, 
 
 func testCodec(t *testing.T) *peerwire.Codec {
 	domain, head := sha256.Sum256([]byte("domain")), sha256.Sum256([]byte("head"))
-	codec, err := peerwire.NewCodec("00000000000000000000000000000001", domain, head, 1, 17, false, nil)
+	psk := sha256.Sum256([]byte("psk"))
+	codec, err := peerwire.NewCodec("00000000000000000000000000000001", domain, head, 1, 19, psk[:])
 	if err != nil {
 		t.Fatal(err)
 	}

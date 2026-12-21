@@ -21,14 +21,14 @@ func TestProtocol16CannotLoginTo17(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	request := &pb.LoginRequest{DeviceId: id, Challenge: challenge.Msg.Challenge, Signature: e2e.SignLogin(private, challenge.Msg.Challenge), ProtocolVersion: 16}
-	if relayproto.Version != 17 {
-		t.Fatal("test requires protocol 17")
+	request := &pb.LoginRequest{DeviceId: id, Challenge: challenge.Msg.Challenge, Signature: e2e.SignLogin(private, challenge.Msg.Challenge), ProtocolVersion: 17}
+	if relayproto.Version != 18 {
+		t.Fatal("test requires protocol 18")
 	}
 	if _, err = ts.auth.Login(ctx, connect.NewRequest(request)); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("old client not told to update: %v", err)
 	}
-	request.ProtocolVersion = 17
+	request.ProtocolVersion = 18
 	if _, err = ts.auth.Login(ctx, connect.NewRequest(request)); err != nil {
 		t.Fatalf("current client: %v", err)
 	}

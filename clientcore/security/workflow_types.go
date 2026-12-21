@@ -52,9 +52,6 @@ const (
 	WorkflowUpdateDeviceMeta
 	WorkflowCheckRetainedDenied
 	WorkflowRepublishRecoveryObjects
-	WorkflowPreparePQUpgrade
-	WorkflowConfirmPQUpgrade
-	WorkflowRefreshPQReadiness
 )
 
 // WorkflowRequest is a typed Go security workflow request dispatched to Engine.RunWorkflow.

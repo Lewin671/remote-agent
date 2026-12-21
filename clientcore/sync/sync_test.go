@@ -2,9 +2,8 @@ package sync
 
 import (
 	"bytes"
-	"crypto/ecdh"
 	"crypto/ed25519"
-	"crypto/rand"
+	"crypto/mlkem"
 	"crypto/sha256"
 	"slices"
 	"testing"
@@ -142,12 +141,23 @@ func startAndConnect(t *testing.T, e *Engine, nowMs int64) (*testrelay.Fixture, 
 }
 
 func directActorFrom(t *testing.T, a testrelay.Actor) *directTestActor {
+	t.Helper()
+	dk, err := mlkem.NewDecapsulationKey768(a.MLKemSeed)
+	if err != nil {
+		t.Fatal(err)
+	}
 	d := &directTestActor{
-		t:        t,
-		id:       a.ID,
-		signPriv: a.Ed,
-		xPriv:    a.X,
-		xPub:     a.XPub,
+		t:            t,
+		id:           a.ID,
+		signPriv:     a.Ed,
+		xPriv:        a.X,
+		xPub:         a.XPub,
+		mlkem:        dk,
+		mlkemPub:     a.MLKemPub,
+		mlkemPubHash: a.MLKemPubHash,
+		mldsaSeed:    a.MLDSASeed,
+		mldsaPub:     a.MLDSAPub,
+		mldsaPubHash: a.MLDSAPubHash,
 	}
 	copy(d.signPub[:], a.EdPub)
 	return d
@@ -1354,34 +1364,16 @@ func TestSecurityAndDevicesGenerationChecks(t *testing.T) {
 	m1 := newDirectTestActor(t, 72, 2)
 	m2 := newDirectTestActor(t, 74, 2)
 	rec := newDirectTestActor(t, 73, 1)
+	ca, m1a, m2a, reca := client.syncActor(), m1.syncActor(), m2.syncActor(), rec.syncActor()
+	actors := map[string]syncTestActor{ca.id: ca, m1a.id: m1a, m2a.id: m2a}
 	dom := sha256.Sum256([]byte("sync-gen-check"))
 	sec1 := bytes.Repeat([]byte{0x11}, 32)
 	sec2 := bytes.Repeat([]byte{0x22}, 32)
 	sec3 := bytes.Repeat([]byte{0x33}, 32)
-	u0, err := devicesec.NewGenesis(client.id, dom, client.member(devicesec.Client), rec.signPub, sec1, uint64(now), syncTestHPKE{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb0, _ := u0.SigningBytes()
-	u0.Signature = ed25519.Sign(client.signPriv, sb0)
-	s0Raw, _ := u0.MarshalBinary()
-	s0, _ := devicesec.ParseState(s0Raw)
+	s0, s0Raw := buildSyncPQGenesis(t, client.id, dom, ca, reca, sec1, uint64(now))
 	genHash, _ := s0.Hash()
-	u1, err := devicesec.NewMembershipState(s0, []devicesec.Member{client.member(devicesec.Client), m2.member(devicesec.Machine)}, nil, sec1, sec2, uint64(now+1), syncTestHPKE{}, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb1, _ := u1.SigningBytes()
-	u1.Signature = ed25519.Sign(client.signPriv, sb1)
-	s1Raw, _ := u1.MarshalBinary()
-	s1, _ := devicesec.ParseState(s1Raw)
-	u2, err := devicesec.NewMembershipState(s1, []devicesec.Member{client.member(devicesec.Client), m1.member(devicesec.Machine), m2.member(devicesec.Machine)}, nil, sec2, sec3, uint64(now+2), syncTestHPKE{}, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb2, _ := u2.SigningBytes()
-	u2.Signature = ed25519.Sign(client.signPriv, sb2)
-	s2Raw, _ := u2.MarshalBinary()
+	s1, s1Raw := buildSyncPQNextState(t, s0, ca, []devicesec.Member{ca.member(devicesec.Client), m2a.member(devicesec.Machine)}, nil, sec1, sec2, uint64(now+1), actors)
+	_, s2Raw := buildSyncPQNextState(t, s1, ca, []devicesec.Member{ca.member(devicesec.Client), m1a.member(devicesec.Machine), m2a.member(devicesec.Machine)}, nil, sec2, sec3, uint64(now+2), actors)
 
 	e.HandleEvent(&corev1.Event{
 		NowMs: now,
@@ -1392,20 +1384,22 @@ func TestSecurityAndDevicesGenerationChecks(t *testing.T) {
 
 	// 1. Push with PushSeq=2 applies epoch=2; PushSeq=0 or stale PushSeq=1 afterwards is ignored.
 	applyTestSecurityRecord(e, now+10, security.RecordUpdate{
-		PushSeq: 2,
-		Account: client.id,
-		Domain:  dom[:],
-		Genesis: genHash[:],
-		States:  [][]byte{s0Raw, s1Raw},
+		PushSeq:      2,
+		Account:      client.id,
+		Domain:       dom[:],
+		Genesis:      genHash[:],
+		States:       [][]byte{s0Raw, s1Raw},
+		SelfMLKemPub: client.mlkemPub,
 	})
 	if !e.security.Loaded || e.security.HeadEpoch != 2 {
 		t.Fatalf("expected pushSeq=2 RecordUpdate to apply, got loaded=%v epoch=%d", e.security.Loaded, e.security.HeadEpoch)
 	}
 	applyTestSecurityRecord(e, now+15, security.RecordUpdate{
-		Account: client.id,
-		Domain:  dom[:],
-		Genesis: genHash[:],
-		States:  [][]byte{s0Raw},
+		Account:      client.id,
+		Domain:       dom[:],
+		Genesis:      genHash[:],
+		States:       [][]byte{s0Raw},
+		SelfMLKemPub: client.mlkemPub,
 	})
 	if !e.security.Loaded || e.security.HeadEpoch != 2 || !e.security.IsMember {
 		t.Fatalf("expected pushSeq=0 RecordUpdate after pushSeq=2 to be dropped, got member=%v epoch=%d", e.security.IsMember, e.security.HeadEpoch)
@@ -1419,14 +1413,16 @@ func TestSecurityAndDevicesGenerationChecks(t *testing.T) {
 	}
 
 	// 2. MachineRemovedId stream frame emits SecurityRpc(GET_SECURITY_STATES); wrong opId is rejected; matching opId updates epoch=3.
-	actor := syncTestActor{id: client.id, ed: client.signPriv, edP: client.signPub[:], x: client.xPriv, xPub: client.xPub}
+	actor := ca
 	secRec := &security.PersistedRecord{
-		Pin:      devicesec.Pin{Account: client.id, Domain: dom, Genesis: genHash},
-		MemberID: client.id,
-		Member:   true,
-		Server:   "https://relay.example.com",
-		States:   [][]byte{s0Raw, s1Raw},
-		FloorMs:  now + 100_000,
+		Pin:               devicesec.Pin{Account: client.id, Domain: dom, Genesis: genHash},
+		MemberID:          client.id,
+		Member:            true,
+		Server:            "https://relay.example.com",
+		States:            [][]byte{s0Raw, s1Raw},
+		FloorMs:           now + 100_000,
+		DeviceMLKemPub:    client.mlkemPub,
+		AuthorityMLDSAPub: client.mldsaPub,
 	}
 	recRaw, err := secRec.Encode()
 	if err != nil {
@@ -1527,8 +1523,7 @@ func TestSecurityAndDevicesGenerationChecks(t *testing.T) {
 			})
 			q = append(q, nextRes.Effects...)
 		} else if ka := eff.GetSecurity().GetSecurityKeyAgree(); ka != nil {
-			peer, _ := ecdh.X25519().NewPublicKey(ka.PeerPublic)
-			shared, _ := actor.x.ECDH(peer)
+			shared := actor.agreeEffect(t, ka)
 			_, nextRes := e.HandleEvent(&corev1.Event{
 				NowMs:  now + 43,
 				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeyAgreed{SecurityKeyAgreed: &corev1.SecurityKeyAgreedEvent{OpId: ka.OpId, Shared: shared}}}},
@@ -1633,19 +1628,9 @@ func TestResumeAfterStopAndBackgroundEmitsSyncStatesRpc(t *testing.T) {
 	rec := newSyncTestActor(t, 2)
 	dom := devicesec.Digest("resume-sync-dom", []byte{1})
 	sec := bytes.Repeat([]byte{0x42}, 32)
-	u0, err := devicesec.NewGenesis(phone.id, dom, phone.member(devicesec.Client), [32]byte(rec.edP), sec, uint64(now), syncTestHPKE{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb0, _ := u0.SigningBytes()
-	u0.Signature = ed25519.Sign(phone.ed, sb0)
-	s0Raw, _ := u0.MarshalBinary()
-	s0, _ := devicesec.ParseState(s0Raw)
+	s0, s0Raw := buildSyncPQGenesis(t, phone.id, dom, phone, rec, sec, uint64(now))
 	gen, _ := s0.Hash()
-	lease, _ := devicesec.NewLease(s0, uint64(now))
-	lb, _ := lease.SigningBytes()
-	lease.Signature = ed25519.Sign(phone.ed, lb)
-	leaseRaw, _ := lease.MarshalBinary()
+	leaseRaw := buildSyncPQLease(t, s0, phone, uint64(now))
 
 	e := NewEngine()
 	bootstrapTestSecurityRecord(t, e, phone, now, &security.PersistedRecord{
@@ -2566,68 +2551,35 @@ func TestStreamFrameDeviceAndMachineSecuritySync(t *testing.T) {
 	mKnown := newSyncTestActor(t, 53)
 	mArchive := newSyncTestActor(t, 54)
 	recActor := newSyncTestActor(t, 55)
+	actors := map[string]syncTestActor{cSelf.id: cSelf, cKnown.id: cKnown, mKnown.id: mKnown, mArchive.id: mArchive}
 	dom := devicesec.Digest("stream-sync-dom", []byte{1})
 	sec1 := bytes.Repeat([]byte{0x11}, 32)
 	sec2 := bytes.Repeat([]byte{0x22}, 32)
 	sec3 := bytes.Repeat([]byte{0x33}, 32)
 	sec4 := bytes.Repeat([]byte{0x44}, 32)
 	sec5 := bytes.Repeat([]byte{0x55}, 32)
-	u0, err := devicesec.NewGenesis(cSelf.id, dom, cSelf.member(devicesec.Client), [32]byte(recActor.edP), sec1, uint64(now), syncTestHPKE{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb0, _ := u0.SigningBytes()
-	u0.Signature = ed25519.Sign(cSelf.ed, sb0)
-	s0Raw, _ := u0.MarshalBinary()
-	s0, _ := devicesec.ParseState(s0Raw)
+	s0, s0Raw := buildSyncPQGenesis(t, cSelf.id, dom, cSelf, recActor, sec1, uint64(now))
 	gen, _ := s0.Hash()
-	u1, err := devicesec.NewMembershipState(s0, []devicesec.Member{
+	s1, s1Raw := buildSyncPQNextState(t, s0, cSelf, []devicesec.Member{
 		cSelf.member(devicesec.Client),
 		cKnown.member(devicesec.Client),
-	}, nil, sec1, sec2, uint64(now+1), syncTestHPKE{}, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb1, _ := u1.SigningBytes()
-	u1.Signature = ed25519.Sign(cSelf.ed, sb1)
-	s1Raw, _ := u1.MarshalBinary()
-	s1, _ := devicesec.ParseState(s1Raw)
-	u2, err := devicesec.NewMembershipState(s1, []devicesec.Member{
+	}, nil, sec1, sec2, uint64(now+1), actors)
+	s2, s2Raw := buildSyncPQNextState(t, s1, cSelf, []devicesec.Member{
 		cSelf.member(devicesec.Client),
 		cKnown.member(devicesec.Client),
 		mKnown.member(devicesec.Machine),
-	}, nil, sec2, sec3, uint64(now+2), syncTestHPKE{}, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb2, _ := u2.SigningBytes()
-	u2.Signature = ed25519.Sign(cSelf.ed, sb2)
-	s2Raw, _ := u2.MarshalBinary()
-	s2, _ := devicesec.ParseState(s2Raw)
-	u3, err := devicesec.NewMembershipState(s2, []devicesec.Member{
+	}, nil, sec2, sec3, uint64(now+2), actors)
+	s3, s3Raw := buildSyncPQNextState(t, s2, cSelf, []devicesec.Member{
 		cSelf.member(devicesec.Client),
 		cKnown.member(devicesec.Client),
 		mKnown.member(devicesec.Machine),
 		mArchive.member(devicesec.Machine),
-	}, nil, sec3, sec4, uint64(now+3), syncTestHPKE{}, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb3, _ := u3.SigningBytes()
-	u3.Signature = ed25519.Sign(cSelf.ed, sb3)
-	s3Raw, _ := u3.MarshalBinary()
-	s3, _ := devicesec.ParseState(s3Raw)
-	u4, err := devicesec.NewMembershipState(s3, []devicesec.Member{
+	}, nil, sec3, sec4, uint64(now+3), actors)
+	_, s4Raw := buildSyncPQNextState(t, s3, cSelf, []devicesec.Member{
 		cSelf.member(devicesec.Client),
 		cKnown.member(devicesec.Client),
 		mKnown.member(devicesec.Machine),
-	}, []string{mArchive.id}, sec4, sec5, uint64(now+4), syncTestHPKE{}, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb4, _ := u4.SigningBytes()
-	u4.Signature = ed25519.Sign(cSelf.ed, sb4)
-	s4Raw, _ := u4.MarshalBinary()
+	}, []string{mArchive.id}, sec4, sec5, uint64(now+4), actors)
 
 	setup := func() (*Engine, uint64) {
 		e := NewEngine()

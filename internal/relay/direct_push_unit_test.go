@@ -40,7 +40,7 @@ func TestDirectPeerQueueLimitsAndFreshnessRevocationGate(t *testing.T) {
 	defer cancel()
 	link := transport.NewLink(ctx)
 	defer link.Close()
-	c.acct.Security = &SecurityConfig{XPrivate: keys.x}
+	c.acct.Security = &SecurityConfig{XPrivate: keys.x, MLKemSeed: keys.mlkemSeed}
 	c.r = &Relay{directLoopback: true}
 	ep := &endpoint{r: c.r, acct: c.acct, security: c.security, lifetime: link.Context(), link: link}
 	ep.admissionOwner()
@@ -56,7 +56,11 @@ func TestDirectPeerQueueLimitsAndFreshnessRevocationGate(t *testing.T) {
 	self, _ := head.Core.Member(selfID)
 	peerMem, _ := head.Core.Member(head.Core.AuthorityID)
 	boxPub, _ := ecdh.X25519().NewPublicKey(peerMem.XPublic[:])
-	codec, _ := peerwire.NewCodec(pin.Account, pin.Domain, hash, head.Core.Epoch, protocol.PeerVersion, false, nil)
+	psk, err := c.security.endpoint.PeerPSK()
+	if err != nil {
+		t.Fatal(err)
+	}
+	codec, _ := peerwire.NewCodec(pin.Account, pin.Domain, hash, head.Core.Epoch, protocol.PeerVersion, psk)
 	sess, err := direct.NewSession(ctx, direct.SessionConfig{
 		Self:       m.self,
 		Peer:       peerwire.Public{ID: []byte(peerMem.ID), Role: 1, Sign: peerMem.EdPublic[:], Box: boxPub.Bytes()},
@@ -133,20 +137,25 @@ func TestDirectPeerQueueLimitsAndFreshnessRevocationGate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c2, err := devicesec.NewMember(c2Ed.Public().(ed25519.PublicKey), c2XPub, devicesec.Client)
+	_, c2MLKemPub, err := deviceauth.NewMLKEM768Key()
 	if err != nil {
 		t.Fatal(err)
 	}
+	c2, err := devicesec.NewMemberPQ(c2Ed.Public().(ed25519.PublicKey), c2XPub, c2MLKemPub, devicesec.Client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys.mlkemPubs[c2.ID] = c2MLKemPub
 	secret3 := make([]byte, 32)
 	secret3[0] = 3
-	addedState, err := deviceauth.BuildPairState(head, c2, c2XPub, keys.secret, secret3, keys.phone, nowMs.Load()+1)
+	addedState, err := deviceauth.BuildPairStatePQ(head, c2, keys.mlkemPubs, keys.secret, secret3, keys.phone, keys.phoneMLDSASeed, nowMs.Load()+1)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := c.security.endpoint.Install([]devicesec.State{addedState}, []*devicesec.RecoveryStatement{nil}); err != nil {
 		t.Fatal(err)
 	}
-	addedLease, err := deviceauth.BuildLease(addedState, keys.phone, addedState.Core.IssuedAt)
+	addedLease, err := deviceauth.BuildLeasePQ(addedState, keys.phone, keys.phoneMLDSASeed, addedState.Core.IssuedAt)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -154,7 +163,11 @@ func TestDirectPeerQueueLimitsAndFreshnessRevocationGate(t *testing.T) {
 		t.Fatal(err)
 	}
 	addedHash, _ := addedState.Hash()
-	addedCodec, err := peerwire.NewCodec(pin.Account, pin.Domain, addedHash, addedState.Core.Epoch, protocol.PeerVersion, false, nil)
+	addedPSK, err := c.security.endpoint.PeerPSK()
+	if err != nil {
+		t.Fatal(err)
+	}
+	addedCodec, err := peerwire.NewCodec(pin.Account, pin.Domain, addedHash, addedState.Core.Epoch, protocol.PeerVersion, addedPSK)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,14 +206,14 @@ func TestDirectPeerQueueLimitsAndFreshnessRevocationGate(t *testing.T) {
 			m.d.security.endpoint.CheckPeer(dp2.binding.Self, dp2.binding.Peer, dp2.binding.Head, m.d.security.now()),
 			sess2.Active(), m.d.security.now(), c.security.endpoint.LeaseExpiration())
 	}
-	revokedState, err := deviceauth.BuildMembershipState(addedState, head.Core.Members, []string{c2.ID}, secret3, keys.secret, keys.phone, nowMs.Load()+2)
+	revokedState, err := deviceauth.BuildMembershipStatePQ(addedState, head.Core.Members, []string{c2.ID}, keys.mlkemPubs, secret3, keys.secret, keys.phone, keys.phoneMLDSASeed, nowMs.Load()+2)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := c.security.endpoint.Install([]devicesec.State{revokedState}, []*devicesec.RecoveryStatement{nil}); err != nil {
 		t.Fatal(err)
 	}
-	revokedLease, err := deviceauth.BuildLease(revokedState, keys.phone, revokedState.Core.IssuedAt)
+	revokedLease, err := deviceauth.BuildLeasePQ(revokedState, keys.phone, keys.phoneMLDSASeed, revokedState.Core.IssuedAt)
 	if err != nil {
 		t.Fatal(err)
 	}

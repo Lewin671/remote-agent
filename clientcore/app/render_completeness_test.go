@@ -625,7 +625,7 @@ func setupConnectedRenderGuardCore(t *testing.T) (*Core, *renderCompletenessGuar
 		[]*v1.Machine{
 			fx.MachineWire(fx.M1, true, 0, &v1.MachineMeta{
 				Hostname:        "Mac1",
-				ProtocolVersion: 18,
+				ProtocolVersion: 19,
 				Agents: []*v1.AgentInfo{
 					{Agent: v1.Agent_AGENT_CODEX},
 					{Agent: v1.Agent_AGENT_CLAUDE},
@@ -717,7 +717,7 @@ func TestRenderCompletenessAuditPaths(t *testing.T) {
 					Machines: []*corev1.DemoMachine{
 						testrelay.DemoMachine("m1", true, 0, &v1.MachineMeta{
 							Hostname:        "Mac1",
-							ProtocolVersion: 18,
+							ProtocolVersion: 19,
 							Agents:          []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}},
 							Capabilities:    &v1.MachineCapabilities{ScheduledTasks: true},
 						}),
@@ -945,7 +945,7 @@ func TestRenderCompletenessAuditPaths(t *testing.T) {
 					Machines: []*corev1.DemoMachine{
 						testrelay.DemoMachine("m-revoked", true, 0, &v1.MachineMeta{
 							Hostname:        "RevokedMac",
-							ProtocolVersion: 18,
+							ProtocolVersion: 19,
 							Capabilities:    &v1.MachineCapabilities{UsageStats: true, MachineStatus: true},
 						}),
 					},

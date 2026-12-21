@@ -16,8 +16,6 @@ public  final class RevealPairingRequest extends
     RevealPairingRequestOrBuilder {
   private RevealPairingRequest() {
     pairingId_ = "";
-    initiatorPublic_ = com.google.protobuf.ByteString.EMPTY;
-    trust_ = com.google.protobuf.ByteString.EMPTY;
     initiatorNonce_ = com.google.protobuf.ByteString.EMPTY;
   }
   public static final int PAIRING_ID_FIELD_NUMBER = 1;
@@ -68,77 +66,11 @@ public  final class RevealPairingRequest extends
 
   }
 
-  public static final int INITIATOR_PUBLIC_FIELD_NUMBER = 2;
-  private com.google.protobuf.ByteString initiatorPublic_;
-  /**
-   * <code>bytes initiator_public = 2 [json_name = "initiatorPublic"];</code>
-   * @return The initiatorPublic.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString getInitiatorPublic() {
-    return initiatorPublic_;
-  }
-  /**
-   * <code>bytes initiator_public = 2 [json_name = "initiatorPublic"];</code>
-   * @param value The initiatorPublic to set.
-   */
-  private void setInitiatorPublic(com.google.protobuf.ByteString value) {
-    java.lang.Class<?> valueClass = value.getClass();
-  
-    initiatorPublic_ = value;
-  }
-  /**
-   * <code>bytes initiator_public = 2 [json_name = "initiatorPublic"];</code>
-   */
-  private void clearInitiatorPublic() {
-
-    initiatorPublic_ = getDefaultInstance().getInitiatorPublic();
-  }
-
-  public static final int TRUST_FIELD_NUMBER = 3;
-  private com.google.protobuf.ByteString trust_;
-  /**
-   * <pre>
-   * Public PairTrustDescriptor. The pairing commitment must match it.
-   * </pre>
-   *
-   * <code>bytes trust = 3 [json_name = "trust"];</code>
-   * @return The trust.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString getTrust() {
-    return trust_;
-  }
-  /**
-   * <pre>
-   * Public PairTrustDescriptor. The pairing commitment must match it.
-   * </pre>
-   *
-   * <code>bytes trust = 3 [json_name = "trust"];</code>
-   * @param value The trust to set.
-   */
-  private void setTrust(com.google.protobuf.ByteString value) {
-    java.lang.Class<?> valueClass = value.getClass();
-  
-    trust_ = value;
-  }
-  /**
-   * <pre>
-   * Public PairTrustDescriptor. The pairing commitment must match it.
-   * </pre>
-   *
-   * <code>bytes trust = 3 [json_name = "trust"];</code>
-   */
-  private void clearTrust() {
-
-    trust_ = getDefaultInstance().getTrust();
-  }
-
   public static final int INITIATOR_NONCE_FIELD_NUMBER = 4;
   private com.google.protobuf.ByteString initiatorNonce_;
   /**
    * <pre>
-   * For pairing_version == 2: 32-byte initiator SAS nonce r_I.
+   * 32-byte initiator SAS nonce r_I matching the pre-committed commit.
    * </pre>
    *
    * <code>bytes initiator_nonce = 4 [json_name = "initiatorNonce"];</code>
@@ -150,7 +82,7 @@ public  final class RevealPairingRequest extends
   }
   /**
    * <pre>
-   * For pairing_version == 2: 32-byte initiator SAS nonce r_I.
+   * 32-byte initiator SAS nonce r_I matching the pre-committed commit.
    * </pre>
    *
    * <code>bytes initiator_nonce = 4 [json_name = "initiatorNonce"];</code>
@@ -163,7 +95,7 @@ public  final class RevealPairingRequest extends
   }
   /**
    * <pre>
-   * For pairing_version == 2: 32-byte initiator SAS nonce r_I.
+   * 32-byte initiator SAS nonce r_I matching the pre-committed commit.
    * </pre>
    *
    * <code>bytes initiator_nonce = 4 [json_name = "initiatorNonce"];</code>
@@ -320,76 +252,8 @@ public  final class RevealPairingRequest extends
     }
 
     /**
-     * <code>bytes initiator_public = 2 [json_name = "initiatorPublic"];</code>
-     * @return The initiatorPublic.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString getInitiatorPublic() {
-      return instance.getInitiatorPublic();
-    }
-    /**
-     * <code>bytes initiator_public = 2 [json_name = "initiatorPublic"];</code>
-     * @param value The initiatorPublic to set.
-     * @return This builder for chaining.
-     */
-    public Builder setInitiatorPublic(com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setInitiatorPublic(value);
-      return this;
-    }
-    /**
-     * <code>bytes initiator_public = 2 [json_name = "initiatorPublic"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearInitiatorPublic() {
-      copyOnWrite();
-      instance.clearInitiatorPublic();
-      return this;
-    }
-
-    /**
      * <pre>
-     * Public PairTrustDescriptor. The pairing commitment must match it.
-     * </pre>
-     *
-     * <code>bytes trust = 3 [json_name = "trust"];</code>
-     * @return The trust.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString getTrust() {
-      return instance.getTrust();
-    }
-    /**
-     * <pre>
-     * Public PairTrustDescriptor. The pairing commitment must match it.
-     * </pre>
-     *
-     * <code>bytes trust = 3 [json_name = "trust"];</code>
-     * @param value The trust to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTrust(com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setTrust(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Public PairTrustDescriptor. The pairing commitment must match it.
-     * </pre>
-     *
-     * <code>bytes trust = 3 [json_name = "trust"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTrust() {
-      copyOnWrite();
-      instance.clearTrust();
-      return this;
-    }
-
-    /**
-     * <pre>
-     * For pairing_version == 2: 32-byte initiator SAS nonce r_I.
+     * 32-byte initiator SAS nonce r_I matching the pre-committed commit.
      * </pre>
      *
      * <code>bytes initiator_nonce = 4 [json_name = "initiatorNonce"];</code>
@@ -401,7 +265,7 @@ public  final class RevealPairingRequest extends
     }
     /**
      * <pre>
-     * For pairing_version == 2: 32-byte initiator SAS nonce r_I.
+     * 32-byte initiator SAS nonce r_I matching the pre-committed commit.
      * </pre>
      *
      * <code>bytes initiator_nonce = 4 [json_name = "initiatorNonce"];</code>
@@ -415,7 +279,7 @@ public  final class RevealPairingRequest extends
     }
     /**
      * <pre>
-     * For pairing_version == 2: 32-byte initiator SAS nonce r_I.
+     * 32-byte initiator SAS nonce r_I matching the pre-committed commit.
      * </pre>
      *
      * <code>bytes initiator_nonce = 4 [json_name = "initiatorNonce"];</code>
@@ -444,13 +308,11 @@ public  final class RevealPairingRequest extends
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
             "pairingId_",
-            "initiatorPublic_",
-            "trust_",
             "initiatorNonce_",
           };
           java.lang.String info =
-              "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u0208\u0002\n" +
-              "\u0003\n\u0004\n";
+              "\u0000\u0002\u0000\u0000\u0001\u0004\u0002\u0000\u0000\u0000\u0001\u0208\u0004\n" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

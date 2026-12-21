@@ -12,16 +12,16 @@ func TestAccountStatusReportsInstalledLease(t *testing.T) {
 	c := &conn{}
 	keys := initializeTestSecurityKeys(t, c)
 	pin, head, id := c.security.endpoint.Snapshot()
-	cert, err := deviceauth.BuildLease(head, keys.phone, head.Core.IssuedAt)
+	cert, err := deviceauth.BuildLeasePQ(head, keys.phone, keys.phoneMLDSASeed, head.Core.IssuedAt)
 	if err != nil {
 		t.Fatal(err)
 	}
-	endpoint, err := deviceauth.InitEndpoint(securityPath(), pin, keys.states, []*devicesec.RecoveryStatement{nil, nil}, id, c.acct.DeviceSeed, keys.x, cert)
+	endpoint, err := deviceauth.InitEndpointPQ(securityPath(), pin, keys.states, []*devicesec.RecoveryStatement{nil, nil}, id, c.acct.DeviceSeed, keys.x, keys.mlkemSeed, cert)
 	if err != nil {
 		t.Fatal(err)
 	}
 	endpoint.Close()
-	c.acct.Security = &SecurityConfig{Pin: pin, XPrivate: keys.x}
+	c.acct.Security = &SecurityConfig{Pin: pin, XPrivate: keys.x, MLKemSeed: keys.mlkemSeed}
 	st, err := AccountStatusInfo(c.acct)
 	if err != nil {
 		t.Fatal(err)

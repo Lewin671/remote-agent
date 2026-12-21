@@ -2,6 +2,8 @@ package server
 
 import (
 	"context"
+	"crypto/ed25519"
+	"crypto/rand"
 	"database/sql"
 	"math"
 	"net/http"
@@ -13,6 +15,7 @@ import (
 	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
+	"github.com/Lewin671/remote-agent/internal/deviceauth"
 	"github.com/Lewin671/remote-agent/internal/e2e"
 	"github.com/Lewin671/remote-agent/internal/relayproto"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
@@ -30,34 +33,50 @@ func TestPairingMutexNotHeldAcrossSQLiteIO(t *testing.T) {
 	tok := ts.login(t, auth.phoneEd, auth.phoneID)
 	pc := remoteagentv1connect.NewPairingServiceClient(http.DefaultClient, ts.url, withToken(tok))
 	anon := remoteagentv1connect.NewPairingServiceClient(http.DefaultClient, ts.url)
-	key, _ := e2e.NewPairKey()
+	ikey, err := e2e.NewPairKeyPQ()
+	if err != nil {
+		t.Fatal(err)
+	}
+	trust := ts.pairTrust(t, auth.phoneID)
+	var rI, rJ [32]byte
+	_, _ = rand.Read(rI[:])
+	_, _ = rand.Read(rJ[:])
 	created, err := pc.CreatePairing(ctx, connect.NewRequest(&pb.CreatePairingRequest{
-		Commit: devicesec.PairDomainCommit(key.Public(), ts.pairTrust(t, auth.phoneID)),
+		Commit:          devicesec.PairPQCommit(ikey.Public(), trust, rI),
+		InitiatorPublic: ikey.Public(),
+		Trust:           trust,
 	}))
 	if err != nil {
 		t.Fatal(err)
 	}
 	id := created.Msg.PairingId
+	candPub, _, _ := ed25519.GenerateKey(nil)
+	_, candXPub, _ := deviceauth.NewXKey()
+	_, candMLKemPub, _ := deviceauth.NewMLKEM768Key()
 	joined, err := anon.JoinPairing(ctx, connect.NewRequest(&pb.JoinPairingRequest{
-		ProtocolVersion:     relayproto.Version,
-		Code:                created.Msg.Code,
-		JoinerPublic:        key.Public(),
-		DeviceHpkePublicKey: key.Public(),
-		DevicePublicKey:     key.Public(),
-		JoinerKind:          pb.DeviceKind_DEVICE_KIND_CLIENT,
+		ProtocolVersion:      relayproto.Version,
+		Code:                 created.Msg.Code,
+		JoinerKemEnc:         make([]byte, devicesec.MLKEM768HybridEncSize),
+		JoinerNonce:          rJ[:],
+		DeviceHpkePublicKey:  candXPub,
+		DeviceMlkemPublicKey: candMLKemPub,
+		DevicePublicKey:      candPub,
+		JoinerKind:           pb.DeviceKind_DEVICE_KIND_CLIENT,
 	}))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pc.RevealPairing(ctx, connect.NewRequest(&pb.RevealPairingRequest{
-		Trust:           ts.pairTrust(t, auth.phoneID),
-		PairingId:       id,
-		InitiatorPublic: key.Public(),
+		PairingId:      id,
+		InitiatorNonce: rI[:],
 	})); err != nil {
 		t.Fatal(err)
 	}
-	env, _ := e2e.Seal(e2e.NewKey(), &pb.Header{Version: 1, Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: id}, []byte("sealed"))
-	raw, sig, _ := e2e.NewPairApproval(ts.acct(), id, auth.phoneEd, key.Public(), pb.DeviceKind_DEVICE_KIND_CLIENT, created.Msg.ExpiresMs)
+	env, _ := e2e.Seal(e2e.NewKey(), &pb.Header{Version: e2e.Version, Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: id}, []byte("sealed"))
+	raw, sig, pqSig, err := e2e.NewPairApprovalPQ(ts.acct(), id, auth.phoneEd, auth.phoneMLDSASeed, candPub, pb.DeviceKind_DEVICE_KIND_CLIENT, created.Msg.ExpiresMs)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	// Hold the SQLite writer so ApprovePairing blocks inside approveAdmission.
 	// ps.mu MUST remain unlocked while ApprovePairing waits on SQLite, AND a
@@ -73,7 +92,7 @@ func TestPairingMutexNotHeldAcrossSQLiteIO(t *testing.T) {
 	approveDone := make(chan error, 1)
 	go func() {
 		_, err := pc.ApprovePairing(ctx, connect.NewRequest(&pb.ApprovePairingRequest{
-			PairingId: id, Payload: env, Approval: raw, ApprovalSignature: sig,
+			PairingId: id, Payload: env, Approval: raw, ApprovalSignature: sig, ApprovalPqSignature: pqSig,
 		}))
 		approveDone <- err
 	}()

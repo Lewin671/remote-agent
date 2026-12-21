@@ -98,7 +98,7 @@ func testJoinRegistration(t *testing.T, refused bool) {
 	}
 	phoneAPI := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, httpSrv.URL, connect.WithInterceptors(bearerFor(phone.Token)))
 	pairingAPI := remoteagentv1connect.NewPairingServiceClient(http.DefaultClient, httpSrv.URL, connect.WithInterceptors(bearerFor(phone.Token)))
-	key, err := e2e.NewPairKey()
+	key, err := e2e.NewPairKeyPQ()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,8 +106,14 @@ func testJoinRegistration(t *testing.T, refused bool) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	commit := devicesec.PairDomainCommit(key.Public(), trust)
-	created, err := pairingAPI.CreatePairing(ctx, connect.NewRequest(&pb.CreatePairingRequest{Commit: commit}))
+	var rI [32]byte
+	rI[0] = 0x42
+	commit := devicesec.PairPQCommit(key.Public(), trust, rI)
+	created, err := pairingAPI.CreatePairing(ctx, connect.NewRequest(&pb.CreatePairingRequest{
+		Commit:          commit,
+		InitiatorPublic: key.Public(),
+		Trust:           trust,
+	}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,24 +145,31 @@ func testJoinRegistration(t *testing.T, refused bool) {
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	candidate, err := devicesec.NewMember(st.DevicePublicKey, st.DeviceHpkePublicKey, devicesec.Kind(st.JoinerKind))
+	candidate, err := devicesec.NewMemberPQ(st.DevicePublicKey, st.DeviceHpkePublicKey, st.DeviceMlkemPublicKey, devicesec.Kind(st.JoinerKind))
 	if err != nil {
 		t.Fatal(err)
 	}
-	approval, approvalSig, err := e2e.NewPairApproval(phone.Pin.Account, created.Msg.PairingId, phone.Ed, candidate.EdPublic[:], st.JoinerKind, time.Now().Add(time.Minute).UnixMilli())
+	approval, approvalSig, approvalPQSig, err := e2e.NewPairApprovalPQ(phone.Pin.Account, created.Msg.PairingId, phone.Ed, phone.MLDSASeed, candidate.EdPublic[:], st.JoinerKind, time.Now().Add(time.Minute).UnixMilli())
 	if err != nil {
 		t.Fatal(err)
 	}
 	// The state upload happens before approval, as the design says. It must
 	// not cancel the in-flight pairing.
-	if _, err := phone.AddMember(ctx, candidate, st.DeviceHpkePublicKey); err != nil {
+	if _, err := phone.AddMember(ctx, candidate, st.DeviceMlkemPublicKey); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pairingAPI.RevealPairing(ctx, connect.NewRequest(&pb.RevealPairingRequest{PairingId: created.Msg.PairingId, InitiatorPublic: key.Public(), Trust: trust})); err != nil {
+	if _, err := pairingAPI.RevealPairing(ctx, connect.NewRequest(&pb.RevealPairingRequest{PairingId: created.Msg.PairingId, InitiatorNonce: rI[:]})); err != nil {
 		t.Fatal(err)
 	}
-	tr := devicesec.PairDomainTranscript(created.Msg.PairingId, key.Public(), st.JoinerPublic, st.DevicePublicKey, st.DeviceHpkePublicKey, int32(st.JoinerKind), trust)
-	secrets, err := key.Derive(st.JoinerPublic, tr)
+	info := devicesec.PairPQHPKEInfo(created.Msg.PairingId, commit, key.Public(), trust, int32(st.JoinerKind), st.DevicePublicKey, st.DeviceHpkePublicKey, st.DeviceMlkemPublicKey)
+	ssI, err := key.Decapsulate(st.JoinerKemEnc, info)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rJ [32]byte
+	copy(rJ[:], st.JoinerNonce)
+	tr := devicesec.PairPQTranscript(created.Msg.PairingId, commit, key.Public(), trust, st.JoinerKemEnc, int32(st.JoinerKind), st.DevicePublicKey, st.DeviceHpkePublicKey, st.DeviceMlkemPublicKey)
+	secrets, err := devicesec.DerivePQPairSecrets(ssI, tr, rI, rJ)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -176,12 +189,12 @@ func testJoinRegistration(t *testing.T, refused bool) {
 		chain = append(chain, &pb.SecurityState{State: raw, Recovery: proof})
 	}
 	lr, _ := phone.Lease.MarshalBinary()
-	payload := &pb.PairingPayload{Lease: lr, Server: httpSrv.URL, Approval: approval, ApprovalSignature: approvalSig, SecurityStates: chain, AccountPublicKey: phone.AccountPublicKey}
+	payload := &pb.PairingPayload{Lease: lr, Server: httpSrv.URL, Approval: approval, ApprovalSignature: approvalSig, ApprovalPqSignature: approvalPQSig, SecurityStates: chain, AccountPublicKey: phone.AccountPublicKey}
 	env, err := e2e.SealMessage(secrets.Key, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_PAIRING, RequestId: created.Msg.PairingId, Sender: phone.Member.ID}, payload)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pairingAPI.ApprovePairing(ctx, connect.NewRequest(&pb.ApprovePairingRequest{PairingId: created.Msg.PairingId, Payload: env, Approval: approval, ApprovalSignature: approvalSig})); err != nil {
+	if _, err := pairingAPI.ApprovePairing(ctx, connect.NewRequest(&pb.ApprovePairingRequest{PairingId: created.Msg.PairingId, Payload: env, Approval: approval, ApprovalSignature: approvalSig, ApprovalPqSignature: approvalPQSig})); err != nil {
 		t.Fatal(err)
 	}
 	res := <-joined

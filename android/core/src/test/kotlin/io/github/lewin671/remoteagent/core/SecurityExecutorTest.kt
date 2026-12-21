@@ -68,6 +68,7 @@ class SecurityExecutorTest {
         val genesisHash = v["genesis"]!!.jsonObject["hash"]!!.jsonPrimitive.content.unhex()
         val machineSeed = v["machine_seed"]!!.jsonPrimitive.content.unhex()
         val machineX = v["machine_x"]!!.jsonPrimitive.content.unhex()
+        val machineMLKem = v["machine_mlkem"]!!.jsonPrimitive.content.unhex()
         val lease = Base64.getDecoder().decode(v["lease"]!!.jsonPrimitive.content)
         val secret = v["content_secret_2"]!!.jsonPrimitive.content.unhex()
         val machineId = deviceIdForEdPublic(Corebind.ed25519PublicKey(machineSeed))
@@ -96,7 +97,7 @@ class SecurityExecutorTest {
             genesis = genesisHash,
             states = listOf(genesisRaw, addedRaw),
             lease = lease,
-            members = listOf(Triple(machineId, machineSeed, machineX)),
+            members = listOf(TestSecurity.VectorMember(machineId, machineSeed, machineX, machineMLKem)),
         ).use { fx ->
             fx.sealMember(
                 memberId = machineId,

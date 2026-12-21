@@ -1,10 +1,6 @@
 package devicesec
 
-import (
-	"bytes"
-	"io"
-	"slices"
-)
+import "bytes"
 
 // PairTrustDescriptor is committed before the joiner's ephemeral key is known.
 // It binds the immutable genesis anchor and the approver, not a mutable
@@ -38,42 +34,4 @@ func ParsePairTrustDescriptor(b []byte) (Pin, string, error) {
 		return Pin{}, "", ErrInvalid
 	}
 	return p, approver, nil
-}
-
-// NewMembershipState builds the unsigned normal state that changes the member
-// list (add, remove, or X rotation) and seals the previous content key with a
-// nonce from random.
-func NewMembershipState(parent State, members []Member, removed []string, oldSecret, newSecret []byte, now uint64, hpke HPKESender, random io.Reader) (State, error) {
-	if len(oldSecret) != 32 || len(newSecret) != 32 {
-		return State{}, ErrInvalid
-	}
-	prev, err := SealPrevSecret(newSecret, oldSecret, random)
-	if err != nil {
-		return State{}, err
-	}
-	s, err := NewState(parent, members, removed, newSecret, prev, now, hpke)
-	if err != nil {
-		return State{}, err
-	}
-	if err := membershipDelta(parent, s); err != nil {
-		return State{}, err
-	}
-	return s, nil
-}
-
-// NewPairState builds the unsigned state that adds one candidate.
-func NewPairState(parent State, candidate Member, candidateX []byte, oldSecret, secret []byte, now uint64, hpke HPKESender, random io.Reader) (State, error) {
-	if candidate.validate() != nil || len(candidateX) != 32 || !bytes.Equal(candidate.XPublic[:], candidateX) || len(oldSecret) != 32 || len(secret) != 32 {
-		return State{}, ErrInvalid
-	}
-	if _, ok := parent.Core.Member(candidate.ID); ok {
-		return State{}, ErrInvalid
-	}
-	members := append(slices.Clone(parent.Core.Members), candidate)
-	sortMembers(members)
-	prev, err := SealPrevSecret(secret, oldSecret, random)
-	if err != nil {
-		return State{}, err
-	}
-	return NewState(parent, members, parent.Core.Removed, secret, prev, now, hpke)
 }

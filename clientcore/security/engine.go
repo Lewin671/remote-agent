@@ -122,7 +122,6 @@ type Snapshot struct {
 	RecoveryStatusStale    bool
 	RecoveryObjectsPending bool
 	HasHandoffOffer        bool
-	PQEnabled              bool
 	NetworkGen             uint64
 	VerifiedNetGen         uint64
 }
@@ -197,6 +196,7 @@ type Engine struct {
 	head         devicesec.State
 	headHash     devicesec.Hash
 	chainPQKeys  devicesec.ChainPQKeys
+	selfMLKem    []byte
 	hasLease     bool
 	lease        devicesec.LeaseCertificate
 	epochSecrets map[uint64][32]byte
@@ -473,7 +473,6 @@ func (e *Engine) ApplyRecord(nowMs int64, ev RecordUpdate) []*corev1.Effect {
 	e.securityLocked = true
 	if ev.NetworkGeneration > e.netGen {
 		e.netGen = ev.NetworkGeneration
-		e.reprobeRelayPQ()
 	}
 
 	if ev.Removed || ev.Cleared {
@@ -543,9 +542,12 @@ func (e *Engine) ApplyRecord(nowMs int64, ev RecordUpdate) []*corev1.Effect {
 	}
 
 	head := parsedStates[len(parsedStates)-1]
+	if !head.Core.IsPQ() {
+		return e.failRecord(devicesec.ErrUntrusted)
+	}
 	headHash, _ := head.Hash()
 
-	if head.Core.IsPQ() && e.selfDeviceID != "" {
+	if e.selfDeviceID != "" {
 		if m, ok := head.Core.Member(e.selfDeviceID); ok {
 			if len(selfMLKem) != devicesec.MLKEM768PublicKeySize {
 				return e.failRecord(devicesec.ErrUntrusted)
@@ -589,6 +591,9 @@ func (e *Engine) ApplyRecord(nowMs int64, ev RecordUpdate) []*corev1.Effect {
 	e.head = head
 	e.headHash = headHash
 	e.chainPQKeys = pqKeys
+	if len(selfMLKem) == devicesec.MLKEM768PublicKeySize {
+		e.selfMLKem = slices.Clone(selfMLKem)
+	}
 	e.hasHead = true
 	e.hasLease = hasLease
 	e.lease = lease
@@ -674,6 +679,7 @@ func (e *Engine) resetChainState() {
 	e.recoveryAt = nil
 	clear(e.byHash)
 	e.chainPQKeys = devicesec.ChainPQKeys{}
+	e.selfMLKem = nil
 	e.hasLease = false
 	e.lease = devicesec.LeaseCertificate{}
 	clear(e.epochSecrets)
@@ -821,7 +827,10 @@ func parseAndVerifyLocalRecordChain(pin devicesec.Pin, rawStates, rawProofs [][]
 		prevHash = h
 	}
 	head := states[lastIdx]
-	if head.Core.IsPQ() && selfID != "" {
+	if !head.Core.IsPQ() {
+		return nil, nil, nil, devicesec.ChainPQKeys{}, devicesec.ErrUntrusted
+	}
+	if selfID != "" {
 		if m, ok := head.Core.Member(selfID); ok {
 			if len(selfMLKemPub) != devicesec.MLKEM768PublicKeySize {
 				return nil, nil, nil, devicesec.ChainPQKeys{}, devicesec.ErrUntrusted
@@ -849,18 +858,19 @@ type unlockTask struct {
 	idx    int
 	target devicesec.State
 	epoch  uint64
-	isPQ   bool
 }
 
 func (e *Engine) selfMLKemPub() []byte {
-	if e.wf == nil {
-		return nil
+	if len(e.selfMLKem) == devicesec.MLKEM768PublicKeySize {
+		return e.selfMLKem
 	}
-	if len(e.wf.deviceMLKemPub) == devicesec.MLKEM768PublicKeySize {
-		return e.wf.deviceMLKemPub
-	}
-	if e.wf.record != nil && len(e.wf.record.DeviceMLKemPub) == devicesec.MLKEM768PublicKeySize {
-		return e.wf.record.DeviceMLKemPub
+	if e.wf != nil {
+		if len(e.wf.deviceMLKemPub) == devicesec.MLKEM768PublicKeySize {
+			return e.wf.deviceMLKemPub
+		}
+		if e.wf.record != nil && len(e.wf.record.DeviceMLKemPub) == devicesec.MLKEM768PublicKeySize {
+			return e.wf.record.DeviceMLKemPub
+		}
 	}
 	return nil
 }
@@ -874,13 +884,7 @@ func (t *unlockTask) step(e *Engine, ev *secEvent) error {
 		e.flushUnlockWaiters(e.lastNowMs, ev.err)
 		return nil
 	}
-	var sec []byte
-	var err error
-	if t.isPQ {
-		sec, err = e.pin.OpenGrantWithWrapKey(t.target, e.selfDeviceID, e.selfMLKemPub(), ev.bytes)
-	} else {
-		sec, err = e.pin.OpenGrantWithDH(t.target, e.selfDeviceID, ev.bytes)
-	}
+	sec, err := e.pin.OpenGrantWithWrapKey(t.target, e.selfDeviceID, e.selfMLKemPub(), ev.bytes)
 	if err != nil || len(sec) != 32 {
 		if err == nil {
 			err = devicesec.ErrUntrusted
@@ -909,29 +913,17 @@ func (e *Engine) startUnlockForState(idx int) {
 		return
 	}
 	target := e.states[idx]
-	if target.Core.IsPQ() {
-		enc, info, _, err := e.pin.PQGrantChallenge(target, e.selfDeviceID, e.selfMLKemPub())
-		if err != nil {
-			e.flushUnlockWaiters(e.lastNowMs, err)
-			return
-		}
-		e.unlocking = true
-		e.waitAgreeHybrid(keyDevX, "", keyDevMLKEM, "", enc, info, []byte(devicesec.PQGrantExportLabel), &unlockTask{
-			gen:    e.unlockGen,
-			idx:    idx,
-			target: target,
-			epoch:  target.Core.ContentEpoch,
-			isPQ:   true,
-		}, 0)
+	if !target.Core.IsPQ() {
+		e.flushUnlockWaiters(e.lastNowMs, devicesec.ErrUntrusted)
 		return
 	}
-	enc, _, err := e.pin.GrantChallenge(target, e.selfDeviceID)
+	enc, info, _, err := e.pin.PQGrantChallenge(target, e.selfDeviceID, e.selfMLKemPub())
 	if err != nil {
 		e.flushUnlockWaiters(e.lastNowMs, err)
 		return
 	}
 	e.unlocking = true
-	e.waitAgree(corev1.SecurityKeyKind_SECURITY_KEY_KIND_DEVICE_X, "", enc, false, &unlockTask{
+	e.waitAgreeHybrid(keyDevX, "", keyDevMLKEM, "", enc, info, []byte(devicesec.PQGrantExportLabel), &unlockTask{
 		gen:    e.unlockGen,
 		idx:    idx,
 		target: target,
@@ -1061,7 +1053,6 @@ func (e *Engine) Snapshot() Snapshot {
 	snap.AuthorityDeviceID = e.head.Core.AuthorityID
 	snap.HeadEpoch = e.head.Core.Epoch
 	snap.ContentEpoch = e.head.Core.ContentEpoch
-	snap.PQEnabled = e.head.Core.IsPQ()
 	if e.hasLease {
 		snap.LeaseEndMs = int64(e.lease.NotAfter)
 	}
@@ -1106,15 +1097,14 @@ type CoordInfo struct {
 	SelfID        string
 	SelfEdPub     [32]byte
 	SelfXPub      [32]byte
-	PQ            bool
 	PeerPSK       []byte
 	Members       []CoordMemberInfo
 }
 
-// PeerPSKReady reports whether the head is PQ and its content key is unlocked,
+// PeerPSKReady reports whether the head content key is unlocked,
 // i.e. whether CoordInfo can supply the peerwire psk.
 func (e *Engine) PeerPSKReady() bool {
-	if e == nil || !e.loaded || !e.hasHead || e.cleared || !e.isMember || !e.head.Core.IsPQ() {
+	if e == nil || !e.loaded || !e.hasHead || e.cleared || !e.isMember {
 		return false
 	}
 	_, ok := e.epochSecrets[e.head.Core.ContentEpoch]
@@ -1146,10 +1136,8 @@ func (e *Engine) CoordInfo() (CoordInfo, bool) {
 	if e.hasLease {
 		leaseNotAfter = int64(e.lease.NotAfter)
 	}
-	// A PQ head yields a psk only once its content key is unlocked; until then
-	// the transport builds no codec rather than a classic one.
 	var peerPSK []byte
-	if e.head.Core.IsPQ() && e.isMember {
+	if e.isMember {
 		if sec, ok := e.epochSecrets[e.head.Core.ContentEpoch]; ok {
 			if psk, err := peerwire.DerivePeerPSK(sec[:], e.pin.Domain, e.headHash); err == nil {
 				peerPSK = psk
@@ -1168,7 +1156,6 @@ func (e *Engine) CoordInfo() (CoordInfo, bool) {
 		SelfID:        e.selfDeviceID,
 		SelfEdPub:     selfEd,
 		SelfXPub:      selfX,
-		PQ:            e.head.Core.IsPQ(),
 		PeerPSK:       peerPSK,
 		Members:       members,
 	}, true

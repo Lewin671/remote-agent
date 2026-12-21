@@ -415,7 +415,6 @@ public enum PBAccountSecuritySubpage: SwiftProtobuf.Enum, Swift.CaseIterable {
   case overview // = 1
   case pendingOp // = 2
   case rotateRecovery // = 3
-  case upgradePq // = 4
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -428,7 +427,6 @@ public enum PBAccountSecuritySubpage: SwiftProtobuf.Enum, Swift.CaseIterable {
     case 1: self = .overview
     case 2: self = .pendingOp
     case 3: self = .rotateRecovery
-    case 4: self = .upgradePq
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -439,7 +437,6 @@ public enum PBAccountSecuritySubpage: SwiftProtobuf.Enum, Swift.CaseIterable {
     case .overview: return 1
     case .pendingOp: return 2
     case .rotateRecovery: return 3
-    case .upgradePq: return 4
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -450,7 +447,6 @@ public enum PBAccountSecuritySubpage: SwiftProtobuf.Enum, Swift.CaseIterable {
     .overview,
     .pendingOp,
     .rotateRecovery,
-    .upgradePq,
   ]
 
 }
@@ -792,10 +788,6 @@ public enum PBAccountSecurityActionKind: SwiftProtobuf.Enum, Swift.CaseIterable 
   case setRotationSaved // = 7
   case publishRotation // = 8
   case retryPendingRemove // = 9
-  case preparePqUpgrade // = 10
-  case setPqUpgradeSaved // = 11
-  case publishPqUpgrade // = 12
-  case removeUnreadyDevice // = 13
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -814,10 +806,6 @@ public enum PBAccountSecurityActionKind: SwiftProtobuf.Enum, Swift.CaseIterable 
     case 7: self = .setRotationSaved
     case 8: self = .publishRotation
     case 9: self = .retryPendingRemove
-    case 10: self = .preparePqUpgrade
-    case 11: self = .setPqUpgradeSaved
-    case 12: self = .publishPqUpgrade
-    case 13: self = .removeUnreadyDevice
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -834,10 +822,6 @@ public enum PBAccountSecurityActionKind: SwiftProtobuf.Enum, Swift.CaseIterable 
     case .setRotationSaved: return 7
     case .publishRotation: return 8
     case .retryPendingRemove: return 9
-    case .preparePqUpgrade: return 10
-    case .setPqUpgradeSaved: return 11
-    case .publishPqUpgrade: return 12
-    case .removeUnreadyDevice: return 13
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -854,10 +838,6 @@ public enum PBAccountSecurityActionKind: SwiftProtobuf.Enum, Swift.CaseIterable 
     .setRotationSaved,
     .publishRotation,
     .retryPendingRemove,
-    .preparePqUpgrade,
-    .setPqUpgradeSaved,
-    .publishPqUpgrade,
-    .removeUnreadyDevice,
   ]
 
 }
@@ -1730,172 +1710,6 @@ public struct PBAddDeviceViewModel: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-/// A member device on the upgrade card, in either the not-ready or the ready
-/// list; a ready device never carries a remove action.
-public struct PBPqUpgradeUnreadyDeviceView: @unchecked Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var deviceID: String {
-    get {return _storage._deviceID}
-    set {_uniqueStorage()._deviceID = newValue}
-  }
-
-  public var displayName: PBCoreText {
-    get {return _storage._displayName ?? PBCoreText()}
-    set {_uniqueStorage()._displayName = newValue}
-  }
-  /// Returns true if `displayName` has been explicitly set.
-  public var hasDisplayName: Bool {return _storage._displayName != nil}
-  /// Clears the value of `displayName`. Subsequent reads from it will return its default value.
-  public mutating func clearDisplayName() {_uniqueStorage()._displayName = nil}
-
-  public var kind: PBDeviceKind {
-    get {return _storage._kind}
-    set {_uniqueStorage()._kind = newValue}
-  }
-
-  public var canRemove: Bool {
-    get {return _storage._canRemove}
-    set {_uniqueStorage()._canRemove = newValue}
-  }
-
-  /// Confirmation shown before removing the device; same wording as the
-  /// device management page. Set only when can_remove.
-  public var removeConfirmTitle: PBCoreText {
-    get {return _storage._removeConfirmTitle ?? PBCoreText()}
-    set {_uniqueStorage()._removeConfirmTitle = newValue}
-  }
-  /// Returns true if `removeConfirmTitle` has been explicitly set.
-  public var hasRemoveConfirmTitle: Bool {return _storage._removeConfirmTitle != nil}
-  /// Clears the value of `removeConfirmTitle`. Subsequent reads from it will return its default value.
-  public mutating func clearRemoveConfirmTitle() {_uniqueStorage()._removeConfirmTitle = nil}
-
-  public var removeConfirmText: PBCoreText {
-    get {return _storage._removeConfirmText ?? PBCoreText()}
-    set {_uniqueStorage()._removeConfirmText = newValue}
-  }
-  /// Returns true if `removeConfirmText` has been explicitly set.
-  public var hasRemoveConfirmText: Bool {return _storage._removeConfirmText != nil}
-  /// Clears the value of `removeConfirmText`. Subsequent reads from it will return its default value.
-  public mutating func clearRemoveConfirmText() {_uniqueStorage()._removeConfirmText = nil}
-
-  public var removeConfirmOk: PBCoreText {
-    get {return _storage._removeConfirmOk ?? PBCoreText()}
-    set {_uniqueStorage()._removeConfirmOk = newValue}
-  }
-  /// Returns true if `removeConfirmOk` has been explicitly set.
-  public var hasRemoveConfirmOk: Bool {return _storage._removeConfirmOk != nil}
-  /// Clears the value of `removeConfirmOk`. Subsequent reads from it will return its default value.
-  public mutating func clearRemoveConfirmOk() {_uniqueStorage()._removeConfirmOk = nil}
-
-  /// Second line under the name: when a not-ready device was last online, or
-  /// that a ready device is ready.
-  public var subtitle: PBCoreText {
-    get {return _storage._subtitle ?? PBCoreText()}
-    set {_uniqueStorage()._subtitle = newValue}
-  }
-  /// Returns true if `subtitle` has been explicitly set.
-  public var hasSubtitle: Bool {return _storage._subtitle != nil}
-  /// Clears the value of `subtitle`. Subsequent reads from it will return its default value.
-  public mutating func clearSubtitle() {_uniqueStorage()._subtitle = nil}
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-
-  fileprivate var _storage = _StorageClass.defaultInstance
-}
-
-public struct PBPqUpgradeCardView: @unchecked Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var visible: Bool {
-    get {return _storage._visible}
-    set {_uniqueStorage()._visible = newValue}
-  }
-
-  public var upgraded: Bool {
-    get {return _storage._upgraded}
-    set {_uniqueStorage()._upgraded = newValue}
-  }
-
-  public var relayUnsupported: Bool {
-    get {return _storage._relayUnsupported}
-    set {_uniqueStorage()._relayUnsupported = newValue}
-  }
-
-  public var blockedByPendingOp: Bool {
-    get {return _storage._blockedByPendingOp}
-    set {_uniqueStorage()._blockedByPendingOp = newValue}
-  }
-
-  public var readyCount: Int32 {
-    get {return _storage._readyCount}
-    set {_uniqueStorage()._readyCount = newValue}
-  }
-
-  public var totalCount: Int32 {
-    get {return _storage._totalCount}
-    set {_uniqueStorage()._totalCount = newValue}
-  }
-
-  public var unreadyDevices: [PBPqUpgradeUnreadyDeviceView] {
-    get {return _storage._unreadyDevices}
-    set {_uniqueStorage()._unreadyDevices = newValue}
-  }
-
-  public var canStartUpgrade: Bool {
-    get {return _storage._canStartUpgrade}
-    set {_uniqueStorage()._canStartUpgrade = newValue}
-  }
-
-  public var statusText: PBCoreText {
-    get {return _storage._statusText ?? PBCoreText()}
-    set {_uniqueStorage()._statusText = newValue}
-  }
-  /// Returns true if `statusText` has been explicitly set.
-  public var hasStatusText: Bool {return _storage._statusText != nil}
-  /// Clears the value of `statusText`. Subsequent reads from it will return its default value.
-  public mutating func clearStatusText() {_uniqueStorage()._statusText = nil}
-
-  /// Members that have published their post-quantum keys, this device first,
-  /// then by last online, most recent first.
-  public var readyDevices: [PBPqUpgradeUnreadyDeviceView] {
-    get {return _storage._readyDevices}
-    set {_uniqueStorage()._readyDevices = newValue}
-  }
-
-  /// Headings over unready_devices and ready_devices, each with its count;
-  /// set only when the list is not empty.
-  public var unreadySectionTitle: PBCoreText {
-    get {return _storage._unreadySectionTitle ?? PBCoreText()}
-    set {_uniqueStorage()._unreadySectionTitle = newValue}
-  }
-  /// Returns true if `unreadySectionTitle` has been explicitly set.
-  public var hasUnreadySectionTitle: Bool {return _storage._unreadySectionTitle != nil}
-  /// Clears the value of `unreadySectionTitle`. Subsequent reads from it will return its default value.
-  public mutating func clearUnreadySectionTitle() {_uniqueStorage()._unreadySectionTitle = nil}
-
-  public var readySectionTitle: PBCoreText {
-    get {return _storage._readySectionTitle ?? PBCoreText()}
-    set {_uniqueStorage()._readySectionTitle = newValue}
-  }
-  /// Returns true if `readySectionTitle` has been explicitly set.
-  public var hasReadySectionTitle: Bool {return _storage._readySectionTitle != nil}
-  /// Clears the value of `readySectionTitle`. Subsequent reads from it will return its default value.
-  public mutating func clearReadySectionTitle() {_uniqueStorage()._readySectionTitle = nil}
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-
-  fileprivate var _storage = _StorageClass.defaultInstance
-}
-
 public struct PBAccountSecurityBannerView: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -2174,14 +1988,15 @@ public struct PBAccountSecurityViewModel: @unchecked Sendable {
   /// Clears the value of `pendingOp`. Subsequent reads from it will return its default value.
   public mutating func clearPendingOp() {_uniqueStorage()._pendingOp = nil}
 
-  public var pqUpgrade: PBPqUpgradeCardView {
-    get {return _storage._pqUpgrade ?? PBPqUpgradeCardView()}
-    set {_uniqueStorage()._pqUpgrade = newValue}
+  /// Read-only post-quantum protection status shown to real accounts; unset in demo mode.
+  public var pqProtectionStatus: PBCoreText {
+    get {return _storage._pqProtectionStatus ?? PBCoreText()}
+    set {_uniqueStorage()._pqProtectionStatus = newValue}
   }
-  /// Returns true if `pqUpgrade` has been explicitly set.
-  public var hasPqUpgrade: Bool {return _storage._pqUpgrade != nil}
-  /// Clears the value of `pqUpgrade`. Subsequent reads from it will return its default value.
-  public mutating func clearPqUpgrade() {_uniqueStorage()._pqUpgrade = nil}
+  /// Returns true if `pqProtectionStatus` has been explicitly set.
+  public var hasPqProtectionStatus: Bool {return _storage._pqProtectionStatus != nil}
+  /// Clears the value of `pqProtectionStatus`. Subsequent reads from it will return its default value.
+  public mutating func clearPqProtectionStatus() {_uniqueStorage()._pqProtectionStatus = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2916,7 +2731,7 @@ extension PBAddDeviceStep: SwiftProtobuf._ProtoNameProviding {
 }
 
 extension PBAccountSecuritySubpage: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0ACCOUNT_SECURITY_SUBPAGE_UNSPECIFIED\0\u{1}ACCOUNT_SECURITY_SUBPAGE_OVERVIEW\0\u{1}ACCOUNT_SECURITY_SUBPAGE_PENDING_OP\0\u{1}ACCOUNT_SECURITY_SUBPAGE_ROTATE_RECOVERY\0\u{1}ACCOUNT_SECURITY_SUBPAGE_UPGRADE_PQ\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0ACCOUNT_SECURITY_SUBPAGE_UNSPECIFIED\0\u{1}ACCOUNT_SECURITY_SUBPAGE_OVERVIEW\0\u{1}ACCOUNT_SECURITY_SUBPAGE_PENDING_OP\0\u{1}ACCOUNT_SECURITY_SUBPAGE_ROTATE_RECOVERY\0")
 }
 
 extension PBAccountSecurityBannerAction: SwiftProtobuf._ProtoNameProviding {
@@ -2948,7 +2763,7 @@ extension PBAddDeviceActionKind: SwiftProtobuf._ProtoNameProviding {
 }
 
 extension PBAccountSecurityActionKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0ACCOUNT_SECURITY_ACTION_KIND_UNSPECIFIED\0\u{1}ACCOUNT_SECURITY_ACTION_KIND_SET_SUBPAGE\0\u{1}ACCOUNT_SECURITY_ACTION_KIND_REFRESH\0\u{1}ACCOUNT_SECURITY_ACTION_KIND_RENEW_LEASE\0\u{1}ACCOUNT_SECURITY_ACTION_KIND_CONTINUE_PENDING\0\u{1}ACCOUNT_SECURITY_ACTION_KIND_DISCARD_PENDING\0\u{1}ACCOUNT_SECURITY_ACTION_KIND_PREPARE_ROTATION\0\u{1}ACCOUNT_SECURITY_ACTION_KIND_SET_ROTATION_SAVED\0\u{1}ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_ROTATION\0\u{1}ACCOUNT_SECURITY_ACTION_KIND_RETRY_PENDING_REMOVE\0\u{1}ACCOUNT_SECURITY_ACTION_KIND_PREPARE_PQ_UPGRADE\0\u{1}ACCOUNT_SECURITY_ACTION_KIND_SET_PQ_UPGRADE_SAVED\0\u{1}ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_PQ_UPGRADE\0\u{1}ACCOUNT_SECURITY_ACTION_KIND_REMOVE_UNREADY_DEVICE\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0ACCOUNT_SECURITY_ACTION_KIND_UNSPECIFIED\0\u{1}ACCOUNT_SECURITY_ACTION_KIND_SET_SUBPAGE\0\u{1}ACCOUNT_SECURITY_ACTION_KIND_REFRESH\0\u{1}ACCOUNT_SECURITY_ACTION_KIND_RENEW_LEASE\0\u{1}ACCOUNT_SECURITY_ACTION_KIND_CONTINUE_PENDING\0\u{1}ACCOUNT_SECURITY_ACTION_KIND_DISCARD_PENDING\0\u{1}ACCOUNT_SECURITY_ACTION_KIND_PREPARE_ROTATION\0\u{1}ACCOUNT_SECURITY_ACTION_KIND_SET_ROTATION_SAVED\0\u{1}ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_ROTATION\0\u{1}ACCOUNT_SECURITY_ACTION_KIND_RETRY_PENDING_REMOVE\0")
 }
 
 extension PBHandoffActionKind: SwiftProtobuf._ProtoNameProviding {
@@ -4320,272 +4135,6 @@ extension PBAddDeviceViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
   }
 }
 
-extension PBPqUpgradeUnreadyDeviceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".PqUpgradeUnreadyDeviceView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{3}display_name\0\u{1}kind\0\u{3}can_remove\0\u{3}remove_confirm_title\0\u{3}remove_confirm_text\0\u{3}remove_confirm_ok\0\u{1}subtitle\0")
-
-  fileprivate class _StorageClass {
-    var _deviceID: String = String()
-    var _displayName: PBCoreText? = nil
-    var _kind: PBDeviceKind = .unspecified
-    var _canRemove: Bool = false
-    var _removeConfirmTitle: PBCoreText? = nil
-    var _removeConfirmText: PBCoreText? = nil
-    var _removeConfirmOk: PBCoreText? = nil
-    var _subtitle: PBCoreText? = nil
-
-      // This property is used as the initial default value for new instances of the type.
-      // The type itself is protecting the reference to its storage via CoW semantics.
-      // This will force a copy to be made of this reference when the first mutation occurs;
-      // hence, it is safe to mark this as `nonisolated(unsafe)`.
-      static nonisolated(unsafe) let defaultInstance = _StorageClass()
-
-    private init() {}
-
-    init(copying source: _StorageClass) {
-      _deviceID = source._deviceID
-      _displayName = source._displayName
-      _kind = source._kind
-      _canRemove = source._canRemove
-      _removeConfirmTitle = source._removeConfirmTitle
-      _removeConfirmText = source._removeConfirmText
-      _removeConfirmOk = source._removeConfirmOk
-      _subtitle = source._subtitle
-    }
-  }
-
-  fileprivate mutating func _uniqueStorage() -> _StorageClass {
-    if !isKnownUniquelyReferenced(&_storage) {
-      _storage = _StorageClass(copying: _storage)
-    }
-    return _storage
-  }
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    _ = _uniqueStorage()
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      while let fieldNumber = try decoder.nextFieldNumber() {
-        // The use of inline closures is to circumvent an issue where the compiler
-        // allocates stack space for every case branch when no optimizations are
-        // enabled. https://github.com/apple/swift-protobuf/issues/1034
-        switch fieldNumber {
-        case 1: try { try decoder.decodeSingularStringField(value: &_storage._deviceID) }()
-        case 2: try { try decoder.decodeSingularMessageField(value: &_storage._displayName) }()
-        case 3: try { try decoder.decodeSingularEnumField(value: &_storage._kind) }()
-        case 4: try { try decoder.decodeSingularBoolField(value: &_storage._canRemove) }()
-        case 5: try { try decoder.decodeSingularMessageField(value: &_storage._removeConfirmTitle) }()
-        case 6: try { try decoder.decodeSingularMessageField(value: &_storage._removeConfirmText) }()
-        case 7: try { try decoder.decodeSingularMessageField(value: &_storage._removeConfirmOk) }()
-        case 8: try { try decoder.decodeSingularMessageField(value: &_storage._subtitle) }()
-        default: break
-        }
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every if/case branch local when no optimizations
-      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-      // https://github.com/apple/swift-protobuf/issues/1182
-      if !_storage._deviceID.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._deviceID, fieldNumber: 1)
-      }
-      try { if let v = _storage._displayName {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-      } }()
-      if _storage._kind != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._kind, fieldNumber: 3)
-      }
-      if _storage._canRemove != false {
-        try visitor.visitSingularBoolField(value: _storage._canRemove, fieldNumber: 4)
-      }
-      try { if let v = _storage._removeConfirmTitle {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
-      } }()
-      try { if let v = _storage._removeConfirmText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
-      } }()
-      try { if let v = _storage._removeConfirmOk {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
-      } }()
-      try { if let v = _storage._subtitle {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
-      } }()
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBPqUpgradeUnreadyDeviceView, rhs: PBPqUpgradeUnreadyDeviceView) -> Bool {
-    if lhs._storage !== rhs._storage {
-      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
-        let _storage = _args.0
-        let rhs_storage = _args.1
-        if _storage._deviceID != rhs_storage._deviceID {return false}
-        if _storage._displayName != rhs_storage._displayName {return false}
-        if _storage._kind != rhs_storage._kind {return false}
-        if _storage._canRemove != rhs_storage._canRemove {return false}
-        if _storage._removeConfirmTitle != rhs_storage._removeConfirmTitle {return false}
-        if _storage._removeConfirmText != rhs_storage._removeConfirmText {return false}
-        if _storage._removeConfirmOk != rhs_storage._removeConfirmOk {return false}
-        if _storage._subtitle != rhs_storage._subtitle {return false}
-        return true
-      }
-      if !storagesAreEqual {return false}
-    }
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension PBPqUpgradeCardView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".PqUpgradeCardView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}visible\0\u{1}upgraded\0\u{3}relay_unsupported\0\u{3}blocked_by_pending_op\0\u{3}ready_count\0\u{3}total_count\0\u{3}unready_devices\0\u{3}can_start_upgrade\0\u{3}status_text\0\u{3}ready_devices\0\u{3}unready_section_title\0\u{3}ready_section_title\0")
-
-  fileprivate class _StorageClass {
-    var _visible: Bool = false
-    var _upgraded: Bool = false
-    var _relayUnsupported: Bool = false
-    var _blockedByPendingOp: Bool = false
-    var _readyCount: Int32 = 0
-    var _totalCount: Int32 = 0
-    var _unreadyDevices: [PBPqUpgradeUnreadyDeviceView] = []
-    var _canStartUpgrade: Bool = false
-    var _statusText: PBCoreText? = nil
-    var _readyDevices: [PBPqUpgradeUnreadyDeviceView] = []
-    var _unreadySectionTitle: PBCoreText? = nil
-    var _readySectionTitle: PBCoreText? = nil
-
-      // This property is used as the initial default value for new instances of the type.
-      // The type itself is protecting the reference to its storage via CoW semantics.
-      // This will force a copy to be made of this reference when the first mutation occurs;
-      // hence, it is safe to mark this as `nonisolated(unsafe)`.
-      static nonisolated(unsafe) let defaultInstance = _StorageClass()
-
-    private init() {}
-
-    init(copying source: _StorageClass) {
-      _visible = source._visible
-      _upgraded = source._upgraded
-      _relayUnsupported = source._relayUnsupported
-      _blockedByPendingOp = source._blockedByPendingOp
-      _readyCount = source._readyCount
-      _totalCount = source._totalCount
-      _unreadyDevices = source._unreadyDevices
-      _canStartUpgrade = source._canStartUpgrade
-      _statusText = source._statusText
-      _readyDevices = source._readyDevices
-      _unreadySectionTitle = source._unreadySectionTitle
-      _readySectionTitle = source._readySectionTitle
-    }
-  }
-
-  fileprivate mutating func _uniqueStorage() -> _StorageClass {
-    if !isKnownUniquelyReferenced(&_storage) {
-      _storage = _StorageClass(copying: _storage)
-    }
-    return _storage
-  }
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    _ = _uniqueStorage()
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      while let fieldNumber = try decoder.nextFieldNumber() {
-        // The use of inline closures is to circumvent an issue where the compiler
-        // allocates stack space for every case branch when no optimizations are
-        // enabled. https://github.com/apple/swift-protobuf/issues/1034
-        switch fieldNumber {
-        case 1: try { try decoder.decodeSingularBoolField(value: &_storage._visible) }()
-        case 2: try { try decoder.decodeSingularBoolField(value: &_storage._upgraded) }()
-        case 3: try { try decoder.decodeSingularBoolField(value: &_storage._relayUnsupported) }()
-        case 4: try { try decoder.decodeSingularBoolField(value: &_storage._blockedByPendingOp) }()
-        case 5: try { try decoder.decodeSingularInt32Field(value: &_storage._readyCount) }()
-        case 6: try { try decoder.decodeSingularInt32Field(value: &_storage._totalCount) }()
-        case 7: try { try decoder.decodeRepeatedMessageField(value: &_storage._unreadyDevices) }()
-        case 8: try { try decoder.decodeSingularBoolField(value: &_storage._canStartUpgrade) }()
-        case 9: try { try decoder.decodeSingularMessageField(value: &_storage._statusText) }()
-        case 10: try { try decoder.decodeRepeatedMessageField(value: &_storage._readyDevices) }()
-        case 11: try { try decoder.decodeSingularMessageField(value: &_storage._unreadySectionTitle) }()
-        case 12: try { try decoder.decodeSingularMessageField(value: &_storage._readySectionTitle) }()
-        default: break
-        }
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every if/case branch local when no optimizations
-      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-      // https://github.com/apple/swift-protobuf/issues/1182
-      if _storage._visible != false {
-        try visitor.visitSingularBoolField(value: _storage._visible, fieldNumber: 1)
-      }
-      if _storage._upgraded != false {
-        try visitor.visitSingularBoolField(value: _storage._upgraded, fieldNumber: 2)
-      }
-      if _storage._relayUnsupported != false {
-        try visitor.visitSingularBoolField(value: _storage._relayUnsupported, fieldNumber: 3)
-      }
-      if _storage._blockedByPendingOp != false {
-        try visitor.visitSingularBoolField(value: _storage._blockedByPendingOp, fieldNumber: 4)
-      }
-      if _storage._readyCount != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._readyCount, fieldNumber: 5)
-      }
-      if _storage._totalCount != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._totalCount, fieldNumber: 6)
-      }
-      if !_storage._unreadyDevices.isEmpty {
-        try visitor.visitRepeatedMessageField(value: _storage._unreadyDevices, fieldNumber: 7)
-      }
-      if _storage._canStartUpgrade != false {
-        try visitor.visitSingularBoolField(value: _storage._canStartUpgrade, fieldNumber: 8)
-      }
-      try { if let v = _storage._statusText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
-      } }()
-      if !_storage._readyDevices.isEmpty {
-        try visitor.visitRepeatedMessageField(value: _storage._readyDevices, fieldNumber: 10)
-      }
-      try { if let v = _storage._unreadySectionTitle {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
-      } }()
-      try { if let v = _storage._readySectionTitle {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
-      } }()
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBPqUpgradeCardView, rhs: PBPqUpgradeCardView) -> Bool {
-    if lhs._storage !== rhs._storage {
-      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
-        let _storage = _args.0
-        let rhs_storage = _args.1
-        if _storage._visible != rhs_storage._visible {return false}
-        if _storage._upgraded != rhs_storage._upgraded {return false}
-        if _storage._relayUnsupported != rhs_storage._relayUnsupported {return false}
-        if _storage._blockedByPendingOp != rhs_storage._blockedByPendingOp {return false}
-        if _storage._readyCount != rhs_storage._readyCount {return false}
-        if _storage._totalCount != rhs_storage._totalCount {return false}
-        if _storage._unreadyDevices != rhs_storage._unreadyDevices {return false}
-        if _storage._canStartUpgrade != rhs_storage._canStartUpgrade {return false}
-        if _storage._statusText != rhs_storage._statusText {return false}
-        if _storage._readyDevices != rhs_storage._readyDevices {return false}
-        if _storage._unreadySectionTitle != rhs_storage._unreadySectionTitle {return false}
-        if _storage._readySectionTitle != rhs_storage._readySectionTitle {return false}
-        return true
-      }
-      if !storagesAreEqual {return false}
-    }
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
 extension PBAccountSecurityBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AccountSecurityBannerView"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}tone\0\u{1}text\0\u{1}action\0\u{3}action_label\0")
@@ -4812,7 +4361,7 @@ extension PBAccountSecurityPendingOpView: SwiftProtobuf.Message, SwiftProtobuf._
 
 extension PBAccountSecurityViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AccountSecurityViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}subpage\0\u{3}is_manager\0\u{3}manager_display\0\u{3}lease_end_ms\0\u{3}lease_expiry_text\0\u{3}lease_renewal_advice\0\u{3}can_renew_now\0\u{3}can_open_recovery\0\u{3}can_open_handoff\0\u{4}\u{a}success_notice\0\u{3}error_banner\0\u{3}has_pending_op\0\u{4}\u{9}prepared_code\0\u{3}code_saved_checked\0\u{3}can_prepare_rotation\0\u{3}can_publish_rotation\0\u{1}busy\0\u{3}can_delete_account\0\u{3}delete_account_busy\0\u{3}delete_account_error\0\u{3}overview_banners\0\u{3}rotation_notice\0\u{3}pending_op\0\u{3}pq_upgrade\0\u{b}recovery_pending\0\u{b}recovery_takeover_banner\0\u{b}can_veto_recovery\0\u{b}recovery_status_stale\0\u{b}taking_over\0\u{b}needs_rotation_banner\0\u{b}pending_remove_banner\0\u{b}authority_error_banner\0\u{b}pending_kind\0\u{b}can_continue_pending\0\u{b}can_discard_pending\0\u{b}discard_requires_confirm\0\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}\u{c}\u{f}\u{1}\u{c}\u{10}\u{1}\u{c}\u{11}\u{1}\u{c}\u{12}\u{1}\u{c}\u{16}\u{1}\u{c}\u{17}\u{1}\u{c}\u{18}\u{1}\u{c}\u{19}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}subpage\0\u{3}is_manager\0\u{3}manager_display\0\u{3}lease_end_ms\0\u{3}lease_expiry_text\0\u{3}lease_renewal_advice\0\u{3}can_renew_now\0\u{3}can_open_recovery\0\u{3}can_open_handoff\0\u{4}\u{a}success_notice\0\u{3}error_banner\0\u{3}has_pending_op\0\u{4}\u{9}prepared_code\0\u{3}code_saved_checked\0\u{3}can_prepare_rotation\0\u{3}can_publish_rotation\0\u{1}busy\0\u{3}can_delete_account\0\u{3}delete_account_busy\0\u{3}delete_account_error\0\u{3}overview_banners\0\u{3}rotation_notice\0\u{3}pending_op\0\u{4}\u{2}pq_protection_status\0\u{b}recovery_pending\0\u{b}recovery_takeover_banner\0\u{b}can_veto_recovery\0\u{b}recovery_status_stale\0\u{b}taking_over\0\u{b}needs_rotation_banner\0\u{b}pending_remove_banner\0\u{b}authority_error_banner\0\u{b}pending_kind\0\u{b}can_continue_pending\0\u{b}can_discard_pending\0\u{b}discard_requires_confirm\0\u{b}pq_upgrade\0\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}\u{c}\u{f}\u{1}\u{c}\u{10}\u{1}\u{c}\u{11}\u{1}\u{c}\u{12}\u{1}\u{c}\u{16}\u{1}\u{c}\u{17}\u{1}\u{c}\u{18}\u{1}\u{c}\u{19}\u{1}\u{c})\u{1}")
 
   fileprivate class _StorageClass {
     var _subpage: PBAccountSecuritySubpage = .unspecified
@@ -4838,7 +4387,7 @@ extension PBAccountSecurityViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
     var _overviewBanners: [PBAccountSecurityBannerView] = []
     var _rotationNotice: PBCoreText? = nil
     var _pendingOp: PBAccountSecurityPendingOpView? = nil
-    var _pqUpgrade: PBPqUpgradeCardView? = nil
+    var _pqProtectionStatus: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -4872,7 +4421,7 @@ extension PBAccountSecurityViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
       _overviewBanners = source._overviewBanners
       _rotationNotice = source._rotationNotice
       _pendingOp = source._pendingOp
-      _pqUpgrade = source._pqUpgrade
+      _pqProtectionStatus = source._pqProtectionStatus
     }
   }
 
@@ -4914,7 +4463,7 @@ extension PBAccountSecurityViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
         case 38: try { try decoder.decodeRepeatedMessageField(value: &_storage._overviewBanners) }()
         case 39: try { try decoder.decodeSingularMessageField(value: &_storage._rotationNotice) }()
         case 40: try { try decoder.decodeSingularMessageField(value: &_storage._pendingOp) }()
-        case 41: try { try decoder.decodeSingularMessageField(value: &_storage._pqUpgrade) }()
+        case 42: try { try decoder.decodeSingularMessageField(value: &_storage._pqProtectionStatus) }()
         default: break
         }
       }
@@ -4996,8 +4545,8 @@ extension PBAccountSecurityViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
       try { if let v = _storage._pendingOp {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 40)
       } }()
-      try { if let v = _storage._pqUpgrade {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 41)
+      try { if let v = _storage._pqProtectionStatus {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 42)
       } }()
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -5031,7 +4580,7 @@ extension PBAccountSecurityViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
         if _storage._overviewBanners != rhs_storage._overviewBanners {return false}
         if _storage._rotationNotice != rhs_storage._rotationNotice {return false}
         if _storage._pendingOp != rhs_storage._pendingOp {return false}
-        if _storage._pqUpgrade != rhs_storage._pqUpgrade {return false}
+        if _storage._pqProtectionStatus != rhs_storage._pqProtectionStatus {return false}
         return true
       }
       if !storagesAreEqual {return false}

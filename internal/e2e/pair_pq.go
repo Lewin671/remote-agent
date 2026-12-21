@@ -3,12 +3,16 @@ package e2e
 import (
 	"crypto/ecdh"
 	"crypto/rand"
+	"errors"
 
 	"github.com/Lewin671/remote-agent/internal/pqcrypto"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 )
 
-// PairKeyPQ is the initiator's ephemeral MLKEM768-X25519 keypair for PQ pairing (pairing_version = 2).
+// ErrPairKey means the other side's pairing key or ciphertext is unusable.
+var ErrPairKey = errors.New("e2e: bad pairing key")
+
+// PairKeyPQ is the initiator's ephemeral MLKEM768-X25519 keypair for PQ pairing.
 type PairKeyPQ struct {
 	mlkemSeed []byte
 	xPriv     *ecdh.PrivateKey

@@ -159,17 +159,9 @@ func (c *Core) securityViewContext() screens.SecurityViewContext {
 		SyncRecoveryStale:   snap.RecoveryStatusStale,
 		SelfDeviceID:        selfID,
 		Devices:             snap.Devices,
-		ManagerDisplay:      screens.ManagerNameText(w),
-		MachineDisplayName:  c.m.sync.MachineDisplayName,
-		MachineLastSeen: func(id string) (int64, bool) {
-			if m := c.m.sync.MachineEntry(id); m != nil {
-				return m.LastSeenMs, m.Online
-			}
-			return 0, false
-		},
-		IsDemo:      c.m.sync.IsDemoMode(),
-		PQEnabled:   snap.PQEnabled,
-		PQReadiness: c.m.sync.SecurityEngine().PQReadiness(),
+		ManagerDisplay:     screens.ManagerNameText(w),
+		MachineDisplayName: c.m.sync.MachineDisplayName,
+		IsDemo:             c.m.sync.IsDemoMode(),
 	}
 }
 
@@ -1520,28 +1512,6 @@ func (c *Core) clearRotationCodeInMemory() {
 	ui.SecRotationCode, ui.SecRotationCodeSaved = "", false
 }
 
-func (c *Core) clearPQUpgradeCodeInMemory() {
-	ui := &c.m.ensureSec().ui
-	ui.SecPQUpgradeCode, ui.SecPQUpgradeCodeSaved = "", false
-}
-
-func (c *Core) refreshPQReadinessIfNeeded(ctx *sync.StepContext) {
-	sc := c.m.ensureSec()
-	snap := c.m.sync.SecuritySnapshot()
-	isManager := snap.IsManager
-	if sc.ui.Status != nil {
-		isManager = sc.ui.Status.IsAuthority
-	}
-	if !isManager || snap.PQEnabled || c.m.sync.IsDemoMode() {
-		return
-	}
-	c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowRefreshPQReadiness},
-		func(_ *sync.StepContext, _ *security.WorkflowResult, _ *corev1.Text) []*corev1.Effect {
-			sc.dirty.AccountSecurity = true
-			return nil
-		})
-}
-
 func hasBlockingStateOrLeaseOp(st *corev1.SecurityWorkflowStatus) bool {
 	if st == nil {
 		return false
@@ -1561,12 +1531,11 @@ func (c *Core) handleAccountSecurityOpen(ctx *sync.StepContext, act *corev1.Acco
 	ui.SecSuccessNotice, ui.SecErrorBanner = nil, clearBanner
 	if ui.Initialized || ui.Status != nil {
 		c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowSyncNow},
-			func(cbCtx *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect {
+			func(_ *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect {
 				sc.dirty.AccountSecurity = true
 				if !res.Ok && sc.secWriteOpID == 0 {
 					ui.SecErrorBanner = errBanner(errTxt)
 				}
-				c.refreshPQReadinessIfNeeded(cbCtx)
 				return nil
 			})
 	}
@@ -1578,7 +1547,6 @@ func (c *Core) handleAccountSecurityOpen(ctx *sync.StepContext, act *corev1.Acco
 func (c *Core) handleAccountSecurityClose() []*corev1.Effect {
 	sc := c.m.ensureSec()
 	c.clearRotationCodeInMemory()
-	c.clearPQUpgradeCodeInMemory()
 	sc.ui.SecSubpage = corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_OVERVIEW
 	sc.dirty.AccountSecurity = true
 	return nil
@@ -1597,10 +1565,6 @@ func (c *Core) handleAccountSecurityAction(ctx *sync.StepContext, act *corev1.Ac
 				act.Subpage != corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_ROTATE_RECOVERY {
 				c.clearRotationCodeInMemory()
 			}
-			if ui.SecSubpage == corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_UPGRADE_PQ &&
-				act.Subpage != corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_UPGRADE_PQ {
-				c.clearPQUpgradeCodeInMemory()
-			}
 			ui.SecSubpage = act.Subpage
 		}
 		if act.Subpage != corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_OVERVIEW {
@@ -1609,10 +1573,7 @@ func (c *Core) handleAccountSecurityAction(ctx *sync.StepContext, act *corev1.Ac
 		ui.SecErrorBanner = clearBanner
 
 	case corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_REFRESH:
-		c.runAccountOp(ctx, security.WorkflowRequest{Kind: security.WorkflowSyncNow}, false,
-			func(cbCtx *sync.StepContext, _ *security.WorkflowResult) {
-				c.refreshPQReadinessIfNeeded(cbCtx)
-			})
+		c.runAccountOp(ctx, security.WorkflowRequest{Kind: security.WorkflowSyncNow}, false, nil)
 		c.m.sync.RefreshDevices(ctx, true)
 	case corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_RENEW_LEASE:
 		if ui.SecBusy {
@@ -1650,10 +1611,8 @@ func (c *Core) handleAccountSecurityAction(ctx *sync.StepContext, act *corev1.Ac
 		c.runAccountOp(ctx, security.WorkflowRequest{Kind: security.WorkflowDiscardPendingOp, AckPublished: abandonHandoff}, true,
 			func(*sync.StepContext, *security.WorkflowResult) {
 				c.clearRotationCodeInMemory()
-				c.clearPQUpgradeCodeInMemory()
 				ui.HandoffPreparedCode, ui.HandoffCodeSaved, sc.dirty.Handoff = "", false, true
-				if ui.SecSubpage == corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_PENDING_OP ||
-					ui.SecSubpage == corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_UPGRADE_PQ {
+				if ui.SecSubpage == corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_PENDING_OP {
 					ui.SecSubpage = corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_OVERVIEW
 				}
 			})
@@ -1675,38 +1634,6 @@ func (c *Core) handleAccountSecurityAction(ctx *sync.StepContext, act *corev1.Ac
 			func(*sync.StepContext, *security.WorkflowResult) {
 				c.clearRotationCodeInMemory()
 				ui.SecSuccessNotice = text.Msg(text.KeySecurityRecoveryCodeUpdatedThePreviousCodeAndPendingRecovery)
-			})
-	case corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_PREPARE_PQ_UPGRADE:
-		if ui.SecBusy {
-			return nil
-		}
-		c.runAccountOp(ctx, security.WorkflowRequest{Kind: security.WorkflowPreparePQUpgrade}, true,
-			func(_ *sync.StepContext, res *security.WorkflowResult) {
-				ui.SecPQUpgradeCode, ui.SecPQUpgradeCodeSaved = res.RecoveryCode, false
-				ui.SecSubpage = corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_UPGRADE_PQ
-			})
-	case corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_SET_PQ_UPGRADE_SAVED:
-		ui.SecPQUpgradeCodeSaved = act.Flag
-	case corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_PQ_UPGRADE:
-		if ui.SecBusy || ui.SecPQUpgradeCode == "" || !ui.SecPQUpgradeCodeSaved {
-			return nil
-		}
-		c.runAccountOp(ctx, security.WorkflowRequest{Kind: security.WorkflowConfirmPQUpgrade}, true,
-			func(cbCtx *sync.StepContext, _ *security.WorkflowResult) {
-				c.clearPQUpgradeCodeInMemory()
-				ui.SecSubpage = corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_OVERVIEW
-				ui.SecSuccessNotice = text.Msg(text.KeySecurityPqUpgradeCompletedNotice)
-				c.m.sync.RefreshDevices(cbCtx, true)
-			})
-	case corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_REMOVE_UNREADY_DEVICE:
-		selfID := c.securityViewContext().SelfDeviceID
-		if ui.SecBusy || act.DeviceId == "" || act.DeviceId == selfID {
-			return nil
-		}
-		c.runAccountOp(ctx, security.WorkflowRequest{Kind: security.WorkflowRemoveDevice, DeviceID: act.DeviceId}, true,
-			func(cbCtx *sync.StepContext, _ *security.WorkflowResult) {
-				c.m.sync.RefreshDevices(cbCtx, true)
-				c.refreshPQReadinessIfNeeded(cbCtx)
 			})
 	}
 	sc.dirty.AccountSecurity = true

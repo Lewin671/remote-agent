@@ -348,23 +348,19 @@ func (rs *recoveryService) SubmitRecovery(ctx context.Context, req *connect.Requ
 		return nil, relayError(connect.CodeResourceExhausted, errors.New("too many recovery submissions; try again in a minute"), pb.RelayErrorReason_RELAY_ERROR_REASON_RATE_LIMITED)
 	}
 	stmt, err := devicesec.ParseRecoveryStatement(req.Msg.Statement)
-	if err != nil {
+	if err != nil || !stmt.IsPQ() {
 		return nil, withRelayDetail(invalid("invalid recovery statement"), &pb.RelayErrorDetail{Reason: pb.RelayErrorReason_RELAY_ERROR_REASON_RECOVERY_INVALID})
 	}
 	state, err := devicesec.ParseState(req.Msg.State)
-	if err != nil || !state.HasFullGrants() {
+	if err != nil || !state.Core.IsPQ() || !state.HasFullGrants() {
 		return nil, withRelayDetail(invalid("invalid recovery state"), &pb.RelayErrorDetail{Reason: pb.RelayErrorReason_RELAY_ERROR_REASON_RECOVERY_INVALID})
 	}
 	if now := nowMs(); state.Core.IssuedAt > uint64(now)+devicesec.MaxClockSkew {
 		return nil, withRelayDetail(invalid("invalid recovery state"), &pb.RelayErrorDetail{Reason: pb.RelayErrorReason_RELAY_ERROR_REASON_CLOCK_AHEAD, ServerTimeMs: now})
 	}
-	if state.Core.IsPQ() && len(req.Msg.NewAuthorityMlkemPublicKey) > 0 {
-		h, err := devicesec.PQPubHashMLKEM768(req.Msg.NewAuthorityMlkemPublicKey)
-		if err != nil || h != stmt.NewMember.MLKemPubHash {
-			return nil, withRelayDetail(invalid("new_authority_mlkem_public_key does not match statement"), &pb.RelayErrorDetail{Reason: pb.RelayErrorReason_RELAY_ERROR_REASON_RECOVERY_INVALID})
-		}
-	} else if len(req.Msg.NewAuthorityMlkemPublicKey) != 0 && len(req.Msg.NewAuthorityMlkemPublicKey) != devicesec.MLKEM768PublicKeySize {
-		return nil, withRelayDetail(invalid("invalid new_authority_mlkem_public_key"), &pb.RelayErrorDetail{Reason: pb.RelayErrorReason_RELAY_ERROR_REASON_RECOVERY_INVALID})
+	h, err := devicesec.PQPubHashMLKEM768(req.Msg.NewAuthorityMlkemPublicKey)
+	if err != nil || h != stmt.NewMember.MLKemPubHash {
+		return nil, withRelayDetail(invalid("new_authority_mlkem_public_key does not match statement"), &pb.RelayErrorDetail{Reason: pb.RelayErrorReason_RELAY_ERROR_REASON_RECOVERY_INVALID})
 	}
 	acct, err := rs.s.store.account(ctx, stmt.Account)
 	if errors.Is(err, errNoRows) {

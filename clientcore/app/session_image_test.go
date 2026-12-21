@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
+	"github.com/Lewin671/remote-agent/clientcore/pqverify"
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
@@ -468,67 +469,22 @@ func TestSessionImageWithReplacementProof(t *testing.T) {
 	d := devicesec.Digest("repl-img-domain", []byte{2})
 	s0Sec := bytes.Repeat([]byte{0x31}, 32)
 	s1Sec := bytes.Repeat([]byte{0x32}, 32)
+	actors := map[string]appTestActor{phone.id: phone, oldM.id: oldM, newM.id: newM}
 
-	u0, err := devicesec.NewGenesis(phone.id, d, phone.member(devicesec.Client), [32]byte(rec.edP), s0Sec, uint64(now), appTestHPKE{})
-	if err != nil {
-		t.Fatalf("NewGenesis: %v", err)
-	}
-	sb0, _ := u0.SigningBytes()
-	u0.Signature = ed25519.Sign(phone.ed, sb0)
-	s0Raw, _ := u0.MarshalBinary()
-	s0, _ := devicesec.ParseState(s0Raw)
+	s0, s0Raw := buildAppPQGenesis(t, phone.id, d, phone, rec, s0Sec, uint64(now))
 	gen, _ := s0.Hash()
-
-	sortMembers := func(ms ...devicesec.Member) []devicesec.Member {
-		slices.SortFunc(ms, func(a, b devicesec.Member) int {
-			if a.ID < b.ID {
-				return -1
-			}
-			if a.ID > b.ID {
-				return 1
-			}
-			return 0
-		})
-		return ms
-	}
-	u1, err := devicesec.NewMembershipState(s0, sortMembers(
+	st1, s1Raw := buildAppPQNextState(t, s0, phone, []devicesec.Member{
 		phone.member(devicesec.Client),
 		oldM.member(devicesec.Machine),
-	), nil, s0Sec, s0Sec, uint64(now+10), appTestHPKE{}, rand.Reader)
-	if err != nil {
-		t.Fatalf("s1: %v", err)
-	}
-	sb1, _ := u1.SigningBytes()
-	u1.Signature = ed25519.Sign(phone.ed, sb1)
-	s1Raw, _ := u1.MarshalBinary()
-	st1, _ := devicesec.ParseState(s1Raw)
-
-	u2, err := devicesec.NewMembershipState(st1, sortMembers(
+	}, nil, s0Sec, s0Sec, uint64(now+10), actors)
+	st2, s2Raw := buildAppPQNextState(t, st1, phone, []devicesec.Member{
 		phone.member(devicesec.Client),
-	), []string{oldM.id}, s0Sec, s1Sec, uint64(now+20), appTestHPKE{}, rand.Reader)
-	if err != nil {
-		t.Fatalf("s2: %v", err)
-	}
-	sb2, _ := u2.SigningBytes()
-	u2.Signature = ed25519.Sign(phone.ed, sb2)
-	s2Raw, _ := u2.MarshalBinary()
-	st2, _ := devicesec.ParseState(s2Raw)
-
-	u3, err := devicesec.NewMembershipState(st2, sortMembers(
+	}, []string{oldM.id}, s0Sec, s1Sec, uint64(now+20), actors)
+	st3, s3Raw := buildAppPQNextState(t, st2, phone, []devicesec.Member{
 		phone.member(devicesec.Client),
 		newM.member(devicesec.Machine),
-	), []string{oldM.id}, s1Sec, s1Sec, uint64(now+25), appTestHPKE{}, rand.Reader)
-	if err != nil {
-		t.Fatalf("s3: %v", err)
-	}
-	sb3, _ := u3.SigningBytes()
-	u3.Signature = ed25519.Sign(phone.ed, sb3)
-	s3Raw, _ := u3.MarshalBinary()
-	st3, _ := devicesec.ParseState(s3Raw)
-	lease3, _ := devicesec.NewLease(st3, uint64(now+25))
-	lb3, _ := lease3.SigningBytes()
-	lease3.Signature = ed25519.Sign(phone.ed, lb3)
-	lease3Raw, _ := lease3.MarshalBinary()
+	}, nil, s1Sec, s1Sec, uint64(now+25), actors)
+	lease3Raw := buildAppPQLease(t, st3, phone, uint64(now+25))
 
 	c := New()
 	t.Cleanup(c.Close)
@@ -546,12 +502,14 @@ func TestSessionImageWithReplacementProof(t *testing.T) {
 		}}},
 	})
 	recBytes, err := (&security.PersistedRecord{
-		Server:   "https://relay.example.com",
-		MemberID: phone.id,
-		Member:   true,
-		Pin:      devicesec.Pin{Account: phone.id, Domain: d, Genesis: gen},
-		States:   [][]byte{s0Raw, s1Raw, s2Raw, s3Raw},
-		Lease:    lease3Raw,
+		Server:            "https://relay.example.com",
+		MemberID:          phone.id,
+		Member:            true,
+		Pin:               devicesec.Pin{Account: phone.id, Domain: d, Genesis: gen},
+		States:            [][]byte{s0Raw, s1Raw, s2Raw, s3Raw},
+		Lease:             lease3Raw,
+		DeviceMLKemPub:    slices.Clone(phone.mlkemPub),
+		AuthorityMLDSAPub: slices.Clone(phone.mldsaPub),
 	}).Encode()
 	if err != nil {
 		t.Fatalf("encode rec: %v", err)
@@ -578,11 +536,15 @@ func TestSessionImageWithReplacementProof(t *testing.T) {
 		MonoMs: 1026,
 		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
-				OpId:        readOp,
-				HasDeviceEd: true,
-				DeviceEdPub: phone.edP,
-				HasDeviceX:  true,
-				DeviceXPub:  phone.xPub[:],
+				OpId:           readOp,
+				HasDeviceEd:    true,
+				DeviceEdPub:    phone.edP,
+				HasDeviceX:     true,
+				DeviceXPub:     phone.xPub[:],
+				HasDeviceMlkem: true,
+				DeviceMlkemPub: phone.mlkemPub,
+				HasDeviceMldsa: true,
+				DeviceMldsaPub: phone.mldsaPub,
 				Entries: []*corev1.SecurityStorageEntry{{
 					Bucket:   corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD,
 					Key:      "record",
@@ -610,9 +572,14 @@ func TestSessionImageWithReplacementProof(t *testing.T) {
 		t.Fatalf("marshal PairApproval: %v", err)
 	}
 	sigMsg := append([]byte(security.PairApprovalContext), approvalBytes...)
+	pqSig, err := pqverify.SignWithSeed(phone.mldsaSeed, approvalBytes, devicesec.PQPairApprovalCtx)
+	if err != nil {
+		t.Fatalf("SignWithSeed PairApproval: %v", err)
+	}
 	proof := &v1.MachineReplacementProof{
-		Approval:  approvalBytes,
-		Signature: ed25519.Sign(phone.ed, sigMsg),
+		Approval:    approvalBytes,
+		Signature:   ed25519.Sign(phone.ed, sigMsg),
+		PqSignature: pqSig,
 	}
 
 	seed := bytes.Repeat([]byte{0x8D}, 32)
@@ -650,7 +617,7 @@ func TestSeedDemoWorldClosesStreamTerminalAndSessionImageWithoutNetworkEffects(t
 					TrustedClientIds:  []string{"dev-demo"},
 				},
 				Machines: []*corev1.DemoMachine{
-					testrelay.DemoMachine("m-demo", true, 0, &v1.MachineMeta{Hostname: "DemoMac", ProtocolVersion: 18}),
+					testrelay.DemoMachine("m-demo", true, 0, &v1.MachineMeta{Hostname: "DemoMac", ProtocolVersion: 19}),
 				},
 				Sessions: []*corev1.DemoSession{
 					testrelay.DemoSession("s-demo", "m-demo", 1, now, 0, &v1.Session{Id: "s-demo", Cwd: "/Users/me/demo", Agent: v1.Agent_AGENT_CODEX}, nil),

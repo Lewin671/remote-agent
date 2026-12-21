@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/Lewin671/remote-agent/internal/pqcrypto"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 )
 
@@ -16,28 +17,40 @@ func rotateForTest(parent devicesec.State, secret []byte, signer ed25519.Private
 	pub := ed25519.NewKeyFromSeed(seed[:]).Public().(ed25519.PublicKey)
 	var next [32]byte
 	copy(next[:], pub)
-	return BuildRecoveryKeyRotation(parent, secret, next, signer, now)
+	return testBuildRecoveryKeyRotation(parent, secret, next, signer, now)
 }
 
 func initTestEndpoint(path string, pin devicesec.Pin, states []devicesec.State, proofs []*devicesec.RecoveryStatement, id string, edSeed, x []byte) (*Endpoint, error) {
 	head := states[len(states)-1]
-	for n := 0; n < 256; n++ {
-		signer := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{byte(n)}, 32))
-		if devicesec.ID(signer.Public().(ed25519.PublicKey)) == head.Core.AuthorityID {
-			l, err := BuildLease(head, signer, head.Core.IssuedAt)
-			if err != nil {
-				return nil, err
+	mlkemSeed, _ := testMLKemForEdSeed(edSeed)
+	testPQMu.Lock()
+	signer := testEdByID[head.Core.AuthorityID]
+	testPQMu.Unlock()
+	if signer == nil {
+		for n := 0; n < 256; n++ {
+			cand := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{byte(n)}, 32))
+			if devicesec.ID(cand.Public().(ed25519.PublicKey)) == head.Core.AuthorityID {
+				signer = cand
+				break
 			}
-			return InitEndpoint(path, pin, states, proofs, id, edSeed, x, l)
 		}
 	}
-	return nil, devicesec.ErrInvalid
+	if signer == nil {
+		return nil, devicesec.ErrInvalid
+	}
+	l, err := testBuildLease(head, signer, head.Core.IssuedAt)
+	if err != nil {
+		return nil, err
+	}
+	return InitEndpointPQ(path, pin, states, proofs, id, edSeed, x, mlkemSeed, l)
 }
 
 func TestLeaseIndependentDurableAndBounded(t *testing.T) {
 	g, pin, ed, x, _ := testGenesis(t)
+	mlkemSeed, _ := testMLKemForEdSeed(ed.Seed())
+	mldsaSeed, _ := testMLDSAForEd(ed)
 	original, _ := g.MarshalBinary()
-	ep, err := InitEndpoint(filepath.Join(t.TempDir(), "security.db"), pin, []devicesec.State{g}, []*devicesec.RecoveryStatement{nil}, g.Core.AuthorityID, ed.Seed(), x)
+	ep, err := InitEndpointPQ(filepath.Join(t.TempDir(), "security.db"), pin, []devicesec.State{g}, []*devicesec.RecoveryStatement{nil}, g.Core.AuthorityID, ed.Seed(), x, mlkemSeed)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,8 +58,14 @@ func TestLeaseIndependentDurableAndBounded(t *testing.T) {
 	if err := ep.CheckLease(now); err == nil {
 		t.Fatal("missing lease accepted")
 	}
+	// Negative: classic v3 lease is rejected.
+	gh, _ := g.Hash()
+	v3Lease := devicesec.LeaseCertificate{Version: devicesec.StateVersionV3, Domain: g.Core.Domain, Head: gh, IssuedAt: now, NotAfter: now + devicesec.Lease}
+	if err := ep.InstallLease(v3Lease, now); err == nil {
+		t.Fatal("v3 lease accepted")
+	}
 	for i := uint64(0); i < 300; i++ {
-		l, err := BuildLease(g, ed, now+i*devicesec.Lease/2)
+		l, err := testBuildLease(g, ed, now+i*devicesec.Lease/2)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -81,7 +100,7 @@ func TestLeaseIndependentDurableAndBounded(t *testing.T) {
 	if err := ep.CheckLease(last.NotAfter - 1); err == nil {
 		t.Fatal("clock rollback revived lease")
 	}
-	old, _ := BuildLease(g, ed, last.IssuedAt-1)
+	old, _ := testBuildLease(g, ed, last.IssuedAt-1)
 	if err := ep.InstallLease(old, last.NotAfter); err == nil {
 		t.Fatal("lease rollback accepted")
 	}
@@ -89,12 +108,13 @@ func TestLeaseIndependentDurableAndBounded(t *testing.T) {
 	bad.NotAfter = bad.IssuedAt + devicesec.Lease + 1
 	b, _ := bad.SigningBytes()
 	bad.Signature = ed25519.Sign(ed, b)
+	bad.PQSignature, _ = pqcrypto.MLDSA65Sign(mldsaSeed, b, devicesec.PQLeaseContext)
 	if err := ep.InstallLease(bad, last.NotAfter); err == nil {
 		t.Fatal("overlong lease accepted")
 	}
 	other := g
 	other.Core.Domain[0] ^= 1
-	if last.Verify(other) == nil {
+	if testVerifyLease(*last, other) == nil {
 		t.Fatal("wrong domain lease accepted")
 	}
 }
@@ -103,17 +123,17 @@ func TestHandoffKeepsHistoryAndRemovesRetiringAuthority(t *testing.T) {
 	c := newCurrentChain(t)
 	newSecret := bytes.Repeat([]byte{0x9a}, 32)
 	newRec := [32]byte{0x9b}
-	s, err := BuildHandoff(c.withClient, c.client.ID, newRec, bytes.Repeat([]byte{0x77}, 32), newSecret, c.phoneEd, c.withClient.Core.IssuedAt+1)
+	s, err := testBuildHandoff(c.withClient, c.client.ID, newRec, bytes.Repeat([]byte{0x77}, 32), newSecret, c.phoneEd, c.withClient.Core.IssuedAt+1)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := devicesec.VerifyTransition(c.withClient, s, nil); err != nil {
+	if err := testVerifyTransition(c.withClient, s, nil); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := s.Core.Member(c.withClient.Core.AuthorityID); ok {
 		t.Fatal("retiring phone retained")
 	}
-	key, err := OpenGrant(c.pin, s, c.client.ID, c.clientX)
+	key, err := testOpenGrant(c.pin, s, c.client.ID, c.clientX)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,22 +141,22 @@ func TestHandoffKeepsHistoryAndRemovesRetiringAuthority(t *testing.T) {
 	if err != nil || !bytes.Equal(old, bytes.Repeat([]byte{0x77}, 32)) {
 		t.Fatal("handoff lost history")
 	}
-	l, err := BuildLease(s, c.clientEd, s.Core.IssuedAt)
-	if err != nil || l.Verify(s) != nil {
+	l, err := testBuildLease(s, c.clientEd, s.Core.IssuedAt)
+	if err != nil || testVerifyLease(l, s) != nil {
 		t.Fatal("new authority cannot lease")
 	}
-	if _, err := BuildLease(s, c.phoneEd, s.Core.IssuedAt); err == nil {
+	if _, err := testBuildLease(s, c.phoneEd, s.Core.IssuedAt); err == nil {
 		t.Fatal("old authority can lease")
 	}
 }
 
 func TestLeaseClockRollbackBindsToStateTime(t *testing.T) {
 	g, _, ed, _, _ := testGenesis(t)
-	l, err := BuildLease(g, ed, g.Core.IssuedAt-1000)
+	l, err := testBuildLease(g, ed, g.Core.IssuedAt-1000)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := l.Verify(g); err != nil {
+	if err := testVerifyLease(l, g); err != nil {
 		t.Fatal(err)
 	}
 	if l.IssuedAt != g.Core.IssuedAt {
@@ -146,8 +166,10 @@ func TestLeaseClockRollbackBindsToStateTime(t *testing.T) {
 
 func TestIndependentEndpointHandlesCannotRollbackLeaseOrFloor(t *testing.T) {
 	g, pin, ed, x, _ := testGenesis(t)
+	mlkemSeed, _ := testMLKemForEdSeed(ed.Seed())
+	mldsaSeed, _ := testMLDSAForEd(ed)
 	path := filepath.Join(t.TempDir(), "security.db")
-	a, err := InitEndpoint(path, pin, []devicesec.State{g}, []*devicesec.RecoveryStatement{nil}, g.Core.AuthorityID, ed.Seed(), x)
+	a, err := InitEndpointPQ(path, pin, []devicesec.State{g}, []*devicesec.RecoveryStatement{nil}, g.Core.AuthorityID, ed.Seed(), x, mlkemSeed)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,11 +179,12 @@ func TestIndependentEndpointHandlesCannotRollbackLeaseOrFloor(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer b.Close()
-	newer, _ := BuildLease(g, ed, g.Core.IssuedAt+2000)
+	newer, _ := testBuildLease(g, ed, g.Core.IssuedAt+2000)
 	newer.NotAfter = newer.IssuedAt + 2000
 	body, _ := newer.SigningBytes()
 	newer.Signature = ed25519.Sign(ed, body)
-	older, _ := BuildLease(g, ed, g.Core.IssuedAt+1000)
+	newer.PQSignature, _ = pqcrypto.MLDSA65Sign(mldsaSeed, body, devicesec.PQLeaseContext)
+	older, _ := testBuildLease(g, ed, g.Core.IssuedAt+1000)
 	if err := a.InstallLease(newer, newer.IssuedAt); err != nil {
 		t.Fatal(err)
 	}
@@ -199,14 +222,15 @@ func TestIndependentEndpointHandlesCannotRollbackLeaseOrFloor(t *testing.T) {
 
 func TestInstallLeaseSkipsSQLiteWriteWhenUnchanged(t *testing.T) {
 	g, pin, ed, x, _ := testGenesis(t)
+	mlkemSeed, _ := testMLKemForEdSeed(ed.Seed())
 	path := filepath.Join(t.TempDir(), "security.db")
-	ep, err := InitEndpoint(path, pin, []devicesec.State{g}, []*devicesec.RecoveryStatement{nil}, g.Core.AuthorityID, ed.Seed(), x)
+	ep, err := InitEndpointPQ(path, pin, []devicesec.State{g}, []*devicesec.RecoveryStatement{nil}, g.Core.AuthorityID, ed.Seed(), x, mlkemSeed)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer ep.Close()
 	now := g.Core.IssuedAt
-	l, err := BuildLease(g, ed, now)
+	l, err := testBuildLease(g, ed, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -229,7 +253,7 @@ func TestInstallLeaseSkipsSQLiteWriteWhenUnchanged(t *testing.T) {
 	if ep.Floor() < now+12_000 {
 		t.Fatalf("floor = %d, want >= %d", ep.Floor(), now+12_000)
 	}
-	newer, err := BuildLease(g, ed, now+24_000)
+	newer, err := testBuildLease(g, ed, now+24_000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -246,14 +270,15 @@ func TestInstallLeaseSkipsSQLiteWriteWhenUnchanged(t *testing.T) {
 
 func TestInstallWithLeaseAtomicAndFallback(t *testing.T) {
 	g, pin, ed, x, _ := testGenesis(t)
+	mlkemSeed, _ := testMLKemForEdSeed(ed.Seed())
 	secret := bytes.Repeat([]byte{0x33}, 32)
 	now := g.Core.IssuedAt
-	l1, err := BuildLease(g, ed, now)
+	l1, err := testBuildLease(g, ed, now)
 	if err != nil {
 		t.Fatal(err)
 	}
 	path := filepath.Join(t.TempDir(), "security.db")
-	ep, err := InitEndpoint(path, pin, []devicesec.State{g}, []*devicesec.RecoveryStatement{nil}, g.Core.AuthorityID, ed.Seed(), x, l1)
+	ep, err := InitEndpointPQ(path, pin, []devicesec.State{g}, []*devicesec.RecoveryStatement{nil}, g.Core.AuthorityID, ed.Seed(), x, mlkemSeed, l1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -265,7 +290,7 @@ func TestInstallWithLeaseAtomicAndFallback(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	l2, err := BuildLease(s2, ed, now+1000)
+	l2, err := testBuildLease(s2, ed, now+1000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -312,7 +337,7 @@ func TestInstallWithLeaseAtomicAndFallback(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	l4, err := BuildLease(s4, ed, now+3000)
+	l4, err := testBuildLease(s4, ed, now+3000)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -636,32 +636,6 @@ public  final class DemoSecurity extends
     networkGeneration_ = 0L;
   }
 
-  public static final int PQ_ENABLED_FIELD_NUMBER = 15;
-  private boolean pqEnabled_;
-  /**
-   * <code>bool pq_enabled = 15 [json_name = "pqEnabled"];</code>
-   * @return The pqEnabled.
-   */
-  @java.lang.Override
-  public boolean getPqEnabled() {
-    return pqEnabled_;
-  }
-  /**
-   * <code>bool pq_enabled = 15 [json_name = "pqEnabled"];</code>
-   * @param value The pqEnabled to set.
-   */
-  private void setPqEnabled(boolean value) {
-    
-    pqEnabled_ = value;
-  }
-  /**
-   * <code>bool pq_enabled = 15 [json_name = "pqEnabled"];</code>
-   */
-  private void clearPqEnabled() {
-
-    pqEnabled_ = false;
-  }
-
   public static io.github.lewin671.remoteagent.core.proto.DemoSecurity parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1385,34 +1359,6 @@ public  final class DemoSecurity extends
       return this;
     }
 
-    /**
-     * <code>bool pq_enabled = 15 [json_name = "pqEnabled"];</code>
-     * @return The pqEnabled.
-     */
-    @java.lang.Override
-    public boolean getPqEnabled() {
-      return instance.getPqEnabled();
-    }
-    /**
-     * <code>bool pq_enabled = 15 [json_name = "pqEnabled"];</code>
-     * @param value The pqEnabled to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPqEnabled(boolean value) {
-      copyOnWrite();
-      instance.setPqEnabled(value);
-      return this;
-    }
-    /**
-     * <code>bool pq_enabled = 15 [json_name = "pqEnabled"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPqEnabled() {
-      copyOnWrite();
-      instance.clearPqEnabled();
-      return this;
-    }
-
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.DemoSecurity)
   }
   @java.lang.Override
@@ -1443,12 +1389,11 @@ public  final class DemoSecurity extends
             "recoveryReadyMs_",
             "recoveryObjectsPending_",
             "networkGeneration_",
-            "pqEnabled_",
           };
           java.lang.String info =
-              "\u0000\u000f\u0000\u0000\u0001\u000f\u000f\u0000\u0003\u0000\u0001\u0007\u0002\u0007" +
+              "\u0000\u000e\u0000\u0000\u0001\u000e\u000e\u0000\u0003\u0000\u0001\u0007\u0002\u0007" +
               "\u0003\u0208\u0004\u0208\u0005\u021a\u0006\u021a\u0007\u021a\b\u0003\t\u0002\n\u0007" +
-              "\u000b\u0007\f\u0002\r\u0007\u000e\u0003\u000f\u0007";
+              "\u000b\u0007\f\u0002\r\u0007\u000e\u0003";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

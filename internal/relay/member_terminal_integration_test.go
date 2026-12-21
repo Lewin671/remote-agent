@@ -102,11 +102,11 @@ func TestInstalledMemberRemovalClosesOnlyThatOutputStream(t *testing.T) {
 	}
 	secret := make([]byte, 32)
 	_, _ = rand.Read(secret)
-	state, err := deviceauth.BuildMembershipState(parent, members, append(append([]string{}, parent.Core.Removed...), e.client.DeviceID), a.Secret, secret, a.Ed, uint64(time.Now().UnixMilli()))
+	state, err := deviceauth.BuildMembershipStatePQ(parent, members, append(append([]string{}, parent.Core.Removed...), e.client.DeviceID), a.MLKemPubs, a.Secret, secret, a.Ed, a.MLDSASeed, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}
-	lease, err := deviceauth.BuildLease(state, a.Ed, uint64(time.Now().UnixMilli()))
+	lease, err := deviceauth.BuildLeasePQ(state, a.Ed, a.MLDSASeed, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}

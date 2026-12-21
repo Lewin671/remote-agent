@@ -15,10 +15,10 @@ import (
 func TestLeaseRenewalPreservesPreparedRecoveryAndChain(t *testing.T) {
 	ts, parent, oldRecovery, c := recoveryFixture(t)
 	recoveryAPI := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, ts.url)
-	prepared := buildRecovery(t, parent, oldRecovery, 0x74)
+	prepared := buildRecovery(t, parent, oldRecovery, c.mlkemPubs, 0x74)
 	id := submitRecovery(t, recoveryAPI, prepared)
 	api := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, ts.url, withToken(ts.login(t, c.phoneEd, c.phoneID)))
-	l, err := deviceauth.BuildLease(parent, c.phoneEd, uint64(time.Now().UnixMilli()))
+	l, err := deviceauth.BuildLeasePQ(parent, c.phoneEd, c.phoneMLDSASeed, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}

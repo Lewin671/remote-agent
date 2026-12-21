@@ -263,7 +263,6 @@ func (e *Engine) syncSecurityStateFromEngine(ctx *StepContext, pushToTransport b
 	e.security.RecoveryStatusStale = snap.RecoveryStatusStale
 	e.security.RecoveryObjectsPending = snap.RecoveryObjectsPending
 	e.security.HasHandoffOffer = snap.HasHandoffOffer
-	e.security.PQEnabled = snap.PQEnabled
 	e.security.NetworkGen = snap.NetworkGen
 	e.security.VerifiedNetGen = snap.VerifiedNetGen
 
@@ -292,7 +291,6 @@ func (e *Engine) syncSecurityStateFromEngine(ctx *StepContext, pushToTransport b
 				SelfID:        ci.SelfID,
 				SelfEdPub:     ci.SelfEdPub,
 				SelfXPub:      ci.SelfXPub,
-				PQ:            ci.PQ,
 				PeerPSK:       ci.PeerPSK,
 				Members:       members,
 			}

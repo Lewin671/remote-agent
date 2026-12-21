@@ -23,12 +23,6 @@ public interface JoinPairingRequestOrBuilder extends
       getCodeBytes();
 
   /**
-   * <code>bytes joiner_public = 2 [json_name = "joinerPublic"];</code>
-   * @return The joinerPublic.
-   */
-  com.google.protobuf.ByteString getJoinerPublic();
-
-  /**
    * <code>.remoteagent.v1.DeviceKind joiner_kind = 3 [json_name = "joinerKind"];</code>
    * @return The enum numeric value on the wire for joinerKind.
    */
@@ -71,7 +65,7 @@ public interface JoinPairingRequestOrBuilder extends
 
   /**
    * <pre>
-   * For pairing_version == 2: 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
+   * 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
    * </pre>
    *
    * <code>bytes joiner_kem_enc = 7 [json_name = "joinerKemEnc"];</code>
@@ -81,7 +75,7 @@ public interface JoinPairingRequestOrBuilder extends
 
   /**
    * <pre>
-   * For pairing_version == 2: 32-byte joiner SAS nonce r_J.
+   * 32-byte joiner SAS nonce r_J.
    * </pre>
    *
    * <code>bytes joiner_nonce = 8 [json_name = "joinerNonce"];</code>

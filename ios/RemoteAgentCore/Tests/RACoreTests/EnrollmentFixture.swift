@@ -1,3 +1,4 @@
+import Corebind
 import Foundation
 import RAProto
 import SwiftProtobuf
@@ -6,6 +7,7 @@ import SwiftProtobuf
 
 private let testRegisterContext = "remote-agent/v1/register\u{0}"
 private let testPairApprovalContext = "remote-agent/v1/pair-approval\u{0}"
+private let testPQPairApprovalContext = "ra-pq/pair-approval"
 
 /// A synthetic authority phone backed by the Go `securityfixture` process and `MemorySecurityStoreV4`.
 final class SyntheticPhone: @unchecked Sendable {
@@ -47,22 +49,7 @@ final class SyntheticPhone: @unchecked Sendable {
         let edSeed = randomBytes(keySize)
         let edPub = try testEdPublicKey(edSeed)
         let devId = deviceId(publicKey: edPub)
-        var reg = PBDeviceRegistration()
-        reg.accountPublicKey = accountPub
-        reg.devicePublicKey = edPub
-        reg.kind = .client
-        reg.createdMs = Int64(Date().timeIntervalSince1970 * 1000)
-        let regBytes = try reg.serializedData()
-        let sig = try testEdSign(root, Data(testRegisterContext.utf8) + regBytes)
         let api = try TestApi(server: server, http: http)
-        var regReq = PBRegisterDeviceRequest()
-        regReq.protocolVersion = relayProtocolVersion
-        regReq.registration = regBytes
-        regReq.signature = sig
-        regReq.setupToken = setupToken
-        let regRes: PBRegisterDeviceResponse = try await api.unary("/remoteagent.v1.AuthService/RegisterDevice", regReq)
-        guard regRes.deviceID == devId else { throw TestFailure("registered deviceId mismatch") }
-
         let phoneAccount = Account(server: api.server, deviceId: devId, accountId: accountId)
         let (fixture, genesis) = try TestSecurity.initialize(
             phoneAccount,
@@ -70,12 +57,28 @@ final class SyntheticPhone: @unchecked Sendable {
             rootSeed: root,
             recovery: recoverySeed
         )
+        let rec = try fixture.record(member: devId)
+        var reg = PBDeviceRegistration()
+        reg.accountPublicKey = accountPub
+        reg.devicePublicKey = edPub
+        reg.kind = .client
+        reg.createdMs = Int64(Date().timeIntervalSince1970 * 1000)
+        let regBytes = try reg.serializedData()
+        let sig = try testEdSign(root, Data(testRegisterContext.utf8) + regBytes)
+        var regReq = PBRegisterDeviceRequest()
+        regReq.protocolVersion = relayProtocolVersion
+        regReq.registration = regBytes
+        regReq.signature = sig
+        regReq.setupToken = setupToken
+        regReq.deviceMlkemPublicKey = rec.mlkemPublic
+        let regRes: PBRegisterDeviceResponse = try await api.unary("/remoteagent.v1.AuthService/RegisterDevice", regReq)
+        guard regRes.deviceID == devId else { throw TestFailure("registered deviceId mismatch") }
+
         guard let store = fixture.store(devId) else { throw TestFailure("phone store missing") }
         let tok = try await testLoginWithStore(api: api, deviceId: devId, store: store).token
         var pinReq = PBPinSecurityDomainRequest()
         pinReq.genesisState = genesis
         let _: PBPinSecurityDomainResponse = try await api.unary("/remoteagent.v1.ClientService/PinSecurityDomain", pinReq, token: tok)
-        let rec = try fixture.record(member: devId)
         var leaseReq = PBPutSecurityStateRequest()
         leaseReq.lease = rec.lease
         let _: PBPutSecurityStateResponse = try await api.unary("/remoteagent.v1.ClientService/PutSecurityState", leaseReq, token: tok)
@@ -118,12 +121,19 @@ final class SyntheticPhone: @unchecked Sendable {
         approval.nonce = randomBytes(16)
         let approvalBytes = try approval.serializedData()
         let approvalSig = try testEdSign(authoritySeed, Data(testPairApprovalContext.utf8) + approvalBytes)
+        let authorityMLDSASeed = fixture.mldsaSeeds[account.deviceId] ?? Data()
+        var pqErr: NSError?
+        guard let approvalPqSig = CorebindMLDSA65Sign(authorityMLDSASeed, approvalBytes, testPQPairApprovalContext, &pqErr) else {
+            throw pqErr ?? TestFailure("missing authority ML-DSA seed")
+        }
 
         var req = PBRegisterDeviceRequest()
         req.protocolVersion = relayProtocolVersion
         req.registration = regBytes
         req.approval = approvalBytes
         req.approvalSignature = approvalSig
+        req.approvalPqSignature = approvalPqSig
+        req.deviceMlkemPublicKey = rec.mlkemPublic
         let res: PBRegisterDeviceResponse = try await api.unary("/remoteagent.v1.AuthService/RegisterDevice", req)
         guard res.deviceID == rec.member else { throw TestFailure("enrolled deviceId mismatch") }
 

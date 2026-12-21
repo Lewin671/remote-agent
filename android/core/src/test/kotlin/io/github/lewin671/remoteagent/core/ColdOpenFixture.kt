@@ -30,8 +30,13 @@ internal class ColdOpenFixture(val historySize: Int = 501) {
     private val contentSecret = vectors["content_secret_2"]!!.jsonPrimitive.content.unhex()
     private val phoneSeed = vectors["phone_seed"]!!.jsonPrimitive.content.unhex()
     private val phoneX = vectors["phone_x"]!!.jsonPrimitive.content.unhex()
+    private val phoneMLKem = vectors["phone_mlkem"]!!.jsonPrimitive.content.unhex()
+    private val phoneMLKemPub = vectors["phone_mlkem_pub"]!!.jsonPrimitive.content.unhex()
+    private val phoneMLDSA = vectors["phone_mldsa"]!!.jsonPrimitive.content.unhex()
+    private val phoneMLDSAPub = vectors["phone_mldsa_pub"]!!.jsonPrimitive.content.unhex()
     private val machineSeed = vectors["machine_seed"]!!.jsonPrimitive.content.unhex()
     private val machineX = vectors["machine_x"]!!.jsonPrimitive.content.unhex()
+    private val machineMLKem = vectors["machine_mlkem"]!!.jsonPrimitive.content.unhex()
     private val seed = ByteArray(32) { 6 }
     private val contentEpoch = parseStateContentEpochAndParent(addedRaw).first
 
@@ -51,6 +56,8 @@ internal class ColdOpenFixture(val historySize: Int = 501) {
         lease = leaseBytes,
         floorMs = now,
         contentKeys = listOf(contentEpoch to contentSecret),
+        deviceMLKemPub = phoneMLKemPub,
+        authorityMLDSAPub = phoneMLDSAPub,
     )
 
     fun newPhoneStore(): MemorySecurityStoreV4 = MemorySecurityStoreV4().apply {
@@ -60,6 +67,10 @@ internal class ColdOpenFixture(val historySize: Int = 501) {
             xPrivate = phoneX,
             xPublic = Corebind.x25519PublicKey(phoneX),
             recordBytes = recordBytes,
+            mlkemPrivate = phoneMLKem,
+            mlkemPublic = phoneMLKemPub,
+            mldsaPrivate = phoneMLDSA,
+            mldsaPublic = phoneMLDSAPub,
         )
     }
 
@@ -70,8 +81,8 @@ internal class ColdOpenFixture(val historySize: Int = 501) {
         states = listOf(genesisRaw, addedRaw),
         lease = leaseBytes,
         members = listOf(
-            Triple(phoneId, phoneSeed, phoneX),
-            Triple(machineId, machineSeed, machineX),
+            TestSecurity.VectorMember(phoneId, phoneSeed, phoneX, phoneMLKem),
+            TestSecurity.VectorMember(machineId, machineSeed, machineX, machineMLKem),
         ),
     )
 

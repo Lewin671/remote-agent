@@ -376,14 +376,14 @@ func TestSessionSnapshotQuotaDiskLowAndArchiveAccounting(t *testing.T) {
 	if err := ts.removeViaState(t, remIDs...); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := admin.DeleteMachineRecords(ctx, connect.NewRequest(&pb.DeleteMachineRecordsRequest{MachineId: m1ID})); err != nil {
+	if err := ts.deleteMachineRecords(t, admin, m1ID); err != nil {
 		t.Fatalf("DeleteMachineRecords m1: %v", err)
 	}
 	remAfterM1Delete := assertExactEventBytes("after m1 archive deletion")
 	if remAfterM1Delete == 0 {
 		t.Fatal("expected m2 event + snapshot bytes to remain after m1 deletion")
 	}
-	if _, err := admin.DeleteMachineRecords(ctx, connect.NewRequest(&pb.DeleteMachineRecordsRequest{MachineId: m2ID})); err != nil {
+	if err := ts.deleteMachineRecords(t, admin, m2ID); err != nil {
 		t.Fatalf("DeleteMachineRecords m2: %v", err)
 	}
 	if finalBytes := assertExactEventBytes("after m2 archive deletion"); finalBytes != 0 {

@@ -118,7 +118,7 @@ func startCancellationTestRelayWithOptions(t *testing.T, backend relay.Backend, 
 		t.Fatal(err)
 	}
 	machine.Endpoint.Close()
-	acct := &relay.Account{Server: http.URL, Root: authority.Root, DeviceSeed: ed.Seed(), DeviceID: machine.ID, Security: &relay.SecurityConfig{Pin: authority.Pin, XPrivate: x}}
+	acct := &relay.Account{Server: http.URL, Root: authority.Root, DeviceSeed: ed.Seed(), DeviceID: machine.ID, Security: &relay.SecurityConfig{Pin: authority.Pin, XPrivate: x, MLKemSeed: machine.MLKemSeed}}
 	if err := acct.Save(); err != nil {
 		t.Fatal(err)
 	}

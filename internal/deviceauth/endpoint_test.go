@@ -14,7 +14,7 @@ func TestEndpointInstallAndRecoveryBoundary(t *testing.T) {
 	phone, _ := g.Core.Member(g.Core.AuthorityID)
 	machine, machineEd, machineX := testMember(t, 0x44, devicesec.Machine)
 	secret2 := bytes.Repeat([]byte{0x55}, 32)
-	added, err := BuildState(g, []devicesec.Member{phone, machine}, nil, secret2, mustPrev(t, secret2, secret1), phoneEd, 1_700_000_100_000)
+	added, err := testBuildStateWithRawPrev(g, []devicesec.Member{phone, machine}, nil, secret2, mustPrev(t, secret2, secret1), phoneEd, 1_700_000_100_000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func TestEndpointInstallAndRecoveryBoundary(t *testing.T) {
 	newPhone, newPhoneEd, newPhoneX := testMember(t, 0x77, devicesec.Client)
 	var newRecoveryPub [32]byte
 	newRecoveryPub[0] = 0x88
-	rec, stmt, err := BuildRecovery(added, newPhone, []devicesec.Member{machine, newPhone}, bytes.Repeat([]byte{0x99}, 32), newPhoneEd, recovery, newRecoveryPub, 1_700_000_200_000)
+	rec, stmt, err := testBuildRecovery(added, newPhone, []devicesec.Member{machine, newPhone}, bytes.Repeat([]byte{0x99}, 32), newPhoneEd, recovery, newRecoveryPub, 1_700_000_200_000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,11 +83,11 @@ func TestHistoryVsLiveMembership(t *testing.T) {
 	phone, _ := g.Core.Member(g.Core.AuthorityID)
 	machine, machineEd, _ := testMember(t, 0x44, devicesec.Machine)
 	secret2 := bytes.Repeat([]byte{0x55}, 32)
-	added, err := BuildState(g, []devicesec.Member{phone, machine}, nil, secret2, mustPrev(t, secret2, secret1), phoneEd, 1_700_000_100_000)
+	added, err := testBuildStateWithRawPrev(g, []devicesec.Member{phone, machine}, nil, secret2, mustPrev(t, secret2, secret1), phoneEd, 1_700_000_100_000)
 	if err != nil {
 		t.Fatal(err)
 	}
-	removed, err := BuildState(added, []devicesec.Member{phone}, []string{machine.ID}, bytes.Repeat([]byte{0x66}, 32), mustPrev(t, bytes.Repeat([]byte{0x66}, 32), secret2), phoneEd, 1_700_000_200_000)
+	removed, err := testBuildStateWithRawPrev(added, []devicesec.Member{phone}, []string{machine.ID}, bytes.Repeat([]byte{0x66}, 32), mustPrev(t, bytes.Repeat([]byte{0x66}, 32), secret2), phoneEd, 1_700_000_200_000)
 	if err != nil {
 		t.Fatal(err)
 	}

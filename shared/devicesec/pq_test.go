@@ -353,6 +353,38 @@ func TestPQStateLifecycleTrimGrantsContentCommitAndTransitions(t *testing.T) {
 	}
 }
 
+func testBuildV3State(t *testing.T, c Core, prevSecret []byte, edPriv ed25519.PrivateKey) State {
+	t.Helper()
+	c.Version = StateVersionV3
+	sortMembers(c.Members)
+	sortStrings(c.Removed)
+	grants := make([]Grant, len(c.Members))
+	for i, m := range c.Members {
+		var enc [32]byte
+		copy(enc[:], testBytes(t, 32))
+		grants[i] = Grant{
+			Recipient: m.ID,
+			Enc:       enc,
+			Cipher:    testBytes(t, 48),
+		}
+	}
+	s := State{Core: c, Grants: grants, PrevSecret: bytes.Clone(prevSecret)}
+	sb, err := s.SigningBytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Signature = ed25519.Sign(edPriv, sb)
+	raw, err := s.MarshalBinary()
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := ParseState(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return parsed
+}
+
 func TestV3ToPQUpgradeAndDowngradeRejection(t *testing.T) {
 	acct := ID(testBytes(t, 32))
 	domain := testHash(t)
@@ -364,10 +396,7 @@ func TestV3ToPQUpgradeAndDowngradeRejection(t *testing.T) {
 	authM3, _ := NewMember(authEdPub, authX, Client)
 
 	secret1 := testBytes(t, 32)
-	var enc32, dh32 [32]byte
-	copy(enc32[:], testBytes(t, 32))
-	copy(dh32[:], testBytes(t, 32))
-	v3Genesis, err := NewStateForCoreWithDH(Core{
+	v3Genesis := testBuildV3State(t, Core{
 		Version:      StateVersionV3,
 		Account:      acct,
 		Domain:       domain,
@@ -377,16 +406,13 @@ func TestV3ToPQUpgradeAndDowngradeRejection(t *testing.T) {
 		AuthorityID:  authM3.ID,
 		RecoveryEd:   recEd1,
 		Members:      []Member{authM3},
-	}, secret1, nil, map[string]struct{ Enc, DH [32]byte }{authM3.ID: {Enc: enc32, DH: dh32}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb, _ := v3Genesis.SigningBytes()
-	v3Genesis.Signature = ed25519.Sign(authEdPriv, sb)
+	}, nil, authEdPriv)
 
-	// Build 3 -> 4 upgrade state.
+	// Build historical 3 -> 4 upgrade state.
 	authPQPub, authPQSign := testMLDSAKey(t)
+	authPQHash, _ := PQPubHashMLDSA65(authPQPub)
 	recPQPub, _ := testMLDSAKey(t)
+	recPQHash, _ := PQPubHashMLDSA65(recPQPub)
 	recEd2Pub, _, _ := ed25519.GenerateKey(rand.Reader)
 	var recEd2 [32]byte
 	copy(recEd2[:], recEd2Pub)
@@ -394,8 +420,23 @@ func TestV3ToPQUpgradeAndDowngradeRejection(t *testing.T) {
 	authMLKEMHash, _ := PQPubHashMLKEM768(authMLKEM)
 	secret2 := testBytes(t, 32)
 	prev2, _ := SealPrevSecret(secret2, secret1, rand.Reader)
+	v3Hash, _ := v3Genesis.Hash()
+	authM4 := authM3
+	authM4.MLKemPubHash = authMLKEMHash
 
-	upCore, _, err := NewPQUpgradeCore(v3Genesis, map[string]Hash{authM3.ID: authMLKEMHash}, authPQPub, recPQPub, recEd2, secret2, 2000)
+	upCore, _, err := PreparePQCore(Core{
+		Account:         acct,
+		Domain:          domain,
+		Epoch:           2,
+		Parent:          v3Hash,
+		ContentEpoch:    2,
+		IssuedAt:        2000,
+		AuthorityID:     authM3.ID,
+		AuthorityPQHash: authPQHash,
+		RecoveryEd:      recEd2,
+		RecoveryPQHash:  recPQHash,
+		Members:         []Member{authM4},
+	}, secret2)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -411,6 +452,44 @@ func TestV3ToPQUpgradeAndDowngradeRejection(t *testing.T) {
 	if err := VerifyTransitionWithPQ(v3Genesis, upState, nil, &keys); err != nil {
 		t.Fatalf("3->4 upgrade failed: %v", err)
 	}
+	// Verify historical v3 content secret can be derived backward via PrevSecret.
+	gotPrev, err := OpenPrevSecret(secret2, upState.PrevSecret)
+	if err != nil || !bytes.Equal(gotPrev, secret1) {
+		t.Fatalf("OpenPrevSecret across 3->4 boundary failed: %v", err)
+	}
+	// Verify subsequent 4 -> 4 transition continues cleanly from upgraded head.
+	hUp, _ := upState.Hash()
+	m2EdPub, _, _ := ed25519.GenerateKey(rand.Reader)
+	m2, _ := NewMemberPQ(m2EdPub, testBytes(t, 32), testBytes(t, MLKEM768PublicKeySize), Machine)
+	secret3 := testBytes(t, 32)
+	prev3, _ := SealPrevSecret(secret3, secret2, rand.Reader)
+	core3, _, err := PreparePQCore(Core{
+		Account:         acct,
+		Domain:          domain,
+		Epoch:           3,
+		Parent:          hUp,
+		ContentEpoch:    3,
+		IssuedAt:        2500,
+		AuthorityID:     authM3.ID,
+		AuthorityPQHash: authPQHash,
+		RecoveryEd:      recEd2,
+		RecoveryPQHash:  recPQHash,
+		Members:         []Member{authM4, m2},
+	}, secret3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s3, err := NewStateForCorePQ(core3, secret3, prev3, map[string]PQWrapKeyOutput{
+		authM4.ID: {Enc: testBytes(t, MLKEM768HybridEncSize), WrapKey: testBytes(t, 32)},
+		m2.ID:     {Enc: testBytes(t, MLKEM768HybridEncSize), WrapKey: testBytes(t, 32)},
+	}, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	signPQState(t, &s3, authEdPriv, authPQSign)
+	if err := VerifyTransitionWithPQ(upState, s3, nil, &keys); err != nil {
+		t.Fatalf("4->4 transition after 3->4 upgrade failed: %v", err)
+	}
 
 	// Negative: 3 -> 4 missing PrevSecret rejected.
 	badNoPrev := upState
@@ -422,8 +501,7 @@ func TestV3ToPQUpgradeAndDowngradeRejection(t *testing.T) {
 	}
 
 	// Negative: 4 -> 3 downgrade strictly rejected.
-	hUp, _ := upState.Hash()
-	downV3, err := NewStateForCoreWithDH(Core{
+	downV3 := testBuildV3State(t, Core{
 		Version:      StateVersionV3,
 		Account:      acct,
 		Domain:       domain,
@@ -434,12 +512,7 @@ func TestV3ToPQUpgradeAndDowngradeRejection(t *testing.T) {
 		AuthorityID:  authM3.ID,
 		RecoveryEd:   recEd2,
 		Members:      []Member{authM3},
-	}, testBytes(t, 32), prev2, map[string]struct{ Enc, DH [32]byte }{authM3.ID: {Enc: enc32, DH: dh32}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	dsb, _ := downV3.SigningBytes()
-	downV3.Signature = ed25519.Sign(authEdPriv, dsb)
+	}, prev2, authEdPriv)
 	if err := VerifyTransitionWithPQ(upState, downV3, nil, &keys); err == nil {
 		t.Fatal("accepted 4->3 downgrade transition")
 	}

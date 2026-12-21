@@ -23,24 +23,8 @@ public interface RevealPairingRequestOrBuilder extends
       getPairingIdBytes();
 
   /**
-   * <code>bytes initiator_public = 2 [json_name = "initiatorPublic"];</code>
-   * @return The initiatorPublic.
-   */
-  com.google.protobuf.ByteString getInitiatorPublic();
-
-  /**
    * <pre>
-   * Public PairTrustDescriptor. The pairing commitment must match it.
-   * </pre>
-   *
-   * <code>bytes trust = 3 [json_name = "trust"];</code>
-   * @return The trust.
-   */
-  com.google.protobuf.ByteString getTrust();
-
-  /**
-   * <pre>
-   * For pairing_version == 2: 32-byte initiator SAS nonce r_I.
+   * 32-byte initiator SAS nonce r_I matching the pre-committed commit.
    * </pre>
    *
    * <code>bytes initiator_nonce = 4 [json_name = "initiatorNonce"];</code>

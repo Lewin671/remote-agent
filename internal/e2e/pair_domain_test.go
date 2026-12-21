@@ -16,12 +16,15 @@ func TestPairDomainTrustIsCommittedBeforeReveal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	initiator := bytes.Repeat([]byte{5}, 32)
-	joiner := bytes.Repeat([]byte{6}, 32)
+	initiator := bytes.Repeat([]byte{5}, devicesec.MLKEM768PublicKeySize+32)
+	enc := bytes.Repeat([]byte{6}, devicesec.MLKEM768HybridEncSize)
 	ed := bytes.Repeat([]byte{7}, 32)
 	x := bytes.Repeat([]byte{8}, 32)
-	commit := devicesec.PairDomainCommit(initiator, trust)
-	transcript := devicesec.PairDomainTranscript("synthetic-pair", initiator, joiner, ed, x, 2, trust)
+	mlkem := bytes.Repeat([]byte{9}, devicesec.MLKEM768PublicKeySize)
+	var rI [32]byte
+	rI[0] = 0x33
+	commit := devicesec.PairPQCommit(initiator, trust, rI)
+	transcript := devicesec.PairPQTranscript("synthetic-pair", commit, initiator, trust, enc, 2, ed, x, mlkem)
 
 	other := p
 	other.Genesis[0] ^= 1
@@ -29,12 +32,18 @@ func TestPairDomainTrustIsCommittedBeforeReveal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if bytes.Equal(commit, devicesec.PairDomainCommit(initiator, changedTrust)) || bytes.Equal(transcript, devicesec.PairDomainTranscript("synthetic-pair", initiator, joiner, ed, x, 2, changedTrust)) {
+	changedCommit := devicesec.PairPQCommit(initiator, changedTrust, rI)
+	if bytes.Equal(commit, changedCommit) || bytes.Equal(transcript, devicesec.PairPQTranscript("synthetic-pair", changedCommit, initiator, changedTrust, enc, 2, ed, x, mlkem)) {
 		t.Fatal("genesis substitution did not alter commitment and SAS")
 	}
 	changedX := bytes.Clone(x)
 	changedX[0] ^= 1
-	if bytes.Equal(transcript, devicesec.PairDomainTranscript("synthetic-pair", initiator, joiner, ed, changedX, 2, trust)) {
-		t.Fatal("recipient key not bound")
+	if bytes.Equal(transcript, devicesec.PairPQTranscript("synthetic-pair", commit, initiator, trust, enc, 2, ed, changedX, mlkem)) {
+		t.Fatal("recipient X25519 key not bound")
+	}
+	changedMLKEM := bytes.Clone(mlkem)
+	changedMLKEM[0] ^= 1
+	if bytes.Equal(transcript, devicesec.PairPQTranscript("synthetic-pair", commit, initiator, trust, enc, 2, ed, x, changedMLKEM)) {
+		t.Fatal("recipient ML-KEM key not bound")
 	}
 }

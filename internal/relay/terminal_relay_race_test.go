@@ -254,7 +254,7 @@ func newTermRaceFixture(t *testing.T, streamID string) *termRaceFixture {
 	term := newRaceFakeTerminal()
 	ctx, cancel := context.WithCancel(context.Background())
 	link := transport.NewLink(ctx)
-	c.acct.Security = &SecurityConfig{XPrivate: keys.x}
+	c.acct.Security = &SecurityConfig{XPrivate: keys.x, MLKemSeed: keys.mlkemSeed}
 	c.r = &Relay{
 		backend:        &raceTermBackend{next: func() Terminal { return term }},
 		directLoopback: true,
@@ -273,7 +273,11 @@ func newTermRaceFixture(t *testing.T, streamID string) *termRaceFixture {
 	d := &dispatcher{ctx: ctx, cancel: cancel, link: link, endpoint: ep, security: c.security, acct: c.acct}
 
 	pin, _, _ := c.security.endpoint.Snapshot()
-	codec, err := peerwire.NewCodec(pin.Account, pin.Domain, hash, head.Core.Epoch, protocol.PeerVersion, false, nil)
+	psk, err := c.security.endpoint.PeerPSK()
+	if err != nil {
+		t.Fatal(err)
+	}
+	codec, err := peerwire.NewCodec(pin.Account, pin.Domain, hash, head.Core.Epoch, protocol.PeerVersion, psk)
 	if err != nil {
 		t.Fatal(err)
 	}

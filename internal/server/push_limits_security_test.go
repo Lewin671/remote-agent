@@ -305,7 +305,7 @@ func TestSecurityPushIsolatedFromRegularTrafficAndRetries(t *testing.T) {
 	// If head's RecoveryEd was overwritten or matches head, use head from fixture
 	// when curHead kept the rotated recovery key.
 	_ = head
-	rec := buildRecovery(t, curHead, oldRecovery, 0xaa)
+	rec := buildRecovery(t, curHead, oldRecovery, c.mlkemPubs, 0xaa)
 	pc := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, ts.url)
 	_ = submitRecovery(t, pc, rec)
 	if secSent.Load() != 1 {

@@ -39,7 +39,7 @@ func TestRetiredDirectChooserCannotReplaceCurrentPeer(t *testing.T) {
 		return &direct.Identity{ID: []byte(hex.EncodeToString(peerwire.Hash(pub)[:16])), Role: role, Sign: key, Box: box, Instance: make([]byte, 16), Boot: make([]byte, 32)}
 	}
 	self, peer := makeIdentity(2), makeIdentity(1)
-	codec, _ := peerwire.NewCodec("00000000000000000000000000000001", [32]byte{1}, [32]byte{2}, 1, protocol.PeerVersion, false, nil)
+	codec, _ := peerwire.NewCodec("00000000000000000000000000000001", [32]byte{1}, [32]byte{2}, 1, protocol.PeerVersion, bytes.Repeat([]byte{3}, 32))
 	makePeer := func(value byte) *directPeer {
 		connection := make([]byte, 16)
 		connection[0] = value
@@ -331,7 +331,7 @@ func TestLateProbePreservesEstablishedRealPionSession(t *testing.T) {
 			}
 
 			pin, head, selfID := c.security.endpoint.Snapshot()
-			c.acct.Security = &SecurityConfig{XPrivate: keys.x}
+			c.acct.Security = &SecurityConfig{XPrivate: keys.x, MLKemSeed: keys.mlkemSeed}
 			hash, err := head.Hash()
 			if err != nil {
 				t.Fatal(err)
@@ -391,15 +391,19 @@ func TestLateProbePreservesEstablishedRealPionSession(t *testing.T) {
 				Sign: daemonMember.EdPublic[:],
 				Box:  daemonBoxPub.Bytes(),
 			}
-			codec, err := peerwire.NewCodec(pin.Account, pin.Domain, hash, head.Core.Epoch, protocol.PeerVersion, false, nil)
+			psk, err := c.security.endpoint.PeerPSK()
 			if err != nil {
 				t.Fatal(err)
 			}
-			lease, err := deviceauth.BuildLease(head, keys.phone, head.Core.IssuedAt)
+			codec, err := peerwire.NewCodec(pin.Account, pin.Domain, hash, head.Core.Epoch, protocol.PeerVersion, psk)
 			if err != nil {
 				t.Fatal(err)
 			}
-			clientEndpoint, err := deviceauth.InitEndpoint("", pin, keys.states, make([]*devicesec.RecoveryStatement, len(keys.states)), clientID, keys.phone.Seed(), keys.phoneX, lease)
+			lease, err := deviceauth.BuildLeasePQ(head, keys.phone, keys.phoneMLDSASeed, head.Core.IssuedAt)
+			if err != nil {
+				t.Fatal(err)
+			}
+			clientEndpoint, err := deviceauth.InitEndpointPQ("", pin, keys.states, make([]*devicesec.RecoveryStatement, len(keys.states)), clientID, keys.phone.Seed(), keys.phoneX, keys.phoneMLKemSeed, lease)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -736,7 +740,7 @@ func TestDirectDualSentInteractiveDeduplicatesAndSharesResult(t *testing.T) {
 		c := &conn{r: r}
 		keys := initializeTestSecurityKeys(t, c)
 		pin, head, selfID := c.security.endpoint.Snapshot()
-		c.acct.Security = &SecurityConfig{XPrivate: keys.x}
+		c.acct.Security = &SecurityConfig{XPrivate: keys.x, MLKemSeed: keys.mlkemSeed}
 		hash, err := head.Hash()
 		if err != nil {
 			t.Fatal(err)
@@ -755,11 +759,11 @@ func TestDirectDualSentInteractiveDeduplicatesAndSharesResult(t *testing.T) {
 		defer ep.admission.close()
 
 		clientID := head.Core.AuthorityID
-		lease, err := deviceauth.BuildLease(head, keys.phone, head.Core.IssuedAt)
+		lease, err := deviceauth.BuildLeasePQ(head, keys.phone, keys.phoneMLDSASeed, head.Core.IssuedAt)
 		if err != nil {
 			t.Fatal(err)
 		}
-		clientEndpoint, err := deviceauth.InitEndpoint("", pin, keys.states, make([]*devicesec.RecoveryStatement, len(keys.states)), clientID, keys.phone.Seed(), keys.phoneX, lease)
+		clientEndpoint, err := deviceauth.InitEndpointPQ("", pin, keys.states, make([]*devicesec.RecoveryStatement, len(keys.states)), clientID, keys.phone.Seed(), keys.phoneX, keys.phoneMLKemSeed, lease)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -898,7 +902,7 @@ func setupDualAdmissionFixture(t *testing.T) (
 	c := &conn{r: r}
 	keys := initializeTestSecurityKeys(t, c)
 	pin, head, selfID := c.security.endpoint.Snapshot()
-	c.acct.Security = &SecurityConfig{XPrivate: keys.x}
+	c.acct.Security = &SecurityConfig{XPrivate: keys.x, MLKemSeed: keys.mlkemSeed}
 	hash, err := head.Hash()
 	if err != nil {
 		t.Fatal(err)
@@ -917,11 +921,11 @@ func setupDualAdmissionFixture(t *testing.T) (
 	t.Cleanup(ep.admission.close)
 
 	clientID := head.Core.AuthorityID
-	lease, err := deviceauth.BuildLease(head, keys.phone, head.Core.IssuedAt)
+	lease, err := deviceauth.BuildLeasePQ(head, keys.phone, keys.phoneMLDSASeed, head.Core.IssuedAt)
 	if err != nil {
 		t.Fatal(err)
 	}
-	clientEndpoint, err = deviceauth.InitEndpoint("", pin, keys.states, make([]*devicesec.RecoveryStatement, len(keys.states)), clientID, keys.phone.Seed(), keys.phoneX, lease)
+	clientEndpoint, err = deviceauth.InitEndpointPQ("", pin, keys.states, make([]*devicesec.RecoveryStatement, len(keys.states)), clientID, keys.phone.Seed(), keys.phoneX, keys.phoneMLKemSeed, lease)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1606,7 +1610,7 @@ func TestDirectReceiveDoesNotDropFramesUnderManagerLockContention(t *testing.T) 
 	_, _ = rand.Read(peer.Instance)
 	_, _ = rand.Read(peer.Boot)
 
-	codec, err := peerwire.NewCodec("00000000000000000000000000000001", [32]byte{1}, [32]byte{2}, 1, protocol.PeerVersion, false, nil)
+	codec, err := peerwire.NewCodec("00000000000000000000000000000001", [32]byte{1}, [32]byte{2}, 1, protocol.PeerVersion, bytes.Repeat([]byte{3}, 32))
 	if err != nil {
 		t.Fatal(err)
 	}

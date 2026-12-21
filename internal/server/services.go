@@ -47,7 +47,7 @@ func checkEnvelope(env *pb.Envelope, want *pb.Header) (*pb.Header, error) {
 		return nil, invalid("malformed envelope header")
 	}
 	if want.Kind == pb.PayloadKind_PAYLOAD_KIND_PAIRING {
-		if h.Version != e2e.Version && h.Version != e2e.VersionPQ {
+		if h.Version != e2e.Version {
 			return nil, invalid("unsupported envelope version %d", h.Version)
 		}
 	} else if h.Version != uint32(devicesec.Version) {
@@ -116,9 +116,9 @@ func (a *authService) RegisterDevice(ctx context.Context, req *connect.Request[p
 		undo()
 		return nil, connect.NewError(connect.CodePermissionDenied, err)
 	}
-	if len(req.Msg.DeviceMlkemPublicKey) != 0 && len(req.Msg.DeviceMlkemPublicKey) != devicesec.MLKEM768PublicKeySize {
+	if len(req.Msg.DeviceMlkemPublicKey) != devicesec.MLKEM768PublicKeySize {
 		undo()
-		return nil, invalid("device_mlkem_public_key must be 0 or %d bytes", devicesec.MLKEM768PublicKeySize)
+		return nil, invalid("device_mlkem_public_key must be %d bytes", devicesec.MLKEM768PublicKeySize)
 	}
 	sig := req.Msg.Signature
 	if sig == nil {

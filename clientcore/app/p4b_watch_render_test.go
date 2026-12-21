@@ -286,7 +286,7 @@ func setupOnlineStatusMachines(t *testing.T, ids ...string) *Core {
 	for _, id := range ids {
 		machines = append(machines, testrelay.DemoMachine(id, true, 0, &v1.MachineMeta{
 			Hostname:        "Host-" + id,
-			ProtocolVersion: 18,
+			ProtocolVersion: 19,
 			Capabilities:    &v1.MachineCapabilities{MachineStatus: true},
 		}))
 	}
@@ -507,7 +507,7 @@ func TestCrossScreenRenderPropagationMatrix(t *testing.T) {
 		[]*v1.Machine{
 			fx.MachineWire(fx.M1, true, 0, &v1.MachineMeta{
 				Hostname:        "Mac1",
-				ProtocolVersion: 18,
+				ProtocolVersion: 19,
 				Agents:          []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}},
 			}),
 		},
@@ -888,7 +888,7 @@ func TestCrossScreenRenderPropagationMatrix(t *testing.T) {
 	})
 	pageOps := testrelay.MustFindRefreshOps(t, bPageReady.Effects)
 	deliverAppRefreshGuarded(t, gPage, nowMs+30, pageOps,
-		[]*v1.Machine{fxPage.MachineWire(fxPage.M1, true, 0, &v1.MachineMeta{Hostname: "Mac1", ProtocolVersion: 18})},
+		[]*v1.Machine{fxPage.MachineWire(fxPage.M1, true, 0, &v1.MachineMeta{Hostname: "Mac1", ProtocolVersion: 19})},
 		[]*v1.RemoteSession{fxPage.SessionWire("s1", fxPage.M1, 1, 0, 0, &v1.Session{Id: "s1", Cwd: "/repo", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING}, nil)},
 		nil,
 		&v1.SessionCursor{EndedMs: nowMs, SessionId: "s1"},
@@ -987,7 +987,7 @@ func TestCrossScreenRenderPropagationMatrix(t *testing.T) {
 		NowMs:  laterMs + 10,
 		MonoMs: 3_010,
 		Domain: testrelay.MachineUpdatedFrame(legID,
-			fx.MachineWire(fx.M1, false, 0, &v1.MachineMeta{Hostname: "Mac1-Renamed", ProtocolVersion: 18}),
+			fx.MachineWire(fx.M1, false, 0, &v1.MachineMeta{Hostname: "Mac1-Renamed", ProtocolVersion: 19}),
 		),
 	})
 
@@ -1070,6 +1070,13 @@ func TestDeviceRemovedPostSecurityEvictsSchedulesAndRendersSameStep(t *testing.T
 	h := newP4ASecHarness(t, true)
 	h.rpcHandler = func(eff *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
 		switch eff.Method {
+		case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES:
+			return okRPC(eff.OpId, &v1.ListDevicesResponse{
+				Devices: []*v1.Device{
+					{Id: h.selfID, Kind: v1.DeviceKind_DEVICE_KIND_CLIENT, MlkemPublicKey: h.selfActor.mlkemPub},
+					{Id: h.machineID, Kind: v1.DeviceKind_DEVICE_KIND_MACHINE},
+				},
+			})
 		case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES:
 			return h.getStatesResp(eff)
 		case corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_SECURITY_STATE:
@@ -1168,7 +1175,7 @@ func TestExitResetCancelsMachinePollsAndMonotonicGeneration(t *testing.T) {
 		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
 			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
 				Machines: []*corev1.DemoMachine{testrelay.DemoMachine("m-1", true, 0, &v1.MachineMeta{
-					Hostname: "Host-m-1", ProtocolVersion: 18, Capabilities: &v1.MachineCapabilities{MachineStatus: true},
+					Hostname: "Host-m-1", ProtocolVersion: 19, Capabilities: &v1.MachineCapabilities{MachineStatus: true},
 				})},
 				Security: &corev1.DemoSecurity{
 					IsMember: true, SelfDeviceId: "dev-1", AuthorityDeviceId: "dev-1",
@@ -1454,6 +1461,13 @@ func TestRemovedMachineSessionAndDemoReplaceCleanWatchesAndVisibleStack(t *testi
 	h := newP4ASecHarness(t, true)
 	h.rpcHandler = func(eff *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
 		switch eff.Method {
+		case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES:
+			return okRPC(eff.OpId, &v1.ListDevicesResponse{
+				Devices: []*v1.Device{
+					{Id: h.selfID, Kind: v1.DeviceKind_DEVICE_KIND_CLIENT, MlkemPublicKey: h.selfActor.mlkemPub},
+					{Id: h.machineID, Kind: v1.DeviceKind_DEVICE_KIND_MACHINE},
+				},
+			})
 		case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES:
 			return h.getStatesResp(eff)
 		case corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_SECURITY_STATE:
@@ -1529,7 +1543,7 @@ func TestRemovedMachineSessionAndDemoReplaceCleanWatchesAndVisibleStack(t *testi
 				ReplaceMachines: true,
 				ReplaceSessions: true,
 				Machines: []*corev1.DemoMachine{testrelay.DemoMachine("m-new", true, 0, &v1.MachineMeta{
-					Hostname: "New", ProtocolVersion: 18, Capabilities: &v1.MachineCapabilities{MachineStatus: true},
+					Hostname: "New", ProtocolVersion: 19, Capabilities: &v1.MachineCapabilities{MachineStatus: true},
 				})},
 				Security: &corev1.DemoSecurity{
 					IsMember: true, SelfDeviceId: "dev-1", AuthorityDeviceId: "dev-1",

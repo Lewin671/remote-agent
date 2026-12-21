@@ -63,14 +63,14 @@ func buildRecoveryVector(t *testing.T) recoveryVector {
 	phone, _ := g.Core.Member(g.Core.AuthorityID)
 	machine, _, machineX := testMember(t, 0x44, devicesec.Machine)
 	secret2 := bytes.Repeat([]byte{0x55}, 32)
-	parent, err := BuildState(g, []devicesec.Member{phone, machine}, nil, secret2, mustPrev(t, secret2, secret1), phoneEd, 1_700_000_100_000)
+	parent, err := testBuildStateWithRawPrev(g, []devicesec.Member{phone, machine}, nil, secret2, mustPrev(t, secret2, secret1), phoneEd, 1_700_000_100_000)
 	if err != nil {
 		t.Fatal(err)
 	}
 	newPhone, newPhoneEd, newPhoneX := testMember(t, 0x77, devicesec.Client)
 	var newRecoveryPub [32]byte
 	newRecoveryPub[0] = 0x88
-	recoveryState, stmt, err := BuildRecovery(parent, newPhone, []devicesec.Member{machine, newPhone}, bytes.Repeat([]byte{0x99}, 32), newPhoneEd, recovery, newRecoveryPub, 1_700_000_200_000)
+	recoveryState, stmt, err := testBuildRecovery(parent, newPhone, []devicesec.Member{machine, newPhone}, bytes.Repeat([]byte{0x99}, 32), newPhoneEd, recovery, newRecoveryPub, 1_700_000_200_000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +105,7 @@ func buildRecoveryWithRemovedParentVector(t *testing.T) recoveryChainVector {
 	newPhone, newPhoneEd, newPhoneX := testMember(t, 0x77, devicesec.Client)
 	var newRecoveryPub [32]byte
 	newRecoveryPub[0] = 0x88
-	recoveryState, stmt, err := BuildRecovery(parent, newPhone, []devicesec.Member{machine, newPhone}, bytes.Repeat([]byte{0x99}, 32), newPhoneEd, recovery, newRecoveryPub, 1_700_000_200_000)
+	recoveryState, stmt, err := testBuildRecovery(parent, newPhone, []devicesec.Member{machine, newPhone}, bytes.Repeat([]byte{0x99}, 32), newPhoneEd, recovery, newRecoveryPub, 1_700_000_200_000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,12 +144,12 @@ func buildChainVector(t *testing.T) chainVector {
 	renew3 := mustRotate(t, removed, secret4, phoneEd, 1_700_000_350_000)
 	var newRecovery [32]byte
 	newRecovery[0] = 0x91
-	rotated, err := BuildRecoveryKeyRotation(renew3, secret4, newRecovery, phoneEd, 1_700_000_400_000)
+	rotated, err := testBuildRecoveryKeyRotation(renew3, secret4, newRecovery, phoneEd, 1_700_000_400_000)
 	if err != nil {
 		t.Fatal(err)
 	}
 	forkMachine, _, _ := testMember(t, 0x99, devicesec.Machine)
-	fork, err := BuildPairState(g, forkMachine, forkMachine.XPublic[:], secret1, bytes.Repeat([]byte{0x77}, 32), phoneEd, 1_700_000_100_000)
+	fork, err := testBuildPairState(g, forkMachine, forkMachine.XPublic[:], secret1, bytes.Repeat([]byte{0x77}, 32), phoneEd, 1_700_000_100_000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -214,30 +214,21 @@ func TestRecoveryVector(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	machineX := mustHex(t, v.MachineX)
-	var machine devicesec.Member
-	for _, m := range rec.Core.Members {
-		if m.Kind == devicesec.Machine {
-			machine = m
-		}
-	}
-	if _, err := OpenGrant(pin, rec, machine.ID, machineX); err != nil {
-		t.Fatalf("retained machine grant: %v", err)
+	if _, err := verifyChain(pin, []devicesec.State{genesis, parent, rec}, []*devicesec.RecoveryStatement{nil, nil, &stmt}); err != nil {
+		t.Fatalf("historical v3 recovery chain verification failed: %v", err)
 	}
 	oldPhone := parent.Core.AuthorityID
-	if _, err := OpenGrant(pin, rec, oldPhone, bytes.Repeat([]byte{1}, 32)); err == nil {
-		t.Fatal("old authority still has a grant")
+	if _, ok := rec.Core.Member(oldPhone); ok {
+		t.Fatal("old authority still present after recovery")
 	}
+	// v3 head must be rejected by InitEndpointPQ.
 	newSeed := mustHex(t, v.NewPhoneSeed)
 	newX := mustHex(t, v.NewPhoneX)
 	newID := devicesec.ID(ed25519.NewKeyFromSeed(newSeed).Public().(ed25519.PublicKey))
-	ep, err := initTestEndpoint("", pin, []devicesec.State{genesis, parent, rec}, []*devicesec.RecoveryStatement{nil, nil, &stmt}, newID, newSeed, newX)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer ep.Close()
-	if _, err := ep.ContentSecret(parent.Core.ContentEpoch); err != ErrUnavailable {
-		t.Fatalf("new phone read pre-recovery content: %v", err)
+	mlkemSeed, _ := testMLKemForEdSeed(newSeed)
+	if ep, err := InitEndpointPQ("", pin, []devicesec.State{genesis, parent, rec}, []*devicesec.RecoveryStatement{nil, nil, &stmt}, newID, newSeed, newX, mlkemSeed); err == nil {
+		ep.Close()
+		t.Fatal("InitEndpointPQ accepted v3 recovery head")
 	}
 }
 
@@ -297,16 +288,13 @@ func TestRecoveryWithRemovedParentVector(t *testing.T) {
 	if !slices.Contains(rec.Core.Removed, v.RemovedID) || !slices.Contains(rec.Core.Removed, parent.Core.AuthorityID) {
 		t.Fatalf("recovery removed = %v, want the accumulated %s and the old authority", rec.Core.Removed, v.RemovedID)
 	}
-	newSeed := mustHex(t, v.NewPhoneSeed)
-	newX := mustHex(t, v.NewPhoneX)
-	newID := devicesec.ID(ed25519.NewKeyFromSeed(newSeed).Public().(ed25519.PublicKey))
 	chain := append(append([]devicesec.State{}, states...), rec)
 	chainProofs := append(append([]*devicesec.RecoveryStatement{}, proofs...), &stmt)
-	ep, err := initTestEndpoint("", pin, chain, chainProofs, newID, newSeed, newX)
-	if err != nil {
-		t.Fatal(err)
+	if _, err := verifyChain(pin, chain, chainProofs); err != nil {
+		t.Fatalf("historical v3 recovery chain with removed parent failed: %v", err)
 	}
-	defer ep.Close()
+	_ = v.NewPhoneSeed
+	_ = v.NewPhoneX
 }
 
 func TestChainVector(t *testing.T) {

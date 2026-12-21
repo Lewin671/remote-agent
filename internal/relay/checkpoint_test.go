@@ -91,7 +91,7 @@ func TestExpiredLeasePausesEveryContentPublisherUntilRenewed(t *testing.T) {
 	if _, err := endpoint.ContentSecret(head.Core.ContentEpoch); err != nil {
 		t.Fatal(err)
 	}
-	renewed, err := deviceauth.BuildLease(head, keys.phone, expired)
+	renewed, err := deviceauth.BuildLeasePQ(head, keys.phone, keys.phoneMLDSASeed, expired)
 	if err != nil {
 		t.Fatal(err)
 	}

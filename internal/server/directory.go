@@ -224,9 +224,8 @@ func (c *clientService) ListDevices(ctx context.Context, req *connect.Request[pb
 	}
 	t.hub.stampSeen(ds...)
 	return connect.NewResponse(&pb.ListDevicesResponse{
-		Devices:          ds,
-		CurrentDeviceId:  deviceFrom(ctx).id,
-		PqStateSupported: true,
+		Devices:         ds,
+		CurrentDeviceId: deviceFrom(ctx).id,
 	}), nil
 }
 
@@ -285,6 +284,9 @@ func (c *clientService) PutDevicePQKeys(ctx context.Context, req *connect.Reques
 	}
 	if err != nil {
 		return nil, internal(err)
+	}
+	if !head.Core.IsPQ() {
+		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("post-quantum security state required"))
 	}
 	member, ok := head.Core.Member(d.id)
 	if !ok || !bytes.Equal(member.EdPublic[:], d.publicKey) {

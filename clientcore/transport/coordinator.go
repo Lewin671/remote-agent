@@ -63,7 +63,6 @@ type CoordSecuritySnapshot struct {
 	SelfID        string
 	SelfEdPub     [32]byte
 	SelfXPub      [32]byte
-	PQ            bool // head is a PQ state: a codec needs PeerPSK, so none is built while it is still locked
 	PeerPSK       []byte
 	Members       []CoordMember
 }
@@ -780,6 +779,7 @@ func (c *Coordinator) stepProbeTrackers(now int64) {
 // OnSecuritySnapshot installs a verified directory/lease/codec snapshot.
 func (c *Coordinator) OnSecuritySnapshot(now int64, snap CoordSecuritySnapshot) []CoordEffect {
 	prevSelfX := c.snap.SelfXPub
+	prevCodecReady := c.codec != nil
 	c.snap = snap
 	c.hasSnap = true
 	if prevSelfX != snap.SelfXPub {
@@ -805,6 +805,14 @@ func (c *Coordinator) OnSecuritySnapshot(now int64, snap CoordSecuritySnapshot) 
 		}
 	}
 	c.rebuildCodec()
+	if !prevCodecReady && c.codec != nil {
+		// Rounds attempted while the PQ PeerPSK was still unlocking failed locally
+		// before touching the network; clear that synthetic backoff so discovery
+		// starts immediately once the codec becomes ready.
+		clear(c.engine.retryAfter)
+		clear(c.engine.failureCount)
+		clear(c.engine.failures)
+	}
 
 	c.handleEngine(now, SecuritySynced{
 		Member:        snap.Member,
@@ -859,7 +867,7 @@ func (c *Coordinator) rebuildCodec() {
 		c.codec = nil
 		return
 	}
-	codec, err := peerwire.NewCodec(c.snap.Account, c.snap.Domain, c.snap.HeadHash, c.snap.Epoch, c.cfg.ProtocolVersion, c.snap.PQ, c.snap.PeerPSK)
+	codec, err := peerwire.NewCodec(c.snap.Account, c.snap.Domain, c.snap.HeadHash, c.snap.Epoch, c.cfg.ProtocolVersion, c.snap.PeerPSK)
 	if err != nil {
 		c.codec = nil
 		return

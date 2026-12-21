@@ -358,7 +358,7 @@ public  final class RegisterDeviceRequest extends
   /**
    * <pre>
    * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval"), required when
-   * the account's current security head is PQ (StateVersionPQ).
+   * registering a device to an existing account.
    * </pre>
    *
    * <code>bytes approval_pq_signature = 8 [json_name = "approvalPqSignature"];</code>
@@ -371,7 +371,7 @@ public  final class RegisterDeviceRequest extends
   /**
    * <pre>
    * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval"), required when
-   * the account's current security head is PQ (StateVersionPQ).
+   * registering a device to an existing account.
    * </pre>
    *
    * <code>bytes approval_pq_signature = 8 [json_name = "approvalPqSignature"];</code>
@@ -385,7 +385,7 @@ public  final class RegisterDeviceRequest extends
   /**
    * <pre>
    * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval"), required when
-   * the account's current security head is PQ (StateVersionPQ).
+   * registering a device to an existing account.
    * </pre>
    *
    * <code>bytes approval_pq_signature = 8 [json_name = "approvalPqSignature"];</code>
@@ -399,8 +399,8 @@ public  final class RegisterDeviceRequest extends
   private com.google.protobuf.ByteString deviceMlkemPublicKey_;
   /**
    * <pre>
-   * Optional 1184-byte ML-KEM-768 public key of the registering device, seeded
-   * into the relay PQ key directory at registration time.
+   * 1184-byte ML-KEM-768 public key of the registering device, seeded into the
+   * relay PQ key directory at registration time.
    * </pre>
    *
    * <code>bytes device_mlkem_public_key = 9 [json_name = "deviceMlkemPublicKey"];</code>
@@ -412,8 +412,8 @@ public  final class RegisterDeviceRequest extends
   }
   /**
    * <pre>
-   * Optional 1184-byte ML-KEM-768 public key of the registering device, seeded
-   * into the relay PQ key directory at registration time.
+   * 1184-byte ML-KEM-768 public key of the registering device, seeded into the
+   * relay PQ key directory at registration time.
    * </pre>
    *
    * <code>bytes device_mlkem_public_key = 9 [json_name = "deviceMlkemPublicKey"];</code>
@@ -426,8 +426,8 @@ public  final class RegisterDeviceRequest extends
   }
   /**
    * <pre>
-   * Optional 1184-byte ML-KEM-768 public key of the registering device, seeded
-   * into the relay PQ key directory at registration time.
+   * 1184-byte ML-KEM-768 public key of the registering device, seeded into the
+   * relay PQ key directory at registration time.
    * </pre>
    *
    * <code>bytes device_mlkem_public_key = 9 [json_name = "deviceMlkemPublicKey"];</code>
@@ -876,7 +876,7 @@ public  final class RegisterDeviceRequest extends
     /**
      * <pre>
      * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval"), required when
-     * the account's current security head is PQ (StateVersionPQ).
+     * registering a device to an existing account.
      * </pre>
      *
      * <code>bytes approval_pq_signature = 8 [json_name = "approvalPqSignature"];</code>
@@ -889,7 +889,7 @@ public  final class RegisterDeviceRequest extends
     /**
      * <pre>
      * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval"), required when
-     * the account's current security head is PQ (StateVersionPQ).
+     * registering a device to an existing account.
      * </pre>
      *
      * <code>bytes approval_pq_signature = 8 [json_name = "approvalPqSignature"];</code>
@@ -904,7 +904,7 @@ public  final class RegisterDeviceRequest extends
     /**
      * <pre>
      * ML-DSA-65 signature over approval (ctx="ra-pq/pair-approval"), required when
-     * the account's current security head is PQ (StateVersionPQ).
+     * registering a device to an existing account.
      * </pre>
      *
      * <code>bytes approval_pq_signature = 8 [json_name = "approvalPqSignature"];</code>
@@ -918,8 +918,8 @@ public  final class RegisterDeviceRequest extends
 
     /**
      * <pre>
-     * Optional 1184-byte ML-KEM-768 public key of the registering device, seeded
-     * into the relay PQ key directory at registration time.
+     * 1184-byte ML-KEM-768 public key of the registering device, seeded into the
+     * relay PQ key directory at registration time.
      * </pre>
      *
      * <code>bytes device_mlkem_public_key = 9 [json_name = "deviceMlkemPublicKey"];</code>
@@ -931,8 +931,8 @@ public  final class RegisterDeviceRequest extends
     }
     /**
      * <pre>
-     * Optional 1184-byte ML-KEM-768 public key of the registering device, seeded
-     * into the relay PQ key directory at registration time.
+     * 1184-byte ML-KEM-768 public key of the registering device, seeded into the
+     * relay PQ key directory at registration time.
      * </pre>
      *
      * <code>bytes device_mlkem_public_key = 9 [json_name = "deviceMlkemPublicKey"];</code>
@@ -946,8 +946,8 @@ public  final class RegisterDeviceRequest extends
     }
     /**
      * <pre>
-     * Optional 1184-byte ML-KEM-768 public key of the registering device, seeded
-     * into the relay PQ key directory at registration time.
+     * 1184-byte ML-KEM-768 public key of the registering device, seeded into the
+     * relay PQ key directory at registration time.
      * </pre>
      *
      * <code>bytes device_mlkem_public_key = 9 [json_name = "deviceMlkemPublicKey"];</code>

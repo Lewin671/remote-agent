@@ -137,17 +137,31 @@ class SecurityStoreV4Test {
         assertFalse(store.upgradeNoticeActive())
 
         val xPub = store.generateKey(SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_X, "", persist = true)
+        val mlkemPub = store.generateKey(SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_MLKEM, "", persist = true)
+        val info = "test-info".toByteArray()
+        val label = "test-label".toByteArray()
         val pairs = store.encapsulate(
             listOf(
                 SecurityEncapsulateRecipient.newBuilder()
                     .setMemberId("m-1")
                     .setXPublic(ByteString.copyFrom(xPub))
+                    .setMlkemPublic(ByteString.copyFrom(mlkemPub))
+                    .setInfo(ByteString.copyFrom(info))
+                    .setExportLabel(ByteString.copyFrom(label))
                     .build(),
             ),
         )
         assertEquals(1, pairs.size)
-        val agree = store.agreeKey(SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_X, "", pairs[0].enc.toByteArray())
-        assertArrayEquals(pairs[0].dh.toByteArray(), agree)
+        val agree = store.agreeKey(
+            SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_X,
+            "",
+            pairs[0].enc.toByteArray(),
+            SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_MLKEM,
+            "",
+            info,
+            label,
+        )
+        assertArrayEquals(pairs[0].exportedKey.toByteArray(), agree)
     }
 
     @Test

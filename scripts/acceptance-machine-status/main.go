@@ -64,7 +64,7 @@ func main() {
 	auth, err := remoteclient.NewAuthority(ctx, server, read(filepath.Join(dir, "setup-token")))
 	must(err)
 	if len(os.Args) > 1 && os.Args[1] == "--subscriptions-only" {
-		endpoint, e := deviceauth.InitEndpoint("", auth.Pin, auth.States, auth.Proofs, auth.Member.ID, auth.Ed.Seed(), auth.X, auth.Lease)
+		endpoint, e := deviceauth.InitEndpointPQ("", auth.Pin, auth.States, auth.Proofs, auth.Member.ID, auth.Ed.Seed(), auth.X, auth.MLKemSeed, auth.Lease)
 		must(e)
 		defer endpoint.Close()
 		c := remoteclient.NewClient(server, auth.Token, auth.Member.ID, endpoint)
@@ -98,10 +98,10 @@ func main() {
 	must(updater.EnsureState(home))
 	must(os.Setenv("REMOTE_AGENT_HOME", home))
 	must(machine.Endpoint.Save(filepath.Join(home, "security-v4.db")))
-	acct := &relay.Account{Server: server, Root: auth.Root, DeviceSeed: ed.Seed(), DeviceID: machine.ID, Security: &relay.SecurityConfig{Pin: auth.Pin, XPrivate: x}}
+	acct := &relay.Account{Server: server, Root: auth.Root, DeviceSeed: ed.Seed(), DeviceID: machine.ID, Security: &relay.SecurityConfig{Pin: auth.Pin, XPrivate: x, MLKemSeed: machine.MLKemSeed}}
 	must(acct.Save())
 	machine.Endpoint.Close()
-	phone, err := deviceauth.InitEndpoint("", auth.Pin, auth.States, auth.Proofs, auth.Member.ID, auth.Ed.Seed(), auth.X, auth.Lease)
+	phone, err := deviceauth.InitEndpointPQ("", auth.Pin, auth.States, auth.Proofs, auth.Member.ID, auth.Ed.Seed(), auth.X, auth.MLKemSeed, auth.Lease)
 	must(err)
 	defer phone.Close()
 	client := remoteclient.NewClient(server, auth.Token, auth.Member.ID, phone)

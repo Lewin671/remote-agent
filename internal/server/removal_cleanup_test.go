@@ -28,11 +28,11 @@ func TestCommittedRemovalRevokesStreamsWhenLeaseWriteFails(t *testing.T) {
 	}
 	secret := make([]byte, 32)
 	secret[0] = 97
-	next, err := deviceauth.BuildMembershipState(parent, members, append(parent.Core.Removed, mid), c.secret, secret, c.phoneEd, uint64(time.Now().UnixMilli()))
+	next, err := deviceauth.BuildMembershipStatePQ(parent, members, append(parent.Core.Removed, mid), c.mlkemPubs, c.secret, secret, c.phoneEd, c.phoneMLDSASeed, uint64(time.Now().UnixMilli()))
 	if err != nil {
 		t.Fatal(err)
 	}
-	lease, err := deviceauth.BuildLease(next, c.phoneEd, next.Core.IssuedAt)
+	lease, err := deviceauth.BuildLeasePQ(next, c.phoneEd, c.phoneMLDSASeed, next.Core.IssuedAt)
 	if err != nil {
 		t.Fatal(err)
 	}

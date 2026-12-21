@@ -10,7 +10,6 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
-	"flag"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -33,8 +32,6 @@ import (
 	"google.golang.org/protobuf/proto"
 	_ "modernc.org/sqlite"
 )
-
-var updateV3Snapshot = flag.Bool("update-v3-snapshot", false, "regenerate frozen v3 snapshot fixture in testdata/pq_v3_snapshot")
 
 const frozenV3SnapshotDir = "testdata/pq_v3_snapshot"
 
@@ -124,313 +121,6 @@ func envToWire(t *testing.T, e *pb.Envelope) devicesec.Wire {
 	return w
 }
 
-func writeFrozenV3Snapshot(t *testing.T) {
-	t.Helper()
-	if err := os.MkdirAll(frozenV3SnapshotDir, 0755); err != nil {
-		t.Fatal(err)
-	}
-	tmp := t.TempDir()
-	relayDB := filepath.Join(tmp, "relay.db")
-	daemonDB := filepath.Join(tmp, "security-v4.db")
-
-	srv, err := server.New(server.Config{DBPath: relayDB, SetupToken: "fixture-setup-token"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	hs := httptest.NewServer(srv.Handler())
-	defer hs.Close()
-
-	ctx := context.Background()
-	authAPI := remoteagentv1connect.NewAuthServiceClient(http.DefaultClient, hs.URL)
-
-	// Deterministic synthetic v3 identities (no real keys or hostnames).
-	root := deterministicSeed("account-root")
-	acctKeys, err := e2e.Derive(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	acctPub := acctKeys.AccountPublicKey()
-	acctID := e2e.AccountID(acctPub)
-
-	authEd := ed25519.NewKeyFromSeed(deterministicSeed("authority-ed"))
-	authXPriv := deterministicSeed("authority-x")
-	authXPub, err := deviceauth.XPublic(authXPriv)
-	if err != nil {
-		t.Fatal(err)
-	}
-	authMember, err := devicesec.NewMember(authEd.Public().(ed25519.PublicKey), authXPub, devicesec.Client)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	machEd := ed25519.NewKeyFromSeed(deterministicSeed("machine-ed"))
-	machXPriv := deterministicSeed("machine-x")
-	machXPub, err := deviceauth.XPublic(machXPriv)
-	if err != nil {
-		t.Fatal(err)
-	}
-	machMember, err := devicesec.NewMember(machEd.Public().(ed25519.PublicKey), machXPub, devicesec.Machine)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	recEd := ed25519.NewKeyFromSeed(deterministicSeed("recovery-v3-ed"))
-	var recPub [32]byte
-	copy(recPub[:], recEd.Public().(ed25519.PublicKey))
-
-	var domain devicesec.Hash
-	copy(domain[:], deterministicSeed("security-domain"))
-	secret1 := deterministicSeed("content-secret-1")
-	secret2 := deterministicSeed("content-secret-2")
-
-	// Fixed past timestamp (2026-12-01T00:00:00Z) so genesis/epoch2 are forever <= now+MaxClockSkew.
-	const frozenAt uint64 = 1796083200000
-
-	regAuth, err := proto.Marshal(&pb.DeviceRegistration{
-		AccountPublicKey: acctPub,
-		DevicePublicKey:  authEd.Public().(ed25519.PublicKey),
-		Kind:             pb.DeviceKind_DEVICE_KIND_CLIENT,
-		CreatedMs:        int64(frozenAt),
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := authAPI.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
-		ProtocolVersion: relayproto.Version,
-		Registration:    regAuth,
-		Signature:       acctKeys.SignRegistration(regAuth),
-		SetupToken:      "fixture-setup-token",
-	})); err != nil {
-		t.Fatal(err)
-	}
-	authTok := loginForTest(t, ctx, authAPI, authMember.ID, authEd)
-	authClientAPI := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, hs.URL, connect.WithInterceptors(bearerFor(authTok)))
-
-	genesis, err := deviceauth.BuildGenesis(acctID, domain, authMember, recPub, secret1, authEd, frozenAt)
-	if err != nil {
-		t.Fatal(err)
-	}
-	pin, err := genesis.Pin()
-	if err != nil {
-		t.Fatal(err)
-	}
-	rawGenesis, err := genesis.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := authClientAPI.PinSecurityDomain(ctx, connect.NewRequest(&pb.PinSecurityDomainRequest{GenesisState: rawGenesis})); err != nil {
-		t.Fatal(err)
-	}
-
-	epoch2, err := deviceauth.BuildPairState(genesis, machMember, machXPub, secret1, secret2, authEd, frozenAt+1000)
-	if err != nil {
-		t.Fatal(err)
-	}
-	rawEpoch2, err := epoch2.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
-	nowMs := uint64(time.Now().UnixMilli())
-	lease2, err := deviceauth.BuildLease(epoch2, authEd, nowMs)
-	if err != nil {
-		t.Fatal(err)
-	}
-	rawLease2, err := lease2.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := authClientAPI.PutSecurityState(ctx, connect.NewRequest(&pb.PutSecurityStateRequest{
-		States: []*pb.SecurityState{{State: rawEpoch2}},
-		Lease:  rawLease2,
-	})); err != nil {
-		t.Fatal(err)
-	}
-
-	// Register machine with a valid authority PairApproval.
-	approval, approvalSig, err := e2e.NewPairApproval(acctID, hex.EncodeToString(deterministicSeed("pair-id")[:16]), authEd, machMember.EdPublic[:], pb.DeviceKind_DEVICE_KIND_MACHINE, int64(nowMs+60_000))
-	if err != nil {
-		t.Fatal(err)
-	}
-	regMach, err := proto.Marshal(&pb.DeviceRegistration{
-		AccountPublicKey: acctPub,
-		DevicePublicKey:  machEd.Public().(ed25519.PublicKey),
-		Kind:             pb.DeviceKind_DEVICE_KIND_MACHINE,
-		CreatedMs:        int64(frozenAt + 3000),
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := authAPI.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
-		ProtocolVersion:   relayproto.Version,
-		Registration:      regMach,
-		Approval:          approval,
-		ApprovalSignature: approvalSig,
-	})); err != nil {
-		t.Fatal(err)
-	}
-	machTok := loginForTest(t, ctx, authAPI, machMember.ID, machEd)
-	machAPI := remoteagentv1connect.NewMachineServiceClient(http.DefaultClient, hs.URL, connect.WithInterceptors(bearerFor(machTok)))
-
-	// Initialize daemon security-v4.db at v3 epoch 2 to publish one pre-upgrade v3 session + event.
-	ep, err := deviceauth.InitEndpoint(daemonDB, pin, []devicesec.State{genesis, epoch2}, []*devicesec.RecoveryStatement{nil, nil}, machMember.ID, machEd.Seed(), machXPriv, lease2)
-	if err != nil {
-		t.Fatal(err)
-	}
-	const sessionID = "sess-v3-frozen"
-	const eventText = "pre-upgrade v3 session message"
-	sessSeed := deterministicSeed("session-seed-v3")
-	keyC, err := ep.PrepareUncompressed(devicesec.Header{
-		Kind:    uint32(pb.PayloadKind_PAYLOAD_KIND_SESSION_KEY),
-		Purpose: devicesec.SessionKey,
-		Machine: machMember.ID,
-		Session: sessionID,
-		Seq:     1,
-	}, nil, sessSeed)
-	if err != nil {
-		t.Fatal(err)
-	}
-	metaBytes, err := proto.Marshal(&pb.Session{
-		Id:    sessionID,
-		Title: "Frozen v3 session",
-		Cwd:   "/workspace/example",
-		Agent: pb.Agent_AGENT_CODEX,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	metaC, err := ep.Prepare(devicesec.Header{
-		Kind:    uint32(pb.PayloadKind_PAYLOAD_KIND_SESSION_META),
-		Purpose: devicesec.SessionMeta,
-		Machine: machMember.ID,
-		Session: sessionID,
-		Seq:     1,
-	}, nil, metaBytes)
-	if err != nil {
-		t.Fatal(err)
-	}
-	evBytes, err := proto.Marshal(&pb.Event{
-		Seq:       1,
-		SessionId: sessionID,
-		Kind:      &pb.Event_UserMessage{UserMessage: &pb.UserMessage{Text: eventText}},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	evC, err := ep.Prepare(devicesec.Header{
-		Kind:    uint32(pb.PayloadKind_PAYLOAD_KIND_EVENT),
-		Purpose: devicesec.Event,
-		Machine: machMember.ID,
-		Session: sessionID,
-		Seq:     1,
-	}, sessSeed, evBytes)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := machAPI.PutSession(ctx, connect.NewRequest(&pb.PutSessionRequest{
-		SessionId: sessionID,
-		Key:       cipherToEnv(t, keyC),
-		Meta:      cipherToEnv(t, metaC),
-	})); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := machAPI.UploadEvents(ctx, connect.NewRequest(&pb.UploadEventsRequest{
-		SessionId: sessionID,
-		Events:    []*pb.StoredEvent{{Seq: 1, Envelope: cipherToEnv(t, evC)}},
-	})); err != nil {
-		t.Fatal(err)
-	}
-	if err := ep.Close(); err != nil {
-		t.Fatal(err)
-	}
-	if err := srv.Close(); err != nil {
-		t.Fatal(err)
-	}
-
-	// Simulate pre-PQ daemon binary storage by storing frozen lease2 and dropping security_pq
-	// so OpenEndpoint exercises in-place schema extension on storageVersion = 4.
-	if err := os.Remove(daemonDB); err != nil {
-		t.Fatal(err)
-	}
-	epFrozen, err := deviceauth.InitEndpoint(daemonDB, pin, []devicesec.State{genesis, epoch2}, []*devicesec.RecoveryStatement{nil, nil}, machMember.ID, machEd.Seed(), machXPriv, lease2)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := epFrozen.Close(); err != nil {
-		t.Fatal(err)
-	}
-	db, err := sql.Open("sqlite", daemonDB)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := db.Exec(`DROP TABLE IF EXISTS security_pq;`); err != nil {
-		t.Fatal(err)
-	}
-	if err := db.Close(); err != nil {
-		t.Fatal(err)
-	}
-
-	// A real v3 relay database predates the PQ tables; the upgrade test must
-	// see them created in place, so the fixture must not contain them.
-	rdb, err := sql.Open("sqlite", relayDB)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, table := range relayPQTables {
-		if _, err := rdb.Exec(`DROP TABLE IF EXISTS ` + table); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := rdb.Close(); err != nil {
-		t.Fatal(err)
-	}
-
-	flattenSQLite(t, relayDB)
-	flattenSQLite(t, daemonDB)
-
-	relayBytes, err := os.ReadFile(relayDB)
-	if err != nil {
-		t.Fatal(err)
-	}
-	daemonBytes, err := os.ReadFile(daemonDB)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(frozenV3SnapshotDir, "relay_store.bin"), relayBytes, 0644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(frozenV3SnapshotDir, "daemon_security_v4.bin"), daemonBytes, 0644); err != nil {
-		t.Fatal(err)
-	}
-	manifest := frozenV3Manifest{
-		AccountID:           acctID,
-		AccountPublicKeyHex: hex.EncodeToString(acctPub),
-		DomainHex:           hex.EncodeToString(domain[:]),
-		AuthorityID:         authMember.ID,
-		AuthorityEdSeedHex:  hex.EncodeToString(authEd.Seed()),
-		AuthorityXPrivHex:   hex.EncodeToString(authXPriv),
-		MachineID:           machMember.ID,
-		MachineName:         "devbox-fixture",
-		MachineEdSeedHex:    hex.EncodeToString(machEd.Seed()),
-		MachineXPrivHex:     hex.EncodeToString(machXPriv),
-		SessionID:           sessionID,
-		SessionEventText:    eventText,
-		Secret1Hex:          hex.EncodeToString(secret1),
-		Secret2Hex:          hex.EncodeToString(secret2),
-		IssuedAtMs:          frozenAt,
-		GenesisStateB64:     base64.StdEncoding.EncodeToString(rawGenesis),
-		Epoch2StateB64:      base64.StdEncoding.EncodeToString(rawEpoch2),
-		Lease2B64:           base64.StdEncoding.EncodeToString(rawLease2),
-	}
-	mBytes, err := json.MarshalIndent(manifest, "", "  ")
-	if err != nil {
-		t.Fatal(err)
-	}
-	mBytes = append(mBytes, '\n')
-	if err := os.WriteFile(filepath.Join(frozenV3SnapshotDir, "manifest.json"), mBytes, 0644); err != nil {
-		t.Fatal(err)
-	}
-}
-
 func loginForTest(t *testing.T, ctx context.Context, authAPI remoteagentv1connect.AuthServiceClient, deviceID string, edPriv ed25519.PrivateKey) string {
 	t.Helper()
 	ch, err := authAPI.GetChallenge(ctx, connect.NewRequest(&pb.GetChallengeRequest{
@@ -469,16 +159,18 @@ func mustB64(t *testing.T, s string) []byte {
 	return b
 }
 
-// TestFrozenV3SnapshotPQUpgrade loads a byte-frozen v3 relay database and pre-PQ
-// daemon security-v4.db in-place (no re-pairing, no storage reset), upgrades the
-// account 3 -> 4 (PQ State) over the real relay server, verifies monotonic
-// anti-downgrade, decrypts pre-upgrade v3 history via PrevSecret, exchanges new
-// PQ-epoch envelopes, and pairs a second machine via PQ v2 pairing.
+// TestFrozenV3SnapshotPQUpgradeContinuity loads a byte-frozen relay database
+// carrying a historical v3 genesis prefix (v3 epoch 1 -> v3 epoch 2) and a
+// pre-upgrade encrypted session, advances it to an already-upgraded v4 head
+// (epoch 3, as produced before the v3 write-path retirement), and verifies:
+// - server rejects live v3 writes / live 3->4 writes on un-upgraded v3 head,
+// - an already-upgraded v4 account with a v3 genesis prefix loads in server +
+//   InitEndpointPQ without wiping,
+// - pre-upgrade v3 session history decrypts via PrevSecret,
+// - monotonic anti-downgrade rejects v4 -> v3 writes,
+// - new 4 -> 4 PQ transitions and PQ pairing succeed and let the newly paired
+//   machine decrypt both pre-upgrade v3 and post-upgrade v4 events.
 func TestFrozenV3SnapshotPQUpgrade(t *testing.T) {
-	if *updateV3Snapshot {
-		writeFrozenV3Snapshot(t)
-	}
-
 	rawManifest, err := os.ReadFile(filepath.Join(frozenV3SnapshotDir, "manifest.json"))
 	if err != nil {
 		t.Fatalf("read manifest: %v", err)
@@ -491,10 +183,6 @@ func TestFrozenV3SnapshotPQUpgrade(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read relay_store.bin: %v", err)
 	}
-	daemonFixture, err := os.ReadFile(filepath.Join(frozenV3SnapshotDir, "daemon_security_v4.bin"))
-	if err != nil {
-		t.Fatalf("read daemon_security_v4.bin: %v", err)
-	}
 
 	tmp := t.TempDir()
 	relayDB := filepath.Join(tmp, "relay.db")
@@ -502,59 +190,19 @@ func TestFrozenV3SnapshotPQUpgrade(t *testing.T) {
 	if err := os.WriteFile(relayDB, relayFixture, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(daemonDB, daemonFixture, 0600); err != nil {
+
+	genesis, err := devicesec.ParseState(mustB64(t, m.GenesisStateB64))
+	if err != nil {
 		t.Fatal(err)
 	}
-
-	// The frozen relay predates the PQ tables: opening it must create them in place.
-	before := sqliteTables(t, relayDB)
-	for _, table := range relayPQTables {
-		if before[table] {
-			t.Fatalf("frozen relay fixture already has %s; it must predate the PQ tables", table)
-		}
-	}
-	srv, err := server.New(server.Config{DBPath: relayDB, SetupToken: "fixture-setup-token"})
+	epoch2, err := devicesec.ParseState(mustB64(t, m.Epoch2StateB64))
 	if err != nil {
-		t.Fatalf("open frozen relay.db: %v", err)
+		t.Fatal(err)
 	}
-	defer srv.Close()
-	after := sqliteTables(t, relayDB)
-	for _, table := range relayPQTables {
-		if !after[table] {
-			t.Fatalf("opening the frozen relay did not create %s in place", table)
-		}
-	}
-
-	joinedCh := make(chan struct{}, 1)
-	hs := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		srv.Handler().ServeHTTP(w, r)
-		if strings.HasSuffix(r.URL.Path, "/JoinPairing") {
-			select {
-			case joinedCh <- struct{}{}:
-			default:
-			}
-		}
-	}))
-	defer hs.Close()
-
-	ctx := t.Context()
-
-	// 1. Open frozen daemon security-v4.db in-place (pre-PQ, missing security_pq table).
-	ep, err := deviceauth.OpenEndpoint(daemonDB)
+	pin, err := genesis.Pin()
 	if err != nil {
-		t.Fatalf("OpenEndpoint on frozen v3 security-v4.db: %v", err)
+		t.Fatal(err)
 	}
-	defer ep.Close()
-	_, initialHead, _ := ep.Snapshot()
-	if initialHead.Core.Version != devicesec.Version {
-		t.Fatalf("frozen daemon head version = %d, want %d", initialHead.Core.Version, devicesec.Version)
-	}
-	if psk, err := ep.PeerPSK(); err != nil || psk != nil {
-		t.Fatalf("v3 head PeerPSK = (%x, %v), want (nil, nil)", psk, err)
-	}
-
-	// 2. Log in both frozen identities without re-registering or clearing storage.
-	authAPI := remoteagentv1connect.NewAuthServiceClient(http.DefaultClient, hs.URL)
 	authEd := ed25519.NewKeyFromSeed(mustHex(t, m.AuthorityEdSeedHex))
 	authXPriv := mustHex(t, m.AuthorityXPrivHex)
 	authXPub, err := deviceauth.XPublic(authXPriv)
@@ -567,78 +215,42 @@ func TestFrozenV3SnapshotPQUpgrade(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	authTok := loginForTest(t, ctx, authAPI, m.AuthorityID, authEd)
-	machTok := loginForTest(t, ctx, authAPI, m.MachineID, machEd)
-	authClientAPI := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, hs.URL, connect.WithInterceptors(bearerFor(authTok)))
-	machClientAPI := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, hs.URL, connect.WithInterceptors(bearerFor(machTok)))
-	machDaemonAPI := remoteagentv1connect.NewMachineServiceClient(http.DefaultClient, hs.URL, connect.WithInterceptors(bearerFor(machTok)))
-	pairingAPI := remoteagentv1connect.NewPairingServiceClient(http.DefaultClient, hs.URL, connect.WithInterceptors(bearerFor(authTok)))
-
-	// 3. Daemon and authority publish PQ ML-KEM bindings via PutDevicePQKeys.
-	machMLKEMPub, machSeq, machBindSig, err := ep.PQBindPayload()
-	if err != nil || machSeq != 1 {
-		t.Fatalf("daemon PQBindPayload: seq=%d err=%v", machSeq, err)
-	}
-	if _, err := machClientAPI.PutDevicePQKeys(ctx, connect.NewRequest(&pb.PutDevicePQKeysRequest{
-		MlkemPublicKey: machMLKEMPub,
-		PqBindSeq:      machSeq,
-		BindSignature:  machBindSig,
-	})); err != nil {
-		t.Fatalf("daemon PutDevicePQKeys: %v", err)
-	}
-
-	authMLKEMSeed, err := pqcrypto.GenerateMLKEM768Seed()
+	authMLKEMSeed, authMLKEMPub, err := deviceauth.NewMLKEM768Key()
 	if err != nil {
 		t.Fatal(err)
 	}
-	authMLKEMPub, err := pqcrypto.MLKEM768PublicKey(authMLKEMSeed)
+	_ = authMLKEMSeed
+	machMLKEMSeed, machMLKEMPub, err := deviceauth.NewMLKEM768Key()
 	if err != nil {
 		t.Fatal(err)
 	}
-	authPQSeed, err := pqcrypto.GenerateMLDSA65Seed()
+	authPQSeed, authPQPub, err := deviceauth.NewMLDSA65Key()
 	if err != nil {
 		t.Fatal(err)
 	}
-	authPQPub, err := pqcrypto.MLDSA65PublicKey(authPQSeed)
+	authPQHash, err := devicesec.PQPubHashMLDSA65(authPQPub)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var authXPub32 [32]byte
-	copy(authXPub32[:], authXPub)
-	authBindSig := ed25519.Sign(authEd, devicesec.PQBindSigningBytes(m.AccountID, m.AuthorityID, authXPub32, 1, authMLKEMPub, authPQPub))
-	if _, err := authClientAPI.PutDevicePQKeys(ctx, connect.NewRequest(&pb.PutDevicePQKeysRequest{
-		MlkemPublicKey: authMLKEMPub,
-		MldsaPublicKey: authPQPub,
-		PqBindSeq:      1,
-		BindSignature:  authBindSig,
-	})); err != nil {
-		t.Fatalf("authority PutDevicePQKeys: %v", err)
-	}
-
-	// Verify ListDevices(include_pq_keys=true) reports PQ support and both devices ready.
-	devs, err := authClientAPI.ListDevices(ctx, connect.NewRequest(&pb.ListDevicesRequest{IncludePqKeys: true}))
-	if err != nil {
-		t.Fatalf("ListDevices: %v", err)
-	}
-	if !devs.Msg.PqStateSupported {
-		t.Fatal("ListDevices reported pq_state_supported=false")
-	}
-	pqMap := map[string][]byte{}
-	for _, d := range devs.Msg.Devices {
-		if len(d.MlkemPublicKey) == devicesec.MLKEM768PublicKeySize && d.PqBindSeq >= 1 {
-			pqMap[d.Id] = d.MlkemPublicKey
-		}
-	}
-	if !bytes.Equal(pqMap[m.MachineID], machMLKEMPub) || !bytes.Equal(pqMap[m.AuthorityID], authMLKEMPub) {
-		t.Fatalf("ListDevices missing expected PQ bindings: got %d ready devices", len(pqMap))
-	}
-
-	// 4. Authority performs 3 -> 4 PQ upgrade with PrevSecret and publishes dual-signed PQ state + PQ lease.
-	genesis, err := devicesec.ParseState(mustB64(t, m.GenesisStateB64))
+	recEdPubRaw, _, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
-	epoch2, err := devicesec.ParseState(mustB64(t, m.Epoch2StateB64))
+	var recEdPub [32]byte
+	copy(recEdPub[:], recEdPubRaw)
+	_, recPQPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	recPQHash, err := devicesec.PQPubHashMLDSA65(recPQPub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	authMLKEMHash, err := devicesec.PQPubHashMLKEM768(authMLKEMPub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	machMLKEMHash, err := devicesec.PQPubHashMLKEM768(machMLKEMPub)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -651,35 +263,38 @@ func TestFrozenV3SnapshotPQUpgrade(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	recEdPubRaw, _, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var recEdPub [32]byte
-	copy(recEdPub[:], recEdPubRaw)
-	recMLDSASeed, err := pqcrypto.GenerateMLDSA65Seed()
-	if err != nil {
-		t.Fatal(err)
-	}
-	recPQPub, err := pqcrypto.MLDSA65PublicKey(recMLDSASeed)
-	if err != nil {
-		t.Fatal(err)
-	}
-	authMLKEMHash, err := devicesec.PQPubHashMLKEM768(authMLKEMPub)
-	if err != nil {
-		t.Fatal(err)
-	}
-	machMLKEMHash, err := devicesec.PQPubHashMLKEM768(machMLKEMPub)
-	if err != nil {
-		t.Fatal(err)
-	}
 	nowMs := uint64(time.Now().UnixMilli())
-	upCore, upCH, err := devicesec.NewPQUpgradeCore(epoch2, map[string]devicesec.Hash{
-		m.AuthorityID: authMLKEMHash,
-		m.MachineID:   machMLKEMHash,
-	}, authPQPub, recPQPub, recEdPub, secret3, nowMs)
+	ep2Hash, err := epoch2.Hash()
 	if err != nil {
-		t.Fatalf("NewPQUpgradeCore: %v", err)
+		t.Fatal(err)
+	}
+	var upMembers []devicesec.Member
+	for _, mem := range epoch2.Core.Members {
+		switch mem.ID {
+		case m.AuthorityID:
+			mem.MLKemPubHash = authMLKEMHash
+		case m.MachineID:
+			mem.MLKemPubHash = machMLKEMHash
+		}
+		upMembers = append(upMembers, mem)
+	}
+	upCore, upCH, err := devicesec.PreparePQCore(devicesec.Core{
+		Version:         devicesec.StateVersionPQ,
+		Account:         epoch2.Core.Account,
+		Domain:          epoch2.Core.Domain,
+		Epoch:           epoch2.Core.Epoch + 1,
+		Parent:          ep2Hash,
+		ContentEpoch:    epoch2.Core.ContentEpoch + 1,
+		IssuedAt:        nowMs - 500,
+		AuthorityID:     epoch2.Core.AuthorityID,
+		AuthorityPQHash: authPQHash,
+		RecoveryEd:      recEdPub,
+		RecoveryPQHash:  recPQHash,
+		Members:         upMembers,
+		Removed:         append([]string(nil), epoch2.Core.Removed...),
+	}, secret3)
+	if err != nil {
+		t.Fatalf("PreparePQCore(3->4): %v", err)
 	}
 	encA, wrapA, err := pqcrypto.HPKEExportSeal(authMLKEMPub, authXPub, devicesec.GrantHPKEInfo(upCore, upCH, m.AuthorityID), []byte(devicesec.PQGrantExportLabel))
 	if err != nil {
@@ -721,21 +336,180 @@ func TestFrozenV3SnapshotPQUpgrade(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := authClientAPI.PutSecurityState(ctx, connect.NewRequest(&pb.PutSecurityStateRequest{
-		States: []*pb.SecurityState{{State: rawEpoch3}},
-		Lease:  rawLease3,
-	})); err != nil {
-		t.Fatalf("PutSecurityState(3->4): %v", err)
+
+	// Verify the frozen v3 relay database predates the PQ tables, and opening it creates them in place.
+	before := sqliteTables(t, relayDB)
+	for _, table := range relayPQTables {
+		if before[table] {
+			t.Fatalf("frozen relay fixture already has %s; it must predate the PQ tables", table)
+		}
 	}
 
-	// 5. Monotonic anti-downgrade: attempting to publish a v3 successor after PQ head v4 must fail.
-	downgradeState, err := deviceauth.BuildRecoveryKeyRotation(epoch3, secret3, recEdPub, authEd, nowMs+100)
-	if err == nil {
-		downgradeState.Core.Version = devicesec.Version
-		if sb, err := downgradeState.SigningBytes(); err == nil {
-			downgradeState.Signature = ed25519.Sign(authEd, sb)
+	// Negative check on an un-upgraded v3 relay copy: PutSecurityState rejects writes when head is v3.
+	unupgradedDB := filepath.Join(tmp, "relay-unupgraded.db")
+	if err := os.WriteFile(unupgradedDB, relayFixture, 0600); err != nil {
+		t.Fatal(err)
+	}
+	srvV3, err := server.New(server.Config{DBPath: unupgradedDB, SetupToken: "fixture-setup-token"})
+	if err != nil {
+		t.Fatalf("open frozen v3 relay.db: %v", err)
+	}
+	hsV3 := httptest.NewServer(srvV3.Handler())
+	authAPIV3 := remoteagentv1connect.NewAuthServiceClient(http.DefaultClient, hsV3.URL)
+	authTokV3 := loginForTest(t, t.Context(), authAPIV3, m.AuthorityID, authEd)
+	authClientV3 := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, hsV3.URL, connect.WithInterceptors(bearerFor(authTokV3)))
+	if _, err := authClientV3.PutSecurityState(t.Context(), connect.NewRequest(&pb.PutSecurityStateRequest{
+		States: []*pb.SecurityState{{State: rawEpoch3}},
+		Lease:  rawLease3,
+	})); err == nil {
+		t.Fatal("server accepted PutSecurityState on an un-upgraded v3 head")
+	}
+	hsV3.Close()
+	srvV3.Close()
+
+	// Seed the relay DB with the already-upgraded v4 head (epoch 3) atop the frozen v3 prefix (epochs 1..2).
+	rdb, err := sql.Open("sqlite", relayDB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rdb.Exec(`INSERT INTO security_states (account_id, epoch, state, hash) VALUES (?, ?, ?, ?)`, m.AccountID, epoch3.Core.Epoch, rawEpoch3, upH[:]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rdb.Exec(`INSERT OR REPLACE INTO security_leases (account_id, certificate) VALUES (?, ?)`, m.AccountID, rawLease3); err != nil {
+		t.Fatal(err)
+	}
+	if err := rdb.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	srv, err := server.New(server.Config{DBPath: relayDB, SetupToken: "fixture-setup-token"})
+	if err != nil {
+		t.Fatalf("open already-upgraded v3->v4 relay.db: %v", err)
+	}
+	defer srv.Close()
+	after := sqliteTables(t, relayDB)
+	for _, table := range relayPQTables {
+		if !after[table] {
+			t.Fatalf("opening the frozen relay did not create %s in place", table)
 		}
-		if rawDown, err := downgradeState.MarshalBinary(); err == nil {
+	}
+
+	joinedCh := make(chan struct{}, 1)
+	hs := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		srv.Handler().ServeHTTP(w, r)
+		if strings.HasSuffix(r.URL.Path, "/JoinPairing") {
+			select {
+			case joinedCh <- struct{}{}:
+			default:
+			}
+		}
+	}))
+	defer hs.Close()
+
+	ctx := t.Context()
+
+	// 1. Log in both frozen identities without re-registering or clearing storage.
+	authAPI := remoteagentv1connect.NewAuthServiceClient(http.DefaultClient, hs.URL)
+	authTok := loginForTest(t, ctx, authAPI, m.AuthorityID, authEd)
+	machTok := loginForTest(t, ctx, authAPI, m.MachineID, machEd)
+	authClientAPI := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, hs.URL, connect.WithInterceptors(bearerFor(authTok)))
+	machClientAPI := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, hs.URL, connect.WithInterceptors(bearerFor(machTok)))
+	machDaemonAPI := remoteagentv1connect.NewMachineServiceClient(http.DefaultClient, hs.URL, connect.WithInterceptors(bearerFor(machTok)))
+	pairingAPI := remoteagentv1connect.NewPairingServiceClient(http.DefaultClient, hs.URL, connect.WithInterceptors(bearerFor(authTok)))
+
+	// 2. Fetch full chain (v3 prefix + trimmed v4 head) from server and load via InitEndpointPQ.
+	gotStates, err := machClientAPI.GetSecurityStates(ctx, connect.NewRequest(&pb.GetSecurityStatesRequest{AfterEpoch: 0}))
+	if err != nil {
+		t.Fatalf("daemon GetSecurityStates: %v", err)
+	}
+	if len(gotStates.Msg.States) != 3 || len(gotStates.Msg.Lease) == 0 {
+		t.Fatalf("unexpected sync response: states=%d lease=%d", len(gotStates.Msg.States), len(gotStates.Msg.Lease))
+	}
+	var loadedStates []devicesec.State
+	for _, st := range gotStates.Msg.States {
+		parsed, err := devicesec.ParseState(st.State)
+		if err != nil {
+			t.Fatal(err)
+		}
+		loadedStates = append(loadedStates, parsed)
+	}
+	parsedLease3, err := devicesec.ParseLease(gotStates.Msg.Lease)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ep, err := deviceauth.InitEndpointPQ(daemonDB, pin, loadedStates, []*devicesec.RecoveryStatement{nil, nil, nil}, m.MachineID, machEd.Seed(), machXPriv, machMLKEMSeed, parsedLease3)
+	if err != nil {
+		t.Fatalf("InitEndpointPQ on v3->v3->v4 chain: %v", err)
+	}
+	defer ep.Close()
+
+	// 3. Publish PQ ML-KEM bindings via PutDevicePQKeys and verify ListDevices(include_pq_keys=true).
+	machMLKEMPubGot, machSeq, machBindSig, err := ep.PQBindPayload()
+	if err != nil || machSeq != 1 || !bytes.Equal(machMLKEMPubGot, machMLKEMPub) {
+		t.Fatalf("daemon PQBindPayload: seq=%d err=%v", machSeq, err)
+	}
+	if _, err := machClientAPI.PutDevicePQKeys(ctx, connect.NewRequest(&pb.PutDevicePQKeysRequest{
+		MlkemPublicKey: machMLKEMPub,
+		PqBindSeq:      machSeq,
+		BindSignature:  machBindSig,
+	})); err != nil {
+		t.Fatalf("daemon PutDevicePQKeys: %v", err)
+	}
+	var authXPub32 [32]byte
+	copy(authXPub32[:], authXPub)
+	authBindSig := ed25519.Sign(authEd, devicesec.PQBindSigningBytes(m.AccountID, m.AuthorityID, authXPub32, 1, authMLKEMPub, authPQPub))
+	if _, err := authClientAPI.PutDevicePQKeys(ctx, connect.NewRequest(&pb.PutDevicePQKeysRequest{
+		MlkemPublicKey: authMLKEMPub,
+		MldsaPublicKey: authPQPub,
+		PqBindSeq:      1,
+		BindSignature:  authBindSig,
+	})); err != nil {
+		t.Fatalf("authority PutDevicePQKeys: %v", err)
+	}
+	devs, err := authClientAPI.ListDevices(ctx, connect.NewRequest(&pb.ListDevicesRequest{IncludePqKeys: true}))
+	if err != nil {
+		t.Fatalf("ListDevices: %v", err)
+	}
+	pqMap := map[string][]byte{}
+	for _, d := range devs.Msg.Devices {
+		if len(d.MlkemPublicKey) == devicesec.MLKEM768PublicKeySize && d.PqBindSeq >= 1 {
+			pqMap[d.Id] = d.MlkemPublicKey
+		}
+	}
+	if !bytes.Equal(pqMap[m.MachineID], machMLKEMPub) || !bytes.Equal(pqMap[m.AuthorityID], authMLKEMPub) {
+		t.Fatalf("ListDevices missing expected PQ bindings: got %d ready devices", len(pqMap))
+	}
+
+	// 4. Monotonic anti-downgrade: attempting to publish a v3 successor after PQ head v4 must fail.
+	v3Members := []devicesec.Member{}
+	for _, mem := range epoch3.Core.Members {
+		mem.MLKemPubHash = devicesec.Hash{}
+		v3Members = append(v3Members, mem)
+	}
+	downCore := devicesec.Core{
+		Version:      devicesec.StateVersionV3,
+		Account:      epoch3.Core.Account,
+		Domain:       epoch3.Core.Domain,
+		Epoch:        epoch3.Core.Epoch + 1,
+		Parent:       upH,
+		ContentEpoch: epoch3.Core.ContentEpoch,
+		IssuedAt:     nowMs + 100,
+		AuthorityID:  epoch3.Core.AuthorityID,
+		RecoveryEd:   recEdPub,
+		Members:      v3Members,
+		Removed:      append([]string(nil), epoch3.Core.Removed...),
+	}
+	downCore.RecoveryEd[0] ^= 1
+	downGrants := make([]devicesec.Grant, len(v3Members))
+	for i, mem := range v3Members {
+		var enc [32]byte
+		enc[0] = byte(i + 1)
+		downGrants[i] = devicesec.Grant{Recipient: mem.ID, Enc: enc, Cipher: bytes.Repeat([]byte{1}, 48)}
+	}
+	downState := devicesec.State{Core: downCore, Grants: downGrants}
+	if sb, err := downState.SigningBytes(); err == nil {
+		downState.Signature = ed25519.Sign(authEd, sb)
+		if rawDown, err := downState.MarshalBinary(); err == nil {
 			if _, err := authClientAPI.PutSecurityState(ctx, connect.NewRequest(&pb.PutSecurityStateRequest{
 				States: []*pb.SecurityState{{State: rawDown}},
 			})); err == nil {
@@ -744,33 +518,14 @@ func TestFrozenV3SnapshotPQUpgrade(t *testing.T) {
 		}
 	}
 
-	// 6. Daemon syncs PQ state & lease from relay, installs in-place, derives matching PeerPSK,
-	//    still decrypts pre-upgrade v3 event via PrevSecret, and exchanges a new PQ-epoch event.
-	gotStates, err := machClientAPI.GetSecurityStates(ctx, connect.NewRequest(&pb.GetSecurityStatesRequest{AfterEpoch: ep.HeadEpoch()}))
-	if err != nil {
-		t.Fatalf("daemon GetSecurityStates: %v", err)
-	}
-	if len(gotStates.Msg.States) != 1 || len(gotStates.Msg.Lease) == 0 {
-		t.Fatalf("unexpected sync response: states=%d lease=%d", len(gotStates.Msg.States), len(gotStates.Msg.Lease))
-	}
-	parsed3, err := devicesec.ParseState(gotStates.Msg.States[0].State)
-	if err != nil {
-		t.Fatal(err)
-	}
-	parsedLease3, err := devicesec.ParseLease(gotStates.Msg.Lease)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := ep.InstallWithLease([]devicesec.State{parsed3}, []*devicesec.RecoveryStatement{nil}, &parsedLease3, nowMs+200); err != nil {
-		t.Fatalf("daemon InstallWithLease PQ head: %v", err)
-	}
+	// 5. Verify daemon PQ head, PeerPSK, pre-upgrade v3 history decryption via PrevSecret, and new PQ event.
 	_, upgradedHead, _ := ep.Snapshot()
 	if upgradedHead.Core.Version != devicesec.StateVersionPQ {
-		t.Fatalf("daemon head version after upgrade = %d, want %d", upgradedHead.Core.Version, devicesec.StateVersionPQ)
+		t.Fatalf("daemon head version after load = %d, want %d", upgradedHead.Core.Version, devicesec.StateVersionPQ)
 	}
 	daemonPSK, err := ep.PeerPSK()
 	if err != nil || len(daemonPSK) != 32 {
-		t.Fatalf("daemon PeerPSK after PQ upgrade = (%d bytes, %v)", len(daemonPSK), err)
+		t.Fatalf("daemon PeerPSK after PQ load = (%d bytes, %v)", len(daemonPSK), err)
 	}
 	authPSK, err := peerwire.DerivePeerPSK(secret3, epoch3.Core.Domain, upH)
 	if err != nil || !bytes.Equal(daemonPSK, authPSK) {
@@ -860,10 +615,6 @@ func TestFrozenV3SnapshotPQUpgrade(t *testing.T) {
 	if _, err := rand.Read(rI[:]); err != nil {
 		t.Fatal(err)
 	}
-	pin, err := genesis.Pin()
-	if err != nil {
-		t.Fatal(err)
-	}
 	trust, err := devicesec.PairTrustDescriptor(pin, m.AuthorityID)
 	if err != nil {
 		t.Fatal(err)
@@ -871,12 +622,11 @@ func TestFrozenV3SnapshotPQUpgrade(t *testing.T) {
 	commitI := devicesec.PairPQCommit(pkI, trust, rI)
 	created, err := pairingAPI.CreatePairing(ctx, connect.NewRequest(&pb.CreatePairingRequest{
 		Commit:          commitI,
-		PairingVersion:  2,
 		InitiatorPublic: pkI,
 		Trust:           trust,
 	}))
 	if err != nil {
-		t.Fatalf("CreatePairing(PQ v2): %v", err)
+		t.Fatalf("CreatePairing(PQ): %v", err)
 	}
 
 	var joinerSAS []string
@@ -909,8 +659,8 @@ func TestFrozenV3SnapshotPQUpgrade(t *testing.T) {
 		t.Fatalf("GetPairing: %v", err)
 	}
 	st := stRes.Msg
-	if st.PairingVersion != 2 || len(st.JoinerKemEnc) != devicesec.MLKEM768HybridEncSize || len(st.JoinerNonce) != 32 {
-		t.Fatalf("unexpected PQ pairing state: ver=%d enc=%d nonce=%d", st.PairingVersion, len(st.JoinerKemEnc), len(st.JoinerNonce))
+	if len(st.JoinerKemEnc) != devicesec.MLKEM768HybridEncSize || len(st.JoinerNonce) != 32 {
+		t.Fatalf("unexpected PQ pairing state: enc=%d nonce=%d", len(st.JoinerKemEnc), len(st.JoinerNonce))
 	}
 	var rJ [32]byte
 	copy(rJ[:], st.JoinerNonce)
@@ -929,12 +679,10 @@ func TestFrozenV3SnapshotPQUpgrade(t *testing.T) {
 		t.Fatalf("expected 4-emoji PQ SAS, got %d", len(authSAS))
 	}
 
-	// Reveal (pk_I, trust, r_I) so joiner verifies commit and computes SAS.
+	// Reveal r_I so joiner verifies commit and computes SAS.
 	if _, err := pairingAPI.RevealPairing(ctx, connect.NewRequest(&pb.RevealPairingRequest{
-		PairingId:       created.Msg.PairingId,
-		InitiatorPublic: pkI,
-		Trust:           trust,
-		InitiatorNonce:  rI[:],
+		PairingId:      created.Msg.PairingId,
+		InitiatorNonce: rI[:],
 	})); err != nil {
 		t.Fatalf("RevealPairing: %v", err)
 	}
@@ -1044,20 +792,20 @@ func TestFrozenV3SnapshotPQUpgrade(t *testing.T) {
 			{State: rawEpoch4ForJoiner},
 		},
 	}
-	sealedPayload, err := e2e.SealMessagePQ(pairSecrets.Key, &pb.Header{
+	sealedPayload, err := e2e.SealMessage(pairSecrets.Key, &pb.Header{
 		Kind:      pb.PayloadKind_PAYLOAD_KIND_PAIRING,
 		RequestId: created.Msg.PairingId,
 		Sender:    m.AuthorityID,
 	}, payload)
 	if err != nil {
-		t.Fatalf("SealMessagePQ: %v", err)
+		t.Fatalf("SealMessage: %v", err)
 	}
 	var pairHdr pb.Header
 	if err := proto.Unmarshal(sealedPayload.Header, &pairHdr); err != nil {
 		t.Fatal(err)
 	}
-	if pairHdr.Version != e2e.VersionPQ {
-		t.Fatalf("sealed PQ pairing payload version = %d, want %d", pairHdr.Version, e2e.VersionPQ)
+	if pairHdr.Version != e2e.Version {
+		t.Fatalf("sealed PQ pairing payload version = %d, want %d", pairHdr.Version, e2e.Version)
 	}
 	if _, err := pairingAPI.ApprovePairing(ctx, connect.NewRequest(&pb.ApprovePairingRequest{
 		PairingId:           created.Msg.PairingId,

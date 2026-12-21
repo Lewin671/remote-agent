@@ -1,9 +1,11 @@
 package app
 
 import (
+	"bytes"
 	"crypto/ecdh"
 	"crypto/ed25519"
 	"crypto/rand"
+	"slices"
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
@@ -446,80 +448,43 @@ func buildRealReadyBootstrap(t *testing.T, server string, nowMs int64) (
 	deviceID string,
 ) {
 	t.Helper()
-	edPub, edPriv, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	xPriv, err := ecdh.X25519().GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	xPub := xPriv.PublicKey().Bytes()
-	recEdPub, _, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	member, err := devicesec.NewMember(edPub, xPub, devicesec.Client)
-	if err != nil {
-		t.Fatal(err)
-	}
-	deviceID = member.ID
-	domain := devicesec.Digest("test-domain", edPub)
-	var epochSecret [32]byte
-	if _, err := rand.Read(epochSecret[:]); err != nil {
-		t.Fatal(err)
-	}
-	u0, err := devicesec.NewGenesis(deviceID, domain, member, [32]byte(recEdPub), epochSecret[:], uint64(nowMs-1_000), appTestHPKE{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb0, err := u0.SigningBytes()
-	if err != nil {
-		t.Fatal(err)
-	}
-	u0.Signature = ed25519.Sign(edPriv, sb0)
-	rawState, err := u0.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
-	s0, err := devicesec.ParseState(rawState)
-	if err != nil {
-		t.Fatal(err)
-	}
+	recBytes, actor := buildRealReadyBootstrapActor(t, server, nowMs)
+	return recBytes, actor.edP, slices.Clone(actor.xPub[:]), actor.x, actor.id
+}
+
+func buildRealReadyBootstrapActor(t *testing.T, server string, nowMs int64) (recBytes []byte, actor appTestActor) {
+	t.Helper()
+	actor = newAppTestActor(t, 0x31)
+	recActor := newAppTestActor(t, 0x32)
+	domain := devicesec.Digest("test-domain", actor.edP)
+	epochSecret := bytes.Repeat([]byte{0x33}, 32)
+	s0, rawState := buildAppPQGenesis(t, actor.id, domain, actor, recActor, epochSecret, uint64(nowMs-1_000))
 	pin, err := s0.Pin()
 	if err != nil {
 		t.Fatal(err)
 	}
-	lease, err := devicesec.NewLease(s0, uint64(nowMs-1_000))
-	if err != nil {
-		t.Fatal(err)
-	}
-	lb, err := lease.SigningBytes()
-	if err != nil {
-		t.Fatal(err)
-	}
-	lease.Signature = ed25519.Sign(edPriv, lb)
-	leaseRaw, err := lease.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
+	leaseRaw := buildAppPQLease(t, s0, actor, uint64(nowMs-1_000))
 	rec := &security.PersistedRecord{
-		Server:         server,
-		Pin:            pin,
-		MemberID:       deviceID,
-		Member:         true,
-		States:         [][]byte{rawState},
-		RecoveryProofs: [][]byte{nil},
-		Lease:          leaseRaw,
+		Server:            server,
+		Pin:               pin,
+		MemberID:          actor.id,
+		Member:            true,
+		States:            [][]byte{rawState},
+		RecoveryProofs:    [][]byte{nil},
+		Lease:             leaseRaw,
+		DeviceMLKemPub:    slices.Clone(actor.mlkemPub),
+		AuthorityMLDSAPub: slices.Clone(actor.mldsaPub),
+		PQBindSeq:         1,
+		PQBindUploadedSeq: 1,
 	}
 	recBytes, err = rec.Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
-	return recBytes, edPub, xPub, xPriv, deviceID
+	return recBytes, actor
 }
 
-// bootstrapCoreToReady runs ClientInit + READ_BOOTSTRAP + real X25519 KeyAgree to land Core in READY.
+// bootstrapCoreToReady runs ClientInit + READ_BOOTSTRAP + real hybrid KEM KeyAgree to land Core in READY.
 func bootstrapCoreToReady(t *testing.T, c *Core, server, locale string, nowMs int64) (
 	recBytes []byte,
 	devEdPub []byte,
@@ -528,7 +493,9 @@ func bootstrapCoreToReady(t *testing.T, c *Core, server, locale string, nowMs in
 	deviceID string,
 ) {
 	t.Helper()
-	recBytes, devEdPub, devXPub, devXPriv, deviceID = buildRealReadyBootstrap(t, server, nowMs)
+	var actor appTestActor
+	recBytes, actor = buildRealReadyBootstrapActor(t, server, nowMs)
+	devEdPub, devXPub, devXPriv, deviceID = actor.edP, slices.Clone(actor.xPub[:]), actor.x, actor.id
 	batch := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs,
 		MonoMs: nowMs,
@@ -554,11 +521,15 @@ func bootstrapCoreToReady(t *testing.T, c *Core, server, locale string, nowMs in
 		MonoMs: nowMs + 10,
 		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
-				OpId:        bootEff.OpId,
-				HasDeviceEd: true,
-				DeviceEdPub: devEdPub,
-				HasDeviceX:  true,
-				DeviceXPub:  devXPub,
+				OpId:           bootEff.OpId,
+				HasDeviceEd:    true,
+				DeviceEdPub:    devEdPub,
+				HasDeviceX:     true,
+				DeviceXPub:     devXPub,
+				HasDeviceMlkem: true,
+				DeviceMlkemPub: actor.mlkemPub,
+				HasDeviceMldsa: true,
+				DeviceMldsaPub: actor.mldsaPub,
 				Entries: []*corev1.SecurityStorageEntry{{
 					Bucket:   corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD,
 					Key:      "record",
@@ -579,14 +550,7 @@ func bootstrapCoreToReady(t *testing.T, c *Core, server, locale string, nowMs in
 		if ka == nil {
 			break
 		}
-		peerPub, err := ecdh.X25519().NewPublicKey(ka.PeerPublic)
-		if err != nil {
-			t.Fatalf("peer pubkey: %v", err)
-		}
-		shared, err := devXPriv.ECDH(peerPub)
-		if err != nil {
-			t.Fatalf("ecdh: %v", err)
-		}
+		shared := actor.agreeEffect(t, ka)
 		cur = c.Dispatch(&corev1.Event{
 			NowMs:  nowMs + 20 + int64(step),
 			MonoMs: nowMs + 20 + int64(step),
@@ -615,108 +579,39 @@ func bootstrapCoreToReadyWithMachine(t *testing.T, c *Core, server, locale strin
 	machineID string,
 ) {
 	t.Helper()
-	edPub, edPriv, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	xPriv, err := ecdh.X25519().GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	xPub := xPriv.PublicKey().Bytes()
-	mEdPub, _, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	mXPriv, err := ecdh.X25519().GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	mXPub := mXPriv.PublicKey().Bytes()
-	recEdPub, _, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	clientMember, err := devicesec.NewMember(edPub, xPub, devicesec.Client)
-	if err != nil {
-		t.Fatal(err)
-	}
-	machineMember, err := devicesec.NewMember(mEdPub, mXPub, devicesec.Machine)
-	if err != nil {
-		t.Fatal(err)
-	}
-	deviceID = clientMember.ID
-	machineID = machineMember.ID
-	domain := devicesec.Digest("test-domain-m", edPub)
-	var epochSecret [32]byte
-	if _, err := rand.Read(epochSecret[:]); err != nil {
-		t.Fatal(err)
-	}
-	u0, err := devicesec.NewGenesis(deviceID, domain, clientMember, [32]byte(recEdPub), epochSecret[:], uint64(nowMs-2_000), appTestHPKE{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb0, err := u0.SigningBytes()
-	if err != nil {
-		t.Fatal(err)
-	}
-	u0.Signature = ed25519.Sign(edPriv, sb0)
-	s0Raw, err := u0.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
-	s0, err := devicesec.ParseState(s0Raw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	u1, err := devicesec.NewMembershipState(s0, []devicesec.Member{clientMember, machineMember}, nil, epochSecret[:], epochSecret[:], uint64(nowMs-1_000), appTestHPKE{}, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb1, err := u1.SigningBytes()
-	if err != nil {
-		t.Fatal(err)
-	}
-	u1.Signature = ed25519.Sign(edPriv, sb1)
-	s1Raw, err := u1.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
-	s1, err := devicesec.ParseState(s1Raw)
-	if err != nil {
-		t.Fatal(err)
-	}
+	client := newAppTestActor(t, 0x35)
+	machine := newAppTestActor(t, 0x36)
+	recActor := newAppTestActor(t, 0x37)
+	deviceID = client.id
+	machineID = machine.id
+	domain := devicesec.Digest("test-domain-m", client.edP)
+	epochSecret := bytes.Repeat([]byte{0x38}, 32)
+	actors := map[string]appTestActor{client.id: client, machine.id: machine}
+	s0, s0Raw := buildAppPQGenesis(t, deviceID, domain, client, recActor, epochSecret, uint64(nowMs-2_000))
+	s1, s1Raw := buildAppPQNextState(t, s0, client, []devicesec.Member{client.member(devicesec.Client), machine.member(devicesec.Machine)}, nil, epochSecret, epochSecret, uint64(nowMs-1_000), actors)
 	pin, err := s0.Pin()
 	if err != nil {
 		t.Fatal(err)
 	}
-	lease, err := devicesec.NewLease(s1, uint64(nowMs-1_000))
-	if err != nil {
-		t.Fatal(err)
-	}
-	lb, err := lease.SigningBytes()
-	if err != nil {
-		t.Fatal(err)
-	}
-	lease.Signature = ed25519.Sign(edPriv, lb)
-	leaseRaw, err := lease.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
+	leaseRaw := buildAppPQLease(t, s1, client, uint64(nowMs-1_000))
 	rec := &security.PersistedRecord{
-		Server:         server,
-		Pin:            pin,
-		MemberID:       deviceID,
-		Member:         true,
-		States:         [][]byte{s0Raw, s1Raw},
-		RecoveryProofs: [][]byte{nil, nil},
-		Lease:          leaseRaw,
+		Server:            server,
+		Pin:               pin,
+		MemberID:          deviceID,
+		Member:            true,
+		States:            [][]byte{s0Raw, s1Raw},
+		RecoveryProofs:    [][]byte{nil, nil},
+		Lease:             leaseRaw,
+		DeviceMLKemPub:    slices.Clone(client.mlkemPub),
+		AuthorityMLDSAPub: slices.Clone(client.mldsaPub),
+		PQBindSeq:         1,
+		PQBindUploadedSeq: 1,
 	}
 	recBytes, err = rec.Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
-	devEdPub, devXPub, devXPriv = edPub, xPub, xPriv
+	devEdPub, devXPub, devXPriv = client.edP, slices.Clone(client.xPub[:]), client.x
 	batch := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs,
 		MonoMs: nowMs,
@@ -742,11 +637,15 @@ func bootstrapCoreToReadyWithMachine(t *testing.T, c *Core, server, locale strin
 		MonoMs: nowMs + 10,
 		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
-				OpId:        bootEff.OpId,
-				HasDeviceEd: true,
-				DeviceEdPub: devEdPub,
-				HasDeviceX:  true,
-				DeviceXPub:  devXPub,
+				OpId:           bootEff.OpId,
+				HasDeviceEd:    true,
+				DeviceEdPub:    devEdPub,
+				HasDeviceX:     true,
+				DeviceXPub:     devXPub,
+				HasDeviceMlkem: true,
+				DeviceMlkemPub: client.mlkemPub,
+				HasDeviceMldsa: true,
+				DeviceMldsaPub: client.mldsaPub,
 				Entries: []*corev1.SecurityStorageEntry{{
 					Bucket:   corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD,
 					Key:      "record",
@@ -767,14 +666,7 @@ func bootstrapCoreToReadyWithMachine(t *testing.T, c *Core, server, locale strin
 		if ka == nil {
 			break
 		}
-		peerPub, err := ecdh.X25519().NewPublicKey(ka.PeerPublic)
-		if err != nil {
-			t.Fatalf("peer pubkey: %v", err)
-		}
-		shared, err := devXPriv.ECDH(peerPub)
-		if err != nil {
-			t.Fatalf("ecdh: %v", err)
-		}
+		shared := client.agreeEffect(t, ka)
 		cur = c.Dispatch(&corev1.Event{
 			NowMs:  nowMs + 20 + int64(step),
 			MonoMs: nowMs + 20 + int64(step),
@@ -1188,19 +1080,6 @@ func TestPendingOpDiscardMatrixAndWorkflowConsistency(t *testing.T) {
 		{
 			name:        "recovery_rotation_prepared_signed_not_discardable",
 			persisted:   security.PersistedOperation{ID: "op-6", Revision: 1, Kind: security.PendingOpKindState, Action: security.PendingOpActionRecovery, Phase: security.PendingOpPhasePrepared, Signed: []byte{1}},
-			wantDiscard: false,
-			wantConfirm: false,
-		},
-		{
-			name:             "pq_upgrade_prepared_unsigned_code_saved_discardable",
-			persisted:        security.PersistedOperation{ID: "op-5b", Revision: 1, Kind: security.PendingOpKindState, Action: security.PendingOpActionUpgradePQ, Phase: security.PendingOpPhasePrepared, CodeSaved: true},
-			wantDiscard:      true,
-			wantConfirm:      false,
-			wantDiscardLabel: text.KeySecurityAbandonUnpublishedRecoveryCode,
-		},
-		{
-			name:        "pq_upgrade_prepared_signed_not_discardable",
-			persisted:   security.PersistedOperation{ID: "op-5c", Revision: 1, Kind: security.PendingOpKindState, Action: security.PendingOpActionUpgradePQ, Phase: security.PendingOpPhasePrepared, Signed: []byte{1}, CodeSaved: true},
 			wantDiscard: false,
 			wantConfirm: false,
 		},
@@ -4150,113 +4029,44 @@ func TestEmergencyRecoveryProjectionAndAtomicConfirmChain(t *testing.T) {
 }
 
 func TestExitFailedCheckRetryReturnsToAwaitingConfirm(t *testing.T) {
-	makeOrdinaryRecordBytes := func(t *testing.T) ([]byte, []byte, []byte) {
+	makeOrdinaryRecordBytes := func(t *testing.T) ([]byte, appTestActor) {
 		t.Helper()
-		authEdPub, authEdPriv, err := ed25519.GenerateKey(rand.Reader)
-		if err != nil {
-			t.Fatal(err)
-		}
-		authXPriv, err := ecdh.X25519().GenerateKey(rand.Reader)
-		if err != nil {
-			t.Fatal(err)
-		}
-		ordEdPub, _, err := ed25519.GenerateKey(rand.Reader)
-		if err != nil {
-			t.Fatal(err)
-		}
-		ordXPriv, err := ecdh.X25519().GenerateKey(rand.Reader)
-		if err != nil {
-			t.Fatal(err)
-		}
-		recEdPub, _, err := ed25519.GenerateKey(rand.Reader)
-		if err != nil {
-			t.Fatal(err)
-		}
-		authMember, err := devicesec.NewMember(authEdPub, authXPriv.PublicKey().Bytes(), devicesec.Client)
-		if err != nil {
-			t.Fatal(err)
-		}
-		ordMember, err := devicesec.NewMember(ordEdPub, ordXPriv.PublicKey().Bytes(), devicesec.Client)
-		if err != nil {
-			t.Fatal(err)
-		}
-		domain := devicesec.Digest("test-domain", authEdPub)
-		var epochSecret [32]byte
-		if _, err := rand.Read(epochSecret[:]); err != nil {
-			t.Fatal(err)
-		}
-		u0, err := devicesec.NewGenesis(authMember.ID, domain, authMember, [32]byte(recEdPub), epochSecret[:], 78_000, appTestHPKE{})
-		if err != nil {
-			t.Fatal(err)
-		}
-		sb0, err := u0.SigningBytes()
-		if err != nil {
-			t.Fatal(err)
-		}
-		u0.Signature = ed25519.Sign(authEdPriv, sb0)
-		raw0, err := u0.MarshalBinary()
-		if err != nil {
-			t.Fatal(err)
-		}
-		s0, err := devicesec.ParseState(raw0)
-		if err != nil {
-			t.Fatal(err)
-		}
-		u1, err := devicesec.NewMembershipState(s0, []devicesec.Member{authMember, ordMember}, nil, epochSecret[:], epochSecret[:], 79_000, appTestHPKE{}, rand.Reader)
-		if err != nil {
-			t.Fatal(err)
-		}
-		sb1, err := u1.SigningBytes()
-		if err != nil {
-			t.Fatal(err)
-		}
-		u1.Signature = ed25519.Sign(authEdPriv, sb1)
-		raw1, err := u1.MarshalBinary()
-		if err != nil {
-			t.Fatal(err)
-		}
-		s1, err := devicesec.ParseState(raw1)
-		if err != nil {
-			t.Fatal(err)
-		}
+		auth := newAppTestActor(t, 0x81)
+		ord := newAppTestActor(t, 0x82)
+		recActor := newAppTestActor(t, 0x83)
+		domain := devicesec.Digest("test-domain", auth.edP)
+		epochSecret := bytes.Repeat([]byte{0x84}, 32)
+		actors := map[string]appTestActor{auth.id: auth, ord.id: ord}
+		s0, raw0 := buildAppPQGenesis(t, auth.id, domain, auth, recActor, epochSecret, 78_000)
+		s1, raw1 := buildAppPQNextState(t, s0, auth, []devicesec.Member{auth.member(devicesec.Client), ord.member(devicesec.Client)}, nil, epochSecret, epochSecret, 79_000, actors)
 		pin, err := s0.Pin()
 		if err != nil {
 			t.Fatal(err)
 		}
-		lease, err := devicesec.NewLease(s1, 79_000)
-		if err != nil {
-			t.Fatal(err)
-		}
-		lb, err := lease.SigningBytes()
-		if err != nil {
-			t.Fatal(err)
-		}
-		lease.Signature = ed25519.Sign(authEdPriv, lb)
-		leaseRaw, err := lease.MarshalBinary()
-		if err != nil {
-			t.Fatal(err)
-		}
+		leaseRaw := buildAppPQLease(t, s1, auth, 79_000)
 		ordBytes, err := (&security.PersistedRecord{
 			Server:         "https://acct-ord.example.com",
 			Pin:            pin,
-			MemberID:       ordMember.ID,
+			MemberID:       ord.id,
 			Member:         true,
 			States:         [][]byte{raw0, raw1},
 			RecoveryProofs: [][]byte{nil, nil},
 			Lease:          leaseRaw,
+			DeviceMLKemPub: slices.Clone(ord.mlkemPub),
 		}).Encode()
 		if err != nil {
 			t.Fatal(err)
 		}
-		return ordBytes, ordEdPub, ordXPriv.PublicKey().Bytes()
+		return ordBytes, ord
 	}
 
-	replyOrdinaryBootstrap := func(c *Core, nowMs int64, opID uint64, ordBytes, edPub, xPub []byte) *corev1.EffectBatch {
+	replyOrdinaryBootstrap := func(c *Core, nowMs int64, opID uint64, ordBytes []byte, ord appTestActor) *corev1.EffectBatch {
 		return c.Dispatch(&corev1.Event{
 			NowMs: nowMs,
 			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
 				SecurityStorageResult: &corev1.SecurityStorageResultEvent{
-					OpId: opID, HasDeviceEd: true, DeviceEdPub: edPub, HasDeviceX: true, DeviceXPub: xPub,
+					OpId: opID, HasDeviceEd: true, DeviceEdPub: ord.edP, HasDeviceX: true, DeviceXPub: ord.xPub[:],
+					HasDeviceMlkem: true, DeviceMlkemPub: ord.mlkemPub,
 					Entries: []*corev1.SecurityStorageEntry{{
 						Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD, Key: "record", Revision: "1", Data: ordBytes,
 					}},
@@ -4296,7 +4106,7 @@ func TestExitFailedCheckRetryReturnsToAwaitingConfirm(t *testing.T) {
 			c := New()
 			bootstrapCoreToReady(t, c, "https://acct-ord.example.com", "zh-CN", 80_000)
 			c.clientCfg.exitPushUnregisterMode = corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_LOCAL_ONLY
-			ordBytes, edPub, xPub := makeOrdinaryRecordBytes(t)
+			ordBytes, ord := makeOrdinaryRecordBytes(t)
 
 			reqB := c.Dispatch(&corev1.Event{
 				NowMs: 80_100,
@@ -4311,7 +4121,7 @@ func TestExitFailedCheckRetryReturnsToAwaitingConfirm(t *testing.T) {
 
 			if tc.failPhase2 {
 				// Succeed phase 1 -> AWAITING_CONFIRM, then confirm -> fail phase-2 check -> FAILED.
-				replyOrdinaryBootstrap(c, 80_110, st1.OpId, ordBytes, edPub, xPub)
+				replyOrdinaryBootstrap(c, 80_110, st1.OpId, ordBytes, ord)
 				if vm := mustViewExitConfirm(t, c); vm.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_AWAITING_CONFIRM {
 					t.Fatalf("expected AWAITING_CONFIRM after phase-1 check, got %v", vm.Step)
 				}
@@ -4354,7 +4164,7 @@ func TestExitFailedCheckRetryReturnsToAwaitingConfirm(t *testing.T) {
 			if stRetry == nil {
 				t.Fatal("expected READ_BOOTSTRAP on retry")
 			}
-			afterRetry := replyOrdinaryBootstrap(c, 80_210, stRetry.OpId, ordBytes, edPub, xPub)
+			afterRetry := replyOrdinaryBootstrap(c, 80_210, stRetry.OpId, ordBytes, ord)
 			if findUnregisterPushEffect(afterRetry) != nil || findStorageEffect(afterRetry, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_CLEAR_ALL) != nil {
 				t.Fatal("retrying from FAILED check must NOT execute push unregister or CLEAR_ALL before user confirms warning")
 			}
@@ -4377,7 +4187,7 @@ func TestExitFailedCheckRetryReturnsToAwaitingConfirm(t *testing.T) {
 				}}},
 			})
 			stExec := findStorageEffect(execReq, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
-			execB := replyOrdinaryBootstrap(c, 80_310, stExec.OpId, ordBytes, edPub, xPub)
+			execB := replyOrdinaryBootstrap(c, 80_310, stExec.OpId, ordBytes, ord)
 			if findUnregisterPushEffect(execB) == nil {
 				t.Fatal("expected UnregisterPushOnExitEffect after confirming from AWAITING_CONFIRM")
 			}

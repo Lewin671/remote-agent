@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"crypto/ecdh"
 	"crypto/ed25519"
-	"crypto/rand"
 	"encoding/json"
 	"flag"
 	"os"
@@ -27,10 +26,14 @@ type iosHomeProjectFixture struct {
 	ContentSecret []byte   `json:"contentSecret"`
 	ClientID      string   `json:"clientId"`
 	MachineID     string   `json:"machineId"`
-	ClientEdSeed  []byte   `json:"clientEdSeed"`
-	ClientEdPub   []byte   `json:"clientEdPub"`
-	ClientXPriv   []byte   `json:"clientXPriv"`
-	ClientXPub    []byte   `json:"clientXPub"`
+	ClientEdSeed    []byte   `json:"clientEdSeed"`
+	ClientEdPub     []byte   `json:"clientEdPub"`
+	ClientXPriv     []byte   `json:"clientXPriv"`
+	ClientXPub      []byte   `json:"clientXPub"`
+	ClientMLKemSeed []byte   `json:"clientMLKemSeed"`
+	ClientMLKemPub  []byte   `json:"clientMLKemPub"`
+	ClientMLDSASeed []byte   `json:"clientMLDSASeed"`
+	ClientMLDSAPub  []byte   `json:"clientMLDSAPub"`
 	MachineEdSeed []byte   `json:"machineEdSeed"`
 	MachineEdPub  []byte   `json:"machineEdPub"`
 	MachineXPriv  []byte   `json:"machineXPriv"`
@@ -53,70 +56,34 @@ func generateIOSHomeProjectFixture(t *testing.T) iosHomeProjectFixture {
 	dom := devicesec.Digest("ios-home-project-fixture-domain", []byte{1})
 	sec1 := bytes.Repeat([]byte{0x21}, 32)
 	sec2 := bytes.Repeat([]byte{0x22}, 32)
+	actors := map[string]testIdentity{client.id: client, machine.id: machine}
 
-	u0, err := devicesec.NewGenesis(client.id, dom, client.member(devicesec.Client), [32]byte(recovery.edP), sec1, nowMs, stdHPKESender{})
-	if err != nil {
-		t.Fatalf("NewGenesis: %v", err)
-	}
-	sb0, err := u0.SigningBytes()
-	if err != nil {
-		t.Fatalf("genesis SigningBytes: %v", err)
-	}
-	u0.Signature = ed25519.Sign(client.ed, sb0)
-	s0Raw, err := u0.MarshalBinary()
-	if err != nil {
-		t.Fatalf("genesis MarshalBinary: %v", err)
-	}
-	s0, err := devicesec.ParseState(s0Raw)
-	if err != nil {
-		t.Fatalf("ParseState genesis: %v", err)
-	}
+	s0, s0Raw := buildTestPQState(t, devicesec.Core{
+		Account:         client.id,
+		Domain:          dom,
+		Epoch:           1,
+		ContentEpoch:    1,
+		IssuedAt:        nowMs,
+		AuthorityID:     client.id,
+		AuthorityPQHash: client.mldsaPubHash,
+		RecoveryEd:      [32]byte(recovery.edP),
+		RecoveryPQHash:  recovery.mldsaPubHash,
+		Members:         []devicesec.Member{client.member(devicesec.Client)},
+	}, sec1, nil, actors, client, client.mldsaPub, recovery.mldsaPub)
 	s0Hash, err := s0.Hash()
 	if err != nil {
 		t.Fatalf("genesis Hash: %v", err)
 	}
 	pin := devicesec.Pin{Account: client.id, Domain: dom, Genesis: s0Hash}
 
-	u1, err := devicesec.NewPairState(
-		s0,
-		machine.member(devicesec.Machine),
-		machine.xPub[:],
-		sec1,
-		sec2,
-		nowMs+10,
-		stdHPKESender{},
-		rand.Reader,
-	)
-	if err != nil {
-		t.Fatalf("NewPairState machine enrollment: %v", err)
-	}
-	sb1, err := u1.SigningBytes()
-	if err != nil {
-		t.Fatalf("state1 SigningBytes: %v", err)
-	}
-	u1.Signature = ed25519.Sign(client.ed, sb1)
-	s1Raw, err := u1.MarshalBinary()
-	if err != nil {
-		t.Fatalf("state1 MarshalBinary: %v", err)
-	}
-	s1, err := devicesec.ParseState(s1Raw)
-	if err != nil {
-		t.Fatalf("ParseState state1: %v", err)
-	}
-
-	leaseU, err := devicesec.NewLease(s1, nowMs+10)
-	if err != nil {
-		t.Fatalf("NewLease: %v", err)
-	}
-	lsb, err := leaseU.SigningBytes()
-	if err != nil {
-		t.Fatalf("lease SigningBytes: %v", err)
-	}
-	leaseU.Signature = ed25519.Sign(client.ed, lsb)
-	leaseRaw, err := leaseU.MarshalBinary()
-	if err != nil {
-		t.Fatalf("lease MarshalBinary: %v", err)
-	}
+	c1 := s0.Core
+	c1.Epoch = 2
+	c1.Parent = s0Hash
+	c1.ContentEpoch = 2
+	c1.IssuedAt = nowMs + 10
+	c1.Members = []devicesec.Member{client.member(devicesec.Client), machine.member(devicesec.Machine)}
+	s1, s1Raw := buildTestPQState(t, c1, sec2, sec1, actors, client, nil, nil)
+	_, leaseRaw := buildTestPQLease(t, s1, client, nowMs+10)
 
 	var k1, k2 [32]byte
 	copy(k1[:], sec1)
@@ -125,22 +92,24 @@ func generateIOSHomeProjectFixture(t *testing.T) iosHomeProjectFixture {
 		{Epoch: s0.Core.ContentEpoch, Secret: k1},
 		{Epoch: s1.Core.ContentEpoch, Secret: k2},
 	}
-	buildRecord := func(memberID string) []byte {
+	buildRecord := func(id testIdentity) []byte {
 		rec := &PersistedRecord{
-			Pin:              pin,
-			MemberID:         memberID,
-			Member:           true,
-			Server:           server,
-			AccountPublicKey: client.edP,
-			States:           [][]byte{s0Raw, s1Raw},
-			RecoveryProofs:   [][]byte{nil, nil},
-			Lease:            leaseRaw,
-			FloorMs:          int64(nowMs + 10),
-			ContentKeys:      contentKeys,
+			Pin:               pin,
+			MemberID:          id.id,
+			Member:            true,
+			Server:            server,
+			AccountPublicKey:  client.edP,
+			States:            [][]byte{s0Raw, s1Raw},
+			RecoveryProofs:    [][]byte{nil, nil},
+			Lease:             leaseRaw,
+			FloorMs:           int64(nowMs + 10),
+			ContentKeys:       contentKeys,
+			DeviceMLKemPub:    id.mlkemPub,
+			AuthorityMLDSAPub: client.mldsaPub,
 		}
 		raw, err := rec.Encode()
 		if err != nil {
-			t.Fatalf("Encode(%s): %v", memberID, err)
+			t.Fatalf("Encode(%s): %v", id.id, err)
 		}
 		return raw
 	}
@@ -160,18 +129,22 @@ func generateIOSHomeProjectFixture(t *testing.T) iosHomeProjectFixture {
 		ContentSecret: sec2,
 		ClientID:      client.id,
 		MachineID:     machine.id,
-		ClientEdSeed:  client.ed.Seed(),
-		ClientEdPub:   client.edP,
-		ClientXPriv:   client.x.Bytes(),
-		ClientXPub:    client.xPub[:],
+		ClientEdSeed:    client.ed.Seed(),
+		ClientEdPub:     client.edP,
+		ClientXPriv:     client.x.Bytes(),
+		ClientXPub:      client.xPub[:],
+		ClientMLKemSeed: client.mlkemSeed,
+		ClientMLKemPub:  client.mlkemPub,
+		ClientMLDSASeed: client.mldsaSeed,
+		ClientMLDSAPub:  client.mldsaPub,
 		MachineEdSeed: machine.ed.Seed(),
 		MachineEdPub:  machine.edP,
 		MachineXPriv:  machine.x.Bytes(),
 		MachineXPub:   machine.xPub[:],
 		States:        [][]byte{s0Raw, s1Raw},
 		Lease:         leaseRaw,
-		ClientRecord:  buildRecord(client.id),
-		MachineRecord: buildRecord(machine.id),
+		ClientRecord:  buildRecord(client),
+		MachineRecord: buildRecord(machine),
 	}
 }
 
@@ -276,8 +249,12 @@ func TestIOSHomeProjectFixture(t *testing.T) {
 	if err := cRec.Pin.VerifyGenesis(s0); err != nil {
 		t.Fatalf("VerifyGenesis: %v", err)
 	}
-	if err := devicesec.VerifyTransition(s0, s1, nil); err != nil {
-		t.Fatalf("VerifyTransition: %v", err)
+	var pqKeys devicesec.ChainPQKeys
+	if err := pqKeys.Advance(s0); err != nil {
+		t.Fatalf("pqKeys.Advance(s0): %v", err)
+	}
+	if err := devicesec.VerifyTransitionWithPQ(s0, s1, nil, &pqKeys); err != nil {
+		t.Fatalf("VerifyTransitionWithPQ: %v", err)
 	}
 	lease, err := devicesec.ParseLease(fix.Lease)
 	if err != nil {
@@ -286,8 +263,8 @@ func TestIOSHomeProjectFixture(t *testing.T) {
 	if leaseRound, err := lease.MarshalBinary(); err != nil || !bytes.Equal(leaseRound, fix.Lease) {
 		t.Fatalf("lease round-trip mismatch: err=%v", err)
 	}
-	if err := lease.Valid(s1, uint64(fix.NowMs)); err != nil {
-		t.Fatalf("lease.Valid: %v", err)
+	if err := lease.ValidPQ(s1, pqKeys.AuthorityPQPub, uint64(fix.NowMs)); err != nil {
+		t.Fatalf("lease.ValidPQ: %v", err)
 	}
 	cm, ok := s1.Core.Member(fix.ClientID)
 	if !ok || cm.Kind != devicesec.Client || !bytes.Equal(cm.EdPublic[:], fix.ClientEdPub) || !bytes.Equal(cm.XPublic[:], fix.ClientXPub) {

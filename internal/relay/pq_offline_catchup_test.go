@@ -23,12 +23,11 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// TestOfflineDaemonCatchesUpAcrossPQStates keeps a v3 daemon offline while the
-// authority upgrades the account to PQ state and then publishes more PQ states
-// than fit in one GetSecurityStates page. The daemon is a member of every one
-// of them, so it must be able to open its own grant on each state of the batch
-// it installs; a relay that kept the grant only on the head would strand the
-// daemon until its lease expired.
+// TestOfflineDaemonCatchesUpAcrossPQStates keeps a PQ daemon offline while the
+// authority publishes more PQ states than fit in one GetSecurityStates page.
+// The daemon is a member of every one of them, so it must be able to open its
+// own grant on each state of the batch it installs; a relay that kept the grant
+// only on the head would strand the daemon until its lease expired.
 func TestOfflineDaemonCatchesUpAcrossPQStates(t *testing.T) {
 	ctx := t.Context()
 	srv, err := server.New(server.Config{DBPath: filepath.Join(t.TempDir(), "relay.db"), SetupToken: "offline-setup-token"})
@@ -51,7 +50,15 @@ func TestOfflineDaemonCatchesUpAcrossPQStates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	authMember, err := devicesec.NewMember(authEd.Public().(ed25519.PublicKey), authXPub, devicesec.Client)
+	_, authMLKEMPub, err := deviceauth.NewMLKEM768Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	authPQSeed, authPQPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	authMember, err := devicesec.NewMemberPQ(authEd.Public().(ed25519.PublicKey), authXPub, authMLKEMPub, devicesec.Client)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,12 +68,20 @@ func TestOfflineDaemonCatchesUpAcrossPQStates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	machMember, err := devicesec.NewMember(machEd.Public().(ed25519.PublicKey), machXPub, devicesec.Machine)
+	machMLKEMSeed, machMLKEMPub, err := deviceauth.NewMLKEM768Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	machMember, err := devicesec.NewMemberPQ(machEd.Public().(ed25519.PublicKey), machXPub, machMLKEMPub, devicesec.Machine)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var recPub [32]byte
-	copy(recPub[:], ed25519.NewKeyFromSeed(deterministicSeed("offline-recovery-v3")).Public().(ed25519.PublicKey))
+	copy(recPub[:], ed25519.NewKeyFromSeed(deterministicSeed("offline-recovery-pq")).Public().(ed25519.PublicKey))
+	_, recPQPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		t.Fatal(err)
+	}
 	var domain devicesec.Hash
 	copy(domain[:], deterministicSeed("offline-domain"))
 	secret1 := deterministicSeed("offline-secret-1")
@@ -79,12 +94,12 @@ func TestOfflineDaemonCatchesUpAcrossPQStates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := authAPI.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: regAuth, Signature: acctKeys.SignRegistration(regAuth), SetupToken: "offline-setup-token"})); err != nil {
+	if _, err := authAPI.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: regAuth, Signature: acctKeys.SignRegistration(regAuth), SetupToken: "offline-setup-token", DeviceMlkemPublicKey: authMLKEMPub})); err != nil {
 		t.Fatal(err)
 	}
 	authClient := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, hs.URL, connect.WithInterceptors(bearerFor(loginForTest(t, ctx, authAPI, authMember.ID, authEd))))
 
-	genesis, err := deviceauth.BuildGenesis(acctID, domain, authMember, recPub, secret1, authEd, base)
+	genesis, err := deviceauth.BuildGenesisPQ(acctID, domain, authMember, authMLKEMPub, recPub, recPQPub, secret1, authEd, authPQSeed, authPQPub, base)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,11 +114,12 @@ func TestOfflineDaemonCatchesUpAcrossPQStates(t *testing.T) {
 	if _, err := authClient.PinSecurityDomain(ctx, connect.NewRequest(&pb.PinSecurityDomainRequest{GenesisState: rawGenesis})); err != nil {
 		t.Fatal(err)
 	}
-	epoch2, err := deviceauth.BuildPairState(genesis, machMember, machXPub, secret1, secret2, authEd, base+1000)
+	mlkemByID := map[string][]byte{authMember.ID: authMLKEMPub, machMember.ID: machMLKEMPub}
+	epoch2, err := deviceauth.BuildPairStatePQ(genesis, machMember, mlkemByID, secret1, secret2, authEd, authPQSeed, base+1000)
 	if err != nil {
 		t.Fatal(err)
 	}
-	lease2, err := deviceauth.BuildLease(epoch2, authEd, nowMs)
+	lease2, err := deviceauth.BuildLeasePQ(epoch2, authEd, authPQSeed, nowMs)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +133,7 @@ func TestOfflineDaemonCatchesUpAcrossPQStates(t *testing.T) {
 	rawLease2, _ := lease2.MarshalBinary()
 	putChain(rawEpoch2, rawLease2)
 
-	approval, approvalSig, err := e2e.NewPairApproval(acctID, hex.EncodeToString(deterministicSeed("offline-pair-id")[:16]), authEd, machMember.EdPublic[:], pb.DeviceKind_DEVICE_KIND_MACHINE, int64(nowMs+60_000))
+	approval, approvalSig, approvalPQSig, err := e2e.NewPairApprovalPQ(acctID, hex.EncodeToString(deterministicSeed("offline-pair-id")[:16]), authEd, authPQSeed, machMember.EdPublic[:], pb.DeviceKind_DEVICE_KIND_MACHINE, int64(nowMs+60_000))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,85 +141,18 @@ func TestOfflineDaemonCatchesUpAcrossPQStates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := authAPI.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: regMach, Approval: approval, ApprovalSignature: approvalSig})); err != nil {
+	if _, err := authAPI.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{ProtocolVersion: relayproto.Version, Registration: regMach, Approval: approval, ApprovalSignature: approvalSig, ApprovalPqSignature: approvalPQSig, DeviceMlkemPublicKey: machMLKEMPub})); err != nil {
 		t.Fatal(err)
 	}
 	machClient := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, hs.URL, connect.WithInterceptors(bearerFor(loginForTest(t, ctx, authAPI, machMember.ID, machEd))))
 
-	// The daemon holds the v3 chain and then goes offline.
-	ep, err := deviceauth.InitEndpoint(filepath.Join(t.TempDir(), "security-v4.db"), pin, []devicesec.State{genesis, epoch2}, []*devicesec.RecoveryStatement{nil, nil}, machMember.ID, machEd.Seed(), machXPriv, lease2)
+	// The daemon holds epoch 2 and then goes offline.
+	ep, err := deviceauth.InitEndpointPQ(filepath.Join(t.TempDir(), "security-v4.db"), pin, []devicesec.State{genesis, epoch2}, []*devicesec.RecoveryStatement{nil, nil}, machMember.ID, machEd.Seed(), machXPriv, machMLKEMSeed, lease2)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer ep.Close()
-	machMLKEMPub, machSeq, machBindSig, err := ep.PQBindPayload()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := machClient.PutDevicePQKeys(ctx, connect.NewRequest(&pb.PutDevicePQKeysRequest{MlkemPublicKey: machMLKEMPub, PqBindSeq: machSeq, BindSignature: machBindSig})); err != nil {
-		t.Fatal(err)
-	}
 
-	// The authority upgrades 3 -> 4, then rotates the recovery key more times than one page holds.
-	authMLKEMSeed, err := pqcrypto.GenerateMLKEM768Seed()
-	if err != nil {
-		t.Fatal(err)
-	}
-	authMLKEMPub, err := pqcrypto.MLKEM768PublicKey(authMLKEMSeed)
-	if err != nil {
-		t.Fatal(err)
-	}
-	authPQSeed, err := pqcrypto.GenerateMLDSA65Seed()
-	if err != nil {
-		t.Fatal(err)
-	}
-	authPQPub, err := pqcrypto.MLDSA65PublicKey(authPQSeed)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var authX32 [32]byte
-	copy(authX32[:], authXPub)
-	if _, err := authClient.PutDevicePQKeys(ctx, connect.NewRequest(&pb.PutDevicePQKeysRequest{
-		MlkemPublicKey: authMLKEMPub, MldsaPublicKey: authPQPub, PqBindSeq: 1,
-		BindSignature: ed25519.Sign(authEd, devicesec.PQBindSigningBytes(acctID, authMember.ID, authX32, 1, authMLKEMPub, authPQPub)),
-	})); err != nil {
-		t.Fatal(err)
-	}
-	mlkemByID := map[string][]byte{authMember.ID: authMLKEMPub, machMember.ID: machMLKEMPub}
-	hashByID := map[string]devicesec.Hash{}
-	for id, pub := range mlkemByID {
-		if hashByID[id], err = devicesec.PQPubHashMLKEM768(pub); err != nil {
-			t.Fatal(err)
-		}
-	}
-	signState := func(s devicesec.State) devicesec.State {
-		t.Helper()
-		sb, err := s.SigningBytes()
-		if err != nil {
-			t.Fatal(err)
-		}
-		s.Signature = ed25519.Sign(authEd, sb)
-		h, err := s.Hash()
-		if err != nil {
-			t.Fatal(err)
-		}
-		if s.PQSignature, err = pqcrypto.MLDSA65Sign(authPQSeed, h[:], devicesec.PQStateSigContext); err != nil {
-			t.Fatal(err)
-		}
-		return s
-	}
-	wrap := func(core devicesec.Core, ch devicesec.Hash) map[string]devicesec.PQWrapKeyOutput {
-		t.Helper()
-		out := map[string]devicesec.PQWrapKeyOutput{}
-		for _, m := range core.Members {
-			enc, wk, err := pqcrypto.HPKEExportSeal(mlkemByID[m.ID], m.XPublic[:], devicesec.GrantHPKEInfo(core, ch, m.ID), []byte(devicesec.PQGrantExportLabel))
-			if err != nil {
-				t.Fatal(err)
-			}
-			out[m.ID] = devicesec.PQWrapKeyOutput{Enc: enc, WrapKey: wk}
-		}
-		return out
-	}
 	newRecovery := func() (edPub [32]byte, pqPub []byte) {
 		t.Helper()
 		pub, _, err := ed25519.GenerateKey(rand.Reader)
@@ -221,64 +170,27 @@ func TestOfflineDaemonCatchesUpAcrossPQStates(t *testing.T) {
 		return
 	}
 
-	secret3 := deterministicSeed("offline-secret-3")
-	prev3, err := devicesec.SealPrevSecret(secret3, secret2, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	rec3Ed, rec3PQ := newRecovery()
-	upCore, upCH, err := devicesec.NewPQUpgradeCore(epoch2, hashByID, authPQPub, rec3PQ, rec3Ed, secret3, base+4000)
-	if err != nil {
-		t.Fatal(err)
-	}
-	head, err := devicesec.NewStateForCorePQ(upCore, secret3, prev3, wrap(upCore, upCH), authPQPub, rec3PQ)
-	if err != nil {
-		t.Fatal(err)
-	}
-	head = signState(head)
-	rawHead, _ := head.MarshalBinary()
-	lease, err := deviceauth.BuildLeasePQ(head, authEd, authPQSeed, nowMs)
-	if err != nil {
-		t.Fatal(err)
-	}
-	rawLease, _ := lease.MarshalBinary()
-	putChain(rawHead, rawLease)
-
+	head := epoch2
 	const rotations = 10
 	for i := range rotations {
-		parentHash, err := head.Hash()
-		if err != nil {
-			t.Fatal(err)
-		}
-		core := head.Core
-		core.Epoch++
-		core.Parent = parentHash
-		core.IssuedAt = base + 5000 + uint64(i)*1000
 		recEd, recPQ := newRecovery()
-		core.RecoveryEd = recEd
-		if core.RecoveryPQHash, err = devicesec.PQPubHashMLDSA65(recPQ); err != nil {
-			t.Fatal(err)
-		}
-		core, ch, err := devicesec.PreparePQCore(core, secret3)
+		next, err := deviceauth.BuildRecoveryKeyRotationPQ(head, mlkemByID, secret2, recEd, recPQ, authEd, authPQSeed, base+5000+uint64(i)*1000)
 		if err != nil {
 			t.Fatal(err)
 		}
-		next, err := devicesec.NewStateForCorePQ(core, secret3, nil, wrap(core, ch), nil, recPQ)
-		if err != nil {
-			t.Fatal(err)
-		}
-		head = signState(next)
+		head = next
 		raw, _ := head.MarshalBinary()
-		if lease, err = deviceauth.BuildLeasePQ(head, authEd, authPQSeed, nowMs); err != nil {
+		lease, err := deviceauth.BuildLeasePQ(head, authEd, authPQSeed, nowMs)
+		if err != nil {
 			t.Fatal(err)
 		}
-		rawLease, _ = lease.MarshalBinary()
+		rawLease, _ := lease.MarshalBinary()
 		putChain(raw, rawLease)
 	}
 
 	got, err := relay.PullSecurityForTest(ctx, ep, machClient)
 	if err != nil {
-		t.Fatalf("offline daemon could not catch up across %d PQ states: %v", rotations+1, err)
+		t.Fatalf("offline daemon could not catch up across %d PQ states: %v", rotations, err)
 	}
 	if got != head.Core.Epoch || ep.HeadEpoch() != head.Core.Epoch {
 		t.Fatalf("daemon head epoch = %d (pull %d), want %d", ep.HeadEpoch(), got, head.Core.Epoch)

@@ -553,25 +553,17 @@ export class SecurityStoreV4 {
   }
 
   async encapsulate(recipients: SecurityEncapsulateRecipient[]): Promise<SecurityEncapsulatedPair[]> {
-    return Promise.all(
-      recipients.map(async (r) => {
-        if (r.xPublic.byteLength !== 32) throw new Error("invalid recipient x25519 public key");
-        if (r.mlkemPublic.byteLength > 0) {
-          const out = RemoteAgentCore.fromGlobal().hpkeHybridExportSeal(r.mlkemPublic, r.xPublic, r.info, r.exportLabel);
-          if (out.byteLength !== MLKEM_HYBRID_ENC_SIZE + 32) throw new Error("invalid hybrid seal output");
-          return create(SecurityEncapsulatedPairSchema, {
-            memberId: r.memberId,
-            enc: out.slice(0, MLKEM_HYBRID_ENC_SIZE),
-            exportedKey: out.slice(MLKEM_HYBRID_ENC_SIZE, MLKEM_HYBRID_ENC_SIZE + 32),
-          });
-        }
-        const eph = (await crypto.subtle.generateKey({ name: "X25519" }, false, ["deriveBits"])) as CryptoKeyPair;
-        const enc = new Uint8Array(await crypto.subtle.exportKey("raw", eph.publicKey));
-        const peer = await crypto.subtle.importKey("raw", toAB(r.xPublic), "X25519", false, []);
-        const dh = new Uint8Array(await crypto.subtle.deriveBits({ name: "X25519", public: peer }, eph.privateKey, 256));
-        return create(SecurityEncapsulatedPairSchema, { memberId: r.memberId, enc, dh });
-      }),
-    );
+    return recipients.map((r) => {
+      if (r.xPublic.byteLength !== 32) throw new Error("invalid recipient x25519 public key");
+      if (r.mlkemPublic.byteLength === 0) throw new Error("missing recipient mlkem public key");
+      const out = RemoteAgentCore.fromGlobal().hpkeHybridExportSeal(r.mlkemPublic, r.xPublic, r.info, r.exportLabel);
+      if (out.byteLength !== MLKEM_HYBRID_ENC_SIZE + 32) throw new Error("invalid hybrid seal output");
+      return create(SecurityEncapsulatedPairSchema, {
+        memberId: r.memberId,
+        enc: out.slice(0, MLKEM_HYBRID_ENC_SIZE),
+        exportedKey: out.slice(MLKEM_HYBRID_ENC_SIZE, MLKEM_HYBRID_ENC_SIZE + 32),
+      });
+    });
   }
 
   async discardKey(eff: SecurityKeyDiscardEffect): Promise<void> {

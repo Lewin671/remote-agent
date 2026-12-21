@@ -91,10 +91,10 @@ func run() (runErr error) {
 	must(updater.EnsureState(home))
 	must(os.Setenv("REMOTE_AGENT_HOME", home))
 	must(machine.Endpoint.Save(filepath.Join(home, "security-v4.db")))
-	acct := &relay.Account{Server: server, Root: auth.Root, DeviceSeed: ed.Seed(), DeviceID: machine.ID, Security: &relay.SecurityConfig{Pin: auth.Pin, XPrivate: x}}
+	acct := &relay.Account{Server: server, Root: auth.Root, DeviceSeed: ed.Seed(), DeviceID: machine.ID, Security: &relay.SecurityConfig{Pin: auth.Pin, XPrivate: x, MLKemSeed: machine.MLKemSeed}}
 	must(acct.Save())
 	machine.Endpoint.Close()
-	phone, err := deviceauth.InitEndpoint("", auth.Pin, auth.States, auth.Proofs, auth.Member.ID, auth.Ed.Seed(), auth.X, auth.Lease)
+	phone, err := deviceauth.InitEndpointPQ("", auth.Pin, auth.States, auth.Proofs, auth.Member.ID, auth.Ed.Seed(), auth.X, auth.MLKemSeed, auth.Lease)
 	if err != nil {
 		return err
 	}

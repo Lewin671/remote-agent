@@ -24,7 +24,7 @@ public interface DeleteMachineRecordsRequestOrBuilder extends
 
   /**
    * <pre>
-   * Required when the account's current security head is PQ (StateVersionPQ).
+   * Required dual-signed proof bound to the current head and a fresh challenge.
    * </pre>
    *
    * <code>bytes state_hash = 2 [json_name = "stateHash"];</code>

@@ -210,7 +210,10 @@ func (t *installRecordTask) step(e *Engine, ev *secEvent) error {
 		if len(next.AuthorityMLDSAPub) == 0 && len(wf.deviceMLDSAPub) == devicesec.MLDSA65PublicKeySize {
 			next.AuthorityMLDSAPub = slices.Clone(wf.deviceMLDSAPub)
 		}
-		if newHead.Core.IsPQ() && next.Member {
+		if !newHead.Core.IsPQ() {
+			return devicesec.ErrUntrusted
+		}
+		if next.Member {
 			m, ok := newHead.Core.Member(next.MemberID)
 			if !ok || len(next.DeviceMLKemPub) != devicesec.MLKEM768PublicKeySize {
 				return devicesec.ErrUntrusted

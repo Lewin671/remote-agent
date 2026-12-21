@@ -285,27 +285,19 @@ public final class SecurityStoreV4Core: @unchecked Sendable {
 
     public func encapsulate(recipients: [PBSecurityEncapsulateRecipient]) throws -> [PBSecurityEncapsulatedPair] {
         try recipients.map { rec in
-            guard rec.xPublic.count == keySize else { throw SecurityStoreError.invalidPeerPublicKey }
-            if !rec.mlkemPublic.isEmpty {
-                var err: NSError?
-                guard let out = CorebindHPKEHybridExportSeal(rec.mlkemPublic, rec.xPublic, rec.info, rec.exportLabel, &err),
-                      out.count == 1120 + keySize
-                else {
-                    throw err ?? SecurityStoreError.invalidPeerPublicKey
-                }
-                return PBSecurityEncapsulatedPair.with {
-                    $0.memberID = rec.memberID
-                    $0.enc = out.prefix(1120)
-                    $0.exportedKey = out.suffix(keySize)
-                }
+            guard rec.xPublic.count == keySize, !rec.mlkemPublic.isEmpty else {
+                throw SecurityStoreError.invalidPeerPublicKey
             }
-            let eph = Curve25519.KeyAgreement.PrivateKey()
-            let peer = try Curve25519.KeyAgreement.PublicKey(rawRepresentation: rec.xPublic)
-            let dh = try eph.sharedSecretFromKeyAgreement(with: peer)
+            var err: NSError?
+            guard let out = CorebindHPKEHybridExportSeal(rec.mlkemPublic, rec.xPublic, rec.info, rec.exportLabel, &err),
+                  out.count == 1120 + keySize
+            else {
+                throw err ?? SecurityStoreError.invalidPeerPublicKey
+            }
             return PBSecurityEncapsulatedPair.with {
                 $0.memberID = rec.memberID
-                $0.enc = eph.publicKey.rawRepresentation
-                $0.dh = dh.withUnsafeBytes { Data($0) }
+                $0.enc = out.prefix(1120)
+                $0.exportedKey = out.suffix(keySize)
             }
         }
     }
@@ -696,7 +688,11 @@ public final class SecurityStoreV4Core: @unchecked Sendable {
         xPrivate: Data,
         xPublic: Data,
         recordBytes: Data,
-        notifyBytes: Data? = nil
+        notifyBytes: Data? = nil,
+        mlkemPrivate: Data? = nil,
+        mlkemPublic: Data? = nil,
+        mldsaPrivate: Data? = nil,
+        mldsaPublic: Data? = nil
     ) throws {
         try lock.withLock {
             var keys = try backend.readKeys()
@@ -705,6 +701,14 @@ public final class SecurityStoreV4Core: @unchecked Sendable {
             let xId = SecurityStoreKeyId(kind: Int32(PBSecurityKeyKind.deviceX.rawValue), slot: "")
             keys[edId] = SecurityStoreStoredKey(kind: edId.kind, slot: "", privateKey: edPrivate, publicKey: edPublic)
             keys[xId] = SecurityStoreStoredKey(kind: xId.kind, slot: "", privateKey: xPrivate, publicKey: xPublic)
+            if let mlkemPrivate, let mlkemPublic, !mlkemPrivate.isEmpty, !mlkemPublic.isEmpty {
+                let id = SecurityStoreKeyId(kind: Int32(PBSecurityKeyKind.deviceMlkem.rawValue), slot: "")
+                keys[id] = SecurityStoreStoredKey(kind: id.kind, slot: "", privateKey: mlkemPrivate, publicKey: mlkemPublic)
+            }
+            if let mldsaPrivate, let mldsaPublic, !mldsaPrivate.isEmpty, !mldsaPublic.isEmpty {
+                let id = SecurityStoreKeyId(kind: Int32(PBSecurityKeyKind.deviceMldsa.rawValue), slot: "")
+                keys[id] = SecurityStoreStoredKey(kind: id.kind, slot: "", privateKey: mldsaPrivate, publicKey: mldsaPublic)
+            }
             let recBucket = SecurityStoreBucketKey(bucket: Int32(PBSecurityStoreBucket.record.rawValue), key: "record")
             buckets[recBucket] = SecurityStoreStoredBucket(bucket: recBucket.bucket, key: "record", revision: "test-1", data: recordBytes)
             if let notifyBytes {
@@ -727,12 +731,18 @@ extension SecurityStoreV4Proxy {
         xPrivate: Data,
         xPublic: Data,
         recordBytes: Data,
-        notifyBytes: Data? = nil
+        notifyBytes: Data? = nil,
+        mlkemPrivate: Data? = nil,
+        mlkemPublic: Data? = nil,
+        mldsaPrivate: Data? = nil,
+        mldsaPublic: Data? = nil
     ) throws {
         try securityCore.seedTestRecord(
             edPrivate: edPrivate, edPublic: edPublic,
             xPrivate: xPrivate, xPublic: xPublic,
-            recordBytes: recordBytes, notifyBytes: notifyBytes
+            recordBytes: recordBytes, notifyBytes: notifyBytes,
+            mlkemPrivate: mlkemPrivate, mlkemPublic: mlkemPublic,
+            mldsaPrivate: mldsaPrivate, mldsaPublic: mldsaPublic
         )
     }
 }

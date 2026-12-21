@@ -16,7 +16,6 @@ public  final class JoinPairingRequest extends
     JoinPairingRequestOrBuilder {
   private JoinPairingRequest() {
     code_ = "";
-    joinerPublic_ = com.google.protobuf.ByteString.EMPTY;
     devicePublicKey_ = com.google.protobuf.ByteString.EMPTY;
     deviceHpkePublicKey_ = com.google.protobuf.ByteString.EMPTY;
     joinerKemEnc_ = com.google.protobuf.ByteString.EMPTY;
@@ -69,33 +68,6 @@ public  final class JoinPairingRequest extends
     checkByteStringIsUtf8(value);
     code_ = value.toStringUtf8();
 
-  }
-
-  public static final int JOINER_PUBLIC_FIELD_NUMBER = 2;
-  private com.google.protobuf.ByteString joinerPublic_;
-  /**
-   * <code>bytes joiner_public = 2 [json_name = "joinerPublic"];</code>
-   * @return The joinerPublic.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString getJoinerPublic() {
-    return joinerPublic_;
-  }
-  /**
-   * <code>bytes joiner_public = 2 [json_name = "joinerPublic"];</code>
-   * @param value The joinerPublic to set.
-   */
-  private void setJoinerPublic(com.google.protobuf.ByteString value) {
-    java.lang.Class<?> valueClass = value.getClass();
-  
-    joinerPublic_ = value;
-  }
-  /**
-   * <code>bytes joiner_public = 2 [json_name = "joinerPublic"];</code>
-   */
-  private void clearJoinerPublic() {
-
-    joinerPublic_ = getDefaultInstance().getJoinerPublic();
   }
 
   public static final int JOINER_KIND_FIELD_NUMBER = 3;
@@ -260,7 +232,7 @@ public  final class JoinPairingRequest extends
   private com.google.protobuf.ByteString joinerKemEnc_;
   /**
    * <pre>
-   * For pairing_version == 2: 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
+   * 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
    * </pre>
    *
    * <code>bytes joiner_kem_enc = 7 [json_name = "joinerKemEnc"];</code>
@@ -272,7 +244,7 @@ public  final class JoinPairingRequest extends
   }
   /**
    * <pre>
-   * For pairing_version == 2: 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
+   * 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
    * </pre>
    *
    * <code>bytes joiner_kem_enc = 7 [json_name = "joinerKemEnc"];</code>
@@ -285,7 +257,7 @@ public  final class JoinPairingRequest extends
   }
   /**
    * <pre>
-   * For pairing_version == 2: 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
+   * 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
    * </pre>
    *
    * <code>bytes joiner_kem_enc = 7 [json_name = "joinerKemEnc"];</code>
@@ -299,7 +271,7 @@ public  final class JoinPairingRequest extends
   private com.google.protobuf.ByteString joinerNonce_;
   /**
    * <pre>
-   * For pairing_version == 2: 32-byte joiner SAS nonce r_J.
+   * 32-byte joiner SAS nonce r_J.
    * </pre>
    *
    * <code>bytes joiner_nonce = 8 [json_name = "joinerNonce"];</code>
@@ -311,7 +283,7 @@ public  final class JoinPairingRequest extends
   }
   /**
    * <pre>
-   * For pairing_version == 2: 32-byte joiner SAS nonce r_J.
+   * 32-byte joiner SAS nonce r_J.
    * </pre>
    *
    * <code>bytes joiner_nonce = 8 [json_name = "joinerNonce"];</code>
@@ -324,7 +296,7 @@ public  final class JoinPairingRequest extends
   }
   /**
    * <pre>
-   * For pairing_version == 2: 32-byte joiner SAS nonce r_J.
+   * 32-byte joiner SAS nonce r_J.
    * </pre>
    *
    * <code>bytes joiner_nonce = 8 [json_name = "joinerNonce"];</code>
@@ -520,34 +492,6 @@ public  final class JoinPairingRequest extends
     }
 
     /**
-     * <code>bytes joiner_public = 2 [json_name = "joinerPublic"];</code>
-     * @return The joinerPublic.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString getJoinerPublic() {
-      return instance.getJoinerPublic();
-    }
-    /**
-     * <code>bytes joiner_public = 2 [json_name = "joinerPublic"];</code>
-     * @param value The joinerPublic to set.
-     * @return This builder for chaining.
-     */
-    public Builder setJoinerPublic(com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setJoinerPublic(value);
-      return this;
-    }
-    /**
-     * <code>bytes joiner_public = 2 [json_name = "joinerPublic"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearJoinerPublic() {
-      copyOnWrite();
-      instance.clearJoinerPublic();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.v1.DeviceKind joiner_kind = 3 [json_name = "joinerKind"];</code>
      * @return The enum numeric value on the wire for joinerKind.
      */
@@ -715,7 +659,7 @@ public  final class JoinPairingRequest extends
 
     /**
      * <pre>
-     * For pairing_version == 2: 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
+     * 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
      * </pre>
      *
      * <code>bytes joiner_kem_enc = 7 [json_name = "joinerKemEnc"];</code>
@@ -727,7 +671,7 @@ public  final class JoinPairingRequest extends
     }
     /**
      * <pre>
-     * For pairing_version == 2: 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
+     * 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
      * </pre>
      *
      * <code>bytes joiner_kem_enc = 7 [json_name = "joinerKemEnc"];</code>
@@ -741,7 +685,7 @@ public  final class JoinPairingRequest extends
     }
     /**
      * <pre>
-     * For pairing_version == 2: 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
+     * 1120-byte MLKEM768-X25519 ciphertext encapsulated to initiator_public.
      * </pre>
      *
      * <code>bytes joiner_kem_enc = 7 [json_name = "joinerKemEnc"];</code>
@@ -755,7 +699,7 @@ public  final class JoinPairingRequest extends
 
     /**
      * <pre>
-     * For pairing_version == 2: 32-byte joiner SAS nonce r_J.
+     * 32-byte joiner SAS nonce r_J.
      * </pre>
      *
      * <code>bytes joiner_nonce = 8 [json_name = "joinerNonce"];</code>
@@ -767,7 +711,7 @@ public  final class JoinPairingRequest extends
     }
     /**
      * <pre>
-     * For pairing_version == 2: 32-byte joiner SAS nonce r_J.
+     * 32-byte joiner SAS nonce r_J.
      * </pre>
      *
      * <code>bytes joiner_nonce = 8 [json_name = "joinerNonce"];</code>
@@ -781,7 +725,7 @@ public  final class JoinPairingRequest extends
     }
     /**
      * <pre>
-     * For pairing_version == 2: 32-byte joiner SAS nonce r_J.
+     * 32-byte joiner SAS nonce r_J.
      * </pre>
      *
      * <code>bytes joiner_nonce = 8 [json_name = "joinerNonce"];</code>
@@ -850,7 +794,6 @@ public  final class JoinPairingRequest extends
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
             "code_",
-            "joinerPublic_",
             "joinerKind_",
             "devicePublicKey_",
             "deviceHpkePublicKey_",
@@ -860,8 +803,8 @@ public  final class JoinPairingRequest extends
             "deviceMlkemPublicKey_",
           };
           java.lang.String info =
-              "\u0000\t\u0000\u0000\u0001\t\t\u0000\u0000\u0000\u0001\u0208\u0002\n\u0003\f\u0004" +
-              "\n\u0005\n\u0006\u000b\u0007\n\b\n\t\n";
+              "\u0000\b\u0000\u0000\u0001\t\b\u0000\u0000\u0000\u0001\u0208\u0003\f\u0004\n\u0005" +
+              "\n\u0006\u000b\u0007\n\b\n\t\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -27,10 +27,6 @@ public enum AccountSecuritySubpage
    * <code>ACCOUNT_SECURITY_SUBPAGE_ROTATE_RECOVERY = 3;</code>
    */
   ACCOUNT_SECURITY_SUBPAGE_ROTATE_RECOVERY(3),
-  /**
-   * <code>ACCOUNT_SECURITY_SUBPAGE_UPGRADE_PQ = 4;</code>
-   */
-  ACCOUNT_SECURITY_SUBPAGE_UPGRADE_PQ(4),
   UNRECOGNIZED(-1),
   ;
 
@@ -50,10 +46,6 @@ public enum AccountSecuritySubpage
    * <code>ACCOUNT_SECURITY_SUBPAGE_ROTATE_RECOVERY = 3;</code>
    */
   public static final int ACCOUNT_SECURITY_SUBPAGE_ROTATE_RECOVERY_VALUE = 3;
-  /**
-   * <code>ACCOUNT_SECURITY_SUBPAGE_UPGRADE_PQ = 4;</code>
-   */
-  public static final int ACCOUNT_SECURITY_SUBPAGE_UPGRADE_PQ_VALUE = 4;
 
 
   @java.lang.Override
@@ -81,7 +73,6 @@ public enum AccountSecuritySubpage
       case 1: return ACCOUNT_SECURITY_SUBPAGE_OVERVIEW;
       case 2: return ACCOUNT_SECURITY_SUBPAGE_PENDING_OP;
       case 3: return ACCOUNT_SECURITY_SUBPAGE_ROTATE_RECOVERY;
-      case 4: return ACCOUNT_SECURITY_SUBPAGE_UPGRADE_PQ;
       default: return null;
     }
   }

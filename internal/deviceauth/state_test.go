@@ -16,7 +16,9 @@ func testMember(t *testing.T, seed byte, kind devicesec.Kind) (devicesec.Member,
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := devicesec.NewMember(ed.Public().(ed25519.PublicKey), xpub, kind)
+	_, mlkemPub := testMLKemForEdSeed(ed.Seed())
+	testMLDSAForEd(ed)
+	m, err := devicesec.NewMemberPQ(ed.Public().(ed25519.PublicKey), xpub, mlkemPub, kind)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +33,7 @@ func testGenesis(t *testing.T) (devicesec.State, devicesec.Pin, ed25519.PrivateK
 	copy(recoveryPub[:], recovery.Public().(ed25519.PublicKey))
 	secret := bytes.Repeat([]byte{0x33}, 32)
 	domain := devicesec.Digest("test/domain", []byte("one"))
-	g, err := BuildGenesis("0123456789abcdef0123456789abcdef", domain, phone, recoveryPub, secret, phoneEd, 1_700_000_000_000)
+	g, err := testBuildGenesis("0123456789abcdef0123456789abcdef", domain, phone, recoveryPub, secret, phoneEd, 1_700_000_000_000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,27 +49,27 @@ func TestGenesisRenewalAddAndRemove(t *testing.T) {
 	secret := bytes.Repeat([]byte{0x33}, 32)
 	phone, _ := g.Core.Member(g.Core.AuthorityID)
 
-	lease, err := BuildLease(g, phoneEd, 1_700_000_100_000)
-	if err != nil || lease.Verify(g) != nil {
+	lease, err := testBuildLease(g, phoneEd, 1_700_000_100_000)
+	if err != nil || testVerifyLease(lease, g) != nil {
 		t.Fatalf("lease: %v", err)
 	}
 	renewed := g
 
 	machine, machineEd, machineX := testMember(t, 0x44, devicesec.Machine)
-	added, err := BuildState(renewed, []devicesec.Member{phone, machine}, nil, bytes.Repeat([]byte{0x55}, 32), mustPrev(t, bytes.Repeat([]byte{0x55}, 32), secret), phoneEd, 1_700_000_200_000)
-	if err != nil || devicesec.VerifyTransition(renewed, added, nil) != nil {
+	added, err := testBuildStateWithRawPrev(renewed, []devicesec.Member{phone, machine}, nil, bytes.Repeat([]byte{0x55}, 32), mustPrev(t, bytes.Repeat([]byte{0x55}, 32), secret), phoneEd, 1_700_000_200_000)
+	if err != nil || testVerifyTransition(renewed, added, nil) != nil {
 		t.Fatalf("add: %v", err)
 	}
-	if _, err := OpenGrant(pin, added, machine.ID, machineX); err != nil {
+	if _, err := testOpenGrant(pin, added, machine.ID, machineX); err != nil {
 		t.Fatalf("machine grant: %v", err)
 	}
-	if _, err := OpenGrant(pin, added, phone.ID, phoneX); err != nil {
+	if _, err := testOpenGrant(pin, added, phone.ID, phoneX); err != nil {
 		t.Fatalf("phone grant: %v", err)
 	}
 	_ = machineEd
 
-	removed, err := BuildState(added, []devicesec.Member{phone}, []string{machine.ID}, bytes.Repeat([]byte{0x66}, 32), mustPrev(t, bytes.Repeat([]byte{0x66}, 32), bytes.Repeat([]byte{0x55}, 32)), phoneEd, 1_700_000_300_000)
-	if err != nil || devicesec.VerifyTransition(added, removed, nil) != nil {
+	removed, err := testBuildStateWithRawPrev(added, []devicesec.Member{phone}, []string{machine.ID}, bytes.Repeat([]byte{0x66}, 32), mustPrev(t, bytes.Repeat([]byte{0x66}, 32), bytes.Repeat([]byte{0x55}, 32)), phoneEd, 1_700_000_300_000)
+	if err != nil || testVerifyTransition(added, removed, nil) != nil {
 		t.Fatalf("remove: %v", err)
 	}
 
@@ -76,11 +78,11 @@ func TestGenesisRenewalAddAndRemove(t *testing.T) {
 	var newRecoveryPub [32]byte
 	newRecoveryPub[0] = 0x88
 
-	rec, st, err := BuildRecovery(removed, newPhone, []devicesec.Member{newPhone}, bytes.Repeat([]byte{0x99}, 32), newPhoneEd, recovery, newRecoveryPub, 1_700_000_400_000)
+	rec, st, err := testBuildRecovery(removed, newPhone, []devicesec.Member{newPhone}, bytes.Repeat([]byte{0x99}, 32), newPhoneEd, recovery, newRecoveryPub, 1_700_000_400_000)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := devicesec.VerifyTransition(removed, rec, &st); err != nil {
+	if err := testVerifyTransition(removed, rec, &st); err != nil {
 		t.Fatalf("recovery transition: %v", err)
 	}
 	if len(rec.PrevSecret) != 0 {
@@ -104,7 +106,7 @@ func TestPrevSecretIsSigned(t *testing.T) {
 	machine, _, _ := testMember(t, 0x44, devicesec.Machine)
 	phone, _ := g.Core.Member(g.Core.AuthorityID)
 	prev := mustPrev(t, nextSecret, secret)
-	s, err := BuildState(g, []devicesec.Member{machine, phone}, nil, nextSecret, prev, phoneEd, 1_700_000_100_000)
+	s, err := testBuildStateWithRawPrev(g, []devicesec.Member{machine, phone}, nil, nextSecret, prev, phoneEd, 1_700_000_100_000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +116,7 @@ func TestPrevSecretIsSigned(t *testing.T) {
 	if before == after {
 		t.Fatal("PrevSecret is not covered by the state hash")
 	}
-	if devicesec.VerifyTransition(g, s, nil) == nil {
+	if testVerifyTransition(g, s, nil) == nil {
 		t.Fatal("a state with a modified PrevSecret verified")
 	}
 }
@@ -123,15 +125,15 @@ func TestBuildPairState(t *testing.T) {
 	g, pin, phoneEd, phoneX, _ := testGenesis(t)
 	secret := bytes.Repeat([]byte{0x33}, 32)
 	phone, _ := g.Core.Member(g.Core.AuthorityID)
-	if _, err := OpenGrant(pin, g, phone.ID, phoneX); err != nil {
+	if _, err := testOpenGrant(pin, g, phone.ID, phoneX); err != nil {
 		t.Fatal(err)
 	}
 	candidate, _, _ := testMember(t, 0x44, devicesec.Machine)
-	next, err := BuildPairState(g, candidate, candidate.XPublic[:], secret, bytes.Repeat([]byte{0x55}, 32), phoneEd, 1_700_000_100_000)
+	next, err := testBuildPairState(g, candidate, candidate.XPublic[:], secret, bytes.Repeat([]byte{0x55}, 32), phoneEd, 1_700_000_100_000)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := devicesec.VerifyTransition(g, next, nil); err != nil {
+	if err := testVerifyTransition(g, next, nil); err != nil {
 		t.Fatal(err)
 	}
 	_ = phone
@@ -142,21 +144,21 @@ func TestAddAfterRemoveKeepsTheRemovedSet(t *testing.T) {
 	g, _, phoneEd, _, _ := testGenesis(t)
 	phone, _ := g.Core.Member(g.Core.AuthorityID)
 	first, firstEd, _ := testMember(t, 0x51, devicesec.Machine)
-	added, err := BuildPairState(g, first, first.XPublic[:], bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x55}, 32), phoneEd, 1_700_000_100_000)
+	added, err := testBuildPairState(g, first, first.XPublic[:], bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x55}, 32), phoneEd, 1_700_000_100_000)
 	if err != nil {
 		t.Fatal(err)
 	}
-	removed, err := BuildState(added, []devicesec.Member{phone}, []string{first.ID}, bytes.Repeat([]byte{0x66}, 32), mustPrev(t, bytes.Repeat([]byte{0x66}, 32), bytes.Repeat([]byte{0x55}, 32)), phoneEd, 1_700_000_200_000)
+	removed, err := testBuildStateWithRawPrev(added, []devicesec.Member{phone}, []string{first.ID}, bytes.Repeat([]byte{0x66}, 32), mustPrev(t, bytes.Repeat([]byte{0x66}, 32), bytes.Repeat([]byte{0x55}, 32)), phoneEd, 1_700_000_200_000)
 	if err != nil {
 		t.Fatal(err)
 	}
 	second, _, _ := testMember(t, 0x52, devicesec.Machine)
 	_ = firstEd
-	readded, err := BuildPairState(removed, second, second.XPublic[:], bytes.Repeat([]byte{0x66}, 32), bytes.Repeat([]byte{0x77}, 32), phoneEd, 1_700_000_300_000)
+	readded, err := testBuildPairState(removed, second, second.XPublic[:], bytes.Repeat([]byte{0x66}, 32), bytes.Repeat([]byte{0x77}, 32), phoneEd, 1_700_000_300_000)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := devicesec.VerifyTransition(removed, readded, nil); err != nil {
+	if err := testVerifyTransition(removed, readded, nil); err != nil {
 		t.Fatalf("add after remove: %v", err)
 	}
 	if got := readded.Core.Removed; len(got) != 1 || got[0] != first.ID {

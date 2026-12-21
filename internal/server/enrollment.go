@@ -86,19 +86,15 @@ func checkApprover(ctx context.Context, tx *sql.Tx, ea *enrollmentApproval) erro
 		return err
 	}
 	head, err := devicesec.ParseState(headRaw)
-	if err != nil || head.Core.AuthorityID != a.ApproverDeviceId {
+	if err != nil || !head.Core.IsPQ() || head.Core.AuthorityID != a.ApproverDeviceId {
 		return errAdmissionRequired
 	}
-	if head.Core.IsPQ() {
-		pqKeys, err := resolveChainPQKeysTx(ctx, tx, a.AccountId, head)
-		if err != nil {
-			return err
-		}
-		if len(ea.pqSignature) != devicesec.MLDSA65SignatureSize ||
-			!devicesec.VerifyMLDSA65(pqKeys.AuthorityPQPub, ea.raw, devicesec.PQPairApprovalCtx, ea.pqSignature) {
-			return errAdmissionRequired
-		}
-	} else if len(ea.pqSignature) != 0 {
+	pqKeys, err := resolveChainPQKeysTx(ctx, tx, a.AccountId, head)
+	if err != nil {
+		return err
+	}
+	if len(ea.pqSignature) != devicesec.MLDSA65SignatureSize ||
+		!devicesec.VerifyMLDSA65(pqKeys.AuthorityPQPub, ea.raw, devicesec.PQPairApprovalCtx, ea.pqSignature) {
 		return errAdmissionRequired
 	}
 	return nil

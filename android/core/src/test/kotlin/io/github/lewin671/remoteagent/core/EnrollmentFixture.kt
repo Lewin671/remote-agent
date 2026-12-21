@@ -7,6 +7,7 @@ import okhttp3.OkHttpClient
 
 private const val REGISTER_CONTEXT = "remote-agent/v1/register\u0000"
 private const val PAIR_APPROVAL_CONTEXT = "remote-agent/v1/pair-approval\u0000"
+private const val PQ_PAIR_APPROVAL_CONTEXT = "ra-pq/pair-approval"
 
 /** Test helper: logs in using the host [SecurityStoreV4] device Ed25519 key. */
 internal suspend fun loginWithStore(api: TestApi, deviceId: String, store: SecurityStoreV4): LoginResponse {
@@ -45,6 +46,10 @@ suspend fun newAuthorityAccount(
     val edSeed = randomBytes(32)
     val edPub = Corebind.ed25519PublicKey(edSeed)
     val deviceId = deviceIdForEdPublic(edPub)
+    val api = TestApi(server, http)
+    val phone = Account(server, deviceId, accountId)
+    val (fixture, genesis) = TestSecurity.initialize(phone, edSeed = edSeed, rootSeed = root, recovery = recoverySeed)
+    val record = fixture.record(phone.deviceId)
     val reg = DeviceRegistration.newBuilder()
         .setAccountPublicKey(ByteString.copyFrom(accountPub))
         .setDevicePublicKey(ByteString.copyFrom(edPub))
@@ -53,7 +58,6 @@ suspend fun newAuthorityAccount(
         .build()
         .toByteArray()
     val sig = Corebind.ed25519Sign(root, REGISTER_CONTEXT.toByteArray() + reg)
-    val api = TestApi(server, http)
     val res = api.unary(
         "/remoteagent.v1.AuthService/RegisterDevice",
         RegisterDeviceRequest.newBuilder()
@@ -61,13 +65,12 @@ suspend fun newAuthorityAccount(
             .setSignature(ByteString.copyFrom(sig))
             .setSetupToken(setupToken)
             .setProtocolVersion(RELAY_PROTOCOL_VERSION)
+            .setDeviceMlkemPublicKey(ByteString.copyFrom(record.mlkemPublic))
             .build(),
         RegisterDeviceResponse::parseFrom,
     )
     check(res.deviceId == deviceId) { "registered deviceId mismatch" }
 
-    val phone = Account(server, deviceId, accountId)
-    val (fixture, genesis) = TestSecurity.initialize(phone, edSeed = edSeed, rootSeed = root, recovery = recoverySeed)
     val token = loginWithStore(api, phone.deviceId, fixture.stores.getValue(phone.deviceId)).token
     api.unary(
         "/remoteagent.v1.ClientService/PinSecurityDomain",
@@ -77,7 +80,6 @@ suspend fun newAuthorityAccount(
         PinSecurityDomainResponse::parseFrom,
         token,
     )
-    val record = fixture.record(phone.deviceId)
     api.unary(
         "/remoteagent.v1.ClientService/PutSecurityState",
         PutSecurityStateRequest.newBuilder()
@@ -147,12 +149,16 @@ suspend fun fixtureMember(
         .build()
         .toByteArray()
     val approvalSig = Corebind.ed25519Sign(authoritySeed, PAIR_APPROVAL_CONTEXT.toByteArray() + approval)
+    val authorityMldsaSeed = security.mldsaSeeds.getValue(authority.deviceId)
+    val approvalPqSig = Corebind.mldsA65Sign(authorityMldsaSeed, approval, PQ_PAIR_APPROVAL_CONTEXT)
     val regRes = api.unary(
         "/remoteagent.v1.AuthService/RegisterDevice",
         RegisterDeviceRequest.newBuilder()
             .setRegistration(ByteString.copyFrom(reg))
             .setApproval(ByteString.copyFrom(approval))
             .setApprovalSignature(ByteString.copyFrom(approvalSig))
+            .setApprovalPqSignature(ByteString.copyFrom(approvalPqSig))
+            .setDeviceMlkemPublicKey(ByteString.copyFrom(record.mlkemPublic))
             .setProtocolVersion(RELAY_PROTOCOL_VERSION)
             .build(),
         RegisterDeviceResponse::parseFrom,

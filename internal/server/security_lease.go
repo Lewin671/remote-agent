@@ -26,7 +26,7 @@ func (t *tstore) putSecurityLease(ctx context.Context, raw []byte) error {
 		return internal(err)
 	}
 	head, err := devicesec.ParseState(stateRaw)
-	if err != nil {
+	if err != nil || !head.Core.IsPQ() {
 		return connect.NewError(connect.CodePermissionDenied, errors.New("lease does not bind the current head"))
 	}
 	pqKeys, err := resolveChainPQKeysTx(ctx, tx, t.acct, head)
@@ -71,24 +71,23 @@ func (c *clientService) DeleteMachineRecords(ctx context.Context, req *connect.R
 	if id == "" {
 		return nil, invalid("machine required")
 	}
-	var requireHeadHash []byte
-	if head.Core.IsPQ() {
-		r := req.Msg
-		if len(r.StateHash) != 32 || len(r.Challenge) != 32 || len(r.Signature) != ed25519.SignatureSize || len(r.PqSignature) != devicesec.MLDSA65SignatureSize {
-			return nil, invalid("invalid machine records deletion proof")
-		}
-		msg := devicesec.MachineRecordsDeletionMessage(d.account, id, r.StateHash, r.Challenge)
-		if !ed25519.Verify(d.publicKey, msg, r.Signature) ||
-			!devicesec.VerifyMLDSA65(entry.pqKeys.AuthorityPQPub, msg, devicesec.PQDeleteMachineCtx, r.PqSignature) ||
-			!c.s.takeChallenge(d.id, r.Challenge) {
-			return nil, connect.NewError(connect.CodePermissionDenied, errors.New("a fresh dual-signed machine deletion proof is required"))
-		}
-		if !bytes.Equal(entry.hash[:], r.StateHash) {
-			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the account security state changed; review the deletion again"))
-		}
-		requireHeadHash = r.StateHash
+	if !head.Core.IsPQ() {
+		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("post-quantum security state required"))
 	}
-	if err := t.store.deleteMachineRecords(ctx, id, requireHeadHash); err != nil {
+	r := req.Msg
+	if len(r.StateHash) != 32 || len(r.Challenge) != 32 || len(r.Signature) != ed25519.SignatureSize || len(r.PqSignature) != devicesec.MLDSA65SignatureSize {
+		return nil, invalid("invalid machine records deletion proof")
+	}
+	msg := devicesec.MachineRecordsDeletionMessage(d.account, id, r.StateHash, r.Challenge)
+	if !ed25519.Verify(d.publicKey, msg, r.Signature) ||
+		!devicesec.VerifyMLDSA65(entry.pqKeys.AuthorityPQPub, msg, devicesec.PQDeleteMachineCtx, r.PqSignature) ||
+		!c.s.takeChallenge(d.id, r.Challenge) {
+		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("a fresh dual-signed machine deletion proof is required"))
+	}
+	if !bytes.Equal(entry.hash[:], r.StateHash) {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the account security state changed; review the deletion again"))
+	}
+	if err := t.store.deleteMachineRecords(ctx, id, r.StateHash); err != nil {
 		if errors.Is(err, errMachineIsMember) || errors.Is(err, errSecurityHeadChanged) {
 			return nil, connect.NewError(connect.CodeFailedPrecondition, err)
 		}
@@ -127,15 +126,14 @@ func (t *tstore) deleteMachineRecords(ctx context.Context, id string, requireHea
 		if _, member := head.Core.Member(id); member {
 			return errMachineIsMember
 		}
-		if len(requireHeadHash) > 0 {
-			h, err := head.Hash()
-			if err != nil {
-				return err
-			}
-			if !bytes.Equal(h[:], requireHeadHash) {
-				return errSecurityHeadChanged
-			}
-		} else if head.Core.IsPQ() {
+		if len(requireHeadHash) != 32 {
+			return errSecurityHeadChanged
+		}
+		h, err := head.Hash()
+		if err != nil {
+			return err
+		}
+		if !bytes.Equal(h[:], requireHeadHash) {
 			return errSecurityHeadChanged
 		}
 	} else if !errors.Is(err, errNoRows) {

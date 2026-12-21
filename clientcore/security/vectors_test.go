@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"crypto/aes"
 	"crypto/cipher"
-	"crypto/ecdh"
 	"crypto/ed25519"
 	"encoding/base64"
 	"encoding/hex"
@@ -49,23 +48,6 @@ func mustB64(t *testing.T, s string) []byte {
 	return b
 }
 
-func ecdhWithRawPriv(t *testing.T, privHexOrB64 []byte, peerPub []byte) []byte {
-	t.Helper()
-	k, err := ecdh.X25519().NewPrivateKey(privHexOrB64)
-	if err != nil {
-		t.Fatalf("x25519 priv: %v", err)
-	}
-	pub, err := ecdh.X25519().NewPublicKey(peerPub)
-	if err != nil {
-		t.Fatalf("x25519 pub: %v", err)
-	}
-	dh, err := k.ECDH(pub)
-	if err != nil {
-		t.Fatalf("ECDH: %v", err)
-	}
-	return dh
-}
-
 func TestFrozenDomainV3ChainRecoveryLeaseAndCompressedVectors(t *testing.T) {
 	type vecState struct {
 		State string `json:"state"`
@@ -107,43 +89,29 @@ func TestFrozenDomainV3ChainRecoveryLeaseAndCompressedVectors(t *testing.T) {
 	copy(pin.Domain[:], dom)
 	copy(pin.Genesis[:], genHash)
 
-	// Verify normal chain: genesis -> added with renewed lease (and renewal + recovery chain).
+	// Verify normal chain: genesis -> added, and confirm retired v3 lease is rejected.
 	phoneID := devicesec.ID(ed25519.NewKeyFromSeed(mustHex(t, dv3.PhoneSeed)).Public().(ed25519.PublicKey))
 	chainStates, _, _, err := parseAndVerifyChain(pin, [][]byte{mustB64(t, dv3.Genesis.State), mustB64(t, dv3.Added.State)}, nil)
 	if err != nil {
 		t.Fatalf("domain-v3 parseAndVerifyChain failed: %v", err)
 	}
-	renLease, err := devicesec.ParseLease(mustB64(t, dv3.RenewedLease))
-	if err != nil || renLease.Verify(chainStates[1]) != nil {
-		t.Fatalf("domain-v3 lease verify failed: %v", err)
+	if _, err := devicesec.ParseLease(mustB64(t, dv3.RenewedLease)); err == nil {
+		t.Fatal("expected retired v3 RenewedLease to be rejected by ParseLease")
 	}
 	if _, ok := chainStates[1].Core.Member(phoneID); !ok {
 		t.Fatalf("expected phone %s in added state", phoneID)
 	}
 
-	// Verify GrantChallenge + OpenGrantWithDH for added state (secret 2).
-	chalEnc, _, err := pin.GrantChallenge(chainStates[1], phoneID)
-	if err != nil {
-		t.Fatalf("GrantChallenge failed: %v", err)
-	}
-	dh := ecdhWithRawPriv(t, mustHex(t, dv3.PhoneX), chalEnc[:])
-	openGrant, err := pin.OpenGrantWithDH(chainStates[1], phoneID, dh)
-	if err != nil || !bytes.Equal(openGrant, mustHex(t, dv3.ContentSecret2)) {
-		t.Fatalf("OpenGrantWithDH mismatch: err=%v got=%x want=%s", err, openGrant, dv3.ContentSecret2)
-	}
-
-	// Verify handoff chain & lease (descends directly from Added).
-	handoffStates, _, _, err := parseAndVerifyChain(
+	// Verify handoff chain (descends directly from Added) and confirm retired v3 handoff lease is rejected.
+	if _, _, _, err := parseAndVerifyChain(
 		pin,
 		[][]byte{mustB64(t, dv3.Genesis.State), mustB64(t, dv3.Added.State), mustB64(t, dv3.HandoffParent.State), mustB64(t, dv3.Handoff.State)},
 		nil,
-	)
-	if err != nil {
+	); err != nil {
 		t.Fatalf("domain-v3 handoff chain failed: %v", err)
 	}
-	handoffLease, err := devicesec.ParseLease(mustB64(t, dv3.HandoffLease))
-	if err != nil || handoffLease.Verify(handoffStates[len(handoffStates)-1]) != nil {
-		t.Fatalf("domain-v3 handoff lease failed: %v", err)
+	if _, err := devicesec.ParseLease(mustB64(t, dv3.HandoffLease)); err == nil {
+		t.Fatal("expected retired v3 HandoffLease to be rejected by ParseLease")
 	}
 
 	// Verify recovery chain & statement (descends from Renewal).
@@ -301,16 +269,6 @@ func TestFrozenChainRecoveryAndReplacementVectors(t *testing.T) {
 	if err != nil || ap == nil || ap.PairingId != pav.PairingID {
 		t.Fatalf("pair_approval vector failed: err=%v ap=%+v", err, ap)
 	}
-	pt := devicesec.PairIdentityTranscript(
-		pav.PairingID,
-		mustHex(t, pav.InitiatorPublic),
-		mustHex(t, pav.JoinerPublic),
-		mustHex(t, pav.CandidatePublic),
-		int32(v1.DeviceKind_DEVICE_KIND_CLIENT),
-	)
-	if !bytes.Equal(pt, mustHex(t, pav.Transcript)) {
-		t.Fatalf("pair_identity_transcript vector mismatch: got=%x want=%s", pt, pav.Transcript)
-	}
 
 	var v3v struct {
 		Account       string `json:"account"`
@@ -363,64 +321,39 @@ func TestFrozenChainRecoveryAndReplacementVectors(t *testing.T) {
 func TestDevicesecBuildersNotifyAndSeedSigningRoundTrip(t *testing.T) {
 	nowMs := uint64(1_700_000_000_000)
 	phone := newTestIdentity(t, 11)
+	machine := newTestIdentity(t, 13)
+	rec := newTestIdentity(t, 14)
 	dom := devicesec.Digest("seccall-dom", []byte{1})
 	sec1 := bytes.Repeat([]byte{0x12}, 32)
+	sec2 := bytes.Repeat([]byte{0x34}, 32)
+	actors := map[string]testIdentity{phone.id: phone, machine.id: machine}
 
-	u0, err := devicesec.NewGenesis(phone.id, dom, phone.member(devicesec.Client), [32]byte(phone.edP), sec1, nowMs, stdHPKESender{})
-	if err != nil {
-		t.Fatalf("NewGenesis failed: %v", err)
-	}
-	sb0, err := u0.SigningBytes()
-	if err != nil {
-		t.Fatal(err)
-	}
-	u0.Signature = ed25519.Sign(phone.ed, sb0)
-	s0Raw, err := u0.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
-	s0Parsed, err := devicesec.ParseState(s0Raw)
-	if err != nil {
-		t.Fatal(err)
-	}
+	s0Parsed, _ := buildTestPQState(t, devicesec.Core{
+		Account:         phone.id,
+		Domain:          dom,
+		Epoch:           1,
+		ContentEpoch:    1,
+		IssuedAt:        nowMs,
+		AuthorityID:     phone.id,
+		AuthorityPQHash: phone.mldsaPubHash,
+		RecoveryEd:      [32]byte(rec.edP),
+		RecoveryPQHash:  rec.mldsaPubHash,
+		Members:         []devicesec.Member{phone.member(devicesec.Client)},
+	}, sec1, nil, actors, phone, phone.mldsaPub, rec.mldsaPub)
 	s0Hash, _ := s0Parsed.Hash()
 	pin := devicesec.Pin{Account: phone.id, Domain: dom, Genesis: s0Hash}
 
 	// Build second state + lease + NotifyContent envelope and open via HandleOpenNotify.
-	machine := newTestIdentity(t, 13)
-	sec2 := bytes.Repeat([]byte{0x34}, 32)
-	u1, err := devicesec.NewState(s0Parsed, []devicesec.Member{phone.member(devicesec.Client), machine.member(devicesec.Machine)}, nil, sec2, nil, nowMs+10, stdHPKESender{})
-	if err != nil {
-		t.Fatalf("NewState failed: %v", err)
-	}
-	sb1, err := u1.SigningBytes()
-	if err != nil {
-		t.Fatal(err)
-	}
-	u1.Signature = ed25519.Sign(phone.ed, sb1)
-	s1Raw, err := u1.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
-	s1Parsed, err := devicesec.ParseState(s1Raw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	leaseU, err := devicesec.NewLease(s1Parsed, nowMs+10)
-	if err != nil {
-		t.Fatalf("NewLease failed: %v", err)
-	}
-	lsb, err := leaseU.SigningBytes()
-	if err != nil {
-		t.Fatal(err)
-	}
-	leaseU.Signature = ed25519.Sign(phone.ed, lsb)
-	leaseRaw, err := leaseU.MarshalBinary()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := leaseU.Valid(s1Parsed, nowMs+10); err != nil {
-		t.Fatalf("lease Valid failed: %v", err)
+	c1 := s0Parsed.Core
+	c1.Epoch = 2
+	c1.Parent = s0Hash
+	c1.ContentEpoch = 2
+	c1.IssuedAt = nowMs + 10
+	c1.Members = []devicesec.Member{phone.member(devicesec.Client), machine.member(devicesec.Machine)}
+	s1Parsed, s1Raw := buildTestPQState(t, c1, sec2, sec1, actors, phone, nil, nil)
+	leaseU, leaseRaw := buildTestPQLease(t, s1Parsed, phone, nowMs+10)
+	if err := leaseU.ValidPQ(s1Parsed, phone.mldsaPub, nowMs+10); err != nil {
+		t.Fatalf("lease ValidPQ failed: %v", err)
 	}
 
 	// Seal NotifyContent and open via Engine.HandleOpenNotify using PersistedNotifyRecord.

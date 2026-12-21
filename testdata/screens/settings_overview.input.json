@@ -136,7 +136,7 @@
                 "lastSeenMs": "1791078060000",
                 "machineId": "m1",
                 "online": true,
-                "rawMeta": "CghCdWlsZEJveFIDmAEBWiYIARACGhkKB3ByaW1hcnkRAAAAAACAVkAY4PykppA0MOC9v6SQNGASeg8QgJDK0sYOGIDeoMsFIAM="
+                "rawMeta": "CghCdWlsZEJveFIDmAEBWiYIARACGhkKB3ByaW1hcnkRAAAAAACAVkAY4PykppA0MOC9v6SQNGATeg8QgJDK0sYOGIDeoMsFIAM="
               },
               {
                 "lastSeenMs": "1791000000000",
@@ -237,9 +237,9 @@
         "settings": {
           "clientUpdateState": {
             "currentVersion": "0.32.0",
-            "protocolVersion": 18,
+            "protocolVersion": 19,
             "availableVersion": "v0.32.4",
-            "availableProtocolVersion": 18
+            "availableProtocolVersion": 19
           }
         }
       },
@@ -358,31 +358,31 @@
                 "lastSeenMs": "1791078061000",
                 "machineId": "m-cc-1-ok",
                 "online": true,
-                "rawMeta": "CgdNYWNCb29rYBI="
+                "rawMeta": "CgdNYWNCb29rYBM="
               },
               {
                 "lastSeenMs": "1791078061000",
                 "machineId": "m-cc-2-slow",
                 "online": true,
-                "rawMeta": "CgZTdHVkaW9gEg=="
+                "rawMeta": "CgZTdHVkaW9gEw=="
               },
               {
                 "lastSeenMs": "1791078061000",
                 "machineId": "m-cc-3-reroute",
                 "online": true,
-                "rawMeta": "CgtXb3Jrc3RhdGlvbmAS"
+                "rawMeta": "CgtXb3Jrc3RhdGlvbmAT"
               },
               {
                 "lastSeenMs": "1791078061000",
                 "machineId": "m-cc-4-outdated",
                 "online": true,
-                "rawMeta": "CgNMYWJgEg=="
+                "rawMeta": "CgNMYWJgEw=="
               },
               {
                 "lastSeenMs": "1791078061000",
                 "machineId": "m-cc-5-timeout",
                 "online": true,
-                "rawMeta": "CgdWUFMtZGV2YBI="
+                "rawMeta": "CgdWUFMtZGV2YBM="
               }
             ],
             "replaceMachines": true,

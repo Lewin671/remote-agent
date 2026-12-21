@@ -14,6 +14,10 @@ struct FixtureRecord: Sendable {
     let genesis: Data
     let member: String
     let xPrivate: Data
+    let mlkemSeed: Data
+    let mlkemPublic: Data
+    let mldsaSeed: Data?
+    let mldsaPublic: Data?
     let states: [Data]
     let proofs: [Data?]
 }
@@ -32,8 +36,11 @@ func testXPublicKey(_ priv: Data) throws -> Data {
 
 func testParseLeaseIssuedAt(_ lease: Data) -> Int64 {
     guard lease.count >= 86 else { return 0 }
+    var bodyLen: UInt32 = 0
+    for b in lease[0..<4] { bodyLen = (bodyLen << 8) | UInt32(b) }
+    let offset = (bodyLen == 92 && lease.count >= 88) ? 80 : 78
     var v: UInt64 = 0
-    for b in lease[78..<86] {
+    for b in lease[offset..<(offset + 8)] {
         v = (v << 8) | UInt64(b)
     }
     return Int64(bitPattern: v)
@@ -72,7 +79,9 @@ func encodeV4RecordBytes(
     floorMs: Int64? = nil,
     contentKeys: [(Int64, Data)] = [],
     needsRecoveryRotation: Bool = false,
-    recoveryObjectsPending: Bool = false
+    recoveryObjectsPending: Bool = false,
+    deviceMLKemPub: Data = Data(),
+    authorityMLDSAPub: Data = Data()
 ) throws -> Data {
     guard domain.count == keySize, genesis.count == keySize else {
         throw TestFailure("invalid domain or genesis size")
@@ -101,6 +110,14 @@ func encodeV4RecordBytes(
     }
     out.append(needsRecoveryRotation ? 1 : 0)
     out.append(recoveryObjectsPending ? 1 : 0)
+    if !deviceMLKemPub.isEmpty || !authorityMLDSAPub.isEmpty {
+        appendU32BE(&out, 0) // pendingRemoveDeviceIDs
+        out.append(1) // pq trailer version
+        appendLP(&out, deviceMLKemPub)
+        appendLP(&out, authorityMLDSAPub)
+        appendU64BE(&out, 0)
+        appendU64BE(&out, 0)
+    }
     return out
 }
 
@@ -181,6 +198,7 @@ final class TestSecurity: @unchecked Sendable {
     private var stores: [String: MemorySecurityStoreV4] = [:]
     var deviceSeeds: [String: Data] = [:]
     var xPrivates: [String: Data] = [:]
+    var mldsaSeeds: [String: Data] = [:]
     var accountRoots: [String: Data] = [:]
     var domains: [String: Data] = [:]
 
@@ -233,10 +251,12 @@ final class TestSecurity: @unchecked Sendable {
 
     static func parseRecord(_ reply: [String: Any]) throws -> FixtureRecord {
         guard let o = reply["Record"] as? [String: Any],
-              let version = o["version"] as? Int, version == 3,
+              let version = o["version"] as? Int, version == 4,
               let account = o["account"] as? String,
               let member = o["member"] as? String,
               let xString = o["x"] as? String, let x = Data(base64Encoded: xString),
+              let mlkemStr = o["mlkem"] as? String, let mlkem = Data(base64Encoded: mlkemStr),
+              let mlkemPubStr = o["mlkem_pub"] as? String, let mlkemPub = Data(base64Encoded: mlkemPubStr),
               let domainString = o["domain"] as? String, let domain = Data(base64Encoded: domainString),
               let genesisString = o["genesis"] as? String, let genesis = Data(base64Encoded: genesisString),
               let leaseString = o["lease"] as? String, let lease = Data(base64Encoded: leaseString),
@@ -244,6 +264,8 @@ final class TestSecurity: @unchecked Sendable {
               let proofEntries = o["proofs"] as? [Any],
               stateStrings.count == proofEntries.count
         else { throw TestFailure("malformed synthetic record") }
+        let mldsa = (o["mldsa"] as? String).flatMap { Data(base64Encoded: $0) }
+        let mldsaPub = (o["mldsa_pub"] as? String).flatMap { Data(base64Encoded: $0) }
         let states = try stateStrings.map { raw -> Data in
             guard let b = Data(base64Encoded: raw) else { throw TestFailure("bad state") }
             return b
@@ -255,7 +277,8 @@ final class TestSecurity: @unchecked Sendable {
         }
         return FixtureRecord(
             version: version, lease: lease, account: account, domain: domain, genesis: genesis,
-            member: member, xPrivate: x, states: states, proofs: proofs
+            member: member, xPrivate: x, mlkemSeed: mlkem, mlkemPublic: mlkemPub,
+            mldsaSeed: mldsa, mldsaPublic: mldsaPub, states: states, proofs: proofs
         )
     }
 
@@ -270,6 +293,9 @@ final class TestSecurity: @unchecked Sendable {
         let rootSeed = stateLock.withLock { () -> Data? in
             deviceSeeds[rec.member] = edSeed
             xPrivates[rec.member] = rec.xPrivate
+            if let mldsaSeed = rec.mldsaSeed {
+                mldsaSeeds[rec.member] = mldsaSeed
+            }
             domains[rec.account] = rec.domain
             return accountRoots[rec.account]
         }
@@ -284,7 +310,9 @@ final class TestSecurity: @unchecked Sendable {
             accountPublicKey: accPub,
             states: rec.states,
             proofs: rec.proofs,
-            lease: rec.lease
+            lease: rec.lease,
+            deviceMLKemPub: rec.mlkemPublic,
+            authorityMLDSAPub: rec.mldsaPublic ?? Data()
         )
         let target: MemorySecurityStoreV4 = stateLock.withLock {
             let s = existing ?? stores[rec.member] ?? MemorySecurityStoreV4()
@@ -296,7 +324,11 @@ final class TestSecurity: @unchecked Sendable {
             edPublic: edPub,
             xPrivate: rec.xPrivate,
             xPublic: xPub,
-            recordBytes: recBytes
+            recordBytes: recBytes,
+            mlkemPrivate: rec.mlkemSeed,
+            mlkemPublic: rec.mlkemPublic,
+            mldsaPrivate: rec.mldsaSeed,
+            mldsaPublic: rec.mldsaPublic
         )
         return target
     }

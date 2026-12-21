@@ -135,7 +135,15 @@ func TestTermSendKeepsSeqOrderAcrossGoroutines(t *testing.T) {
 	}
 }
 
-func syntheticTerminalSecurity(t *testing.T, inspect ...func(devicesec.State, []byte, ed25519.PrivateKey)) (*Client, *deviceauth.Endpoint, string) {
+type syntheticInspect struct {
+	head      devicesec.State
+	secret    []byte
+	ed        ed25519.PrivateKey
+	mldsaSeed []byte
+	mlkemPubs map[string][]byte
+}
+
+func syntheticTerminalSecurity(t *testing.T, inspect ...func(syntheticInspect)) (*Client, *deviceauth.Endpoint, string) {
 	t.Helper()
 	_, phoneEd, err := ed25519.GenerateKey(nil)
 	if err != nil {
@@ -145,7 +153,19 @@ func syntheticTerminalSecurity(t *testing.T, inspect ...func(devicesec.State, []
 	if err != nil {
 		t.Fatal(err)
 	}
-	phone, err := devicesec.NewMember(phoneEd.Public().(ed25519.PublicKey), pxpub, devicesec.Client)
+	_, pMLKemPub, err := deviceauth.NewMLKEM768Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pMLDSASeed, pMLDSAPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, recPQPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	phone, err := devicesec.NewMemberPQ(phoneEd.Public().(ed25519.PublicKey), pxpub, pMLKemPub, devicesec.Client)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +176,7 @@ func syntheticTerminalSecurity(t *testing.T, inspect ...func(devicesec.State, []
 	var domain devicesec.Hash
 	domain[0] = 1
 	now := uint64(time.Now().UnixMilli())
-	genesis, err := deviceauth.BuildGenesis("0123456789abcdef0123456789abcdef", domain, phone, recPub, secret, phoneEd, now)
+	genesis, err := deviceauth.BuildGenesisPQ("0123456789abcdef0123456789abcdef", domain, phone, pMLKemPub, recPub, recPQPub, secret, phoneEd, pMLDSASeed, pMLDSAPub, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,13 +189,18 @@ func syntheticTerminalSecurity(t *testing.T, inspect ...func(devicesec.State, []
 	if err != nil {
 		t.Fatal(err)
 	}
-	mm, err := devicesec.NewMember(med.Public().(ed25519.PublicKey), mxpub, devicesec.Machine)
+	mMLKemSeed, mMLKemPub, err := deviceauth.NewMLKEM768Key()
 	if err != nil {
 		t.Fatal(err)
 	}
+	mm, err := devicesec.NewMemberPQ(med.Public().(ed25519.PublicKey), mxpub, mMLKemPub, devicesec.Machine)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mlkemPubs := map[string][]byte{phone.ID: pMLKemPub, mm.ID: mMLKemPub}
 	secret2 := make([]byte, 32)
 	secret2[0] = 2
-	withMachine, err := deviceauth.BuildPairState(genesis, mm, mxpub, secret, secret2, phoneEd, now+1000)
+	withMachine, err := deviceauth.BuildPairStatePQ(genesis, mm, mlkemPubs, secret, secret2, phoneEd, pMLDSASeed, now+1000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -187,31 +212,39 @@ func syntheticTerminalSecurity(t *testing.T, inspect ...func(devicesec.State, []
 	if err != nil {
 		t.Fatal(err)
 	}
-	cm, err := devicesec.NewMember(ced.Public().(ed25519.PublicKey), cxpub, devicesec.Client)
+	cMLKemSeed, cMLKemPub, err := deviceauth.NewMLKEM768Key()
 	if err != nil {
 		t.Fatal(err)
 	}
+	cm, err := devicesec.NewMemberPQ(ced.Public().(ed25519.PublicKey), cxpub, cMLKemPub, devicesec.Client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mlkemPubs[cm.ID] = cMLKemPub
 	secret3 := make([]byte, 32)
 	secret3[0] = 3
-	withClient, err := deviceauth.BuildPairState(withMachine, cm, cxpub, secret2, secret3, phoneEd, now+2000)
+	withClient, err := deviceauth.BuildPairStatePQ(withMachine, cm, mlkemPubs, secret2, secret3, phoneEd, pMLDSASeed, now+2000)
 	if err != nil {
 		t.Fatal(err)
 	}
 	states := []devicesec.State{genesis, withMachine, withClient}
 	proofs := []*devicesec.RecoveryStatement{nil, nil, nil}
-	lease, _ := deviceauth.BuildLease(withClient, phoneEd, withClient.Core.IssuedAt)
-	machineEndpoint, err := deviceauth.InitEndpoint("", pin, states, proofs, mm.ID, med.Seed(), mx, lease)
+	lease, err := deviceauth.BuildLeasePQ(withClient, phoneEd, pMLDSASeed, withClient.Core.IssuedAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	machineEndpoint, err := deviceauth.InitEndpointPQ("", pin, states, proofs, mm.ID, med.Seed(), mx, mMLKemSeed, lease)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { machineEndpoint.Close() })
-	clientEndpoint, err := deviceauth.InitEndpoint("", pin, states, proofs, cm.ID, ced.Seed(), cx, lease)
+	clientEndpoint, err := deviceauth.InitEndpointPQ("", pin, states, proofs, cm.ID, ced.Seed(), cx, cMLKemSeed, lease)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { clientEndpoint.Close() })
 	for _, f := range inspect {
-		f(withClient, secret3, phoneEd)
+		f(syntheticInspect{head: withClient, secret: secret3, ed: phoneEd, mldsaSeed: pMLDSASeed, mlkemPubs: mlkemPubs})
 	}
 	return &Client{DeviceID: cm.ID, endpoint: clientEndpoint, relayEpoch: "fixture-epoch"}, machineEndpoint, mm.ID
 }

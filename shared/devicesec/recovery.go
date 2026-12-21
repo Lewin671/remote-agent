@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"crypto/ed25519"
 	"io"
-	"slices"
 )
 
 // RecoveryStatement is signed by the old phone's recovery key. It authorizes
@@ -220,49 +219,13 @@ func memberOf(s State, id string) Member {
 	return m
 }
 
-// NewRecovery builds the unsigned recovery state; the new authority signs its
-// SigningBytes. The new state removes the old authority client and never
-// re-adds it.
-func NewRecovery(parent State, newMember Member, members []Member, secret []byte, newRecoveryEd [32]byte, now uint64, hpke HPKESender) (State, error) {
-	if newMember.validate() != nil || newMember.Kind != Client || newRecoveryEd == [32]byte{} || len(secret) != 32 {
-		return State{}, ErrInvalid
-	}
-	if slices.ContainsFunc(members, func(m Member) bool { return m.ID == parent.Core.AuthorityID }) {
-		return State{}, ErrInvalid
-	}
-	removed := append(slices.Clone(parent.Core.Removed), parent.Core.AuthorityID)
-	sortStrings(removed)
-	ph, _ := parent.Hash()
-	c := parent.Core
-	c.Parent = ph
-	c.Epoch++
-	c.ContentEpoch++
-	c.AuthorityID = newMember.ID
-	c.RecoveryEd = newRecoveryEd
-	c.IssuedAt = max(now, c.IssuedAt)
-
-	c.Members = slices.Clone(members)
-	sortMembers(c.Members)
-	c.Removed = removed
-	// The statement names newMember; the state must carry exactly that
-	// member (same Ed and X keys), or the grant goes to another X key.
-	if m, ok := c.Member(newMember.ID); !ok || m != newMember {
-		return State{}, ErrInvalid
-	}
-	s, err := NewStateForCore(c, secret, nil, hpke)
-	if err != nil {
-		return State{}, err
-	}
-	if err := recoveryDelta(parent, s); err != nil {
-		return State{}, err
-	}
-	return s, nil
-}
-
-// NewRecoveryStatement builds the unsigned statement authorizing exactly next
+// NewRecoveryStatement builds the unsigned PQ statement authorizing exactly next
 // (signed) after parent, with a 32-byte nonce read from random. The parent's
-// recovery key signs its SigningBytes.
+// recovery keys sign its SigningBytes.
 func NewRecoveryStatement(parent, next State, random io.Reader) (RecoveryStatement, error) {
+	if !parent.Core.IsPQ() || !next.Core.IsPQ() {
+		return RecoveryStatement{}, ErrInvalid
+	}
 	ph, err := parent.Hash()
 	if err != nil {
 		return RecoveryStatement{}, err
@@ -277,7 +240,7 @@ func NewRecoveryStatement(parent, next State, random io.Reader) (RecoveryStateme
 	}
 	c := next.Core
 	r := RecoveryStatement{
-		Version:            c.EffectiveVersion(),
+		Version:            StateVersionPQ,
 		Account:            c.Account,
 		Domain:             c.Domain,
 		Parent:             ph,
