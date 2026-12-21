@@ -10,8 +10,11 @@ import {
   ScheduleCreate, ScheduleDetail, SchedulesPage, SecurityPage, SettingsPage, UsagePage, inOwnFile, page,
 } from "./views/pages";
 import { useConnectionView, useCoreHost, useSchedulesView, type CoreHost } from "./core/host";
+import { renderText } from "./core/text";
 import { Plus } from "./icons";
 import { NavBar, useWide } from "./ui";
+
+const str = renderText;
 
 const Setup = page(() => import("./views/Pairing").then(m => ({ default: m.Setup })));
 const loading = <div className="page" aria-hidden="true" />;
@@ -85,11 +88,24 @@ function useMainScrolled(route: string, wide: boolean) {
 }
 
 function WideTasksEmpty({ host, go }: { host: CoreHost; go: Go }) {
-  const scheduling = useSchedulesView(host, 1).canCreate;
+  const vm = useSchedulesView(host, 1);
+  if (vm.showEmptyHint) {
+    const titleStr = str(vm.headline?.title);
+    const hintStr = str(vm.emptyHint);
+    return (
+      <div className="center schedule-selection-empty schedule-zero-empty">
+        {titleStr && <b className="et">{titleStr}</b>}
+        {hintStr && <p className="muted">{hintStr}</p>}
+        <button className="btn pri sm" disabled={!vm.canCreate} onClick={() => go("tasks/new")}>
+          <Plus />{l10n.t("home.new_schedule")}
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="center muted schedule-selection-empty">
       <span>{l10n.t("home.ios_choose_task")}</span>
-      <button className="btn sm" disabled={!scheduling} onClick={() => go("tasks/new")}>
+      <button className="btn sm" disabled={!vm.canCreate} onClick={() => go("tasks/new")}>
         {l10n.t("home.new_schedule")}</button>
     </div>
   );

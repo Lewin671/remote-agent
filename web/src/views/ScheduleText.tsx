@@ -21,24 +21,29 @@ export function ScheduleMutationBanner({ mutation, onRetry, onAbandon }: {
   );
 }
 
-/** Measure wrapped lines too, so paths and paragraphs obey the same six-line limit. */
-export function ScheduleText({ text, meta, lines = 6 }: { text: string; meta?: string; lines?: number }) {
+/** Measure wrapped lines too, with optional slack so 1-2 extra lines never hide behind an expand button. */
+export function ScheduleText({ text, meta, lines = 6, slack = 0 }: { text: string; meta?: string; lines?: number; slack?: number }) {
   const ref = useRef<HTMLDivElement>(null);
+  const threshold = lines + slack;
   const [expanded, setExpanded] = useState(false);
-  const [long, setLong] = useState(text.split("\n").length > lines);
+  const [long, setLong] = useState(text.split("\n").length > threshold);
   useEffect(() => {
     const el = ref.current!;
     const measure = () => {
       const style = getComputedStyle(el);
-      setLong(el.scrollHeight > (parseFloat(style.lineHeight) || 24) * lines + 1 || text.split("\n").length > lines);
+      const prev = el.style.display;
+      el.style.display = "block";
+      const full = el.scrollHeight;
+      el.style.display = prev;
+      setLong(full > (parseFloat(style.lineHeight) || 24) * threshold + 1 || text.split("\n").length > threshold);
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [text, lines]);
+  }, [text, threshold]);
   return <>
-    <div className={"schedule-text" + (expanded ? " expanded" : "")}><div ref={ref} className="schedule-text-content" style={{ WebkitLineClamp: lines }}>{text}</div></div>
+    <div className={"schedule-text" + (expanded ? " expanded" : "")}><div ref={ref} className="schedule-text-content" style={{ WebkitLineClamp: long ? lines : threshold }}>{text}</div></div>
     {long ? <button className={meta ? "schedule-text-meta" : "schedule-expand"} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{meta && `${meta} · `}{expanded ? l10n.t("markdown.collapse") : l10n.t("markdown.expand")}{expanded ? <ChevronUp /> : <ChevronDown />}</button> : meta && <small>{meta}</small>}
   </>;
 }

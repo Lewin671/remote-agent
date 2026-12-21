@@ -604,6 +604,7 @@ export function SidebarView(p: {
   scheduleSidebar?: ReactNode;
   scheduleAttention?: number;
   scheduleNew?: boolean;
+  canCreateSchedule?: boolean;
   settingsActive?: boolean;
   onSelectScope: (scopeKey: string) => void;
   onSetFilter: (query: string) => void;
@@ -629,12 +630,16 @@ export function SidebarView(p: {
   return (
     <aside className="side">
       <div className="side-top">
-        <button ref={scopeBtn} type="button" className={"scp" + (scopeOpen ? " open" : "")} disabled={!vm.scopeSelectable} aria-label={t("home.scope_label", { name: scopeTitle })} onClick={() => vm.scopeSelectable && setScopeOpen((o) => !o)}>
-          <Avatar name={scopeTitle} size="xs" all={isAllScope} /><b>{scopeTitle}</b><ChevronDown />
-        </button>
+        {tasks ? (
+          <span className="side-title">{t("home.schedules_tab")}</span>
+        ) : (
+          <button ref={scopeBtn} type="button" className={"scp" + (scopeOpen ? " open" : "")} disabled={!vm.scopeSelectable} aria-label={t("home.scope_label", { name: scopeTitle })} onClick={() => vm.scopeSelectable && setScopeOpen((o) => !o)}>
+            <Avatar name={scopeTitle} size="xs" all={isAllScope} /><b>{scopeTitle}</b><ChevronDown />
+          </button>
+        )}
         <div className="sp" />
         {tasks ? (
-          <button type="button" className="mini" onClick={p.onNewSchedule ?? p.onNewTask}>{t("home.new_schedule")}</button>
+          <button type="button" className="mini" disabled={p.canCreateSchedule === false} onClick={p.onNewSchedule ?? p.onNewTask}><Plus />{t("home.new_schedule")}</button>
         ) : (
           <button type="button" className="ib" aria-label={t("home.new_task")} disabled={!vm.canStart} onClick={p.onNewTask}><Plus /></button>
         )}
@@ -705,6 +710,7 @@ export function Sidebar({ remote, selected, project, active = "sessions", select
         scheduleSidebar={showTasks ? <SchedulesPage remote={remote} go={go} sidebar selected={selectedTask} /> : undefined}
         scheduleAttention={schedVm.attentionCount}
         scheduleNew={schedVm.hasNewResults}
+        canCreateSchedule={schedVm.canCreate}
         settingsActive={active === "settings"}
         onSelectScope={(scopeKey) => { host.homeSetScope(scopeKey); if (project !== undefined) go(""); }}
         onSetFilter={host.homeSetFilter}

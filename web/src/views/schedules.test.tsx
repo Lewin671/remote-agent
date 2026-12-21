@@ -814,7 +814,7 @@ it("shows five recent runs before settings and expands all history on request", 
     host.textContent!.indexOf(message("schedule.what_should_the_agent_do")),
   );
   expect(host.textContent!.indexOf(message("schedule.earlier"))).toBeLessThan(
-    host.textContent!.indexOf(message("common.settings")),
+    host.textContent!.indexOf(message("schedule.when")),
   );
   await click("查看全部 7 次");
   expect(host.querySelectorAll(".schedule-run")).toHaveLength(7);
@@ -1114,7 +1114,7 @@ it("protects a name-only schedule draft after leaving the creation form", async 
   expect(core.hasUnsavedScheduleDrafts()).toBe(false);
 });
 
-it.each(["light", "dark"])("aligns the attention banner, recovery button and cards within the same capped column (%s)", async (theme) => {
+it.each(["light", "dark"])("aligns the inline attention callout, compact recovery button and cards within the same capped column (%s)", async (theme) => {
   const t = task({
     status: "failed",
     reason: "relay_session_limit",
@@ -1132,29 +1132,155 @@ it.each(["light", "dark"])("aligns the attention banner, recovery button and car
   const style = document.createElement("style");
   style.textContent = styles;
   host.append(style);
-  const banner = host.querySelector<HTMLElement>(".schedule-attention > .banner")!;
-  const recovery = host.querySelector<HTMLElement>(".schedule-recovery")!;
+  const callout = host.querySelector<HTMLElement>(".schedule-attention")!;
+  const recover = host.querySelector<HTMLButtonElement>(".schedule-attention .schedule-recover-btn")!;
   const card = host.querySelector<HTMLElement>(".schedule-result")!;
+  const spec = host.querySelector<HTMLElement>(".schedule-spec")!;
   const column = host.querySelector<HTMLElement>(".schedule-detail-content")!;
-  expect(banner.parentElement?.parentElement).toBe(column);
-  expect(recovery.parentElement).toBe(column);
+  expect(callout.parentElement).toBe(column);
+  expect(callout.contains(recover)).toBe(true);
+  expect(host.querySelector(".schedule-recovery")).toBeNull();
   expect(card.parentElement).toBe(column);
-  expect(banner.parentElement?.nextElementSibling).toBe(recovery);
-  const alertStyle = getComputedStyle(banner);
+  expect(spec.parentElement).toBe(column);
+  expect(callout.nextElementSibling).toBe(card);
+  const alertStyle = getComputedStyle(callout);
+  const recoverStyle = getComputedStyle(recover);
   const cardStyle = getComputedStyle(card);
-  const actionStyle = getComputedStyle(recovery);
+  const specStyle = getComputedStyle(spec);
   expect(getComputedStyle(column).maxWidth).toBe("760px");
-  expect(getComputedStyle(banner.parentElement!).marginLeft).toBe(cardStyle.marginLeft);
-  expect(getComputedStyle(banner.parentElement!).marginRight).toBe(cardStyle.marginRight);
-  expect(actionStyle.paddingLeft).toBe(cardStyle.marginLeft);
-  expect(actionStyle.paddingRight).toBe(cardStyle.marginRight);
+  expect(alertStyle.marginLeft).toBe(cardStyle.marginLeft);
+  expect(alertStyle.marginRight).toBe(cardStyle.marginRight);
+  expect(specStyle.marginLeft).toBe(cardStyle.marginLeft);
+  expect(specStyle.marginRight).toBe(cardStyle.marginRight);
   expect(alertStyle.paddingLeft).toBe(cardStyle.paddingLeft);
-  expect(alertStyle.borderRadius).toBe("10px");
+  expect(alertStyle.borderRadius).toBe("12px");
   expect(cardStyle.borderRadius).toBe("14px");
+  expect(recoverStyle.flexGrow).toBe("0");
+  expect(recoverStyle.borderRadius).toBe("8px");
   expect(alertStyle.backgroundColor).not.toBe(getComputedStyle(column.parentElement!).backgroundColor);
   expect(alertStyle.fontSize).toBe("13px");
   expect(alertStyle.color).toBe(getComputedStyle(document.documentElement).getPropertyValue("--orange-ink").trim());
   delete document.documentElement.dataset.theme;
+});
+
+it("keeps wide sidebar rows compact and deduplicated without redundant banners, scope filter or 1-item fold buttons", async () => {
+  const stopped = task({
+    id: "t-stop",
+    status: "failed",
+    reason: "background_timeout",
+    spec: { ...task().spec, title: "早盘巡检", trigger: { type: "interval", interval_seconds: 600 } },
+    runs: Array.from({ length: 7 }, (_, i) =>
+      run(`r${i}`, { notified: true, started_at: new Date(1792828800000 + i * 600000).toISOString() }),
+    ),
+  });
+  const oncePending = task({
+    id: "t-once",
+    spec: {
+      ...task().spec,
+      title: "核查微信配置",
+      message: Array.from({ length: 6 }, (_, i) => `步骤 ${i + 1}`).join("\n"),
+      trigger: { type: "at", at: "2027-12-23T06:40:00Z" },
+    },
+    next_run_at: "2027-12-23T06:40:00Z",
+    runs: [],
+  });
+  const dailyZoned = task({
+    id: "t-daily",
+    spec: {
+      ...task().spec,
+      title: "每日简报",
+      trigger: { type: "calendar", time: "08:00", timezone: "Asia/Shanghai" },
+    },
+    runs: [run("d1", { notified: false, final_summary: "一切正常" })],
+  });
+  const origResolved = Intl.DateTimeFormat.prototype.resolvedOptions;
+  vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockImplementation(function (this: Intl.DateTimeFormat) {
+    return { ...origResolved.call(this), timeZone: "America/Los_Angeles" };
+  });
+  const r = remote([stopped, oncePending, dailyZoned]);
+  await mount(<Sidebar remote={r} active="tasks" selectedTask="tasks/mac/t-stop" go={() => {}} />);
+
+  // Wide sidebar hides non-functional scope filter and giant stopped headline/card.
+  expect(host.querySelector(".side-top .scp")).toBeNull();
+  expect(host.querySelector(".side-top .side-title")?.textContent).toBe(message("home.schedules_tab"));
+  expect(host.querySelector(".side .whl")).toBeNull();
+  expect(host.querySelector(".side .rc")).toBeNull();
+  expect(host.querySelector(".side .sec")).toBeNull();
+  expect(host.querySelectorAll(".side .sess.schedule-line")).toHaveLength(3);
+  expect(host.querySelectorAll(".side .sess.schedule-line .mc")).toHaveLength(0);
+
+  const rows = [...host.querySelectorAll<HTMLElement>(".side .sess.schedule-line")];
+
+  // Stopped row translates background_timeout to human-readable Chinese without raw code, "电脑返回的原因", or .paused dimming.
+  const stopRow = rows.find((el) => el.textContent?.includes("早盘巡检"))!;
+  expect(stopRow.textContent).not.toContain("background_timeout");
+  expect(stopRow.classList.contains("paused")).toBe(false);
+  expect(stopRow.querySelector(".pv")?.textContent).toContain("后台命令等待超时");
+
+  // Never-run one-shot row shows its schedule once without "还没有运行 · 下次 ..." stutter.
+  const onceRow = rows.find((el) => el.textContent?.includes("核查微信配置"))!;
+  expect(onceRow.querySelector(".pv")?.textContent).not.toContain(message("schedule.has_not_run_yet"));
+  expect(onceRow.querySelector(".pv")?.textContent).toContain("一次");
+
+  // Shared timezone is stripped from compact list rows, but preserved in Detail.
+  const dailyRow = rows.find((el) => el.textContent?.includes("每日简报"))!;
+  expect(dailyRow.textContent).not.toContain("北京时间");
+
+  // Mobile attention card for daemon-paused recurring task omits redundant "已暂停" tag on line 3; single shared zone is stripped on mobile too.
+  const stoppedPaused = { ...stopped, status: "paused" as const };
+  await setTasks(r, [stoppedPaused, oncePending, dailyZoned]);
+  await act(async () => root!.render(<SchedulesPage remote={r} go={() => {}} />));
+  await settle();
+  expect(host.querySelector(".rc.warn .mc")?.textContent).not.toContain(message("queue.paused"));
+  expect(host.textContent).not.toContain("北京时间");
+
+  // When mobile mixes local-timezone calendar tasks or distinct non-preset zones (Europe/Paris vs Asia/Seoul), disambiguating zone labels stay visible.
+  const localDaily = task({
+    id: "t-local",
+    spec: { ...task().spec, title: "本地晨报", trigger: { type: "calendar", time: "08:00", timezone: "America/Los_Angeles" } },
+    runs: [run("l1", { notified: false, final_summary: "正常" })],
+  });
+  const parisDaily = task({
+    id: "t-paris",
+    spec: { ...task().spec, title: "巴黎巡检", trigger: { type: "calendar", time: "09:00", timezone: "Europe/Paris" } },
+    runs: [run("p1", { notified: false, final_summary: "正常" })],
+  });
+  const seoulDaily = task({
+    id: "t-seoul",
+    spec: { ...task().spec, title: "首尔巡检", trigger: { type: "calendar", time: "09:00", timezone: "Asia/Seoul" } },
+    runs: [run("s1", { notified: false, final_summary: "正常" })],
+  });
+  await setTasks(r, [localDaily, dailyZoned]);
+  expect(host.textContent).toContain("北京时间");
+  await setTasks(r, [parisDaily, seoulDaily]);
+  expect(host.textContent).toContain("Paris时间");
+  expect(host.textContent).toContain("Seoul时间");
+  await setTasks(r, [stoppedPaused, oncePending, dailyZoned]);
+
+  // Detail for stopped task with 6 earlier runs: shows cadence in header subtitle (not triple "已停下") and all 6 earlier runs without "查看全部 6 次".
+  await act(async () => root!.render(<ScheduleDetail remote={r} machineId="mac" id="t-stop" go={() => {}} onBack={() => {}} />));
+  await settle();
+  expect(host.querySelector(".navbar .title span")?.textContent).toBe("每 10 分钟");
+  expect(host.querySelectorAll(".schedule-run")).toHaveLength(6);
+  expect(host.querySelector(".schedule-runs .schedule-more")).toBeNull();
+
+  // Detail for 6-line prompt (<= 7-line hysteresis) & one-shot schedule: shows full prompt with no expand button and deduplicated one-shot subtitle.
+  await act(async () => root!.render(<ScheduleDetail remote={r} machineId="mac" id="t-once" go={() => {}} onBack={() => {}} />));
+  await settle();
+  expect(host.querySelector(".navbar .title span")?.textContent).not.toContain("下次");
+  expect(host.querySelector(".schedule-spec .schedule-expand")).toBeNull();
+  expect(host.querySelector(".schedule-empty-run")?.textContent).toContain(message("schedule.has_not_run_yet"));
+
+  // Detail for zoned daily task still displays full timezone in specification row.
+  await act(async () => root!.render(<ScheduleDetail remote={r} machineId="mac" id="t-daily" go={() => {}} onBack={() => {}} />));
+  await settle();
+  expect(host.querySelector(".schedule-spec")?.textContent).toContain("北京时间");
+
+  // Wide 0-task empty state omits duplicate empty text in the narrow sidebar.
+  await setTasks(r, []);
+  await act(async () => root!.render(<Sidebar remote={r} active="tasks" go={() => {}} />));
+  await settle();
+  expect(host.querySelector(".side .schedule-list .home-note")).toBeNull();
 });
 
 it.each(["offline", "list-error"])("shows the latest cached result without reading it or showing entry dots (%s)", async (mode) => {
