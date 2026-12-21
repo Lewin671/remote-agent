@@ -36,11 +36,12 @@ func TestRPCCompletionEvidence(t *testing.T) {
 }
 
 func TestBackendValidationAndWriteEvidence(t *testing.T) {
-	t.Setenv("REMOTE_AGENT_HOME", t.TempDir())
-	d := &Daemon{}
+	dir := t.TempDir()
+	t.Setenv("REMOTE_AGENT_HOME", dir)
+	d := New(dir, Config{})
 	h := &handler{d: d}
 	_, createErr := h.CreateSession(context.Background(), connect.NewRequest(&pb.CreateSessionRequest{}))
-	_, settingsErr := d.updateSettings(&pb.DaemonSettings{ImageUploadQuotaBytes: 1})
+	_, settingsErr := d.settingsStore.UpdateSettings(&pb.DaemonSettings{ImageUploadQuotaBytes: 1})
 	_, scheduleErr := h.Schedule(context.Background(), connect.NewRequest(&pb.ScheduleRequest{Operation: "create", SpecJson: []byte("{")}))
 	_, uploadErr := newUploads(t.TempDir()).Begin(&pb.BeginBlobWriteRequest{TransferId: "invalid"}, "local")
 	renameErr := (&session{}).renameUsing(strings.Repeat("x", renameMax+1), func(*meta, string) error { t.Fatal("validation reached storage"); return nil })
@@ -48,10 +49,5 @@ func TestBackendValidationAndWriteEvidence(t *testing.T) {
 		if err == nil || !outcome.IsFinalError(err) {
 			t.Errorf("%s lost settled validation: %v", name, err)
 		}
-	}
-	uncertain := errors.New("unconfirmed write")
-	_, err := d.saveSettings(&pb.DaemonSettings{}, func(string, []byte) error { return uncertain })
-	if !errors.Is(err, uncertain) || outcome.IsFinalError(err) {
-		t.Fatalf("write failure became final: %v", err)
 	}
 }

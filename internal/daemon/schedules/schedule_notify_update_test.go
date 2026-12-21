@@ -1,4 +1,4 @@
-package daemon
+package schedules
 
 import (
 	"bytes"
@@ -36,10 +36,8 @@ func TestTitleNotifyOnlyUpdatePreservesPlanAndTakesOver(t *testing.T) {
 						state.Active = &schedule.Run{ID: "running", Status: "running", NotifyOnFinish: true, TaskTitle: state.Spec.Title}
 					}
 					if status == "uncertain" {
-						h.d.schedulesMgr().Edit(func(_ map[string]*schedule.Task, lateRuns map[string]string) {
-							clear(lateRuns)
-							lateRuns[task.ID] = "late"
-						})
+						clear(h.d.schedules.lateRuns)
+						h.d.schedules.lateRuns[task.ID] = "late"
 					}
 					before := schedule.Clone(state)
 					want := schedule.Clone(state)

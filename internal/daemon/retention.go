@@ -66,7 +66,7 @@ func (d *Daemon) sessionRetentionLoop(ctx context.Context) {
 	case <-timer.C:
 	}
 	d.pruneExitedSessions(ctx)
-	d.schedulesMgr().PruneTerminalTasks(ctx, d.retentionNowTime())
+	d.schedules.PruneTerminalTasks(ctx, d.retentionNowTime())
 
 	ticker := time.NewTicker(d.retentionIntervalOrDefault())
 	defer ticker.Stop()
@@ -76,7 +76,7 @@ func (d *Daemon) sessionRetentionLoop(ctx context.Context) {
 			return
 		case <-ticker.C:
 			d.pruneExitedSessions(ctx)
-			d.schedulesMgr().PruneTerminalTasks(ctx, d.retentionNowTime())
+			d.schedules.PruneTerminalTasks(ctx, d.retentionNowTime())
 		}
 	}
 }
@@ -103,12 +103,12 @@ func (d *Daemon) pruneExitedSessions(ctx context.Context) (pruned int, freedByte
 		slog.Warn("check relay account for session retention", "err", errClass(err))
 		return 0, 0
 	}
-	uploadProtected, err := d.uploadsMgr().ReferencedSessions()
+	uploadProtected, err := d.uploads.ReferencedSessions()
 	if err != nil {
 		slog.Warn("list upload references for session retention", "err", errClass(err))
 		return 0, 0
 	}
-	scheduleProtected := d.schedulesMgr().ProtectedSessions()
+	scheduleProtected := d.schedules.ProtectedSessions()
 
 	d.mu.Lock()
 	all := make([]*session, 0, len(d.sessions))
@@ -157,7 +157,7 @@ func (d *Daemon) pruneExitedSessions(ctx context.Context) (pruned int, freedByte
 			slog.Warn("remove pruned session directory", "err", errClass(err))
 			continue
 		}
-		d.uploadsMgr().ForgetImageStore(dir)
+		d.uploads.ForgetImageStore(dir)
 		pruned++
 		freedBytes += bytes
 	}
@@ -177,7 +177,7 @@ func (d *Daemon) tryDetachPrunedSession(s *session, now time.Time, age time.Dura
 	if !eligible || pinned {
 		return false, "", ""
 	}
-	if d.schedulesMgr().ReferencesSession(id) {
+	if d.schedules.ReferencesSession(id) {
 		return false, "", ""
 	}
 	if s.images.HasPending() {

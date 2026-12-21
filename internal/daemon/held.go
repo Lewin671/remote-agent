@@ -61,7 +61,7 @@ func (s *session) hold(in input) {
 		s.finishInput(in, pb.InputStatus_INPUT_STATUS_SUBMITTED, "")
 		return
 	}
-	s.d.uploadsMgr().ReleaseRefs(in.Images, s.meta.ID, in.RequestID)
+	s.d.uploads.ReleaseRefs(in.Images, s.meta.ID, in.RequestID)
 }
 
 // received settles a held message once the model got it: the user message
@@ -110,7 +110,7 @@ func (s *session) settleReceived() {
 func (s *session) dropHeld(requestID string, status pb.InputStatus, reason string, origin *pb.Origin) bool {
 	ok, files := s.dropHeldNoRelease(requestID, status, reason, origin)
 	if ok && len(files) > 0 {
-		s.d.uploadsMgr().ReleaseFiles(files, s.meta.ID, requestID)
+		s.d.uploads.ReleaseFiles(files, s.meta.ID, requestID)
 	}
 	return ok
 }
@@ -179,7 +179,7 @@ func (s *session) cancelHeld(requestID string, origin *pb.Origin) (resultErr err
 	var releaseFiles []queuedFile
 	defer func() {
 		if len(releaseFiles) > 0 {
-			s.d.uploadsMgr().ReleaseFiles(releaseFiles, s.meta.ID, requestID)
+			s.d.uploads.ReleaseFiles(releaseFiles, s.meta.ID, requestID)
 		}
 	}()
 	s.ctlMu.Lock()

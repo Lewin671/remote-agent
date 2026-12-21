@@ -169,7 +169,7 @@ func TestMCPScheduledDispatchRechecksNarrowedPermissions(t *testing.T) {
 		t.Fatalf("resume escalated after downgrade: %v", err)
 	}
 	// Model a due stored task without calling a user-level resume/adoption.
-	h.d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
+	editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
 		tasks[task.ID].Status = "scheduled"
 	})
 	h.d.tickSchedules(task.NextRunAt.Add(time.Second))
@@ -193,7 +193,7 @@ func TestMCPResumeTaskIsBoundToTheModeItWasCreatedUnder(t *testing.T) {
 		{"unchanged", func(*harness, string) {}, true},
 		{"ask to full", func(h *harness, _ string) { setScopedMode(h, "full") }, false},
 		{"no record", func(h *harness, id string) {
-			h.d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
+			editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
 				tasks[id].ScopedMode = ""
 			})
 		}, false},

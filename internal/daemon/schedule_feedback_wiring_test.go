@@ -35,9 +35,11 @@ func TestRealScheduleLoopClosesCompletedCLI(t *testing.T) {
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
 	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
-	h.d.scheduleTasksMap()[task.ID].Status = "completed"
-	h.d.scheduleTasksMap()[task.ID].Spec.Target.Type = "new_session"
-	h.d.scheduleTasksMap()[task.ID].Runs = []schedule.Run{{ID: "creation-run", SessionID: h.s.meta.ID, Status: "completed"}}
+	editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
+		tasks[task.ID].Status = "completed"
+		tasks[task.ID].Spec.Target.Type = "new_session"
+		tasks[task.ID].Runs = []schedule.Run{{ID: "creation-run", SessionID: h.s.meta.ID, Status: "completed"}}
+	})
 	h.s.meta.TaskOwned = true
 	h.s.meta.ScheduledTaskID, h.s.meta.ScheduledRunID = task.ID, "creation-run"
 	ctx, cancel := context.WithCancel(context.Background())

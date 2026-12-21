@@ -20,8 +20,10 @@ func newScheduledLaunch(t *testing.T) (*harness, *schedule.Task) {
 	h := scheduleHarness(t)
 	fakeTmux(t, h)
 	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "interval", IntervalSeconds: 3600}), "")
-	h.d.scheduleTasksMap()[task.ID].Spec.Target = schedule.Target{Type: "new_session", Cwd: h.dir, Agent: "codex"}
-	h.d.scheduleTasksMap()[task.ID].SourceSession = ""
+	editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
+		tasks[task.ID].Spec.Target = schedule.Target{Type: "new_session", Cwd: h.dir, Agent: "codex"}
+		tasks[task.ID].SourceSession = ""
+	})
 	return h, task
 }
 
@@ -60,12 +62,11 @@ func TestScheduleLoopCancellationPreservesDispatchForRestart(t *testing.T) {
 		h.d.agents[pb.Agent_AGENT_CODEX] = adapter
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
-		loopDone := make(chan struct{})
-		go func() { defer close(loopDone); h.d.scheduleLoop(ctx) }()
+		stop := h.d.startScheduleLoop(ctx)
 		defer func() { close(adapter.release); <-adapter.returned }()
 		<-adapter.entered
 		cancel()
-		<-loopDone
+		stop()
 		synctest.Wait()
 		assertAbortedScheduledDispatch(t, h, task.ID)
 		if len(h.s.queue.Queue) != 0 {
@@ -96,10 +97,11 @@ func TestScheduleLoopWaitsForInFlightDispatch(t *testing.T) {
 		h.d.agents[pb.Agent_AGENT_CODEX] = adapter
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
-		loopDone := make(chan struct{})
-		go func() { defer close(loopDone); h.d.scheduleLoop(ctx) }()
+		stop := h.d.startScheduleLoop(ctx)
 		<-adapter.entered
 		cancel()
+		loopDone := make(chan struct{})
+		go func() { defer close(loopDone); stop() }()
 		synctest.Wait()
 		select {
 		case <-loopDone:

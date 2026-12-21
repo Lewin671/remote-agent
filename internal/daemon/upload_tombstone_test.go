@@ -96,7 +96,7 @@ func TestHashReloadRejectsDeletionTombstone(t *testing.T) {
 					if err := u.Abort(tid, "phone"); !errors.Is(err, fault) {
 						t.Fatal("abort did not reach fault", err)
 					}
-					tombstone, err := u.LoadTransfer(tid)
+					tombstone, err := loadTransferRecord(u, tid)
 					if err != nil || !tombstone.Deleting {
 						t.Fatal("abort did not persist deletion", err)
 					}
@@ -106,7 +106,7 @@ func TestHashReloadRejectsDeletionTombstone(t *testing.T) {
 					if got.status != nil || connect.CodeOf(got.err) != connect.CodeNotFound {
 						t.Fatalf("hash completion accepted deleted transfer: status=%v err=%v", got.status, got.err)
 					}
-					after, err := u.LoadTransfer(tid)
+					after, err := loadTransferRecord(u, tid)
 					if err != nil {
 						t.Fatal(err)
 					}
@@ -153,7 +153,7 @@ func TestRestoreRefsReloadsSnapshotBeforeWriting(t *testing.T) {
 					t.Fatal(err)
 				}
 				old := snapshots[h.s.meta.ID][0]
-				current, err := u.LoadTransfer(old.ID)
+				current, err := loadTransferRecord(u, old.ID)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -169,7 +169,7 @@ func TestRestoreRefsReloadsSnapshotBeforeWriting(t *testing.T) {
 				case "returning":
 					current.Returning = true
 					current.Refs = nil
-					if err := u.SaveTransfer(current); err != nil {
+					if err := saveTransferRecord(u, current); err != nil {
 						t.Fatal(err)
 					}
 				case "removed":
@@ -177,7 +177,7 @@ func TestRestoreRefsReloadsSnapshotBeforeWriting(t *testing.T) {
 				}
 				// The snapshot predates deletion/return and still contains its old refs.
 				restoreUploadRefsOn(u, h.s, snapshots[h.s.meta.ID])
-				got, err := u.LoadTransfer(old.ID)
+				got, err := loadTransferRecord(u, old.ID)
 				if changed == "removed" {
 					if connect.CodeOf(err) != connect.CodeNotFound {
 						t.Fatal("restored a deleted record", got, err)

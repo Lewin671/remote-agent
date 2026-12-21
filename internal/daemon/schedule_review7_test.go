@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/schedule"
 )
@@ -155,12 +156,14 @@ func TestClosureUsesCreationRunIdentity(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			h, task, snapshot, _ := unpublishedRun(t, false)
 			defer h.s.log.Close()
-			state := h.d.scheduleTasksMap()[task.ID]
-			state.Active = nil
-			state.Runs = []schedule.Run{
-				{ID: snapshot.Active.ID, SessionID: h.s.meta.ID, Status: tc.creation},
-				{ID: "later-resume-run", SessionID: h.s.meta.ID, Status: tc.later, Reason: "relay_session_limit"},
-			}
+			editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
+				state := tasks[task.ID]
+				state.Active = nil
+				state.Runs = []schedule.Run{
+					{ID: snapshot.Active.ID, SessionID: h.s.meta.ID, Status: tc.creation},
+					{ID: "later-resume-run", SessionID: h.s.meta.ID, Status: tc.later, Reason: "relay_session_limit"},
+				}
+			})
 			editScheduleToResume(t, h, task.ID)
 			h.s.running = tc.busy
 			if tc.creation == "uncertain" {
@@ -178,22 +181,24 @@ func TestPreDeliveryRestrictionUsesCreationIdentity(t *testing.T) {
 	t.Parallel()
 	h, task, snapshot, _ := unpublishedRun(t, false)
 	defer h.s.log.Close()
+	setScopedMode(h, "ask")
 	h.d.queueScheduledSession(context.Background(), snapshot, time.Now(), h.s)
 	// Probe the selector's data dependency directly. The public update command
 	// separately rejects replacement while Active exists.
-	h.d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
+	editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
 		tasks[task.ID].Spec.Target = schedule.Target{Type: "resume_session", Session: h.s.meta.ID}
 	})
-	if !h.d.sessionHasScheduledRun(h.s.meta.ID) {
-		t.Fatal("creation restriction depends on mutable task target")
+	probeSpec := taskSpec(schedule.Trigger{Type: "after_turn", DelaySeconds: 60})
+	if _, err := scopedSchedule(t, h, "create", "", &probeSpec); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("creation restriction depends on mutable task target: %v", err)
 	}
 	h.s.meta.ScheduledRunID = "different-creation-run"
-	if h.d.sessionHasScheduledRun(h.s.meta.ID) {
-		t.Fatal("unrelated creation run restricted this session")
+	if _, err := scopedSchedule(t, h, "create", "", &probeSpec); err != nil {
+		t.Fatalf("unrelated creation run restricted this session: %v", err)
 	}
 	h.s.meta.ScheduledRunID = snapshot.Active.ID
 	h.s.meta.ScheduledTaskID = "different-creation-task"
-	if h.d.sessionHasScheduledRun(h.s.meta.ID) {
-		t.Fatal("unrelated creation task restricted this session")
+	if _, err := scopedSchedule(t, h, "create", "", &probeSpec); err != nil {
+		t.Fatalf("unrelated creation task restricted this session: %v", err)
 	}
 }

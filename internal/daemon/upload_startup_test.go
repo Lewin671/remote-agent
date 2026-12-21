@@ -96,9 +96,9 @@ func TestStartupPreservesUploadsUntilSessionLivenessIsRestored(t *testing.T) {
 					if got, err := os.ReadFile(path); err != nil || !bytes.Equal(got, want) {
 						t.Fatal("reattached session lost bytes", err)
 					}
-					tr := u.ByFile(firstID(files))
+					tr := findTransferByFile(u, firstID(files))
 					if image {
-						tr = u.ByImage(ims[0])
+						tr = findTransferByImage(u, ims[0])
 					}
 					if tr == nil || tr.Session != sid || tr.Deleting {
 						t.Fatal("reattached session lost ownership", tr)

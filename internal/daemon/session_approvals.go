@@ -225,7 +225,7 @@ func (s *session) permission(ctx context.Context, p *agent.Hook) ([]byte, error)
 		return nil, nil
 	}
 
-	timeout := s.d.approvalTimeout()
+	timeout := s.d.settingsStore.ApprovalTimeout()
 	a := &approval{turnID: p.TurnID, id: newID(4), decision: make(chan decision, 1), deadline: time.Now().Add(timeout)}
 	req := &pb.ApprovalRequested{
 		ApprovalId:    a.id,

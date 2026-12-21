@@ -35,10 +35,10 @@ func (d *Daemon) updateBusyReason() string {
 			return "session has active work or pending interaction"
 		}
 	}
-	if d.schedulesMgr().HasActiveWork() {
+	if d.schedules.HasActiveWork() {
 		return "scheduled work is active or unconfirmed"
 	}
-	if d.uploadsMgr().UpdateBusy() {
+	if d.uploads.UpdateBusy() {
 		return "image upload is pending"
 	}
 	return ""

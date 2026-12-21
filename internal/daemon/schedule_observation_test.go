@@ -28,22 +28,23 @@ func TestNativeScheduledDispatchRefreshesEvidenceWithoutBroadeningPermissions(t 
 				return &agent.StatusLine{CycleMode: mode, IdleKnown: true, Context: &pb.TurnContext{ApprovalPolicy: "request-review", PermissionMode: mode, Sandbox: "disabled"}}
 			}
 			h.s.recordStatusLine(report("default"), now)
-			task := &schedule.Task{ID: "native-schedule", Status: "scheduled", ScopedSession: h.s.meta.ID, SourceSession: h.s.meta.ID, NextRunAt: &now, Spec: schedule.Spec{Trigger: schedule.Trigger{Type: "interval", IntervalSeconds: 300}, Target: schedule.Target{Type: "new_session"}}}
-			if err := h.d.restrictMCPTask(task, true); err != nil {
+			spec := schedule.Spec{Title: "Native", Message: "Check", Trigger: schedule.Trigger{Type: "interval", IntervalSeconds: 300}, Target: schedule.Target{Type: "new_session"}}
+			raw, err := scopedSchedule(t, h, "create", "", &spec)
+			if err != nil {
 				t.Fatal(err)
 			}
-			h.d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
-				clear(tasks)
-				tasks[task.ID] = task
+			created := decodeScopedTask(t, raw)
+			editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
+				tasks[created.ID].NextRunAt = &now
 			})
 			h.s.statusLineAt = now.Add(-time.Minute)
 			refreshes := 0
 			h.s.term = scheduleStatusTerm{h.term, func(context.Context) error {
 				refreshes++
-				if !h.d.schedulesMgr().TryLock() {
-					t.Fatal("native refresh ran under schedule lock")
+				// Verify schedule lock is not held during native refresh by issuing a list command.
+				if _, err := h.d.scheduleCommand(&pb.ScheduleRequest{Operation: "list"}, originLocal); err != nil {
+					t.Fatalf("schedule list failed during native refresh: %v", err)
 				}
-				h.d.schedulesMgr().Unlock()
 				if !h.s.readMu.TryLock() {
 					t.Fatal("native refresh ran under transcript lock")
 				}
@@ -62,6 +63,7 @@ func TestNativeScheduledDispatchRefreshesEvidenceWithoutBroadeningPermissions(t 
 			if refreshes != 1 {
 				t.Fatalf("refreshes = %d", refreshes)
 			}
+			task := readTask(t, h.d, created.ID)
 			switch outcome {
 			case "unchanged":
 				if len(jobs) != 1 || task.Status != "dispatching" {
@@ -86,15 +88,16 @@ func TestNativeManualRequestWaitsForFreshEvidence(t *testing.T) {
 	now := time.Now().UTC()
 	report := &agent.StatusLine{CycleMode: "default", IdleKnown: true, Context: &pb.TurnContext{ApprovalPolicy: "request-review", PermissionMode: "default", Sandbox: "disabled"}}
 	h.s.recordStatusLine(report, now)
-	task := &schedule.Task{ID: "native-manual", Status: "scheduled", ScopedSession: h.s.meta.ID, SourceSession: h.s.meta.ID, Spec: schedule.Spec{Trigger: schedule.Trigger{Type: "interval", IntervalSeconds: 300}, Target: schedule.Target{Type: "new_session"}}}
-	if err := h.d.restrictMCPTask(task, true); err != nil {
+	spec := schedule.Spec{Title: "Native", Message: "Check", Trigger: schedule.Trigger{Type: "interval", IntervalSeconds: 300, DelaySeconds: 3600}, Target: schedule.Target{Type: "new_session"}}
+	raw, err := scopedSchedule(t, h, "create", "", &spec)
+	if err != nil {
 		t.Fatal(err)
 	}
-	task.ManualRequest = &schedule.ManualRequest{RequestID: "manual-run", RequestedAt: now}
-	h.d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
-		clear(tasks)
-		tasks[task.ID] = task
-	})
+	created := decodeScopedTask(t, raw)
+	if _, err := scopedSchedule(t, h, "run", created.ID, nil); err != nil {
+		t.Fatal(err)
+	}
+	reqID := readTask(t, h.d, created.ID).ManualRequest.RequestID
 	h.s.statusLineAt = now.Add(-time.Minute)
 	ready := false
 	h.s.term = scheduleStatusTerm{h.term, func(context.Context) error {
@@ -104,11 +107,15 @@ func TestNativeManualRequestWaitsForFreshEvidence(t *testing.T) {
 		h.s.recordStatusLine(report, time.Now())
 		return nil
 	}}
-	if jobs := h.d.prepareScheduledDispatches(now); len(jobs) != 0 || task.ManualRequest == nil || task.ManualRequest.RequestID != "manual-run" || len(task.Runs) != 0 {
+	jobs := h.d.prepareScheduledDispatches(now)
+	task := readTask(t, h.d, created.ID)
+	if len(jobs) != 0 || task.ManualRequest == nil || task.ManualRequest.RequestID != reqID || len(task.Runs) != 0 {
 		t.Fatal("a temporary evidence gap consumed the accepted manual request")
 	}
 	ready = true
-	if jobs := h.d.prepareScheduledDispatches(now); len(jobs) != 1 || task.ManualRequest != nil || task.Active == nil || !task.Active.Manual {
+	jobs = h.d.prepareScheduledDispatches(now)
+	task = readTask(t, h.d, created.ID)
+	if len(jobs) != 1 || task.ManualRequest != nil || task.Active == nil || !task.Active.Manual {
 		t.Fatal("the retained manual request did not dispatch after refresh")
 	}
 }
@@ -121,10 +128,19 @@ func TestExitedNativeSourceUsesExactDurableSchedulePermissions(t *testing.T) {
 				now := time.Now().UTC()
 				report := &agent.StatusLine{CycleMode: "default", IdleKnown: true, Context: &pb.TurnContext{ApprovalPolicy: "request-review", PermissionMode: "default", Sandbox: "disabled"}}
 				h.s.recordStatusLine(report, now)
-				task := &schedule.Task{ID: "exited-native-source", Status: "scheduled", ScopedSession: h.s.meta.ID, SourceSession: h.s.meta.ID, NextRunAt: &now, Spec: schedule.Spec{Trigger: schedule.Trigger{Type: "interval", IntervalSeconds: 300}, Target: schedule.Target{Type: target, Session: "current"}}}
-				if err := h.d.restrictMCPTask(task, true); err != nil {
+				targetSpec := schedule.Target{Type: target}
+				if target == "resume_session" {
+					targetSpec.Session = "current"
+				}
+				spec := schedule.Spec{Title: "Exited", Message: "Check", Trigger: schedule.Trigger{Type: "interval", IntervalSeconds: 300}, Target: targetSpec}
+				raw, err := scopedSchedule(t, h, "create", "", &spec)
+				if err != nil {
 					t.Fatal(err)
 				}
+				created := decodeScopedTask(t, raw)
+				editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
+					tasks[created.ID].NextRunAt = &now
+				})
 				if state == "changed" {
 					report.Context.PermissionMode, report.CycleMode = "auto", "auto"
 					h.s.recordStatusLine(report, now.Add(time.Second))
@@ -139,12 +155,9 @@ func TestExitedNativeSourceUsesExactDurableSchedulePermissions(t *testing.T) {
 				}
 				h.open(meta)
 				h.d.sessions[meta.ID] = h.s
-				h.d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
-					clear(tasks)
-					tasks[task.ID] = task
-				})
 				h.s.term = scheduleStatusTerm{h.term, func(context.Context) error { t.Fatal("exited source requested live status"); return nil }}
 				jobs := h.d.prepareScheduledDispatches(now)
+				task := readTask(t, h.d, created.ID)
 				if state == "unchanged" {
 					if len(jobs) != 1 || task.Status != "dispatching" {
 						t.Fatalf("valid exited delegation was not dispatched: %+v", task)

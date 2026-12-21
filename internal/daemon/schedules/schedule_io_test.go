@@ -1,4 +1,4 @@
-package daemon
+package schedules
 
 import (
 	"context"
@@ -25,10 +25,10 @@ func TestScheduleLoopSkipsFsyncOnCursorOnlyUpdatesAndFlushesLazily(t *testing.T)
 		dirSyncs.Add(1)
 		return syncDir(dir)
 	}
-	h.d.schedulesMgr().SetCursorFlushInterval(20 * time.Second)
+	h.d.schedules.cursorFlushInterval = 20 * time.Second
 
 	before := readTask(t, h.d, task.ID)
-	beforeRev := h.d.schedulesMgr().Revision()
+	beforeRev := h.d.schedules.revision
 
 	// Emit several non-semantic commentary events and tick repeatedly inside the flush window.
 	for i := range 5 {
@@ -48,7 +48,7 @@ func TestScheduleLoopSkipsFsyncOnCursorOnlyUpdatesAndFlushesLazily(t *testing.T)
 	if mid.Active.AfterSeq <= before.Active.AfterSeq {
 		t.Fatalf("expected in-memory cursor to advance: before=%d after=%d", before.Active.AfterSeq, mid.Active.AfterSeq)
 	}
-	if !h.d.schedulesMgr().CursorDirty() {
+	if !h.d.schedules.cursorDirty {
 		t.Fatal("expected scheduleCursorDirty=true after cursor-only advances")
 	}
 
@@ -57,11 +57,11 @@ func TestScheduleLoopSkipsFsyncOnCursorOnlyUpdatesAndFlushesLazily(t *testing.T)
 	if got := dirSyncs.Load(); got != 1 {
 		t.Fatalf("expected 1 lazy cursor flush fsync after interval, got %d", got)
 	}
-	if h.d.schedulesMgr().CursorDirty() {
+	if h.d.schedules.cursorDirty {
 		t.Fatal("expected scheduleCursorDirty=false after flush")
 	}
-	if h.d.schedulesMgr().Revision() != beforeRev {
-		t.Fatalf("cursor flush bumped scheduleRevision: got %d want %d", h.d.schedulesMgr().Revision(), beforeRev)
+	if h.d.schedules.revision != beforeRev {
+		t.Fatalf("cursor flush bumped scheduleRevision: got %d want %d", h.d.schedules.revision, beforeRev)
 	}
 	if err := h.d.loadSchedules(); err != nil {
 		t.Fatal(err)
@@ -107,7 +107,7 @@ func TestScheduleLoopSkipsFsyncOnCursorOnlyUpdatesAndFlushesLazily(t *testing.T)
 	if got := dirSyncs.Load(); got != 1 {
 		t.Fatalf("expected immediate fsync on semantic update, got syncs=%d", got)
 	}
-	if h.d.schedulesMgr().Revision() <= beforeRev {
+	if h.d.schedules.revision <= beforeRev {
 		t.Fatal("expected semantic update to advance scheduleRevision")
 	}
 }

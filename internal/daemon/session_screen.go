@@ -48,7 +48,7 @@ func (s *session) checkScreenContext(ctx context.Context) bool {
 	// Read settings outside s.mu so session core never calls settings under lock.
 	var nativeTimeout time.Duration
 	if scr.PermissionOpen {
-		nativeTimeout = s.d.approvalTimeout()
+		nativeTimeout = s.d.settingsStore.ApprovalTimeout()
 	}
 	s.mu.Lock()
 	scr.Loading = scr.Loading && !s.cliSubmitted
@@ -242,8 +242,8 @@ func (s *session) cancelInputBy(requestID string, origin *pb.Origin) error {
 	s.queue.Queue = append(q, prev[idx+1:]...)
 	s.saveSettledLocked()
 	s.mu.Unlock()
-	s.d.uploadsMgr().ReleaseRefs(prev[idx].Images, s.meta.ID, requestID)
-	s.d.uploadsMgr().ReleaseFiles(prev[idx].Files, s.meta.ID, requestID)
+	s.d.uploads.ReleaseRefs(prev[idx].Images, s.meta.ID, requestID)
+	s.d.uploads.ReleaseFiles(prev[idx].Files, s.meta.ID, requestID)
 	return nil
 }
 

@@ -46,10 +46,10 @@ func (u *Uploads) Status(ctx context.Context, id, device string) (*pb.BlobWriteS
 }
 
 func (u *Uploads) UsageSnapshot(ctx context.Context) (*pb.ImageStorageUsage, error) {
-	return u.UsageSnapshotUsing(ctx, os.ReadDir, filepath.WalkDir)
+	return u.usageSnapshotUsing(ctx, os.ReadDir, filepath.WalkDir)
 }
 
-func (u *Uploads) UsageSnapshotUsing(ctx context.Context, readDir func(string) ([]os.DirEntry, error), walkDir func(string, fs.WalkDirFunc) error) (*pb.ImageStorageUsage, error) {
+func (u *Uploads) usageSnapshotUsing(ctx context.Context, readDir func(string) ([]os.DirEntry, error), walkDir func(string, fs.WalkDirFunc) error) (*pb.ImageStorageUsage, error) {
 	// Capture in-memory protection facts before entering the filesystem worker.
 	pins := u.protectedSessions()
 	var reserve int64

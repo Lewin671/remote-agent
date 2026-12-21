@@ -127,22 +127,23 @@ func TestCliSwitchesPersistenceConflictAndEnforcement(t *testing.T) {
 	}
 
 	// Simulate an existing scheduled new_session task whose CLI gets disabled afterward -> dispatch pauses the task cleanly.
+	due := time.Now().UTC().Add(-time.Second)
 	task := &schedule.Task{
-		ID:       "t-disabled",
-		Revision: 1,
-		Status:   "dispatching",
+		ID:        "t-disabled",
+		Revision:  1,
+		Status:    "scheduled",
+		NextRunAt: &due,
 		Spec: schedule.Spec{
 			Title:   "will pause",
 			Message: "run check",
 			Target:  schedule.Target{Type: "new_session", Agent: "claude", Cwd: dir, Mode: "ask"},
 			Trigger: schedule.Trigger{Type: "interval", IntervalSeconds: 3600},
 		},
-		Active: &schedule.Run{ID: "run-1", Status: "dispatching", TargetType: "new_session", StartedAt: time.Now().UTC()},
 	}
 	// Ensure Claude is currently disabled. Whichever goroutine above won is
 	// up to the scheduler; if Codex was the one disabled, enable it again
 	// first so Claude is not the last enabled CLI.
-	if !d.isAgentDisabled(pb.Agent_AGENT_CLAUDE) {
+	if !d.settingsStore.IsAgentDisabled(pb.Agent_AGENT_CLAUDE) {
 		if _, err := rpc.UpdateSettings(ctx, connect.NewRequest(&pb.UpdateSettingsRequest{
 			Settings:      &pb.DaemonSettings{},
 			ToggleAgent:   &agCodex,
@@ -158,14 +159,16 @@ func TestCliSwitchesPersistenceConflictAndEnforcement(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
+	editSchedulesDisk(t, d, func(tasks map[string]*schedule.Task) {
 		tasks[task.ID] = task
 	})
-	d.dispatchScheduled(ctx, schedule.Clone(task), time.Now().UTC())
-	var paused *schedule.Task
-	d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
-		paused = tasks[task.ID]
-	})
+	now := time.Now().UTC()
+	jobs := d.prepareScheduledDispatches(now)
+	if len(jobs) != 1 {
+		t.Fatalf("expected 1 due dispatch, got %d", len(jobs))
+	}
+	d.dispatchScheduled(ctx, jobs[0], now)
+	paused := readTask(t, d, task.ID)
 	if paused.Status != "paused" || paused.Reason != "agent_disabled:claude" {
 		t.Fatalf("expected task paused with agent_disabled:claude, got status=%s reason=%s", paused.Status, paused.Reason)
 	}
@@ -179,11 +182,8 @@ func TestReconcileEnabledAgentsWhenLastEnabledUninstalled(t *testing.T) {
 		},
 	})
 	d := h.d
-	_, err := d.saveSettings(&pb.DaemonSettings{DisabledAgents: []pb.Agent{pb.Agent_AGENT_CLAUDE}, Revision: 4}, writeFileAtomic)
-	if err != nil {
-		t.Fatal(err)
-	}
-	d.reconcileEnabledAgents()
+	writeTestSettings(t, d, &pb.DaemonSettings{DisabledAgents: []pb.Agent{pb.Agent_AGENT_CLAUDE}, Revision: 4})
+	d.settingsStore.ReconcileEnabledAgents()
 	st := d.settings()
 	if len(st.DisabledAgents) != 0 || st.Revision != 5 {
 		t.Fatalf("expected reconcileEnabledAgents to re-enable Claude and bump revision, got %+v", st)

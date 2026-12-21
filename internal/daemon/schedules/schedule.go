@@ -226,6 +226,28 @@ const (
 	retryStaleAdmission
 )
 
+func (m *Manager) admitBound(q *pb.ScheduleRequest, scope string) (*SessionSnapshot, func() bool, error) {
+	if scope != "" {
+		if requiresScheduleAdmission(q.Operation) {
+			snap, valid, err := m.sessions.AdmitSession(q.Operation, scope, true)
+			if errors.Is(err, agent.ErrNotFound) {
+				return nil, nil, mcpScheduleDenied()
+			}
+			return snap, valid, err
+		}
+		snap, unpin, err := m.sessions.PinSession(scope, true, false)
+		if err != nil {
+			return nil, nil, mcpScheduleDenied()
+		}
+		unpin()
+		return snap, nil, nil
+	}
+	if q.SessionId != "" && requiresScheduleAdmission(q.Operation) {
+		return m.sessions.AdmitSession(q.Operation, q.SessionId, false)
+	}
+	return nil, nil, nil
+}
+
 // Execute handles one Schedule RPC operation.
 func (m *Manager) Execute(ctx context.Context, q *pb.ScheduleRequest, origin *pb.Origin, scope string) ([]byte, error) {
 	if err := ctx.Err(); err != nil {
@@ -288,35 +310,10 @@ func (m *Manager) Execute(ctx context.Context, q *pb.ScheduleRequest, origin *pb
 			releasePins()
 			return nil, err
 		}
-		var boundSnap *SessionSnapshot
-		var boundValid func() bool
-		if scope != "" {
-			if requiresScheduleAdmission(q.Operation) {
-				var err error
-				boundSnap, boundValid, err = m.sessions.AdmitSession(q.Operation, scope, true)
-				if err != nil {
-					releasePins()
-					if errors.Is(err, agent.ErrNotFound) {
-						return nil, mcpScheduleDenied()
-					}
-					return nil, err
-				}
-			} else {
-				snap, unpin, err := m.sessions.PinSession(scope, true, false)
-				if err != nil {
-					releasePins()
-					return nil, mcpScheduleDenied()
-				}
-				unpin()
-				boundSnap = snap
-			}
-		} else if q.SessionId != "" && requiresScheduleAdmission(q.Operation) {
-			var err error
-			boundSnap, boundValid, err = m.sessions.AdmitSession(q.Operation, q.SessionId, false)
-			if err != nil {
-				releasePins()
-				return nil, err
-			}
+		boundSnap, boundValid, err := m.admitBound(q, scope)
+		if err != nil {
+			releasePins()
+			return nil, err
 		}
 		res, retry, err := m.executeAdmitted(q, origin, scope, boundSnap, boundValid, pf, path, syncFn, policy, attempt < 2)
 		releasePins()
@@ -356,17 +353,53 @@ type schedulePrefetch struct {
 	statOK  bool
 	statErr error
 
-	hasAgent      bool
-	agentName     string
-	agentKind     pb.Agent
-	agentFindOK   bool
-	agentModel    string
-	agentEffort   string
-	agentMode     pb.ApprovalMode
-	agentOrch     *pb.OrchestratorSelection
-	agentInst     bool
-	agentErr      error
-	hasCheckArgs  bool
+	hasAgent     bool
+	agentName    string
+	agentKind    pb.Agent
+	agentFindOK  bool
+	agentModel   string
+	agentEffort  string
+	agentMode    pb.ApprovalMode
+	agentOrch    *pb.OrchestratorSelection
+	agentInst    bool
+	agentErr     error
+	hasCheckArgs bool
+}
+
+func applyScopePrefetchDefaults(spec *schedule.Spec, scope string, boundSnap *SessionSnapshot) {
+	if scope == "" || boundSnap == nil || boundSnap.ScheduleInfo == nil {
+		return
+	}
+	info := boundSnap.ScheduleInfo
+	if spec.Target.Type == "resume_session" && (spec.Target.Session == "current" || spec.Target.Session == "") {
+		spec.Target.Session = info.Id
+	} else if spec.Target.Type == "new_session" {
+		if spec.Target.Mode == "" {
+			spec.Target.Mode = boundSnap.ScheduleExactMode
+		}
+		if spec.Target.Agent == "" {
+			spec.Target.Agent = boundSnap.AgentID
+		}
+		if spec.Target.Cwd == "" {
+			spec.Target.Cwd = info.Cwd
+		}
+	}
+}
+
+func (m *Manager) lateRunTargetLocked(existing *schedule.Task) (lateID, sessionID string, after uint64) {
+	if existing == nil {
+		return "", "", 0
+	}
+	lateID = m.lateRuns[existing.ID]
+	if lateID == "" {
+		return "", "", 0
+	}
+	for i := range existing.Runs {
+		if existing.Runs[i].ID == lateID {
+			return lateID, existing.Runs[i].SessionID, existing.Runs[i].AfterSeq
+		}
+	}
+	return lateID, "", 0
 }
 
 func (m *Manager) prefetchRequest(ctx context.Context, q *pb.ScheduleRequest, origin *pb.Origin, scope string, boundSnap *SessionSnapshot, policy Policy) (*schedulePrefetch, func()) {
@@ -412,23 +445,7 @@ func (m *Manager) prefetchRequest(ctx context.Context, q *pb.ScheduleRequest, or
 			}
 		}
 		spec = decoded
-		if scope != "" && boundSnap != nil && boundSnap.ScheduleInfo != nil {
-			// Apply freeze defaults for MCP create so prefetch resolves the exact target.
-			info := boundSnap.ScheduleInfo
-			if spec.Target.Type == "resume_session" && (spec.Target.Session == "current" || spec.Target.Session == "") {
-				spec.Target.Session = info.Id
-			} else if spec.Target.Type == "new_session" {
-				if spec.Target.Mode == "" {
-					spec.Target.Mode = boundSnap.ScheduleExactMode
-				}
-				if spec.Target.Agent == "" {
-					spec.Target.Agent = boundSnap.AgentID
-				}
-				if spec.Target.Cwd == "" {
-					spec.Target.Cwd = info.Cwd
-				}
-			}
-		}
+		applyScopePrefetchDefaults(&spec, scope, boundSnap)
 		needSpecIO = true
 	case "update":
 		if len(q.SpecJson) > 64<<10 {
@@ -441,28 +458,16 @@ func (m *Manager) prefetchRequest(ctx context.Context, q *pb.ScheduleRequest, or
 		m.mu.Lock()
 		existing := m.tasks[q.TaskId]
 		var prevSpec schedule.Spec
-		var prevSource string
-		var lateSession string
+		var prevSource, lateSession string
 		var lateAfter uint64
-		skip := existing == nil
-		if !skip {
+		if existing != nil {
 			pf.revision = existing.Revision
-			pf.lateRunID = m.lateRuns[q.TaskId]
-			prevSpec = existing.Spec
-			prevSource = existing.SourceSession
-			if pf.lateRunID != "" {
-				for i := range existing.Runs {
-					if existing.Runs[i].ID == pf.lateRunID {
-						lateSession = existing.Runs[i].SessionID
-						lateAfter = existing.Runs[i].AfterSeq
-						break
-					}
-				}
-			}
+			pf.lateRunID, lateSession, lateAfter = m.lateRunTargetLocked(existing)
+			prevSpec, prevSource = existing.Spec, existing.SourceSession
 		}
 		hasActive := existing != nil && existing.Active != nil
 		m.mu.Unlock()
-		if skip || onlyScheduleTitleOrNotifyChanged(prevSpec, decoded) {
+		if existing == nil || onlyScheduleTitleOrNotifyChanged(prevSpec, decoded) {
 			return pf, release
 		}
 		if lateSession != "" {
@@ -476,22 +481,7 @@ func (m *Manager) prefetchRequest(ctx context.Context, q *pb.ScheduleRequest, or
 		if sourceSession == "" {
 			sourceSession = prevSource
 		}
-		if scope != "" && boundSnap != nil && boundSnap.ScheduleInfo != nil {
-			info := boundSnap.ScheduleInfo
-			if spec.Target.Type == "resume_session" && (spec.Target.Session == "current" || spec.Target.Session == "") {
-				spec.Target.Session = info.Id
-			} else if spec.Target.Type == "new_session" {
-				if spec.Target.Mode == "" {
-					spec.Target.Mode = boundSnap.ScheduleExactMode
-				}
-				if spec.Target.Agent == "" {
-					spec.Target.Agent = boundSnap.AgentID
-				}
-				if spec.Target.Cwd == "" {
-					spec.Target.Cwd = info.Cwd
-				}
-			}
-		}
+		applyScopePrefetchDefaults(&spec, scope, boundSnap)
 		needSpecIO = true
 	case "pause", "cancel", "resume":
 		m.mu.Lock()
@@ -500,20 +490,9 @@ func (m *Manager) prefetchRequest(ctx context.Context, q *pb.ScheduleRequest, or
 		var lateAfter uint64
 		if existing != nil {
 			pf.revision = existing.Revision
-			pf.lateRunID = m.lateRuns[q.TaskId]
-			if pf.lateRunID != "" {
-				for i := range existing.Runs {
-					if existing.Runs[i].ID == pf.lateRunID {
-						lateSession = existing.Runs[i].SessionID
-						lateAfter = existing.Runs[i].AfterSeq
-						break
-					}
-				}
-			}
+			pf.lateRunID, lateSession, lateAfter = m.lateRunTargetLocked(existing)
 			if q.Operation == "resume" && existing.Spec.Trigger.Type == "after_turn" && existing.NextRunAt == nil && existing.Reason != "completed_while_paused" {
-				spec = existing.Spec
-				sourceSession = existing.SourceSession
-				needSpecIO = true
+				spec, sourceSession, needSpecIO = existing.Spec, existing.SourceSession, true
 			}
 		}
 		m.mu.Unlock()
@@ -1063,8 +1042,8 @@ func scheduleMode(name string) (pb.ApprovalMode, error) {
 	return 0, outcome.FinalError(errors.New("mode must be ask, auto, full or plan"))
 }
 
-// PrepareSchedule validates and normalizes a candidate task outside Manager.mu.
-func (m *Manager) PrepareSchedule(ctx context.Context, t *schedule.Task, now time.Time) error {
+// prepareSchedule validates and normalizes a candidate task outside Manager.mu.
+func (m *Manager) prepareSchedule(ctx context.Context, t *schedule.Task, now time.Time) error {
 	policy := m.sessions.Policy()
 	pf := &schedulePrefetch{}
 	var unpins []func()
@@ -1418,47 +1397,58 @@ func addTickQuery(queries map[string]SessionTickQuery, id string, scanAfter *uin
 	}
 }
 
-func (m *Manager) taskTickQueriesCoveredLocked(t *schedule.Task, queries map[string]SessionTickQuery) bool {
-	coveredScan := func(id string, seq uint64) bool {
-		if id == "" {
-			return true
-		}
-		q, ok := queries[id]
-		return ok && q.ScanAfter != nil && *q.ScanAfter <= seq
-	}
-	coveredSnap := func(id string) bool {
-		if id == "" {
-			return true
-		}
-		_, ok := queries[id]
-		return ok
-	}
+// forEachTaskTickQueryLocked visits every session query required to advance t.
+// Returning false stops iteration early and returns false.
+func (m *Manager) forEachTaskTickQueryLocked(t *schedule.Task, fn func(id string, scanAfter *uint64) bool) bool {
 	for i := range t.Runs {
-		if pendingScheduledFollowup(&t.Runs[i]) && !coveredScan(t.Runs[i].SessionID, t.Runs[i].AfterSeq) {
-			return false
+		if pendingScheduledFollowup(&t.Runs[i]) {
+			seq := t.Runs[i].AfterSeq
+			if !fn(t.Runs[i].SessionID, &seq) {
+				return false
+			}
 		}
 	}
 	if t.Active != nil && t.Active.Status != "uncertain" && t.Active.Status != "dispatching" {
-		if !coveredScan(t.Active.SessionID, t.Active.AfterSeq) {
+		seq := t.Active.AfterSeq
+		if !fn(t.Active.SessionID, &seq) {
 			return false
 		}
 	} else if lateID := m.lateRuns[t.ID]; lateID != "" {
 		for i := range t.Runs {
 			if t.Runs[i].ID == lateID {
-				if !coveredScan(t.Runs[i].SessionID, t.Runs[i].AfterSeq) {
+				seq := t.Runs[i].AfterSeq
+				if !fn(t.Runs[i].SessionID, &seq) {
 					return false
 				}
 				break
 			}
 		}
 	}
-	if t.Status == "waiting_turn" && !coveredScan(t.AnchorSession, t.AnchorSeq) {
-		return false
+	if t.Status == "waiting_turn" {
+		seq := t.AnchorSeq
+		if !fn(t.AnchorSession, &seq) {
+			return false
+		}
 	}
-	if t.ScopedSession != "" && (t.ManualRequest != nil || t.Status == "scheduled" || t.Status == "waiting_turn") && !coveredSnap(t.ScopedSession) {
-		return false
+	if t.ScopedSession != "" && (t.ManualRequest != nil || t.Status == "scheduled" || t.Status == "waiting_turn") {
+		if !fn(t.ScopedSession, nil) {
+			return false
+		}
 	}
 	return true
+}
+
+func (m *Manager) taskTickQueriesCoveredLocked(t *schedule.Task, queries map[string]SessionTickQuery) bool {
+	return m.forEachTaskTickQueryLocked(t, func(id string, scanAfter *uint64) bool {
+		if id == "" {
+			return true
+		}
+		q, ok := queries[id]
+		if !ok {
+			return false
+		}
+		return scanAfter == nil || (q.ScanAfter != nil && *q.ScanAfter <= *scanAfter)
+	})
 }
 
 // PrepareDispatches advances active runs, followups, waiting_turn anchors,
@@ -1484,31 +1474,10 @@ func (m *Manager) PrepareDispatches(ctx context.Context, now time.Time) []*sched
 		if !m.taskNeedsTickWorkLocked(t, now) {
 			continue
 		}
-		for i := range t.Runs {
-			if pendingScheduledFollowup(&t.Runs[i]) {
-				seq := t.Runs[i].AfterSeq
-				addTickQuery(queries, t.Runs[i].SessionID, &seq)
-			}
-		}
-		if t.Active != nil && t.Active.Status != "uncertain" && t.Active.Status != "dispatching" {
-			seq := t.Active.AfterSeq
-			addTickQuery(queries, t.Active.SessionID, &seq)
-		} else if lateID := m.lateRuns[t.ID]; lateID != "" {
-			for i := range t.Runs {
-				if t.Runs[i].ID == lateID {
-					seq := t.Runs[i].AfterSeq
-					addTickQuery(queries, t.Runs[i].SessionID, &seq)
-					break
-				}
-			}
-		}
-		if t.Status == "waiting_turn" {
-			seq := t.AnchorSeq
-			addTickQuery(queries, t.AnchorSession, &seq)
-		}
-		if t.ScopedSession != "" && (t.ManualRequest != nil || t.Status == "scheduled" || t.Status == "waiting_turn") {
-			addTickQuery(queries, t.ScopedSession, nil)
-		}
+		m.forEachTaskTickQueryLocked(t, func(id string, scanAfter *uint64) bool {
+			addTickQuery(queries, id, scanAfter)
+			return true
+		})
 	}
 	m.mu.Unlock()
 
@@ -2808,24 +2777,7 @@ func (m *Manager) ActiveRunSessions() map[string]bool {
 
 // HasActiveRunOnSession reports whether id hosts an active or late scheduled run.
 func (m *Manager) HasActiveRunOnSession(id string) bool {
-	if id == "" {
-		return false
-	}
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	for _, t := range m.tasks {
-		if t.Active != nil && t.Active.SessionID == id {
-			return true
-		}
-		if lateID := m.lateRuns[t.ID]; lateID != "" {
-			for i := range t.Runs {
-				if t.Runs[i].ID == lateID && t.Runs[i].SessionID == id {
-					return true
-				}
-			}
-		}
-	}
-	return false
+	return id != "" && m.ActiveRunSessions()[id]
 }
 
 // ProtectedSessions returns every session ID referenced by a non-terminal task,
@@ -2842,17 +2794,7 @@ func (m *Manager) ProtectedSessions() map[string]bool {
 
 // ReferencesSession reports whether any scheduled task protects session id from pruning.
 func (m *Manager) ReferencesSession(id string) bool {
-	if id == "" {
-		return false
-	}
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	for _, t := range m.tasks {
-		if taskReferencesSession(t, m.lateRuns[t.ID], id) {
-			return true
-		}
-	}
-	return false
+	return id != "" && m.ProtectedSessions()[id]
 }
 
 func collectTaskProtectedSessions(t *schedule.Task, lateRunID string, out map[string]bool) {
@@ -2889,189 +2831,4 @@ func collectTaskProtectedSessions(t *schedule.Task, lateRunID string, out map[st
 			add(run.SessionID)
 		}
 	}
-}
-
-func taskReferencesSession(t *schedule.Task, lateRunID, id string) bool {
-	if t == nil || id == "" {
-		return false
-	}
-	if !t.Terminal() {
-		if t.SourceSession == id || t.ScopedSession == id || t.AnchorSession == id {
-			return true
-		}
-		if t.Spec.Target.Type == "resume_session" && t.Spec.Target.Session == id {
-			return true
-		}
-	}
-	if t.Active != nil && (t.Active.SessionID == id || t.Active.NotificationSessionID == id) {
-		return true
-	}
-	for i := range t.Runs {
-		run := &t.Runs[i]
-		if PendingFinishNotification(run) && (run.SessionID == id || run.NotificationSessionID == id) {
-			return true
-		}
-		if pendingScheduledFollowup(run) && run.SessionID == id {
-			return true
-		}
-		if lateRunID != "" && run.ID == lateRunID && run.SessionID == id {
-			return true
-		}
-	}
-	return false
-}
-
-// --- Test inspection & fixture helpers (safe synchronized access) ---
-
-func (m *Manager) TryLock() bool { return m.mu.TryLock() }
-func (m *Manager) Unlock()       { m.mu.Unlock() }
-
-func (m *Manager) Edit(fn func(tasks map[string]*schedule.Task, lateRuns map[string]string)) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if m.tasks == nil {
-		m.tasks = map[string]*schedule.Task{}
-	}
-	if m.lateRuns == nil {
-		m.lateRuns = map[string]string{}
-	}
-	fn(m.tasks, m.lateRuns)
-}
-
-func (m *Manager) Save() error {
-	path, syncFn := m.sessions.StateFile()
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return m.saveLocked(path, syncFn)
-}
-
-func (m *Manager) SaveWithVisibility(recomputeVisible bool) error {
-	path, syncFn := m.sessions.StateFile()
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return m.saveWithVisibilityLocked(path, syncFn, recomputeVisible)
-}
-
-func (m *Manager) Revision() uint64 {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return m.revision
-}
-
-func (m *Manager) CursorDirty() bool {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return m.cursorDirty
-}
-
-func (m *Manager) SetCursorFlushInterval(d time.Duration) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.cursorFlushInterval = d
-}
-
-func (m *Manager) ResetPublishWindow() {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.publishAt = time.Time{}
-}
-
-func (m *Manager) EndRun(t *schedule.Task, now time.Time, status, reason string) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.endScheduledRun(t, now, status, reason)
-}
-
-func (m *Manager) RestrictMCPTask(t *schedule.Task, freeze bool) error {
-	var snap *SessionSnapshot
-	if t.ScopedSession != "" {
-		s, unpin, err := m.sessions.PinSession(t.ScopedSession, true, false)
-		if err == nil {
-			unpin()
-			snap = s
-		}
-	}
-	return restrictMCPTaskWithSnapshot(t, snap, freeze)
-}
-
-func (m *Manager) WatchRun(t *schedule.Task, now time.Time) bool {
-	if t.Active == nil {
-		return false
-	}
-	bgTimeout := m.sessions.Policy().BackgroundTimeout
-	seq := t.Active.AfterSeq
-	states := m.sessions.InspectSessions(map[string]SessionTickQuery{t.Active.SessionID: {ScanAfter: &seq}})
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	s, c := m.watchRunDetailed(t, now, bgTimeout, nil, states)
-	return s || c
-}
-
-func (m *Manager) ReconfirmRun(t *schedule.Task, now time.Time) bool {
-	bgTimeout := m.sessions.Policy().BackgroundTimeout
-	m.mu.Lock()
-	lateID := m.lateRuns[t.ID]
-	var sid string
-	var seq uint64
-	for i := range t.Runs {
-		if t.Runs[i].ID == lateID {
-			sid = t.Runs[i].SessionID
-			seq = t.Runs[i].AfterSeq
-			break
-		}
-	}
-	m.mu.Unlock()
-	var states map[string]SessionTickState
-	if sid != "" {
-		states = m.sessions.InspectSessions(map[string]SessionTickQuery{sid: {ScanAfter: &seq}})
-	}
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return m.reconfirmRunWithStates(t, now, bgTimeout, states)
-}
-
-func (m *Manager) FinishNotification(taskID string, run *schedule.Run) bool {
-	spec, ok := finishNotificationSpec(taskID, run)
-	if !ok {
-		return false
-	}
-	out := m.sessions.EnsureFinishNotification(spec)
-	return applyFinishNotificationOutcome(run, out)
-}
-
-func (m *Manager) SessionHasScheduledRun(snap *SessionSnapshot) bool {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return m.sessionHasScheduledRunLocked(snap)
-}
-
-func (m *Manager) FinishDispatch(ctx context.Context, snapshot *schedule.Task, now time.Time, reason string, deliveryErr error) {
-	m.finishDispatch(ctx, snapshot, now, reason, deliveryErr)
-}
-
-func (m *Manager) RunLoop(ctx context.Context) {
-	m.runLoop(ctx)
-}
-
-func (m *Manager) LaunchTask(ctx context.Context, snapshot *schedule.Task) (string, error) {
-	target := snapshot.Spec.Target
-	var kind pb.Agent
-	var mode pb.ApprovalMode
-	if target.Type != "resume_session" {
-		kind, _ = m.sessions.FindAgent(target.Agent)
-		mode, _ = scheduleMode(target.Mode)
-	}
-	var runID string
-	if snapshot.Active != nil {
-		runID = snapshot.Active.ID
-	}
-	return m.sessions.LaunchSession(ctx, LaunchRequest{
-		TaskID:        snapshot.ID,
-		RunID:         runID,
-		SourceSession: snapshot.SourceSession,
-		Target:        target,
-		Agent:         kind,
-		Mode:          mode,
-		Orchestrator:  pbOrchFromSchedule(target.Orchestrator),
-	})
 }

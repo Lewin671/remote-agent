@@ -101,7 +101,7 @@ func TestUploadTransitionFaultMatrix(t *testing.T) {
 			root := copyUploadState(t, source)
 			u := newUploads(root)
 			if claimed || tc.name == "take" || tc.name == "reconcile" {
-				dir := u.SessionStateDir("s")
+				dir := filepath.Join(u.Root(), "sessions", "s")
 				if err := os.MkdirAll(dir, 0700); err != nil {
 					t.Fatal(err)
 				}
@@ -109,7 +109,7 @@ func TestUploadTransitionFaultMatrix(t *testing.T) {
 				if err := m.save(dir); err != nil {
 					t.Fatal(err)
 				}
-				tr, _ := u.LoadTransfer(tid)
+				tr, _ := loadTransferRecord(u, tid)
 				// Preserve image bytes independently of queue restoration in the move
 				// matrix; cancellation/GC of unexposed images is exercised below.
 				tr.Exposed = true
@@ -128,7 +128,7 @@ func TestUploadTransitionFaultMatrix(t *testing.T) {
 				if tc.name == "reconcile" {
 					tr.Session = "s"
 				}
-				if err := u.SaveTransfer(tr); err != nil {
+				if err := saveTransferRecord(u, tr); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -162,7 +162,7 @@ func TestUploadTransitionFaultMatrix(t *testing.T) {
 								case "move-intent":
 									dstSynced, srcSynced = false, false
 								case "move-rename":
-									tr, err := u.ReadTransfer(tid)
+									tr, err := loadTransferRecord(u, tid)
 									if err != nil || tr.Session != "s" {
 										t.Fatal("rename before durable owner", err)
 									}
@@ -228,7 +228,7 @@ func TestUploadTransitionFaultMatrix(t *testing.T) {
 							}
 							// No rejected operation can have lost both copies of non-deleted bytes.
 							if tc.name != "abort" && tc.name != "expiry" && tc.name != "exit" && tc.name != "cancel" && tc.name != "lru" && tc.name != "begin" {
-								tr, err := u.LoadTransfer(tid)
+								tr, err := loadTransferRecord(u, tid)
 								if err != nil {
 									t.Fatal(err)
 								}
@@ -292,7 +292,7 @@ func TestUploadTransitionFaultMatrix(t *testing.T) {
 									t.Fatal("delete did not finish", err)
 								}
 							} else {
-								tr, err := u.LoadTransfer(tid)
+								tr, err := loadTransferRecord(u, tid)
 								if err != nil {
 									t.Fatal(err)
 								}
@@ -337,7 +337,7 @@ func TestUnstartedKeepsMetadataUntilReturnsFinish(t *testing.T) {
 			if _, err := u.TakeUploads(nil, []string{id}, "phone", "s", "r"); err != nil {
 				t.Fatal(err)
 			}
-			dir := u.SessionStateDir("s")
+			dir := filepath.Join(u.Root(), "sessions", "s")
 			if err := os.MkdirAll(dir, 0700); err != nil {
 				t.Fatal(err)
 			}
@@ -351,7 +351,8 @@ func TestUnstartedKeepsMetadataUntilReturnsFinish(t *testing.T) {
 				}
 				return nil
 			}
-			d := &Daemon{dir: root, uploads: u}
+			d := New(root, Config{})
+			d.uploads = u
 			if !d.unstarted(m, dir, false) {
 				t.Fatal("unfinished session restored as accepted")
 			}
@@ -388,12 +389,12 @@ func TestSessionCleanupDoesNotDeleteUnresolvedReturns(t *testing.T) {
 			if _, err := u.TakeUploads(ims, files, "phone", "s", "r"); err != nil {
 				t.Fatal(err)
 			}
-			tr := u.ByFile(firstID(files))
+			tr := findTransferByFile(u, firstID(files))
 			if image {
-				tr = u.ByImage(ims[0])
+				tr = findTransferByImage(u, ims[0])
 			}
 			tr.Returning = true
-			if err := u.SaveTransfer(tr); err != nil {
+			if err := saveTransferRecord(u, tr); err != nil {
 				t.Fatal(err)
 			}
 			u.BeforeUploadStep = func(stage string) error {
@@ -441,7 +442,7 @@ func TestImageCompletionRetainsOriginalAfterRecordSyncFailure(t *testing.T) {
 			if _, err := u.Commit(tid, "phone"); !fileReplaced(err) {
 				t.Fatal("expected visible but unsynced completion", err)
 			}
-			tr, err := u.LoadTransfer(tid)
+			tr, err := loadTransferRecord(u, tid)
 			if err != nil || tr.ImageID == "" {
 				t.Fatal("completion record missing", err)
 			}

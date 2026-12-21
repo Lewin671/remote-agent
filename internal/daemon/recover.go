@@ -6,6 +6,7 @@ import (
 	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/internal/daemon/attachments"
 	"github.com/Lewin671/remote-agent/internal/eventlog"
 )
 
@@ -274,7 +275,7 @@ func (s *session) restoreRecent(l *logged) {
 			}
 			composed := ""
 			if len(files) > 0 {
-				composed = composeFiles(in.text, files, s.meta.Agent)
+				composed = attachments.ComposeFiles(in.text, files, adapterForKind(s.meta.Agent))
 			}
 			s.recent = append(s.recent, input{Text: in.text, Files: files, Composed: composed, RequestID: id, Origin: storeOrigin(in.origin), rememberedAt: in.lastAt})
 		}

@@ -142,8 +142,7 @@ type Daemon struct {
 
 	// uploads are images and files clients sent for messages, shared files,
 	// and per-session image caches.
-	uploadsOnce sync.Once
-	uploads     *attachments.Uploads
+	uploads *attachments.Uploads
 
 	mu       sync.Mutex
 	sessions map[string]*session
@@ -162,10 +161,7 @@ type Daemon struct {
 	inputBytes  int64 // queued + held text and in-progress reservations
 	inputQueues map[string]int64
 
-	schedulesOnce sync.Once
 	schedules     *schedules.Manager
-
-	settingsOnce  sync.Once
 	settingsStore *settings.Store
 
 	statusCollector *machinestatus.Collector
@@ -308,7 +304,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 	if err := updater.EnsureState(d.dir); err != nil {
 		return err
 	}
-	d.reconcileEnabledAgents()
+	d.settingsStore.ReconcileEnabledAgents()
 	d.quota.load()
 	background.Go(func() { d.statusCollector.Run(ctx) })
 	_ = d.usage.ensure()
@@ -317,19 +313,19 @@ func (d *Daemon) Run(ctx context.Context) error {
 	background.Go(func() { d.quota.probeLoop(ctx) })
 	// Finish transfer intents before restoring queue refs, without treating
 	// persisted Exited as final: tmux may still be alive and reattach below.
-	d.uploadsMgr().Reconcile()
+	d.uploads.Reconcile()
 	if err := d.restore(); err != nil {
 		return err
 	}
 	d.warnUncheckedVersions()
-	if err := d.schedulesMgr().Load(); err != nil {
+	if err := d.schedules.Load(); err != nil {
 		return err
 	}
-	stopSchedules = d.schedulesMgr().Start(ctx)
+	stopSchedules = d.schedules.Start(ctx)
 	stopIdleClose = d.startIdleCloseLoop(ctx)
 	// Exit/orphan cleanup and image-original LRU require restored liveness and
 	// turn pins for every session. Never start storage GC during restoration.
-	background.Go(func() { d.uploadsMgr().GCLoop(ctx.Done()) })
+	background.Go(func() { d.uploads.GCLoop(ctx.Done()) })
 	background.Go(func() { d.releaseLogsLoop(ctx.Done()) })
 	background.Go(func() { d.sessionRetentionLoop(ctx) })
 	if d.cfg.Started != nil {
@@ -413,7 +409,7 @@ func (d *Daemon) restoreWithSessionList(list func() ([]tmux.SessionInfo, error))
 			live[info.Name+"\x00"+info.SessionID] = true
 		}
 	}
-	imageRecords, err := d.uploadsMgr().ReferenceRecords()
+	imageRecords, err := d.uploads.ReferenceRecords()
 	if err != nil {
 		slog.Error("list image references", "err", errClass(err))
 	}
@@ -487,7 +483,7 @@ func (d *Daemon) restoreBatch(batch []savedSession, imageRecords map[string][]*t
 		d.mu.Lock()
 		d.sessions[m.ID] = s
 		d.mu.Unlock()
-		d.restoreUploadRefs(s, imageRecords[m.ID])
+		restoreUploadRefsOn(d.uploads, s, imageRecords[m.ID])
 		s.cancelStaleApprovals()
 		if reattached {
 			// Marked exited while still running, as when tmux was misread;
@@ -594,7 +590,7 @@ func (d *Daemon) unstarted(m *meta, dir string, alive bool) bool {
 		}
 		return false
 	}
-	if err := d.uploadsMgr().Release(m.ID); err != nil {
+	if err := d.uploads.Release(m.ID); err != nil {
 		slog.Error("return unstarted session uploads", "session", m.ID, "err", errClass(err))
 		// Keep Starting metadata so the next startup retries, without restoring
 		// this rejected creation as a normal exited session.
@@ -692,7 +688,7 @@ func (d *Daemon) createByContext(ctx context.Context, req *pb.CreateSessionReque
 	if err != nil {
 		return nil, err
 	}
-	if d.isAgentDisabled(ag.Kind()) {
+	if d.settingsStore.IsAgentDisabled(ag.Kind()) {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("%w (%s)", errAgentDisabled, ag.Name()))
 	}
 	// The first message's images must be here before a session starts.
@@ -701,7 +697,7 @@ func (d *Daemon) createByContext(ctx context.Context, req *pb.CreateSessionReque
 		if owner, err = imageOwner(origin); err != nil {
 			return nil, err
 		}
-		if err := d.uploadsMgr().CheckUploads(req.ImageIds, req.FileIds, owner); err != nil {
+		if err := d.uploads.CheckUploads(req.ImageIds, req.FileIds, owner); err != nil {
 			return nil, err
 		}
 	}
@@ -770,14 +766,14 @@ func (d *Daemon) createByContext(ctx context.Context, req *pb.CreateSessionReque
 	// The first message's images move into the session before the CLI
 	// starts: if they cannot, nothing starts.
 	firstRequest := newID(8)
-	all, err := d.uploadsMgr().TakeUploads(req.ImageIds, req.FileIds, owner, id, firstRequest)
+	all, err := d.uploads.TakeUploads(req.ImageIds, req.FileIds, owner, id, firstRequest)
 	images, files := all.Images, all.Files
 	if err != nil {
 		log.Close()
 		return nil, err
 	}
 	fail := func(err error) (*session, error) {
-		returnErr := d.uploadsMgr().Release(id)
+		returnErr := d.uploads.Release(id)
 		log.Close()
 		if returnErr == nil {
 			_ = os.RemoveAll(dir)
@@ -794,7 +790,7 @@ func (d *Daemon) createByContext(ctx context.Context, req *pb.CreateSessionReque
 	}
 	argv := d.ptyHostArgv(m.ID, launchFile)
 	defer d.beginStart(id)()
-	err = d.uploadsMgr().Step("create-cli", func() error {
+	err = d.uploads.Step("create-cli", func() error {
 		return d.cfg.Tmux.NewSession(tmux.NewSessionOptions{
 			Name: m.Tmux, Dir: cwd, Width: d.cfg.Width, Height: d.cfg.Height, Argv: argv,
 		})
@@ -803,12 +799,12 @@ func (d *Daemon) createByContext(ctx context.Context, req *pb.CreateSessionReque
 		os.Remove(launchFile)
 		return fail(err)
 	}
-	if err := d.uploadsMgr().Step("create-cli-id", func() error { return d.cfg.Tmux.SetSessionOption(m.Tmux, "@ra_session_id", id) }); err != nil {
+	if err := d.uploads.Step("create-cli-id", func() error { return d.cfg.Tmux.SetSessionOption(m.Tmux, "@ra_session_id", id) }); err != nil {
 		_ = d.cfg.Tmux.KillSession(m.Tmux)
 		return fail(err)
 	}
 	// The tmux status line is not part of the CLI's experience.
-	_ = d.uploadsMgr().Step("create-cli-status", func() error { return d.cfg.Tmux.SetSessionOption(m.Tmux, "status", "off") })
+	_ = d.uploads.Step("create-cli-status", func() error { return d.cfg.Tmux.SetSessionOption(m.Tmux, "status", "off") })
 
 	s, err := newSession(d, dir, m, d.terminal(&m), log)
 	if err != nil {
@@ -816,7 +812,7 @@ func (d *Daemon) createByContext(ctx context.Context, req *pb.CreateSessionReque
 		return fail(err)
 	}
 	s.noteShellLaunch()
-	if err := d.uploadsMgr().Step("create-starting-event", func() error {
+	if err := d.uploads.Step("create-starting-event", func() error {
 		return s.emit(&pb.Event{Time: timestamppb.Now(), Kind: &pb.Event_SessionState{SessionState: &pb.SessionState{
 			Status: pb.SessionStatus_SESSION_STATUS_STARTING,
 		}}})
@@ -857,7 +853,7 @@ func (d *Daemon) createByContext(ctx context.Context, req *pb.CreateSessionReque
 // ProbeWork reads the settings as GetSettings does, without its image
 // storage walk, whose cost grows with the number of stored sessions.
 func (d *Daemon) ProbeWork(ctx context.Context) error {
-	_, err := d.settingsContext(ctx)
+	_, err := d.settingsStore.GetContext(ctx)
 	return err
 }
 
@@ -890,7 +886,7 @@ func (d *Daemon) MachineMeta() *pb.MachineMeta {
 		sessions = append(sessions, s)
 	}
 	d.mu.Unlock()
-	m.ScheduleRevision = d.schedulesMgr().PublishedRevision()
+	m.ScheduleRevision = d.schedules.PublishedRevision()
 	m.Projects = projectSummaries(sessions)
 	return m
 }
@@ -932,7 +928,7 @@ func projectSummaries(sessions []*session) []*pb.ProjectSummary {
 
 // installed lists the CLIs on this machine and their versions.
 func (d *Daemon) installed() []*pb.AgentInfo {
-	d.reconcileEnabledAgents()
+	d.settingsStore.ReconcileEnabledAgents()
 	var out []*pb.AgentInfo
 	for _, a := range d.adapterList() {
 		if a == nil || a.Bin() == "" {

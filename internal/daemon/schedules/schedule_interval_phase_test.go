@@ -1,4 +1,4 @@
-package daemon
+package schedules
 
 import (
 	"testing"
@@ -33,7 +33,7 @@ func TestIntervalResumePreservesPhase(t *testing.T) {
 					if manual {
 						task.Runs = []schedule.Run{{Manual: true, ScheduledAt: first.Add(72 * time.Hour), Status: "failed"}}
 					}
-					(&Daemon{}).nextSchedule(task, now)
+					NextSchedule(task, now)
 					if task.Status != "scheduled" || task.NextRunAt == nil || !task.NextRunAt.Equal(want) {
 						t.Fatalf("phase lost: %+v", task)
 					}
@@ -47,7 +47,7 @@ func TestIntervalResumePreservesPhase(t *testing.T) {
 		if consumed {
 			task.Runs = []schedule.Run{{ScheduledAt: first, Status: "completed"}}
 		}
-		(&Daemon{}).nextSchedule(task, first)
+		NextSchedule(task, first)
 		want := first
 		if consumed {
 			want = first.Add(24 * time.Hour)

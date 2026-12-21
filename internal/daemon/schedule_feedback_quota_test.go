@@ -16,19 +16,21 @@ func unpublishedRun(t *testing.T, manual bool) (*harness, *schedule.Task, *sched
 	h := scheduleHarness(t)
 	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "interval", IntervalSeconds: 3600, DelaySeconds: 3600}), "")
 	if manual {
+		editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
+			tasks[task.ID].Spec.Target.Type = "new_session"
+		})
 		requestManual(t, h, task.ID)
 	} else {
 		now := time.Now()
-		h.d.scheduleTasksMap()[task.ID].NextRunAt = &now
+		editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
+			tasks[task.ID].Spec.Target.Type = "new_session"
+			tasks[task.ID].NextRunAt = &now
+		})
 	}
-	before := automaticPlan(h.d.scheduleTasksMap()[task.ID])
+	before := automaticPlan(readTask(t, h.d, task.ID))
 	snapshot := h.d.prepareScheduledDispatches(time.Now())[0]
-	h.d.scheduleTasksMap()[task.ID].Spec.Target.Type = "new_session"
 	h.s.meta.TaskOwned = true
 	h.s.meta.ScheduledTaskID, h.s.meta.ScheduledRunID = task.ID, snapshot.Active.ID
-	if err := h.d.saveSchedulesLocked(); err != nil {
-		t.Fatal(err)
-	}
 	return h, task, snapshot, before
 }
 func TestPublicationRefusalUsesScheduledClosure(t *testing.T) {
@@ -179,7 +181,7 @@ func TestQuotaClosureDoesNotBlockScheduleLoop(t *testing.T) {
 	// this test checks that a blocked closer cannot stop the real loop, not
 	// that two seconds pass. Keep the actual loop and blocked terminal mutex.
 	due := time.Now().Add(-time.Second)
-	h.d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, _ map[string]string) {
+	editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
 		tasks[other.ID].NextRunAt = &due
 	})
 	stop := h.d.startScheduleLoop(context.Background())

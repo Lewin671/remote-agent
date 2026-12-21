@@ -73,7 +73,7 @@ func TestV072DeterministicFailuresStayFinal(t *testing.T) {
 			case "attachment-capacity":
 				headerSession = ""
 				want = "resource_exhausted"
-				h.d.uploads.Limits = func() int64 { return 1 }
+				setTestUploadQuota(h.d, 1)
 				cmd = &pb.Command{Kind: &pb.Command_BeginBlobWrite{BeginBlobWrite: &pb.BeginBlobWriteRequest{TransferId: strings.Repeat("a", 32), Target: fileTarget("test.bin"), TotalBytes: 8, Sha256: make([]byte, 32)}}}
 			case "invalid-create":
 				headerSession = ""
@@ -112,7 +112,7 @@ func TestV072DeterministicFailuresStayFinal(t *testing.T) {
 				want = "invalid_argument"
 				path := filepath.Join(h.dir, "test.bin")
 				writeTestFile(t, path, []byte("content"))
-				f, err := h.d.sendFile(context.Background(), sid, sid, path)
+				f, err := h.d.uploads.SendFile(context.Background(), sid, sid, path)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -278,7 +278,7 @@ func TestCompletedSharedCopySurvivesLateCancellation(t *testing.T) {
 		}
 		return syncDir(dir)
 	}
-	file, err := h.d.sendFile(ctx, h.id(), h.id(), "file.bin")
+	file, err := h.d.uploads.SendFile(ctx, h.id(), h.id(), "file.bin")
 	if err != nil || file == nil || ctx.Err() == nil {
 		t.Fatalf("committed copy lost completion: %v", err)
 	}

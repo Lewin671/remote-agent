@@ -1,4 +1,4 @@
-package daemon
+package schedules
 
 import (
 	"encoding/json"
@@ -144,7 +144,7 @@ func TestNonCompletedScheduledFollowups(t *testing.T) {
 					}
 					restartSession(t, h)
 					before := readTask(t, h.d, task.ID)
-					revision := h.d.schedulesMgr().Revision()
+					revision := h.d.schedules.revision
 					if len(before.Runs) != 1 || before.Runs[0].Status != status || !hasPendingScheduledFollowups(before) {
 						t.Fatalf("ended context no longer tracked: %+v", before)
 					}
@@ -164,13 +164,13 @@ func TestNonCompletedScheduledFollowups(t *testing.T) {
 						if r.ID != task.Active.ID || r.Status != status || !r.Notified || r.NotificationCount != i+1 || r.NotificationSource != "agent_and_daemon" || r.NotificationText != "background result" || r.FinalSummary != "Background summary" || automaticPlan(got) != automaticPlan(before) {
 							t.Fatalf("background result lost or changed original outcome: %+v", got)
 						}
-						if got.Revision <= before.Revision || h.d.schedulesMgr().Revision() <= revision {
+						if got.Revision <= before.Revision || h.d.schedules.revision <= revision {
 							t.Fatal("followup did not publish visible revisions")
 						}
-						revision = h.d.schedulesMgr().Revision()
+						revision = h.d.schedules.revision
 						before = got
 						h.d.tickSchedules(time.Now())
-						if h.d.schedulesMgr().Revision() != revision || readTask(t, h.d, task.ID).Runs[0].NotificationCount != i+1 {
+						if h.d.schedules.revision != revision || readTask(t, h.d, task.ID).Runs[0].NotificationCount != i+1 {
 							t.Fatal("followup replay double counted or republished")
 						}
 						restartSession(t, h)
@@ -199,7 +199,7 @@ func TestNonCompletedScheduledFollowups(t *testing.T) {
 					}
 					h.d.tickSchedules(time.Now())
 					got := readTask(t, h.d, task.ID)
-					if !got.Runs[0].FollowupsClosed || hasPendingScheduledFollowups(got) || got.Runs[0].NotificationCount != 3 || got.Runs[0].FinalSummary != "Background summary" || got.Revision != before.Revision || h.d.schedulesMgr().Revision() != revision {
+					if !got.Runs[0].FollowupsClosed || hasPendingScheduledFollowups(got) || got.Runs[0].NotificationCount != 3 || got.Runs[0].FinalSummary != "Background summary" || got.Revision != before.Revision || h.d.schedules.revision != revision {
 						t.Fatalf("context boundary did not stop tracking: %+v", got)
 					}
 					restartSession(t, h)

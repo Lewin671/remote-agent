@@ -181,6 +181,25 @@ func TestDaemonSubpackageDependencies(t *testing.T) {
 			t.Errorf("expected daemon feature subpackage %q to be checked, found %v", required, foundSubs)
 		}
 	}
+
+	// Neutral shared leaf package internal/fsutil is explicitly allowed for
+	// daemon feature subpackages and must itself depend only on stdlib so it
+	// can never bridge state across sibling modules.
+	fsutilCmd := exec.Command("go", "list", "-json", daemonModulePrefix+"internal/fsutil")
+	fsutilOut, err := fsutilCmd.Output()
+	if err != nil {
+		t.Fatalf("go list internal/fsutil: %v", err)
+	}
+	var fsutilPkg listedPkg
+	if err := json.Unmarshal(fsutilOut, &fsutilPkg); err != nil {
+		t.Fatalf("decode internal/fsutil: %v", err)
+	}
+	for _, imp := range append(append([]string{}, fsutilPkg.Imports...), fsutilPkg.Deps...) {
+		firstSeg, _, _ := strings.Cut(imp, "/")
+		if strings.HasPrefix(imp, daemonModulePrefix) || strings.Contains(firstSeg, ".") {
+			t.Errorf("neutral leaf package internal/fsutil must only import stdlib, found %s", imp)
+		}
+	}
 }
 
 func TestDaemonDependencyGuardRejectsViolations(t *testing.T) {

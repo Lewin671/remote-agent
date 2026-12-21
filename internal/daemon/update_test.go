@@ -16,8 +16,8 @@ import (
 func updateDaemon(t *testing.T) (*Daemon, *session) {
 	t.Helper()
 	s := &session{queue: &queueState{}, status: pb.SessionStatus_SESSION_STATUS_IDLE}
-	d := &Daemon{sessions: map[string]*session{"s": s}, uploads: newUploads(t.TempDir())}
-	d.cfg.Exe = "/test/remote-agent"
+	d := New(t.TempDir(), Config{Exe: "/test/remote-agent"})
+	d.sessions["s"] = s
 	return d, s
 }
 

@@ -150,7 +150,7 @@ func TestUploadClaimAcceptanceCrashMatrix(t *testing.T) {
 							t.Fatal(err)
 						}
 						accepted := stage == "queue-commit" && after || stage == "queue-visible" || stage == "acceptance-record"
-						got, err := recovered.LoadTransfer(tr.ID)
+						got, err := loadTransferRecord(recovered, tr.ID)
 						if err != nil {
 							t.Fatal("claim lost its record", err)
 						}
@@ -191,10 +191,10 @@ func TestAcceptanceWitnessSurvivesMarkerFailureAndCancellation(t *testing.T) {
 			var tr *transfer
 			if image {
 				ims = []string{storageUpload(t, u)}
-				tr = u.ByImage(ims[0])
+				tr = findTransferByImage(u, ims[0])
 			} else {
 				files = []string{uploadFile(t, u, "accepted.bin", []byte("accepted"))}
-				tr = u.ByFile(files[0])
+				tr = findTransferByFile(u, files[0])
 			}
 			failRecords := false
 			u.BeforeUploadStep = func(stage string) error {
@@ -254,7 +254,7 @@ func TestAcceptanceWitnessSurvivesMarkerFailureAndCancellation(t *testing.T) {
 				t.Fatal(err)
 			}
 			restoreUploadRefsOn(fresh, &session{meta: h.s.meta, queue: disk, log: log}, records[h.s.meta.ID])
-			got, err := fresh.LoadTransfer(tr.ID)
+			got, err := loadTransferRecord(fresh, tr.ID)
 			if image {
 				if connect.CodeOf(err) != connect.CodeNotFound {
 					t.Fatal("accepted cancelled image was returned instead of deleted", got, err)
@@ -304,10 +304,10 @@ func TestUncertainQueueRenameDoesNotPromoteUploadAcceptance(t *testing.T) {
 			var tr *transfer
 			if image {
 				ims = []string{storageUpload(t, u)}
-				tr = u.ByImage(ims[0])
+				tr = findTransferByImage(u, ims[0])
 			} else {
 				files = []string{uploadFile(t, u, "uncertain.bin", []byte("uncertain"))}
-				tr = u.ByFile(files[0])
+				tr = findTransferByFile(u, files[0])
 			}
 			h.d.syncStateDir = func(string) error { return errors.New("queue fsync failed") }
 			_, err = h.s.enqueueInput("uncertain", "r", nil, nil, originLocal, pb.SendMode_SEND_MODE_QUEUE, nil, func(request string) (messageUploads, error) {
@@ -316,7 +316,7 @@ func TestUncertainQueueRenameDoesNotPromoteUploadAcceptance(t *testing.T) {
 			if !queueAccepted(err) || !fileReplaced(err) {
 				t.Fatal("expected an uncertain visible queue", err)
 			}
-			got, err := u.LoadTransfer(tr.ID)
+			got, err := loadTransferRecord(u, tr.ID)
 			if err != nil || got.Accepted {
 				t.Fatal("uncertain queue prematurely marked accepted", got, err)
 			}
@@ -354,7 +354,7 @@ func TestAcceptedFileSurvivesWithoutCurrentQueueReference(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			tr := u.ByFile(id)
+			tr := findTransferByFile(u, id)
 			q := &queueState{}
 			switch proof {
 			case "marker":
@@ -381,7 +381,7 @@ func TestAcceptedFileSurvivesWithoutCurrentQueueReference(t *testing.T) {
 				t.Fatal(err)
 			}
 			restoreUploadRefsOn(u, &session{meta: h.s.meta, queue: q, queueLost: proof == "unreadable-queue", log: h.s.log}, records[h.s.meta.ID])
-			got, err := u.LoadTransfer(tr.ID)
+			got, err := loadTransferRecord(u, tr.ID)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -401,7 +401,7 @@ func TestAcceptanceWitnessSurvivesUnreadableUploadRecord(t *testing.T) {
 	h := newHarness(t, Config{})
 	u := h.d.uploads
 	id := uploadFile(t, u, "accepted.bin", []byte("keep"))
-	tr := u.ByFile(id)
+	tr := findTransferByFile(u, id)
 	var claim []byte
 	u.AfterUploadStep = func(stage string) {
 		if stage == "queue-commit" {
@@ -447,7 +447,7 @@ func TestAcceptanceWitnessSurvivesUnreadableUploadRecord(t *testing.T) {
 		t.Fatal(err)
 	}
 	restoreUploadRefsOn(fresh, &session{meta: h.s.meta, queue: disk, log: log}, records[h.s.meta.ID])
-	got, err := fresh.LoadTransfer(tr.ID)
+	got, err := loadTransferRecord(fresh, tr.ID)
 	if err != nil || !got.Accepted || got.Session != h.s.meta.ID {
 		t.Fatal("accepted file lost after record repair", got, err)
 	}

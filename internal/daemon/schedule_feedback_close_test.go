@@ -84,8 +84,10 @@ func TestScheduledCloseBacksOffUntilNewEvent(t *testing.T) {
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
 	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
-	h.d.scheduleTasksMap()[task.ID].Spec.Target.Type = "new_session"
-	h.d.scheduleTasksMap()[task.ID].Runs = []schedule.Run{{SessionID: h.s.meta.ID, Status: "failed"}}
+	editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
+		tasks[task.ID].Spec.Target.Type = "new_session"
+		tasks[task.ID].Runs = []schedule.Run{{SessionID: h.s.meta.ID, Status: "failed"}}
+	})
 	h.s.meta.TaskOwned = true
 	h.s.scheduledClose = true
 	h.s.reader = tail.NewReader(h.dir, 0)
@@ -103,17 +105,22 @@ func TestUncertainRunNeverClosesAutomatically(t *testing.T) {
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
 	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
-	tsk := h.d.scheduleTasksMap()[task.ID]
-	tsk.Spec.Target.Type = "new_session"
+	editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
+		tsk := tasks[task.ID]
+		tsk.Spec.Target.Type = "new_session"
+		tsk.Runs = []schedule.Run{{ID: "creation-run", SessionID: h.s.meta.ID, Status: "uncertain"}}
+	})
 	h.s.meta.ScheduledTaskID, h.s.meta.ScheduledRunID = task.ID, "creation-run"
 	h.s.meta.TaskOwned = true
 	h.s.scheduledClose = true // even a prior end marker cannot override uncertainty
-	tsk.Runs = []schedule.Run{{ID: "creation-run", SessionID: h.s.meta.ID, Status: "uncertain"}}
 	if len(h.d.scheduledClosures()) != 0 {
 		t.Fatal("closed uncertain historical run")
 	}
-	tsk.Runs = nil
-	tsk.Active = &schedule.Run{ID: "creation-run", SessionID: h.s.meta.ID, Status: "uncertain"}
+	editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
+		tsk := tasks[task.ID]
+		tsk.Runs = nil
+		tsk.Active = &schedule.Run{ID: "creation-run", SessionID: h.s.meta.ID, Status: "uncertain"}
+	})
 	if len(h.d.scheduledClosures()) != 0 {
 		t.Fatal("closed uncertain active run")
 	}

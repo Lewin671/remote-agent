@@ -1,4 +1,4 @@
-package daemon
+package schedules
 
 import (
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"

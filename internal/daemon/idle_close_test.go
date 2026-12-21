@@ -40,7 +40,7 @@ func TestIdleCloseClosesIdleSessionAndRecordsCause(t *testing.T) {
 	if len(got) != 1 || got[0] != h.s {
 		t.Fatalf("closures=%v", got)
 	}
-	if err := h.s.killFor(context.Background(), exitIdle, h.d.idleCloseAfter()); err != nil {
+	if err := h.s.killFor(context.Background(), exitIdle, h.d.settingsStore.IdleCloseAfter()); err != nil {
 		t.Fatal(err)
 	}
 	check := func() {
@@ -129,21 +129,21 @@ func TestIdleCloseSetting(t *testing.T) {
 	if got := h.d.settings().IdleCloseMinutes; got != defaultIdleCloseMinutes {
 		t.Fatalf("default=%d", got)
 	}
-	if _, err := h.d.updateSettings(&pb.DaemonSettings{IdleCloseMinutes: 30}); err == nil {
+	if _, err := h.d.settingsStore.UpdateSettings(&pb.DaemonSettings{IdleCloseMinutes: 30}); err == nil {
 		t.Fatal("accepted 30 minutes")
 	}
-	st, err := h.d.updateSettings(&pb.DaemonSettings{IdleCloseMinutes: -5})
+	st, err := h.d.settingsStore.UpdateSettings(&pb.DaemonSettings{IdleCloseMinutes: -5})
 	if err != nil || st.IdleCloseMinutes != -1 {
 		t.Fatalf("off=%v err=%v", st, err)
 	}
 	age(h, 30*24*time.Hour)
-	if h.d.idleCloseAfter() != 0 || len(h.d.idleClosures(context.Background())) != 0 {
+	if h.d.settingsStore.IdleCloseAfter() != 0 || len(h.d.idleClosures(context.Background())) != 0 {
 		t.Fatal("closed with the setting off")
 	}
-	if err := h.s.killFor(context.Background(), exitIdle, h.d.idleCloseAfter()); err != nil || h.s.meta.Exited {
+	if err := h.s.killFor(context.Background(), exitIdle, h.d.settingsStore.IdleCloseAfter()); err != nil || h.s.meta.Exited {
 		t.Fatalf("closer ignored the setting: %v", err)
 	}
-	if st, err = h.d.updateSettings(&pb.DaemonSettings{IdleCloseMinutes: 120}); err != nil || st.IdleCloseMinutes != 120 || h.d.idleCloseAfter() != 2*time.Hour {
+	if st, err = h.d.settingsStore.UpdateSettings(&pb.DaemonSettings{IdleCloseMinutes: 120}); err != nil || st.IdleCloseMinutes != 120 || h.d.settingsStore.IdleCloseAfter() != 2*time.Hour {
 		t.Fatalf("2h=%v err=%v", st, err)
 	}
 }

@@ -15,25 +15,25 @@ import (
 )
 
 type fakeSessions struct {
-	statePath      string
-	syncDir        func(string) error
-	snaps          map[string]*SessionSnapshot
-	mgr            *Manager
-	locked         bool
-	onInspect      func(map[string]SessionTickQuery)
-	onValidate     func()
-	onAdmit        func(op, id string) (*SessionSnapshot, func() bool, error)
+	statePath  string
+	syncDir    func(string) error
+	snaps      map[string]*SessionSnapshot
+	mgr        *Manager
+	locked     bool
+	onInspect  func(map[string]SessionTickQuery)
+	onValidate func()
+	onAdmit    func(op, id string) (*SessionSnapshot, func() bool, error)
 }
 
 func (f *fakeSessions) assertUnlocked() {
 	if f.mgr == nil {
 		return
 	}
-	if !f.mgr.TryLock() {
+	if !f.mgr.mu.TryLock() {
 		f.locked = true
 		return
 	}
-	f.mgr.Unlock()
+	f.mgr.mu.Unlock()
 }
 
 func (f *fakeSessions) StateFile() (string, func(string) error) {

@@ -34,7 +34,7 @@ func (s *session) flushPostReadAttachments() {
 	if len(touchPaths) == 0 && len(embeddedIDs) == 0 && len(releaseFiles) == 0 && !trimCache {
 		return
 	}
-	u := s.d.uploadsMgr()
+	u := s.d.uploads
 	for _, path := range touchPaths {
 		u.TouchPath(path)
 	}
@@ -45,7 +45,7 @@ func (s *session) flushPostReadAttachments() {
 		u.ReleaseFiles(rel.files, sessionID, rel.requestID)
 	}
 	if trimCache {
-		_, _ = s.d.trimImageCache(defaultImageCacheQuota)
+		_, _ = s.d.uploads.TrimImageCache(defaultImageCacheQuota)
 	}
 }
 
@@ -267,7 +267,7 @@ func (s *session) annotate(evs []*pb.Event) (consume func()) {
 		// Stateless like file recognition: the CLI's record names the
 		// copy, which must belong to this session. Runs before s.mu.Lock().
 		if c := e.GetToolCall(); c != nil && sendFileTool(c) {
-			c.SharedFiles = s.d.uploadsMgr().SharedFiles(s.meta.ID, sharedFileIDs(c.Output))
+			c.SharedFiles = s.d.uploads.SharedFiles(s.meta.ID, sharedFileIDs(c.Output))
 		}
 	}
 	s.mu.Lock()

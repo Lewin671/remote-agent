@@ -17,15 +17,6 @@ import (
 // scheduleSessions adapts Daemon's session core to schedules.Sessions.
 type scheduleSessions struct{ d *Daemon }
 
-func (d *Daemon) schedulesMgr() *schedules.Manager {
-	d.schedulesOnce.Do(func() {
-		if d.schedules == nil {
-			d.schedules = schedules.New(scheduleSessions{d})
-		}
-	})
-	return d.schedules
-}
-
 func (h scheduleSessions) StateFile() (string, func(string) error) {
 	return filepath.Join(h.d.dir, "schedules.json"), h.d.syncStateDir
 }
@@ -52,7 +43,7 @@ func (h scheduleSessions) ValidateAgent(ctx context.Context, kind pb.Agent, mode
 	if ag.Bin() == "" {
 		return false, nil
 	}
-	if h.d.isAgentDisabled(kind) {
+	if h.d.settingsStore.IsAgentDisabled(kind) {
 		return true, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("%w (%s)", errAgentDisabled, ag.Name()))
 	}
 	if !checkArgs {
@@ -83,11 +74,6 @@ func (h scheduleSessions) RefreshSession(ctx context.Context, exactSessionID str
 		return nil
 	}
 	return s.refreshScheduleObservation(ctx)
-}
-
-func (h scheduleSessions) snapshotSession(s *session) *schedules.SessionSnapshot {
-	snap, _ := h.snapshotSessionWithGen(s)
-	return snap
 }
 
 func (h scheduleSessions) snapshotSessionWithGen(s *session) (*schedules.SessionSnapshot, uint64) {
@@ -126,15 +112,11 @@ func (h scheduleSessions) snapshotSessionWithGen(s *session) (*schedules.Session
 	return snap, gen
 }
 
-func (h scheduleSessions) lookupSession(id string, exact bool) (*session, error) {
-	if exact {
-		return h.d.exact(id)
-	}
-	return h.d.session(id)
-}
-
 func (h scheduleSessions) AdmitSession(operation, sessionID string, exact bool) (*schedules.SessionSnapshot, func() bool, error) {
-	s, err := h.lookupSession(sessionID, exact)
+	s, err := h.d.exact(sessionID)
+	if !exact {
+		s, err = h.d.session(sessionID)
+	}
 	if err != nil {
 		return nil, nil, err
 	}
@@ -150,7 +132,10 @@ func (h scheduleSessions) AdmitSession(operation, sessionID string, exact bool) 
 }
 
 func (h scheduleSessions) PinSession(sessionID string, exact, scanAnchor bool) (*schedules.SessionSnapshot, func(), error) {
-	s, err := h.lookupSession(sessionID, exact)
+	s, err := h.d.exact(sessionID)
+	if !exact {
+		s, err = h.d.session(sessionID)
+	}
 	if err != nil {
 		return nil, nil, err
 	}
@@ -167,9 +152,8 @@ func (h scheduleSessions) PinSession(sessionID string, exact, scanAnchor bool) (
 		s.schedulePinGen++
 		s.mu.Unlock()
 	}
-	snap := h.snapshotSession(s)
+	snap, _ := h.snapshotSessionWithGen(s)
 	if scanAnchor {
-		snap.HasAnchor = true
 		snap.AnchorErr = s.log.Each(func(e *pb.Event) {
 			snap.AnchorSeq = e.Seq
 			if e.GetTurnStarted() != nil {
@@ -191,7 +175,8 @@ func (h scheduleSessions) InspectSessions(queries map[string]schedules.SessionTi
 		if err != nil {
 			continue
 		}
-		state := schedules.SessionTickState{Snapshot: h.snapshotSession(s)}
+		snap, _ := h.snapshotSessionWithGen(s)
+		state := schedules.SessionTickState{Snapshot: snap}
 		if q.ScanAfter != nil && s.log.LastSeq() > *q.ScanAfter {
 			state.ScanErr = scanEventsSince(s.log, *q.ScanAfter, func(e *pb.Event) bool {
 				state.Events = append(state.Events, e)
@@ -199,7 +184,7 @@ func (h scheduleSessions) InspectSessions(queries map[string]schedules.SessionTi
 			})
 			// Re-read liveness after scanning events so Exited/Running/BackgroundPossible
 			// are at least as fresh as the last scanned event.
-			state.Snapshot = h.snapshotSession(s)
+			state.Snapshot, _ = h.snapshotSessionWithGen(s)
 		}
 		out[id] = state
 	}

@@ -271,7 +271,7 @@ func (d *Daemon) sessionArgsContext(ctx context.Context, ag agent.Adapter, req *
 }
 
 func (d *Daemon) sessionLaunchSpecContext(ctx context.Context, ag agent.Adapter, req *pb.CreateSessionRequest) (sessionLaunchSpec, error) {
-	st, err := d.settingsContext(ctx)
+	st, err := d.settingsStore.GetContext(ctx)
 	if err != nil {
 		return sessionLaunchSpec{}, err
 	}

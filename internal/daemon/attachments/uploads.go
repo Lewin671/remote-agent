@@ -142,9 +142,6 @@ type Uploads struct {
 	storesMu         sync.Mutex
 	stores           map[string]*ImageStore
 	drops            map[string]uint64 // per session, see sessionDrops
-	Quota            int64
-	Limits           func() int64
-	Pins             func() map[string]bool
 	SyncDir          func(string) error
 	HashFile         func(io.Writer, io.Reader) (int64, error)
 	BeforeUploadStep func(string) error
@@ -186,12 +183,6 @@ func (u *Uploads) resolveSyncDir() func(string) error {
 }
 
 func (u *Uploads) quotaBytes() int64 {
-	if u.Limits != nil {
-		return u.Limits()
-	}
-	if u.Quota > 0 {
-		return u.Quota
-	}
 	if u.sessions != nil {
 		if q := u.sessions.QuotaBytes(); q > 0 {
 			return q
@@ -987,53 +978,3 @@ func (u *Uploads) room(add, quota int64) error {
 }
 
 func (u *Uploads) sessionStateDir(id string) string { return filepath.Join(u.root, "sessions", id) }
-
-// --- Test inspection & synchronization helpers ---
-
-func (u *Uploads) Lock()         { u.mu.Lock() }
-func (u *Uploads) Unlock()       { u.mu.Unlock() }
-func (u *Uploads) TryLock() bool { return u.mu.TryLock() }
-
-func (u *Uploads) LoadTransfer(id string) (*Transfer, error) {
-	syncFn := u.resolveSyncDir()
-	u.mu.Lock()
-	defer u.mu.Unlock()
-	return u.load(id, syncFn)
-}
-
-// ReadTransfer reads the persisted transfer JSON without acquiring u.mu, for
-// use inside step callbacks invoked while u.mu is already held.
-func (u *Uploads) ReadTransfer(id string) (*Transfer, error) {
-	return u.load(id, u.resolveSyncDir())
-}
-
-func (u *Uploads) SaveTransfer(t *Transfer) error {
-	syncFn := u.resolveSyncDir()
-	u.mu.Lock()
-	defer u.mu.Unlock()
-	return u.save(t, syncFn)
-}
-
-func (u *Uploads) ByImage(imageID string) *Transfer {
-	syncFn := u.resolveSyncDir()
-	u.mu.Lock()
-	defer u.mu.Unlock()
-	return u.byImage(imageID, syncFn)
-}
-
-func (u *Uploads) SessionStateDir(id string) string { return u.sessionStateDir(id) }
-
-func (u *Uploads) MakeRoom(add int64, pins map[string]bool) error {
-	quota := u.quotaBytes()
-	syncFn := u.resolveSyncDir()
-	u.mu.Lock()
-	defer u.mu.Unlock()
-	return u.makeRoom(add, pins, quota, syncFn)
-}
-
-func (u *Uploads) ByFile(fileID string) *Transfer {
-	syncFn := u.resolveSyncDir()
-	u.mu.Lock()
-	defer u.mu.Unlock()
-	return u.byFile(fileID, syncFn)
-}

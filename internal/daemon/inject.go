@@ -14,6 +14,7 @@ import (
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/agent"
+	"github.com/Lewin671/remote-agent/internal/daemon/attachments"
 	"github.com/Lewin671/remote-agent/internal/machinestatus"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -169,7 +170,7 @@ func (s *session) enqueueUploaded(text, requestID string, ids []string, origin *
 		if err != nil {
 			return messageUploads{}, err
 		}
-		return s.d.uploadsMgr().TakeUploads(ids, nil, owner, s.meta.ID, id)
+		return s.d.uploads.TakeUploads(ids, nil, owner, s.meta.ID, id)
 	})
 }
 
@@ -279,7 +280,7 @@ func (s *session) enqueueInputReady(text, requestID string, images []queuedImage
 	prevQueue, prevSeen := s.queue.Queue, s.queue.Seen
 	composed := ""
 	if len(files) > 0 {
-		composed = composeFiles(text, files, s.ag.Kind())
+		composed = attachments.ComposeFiles(text, files, s.ag)
 		if text == "" && len(images) > 0 {
 			composed = "\n\n" + composed
 		}
@@ -296,8 +297,8 @@ func (s *session) enqueueInputReady(text, requestID string, images []queuedImage
 		s.queue.Queue, s.queue.Seen = prevQueue, prevSeen
 		s.trackPendingInput()
 		if take != nil {
-			s.d.uploadsMgr().Untake(images, s.meta.ID, requestID)
-			s.d.uploadsMgr().UntakeFiles(files, s.meta.ID, requestID)
+			s.d.uploads.Untake(images, s.meta.ID, requestID)
+			s.d.uploads.UntakeFiles(files, s.meta.ID, requestID)
 		}
 		// No canonical queue replacement, no attachment moves, memory restored.
 		// Auto-resume, when performed, masks this in enqueueInputContext.
@@ -960,7 +961,7 @@ func (s *session) setStage(requestID string, stage pb.InputStage, indexes []int3
 		}
 	}
 	if stage == pb.InputStage_INPUT_STAGE_PASTING_IMAGES {
-		if err := s.d.uploadsMgr().Expose(s.queue.Queue[0].Images); err != nil {
+		if err := s.d.uploads.Expose(s.queue.Queue[0].Images); err != nil {
 			return err
 		}
 	}
@@ -984,8 +985,8 @@ func (s *session) finishInput(in input, status pb.InputStatus, reason string) {
 }
 
 func (s *session) releaseInputAttachments(in input) {
-	s.d.uploadsMgr().ReleaseRefs(in.Images, s.meta.ID, in.RequestID)
-	s.d.uploadsMgr().ReleaseFiles(in.Files, s.meta.ID, in.RequestID)
+	s.d.uploads.ReleaseRefs(in.Images, s.meta.ID, in.RequestID)
+	s.d.uploads.ReleaseFiles(in.Files, s.meta.ID, in.RequestID)
 }
 
 // heads reports whether requestID is the head message.
@@ -1140,7 +1141,7 @@ func (s *session) annotateUserMessage(e *pb.Event, m *pb.UserMessage) func() {
 			return nil
 		}
 	}
-	m.Files = s.d.uploadsMgr().RecognizeFiles(s.meta.ID, m.Text)
+	m.Files = s.d.uploads.RecognizeFiles(s.meta.ID, m.Text)
 	type cand struct {
 		in   input
 		head bool

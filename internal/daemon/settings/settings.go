@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
@@ -16,6 +14,7 @@ import (
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/agent"
 	"github.com/Lewin671/remote-agent/internal/contextio"
+	"github.com/Lewin671/remote-agent/internal/fsutil"
 	"github.com/Lewin671/remote-agent/internal/outcome"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -76,55 +75,14 @@ func New(host Host) *Store {
 	return &Store{host: host}
 }
 
-// TryLock and Unlock expose commitMu for serialization verification in tests.
-func (s *Store) TryLock() bool { return s.commitMu.TryLock() }
-func (s *Store) Unlock()       { s.commitMu.Unlock() }
-
-func (s *Store) Path() string {
-	return s.stateFile()
-}
-
-func (s *Store) stateFile() string {
-	if s.host != nil {
-		return s.host.StateFile()
-	}
-	return "settings.json"
-}
-
-func (s *Store) defaultApprovalTimeout() time.Duration {
-	if s.host != nil {
-		return s.host.DefaultApprovalTimeout()
-	}
-	return 0
-}
-
-func (s *Store) adapters() []agent.Adapter {
-	if s.host != nil {
-		return s.host.Adapters()
-	}
-	return nil
-}
-
-func (s *Store) resolveKind(k pb.Agent) pb.Agent {
-	if s.host != nil {
-		return s.host.ResolveKind(k)
-	}
-	return k
-}
-
-func (s *Store) defaultsFor(st *pb.DaemonSettings, k pb.Agent) *pb.AgentDefaults {
-	if s.host != nil {
-		return s.host.DefaultsFor(st, k)
-	}
-	return &pb.AgentDefaults{}
-}
+func (s *Store) Path() string { return s.host.StateFile() }
 
 // Get returns the daemon settings, defaults filled in.
 func (s *Store) Get() *pb.DaemonSettings {
 	st, _ := s.GetContext(context.Background())
 	if st == nil {
 		st = &pb.DaemonSettings{
-			ApprovalTimeoutSeconds: int32(s.defaultApprovalTimeout() / time.Second),
+			ApprovalTimeoutSeconds: int32(s.host.DefaultApprovalTimeout() / time.Second),
 			ImageUploadQuotaBytes:  DefaultImageUploadQuotaBytes,
 			IdleCloseMinutes:       DefaultIdleCloseMinutes,
 		}
@@ -136,9 +94,7 @@ func (s *Store) GetContext(ctx context.Context) (*pb.DaemonSettings, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	path := s.stateFile()
-	defTimeout := s.defaultApprovalTimeout()
-	return s.getWith(ctx, path, defTimeout)
+	return s.getWith(ctx, s.host.StateFile(), s.host.DefaultApprovalTimeout())
 }
 
 func (s *Store) getWith(ctx context.Context, path string, defTimeout time.Duration) (*pb.DaemonSettings, error) {
@@ -211,7 +167,7 @@ func InstalledKinds(adapters []agent.Adapter) []pb.Agent {
 }
 
 func (s *Store) IsAgentDisabled(k pb.Agent) bool {
-	k = s.resolveKind(k)
+	k = s.host.ResolveKind(k)
 	st := s.Get()
 	return slices.Contains(st.DisabledAgents, k)
 }
@@ -229,13 +185,13 @@ func EnabledCount(disabled, installed []pb.Agent) int {
 // ReconcileEnabledAgents re-enables one installed CLI if the user uninstalled
 // the last remaining enabled CLI locally while other disabled CLIs are still installed.
 func (s *Store) ReconcileEnabledAgents() {
-	adapters := s.adapters()
+	adapters := s.host.Adapters()
 	installed := InstalledKinds(adapters)
 	if len(installed) == 0 {
 		return
 	}
-	path := s.stateFile()
-	defTimeout := s.defaultApprovalTimeout()
+	path := s.host.StateFile()
+	defTimeout := s.host.DefaultApprovalTimeout()
 
 	s.commitMu.Lock()
 	defer s.commitMu.Unlock()
@@ -255,7 +211,7 @@ func (s *Store) ReconcileEnabledAgents() {
 	}
 	st.DisabledAgents = NormalizeDisabledAgents(nextDisabled)
 	st.Revision = cur.Revision + 1
-	_, _ = s.saveLocked(st, path, defTimeout, writeFileSync)
+	_, _ = s.saveLocked(st, path, defTimeout, fsutil.WriteFileSync)
 }
 
 func (s *Store) UpdateSettings(st *pb.DaemonSettings) (*pb.DaemonSettings, error) {
@@ -276,13 +232,13 @@ func (s *Store) Update(req *pb.UpdateSettingsRequest) (res *pb.DaemonSettings, r
 		return nil, errors.New("toggle_enabled is required with toggle_agent")
 	}
 
-	adapters := s.adapters()
+	adapters := s.host.Adapters()
 	installed := InstalledKinds(adapters)
-	path := s.stateFile()
-	defTimeout := s.defaultApprovalTimeout()
+	path := s.host.StateFile()
+	defTimeout := s.host.DefaultApprovalTimeout()
 	var toggleTarget pb.Agent
 	if req.ToggleAgent != nil {
-		toggleTarget = s.resolveKind(req.GetToggleAgent())
+		toggleTarget = s.host.ResolveKind(req.GetToggleAgent())
 	}
 
 	s.commitMu.Lock()
@@ -326,7 +282,7 @@ func (s *Store) Update(req *pb.UpdateSettingsRequest) (res *pb.DaemonSettings, r
 		return nil, fmt.Errorf("approval timeout must be between 30s and %s", MaxApprovalTimeout)
 	}
 	for _, a := range adapters {
-		def := s.defaultsFor(st, a.Kind())
+		def := s.host.DefaultsFor(st, a.Kind())
 		if def.Mode == pb.ApprovalMode_APPROVAL_MODE_PLAN {
 			return nil, errors.New("new sessions cannot start in Plan mode")
 		}
@@ -355,13 +311,13 @@ func (s *Store) Update(req *pb.UpdateSettingsRequest) (res *pb.DaemonSettings, r
 	}
 	st.Revision = cur.Revision + 1
 	saving = true
-	return s.saveLocked(st, path, defTimeout, writeFileSync)
+	return s.saveLocked(st, path, defTimeout, fsutil.WriteFileSync)
 }
 
-// SaveWith commits the file and its in-memory projection together.
-func (s *Store) SaveWith(st *pb.DaemonSettings, write func(string, []byte) error) (*pb.DaemonSettings, error) {
-	path := s.stateFile()
-	defTimeout := s.defaultApprovalTimeout()
+// saveWith commits the file and its in-memory projection together.
+func (s *Store) saveWith(st *pb.DaemonSettings, write func(string, []byte) error) (*pb.DaemonSettings, error) {
+	path := s.host.StateFile()
+	defTimeout := s.host.DefaultApprovalTimeout()
 	s.commitMu.Lock()
 	defer s.commitMu.Unlock()
 	return s.saveLocked(st, path, defTimeout, write)
@@ -392,7 +348,7 @@ func (s *Store) ApprovalTimeout() time.Duration {
 	if sec > 0 {
 		return time.Duration(sec) * time.Second
 	}
-	return s.defaultApprovalTimeout()
+	return s.host.DefaultApprovalTimeout()
 }
 
 // IdleCloseAfter is how long a session must be idle to be closed; zero when
@@ -413,52 +369,4 @@ func IsEmptyOrchestratorSelection(sel *pb.OrchestratorSelection) bool {
 		strings.TrimSpace(sel.PlannerEffort) == "" &&
 		strings.TrimSpace(sel.ExecutorModel) == "" &&
 		strings.TrimSpace(sel.ExecutorEffort) == ""
-}
-
-type fileReplacedError struct{ error }
-
-func (e *fileReplacedError) Unwrap() error      { return e.error }
-func (e *fileReplacedError) FileReplaced() bool { return true }
-
-func writeFileSync(path string, data []byte) error {
-	return writeFileSyncDir(path, data, syncDir)
-}
-
-func writeFileSyncDir(path string, data []byte, syncFn func(string) error) error {
-	if syncFn == nil {
-		syncFn = syncDir
-	}
-	f, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+"-*.tmp")
-	if err != nil {
-		return err
-	}
-	tmp := f.Name()
-	defer os.Remove(tmp)
-	if _, err := f.Write(data); err != nil {
-		f.Close()
-		return err
-	}
-	if err := f.Sync(); err != nil {
-		f.Close()
-		return err
-	}
-	if err := f.Close(); err != nil {
-		return err
-	}
-	if err := os.Rename(tmp, path); err != nil {
-		return err
-	}
-	if err := syncFn(filepath.Dir(path)); err != nil {
-		return &fileReplacedError{err}
-	}
-	return nil
-}
-
-func syncDir(dir string) error {
-	d, err := os.Open(dir)
-	if err != nil {
-		return err
-	}
-	defer d.Close()
-	return d.Sync()
 }

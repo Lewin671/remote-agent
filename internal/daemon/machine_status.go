@@ -9,6 +9,7 @@ import (
 
 	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/internal/daemon/settings"
 	"github.com/Lewin671/remote-agent/internal/i18n"
 	"github.com/Lewin671/remote-agent/internal/machinestatus"
 	"github.com/Lewin671/remote-agent/internal/outcome"
@@ -149,13 +150,13 @@ func (h *handler) GetUsageStats(ctx context.Context, req *connect.Request[pb.Get
 	if uc == nil {
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New("usage stats unavailable"))
 	}
-	st, err := h.d.settingsContext(ctx)
+	st, err := h.d.settingsStore.GetContext(ctx)
 	var disabled []pb.Agent
 	if err == nil && st != nil {
 		disabled = st.DisabledAgents
 	}
 	resp, err := uc.Query(ctx, req.Msg, usagestats.QueryOptions{
-		Installed: h.d.installedKinds(),
+		Installed: settings.InstalledKinds(h.d.adapterList()),
 		Disabled:  disabled,
 	})
 	if err != nil {

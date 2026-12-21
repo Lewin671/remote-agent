@@ -264,14 +264,14 @@ func TestSettingsAndSessionArgs(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t, Config{})
 	d := h.d
-	if _, err := d.updateSettings(&pb.DaemonSettings{ApprovalTimeoutSeconds: 5}); err == nil {
+	if _, err := d.settingsStore.UpdateSettings(&pb.DaemonSettings{ApprovalTimeoutSeconds: 5}); err == nil {
 		t.Fatal("accepted a 5s timeout")
 	}
-	st, err := d.updateSettings(&pb.DaemonSettings{ApprovalTimeoutSeconds: 300, DefaultModel: "gpt-6-sol", DefaultEffort: "high", DefaultMode: pb.ApprovalMode_APPROVAL_MODE_AUTO})
+	st, err := d.settingsStore.UpdateSettings(&pb.DaemonSettings{ApprovalTimeoutSeconds: 300, DefaultModel: "gpt-6-sol", DefaultEffort: "high", DefaultMode: pb.ApprovalMode_APPROVAL_MODE_AUTO})
 	if err != nil || st.ApprovalTimeoutSeconds != 300 {
 		t.Fatalf("%v %v", st, err)
 	}
-	if d.approvalTimeout().Seconds() != 300 {
+	if d.settingsStore.ApprovalTimeout().Seconds() != 300 {
 		t.Fatal("timeout not applied")
 	}
 	ag, _ := d.knownAgent(0)
@@ -301,7 +301,7 @@ func TestSettingsAndSessionArgs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := d.updateSettings(&pb.DaemonSettings{
+	if _, err := d.settingsStore.UpdateSettings(&pb.DaemonSettings{
 		ApprovalTimeoutSeconds: 300,
 		Antigravity:            &pb.AgentDefaults{Model: "gemini-4-neon", Effort: "high", Mode: pb.ApprovalMode_APPROVAL_MODE_AUTO},
 	}); err != nil {
@@ -314,7 +314,7 @@ func TestSettingsAndSessionArgs(t *testing.T) {
 	if _, err := d.sessionArgs(agyAg, &pb.CreateSessionRequest{Model: "gemini-pro-orchestrator", Effort: "medium"}); err == nil {
 		t.Fatal("explicit effort on orchestrator must fail")
 	}
-	if _, err := d.updateSettings(&pb.DaemonSettings{
+	if _, err := d.settingsStore.UpdateSettings(&pb.DaemonSettings{
 		ApprovalTimeoutSeconds: 300,
 		Antigravity:            &pb.AgentDefaults{Model: "gemini-pro-orchestrator", Effort: "high"},
 	}); err != nil {
@@ -364,7 +364,7 @@ func TestSettingsAndSessionArgs(t *testing.T) {
 		t.Fatal(err)
 	}
 	dualAgy := antigravity.New(dualScript, t.TempDir())
-	if _, err := d.updateSettings(&pb.DaemonSettings{
+	if _, err := d.settingsStore.UpdateSettings(&pb.DaemonSettings{
 		ApprovalTimeoutSeconds: 300,
 		Antigravity: &pb.AgentDefaults{
 			Model: "gemini-pro-orchestrator-neon",
@@ -412,7 +412,7 @@ func TestSettingsAndSessionArgs(t *testing.T) {
 		t.Fatalf("unexpected explicit orchestrator spec: %+v", specExplicit)
 	}
 	// Invalid effort in machine defaults is rejected.
-	if _, err := d.updateSettings(&pb.DaemonSettings{
+	if _, err := d.settingsStore.UpdateSettings(&pb.DaemonSettings{
 		ApprovalTimeoutSeconds: 300,
 		Antigravity: &pb.AgentDefaults{
 			Model:        "gemini-pro-orchestrator-neon",

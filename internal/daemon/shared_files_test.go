@@ -41,7 +41,7 @@ func newSendHarness(t *testing.T) *sendHarness {
 func (h *sendHarness) id() string { return h.s.meta.ID }
 
 func (h *sendHarness) send(path string) (*pb.SharedFile, error) {
-	return h.d.sendFile(context.Background(), h.id(), h.id(), path)
+	return h.d.uploads.SendFile(context.Background(), h.id(), h.id(), path)
 }
 
 func writeTestFile(t *testing.T, path string, data []byte) {
@@ -206,13 +206,13 @@ func TestSendFileRefusals(t *testing.T) {
 	}
 
 	// Only the session's own MCP may send, for its own session.
-	if _, err := h.d.sendFile(context.Background(), h.id(), "", "notes.txt"); connect.CodeOf(err) != connect.CodePermissionDenied {
+	if _, err := h.d.uploads.SendFile(context.Background(), h.id(), "", "notes.txt"); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("no scope: %v", err)
 	}
-	if _, err := h.d.sendFile(context.Background(), h.id(), "fedcba9876543210", "notes.txt"); connect.CodeOf(err) != connect.CodePermissionDenied {
+	if _, err := h.d.uploads.SendFile(context.Background(), h.id(), "fedcba9876543210", "notes.txt"); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("another scope: %v", err)
 	}
-	if _, err := h.d.sendFile(context.Background(), "fedcba9876543210", "fedcba9876543210", "notes.txt"); connect.CodeOf(err) != connect.CodeNotFound {
+	if _, err := h.d.uploads.SendFile(context.Background(), "fedcba9876543210", "fedcba9876543210", "notes.txt"); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("unknown session: %v", err)
 	}
 	// A client command never reaches send_file, even through the handler.
@@ -316,7 +316,7 @@ func stagingDirs(t *testing.T, u *uploads, session string) []string {
 // their session lives.
 func TestSendFileQuota(t *testing.T) {
 	h := newSendHarness(t)
-	h.d.uploads.Limits = func() int64 { return 12000 }
+	setTestUploadQuota(h.d, 12000)
 	writeTestFile(t, filepath.Join(h.cwd, "a.bin"), randomBytes(t, 5000))
 	f, err := h.send("a.bin")
 	if err != nil {
@@ -358,10 +358,10 @@ func TestSharedFilesLifecycle(t *testing.T) {
 	if err := os.Chtimes(stale, old, old); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(h.d.uploads.SessionStateDir(h.id()), 0o700); err != nil {
+	if err := os.MkdirAll(h.d.sessionDir(h.id()), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := (&meta{ID: h.id(), Cwd: h.cwd}).save(h.d.uploads.SessionStateDir(h.id())); err != nil {
+	if err := (&meta{ID: h.id(), Cwd: h.cwd}).save(h.d.sessionDir(h.id())); err != nil {
 		t.Fatal(err)
 	}
 	restarted := attachments.New(h.d.dir, attachmentSessions{h.d})
@@ -378,7 +378,7 @@ func TestSharedFilesLifecycle(t *testing.T) {
 	}
 	// Exited metadata found by GC (a crash before the exit cleanup) and the
 	// exit cleanup itself both remove the copies with the session's uploads.
-	if err := (&meta{ID: h.id(), Cwd: h.cwd, Exited: true}).save(h.d.uploads.SessionStateDir(h.id())); err != nil {
+	if err := (&meta{ID: h.id(), Cwd: h.cwd, Exited: true}).save(h.d.sessionDir(h.id())); err != nil {
 		t.Fatal(err)
 	}
 	restarted.GC(time.Now())

@@ -2,8 +2,6 @@ package daemon
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -19,6 +17,7 @@ import (
 	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/agent"
+	"github.com/Lewin671/remote-agent/internal/daemon/attachments"
 	"github.com/Lewin671/remote-agent/internal/eventlog"
 	"github.com/Lewin671/remote-agent/internal/outcome"
 	"github.com/Lewin671/remote-agent/internal/tail"
@@ -299,7 +298,7 @@ func initSession(d *Daemon, dir string, m meta, term terminal, log *eventlog.Log
 		status:       pb.SessionStatus_SESSION_STATUS_STARTING,
 		queue:        q,
 		queueLost:    err != nil,
-		images:       d.uploadsMgr().OpenImageStore(dir),
+		images:       d.uploads.OpenImageStore(dir),
 	}
 	s.claimQueuedHumanOwnershipLocked()
 	if h, err := loadParseHealth(dir); err != nil {
@@ -530,7 +529,7 @@ func (s *session) observe(e *pb.Event) {
 			s.turnPrompt = k.UserMessage.Text
 		}
 		if s.title == "" {
-			s.title = titleFrom(fileMessageText(k.UserMessage))
+			s.title = titleFrom(attachments.FileMessageText(k.UserMessage, defaultAdapters))
 		}
 	case *pb.Event_AgentMessage:
 		s.turnOutput = true
@@ -888,11 +887,3 @@ func (s *session) renameUsing(title string, save func(*meta, string) error) erro
 
 // renameMax is how many characters a title the user gives may have.
 const renameMax = 60
-
-func newID(n int) string {
-	b := make([]byte, n)
-	if _, err := rand.Read(b); err != nil {
-		panic(err)
-	}
-	return hex.EncodeToString(b)
-}

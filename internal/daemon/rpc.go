@@ -113,7 +113,7 @@ func (h *handler) Send(ctx context.Context, req *connect.Request[pb.SendRequest]
 		if err != nil {
 			return messageUploads{}, err
 		}
-		return s.d.uploadsMgr().TakeUploadsContext(ctx, req.Msg.ImageIds, req.Msg.FileIds, owner, s.meta.ID, id)
+		return s.d.uploads.TakeUploadsContext(ctx, req.Msg.ImageIds, req.Msg.FileIds, owner, s.meta.ID, id)
 	})
 	if err != nil {
 		return nil, h.d.rpcErr(err)
@@ -325,11 +325,11 @@ func (h *handler) ListDirectories(ctx context.Context, req *connect.Request[pb.L
 }
 
 func (h *handler) GetSettings(ctx context.Context, req *connect.Request[pb.GetSettingsRequest]) (*connect.Response[pb.GetSettingsResponse], error) {
-	settings, err := h.d.settingsContext(ctx)
+	settings, err := h.d.settingsStore.GetContext(ctx)
 	if err != nil {
 		return nil, h.d.rpcErr(err)
 	}
-	usage, err := h.d.imageStorageSnapshot(ctx)
+	usage, err := h.d.uploads.UsageSnapshot(ctx)
 	if err != nil {
 		return nil, h.d.rpcErr(err)
 	}
@@ -343,7 +343,7 @@ func (h *handler) UpdateSettings(ctx context.Context, req *connect.Request[pb.Up
 	if req.Msg.ToggleAgent != nil && req.Msg.ToggleEnabled == nil {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("toggle_enabled is required with toggle_agent")))
 	}
-	st, err := h.d.updateSettingsReq(req.Msg)
+	st, err := h.d.settingsStore.Update(req.Msg)
 	if err != nil {
 		if e := h.d.diskError(err); e != nil {
 			return nil, e
@@ -353,7 +353,7 @@ func (h *handler) UpdateSettings(ctx context.Context, req *connect.Request[pb.Up
 		}
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
-	usage, err := h.d.imageStorage(req.Msg.CleanImages)
+	usage, err := h.d.uploads.Storage(req.Msg.CleanImages)
 	if err != nil {
 		return nil, h.d.rpcErr(err)
 	}
@@ -388,7 +388,7 @@ func (h *handler) BeginBlobWrite(ctx context.Context, req *connect.Request[pb.Be
 	if err != nil {
 		return nil, err
 	}
-	st, err := h.d.uploadsMgr().BeginContext(ctx, req.Msg, owner)
+	st, err := h.d.uploads.BeginContext(ctx, req.Msg, owner)
 	if err != nil {
 		return nil, h.d.uploadErr(err)
 	}
@@ -400,7 +400,7 @@ func (h *handler) WriteBlobChunk(ctx context.Context, req *connect.Request[pb.Wr
 	if err != nil {
 		return nil, err
 	}
-	st, err := h.d.uploadsMgr().WriteChunkContext(ctx, req.Msg, owner)
+	st, err := h.d.uploads.WriteChunkContext(ctx, req.Msg, owner)
 	if err != nil {
 		return nil, h.d.uploadErr(err)
 	}
@@ -412,7 +412,7 @@ func (h *handler) GetBlobWriteStatus(ctx context.Context, req *connect.Request[p
 	if err != nil {
 		return nil, err
 	}
-	st, err := h.d.uploadsMgr().Status(ctx, req.Msg.TransferId, owner)
+	st, err := h.d.uploads.Status(ctx, req.Msg.TransferId, owner)
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
 			return nil, h.d.rpcErr(err)
@@ -427,7 +427,7 @@ func (h *handler) CommitBlobWrite(ctx context.Context, req *connect.Request[pb.C
 	if err != nil {
 		return nil, err
 	}
-	st, err := h.d.uploadsMgr().CommitContext(ctx, req.Msg.TransferId, owner)
+	st, err := h.d.uploads.CommitContext(ctx, req.Msg.TransferId, owner)
 	if err != nil {
 		return nil, h.d.uploadErr(err)
 	}
@@ -439,7 +439,7 @@ func (h *handler) AbortBlobWrite(ctx context.Context, req *connect.Request[pb.Ab
 	if err != nil {
 		return nil, err
 	}
-	if err := h.d.uploadsMgr().AbortContext(ctx, req.Msg.TransferId, owner); err != nil {
+	if err := h.d.uploads.AbortContext(ctx, req.Msg.TransferId, owner); err != nil {
 		return nil, h.d.uploadErr(err)
 	}
 	return connect.NewResponse(&pb.AbortBlobWriteResponse{}), nil
@@ -468,7 +468,7 @@ func (h *handler) SendFile(ctx context.Context, req *connect.Request[pb.SendFile
 	if o := originOf(ctx); o.GetKind() != pb.OriginKind_ORIGIN_KIND_LOCAL {
 		return nil, outcome.FinalError(connect.NewError(connect.CodePermissionDenied, errors.New("send_file is only for the session's local MCP")))
 	}
-	f, err := h.d.sendFile(ctx, req.Msg.SessionId, req.Header().Get(schedule.MCPScopeHeader), req.Msg.Path)
+	f, err := h.d.uploads.SendFile(ctx, req.Msg.SessionId, req.Header().Get(schedule.MCPScopeHeader), req.Msg.Path)
 	if err != nil {
 		if e := h.d.diskError(err); e != nil {
 			return nil, e
@@ -488,7 +488,7 @@ func (h *handler) ReadBlobChunk(ctx context.Context, req *connect.Request[pb.Rea
 	default:
 		return nil, outcome.FinalError(connect.NewError(connect.CodePermissionDenied, errors.New(i18n.AttachmentSharedClientsOnly("zh-CN"))))
 	}
-	res, err := h.d.uploadsMgr().ReadBlobChunkContext(ctx, req.Msg)
+	res, err := h.d.uploads.ReadBlobChunkContext(ctx, req.Msg)
 	if err != nil {
 		return nil, sharedErr(err)
 	}
@@ -513,7 +513,7 @@ func sharedErr(err error) error {
 func (h *handler) Schedule(ctx context.Context, req *connect.Request[pb.ScheduleRequest]) (*connect.Response[pb.ScheduleResponse], error) {
 	origin := originOf(ctx)
 	scope := req.Header().Get(schedule.MCPScopeHeader)
-	b, err := h.d.schedulesMgr().Execute(ctx, req.Msg, origin, scope)
+	b, err := h.d.schedules.Execute(ctx, req.Msg, origin, scope)
 	if err != nil {
 		return nil, h.d.rpcErr(err)
 	}

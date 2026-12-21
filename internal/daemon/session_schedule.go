@@ -168,12 +168,6 @@ func (s *session) scheduleInfoLocked() *pb.Session {
 	return info
 }
 
-func (s *session) scheduleInfo() *pb.Session {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.scheduleInfoLocked()
-}
-
 func (s *session) refreshScheduleObservation(parent context.Context) error {
 	if !s.scheduleObservationStale() {
 		return nil

@@ -106,5 +106,5 @@ func (d *Daemon) SessionPublicationFailed(id, reason string) error {
 	}
 	s.mu.Unlock()
 	s.lifecycleMu.Unlock()
-	return d.schedulesMgr().FailSessionPublication(id, taskID, runID, reason)
+	return d.schedules.FailSessionPublication(id, taskID, runID, reason)
 }

@@ -98,7 +98,7 @@ func TestUploadAdmissionBeforeReadAndThroughValidation(t *testing.T) {
 					validating, resume := make(chan struct{}), make(chan struct{})
 					// Quota validation runs after decode and metadata cleaning and before
 					// the decoded image's dimensions are copied into the final record.
-					u.Limits = func() int64 { close(validating); <-resume; return MaxUploadStorage }
+					u.sessions = &fakeSessions{quotaFn: func() int64 { close(validating); <-resume; return MaxUploadStorage }}
 					go func() { _, err := u.Commit(tid, "phone"); done <- err }()
 					<-validating
 					admitted := make(chan struct{})

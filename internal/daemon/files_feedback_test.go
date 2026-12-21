@@ -75,7 +75,7 @@ func TestFailedReuseDoesNotReturnAcceptedFileToPending(t *testing.T) {
 	if err == nil {
 		t.Fatal("queue save unexpectedly worked")
 	}
-	tr := u.ByFile(id)
+	tr := findTransferByFile(u, id)
 	if tr == nil || tr.Session != h.s.meta.ID || tr.Refs["rejected"] {
 		t.Fatalf("accepted file moved/retained ref: %+v", tr)
 	}
@@ -112,17 +112,17 @@ func TestTakeRollbackRemovesRefsFromPreviouslyOwnedTransfers(t *testing.T) {
 	if _, err := u.TakeUploads(nil, []string{a, b}, "phone", "s", "rejected"); !errors.Is(err, failure) {
 		t.Fatal(err)
 	}
-	if tr := u.ByFile(a); tr.Refs["rejected"] || !tr.Refs["accepted"] || tr.Session != "s" {
+	if tr := findTransferByFile(u, a); tr.Refs["rejected"] || !tr.Refs["accepted"] || tr.Session != "s" {
 		t.Fatalf("old references changed: %+v", tr)
 	}
 	// The same injected fsync error also blocks the reverse move's pending
 	// directory. Keep its owner+direction until both entries can be synced.
-	if tr := u.ByFile(b); tr.Session != "s" || !tr.Returning || len(tr.Refs) != 0 {
+	if tr := findTransferByFile(u, b); tr.Session != "s" || !tr.Returning || len(tr.Refs) != 0 {
 		t.Fatalf("new claim lost recoverable return: %+v", tr)
 	}
 	u.SyncDir = nil
 	u.Reconcile()
-	if tr := u.ByFile(b); tr.Session != "" || tr.Returning || len(tr.Refs) != 0 {
+	if tr := findTransferByFile(u, b); tr.Session != "" || tr.Returning || len(tr.Refs) != 0 {
 		t.Fatalf("new claim left behind after recovery: %+v", tr)
 	}
 }
@@ -158,7 +158,7 @@ func TestFileCompletionSyncsDirectoryAncestryAndKeepsPartialOnSyncFailure(t *tes
 				if _, err := os.Stat(u.PartialPath(tid) + ".part"); err != nil {
 					t.Fatal("original removed before durable completion", err)
 				}
-				tr, err := u.LoadTransfer(tid)
+				tr, err := loadTransferRecord(u, tid)
 				if err != nil || tr.FileID != "" {
 					t.Fatalf("completion committed: %v %v", tr, err)
 				}
@@ -194,7 +194,7 @@ func TestFileMoveSyncFailureRollsBackBeforeAcceptance(t *testing.T) {
 	if _, err := u.TakeUploads(nil, []string{id}, "phone", "s", "r"); !errors.Is(err, failure) {
 		t.Fatal(err)
 	}
-	tr := u.ByFile(id)
+	tr := findTransferByFile(u, id)
 	if tr.Session != "" || tr.Refs["r"] {
 		t.Fatalf("failed move accepted: %+v", tr)
 	}
@@ -256,7 +256,7 @@ func TestRemoveAndReleaseCleanNestedEmptyFileDirectories(t *testing.T) {
 	root := t.TempDir()
 	u := newUploads(root)
 	id := uploadFile(t, u, "a.bin", []byte("a"))
-	tr := u.ByFile(id)
+	tr := findTransferByFile(u, id)
 	if err := u.Abort(tr.ID, "phone"); err != nil {
 		t.Fatal(err)
 	}
@@ -271,7 +271,7 @@ func TestRemoveAndReleaseCleanNestedEmptyFileDirectories(t *testing.T) {
 	if _, err := os.Stat(u.SessionDir("s")); !os.IsNotExist(err) {
 		t.Fatal("empty session directory remains", err)
 	}
-	if _, err := os.Stat(u.PendingPath(u.ByFile(id).RelativeName())); err != nil {
+	if _, err := os.Stat(u.PendingPath(findTransferByFile(u, id).RelativeName())); err != nil {
 		t.Fatal("release lost file", err)
 	}
 }
@@ -291,24 +291,24 @@ func TestRestoreHeldRefsMatchesRuntimeForFilesAndImages(t *testing.T) {
 	in := input{RequestID: "held", Images: all.Images, Files: all.Files}
 	h.s.queue.Queue = []input{in}
 	h.s.hold(in)
-	if tr := u.ByFile(fileID); !tr.Refs["held"] {
+	if tr := findTransferByFile(u, fileID); !tr.Refs["held"] {
 		t.Fatal("runtime dropped held file ref")
 	}
 	records, err := u.ReferenceRecords()
 	if err != nil {
 		t.Fatal(err)
 	}
-	h.d.restoreUploadRefs(h.s, records[h.s.meta.ID])
-	if tr := u.ByImage(imageID); len(tr.Refs) != 0 {
+	restoreUploadRefsOn(h.d.uploads, h.s, records[h.s.meta.ID])
+	if tr := findTransferByImage(u, imageID); len(tr.Refs) != 0 {
 		t.Fatal("restored held image ref differs from runtime", tr.Refs)
 	}
-	if tr := u.ByFile(fileID); !tr.Refs["held"] {
+	if tr := findTransferByFile(u, fileID); !tr.Refs["held"] {
 		t.Fatal("held file ref lost")
 	}
 	if !h.s.dropHeld("held", pb.InputStatus_INPUT_STATUS_CANCELED, "", originLocal) {
 		t.Fatal("held cancellation failed")
 	}
-	if tr := u.ByFile(fileID); len(tr.Refs) != 0 {
+	if tr := findTransferByFile(u, fileID); len(tr.Refs) != 0 {
 		t.Fatal("settled held reference remains")
 	}
 }
@@ -344,9 +344,9 @@ func TestUntakeReusedUnexposedImageKeepsAcceptedPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tr := u.ByImage(id)
+	tr := findTransferByImage(u, id)
 	tr.Refs = nil
-	u.SaveTransfer(tr)
+	saveTransferRecord(u, tr)
 	second, err := u.Take([]string{id}, "phone", "s", "second")
 	if err != nil {
 		t.Fatal(err)
@@ -355,7 +355,7 @@ func TestUntakeReusedUnexposedImageKeepsAcceptedPath(t *testing.T) {
 	if _, err := os.Stat(first[0].Path); err != nil {
 		t.Fatal("failed reuse moved an accepted image", err)
 	}
-	if tr := u.ByImage(id); tr.Session != "s" || tr.Refs["second"] {
+	if tr := findTransferByImage(u, id); tr.Session != "s" || tr.Refs["second"] {
 		t.Fatal("image acceptance changed", tr)
 	}
 }
@@ -383,7 +383,7 @@ func TestFileCompletionRecordSyncFailureKeepsBothDurableCopies(t *testing.T) {
 	if _, err = u.Commit(tid, "phone"); !fileReplaced(err) {
 		t.Fatalf("completion did not report uncertain metadata durability: %v", err)
 	}
-	tr, err := u.LoadTransfer(tid)
+	tr, err := loadTransferRecord(u, tid)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -425,7 +425,7 @@ func TestFailedReplayAfterDedupWindowKeepsAcceptedFile(t *testing.T) {
 	if err == nil {
 		t.Fatal("queue failure not injected")
 	}
-	if tr := u.ByFile(id); tr.Session != h.s.meta.ID {
+	if tr := findTransferByFile(u, id); tr.Session != h.s.meta.ID {
 		t.Fatal("same-ID reuse detached accepted file")
 	}
 	if _, err := os.Stat(first.Files[0].Path); err != nil {

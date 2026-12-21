@@ -19,9 +19,6 @@ import (
 const DefaultImageCacheQuota = int64(150 << 20)
 
 func (u *Uploads) protectedSessions() map[string]bool {
-	if u.Pins != nil {
-		return u.Pins()
-	}
 	if u.sessions != nil {
 		return u.sessions.ProtectedSessions()
 	}

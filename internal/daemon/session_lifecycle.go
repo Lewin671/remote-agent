@@ -209,7 +209,7 @@ func (s *session) markExitedWithCauseLocked(detail string, cause exitCause) erro
 	// Images sent for the session are kept while it runs: Codex reads
 	// them when a message is submitted, and the model may look at a path
 	// again later.
-	s.d.uploadsMgr().DropSession(m.ID)
+	s.d.uploads.DropSession(m.ID)
 	if loops.stop != nil {
 		loops.stop()
 	}

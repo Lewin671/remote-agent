@@ -58,10 +58,10 @@ func completedUpload(t *testing.T, image bool, name string, data []byte) func(*t
 	var f completedUploadFixture
 	if image {
 		f.images = []string{storageUpload(t, u)}
-		f.record = u.ByImage(f.images[0])
+		f.record = u.findByImage(f.images[0])
 	} else {
 		f.files = []string{uploadFile(t, u, name, data)}
-		f.record = u.ByFile(f.files[0])
+		f.record = u.findByFile(f.files[0])
 	}
 	var err error
 	f.bytes, err = os.ReadFile(u.pending(f.record.relativeName()))
@@ -74,7 +74,7 @@ func completedUpload(t *testing.T, image bool, name string, data []byte) func(*t
 			t.Fatal(err)
 		}
 		result := f
-		record, err := target.LoadTransfer(f.record.ID)
+		record, err := target.loadTransfer(f.record.ID)
 		result.record = record
 		if err != nil {
 			t.Fatal(err)
@@ -124,33 +124,68 @@ func (m *exitedMeta) save(dir string) error {
 	return writeFileSync(filepath.Join(dir, "session.json"), b)
 }
 
+func (u *Uploads) loadTransfer(id string) (*Transfer, error) {
+	syncFn := u.resolveSyncDir()
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return u.load(id, syncFn)
+}
+
+func (u *Uploads) saveTransfer(tr *Transfer) error {
+	syncFn := u.resolveSyncDir()
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return u.save(tr, syncFn)
+}
+
+func (u *Uploads) findByImage(imageID string) *Transfer {
+	syncFn := u.resolveSyncDir()
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return u.byImage(imageID, syncFn)
+}
+
+func (u *Uploads) findByFile(fileID string) *Transfer {
+	syncFn := u.resolveSyncDir()
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return u.byFile(fileID, syncFn)
+}
+
 type fakeSessions struct {
-	u      *Uploads
-	locked bool
-	quota  int64
+	u       *Uploads
+	locked  bool
+	quota   int64
+	quotaFn func() int64
 }
 
 func (f *fakeSessions) assertUnlocked() {
 	if f.u == nil {
 		return
 	}
-	if !f.u.TryLock() {
+	if !f.u.mu.TryLock() {
 		f.locked = true
 		return
 	}
-	f.u.Unlock()
+	f.u.mu.Unlock()
 }
 
 func (f *fakeSessions) ProtectedSessions() map[string]bool {
 	f.assertUnlocked()
 	return map[string]bool{}
 }
-func (f *fakeSessions) QuotaBytes() int64           { f.assertUnlocked(); return f.quota }
-func (f *fakeSessions) ReserveBytes() int64         { f.assertUnlocked(); return 0 }
-func (f *fakeSessions) StoragePaused() bool         { f.assertUnlocked(); return false }
-func (f *fakeSessions) NoteWriteError(error)        { f.assertUnlocked() }
-func (f *fakeSessions) Adapters() []agent.Adapter   { f.assertUnlocked(); return nil }
-func (f *fakeSessions) HasSession(string) bool      { f.assertUnlocked(); return true }
+func (f *fakeSessions) QuotaBytes() int64 {
+	f.assertUnlocked()
+	if f.quotaFn != nil {
+		return f.quotaFn()
+	}
+	return f.quota
+}
+func (f *fakeSessions) ReserveBytes() int64       { f.assertUnlocked(); return 0 }
+func (f *fakeSessions) StoragePaused() bool       { f.assertUnlocked(); return false }
+func (f *fakeSessions) NoteWriteError(error)      { f.assertUnlocked() }
+func (f *fakeSessions) Adapters() []agent.Adapter { f.assertUnlocked(); return nil }
+func (f *fakeSessions) HasSession(string) bool    { f.assertUnlocked(); return true }
 func (f *fakeSessions) SendSessionTurn(string) (string, string, bool) {
 	f.assertUnlocked()
 	return "", "", true

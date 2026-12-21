@@ -1,4 +1,4 @@
-package daemon
+package schedules
 
 import (
 	"bytes"
@@ -21,7 +21,7 @@ import (
 
 // Distinct valid definitions, about 5.5 KB each. Random printable text avoids
 // making a large list look artificially cheap to send because it all repeats.
-func fillRetainedScheduleTasks(d *Daemon, count int) {
+func fillRetainedScheduleTasks(d *fakeDaemon, count int) {
 	random := rand.New(rand.NewPCG(1, 2))
 	const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 	for i := len(d.scheduleTasksMap()); i < count; i++ {

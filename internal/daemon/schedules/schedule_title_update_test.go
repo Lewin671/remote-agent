@@ -1,4 +1,4 @@
-package daemon
+package schedules
 
 import (
 	"bytes"
@@ -75,7 +75,7 @@ func TestTitleOnlyUpdatePreservesExecutionState(t *testing.T) {
 				if before.Status != expectStatus || before.ManualRequest == nil {
 					t.Fatalf("fixture did not reach its intended state: %+v", before)
 				}
-				late, revision := h.d.scheduleLateRunsMap()[task.ID], h.d.schedulesMgr().Revision()
+				late, revision := h.d.scheduleLateRunsMap()[task.ID], h.d.schedules.revision
 				want := schedule.Clone(before)
 				want.Spec.Title = "改名后仍保持原执行状态"
 				want.Revision++
@@ -92,7 +92,7 @@ func TestTitleOnlyUpdatePreservesExecutionState(t *testing.T) {
 				if !bytes.Equal(raw, expected) || h.d.scheduleLateRunsMap()[task.ID] != late {
 					t.Fatalf("rename changed execution state or ownership:\nwant %s\n got %s", expected, raw)
 				}
-				if h.d.schedulesMgr().Revision() != revision+1 {
+				if h.d.schedules.revision != revision+1 {
 					t.Fatal("rename did not publish exactly one visible revision")
 				}
 				if err := h.d.loadSchedules(); err != nil {
@@ -208,7 +208,6 @@ func TestOtherDefinitionChangesKeepUpdateSemantics(t *testing.T) {
 			case "trigger":
 				spec.Trigger.IntervalSeconds *= 2
 			case "target":
-				h.d.agents[pb.Agent_AGENT_CODEX] = &scheduleArgvBarrier{Adapter: h.s.ag}
 				spec.Target = schedule.Target{Type: "new_session", Agent: "codex", Cwd: h.dir, Mode: "full"}
 			case "late_seconds":
 				spec.LateSeconds = 60

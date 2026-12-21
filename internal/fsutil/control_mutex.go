@@ -1,28 +1,28 @@
-package daemon
+package fsutil
 
 import (
 	"context"
 	"sync"
 )
 
-// controlMutex serializes terminal ownership and lets requests abandon their
-// wait without leaving a goroutine queued to acquire the lock later. The zero
-// value is ready to use, like sync.Mutex.
-type controlMutex struct {
+// ControlMutex serializes ownership and lets callers abandon a wait on context
+// cancellation without leaving a goroutine queued to acquire the lock later.
+// The zero value is ready to use, like sync.Mutex.
+type ControlMutex struct {
 	once sync.Once
 	gate chan struct{}
 }
 
-func (m *controlMutex) init() {
+func (m *ControlMutex) init() {
 	m.once.Do(func() { m.gate = make(chan struct{}, 1) })
 }
 
-func (m *controlMutex) Lock() {
+func (m *ControlMutex) Lock() {
 	m.init()
 	m.gate <- struct{}{}
 }
 
-func (m *controlMutex) LockContext(ctx context.Context) error {
+func (m *ControlMutex) LockContext(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -39,7 +39,7 @@ func (m *controlMutex) LockContext(ctx context.Context) error {
 	}
 }
 
-func (m *controlMutex) TryLock() bool {
+func (m *ControlMutex) TryLock() bool {
 	m.init()
 	select {
 	case m.gate <- struct{}{}:
@@ -49,4 +49,4 @@ func (m *controlMutex) TryLock() bool {
 	}
 }
 
-func (m *controlMutex) Unlock() { <-m.gate }
+func (m *ControlMutex) Unlock() { <-m.gate }

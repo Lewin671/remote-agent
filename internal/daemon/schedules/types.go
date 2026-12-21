@@ -2,15 +2,12 @@ package schedules
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
-	"os"
-	"path/filepath"
 	"sync"
 	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/internal/fsutil"
 	"github.com/Lewin671/remote-agent/internal/schedule"
 )
 
@@ -42,7 +39,6 @@ type SessionSnapshot struct {
 	HumanSeq       uint64
 	LastSeq        uint64
 
-	HasAnchor     bool
 	AnchorSeq     uint64
 	AnchorTurn    string
 	AnchorRunning bool
@@ -157,76 +153,14 @@ func New(sessions Sessions) *Manager {
 	}
 }
 
-type fileReplacedError struct{ error }
-
-func (e *fileReplacedError) Unwrap() error      { return e.error }
-func (e *fileReplacedError) FileReplaced() bool { return true }
-
-func fileReplaced(err error) bool {
-	var r interface{ FileReplaced() bool }
-	return errors.As(err, &r) && r.FileReplaced()
-}
-
-func writeFileSyncDir(path string, data []byte, syncFn func(string) error) error {
-	if syncFn == nil {
-		syncFn = syncDir
-	}
-	f, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+"-*.tmp")
-	if err != nil {
-		return err
-	}
-	tmp := f.Name()
-	defer os.Remove(tmp)
-	if _, err := f.Write(data); err != nil {
-		f.Close()
-		return err
-	}
-	if err := f.Sync(); err != nil {
-		f.Close()
-		return err
-	}
-	if err := f.Close(); err != nil {
-		return err
-	}
-	if err := os.Rename(tmp, path); err != nil {
-		return err
-	}
-	if err := syncFn(filepath.Dir(path)); err != nil {
-		return &fileReplacedError{err}
-	}
-	return nil
-}
-
-func syncDir(dir string) error {
-	d, err := os.Open(dir)
-	if err != nil {
-		return err
-	}
-	defer d.Close()
-	return d.Sync()
-}
+var (
+	fileReplaced     = fsutil.FileReplaced
+	writeFileSyncDir = fsutil.WriteFileSyncDir
+	errClass         = fsutil.ErrClass
+	newID            = fsutil.NewID
+)
 
 func isAgentDisabled(err error) bool {
 	var ad interface{ AgentDisabled() bool }
 	return errors.As(err, &ad) && ad.AgentDisabled()
-}
-
-func errClass(err error) string {
-	var pe *os.PathError
-	if errors.As(err, &pe) {
-		return pe.Op + ": " + pe.Err.Error()
-	}
-	var le *os.LinkError
-	if errors.As(err, &le) {
-		return le.Op + ": " + le.Err.Error()
-	}
-	return err.Error()
-}
-
-func newID(n int) string {
-	b := make([]byte, n)
-	if _, err := rand.Read(b); err != nil {
-		panic(err)
-	}
-	return hex.EncodeToString(b)
 }

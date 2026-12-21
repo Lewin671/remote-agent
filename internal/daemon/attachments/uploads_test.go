@@ -4,10 +4,13 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"errors"
 	"image/color"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -218,9 +221,9 @@ func TestImageMovesAreRecoverable(t *testing.T) {
 	}
 
 	// A crash after the ownership was saved, before the file moved.
-	tr := u.ByImage(st.GetImageId())
+	tr := u.findByImage(st.GetImageId())
 	tr.Session = "s1"
-	u.SaveTransfer(tr)
+	u.saveTransfer(tr)
 	u.Reconcile()
 	if _, err := os.Stat(filepath.Join(u.SessionDir("s1"), name)); err != nil {
 		t.Fatalf("move not finished: %v", err)
@@ -235,24 +238,24 @@ func TestUploadExpiryWithoutGC(t *testing.T) {
 	u := newTestUploads(root)
 	data := testPNG(t, 10, 10, color.RGBA{1, 2, 3, 255})
 	beginUpload(t, u, data, "d")
-	tr, err := u.LoadTransfer(tid)
+	tr, err := u.loadTransfer(tid)
 	if err != nil {
 		t.Fatal(err)
 	}
 	tr.UpdatedMs = time.Now().Add(-PartialTTL).UnixMilli()
-	if err := u.SaveTransfer(tr); err != nil {
+	if err := u.saveTransfer(tr); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(data)}, "d"); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("expired transfer revived: %v", err)
 	}
 	st := completeUpload(t, u, "d")
-	tr, err = u.LoadTransfer(tid)
+	tr, err = u.loadTransfer(tid)
 	if err != nil {
 		t.Fatal(err)
 	}
 	tr.CompletedMs = time.Now().Add(-UnusedTTL).UnixMilli()
-	if err := u.SaveTransfer(tr); err != nil {
+	if err := u.saveTransfer(tr); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := u.Take([]string{st.GetImageId()}, "d", "s1", "r1"); connect.CodeOf(err) != connect.CodeNotFound {
@@ -375,12 +378,12 @@ func TestUploadCreatesMissingFoldersAndRetriesDoNotExtendExpiry(t *testing.T) {
 	if _, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(data)}, "d"); err != nil {
 		t.Fatal(err)
 	}
-	tr, err := u.LoadTransfer(tid)
+	tr, err := u.loadTransfer(tid)
 	if err != nil {
 		t.Fatal(err)
 	}
 	tr.UpdatedMs = time.Now().Add(-30 * time.Minute).UnixMilli()
-	if err := u.SaveTransfer(tr); err != nil {
+	if err := u.saveTransfer(tr); err != nil {
 		t.Fatal(err)
 	}
 	st, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(data)}, "d")
@@ -401,8 +404,7 @@ func TestUploadCreatesMissingFoldersAndRetriesDoNotExtendExpiry(t *testing.T) {
 
 func TestUploadQuotaReservesIncomingBytesAndRecovers(t *testing.T) {
 	root := t.TempDir()
-	u := newTestUploads(root)
-	u.Quota = 1 << 20
+	u := New(root, &fakeSessions{quota: 1 << 20})
 	req := &pb.BeginBlobWriteRequest{TransferId: tid, Target: imageTarget(pb.ImageFormat_IMAGE_FORMAT_PNG), TotalBytes: 768 << 10, Sha256: make([]byte, 32)}
 	if _, err := u.Begin(req, "d"); err != nil {
 		t.Fatal(err)
@@ -459,5 +461,142 @@ func TestExitedUploadRecordCleanedWithoutImageFolder(t *testing.T) {
 	u.GC(time.Now())
 	if _, err := u.Status(context.Background(), tid, "d"); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("exited record left: %v", err)
+	}
+}
+
+type inspectedEntry struct {
+	os.DirEntry
+	inspect func() (fs.FileInfo, error)
+}
+
+func (e inspectedEntry) Info() (fs.FileInfo, error) { return e.inspect() }
+
+func TestStorageSnapshotToleratesConcurrentRemoval(t *testing.T) {
+	for _, cache := range []bool{false, true} {
+		for _, disappears := range []bool{true, false} {
+			name := map[bool]string{false: "upload", true: "cache"}[cache] + "/" + map[bool]string{true: "removed", false: "io-error"}[disappears]
+			t.Run(name, func(t *testing.T) {
+				root := t.TempDir()
+				u := newTestUploads(root)
+				path := filepath.Join(u.Dir(), "partial", "gone.part")
+				if cache {
+					path = filepath.Join(root, "sessions", "synthetic", "images", "gone.display")
+				}
+				if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path, []byte("bytes"), 0600); err != nil {
+					t.Fatal(err)
+				}
+				wantErr := errors.New("synthetic metadata I/O error")
+				var inspected atomic.Bool
+				wrap := func(e os.DirEntry) os.DirEntry {
+					return inspectedEntry{e, func() (fs.FileInfo, error) {
+						inspected.Store(true)
+						if !disappears {
+							return nil, wantErr
+						}
+						if err := os.Remove(path); err != nil {
+							return nil, err
+						}
+						return e.Info()
+					}}
+				}
+				readDir := func(dir string) ([]os.DirEntry, error) {
+					es, err := os.ReadDir(dir)
+					if cache && dir == filepath.Dir(path) {
+						for i, e := range es {
+							if e.Name() == filepath.Base(path) {
+								es[i] = wrap(e)
+							}
+						}
+					}
+					return es, err
+				}
+				walkDir := func(walkRoot string, visit fs.WalkDirFunc) error {
+					return filepath.WalkDir(walkRoot, func(p string, e fs.DirEntry, err error) error {
+						if !cache && p == path && err == nil {
+							e = wrap(e)
+						}
+						return visit(p, e, err)
+					})
+				}
+				_, err := u.usageSnapshotUsing(context.Background(), readDir, walkDir)
+				if !inspected.Load() {
+					t.Fatal("metadata inspection was not exercised")
+				}
+				if disappears && err != nil {
+					t.Fatalf("concurrent removal failed snapshot: %v", err)
+				}
+				if !disappears && !errors.Is(err, wantErr) {
+					t.Fatalf("metadata error lost: %v", err)
+				}
+			})
+		}
+	}
+}
+
+func TestImageStorageQuotaEvictsOldestUnprotected(t *testing.T) {
+	parallelStorageTest(t)
+	root := t.TempDir()
+	fake := &fakeSessions{quota: MaxUploadStorage}
+	u := New(root, fake)
+	var images [][]QueuedImage
+	for _, session := range []string{"idle-old", "idle-new", "running", "queued", "unconfirmed"} {
+		id := storageUpload(t, u)
+		imgs, err := u.Take([]string{id}, "phone", session, "r")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := u.Expose(imgs); err != nil {
+			t.Fatal(err)
+		}
+		if session != "unconfirmed" {
+			u.Embedded(id)
+		}
+		if session != "queued" {
+			u.ReleaseRefs(imgs, session, "r")
+		}
+		tr := u.findByImage(id)
+		tr.AccessMs = time.Now().Add(-time.Hour).UnixMilli() + int64(len(images))
+		if err := u.saveTransfer(tr); err != nil {
+			t.Fatal(err)
+		}
+		images = append(images, imgs)
+	}
+	pins := map[string]bool{"running": true}
+	usage, err := u.Usage(false, pins)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if usage.ReclaimableBytes == 0 || usage.ProtectedBytes == 0 {
+		t.Fatalf("wrong classification: %v", usage)
+	}
+	fake.quota = usage.UploadBytes
+	u.mu.Lock()
+	err = u.makeRoom(1, pins, fake.quota, u.resolveSyncDir())
+	u.mu.Unlock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(images[0][0].Path); !os.IsNotExist(err) {
+		t.Fatal("oldest was not evicted", err)
+	}
+	for _, i := range []int{1, 2, 3, 4} {
+		if _, err := os.Stat(images[i][0].Path); err != nil {
+			t.Fatalf("image %d evicted too soon: %v", i, err)
+		}
+	}
+	fake.quota = 1
+	u.mu.Lock()
+	err = u.makeRoom(1, pins, fake.quota, u.resolveSyncDir())
+	u.mu.Unlock()
+	if connect.CodeOf(err) != connect.CodeResourceExhausted {
+		t.Fatal("protected bytes should refuse upload", err)
+	}
+	for _, i := range []int{2, 3, 4} {
+		if _, err := os.Stat(images[i][0].Path); err != nil {
+			t.Fatalf("protected image %d evicted: %v", i, err)
+		}
 	}
 }

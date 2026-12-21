@@ -1,4 +1,4 @@
-package daemon
+package schedules
 
 import (
 	"context"
@@ -161,10 +161,8 @@ func TestManualPendingControlsAndAdmission(t *testing.T) {
 				}
 				task.Status = strings.TrimSuffix(status, "-late")
 				if strings.HasSuffix(status, "-late") {
-					h.d.schedulesMgr().Edit(func(_ map[string]*schedule.Task, lateRuns map[string]string) {
-						clear(lateRuns)
-						lateRuns[task.ID] = "late-original"
-					})
+					clear(h.d.schedules.lateRuns)
+					h.d.schedules.lateRuns[task.ID] = "late-original"
 				}
 				late := h.d.scheduleLateRunsMap()[task.ID]
 				before := automaticPlan(task)

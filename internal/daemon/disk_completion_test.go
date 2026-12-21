@@ -14,6 +14,12 @@ import (
 	"github.com/Lewin671/remote-agent/internal/remoteclient"
 )
 
+type testFileReplacedError struct{ err error }
+
+func (e *testFileReplacedError) Error() string      { return e.err.Error() }
+func (e *testFileReplacedError) Unwrap() error      { return e.err }
+func (e *testFileReplacedError) FileReplaced() bool { return true }
+
 func TestDiskErrorPreservesCompletionInsteadOfInferringFromSpace(t *testing.T) {
 	for _, full := range []bool{false, true} {
 		d := New(t.TempDir(), Config{})
@@ -32,7 +38,7 @@ func TestDiskErrorPreservesCompletionInsteadOfInferringFromSpace(t *testing.T) {
 			{"unconfirmed write", syscall.ENOSPC, false, false},
 			{"known precheck", outcome.FinalError(syscall.EDQUOT), true, false},
 			{"unknown masks precheck", outcome.UndeterminedError(outcome.FinalError(syscall.ENOSPC)), false, false},
-			{"file replaced", &fileReplacedError{outcome.FinalError(syscall.ENOSPC)}, false, false},
+			{"file replaced", &testFileReplacedError{outcome.FinalError(syscall.ENOSPC)}, false, false},
 			{"queue accepted", errors.Join(errQueueAccepted, outcome.FinalError(syscall.ENOSPC)), false, true},
 		} {
 			t.Run(c.name, func(t *testing.T) {

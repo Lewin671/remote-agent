@@ -33,7 +33,7 @@ func TestUntakePersistsReturnIntentAndRecoversIOFailures(t *testing.T) {
 						if err != nil {
 							t.Fatal(err)
 						}
-						tr, err = u.LoadTransfer(tr.ID)
+						tr, err = u.loadTransfer(tr.ID)
 						if err != nil {
 							t.Fatal(err)
 						}
@@ -90,7 +90,7 @@ func TestUntakePersistsReturnIntentAndRecoversIOFailures(t *testing.T) {
 						} else {
 							u.UntakeFiles(all.Files, "s", "rejected")
 						}
-						retained, err := u.LoadTransfer(tr.ID)
+						retained, err := u.loadTransfer(tr.ID)
 						if err != nil {
 							t.Fatal(err)
 						}
@@ -112,7 +112,7 @@ func TestUntakePersistsReturnIntentAndRecoversIOFailures(t *testing.T) {
 						} else {
 							restarted.GC(time.Now())
 						}
-						returned, err := restarted.LoadTransfer(tr.ID)
+						returned, err := restarted.loadTransfer(tr.ID)
 						if err != nil {
 							t.Fatal(err)
 						}

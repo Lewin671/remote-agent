@@ -1,4 +1,4 @@
-package daemon
+package schedules
 
 import (
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -15,7 +15,7 @@ func TestScheduleRevisionIgnoresProgressCursors(t *testing.T) {
 	task := startScheduledTurn(t, h)
 	h.d.tickSchedules(time.Now())
 	before := readTask(t, h.d, task.ID)
-	revision := h.d.schedulesMgr().Revision()
+	revision := h.d.schedules.revision
 	for i := 0; i < 5; i++ {
 		h.s.emit(&pb.Event{TurnId: "timed", Kind: &pb.Event_AgentMessage{AgentMessage: &pb.AgentMessage{Phase: "commentary", Text: "working"}}})
 		h.d.tickSchedules(time.Now())
@@ -24,20 +24,20 @@ func TestScheduleRevisionIgnoresProgressCursors(t *testing.T) {
 	if after.Active.AfterSeq <= before.Active.AfterSeq {
 		t.Fatal("cursor not persisted")
 	}
-	if after.Revision != before.Revision || h.d.schedulesMgr().Revision() != revision {
+	if after.Revision != before.Revision || h.d.schedules.revision != revision {
 		t.Fatal("progress republished machine metadata")
 	}
 	if err := h.d.loadSchedules(); err != nil {
 		t.Fatal(err)
 	}
-	if h.d.schedulesMgr().Revision() != revision {
+	if h.d.schedules.revision != revision {
 		t.Fatal("unchanged reload advanced revision")
 	}
 	if err := notifyTest(t, h, "useful result"); err != nil {
 		t.Fatal(err)
 	}
 	h.d.tickSchedules(time.Now())
-	if h.d.schedulesMgr().Revision() <= revision {
+	if h.d.schedules.revision <= revision {
 		t.Fatal("notice did not advance visible revision")
 	}
 }

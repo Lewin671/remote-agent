@@ -2,12 +2,16 @@ package settings
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/agent"
+	"github.com/Lewin671/remote-agent/internal/fsutil"
+	"github.com/Lewin671/remote-agent/internal/outcome"
+	"google.golang.org/protobuf/encoding/protojson"
 )
 
 type fakeAdapter struct {
@@ -17,9 +21,9 @@ type fakeAdapter struct {
 	name string
 }
 
-func (a *fakeAdapter) Kind() pb.Agent          { return a.kind }
-func (a *fakeAdapter) Bin() string             { return a.bin }
-func (a *fakeAdapter) Name() string            { return a.name }
+func (a *fakeAdapter) Kind() pb.Agent           { return a.kind }
+func (a *fakeAdapter) Bin() string              { return a.bin }
+func (a *fakeAdapter) Name() string             { return a.name }
 func (a *fakeAdapter) CheckEffort(string) error { return nil }
 
 type fakeHost struct {
@@ -117,5 +121,60 @@ func TestStoreValidationSubSecondTimeoutAndPersistence(t *testing.T) {
 	}
 	if host.muLocked {
 		t.Fatal("Store called Host while holding Store.mu")
+	}
+
+	// Write failure during saveWith must remain non-final (uncertain).
+	uncertain := errors.New("unconfirmed write")
+	if _, err := st.saveWith(&pb.DaemonSettings{}, func(string, []byte) error { return uncertain }); !errors.Is(err, uncertain) || outcome.IsFinalError(err) {
+		t.Fatalf("write failure became final: %v", err)
+	}
+}
+
+func TestSettingsCommitSerializesDiskAndCache(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	host := &fakeHost{path: filepath.Join(dir, "settings.json")}
+	st := New(host)
+	host.store = st
+	written, release := make(chan struct{}), make(chan struct{})
+	aDone, bDone := make(chan error, 1), make(chan error, 1)
+	a, b := &pb.DaemonSettings{DefaultModel: "first"}, &pb.DaemonSettings{DefaultModel: "second"}
+	go func() {
+		_, err := st.saveWith(a, func(path string, data []byte) error {
+			if err := fsutil.WriteFileSync(path, data); err != nil {
+				return err
+			}
+			close(written)
+			<-release
+			return nil
+		})
+		aDone <- err
+	}()
+	<-written
+	go func() { _, err := st.UpdateSettings(b); bDone <- err }()
+	if st.commitMu.TryLock() {
+		st.commitMu.Unlock()
+		t.Fatal("settings disk and cache commit lock was not held")
+	}
+	close(release)
+	if err := <-aDone; err != nil {
+		t.Fatal(err)
+	}
+	if err := <-bDone; err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(st.Path())
+	if err != nil {
+		t.Fatal(err)
+	}
+	disk := &pb.DaemonSettings{}
+	if err := protojson.Unmarshal(raw, disk); err != nil {
+		t.Fatal(err)
+	}
+	if got := st.Get().DefaultModel; got != disk.DefaultModel {
+		t.Errorf("cache=%q disk=%q", got, disk.DefaultModel)
+	}
+	if disk.DefaultModel != b.DefaultModel {
+		t.Errorf("final settings=%v", disk)
 	}
 }

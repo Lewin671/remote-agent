@@ -88,25 +88,13 @@ func (s *session) precheckIdleSchedule() (pinGen uint64, ok bool) {
 	if pinned {
 		return 0, false
 	}
-	if s.d != nil && s.d.schedulesMgr().HasActiveRunOnSession(id) {
+	if s.d != nil && s.d.schedules.HasActiveRunOnSession(id) {
 		s.mu.Lock()
 		s.activeAt = time.Now()
 		s.mu.Unlock()
 		return 0, false
 	}
 	return pinGen, true
-}
-
-// claimIdleClose runs the unlocked schedule precheck and then claims closing.
-func (s *session) claimIdleClose(ctx context.Context, after time.Duration) bool {
-	if after <= 0 {
-		return false
-	}
-	pinGen, ok := s.precheckIdleSchedule()
-	if !ok {
-		return false
-	}
-	return s.claimIdleCloseLocked(ctx, after, pinGen)
 }
 
 // claimIdleCloseLocked is idleDue under lifecycleMu and ctlMu with the
@@ -161,7 +149,7 @@ func (d *Daemon) startIdleCloseLoop(ctx context.Context) func() {
 				closingMu.Unlock()
 				closers.Go(func() {
 					defer func() { closingMu.Lock(); delete(closing, id); closingMu.Unlock() }()
-					if err := s.killFor(ctx, exitIdle, d.idleCloseAfter()); err != nil {
+					if err := s.killFor(ctx, exitIdle, d.settingsStore.IdleCloseAfter()); err != nil {
 						slog.Warn("close idle CLI", "session", id, "err", errClass(err))
 					}
 				})
@@ -174,8 +162,8 @@ func (d *Daemon) startIdleCloseLoop(ctx context.Context) func() {
 // idleClosures are the sessions idle for longer than the setting. Every
 // open session is looked at, so that busy ones restart their idle clocks.
 func (d *Daemon) idleClosures(ctx context.Context) []*session {
-	after := d.idleCloseAfter()
-	active := d.schedulesMgr().ActiveRunSessions()
+	after := d.settingsStore.IdleCloseAfter()
+	active := d.schedules.ActiveRunSessions()
 	d.mu.Lock()
 	sessions := make([]*session, 0, len(d.sessions))
 	for _, s := range d.sessions {

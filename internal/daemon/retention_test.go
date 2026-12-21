@@ -168,10 +168,6 @@ func newRetentionDaemon(t *testing.T, now time.Time) *Daemon {
 			pb.Agent_AGENT_CODEX: {Bin: "/bin/true"},
 		},
 	})
-	d.schedulesMgr().Edit(func(tasks map[string]*schedule.Task, lateRuns map[string]string) {
-		clear(tasks)
-		clear(lateRuns)
-	})
 	d.retentionNow = func() time.Time { return now }
 	return d
 }
@@ -228,21 +224,23 @@ func TestPruneExitedSessionsRemovesOldAndKeepsProtected(t *testing.T) {
 		id: "prune-terminal-run", exited: true, createdAt: older, endedAt: old,
 	})
 	endedRunAt := old
-	d.scheduleTasksMap()["task-done"] = &schedule.Task{
-		ID:            "task-done",
-		Revision:      1,
-		Status:        "completed",
-		SourceSession: "prune-terminal-run",
-		Runs: []schedule.Run{{
-			ID:              "r1",
-			SessionID:       "prune-terminal-run",
-			Status:          "completed",
-			EndedAt:         &endedRunAt,
-			NotifyOnFinish:  true,
-			Notified:        true,
-			FollowupsClosed: true,
-		}},
-	}
+	editSchedulesDisk(t, d, func(tasks map[string]*schedule.Task) {
+		tasks["task-done"] = &schedule.Task{
+			ID:            "task-done",
+			Revision:      1,
+			Status:        "completed",
+			SourceSession: "prune-terminal-run",
+			Runs: []schedule.Run{{
+				ID:              "r1",
+				SessionID:       "prune-terminal-run",
+				Status:          "completed",
+				EndedAt:         &endedRunAt,
+				NotifyOnFinish:  true,
+				Notified:        true,
+				FollowupsClosed: true,
+			}},
+		}
+	})
 
 	// 2. Protected sessions (must NOT be pruned).
 	protectedIDs := []string{
@@ -339,61 +337,99 @@ func TestPruneExitedSessionsRemovesOldAndKeepsProtected(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	var lateSess *session
 	for _, id := range []string{
 		"keep-sched-source", "keep-sched-scoped", "keep-sched-anchor", "keep-sched-resume",
 		"keep-sched-active", "keep-sched-active-notify", "keep-sched-pending-notify",
 		"keep-sched-pending-notify-fallback", "keep-sched-followup", "keep-sched-late-run",
 	} {
-		seedRetentionSession(t, d, retentionSeedOpts{id: id, exited: true, createdAt: older, endedAt: old})
+		s := seedRetentionSession(t, d, retentionSeedOpts{id: id, exited: true, createdAt: older, endedAt: old})
+		if id == "keep-sched-late-run" {
+			lateSess = s
+		}
 	}
-	d.scheduleTasksMap()["task-refs"] = &schedule.Task{
-		ID:            "task-refs",
-		Revision:      1,
-		Status:        "scheduled",
-		SourceSession: "keep-sched-source",
-		ScopedSession: "keep-sched-scoped",
-		AnchorSession: "keep-sched-anchor",
-		Spec:          schedule.Spec{Target: schedule.Target{Type: "resume_session", Session: "keep-sched-resume"}},
+	// Populate a genuine in-memory lateRun for keep-sched-late-run via the real
+	// UNCONFIRMED event path, then convert the task to a terminal cancelled state
+	// on disk (Load preserves lateRuns) alongside the other protected fixtures.
+	lateSpec, _ := json.Marshal(schedule.Spec{
+		Title:   "Late",
+		Message: "Late run",
+		Trigger: schedule.Trigger{Type: "after_turn"},
+		Target:  schedule.Target{Type: "resume_session", Session: "keep-sched-late-run"},
+	})
+	lateRaw, err := d.scheduleCommand(&pb.ScheduleRequest{Operation: "create", SessionId: "keep-sched-late-run", SpecJson: lateSpec}, originLocal)
+	if err != nil {
+		t.Fatal(err)
 	}
-	d.scheduleTasksMap()["task-terminal-active"] = &schedule.Task{
-		ID:       "task-terminal-active",
-		Revision: 1,
-		Status:   "cancelled",
-		Active: &schedule.Run{
-			ID:                    "act-1",
-			SessionID:             "keep-sched-active",
-			NotificationSessionID: "keep-sched-active-notify",
-			Status:                "running",
-		},
-		Runs: []schedule.Run{
-			{
-				ID:                    "run-notify",
-				SessionID:             "keep-sched-pending-notify",
-				NotificationSessionID: "keep-sched-pending-notify-fallback",
-				Status:                "completed",
-				EndedAt:               &endedRunAt,
-				NotifyOnFinish:        true,
-				Notified:              false,
-				FollowupsClosed:       true,
-			},
-			{
-				ID:              "run-followup",
-				SessionID:       "keep-sched-followup",
-				Status:          "completed",
-				EndedAt:         &endedRunAt,
-				MessageSeen:     true,
-				FollowupsClosed: false,
-			},
-			{
-				ID:              "run-late",
-				SessionID:       "keep-sched-late-run",
-				Status:          "uncertain",
-				EndedAt:         &endedRunAt,
-				FollowupsClosed: true,
-			},
-		},
+	var lateTask schedule.Task
+	if err := json.Unmarshal(lateRaw, &lateTask); err != nil {
+		t.Fatal(err)
 	}
-	d.scheduleLateRunsMap()["task-terminal-active"] = "run-late"
+	lateRunID := "run-late"
+	editSchedulesDisk(t, d, func(tasks map[string]*schedule.Task) {
+		lt := tasks[lateTask.ID]
+		lt.Status = "queued"
+		lt.NextRunAt = nil
+		lt.Active = &schedule.Run{ID: lateRunID, RequestID: "req-late", SessionID: "keep-sched-late-run", Status: "queued", AfterSeq: lateSess.log.LastSeq()}
+	})
+	if err := lateSess.log.Append("keep-sched-late-run", []*pb.Event{{Kind: &pb.Event_InputState{InputState: &pb.InputState{RequestId: "req-late", Status: pb.InputStatus_INPUT_STATUS_UNCONFIRMED}}}}, "", 0); err != nil {
+		t.Fatal(err)
+	}
+	d.prepareScheduledDispatches(now)
+	editSchedulesDisk(t, d, func(tasks map[string]*schedule.Task) {
+		lt := tasks[lateTask.ID]
+		lt.Status = "cancelled"
+		lt.SourceSession = ""
+		lt.AnchorSession = ""
+		lt.Spec.Target = schedule.Target{Type: "new_session", Cwd: t.TempDir()}
+		lt.Runs = []schedule.Run{{
+			ID:              lateRunID,
+			SessionID:       "keep-sched-late-run",
+			Status:          "uncertain",
+			EndedAt:         &endedRunAt,
+			FollowupsClosed: true,
+		}}
+		tasks["task-refs"] = &schedule.Task{
+			ID:            "task-refs",
+			Revision:      1,
+			Status:        "scheduled",
+			SourceSession: "keep-sched-source",
+			ScopedSession: "keep-sched-scoped",
+			AnchorSession: "keep-sched-anchor",
+			Spec:          schedule.Spec{Target: schedule.Target{Type: "resume_session", Session: "keep-sched-resume"}},
+		}
+		tasks["task-terminal-active"] = &schedule.Task{
+			ID:       "task-terminal-active",
+			Revision: 1,
+			Status:   "cancelled",
+			Active: &schedule.Run{
+				ID:                    "act-1",
+				SessionID:             "keep-sched-active",
+				NotificationSessionID: "keep-sched-active-notify",
+				Status:                "running",
+			},
+			Runs: []schedule.Run{
+				{
+					ID:                    "run-notify",
+					SessionID:             "keep-sched-pending-notify",
+					NotificationSessionID: "keep-sched-pending-notify-fallback",
+					Status:                "completed",
+					EndedAt:               &endedRunAt,
+					NotifyOnFinish:        true,
+					Notified:              false,
+					FollowupsClosed:       true,
+				},
+				{
+					ID:              "run-followup",
+					SessionID:       "keep-sched-followup",
+					Status:          "completed",
+					EndedAt:         &endedRunAt,
+					MessageSeen:     true,
+					FollowupsClosed: false,
+				},
+			},
+		}
+	})
 
 	pruned, freed := d.pruneExitedSessions(context.Background())
 	if pruned != 3 {

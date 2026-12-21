@@ -144,7 +144,7 @@ func TestFileHashCannotCompleteAnotherBeginGeneration(t *testing.T) {
 			if got.status != nil || !errors.As(got.err, &conflict) || connect.CodeOf(got.err) != connect.CodeFailedPrecondition {
 				t.Fatalf("old hash completed replacement generation: status=%v err=%v", got.status, got.err)
 			}
-			current, err := u.LoadTransfer(tid)
+			current, err := u.loadTransfer(tid)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -230,7 +230,7 @@ func TestImageStreamingCommitStripsMetadataWithoutLockAndRejectsGenerationConfli
 	if got.err != nil || got.st.GetImageId() == "" || got.st.Width != 16 || got.st.Height != 12 {
 		t.Fatalf("image commit failed: %v %v", got.st, got.err)
 	}
-	tr, err := u.LoadTransfer(tid)
+	tr, err := u.loadTransfer(tid)
 	if err != nil {
 		t.Fatal(err)
 	}

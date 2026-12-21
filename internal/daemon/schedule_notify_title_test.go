@@ -27,15 +27,20 @@ func TestScheduledNotifyTitleUsesExecutionSource(t *testing.T) {
 					// The task name exceeds the push title limit, exercising rune clipping.
 					spec.Title = strings.Repeat("任务", 40)
 					task := createTask(t, h, spec, "")
-					// Launch is simulated; reservation and durable input admission are real.
-					if target == "new_session" {
-						h.d.scheduleTasksMap()[task.ID].Spec.Target = schedule.Target{Type: target, Cwd: h.dir, Agent: "codex", Mode: "auto"}
-					}
 					now := time.Now()
+					// Launch is simulated; reservation and durable input admission are real.
+					if target == "new_session" || !manual {
+						editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
+							if target == "new_session" {
+								tasks[task.ID].Spec.Target = schedule.Target{Type: target, Cwd: h.dir, Agent: "codex", Mode: "auto"}
+							}
+							if !manual {
+								tasks[task.ID].NextRunAt = &now
+							}
+						})
+					}
 					if manual {
 						requestManual(t, h, task.ID)
-					} else {
-						h.d.scheduleTasksMap()[task.ID].NextRunAt = &now
 					}
 					pending := h.d.prepareScheduledDispatches(now.Add(time.Second))
 					if len(pending) != 1 {
@@ -120,8 +125,10 @@ func TestFinishNotificationTitleIsTaskNameForBothTargets(t *testing.T) {
 			h := scheduleHarness(t)
 			defer h.s.log.Close()
 			task := startScheduledTurn(t, h)
-			run := h.d.scheduleTasksMap()[task.ID].Active
-			run.TargetType, run.TaskTitle = target, "Dispatch task name"
+			editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
+				run := tasks[task.ID].Active
+				run.TargetType, run.TaskTitle = target, "Dispatch task name"
+			})
 			if err := h.s.rename("Different conversation title"); err != nil {
 				t.Fatal(err)
 			}

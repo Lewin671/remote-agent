@@ -128,7 +128,7 @@ func TestAcceptedSendDiskFullKeepsUncertainOutcome(t *testing.T) {
 
 func TestPausedCleanupStillReclaimsPendingDisplays(t *testing.T) {
 	d := New(t.TempDir(), Config{})
-	st := d.uploadsMgr().OpenImageStore(d.sessionDir("fixture"))
+	st := d.uploads.OpenImageStore(d.sessionDir("fixture"))
 	d.sessions["fixture"] = &session{images: st}
 	f := imageFound(t, 130, 80)
 	st.Process(f, "")
@@ -137,7 +137,7 @@ func TestPausedCleanupStillReclaimsPendingDisplays(t *testing.T) {
 		t.Fatal("missing pending image")
 	}
 	st.Paused = func() bool { return true }
-	if n, e := d.trimImageCache(0); e != nil || n != 0 {
+	if n, e := d.uploads.TrimImageCache(0); e != nil || n != 0 {
 		t.Fatal("cleanup failed while deferred", n, e)
 	}
 	for _, path := range []string{st.DisplayPath(id), st.PreviewPath(id)} {

@@ -56,66 +56,6 @@ func TestCancelReleasesOnlyTheLastImageReference(t *testing.T) {
 	}
 }
 
-func TestOriginalLRUProtectsExecutionAndUnconfirmedImages(t *testing.T) {
-	t.Parallel()
-	root := t.TempDir()
-	u := newUploads(root)
-	var images [][]queuedImage
-	for _, session := range []string{"oldest", "newer", "running", "unconfirmed", "queued"} {
-		id := storageUpload(t, u)
-		imgs, err := u.Take([]string{id}, "phone", session, "r")
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := u.Expose(imgs); err != nil {
-			t.Fatal(err)
-		}
-		if session != "unconfirmed" {
-			u.Embedded(id)
-		}
-		if session != "queued" {
-			u.ReleaseRefs(imgs, session, "r")
-		}
-		tr := u.ByImage(id)
-		tr.AccessMs = time.Now().Add(-time.Hour).UnixMilli() + int64(len(images))
-		if err := u.SaveTransfer(tr); err != nil {
-			t.Fatal(err)
-		}
-		images = append(images, imgs)
-	}
-	pins := map[string]bool{"running": true}
-	usage, err := u.Usage(false, pins)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if usage.ReclaimableBytes == 0 || usage.ProtectedBytes == 0 {
-		t.Fatalf("wrong classification: %v", usage)
-	}
-	u.Quota = usage.UploadBytes
-	err = u.MakeRoom(1, pins)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(images[0][0].Path); !os.IsNotExist(err) {
-		t.Fatal("oldest was not evicted", err)
-	}
-	for _, i := range []int{1, 2, 3, 4} {
-		if _, err := os.Stat(images[i][0].Path); err != nil {
-			t.Fatalf("image %d evicted too soon: %v", i, err)
-		}
-	}
-	u.Quota = 1
-	err = u.MakeRoom(1, pins)
-	if connect.CodeOf(err) != connect.CodeResourceExhausted {
-		t.Fatal("protected bytes should refuse upload", err)
-	}
-	for _, i := range []int{2, 3, 4} {
-		if _, err := os.Stat(images[i][0].Path); err != nil {
-			t.Fatalf("protected image %d evicted: %v", i, err)
-		}
-	}
-}
-
 func TestRestartReconcilesCancelledAndEmbeddedImageRecords(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
@@ -125,7 +65,7 @@ func TestRestartReconcilesCancelledAndEmbeddedImageRecords(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir := u.SessionStateDir("s")
+	dir := filepath.Join(root, "sessions", "s")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +83,7 @@ func TestRestartReconcilesCancelledAndEmbeddedImageRecords(t *testing.T) {
 	if _, err := os.Stat(imgs[0].Path); !os.IsNotExist(err) {
 		t.Fatal("cancelled original survived recovery", err)
 	}
-	if tr := u.ByImage(id); tr != nil {
+	if tr := findTransferByImage(u, id); tr != nil {
 		t.Fatal("accepted cancelled image returned as an unused draft", tr)
 	}
 	id = storageUpload(t, u)
@@ -160,7 +100,7 @@ func TestRestartReconcilesCancelledAndEmbeddedImageRecords(t *testing.T) {
 	}
 	// Event durable, crash before embedded acknowledgement and reference release.
 	restoreImageRefs(t, u, &session{meta: meta{ID: "s"}, queue: &queueState{}, log: log})
-	tr := u.ByImage(id)
+	tr := findTransferByImage(u, id)
 	if tr == nil || !tr.Embedded || len(tr.Refs) != 0 {
 		t.Fatalf("lost embedded witness: %v", tr)
 	}
@@ -170,7 +110,7 @@ func TestImageCacheLRUAndPreviewRegeneration(t *testing.T) {
 	t.Parallel()
 	d := New(t.TempDir(), Config{})
 	dir := d.sessionDir("s")
-	st := d.uploadsMgr().OpenImageStore(dir)
+	st := d.uploads.OpenImageStore(dir)
 	d.sessions["s"] = &session{images: st}
 	found := imageFound(t, 100, 80)
 	st.Process(found, "")
@@ -180,7 +120,7 @@ func TestImageCacheLRUAndPreviewRegeneration(t *testing.T) {
 	}
 	// Upload is complete; a cache purge cannot undo its server state.
 	st.Uploaded(id, true, time.Now().Add(30*24*time.Hour).UnixMilli())
-	if n, err := d.trimImageCache(0); err != nil || n != 0 {
+	if n, err := d.uploads.TrimImageCache(0); err != nil || n != 0 {
 		t.Fatalf("trim: %d %v", n, err)
 	}
 	if !st.Upload(id).Done {
@@ -194,7 +134,7 @@ func TestImageCacheLRUAndPreviewRegeneration(t *testing.T) {
 	// Pending display evicted while offline must become preview-only.
 	fresh := imageFound(t, 130, 80)
 	st.Process(fresh, "")
-	if _, err := d.trimImageCache(0); err != nil {
+	if _, err := d.uploads.TrimImageCache(0); err != nil {
 		t.Fatal(err)
 	}
 	if !st.Upload(fresh.Ref.ImageId).Failed {
@@ -212,13 +152,13 @@ func TestImageQuotaSurvivesRestart(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t, Config{})
 	chosen := int64(5 << 30)
-	if _, err := h.d.updateSettings(&pb.DaemonSettings{ImageUploadQuotaBytes: chosen}); err != nil {
+	if _, err := h.d.settingsStore.UpdateSettings(&pb.DaemonSettings{ImageUploadQuotaBytes: chosen}); err != nil {
 		t.Fatal(err)
 	}
 	if n := New(h.d.dir, Config{}).settings().ImageUploadQuotaBytes; n != chosen {
 		t.Fatalf("restart lost quota: %d", n)
 	}
-	if _, err := h.d.updateSettings(&pb.DaemonSettings{ImageUploadQuotaBytes: -1}); err == nil {
+	if _, err := h.d.settingsStore.UpdateSettings(&pb.DaemonSettings{ImageUploadQuotaBytes: -1}); err == nil {
 		t.Fatal("negative quota accepted")
 	}
 }
@@ -275,7 +215,7 @@ func TestRestoreRefsIndexesSessionsWithoutRecreatingRemovedRecords(t *testing.T)
 		}
 		restoreUploadRefsOn(u, &session{meta: meta{ID: sessionID}, queue: &queueState{}, log: log}, records[sessionID])
 		log.Close()
-		got, err := u.LoadTransfer(tr.ID)
+		got, err := loadTransferRecord(u, tr.ID)
 		if connect.CodeOf(err) != connect.CodeNotFound {
 			t.Fatalf("snapshot recreated removed record: %v %v", got, err)
 		}

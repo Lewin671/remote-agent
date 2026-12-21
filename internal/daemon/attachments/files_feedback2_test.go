@@ -38,9 +38,9 @@ func TestFailedReverseMoveRetainsOwnerUntilRestartRecovery(t *testing.T) {
 					id = uploadFile(t, u, "recover.bin", []byte("recoverable"))
 					fileIDs = []string{id}
 				}
-				tr := u.ByFile(id)
+				tr := u.findByFile(id)
 				if image {
-					tr = u.ByImage(id)
+					tr = u.findByImage(id)
 				}
 				original := u.pending(tr.relativeName())
 				sessionPath := filepath.Join(u.SessionDir("s"), filepath.Base(original))
@@ -69,7 +69,7 @@ func TestFailedReverseMoveRetainsOwnerUntilRestartRecovery(t *testing.T) {
 				if _, err := u.TakeUploads(imageIDs, fileIDs, "phone", "s", "rejected"); !errors.Is(err, failure) {
 					t.Fatal(err)
 				}
-				retained, err := u.LoadTransfer(tr.ID)
+				retained, err := u.loadTransfer(tr.ID)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -98,7 +98,7 @@ func TestFailedReverseMoveRetainsOwnerUntilRestartRecovery(t *testing.T) {
 				}
 				restarted := newTestUploads(u.root)
 				restarted.Reconcile()
-				restored, err := restarted.LoadTransfer(tr.ID)
+				restored, err := restarted.loadTransfer(tr.ID)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -183,14 +183,14 @@ func TestReleaseVanishedFileDoesNotLeavePermanentSessionOwnership(t *testing.T) 
 				t.Fatal(err)
 			}
 			if returning {
-				tr := u.ByFile(id)
+				tr := u.findByFile(id)
 				tr.Returning = true
-				if err := u.SaveTransfer(tr); err != nil {
+				if err := u.saveTransfer(tr); err != nil {
 					t.Fatal(err)
 				}
 			}
 			u.Release("unfinished")
-			tr := u.ByFile(id)
+			tr := u.findByFile(id)
 			if tr == nil || tr.Session != "" || tr.Returning || len(tr.Refs) != 0 {
 				t.Fatalf("vanished file retains owner: %+v", tr)
 			}
@@ -211,14 +211,14 @@ func TestPendingReturnKeepsExactFilename(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tr := u.ByFile(id)
+	tr := u.findByFile(id)
 	tr.Returning = true
 	tr.Refs = map[string]bool{"rejected-before-crash": true}
-	if err := u.SaveTransfer(tr); err != nil {
+	if err := u.saveTransfer(tr); err != nil {
 		t.Fatal(err)
 	}
 	u.Reconcile()
-	restored := u.ByFile(id)
+	restored := u.findByFile(id)
 	if restored.Session != "" || len(restored.Refs) != 0 || !strings.HasSuffix(u.pending(restored.relativeName()), "报告+数据.csv") {
 		t.Fatal("filename changed during recovery")
 	}
@@ -236,10 +236,10 @@ func TestRetryCannotAcceptWhileRejectedClaimIsStillReturning(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tr := u.ByFile(id)
+	tr := u.findByFile(id)
 	tr.Returning = true
 	tr.Refs = nil
-	if err := u.SaveTransfer(tr); err != nil {
+	if err := u.saveTransfer(tr); err != nil {
 		t.Fatal(err)
 	}
 	failure := errors.New("pending directory unavailable")
@@ -260,7 +260,7 @@ func TestRetryCannotAcceptWhileRejectedClaimIsStillReturning(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tr = u.ByFile(id)
+	tr = u.findByFile(id)
 	if tr.Session != "next" || tr.Returning || !next.Files[0].NewClaim {
 		t.Fatalf("retry retained old return intent: %+v", tr)
 	}

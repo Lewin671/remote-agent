@@ -31,10 +31,10 @@ func completedUpload(t *testing.T, image bool, name string, data []byte) func(*t
 	var f completedUploadFixture
 	if image {
 		f.images = []string{storageUpload(t, u)}
-		f.record = u.ByImage(f.images[0])
+		f.record = findTransferByImage(u, f.images[0])
 	} else {
 		f.files = []string{uploadFile(t, u, name, data)}
-		f.record = u.ByFile(f.files[0])
+		f.record = findTransferByFile(u, f.files[0])
 	}
 	var err error
 	f.bytes, err = os.ReadFile(u.PendingPath(f.record.RelativeName()))
@@ -47,7 +47,7 @@ func completedUpload(t *testing.T, image bool, name string, data []byte) func(*t
 			t.Fatal(err)
 		}
 		result := f
-		record, err := target.LoadTransfer(f.record.ID)
+		record, err := loadTransferRecord(target, f.record.ID)
 		result.record = record
 		if err != nil {
 			t.Fatal(err)

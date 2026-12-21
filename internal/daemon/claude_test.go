@@ -169,10 +169,10 @@ func TestInstalledAgentsAndClaudeDefaults(t *testing.T) {
 	if a := d.MachineMeta().Agents; len(a) != 2 || a[1].Agent != pb.Agent_AGENT_CLAUDE {
 		t.Fatalf("agents %v", a)
 	}
-	if _, err := h.d.updateSettings(&pb.DaemonSettings{Claude: &pb.AgentDefaults{Effort: "ultra"}}); err == nil {
+	if _, err := h.d.settingsStore.UpdateSettings(&pb.DaemonSettings{Claude: &pb.AgentDefaults{Effort: "ultra"}}); err == nil {
 		t.Fatal("accepted an effort Claude Code does not have")
 	}
-	if _, err := h.d.updateSettings(&pb.DaemonSettings{DefaultModel: "gpt-6-luna", Claude: &pb.AgentDefaults{Model: "haiku", Mode: pb.ApprovalMode_APPROVAL_MODE_ASK}}); err != nil {
+	if _, err := h.d.settingsStore.UpdateSettings(&pb.DaemonSettings{DefaultModel: "gpt-6-luna", Claude: &pb.AgentDefaults{Model: "haiku", Mode: pb.ApprovalMode_APPROVAL_MODE_ASK}}); err != nil {
 		t.Fatal(err)
 	}
 	clAg, _ := h.d.knownAgent(pb.Agent_AGENT_CLAUDE)

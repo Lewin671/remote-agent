@@ -111,13 +111,15 @@ func TestMCPRunAndResumeRecheckMinimumIntervals(t *testing.T) {
 					t.Fatal(err)
 				}
 				task := decodeScopedTask(t, raw)
-				old := h.d.scheduleTasksMap()[task.ID]
-				old.Spec.Trigger.IntervalSeconds = 1
-				if typ == "after_turn" {
-					old.Spec.Trigger.IntervalSeconds = 0
-					old.Spec.Trigger.DelaySeconds = 1
-				}
-				old.Status = "paused"
+				editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
+					old := tasks[task.ID]
+					old.Spec.Trigger.IntervalSeconds = 1
+					if typ == "after_turn" {
+						old.Spec.Trigger.IntervalSeconds = 0
+						old.Spec.Trigger.DelaySeconds = 1
+					}
+					old.Status = "paused"
+				})
 				if _, err := scopedSchedule(t, h, op, task.ID, nil); connect.CodeOf(err) != connect.CodePermissionDenied {
 					t.Fatalf("%s allowed short interval: %v", op, err)
 				}
@@ -240,12 +242,14 @@ func TestMCPDispatchReportsMinimumIntervalReason(t *testing.T) {
 			t.Fatal(err)
 		}
 		task := decodeScopedTask(t, raw)
-		state := h.d.scheduleTasksMap()[task.ID]
-		if typ == "interval" {
-			state.Spec.Trigger.IntervalSeconds = 1
-		} else {
-			state.Spec.Trigger.DelaySeconds = 1
-		}
+		editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
+			state := tasks[task.ID]
+			if typ == "interval" {
+				state.Spec.Trigger.IntervalSeconds = 1
+			} else {
+				state.Spec.Trigger.DelaySeconds = 1
+			}
+		})
 		h.d.tickSchedules(task.NextRunAt.Add(time.Second))
 		got := readTask(t, h.d, task.ID)
 		if got.Status != "paused" || got.Reason != "agent_schedule_interval_below_minimum" || got.Dispatches != 0 {
@@ -263,7 +267,9 @@ func TestFollowupSurvivesLaterSkippedRun(t *testing.T) {
 		spec := taskSpec(schedule.Trigger{Type: "calendar", Time: "08:00", Timezone: "UTC"})
 		spec.LateSeconds = 60
 		task := createTask(t, h, spec, "")
-		h.d.scheduleTasksMap()[task.ID].NextRunAt = &now
+		editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
+			tasks[task.ID].NextRunAt = &now
+		})
 		h.d.tickSchedules(now)
 		run := readTask(t, h.d, task.ID).Active
 		completeTask(h, run, now)
@@ -274,12 +280,10 @@ func TestFollowupSurvivesLaterSkippedRun(t *testing.T) {
 			t.Fatalf("no real skip: %+v", got)
 		}
 		if terminal {
-			h.d.scheduleTasksMap()[task.ID].Status = "completed"
-		}
-		if err := h.d.saveSchedulesLocked(); err != nil {
-			t.Fatal(err)
-		}
-		if err := h.d.loadSchedules(); err != nil {
+			editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
+				tasks[task.ID].Status = "completed"
+			})
+		} else if err := h.d.loadSchedules(); err != nil {
 			t.Fatal(err)
 		}
 		h.s.emit(&pb.Event{TurnId: "follow", Kind: &pb.Event_TurnStarted{TurnStarted: &pb.TurnStarted{}}})

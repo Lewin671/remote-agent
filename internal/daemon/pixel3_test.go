@@ -45,7 +45,7 @@ func TestReadOnlySettingsAndUploadQueriesDoNotRunFilesystemCleanup(t *testing.T)
 		t.Fatal(err)
 	}
 	record := &transfer{ID: "0123456789abcdef0123456789abcdef", Device: "local", Total: 1024, UpdatedMs: time.Now().Add(-partialTTL - time.Second).UnixMilli()}
-	if err := u.SaveTransfer(record); err != nil {
+	if err := saveTransferRecord(u, record); err != nil {
 		t.Fatal(err)
 	}
 	part := u.PartialPath(record.ID) + ".part"

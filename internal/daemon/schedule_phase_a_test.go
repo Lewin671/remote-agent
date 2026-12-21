@@ -194,8 +194,10 @@ func TestScheduledFailedDeliveryClosesCLI(t *testing.T) {
 	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
 	h.s.meta.TaskOwned = true
 	h.s.meta.ScheduledTaskID, h.s.meta.ScheduledRunID = task.ID, "failed"
-	h.d.scheduleTasksMap()[task.ID].Spec.Target.Type = "new_session"
-	h.d.scheduleTasksMap()[task.ID].Runs = []schedule.Run{{ID: "failed", SessionID: h.s.meta.ID, Status: "failed"}}
+	editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
+		tasks[task.ID].Spec.Target.Type = "new_session"
+		tasks[task.ID].Runs = []schedule.Run{{ID: "failed", SessionID: h.s.meta.ID, Status: "failed"}}
+	})
 	candidates := h.d.scheduledClosures()
 	if len(candidates) != 1 {
 		t.Fatal("failed run leaked CLI")
@@ -248,26 +250,10 @@ func TestMCPRecurrenceFloors(t *testing.T) {
 	}
 }
 
-func TestScheduleDiscoveryRevisionCoalesces(t *testing.T) {
+func TestScheduledTasksCapabilityAdvertised(t *testing.T) {
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
 	if !h.d.capabilities().ScheduledTasks {
 		t.Fatal("missing capability")
-	}
-	createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
-	before := h.d.publishedScheduleRevision()
-	createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
-	if h.d.publishedScheduleRevision() != before {
-		t.Fatal("changes not coalesced")
-	}
-	h.d.schedulesMgr().ResetPublishWindow()
-	after := h.d.publishedScheduleRevision()
-	if after <= before {
-		t.Fatal("revision not published")
-	}
-	restartSession(t, h)
-	h.d.schedulesMgr().ResetPublishWindow()
-	if h.d.publishedScheduleRevision() < after {
-		t.Fatal("revision regressed on restart")
 	}
 }

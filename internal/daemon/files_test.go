@@ -234,13 +234,13 @@ func TestFilesAcceptanceLifetimeQuotaAndRecovery(t *testing.T) {
 	}
 	// Restart reference restoration and cleanup cannot discard session files,
 	// even without refs or an embedded image witness and after TTL expires.
-	h.d.restoreUploadRefs(h.s, []*transfer{u.ByFile(id)})
+	restoreUploadRefsOn(h.d.uploads, h.s, []*transfer{findTransferByFile(u, id)})
 	u.ReleaseFiles(all.Files, h.s.meta.ID, "r")
-	tr := u.ByFile(id)
+	tr := findTransferByFile(u, id)
 	tr.CompletedMs = time.Now().Add(-48 * time.Hour).UnixMilli()
 	tr.Embedded = true
 	tr.AccessMs = tr.CompletedMs
-	u.SaveTransfer(tr)
+	saveTransferRecord(u, tr)
 	usage, err := u.Usage(true, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -252,12 +252,12 @@ func TestFilesAcceptanceLifetimeQuotaAndRecovery(t *testing.T) {
 		t.Fatal("cleanup deleted file", err)
 	}
 	h.d.sessions[h.s.meta.ID] = h.s
-	snap, err := h.d.imageStorageSnapshot(context.Background())
+	snap, err := h.d.uploads.UsageSnapshot(context.Background())
 	if err != nil || snap.ProtectedBytes < int64(len(data)) {
 		t.Fatalf("snapshot: %v %v", snap, err)
 	}
-	u.Limits = nil
-	u.Quota = 1
+	setTestUploadQuota(h.d, 1)
+	u = h.d.uploads
 	if _, err := u.Begin(&pb.BeginBlobWriteRequest{TransferId: newID(16), Target: fileTarget("new.txt"), TotalBytes: 1, Sha256: make([]byte, 32)}, "phone"); connect.CodeOf(err) != connect.CodeResourceExhausted {
 		t.Fatal(err)
 	}
@@ -387,10 +387,10 @@ func TestFileReconcileInterruptedMove(t *testing.T) {
 	root := t.TempDir()
 	u := newUploads(root)
 	id := uploadFile(t, u, "a.zip", []byte("ZIP"))
-	tr := u.ByFile(id)
+	tr := findTransferByFile(u, id)
 	tr.Session = "s"
 	tr.Refs = map[string]bool{"r": true}
-	if err := u.SaveTransfer(tr); err != nil {
+	if err := saveTransferRecord(u, tr); err != nil {
 		t.Fatal(err)
 	}
 	u.Reconcile()
@@ -422,9 +422,9 @@ func TestFileExpiryAndMixedAcceptanceRollback(t *testing.T) {
 	root := t.TempDir()
 	u := newUploads(root)
 	fileID := uploadFile(t, u, "unused.csv", []byte("hello"))
-	tr := u.ByFile(fileID)
+	tr := findTransferByFile(u, fileID)
 	tr.CompletedMs = time.Now().Add(-unusedTTL - time.Second).UnixMilli()
-	if err := u.SaveTransfer(tr); err != nil {
+	if err := saveTransferRecord(u, tr); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := u.Status(context.Background(), tr.ID, "phone"); connect.CodeOf(err) != connect.CodeNotFound {
@@ -442,7 +442,7 @@ func TestFileExpiryAndMixedAcceptanceRollback(t *testing.T) {
 	if _, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: id, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk([]byte("abcdef"))}, "phone"); err != nil {
 		t.Fatal(err)
 	}
-	part, err := u.LoadTransfer(id)
+	part, err := loadTransferRecord(u, id)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -450,12 +450,12 @@ func TestFileExpiryAndMixedAcceptanceRollback(t *testing.T) {
 	if _, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: id, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk([]byte("abcdef"))}, "phone"); err != nil {
 		t.Fatal(err)
 	}
-	part, _ = u.LoadTransfer(id)
+	part, _ = loadTransferRecord(u, id)
 	if part.UpdatedMs != updated {
 		t.Fatal("duplicate chunk extended TTL")
 	}
 	part.UpdatedMs = time.Now().Add(-partialTTL - time.Second).UnixMilli()
-	u.SaveTransfer(part)
+	saveTransferRecord(u, part)
 	u.GC(time.Now())
 	if _, err := os.Stat(u.PartialPath(id) + ".part"); !os.IsNotExist(err) {
 		t.Fatal("partial file did not expire")
@@ -471,7 +471,7 @@ func TestFileExpiryAndMixedAcceptanceRollback(t *testing.T) {
 	if err := u.CheckUploads([]string{image}, []string{fileID}, "phone"); err != nil {
 		t.Fatal("acceptance rollback did not return all uploads", err)
 	}
-	os.Remove(u.PendingPath(u.ByFile(fileID).RelativeName()))
+	os.Remove(u.PendingPath(findTransferByFile(u, fileID).RelativeName()))
 	if err := u.CheckUploads(nil, []string{fileID}, "phone"); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatal("missing bytes passed pre-launch check", err)
 	}
