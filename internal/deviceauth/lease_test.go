@@ -356,3 +356,45 @@ func TestInstallWithLeaseAtomicAndFallback(t *testing.T) {
 		t.Fatalf("reopened head epoch = %d after lease ErrStorage fallback, want %d", reopened2.HeadEpoch(), s4.Core.Epoch)
 	}
 }
+
+func TestOpenEndpointDropsRetiredV3LeaseOnDisk(t *testing.T) {
+	g, pin, ed, x, _ := testGenesis(t)
+	mlkemSeed, _ := testMLKemForEdSeed(ed.Seed())
+	path := filepath.Join(t.TempDir(), "security-v4.db")
+	ep, err := InitEndpointPQ(path, pin, []devicesec.State{g}, []*devicesec.RecoveryStatement{nil}, g.Core.AuthorityID, ed.Seed(), x, mlkemSeed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Inject a retired v3 lease directly into SQLite (as left behind if lease
+	// installation failed after persisting a v4 head before upgrading the binary).
+	gh, _ := g.Hash()
+	e := devicesec.Encoder{B: []byte("ra3/lease\x00")}
+	e.Raw(g.Core.Domain[:])
+	e.Raw(gh[:])
+	e.U64(g.Core.IssuedAt)
+	e.U64(g.Core.IssuedAt + devicesec.Lease)
+	sig := ed25519.Sign(ed, e.B)
+	var v3LeaseRaw devicesec.Encoder
+	v3LeaseRaw.LP(e.B)
+	v3LeaseRaw.LP(sig)
+	if _, err := ep.db.Exec(`INSERT OR REPLACE INTO lease (id, certificate) VALUES (1, ?)`, v3LeaseRaw.B); err != nil {
+		t.Fatal(err)
+	}
+	ep.Close()
+
+	reopened, err := OpenEndpoint(path)
+	if err != nil {
+		t.Fatalf("OpenEndpoint failed when retired v3 lease was on disk: %v", err)
+	}
+	defer reopened.Close()
+	if reopened.Lease() != nil {
+		t.Fatalf("expected retired v3 lease to be dropped, got %+v", reopened.Lease())
+	}
+	fresh, err := testBuildLease(g, ed, g.Core.IssuedAt+1000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := reopened.InstallLease(fresh, fresh.IssuedAt); err != nil {
+		t.Fatalf("InstallLease after dropping retired v3 lease: %v", err)
+	}
+}

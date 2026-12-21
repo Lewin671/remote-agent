@@ -35,17 +35,17 @@ const ProjectPrefsObjectID = "project-prefs"
 // Actor holds a deterministic Ed25519 + X25519 + ML-KEM-768 + ML-DSA-65 identity
 // for a test client or machine.
 type Actor struct {
-	ID            string
-	Ed            ed25519.PrivateKey
-	EdPub         ed25519.PublicKey
-	X             *ecdh.PrivateKey
-	XPub          [32]byte
-	MLKemSeed     []byte
-	MLKemPub      []byte
-	MLKemPubHash  devicesec.Hash
-	MLDSASeed     []byte
-	MLDSAPub      []byte
-	MLDSAPubHash  devicesec.Hash
+	ID           string
+	Ed           ed25519.PrivateKey
+	EdPub        ed25519.PublicKey
+	X            *ecdh.PrivateKey
+	XPub         [32]byte
+	MLKemSeed    []byte
+	MLKemPub     []byte
+	MLKemPubHash devicesec.Hash
+	MLDSASeed    []byte
+	MLDSAPub     []byte
+	MLDSAPubHash devicesec.Hash
 }
 
 func newActor(t testing.TB, tag byte) Actor {

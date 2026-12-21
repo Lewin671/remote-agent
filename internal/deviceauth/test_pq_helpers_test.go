@@ -19,12 +19,12 @@ type testPQKeyEntry struct {
 }
 
 var (
-	testPQMu         sync.Mutex
-	testMLKemByHash  = map[devicesec.Hash]testPQKeyEntry{}
-	testMLKemByID    = map[string]testPQKeyEntry{}
-	testMLDSAByHash  = map[devicesec.Hash]testPQKeyEntry{}
-	testMLDSAByID    = map[string]testPQKeyEntry{}
-	testEdByID       = map[string]ed25519.PrivateKey{}
+	testPQMu        sync.Mutex
+	testMLKemByHash = map[devicesec.Hash]testPQKeyEntry{}
+	testMLKemByID   = map[string]testPQKeyEntry{}
+	testMLDSAByHash = map[devicesec.Hash]testPQKeyEntry{}
+	testMLDSAByID   = map[string]testPQKeyEntry{}
+	testEdByID      = map[string]ed25519.PrivateKey{}
 )
 
 func testMLKemForEdSeed(edSeed []byte) (seed, pub []byte) {

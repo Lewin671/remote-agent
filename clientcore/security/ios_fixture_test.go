@@ -16,16 +16,16 @@ import (
 var updateIOSHomeFixture = flag.Bool("update-ios-home-fixture", false, "regenerate ios/testdata/home-project-v4.json")
 
 type iosHomeProjectFixture struct {
-	Server        string   `json:"server"`
-	NowMs         int64    `json:"nowMs"`
-	AccountID     string   `json:"accountId"`
-	Domain        []byte   `json:"domain"`
-	Epoch         uint64   `json:"epoch"`
-	ContentEpoch  uint64   `json:"contentEpoch"`
-	StateHash     []byte   `json:"stateHash"`
-	ContentSecret []byte   `json:"contentSecret"`
-	ClientID      string   `json:"clientId"`
-	MachineID     string   `json:"machineId"`
+	Server          string   `json:"server"`
+	NowMs           int64    `json:"nowMs"`
+	AccountID       string   `json:"accountId"`
+	Domain          []byte   `json:"domain"`
+	Epoch           uint64   `json:"epoch"`
+	ContentEpoch    uint64   `json:"contentEpoch"`
+	StateHash       []byte   `json:"stateHash"`
+	ContentSecret   []byte   `json:"contentSecret"`
+	ClientID        string   `json:"clientId"`
+	MachineID       string   `json:"machineId"`
 	ClientEdSeed    []byte   `json:"clientEdSeed"`
 	ClientEdPub     []byte   `json:"clientEdPub"`
 	ClientXPriv     []byte   `json:"clientXPriv"`
@@ -34,14 +34,14 @@ type iosHomeProjectFixture struct {
 	ClientMLKemPub  []byte   `json:"clientMLKemPub"`
 	ClientMLDSASeed []byte   `json:"clientMLDSASeed"`
 	ClientMLDSAPub  []byte   `json:"clientMLDSAPub"`
-	MachineEdSeed []byte   `json:"machineEdSeed"`
-	MachineEdPub  []byte   `json:"machineEdPub"`
-	MachineXPriv  []byte   `json:"machineXPriv"`
-	MachineXPub   []byte   `json:"machineXPub"`
-	States        [][]byte `json:"states"`
-	Lease         []byte   `json:"lease"`
-	ClientRecord  []byte   `json:"clientRecord"`
-	MachineRecord []byte   `json:"machineRecord"`
+	MachineEdSeed   []byte   `json:"machineEdSeed"`
+	MachineEdPub    []byte   `json:"machineEdPub"`
+	MachineXPriv    []byte   `json:"machineXPriv"`
+	MachineXPub     []byte   `json:"machineXPub"`
+	States          [][]byte `json:"states"`
+	Lease           []byte   `json:"lease"`
+	ClientRecord    []byte   `json:"clientRecord"`
+	MachineRecord   []byte   `json:"machineRecord"`
 }
 
 func generateIOSHomeProjectFixture(t *testing.T) iosHomeProjectFixture {
@@ -119,16 +119,16 @@ func generateIOSHomeProjectFixture(t *testing.T) iosHomeProjectFixture {
 		t.Fatalf("state1 Hash: %v", err)
 	}
 	return iosHomeProjectFixture{
-		Server:        server,
-		NowMs:         int64(nowMs + 100),
-		AccountID:     client.id,
-		Domain:        dom[:],
-		Epoch:         s1.Core.Epoch,
-		ContentEpoch:  s1.Core.ContentEpoch,
-		StateHash:     s1Hash[:],
-		ContentSecret: sec2,
-		ClientID:      client.id,
-		MachineID:     machine.id,
+		Server:          server,
+		NowMs:           int64(nowMs + 100),
+		AccountID:       client.id,
+		Domain:          dom[:],
+		Epoch:           s1.Core.Epoch,
+		ContentEpoch:    s1.Core.ContentEpoch,
+		StateHash:       s1Hash[:],
+		ContentSecret:   sec2,
+		ClientID:        client.id,
+		MachineID:       machine.id,
 		ClientEdSeed:    client.ed.Seed(),
 		ClientEdPub:     client.edP,
 		ClientXPriv:     client.x.Bytes(),
@@ -137,14 +137,14 @@ func generateIOSHomeProjectFixture(t *testing.T) iosHomeProjectFixture {
 		ClientMLKemPub:  client.mlkemPub,
 		ClientMLDSASeed: client.mldsaSeed,
 		ClientMLDSAPub:  client.mldsaPub,
-		MachineEdSeed: machine.ed.Seed(),
-		MachineEdPub:  machine.edP,
-		MachineXPriv:  machine.x.Bytes(),
-		MachineXPub:   machine.xPub[:],
-		States:        [][]byte{s0Raw, s1Raw},
-		Lease:         leaseRaw,
-		ClientRecord:  buildRecord(client),
-		MachineRecord: buildRecord(machine),
+		MachineEdSeed:   machine.ed.Seed(),
+		MachineEdPub:    machine.edP,
+		MachineXPriv:    machine.x.Bytes(),
+		MachineXPub:     machine.xPub[:],
+		States:          [][]byte{s0Raw, s1Raw},
+		Lease:           leaseRaw,
+		ClientRecord:    buildRecord(client),
+		MachineRecord:   buildRecord(machine),
 	}
 }
 

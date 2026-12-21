@@ -26,8 +26,11 @@ func (t *tstore) putSecurityLease(ctx context.Context, raw []byte) error {
 		return internal(err)
 	}
 	head, err := devicesec.ParseState(stateRaw)
-	if err != nil || !head.Core.IsPQ() {
-		return connect.NewError(connect.CodePermissionDenied, errors.New("lease does not bind the current head"))
+	if err != nil {
+		return internal(err)
+	}
+	if !head.Core.IsPQ() {
+		return connect.NewError(connect.CodeFailedPrecondition, errors.New("account security state is still on retired v3; upgrade to PQ v4 on v0.118.x first"))
 	}
 	pqKeys, err := resolveChainPQKeysTx(ctx, tx, t.acct, head)
 	if err != nil || l.ValidPQ(head, pqKeys.AuthorityPQPub, uint64(nowMs())) != nil {
@@ -35,12 +38,11 @@ func (t *tstore) putSecurityLease(ctx context.Context, raw []byte) error {
 	}
 	var oldRaw []byte
 	if err := tx.QueryRowContext(ctx, `SELECT certificate FROM security_leases WHERE account_id=?`, t.acct).Scan(&oldRaw); err == nil {
-		old, err := devicesec.ParseLease(oldRaw)
-		if err != nil {
-			return internal(err)
-		}
-		if old.Head == l.Head && (old.IssuedAt > l.IssuedAt || old.NotAfter > l.NotAfter || old.IssuedAt == l.IssuedAt && !bytes.Equal(oldRaw, raw)) {
-			return connect.NewError(connect.CodeFailedPrecondition, errors.New("lease rollback or conflict"))
+		// Treat any retired v3 lease left in the table as absent so a fresh PQ lease can replace it.
+		if old, err := devicesec.ParseLease(oldRaw); err == nil {
+			if old.Head == l.Head && (old.IssuedAt > l.IssuedAt || old.NotAfter > l.NotAfter || old.IssuedAt == l.IssuedAt && !bytes.Equal(oldRaw, raw)) {
+				return connect.NewError(connect.CodeFailedPrecondition, errors.New("lease rollback or conflict"))
+			}
 		}
 	} else if !errors.Is(err, errNoRows) {
 		return internal(err)
@@ -72,7 +74,7 @@ func (c *clientService) DeleteMachineRecords(ctx context.Context, req *connect.R
 		return nil, invalid("machine required")
 	}
 	if !head.Core.IsPQ() {
-		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("post-quantum security state required"))
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("account security state is still on retired v3; upgrade to PQ v4 on v0.118.x first"))
 	}
 	r := req.Msg
 	if len(r.StateHash) != 32 || len(r.Challenge) != 32 || len(r.Signature) != ed25519.SignatureSize || len(r.PqSignature) != devicesec.MLDSA65SignatureSize {

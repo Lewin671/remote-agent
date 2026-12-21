@@ -542,12 +542,9 @@ func (e *Engine) ApplyRecord(nowMs int64, ev RecordUpdate) []*corev1.Effect {
 	}
 
 	head := parsedStates[len(parsedStates)-1]
-	if !head.Core.IsPQ() {
-		return e.failRecord(devicesec.ErrUntrusted)
-	}
 	headHash, _ := head.Hash()
 
-	if e.selfDeviceID != "" {
+	if head.Core.IsPQ() && e.selfDeviceID != "" {
 		if m, ok := head.Core.Member(e.selfDeviceID); ok {
 			if len(selfMLKem) != devicesec.MLKEM768PublicKeySize {
 				return e.failRecord(devicesec.ErrUntrusted)
@@ -561,15 +558,13 @@ func (e *Engine) ApplyRecord(nowMs int64, ev RecordUpdate) []*corev1.Effect {
 
 	var lease devicesec.LeaseCertificate
 	var hasLease bool
-	if len(ev.Lease) > 0 {
-		lease, err = devicesec.ParseLease(ev.Lease)
-		if err != nil {
-			return e.failRecord(err)
+	if head.Core.IsPQ() && len(ev.Lease) > 0 {
+		// A lease is replaceable cache; ignore a retired v3 or non-matching
+		// lease on load so sync can fetch a fresh PQ lease without wiping state.
+		if parsedLease, lerr := devicesec.ParseLease(ev.Lease); lerr == nil && parsedLease.VerifyPQ(head, pqKeys.AuthorityPQPub) == nil {
+			lease = parsedLease
+			hasLease = true
 		}
-		if err := lease.VerifyPQ(head, pqKeys.AuthorityPQPub); err != nil {
-			return e.failRecord(err)
-		}
-		hasLease = true
 	}
 
 	samePin := e.hasHead && e.pin == pin
@@ -643,8 +638,12 @@ func (e *Engine) ApplyRecord(nowMs int64, ev RecordUpdate) []*corev1.Effect {
 	}
 
 	targetState := e.states[selfIdx]
+	allowHeadSecret := !targetState.Core.IsPQ() && ev.TrustedLocalChain
 	for _, ck := range ev.ContentKeys {
-		if ck.ContentEpoch == 0 || ck.ContentEpoch >= targetState.Core.ContentEpoch || len(ck.Secret) != 32 {
+		if ck.ContentEpoch == 0 || len(ck.Secret) != 32 {
+			continue
+		}
+		if ck.ContentEpoch > targetState.Core.ContentEpoch || (ck.ContentEpoch == targetState.Core.ContentEpoch && !allowHeadSecret) {
 			continue
 		}
 		if _, exists := e.epochSecrets[ck.ContentEpoch]; !exists {
@@ -664,6 +663,12 @@ func (e *Engine) ApplyRecord(nowMs int64, ev RecordUpdate) []*corev1.Effect {
 			return e.DrainEffects()
 		}
 		e.flushUnlockWaiters(e.lastNowMs, nil)
+		return e.DrainEffects()
+	}
+
+	if !targetState.Core.IsPQ() {
+		// Historical v3 head awaiting catch-up to PQ v4: v3 grant unlock is
+		// retired; stay loaded in read-only mode so sync can pull the 3->4 upgrade.
 		return e.DrainEffects()
 	}
 
@@ -827,10 +832,7 @@ func parseAndVerifyLocalRecordChain(pin devicesec.Pin, rawStates, rawProofs [][]
 		prevHash = h
 	}
 	head := states[lastIdx]
-	if !head.Core.IsPQ() {
-		return nil, nil, nil, devicesec.ChainPQKeys{}, devicesec.ErrUntrusted
-	}
-	if selfID != "" {
+	if head.Core.IsPQ() && selfID != "" {
 		if m, ok := head.Core.Member(selfID); ok {
 			if len(selfMLKemPub) != devicesec.MLKEM768PublicKeySize {
 				return nil, nil, nil, devicesec.ChainPQKeys{}, devicesec.ErrUntrusted
@@ -1101,10 +1103,16 @@ type CoordInfo struct {
 	Members       []CoordMemberInfo
 }
 
+// HeadIsPQ reports whether a verified local security record is loaded and its
+// current head is a post-quantum (v4) state.
+func (e *Engine) HeadIsPQ() bool {
+	return e != nil && e.loaded && e.hasHead && !e.cleared && e.head.Core.IsPQ()
+}
+
 // PeerPSKReady reports whether the head content key is unlocked,
 // i.e. whether CoordInfo can supply the peerwire psk.
 func (e *Engine) PeerPSKReady() bool {
-	if e == nil || !e.loaded || !e.hasHead || e.cleared || !e.isMember {
+	if e == nil || !e.loaded || !e.hasHead || e.cleared || !e.isMember || !e.head.Core.IsPQ() {
 		return false
 	}
 	_, ok := e.epochSecrets[e.head.Core.ContentEpoch]
@@ -1137,7 +1145,7 @@ func (e *Engine) CoordInfo() (CoordInfo, bool) {
 		leaseNotAfter = int64(e.lease.NotAfter)
 	}
 	var peerPSK []byte
-	if e.isMember {
+	if e.isMember && e.head.Core.IsPQ() {
 		if sec, ok := e.epochSecrets[e.head.Core.ContentEpoch]; ok {
 			if psk, err := peerwire.DerivePeerPSK(sec[:], e.pin.Domain, e.headHash); err == nil {
 				peerPSK = psk
@@ -1293,6 +1301,9 @@ func (e *Engine) isRecoveryUnavailable(item OpenItem, h devicesec.Header) bool {
 func (e *Engine) CanSeal(nowMs int64) error {
 	if !e.loaded || !e.hasHead {
 		return ErrNotInitialized
+	}
+	if !e.head.Core.IsPQ() {
+		return devicesec.ErrUntrusted
 	}
 	if !e.isMember {
 		return ErrNotMember

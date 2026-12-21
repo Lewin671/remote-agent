@@ -190,3 +190,42 @@ func TestMigrationFailureLeavesSourceRecoverable(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestMigrateRealV3HeadPreservesCatchUpIdentity(t *testing.T) {
+	// Start from the real byte-frozen v3 daemon snapshot (v3 head + v3 lease),
+	// downgrade its SQLite schema to v3, and verify migrate-security-v4 migrates
+	// it cleanly into a v4 DB that OpenEndpoint opens in read-only catch-up mode.
+	frozen, err := os.ReadFile(filepath.Join("..", "..", "internal", "relay", "testdata", "pq_v3_snapshot", "daemon_security_v4.bin"))
+	if err != nil {
+		t.Fatalf("read frozen v3 daemon snapshot: %v", err)
+	}
+	home := t.TempDir()
+	if err := os.WriteFile(filepath.Join(home, "daemon.lock"), nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	v3Path := filepath.Join(home, "security-v3.db")
+	if err := os.WriteFile(v3Path, frozen, 0600); err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open("sqlite", v3Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = db.Exec(`DROP TABLE accepted; DROP TABLE accepted_bodies; CREATE TABLE accepted(key BLOB PRIMARY KEY,deadline INTEGER NOT NULL,done INTEGER NOT NULL,result BLOB,failed INTEGER NOT NULL,checksum BLOB NOT NULL); UPDATE security SET version=3;`)
+	if err != nil {
+		db.Close()
+		t.Fatal(err)
+	}
+	db.Close()
+	if err := migrate(home, false); err != nil {
+		t.Fatalf("migrate real v3 head failed: %v", err)
+	}
+	ep, err := deviceauth.OpenEndpoint(filepath.Join(home, "security-v4.db"))
+	if err != nil {
+		t.Fatalf("OpenEndpoint after migrating real v3 head: %v", err)
+	}
+	defer ep.Close()
+	if ep.HeadEpoch() != 2 {
+		t.Fatalf("migrated v3 head epoch = %d, want 2", ep.HeadEpoch())
+	}
+}

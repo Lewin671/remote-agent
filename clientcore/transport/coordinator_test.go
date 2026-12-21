@@ -1090,6 +1090,42 @@ func TestCoordinatorEarlyReturnEmitsRoundEnded(t *testing.T) {
 	}
 }
 
+func TestCoordinatorCodecReadyPreservesRealNetworkBackoff(t *testing.T) {
+	coord := NewCoordinator(CoordConfig{Supported: true, Account: "acct-1", ProtocolVersion: 19})
+	now := int64(1_700_000_000_000)
+	machID := "mach-000000000000000000000000001"
+	coord.ProvideRandomBytes(now, make([]byte, 512))
+	coord.SetMainLeg(now, true)
+	// First establish head-2 so SecuritySynced does not treat head-2 as a brand-new head change.
+	snapPending := CoordSecuritySnapshot{
+		Member:        true,
+		Account:       "acct-1",
+		Head:          "head-2",
+		Epoch:         2,
+		StartedAt:     now,
+		LeaseNotAfter: now + 600_000,
+		SelfID:        "client-0000000000000000000000001",
+		Members:       []CoordMember{{ID: machID, Kind: MemberKindMachine}},
+	}
+	coord.OnSecuritySnapshot(now, snapPending)
+	// Seed a real network failure backoff on machID for the same head.
+	coord.engine.failureCount[machID] = 3
+	coord.engine.retryAfter[machID] = now + 120_000
+
+	// Now PeerPSK unlocks and delivers a ready codec on the same head; real network backoff must NOT be cleared.
+	snapReady := snapPending
+	snapReady.PeerPSK = make([]byte, 32)
+	snapReady.PeerPSK[0] = 7
+	coord.OnSecuritySnapshot(now+100, snapReady)
+
+	if got := coord.engine.failureCount[machID]; got != 3 {
+		t.Fatalf("failureCount cleared on codec ready: got %d, want 3", got)
+	}
+	if got := coord.engine.retryAfter[machID]; got != now+120_000 {
+		t.Fatalf("retryAfter cleared on codec ready: got %d, want %d", got, now+120_000)
+	}
+}
+
 func TestCoordinatorInitialEntropyDoesNotWipeFreshness(t *testing.T) {
 	// Audit core B12: ProvideRandomBytes receiving initial 48B entropy must
 	// trigger discovery without calling NetworkChanged{} (which wipes freshUntil).

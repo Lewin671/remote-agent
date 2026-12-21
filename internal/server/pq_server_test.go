@@ -1214,4 +1214,125 @@ func TestServerRejectsV3WritesAndPreservesV3PrefixUpgradeContinuity(t *testing.T
 			t.Fatalf("4->4 PutSecurityState atop v3->v4 chain failed: %v", err)
 		}
 	})
+
+	t.Run("legacy v3 lease in DB does not 500 GetSecurityStates or PutSecurityLease", func(t *testing.T) {
+		ts := newTestServer(t)
+		ctx := t.Context()
+		auth := newPQMemberKeys(t, true)
+		authPub := auth.edPriv.Public().(ed25519.PublicKey)
+		reg, _ := proto.Marshal(&pb.DeviceRegistration{
+			AccountPublicKey: ts.keys.AccountPublicKey(),
+			DevicePublicKey:  authPub,
+			Kind:             pb.DeviceKind_DEVICE_KIND_CLIENT,
+		})
+		if _, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
+			ProtocolVersion:      relayproto.Version,
+			Registration:         reg,
+			Signature:            ts.keys.SignRegistration(reg),
+			SetupToken:           "setup",
+			DeviceMlkemPublicKey: auth.mlkemPub,
+		})); err != nil {
+			t.Fatal(err)
+		}
+		now := uint64(time.Now().UnixMilli())
+		rec := newRecoveryKeyPQ(t, 0x41)
+		secret := bytes.Repeat([]byte{0x42}, 32)
+		mem, _ := devicesec.NewMemberPQ(authPub, auth.xPub, auth.mlkemPub, devicesec.Client)
+		var domain devicesec.Hash
+		domain[0] = 0x43
+		gen, err := deviceauth.BuildGenesisPQ(ts.acct(), domain, mem, auth.mlkemPub, rec.edPub, rec.mldsaPub, secret, auth.edPriv, auth.mldsaSeed, auth.mldsaPub, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		genRaw, _ := gen.MarshalBinary()
+		api := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, ts.url, withToken(ts.login(t, auth.edPriv, auth.id)))
+		if _, err := api.PinSecurityDomain(ctx, connect.NewRequest(&pb.PinSecurityDomainRequest{GenesisState: genRaw})); err != nil {
+			t.Fatal(err)
+		}
+		// Inject a retired v3 lease directly into security_leases.
+		v3LeaseRaw := buildHistoricalV3LeaseBytes(t, gen, auth.edPriv)
+		if _, err := ts.srv.store.db.ExecContext(ctx, `INSERT OR REPLACE INTO security_leases(account_id, certificate) VALUES(?, ?)`, ts.acct(), v3LeaseRaw); err != nil {
+			t.Fatal(err)
+		}
+		got, err := api.GetSecurityStates(ctx, connect.NewRequest(&pb.GetSecurityStatesRequest{}))
+		if err != nil {
+			t.Fatalf("GetSecurityStates returned error on legacy v3 lease: %v", err)
+		}
+		if len(got.Msg.Lease) != 0 {
+			t.Fatalf("expected legacy v3 lease to be omitted, got %d bytes", len(got.Msg.Lease))
+		}
+		pqLease := signPQLease(t, gen, auth.edPriv, auth.mldsaSeed)
+		if _, err := api.PutSecurityState(ctx, connect.NewRequest(&pb.PutSecurityStateRequest{Lease: pqLease})); err != nil {
+			t.Fatalf("PutSecurityState replacing legacy v3 lease failed: %v", err)
+		}
+	})
+
+	t.Run("un-upgraded v3 account returns FailedPrecondition on writes but allows Ed25519 DeleteAccount", func(t *testing.T) {
+		ts := newTestServer(t)
+		ctx := t.Context()
+		auth := newPQMemberKeys(t, true)
+		authPub := auth.edPriv.Public().(ed25519.PublicKey)
+		reg, _ := proto.Marshal(&pb.DeviceRegistration{
+			AccountPublicKey: ts.keys.AccountPublicKey(),
+			DevicePublicKey:  authPub,
+			Kind:             pb.DeviceKind_DEVICE_KIND_CLIENT,
+		})
+		if _, err := ts.auth.RegisterDevice(ctx, connect.NewRequest(&pb.RegisterDeviceRequest{
+			ProtocolVersion:      relayproto.Version,
+			Registration:         reg,
+			Signature:            ts.keys.SignRegistration(reg),
+			SetupToken:           "setup",
+			DeviceMlkemPublicKey: auth.mlkemPub,
+		})); err != nil {
+			t.Fatal(err)
+		}
+		now := uint64(time.Now().UnixMilli())
+		var domain devicesec.Hash
+		domain[0] = 0x51
+		recEdPub, _, _ := ed25519.GenerateKey(rand.Reader)
+		var recEd [32]byte
+		copy(recEd[:], recEdPub)
+		v3Mem, _ := devicesec.NewMember(authPub, auth.xPub, devicesec.Client)
+		v3Gen := buildHistoricalV3State(t, devicesec.Core{
+			Version:      devicesec.StateVersionV3,
+			Account:      ts.acct(),
+			Domain:       domain,
+			Epoch:        1,
+			ContentEpoch: 1,
+			IssuedAt:     now,
+			AuthorityID:  auth.id,
+			RecoveryEd:   recEd,
+			Members:      []devicesec.Member{v3Mem},
+		}, bytes.Repeat([]byte{0x52}, 32), nil, auth.edPriv)
+		v3GenRaw, _ := v3Gen.MarshalBinary()
+		v3GenHash, _ := v3Gen.Hash()
+		if _, err := ts.srv.store.db.ExecContext(ctx, `UPDATE accounts SET security_genesis=?, recovery_ed=? WHERE id=?`, v3GenRaw, recEd[:], ts.acct()); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ts.srv.store.db.ExecContext(ctx, `INSERT INTO security_states(account_id, epoch, hash, state, recovery) VALUES(?, 1, ?, ?, NULL)`, ts.acct(), v3GenHash[:], v3GenRaw); err != nil {
+			t.Fatal(err)
+		}
+		ts.srv.store.invalidateSecurityHead(ts.acct())
+
+		api := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, ts.url, withToken(ts.login(t, auth.edPriv, auth.id)))
+		if _, err := api.PutDevicePQKeys(ctx, connect.NewRequest(&pb.PutDevicePQKeysRequest{
+			MlkemPublicKey: auth.mlkemPub, PqBindSeq: 1, BindSignature: make([]byte, 64),
+		})); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("PutDevicePQKeys on v3 head = %v, want FailedPrecondition", err)
+		}
+		// DeleteAccount escape hatch succeeds with valid Ed25519 signature (no PQ sig required on v3 head).
+		authAPI := remoteagentv1connect.NewAuthServiceClient(http.DefaultClient, ts.url)
+		chal, err := authAPI.GetChallenge(ctx, connect.NewRequest(&pb.GetChallengeRequest{DeviceId: auth.id}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		delSig := ed25519.Sign(auth.edPriv, e2e.AccountDeletionMessage(ts.acct(), v3GenHash[:], chal.Msg.Challenge))
+		if _, err := api.DeleteAccount(ctx, connect.NewRequest(&pb.DeleteAccountRequest{
+			StateHash: v3GenHash[:],
+			Challenge: chal.Msg.Challenge,
+			Signature: delSig,
+		})); err != nil {
+			t.Fatalf("DeleteAccount escape hatch on v3 head failed: %v", err)
+		}
+	})
 }

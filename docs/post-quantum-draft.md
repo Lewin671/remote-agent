@@ -603,9 +603,9 @@ T = SHA-256(
 3. 遵循「不自写、不 fork 密码学原语」硬约束，**无法在不违反该约束的前提下进一步缩减这部分标准库/circl 链接体积**。待未来 Go 标准库公开 `crypto/mldsa` 并复用内置 `crypto/sha3` 后，`mldsa65` 增量有望自然回落。
 4. 合入全部业务代码后的能力版实际产物（`scripts/core/build.sh web`，brotli q6）为 `4,896,800 B`（清理前基线 `18a5ad343` 实测 `4,902,901 B`），因此 `WASM_BROTLI_BUDGET` 维持 `4,990,000 B`（`scripts/core/build.sh`，随之调整的 Android、iOS 上限与原因见 [architecture.md 体积与性能预算](architecture.md#体积与性能预算)）。
 5. **清理版瘦身实测**（退役 v3 写入路径、`e2e.Version = 1` 配对、`0b0000` 经典恢复码、非 PSK `peerwire` 与 v3→v4 升级状态机/升级卡，仅保留已升级 v4 账户的历史 v3 前缀只读验链与回溯解密，递增 `RelayVersion=18`、`PeerVersion=19`）：
-   - Web `core.wasm`（brotli q6）：`4,902,901 B -> 4,861,354 B`（`-41,547 B` / `-0.85%`，预算 `4,990,000 B`）
-   - Android `jni/arm64-v8a/libgojni.so`：`16,056,400 B -> 15,939,472 B`（`-116,928 B` / `-0.73%`，预算 `16,350,000 B`）
-   - iOS `Corebind.xcframework`（`ios-arm64`）：`21,884,336 B -> 21,716,504 B`（`-167,832 B` / `-0.77%`，预算 `22,300,000 B`）
+   - Web `core.wasm`（brotli q6）：`4,902,901 B -> 4,868,530 B`（`-34,371 B` / `-0.70%`，预算 `4,990,000 B`）
+   - Android `jni/arm64-v8a/libgojni.so`：`16,056,400 B -> 15,942,128 B`（`-114,272 B` / `-0.71%`，预算 `16,350,000 B`）
+   - iOS `Corebind.xcframework`（`ios-arm64`）：`21,884,336 B -> 21,716,968 B`（`-167,368 B` / `-0.76%`，预算 `22,300,000 B`）
 
 **首屏加载与 Service Worker 影响评估**：
 - **冷启动 / 新版本发布首次加载**：`web/vite.config.ts` 将 `core.wasm` 拆分为两个 ≤16 MiB 的内容哈希分片并行下载并走 `WebAssembly.instantiateStreaming`。实际经 CDN（brotli q11）多下载约 **+300 KiB**（在 4G / 家庭宽带下约增加数十毫秒，且首屏静态壳 HTML/CSS/JS 不受影响）。

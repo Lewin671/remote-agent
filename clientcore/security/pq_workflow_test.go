@@ -479,12 +479,17 @@ func TestStoreCodecPQTrailerAndV3HeadRejection(t *testing.T) {
 	if err != nil {
 		t.Fatalf("v3 Encode: %v", err)
 	}
-	if _, err := DecodePersistedRecord(v3RecRaw); err == nil {
-		t.Fatal("expected DecodePersistedRecord to reject v3 chain head")
+	// Offline v3 head record decodes cleanly in read-only catch-up mode (P0-1).
+	if dec, err := DecodePersistedRecord(v3RecRaw); err != nil || len(dec.States) != 1 {
+		t.Fatalf("expected DecodePersistedRecord to allow local v3 catch-up record: %v", err)
 	}
 	if frozenV3, err := os.ReadFile(filepath.Join("testdata", "frozen_v3_client_record.bin")); err == nil {
-		if _, err := DecodePersistedRecord(frozenV3); err == nil {
-			t.Fatal("expected DecodePersistedRecord to reject frozen legacy v3 client record")
+		decFrozen, err := DecodePersistedRecord(frozenV3)
+		if err != nil {
+			t.Fatalf("expected DecodePersistedRecord to allow frozen v3 catch-up record: %v", err)
+		}
+		if len(decFrozen.Lease) != 0 {
+			t.Fatalf("expected retired v3 lease in frozen record to be cleared, got %d bytes", len(decFrozen.Lease))
 		}
 	} else {
 		t.Fatalf("read frozen_v3_client_record.bin: %v", err)
@@ -499,8 +504,81 @@ func TestStoreCodecPQTrailerAndV3HeadRejection(t *testing.T) {
 		States:       [][]byte{v3Raw},
 		SelfMLKemPub: authV3.mlkemPub,
 	})
-	if engV3.Snapshot().IsMember || engV3.Snapshot().Loaded {
-		t.Fatalf("expected ApplyRecord to reject v3 chain head, got %+v", engV3.Snapshot())
+	if !engV3.Snapshot().Loaded || engV3.HeadIsPQ() {
+		t.Fatalf("expected v3 head to load in read-only catch-up mode (HeadIsPQ=false), got loaded=%v pq=%v", engV3.Snapshot().Loaded, engV3.HeadIsPQ())
+	}
+	if engV3.PeerPSKReady() {
+		t.Fatal("expected PeerPSKReady=false on v3 catch-up head")
+	}
+	if err := engV3.CanSeal(relay.nowMs + 10); err == nil {
+		t.Fatal("expected CanSeal to reject v3 catch-up head")
+	}
+
+	// Offline client with local v3 head catches up across 3->4 upgrade on relay.
+	relayCatchup := newFakeRelay(1_700_000_000_000)
+	upCatchup := seedUpgradedV3ToV4Fixture(t, relayCatchup, 0x51)
+	var v3Sec1 [32]byte
+	copy(v3Sec1[:], bytes.Repeat([]byte{0x51 + 6}, 32))
+	v3LocalRec := &PersistedRecord{
+		Pin:              upCatchup.pin,
+		Server:           "https://relay.example.com",
+		MemberID:         upCatchup.auth.id,
+		AccountPublicKey: slices.Clone(upCatchup.acctPub),
+		States:           [][]byte{upCatchup.v3Raw},
+		RecoveryProofs:   [][]byte{nil},
+		FloorMs:          relayCatchup.nowMs,
+		Member:           true,
+		ContentKeys:      []ContentKeyEntry{{Epoch: 1, Secret: v3Sec1}},
+		DeviceMLKemPub:   slices.Clone(upCatchup.auth.mlkemPub),
+	}
+	hCatchup := attachPQHarness(t, relayCatchup, 0x52, upCatchup.auth, true, v3LocalRec)
+	if boot := hCatchup.runAction(WorkflowRequest{Kind: WorkflowBootstrap}); !boot.Ok {
+		t.Fatalf("bootstrap offline v3 client failed: %+v", boot)
+	}
+	if hCatchup.eng.HeadIsPQ() {
+		t.Fatal("expected HeadIsPQ=false before catch-up sync")
+	}
+	// Mutating workflows must be rejected while still on v3 catch-up head.
+	if res := hCatchup.runAction(WorkflowRequest{Kind: WorkflowStartPairing}); res.Ok {
+		t.Fatal("expected WorkflowStartPairing to fail on un-caught-up v3 head")
+	}
+	if syncRes := hCatchup.runAction(WorkflowRequest{Kind: WorkflowSyncNow}); !syncRes.Ok {
+		t.Fatalf("WorkflowSyncNow catch-up across 3->4 failed: %+v", syncRes)
+	}
+	if !hCatchup.eng.HeadIsPQ() || hCatchup.eng.head.Core.Epoch != upCatchup.v4Head.Core.Epoch {
+		t.Fatalf("after catch-up: HeadIsPQ=%v epoch=%d, want true / %d", hCatchup.eng.HeadIsPQ(), hCatchup.eng.head.Core.Epoch, upCatchup.v4Head.Core.Epoch)
+	}
+	if gotV3S2 := hCatchup.eng.epochSecrets[2]; gotV3S2 != upCatchup.v3Secret {
+		t.Fatalf("intermediate v3 ContentEpoch 2 secret not derived via PrevSecret")
+	}
+
+	// Retired persisted "upgrade-pq" pending op (even with Signed bytes) can be discarded and cleared on resume (P2-7).
+	opSigned := &PersistedOperation{
+		ID:       "legacy-pq-op",
+		Server:   "https://relay.example.com",
+		MemberID: upCatchup.auth.id,
+		Kind:     PendingOpKindState,
+		Action:   "upgrade-pq",
+		Phase:    PendingOpPhasePrepared,
+		Parent:   hCatchup.eng.headHash,
+		Signed:   []byte("legacy-signed-upgrade-bytes"),
+		Revision: 1,
+	}
+	opRaw, err := opSigned.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	hCatchup.store[mockStoreKey{bucket: bktOp, key: "pending"}] = mockStoreEntry{rev: "1", data: opRaw}
+	hCatchup.eng.ensureWF().pendingOp = opSigned
+	hCatchup.eng.ensureWF().pendingOpRev = "1"
+	if disc := hCatchup.runAction(WorkflowRequest{Kind: WorkflowDiscardPendingOp}); !disc.Ok || hCatchup.eng.ensureWF().pendingOp != nil {
+		t.Fatalf("WorkflowDiscardPendingOp on retired upgrade-pq op failed: %+v", disc)
+	}
+	hCatchup.store[mockStoreKey{bucket: bktOp, key: "pending"}] = mockStoreEntry{rev: "1", data: opRaw}
+	hCatchup.eng.ensureWF().pendingOp = opSigned
+	hCatchup.eng.ensureWF().pendingOpRev = "1"
+	if res := hCatchup.runAction(WorkflowRequest{Kind: WorkflowResumePendingOp}); !res.Ok || hCatchup.eng.ensureWF().pendingOp != nil {
+		t.Fatalf("WorkflowResumePendingOp on retired upgrade-pq op failed: %+v", res)
 	}
 
 	// SyncNow against a relay serving only a v3 head (for an already-upgraded v3->v4 client)

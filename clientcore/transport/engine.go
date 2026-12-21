@@ -688,6 +688,13 @@ func (e *Engine) ended(now int64, ev RoundEnded) {
 	p.paths = [3]pathState{}
 	delete(e.rounds, p.id)
 	e.finished(now, p, ev.TimedOut, CloseNone)
+	if ev.SkipBackoff {
+		if e.peers[p.machine] == p {
+			delete(e.peers, p.machine)
+		}
+		e.markChanged()
+		return
+	}
 	e.closed(now, p, UseBoth)
 }
 

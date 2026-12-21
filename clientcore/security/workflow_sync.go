@@ -158,23 +158,29 @@ func (t *installRecordTask) step(e *Engine, ev *secEvent) error {
 		newHeadHash, _ := newHead.Hash()
 		_, next.Member = newHead.Core.Member(next.MemberID)
 		if len(t.leaseBytes) > 0 {
-			l, err := devicesec.ParseLease(t.leaseBytes)
-			if err != nil || l.VerifyPQ(newHead, pqKeys.AuthorityPQPub) != nil {
-				return devicesec.ErrInvalid
-			}
-			if l.IssuedAt > uint64(max(1, next.FloorMs))+devicesec.MaxClockSkew {
-				return devicesec.ErrClock
-			}
-			if len(cur.Lease) > 0 {
-				if oldL, err := devicesec.ParseLease(cur.Lease); err == nil && oldL.Head == newHeadHash {
-					if oldL.IssuedAt > l.IssuedAt || oldL.NotAfter > l.NotAfter || (oldL.IssuedAt == l.IssuedAt && oldL.NotAfter != l.NotAfter) {
-						return devicesec.ErrStale
+			if newHead.Core.IsPQ() {
+				l, err := devicesec.ParseLease(t.leaseBytes)
+				if err != nil || l.VerifyPQ(newHead, pqKeys.AuthorityPQPub) != nil {
+					return devicesec.ErrInvalid
+				}
+				if l.IssuedAt > uint64(max(1, next.FloorMs))+devicesec.MaxClockSkew {
+					return devicesec.ErrClock
+				}
+				if len(cur.Lease) > 0 {
+					if oldL, err := devicesec.ParseLease(cur.Lease); err == nil && oldL.Head == newHeadHash {
+						if oldL.IssuedAt > l.IssuedAt || oldL.NotAfter > l.NotAfter || (oldL.IssuedAt == l.IssuedAt && oldL.NotAfter != l.NotAfter) {
+							return devicesec.ErrStale
+						}
 					}
 				}
+				next.Lease = slices.Clone(t.leaseBytes)
+			} else {
+				next.Lease = nil
 			}
-			next.Lease = slices.Clone(t.leaseBytes)
 		} else if len(next.Lease) > 0 {
-			if oldL, err := devicesec.ParseLease(next.Lease); err != nil || oldL.Head != newHeadHash {
+			if !newHead.Core.IsPQ() {
+				next.Lease = nil
+			} else if oldL, err := devicesec.ParseLease(next.Lease); err != nil || oldL.Head != newHeadHash {
 				next.Lease = nil
 			}
 		}
@@ -210,10 +216,7 @@ func (t *installRecordTask) step(e *Engine, ev *secEvent) error {
 		if len(next.AuthorityMLDSAPub) == 0 && len(wf.deviceMLDSAPub) == devicesec.MLDSA65PublicKeySize {
 			next.AuthorityMLDSAPub = slices.Clone(wf.deviceMLDSAPub)
 		}
-		if !newHead.Core.IsPQ() {
-			return devicesec.ErrUntrusted
-		}
-		if next.Member {
+		if newHead.Core.IsPQ() && next.Member {
 			m, ok := newHead.Core.Member(next.MemberID)
 			if !ok || len(next.DeviceMLKemPub) != devicesec.MLKEM768PublicKeySize {
 				return devicesec.ErrUntrusted
@@ -501,7 +504,7 @@ func (e *Engine) afterSyncSuccess(rec *PersistedRecord, startedAtMs int64, start
 	if rec != nil && rec.Member {
 		e.maybeEnsurePQKeysPublished()
 	}
-	if rec != nil && e.isAuthority() && wf.foreground && !wf.opBusy && !e.isClockSkewed(e.lastNowMs) {
+	if rec != nil && e.head.Core.IsPQ() && e.isAuthority() && wf.foreground && !wf.opBusy && !e.isClockSkewed(e.lastNowMs) {
 		if wf.pendingOp == nil || wf.pendingOp.Kind == PendingOpKindOffer || wf.pendingOp.Kind == PendingOpKindDeleteRecords {
 			var curLease *devicesec.LeaseCertificate
 			if e.hasLease && e.lease.Head == e.headHash {

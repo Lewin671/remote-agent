@@ -45,16 +45,15 @@ func (c *clientService) DeleteAccount(ctx context.Context, req *connect.Request[
 	if !ok || head.Core.AuthorityID != d.id || !bytes.Equal(member.EdPublic[:], d.publicKey) {
 		return nil, relayError(connect.CodePermissionDenied, errors.New("use the current authority client to delete the account"), pb.RelayErrorReason_RELAY_ERROR_REASON_NOT_AUTHORITY)
 	}
-	if !head.Core.IsPQ() {
-		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("post-quantum security state required"))
-	}
-	pqKeys, err := resolveChainPQKeysTx(ctx, tx, d.account, head)
-	if err != nil {
-		return nil, internal(err)
-	}
-	if len(r.PqSignature) != devicesec.MLDSA65SignatureSize ||
-		!devicesec.VerifyMLDSA65(pqKeys.AuthorityPQPub, e2e.AccountDeletionMessage(d.account, r.StateHash, r.Challenge), devicesec.PQDeleteAccountCtx, r.PqSignature) {
-		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("a fresh post-quantum account deletion signature is required"))
+	if head.Core.IsPQ() {
+		pqKeys, err := resolveChainPQKeysTx(ctx, tx, d.account, head)
+		if err != nil {
+			return nil, internal(err)
+		}
+		if len(r.PqSignature) != devicesec.MLDSA65SignatureSize ||
+			!devicesec.VerifyMLDSA65(pqKeys.AuthorityPQPub, e2e.AccountDeletionMessage(d.account, r.StateHash, r.Challenge), devicesec.PQDeleteAccountCtx, r.PqSignature) {
+			return nil, connect.NewError(connect.CodePermissionDenied, errors.New("a fresh post-quantum account deletion signature is required"))
+		}
 	}
 	if !bytes.Equal(hash[:], r.StateHash) {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the account security state changed; review the deletion again"))

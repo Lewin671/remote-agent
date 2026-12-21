@@ -400,10 +400,7 @@ func InitEndpointPQ(path string, pin devicesec.Pin, states []devicesec.State, pr
 			next.data.Accepted = existing.data.Accepted
 			next.data.AcceptedFloor = existing.data.AcceptedFloor
 			next.data.Floor, next.data.FloorSaved = existing.data.Floor, existing.data.FloorSaved
-			if len(next.data.MLKemSeed) == 0 && len(existing.data.MLKemSeed) == devicesec.MLKEM768SeedSize {
-				next.data.MLKemSeed = bytes.Clone(existing.data.MLKemSeed)
-				next.data.PQBindSeq = existing.data.PQBindSeq
-			} else if len(next.data.MLKemSeed) == devicesec.MLKEM768SeedSize && next.data.PQBindSeq <= existing.data.PQBindSeq {
+			if len(existing.data.MLKemSeed) == devicesec.MLKEM768SeedSize && next.data.PQBindSeq <= existing.data.PQBindSeq {
 				next.data.PQBindSeq = existing.data.PQBindSeq + 1
 			}
 			for epoch, key := range existing.data.ContentKeys {
@@ -786,32 +783,31 @@ func OpenEndpoint(path string) (*Endpoint, error) {
 	rows.Close()
 	var leaseRaw []byte
 	if err := db.QueryRow(`SELECT certificate FROM lease WHERE id=1`).Scan(&leaseRaw); err == nil {
+		// A lease is replaceable cache; a retired v3 lease left on disk after
+		// upgrading the binary (or a lease that no longer binds any installed
+		// state) is cleared so the daemon can open and refresh on next sync.
 		l, err := devicesec.ParseLease(leaseRaw)
-		if err != nil {
-			db.Close()
-			return nil, ErrStorage
-		}
-		// A lease for an older installed head remains on disk until replacement.
-		// Verify it against the exact state it binds (resolving PQ keys along the chain).
 		found := false
-		var leaseKeys devicesec.ChainPQKeys
-		for ep := uint64(1); ep <= r.HeadEpoch; ep++ {
-			st, ok := r.States[ep]
-			if !ok {
-				break
-			}
-			_ = leaseKeys.Advance(st)
-			h, _ := st.Hash()
-			if h == l.Head && l.VerifyPQ(st, leaseKeys.AuthorityPQPub) == nil {
-				found = true
-				break
+		if err == nil {
+			var leaseKeys devicesec.ChainPQKeys
+			for ep := uint64(1); ep <= r.HeadEpoch; ep++ {
+				st, ok := r.States[ep]
+				if !ok {
+					break
+				}
+				_ = leaseKeys.Advance(st)
+				h, _ := st.Hash()
+				if h == l.Head && l.VerifyPQ(st, leaseKeys.AuthorityPQPub) == nil {
+					found = true
+					break
+				}
 			}
 		}
-		if !found {
-			db.Close()
-			return nil, ErrStorage
+		if found {
+			r.Lease = &l
+		} else {
+			_, _ = db.Exec(`DELETE FROM lease WHERE id=1`)
 		}
-		r.Lease = &l
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		db.Close()
 		return nil, ErrStorage
@@ -861,19 +857,23 @@ func (e *Endpoint) validate() error {
 		return ErrStorage
 	}
 	head := chainHead(*r)
-	if !head.Core.IsPQ() {
-		return ErrStorage
-	}
 	_, present := head.Core.Member(r.MemberID)
 	if present != r.Member {
 		return ErrStorage
 	}
 	if r.Member {
-		if len(r.Secret) != 32 {
-			return ErrStorage
-		}
-		secret, err := OpenGrantPQ(r.Pin, head, r.MemberID, r.XPrivate, r.MLKemSeed)
-		if err != nil || !bytes.Equal(secret, r.Secret) {
+		if head.Core.IsPQ() {
+			if len(r.Secret) != 32 {
+				return ErrStorage
+			}
+			secret, err := OpenGrantPQ(r.Pin, head, r.MemberID, r.XPrivate, r.MLKemSeed)
+			if err != nil || !bytes.Equal(secret, r.Secret) {
+				return ErrStorage
+			}
+		} else if len(r.Secret) != 0 && len(r.Secret) != 32 {
+			// A locally persisted v3 head (from a device that was offline when
+			// its account upgraded 3->4) loads in read-only catch-up mode using
+			// its already-verified persisted secret without re-opening v3 grants.
 			return ErrStorage
 		}
 	}
@@ -1190,19 +1190,32 @@ func (e *Endpoint) InstallWithLease(states []devicesec.State, proofs []*devicese
 		if proofs[i] != nil {
 			cacheDerivableKeys(&next)
 		}
-		if !s.Core.IsPQ() {
-			return devicesec.ErrInvalid
-		}
 		if err := devicesec.VerifyTransitionWithPQ(prev, s, proofs[i], &next.PQKeys); err != nil {
 			return err
 		}
 		_, member := s.Core.Member(d.MemberID)
-		if member {
+		if !s.Core.IsPQ() {
+			// Historical v3 state during offline catch-up toward the account's
+			// 3->4 PQ upgrade: v3 grants are retired, so verify the chain step
+			// only. If ContentEpoch advanced, clear next.Secret (the previous
+			// secret is already preserved in next.ContentKeys) so later PQ
+			// PrevSecret walk bridges back to it without corrupting ContentKeys.
+			if s.Core.ContentEpoch != prev.Core.ContentEpoch {
+				next.Secret = nil
+			}
+			next.Member = member
+		} else if member {
 			secret, err := OpenGrantPQ(d.Pin, s, d.MemberID, d.XPrivate, d.MLKemSeed)
 			if err != nil {
 				return err
 			}
-			if s.Core.ContentEpoch != prev.Core.ContentEpoch {
+			if !prev.Core.IsPQ() {
+				if err := verifyPrevSecretBridge(&next, prev, s, secret); err != nil {
+					return err
+				}
+				next.Secret = secret
+				next.Member = true
+			} else if s.Core.ContentEpoch != prev.Core.ContentEpoch {
 				// A batch can contain two content-epoch changes; compare
 				// against the key of the previous state in the batch, not the
 				// local head at the start of the batch.
@@ -1348,8 +1361,12 @@ func writeInstallTx(tx *sql.Tx, old, next record) error {
 	if err := checkPersistedHead(tx, old); err != nil {
 		return err
 	}
+	sec := next.Secret
+	if sec == nil {
+		sec = []byte{}
+	}
 	if _, err := tx.Exec(`UPDATE security SET secret=?, member=? WHERE id=1`,
-		next.Secret, boolInt(next.Member)); err != nil {
+		sec, boolInt(next.Member)); err != nil {
 		return ErrStorage
 	}
 	for ep := old.HeadEpoch + 1; ep <= next.HeadEpoch; ep++ {
@@ -1384,6 +1401,56 @@ func writeInstallTx(tx *sql.Tx, old, next record) error {
 		}
 		if _, err := tx.Exec(`INSERT OR REPLACE INTO content_keys (content_epoch, secret) VALUES (?, ?)`, ep, key); err != nil {
 			return ErrStorage
+		}
+	}
+	return nil
+}
+
+// verifyPrevSecretBridge verifies that walking PrevSecret backward from the
+// first PQ state s (across any intermediate v3 catch-up states) matches the
+// most recent already-known ContentKey in next.ContentKeys before any recovery
+// boundary.
+func verifyPrevSecretBridge(next *record, prev, s devicesec.State, secret []byte) error {
+	if len(s.PrevSecret) == 0 {
+		return devicesec.ErrUntrusted
+	}
+	key, err := devicesec.OpenPrevSecret(secret, s.PrevSecret)
+	if err != nil {
+		return devicesec.ErrUntrusted
+	}
+	if known, ok := next.ContentKeys[prev.Core.ContentEpoch]; ok && len(known) == 32 {
+		if !bytes.Equal(key, known) {
+			return devicesec.ErrUntrusted
+		}
+		return nil
+	}
+	for ep := prev.Core.Epoch; ep > 1; ep-- {
+		st, ok := next.States[ep]
+		if !ok {
+			return nil
+		}
+		if _, isRec := next.Recovery[ep]; isRec {
+			return nil
+		}
+		older, ok := next.States[ep-1]
+		if !ok {
+			return nil
+		}
+		if older.Core.ContentEpoch == st.Core.ContentEpoch {
+			continue
+		}
+		if len(st.PrevSecret) == 0 {
+			return devicesec.ErrUntrusted
+		}
+		key, err = devicesec.OpenPrevSecret(key, st.PrevSecret)
+		if err != nil {
+			return devicesec.ErrUntrusted
+		}
+		if known, ok := next.ContentKeys[older.Core.ContentEpoch]; ok && len(known) == 32 {
+			if !bytes.Equal(key, known) {
+				return devicesec.ErrUntrusted
+			}
+			return nil
 		}
 	}
 	return nil
@@ -1657,6 +1724,10 @@ func (e *Endpoint) prepare(h devicesec.Header, sessionSeed, plain []byte, compre
 		return devicesec.Ciphertext{}, devicesec.ErrUntrusted
 	}
 	head := chainHead(e.data)
+	if !head.Core.IsPQ() {
+		e.mu.Unlock()
+		return devicesec.Ciphertext{}, devicesec.ErrUntrusted
+	}
 	sh := e.cachedHeadHash
 	if !e.cachedHeadHashOK {
 		var err error

@@ -286,7 +286,7 @@ func (c *clientService) PutDevicePQKeys(ctx context.Context, req *connect.Reques
 		return nil, internal(err)
 	}
 	if !head.Core.IsPQ() {
-		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("post-quantum security state required"))
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("account security state is still on retired v3; upgrade to PQ v4 on v0.118.x first"))
 	}
 	member, ok := head.Core.Member(d.id)
 	if !ok || !bytes.Equal(member.EdPublic[:], d.publicKey) {

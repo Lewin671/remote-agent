@@ -162,7 +162,7 @@ func (ps *pairingService) CreatePairing(ctx context.Context, req *connect.Reques
 			return nil, err
 		}
 		if !head.Core.IsPQ() {
-			return nil, connect.NewError(connect.CodePermissionDenied, errors.New("post-quantum security state required"))
+			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("account security state is still on retired v3; upgrade to PQ v4 on v0.118.x first"))
 		}
 		pin, approver, err := devicesec.ParsePairTrustDescriptor(req.Msg.Trust)
 		if err != nil || pin.Account != d.account || approver != d.id {

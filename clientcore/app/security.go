@@ -159,9 +159,10 @@ func (c *Core) securityViewContext() screens.SecurityViewContext {
 		SyncRecoveryStale:   snap.RecoveryStatusStale,
 		SelfDeviceID:        selfID,
 		Devices:             snap.Devices,
-		ManagerDisplay:     screens.ManagerNameText(w),
-		MachineDisplayName: c.m.sync.MachineDisplayName,
-		IsDemo:             c.m.sync.IsDemoMode(),
+		ManagerDisplay:      screens.ManagerNameText(w),
+		MachineDisplayName:  c.m.sync.MachineDisplayName,
+		IsDemo:              c.m.sync.IsDemoMode(),
+		HeadIsPQ:            c.m.sync.SecurityEngine().HeadIsPQ(),
 	}
 }
 

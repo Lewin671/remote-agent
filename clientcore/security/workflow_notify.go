@@ -345,6 +345,9 @@ func (e *Engine) handleOpenNotifyErr(ev *corev1.SecurityOpenNotifyEvent) error {
 			return err
 		}
 		head := states[len(states)-1]
+		if !head.Core.IsPQ() {
+			return devicesec.ErrUntrusted
+		}
 		if mem, ok := head.Core.Member(rec.MemberID); !rec.Member || !ok || mem.Kind != devicesec.Client {
 			return ErrNotMember
 		}

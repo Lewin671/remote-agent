@@ -162,6 +162,7 @@ type SecurityViewContext struct {
 	ManagerDisplay      *corev1.Text
 	MachineDisplayName  func(id string) string
 	IsDemo              bool
+	HeadIsPQ            bool
 }
 
 // FormatSpacedPairingCode formats an 8-digit pairing code as "1234 5678" (or returns trimmed partial digits).
@@ -736,7 +737,7 @@ func BuildAccountSecurity(ui *SecurityUIState, vc SecurityViewContext) *corev1.A
 	canOpenHandoff := isManager || canPrepareHandoff(isManager, vc.SelfDeviceID, vc.Devices)
 
 	var pqStatus *corev1.Text
-	if !vc.IsDemo {
+	if !vc.IsDemo && vc.HeadIsPQ {
 		pqStatus = text.Msg(text.KeySecurityPqUpgradeEnabled)
 	}
 

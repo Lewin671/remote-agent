@@ -83,8 +83,8 @@ type securitySession struct {
 	onAuthLost           func()
 	streams              map[uint64]*authorizedStream
 	nextStream           uint64
-	pqBindMu          sync.Mutex
-	pqBindSeqUploaded uint64
+	pqBindMu             sync.Mutex
+	pqBindSeqUploaded    uint64
 }
 
 func openSecuritySession(acct *Account, client remoteagentv1connect.ClientServiceClient) (*securitySession, error) {

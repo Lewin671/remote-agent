@@ -893,6 +893,16 @@ func (e *Engine) RunWorkflow(nowMs int64, req WorkflowRequest, devices []DeviceO
 		wf.emitEffect[aid]++
 	}
 	switch req.Kind {
+	case WorkflowRenewLease, WorkflowRemoveDevice, WorkflowDeleteMachineRecords,
+		WorkflowPrepareRecoveryRotation, WorkflowConfirmRecoveryRotation,
+		WorkflowPrepareHandoffCode, WorkflowPublishHandoffOffer, WorkflowHandoffAuthority,
+		WorkflowStartPairing, WorkflowApprovePairing, WorkflowUpdateDeviceMeta:
+		if !e.HeadIsPQ() {
+			e.emitActionResult(aid, nil, devicesec.ErrUntrusted)
+			return e.DrainEffects()
+		}
+	}
+	switch req.Kind {
 	case WorkflowBootstrap:
 		e.readBootstrapStorage(&bootstrapTask{actionID: aid})
 	case WorkflowDismissUpgradeNotice:
@@ -1152,6 +1162,13 @@ func (e *Engine) applyPersistedRecordToEngineOpts(rec *PersistedRecord, preserve
 	e.out = nil
 	effs := e.ApplyRecord(e.lastNowMs, ev)
 	e.out = append(prior, effs...)
+	if e.loaded && e.hasHead && !e.head.Core.IsPQ() {
+		if notify {
+			e.notifyStateChanged()
+		}
+		e.completeTarget(target, &secEvent{nowMs: e.lastNowMs})
+		return
+	}
 	e.waitUnlocked(e.lastNowMs, false, taskWait{task: &applyPersistedRecordTask{rec: rec, notify: notify, target: target}})
 }
 

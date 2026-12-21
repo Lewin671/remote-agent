@@ -9,7 +9,7 @@ import (
 // certificate for one PQ membership head. Renewal never changes the membership
 // chain, grants, or a prepared recovery's parent.
 type LeaseCertificate struct {
-	Version     uint32 // 0 or StateVersionPQ (4)
+	Version     uint32 // must be StateVersionPQ (4)
 	Domain      Hash
 	Head        Hash
 	IssuedAt    uint64
@@ -19,12 +19,10 @@ type LeaseCertificate struct {
 }
 
 func (l LeaseCertificate) EffectiveVersion() uint32 {
-	switch l.Version {
-	case 0, StateVersionPQ:
+	if l.Version == StateVersionPQ {
 		return StateVersionPQ
-	default:
-		return 0
 	}
+	return 0
 }
 
 func (l LeaseCertificate) IsPQ() bool { return l.EffectiveVersion() == StateVersionPQ }

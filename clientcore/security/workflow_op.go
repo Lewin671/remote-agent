@@ -281,6 +281,12 @@ func (t *resumePendingTask) step(e *Engine, ev *secEvent) error {
 		t.stage = resumePendingLeaseSync
 		e.syncStates(false, "", parentTarget(t, 0))
 	case PendingOpKindState:
+		if op.Action == "upgrade-pq" {
+			// Retired v3->v4 upgrade op left on disk from an earlier release:
+			// clear it cleanly instead of trapping the user in an unresumable loop.
+			e.clearOperationCAS(op, nextTarget)
+			return nil
+		}
 		e.startResumeStateOp(op, t.fgGen, nextTarget)
 	default:
 		return devicesec.ErrInvalid
@@ -1429,6 +1435,9 @@ func (t *discardPendingTask) step(e *Engine, ev *secEvent) error {
 			e.discardCandidatePair(op.Create.EdSlot, op.Create.XSlot)
 			e.discardCandidatePQ(op.Create.MLKemSlot, op.Create.MLDSASlot)
 		}
+	case op.Kind == PendingOpKindState && op.Action == "upgrade-pq":
+		// Retired v3->v4 upgrade op left on disk from an earlier release can
+		// always be discarded, even if it had already been signed locally.
 	case op.Kind == PendingOpKindState && op.Phase == PendingOpPhasePrepared && len(op.Signed) == 0 && !(op.Action == PendingOpActionRecovery && op.CodeSaved):
 	case op.Kind == PendingOpKindRecovery && op.Phase == PendingOpPhasePrepared && len(op.Signed) == 0:
 		if op.Recovery != nil {

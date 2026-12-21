@@ -779,7 +779,6 @@ func (c *Coordinator) stepProbeTrackers(now int64) {
 // OnSecuritySnapshot installs a verified directory/lease/codec snapshot.
 func (c *Coordinator) OnSecuritySnapshot(now int64, snap CoordSecuritySnapshot) []CoordEffect {
 	prevSelfX := c.snap.SelfXPub
-	prevCodecReady := c.codec != nil
 	c.snap = snap
 	c.hasSnap = true
 	if prevSelfX != snap.SelfXPub {
@@ -805,14 +804,6 @@ func (c *Coordinator) OnSecuritySnapshot(now int64, snap CoordSecuritySnapshot) 
 		}
 	}
 	c.rebuildCodec()
-	if !prevCodecReady && c.codec != nil {
-		// Rounds attempted while the PQ PeerPSK was still unlocking failed locally
-		// before touching the network; clear that synthetic backoff so discovery
-		// starts immediately once the codec becomes ready.
-		clear(c.engine.retryAfter)
-		clear(c.engine.failureCount)
-		clear(c.engine.failures)
-	}
 
 	c.handleEngine(now, SecuritySynced{
 		Member:        snap.Member,
@@ -831,6 +822,9 @@ func (c *Coordinator) OnSecuritySnapshot(now int64, snap CoordSecuritySnapshot) 
 			}
 			c.ensureAgree(m.ID, m.XPub)
 		}
+	}
+	if c.codec != nil {
+		c.drainPendingStarts(now)
 	}
 	return c.take()
 }
@@ -1046,7 +1040,7 @@ func (c *Coordinator) flushPendingStarts(now int64, peerID string, xPub [32]byte
 }
 
 func (c *Coordinator) drainPendingStarts(now int64) {
-	if !c.hasInstance || len(c.pendingStarts) == 0 {
+	if !c.hasInstance || c.codec == nil || len(c.pendingStarts) == 0 {
 		return
 	}
 	ids := make([]RoundID, 0, len(c.pendingStarts))
@@ -1988,8 +1982,15 @@ func (c *Coordinator) maybeNeedPendingEntropy() {
 }
 
 func (c *Coordinator) onStartRound(now int64, eff StartRound) {
-	if c.codec == nil || !c.hasSnap || !c.snap.Member {
+	if !c.hasSnap || !c.snap.Member {
 		c.handleEngine(now, RoundEnded{Round: eff.Round})
+		return
+	}
+	if c.codec == nil {
+		// Codec is not yet ready (e.g. PQ PeerPSK still unlocking): end the round
+		// cleanly without poisoning real network backoff; discovery will start
+		// automatically when OnSecuritySnapshot delivers a ready codec.
+		c.handleEngine(now, RoundEnded{Round: eff.Round, SkipBackoff: true})
 		return
 	}
 	m, ok := c.members[eff.Machine]

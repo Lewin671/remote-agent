@@ -364,8 +364,11 @@ func (c *clientService) PutSecurityState(ctx context.Context, req *connect.Reque
 		if haveHead && s.Core.Epoch != prev.Core.Epoch+1 {
 			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("security chain gap"))
 		}
-		if !s.Core.IsPQ() || (haveHead && !prev.Core.IsPQ()) {
-			return nil, connect.NewError(connect.CodePermissionDenied, errors.New("post-quantum security state required"))
+		if haveHead && !prev.Core.IsPQ() {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("account security state is still on retired v3; upgrade to PQ v4 on v0.118.x first"))
+		}
+		if !s.Core.IsPQ() {
+			return nil, connect.NewError(connect.CodePermissionDenied, errors.New("security transition rejected"))
 		}
 		if haveHead {
 			if err := devicesec.VerifyTransitionWithPQ(prev, s, proof, &pqKeys); err != nil {
@@ -547,18 +550,16 @@ func (c *clientService) GetSecurityStates(ctx context.Context, req *connect.Requ
 		headEntry, headErr = t.store.securityHeadEntry(ctx)
 	}
 	if len(lease) > 0 {
-		l, err := devicesec.ParseLease(lease)
-		if err != nil {
-			return nil, internal(err)
-		}
-		if headErr != nil {
-			return nil, internal(headErr)
-		}
-		if !headEntry.pinned {
-			return nil, internal(errNoRows)
-		}
-		if l.VerifyPQ(headEntry.state, headEntry.pqKeys.AuthorityPQPub) == nil {
-			out.Lease = lease
+		if l, err := devicesec.ParseLease(lease); err == nil {
+			if headErr != nil {
+				return nil, internal(headErr)
+			}
+			if !headEntry.pinned {
+				return nil, internal(errNoRows)
+			}
+			if headEntry.state.Core.IsPQ() && l.VerifyPQ(headEntry.state, headEntry.pqKeys.AuthorityPQPub) == nil {
+				out.Lease = lease
+			}
 		}
 	}
 	// Trim PQ state grants to the caller's own single grant on every state it

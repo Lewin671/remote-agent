@@ -27,26 +27,26 @@ import (
 // environment. It holds the account root and the phone's PQ v4 signing keys;
 // the production phone is the Android/iOS/Web client.
 type Authority struct {
-	Server           string
-	Root             []byte
-	AccountPublicKey []byte
-	Ed               ed25519.PrivateKey
-	X                []byte
-	MLKemSeed        []byte
-	MLKemPub         []byte
-	MLDSASeed        []byte
-	MLDSAPub         []byte
-	Member           devicesec.Member
-	Recovery         ed25519.PrivateKey
+	Server            string
+	Root              []byte
+	AccountPublicKey  []byte
+	Ed                ed25519.PrivateKey
+	X                 []byte
+	MLKemSeed         []byte
+	MLKemPub          []byte
+	MLDSASeed         []byte
+	MLDSAPub          []byte
+	Member            devicesec.Member
+	Recovery          ed25519.PrivateKey
 	RecoveryMLDSASeed []byte
-	RecoveryMLDSAPub []byte
-	Pin              devicesec.Pin
-	States           []devicesec.State
-	Proofs           []*devicesec.RecoveryStatement
-	Lease            devicesec.LeaseCertificate
-	Secret           []byte
-	MLKemPubs        map[string][]byte
-	Token            string
+	RecoveryMLDSAPub  []byte
+	Pin               devicesec.Pin
+	States            []devicesec.State
+	Proofs            []*devicesec.RecoveryStatement
+	Lease             devicesec.LeaseCertificate
+	Secret            []byte
+	MLKemPubs         map[string][]byte
+	Token             string
 
 	api  remoteagentv1connect.ClientServiceClient
 	auth remoteagentv1connect.AuthServiceClient

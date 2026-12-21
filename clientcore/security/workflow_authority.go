@@ -864,6 +864,15 @@ func (t *deleteAccountTask) step(e *Engine, ev *secEvent) error {
 			return err
 		}
 		t.edSig = slices.Clone(ev.bytes)
+		if !e.head.Core.IsPQ() {
+			// Escape hatch: an un-upgraded v3 account can still delete itself
+			// with its verified Ed25519 authority signature.
+			t.stage = delAcctClear
+			e.callAuthedProtoRPC(corev1.RelayRpcMethod_RELAY_RPC_METHOD_DELETE_ACCOUNT, t.server, t.fgGen, &v1.DeleteAccountRequest{
+				StateHash: t.head[:], Challenge: t.challenge, Signature: t.edSig,
+			}, parentTarget(t, 0))
+			return nil
+		}
 		t.stage = delAcctSignPQ
 		e.waitSignPQ(keyDevMLDSA, "", t.msg, devicesec.PQDeleteAccountCtx, t, 0)
 	case delAcctSignPQ:

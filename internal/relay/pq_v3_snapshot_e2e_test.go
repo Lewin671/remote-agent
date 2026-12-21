@@ -163,13 +163,13 @@ func mustB64(t *testing.T, s string) []byte {
 // carrying a historical v3 genesis prefix (v3 epoch 1 -> v3 epoch 2) and a
 // pre-upgrade encrypted session, advances it to an already-upgraded v4 head
 // (epoch 3, as produced before the v3 write-path retirement), and verifies:
-// - server rejects live v3 writes / live 3->4 writes on un-upgraded v3 head,
-// - an already-upgraded v4 account with a v3 genesis prefix loads in server +
-//   InitEndpointPQ without wiping,
-// - pre-upgrade v3 session history decrypts via PrevSecret,
-// - monotonic anti-downgrade rejects v4 -> v3 writes,
-// - new 4 -> 4 PQ transitions and PQ pairing succeed and let the newly paired
-//   machine decrypt both pre-upgrade v3 and post-upgrade v4 events.
+//   - server rejects live v3 writes / live 3->4 writes on un-upgraded v3 head,
+//   - an already-upgraded v4 account with a v3 genesis prefix loads in server +
+//     InitEndpointPQ without wiping,
+//   - pre-upgrade v3 session history decrypts via PrevSecret,
+//   - monotonic anti-downgrade rejects v4 -> v3 writes,
+//   - new 4 -> 4 PQ transitions and PQ pairing succeed and let the newly paired
+//     machine decrypt both pre-upgrade v3 and post-upgrade v4 events.
 func TestFrozenV3SnapshotPQUpgrade(t *testing.T) {
 	rawManifest, err := os.ReadFile(filepath.Join(frozenV3SnapshotDir, "manifest.json"))
 	if err != nil {
@@ -860,5 +860,269 @@ func TestFrozenV3SnapshotPQUpgrade(t *testing.T) {
 	_ = proto.Unmarshal(rawEv2M2, &decEv2)
 	if decEv2.GetUserMessage().GetText() != postUpgradeText {
 		t.Fatalf("machine2 post-upgrade text = %q, want %q", decEv2.GetUserMessage().GetText(), postUpgradeText)
+	}
+}
+
+// TestOfflineFrozenV3DaemonCatchesUpAcrossV3ToV4Upgrade verifies P0-1 and P1-1:
+// a daemon that was offline when its account upgraded 3->4 (so its local
+// security-v4.db still has a v3 head and a retired v3 lease, alongside its
+// previously uploaded ML-KEM seed) opens cleanly without wiping, refuses to
+// write/seal while still on v3, catches up across the 3->4 boundary and 4
+// additional v4 states, and immediately resumes PQ operation and historical v3
+// decryption.
+func TestOfflineFrozenV3DaemonCatchesUpAcrossV3ToV4Upgrade(t *testing.T) {
+	rawManifest, err := os.ReadFile(filepath.Join(frozenV3SnapshotDir, "manifest.json"))
+	if err != nil {
+		t.Fatalf("read manifest: %v", err)
+	}
+	var m frozenV3Manifest
+	if err := json.Unmarshal(rawManifest, &m); err != nil {
+		t.Fatal(err)
+	}
+	relayFixture, err := os.ReadFile(filepath.Join(frozenV3SnapshotDir, "relay_store.bin"))
+	if err != nil {
+		t.Fatalf("read relay_store.bin: %v", err)
+	}
+	daemonFixture, err := os.ReadFile(filepath.Join(frozenV3SnapshotDir, "daemon_security_v4.bin"))
+	if err != nil {
+		t.Fatalf("read daemon_security_v4.bin: %v", err)
+	}
+
+	tmp := t.TempDir()
+	relayDB := filepath.Join(tmp, "relay.db")
+	daemonDB := filepath.Join(tmp, "security-v4.db")
+	if err := os.WriteFile(relayDB, relayFixture, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(daemonDB, daemonFixture, 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	epoch2, err := devicesec.ParseState(mustB64(t, m.Epoch2StateB64))
+	if err != nil {
+		t.Fatal(err)
+	}
+	authEd := ed25519.NewKeyFromSeed(mustHex(t, m.AuthorityEdSeedHex))
+	authXPriv := mustHex(t, m.AuthorityXPrivHex)
+	authXPub, err := deviceauth.XPublic(authXPriv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	machEd := ed25519.NewKeyFromSeed(mustHex(t, m.MachineEdSeedHex))
+	machXPriv := mustHex(t, m.MachineXPrivHex)
+	machXPub, err := deviceauth.XPublic(machXPriv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, authMLKEMPub, err := deviceauth.NewMLKEM768Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	machMLKEMSeed, machMLKEMPub, err := deviceauth.NewMLKEM768Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	authPQSeed, authPQPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	authPQHash, _ := devicesec.PQPubHashMLDSA65(authPQPub)
+	recEdPubRaw, _, _ := ed25519.GenerateKey(rand.Reader)
+	var recEdPub [32]byte
+	copy(recEdPub[:], recEdPubRaw)
+	_, recPQPub, err := deviceauth.NewMLDSA65Key()
+	if err != nil {
+		t.Fatal(err)
+	}
+	recPQHash, _ := devicesec.PQPubHashMLDSA65(recPQPub)
+	authMLKEMHash, _ := devicesec.PQPubHashMLKEM768(authMLKEMPub)
+	machMLKEMHash, _ := devicesec.PQPubHashMLKEM768(machMLKEMPub)
+
+	// Simulate the capability-release state left on disk before the daemon went offline:
+	// local security-v4.db is still on v3 epoch 2 with its v3 lease, and security_pq
+	// already stores the ML-KEM seed that the daemon uploaded before going offline.
+	ddb, err := sql.Open("sqlite", daemonDB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ddb.Exec(`CREATE TABLE IF NOT EXISTS security_pq (id INTEGER PRIMARY KEY CHECK (id = 1), mlkem_seed BLOB NOT NULL, pq_bind_seq INTEGER NOT NULL); INSERT OR REPLACE INTO security_pq (id, mlkem_seed, pq_bind_seq) VALUES (1, ?, 1)`, machMLKEMSeed); err != nil {
+		ddb.Close()
+		t.Fatal(err)
+	}
+	ddb.Close()
+
+	// Advance relay DB to epoch 3 (3->4 upgrade) as performed before v3 write retirement.
+	secret2 := mustHex(t, m.Secret2Hex)
+	secret3 := make([]byte, 32)
+	if _, err := rand.Read(secret3); err != nil {
+		t.Fatal(err)
+	}
+	ep2Hash, _ := epoch2.Hash()
+	nowMs := uint64(time.Now().UnixMilli())
+	mlkemByID := map[string][]byte{m.AuthorityID: authMLKEMPub, m.MachineID: machMLKEMPub}
+	upMembers := []devicesec.Member{
+		{ID: m.AuthorityID, Kind: devicesec.Client, EdPublic: [32]byte(authEd.Public().(ed25519.PublicKey)), XPublic: [32]byte(authXPub), MLKemPubHash: authMLKEMHash},
+		{ID: m.MachineID, Kind: devicesec.Machine, EdPublic: [32]byte(machEd.Public().(ed25519.PublicKey)), XPublic: [32]byte(machXPub), MLKemPubHash: machMLKEMHash},
+	}
+	if upMembers[0].ID > upMembers[1].ID {
+		upMembers[0], upMembers[1] = upMembers[1], upMembers[0]
+	}
+	upCore := devicesec.Core{
+		Version:         devicesec.StateVersionPQ,
+		Account:         m.AccountID,
+		Domain:          epoch2.Core.Domain,
+		Epoch:           3,
+		Parent:          ep2Hash,
+		ContentEpoch:    3,
+		IssuedAt:        nowMs - 60_000,
+		AuthorityID:     m.AuthorityID,
+		AuthorityPQHash: authPQHash,
+		RecoveryEd:      recEdPub,
+		RecoveryPQHash:  recPQHash,
+		Members:         upMembers,
+	}
+	upCore, upCH, err := devicesec.PreparePQCore(upCore, secret3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wraps := make(map[string]devicesec.PQWrapKeyOutput, len(upCore.Members))
+	for _, mem := range upCore.Members {
+		info := devicesec.GrantHPKEInfo(upCore, upCH, mem.ID)
+		enc, wk, err := pqcrypto.HPKEExportSeal(mlkemByID[mem.ID], mem.XPublic[:], info, []byte(devicesec.PQGrantExportLabel))
+		if err != nil {
+			t.Fatal(err)
+		}
+		wraps[mem.ID] = devicesec.PQWrapKeyOutput{Enc: enc, WrapKey: wk}
+	}
+	prevSealed, err := devicesec.SealPQPrevSecret(secret3, secret2, rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	upState, err := devicesec.NewStateForCorePQ(upCore, secret3, prevSealed, wraps, authPQPub, recPQPub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sb, _ := upState.SigningBytes()
+	upState.Signature = ed25519.Sign(authEd, sb)
+	upHash, _ := upState.Hash()
+	upState.PQSignature, err = pqcrypto.MLDSA65Sign(authPQSeed, upHash[:], devicesec.PQStateSigContext)
+	if err != nil {
+		t.Fatal(err)
+	}
+	upRaw, _ := upState.MarshalBinary()
+	upLease, err := deviceauth.BuildLeasePQ(upState, authEd, authPQSeed, nowMs-50_000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	upLeaseRaw, _ := upLease.MarshalBinary()
+
+	rdb, err := sql.Open("sqlite", relayDB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rdb.Exec(`INSERT INTO security_states(account_id, epoch, hash, state, recovery) VALUES(?, 3, ?, ?, NULL)`, m.AccountID, upHash[:], upRaw); err != nil {
+		rdb.Close()
+		t.Fatal(err)
+	}
+	if _, err := rdb.Exec(`INSERT OR REPLACE INTO security_leases(account_id, certificate) VALUES(?, ?)`, m.AccountID, upLeaseRaw); err != nil {
+		rdb.Close()
+		t.Fatal(err)
+	}
+	rdb.Close()
+
+	srv, err := server.New(server.Config{DBPath: relayDB})
+	if err != nil {
+		t.Fatalf("server.New: %v", err)
+	}
+	defer srv.Close()
+	hs := httptest.NewServer(srv.Handler())
+	defer hs.Close()
+	ctx := t.Context()
+	authAPI := remoteagentv1connect.NewAuthServiceClient(http.DefaultClient, hs.URL)
+	authClient := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, hs.URL, connect.WithInterceptors(bearerFor(loginForTest(t, ctx, authAPI, m.AuthorityID, authEd))))
+	machClient := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, hs.URL, connect.WithInterceptors(bearerFor(loginForTest(t, ctx, authAPI, m.MachineID, machEd))))
+
+	// Publish 4 more PQ v4 states on top of the 3->4 upgrade while the daemon is still offline.
+	head := upState
+	for i := range 4 {
+		nextRecEdRaw, _, _ := ed25519.GenerateKey(rand.Reader)
+		var nextRecEd [32]byte
+		copy(nextRecEd[:], nextRecEdRaw)
+		_, nextRecPQ, _ := deviceauth.NewMLDSA65Key()
+		nextSt, err := deviceauth.BuildRecoveryKeyRotationPQ(head, mlkemByID, secret3, nextRecEd, nextRecPQ, authEd, authPQSeed, nowMs-40_000+uint64(i)*1000)
+		if err != nil {
+			t.Fatal(err)
+		}
+		head = nextSt
+		raw, _ := head.MarshalBinary()
+		l, err := deviceauth.BuildLeasePQ(head, authEd, authPQSeed, nowMs)
+		if err != nil {
+			t.Fatal(err)
+		}
+		lRaw, _ := l.MarshalBinary()
+		if _, err := authClient.PutSecurityState(ctx, connect.NewRequest(&pb.PutSecurityStateRequest{
+			States: []*pb.SecurityState{{State: raw}},
+			Lease:  lRaw,
+		})); err != nil {
+			t.Fatalf("PutSecurityState rotation %d: %v", i, err)
+		}
+	}
+
+	// Open the offline v3 daemon DB directly (v3 head + v3 lease on disk!).
+	ep, err := deviceauth.OpenEndpoint(daemonDB)
+	if err != nil {
+		t.Fatalf("OpenEndpoint on offline v3 daemon DB failed: %v", err)
+	}
+	defer ep.Close()
+	if ep.HeadEpoch() != 2 {
+		t.Fatalf("initial head epoch = %d, want 2", ep.HeadEpoch())
+	}
+	// While still on v3 catch-up head, retired v3 lease was cleared and writes/PSK are blocked.
+	if ep.Lease() != nil {
+		t.Fatalf("expected retired v3 lease to be dropped on open, got %+v", ep.Lease())
+	}
+	if _, err := ep.PeerPSK(); err == nil {
+		t.Fatal("PeerPSK succeeded on un-caught-up v3 head")
+	}
+	if _, err := ep.Prepare(devicesec.Header{Kind: uint32(pb.PayloadKind_PAYLOAD_KIND_MACHINE_META), Purpose: devicesec.MachineMeta, Machine: m.MachineID, Seq: 1}, nil, []byte("blocked")); err == nil {
+		t.Fatal("Prepare succeeded on un-caught-up v3 head")
+	}
+
+	// Catch up across 3->4 upgrade + 4 PQ v4 states without wiping or re-pairing.
+	got, err := relay.PullSecurityForTest(ctx, ep, machClient)
+	if err != nil {
+		t.Fatalf("offline v3 daemon failed to catch up across 3->4 + 4 PQ states: %v", err)
+	}
+	if got != head.Core.Epoch || ep.HeadEpoch() != head.Core.Epoch {
+		t.Fatalf("caught-up head = %d (pull %d), want %d", ep.HeadEpoch(), got, head.Core.Epoch)
+	}
+	if psk, err := ep.PeerPSK(); err != nil || len(psk) != 32 {
+		t.Fatalf("PeerPSK after catch-up = (%d bytes, %v)", len(psk), err)
+	}
+	if _, err := ep.Prepare(devicesec.Header{Kind: uint32(pb.PayloadKind_PAYLOAD_KIND_MACHINE_META), Purpose: devicesec.MachineMeta, Machine: m.MachineID, Seq: 2}, nil, []byte("ready")); err != nil {
+		t.Fatalf("Prepare after catch-up failed: %v", err)
+	}
+
+	// Historical pre-upgrade v3 session must remain decryptable after catch-up.
+	sessRes, err := machClient.ListRemoteSessions(ctx, connect.NewRequest(&pb.ListRemoteSessionsRequest{SessionIds: []string{m.SessionID}}))
+	if err != nil || len(sessRes.Msg.Sessions) == 0 {
+		t.Fatalf("ListRemoteSessions: %v (%d)", err, len(sessRes.Msg.Sessions))
+	}
+	_, sessSeed, err := ep.Open(envToWire(t, sessRes.Msg.Sessions[0].Key), nil, false, nowMs+1000)
+	if err != nil {
+		t.Fatalf("Open(pre-upgrade v3 SessionKey) after catch-up: %v", err)
+	}
+	evRes, err := machClient.GetEvents(ctx, connect.NewRequest(&pb.GetEventsRequest{SessionId: m.SessionID}))
+	if err != nil || len(evRes.Msg.Events) == 0 {
+		t.Fatalf("GetEvents: %v", err)
+	}
+	_, rawEv, err := ep.Open(envToWire(t, evRes.Msg.Events[0].Envelope), sessSeed, false, nowMs+1000)
+	if err != nil {
+		t.Fatalf("Open(pre-upgrade v3 Event) after catch-up: %v", err)
+	}
+	var dec pb.Event
+	_ = proto.Unmarshal(rawEv, &dec)
+	if dec.GetUserMessage().GetText() != m.SessionEventText {
+		t.Fatalf("pre-upgrade text = %q, want %q", dec.GetUserMessage().GetText(), m.SessionEventText)
 	}
 }

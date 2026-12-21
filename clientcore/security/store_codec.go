@@ -439,12 +439,17 @@ func DecodePersistedRecord(raw []byte) (*PersistedRecord, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, inHead := states[len(states)-1].Core.Member(r.MemberID); inHead != r.Member {
+	head := states[len(states)-1]
+	if _, inHead := head.Core.Member(r.MemberID); inHead != r.Member {
 		return nil, errStoreCorrupt
 	}
 	if len(r.Lease) > 0 {
-		if l, err := devicesec.ParseLease(r.Lease); err != nil || l.VerifyPQ(states[len(states)-1], pqKeys.AuthorityPQPub) != nil {
-			return nil, devicesec.ErrInvalid
+		// Drop any retired v3 or unverified cached lease rather than failing
+		// decode; sync will install a fresh PQ lease.
+		if !head.Core.IsPQ() {
+			r.Lease = nil
+		} else if l, err := devicesec.ParseLease(r.Lease); err != nil || l.VerifyPQ(head, pqKeys.AuthorityPQPub) != nil {
+			r.Lease = nil
 		}
 	}
 	if len(r.AccountPublicKey) == 32 && devicesec.ID(r.AccountPublicKey) != r.Pin.Account {

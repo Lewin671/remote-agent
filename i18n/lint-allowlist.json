@@ -5745,18 +5745,13 @@
     "reason": "Internal Go protocol error sentinel moved from retired pair.go; never rendered directly as UI copy."
   },
   {
-    "path": "internal/server/account_delete.go",
-    "literal": "post-quantum security state required",
-    "reason": "Relay ConnectRPC diagnostic error text for retired v3 security states; clients map errors via structured status codes."
-  },
-  {
     "path": "internal/server/directory.go",
-    "literal": "post-quantum security state required",
+    "literal": "account security state is still on retired v3; upgrade to PQ v4 on v0.118.x first",
     "reason": "Relay ConnectRPC diagnostic error text for retired v3 security states; clients map errors via structured status codes."
   },
   {
     "path": "internal/server/pairing.go",
-    "literal": "post-quantum security state required",
+    "literal": "account security state is still on retired v3; upgrade to PQ v4 on v0.118.x first",
     "reason": "Relay ConnectRPC diagnostic error text for retired v3 security states; clients map errors via structured status codes."
   },
   {
@@ -5766,12 +5761,17 @@
   },
   {
     "path": "internal/server/security_lease.go",
-    "literal": "post-quantum security state required",
+    "literal": "account security state is still on retired v3; upgrade to PQ v4 on v0.118.x first",
+    "reason": "Relay ConnectRPC diagnostic error text for retired v3 security states; clients map errors via structured status codes."
+  },
+  {
+    "path": "internal/server/security_lease.go",
+    "literal": "account security state is still on retired v3; upgrade to PQ v4 on v0.118.x first",
     "reason": "Relay ConnectRPC diagnostic error text for retired v3 security states; clients map errors via structured status codes."
   },
   {
     "path": "internal/server/security_state.go",
-    "literal": "post-quantum security state required",
+    "literal": "account security state is still on retired v3; upgrade to PQ v4 on v0.118.x first",
     "reason": "Relay ConnectRPC diagnostic error text for retired v3 security states; clients map errors via structured status codes."
   },
   {

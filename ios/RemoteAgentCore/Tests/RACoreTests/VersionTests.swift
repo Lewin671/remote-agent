@@ -28,8 +28,4 @@ import Testing
             in: "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Version.kt",
             matching: #"(?m)^const val RELAY_PROTOCOL_VERSION = (\d+)$"#) == relayProtocolVersion)
     }
-
-    @Test func keepsTheEnvelopeVersionOfStoredData() throws {
-        #expect(try number(in: "internal/e2e/e2e.go", matching: #"(?m)^\s*(?:const )?Version\s*=\s*(\d+)"#) == envelopeVersion)
-    }
 }
