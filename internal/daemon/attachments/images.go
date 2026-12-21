@@ -1,4 +1,4 @@
-package daemon
+package attachments
 
 import (
 	"crypto/hmac"
@@ -46,9 +46,12 @@ const maxImageEnvelope = 1<<20 - 2048
 
 // Upload states of a display copy.
 const (
-	imagePending = "pending" // made, not yet on the server
-	imageSynced  = "synced"
-	imageFailed  = "failed" // gave up; events show the preview only
+	ImagePending = "pending" // made, not yet on the server
+	ImageSynced  = "synced"
+	ImageFailed  = "failed" // gave up; events show the preview only
+	imagePending = ImagePending
+	imageSynced  = ImageSynced
+	imageFailed  = ImageFailed
 )
 
 type storedImage struct {
@@ -74,10 +77,10 @@ type storedRefInfo struct {
 	PreviewHeight int32          `json:"preview_height"`
 }
 
-// imageStore is a session's images.
-type imageStore struct {
-	paused      func() bool
-	writeFailed func(error)
+// ImageStore is a session's images.
+type ImageStore struct {
+	Paused      func() bool
+	WriteFailed func(error)
 	dir         string // <session>/images
 
 	mu    sync.Mutex
@@ -86,8 +89,8 @@ type imageStore struct {
 	byMAC map[string]*storedImage
 }
 
-func openImageStore(sessionDir string) *imageStore {
-	st := &imageStore{dir: filepath.Join(sessionDir, "images"), byID: map[string]*storedImage{}, byMAC: map[string]*storedImage{}}
+func OpenImageStore(sessionDir string) *ImageStore {
+	st := &ImageStore{dir: filepath.Join(sessionDir, "images"), byID: map[string]*storedImage{}, byMAC: map[string]*storedImage{}}
 	if b, err := os.ReadFile(filepath.Join(st.dir, "index.json")); err == nil {
 		var list []*storedImage
 		if json.Unmarshal(b, &list) == nil {
@@ -103,7 +106,9 @@ func openImageStore(sessionDir string) *imageStore {
 	return st
 }
 
-func (st *imageStore) ensure() error {
+func (st *ImageStore) Dir() string { return st.dir }
+
+func (st *ImageStore) ensure(paused bool, writeErr *error) error {
 	if st.key != nil {
 		return nil
 	}
@@ -119,7 +124,7 @@ func (st *imageStore) ensure() error {
 	if _, err := rand.Read(key); err != nil {
 		return err
 	}
-	if err := st.write(path, key); err != nil {
+	if err := st.write(path, key, paused, writeErr); err != nil {
 		return err
 	}
 	st.key = key
@@ -127,8 +132,13 @@ func (st *imageStore) ensure() error {
 }
 
 // saveLocked writes the index.
-func (st *imageStore) saveLocked() error { return st.saveIndexLocked(st.write) }
-func (st *imageStore) saveIndexLocked(write func(string, []byte) error) error {
+func (st *ImageStore) saveLocked(paused bool, writeErr *error) error {
+	return st.saveIndexLocked(func(path string, b []byte) error {
+		return st.write(path, b, paused, writeErr)
+	})
+}
+
+func (st *ImageStore) saveIndexLocked(write func(string, []byte) error) error {
 	list := make([]*storedImage, 0, len(st.byID))
 	for _, im := range st.byID {
 		list = append(list, im)
@@ -140,8 +150,21 @@ func (st *imageStore) saveIndexLocked(write func(string, []byte) error) error {
 	return write(filepath.Join(st.dir, "index.json"), b)
 }
 
-func (st *imageStore) displayPath(id string) string { return filepath.Join(st.dir, id+".display") }
-func (st *imageStore) previewPath(id string) string { return filepath.Join(st.dir, id+".preview") }
+func (st *ImageStore) DisplayPath(id string) string { return st.displayPath(id) }
+func (st *ImageStore) PreviewPath(id string) string { return st.previewPath(id) }
+
+func (st *ImageStore) ImageState(id string) (string, bool) {
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	im := st.byID[id]
+	if im == nil {
+		return "", false
+	}
+	return im.State, true
+}
+
+func (st *ImageStore) displayPath(id string) string { return filepath.Join(st.dir, id+".display") }
+func (st *ImageStore) previewPath(id string) string { return filepath.Join(st.dir, id+".preview") }
 
 // decodeImageData turns what a transcript records into bytes: base64,
 // possibly as a data: URL, possibly left in the file as a blob marker.
@@ -200,11 +223,12 @@ func readImageFile(path string, limit int64) ([]byte, error) {
 	return b, nil
 }
 
-// process fills in the ref of a found image: its ID, sizes and preview,
+// Process fills in the ref of a found image: its ID, sizes and preview,
 // making and keeping its display copy for the relay. Whatever fails, the
 // ref says what is left (a preview, or only its name).
-func (st *imageStore) process(f agent.FoundImage, transcript string) {
-	if st.paused != nil && st.paused() {
+func (st *ImageStore) Process(f agent.FoundImage, transcript string) {
+	paused := st.Paused != nil && st.Paused()
+	if paused {
 		f.Ref.Sync = pb.ImageSync_IMAGE_SYNC_NAME_ONLY
 		return
 	}
@@ -228,9 +252,17 @@ func (st *imageStore) process(f agent.FoundImage, transcript string) {
 	ref.Bytes = int64(len(raw))
 	ref.Format = imageproc.Sniff(raw)
 
+	var writeErr error
+	st.processLocked(raw, ref, permit, paused, &writeErr)
+	if writeErr != nil && st.WriteFailed != nil {
+		st.WriteFailed(writeErr)
+	}
+}
+
+func (st *ImageStore) processLocked(raw []byte, ref *pb.ImageRef, permit *imageproc.Permit, paused bool, writeErr *error) {
 	st.mu.Lock()
 	defer st.mu.Unlock()
-	if err := st.ensure(); err != nil {
+	if err := st.ensure(paused, writeErr); err != nil {
 		ref.Sync = pb.ImageSync_IMAGE_SYNC_NAME_ONLY
 		st.logCacheError("image store", err)
 		return
@@ -254,14 +286,14 @@ func (st *imageStore) process(f agent.FoundImage, transcript string) {
 	im := &storedImage{ID: newID(16), HMAC: sum, Ref: &storedRefInfo{
 		Format: ref.Format, Width: int32(pr.Width), Height: int32(pr.Height), Bytes: int64(len(raw)),
 	}}
-	if p := pr.Preview; pr.PreviewErr == nil && st.write(st.previewPath(im.ID), p.Data) == nil {
+	if p := pr.Preview; pr.PreviewErr == nil && st.write(st.previewPath(im.ID), p.Data, paused, writeErr) == nil {
 		im.Ref.PreviewFormat, im.Ref.PreviewWidth, im.Ref.PreviewHeight = p.Format, int32(p.Width), int32(p.Height)
 	}
 	im.State = imageFailed
 	d, err := pr.Display, pr.DisplayErr
 	if err == nil {
 		payload, _ := proto.Marshal(&pb.ImagePayload{Format: d.Format, Width: int32(d.Width), Height: int32(d.Height), Data: d.Data})
-		if err = st.write(st.displayPath(im.ID), payload); err == nil {
+		if err = st.write(st.displayPath(im.ID), payload, paused, writeErr); err == nil {
 			im.State = imagePending
 			im.Ref.DisplayWidth, im.Ref.DisplayHeight, im.Ref.DisplayFormat = int32(d.Width), int32(d.Height), d.Format
 		}
@@ -271,7 +303,7 @@ func (st *imageStore) process(f agent.FoundImage, transcript string) {
 	}
 	st.byID[im.ID] = im
 	st.byMAC[sum] = im
-	if err := st.saveLocked(); err != nil {
+	if err := st.saveLocked(paused, writeErr); err != nil {
 		st.logCacheError("save image index", err)
 	}
 	st.fill(ref, im)
@@ -280,12 +312,12 @@ func (st *imageStore) process(f agent.FoundImage, transcript string) {
 // reusable reports whether a stored image can stand for a new appearance:
 // its display copy must not be about to expire on the server (a new
 // reference does not extend it).
-func (st *imageStore) reusable(im *storedImage) bool {
+func (st *ImageStore) reusable(im *storedImage) bool {
 	return im.State != imageSynced || im.ExpiresMs == 0 || time.Until(time.UnixMilli(im.ExpiresMs)) > 24*time.Hour
 }
 
 // fill sets ref from a stored image. Callers hold st.mu.
-func (st *imageStore) fill(ref *pb.ImageRef, im *storedImage) {
+func (st *ImageStore) fill(ref *pb.ImageRef, im *storedImage) {
 	r := im.Ref
 	ref.ImageId = im.ID
 	ref.Format, ref.Width, ref.Height, ref.Bytes = r.Format, r.Width, r.Height, r.Bytes
@@ -317,8 +349,8 @@ type ImageToUpload struct {
 	Failed bool
 }
 
-// upload returns what the relay needs for image id.
-func (st *imageStore) upload(id string) ImageToUpload {
+// Upload returns what the relay needs for image id.
+func (st *ImageStore) Upload(id string) ImageToUpload {
 	st.mu.Lock()
 	defer st.mu.Unlock()
 	im := st.byID[id]
@@ -336,13 +368,14 @@ func (st *imageStore) upload(id string) ImageToUpload {
 	return ImageToUpload{Payload: b}
 }
 
-// uploaded records the outcome of an upload. The display copy is deleted
+// Uploaded records the outcome of an upload. The display copy is deleted
 // either way: the server has it, or it is given up on.
-func (st *imageStore) uploaded(id string, ok bool, expiresMs int64) {
+func (st *ImageStore) Uploaded(id string, ok bool, expiresMs int64) {
+	var writeErr error
 	st.mu.Lock()
-	defer st.mu.Unlock()
 	im := st.byID[id]
 	if im == nil {
+		st.mu.Unlock()
 		return
 	}
 	if ok {
@@ -352,29 +385,18 @@ func (st *imageStore) uploaded(id string, ok bool, expiresMs int64) {
 	}
 	_ = os.Remove(st.displayPath(id))
 	if err := st.saveIndexLocked(writeFileSync); err != nil {
-		if machinestatus.NoSpace(err) && st.writeFailed != nil {
-			st.writeFailed(err)
+		if machinestatus.NoSpace(err) {
+			writeErr = err
 		}
 		st.logCacheError("save image index", err)
 	}
-}
-
-// capabilities says what this daemon offers that depends on the machine.
-func (d *Daemon) capabilities() *pb.MachineCapabilities {
-	c := &pb.MachineCapabilities{MachineStatus: true, ScheduledTasks: true, SharedFiles: true, MaxSharedFileBytes: maxSharedFileBytes, BlobChunkBytes: blobChunkBytes, UsageStats: true, CliSwitches: true, SessionSnapshots: true}
-	if d.uploads.usable() {
-		c.ImageUpload = true
-		c.FileUpload = true
-		c.MaxFileUploadBytes = maxFileUploadBytes
-		c.MaxFilesPerMessage = maxMessageFiles
-		c.MaxImagesPerMessage = maxMessageImages
-		c.MaxUploadBytes = maxUploadBytes
-		c.UploadFormats = uploadFormats
+	st.mu.Unlock()
+	if writeErr != nil && st.WriteFailed != nil {
+		st.WriteFailed(writeErr)
 	}
-	return c
 }
 
-func (st *imageStore) hasPreview(im *storedImage) bool {
+func (st *ImageStore) hasPreview(im *storedImage) bool {
 	if im.Ref.PreviewFormat == pb.ImageFormat_IMAGE_FORMAT_UNSPECIFIED {
 		return true
 	}
@@ -382,7 +404,7 @@ func (st *imageStore) hasPreview(im *storedImage) bool {
 	return err == nil
 }
 
-func (st *imageStore) hasPending() bool {
+func (st *ImageStore) HasPending() bool {
 	if st == nil {
 		return false
 	}
@@ -398,20 +420,20 @@ func (st *imageStore) hasPending() bool {
 
 var errDeferredImageWrite = errors.New("deferred image cache write")
 
-func (st *imageStore) write(path string, b []byte) error {
-	if st.paused != nil && st.paused() {
+func (st *ImageStore) write(path string, b []byte, paused bool, writeErr *error) error {
+	if paused {
 		return errDeferredImageWrite
 	}
 	err := writeFileSync(path, b)
-	if machinestatus.NoSpace(err) && st.writeFailed != nil {
-		st.writeFailed(err)
+	if machinestatus.NoSpace(err) && writeErr != nil {
+		*writeErr = err
 	}
 	return err
 }
 
 // Space failures are already reported through the daemon's rate-limited raw
 // diagnostic callback. Deferred cache work is not a product error.
-func (st *imageStore) logCacheError(message string, err error) {
+func (st *ImageStore) logCacheError(message string, err error) {
 	if machinestatus.NoSpace(err) || errors.Is(err, errDeferredImageWrite) {
 		return
 	}

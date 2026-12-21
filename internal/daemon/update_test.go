@@ -16,7 +16,7 @@ import (
 func updateDaemon(t *testing.T) (*Daemon, *session) {
 	t.Helper()
 	s := &session{queue: &queueState{}, status: pb.SessionStatus_SESSION_STATUS_IDLE}
-	d := &Daemon{sessions: map[string]*session{"s": s}, uploads: &uploads{dir: t.TempDir()}}
+	d := &Daemon{sessions: map[string]*session{"s": s}, uploads: newUploads(t.TempDir())}
 	d.cfg.Exe = "/test/remote-agent"
 	return d, s
 }
@@ -81,7 +81,7 @@ func TestUpdateHealthAndQuietWindow(t *testing.T) {
 
 func TestPendingImageBlocksUpdate(t *testing.T) {
 	d, _ := updateDaemon(t)
-	dir := filepath.Join(d.uploads.dir, "partial")
+	dir := filepath.Join(d.uploads.Dir(), "partial")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}

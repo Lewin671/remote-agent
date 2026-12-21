@@ -83,7 +83,7 @@ func TestRPCRecordingFailurePreservesAcceptedImagesAndIdentity(t *testing.T) {
 		t.Fatalf("lost accepted image queue: %+v %v", disk, err)
 	}
 	// untake would make the upload pending again, available to another message.
-	if err := h.d.uploads.check([]string{im.GetImageId()}, "local"); err == nil {
+	if err := h.d.uploads.Check([]string{im.GetImageId()}, "local"); err == nil {
 		t.Fatal("accepted image returned to the pending pool")
 	}
 	if _, err := rpc.Send(context.Background(), connect.NewRequest(req)); err != nil {
@@ -181,7 +181,7 @@ func TestCreateKeepsSessionAfterFirstPromptAccepted(t *testing.T) {
 			if err != nil || len(disk.Queue) != 1 || len(disk.Queue[0].Images) != 1 {
 				t.Fatalf("accepted first prompt lost: %+v %v", disk, err)
 			}
-			if err := h.d.uploads.check([]string{im.GetImageId()}, "local"); err == nil {
+			if err := h.d.uploads.Check([]string{im.GetImageId()}, "local"); err == nil {
 				t.Fatal("accepted first prompt's image was released")
 			}
 			b, err := os.ReadFile(calls)

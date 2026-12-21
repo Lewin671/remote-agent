@@ -208,7 +208,7 @@ func (s *session) markExitedWithCauseLocked(detail string, cause exitCause) erro
 	// Images sent for the session are kept while it runs: Codex reads
 	// them when a message is submitted, and the model may look at a path
 	// again later.
-	s.d.uploads.dropSession(m.ID)
+	s.d.uploadsMgr().DropSession(m.ID)
 	if loops.stop != nil {
 		loops.stop()
 	}
@@ -226,6 +226,7 @@ func (s *session) markExitedWithCauseLocked(detail string, cause exitCause) erro
 // without a word. Nothing else touches the queue of an exited session. It
 // returns an error until the final transcript and all outcomes are committed.
 func (s *session) settleExited() error {
+	defer s.flushPostReadAttachments()
 	s.readMu.Lock()
 	defer s.readMu.Unlock()
 	if !s.readRolloutLocked() {

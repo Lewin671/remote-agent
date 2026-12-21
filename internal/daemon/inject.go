@@ -169,7 +169,7 @@ func (s *session) enqueueUploaded(text, requestID string, ids []string, origin *
 		if err != nil {
 			return messageUploads{}, err
 		}
-		return s.d.uploads.takeUploads(ids, nil, owner, s.meta.ID, id)
+		return s.d.uploadsMgr().TakeUploads(ids, nil, owner, s.meta.ID, id)
 	})
 }
 
@@ -296,8 +296,8 @@ func (s *session) enqueueInputReady(text, requestID string, images []queuedImage
 		s.queue.Queue, s.queue.Seen = prevQueue, prevSeen
 		s.trackPendingInput()
 		if take != nil {
-			s.d.uploads.untake(images, s.meta.ID, requestID)
-			s.d.uploads.untakeFiles(files, s.meta.ID, requestID)
+			s.d.uploadsMgr().Untake(images, s.meta.ID, requestID)
+			s.d.uploadsMgr().UntakeFiles(files, s.meta.ID, requestID)
 		}
 		// No canonical queue replacement, no attachment moves, memory restored.
 		// Auto-resume, when performed, masks this in enqueueInputContext.
@@ -529,6 +529,12 @@ func (s *session) checkMCPWaitLocked() bool {
 // queued when the terminal is not ready: a popup is open or the local user
 // has an unsent draft, which is never overwritten or merged.
 func (s *session) inject(in input) (inputOutcome, error) {
+	var releaseInput *input
+	defer func() {
+		if releaseInput != nil {
+			s.releaseInputAttachments(*releaseInput)
+		}
+	}()
 	s.ctlMu.Lock()
 	defer s.ctlMu.Unlock()
 	c, err := s.term.Control()
@@ -593,29 +599,53 @@ func (s *session) inject(in input) (inputOutcome, error) {
 		}
 		for _, im := range in.Images {
 			if l.left() < imageWait || !l.holding() {
-				return s.abandon(c, l, in, got, footer, false, "timeout"), nil
+				out, popped := s.abandon(c, l, in, got, footer, false, "timeout")
+				if popped {
+					releaseInput = &in
+				}
+				return out, nil
 			}
 			if err := c.Write(agent.PastePath(im.Path)); err != nil {
-				return s.abandon(c, l, in, got, footer, false, "write_failed"), err
+				out, popped := s.abandon(c, l, in, got, footer, false, "write_failed")
+				if popped {
+					releaseInput = &in
+				}
+				return out, err
 			}
 			n, reason := s.waitPlaceholder(got, im.Path, footer)
 			if reason != "" {
-				return s.abandon(c, l, in, got, footer, false, reason), nil
+				out, popped := s.abandon(c, l, in, got, footer, false, reason)
+				if popped {
+					releaseInput = &in
+				}
+				return out, nil
 			}
 			got = append(got, n)
 			if err := s.setStage(in.RequestID, pb.InputStage_INPUT_STAGE_PASTING_IMAGES, got); err != nil {
-				return s.abandon(c, l, in, got, footer, false, "write_failed"), err
+				out, popped := s.abandon(c, l, in, got, footer, false, "write_failed")
+				if popped {
+					releaseInput = &in
+				}
+				return out, err
 			}
 		}
 		if err := s.setStage(in.RequestID, pb.InputStage_INPUT_STAGE_IMAGES_RECOGNIZED, got); err != nil {
-			return s.abandon(c, l, in, got, footer, false, "write_failed"), err
+			out, popped := s.abandon(c, l, in, got, footer, false, "write_failed")
+			if popped {
+				releaseInput = &in
+			}
+			return out, err
 		}
 		in.Indexes = got
 	}
 	if !l.holding() {
 		// Local keys may have got in: nothing more is written.
 		if len(got) > 0 {
-			return s.abandon(c, l, in, got, footer, false, "timeout"), nil
+			out, popped := s.abandon(c, l, in, got, footer, false, "timeout")
+			if popped {
+				releaseInput = &in
+			}
+			return out, nil
 		}
 		return notWritten, nil
 	}
@@ -625,7 +655,11 @@ func (s *session) inject(in input) (inputOutcome, error) {
 			return notWritten, nil
 		}
 		if len(got) > 0 {
-			return s.abandon(c, l, in, got, footer, false, "write_failed"), err
+			out, popped := s.abandon(c, l, in, got, footer, false, "write_failed")
+			if popped {
+				releaseInput = &in
+			}
+			return out, err
 		}
 		return notWritten, err
 	}
@@ -636,7 +670,11 @@ func (s *session) inject(in input) (inputOutcome, error) {
 	if !s.boxHolds(got, footer) || !l.holding() {
 		if len(got) > 0 {
 			s.unmarkInflight(in.RequestID, pb.InputStage_INPUT_STAGE_IMAGES_RECOGNIZED)
-			return s.abandon(c, l, in, got, footer, false, "timeout"), nil
+			out, popped := s.abandon(c, l, in, got, footer, false, "timeout")
+			if popped {
+				releaseInput = &in
+			}
+			return out, nil
 		}
 		s.unmarkInflight(in.RequestID, pb.InputStage_INPUT_STAGE_WAITING)
 		return notWritten, nil
@@ -771,7 +809,7 @@ func (s *session) waitPlaceholder(before []int32, path, footer string) (int32, s
 // the message FAILED, or NEEDS_TERMINAL when media was not recognized or
 // the input box could not be verified to be back to empty. extra allows
 // placeholders not yet recorded after a restart. The caller holds local input.
-func (s *session) abandon(c control, l *lease, in input, got []int32, footer string, extra bool, reason string) inputOutcome {
+func (s *session) abandon(c control, l *lease, in input, got []int32, footer string, extra bool, reason string) (inputOutcome, bool) {
 	status := pb.InputStatus_INPUT_STATUS_NEEDS_TERMINAL
 	// A CLI that left the path literal needs inspection; clearing our
 	// owned input does not establish that it can accept the image.
@@ -780,8 +818,8 @@ func (s *session) abandon(c control, l *lease, in input, got []int32, footer str
 		status = pb.InputStatus_INPUT_STATUS_FAILED
 	}
 	slog.Warn("message not submitted", "session", s.meta.ID, "request", in.RequestID, "reason", reason, "status", status.String())
-	s.finishInput(in, status, reason)
-	return finished
+	outcome := &pb.Event{Kind: &pb.Event_InputState{InputState: &pb.InputState{RequestId: in.RequestID, Status: status, Reason: reason}}}
+	return finished, s.popInput(in.RequestID, outcome)
 }
 
 // clearPasted empties the input box if it holds only this message's image
@@ -860,16 +898,26 @@ func (s *session) clearPasted(c control, l *lease, in input, got []int32, footer
 // stays empty for the whole conversion window; anything else leaves it to
 // the terminal. Later messages wait meanwhile.
 func (s *session) recoverPaste(in input) (inputOutcome, error) {
+	status, err := s.observeRecoverPaste()
+	if err != nil {
+		return notWritten, err
+	}
+	slog.Warn("message not submitted", "session", s.meta.ID, "request", in.RequestID, "reason", "restarted", "status", status.String())
+	s.finishInput(in, status, "restarted")
+	return finished, nil
+}
+
+func (s *session) observeRecoverPaste() (pb.InputStatus, error) {
 	s.ctlMu.Lock()
 	defer s.ctlMu.Unlock()
 	c, err := s.term.Control()
 	if err != nil {
-		return notWritten, err
+		return 0, err
 	}
 	defer c.Close()
 	l, err := holdLease(c, conversionWindow+injectBase)
 	if err != nil {
-		return notWritten, err
+		return 0, err
 	}
 	defer l.end()
 	status := pb.InputStatus_INPUT_STATUS_FAILED
@@ -890,9 +938,7 @@ func (s *session) recoverPaste(in input) (inputOutcome, error) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	slog.Warn("message not submitted", "session", s.meta.ID, "request", in.RequestID, "reason", "restarted", "status", status.String())
-	s.finishInput(in, status, "restarted")
-	return finished, nil
+	return status, nil
 }
 
 // setStage saves how far the head message has got and reports it.
@@ -914,7 +960,7 @@ func (s *session) setStage(requestID string, stage pb.InputStage, indexes []int3
 		}
 	}
 	if stage == pb.InputStage_INPUT_STAGE_PASTING_IMAGES {
-		if err := s.d.uploads.expose(s.queue.Queue[0].Images); err != nil {
+		if err := s.d.uploadsMgr().Expose(s.queue.Queue[0].Images); err != nil {
 			return err
 		}
 	}
@@ -934,8 +980,12 @@ func (s *session) finishInput(in input, status pb.InputStatus, reason string) {
 	if !s.popInput(in.RequestID, outcome) {
 		return // the session exited and reports it, or it stays for another try
 	}
-	s.d.uploads.releaseRefs(in.Images, s.meta.ID, in.RequestID)
-	s.d.uploads.releaseFiles(in.Files, s.meta.ID, in.RequestID)
+	s.releaseInputAttachments(in)
+}
+
+func (s *session) releaseInputAttachments(in input) {
+	s.d.uploadsMgr().ReleaseRefs(in.Images, s.meta.ID, in.RequestID)
+	s.d.uploadsMgr().ReleaseFiles(in.Files, s.meta.ID, in.RequestID)
 }
 
 // heads reports whether requestID is the head message.
@@ -997,15 +1047,20 @@ func (s *session) settle(ctx context.Context, in input) bool {
 // remembered as unconfirmed.
 func (s *session) unconfirm(in input) bool {
 	s.readMu.Lock()
-	defer s.readMu.Unlock()
 	if s.loggedUserMessage(in) {
+		s.readMu.Unlock()
 		return false
 	}
 	slog.Warn("injected message not confirmed; not sending it again", "session", s.meta.ID, "request", in.RequestID)
 	s.mu.Lock()
 	s.markUnprovenLocked(in.RequestID, s.nowTime())
 	s.mu.Unlock()
-	s.finishInput(in, pb.InputStatus_INPUT_STATUS_UNCONFIRMED, "")
+	outcome := &pb.Event{Kind: &pb.Event_InputState{InputState: &pb.InputState{RequestId: in.RequestID, Status: pb.InputStatus_INPUT_STATUS_UNCONFIRMED}}}
+	popped := s.popInput(in.RequestID, outcome)
+	s.readMu.Unlock()
+	if popped {
+		s.releaseInputAttachments(in)
+	}
 	return true
 }
 
@@ -1085,7 +1140,7 @@ func (s *session) annotateUserMessage(e *pb.Event, m *pb.UserMessage) func() {
 			return nil
 		}
 	}
-	m.Files = s.d.uploads.recognizeFiles(s.meta.ID, m.Text)
+	m.Files = s.d.uploadsMgr().RecognizeFiles(s.meta.ID, m.Text)
 	type cand struct {
 		in   input
 		head bool

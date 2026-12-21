@@ -4,9 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
-	"os"
-	"path/filepath"
-	"strings"
 	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -41,7 +38,7 @@ func (d *Daemon) updateBusyReason() string {
 	if d.schedulesMgr().HasActiveWork() {
 		return "scheduled work is active or unconfirmed"
 	}
-	if d.uploads.updateBusy() {
+	if d.uploadsMgr().UpdateBusy() {
 		return "image upload is pending"
 	}
 	return ""
@@ -52,35 +49,6 @@ func (d *Daemon) updateBusyReason() string {
 func (s *session) busyLocked() bool {
 	s.pruneExpiredRecentLocked(s.nowTime())
 	return s.running || s.driving || s.queueLost || len(s.approvals) > 0 || len(s.questions) > 0 || s.planOpen || len(s.unproven) > 0 || len(s.recent) > 0 || s.waitReason != "" || s.queue == nil || len(s.queue.Queue) > 0 || len(s.queue.Held) > 0 || (s.status != pb.SessionStatus_SESSION_STATUS_IDLE && s.status != pb.SessionStatus_SESSION_STATUS_EXITED)
-}
-
-func (u *uploads) updateBusy() bool {
-	u.mu.Lock()
-	defer u.mu.Unlock()
-	entries, err := os.ReadDir(filepath.Join(u.dir, "partial"))
-	if os.IsNotExist(err) {
-		return false
-	}
-	if err != nil {
-		return true
-	}
-	for _, e := range entries {
-		if !strings.HasSuffix(e.Name(), ".json") {
-			continue
-		}
-		b, err := os.ReadFile(filepath.Join(u.dir, "partial", e.Name()))
-		if err != nil {
-			return true
-		}
-		var t transfer
-		if json.Unmarshal(b, &t) != nil {
-			return true
-		}
-		if t.Session == "" && time.Now().UnixMilli() < t.expiresMs() {
-			return true
-		}
-	}
-	return false
 }
 
 func (d *Daemon) observeUpdateIdle() (string, time.Time) {

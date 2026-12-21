@@ -11,6 +11,7 @@ import (
 	"testing"
 	"testing/synctest"
 
+	"github.com/Lewin671/remote-agent/internal/daemon/attachments"
 	"github.com/Lewin671/remote-agent/internal/updater"
 )
 
@@ -22,9 +23,7 @@ func newRunHarness(t *testing.T) *restoreHarness {
 	}
 	t.Cleanup(func() { os.RemoveAll(dir) })
 	r.d.dir = dir
-	r.d.uploads = newUploads(dir)
-	r.d.uploads.limits = func() int64 { return r.d.settings().ImageUploadQuotaBytes }
-	r.d.uploads.pins = r.d.protectedImageSessions
+	r.d.uploads = attachments.New(dir, attachmentSessions{r.d})
 	if err := updater.EnsureState(dir); err != nil {
 		t.Fatal(err)
 	}

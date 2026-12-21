@@ -8,6 +8,7 @@ import (
 )
 
 func (s *session) settleIdleCompletion(styled string) {
+	defer s.flushPostReadAttachments()
 	s.readMu.Lock()
 	defer s.readMu.Unlock()
 	source, ok := s.parser.(agent.IdleCompletionSource)

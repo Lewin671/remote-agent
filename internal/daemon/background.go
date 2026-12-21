@@ -108,6 +108,7 @@ func (s *session) settleBackgroundClear(ctx context.Context, scr agent.Screen, n
 	if !ready {
 		return
 	}
+	defer s.flushPostReadAttachments()
 	s.readMu.Lock()
 	defer s.readMu.Unlock()
 	if !s.readRolloutLocked() {

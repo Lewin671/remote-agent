@@ -131,10 +131,16 @@ func (s *session) afterTranscript(evs []*pb.Event) {
 	for _, e := range evs {
 		if m := e.GetUserMessage(); m != nil {
 			s.received(m.RequestId)
+			var embedded []string
 			for _, ref := range m.Images {
 				if ref.UploadId != "" && ref.ImageId != "" {
-					s.d.uploads.embedded(ref.UploadId)
+					embedded = append(embedded, ref.UploadId)
 				}
+			}
+			if len(embedded) > 0 {
+				s.mu.Lock()
+				s.pendingEmbeddedIDs = append(s.pendingEmbeddedIDs, embedded...)
+				s.mu.Unlock()
 			}
 		}
 		if e.GetTurnEnded() != nil {
@@ -160,7 +166,7 @@ func (s *session) saveQueueLocked(evs ...*pb.Event) (saved bool, err error) {
 	s.trackPendingInput()
 	previousWitnesses := s.queue.PendingUploads
 	s.queue.PendingUploads = s.queue.uploadWitnesses()
-	if err := s.d.uploads.step("queue-commit", func() error { return s.queue.saveWith(s.dir, s.d.writeStateFile) }); err != nil {
+	if err := s.d.uploadsMgr().Step("queue-commit", func() error { return s.queue.saveWith(s.dir, s.d.writeStateFile) }); err != nil {
 		s.noteStorageLocked(err)
 		if fileReplaced(err) {
 			s.claimQueuedHumanOwnershipLocked()
@@ -173,7 +179,7 @@ func (s *session) saveQueueLocked(evs ...*pb.Event) (saved bool, err error) {
 	s.queue.acceptClaims()
 	// queue.json is now durable proof of acceptance. Marker failures keep
 	// witnesses in this and every later queue save, even after cancellation.
-	s.queue.PendingUploads = s.d.uploads.confirmAcceptance(s.meta.ID, s.queue.PendingUploads)
+	s.queue.PendingUploads = s.d.uploadsMgr().ConfirmAcceptance(s.meta.ID, s.queue.PendingUploads)
 	s.claimQueuedHumanOwnershipLocked()
 	defer s.poke()
 	if len(evs) > 0 {

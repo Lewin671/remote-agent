@@ -11,8 +11,47 @@ import (
 	"github.com/Lewin671/remote-agent/internal/tail"
 )
 
+type pendingFileRelease struct {
+	requestID string
+	files     []queuedFile
+}
+
+// flushPostReadAttachments runs non-atomic attachment follow-ups queued while
+// readMu was held, after readMu has been released.
+func (s *session) flushPostReadAttachments() {
+	s.mu.Lock()
+	touchPaths := s.pendingTouchPaths
+	embeddedIDs := s.pendingEmbeddedIDs
+	releaseFiles := s.pendingReleaseFiles
+	trimCache := s.pendingTrimCache
+	s.pendingTouchPaths = nil
+	s.pendingEmbeddedIDs = nil
+	s.pendingReleaseFiles = nil
+	s.pendingTrimCache = false
+	sessionID := s.meta.ID
+	s.mu.Unlock()
+
+	if len(touchPaths) == 0 && len(embeddedIDs) == 0 && len(releaseFiles) == 0 && !trimCache {
+		return
+	}
+	u := s.d.uploadsMgr()
+	for _, path := range touchPaths {
+		u.TouchPath(path)
+	}
+	for _, id := range embeddedIDs {
+		u.Embedded(id)
+	}
+	for _, rel := range releaseFiles {
+		u.ReleaseFiles(rel.files, sessionID, rel.requestID)
+	}
+	if trimCache {
+		_, _ = s.d.trimImageCache(defaultImageCacheQuota)
+	}
+}
+
 // readRollout appends events for rollout lines written since the last read.
 func (s *session) readRollout() bool {
+	defer s.flushPostReadAttachments()
 	s.readMu.Lock()
 	defer s.readMu.Unlock()
 	return s.readRolloutLocked()
@@ -170,14 +209,18 @@ func (s *session) readBatch() (more, ok bool) {
 			evs = nil
 		}
 		found := s.parser.Images()
+		var touchPaths []string
 		for _, f := range found {
-			s.images.process(f, r.Path)
+			s.images.Process(f, r.Path)
 			if f.Ref.ImageId != "" {
-				s.d.uploads.touchPath(f.Ref.Path)
+				touchPaths = append(touchPaths, f.Ref.Path)
 			}
 		}
 		if len(found) > 0 {
-			_, _ = s.d.trimImageCache(defaultImageCacheQuota)
+			s.mu.Lock()
+			s.pendingTouchPaths = append(s.pendingTouchPaths, touchPaths...)
+			s.pendingTrimCache = true
+			s.mu.Unlock()
 		}
 		consume := s.annotate(evs)
 		evs = s.confirmLate(evs)
@@ -220,6 +263,13 @@ func (s *session) hasPendingApprovals() bool {
 // message it wrote. It returns what uses the matched records up, to be
 // run, with s.mu held, once the events are logged.
 func (s *session) annotate(evs []*pb.Event) (consume func()) {
+	for _, e := range evs {
+		// Stateless like file recognition: the CLI's record names the
+		// copy, which must belong to this session. Runs before s.mu.Lock().
+		if c := e.GetToolCall(); c != nil && sendFileTool(c) {
+			c.SharedFiles = s.d.uploadsMgr().SharedFiles(s.meta.ID, sharedFileIDs(c.Output))
+		}
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var done []func()
@@ -245,12 +295,6 @@ func (s *session) annotate(evs []*pb.Event) (consume func()) {
 			if f := s.annotateUserMessage(e, k.UserMessage); f != nil {
 				done = append(done, f)
 			}
-		case *pb.Event_ToolCall:
-			// Stateless like file recognition: the CLI's record names the
-			// copy, which must belong to this session.
-			if c := k.ToolCall; sendFileTool(c) {
-				c.SharedFiles = s.d.uploads.sharedFiles(s.meta.ID, sharedFileIDs(c.Output))
-			}
 		}
 	}
 	return func() {
@@ -265,6 +309,7 @@ func (s *session) bindRollout(cliSessionID, path string) {
 	if path == "" {
 		return
 	}
+	defer s.flushPostReadAttachments()
 	s.readMu.Lock() // the parser and reader are replaced
 	s.mu.Lock()
 	prevPath := s.meta.RolloutPath

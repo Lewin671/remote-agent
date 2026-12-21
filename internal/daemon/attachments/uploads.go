@@ -1,4 +1,4 @@
-package daemon
+package attachments
 
 import (
 	"bytes"
@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -37,24 +38,24 @@ import (
 // session's images when it ends.
 
 const (
-	maxFileUploadBytes = 100 << 20
-	maxMessageFiles    = 6
-	maxUploadBytes     = 20 << 20
-	blobChunkBytes     = 768 << 10
-	maxUploadChunk     = blobChunkBytes
-	maxMessageImages   = 6
-	partialTTL         = time.Hour
-	unusedTTL          = 24 * time.Hour
-	maxUploadStorage   = int64(1 << 30)
+	MaxFileUploadBytes = 100 << 20
+	MaxMessageFiles    = 6
+	MaxUploadBytes     = 20 << 20
+	BlobChunkBytes     = 768 << 10
+	MaxUploadChunk     = BlobChunkBytes
+	MaxMessageImages   = 6
+	PartialTTL         = time.Hour
+	UnusedTTL          = 24 * time.Hour
+	MaxUploadStorage   = int64(1 << 30)
 )
 
-var uploadFormats = []pb.ImageFormat{
+var UploadFormats = []pb.ImageFormat{
 	pb.ImageFormat_IMAGE_FORMAT_PNG, pb.ImageFormat_IMAGE_FORMAT_JPEG,
 	pb.ImageFormat_IMAGE_FORMAT_WEBP, pb.ImageFormat_IMAGE_FORMAT_GIF,
 }
 
-// transfer is uploads/partial/<id>.json.
-type transfer struct {
+// Transfer is uploads/partial/<id>.json.
+type Transfer struct {
 	ID string `json:"id"`
 	// A fresh Begin gets a new identity even if its external ID and bytes'
 	// inode are reused. Idempotent Begin retries keep the existing value.
@@ -86,14 +87,14 @@ type transfer struct {
 	AccessMs  int64           `json:"access_ms,omitempty"`
 }
 
-func (t *transfer) kind() pb.BlobKind {
+func (t *Transfer) kind() pb.BlobKind {
 	if t.FileName != "" {
 		return pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE
 	}
 	return pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE
 }
 
-func (t *transfer) state() pb.BlobWriteState {
+func (t *Transfer) state() pb.BlobWriteState {
 	switch {
 	case t.Session != "":
 		return pb.BlobWriteState_BLOB_WRITE_STATE_USED
@@ -103,14 +104,14 @@ func (t *transfer) state() pb.BlobWriteState {
 	return pb.BlobWriteState_BLOB_WRITE_STATE_RECEIVING
 }
 
-func (t *transfer) status() *pb.BlobWriteStatus {
+func (t *Transfer) status() *pb.BlobWriteStatus {
 	st := &pb.BlobWriteStatus{
 		TransferId:     t.ID,
 		Kind:           t.kind(),
 		State:          t.state(),
 		PersistedBytes: t.Persisted,
 		TotalBytes:     t.Total,
-		BlobChunkBytes: blobChunkBytes,
+		BlobChunkBytes: BlobChunkBytes,
 		Width:          t.Width,
 		Height:         t.Height,
 	}
@@ -121,51 +122,91 @@ func (t *transfer) status() *pb.BlobWriteStatus {
 	}
 	switch t.state() {
 	case pb.BlobWriteState_BLOB_WRITE_STATE_RECEIVING:
-		st.ExpiresMs = t.UpdatedMs + partialTTL.Milliseconds()
+		st.ExpiresMs = t.UpdatedMs + PartialTTL.Milliseconds()
 	case pb.BlobWriteState_BLOB_WRITE_STATE_COMPLETE:
-		st.ExpiresMs = t.CompletedMs + unusedTTL.Milliseconds()
+		st.ExpiresMs = t.CompletedMs + UnusedTTL.Milliseconds()
 	}
 	return st
 }
 
-// uploads keeps the transfers. One lock covers them all: chunks are small
-// and clients send one image at a time.
-type uploads struct {
-	root string // state root, including session metadata consulted by recovery
-	dir  string
+// Uploads keeps the transfers, shared files, and per-session image caches.
+// One lock covers upload mutations: chunks are small and clients send one
+// attachment at a time.
+type Uploads struct {
+	root     string // state root, including session metadata consulted by recovery
+	dir      string
+	sessions Sessions
 
 	mu               controlMutex
+	cacheMu          sync.Mutex
+	storesMu         sync.Mutex
+	stores           map[string]*ImageStore
 	drops            map[string]uint64 // per session, see sessionDrops
-	quota            int64
-	limits           func() int64
-	pins             func() map[string]bool
-	syncDir          func(string) error
-	hashFile         func(io.Writer, io.Reader) (int64, error)
-	beforeUploadStep func(string) error
-	afterUploadStep  func(string)
+	Quota            int64
+	Limits           func() int64
+	Pins             func() map[string]bool
+	SyncDir          func(string) error
+	HashFile         func(io.Writer, io.Reader) (int64, error)
+	BeforeUploadStep func(string) error
+	AfterUploadStep  func(string)
 	// Tests replace where send_file looks for the system temporary
 	// folders and the home directory's deny list.
-	tempRoots []string
-	home      string
+	TempRoots []string
+	Home      string
 }
 
-func newUploads(root string) *uploads {
-	return &uploads{root: root, dir: filepath.Join(root, "uploads"), quota: maxUploadStorage}
+func New(root string, sessions Sessions) *Uploads {
+	return &Uploads{
+		root:     root,
+		dir:      filepath.Join(root, "uploads"),
+		sessions: sessions,
+		stores:   map[string]*ImageStore{},
+	}
 }
 
-func (u *uploads) partial(id string) string   { return filepath.Join(u.dir, "partial", id) }
-func (u *uploads) pending(name string) string { return filepath.Join(u.dir, "pending", name) }
-func (u *uploads) sessionDir(id string) string {
-	return filepath.Join(u.dir, id)
+func (u *Uploads) Dir() string              { return u.dir }
+func (u *Uploads) Root() string             { return u.root }
+func (u *Uploads) partial(id string) string { return filepath.Join(u.dir, "partial", id) }
+func (u *Uploads) pending(name string) string {
+	return filepath.Join(u.dir, "pending", name)
+}
+func (u *Uploads) SessionDir(id string) string { return filepath.Join(u.dir, id) }
+func (u *Uploads) PartialPath(id string) string {
+	return u.partial(id)
+}
+func (u *Uploads) PendingPath(name string) string {
+	return u.pending(name)
 }
 
-// usable reports whether image files can live under dir: the CLIs only
+func (u *Uploads) resolveSyncDir() func(string) error {
+	if u.SyncDir != nil {
+		return u.SyncDir
+	}
+	return syncDir
+}
+
+func (u *Uploads) quotaBytes() int64 {
+	if u.Limits != nil {
+		return u.Limits()
+	}
+	if u.Quota > 0 {
+		return u.Quota
+	}
+	if u.sessions != nil {
+		if q := u.sessions.QuotaBytes(); q > 0 {
+			return q
+		}
+	}
+	return MaxUploadStorage
+}
+
+// Usable reports whether image files can live under dir: the CLIs only
 // turn a pasted path into an image when it has no spaces.
-func (u *uploads) usable() bool {
+func (u *Uploads) Usable() bool {
 	return !strings.ContainsFunc(u.dir, unicode.IsSpace)
 }
 
-func (u *uploads) load(id string) (*transfer, error) {
+func (u *Uploads) load(id string, syncFn func(string) error) (*Transfer, error) {
 	if !validHexID(id) {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("a transfer ID is 32 hex digits")))
 	}
@@ -176,36 +217,37 @@ func (u *uploads) load(id string) (*transfer, error) {
 	if err != nil {
 		return nil, err
 	}
-	t := &transfer{}
+	t := &Transfer{}
 	if err := json.Unmarshal(b, t); err != nil {
 		return nil, err
 	}
 	// Enforce the advertised expiry even between periodic GC passes.
 	if t.Session == "" && time.Now().UnixMilli() >= t.expiresMs() {
-		u.remove(t.ID)
+		u.remove(t.ID, syncFn)
 		return nil, outcome.FinalError(connect.NewError(connect.CodeNotFound, errors.New("the transfer expired; upload it again")))
 	}
 	return t, nil
 }
 
-func (t *transfer) expiresMs() int64 {
+func (t *Transfer) expiresMs() int64 {
 	if t.artifactID() == "" {
-		return t.UpdatedMs + partialTTL.Milliseconds()
+		return t.UpdatedMs + PartialTTL.Milliseconds()
 	}
-	return t.CompletedMs + unusedTTL.Milliseconds()
+	return t.CompletedMs + UnusedTTL.Milliseconds()
 }
 
-func (u *uploads) save(t *transfer) error {
+func (u *Uploads) save(t *Transfer, syncFn func(string) error) error {
 	b, err := json.Marshal(t)
 	if err != nil {
 		return err
 	}
-	sync := u.syncDir
-	if sync == nil {
-		sync = syncDir
+	if syncFn == nil {
+		syncFn = syncDir
 	}
-	return writeFileSyncDir(u.partial(t.ID)+".json", b, sync)
+	return writeFileSyncDir(u.partial(t.ID)+".json", b, syncFn)
 }
+
+func ValidHexID(id string) bool { return validHexID(id) }
 
 func validHexID(id string) bool {
 	if len(id) != 32 {
@@ -215,11 +257,11 @@ func validHexID(id string) bool {
 	return err == nil && strings.ToLower(id) == id
 }
 
-// imageOwner names who uploads, so that only they can continue and send
+// ImageOwner names who uploads, so that only they can continue and send
 // it: the device that signed the command, or this computer. The relay
 // rejects unsigned commands before they get here, so any other origin is
 // not a device and may not handle images.
-func imageOwner(o *pb.Origin) (string, error) {
+func ImageOwner(o *pb.Origin) (string, error) {
 	switch {
 	case o == nil || o.Kind == pb.OriginKind_ORIGIN_KIND_LOCAL:
 		return "local", nil
@@ -229,7 +271,7 @@ func imageOwner(o *pb.Origin) (string, error) {
 	return "", outcome.FinalError(connect.NewError(connect.CodePermissionDenied, errors.New("images need commands signed by the device; update the client")))
 }
 
-func (u *uploads) owned(t *transfer, device string) error {
+func (u *Uploads) owned(t *Transfer, device string) error {
 	if t.Device != device {
 		return outcome.FinalError(connect.NewError(connect.CodePermissionDenied, errors.New("the transfer belongs to another device")))
 	}
@@ -245,12 +287,12 @@ func isAllZero(b []byte) bool {
 	return true
 }
 
-func (u *uploads) begin(req *pb.BeginBlobWriteRequest, device string) (*pb.BlobWriteStatus, error) {
-	return u.beginContext(context.Background(), req, device)
+func (u *Uploads) Begin(req *pb.BeginBlobWriteRequest, device string) (*pb.BlobWriteStatus, error) {
+	return u.BeginContext(context.Background(), req, device)
 }
 
-func (u *uploads) beginContext(ctx context.Context, req *pb.BeginBlobWriteRequest, device string) (*pb.BlobWriteStatus, error) {
-	if !u.usable() {
+func (u *Uploads) BeginContext(ctx context.Context, req *pb.BeginBlobWriteRequest, device string) (*pb.BlobWriteStatus, error) {
+	if !u.Usable() {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeFailedPrecondition, errors.New("the remote-agent folder's path has spaces, which the CLIs do not take in image paths")))
 	}
 	if req == nil || !validHexID(req.TransferId) {
@@ -275,9 +317,9 @@ func (u *uploads) beginContext(ctx context.Context, req *pb.BeginBlobWriteReques
 			return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("the format must be PNG, JPEG, WebP or GIF")))
 		}
 		if req.TotalBytes <= 0 {
-			return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("an image must be 1 to %d bytes", maxUploadBytes)))
+			return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("an image must be 1 to %d bytes", MaxUploadBytes)))
 		}
-		if req.TotalBytes > maxUploadBytes {
+		if req.TotalBytes > MaxUploadBytes {
 			return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("an image must not exceed 20 MiB")))
 		}
 	case *pb.BlobWriteTarget_AttachmentFile:
@@ -286,23 +328,25 @@ func (u *uploads) beginContext(ctx context.Context, req *pb.BeginBlobWriteReques
 		if fileName == "" || !utf8.ValidString(fileName) || len(fileName) > 255 {
 			return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("file_name must be 1 to 255 UTF-8 bytes")))
 		}
-		if req.TotalBytes < 0 || req.TotalBytes > maxFileUploadBytes {
-			return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("a file must be 0 to %d bytes", maxFileUploadBytes)))
+		if req.TotalBytes < 0 || req.TotalBytes > MaxFileUploadBytes {
+			return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("a file must be 0 to %d bytes", MaxFileUploadBytes)))
 		}
 	default:
 		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("target is required")))
 	}
 	pins := u.protectedSessions()
+	quota := u.quotaBytes()
+	syncFn := u.resolveSyncDir()
 	if err := u.mu.LockContext(ctx); err != nil {
 		return nil, err
 	}
 	defer u.mu.Unlock()
-	if t, err := u.load(req.TransferId); err == nil {
+	if t, err := u.load(req.TransferId, syncFn); err == nil {
 		if err := u.owned(t, device); err != nil {
 			return nil, err
 		}
 		if t.Deleting {
-			if err := u.deleteUpload(t); err != nil {
+			if err := u.deleteUpload(t, syncFn); err != nil {
 				return nil, err
 			}
 			return nil, outcome.FinalError(connect.NewError(connect.CodeNotFound, errors.New("the transfer was deleted; begin a new transfer")))
@@ -314,18 +358,18 @@ func (u *uploads) beginContext(ctx context.Context, req *pb.BeginBlobWriteReques
 	} else if connect.CodeOf(err) != connect.CodeNotFound {
 		return nil, err
 	}
-	u.gcLocked(time.Now())
-	if err := u.makeRoom(req.TotalBytes+1024, pins); err != nil {
+	u.gcLocked(time.Now(), syncFn)
+	if err := u.makeRoom(req.TotalBytes+1024, pins, quota, syncFn); err != nil {
 		return nil, err
 	}
 	for _, d := range []string{filepath.Join(u.dir, "partial"), filepath.Join(u.dir, "pending")} {
-		if err := u.stepContext(ctx, "begin-directory", func() error { return u.mkdirUploadDir(d) }); err != nil {
+		if err := u.stepContext(ctx, "begin-directory", func() error { return u.mkdirUploadDir(d, syncFn) }); err != nil {
 			return nil, err
 		}
 	}
-	t := &transfer{Generation: newID(16), FileName: fileName, ID: req.TransferId, Device: device, Format: format, Total: req.TotalBytes, SHA256: req.Sha256, UpdatedMs: time.Now().UnixMilli()}
+	t := &Transfer{Generation: newID(16), FileName: fileName, ID: req.TransferId, Device: device, Format: format, Total: req.TotalBytes, SHA256: req.Sha256, UpdatedMs: time.Now().UnixMilli()}
 	if fileName != "" {
-		t.SafeName = safeFileName(fileName)
+		t.SafeName = SafeFileName(fileName)
 	}
 	var f *os.File
 	if err := u.stepContext(ctx, "begin-create", func() error {
@@ -339,31 +383,32 @@ func (u *uploads) beginContext(ctx context.Context, req *pb.BeginBlobWriteReques
 	if err := u.stepContext(ctx, "begin-bytes", f.Sync); err != nil {
 		return nil, err
 	}
-	if err := u.stepContext(ctx, "begin-record", func() error { return u.save(t) }); err != nil {
+	if err := u.stepContext(ctx, "begin-record", func() error { return u.save(t, syncFn) }); err != nil {
 		return nil, err
 	}
 	return t.status(), nil
 }
 
-func (u *uploads) writeChunk(req *pb.WriteBlobChunkRequest, device string) (*pb.BlobWriteStatus, error) {
-	return u.writeChunkContext(context.Background(), req, device)
+func (u *Uploads) WriteChunk(req *pb.WriteBlobChunkRequest, device string) (*pb.BlobWriteStatus, error) {
+	return u.WriteChunkContext(context.Background(), req, device)
 }
 
-func (u *uploads) writeChunkContext(ctx context.Context, req *pb.WriteBlobChunkRequest, device string) (*pb.BlobWriteStatus, error) {
+func (u *Uploads) WriteChunkContext(ctx context.Context, req *pb.WriteBlobChunkRequest, device string) (*pb.BlobWriteStatus, error) {
 	if req == nil {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("request is required")))
 	}
 	if req.Kind != pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE && req.Kind != pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("blob kind is required")))
 	}
-	if len(req.Data) != blobChunkBytes {
-		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("a chunk must be exactly %d bytes", blobChunkBytes)))
+	if len(req.Data) != BlobChunkBytes {
+		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("a chunk must be exactly %d bytes", BlobChunkBytes)))
 	}
+	syncFn := u.resolveSyncDir()
 	if err := u.mu.LockContext(ctx); err != nil {
 		return nil, err
 	}
 	defer u.mu.Unlock()
-	t, err := u.load(req.TransferId)
+	t, err := u.load(req.TransferId, syncFn)
 	if err != nil {
 		return nil, err
 	}
@@ -376,13 +421,13 @@ func (u *uploads) writeChunkContext(ctx context.Context, req *pb.WriteBlobChunkR
 	if req.Kind != t.kind() {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("chunk kind does not match the transfer target")))
 	}
-	if req.Offset < 0 || req.Offset%blobChunkBytes != 0 {
-		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("chunk offset must be a multiple of %d bytes", blobChunkBytes)))
+	if req.Offset < 0 || req.Offset%BlobChunkBytes != 0 {
+		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("chunk offset must be a multiple of %d bytes", BlobChunkBytes)))
 	}
 	validOffset := (t.Total == 0 && req.Offset == 0) || (t.Total > 0 && req.Offset < t.Total)
 	if t.state() != pb.BlobWriteState_BLOB_WRITE_STATE_RECEIVING {
 		if validOffset {
-			realLen := min(int64(blobChunkBytes), t.Total-req.Offset)
+			realLen := min(int64(BlobChunkBytes), t.Total-req.Offset)
 			if isAllZero(req.Data[realLen:]) {
 				return t.status(), nil // a late retry of a chunk of a finished upload
 			}
@@ -392,7 +437,7 @@ func (u *uploads) writeChunkContext(ctx context.Context, req *pb.WriteBlobChunkR
 	if !validOffset || req.Offset > t.Persisted {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeOutOfRange, fmt.Errorf("the next chunk starts at %d", t.Persisted)))
 	}
-	realLen := min(int64(blobChunkBytes), t.Total-req.Offset)
+	realLen := min(int64(BlobChunkBytes), t.Total-req.Offset)
 	if !isAllZero(req.Data[realLen:]) {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("chunk padding past remaining bytes must be zero")))
 	}
@@ -425,18 +470,18 @@ func (u *uploads) writeChunkContext(ctx context.Context, req *pb.WriteBlobChunkR
 		t.Persisted = req.Offset + realLen
 		t.UpdatedMs = time.Now().UnixMilli()
 	}
-	if err := u.stepContext(ctx, "chunk-record", func() error { return u.save(t) }); err != nil {
+	if err := u.stepContext(ctx, "chunk-record", func() error { return u.save(t, syncFn) }); err != nil {
 		return nil, err
 	}
 	return t.status(), nil
 }
 
-func (u *uploads) commit(id, device string) (*pb.BlobWriteStatus, error) {
-	return u.commitContext(context.Background(), id, device)
+func (u *Uploads) Commit(id, device string) (*pb.BlobWriteStatus, error) {
+	return u.CommitContext(context.Background(), id, device)
 }
 
-func (u *uploads) commitContext(ctx context.Context, id, device string) (*pb.BlobWriteStatus, error) {
-	pins := u.protectedSessions()
+func (u *Uploads) CommitContext(ctx context.Context, id, device string) (*pb.BlobWriteStatus, error) {
+	syncFn := u.resolveSyncDir()
 	if err := u.mu.LockContext(ctx); err != nil {
 		return nil, err
 	}
@@ -449,7 +494,7 @@ func (u *uploads) commitContext(ctx context.Context, id, device string) (*pb.Blo
 	}
 	defer unlock()
 
-	t, err := u.load(id)
+	t, err := u.load(id, syncFn)
 	if err != nil {
 		return nil, err
 	}
@@ -461,26 +506,27 @@ func (u *uploads) commitContext(ctx context.Context, id, device string) (*pb.Blo
 	}
 	if t.state() != pb.BlobWriteState_BLOB_WRITE_STATE_RECEIVING {
 		if t.artifactID() != "" {
-			return u.durableFileStatus(t)
+			return u.durableFileStatus(t, syncFn)
 		}
 		return t.status(), nil
 	}
 	if t.Persisted != t.Total || (t.Total == 0 && !t.EmptyChunkDone) {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("only %d of %d bytes arrived", t.Persisted, t.Total)))
 	}
-	return u.commitStreamingLocked(ctx, t, pins, &locked)
+	return u.commitStreamingLocked(ctx, t, syncFn, &locked)
 }
 
-func (u *uploads) abort(id, device string) error {
-	return u.abortContext(context.Background(), id, device)
+func (u *Uploads) Abort(id, device string) error {
+	return u.AbortContext(context.Background(), id, device)
 }
 
-func (u *uploads) abortContext(ctx context.Context, id, device string) error {
+func (u *Uploads) AbortContext(ctx context.Context, id, device string) error {
+	syncFn := u.resolveSyncDir()
 	if err := u.mu.LockContext(ctx); err != nil {
 		return err
 	}
 	defer u.mu.Unlock()
-	t, err := u.load(id)
+	t, err := u.load(id, syncFn)
 	if connect.CodeOf(err) == connect.CodeNotFound {
 		return nil
 	}
@@ -493,11 +539,11 @@ func (u *uploads) abortContext(ctx context.Context, id, device string) error {
 	if t.Session != "" {
 		return outcome.FinalError(connect.NewError(connect.CodeFailedPrecondition, errors.New("a message already uses the image")))
 	}
-	return u.deleteUpload(t)
+	return u.deleteUpload(t, syncFn)
 }
 
 // remove deletes a transfer and its files. Callers hold u.mu.
-func (u *uploads) remove(id string) {
+func (u *Uploads) remove(id string, syncFn func(string) error) {
 	b, err := os.ReadFile(u.partial(id) + ".json")
 	if os.IsNotExist(err) {
 		return
@@ -505,24 +551,24 @@ func (u *uploads) remove(id string) {
 	if err != nil {
 		return
 	}
-	t := &transfer{}
+	t := &Transfer{}
 	if json.Unmarshal(b, t) != nil {
 		// A corrupt record has no trustworthy byte path; its orphans are swept.
-		t = &transfer{ID: id}
+		t = &Transfer{ID: id}
 	}
-	if err := u.deleteUpload(t); err != nil {
+	if err := u.deleteUpload(t, syncFn); err != nil {
 		slog.Error("remove upload", "err", errClass(err))
 	}
 }
 
 // byImage finds the transfer that produced an image. Callers hold u.mu.
-func (u *uploads) byImage(imageID string) *transfer {
+func (u *Uploads) byImage(imageID string, syncFn func(string) error) *Transfer {
 	entries, _ := os.ReadDir(filepath.Join(u.dir, "partial"))
 	for _, e := range entries {
 		if !strings.HasSuffix(e.Name(), ".json") {
 			continue
 		}
-		t, err := u.load(strings.TrimSuffix(e.Name(), ".json"))
+		t, err := u.load(strings.TrimSuffix(e.Name(), ".json"), syncFn)
 		if err == nil && t.ImageID == imageID {
 			return t
 		}
@@ -530,31 +576,32 @@ func (u *uploads) byImage(imageID string) *transfer {
 	return nil
 }
 
-// queuedImage is an image of a queued message: its upload ID and file.
-type queuedImage struct {
+// QueuedImage is an image of a queued message: its upload ID and file.
+type QueuedImage struct {
 	// Only this take call may undo a new claim. Never persisted in queue.json.
 	NewClaim bool   `json:"-"`
 	ID       string `json:"id"`
 	Path     string `json:"path"`
 }
 
-// take moves the images of a message being accepted into the session's
+// Take moves the images of a message being accepted into the session's
 // folder and returns them in order. They must be complete uploads of the
 // same device; an image this session already used (a message resent after
 // it failed) may be named again. Nothing moves unless all can.
-func (u *uploads) take(ids []string, device, sessionID, request string) ([]queuedImage, error) {
-	all, err := u.takeUploads(ids, nil, device, sessionID, request)
+func (u *Uploads) Take(ids []string, device, sessionID, request string) ([]QueuedImage, error) {
+	all, err := u.TakeUploads(ids, nil, device, sessionID, request)
 	return all.Images, err
 }
 
-func (u *uploads) check(ids []string, device string) error {
-	return u.checkUploads(ids, nil, device)
+func (u *Uploads) Check(ids []string, device string) error {
+	return u.CheckUploads(ids, nil, device)
 }
 
-// reconcile finishes moves a crash cut short: an image recorded as a
+// Reconcile finishes moves a crash cut short: an image recorded as a
 // session's but still in pending moves into the session's folder. It runs
 // when the daemon starts.
-func (u *uploads) reconcile() {
+func (u *Uploads) Reconcile() {
+	syncFn := u.resolveSyncDir()
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	entries, _ := os.ReadDir(filepath.Join(u.dir, "partial"))
@@ -562,18 +609,19 @@ func (u *uploads) reconcile() {
 		if !strings.HasSuffix(e.Name(), ".json") {
 			continue
 		}
-		t, err := u.load(strings.TrimSuffix(e.Name(), ".json"))
+		t, err := u.load(strings.TrimSuffix(e.Name(), ".json"), syncFn)
 		if err == nil {
-			if err := u.recoverUpload(t); err != nil {
+			if err := u.recoverUpload(t, syncFn); err != nil {
 				slog.Error("recover upload", "err", errClass(err))
 			}
 		}
 	}
 }
 
-// release gives the images a session was sent back to pending, for a
+// Release gives the images a session was sent back to pending, for a
 // session whose creation did not finish.
-func (u *uploads) release(sessionID string) error {
+func (u *Uploads) Release(sessionID string) error {
+	syncFn := u.resolveSyncDir()
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	entries, err := os.ReadDir(filepath.Join(u.dir, "partial"))
@@ -588,7 +636,7 @@ func (u *uploads) release(sessionID string) error {
 		if !strings.HasSuffix(e.Name(), ".json") {
 			continue
 		}
-		t, err := u.load(strings.TrimSuffix(e.Name(), ".json"))
+		t, err := u.load(strings.TrimSuffix(e.Name(), ".json"), syncFn)
 		if err != nil {
 			if connect.CodeOf(err) != connect.CodeNotFound {
 				result = errors.Join(result, err)
@@ -598,37 +646,39 @@ func (u *uploads) release(sessionID string) error {
 		if t.Session != sessionID || t.artifactID() == "" {
 			continue
 		}
-		if err := u.startReturn(t); err != nil {
+		if err := u.startReturn(t, syncFn); err != nil {
 			result = errors.Join(result, err)
 		}
 	}
 	if result == nil {
-		_ = os.Remove(filepath.Join(u.sessionDir(sessionID), "files"))
-		_ = os.Remove(u.sessionDir(sessionID))
+		_ = os.Remove(filepath.Join(u.SessionDir(sessionID), "files"))
+		_ = os.Remove(u.SessionDir(sessionID))
 	}
 	return result
 }
 
-// untake returns images of a message that was not accepted after all to
+// Untake returns images of a message that was not accepted after all to
 // the pending folder.
-func (u *uploads) untake(imgs []queuedImage, sessionID, request string) {
+func (u *Uploads) Untake(imgs []QueuedImage, sessionID, request string) {
+	syncFn := u.resolveSyncDir()
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	for _, im := range imgs {
-		t := u.byImage(im.ID)
-		u.untakeClaim(t, im.NewClaim, sessionID, request)
+		t := u.byImage(im.ID, syncFn)
+		u.untakeClaim(t, im.NewClaim, sessionID, request, syncFn)
 	}
 }
 
-// dropSession deletes files and ownership records together. Failed deletes
+// DropSession deletes files and ownership records together. Failed deletes
 // retain the records, and periodic GC retries using the exited session's meta.
-func (u *uploads) dropSession(sessionID string) {
+func (u *Uploads) DropSession(sessionID string) {
+	syncFn := u.resolveSyncDir()
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	u.dropSessionLocked(sessionID)
+	u.dropSessionLocked(sessionID, syncFn)
 }
 
-func (u *uploads) dropSessionLocked(sessionID string) {
+func (u *Uploads) dropSessionLocked(sessionID string, syncFn func(string) error) {
 	if sessionID == "" || sessionID == "partial" || sessionID == "pending" || strings.ContainsAny(sessionID, "/.\\") {
 		return
 	}
@@ -645,7 +695,7 @@ func (u *uploads) dropSessionLocked(sessionID string) {
 		if !strings.HasSuffix(e.Name(), ".json") {
 			continue
 		}
-		t, err := u.load(strings.TrimSuffix(e.Name(), ".json"))
+		t, err := u.load(strings.TrimSuffix(e.Name(), ".json"), syncFn)
 		if err != nil {
 			if connect.CodeOf(err) != connect.CodeNotFound {
 				failed = true
@@ -656,9 +706,9 @@ func (u *uploads) dropSessionLocked(sessionID string) {
 			continue
 		}
 		if t.Returning {
-			err = u.returnPending(t)
+			err = u.returnPending(t, syncFn)
 		} else {
-			err = u.deleteUpload(t)
+			err = u.deleteUpload(t, syncFn)
 		}
 		if err != nil {
 			failed = true
@@ -667,15 +717,15 @@ func (u *uploads) dropSessionLocked(sessionID string) {
 	}
 	// An unresolved return owns bytes here even if session metadata vanished.
 	if !failed {
-		if err := os.RemoveAll(u.sessionDir(sessionID)); err == nil {
-			_ = u.syncUploadDirs(u.dir)
+		if err := os.RemoveAll(u.SessionDir(sessionID)); err == nil {
+			_ = u.syncUploadDirs(u.dir, syncFn)
 		}
 	}
 }
 
-// referencedSessions returns every session ID still referenced by a transfer
+// ReferencedSessions returns every session ID still referenced by a transfer
 // record or session upload directory, without mutating disk state.
-func (u *uploads) referencedSessions() (map[string]bool, error) {
+func (u *Uploads) ReferencedSessions() (map[string]bool, error) {
 	if u == nil {
 		return nil, nil
 	}
@@ -697,7 +747,7 @@ func (u *uploads) referencedSessions() (map[string]bool, error) {
 		if err != nil {
 			return nil, err
 		}
-		var t transfer
+		var t Transfer
 		if err := json.Unmarshal(b, &t); err != nil {
 			return nil, err
 		}
@@ -718,15 +768,63 @@ func (u *uploads) referencedSessions() (map[string]bool, error) {
 	return out, nil
 }
 
-// gc keeps used records while the session runs (including retries after a
-// day), expires unused uploads, and sweeps files left by interrupted writes.
-func (u *uploads) gc(now time.Time) {
+// UpdateBusy reports whether any live receiving or unexpired unused upload exists.
+func (u *Uploads) UpdateBusy() bool {
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	u.gcLocked(now)
+	entries, err := os.ReadDir(filepath.Join(u.dir, "partial"))
+	if os.IsNotExist(err) {
+		return false
+	}
+	if err != nil {
+		return true
+	}
+	for _, e := range entries {
+		if !strings.HasSuffix(e.Name(), ".json") {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join(u.dir, "partial", e.Name()))
+		if err != nil {
+			return true
+		}
+		var t Transfer
+		if json.Unmarshal(b, &t) != nil {
+			return true
+		}
+		if t.Session == "" && time.Now().UnixMilli() < t.expiresMs() {
+			return true
+		}
+	}
+	return false
 }
 
-func (u *uploads) gcLocked(now time.Time) {
+// readSessionExited reads only the minimal exited flag from session.json.
+// Missing or unparseable files report (false, err) so GC leaves live/unknown
+// sessions alone unless the directory itself is stale and session.json does not exist.
+func readSessionExited(dir string) (bool, error) {
+	b, err := os.ReadFile(filepath.Join(dir, "session.json"))
+	if err != nil {
+		return false, err
+	}
+	var m struct {
+		Exited bool `json:"exited"`
+	}
+	if err := json.Unmarshal(b, &m); err != nil {
+		return false, err
+	}
+	return m.Exited, nil
+}
+
+// GC keeps used records while the session runs (including retries after a
+// day), expires unused uploads, and sweeps files left by interrupted writes.
+func (u *Uploads) GC(now time.Time) {
+	syncFn := u.resolveSyncDir()
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	u.gcLocked(now, syncFn)
+}
+
+func (u *Uploads) gcLocked(now time.Time, syncFn func(string) error) {
 	entries, err := os.ReadDir(filepath.Join(u.dir, "partial"))
 	if err != nil && !os.IsNotExist(err) {
 		slog.Error("scan uploads", "err", errClass(err))
@@ -737,7 +835,7 @@ func (u *uploads) gcLocked(now time.Time) {
 		name := e.Name()
 		if !strings.HasSuffix(name, ".json") {
 			if strings.HasSuffix(name, ".tmp") {
-				if fi, e := e.Info(); e == nil && now.Sub(fi.ModTime()) >= partialTTL {
+				if fi, e := e.Info(); e == nil && now.Sub(fi.ModTime()) >= PartialTTL {
 					_ = os.Remove(u.partial(name))
 				}
 			} else if strings.HasSuffix(name, ".part") {
@@ -747,12 +845,12 @@ func (u *uploads) gcLocked(now time.Time) {
 			}
 			continue
 		}
-		t, err := u.load(strings.TrimSuffix(name, ".json"))
+		t, err := u.load(strings.TrimSuffix(name, ".json"), syncFn)
 		if err != nil {
 			// Corrupt records cannot protect bytes indefinitely. Leave a
 			// day to recover them manually before treating them as orphaned.
-			if fi, e := e.Info(); e == nil && now.Sub(fi.ModTime()) >= unusedTTL {
-				u.remove(strings.TrimSuffix(name, ".json"))
+			if fi, e := e.Info(); e == nil && now.Sub(fi.ModTime()) >= UnusedTTL {
+				u.remove(strings.TrimSuffix(name, ".json"), syncFn)
 			}
 			continue
 		}
@@ -760,12 +858,12 @@ func (u *uploads) gcLocked(now time.Time) {
 		// before forward recovery so missing bytes/directories cannot prevent
 		// an exited record's cleanup. Explicit returns/deletions take priority.
 		if !t.Returning && !t.Deleting && t.Session != "" {
-			if m, err := loadMeta(u.sessionStateDir(t.Session)); err == nil && m.Exited {
-				u.dropSessionLocked(t.Session)
+			if exited, err := readSessionExited(u.sessionStateDir(t.Session)); err == nil && exited {
+				u.dropSessionLocked(t.Session, syncFn)
 				continue
 			}
 		}
-		if err := u.recoverUpload(t); err != nil {
+		if err := u.recoverUpload(t, syncFn); err != nil {
 			if t.artifactID() != "" {
 				referenced[strings.Split(t.relativeName(), string(filepath.Separator))[0]] = true
 			}
@@ -775,12 +873,12 @@ func (u *uploads) gcLocked(now time.Time) {
 			continue
 		}
 		if t.FileID == "" && t.Session != "" && len(t.Refs) == 0 && !t.Exposed {
-			if err := u.removeOriginal(t); err == nil {
+			if err := u.removeOriginal(t, syncFn); err == nil {
 				continue
 			}
 		}
 		if t.Session == "" && now.UnixMilli() >= t.expiresMs() {
-			u.remove(t.ID)
+			u.remove(t.ID, syncFn)
 			continue
 		}
 		if t.artifactID() != "" {
@@ -793,7 +891,7 @@ func (u *uploads) gcLocked(now time.Time) {
 			continue
 		}
 		fi, err := e.Info()
-		if err == nil && ((strings.HasSuffix(e.Name(), ".tmp") && now.Sub(fi.ModTime()) >= partialTTL) || now.Sub(fi.ModTime()) >= unusedTTL) {
+		if err == nil && ((strings.HasSuffix(e.Name(), ".tmp") && now.Sub(fi.ModTime()) >= PartialTTL) || now.Sub(fi.ModTime()) >= UnusedTTL) {
 			if err := os.RemoveAll(u.pending(e.Name())); err != nil {
 				slog.Error("remove orphan image", "err", errClass(err))
 			}
@@ -808,7 +906,7 @@ func (u *uploads) gcLocked(now time.Time) {
 		if !strings.HasPrefix(e.Name(), ".upload-clean-") || !strings.HasSuffix(e.Name(), ".tmp") {
 			continue
 		}
-		if fi, err := e.Info(); err == nil && now.Sub(fi.ModTime()) >= partialTTL {
+		if fi, err := e.Info(); err == nil && now.Sub(fi.ModTime()) >= PartialTTL {
 			_ = os.Remove(filepath.Join(stageDir, e.Name()))
 		}
 	}
@@ -818,17 +916,17 @@ func (u *uploads) gcLocked(now time.Time) {
 		if !e.IsDir() || e.Name() == "partial" || e.Name() == "pending" {
 			continue
 		}
-		m, err := loadMeta(u.sessionStateDir(e.Name()))
-		if err == nil && m.Exited {
-			u.dropSessionLocked(e.Name())
+		exited, err := readSessionExited(u.sessionStateDir(e.Name()))
+		if err == nil && exited {
+			u.dropSessionLocked(e.Name(), syncFn)
 			continue
 		}
 		u.sweepShared(e.Name(), now)
 		if os.IsNotExist(err) {
 			// A failed session creation may have returned files to pending
 			// and removed its meta, leaving an empty/orphan directory.
-			if fi, err := e.Info(); err == nil && now.Sub(fi.ModTime()) >= unusedTTL {
-				u.dropSessionLocked(e.Name())
+			if fi, err := e.Info(); err == nil && now.Sub(fi.ModTime()) >= UnusedTTL {
+				u.dropSessionLocked(e.Name(), syncFn)
 			}
 		}
 	}
@@ -838,7 +936,7 @@ func (u *uploads) gcLocked(now time.Time) {
 // uploads. Never evict a live session's originals: Codex may read them again.
 // Callers hold u.mu. Counting reservations prevents concurrent uploads from
 // all passing a free-space check before their chunks arrive.
-func (u *uploads) room(add int64) error {
+func (u *Uploads) room(add, quota int64) error {
 	var used int64
 	err := filepath.WalkDir(u.dir, func(path string, e fs.DirEntry, err error) error {
 		if os.IsNotExist(err) {
@@ -866,7 +964,7 @@ func (u *uploads) room(add int64) error {
 			if err != nil {
 				return err
 			}
-			var t transfer
+			var t Transfer
 			if json.Unmarshal(b, &t) == nil && t.artifactID() == "" && validHexID(t.ID) {
 				var received int64
 				if fi, err := os.Stat(u.partial(t.ID) + ".part"); err == nil {
@@ -882,28 +980,60 @@ func (u *uploads) room(add int64) error {
 	if err != nil {
 		return err
 	}
-	quota := u.quota
-	if u.limits != nil {
-		quota = u.limits()
-	}
 	if used+add > quota {
 		return outcome.FinalError(connect.NewError(connect.CodeResourceExhausted, errors.New("这台电脑的附件存储已满；请结束不用的会话、等待未使用附件过期或提高限额")))
 	}
 	return nil
 }
 
-// errClass describes an error for the log without the file paths that
-// os errors carry.
-func errClass(err error) string {
-	var pe *os.PathError
-	if errors.As(err, &pe) {
-		return pe.Op + ": " + pe.Err.Error()
-	}
-	var le *os.LinkError
-	if errors.As(err, &le) {
-		return le.Op + ": " + le.Err.Error()
-	}
-	return err.Error()
+func (u *Uploads) sessionStateDir(id string) string { return filepath.Join(u.root, "sessions", id) }
+
+// --- Test inspection & synchronization helpers ---
+
+func (u *Uploads) Lock()         { u.mu.Lock() }
+func (u *Uploads) Unlock()       { u.mu.Unlock() }
+func (u *Uploads) TryLock() bool { return u.mu.TryLock() }
+
+func (u *Uploads) LoadTransfer(id string) (*Transfer, error) {
+	syncFn := u.resolveSyncDir()
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return u.load(id, syncFn)
 }
 
-func (u *uploads) sessionStateDir(id string) string { return filepath.Join(u.root, "sessions", id) }
+// ReadTransfer reads the persisted transfer JSON without acquiring u.mu, for
+// use inside step callbacks invoked while u.mu is already held.
+func (u *Uploads) ReadTransfer(id string) (*Transfer, error) {
+	return u.load(id, u.resolveSyncDir())
+}
+
+func (u *Uploads) SaveTransfer(t *Transfer) error {
+	syncFn := u.resolveSyncDir()
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return u.save(t, syncFn)
+}
+
+func (u *Uploads) ByImage(imageID string) *Transfer {
+	syncFn := u.resolveSyncDir()
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return u.byImage(imageID, syncFn)
+}
+
+func (u *Uploads) SessionStateDir(id string) string { return u.sessionStateDir(id) }
+
+func (u *Uploads) MakeRoom(add int64, pins map[string]bool) error {
+	quota := u.quotaBytes()
+	syncFn := u.resolveSyncDir()
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return u.makeRoom(add, pins, quota, syncFn)
+}
+
+func (u *Uploads) ByFile(fileID string) *Transfer {
+	syncFn := u.resolveSyncDir()
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return u.byFile(fileID, syncFn)
+}

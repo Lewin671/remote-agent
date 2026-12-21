@@ -520,117 +520,117 @@
     "reason": "Process-local publication wake sentinel, compared with errors.Is and consumed by the dispatcher; never sent, logged or rendered as product text."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "zh-CN",
     "reason": "Explicit stage-0 display locale code for generated messages; not rendered text."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "at most %d files can be sent in one turn",
     "reason": "Session-local MCP send_file diagnostic or tool protocol value; not client UI text. Tool errors remain English for the model."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "invalid session",
     "reason": "Session-local MCP send_file diagnostic or tool protocol value; not client UI text. Tool errors remain English for the model."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "the session ended while the file was being copied",
     "reason": "Session-local MCP send_file diagnostic or tool protocol value; not client UI text. Tool errors remain English for the model."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "the file changed while it was being copied; send it again once it is complete",
     "reason": "Session-local MCP send_file diagnostic or tool protocol value; not client UI text. Tool errors remain English for the model."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "remove shared file staging",
     "reason": "Internal log operation name or structured log key; contains no file paths or content and is not UI text."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "err",
     "reason": "Internal log operation name or structured log key; contains no file paths or content and is not UI text."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "that is already a copy sent to the user",
     "reason": "Session-local MCP send_file diagnostic or tool protocol value; not client UI text. Tool errors remain English for the model."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "only files inside the project directory, this session's uploaded files or the system temporary directory can be sent; copy the file into the project directory first if the user wants it",
     "reason": "Session-local MCP send_file diagnostic or tool protocol value; not client UI text. Tool errors remain English for the model."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "this location holds credentials, keys or Remote Agent's own state and is never sent",
     "reason": "Session-local MCP send_file diagnostic or tool protocol value; not client UI text. Tool errors remain English for the model."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "path is required",
     "reason": "Session-local MCP send_file diagnostic or tool protocol value; not client UI text. Tool errors remain English for the model."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "path is not a valid file path",
     "reason": "Session-local MCP send_file diagnostic or tool protocol value; not client UI text. Tool errors remain English for the model."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "give an absolute path",
     "reason": "Session-local MCP send_file diagnostic or tool protocol value; not client UI text. Tool errors remain English for the model."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "no file at that path",
     "reason": "Session-local MCP send_file diagnostic or tool protocol value; not client UI text. Tool errors remain English for the model."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "the path cannot be read",
     "reason": "Session-local MCP send_file diagnostic or tool protocol value; not client UI text. Tool errors remain English for the model."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "the file cannot be read",
     "reason": "Session-local MCP send_file diagnostic or tool protocol value; not client UI text. Tool errors remain English for the model."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "the file changed while it was being checked; try again",
     "reason": "Session-local MCP send_file diagnostic or tool protocol value; not client UI text. Tool errors remain English for the model."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "the file has %d bytes; at most %d bytes (100 MiB) can be sent",
     "reason": "Session-local MCP send_file diagnostic or tool protocol value; not client UI text. Tool errors remain English for the model."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "that is a directory; put it in a zip archive and send the archive",
     "reason": "Session-local MCP send_file diagnostic or tool protocol value; not client UI text. Tool errors remain English for the model."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "only regular files can be sent",
     "reason": "Session-local MCP send_file diagnostic or tool protocol value; not client UI text. Tool errors remain English for the model."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "send_file requires this session's Remote Agent MCP",
     "reason": "Session-local MCP send_file diagnostic or tool protocol value; not client UI text. Tool errors remain English for the model."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "no such session",
     "reason": "Session-local MCP send_file diagnostic or tool protocol value; not client UI text. Tool errors remain English for the model."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "the session has ended",
     "reason": "Session-local MCP send_file diagnostic or tool protocol value; not client UI text. Tool errors remain English for the model."
   },
@@ -890,7 +890,7 @@
     "reason": "电脑状态内部采样/解析诊断、结构化标识或本机日志字段，不作产品文案展示；状态 RPC 对外失败统一使用 machine_status.unavailable，磁盘错误使用 disk_full。"
   },
   {
-    "path": "internal/daemon/images.go",
+    "path": "internal/daemon/attachments/images.go",
     "literal": "deferred image cache write",
     "reason": "暂停缓存写入的内部 sentinel，供本机日志和控制流使用，不作为用户可见错误。"
   },
@@ -925,7 +925,7 @@
     "reason": "电脑状态内部错误码/通知路由标识/本机日志字段，不展示为产品文案；状态和错误的显示文本使用 machine_status 文案源。"
   },
   {
-    "path": "internal/daemon/images.go",
+    "path": "internal/daemon/attachments/images.go",
     "literal": "no display copy for image",
     "reason": "图片缓存派生副本失败的既有本机诊断，空间不足错误交给限频日志，不是用户可见文案。"
   },
@@ -5005,67 +5005,67 @@
     "reason": "Internal daemon ConnectRPC CodeInternal fallback error detail; client UI maps upload outcomes through structured error codes and i18n keys."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "blob read source is required",
     "reason": "Internal ReadBlobChunk wire protocol validation error detail; client UI maps shared-file failures through structured reason codes and i18n keys."
   },
   {
-    "path": "internal/daemon/shared_files.go",
+    "path": "internal/daemon/attachments/shared_files.go",
     "literal": "unsupported blob read source",
     "reason": "Internal ReadBlobChunk wire protocol validation error detail; client UI maps shared-file failures through structured reason codes and i18n keys."
   },
   {
-    "path": "internal/daemon/uploads.go",
+    "path": "internal/daemon/attachments/uploads.go",
     "literal": "target is required",
     "reason": "Internal BeginBlobWrite wire protocol validation error detail; client UI maps upload errors through structured uploadError.Code and i18n keys."
   },
   {
-    "path": "internal/daemon/uploads.go",
+    "path": "internal/daemon/attachments/uploads.go",
     "literal": "file_name must be 1 to 255 UTF-8 bytes",
     "reason": "Internal BeginBlobWrite wire protocol validation error detail; client UI maps invalid_file_name through structured i18n keys."
   },
   {
-    "path": "internal/daemon/uploads.go",
+    "path": "internal/daemon/attachments/uploads.go",
     "literal": "request is required",
     "reason": "Internal WriteBlobChunk wire protocol validation error detail; client UI maps upload errors through structured uploadError.Code and i18n keys."
   },
   {
-    "path": "internal/daemon/uploads.go",
+    "path": "internal/daemon/attachments/uploads.go",
     "literal": "blob kind is required",
     "reason": "Internal WriteBlobChunk wire protocol validation error detail; client UI maps upload errors through structured uploadError.Code and i18n keys."
   },
   {
-    "path": "internal/daemon/uploads.go",
+    "path": "internal/daemon/attachments/uploads.go",
     "literal": "a chunk must be exactly %d bytes",
     "reason": "Internal WriteBlobChunk constant-size chunk framing validation error detail; client UI maps invalid_chunk through structured i18n keys."
   },
   {
-    "path": "internal/daemon/uploads.go",
+    "path": "internal/daemon/attachments/uploads.go",
     "literal": "chunk kind does not match the transfer target",
     "reason": "Internal WriteBlobChunk target-kind consistency validation error detail; client UI maps invalid_chunk through structured i18n keys."
   },
   {
-    "path": "internal/daemon/uploads.go",
+    "path": "internal/daemon/attachments/uploads.go",
     "literal": "chunk padding past remaining bytes must be zero",
     "reason": "Internal WriteBlobChunk trailing zero-padding validation error detail; client UI maps invalid_chunk through structured i18n keys."
   },
   {
-    "path": "internal/daemon/uploads.go",
+    "path": "internal/daemon/attachments/uploads.go",
     "literal": "an image must not exceed 20 MiB",
     "reason": "Internal BeginBlobWrite size-limit wire diagnostic; clientcore ClassifyImageProblem maps it to KeyImageImageExceeds20MbTurnOffOriginalAndSend."
   },
   {
-    "path": "internal/daemon/uploads.go",
+    "path": "internal/daemon/attachments/uploads.go",
     "literal": "chunk offset must be a multiple of %d bytes",
     "reason": "Internal WriteBlobChunk chunk alignment validation error detail; client UI maps invalid_argument through structured i18n keys."
   },
   {
-    "path": "internal/daemon/files.go",
+    "path": "internal/daemon/attachments/files.go",
     "literal": "the image dimensions are too large",
     "reason": "Internal CommitBlobWrite ErrTooLarge wire diagnostic; clientcore ClassifyImageProblem maps it to KeyImageImageDimensionsAreTooLargeResizeItAndRetry."
   },
   {
-    "path": "internal/daemon/files.go",
+    "path": "internal/daemon/attachments/files.go",
     "literal": "the cleaned image exceeds 20 MiB",
     "reason": "Internal CommitBlobWrite post-strip size-limit wire diagnostic; clientcore ClassifyImageProblem maps it to KeyImageImageExceeds20MbTurnOffOriginalAndSend."
   },
@@ -5445,7 +5445,7 @@
     "reason": "Internal file-compaction bounds check error; never rendered to UI."
   },
   {
-    "path": "internal/daemon/images.go",
+    "path": "internal/daemon/attachments/images.go",
     "literal": "not a regular file",
     "reason": "Internal file-validation error when reading lazy media attachments; never rendered to UI."
   },

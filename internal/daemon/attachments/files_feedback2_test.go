@@ -1,4 +1,4 @@
-package daemon
+package attachments
 
 import (
 	"crypto/sha256"
@@ -28,7 +28,7 @@ func TestFailedReverseMoveRetainsOwnerUntilRestartRecovery(t *testing.T) {
 			}
 			t.Run(name, func(t *testing.T) {
 				root := t.TempDir()
-				u := newUploads(root)
+				u := newTestUploads(root)
 				var imageIDs, fileIDs []string
 				id := ""
 				if image {
@@ -38,19 +38,19 @@ func TestFailedReverseMoveRetainsOwnerUntilRestartRecovery(t *testing.T) {
 					id = uploadFile(t, u, "recover.bin", []byte("recoverable"))
 					fileIDs = []string{id}
 				}
-				tr := u.byFile(id)
+				tr := u.ByFile(id)
 				if image {
-					tr = u.byImage(id)
+					tr = u.ByImage(id)
 				}
 				original := u.pending(tr.relativeName())
-				sessionPath := filepath.Join(u.sessionDir("s"), filepath.Base(original))
+				sessionPath := filepath.Join(u.SessionDir("s"), filepath.Base(original))
 				if !image {
-					sessionPath = filepath.Join(u.sessionDir("s"), "files", tr.relativeName())
+					sessionPath = filepath.Join(u.SessionDir("s"), "files", tr.relativeName())
 				}
 				forwardSyncs, reverseSyncs := 0, 0
 				failed := false
 				failure := errors.New("injected upload directory sync failure")
-				u.syncDir = func(dir string) error {
+				u.SyncDir = func(dir string) error {
 					if dir == filepath.Dir(sessionPath) && !failed {
 						forwardSyncs++
 						if forwardSyncs == 2 {
@@ -66,10 +66,10 @@ func TestFailedReverseMoveRetainsOwnerUntilRestartRecovery(t *testing.T) {
 					}
 					return syncDir(dir)
 				}
-				if _, err := u.takeUploads(imageIDs, fileIDs, "phone", "s", "rejected"); !errors.Is(err, failure) {
+				if _, err := u.TakeUploads(imageIDs, fileIDs, "phone", "s", "rejected"); !errors.Is(err, failure) {
 					t.Fatal(err)
 				}
-				retained, err := u.load(tr.ID)
+				retained, err := u.LoadTransfer(tr.ID)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -89,16 +89,16 @@ func TestFailedReverseMoveRetainsOwnerUntilRestartRecovery(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				u.reconcile()
-				u.restoreRefs(&session{meta: meta{ID: "s"}, queue: &queueState{}, log: log}, []*transfer{retained})
+				u.Reconcile()
+				u.RestoreRefs("s", false, nil, nil, nil, log.Each, []*Transfer{retained})
 				log.Close()
-				u.gc(time.Now())
+				u.GC(time.Now())
 				if _, err := os.Stat(where); err != nil {
 					t.Fatal("GC deleted an unresolved return", err)
 				}
-				restarted := newUploads(u.root)
-				restarted.reconcile()
-				restored, err := restarted.load(tr.ID)
+				restarted := newTestUploads(u.root)
+				restarted.Reconcile()
+				restored, err := restarted.LoadTransfer(tr.ID)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -108,7 +108,7 @@ func TestFailedReverseMoveRetainsOwnerUntilRestartRecovery(t *testing.T) {
 				if _, err := os.Stat(original); err != nil {
 					t.Fatal("recovery lost pending bytes", err)
 				}
-				if err := restarted.checkUploads(imageIDs, fileIDs, "phone"); err != nil {
+				if err := restarted.CheckUploads(imageIDs, fileIDs, "phone"); err != nil {
 					t.Fatal("recovered upload cannot be accepted", err)
 				}
 			})
@@ -119,30 +119,30 @@ func TestFailedReverseMoveRetainsOwnerUntilRestartRecovery(t *testing.T) {
 func TestGCResyncsCompletionRecordBeforeDeletingRetainedPart(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
-	u := newUploads(root)
+	u := newTestUploads(root)
 	data := []byte("durable")
 	sum := sha256.Sum256(data)
-	_, err := u.begin(&pb.BeginBlobWriteRequest{TransferId: tid, Target: fileTarget("durable.bin"), TotalBytes: int64(len(data)), Sha256: sum[:]}, "phone")
+	_, err := u.Begin(&pb.BeginBlobWriteRequest{TransferId: tid, Target: fileTarget("durable.bin"), TotalBytes: int64(len(data)), Sha256: sum[:]}, "phone")
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk(data)}, "phone")
+	_, err = u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk(data)}, "phone")
 	if err != nil {
 		t.Fatal(err)
 	}
 	attempts := 0
-	u.syncDir = func(dir string) error {
+	u.SyncDir = func(dir string) error {
 		if filepath.Base(dir) == "partial" {
 			attempts++
 			return errors.New("metadata sync failure")
 		}
 		return syncDir(dir)
 	}
-	if _, err := u.commit(tid, "phone"); !fileReplaced(err) {
+	if _, err := u.Commit(tid, "phone"); !fileReplaced(err) {
 		t.Fatal(err)
 	}
 	before := attempts
-	u.gc(time.Now())
+	u.GC(time.Now())
 	if attempts <= before {
 		t.Fatal("GC did not retry metadata durability")
 	}
@@ -150,7 +150,7 @@ func TestGCResyncsCompletionRecordBeforeDeletingRetainedPart(t *testing.T) {
 		t.Fatal("GC removed the only retained original before sync", err)
 	}
 	synced := false
-	u.syncDir = func(dir string) error {
+	u.SyncDir = func(dir string) error {
 		if filepath.Base(dir) == "partial" && !synced {
 			if _, err := os.Stat(u.partial(tid) + ".part"); err != nil {
 				t.Fatal("partial unlinked before metadata sync", err)
@@ -159,7 +159,7 @@ func TestGCResyncsCompletionRecordBeforeDeletingRetainedPart(t *testing.T) {
 		}
 		return syncDir(dir)
 	}
-	u.gc(time.Now())
+	u.GC(time.Now())
 	if !synced {
 		t.Fatal("completion record not synced")
 	}
@@ -173,9 +173,9 @@ func TestReleaseVanishedFileDoesNotLeavePermanentSessionOwnership(t *testing.T) 
 	for _, returning := range []bool{false, true} {
 		t.Run(map[bool]string{false: "claimed", true: "returning"}[returning], func(t *testing.T) {
 			root := t.TempDir()
-			u := newUploads(root)
+			u := newTestUploads(root)
 			id := uploadFile(t, u, "vanished.bin", []byte("gone"))
-			all, err := u.takeUploads(nil, []string{id}, "phone", "unfinished", "first")
+			all, err := u.TakeUploads(nil, []string{id}, "phone", "unfinished", "first")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -183,18 +183,18 @@ func TestReleaseVanishedFileDoesNotLeavePermanentSessionOwnership(t *testing.T) 
 				t.Fatal(err)
 			}
 			if returning {
-				tr := u.byFile(id)
+				tr := u.ByFile(id)
 				tr.Returning = true
-				if err := u.save(tr); err != nil {
+				if err := u.SaveTransfer(tr); err != nil {
 					t.Fatal(err)
 				}
 			}
-			u.release("unfinished")
-			tr := u.byFile(id)
+			u.Release("unfinished")
+			tr := u.ByFile(id)
 			if tr == nil || tr.Session != "" || tr.Returning || len(tr.Refs) != 0 {
 				t.Fatalf("vanished file retains owner: %+v", tr)
 			}
-			u.gc(time.Now().Add(unusedTTL + time.Second))
+			u.GC(time.Now().Add(UnusedTTL + time.Second))
 			if _, err := os.Stat(u.partial(tr.ID) + ".json"); !os.IsNotExist(err) {
 				t.Fatal("unused missing file record never expires")
 			}
@@ -205,20 +205,20 @@ func TestPendingReturnKeepsExactFilename(t *testing.T) {
 	t.Parallel()
 	// Exercise the directory path form as well as the image filename form.
 	root := t.TempDir()
-	u := newUploads(root)
+	u := newTestUploads(root)
 	id := uploadFile(t, u, "报告+数据.csv", []byte("a,b"))
-	all, err := u.takeUploads(nil, []string{id}, "phone", "s", "r")
+	all, err := u.TakeUploads(nil, []string{id}, "phone", "s", "r")
 	if err != nil {
 		t.Fatal(err)
 	}
-	tr := u.byFile(id)
+	tr := u.ByFile(id)
 	tr.Returning = true
 	tr.Refs = map[string]bool{"rejected-before-crash": true}
-	if err := u.save(tr); err != nil {
+	if err := u.SaveTransfer(tr); err != nil {
 		t.Fatal(err)
 	}
-	u.reconcile()
-	restored := u.byFile(id)
+	u.Reconcile()
+	restored := u.ByFile(id)
 	if restored.Session != "" || len(restored.Refs) != 0 || !strings.HasSuffix(u.pending(restored.relativeName()), "报告+数据.csv") {
 		t.Fatal("filename changed during recovery")
 	}
@@ -230,41 +230,41 @@ func TestPendingReturnKeepsExactFilename(t *testing.T) {
 func TestRetryCannotAcceptWhileRejectedClaimIsStillReturning(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
-	u := newUploads(root)
+	u := newTestUploads(root)
 	id := uploadFile(t, u, "retry.bin", []byte("retry"))
-	old, err := u.takeUploads(nil, []string{id}, "phone", "first", "rejected")
+	old, err := u.TakeUploads(nil, []string{id}, "phone", "first", "rejected")
 	if err != nil {
 		t.Fatal(err)
 	}
-	tr := u.byFile(id)
+	tr := u.ByFile(id)
 	tr.Returning = true
 	tr.Refs = nil
-	if err := u.save(tr); err != nil {
+	if err := u.SaveTransfer(tr); err != nil {
 		t.Fatal(err)
 	}
 	failure := errors.New("pending directory unavailable")
-	u.syncDir = func(dir string) error {
+	u.SyncDir = func(dir string) error {
 		if dir == filepath.Dir(u.pending(tr.relativeName())) {
 			return failure
 		}
 		return syncDir(dir)
 	}
-	if _, err := u.takeUploads(nil, []string{id}, "phone", "first", "retry"); !errors.Is(err, failure) {
+	if _, err := u.TakeUploads(nil, []string{id}, "phone", "first", "retry"); !errors.Is(err, failure) {
 		t.Fatal("unresolved return was accepted", err)
 	}
 	if _, err := os.Stat(old.Files[0].Path); err != nil {
 		t.Fatal(err)
 	}
-	u.syncDir = nil
-	next, err := u.takeUploads(nil, []string{id}, "phone", "next", "retry")
+	u.SyncDir = nil
+	next, err := u.TakeUploads(nil, []string{id}, "phone", "next", "retry")
 	if err != nil {
 		t.Fatal(err)
 	}
-	tr = u.byFile(id)
+	tr = u.ByFile(id)
 	if tr.Session != "next" || tr.Returning || !next.Files[0].NewClaim {
 		t.Fatalf("retry retained old return intent: %+v", tr)
 	}
-	u.gc(time.Now())
+	u.GC(time.Now())
 	if _, err := os.Stat(next.Files[0].Path); err != nil {
 		t.Fatal("GC reversed an accepted retry", err)
 	}

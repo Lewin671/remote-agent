@@ -113,7 +113,7 @@ func (h *handler) Send(ctx context.Context, req *connect.Request[pb.SendRequest]
 		if err != nil {
 			return messageUploads{}, err
 		}
-		return s.d.uploads.takeUploadsContext(ctx, req.Msg.ImageIds, req.Msg.FileIds, owner, s.meta.ID, id)
+		return s.d.uploadsMgr().TakeUploadsContext(ctx, req.Msg.ImageIds, req.Msg.FileIds, owner, s.meta.ID, id)
 	})
 	if err != nil {
 		return nil, h.d.rpcErr(err)
@@ -388,7 +388,7 @@ func (h *handler) BeginBlobWrite(ctx context.Context, req *connect.Request[pb.Be
 	if err != nil {
 		return nil, err
 	}
-	st, err := h.d.uploads.beginContext(ctx, req.Msg, owner)
+	st, err := h.d.uploadsMgr().BeginContext(ctx, req.Msg, owner)
 	if err != nil {
 		return nil, h.d.uploadErr(err)
 	}
@@ -400,7 +400,7 @@ func (h *handler) WriteBlobChunk(ctx context.Context, req *connect.Request[pb.Wr
 	if err != nil {
 		return nil, err
 	}
-	st, err := h.d.uploads.writeChunkContext(ctx, req.Msg, owner)
+	st, err := h.d.uploadsMgr().WriteChunkContext(ctx, req.Msg, owner)
 	if err != nil {
 		return nil, h.d.uploadErr(err)
 	}
@@ -412,7 +412,7 @@ func (h *handler) GetBlobWriteStatus(ctx context.Context, req *connect.Request[p
 	if err != nil {
 		return nil, err
 	}
-	st, err := h.d.uploads.status(ctx, req.Msg.TransferId, owner)
+	st, err := h.d.uploadsMgr().Status(ctx, req.Msg.TransferId, owner)
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
 			return nil, h.d.rpcErr(err)
@@ -427,7 +427,7 @@ func (h *handler) CommitBlobWrite(ctx context.Context, req *connect.Request[pb.C
 	if err != nil {
 		return nil, err
 	}
-	st, err := h.d.uploads.commitContext(ctx, req.Msg.TransferId, owner)
+	st, err := h.d.uploadsMgr().CommitContext(ctx, req.Msg.TransferId, owner)
 	if err != nil {
 		return nil, h.d.uploadErr(err)
 	}
@@ -439,7 +439,7 @@ func (h *handler) AbortBlobWrite(ctx context.Context, req *connect.Request[pb.Ab
 	if err != nil {
 		return nil, err
 	}
-	if err := h.d.uploads.abortContext(ctx, req.Msg.TransferId, owner); err != nil {
+	if err := h.d.uploadsMgr().AbortContext(ctx, req.Msg.TransferId, owner); err != nil {
 		return nil, h.d.uploadErr(err)
 	}
 	return connect.NewResponse(&pb.AbortBlobWriteResponse{}), nil
@@ -488,7 +488,7 @@ func (h *handler) ReadBlobChunk(ctx context.Context, req *connect.Request[pb.Rea
 	default:
 		return nil, outcome.FinalError(connect.NewError(connect.CodePermissionDenied, errors.New(i18n.AttachmentSharedClientsOnly("zh-CN"))))
 	}
-	res, err := h.d.uploads.readBlobChunkContext(ctx, req.Msg)
+	res, err := h.d.uploadsMgr().ReadBlobChunkContext(ctx, req.Msg)
 	if err != nil {
 		return nil, sharedErr(err)
 	}

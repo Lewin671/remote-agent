@@ -103,7 +103,7 @@ func (d *Daemon) pruneExitedSessions(ctx context.Context) (pruned int, freedByte
 		slog.Warn("check relay account for session retention", "err", errClass(err))
 		return 0, 0
 	}
-	uploadProtected, err := d.uploads.referencedSessions()
+	uploadProtected, err := d.uploadsMgr().ReferencedSessions()
 	if err != nil {
 		slog.Warn("list upload references for session retention", "err", errClass(err))
 		return 0, 0
@@ -157,6 +157,7 @@ func (d *Daemon) pruneExitedSessions(ctx context.Context) (pruned int, freedByte
 			slog.Warn("remove pruned session directory", "err", errClass(err))
 			continue
 		}
+		d.uploadsMgr().ForgetImageStore(dir)
 		pruned++
 		freedBytes += bytes
 	}
@@ -179,6 +180,9 @@ func (d *Daemon) tryDetachPrunedSession(s *session, now time.Time, age time.Dura
 	if d.schedulesMgr().ReferencesSession(id) {
 		return false, "", ""
 	}
+	if s.images.HasPending() {
+		return false, "", ""
+	}
 
 	if !s.lifecycleMu.TryLock() {
 		return false, "", ""
@@ -196,9 +200,6 @@ func (d *Daemon) tryDetachPrunedSession(s *session, now time.Time, age time.Dura
 	dir := s.dir
 	s.mu.Unlock()
 
-	if s.images.hasPending() {
-		return false, "", ""
-	}
 	if hasAccount && !d.sessionRelaySynced(info, dir, lastEventAt) {
 		return false, "", ""
 	}

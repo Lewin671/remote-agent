@@ -32,7 +32,7 @@ func TestStartupPreservesUploadsUntilSessionLivenessIsRestored(t *testing.T) {
 				} else {
 					files = []string{uploadFile(t, u, "keep.bin", []byte("still in use"))}
 				}
-				taken, err := u.takeUploads(ims, files, "phone", sid, "accepted")
+				taken, err := u.TakeUploads(ims, files, "phone", sid, "accepted")
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -43,7 +43,7 @@ func TestStartupPreservesUploadsUntilSessionLivenessIsRestored(t *testing.T) {
 				if err := q.save(dir); err != nil {
 					t.Fatal(err)
 				}
-				if pending := u.confirmAcceptance(sid, append(append([]string{}, ims...), files...)); len(pending) != 0 {
+				if pending := u.ConfirmAcceptance(sid, append(append([]string{}, ims...), files...)); len(pending) != 0 {
 					t.Fatal(pending)
 				}
 				q.Queue = nil
@@ -53,7 +53,7 @@ func TestStartupPreservesUploadsUntilSessionLivenessIsRestored(t *testing.T) {
 				path := ""
 				if image {
 					path = taken.Images[0].Path
-					if err := u.expose(taken.Images); err != nil {
+					if err := u.Expose(taken.Images); err != nil {
 						t.Fatal(err)
 					}
 				} else {
@@ -65,7 +65,7 @@ func TestStartupPreservesUploadsUntilSessionLivenessIsRestored(t *testing.T) {
 				}
 				// Run uses this exact order: transfer reconciliation precedes tmux
 				// discovery. Exited on disk alone cannot authorize byte deletion here.
-				u.reconcile()
+				u.Reconcile()
 				if got, err := os.ReadFile(path); err != nil || !bytes.Equal(got, want) {
 					t.Fatalf("reconcile deleted attachments before checking liveness: %v", err)
 				}
@@ -91,14 +91,14 @@ func TestStartupPreservesUploadsUntilSessionLivenessIsRestored(t *testing.T) {
 				}
 				// The production image GC starts only after restore returns. Both
 				// originals and ownership records must survive a supported reattach.
-				u.gc(time.Now())
+				u.GC(time.Now())
 				if state == "alive" {
 					if got, err := os.ReadFile(path); err != nil || !bytes.Equal(got, want) {
 						t.Fatal("reattached session lost bytes", err)
 					}
-					tr := u.byFile(firstID(files))
+					tr := u.ByFile(firstID(files))
 					if image {
-						tr = u.byImage(ims[0])
+						tr = u.ByImage(ims[0])
 					}
 					if tr == nil || tr.Session != sid || tr.Deleting {
 						t.Fatal("reattached session lost ownership", tr)
@@ -131,14 +131,14 @@ func TestLiveUploadProtectionDoesNotDependOnReadableHistory(t *testing.T) {
 				} else {
 					files = []string{uploadFile(t, u, "keep.bin", []byte("keep"))}
 				}
-				all, err := u.takeUploads(ims, files, "phone", sid, "accepted")
+				all, err := u.TakeUploads(ims, files, "phone", sid, "accepted")
 				if err != nil {
 					t.Fatal(err)
 				}
 				path := ""
 				if image {
 					path = all.Images[0].Path
-					if err := u.expose(all.Images); err != nil {
+					if err := u.Expose(all.Images); err != nil {
 						t.Fatal(err)
 					}
 				} else {
@@ -162,7 +162,7 @@ func TestLiveUploadProtectionDoesNotDependOnReadableHistory(t *testing.T) {
 						t.Skip("directory writable despite chmod")
 					}
 				}
-				u.reconcile()
+				u.Reconcile()
 				err = r.restore()
 				if failure == "metadata" {
 					if err == nil {
@@ -178,7 +178,7 @@ func TestLiveUploadProtectionDoesNotDependOnReadableHistory(t *testing.T) {
 					}
 					// Startup may skip unreadable history, but storage cleanup must honor
 					// the independently established live-session state on disk.
-					u.gc(time.Now())
+					u.GC(time.Now())
 				}
 				if _, err := os.Stat(path); err != nil {
 					t.Fatal("live session lost upload", err)

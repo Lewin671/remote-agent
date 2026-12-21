@@ -79,7 +79,7 @@ func TestSharedFileBlockVectors(t *testing.T) {
 			}
 			var got []byte
 			for i, off := range c.Offsets {
-				res, err := h.d.uploads.sharedChunk(h.id(), offer.FileId, atoi64(t, off))
+				res, err := h.d.uploads.SharedChunk(h.id(), offer.FileId, atoi64(t, off))
 				if err != nil {
 					t.Fatalf("%s at %s: %v", c.Name, off, err)
 				}
@@ -104,7 +104,7 @@ func TestSharedFileBlockVectors(t *testing.T) {
 				}
 			}
 			for _, off := range c.InvalidOffsets {
-				if _, err := h.d.uploads.sharedChunk(h.id(), offer.FileId, atoi64(t, off)); connect.CodeOf(err) != connect.CodeInvalidArgument && connect.CodeOf(err) != connect.CodeOutOfRange {
+				if _, err := h.d.uploads.SharedChunk(h.id(), offer.FileId, atoi64(t, off)); connect.CodeOf(err) != connect.CodeInvalidArgument && connect.CodeOf(err) != connect.CodeOutOfRange {
 					t.Fatalf("%s: offset %s accepted: %v", c.Name, off, err)
 				}
 			}

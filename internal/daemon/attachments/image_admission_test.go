@@ -1,4 +1,4 @@
-package daemon
+package attachments
 
 import (
 	"encoding/base64"
@@ -22,7 +22,7 @@ func TestTranscriptImageAdmissionBeforeMaterialization(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				first, second := imageproc.Acquire(), imageproc.Acquire()
 				defer second.Release()
-				st := openImageStore(t.TempDir())
+				st := OpenImageStore(t.TempDir())
 				ref := &pb.ImageRef{}
 				f := agent.FoundImage{Ref: ref, Data: "invalid base64"}
 				path := filepath.Join(t.TempDir(), "transcript.jsonl")
@@ -35,7 +35,7 @@ func TestTranscriptImageAdmissionBeforeMaterialization(t *testing.T) {
 					f.Data = fmt.Sprintf("%s1:%d", tail.BlobPrefix, len(blob)-1)
 				}
 				done := make(chan struct{})
-				go func() { st.process(f, path); close(done) }()
+				go func() { st.Process(f, path); close(done) }()
 				synctest.Wait()
 				select {
 				case <-done:
@@ -71,10 +71,10 @@ func TestUploadAdmissionBeforeReadAndThroughValidation(t *testing.T) {
 		t.Run(phase, func(t *testing.T) {
 			root := t.TempDir()
 			synctest.Test(t, func(t *testing.T) {
-				u := newUploads(root)
+				u := newTestUploads(root)
 				data := testPNG(t, 20, 10, color.RGBA{G: 255, A: 255})
 				beginUpload(t, u, data, "phone")
-				if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(data)}, "phone"); err != nil {
+				if _, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(data)}, "phone"); err != nil {
 					t.Fatal(err)
 				}
 				first := imageproc.Acquire()
@@ -82,7 +82,7 @@ func TestUploadAdmissionBeforeReadAndThroughValidation(t *testing.T) {
 				done := make(chan error, 1)
 				if phase == "before-read" {
 					second := imageproc.Acquire()
-					go func() { _, err := u.commit(tid, "phone"); done <- err }()
+					go func() { _, err := u.Commit(tid, "phone"); done <- err }()
 					synctest.Wait()
 					// If completion read its bytes before acquiring admission it would
 					// still succeed after this change, using the stale buffered source.
@@ -98,8 +98,8 @@ func TestUploadAdmissionBeforeReadAndThroughValidation(t *testing.T) {
 					validating, resume := make(chan struct{}), make(chan struct{})
 					// Quota validation runs after decode and metadata cleaning and before
 					// the decoded image's dimensions are copied into the final record.
-					u.limits = func() int64 { close(validating); <-resume; return maxUploadStorage }
-					go func() { _, err := u.commit(tid, "phone"); done <- err }()
+					u.Limits = func() int64 { close(validating); <-resume; return MaxUploadStorage }
+					go func() { _, err := u.Commit(tid, "phone"); done <- err }()
 					<-validating
 					admitted := make(chan struct{})
 					go func() { p := imageproc.Acquire(); close(admitted); p.Release() }()

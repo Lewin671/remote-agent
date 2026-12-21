@@ -172,7 +172,7 @@ func TestFileGenerationConflictIsAuthenticatedAndFinal(t *testing.T) {
 	do(&pb.Command{Kind: &pb.Command_BeginBlobWrite{BeginBlobWrite: begin}})
 	do(&pb.Command{Kind: &pb.Command_WriteBlobChunk{WriteBlobChunk: &pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk(data)}}})
 	hashes := 0
-	u.hashFile = func(w io.Writer, r io.Reader) (int64, error) {
+	u.HashFile = func(w io.Writer, r io.Reader) (int64, error) {
 		hashes++
 		n, err := io.Copy(w, r)
 		// Commit has dropped the lock. Exercise the real abort/re-begin RPCs

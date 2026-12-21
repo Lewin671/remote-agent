@@ -96,6 +96,13 @@ type session struct {
 	// images are the session's images and their display copies.
 	images *imageStore
 
+	// Deferred attachment post-actions collected under readMu and flushed
+	// immediately after readMu.Unlock() so readMu never wraps uploads/cache locks.
+	pendingTouchPaths   []string
+	pendingEmbeddedIDs  []string
+	pendingReleaseFiles []pendingFileRelease
+	pendingTrimCache    bool
+
 	lifecycleMu controlMutex // 1. lifecycle transitions (see Lock Hierarchy above)
 	ctlMu       controlMutex // 2. PTY host / terminal control ownership
 	readMu      sync.Mutex   // 3. rollout tailing and parser state
@@ -289,11 +296,7 @@ func initSession(d *Daemon, dir string, m meta, term terminal, log *eventlog.Log
 		status:       pb.SessionStatus_SESSION_STATUS_STARTING,
 		queue:        q,
 		queueLost:    err != nil,
-		images:       openImageStore(dir),
-	}
-	if d.diskGuard != nil {
-		s.images.paused = d.diskGuard.Paused
-		s.images.writeFailed = func(err error) { _ = d.diskError(err) }
+		images:       d.uploadsMgr().OpenImageStore(dir),
 	}
 	s.claimQueuedHumanOwnershipLocked()
 	if h, err := loadParseHealth(dir); err != nil {

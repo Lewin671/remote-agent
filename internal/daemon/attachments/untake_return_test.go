@@ -1,4 +1,4 @@
-package daemon
+package attachments
 
 import (
 	"bytes"
@@ -26,14 +26,14 @@ func TestUntakePersistsReturnIntentAndRecoversIOFailures(t *testing.T) {
 					t.Run(kind+"/"+fault+"/"+recovery, func(t *testing.T) {
 						parallelStorageTest(t)
 						root := t.TempDir()
-						u := newUploads(root)
+						u := newTestUploads(root)
 						fixture := prepare(t, u)
 						images, files, tr := fixture.images, fixture.files, fixture.record
-						all, err := u.takeUploads(images, files, "phone", "s", "rejected")
+						all, err := u.TakeUploads(images, files, "phone", "s", "rejected")
 						if err != nil {
 							t.Fatal(err)
 						}
-						tr, err = u.load(tr.ID)
+						tr, err = u.LoadTransfer(tr.ID)
 						if err != nil {
 							t.Fatal(err)
 						}
@@ -70,7 +70,7 @@ func TestUntakePersistsReturnIntentAndRecoversIOFailures(t *testing.T) {
 							}
 						default:
 							pendingSyncs := 0
-							u.syncDir = func(dir string) error {
+							u.SyncDir = func(dir string) error {
 								fail := fault == "intent-sync" && dir == filepath.Dir(u.partial(tr.ID))
 								if dir == filepath.Dir(dst) {
 									pendingSyncs++
@@ -84,13 +84,13 @@ func TestUntakePersistsReturnIntentAndRecoversIOFailures(t *testing.T) {
 							}
 						}
 						if release {
-							u.release("s")
+							u.Release("s")
 						} else if image {
-							u.untake(all.Images, "s", "rejected")
+							u.Untake(all.Images, "s", "rejected")
 						} else {
-							u.untakeFiles(all.Files, "s", "rejected")
+							u.UntakeFiles(all.Files, "s", "rejected")
 						}
-						retained, err := u.load(tr.ID)
+						retained, err := u.LoadTransfer(tr.ID)
 						if err != nil {
 							t.Fatal(err)
 						}
@@ -106,13 +106,13 @@ func TestUntakePersistsReturnIntentAndRecoversIOFailures(t *testing.T) {
 							t.Fatalf("bytes lost during rejected return: %v", err)
 						}
 						clearFault()
-						restarted := newUploads(u.root)
+						restarted := newTestUploads(u.root)
 						if recovery == "restart" {
-							restarted.reconcile()
+							restarted.Reconcile()
 						} else {
-							restarted.gc(time.Now())
+							restarted.GC(time.Now())
 						}
-						returned, err := restarted.load(tr.ID)
+						returned, err := restarted.LoadTransfer(tr.ID)
 						if err != nil {
 							t.Fatal(err)
 						}
@@ -123,7 +123,7 @@ func TestUntakePersistsReturnIntentAndRecoversIOFailures(t *testing.T) {
 						if err != nil || !bytes.Equal(got, want) {
 							t.Fatalf("pending bytes not recovered: %v", err)
 						}
-						if err := restarted.checkUploads(images, files, "phone"); err != nil {
+						if err := restarted.CheckUploads(images, files, "phone"); err != nil {
 							t.Fatal("recovered attachment is not reusable", err)
 						}
 					})

@@ -78,14 +78,14 @@ func TestUploadClaimAcceptanceCrashMatrix(t *testing.T) {
 							}
 							return nil
 						}
-						u.beforeUploadStep = func(step string) error {
+						u.BeforeUploadStep = func(step string) error {
 							if step == stage && !after {
 								hit = true
 								panic(token)
 							}
 							return nil
 						}
-						u.afterUploadStep = func(step string) {
+						u.AfterUploadStep = func(step string) {
 							if step == "create-cli-id" {
 								registered = true
 							}
@@ -105,7 +105,7 @@ func TestUploadClaimAcceptanceCrashMatrix(t *testing.T) {
 								_, runErr = r.d.createBy(&pb.CreateSessionRequest{Cwd: t.TempDir(), Agent: pb.Agent_AGENT_CODEX, Prompt: "first", ImageIds: ims, FileIds: files}, &pb.Origin{Kind: pb.OriginKind_ORIGIN_KIND_CLIENT, DeviceId: "phone"}, false, false, "test PATH")
 							} else {
 								_, runErr = s.enqueueInput("send", "request", nil, nil, originLocal, pb.SendMode_SEND_MODE_QUEUE, nil, func(request string) (messageUploads, error) {
-									return u.takeUploads(ims, files, "phone", s.meta.ID, request)
+									return u.TakeUploads(ims, files, "phone", s.meta.ID, request)
 								})
 							}
 						}()
@@ -145,12 +145,12 @@ func TestUploadClaimAcceptanceCrashMatrix(t *testing.T) {
 						// the production startup order and actual session restoration routine.
 						recovered := newUploads(r.d.dir)
 						r.d.uploads = recovered
-						recovered.reconcile()
+						recovered.Reconcile()
 						if err := r.restore(); err != nil {
 							t.Fatal(err)
 						}
 						accepted := stage == "queue-commit" && after || stage == "queue-visible" || stage == "acceptance-record"
-						got, err := recovered.load(tr.ID)
+						got, err := recovered.LoadTransfer(tr.ID)
 						if err != nil {
 							t.Fatal("claim lost its record", err)
 						}
@@ -158,7 +158,7 @@ func TestUploadClaimAcceptanceCrashMatrix(t *testing.T) {
 							if got.Session != sid {
 								t.Fatal("accepted upload lost owner", got)
 							}
-							data, err := os.ReadFile(got.sessionPath(recovered))
+							data, err := os.ReadFile(got.SessionPath(recovered))
 							if err != nil || !bytes.Equal(data, want) {
 								t.Fatal("accepted bytes lost", err)
 							}
@@ -166,11 +166,11 @@ func TestUploadClaimAcceptanceCrashMatrix(t *testing.T) {
 							if got.Session != "" || got.Returning {
 								t.Fatalf("never-accepted upload remains claimed: %+v", got)
 							}
-							data, err := os.ReadFile(recovered.pending(got.relativeName()))
+							data, err := os.ReadFile(recovered.PendingPath(got.RelativeName()))
 							if err != nil || !bytes.Equal(data, want) {
 								t.Fatal("rejected bytes not returned", err)
 							}
-							if err := recovered.checkUploads(ims, files, "phone"); err != nil {
+							if err := recovered.CheckUploads(ims, files, "phone"); err != nil {
 								t.Fatal("unaccepted upload cannot be reused", err)
 							}
 						}
@@ -191,20 +191,20 @@ func TestAcceptanceWitnessSurvivesMarkerFailureAndCancellation(t *testing.T) {
 			var tr *transfer
 			if image {
 				ims = []string{storageUpload(t, u)}
-				tr = u.byImage(ims[0])
+				tr = u.ByImage(ims[0])
 			} else {
 				files = []string{uploadFile(t, u, "accepted.bin", []byte("accepted"))}
-				tr = u.byFile(files[0])
+				tr = u.ByFile(files[0])
 			}
 			failRecords := false
-			u.beforeUploadStep = func(stage string) error {
+			u.BeforeUploadStep = func(stage string) error {
 				if stage == "acceptance-record" {
 					failRecords = true
 				}
 				return nil
 			}
-			u.syncDir = func(dir string) error {
-				if failRecords && dir == filepath.Dir(u.partial(tr.ID)) {
+			u.SyncDir = func(dir string) error {
+				if failRecords && dir == filepath.Dir(u.PartialPath(tr.ID)) {
 					return errors.New("upload metadata fsync failed")
 				}
 				return syncDir(dir)
@@ -213,9 +213,9 @@ func TestAcceptanceWitnessSurvivesMarkerFailureAndCancellation(t *testing.T) {
 			h.s.log.Close()
 			var beforeMarker []byte
 			_, err := h.s.enqueueInput("file", "r", nil, nil, originLocal, pb.SendMode_SEND_MODE_QUEUE, nil, func(request string) (messageUploads, error) {
-				all, err := u.takeUploads(ims, files, "phone", h.s.meta.ID, request)
+				all, err := u.TakeUploads(ims, files, "phone", h.s.meta.ID, request)
 				if err == nil {
-					beforeMarker, err = os.ReadFile(u.partial(tr.ID) + ".json")
+					beforeMarker, err = os.ReadFile(u.PartialPath(tr.ID) + ".json")
 				}
 				return all, err
 			})
@@ -239,22 +239,22 @@ func TestAcceptanceWitnessSurvivesMarkerFailureAndCancellation(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(disk.PendingUploads) != 1 || disk.PendingUploads[0] != tr.artifactID() {
+			if len(disk.PendingUploads) != 1 || disk.PendingUploads[0] != tr.ArtifactID() {
 				t.Fatal("cancellation lost durable acceptance witness", disk.PendingUploads)
 			}
 			// A true marker was visible after the failed fsync, but not durable. Model
 			// its rollback to the last committed claim, with its old unaccepted refs.
-			if err := writeFileSync(u.partial(tr.ID)+".json", beforeMarker); err != nil {
+			if err := writeFileSync(u.PartialPath(tr.ID)+".json", beforeMarker); err != nil {
 				t.Fatal(err)
 			}
 			fresh := newUploads(h.d.dir)
-			fresh.reconcile()
-			records, err := fresh.referenceRecords()
+			fresh.Reconcile()
+			records, err := fresh.ReferenceRecords()
 			if err != nil {
 				t.Fatal(err)
 			}
-			fresh.restoreRefs(&session{meta: h.s.meta, queue: disk, log: log}, records[h.s.meta.ID])
-			got, err := fresh.load(tr.ID)
+			restoreUploadRefsOn(fresh, &session{meta: h.s.meta, queue: disk, log: log}, records[h.s.meta.ID])
+			got, err := fresh.LoadTransfer(tr.ID)
 			if image {
 				if connect.CodeOf(err) != connect.CodeNotFound {
 					t.Fatal("accepted cancelled image was returned instead of deleted", got, err)
@@ -263,7 +263,7 @@ func TestAcceptanceWitnessSurvivesMarkerFailureAndCancellation(t *testing.T) {
 				if err != nil || !got.Accepted || got.Session != h.s.meta.ID || len(got.Refs) != 0 {
 					t.Fatal("previously accepted file was lost", got, err)
 				}
-				if _, err := os.Stat(got.sessionPath(fresh)); err != nil {
+				if _, err := os.Stat(got.SessionPath(fresh)); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -304,19 +304,19 @@ func TestUncertainQueueRenameDoesNotPromoteUploadAcceptance(t *testing.T) {
 			var tr *transfer
 			if image {
 				ims = []string{storageUpload(t, u)}
-				tr = u.byImage(ims[0])
+				tr = u.ByImage(ims[0])
 			} else {
 				files = []string{uploadFile(t, u, "uncertain.bin", []byte("uncertain"))}
-				tr = u.byFile(files[0])
+				tr = u.ByFile(files[0])
 			}
 			h.d.syncStateDir = func(string) error { return errors.New("queue fsync failed") }
 			_, err = h.s.enqueueInput("uncertain", "r", nil, nil, originLocal, pb.SendMode_SEND_MODE_QUEUE, nil, func(request string) (messageUploads, error) {
-				return u.takeUploads(ims, files, "phone", h.s.meta.ID, request)
+				return u.TakeUploads(ims, files, "phone", h.s.meta.ID, request)
 			})
 			if !queueAccepted(err) || !fileReplaced(err) {
 				t.Fatal("expected an uncertain visible queue", err)
 			}
-			got, err := u.load(tr.ID)
+			got, err := u.LoadTransfer(tr.ID)
 			if err != nil || got.Accepted {
 				t.Fatal("uncertain queue prematurely marked accepted", got, err)
 			}
@@ -330,13 +330,13 @@ func TestUncertainQueueRenameDoesNotPromoteUploadAcceptance(t *testing.T) {
 				t.Fatal(err)
 			}
 			fresh := newUploads(h.d.dir)
-			fresh.reconcile()
-			records, err := fresh.referenceRecords()
+			fresh.Reconcile()
+			records, err := fresh.ReferenceRecords()
 			if err != nil {
 				t.Fatal(err)
 			}
-			fresh.restoreRefs(&session{meta: h.s.meta, queue: disk, log: h.s.log}, records[h.s.meta.ID])
-			if err := fresh.checkUploads(ims, files, "phone"); err != nil {
+			restoreUploadRefsOn(fresh, &session{meta: h.s.meta, queue: disk, log: h.s.log}, records[h.s.meta.ID])
+			if err := fresh.CheckUploads(ims, files, "phone"); err != nil {
 				t.Fatal("unaccepted claim not returned", err)
 			}
 		})
@@ -350,15 +350,15 @@ func TestAcceptedFileSurvivesWithoutCurrentQueueReference(t *testing.T) {
 			h := newHarness(t, Config{})
 			u := h.d.uploads
 			id := uploadFile(t, u, "kept.bin", []byte("keep"))
-			all, err := u.takeUploads(nil, []string{id}, "phone", h.s.meta.ID, "reused")
+			all, err := u.TakeUploads(nil, []string{id}, "phone", h.s.meta.ID, "reused")
 			if err != nil {
 				t.Fatal(err)
 			}
-			tr := u.byFile(id)
+			tr := u.ByFile(id)
 			q := &queueState{}
 			switch proof {
 			case "marker":
-				if pending := u.confirmAcceptance(h.s.meta.ID, []string{id}); len(pending) != 0 {
+				if pending := u.ConfirmAcceptance(h.s.meta.ID, []string{id}); len(pending) != 0 {
 					t.Fatal(pending)
 				}
 			case "held":
@@ -376,12 +376,12 @@ func TestAcceptedFileSurvivesWithoutCurrentQueueReference(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			records, err := u.referenceRecords()
+			records, err := u.ReferenceRecords()
 			if err != nil {
 				t.Fatal(err)
 			}
-			u.restoreRefs(&session{meta: h.s.meta, queue: q, queueLost: proof == "unreadable-queue", log: h.s.log}, records[h.s.meta.ID])
-			got, err := u.load(tr.ID)
+			restoreUploadRefsOn(u, &session{meta: h.s.meta, queue: q, queueLost: proof == "unreadable-queue", log: h.s.log}, records[h.s.meta.ID])
+			got, err := u.LoadTransfer(tr.ID)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -401,20 +401,20 @@ func TestAcceptanceWitnessSurvivesUnreadableUploadRecord(t *testing.T) {
 	h := newHarness(t, Config{})
 	u := h.d.uploads
 	id := uploadFile(t, u, "accepted.bin", []byte("keep"))
-	tr := u.byFile(id)
+	tr := u.ByFile(id)
 	var claim []byte
-	u.afterUploadStep = func(stage string) {
+	u.AfterUploadStep = func(stage string) {
 		if stage == "queue-commit" {
-			if err := os.WriteFile(u.partial(tr.ID)+".json", []byte("unreadable record"), 0600); err != nil {
+			if err := os.WriteFile(u.PartialPath(tr.ID)+".json", []byte("unreadable record"), 0600); err != nil {
 				t.Fatal(err)
 			}
 		}
 	}
 	h.s.log.Close() // No QUEUED artifact evidence can be recorded.
 	_, err := h.s.enqueueInput("file", "r", nil, nil, originLocal, pb.SendMode_SEND_MODE_QUEUE, nil, func(request string) (messageUploads, error) {
-		all, err := u.takeUploads(nil, []string{id}, "phone", h.s.meta.ID, request)
+		all, err := u.TakeUploads(nil, []string{id}, "phone", h.s.meta.ID, request)
 		if err == nil {
-			claim, err = os.ReadFile(u.partial(tr.ID) + ".json")
+			claim, err = os.ReadFile(u.PartialPath(tr.ID) + ".json")
 		}
 		return all, err
 	})
@@ -438,16 +438,16 @@ func TestAcceptanceWitnessSurvivesUnreadableUploadRecord(t *testing.T) {
 	}
 	// Restore the last readable record: lack of marker cannot undo the queue's
 	// durable acceptance, even though both current queue and history omit files.
-	if err := writeFileSync(u.partial(tr.ID)+".json", claim); err != nil {
+	if err := writeFileSync(u.PartialPath(tr.ID)+".json", claim); err != nil {
 		t.Fatal(err)
 	}
 	fresh := newUploads(h.d.dir)
-	records, err := fresh.referenceRecords()
+	records, err := fresh.ReferenceRecords()
 	if err != nil {
 		t.Fatal(err)
 	}
-	fresh.restoreRefs(&session{meta: h.s.meta, queue: disk, log: log}, records[h.s.meta.ID])
-	got, err := fresh.load(tr.ID)
+	restoreUploadRefsOn(fresh, &session{meta: h.s.meta, queue: disk, log: log}, records[h.s.meta.ID])
+	got, err := fresh.LoadTransfer(tr.ID)
 	if err != nil || !got.Accepted || got.Session != h.s.meta.ID {
 		t.Fatal("accepted file lost after record repair", got, err)
 	}
@@ -459,13 +459,13 @@ func TestDurableAcceptanceDoesNotKeepRewritingMarkers(t *testing.T) {
 	u := h.d.uploads
 	id := uploadFile(t, u, "kept.bin", []byte("keep"))
 	writes := 0
-	u.afterUploadStep = func(stage string) {
+	u.AfterUploadStep = func(stage string) {
 		if stage == "acceptance-record" {
 			writes++
 		}
 	}
 	_, err := h.s.enqueueInput("file", "r", nil, nil, originLocal, pb.SendMode_SEND_MODE_QUEUE, nil, func(request string) (messageUploads, error) {
-		return u.takeUploads(nil, []string{id}, "phone", h.s.meta.ID, request)
+		return u.TakeUploads(nil, []string{id}, "phone", h.s.meta.ID, request)
 	})
 	if err != nil {
 		t.Fatal(err)

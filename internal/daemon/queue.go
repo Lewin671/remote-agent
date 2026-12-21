@@ -102,6 +102,13 @@ func (in input) writing() bool {
 // queued reports whether in waits for the end of the turn.
 func (in input) queued() bool { return in.Mode == pb.SendMode_SEND_MODE_QUEUE }
 
+func (in input) messageText() string {
+	if len(in.Files) > 0 {
+		return in.Composed
+	}
+	return in.Text
+}
+
 // insertAt is where a new message goes. The queue keeps, after a message
 // being written, the steer messages, then the queue messages, then the
 // paused ones, each in the order they came: a steer does not wait behind

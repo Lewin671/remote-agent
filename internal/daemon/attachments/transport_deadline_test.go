@@ -1,4 +1,4 @@
-package daemon
+package attachments
 
 import (
 	"bytes"
@@ -15,14 +15,14 @@ import (
 
 func TestUploadLockWaitHonorsCallerDeadline(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		u := newUploads(t.TempDir())
+		u := newTestUploads(t.TempDir())
 		u.mu.Lock()
 		defer u.mu.Unlock()
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 		defer cancel()
 		done := make(chan error, 1)
 		go func() {
-			_, err := u.writeChunkContext(ctx, &pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: make([]byte, blobChunkBytes)}, "fixture")
+			_, err := u.WriteChunkContext(ctx, &pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: make([]byte, BlobChunkBytes)}, "fixture")
 			done <- err
 		}()
 		synctest.Wait()
@@ -39,19 +39,19 @@ func TestUploadLockWaitHonorsCallerDeadline(t *testing.T) {
 	})
 }
 func TestCompleteFileHashChecksCancellationBetweenReads(t *testing.T) {
-	u := newUploads(t.TempDir())
+	u := newTestUploads(t.TempDir())
 	data := bytes.Repeat([]byte("fixture"), 20000)
 	sum := sha256.Sum256(data)
-	if _, err := u.begin(&pb.BeginBlobWriteRequest{TransferId: tid, Target: fileTarget("fixture.bin"), TotalBytes: int64(len(data)), Sha256: sum[:]}, "fixture"); err != nil {
+	if _, err := u.Begin(&pb.BeginBlobWriteRequest{TransferId: tid, Target: fileTarget("fixture.bin"), TotalBytes: int64(len(data)), Sha256: sum[:]}, "fixture"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk(data)}, "fixture"); err != nil {
+	if _, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk(data)}, "fixture"); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	reads := 0
-	u.hashFile = func(dst io.Writer, src io.Reader) (int64, error) {
+	u.HashFile = func(dst io.Writer, src io.Reader) (int64, error) {
 		b := make([]byte, 1<<20)
 		n, err := src.Read(b)
 		if err != nil {
@@ -68,13 +68,13 @@ func TestCompleteFileHashChecksCancellationBetweenReads(t *testing.T) {
 		}
 		return int64(n), err
 	}
-	if _, err := u.commitContext(ctx, tid, "fixture"); !errors.Is(err, context.Canceled) {
+	if _, err := u.CommitContext(ctx, tid, "fixture"); !errors.Is(err, context.Canceled) {
 		t.Fatalf("completion=%v", err)
 	}
 	if reads != 1 {
 		t.Fatal("unexpected hash execution")
 	}
-	st, err := u.status(context.Background(), tid, "fixture")
+	st, err := u.Status(context.Background(), tid, "fixture")
 	if err != nil {
 		t.Fatal(err)
 	}

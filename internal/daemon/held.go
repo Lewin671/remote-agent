@@ -61,7 +61,7 @@ func (s *session) hold(in input) {
 		s.finishInput(in, pb.InputStatus_INPUT_STATUS_SUBMITTED, "")
 		return
 	}
-	s.d.uploads.releaseRefs(in.Images, s.meta.ID, in.RequestID)
+	s.d.uploadsMgr().ReleaseRefs(in.Images, s.meta.ID, in.RequestID)
 }
 
 // received settles a held message once the model got it: the user message
@@ -84,6 +84,8 @@ func (s *session) received(requestID string) {
 }
 
 // settleReceived logs SUBMITTED for the held messages the model got.
+// When called from afterTranscript under readMu, file releases are queued for
+// flushPostReadAttachments; callers outside readMu flush them immediately.
 func (s *session) settleReceived() {
 	s.mu.Lock()
 	var ids []string
@@ -94,7 +96,11 @@ func (s *session) settleReceived() {
 	}
 	s.mu.Unlock()
 	for _, id := range ids {
-		s.dropHeld(id, pb.InputStatus_INPUT_STATUS_SUBMITTED, "", nil)
+		if ok, files := s.dropHeldNoRelease(id, pb.InputStatus_INPUT_STATUS_SUBMITTED, "", nil); ok && len(files) > 0 {
+			s.mu.Lock()
+			s.pendingReleaseFiles = append(s.pendingReleaseFiles, pendingFileRelease{requestID: id, files: files})
+			s.mu.Unlock()
+		}
 	}
 }
 
@@ -102,15 +108,23 @@ func (s *session) settleReceived() {
 // list and the memory of written messages (see logOutcomeLocked); it
 // reports whether it did.
 func (s *session) dropHeld(requestID string, status pb.InputStatus, reason string, origin *pb.Origin) bool {
+	ok, files := s.dropHeldNoRelease(requestID, status, reason, origin)
+	if ok && len(files) > 0 {
+		s.d.uploadsMgr().ReleaseFiles(files, s.meta.ID, requestID)
+	}
+	return ok
+}
+
+func (s *session) dropHeldNoRelease(requestID string, status pb.InputStatus, reason string, origin *pb.Origin) (bool, []queuedFile) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	i := slices.IndexFunc(s.queue.Held, func(in input) bool { return in.RequestID == requestID })
 	if i < 0 {
-		return false
+		return false, nil
 	}
 	outcome := withOrigin(&pb.Event{Kind: &pb.Event_InputState{InputState: &pb.InputState{RequestId: requestID, Status: status, Reason: reason}}}, origin)
 	if !s.logOutcomeLocked(outcome) {
-		return false
+		return false, nil
 	}
 	files := s.queue.Held[i].Files
 	s.queue.Held = append(s.queue.Held[:i:i], s.queue.Held[i+1:]...)
@@ -120,8 +134,7 @@ func (s *session) dropHeld(requestID string, status pb.InputStatus, reason strin
 	delete(s.unproven, requestID)
 	delete(s.unprovenAt, requestID)
 	s.saveSettledLocked()
-	s.d.uploads.releaseFiles(files, s.meta.ID, requestID)
-	return true
+	return true, files
 }
 
 // sweepHeld runs a while after a turn ends: a message still held while no
@@ -129,6 +142,7 @@ func (s *session) dropHeld(requestID string, status pb.InputStatus, reason strin
 // its outcome is still to be logged.
 func (s *session) sweepHeld() {
 	s.settleReceived()
+	s.flushPostReadAttachments()
 	s.mu.Lock()
 	if s.meta.Exited || s.running || len(s.queue.Held) == 0 {
 		s.mu.Unlock()
@@ -162,6 +176,12 @@ func (s *session) cancelHeld(requestID string, origin *pb.Origin) (resultErr err
 		}
 	}()
 
+	var releaseFiles []queuedFile
+	defer func() {
+		if len(releaseFiles) > 0 {
+			s.d.uploadsMgr().ReleaseFiles(releaseFiles, s.meta.ID, requestID)
+		}
+	}()
 	s.ctlMu.Lock()
 	defer s.ctlMu.Unlock()
 	s.mu.Lock()
@@ -241,13 +261,15 @@ func (s *session) cancelHeld(requestID string, origin *pb.Origin) (resultErr err
 		}
 		return errHeldChanged
 	}
-	if !s.dropHeld(requestID, pb.InputStatus_INPUT_STATUS_CANCELED, "", origin) {
+	dropped, files := s.dropHeldNoRelease(requestID, pb.InputStatus_INPUT_STATUS_CANCELED, "", origin)
+	if !dropped {
 		// The others stay paused, for the user to send.
 		for _, in := range others {
 			_ = s.emit(pausedState(in))
 		}
 		return fmt.Errorf("queued message %s: %w", requestID, errNotFound)
 	}
+	releaseFiles = files
 	if err := s.releaseRequeued(others); err != nil {
 		if queueAccepted(err) {
 			return fmt.Errorf("message already canceled on the computer; other messages already requeued for sending: %w", err)

@@ -176,6 +176,7 @@ func (s *session) settleRestoredPrompt(styled string) {
 	if !ready {
 		return
 	}
+	defer s.flushPostReadAttachments()
 	s.readMu.Lock()
 	defer s.readMu.Unlock()
 	if !s.readRolloutLocked() {
@@ -236,8 +237,8 @@ func (s *session) cancelInputBy(requestID string, origin *pb.Origin) error {
 	s.queue.Queue = append(q, prev[idx+1:]...)
 	s.saveSettledLocked()
 	s.mu.Unlock()
-	s.d.uploads.releaseRefs(prev[idx].Images, s.meta.ID, requestID)
-	s.d.uploads.releaseFiles(prev[idx].Files, s.meta.ID, requestID)
+	s.d.uploadsMgr().ReleaseRefs(prev[idx].Images, s.meta.ID, requestID)
+	s.d.uploadsMgr().ReleaseFiles(prev[idx].Files, s.meta.ID, requestID)
 	return nil
 }
 

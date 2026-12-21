@@ -1,4 +1,4 @@
-package daemon
+package attachments
 
 import (
 	"context"
@@ -18,7 +18,7 @@ import (
 
 // Read-only RPCs read atomic file snapshots. They do not run GC, mutate image
 // indexes, or leave an uncancellable filesystem worker owning a daemon mutex.
-func (u *uploads) status(ctx context.Context, id, device string) (*pb.BlobWriteStatus, error) {
+func (u *Uploads) Status(ctx context.Context, id, device string) (*pb.BlobWriteStatus, error) {
 	if !validHexID(id) {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("a transfer ID is 32 hex digits"))
 	}
@@ -29,7 +29,7 @@ func (u *uploads) status(ctx context.Context, id, device string) (*pb.BlobWriteS
 	if err != nil {
 		return nil, err
 	}
-	t := &transfer{}
+	t := &Transfer{}
 	if err := json.Unmarshal(b, t); err != nil {
 		return nil, err
 	}
@@ -45,17 +45,21 @@ func (u *uploads) status(ctx context.Context, id, device string) (*pb.BlobWriteS
 	return t.status(), nil
 }
 
-func (d *Daemon) imageStorageSnapshot(ctx context.Context) (*pb.ImageStorageUsage, error) {
-	return d.imageStorageSnapshotUsing(ctx, os.ReadDir, filepath.WalkDir)
+func (u *Uploads) UsageSnapshot(ctx context.Context) (*pb.ImageStorageUsage, error) {
+	return u.UsageSnapshotUsing(ctx, os.ReadDir, filepath.WalkDir)
 }
 
-func (d *Daemon) imageStorageSnapshotUsing(ctx context.Context, readDir func(string) ([]os.DirEntry, error), walkDir func(string, fs.WalkDirFunc) error) (*pb.ImageStorageUsage, error) {
+func (u *Uploads) UsageSnapshotUsing(ctx context.Context, readDir func(string) ([]os.DirEntry, error), walkDir func(string, fs.WalkDirFunc) error) (*pb.ImageStorageUsage, error) {
 	// Capture in-memory protection facts before entering the filesystem worker.
-	pins := d.protectedImageSessions()
-	uploadsDir := d.uploads.dir
-	sessionsDir := d.sessionsDir()
+	pins := u.protectedSessions()
+	var reserve int64
+	if u.sessions != nil {
+		reserve = u.sessions.ReserveBytes()
+	}
+	uploadsDir := u.dir
+	sessionsDir := filepath.Join(u.root, "sessions")
 	return contextio.Read(ctx, func() (*pb.ImageStorageUsage, error) {
-		usage := &pb.ImageStorageUsage{EmergencyReserveBytes: int64(d.reserveSize())}
+		usage := &pb.ImageStorageUsage{EmergencyReserveBytes: reserve}
 		sessions := map[string]*pb.ImageSessionStorage{}
 		known := map[string]bool{}
 		row := func(id string) *pb.ImageSessionStorage {
@@ -82,7 +86,7 @@ func (d *Daemon) imageStorageSnapshotUsing(ctx context.Context, readDir func(str
 			if err != nil {
 				return nil, err
 			}
-			t := &transfer{}
+			t := &Transfer{}
 			if json.Unmarshal(b, t) != nil {
 				continue
 			}
@@ -99,7 +103,7 @@ func (d *Daemon) imageStorageSnapshotUsing(ctx context.Context, readDir func(str
 			}
 			path := filepath.Join(uploadsDir, owner, t.relativeName())
 			if t.Session != "" {
-				path = t.sessionPath(&uploads{dir: uploadsDir})
+				path = t.sessionPath(&Uploads{dir: uploadsDir})
 			}
 			fi, err := os.Stat(path)
 			if os.IsNotExist(err) {

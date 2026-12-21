@@ -102,11 +102,11 @@ func seedRetentionSession(t *testing.T, d *Daemon, opts retentionSeedOpts) *sess
 		if err := os.MkdirAll(imgDir, 0o700); err != nil {
 			t.Fatal(err)
 		}
-		list := []*storedImage{{
-			ID:    "0123456789abcdef0123456789abcdef",
-			HMAC:  "abc",
-			State: imagePending,
-			Ref:   &storedRefInfo{Format: pb.ImageFormat_IMAGE_FORMAT_PNG},
+		list := []map[string]any{{
+			"id":    "0123456789abcdef0123456789abcdef",
+			"hmac":  "abc",
+			"state": imagePending,
+			"ref":   map[string]any{"format": pb.ImageFormat_IMAGE_FORMAT_PNG},
 		}}
 		b, _ := json.Marshal(list)
 		if err := os.WriteFile(filepath.Join(imgDir, "index.json"), b, 0o600); err != nil {
@@ -331,11 +331,11 @@ func TestPruneExitedSessionsRemovesOldAndKeepsProtected(t *testing.T) {
 
 	seedRetentionSession(t, d, retentionSeedOpts{id: "keep-pending-image", exited: true, createdAt: older, endedAt: old, pendingImage: true})
 	seedRetentionSession(t, d, retentionSeedOpts{id: "keep-upload-transfer", exited: true, createdAt: older, endedAt: old})
-	if err := os.MkdirAll(filepath.Join(d.uploads.dir, "partial"), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Join(d.uploads.Dir(), "partial"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	txBytes, _ := json.Marshal(transfer{ID: "0123456789abcdef0123456789abcdef", Session: "keep-upload-transfer", Returning: true})
-	if err := os.WriteFile(filepath.Join(d.uploads.dir, "partial", "0123456789abcdef0123456789abcdef.json"), txBytes, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(d.uploads.Dir(), "partial", "0123456789abcdef0123456789abcdef.json"), txBytes, 0o600); err != nil {
 		t.Fatal(err)
 	}
 

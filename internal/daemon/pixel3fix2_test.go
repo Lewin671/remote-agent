@@ -181,7 +181,7 @@ func TestStorageSnapshotToleratesConcurrentRemoval(t *testing.T) {
 			name := map[bool]string{false: "upload", true: "cache"}[cache] + "/" + map[bool]string{true: "removed", false: "io-error"}[disappears]
 			t.Run(name, func(t *testing.T) {
 				h := newHarness(t, Config{})
-				path := filepath.Join(h.d.uploads.dir, "partial", "gone.part")
+				path := filepath.Join(h.d.uploads.Dir(), "partial", "gone.part")
 				if cache {
 					path = filepath.Join(h.d.sessionsDir(), "synthetic", "images", "gone.display")
 				}

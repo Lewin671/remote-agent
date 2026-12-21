@@ -31,23 +31,23 @@ func completedUpload(t *testing.T, image bool, name string, data []byte) func(*t
 	var f completedUploadFixture
 	if image {
 		f.images = []string{storageUpload(t, u)}
-		f.record = u.byImage(f.images[0])
+		f.record = u.ByImage(f.images[0])
 	} else {
 		f.files = []string{uploadFile(t, u, name, data)}
-		f.record = u.byFile(f.files[0])
+		f.record = u.ByFile(f.files[0])
 	}
 	var err error
-	f.bytes, err = os.ReadFile(u.pending(f.record.relativeName()))
+	f.bytes, err = os.ReadFile(u.PendingPath(f.record.RelativeName()))
 	if err != nil {
 		t.Fatal(err)
 	}
 	return func(t *testing.T, target *uploads) completedUploadFixture {
 		t.Helper()
-		if err := os.CopyFS(target.dir, os.DirFS(u.dir)); err != nil {
+		if err := os.CopyFS(target.Dir(), os.DirFS(u.Dir())); err != nil {
 			t.Fatal(err)
 		}
 		result := f
-		record, err := target.load(f.record.ID)
+		record, err := target.LoadTransfer(f.record.ID)
 		result.record = record
 		if err != nil {
 			t.Fatal(err)

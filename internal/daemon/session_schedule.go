@@ -88,6 +88,7 @@ func (s *session) observeScheduled(e *pb.Event) {
 // before evaluating scheduled context. Never called while schedules.Manager.mu
 // or s.mu is held.
 func (s *session) admitScheduledContext(operation string, decide func() error) error {
+	defer s.flushPostReadAttachments()
 	s.readMu.Lock()
 	defer s.readMu.Unlock()
 	if !s.readRolloutLocked() {
@@ -99,6 +100,7 @@ func (s *session) admitScheduledContext(operation string, decide func() error) e
 // Safety controls refresh when possible, but a read fault must not disable
 // interrupting, approving or opening the CLI. readRolloutLocked logs the fault.
 func (s *session) withLatestOrCachedContext(operation string, decide func() error) error {
+	defer s.flushPostReadAttachments()
 	s.readMu.Lock()
 	defer s.readMu.Unlock()
 	if !s.readRolloutLocked() {

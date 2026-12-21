@@ -55,22 +55,22 @@ func TestUploadTransitionFaultMatrix(t *testing.T) {
 			req.Target = fileTarget("matrix.bin")
 		}
 		begin := func(t *testing.T, u *uploads) {
-			if _, err := u.begin(req, "phone"); err != nil {
+			if _, err := u.Begin(req, "phone"); err != nil {
 				t.Fatal(err)
 			}
 		}
 		chunk := func(t *testing.T, u *uploads) {
-			if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: chunkKind, Data: padBlobChunk(data)}, "phone"); err != nil {
+			if _, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: chunkKind, Data: padBlobChunk(data)}, "phone"); err != nil {
 				t.Fatal(err)
 			}
 		}
 		u := newUploads(t.TempDir())
 		roots := map[string]string{"begin": t.TempDir()}
 		begin(t, u)
-		roots["chunk"] = copyUploadState(t, u.root)
+		roots["chunk"] = copyUploadState(t, u.Root())
 		chunk(t, u)
-		roots["complete"] = copyUploadState(t, u.root)
-		st, err := u.commit(tid, "phone")
+		roots["complete"] = copyUploadState(t, u.Root())
+		st, err := u.Commit(tid, "phone")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -80,12 +80,12 @@ func TestUploadTransitionFaultMatrix(t *testing.T) {
 		} else {
 			files = []string{st.GetFileId()}
 		}
-		roots["pending"] = copyUploadState(t, u.root)
-		taken, err := u.takeUploads(ims, files, "phone", "s", "r")
+		roots["pending"] = copyUploadState(t, u.Root())
+		taken, err := u.TakeUploads(ims, files, "phone", "s", "r")
 		if err != nil {
 			t.Fatal(err)
 		}
-		roots["claimed"] = u.root
+		roots["claimed"] = u.Root()
 		for _, tc := range cases {
 			if !image && (tc.name == "cancel" || tc.name == "lru") {
 				continue
@@ -101,7 +101,7 @@ func TestUploadTransitionFaultMatrix(t *testing.T) {
 			root := copyUploadState(t, source)
 			u := newUploads(root)
 			if claimed || tc.name == "take" || tc.name == "reconcile" {
-				dir := u.sessionStateDir("s")
+				dir := u.SessionStateDir("s")
 				if err := os.MkdirAll(dir, 0700); err != nil {
 					t.Fatal(err)
 				}
@@ -109,7 +109,7 @@ func TestUploadTransitionFaultMatrix(t *testing.T) {
 				if err := m.save(dir); err != nil {
 					t.Fatal(err)
 				}
-				tr, _ := u.load(tid)
+				tr, _ := u.LoadTransfer(tid)
 				// Preserve image bytes independently of queue restoration in the move
 				// matrix; cancellation/GC of unexposed images is exercised below.
 				tr.Exposed = true
@@ -128,7 +128,7 @@ func TestUploadTransitionFaultMatrix(t *testing.T) {
 				if tc.name == "reconcile" {
 					tr.Session = "s"
 				}
-				if err := u.save(tr); err != nil {
+				if err := u.SaveTransfer(tr); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -149,7 +149,7 @@ func TestUploadTransitionFaultMatrix(t *testing.T) {
 							hit := false
 							injected := errors.New("injected upload I/O error")
 							crashToken := new(int)
-							u.beforeUploadStep = func(s string) error {
+							u.BeforeUploadStep = func(s string) error {
 								if s == stage && !crash {
 									hit = true
 									return injected
@@ -157,12 +157,12 @@ func TestUploadTransitionFaultMatrix(t *testing.T) {
 								return nil
 							}
 							dstSynced, srcSynced, recordSynced := false, false, false
-							u.afterUploadStep = func(s string) {
+							u.AfterUploadStep = func(s string) {
 								switch s {
 								case "move-intent":
 									dstSynced, srcSynced = false, false
 								case "move-rename":
-									tr, err := u.load(tid)
+									tr, err := u.ReadTransfer(tid)
 									if err != nil || tr.Session != "s" {
 										t.Fatal("rename before durable owner", err)
 									}
@@ -194,33 +194,33 @@ func TestUploadTransitionFaultMatrix(t *testing.T) {
 								}()
 								switch tc.name {
 								case "begin":
-									_, _ = u.begin(req, "phone")
+									_, _ = u.Begin(req, "phone")
 								case "chunk":
-									_, _ = u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: chunkKind, Data: padBlobChunk(data)}, "phone")
+									_, _ = u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: chunkKind, Data: padBlobChunk(data)}, "phone")
 								case "complete":
-									_, _ = u.commit(tid, "phone")
+									_, _ = u.Commit(tid, "phone")
 								case "take":
-									_, _ = u.takeUploads(ims, files, "phone", "s", "r")
+									_, _ = u.TakeUploads(ims, files, "phone", "s", "r")
 								case "untake":
 									if image {
-										u.untake(taken.Images, "s", "r")
+										u.Untake(taken.Images, "s", "r")
 									} else {
-										u.untakeFiles(taken.Files, "s", "r")
+										u.UntakeFiles(taken.Files, "s", "r")
 									}
 								case "release":
-									_ = u.release("s")
+									_ = u.Release("s")
 								case "returning", "reconcile":
-									u.reconcile()
+									u.Reconcile()
 								case "abort":
-									_ = u.abort(tid, "phone")
+									_ = u.Abort(tid, "phone")
 								case "expiry":
-									u.gc(time.Now().Add(unusedTTL + time.Second))
+									u.GC(time.Now().Add(unusedTTL + time.Second))
 								case "cancel":
-									u.releaseRefs(taken.Images, "s", "r")
+									u.ReleaseRefs(taken.Images, "s", "r")
 								case "lru":
-									_, _ = u.usage(true, map[string]bool{})
+									_, _ = u.Usage(true, map[string]bool{})
 								case "exit":
-									u.dropSession("s")
+									u.DropSession("s")
 								}
 							}()
 							if !hit {
@@ -228,18 +228,18 @@ func TestUploadTransitionFaultMatrix(t *testing.T) {
 							}
 							// No rejected operation can have lost both copies of non-deleted bytes.
 							if tc.name != "abort" && tc.name != "expiry" && tc.name != "exit" && tc.name != "cancel" && tc.name != "lru" && tc.name != "begin" {
-								tr, err := u.load(tid)
+								tr, err := u.LoadTransfer(tid)
 								if err != nil {
 									t.Fatal(err)
 								}
-								if tr.artifactID() == "" {
-									got, err := os.ReadFile(u.partial(tid) + ".part")
+								if tr.ArtifactID() == "" {
+									got, err := os.ReadFile(u.PartialPath(tid) + ".part")
 									if err != nil || int64(len(got)) < tr.Persisted || !bytes.Equal(got, data[:len(got)]) {
 										t.Fatal("receiving durable prefix lost", err)
 									}
 								} else {
-									a, ea := os.ReadFile(u.pending(tr.relativeName()))
-									b, eb := os.ReadFile(tr.sessionPath(u))
+									a, ea := os.ReadFile(u.PendingPath(tr.RelativeName()))
+									b, eb := os.ReadFile(tr.SessionPath(u))
 									if ea != nil && eb != nil {
 										t.Fatal("both completed copies lost", ea, eb)
 									}
@@ -253,11 +253,11 @@ func TestUploadTransitionFaultMatrix(t *testing.T) {
 							}
 							// Replace the entire uploads object; a failed pre-intent write is retried
 							// by its caller (Starting metadata for release, or the client's request).
-							u = newUploads(u.root)
+							u = newUploads(u.Root())
 							if gc {
-								u.gc(time.Now())
+								u.GC(time.Now())
 							} else {
-								u.reconcile()
+								u.Reconcile()
 							}
 							switch tc.name {
 							case "begin":
@@ -266,44 +266,44 @@ func TestUploadTransitionFaultMatrix(t *testing.T) {
 							case "chunk":
 								chunk(t, u)
 							case "complete":
-								if _, err := u.commit(tid, "phone"); err != nil {
+								if _, err := u.Commit(tid, "phone"); err != nil {
 									t.Fatal("completion retry", err)
 								}
 							case "untake", "release", "returning":
-								if err := u.release("s"); err != nil {
+								if err := u.Release("s"); err != nil {
 									t.Fatal(err)
 								}
 							case "abort":
-								if err := u.abort(tid, "phone"); err != nil {
+								if err := u.Abort(tid, "phone"); err != nil {
 									t.Fatal(err)
 								}
 							case "expiry":
-								u.gc(time.Now().Add(unusedTTL + time.Second))
+								u.GC(time.Now().Add(unusedTTL + time.Second))
 							case "cancel":
-								u.releaseRefs(taken.Images, "s", "r")
+								u.ReleaseRefs(taken.Images, "s", "r")
 							case "lru":
-								_, _ = u.usage(true, map[string]bool{})
+								_, _ = u.Usage(true, map[string]bool{})
 							case "exit":
-								u.dropSession("s")
+								u.DropSession("s")
 							}
 							deleted := tc.name == "abort" || tc.name == "expiry" || tc.name == "exit" || tc.name == "cancel" || tc.name == "lru"
 							if deleted {
-								if _, err := os.Stat(u.partial(tid) + ".json"); !os.IsNotExist(err) {
+								if _, err := os.Stat(u.PartialPath(tid) + ".json"); !os.IsNotExist(err) {
 									t.Fatal("delete did not finish", err)
 								}
 							} else {
-								tr, err := u.load(tid)
+								tr, err := u.LoadTransfer(tid)
 								if err != nil {
 									t.Fatal(err)
 								}
 								if tr.Returning || tr.Deleting {
 									t.Fatal("recovery left an intent", tr)
 								}
-								path := u.partial(tid) + ".part"
-								if tr.artifactID() != "" {
-									path = u.pending(tr.relativeName())
+								path := u.PartialPath(tid) + ".part"
+								if tr.ArtifactID() != "" {
+									path = u.PendingPath(tr.RelativeName())
 									if tr.Session != "" {
-										path = tr.sessionPath(u)
+										path = tr.SessionPath(u)
 									}
 								}
 								got, err := os.ReadFile(path)
@@ -314,7 +314,7 @@ func TestUploadTransitionFaultMatrix(t *testing.T) {
 									if tr.Session != "" {
 										t.Fatal("rejected upload remains claimed")
 									}
-									if err := u.checkUploads(ims, files, "phone"); err != nil {
+									if err := u.CheckUploads(ims, files, "phone"); err != nil {
 										t.Fatal("returned bytes unavailable", err)
 									}
 								}
@@ -334,10 +334,10 @@ func TestUnstartedKeepsMetadataUntilReturnsFinish(t *testing.T) {
 			root := t.TempDir()
 			u := newUploads(root)
 			id := uploadFile(t, u, "return.bin", []byte("keep"))
-			if _, err := u.takeUploads(nil, []string{id}, "phone", "s", "r"); err != nil {
+			if _, err := u.TakeUploads(nil, []string{id}, "phone", "s", "r"); err != nil {
 				t.Fatal(err)
 			}
-			dir := u.sessionStateDir("s")
+			dir := u.SessionStateDir("s")
 			if err := os.MkdirAll(dir, 0700); err != nil {
 				t.Fatal(err)
 			}
@@ -345,7 +345,7 @@ func TestUnstartedKeepsMetadataUntilReturnsFinish(t *testing.T) {
 			if err := m.save(dir); err != nil {
 				t.Fatal(err)
 			}
-			u.beforeUploadStep = func(s string) error {
+			u.BeforeUploadStep = func(s string) error {
 				if s == stage {
 					return errors.New("return failed")
 				}
@@ -359,14 +359,14 @@ func TestUnstartedKeepsMetadataUntilReturnsFinish(t *testing.T) {
 				t.Fatal("lost retry metadata", err)
 			}
 			d.uploads = newUploads(root)
-			d.uploads.gc(time.Now())
+			d.uploads.GC(time.Now())
 			if !d.unstarted(m, dir, false) {
 				t.Fatal("unfinished session not retried")
 			}
 			if _, err := os.Stat(dir); !os.IsNotExist(err) {
 				t.Fatal("metadata not removed after durable return")
 			}
-			if err := d.uploads.checkUploads(nil, []string{id}, "phone"); err != nil {
+			if err := d.uploads.CheckUploads(nil, []string{id}, "phone"); err != nil {
 				t.Fatal(err)
 			}
 		})
@@ -385,30 +385,30 @@ func TestSessionCleanupDoesNotDeleteUnresolvedReturns(t *testing.T) {
 			} else {
 				files = []string{uploadFile(t, u, "keep.bin", []byte("keep"))}
 			}
-			if _, err := u.takeUploads(ims, files, "phone", "s", "r"); err != nil {
+			if _, err := u.TakeUploads(ims, files, "phone", "s", "r"); err != nil {
 				t.Fatal(err)
 			}
-			tr := u.byFile(firstID(files))
+			tr := u.ByFile(firstID(files))
 			if image {
-				tr = u.byImage(ims[0])
+				tr = u.ByImage(ims[0])
 			}
 			tr.Returning = true
-			if err := u.save(tr); err != nil {
+			if err := u.SaveTransfer(tr); err != nil {
 				t.Fatal(err)
 			}
-			u.beforeUploadStep = func(stage string) error {
+			u.BeforeUploadStep = func(stage string) error {
 				if stage == "move-rename" {
 					return errors.New("rename failed")
 				}
 				return nil
 			}
-			u.dropSession("s")
-			if _, err := os.Stat(tr.sessionPath(u)); err != nil {
+			u.DropSession("s")
+			if _, err := os.Stat(tr.SessionPath(u)); err != nil {
 				t.Fatal("cleanup deleted a rejected upload", err)
 			}
 			u = newUploads(root)
-			u.gc(time.Now())
-			if err := u.checkUploads(ims, files, "phone"); err != nil {
+			u.GC(time.Now())
+			if err := u.CheckUploads(ims, files, "phone"); err != nil {
 				t.Fatal("return not recovered", err)
 			}
 		})
@@ -429,37 +429,37 @@ func TestImageCompletionRetainsOriginalAfterRecordSyncFailure(t *testing.T) {
 			u := newUploads(root)
 			data := testPNG(t, 3, 2, color.RGBA{1, 2, 3, 255})
 			beginUpload(t, u, data, "phone")
-			if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(data)}, "phone"); err != nil {
+			if _, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(data)}, "phone"); err != nil {
 				t.Fatal(err)
 			}
-			u.syncDir = func(dir string) error {
-				if dir == filepath.Dir(u.partial(tid)) {
+			u.SyncDir = func(dir string) error {
+				if dir == filepath.Dir(u.PartialPath(tid)) {
 					return errors.New("image metadata fsync failed")
 				}
 				return syncDir(dir)
 			}
-			if _, err := u.commit(tid, "phone"); !fileReplaced(err) {
+			if _, err := u.Commit(tid, "phone"); !fileReplaced(err) {
 				t.Fatal("expected visible but unsynced completion", err)
 			}
-			tr, err := u.load(tid)
+			tr, err := u.LoadTransfer(tid)
 			if err != nil || tr.ImageID == "" {
 				t.Fatal("completion record missing", err)
 			}
-			for _, path := range []string{u.partial(tid) + ".part", u.pending(tr.relativeName())} {
+			for _, path := range []string{u.PartialPath(tid) + ".part", u.PendingPath(tr.RelativeName())} {
 				if _, err := os.Stat(path); err != nil {
 					t.Fatal("lost recovery copy", err)
 				}
 			}
 			u = newUploads(root)
 			if gc {
-				u.gc(time.Now())
+				u.GC(time.Now())
 			} else {
-				u.reconcile()
+				u.Reconcile()
 			}
-			if _, err := os.Stat(u.partial(tid) + ".part"); !os.IsNotExist(err) {
+			if _, err := os.Stat(u.PartialPath(tid) + ".part"); !os.IsNotExist(err) {
 				t.Fatal("durable original not released", err)
 			}
-			if _, err := os.Stat(u.pending(tr.relativeName())); err != nil {
+			if _, err := os.Stat(u.PendingPath(tr.RelativeName())); err != nil {
 				t.Fatal("completed image lost", err)
 			}
 		})

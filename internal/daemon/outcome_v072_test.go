@@ -50,7 +50,7 @@ func TestV072DeterministicFailuresStayFinal(t *testing.T) {
 				if name == "queue-storage-unverified" {
 					h.d.diskVolume = func() (*pb.DiskStatus, error) { return nil, os.ErrPermission }
 				}
-				h.d.uploads.beforeUploadStep = func(step string) error {
+				h.d.uploads.BeforeUploadStep = func(step string) error {
 					if step == "queue-commit" {
 						return syscall.ENOSPC
 					}
@@ -73,7 +73,7 @@ func TestV072DeterministicFailuresStayFinal(t *testing.T) {
 			case "attachment-capacity":
 				headerSession = ""
 				want = "resource_exhausted"
-				h.d.uploads.limits = func() int64 { return 1 }
+				h.d.uploads.Limits = func() int64 { return 1 }
 				cmd = &pb.Command{Kind: &pb.Command_BeginBlobWrite{BeginBlobWrite: &pb.BeginBlobWriteRequest{TransferId: strings.Repeat("a", 32), Target: fileTarget("test.bin"), TotalBytes: 8, Sha256: make([]byte, 32)}}}
 			case "invalid-create":
 				headerSession = ""
@@ -231,22 +231,22 @@ func TestSharedFileEvidenceAtEveryDecision(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, offset := range []int64{-1, 1, sharedChunkBytes} {
-		_, err := h.d.uploads.sharedChunk(h.id(), file.FileId, offset)
+		_, err := h.d.uploads.SharedChunk(h.id(), file.FileId, offset)
 		if !outcome.IsFinalError(err) {
 			t.Fatal(err)
 		}
 	}
 	// Missing after cleanup remains a known read failure, not an unknown write.
-	h.d.uploads.dropSession(h.id())
-	_, err = h.d.uploads.sharedChunk(h.id(), file.FileId, 0)
+	h.d.uploads.DropSession(h.id())
+	_, err = h.d.uploads.SharedChunk(h.id(), file.FileId, 0)
 	if !outcome.IsFinalError(err) || connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatal(err)
 	}
 	// A filesystem commit failure is not a final registration. Exercise the
 	// genuine copy/rename path, failing the directory durability barrier.
 	writeTestFile(t, filepath.Join(h.cwd, "next.bin"), []byte("next"))
-	h.d.uploads.syncDir = func(dir string) error {
-		if dir == h.d.uploads.sharedDir(h.id()) {
+	h.d.uploads.SyncDir = func(dir string) error {
+		if dir == h.d.uploads.SharedDir(h.id()) {
 			entries, _ := os.ReadDir(dir)
 			for _, e := range entries {
 				if validHexID(e.Name()) {
@@ -267,8 +267,8 @@ func TestCompletedSharedCopySurvivesLateCancellation(t *testing.T) {
 	writeTestFile(t, filepath.Join(h.cwd, "file.bin"), []byte("content"))
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	h.d.uploads.syncDir = func(dir string) error {
-		if dir == h.d.uploads.sharedDir(h.id()) {
+	h.d.uploads.SyncDir = func(dir string) error {
+		if dir == h.d.uploads.SharedDir(h.id()) {
 			entries, _ := os.ReadDir(dir)
 			for _, e := range entries {
 				if validHexID(e.Name()) {
@@ -282,7 +282,7 @@ func TestCompletedSharedCopySurvivesLateCancellation(t *testing.T) {
 	if err != nil || file == nil || ctx.Err() == nil {
 		t.Fatalf("committed copy lost completion: %v", err)
 	}
-	if _, err := h.d.uploads.loadShared(h.id(), file.FileId); err != nil {
+	if _, err := h.d.uploads.LoadShared(h.id(), file.FileId); err != nil {
 		t.Fatal(err)
 	}
 }

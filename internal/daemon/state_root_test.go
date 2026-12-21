@@ -23,15 +23,15 @@ func TestDaemonStateRootsAreIndependentOfProcessEnvironment(t *testing.T) {
 		}
 		id := uploadFile(t, d.uploads, "local.txt", []byte{byte(i)})
 		recovered := newUploads(root)
-		tr := recovered.byFile(id)
+		tr := recovered.ByFile(id)
 		if tr == nil {
 			t.Fatal("upload was not persisted in its owner's root")
 		}
-		got, err := os.ReadFile(recovered.pending(tr.relativeName()))
+		got, err := os.ReadFile(recovered.PendingPath(tr.RelativeName()))
 		if err != nil || len(got) != 1 || got[0] != byte(i) {
 			t.Fatalf("root %d upload = %v, %v", i, got, err)
 		}
-		if d.sessionDir("s") != filepath.Join(root, "sessions", "s") || recovered.sessionStateDir("s") != d.sessionDir("s") {
+		if d.sessionDir("s") != filepath.Join(root, "sessions", "s") || recovered.SessionStateDir("s") != d.sessionDir("s") {
 			t.Fatal("daemon and uploads disagree about the state root")
 		}
 	}

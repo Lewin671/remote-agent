@@ -344,7 +344,7 @@ func TestUnstartedCreationReturnsImages(t *testing.T) {
 	dir := t.TempDir()
 	m := meta{ID: id, Tmux: "ra-fedcba98", Starting: true}
 	m.save(dir)
-	if _, err := h.d.uploads.take([]string{st.GetImageId()}, "local", id, "r1"); err != nil {
+	if _, err := h.d.uploads.Take([]string{st.GetImageId()}, "local", id, "r1"); err != nil {
 		t.Fatal(err)
 	}
 	if !h.d.unstarted(&m, dir, false) {
@@ -353,7 +353,7 @@ func TestUnstartedCreationReturnsImages(t *testing.T) {
 	if _, err := os.Stat(dir); !os.IsNotExist(err) {
 		t.Fatal("session directory kept")
 	}
-	if err := h.d.uploads.check([]string{st.GetImageId()}, "local"); err != nil {
+	if err := h.d.uploads.Check([]string{st.GetImageId()}, "local"); err != nil {
 		t.Fatalf("image not back: %v", err)
 	}
 	// A creation whose CLI did start is kept.

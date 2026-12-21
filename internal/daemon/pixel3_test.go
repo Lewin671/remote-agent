@@ -41,14 +41,14 @@ func TestDirectoryRPCDeadlineDoesNotWaitForBlockedReader(t *testing.T) {
 func TestReadOnlySettingsAndUploadQueriesDoNotRunFilesystemCleanup(t *testing.T) {
 	h := newHarness(t, Config{})
 	u := h.d.uploads
-	if err := os.MkdirAll(filepath.Join(u.dir, "partial"), 0700); err != nil {
+	if err := os.MkdirAll(filepath.Join(u.Dir(), "partial"), 0700); err != nil {
 		t.Fatal(err)
 	}
 	record := &transfer{ID: "0123456789abcdef0123456789abcdef", Device: "local", Total: 1024, UpdatedMs: time.Now().Add(-partialTTL - time.Second).UnixMilli()}
-	if err := u.save(record); err != nil {
+	if err := u.SaveTransfer(record); err != nil {
 		t.Fatal(err)
 	}
-	part := u.partial(record.ID) + ".part"
+	part := u.PartialPath(record.ID) + ".part"
 	if err := os.WriteFile(part, []byte("bytes"), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -59,10 +59,10 @@ func TestReadOnlySettingsAndUploadQueriesDoNotRunFilesystemCleanup(t *testing.T)
 	if _, err := os.Stat(part); err != nil {
 		t.Error("read-only settings query deleted an upload", err)
 	}
-	if _, err := u.status(context.Background(), record.ID, "local"); connect.CodeOf(err) != connect.CodeNotFound {
+	if _, err := u.Status(context.Background(), record.ID, "local"); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("expired transfer status=%v", err)
 	}
-	if _, err := os.Stat(u.partial(record.ID) + ".json"); err != nil {
+	if _, err := os.Stat(u.PartialPath(record.ID) + ".json"); err != nil {
 		t.Error("read-only status query deleted a transfer", err)
 	}
 }

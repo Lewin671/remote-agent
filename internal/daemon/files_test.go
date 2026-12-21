@@ -44,31 +44,31 @@ func uploadFile(t *testing.T, u *uploads, name string, data []byte) string {
 	id := newID(16)
 	sum := sha256.Sum256(data)
 	req := &pb.BeginBlobWriteRequest{TransferId: id, Target: fileTarget(name), TotalBytes: int64(len(data)), Sha256: sum[:]}
-	if _, err := u.begin(req, "phone"); err != nil {
+	if _, err := u.Begin(req, "phone"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := u.begin(req, "phone"); err != nil {
+	if _, err := u.Begin(req, "phone"); err != nil {
 		t.Fatal(err)
 	}
 	if len(data) == 0 {
-		if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: id, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Offset: 0, Data: make([]byte, blobChunkBytes)}, "phone"); err != nil {
+		if _, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: id, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Offset: 0, Data: make([]byte, blobChunkBytes)}, "phone"); err != nil {
 			t.Fatal(err)
 		}
 	} else {
 		for off := 0; off < len(data); off += blobChunkBytes {
-			if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: id, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Offset: int64(off), Data: padBlobChunk(data[off:min(len(data), off+blobChunkBytes)])}, "phone"); err != nil {
+			if _, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: id, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Offset: int64(off), Data: padBlobChunk(data[off:min(len(data), off+blobChunkBytes)])}, "phone"); err != nil {
 				t.Fatal(err)
 			}
 		}
 	}
-	st, err := u.commit(id, "phone")
+	st, err := u.Commit(id, "phone")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if st.GetFileId() == "" || st.GetImageId() != "" || st.Kind != pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE {
 		t.Fatalf("wrong status: %v", st)
 	}
-	again, err := u.commit(id, "phone")
+	again, err := u.Commit(id, "phone")
 	if err != nil || again.GetFileId() != st.GetFileId() {
 		t.Fatalf("not idempotent: %v %v", again, err)
 	}
@@ -92,64 +92,64 @@ func TestFileTransferValidationAndOwnership(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			r := proto.Clone(&base).(*pb.BeginBlobWriteRequest)
 			tt.change(r)
-			if _, err := u.begin(r, "phone"); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			if _, err := u.Begin(r, "phone"); connect.CodeOf(err) != connect.CodeInvalidArgument {
 				t.Fatal(err)
 			}
 		})
 	}
-	if _, err := u.begin(&base, "phone"); err != nil {
+	if _, err := u.Begin(&base, "phone"); err != nil {
 		t.Fatal(err)
 	}
 	other := proto.Clone(&base).(*pb.BeginBlobWriteRequest)
 	other.Target = fileTarget("other.txt")
-	if _, err := u.begin(other, "phone"); connect.CodeOf(err) != connect.CodeAlreadyExists {
+	if _, err := u.Begin(other, "phone"); connect.CodeOf(err) != connect.CodeAlreadyExists {
 		t.Fatal(err)
 	}
-	if _, err := u.begin(&base, "other"); connect.CodeOf(err) != connect.CodePermissionDenied {
+	if _, err := u.Begin(&base, "other"); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatal(err)
 	}
-	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk([]byte("raw"))}, "other"); connect.CodeOf(err) != connect.CodePermissionDenied {
+	if _, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk([]byte("raw"))}, "other"); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatal(err)
 	}
-	if _, err := u.commit(tid, "other"); connect.CodeOf(err) != connect.CodePermissionDenied {
+	if _, err := u.Commit(tid, "other"); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatal(err)
 	}
-	if _, err := u.status(context.Background(), tid, "other"); connect.CodeOf(err) != connect.CodePermissionDenied {
+	if _, err := u.Status(context.Background(), tid, "other"); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatal(err)
 	}
-	if err := u.abort(tid, "other"); connect.CodeOf(err) != connect.CodePermissionDenied {
+	if err := u.Abort(tid, "other"); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatal(err)
 	}
-	if _, err := u.commit(tid, "phone"); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+	if _, err := u.Commit(tid, "phone"); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatal(err)
 	}
-	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk([]byte("bad"))}, "phone"); err != nil {
+	if _, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk([]byte("bad"))}, "phone"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := u.commit(tid, "phone"); connect.CodeOf(err) != connect.CodeInvalidArgument {
+	if _, err := u.Commit(tid, "phone"); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatal(err)
 	}
-	if _, err := u.status(context.Background(), tid, "phone"); connect.CodeOf(err) != connect.CodeNotFound {
+	if _, err := u.Status(context.Background(), tid, "phone"); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatal(err)
 	}
 	// 0-byte file requires 1 zero-padded chunk before commit; non-zero padding is rejected.
 	emptyID := newID(16)
 	emptySum := sha256.Sum256(nil)
-	if _, err := u.begin(&pb.BeginBlobWriteRequest{TransferId: emptyID, Target: fileTarget("zero.bin"), TotalBytes: 0, Sha256: emptySum[:]}, "phone"); err != nil {
+	if _, err := u.Begin(&pb.BeginBlobWriteRequest{TransferId: emptyID, Target: fileTarget("zero.bin"), TotalBytes: 0, Sha256: emptySum[:]}, "phone"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := u.commit(emptyID, "phone"); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+	if _, err := u.Commit(emptyID, "phone"); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("0-byte commit before padded chunk: %v", err)
 	}
 	badEmpty := make([]byte, blobChunkBytes)
 	badEmpty[blobChunkBytes-1] = 1
-	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: emptyID, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Offset: 0, Data: badEmpty}, "phone"); connect.CodeOf(err) != connect.CodeInvalidArgument {
+	if _, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: emptyID, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Offset: 0, Data: badEmpty}, "phone"); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("0-byte non-zero padding: %v", err)
 	}
-	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: emptyID, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Offset: 0, Data: make([]byte, blobChunkBytes)}, "phone"); err != nil {
+	if _, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: emptyID, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Offset: 0, Data: make([]byte, blobChunkBytes)}, "phone"); err != nil {
 		t.Fatal(err)
 	}
-	if st, err := u.commit(emptyID, "phone"); err != nil || st.GetFileId() == "" || st.TotalBytes != 0 {
+	if st, err := u.Commit(emptyID, "phone"); err != nil || st.GetFileId() == "" || st.TotalBytes != 0 {
 		t.Fatalf("0-byte commit: %v %v", st, err)
 	}
 	// Multi-chunk file transfer with partial tail zero-padding validation.
@@ -159,28 +159,28 @@ func TestFileTransferValidationAndOwnership(t *testing.T) {
 	}
 	multiSum := sha256.Sum256(multi)
 	multiID := newID(16)
-	if _, err := u.begin(&pb.BeginBlobWriteRequest{TransferId: multiID, Target: fileTarget("multi.bin"), TotalBytes: int64(len(multi)), Sha256: multiSum[:]}, "phone"); err != nil {
+	if _, err := u.Begin(&pb.BeginBlobWriteRequest{TransferId: multiID, Target: fileTarget("multi.bin"), TotalBytes: int64(len(multi)), Sha256: multiSum[:]}, "phone"); err != nil {
 		t.Fatal(err)
 	}
-	if st, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: multiID, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Offset: 0, Data: multi[:blobChunkBytes]}, "phone"); err != nil || st.PersistedBytes != blobChunkBytes {
+	if st, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: multiID, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Offset: 0, Data: multi[:blobChunkBytes]}, "phone"); err != nil || st.PersistedBytes != blobChunkBytes {
 		t.Fatalf("multi chunk 0: %v %v", st, err)
 	}
 	badTail := padBlobChunk(multi[blobChunkBytes:])
 	badTail[517] = 0x7f
-	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: multiID, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Offset: blobChunkBytes, Data: badTail}, "phone"); connect.CodeOf(err) != connect.CodeInvalidArgument {
+	if _, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: multiID, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Offset: blobChunkBytes, Data: badTail}, "phone"); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("multi non-zero tail: %v", err)
 	}
-	if st, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: multiID, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Offset: blobChunkBytes, Data: padBlobChunk(multi[blobChunkBytes:])}, "phone"); err != nil || st.PersistedBytes != int64(len(multi)) {
+	if st, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: multiID, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Offset: blobChunkBytes, Data: padBlobChunk(multi[blobChunkBytes:])}, "phone"); err != nil || st.PersistedBytes != int64(len(multi)) {
 		t.Fatalf("multi chunk 1: %v %v", st, err)
 	}
-	if st, err := u.commit(multiID, "phone"); err != nil || st.GetFileId() == "" {
+	if st, err := u.Commit(multiID, "phone"); err != nil || st.GetFileId() == "" {
 		t.Fatalf("multi commit: %v %v", st, err)
 	}
 	uploadFile(t, u, "empty.csv", nil)
 	// Exact advertised boundary reserves successfully without allocating 100 MiB.
 	base.TransferId = newID(16)
 	base.TotalBytes = maxFileUploadBytes
-	if _, err := u.begin(&base, "phone"); err != nil {
+	if _, err := u.Begin(&base, "phone"); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -190,22 +190,22 @@ func TestFilesAcceptanceLifetimeQuotaAndRecovery(t *testing.T) {
 	u := h.d.uploads
 	data := []byte("EXIF\x00unchanged\r\n中文")
 	id := uploadFile(t, u, "../报告 一.csv", data)
-	if err := u.checkUploads(nil, []string{id}, "other"); connect.CodeOf(err) != connect.CodePermissionDenied {
+	if err := u.CheckUploads(nil, []string{id}, "other"); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatal(err)
 	}
 	image := storageUpload(t, u)
-	if _, err := u.takeUploads([]string{image}, []string{id, newID(16)}, "phone", h.s.meta.ID, "bad"); connect.CodeOf(err) != connect.CodeNotFound {
+	if _, err := u.TakeUploads([]string{image}, []string{id, newID(16)}, "phone", h.s.meta.ID, "bad"); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatal(err)
 	}
-	if err := u.check([]string{image}, "phone"); err != nil {
+	if err := u.Check([]string{image}, "phone"); err != nil {
 		t.Fatal("partial take moved image", err)
 	}
-	all, err := u.takeUploads([]string{image}, []string{id}, "phone", h.s.meta.ID, "r")
+	all, err := u.TakeUploads([]string{image}, []string{id}, "phone", h.s.meta.ID, "r")
 	if err != nil {
 		t.Fatal(err)
 	}
 	f := all.Files[0]
-	want := filepath.Join(u.dir, h.s.meta.ID, "files", id, "报告_一.csv")
+	want := filepath.Join(u.Dir(), h.s.meta.ID, "files", id, "报告_一.csv")
 	if f.Path != want {
 		t.Fatalf("%s != %s", f.Path, want)
 	}
@@ -219,7 +219,7 @@ func TestFilesAcceptanceLifetimeQuotaAndRecovery(t *testing.T) {
 			t.Fatalf("permissions %s: %v %v", path, fi, err)
 		}
 	}
-	if _, err := u.takeUploads(nil, []string{id}, "phone", "another", "r"); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+	if _, err := u.TakeUploads(nil, []string{id}, "phone", "another", "r"); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatal(err)
 	}
 	if _, err := h.s.enqueueInput("inspect", "r", all.Images, all.Files, originLocal, pb.SendMode_SEND_MODE_QUEUE, nil, nil); err != nil {
@@ -234,14 +234,14 @@ func TestFilesAcceptanceLifetimeQuotaAndRecovery(t *testing.T) {
 	}
 	// Restart reference restoration and cleanup cannot discard session files,
 	// even without refs or an embedded image witness and after TTL expires.
-	u.restoreRefs(h.s, []*transfer{u.byFile(id)})
-	u.releaseFiles(all.Files, h.s.meta.ID, "r")
-	tr := u.byFile(id)
+	h.d.restoreUploadRefs(h.s, []*transfer{u.ByFile(id)})
+	u.ReleaseFiles(all.Files, h.s.meta.ID, "r")
+	tr := u.ByFile(id)
 	tr.CompletedMs = time.Now().Add(-48 * time.Hour).UnixMilli()
 	tr.Embedded = true
 	tr.AccessMs = tr.CompletedMs
-	u.save(tr)
-	usage, err := u.usage(true, nil)
+	u.SaveTransfer(tr)
+	usage, err := u.Usage(true, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -256,15 +256,15 @@ func TestFilesAcceptanceLifetimeQuotaAndRecovery(t *testing.T) {
 	if err != nil || snap.ProtectedBytes < int64(len(data)) {
 		t.Fatalf("snapshot: %v %v", snap, err)
 	}
-	u.limits = nil
-	u.quota = 1
-	if _, err := u.begin(&pb.BeginBlobWriteRequest{TransferId: newID(16), Target: fileTarget("new.txt"), TotalBytes: 1, Sha256: make([]byte, 32)}, "phone"); connect.CodeOf(err) != connect.CodeResourceExhausted {
+	u.Limits = nil
+	u.Quota = 1
+	if _, err := u.Begin(&pb.BeginBlobWriteRequest{TransferId: newID(16), Target: fileTarget("new.txt"), TotalBytes: 1, Sha256: make([]byte, 32)}, "phone"); connect.CodeOf(err) != connect.CodeResourceExhausted {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(f.Path); err != nil {
 		t.Fatal("LRU deleted file", err)
 	}
-	u.dropSession(h.s.meta.ID)
+	u.DropSession(h.s.meta.ID)
 	if _, err := os.Stat(f.Path); !os.IsNotExist(err) {
 		t.Fatal("session cleanup left file", err)
 	}
@@ -276,7 +276,7 @@ func TestFileCompositionConfirmationAndParsedRecognition(t *testing.T) {
 			h := newHarness(t, Config{})
 			u := h.d.uploads
 			id := uploadFile(t, u, "data.csv", []byte("x,y\n1,2"))
-			all, err := u.takeUploads(nil, []string{id}, "phone", h.s.meta.ID, "r")
+			all, err := u.TakeUploads(nil, []string{id}, "phone", h.s.meta.ID, "r")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -331,16 +331,16 @@ func TestFileCompositionConfirmationAndParsedRecognition(t *testing.T) {
 			if !found {
 				t.Fatal("parser did not emit user message")
 			}
-			m := &pb.UserMessage{Text: line, Files: u.recognizeFiles(h.s.meta.ID, line)}
+			m := &pb.UserMessage{Text: line, Files: u.RecognizeFiles(h.s.meta.ID, line)}
 			if titleFrom(fileMessageText(m)) != "" {
 				t.Fatal("files-only title")
 			}
 			os.Remove(all.Files[0].Path)
-			if refs := u.recognizeFiles(h.s.meta.ID, line); len(refs) != 1 || refs[0].SizeBytes != 0 {
+			if refs := u.RecognizeFiles(h.s.meta.ID, line); len(refs) != 1 || refs[0].SizeBytes != 0 {
 				t.Fatal("missing file reference lost")
 			}
 			for _, bad := range []string{line + " extra", " " + line, strings.Replace(line, "/files/", "/other/", 1), line + "/../escape", strings.Replace(line, h.s.meta.ID, "other", 1)} {
-				if len(u.recognizeFiles(h.s.meta.ID, bad)) != 0 {
+				if len(u.RecognizeFiles(h.s.meta.ID, bad)) != 0 {
 					t.Fatalf("recognized %q", bad)
 				}
 			}
@@ -353,7 +353,7 @@ func TestInjectTextWithFilesAndImage(t *testing.T) {
 		t.Run(map[bool]string{false: "files-only", true: "mixed"}[image], func(t *testing.T) {
 			h := newHarness(t, Config{})
 			id := uploadFile(t, h.d.uploads, "read.txt", []byte("hello"))
-			all, err := h.d.uploads.takeUploads(nil, []string{id}, "phone", h.s.meta.ID, "r")
+			all, err := h.d.uploads.TakeUploads(nil, []string{id}, "phone", h.s.meta.ID, "r")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -387,18 +387,18 @@ func TestFileReconcileInterruptedMove(t *testing.T) {
 	root := t.TempDir()
 	u := newUploads(root)
 	id := uploadFile(t, u, "a.zip", []byte("ZIP"))
-	tr := u.byFile(id)
+	tr := u.ByFile(id)
 	tr.Session = "s"
 	tr.Refs = map[string]bool{"r": true}
-	if err := u.save(tr); err != nil {
+	if err := u.SaveTransfer(tr); err != nil {
 		t.Fatal(err)
 	}
-	u.reconcile()
-	if _, err := os.Stat(tr.sessionPath(u)); err != nil {
+	u.Reconcile()
+	if _, err := os.Stat(tr.SessionPath(u)); err != nil {
 		t.Fatal(err)
 	}
-	u.release("s")
-	if _, err := os.Stat(u.pending(tr.relativeName())); err != nil {
+	u.Release("s")
+	if _, err := os.Stat(u.PendingPath(tr.RelativeName())); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -410,7 +410,7 @@ func TestFileCapabilityWhitespace(t *testing.T) {
 	if !h.d.capabilities().FileUpload {
 		t.Fatal("file capability missing")
 	}
-	h.d.uploads.dir = filepath.Join(t.TempDir(), "has space")
+	h.d.uploads = newUploads(filepath.Join(t.TempDir(), "has space"))
 	if h.d.capabilities().FileUpload || h.d.capabilities().ImageUpload {
 		t.Fatal("whitespace path advertised")
 	}
@@ -422,57 +422,57 @@ func TestFileExpiryAndMixedAcceptanceRollback(t *testing.T) {
 	root := t.TempDir()
 	u := newUploads(root)
 	fileID := uploadFile(t, u, "unused.csv", []byte("hello"))
-	tr := u.byFile(fileID)
+	tr := u.ByFile(fileID)
 	tr.CompletedMs = time.Now().Add(-unusedTTL - time.Second).UnixMilli()
-	if err := u.save(tr); err != nil {
+	if err := u.SaveTransfer(tr); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := u.status(context.Background(), tr.ID, "phone"); connect.CodeOf(err) != connect.CodeNotFound {
+	if _, err := u.Status(context.Background(), tr.ID, "phone"); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatal(err)
 	}
-	u.gc(time.Now())
-	if _, err := os.Stat(u.pending(tr.relativeName())); !os.IsNotExist(err) {
+	u.GC(time.Now())
+	if _, err := os.Stat(u.PendingPath(tr.RelativeName())); !os.IsNotExist(err) {
 		t.Fatal("unused file did not expire", err)
 	}
 	sum := sha256.Sum256([]byte("abcdef"))
 	id := newID(16)
-	if _, err := u.begin(&pb.BeginBlobWriteRequest{TransferId: id, Target: fileTarget("partial.bin"), TotalBytes: 6, Sha256: sum[:]}, "phone"); err != nil {
+	if _, err := u.Begin(&pb.BeginBlobWriteRequest{TransferId: id, Target: fileTarget("partial.bin"), TotalBytes: 6, Sha256: sum[:]}, "phone"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: id, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk([]byte("abcdef"))}, "phone"); err != nil {
+	if _, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: id, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk([]byte("abcdef"))}, "phone"); err != nil {
 		t.Fatal(err)
 	}
-	part, err := u.load(id)
+	part, err := u.LoadTransfer(id)
 	if err != nil {
 		t.Fatal(err)
 	}
 	updated := part.UpdatedMs
-	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: id, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk([]byte("abcdef"))}, "phone"); err != nil {
+	if _, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: id, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk([]byte("abcdef"))}, "phone"); err != nil {
 		t.Fatal(err)
 	}
-	part, _ = u.load(id)
+	part, _ = u.LoadTransfer(id)
 	if part.UpdatedMs != updated {
 		t.Fatal("duplicate chunk extended TTL")
 	}
 	part.UpdatedMs = time.Now().Add(-partialTTL - time.Second).UnixMilli()
-	u.save(part)
-	u.gc(time.Now())
-	if _, err := os.Stat(u.partial(id) + ".part"); !os.IsNotExist(err) {
+	u.SaveTransfer(part)
+	u.GC(time.Now())
+	if _, err := os.Stat(u.PartialPath(id) + ".part"); !os.IsNotExist(err) {
 		t.Fatal("partial file did not expire")
 	}
 	image := storageUpload(t, u)
 	fileID = uploadFile(t, u, "move.bin", []byte("bytes"))
-	all, err := u.takeUploads([]string{image}, []string{fileID}, "phone", "session", "r")
+	all, err := u.TakeUploads([]string{image}, []string{fileID}, "phone", "session", "r")
 	if err != nil {
 		t.Fatal(err)
 	}
-	u.untake(all.Images, "session", "r")
-	u.untakeFiles(all.Files, "session", "r")
-	if err := u.checkUploads([]string{image}, []string{fileID}, "phone"); err != nil {
+	u.Untake(all.Images, "session", "r")
+	u.UntakeFiles(all.Files, "session", "r")
+	if err := u.CheckUploads([]string{image}, []string{fileID}, "phone"); err != nil {
 		t.Fatal("acceptance rollback did not return all uploads", err)
 	}
-	os.Remove(u.pending(u.byFile(fileID).relativeName()))
-	if err := u.checkUploads(nil, []string{fileID}, "phone"); connect.CodeOf(err) != connect.CodeNotFound {
+	os.Remove(u.PendingPath(u.ByFile(fileID).RelativeName()))
+	if err := u.CheckUploads(nil, []string{fileID}, "phone"); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatal("missing bytes passed pre-launch check", err)
 	}
 }
@@ -483,7 +483,7 @@ func TestQueuedFileRestoresThroughDaemonStartup(t *testing.T) {
 	sid := "00000000000000bb"
 	dir := r.save(meta{ID: sid}, true)
 	id := uploadFile(t, r.d.uploads, "saved.csv", []byte("a,b"))
-	all, err := r.d.uploads.takeUploads(nil, []string{id}, "phone", sid, "r")
+	all, err := r.d.uploads.TakeUploads(nil, []string{id}, "phone", sid, "r")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -504,7 +504,7 @@ func TestQueuedFileRestoresThroughDaemonStartup(t *testing.T) {
 	if len(got.Files) != 1 || got.Files[0].Path != all.Files[0].Path || !got.matches(in.Composed) || !got.Paused {
 		t.Fatalf("restored input: %+v", got)
 	}
-	if _, err := r.d.uploads.usage(true, nil); err != nil {
+	if _, err := r.d.uploads.Usage(true, nil); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(got.Files[0].Path); err != nil {

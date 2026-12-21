@@ -1,4 +1,4 @@
-package daemon
+package attachments
 
 import (
 	"bytes"
@@ -18,14 +18,15 @@ import (
 
 	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/internal/agent"
 	"github.com/Lewin671/remote-agent/internal/imageproc"
 	"github.com/Lewin671/remote-agent/internal/outcome"
 	"github.com/Lewin671/remote-agent/internal/protocol"
 	"golang.org/x/text/unicode/norm"
 )
 
-// safeFileName never exposes a client-chosen path or whitespace to the CLI.
-func safeFileName(name string) string {
+// SafeFileName never exposes a client-chosen path or whitespace to the CLI.
+func SafeFileName(name string) string {
 	name = norm.NFC.String(filepath.Base(name))
 	var b strings.Builder
 	underscore := false
@@ -62,34 +63,41 @@ func utf8Prefix(s string, n int) string {
 	return s[:n]
 }
 
-func (t *transfer) artifactID() string {
+func (t *Transfer) ArtifactID() string { return t.artifactID() }
+
+func (t *Transfer) RelativeName() string { return t.relativeName() }
+
+func (t *Transfer) SessionPath(u *Uploads) string { return t.sessionPath(u) }
+
+func (t *Transfer) artifactID() string {
 	if t.FileID != "" {
 		return t.FileID
 	}
 	return t.ImageID
 }
-func (t *transfer) relativeName() string {
+
+func (t *Transfer) relativeName() string {
 	if t.FileID != "" {
 		return filepath.Join(t.FileID, t.SafeName)
 	}
 	return t.ImageID + "." + imageproc.Ext(t.Format)
 }
-func (t *transfer) sessionPath(u *uploads) string {
+
+func (t *Transfer) sessionPath(u *Uploads) string {
 	if t.FileID != "" {
-		return filepath.Join(u.sessionDir(t.Session), "files", t.relativeName())
+		return filepath.Join(u.SessionDir(t.Session), "files", t.relativeName())
 	}
-	return filepath.Join(u.sessionDir(t.Session), t.relativeName())
+	return filepath.Join(u.SessionDir(t.Session), t.relativeName())
 }
 
 // syncUploadDirs makes every new directory entry durable, including the
 // parent entry that names uploads itself. Tests can fail a specific fsync.
-func (u *uploads) syncUploadDirs(dir string) error {
-	sync := u.syncDir
-	if sync == nil {
-		sync = syncDir
+func (u *Uploads) syncUploadDirs(dir string, syncFn func(string) error) error {
+	if syncFn == nil {
+		syncFn = syncDir
 	}
 	for {
-		if err := sync(dir); err != nil {
+		if err := syncFn(dir); err != nil {
 			return err
 		}
 		if dir == filepath.Dir(u.dir) {
@@ -102,11 +110,12 @@ func (u *uploads) syncUploadDirs(dir string) error {
 		dir = parent
 	}
 }
-func (u *uploads) mkdirUploadDir(dir string) error {
+
+func (u *Uploads) mkdirUploadDir(dir string, syncFn func(string) error) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
-	return u.syncUploadDirs(dir)
+	return u.syncUploadDirs(dir, syncFn)
 }
 
 type boundedBuffer struct {
@@ -136,7 +145,7 @@ func (b *boundedBuffer) Write(p []byte) (int, error) {
 // SHA-256, and (for attachment images) decode, StripMetadata, and stage a
 // synced temporary file completely outside u.mu. Then re-acquire u.mu only to
 // re-validate !Deleting, Generation, and os.SameFile before atomic rename/link.
-func (u *uploads) commitStreamingLocked(ctx context.Context, t *transfer, pins map[string]bool, locked *bool) (*pb.BlobWriteStatus, error) {
+func (u *Uploads) commitStreamingLocked(ctx context.Context, t *Transfer, syncFn func(string) error, locked *bool) (*pb.BlobWriteStatus, error) {
 	f, err := os.Open(u.partial(t.ID) + ".part")
 	if err != nil {
 		return nil, err
@@ -150,7 +159,7 @@ func (u *uploads) commitStreamingLocked(ctx context.Context, t *transfer, pins m
 	}
 	snap := *t
 	snap.SHA256 = bytes.Clone(t.SHA256)
-	hash := u.hashFile
+	hash := u.HashFile
 	if hash == nil {
 		hash = io.Copy
 	}
@@ -179,8 +188,8 @@ func (u *uploads) commitStreamingLocked(ctx context.Context, t *transfer, pins m
 	var imgBuf boundedBuffer
 	var hashDst io.Writer = h
 	if snap.kind() == pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE {
-		imgBuf.limit = maxUploadBytes
-		if snap.Total > 0 && snap.Total <= maxUploadBytes {
+		imgBuf.limit = MaxUploadBytes
+		if snap.Total > 0 && snap.Total <= MaxUploadBytes {
 			imgBuf.buf.Grow(int(snap.Total))
 		}
 		hashDst = io.MultiWriter(h, &imgBuf)
@@ -212,7 +221,7 @@ func (u *uploads) commitStreamingLocked(ctx context.Context, t *transfer, pins m
 				} else {
 					badMsg = "the image's metadata cannot be read"
 				}
-			} else if len(clean) > maxUploadBytes {
+			} else if len(clean) > MaxUploadBytes {
 				badMsg = "the cleaned image exceeds 20 MiB"
 			} else {
 				cleanLen = len(clean)
@@ -243,10 +252,14 @@ func (u *uploads) commitStreamingLocked(ctx context.Context, t *transfer, pins m
 		}
 	}
 
+	// Fetch protection pins & quota outside u.mu right before re-acquiring u.mu.
+	pins := u.protectedSessions()
+	quota := u.quotaBytes()
+	syncFn = u.resolveSyncDir()
 	u.mu.Lock()
 	*locked = true
 
-	current, err := u.load(snap.ID)
+	current, err := u.load(snap.ID, syncFn)
 	if err != nil {
 		return nil, err
 	}
@@ -264,7 +277,7 @@ func (u *uploads) commitStreamingLocked(ctx context.Context, t *transfer, pins m
 		return nil, outcome.FinalError(connect.NewError(connect.CodeFailedPrecondition, &protocol.GenerationConflictError{Message: "the transfer changed while its bytes were being checked"}))
 	}
 	if current.state() != pb.BlobWriteState_BLOB_WRITE_STATE_RECEIVING {
-		return u.durableFileStatus(current)
+		return u.durableFileStatus(current, syncFn)
 	}
 	now, err := os.Stat(u.partial(snap.ID) + ".part")
 	if err != nil {
@@ -280,18 +293,18 @@ func (u *uploads) commitStreamingLocked(ctx context.Context, t *transfer, pins m
 		badMsg = "the bytes do not match the hash"
 	}
 	if badMsg != "" {
-		u.remove(current.ID)
+		u.remove(current.ID, syncFn)
 		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New(badMsg)))
 	}
 	if current.kind() == pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE {
 		current.FileID, current.CompletedMs = newID(16), time.Now().UnixMilli()
 		return u.commitUpload(current, func(dst string) error {
 			return os.Link(u.partial(current.ID)+".part", dst)
-		})
+		}, syncFn)
 	}
 	// The original .part goes away after commit; allow only this one
 	// bounded extra copy while the cleaned file and its record are saved.
-	if err := u.makeRoom(int64(cleanLen)-current.Total+1024, pins); err != nil {
+	if err := u.makeRoom(int64(cleanLen)-current.Total+1024, pins, quota, syncFn); err != nil {
 		return nil, err
 	}
 	current.ImageID, current.Width, current.Height, current.CompletedMs, current.Format = newID(16), imgW, imgH, time.Now().UnixMilli(), cleanFormat
@@ -304,10 +317,10 @@ func (u *uploads) commitStreamingLocked(ctx context.Context, t *transfer, pins m
 		}
 		tmpPath = ""
 		return nil
-	})
+	}, syncFn)
 }
 
-type queuedFile struct {
+type QueuedFile struct {
 	// Ephemeral receipt for acceptance rollback, not session ownership state.
 	NewClaim bool   `json:"-"`
 	ID       string `json:"id"`
@@ -315,12 +328,13 @@ type queuedFile struct {
 	Size     int64  `json:"size"`
 	Path     string `json:"path"`
 }
-type messageUploads struct {
-	Images []queuedImage
-	Files  []queuedFile
+
+type MessageUploads struct {
+	Images []QueuedImage
+	Files  []QueuedFile
 }
 
-func sentFiles(files []queuedFile) []*pb.SentFile {
+func SentFiles(files []QueuedFile) []*pb.SentFile {
 	out := make([]*pb.SentFile, 0, len(files))
 	for _, f := range files {
 		out = append(out, &pb.SentFile{FileId: f.ID, Name: f.Name, SizeBytes: f.Size, Path: f.Path})
@@ -328,13 +342,13 @@ func sentFiles(files []queuedFile) []*pb.SentFile {
 	return out
 }
 
-func (u *uploads) byFile(id string) *transfer {
+func (u *Uploads) byFile(id string, syncFn func(string) error) *Transfer {
 	entries, _ := os.ReadDir(filepath.Join(u.dir, "partial"))
 	for _, e := range entries {
 		if !strings.HasSuffix(e.Name(), ".json") {
 			continue
 		}
-		t, err := u.load(strings.TrimSuffix(e.Name(), ".json"))
+		t, err := u.load(strings.TrimSuffix(e.Name(), ".json"), syncFn)
 		if err == nil && t.FileID == id {
 			return t
 		}
@@ -343,11 +357,11 @@ func (u *uploads) byFile(id string) *transfer {
 }
 
 // Callers hold u.mu. Validate both lists before claiming or moving anything.
-func (u *uploads) selectUploads(imageIDs, fileIDs []string, device, session string) ([]*transfer, error) {
-	if len(imageIDs) > maxMessageImages || len(fileIDs) > maxMessageFiles {
+func (u *Uploads) selectUploads(imageIDs, fileIDs []string, device, session string, syncFn func(string) error) ([]*Transfer, error) {
+	if len(imageIDs) > MaxMessageImages || len(fileIDs) > MaxMessageFiles {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("a message has at most 6 images and 6 files")))
 	}
-	var out []*transfer
+	var out []*Transfer
 	seen := map[string]bool{}
 	for kind, ids := range [][]string{imageIDs, fileIDs} {
 		label := "image"
@@ -355,22 +369,22 @@ func (u *uploads) selectUploads(imageIDs, fileIDs []string, device, session stri
 			label = "file"
 		}
 		for _, id := range ids {
-			var t *transfer
+			var t *Transfer
 			if validHexID(id) {
 				if kind == 0 {
-					t = u.byImage(id)
+					t = u.byImage(id, syncFn)
 				} else {
-					t = u.byFile(id)
+					t = u.byFile(id, syncFn)
 				}
 			}
 			// A rejected claim may still be returning after an earlier I/O error.
 			// Finish that intent before any new acceptance can reuse its session path.
 			if t != nil && !t.Deleting && t.Returning && t.Device == device {
-				if err := u.returnPending(t); err != nil {
+				if err := u.returnPending(t, syncFn); err != nil {
 					return nil, err
 				}
 				var err error
-				t, err = u.load(t.ID)
+				t, err = u.load(t.ID, syncFn)
 				if err != nil && connect.CodeOf(err) != connect.CodeNotFound {
 					return nil, err
 				}
@@ -398,28 +412,33 @@ func (u *uploads) selectUploads(imageIDs, fileIDs []string, device, session stri
 	}
 	return out, nil
 }
-func (u *uploads) checkUploads(images, files []string, device string) error {
+
+func (u *Uploads) CheckUploads(images, files []string, device string) error {
+	syncFn := u.resolveSyncDir()
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	_, err := u.selectUploads(images, files, device, "")
+	_, err := u.selectUploads(images, files, device, "", syncFn)
 	return err
 }
-func (u *uploads) takeUploads(images, files []string, device, session, request string) (messageUploads, error) {
-	return u.takeUploadsContext(context.Background(), images, files, device, session, request)
+
+func (u *Uploads) TakeUploads(images, files []string, device, session, request string) (MessageUploads, error) {
+	return u.TakeUploadsContext(context.Background(), images, files, device, session, request)
 }
-func (u *uploads) takeUploadsContext(ctx context.Context, images, files []string, device, session, request string) (messageUploads, error) {
+
+func (u *Uploads) TakeUploadsContext(ctx context.Context, images, files []string, device, session, request string) (MessageUploads, error) {
+	syncFn := u.resolveSyncDir()
 	if err := u.mu.LockContext(ctx); err != nil {
-		return messageUploads{}, err
+		return MessageUploads{}, err
 	}
 	defer u.mu.Unlock()
-	out := messageUploads{}
-	ts, err := u.selectUploads(images, files, device, session)
+	out := MessageUploads{}
+	ts, err := u.selectUploads(images, files, device, session, syncFn)
 	if err != nil {
 		return out, err
 	}
 	// Preserve every pre-call reference, including transfers already owned by
 	// this session. A partial failure undoes all refs, not only new claims.
-	before := map[*transfer]transfer{}
+	before := map[*Transfer]Transfer{}
 	for _, t := range ts {
 		copy := *t
 		copy.Refs = maps.Clone(t.Refs)
@@ -431,12 +450,12 @@ func (u *uploads) takeUploadsContext(ctx context.Context, images, files []string
 				t.Refs = nil
 				// Includes an interrupted claim save or a move not yet renamed.
 				// Never overwrite a failed return with the old unowned snapshot.
-				if err := u.startReturn(t); err != nil {
+				if err := u.startReturn(t, syncFn); err != nil {
 					slog.Error("undo upload claim", "err", errClass(err))
 				}
 			} else {
 				*t = old
-				_ = u.save(t)
+				_ = u.save(t, syncFn)
 			}
 		}
 	}
@@ -445,7 +464,7 @@ func (u *uploads) takeUploadsContext(ctx context.Context, images, files []string
 		if newClaim {
 			t.Session = session
 			t.Accepted = false
-			if err := u.moveUpload(t); err != nil {
+			if err := u.moveUpload(t, syncFn); err != nil {
 				undo()
 				return out, err
 			}
@@ -455,32 +474,33 @@ func (u *uploads) takeUploadsContext(ctx context.Context, images, files []string
 		}
 		t.Refs[request] = true
 		t.AccessMs = time.Now().UnixMilli()
-		if err := u.step("claim-reference", func() error { return u.save(t) }); err != nil {
+		if err := u.Step("claim-reference", func() error { return u.save(t, syncFn) }); err != nil {
 			undo()
 			return out, err
 		}
 		if t.FileID != "" {
-			out.Files = append(out.Files, queuedFile{ID: t.FileID, Name: t.SafeName, Size: t.Total, Path: t.sessionPath(u), NewClaim: newClaim})
+			out.Files = append(out.Files, QueuedFile{ID: t.FileID, Name: t.SafeName, Size: t.Total, Path: t.sessionPath(u), NewClaim: newClaim})
 		} else {
-			out.Images = append(out.Images, queuedImage{ID: t.ImageID, Path: t.sessionPath(u), NewClaim: newClaim})
+			out.Images = append(out.Images, QueuedImage{ID: t.ImageID, Path: t.sessionPath(u), NewClaim: newClaim})
 		}
 	}
 	return out, nil
 }
 
-func (u *uploads) untakeFiles(files []queuedFile, session, request string) {
+func (u *Uploads) UntakeFiles(files []QueuedFile, session, request string) {
+	syncFn := u.resolveSyncDir()
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	for _, f := range files {
-		t := u.byFile(f.ID)
-		u.untakeClaim(t, f.NewClaim, session, request)
+		t := u.byFile(f.ID, syncFn)
+		u.untakeClaim(t, f.NewClaim, session, request, syncFn)
 	}
 }
 
 // Callers hold u.mu. Only this call's newly claimed, unexposed upload can
 // return to pending. Persist that intent before mkdir/rename, so a failure
 // leaves recovery able to distinguish rejection from an accepted attachment.
-func (u *uploads) untakeClaim(t *transfer, newClaim bool, session, request string) {
+func (u *Uploads) untakeClaim(t *Transfer, newClaim bool, session, request string, syncFn func(string) error) {
 	if t == nil || t.Session != session {
 		return
 	}
@@ -488,28 +508,36 @@ func (u *uploads) untakeClaim(t *transfer, newClaim bool, session, request strin
 	returning := newClaim && !t.Accepted && len(t.Refs) == 0 && !t.Exposed
 	var err error
 	if returning {
-		err = u.startReturn(t)
+		err = u.startReturn(t, syncFn)
 	} else {
-		err = u.save(t)
+		err = u.save(t, syncFn)
 	}
 	if err != nil {
 		slog.Error("return rejected upload", "err", errClass(err))
 	}
 }
 
-// Recognition is stateless: history, native terminal input and restarted queues
-// all use the same exact path rule. Never read arbitrary agent-mentioned files.
-func (u *uploads) recognizeFiles(session, text string) []*pb.SentFile {
-	root := filepath.Join(u.sessionDir(session), "files") + string(filepath.Separator)
+func (u *Uploads) adapters() []agent.Adapter {
+	if u.sessions != nil {
+		return u.sessions.Adapters()
+	}
+	return nil
+}
+
+// RecognizeFiles is stateless: history, native terminal input and restarted
+// queues all use the same exact path rule. Never read arbitrary agent-mentioned files.
+func (u *Uploads) RecognizeFiles(session, text string) []*pb.SentFile {
+	adapters := u.adapters()
+	root := filepath.Join(u.SessionDir(session), "files") + string(filepath.Separator)
 	var out []*pb.SentFile
 	seen := map[string]bool{}
 	for _, line := range strings.Split(text, "\n") {
-		path := fileLinePath(line)
+		path := FileLinePath(line, adapters)
 		if !strings.HasPrefix(path, root) || filepath.Clean(path) != path {
 			continue
 		}
 		parts := strings.Split(strings.TrimPrefix(path, root), string(filepath.Separator))
-		if len(parts) != 2 || !validHexID(parts[0]) || parts[1] != safeFileName(parts[1]) || seen[path] {
+		if len(parts) != 2 || !validHexID(parts[0]) || parts[1] != SafeFileName(parts[1]) || seen[path] {
 			continue
 		}
 		size := int64(0)
@@ -527,17 +555,11 @@ func uploadDataPath(root, path, ext string) bool {
 	parts := strings.Split(rel, string(filepath.Separator))
 	return (len(parts) == 4 && (parts[1] == "files" || parts[1] == "shared")) || (len(parts) == 3 && parts[0] == "pending") || ext == ".part" || ext == ".png" || ext == ".jpg" || ext == ".webp" || ext == ".gif"
 }
-func (in input) messageText() string {
-	if len(in.Files) > 0 {
-		return in.Composed
-	}
-	return in.Text
-}
-func composeFiles(text string, files []queuedFile, kind pb.Agent) string {
+
+func ComposeFiles(text string, files []QueuedFile, ag agent.Adapter) string {
 	if len(files) == 0 {
 		return text
 	}
-	ag := adapterForKind(kind)
 	lines := make([]string, 0, len(files))
 	for _, f := range files {
 		line := "File: " + f.Path
@@ -551,33 +573,37 @@ func composeFiles(text string, files []queuedFile, kind pb.Agent) string {
 	}
 	return strings.Join(lines, "\n")
 }
-func fileMessageText(m *pb.UserMessage) string {
+
+func FileMessageText(m *pb.UserMessage, adapters []agent.Adapter) string {
 	lines := strings.Split(m.Text, "\n")
 	for _, f := range m.Files {
 		for i, line := range lines {
-			if fileLinePath(line) == f.Path {
+			if FileLinePath(line, adapters) == f.Path {
 				lines[i] = ""
 			}
 		}
 	}
 	return strings.TrimRight(strings.Join(lines, "\n"), "\n")
 }
-func (u *uploads) releaseFiles(files []queuedFile, session, request string) {
+
+func (u *Uploads) ReleaseFiles(files []QueuedFile, session, request string) {
+	syncFn := u.resolveSyncDir()
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	for _, f := range files {
-		t := u.byFile(f.ID)
+		t := u.byFile(f.ID, syncFn)
 		if t != nil && !t.Returning && !t.Deleting && t.Session == session {
 			delete(t.Refs, request)
 			t.Accepted = true // Only durable accepted messages release references.
-			_ = u.save(t)
+			_ = u.save(t, syncFn)
 		}
 	}
 }
 
-// Exact forms from native input/history and the current upload composer.
-func fileLinePath(line string) string {
-	for _, a := range defaultAdapters {
+// FileLinePath extracts the path from exact forms used by native input/history
+// and the current upload composer.
+func FileLinePath(line string, adapters []agent.Adapter) string {
+	for _, a := range adapters {
 		if path, ok := a.ParseFileRef(line); ok {
 			return path
 		}

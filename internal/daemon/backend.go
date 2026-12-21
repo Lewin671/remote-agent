@@ -76,13 +76,13 @@ func (d *Daemon) Image(sessionID, imageID string) ImageToUpload {
 	if err != nil {
 		return ImageToUpload{Failed: true}
 	}
-	return s.images.upload(imageID)
+	return s.images.Upload(imageID)
 }
 
 // ImageUploaded records whether the relay stored an image's display copy.
 func (d *Daemon) ImageUploaded(sessionID, imageID string, ok bool, expiresMs int64) {
 	if s, err := d.exact(sessionID); err == nil {
-		s.images.uploaded(imageID, ok, expiresMs)
+		s.images.Uploaded(imageID, ok, expiresMs)
 	}
 }
 

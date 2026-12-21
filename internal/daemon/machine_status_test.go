@@ -8,7 +8,6 @@ import (
 	"github.com/Lewin671/remote-agent/internal/schedule"
 	"log/slog"
 	"os"
-	"path/filepath"
 	"strings"
 	"syscall"
 	"testing"
@@ -54,7 +53,7 @@ func TestDiskFullMappingHidesRawCause(t *testing.T) {
 func TestUploadDiskFullIsStructured(t *testing.T) {
 	d := New(t.TempDir(), Config{})
 	d.diskVolume = func() (*pb.DiskStatus, error) { return &pb.DiskStatus{AvailableBytes: 1}, nil }
-	d.uploads.beforeUploadStep = func(string) error { return syscall.ENOSPC }
+	d.uploads.BeforeUploadStep = func(string) error { return syscall.ENOSPC }
 	ctx := context.Background()
 	ctx = agent.WithOrigin(ctx, &pb.Origin{Kind: pb.OriginKind_ORIGIN_KIND_CLIENT, DeviceId: "fixture"})
 	_, e := (&handler{d: d}).BeginBlobWrite(ctx, connect.NewRequest(&pb.BeginBlobWriteRequest{TransferId: strings.Repeat("a", 32), Target: fileTarget("fixture.txt"), TotalBytes: 1, Sha256: make([]byte, 32)}))
@@ -89,7 +88,7 @@ func TestCreateDiskFullIsStructured(t *testing.T) {
 	var e error
 	// Fault before a CLI starts: no real subprocess, no disk exhaustion.
 	d.agents[pb.Agent_AGENT_CODEX] = codex.New("/usr/bin/true", "", "")
-	d.uploads.beforeUploadStep = func(step string) error {
+	d.uploads.BeforeUploadStep = func(step string) error {
 		if step == "create-cli" {
 			return syscall.ENOSPC
 		}
@@ -104,7 +103,7 @@ func TestSendDiskFullIsStructured(t *testing.T) {
 	h := newHarness(t, Config{})
 	h.d.diskVolume = func() (*pb.DiskStatus, error) { return &pb.DiskStatus{AvailableBytes: 1}, nil }
 	h.d.sessions[h.s.meta.ID] = h.s
-	h.d.uploads.beforeUploadStep = func(step string) error {
+	h.d.uploads.BeforeUploadStep = func(step string) error {
 		if step == "queue-commit" {
 			return syscall.ENOSPC
 		}
@@ -127,40 +126,27 @@ func TestAcceptedSendDiskFullKeepsUncertainOutcome(t *testing.T) {
 	}
 }
 
-func TestDeferredImageWritesPauseImmediately(t *testing.T) {
-	dir := t.TempDir()
-	st := openImageStore(dir)
-	st.paused = func() bool { return true }
-	path := filepath.Join(dir, "fixture")
-	if e := st.write(path, []byte("cache")); !errors.Is(e, errDeferredImageWrite) {
-		t.Fatal(e)
-	}
-	if _, e := os.Stat(path); !os.IsNotExist(e) {
-		t.Fatal("paused cache wrote")
-	}
-}
-
 func TestPausedCleanupStillReclaimsPendingDisplays(t *testing.T) {
 	d := New(t.TempDir(), Config{})
-	st := openImageStore(d.sessionDir("fixture"))
+	st := d.uploadsMgr().OpenImageStore(d.sessionDir("fixture"))
 	d.sessions["fixture"] = &session{images: st}
 	f := imageFound(t, 130, 80)
-	st.process(f, "")
+	st.Process(f, "")
 	id := f.Ref.ImageId
-	if id == "" || st.byID[id].State != imagePending {
+	if state, ok := st.ImageState(id); id == "" || !ok || state != imagePending {
 		t.Fatal("missing pending image")
 	}
-	st.paused = func() bool { return true }
+	st.Paused = func() bool { return true }
 	if n, e := d.trimImageCache(0); e != nil || n != 0 {
 		t.Fatal("cleanup failed while deferred", n, e)
 	}
-	for _, path := range []string{st.displayPath(id), st.previewPath(id)} {
+	for _, path := range []string{st.DisplayPath(id), st.PreviewPath(id)} {
 		if _, e := os.Stat(path); !os.IsNotExist(e) {
 			t.Fatal("blob not reclaimed", e)
 		}
 	}
 	reloaded := openImageStore(d.sessionDir("fixture"))
-	if reloaded.byID[id].State != imageFailed {
+	if state, ok := reloaded.ImageState(id); !ok || state != imageFailed {
 		t.Fatal("cleanup index not persisted")
 	}
 }

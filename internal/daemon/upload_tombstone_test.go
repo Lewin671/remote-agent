@@ -40,15 +40,15 @@ func TestHashReloadRejectsDeletionTombstone(t *testing.T) {
 					u := newUploads(root)
 					data := []byte("original bytes")
 					sum := sha256.Sum256(data)
-					if _, err := u.begin(&pb.BeginBlobWriteRequest{TransferId: tid, Target: fileTarget("race.bin"), TotalBytes: int64(len(data)), Sha256: sum[:]}, "phone"); err != nil {
+					if _, err := u.Begin(&pb.BeginBlobWriteRequest{TransferId: tid, Target: fileTarget("race.bin"), TotalBytes: int64(len(data)), Sha256: sum[:]}, "phone"); err != nil {
 						t.Fatal(err)
 					}
-					if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk(data)}, "phone"); err != nil {
+					if _, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk(data)}, "phone"); err != nil {
 						t.Fatal(err)
 					}
 					hashing, resume := make(chan struct{}), make(chan struct{})
 					var calls atomic.Int32
-					u.hashFile = func(w io.Writer, r io.Reader) (int64, error) {
+					u.HashFile = func(w io.Writer, r io.Reader) (int64, error) {
 						if calls.Add(1) == 1 {
 							close(hashing)
 							<-resume
@@ -60,7 +60,7 @@ func TestHashReloadRejectsDeletionTombstone(t *testing.T) {
 						err    error
 					}
 					done := make(chan result, 1)
-					go func() { st, err := u.commit(tid, "phone"); done <- result{st, err} }()
+					go func() { st, err := u.Commit(tid, "phone"); done <- result{st, err} }()
 					<-hashing
 					// Always release the worker before temporary state is removed, even if
 					// setup or the regression assertion fails. No sleeps order the race.
@@ -72,7 +72,7 @@ func TestHashReloadRejectsDeletionTombstone(t *testing.T) {
 						}
 					}()
 					if completed {
-						if _, err := u.commit(tid, "phone"); err != nil {
+						if _, err := u.Commit(tid, "phone"); err != nil {
 							t.Fatal(err)
 						}
 					}
@@ -87,16 +87,16 @@ func TestHashReloadRejectsDeletionTombstone(t *testing.T) {
 						}
 					}
 					fault := errors.New("injected abort I/O failure")
-					u.beforeUploadStep = func(s string) error {
+					u.BeforeUploadStep = func(s string) error {
 						if s == stage {
 							return fault
 						}
 						return nil
 					}
-					if err := u.abort(tid, "phone"); !errors.Is(err, fault) {
+					if err := u.Abort(tid, "phone"); !errors.Is(err, fault) {
 						t.Fatal("abort did not reach fault", err)
 					}
-					tombstone, err := u.load(tid)
+					tombstone, err := u.LoadTransfer(tid)
 					if err != nil || !tombstone.Deleting {
 						t.Fatal("abort did not persist deletion", err)
 					}
@@ -106,7 +106,7 @@ func TestHashReloadRejectsDeletionTombstone(t *testing.T) {
 					if got.status != nil || connect.CodeOf(got.err) != connect.CodeNotFound {
 						t.Fatalf("hash completion accepted deleted transfer: status=%v err=%v", got.status, got.err)
 					}
-					after, err := u.load(tid)
+					after, err := u.LoadTransfer(tid)
 					if err != nil {
 						t.Fatal(err)
 					}
@@ -115,11 +115,11 @@ func TestHashReloadRejectsDeletionTombstone(t *testing.T) {
 					}
 					recovered := newUploads(root)
 					if gc {
-						recovered.gc(time.Now())
+						recovered.GC(time.Now())
 					} else {
-						recovered.reconcile()
+						recovered.Reconcile()
 					}
-					if _, err := os.Stat(u.partial(tid) + ".json"); !os.IsNotExist(err) {
+					if _, err := os.Stat(u.PartialPath(tid) + ".json"); !os.IsNotExist(err) {
 						t.Fatal("deletion was not recovered", err)
 					}
 				})
@@ -143,41 +143,41 @@ func TestRestoreRefsReloadsSnapshotBeforeWriting(t *testing.T) {
 				u := h.d.uploads
 				fixture := prepare(t, u)
 				ims, files := fixture.images, fixture.files
-				all, err := u.takeUploads(ims, files, "phone", h.s.meta.ID, "r")
+				all, err := u.TakeUploads(ims, files, "phone", h.s.meta.ID, "r")
 				if err != nil {
 					t.Fatal(err)
 				}
 				h.s.queue.Queue = []input{{RequestID: "r", Images: all.Images, Files: all.Files}}
-				snapshots, err := u.referenceRecords()
+				snapshots, err := u.ReferenceRecords()
 				if err != nil {
 					t.Fatal(err)
 				}
 				old := snapshots[h.s.meta.ID][0]
-				current, err := u.load(old.ID)
+				current, err := u.LoadTransfer(old.ID)
 				if err != nil {
 					t.Fatal(err)
 				}
 				switch changed {
 				case "deleting":
-					u.beforeUploadStep = func(stage string) error {
+					u.BeforeUploadStep = func(stage string) error {
 						if stage == "delete-bytes" {
 							return errors.New("unlink failed")
 						}
 						return nil
 					}
-					u.dropSession(h.s.meta.ID)
+					u.DropSession(h.s.meta.ID)
 				case "returning":
 					current.Returning = true
 					current.Refs = nil
-					if err := u.save(current); err != nil {
+					if err := u.SaveTransfer(current); err != nil {
 						t.Fatal(err)
 					}
 				case "removed":
-					u.dropSession(h.s.meta.ID)
+					u.DropSession(h.s.meta.ID)
 				}
 				// The snapshot predates deletion/return and still contains its old refs.
-				u.restoreRefs(h.s, snapshots[h.s.meta.ID])
-				got, err := u.load(old.ID)
+				restoreUploadRefsOn(u, h.s, snapshots[h.s.meta.ID])
+				got, err := u.LoadTransfer(old.ID)
 				if changed == "removed" {
 					if connect.CodeOf(err) != connect.CodeNotFound {
 						t.Fatal("restored a deleted record", got, err)
@@ -194,13 +194,13 @@ func TestRestoreRefsReloadsSnapshotBeforeWriting(t *testing.T) {
 					t.Fatal("stale snapshot changed return intent")
 				}
 				recovered := newUploads(h.d.dir)
-				recovered.reconcile()
+				recovered.Reconcile()
 				if changed == "deleting" {
-					if _, err := os.Stat(u.partial(old.ID) + ".json"); !os.IsNotExist(err) {
+					if _, err := os.Stat(u.PartialPath(old.ID) + ".json"); !os.IsNotExist(err) {
 						t.Fatal("deletion not recovered", err)
 					}
 				} else {
-					if err := recovered.checkUploads(ims, files, "phone"); err != nil {
+					if err := recovered.CheckUploads(ims, files, "phone"); err != nil {
 						t.Fatal("return not recovered", err)
 					}
 				}

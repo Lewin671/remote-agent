@@ -16,6 +16,7 @@ import (
 	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/agent"
+	"github.com/Lewin671/remote-agent/internal/daemon/attachments"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -32,8 +33,8 @@ func newSendHarness(t *testing.T) *sendHarness {
 	h.d.sessions[h.s.meta.ID] = h.s
 	t.Cleanup(func() { h.s.log.Close() })
 	sh := &sendHarness{harness: h, cwd: h.dir, temp: t.TempDir(), home: t.TempDir(), outside: t.TempDir()}
-	h.d.uploads.tempRoots = []string{sh.temp}
-	h.d.uploads.home = sh.home
+	h.d.uploads.TempRoots = []string{sh.temp}
+	h.d.uploads.Home = sh.home
 	return sh
 }
 
@@ -74,7 +75,7 @@ func download(t *testing.T, u *uploads, session string, f *pb.SharedFile) []byte
 	t.Helper()
 	var out []byte
 	for off := int64(0); off == 0 || off < f.SizeBytes; off += sharedChunkBytes {
-		res, err := u.sharedChunk(session, f.FileId, off)
+		res, err := u.SharedChunk(session, f.FileId, off)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -118,17 +119,17 @@ func TestSendFileCopiesAndServesBlocks(t *testing.T) {
 		{sharedChunkBytes - 1, connect.CodeInvalidArgument},
 		{3 * sharedChunkBytes, connect.CodeOutOfRange},
 	} {
-		if _, err := h.d.uploads.sharedChunk(h.id(), f.FileId, tc.offset); connect.CodeOf(err) != tc.code {
+		if _, err := h.d.uploads.SharedChunk(h.id(), f.FileId, tc.offset); connect.CodeOf(err) != tc.code {
 			t.Fatalf("offset %d: %v", tc.offset, err)
 		}
 	}
-	if _, err := h.d.uploads.sharedChunk(h.id(), strings.Repeat("0", 32), 0); connect.CodeOf(err) != connect.CodeNotFound {
+	if _, err := h.d.uploads.SharedChunk(h.id(), strings.Repeat("0", 32), 0); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("unknown ID: %v", err)
 	}
-	if _, err := h.d.uploads.sharedChunk(h.id(), "../x", 0); connect.CodeOf(err) != connect.CodeInvalidArgument {
+	if _, err := h.d.uploads.SharedChunk(h.id(), "../x", 0); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("bad ID: %v", err)
 	}
-	if _, err := h.d.uploads.sharedChunk("fedcba9876543210", f.FileId, 0); connect.CodeOf(err) != connect.CodeNotFound {
+	if _, err := h.d.uploads.SharedChunk("fedcba9876543210", f.FileId, 0); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("another session's ID: %v", err)
 	}
 
@@ -145,7 +146,7 @@ func TestSendFileCopiesAndServesBlocks(t *testing.T) {
 		if got := download(t, h.d.uploads, h.id(), f); !bytes.Equal(got, want) {
 			t.Fatalf("%d bytes: wrong download", n)
 		}
-		if _, err := h.d.uploads.sharedChunk(h.id(), f.FileId, sharedChunkBytes); connect.CodeOf(err) != connect.CodeOutOfRange {
+		if _, err := h.d.uploads.SharedChunk(h.id(), f.FileId, sharedChunkBytes); connect.CodeOf(err) != connect.CodeOutOfRange {
 			t.Fatalf("%d bytes, second block: %v", n, err)
 		}
 	}
@@ -255,8 +256,8 @@ func TestSendFileResolvesSymlinks(t *testing.T) {
 // the rest of the state root and earlier copies may not.
 func TestSendFileStateRoot(t *testing.T) {
 	h := newSendHarness(t)
-	h.d.uploads.tempRoots = []string{filepath.Dir(h.d.dir), h.temp}
-	upload := filepath.Join(h.d.uploads.sessionDir(h.id()), "files", strings.Repeat("1", 32), "notes.txt")
+	h.d.uploads.TempRoots = []string{filepath.Dir(h.d.dir), h.temp}
+	upload := filepath.Join(h.d.uploads.SessionDir(h.id()), "files", strings.Repeat("1", 32), "notes.txt")
 	writeTestFile(t, upload, []byte("from the phone"))
 	f, err := h.send(upload)
 	if err != nil {
@@ -265,7 +266,7 @@ func TestSendFileStateRoot(t *testing.T) {
 	writeTestFile(t, filepath.Join(h.d.dir, "sessions", h.id(), "key.json"), []byte("secret"))
 	_, err = h.send(filepath.Join(h.d.dir, "sessions", h.id(), "key.json"))
 	wantCode(t, "state root", err, connect.CodePermissionDenied, "Remote Agent's own state")
-	_, err = h.send(filepath.Join(h.d.uploads.sharedDir(h.id()), f.FileId, sharedDataName))
+	_, err = h.send(filepath.Join(h.d.uploads.SharedDir(h.id()), f.FileId, sharedDataName))
 	wantCode(t, "a shared copy", err, connect.CodePermissionDenied, "already a copy")
 }
 
@@ -286,8 +287,8 @@ func TestSendFilePerTurnLimit(t *testing.T) {
 	_, err := h.send("a.txt")
 	wantCode(t, "seventh file", err, connect.CodeResourceExhausted, "at most 6 files")
 	// The count comes from the copies on disk, so a restart does not reset it.
-	h.d.uploads = newUploads(h.d.dir)
-	h.d.uploads.tempRoots, h.d.uploads.home = []string{h.temp}, h.home
+	h.d.uploads = attachments.New(h.d.dir, attachmentSessions{h.d})
+	h.d.uploads.TempRoots, h.d.uploads.Home = []string{h.temp}, h.home
 	_, err = h.send("a.txt")
 	wantCode(t, "after restart", err, connect.CodeResourceExhausted, "at most 6 files")
 	setTurn("turn-2")
@@ -301,7 +302,7 @@ func TestSendFilePerTurnLimit(t *testing.T) {
 
 func stagingDirs(t *testing.T, u *uploads, session string) []string {
 	t.Helper()
-	entries, _ := os.ReadDir(u.sharedDir(session))
+	entries, _ := os.ReadDir(u.SharedDir(session))
 	var out []string
 	for _, e := range entries {
 		if strings.HasSuffix(e.Name(), ".tmp") {
@@ -315,7 +316,7 @@ func stagingDirs(t *testing.T, u *uploads, session string) []string {
 // their session lives.
 func TestSendFileQuota(t *testing.T) {
 	h := newSendHarness(t)
-	h.d.uploads.limits = func() int64 { return 12000 }
+	h.d.uploads.Limits = func() int64 { return 12000 }
 	writeTestFile(t, filepath.Join(h.cwd, "a.bin"), randomBytes(t, 5000))
 	f, err := h.send("a.bin")
 	if err != nil {
@@ -328,10 +329,10 @@ func TestSendFileQuota(t *testing.T) {
 	}
 	// A client upload counts the copy too.
 	sum := sha256.Sum256(make([]byte, 7000))
-	if _, err := h.d.uploads.begin(&pb.BeginBlobWriteRequest{TransferId: strings.Repeat("2", 32), Target: fileTarget("x.bin"), TotalBytes: 7000, Sha256: sum[:]}, "phone"); connect.CodeOf(err) != connect.CodeResourceExhausted {
+	if _, err := h.d.uploads.Begin(&pb.BeginBlobWriteRequest{TransferId: strings.Repeat("2", 32), Target: fileTarget("x.bin"), TotalBytes: 7000, Sha256: sum[:]}, "phone"); connect.CodeOf(err) != connect.CodeResourceExhausted {
 		t.Fatalf("upload past the copy: %v", err)
 	}
-	usage, err := h.d.uploads.usage(false, nil)
+	usage, err := h.d.uploads.Usage(false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -349,23 +350,23 @@ func TestSharedFilesLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stale := filepath.Join(h.d.uploads.sharedDir(h.id()), strings.Repeat("3", 32)+".tmp")
-	fresh := filepath.Join(h.d.uploads.sharedDir(h.id()), strings.Repeat("4", 32)+".tmp")
+	stale := filepath.Join(h.d.uploads.SharedDir(h.id()), strings.Repeat("3", 32)+".tmp")
+	fresh := filepath.Join(h.d.uploads.SharedDir(h.id()), strings.Repeat("4", 32)+".tmp")
 	writeTestFile(t, filepath.Join(stale, sharedDataName), []byte("half"))
 	writeTestFile(t, filepath.Join(fresh, sharedDataName), []byte("copying"))
 	old := time.Now().Add(-2 * sharedStagingTTL)
 	if err := os.Chtimes(stale, old, old); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(h.d.uploads.sessionStateDir(h.id()), 0o700); err != nil {
+	if err := os.MkdirAll(h.d.uploads.SessionStateDir(h.id()), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := (&meta{ID: h.id(), Cwd: h.cwd}).save(h.d.uploads.sessionStateDir(h.id())); err != nil {
+	if err := (&meta{ID: h.id(), Cwd: h.cwd}).save(h.d.uploads.SessionStateDir(h.id())); err != nil {
 		t.Fatal(err)
 	}
-	restarted := newUploads(h.d.dir)
-	restarted.reconcile()
-	restarted.gc(time.Now())
+	restarted := attachments.New(h.d.dir, attachmentSessions{h.d})
+	restarted.Reconcile()
+	restarted.GC(time.Now())
 	if _, err := os.Stat(stale); !os.IsNotExist(err) {
 		t.Fatal("stale staging survived GC")
 	}
@@ -377,22 +378,22 @@ func TestSharedFilesLifecycle(t *testing.T) {
 	}
 	// Exited metadata found by GC (a crash before the exit cleanup) and the
 	// exit cleanup itself both remove the copies with the session's uploads.
-	if err := (&meta{ID: h.id(), Cwd: h.cwd, Exited: true}).save(h.d.uploads.sessionStateDir(h.id())); err != nil {
+	if err := (&meta{ID: h.id(), Cwd: h.cwd, Exited: true}).save(h.d.uploads.SessionStateDir(h.id())); err != nil {
 		t.Fatal(err)
 	}
-	restarted.gc(time.Now())
-	if _, err := restarted.sharedChunk(h.id(), f.FileId, 0); connect.CodeOf(err) != connect.CodeNotFound {
+	restarted.GC(time.Now())
+	if _, err := restarted.SharedChunk(h.id(), f.FileId, 0); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("after exit GC: %v", err)
 	}
 	writeTestFile(t, filepath.Join(h.cwd, "b.txt"), []byte("b"))
 	h.d.uploads = restarted
-	restarted.tempRoots, restarted.home = []string{h.temp}, h.home
+	restarted.TempRoots, restarted.Home = []string{h.temp}, h.home
 	g, err := h.send("b.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
-	restarted.dropSession(h.id())
-	if _, err := restarted.sharedChunk(h.id(), g.FileId, 0); connect.CodeOf(err) != connect.CodeNotFound {
+	restarted.DropSession(h.id())
+	if _, err := restarted.SharedChunk(h.id(), g.FileId, 0); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("after session cleanup: %v", err)
 	}
 }
@@ -492,10 +493,10 @@ func TestSendFileRejectsSameLengthRewrite(t *testing.T) {
 		t.Fatal(err)
 	}
 	u := h.d.uploads
-	if _, err := u.share(h.id(), "turn", u.sessionDrops(h.id()), f, before, "log.txt", path); connect.CodeOf(err) != connect.CodeAborted {
+	if _, err := u.Share(h.id(), "turn", u.SessionDrops(h.id()), f, before, "log.txt", path); connect.CodeOf(err) != connect.CodeAborted {
 		t.Fatalf("rewritten source: %v", err)
 	}
-	if entries, _ := os.ReadDir(u.sharedDir(h.id())); len(entries) != 0 {
+	if entries, _ := os.ReadDir(u.SharedDir(h.id())); len(entries) != 0 {
 		t.Fatalf("left behind: %v", entries)
 	}
 }
@@ -516,12 +517,12 @@ func TestSendFileAfterSessionFilesDropped(t *testing.T) {
 		t.Fatal(err)
 	}
 	u := h.d.uploads
-	drops := u.sessionDrops(h.id())
-	u.dropSession(h.id())
-	if _, err := u.share(h.id(), "turn", drops, f, fi, "a.txt", path); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+	drops := u.SessionDrops(h.id())
+	u.DropSession(h.id())
+	if _, err := u.Share(h.id(), "turn", drops, f, fi, "a.txt", path); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("after drop: %v", err)
 	}
-	if _, err := os.Stat(u.sharedDir(h.id())); !os.IsNotExist(err) {
+	if _, err := os.Stat(u.SharedDir(h.id())); !os.IsNotExist(err) {
 		t.Fatalf("shared folder exists again: %v", err)
 	}
 }
@@ -537,7 +538,7 @@ func TestEmptySharedFileBlockLength(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		res, err := h.d.uploads.sharedChunk(h.id(), f.FileId, 0)
+		res, err := h.d.uploads.SharedChunk(h.id(), f.FileId, 0)
 		if err != nil {
 			t.Fatal(err)
 		}

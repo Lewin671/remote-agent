@@ -1,4 +1,4 @@
-package daemon
+package attachments
 
 import (
 	"bytes"
@@ -57,14 +57,14 @@ func TestFileHashCannotCompleteAnotherBeginGeneration(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			root := t.TempDir()
-			u := newUploads(root)
+			u := newTestUploads(root)
 			original, replacement := []byte("old!"), []byte("new!")
 			sum := sha256.Sum256(original)
 			req := &pb.BeginBlobWriteRequest{TransferId: tid, Target: fileTarget("race.bin"), TotalBytes: int64(len(original)), Sha256: sum[:]}
-			if _, err := u.begin(req, "phone"); err != nil {
+			if _, err := u.Begin(req, "phone"); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk(original)}, "phone"); err != nil {
+			if _, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk(original)}, "phone"); err != nil {
 				t.Fatal(err)
 			}
 			part := u.partial(tid) + ".part"
@@ -82,7 +82,7 @@ func TestFileHashCannotCompleteAnotherBeginGeneration(t *testing.T) {
 			}
 			hashed, resume := make(chan struct{}), make(chan struct{})
 			var calls atomic.Int32
-			u.hashFile = func(w io.Writer, r io.Reader) (int64, error) {
+			u.HashFile = func(w io.Writer, r io.Reader) (int64, error) {
 				n, err := io.Copy(w, r)
 				if calls.Add(1) == 1 {
 					close(hashed)
@@ -95,7 +95,7 @@ func TestFileHashCannotCompleteAnotherBeginGeneration(t *testing.T) {
 				err    error
 			}
 			done := make(chan result, 1)
-			go func() { st, err := u.commit(tid, "phone"); done <- result{st, err} }()
+			go func() { st, err := u.Commit(tid, "phone"); done <- result{st, err} }()
 			<-hashed
 			joined := false
 			defer func() {
@@ -104,7 +104,7 @@ func TestFileHashCannotCompleteAnotherBeginGeneration(t *testing.T) {
 					<-done
 				}
 			}()
-			if err := u.abort(tid, "phone"); err != nil {
+			if err := u.Abort(tid, "phone"); err != nil {
 				t.Fatal(err)
 			}
 			next := proto.Clone(req).(*pb.BeginBlobWriteRequest)
@@ -112,7 +112,7 @@ func TestFileHashCannotCompleteAnotherBeginGeneration(t *testing.T) {
 				nextSum := sha256.Sum256(replacement)
 				next.Sha256 = nextSum[:]
 			}
-			if _, err := u.begin(next, "phone"); err != nil {
+			if _, err := u.Begin(next, "phone"); err != nil {
 				t.Fatal(err)
 			}
 			if !completed {
@@ -127,12 +127,12 @@ func TestFileHashCannotCompleteAnotherBeginGeneration(t *testing.T) {
 					t.Fatal("fixture did not preserve original inode identity", err)
 				}
 			}
-			if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk(replacement)}, "phone"); err != nil {
+			if _, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk(replacement)}, "phone"); err != nil {
 				t.Fatal(err)
 			}
 			var newStatus *pb.BlobWriteStatus
 			if completed {
-				newStatus, err = u.commit(tid, "phone")
+				newStatus, err = u.Commit(tid, "phone")
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -144,7 +144,7 @@ func TestFileHashCannotCompleteAnotherBeginGeneration(t *testing.T) {
 			if got.status != nil || !errors.As(got.err, &conflict) || connect.CodeOf(got.err) != connect.CodeFailedPrecondition {
 				t.Fatalf("old hash completed replacement generation: status=%v err=%v", got.status, got.err)
 			}
-			current, err := u.load(tid)
+			current, err := u.LoadTransfer(tid)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -162,8 +162,8 @@ func TestFileHashCannotCompleteAnotherBeginGeneration(t *testing.T) {
 				t.Fatal("replacement bytes changed", err)
 			}
 			if !completed {
-				u.hashFile = nil
-				if _, err := u.commit(tid, "phone"); connect.CodeOf(err) != connect.CodeInvalidArgument {
+				u.HashFile = nil
+				if _, err := u.Commit(tid, "phone"); connect.CodeOf(err) != connect.CodeInvalidArgument {
 					t.Fatal("replacement was not checked against its own hash", err)
 				}
 			}
@@ -178,21 +178,21 @@ func TestImageStreamingCommitStripsMetadataWithoutLockAndRejectsGenerationConfli
 	// 1. Metadata strip + lock-free streaming verification: another upload can
 	//    begin while image commit streams .part outside u.mu.
 	root := t.TempDir()
-	u := newUploads(root)
+	u := newTestUploads(root)
 	imgWithMeta := pngWithTextMetadata(t, 16, 12, color.RGBA{R: 12, G: 34, B: 56, A: 255}, marker)
 	if !bytes.Contains(imgWithMeta, []byte(marker)) {
 		t.Fatal("fixture missing metadata marker")
 	}
 	sum := sha256.Sum256(imgWithMeta)
 	req := &pb.BeginBlobWriteRequest{TransferId: tid, Target: imageTarget(pb.ImageFormat_IMAGE_FORMAT_PNG), TotalBytes: int64(len(imgWithMeta)), Sha256: sum[:]}
-	if _, err := u.begin(req, "phone"); err != nil {
+	if _, err := u.Begin(req, "phone"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(imgWithMeta)}, "phone"); err != nil {
+	if _, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(imgWithMeta)}, "phone"); err != nil {
 		t.Fatal(err)
 	}
 	streaming, release := make(chan struct{}), make(chan struct{})
-	u.hashFile = func(w io.Writer, r io.Reader) (int64, error) {
+	u.HashFile = func(w io.Writer, r io.Reader) (int64, error) {
 		n, err := io.Copy(w, r)
 		close(streaming)
 		<-release
@@ -203,14 +203,14 @@ func TestImageStreamingCommitStripsMetadataWithoutLockAndRejectsGenerationConfli
 		err error
 	}
 	done := make(chan commitRes, 1)
-	go func() { st, err := u.commit(tid, "phone"); done <- commitRes{st, err} }()
+	go func() { st, err := u.Commit(tid, "phone"); done <- commitRes{st, err} }()
 	<-streaming
 
 	// Prove u.mu is NOT held while streaming/decoding: a concurrent Begin succeeds immediately.
 	concurrentDone := make(chan error, 1)
 	otherID := strings.Repeat("b", 32)
 	go func() {
-		_, err := u.begin(&pb.BeginBlobWriteRequest{TransferId: otherID, Target: fileTarget("concurrent.txt"), TotalBytes: 0, Sha256: make([]byte, 32)}, "phone")
+		_, err := u.Begin(&pb.BeginBlobWriteRequest{TransferId: otherID, Target: fileTarget("concurrent.txt"), TotalBytes: 0, Sha256: make([]byte, 32)}, "phone")
 		concurrentDone <- err
 	}()
 	select {
@@ -230,7 +230,7 @@ func TestImageStreamingCommitStripsMetadataWithoutLockAndRejectsGenerationConfli
 	if got.err != nil || got.st.GetImageId() == "" || got.st.Width != 16 || got.st.Height != 12 {
 		t.Fatalf("image commit failed: %v %v", got.st, got.err)
 	}
-	tr, err := u.load(tid)
+	tr, err := u.LoadTransfer(tid)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -245,22 +245,22 @@ func TestImageStreamingCommitStripsMetadataWithoutLockAndRejectsGenerationConfli
 	// 2. Concurrent Abort + Begin race during image streaming/decode/StripMetadata
 	//    returns GenerationConflictError and cleans up temporary staged bytes.
 	raceRoot := t.TempDir()
-	ru := newUploads(raceRoot)
+	ru := newTestUploads(raceRoot)
 	img1 := pngWithTextMetadata(t, 12, 8, color.RGBA{R: 100, A: 255}, marker)
 	img2 := testPNG(t, 6, 4, color.RGBA{G: 200, A: 255})
 	sum1 := sha256.Sum256(img1)
 	sum2 := sha256.Sum256(img2)
 	req1 := &pb.BeginBlobWriteRequest{TransferId: tid, Target: imageTarget(pb.ImageFormat_IMAGE_FORMAT_PNG), TotalBytes: int64(len(img1)), Sha256: sum1[:]}
 	req2 := &pb.BeginBlobWriteRequest{TransferId: tid, Target: imageTarget(pb.ImageFormat_IMAGE_FORMAT_PNG), TotalBytes: int64(len(img2)), Sha256: sum2[:]}
-	if _, err := ru.begin(req1, "phone"); err != nil {
+	if _, err := ru.Begin(req1, "phone"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := ru.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(img1)}, "phone"); err != nil {
+	if _, err := ru.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(img1)}, "phone"); err != nil {
 		t.Fatal(err)
 	}
 	imgHashed, imgResume := make(chan struct{}), make(chan struct{})
 	var hashCount atomic.Int32
-	ru.hashFile = func(w io.Writer, r io.Reader) (int64, error) {
+	ru.HashFile = func(w io.Writer, r io.Reader) (int64, error) {
 		n, err := io.Copy(w, r)
 		if hashCount.Add(1) == 1 {
 			close(imgHashed)
@@ -269,19 +269,19 @@ func TestImageStreamingCommitStripsMetadataWithoutLockAndRejectsGenerationConfli
 		return n, err
 	}
 	raceDone := make(chan commitRes, 1)
-	go func() { st, err := ru.commit(tid, "phone"); raceDone <- commitRes{st, err} }()
+	go func() { st, err := ru.Commit(tid, "phone"); raceDone <- commitRes{st, err} }()
 	<-imgHashed
-	if err := ru.abort(tid, "phone"); err != nil {
+	if err := ru.Abort(tid, "phone"); err != nil {
 		close(imgResume)
 		<-raceDone
 		t.Fatal(err)
 	}
-	if _, err := ru.begin(req2, "phone"); err != nil {
+	if _, err := ru.Begin(req2, "phone"); err != nil {
 		close(imgResume)
 		<-raceDone
 		t.Fatal(err)
 	}
-	if _, err := ru.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(img2)}, "phone"); err != nil {
+	if _, err := ru.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_IMAGE, Data: padBlobChunk(img2)}, "phone"); err != nil {
 		close(imgResume)
 		<-raceDone
 		t.Fatal(err)
@@ -303,7 +303,7 @@ func TestImageStreamingCommitStripsMetadataWithoutLockAndRejectsGenerationConfli
 		}
 	}
 	// And the replacement image commits cleanly with its 6x4 dimensions!
-	st2, err := ru.commit(tid, "phone")
+	st2, err := ru.Commit(tid, "phone")
 	if err != nil || st2.Width != 6 || st2.Height != 4 {
 		t.Fatalf("replacement image commit failed: %v %v", st2, err)
 	}
@@ -311,19 +311,19 @@ func TestImageStreamingCommitStripsMetadataWithoutLockAndRejectsGenerationConfli
 
 func TestRepeatedBeginKeepsActiveHashAndDescriptorThroughCompletion(t *testing.T) {
 	root := t.TempDir()
-	u := newUploads(root)
+	u := newTestUploads(root)
 	data := []byte("same")
 	sum := sha256.Sum256(data)
 	req := &pb.BeginBlobWriteRequest{TransferId: tid, Target: fileTarget("retry.bin"), TotalBytes: int64(len(data)), Sha256: sum[:]}
-	if _, err := u.begin(req, "phone"); err != nil {
+	if _, err := u.Begin(req, "phone"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := u.writeChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk(data)}, "phone"); err != nil {
+	if _, err := u.WriteChunk(&pb.WriteBlobChunkRequest{TransferId: tid, Kind: pb.BlobKind_BLOB_KIND_ATTACHMENT_FILE, Data: padBlobChunk(data)}, "phone"); err != nil {
 		t.Fatal(err)
 	}
 	hashed, resume := make(chan struct{}), make(chan struct{})
 	var descriptor *os.File
-	u.hashFile = func(w io.Writer, r io.Reader) (int64, error) {
+	u.HashFile = func(w io.Writer, r io.Reader) (int64, error) {
 		// Cancellation wraps reads; the pinned descriptor must still outlive commit.
 		descriptor = r.(*uploadReader).reader.(*os.File)
 		n, err := io.Copy(w, r)
@@ -332,7 +332,7 @@ func TestRepeatedBeginKeepsActiveHashAndDescriptorThroughCompletion(t *testing.T
 		return n, err
 	}
 	checked := false
-	u.beforeUploadStep = func(stage string) error {
+	u.BeforeUploadStep = func(stage string) error {
 		if stage == "complete-record" {
 			checked = true
 			_, err := descriptor.Stat()
@@ -341,9 +341,9 @@ func TestRepeatedBeginKeepsActiveHashAndDescriptorThroughCompletion(t *testing.T
 		return nil
 	}
 	done := make(chan error, 1)
-	go func() { _, err := u.commit(tid, "phone"); done <- err }()
+	go func() { _, err := u.Commit(tid, "phone"); done <- err }()
 	<-hashed
-	_, beginErr := u.begin(proto.Clone(req).(*pb.BeginBlobWriteRequest), "phone")
+	_, beginErr := u.Begin(proto.Clone(req).(*pb.BeginBlobWriteRequest), "phone")
 	close(resume)
 	if err := <-done; err != nil {
 		t.Fatal("idempotent Begin invalidated active completion or descriptor closed early", err)
