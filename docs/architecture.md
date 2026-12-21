@@ -219,9 +219,15 @@ RelayPath 的指令由客户端 HTTPS `Forward` 经 server 转给 daemon 主 Web
 
 分层遵守三条约束：
 
-1. **单向依赖**：功能子包不 import `internal/daemon`，子包之间互不 import，也不 import `internal/relay`、`internal/server`、`cmd/...` 或具体 CLI 适配器包（`internal/codex`、`internal/claude`、`internal/antigravity`），由 `internal/daemon/deps_test.go` 守卫。
+1. **单向依赖**：功能子包不 import `internal/daemon`，子包之间互不 import，也不 import `internal/relay`、`internal/server`、`cmd/...` 或具体 CLI 适配器包（`internal/codex`、`internal/claude`、`internal/antigravity`），由 `internal/daemon/deps_test.go` 守卫；跨子包共用的原子写盘、错误分类、随机 ID 与可取消互斥锁收拢到中立叶子包 `internal/fsutil`，并由同一守卫验证 `internal/fsutil` 仅依赖 Go 标准库，不会成为子包间的状态桥梁。
 2. **窄接口装配**：每个功能子包只定义自身需要的最小宿主接口（`schedules.Sessions`、`attachments.Sessions`、`settings.Host`），由 `internal/daemon` 侧的适配器实现并在初始化时注入。
-3. **不跨层持锁回调**：子包调用宿主接口前先拍下快照并释放自身锁；会话核心调用子包时也不持有会话锁。仅保留四处会话核心对 `attachments` 叶子存储的原子短调用（`readMu` 下 `ImageStore.Process` 提取内联图片、`lifecycleMu`+`s.mu` 下入队接管 `Take`/`Untake` 与 `queue.json` 落盘后 `ConfirmAcceptance`、`ctlMu`+`s.mu` 下进入 `PASTING_IMAGES` 时 `Expose`、以及 `lifecycleMu` 下会话退出时 `DropSession`）；`attachments` 在这些叶子操作内只持有自身锁、不回调 `attachments.Sessions`，不形成锁环。
+3. **不跨层持锁回调**：子包调用宿主接口前先拍下快照并释放自身锁；会话核心调用子包时也不持有会话锁。仅保留五处会话核心对 `attachments` 叶子存储的原子短调用：
+   - `readMu` 下 `ImageStore.Process` 提取内联图片（注：`ImageStore.Process` 持 `ImageStore.mu` 时会调用 `Paused`/`WriteFailed` → `attachments.Sessions.StoragePaused`/`NoteWriteError`，但两者只进入 `diskGuard` 叶子锁，不触碰会话锁或 `Daemon.mu`）；
+   - `lifecycleMu`+`s.mu` 下入队接管 `TakeUploads`/`Untake`/`UntakeFiles` 与 `queue.json` 落盘后 `ConfirmAcceptance`；
+   - `ctlMu`+`s.mu` 下进入 `PASTING_IMAGES` 时 `Expose`；
+   - `lifecycleMu` 下会话退出时 `DropSession`；
+   - `s.mu` 下 `annotateUserMessage` 调用 `RecognizeFiles`（`inject.go`，仅执行 `os.Stat` 校验本地路径，既不获取 `Uploads.mu`，也不回调 `attachments.Sessions`）。
+   除上述 `ImageStore.Process` 的纯叶子磁盘守卫回调外，其余 `attachments` 操作（上传块读写与提交、`SendFile`、`UsageSnapshot`、`GC`、`TrimImageCache`）均在 `Uploads.mu` 之外读取 `attachments.Sessions`，锁有向图严格单向无环。
 
 ### 客户端共享核心
 
@@ -891,7 +897,7 @@ MCP 每次操作先确认 daemon 支持受限委托；不支持时拒绝工具�
 
 | 请求入口 | 处理 |
 |---|---|
-| MCP `schedule_create/update/resume/run` | 严格准入；先在读取串行化下追平记录并拍下当前定时身份与创建来源兜底快照，释放读取锁后在调度锁下校验，定时上下文内拒绝 |
+| MCP `schedule_create/update/resume/run` | 严格准入；先完成慢预校验 I/O（路径检查、CLI 模型与参数验证、`after_turn` 日志扫描），再在读取串行化下追平记录并拍下当前定时身份、创建来源兜底与单调代际 `admissionGen`，释放会话锁后在调度锁单次临界区内复核代际、完成校验并落盘，定时上下文内拒绝 |
 | 用户 CLI / Forward 的 `create/update/resume/run`，带绑定会话 | 同样先成功追赶记录；保留机器级管理权限，不套用模型限制 |
 | `notify_user` | 严格准入；当前运行身份、次数和单条通知提交保持一致，不依赖轮询或 PermissionRequest hook |
 | MCP / 本地 `list/get/pause/cancel` | 直接在调度锁下执行，不读取或等待 transcript；MCP 的任务归属限制保留 |
@@ -900,7 +906,7 @@ MCP 每次操作先确认 daemon 支持受限委托；不支持时拒绝工具�
 | Interrupt | 控制锁前后都尽力刷新，失败仍按缓存 running 决定是否发 Esc；缓存空闲时不向草稿发中断键 |
 | Stop / Resume 的退出结算 | 撤去严格 MCP 准入包装，保留原有退出结算安全边界：记录未读完时不伪造结束或重放未决输入，返回原有未结算错误 |
 
-任务写操作分两步，不跨层嵌套持锁：先在会话 `readMu` 下追平 transcript、在 `s.mu` 下拍下当前定时身份与创建来源快照并释放 `s.mu` 与 `readMu`；随后在 `schedules` 子包锁下校验快照、完成准备和 `schedules.json` 保存，因此慢任务准备或落盘不阻塞 transcript 读取，也不依赖 `readMu → scheduleMu` 的跨层锁顺序。创建来源兜底只覆盖新开会话收到派发消息之前，不能替代对普通恢复会话的读取。
+任务写操作按「慢 I/O 预校验 → 会话准入快照 → 调度锁单次临界区提交」执行，不跨层嵌套持锁：先在无锁状态下完成阻塞式预校验 I/O（`os.Stat`、CLI 模型与参数校验、`after_turn` 日志扫描）；随后 `AdmitSession` 在会话 `readMu` 下追平并提交 transcript、在 `s.mu` 下拍下当前定时身份、创建来源兜底与单调递增代际 `admissionGen` 并释放 `s.mu` 与 `readMu`；最后 `executeAdmitted` 获取 `schedules` 子包锁 `Manager.mu`，在**同一次持锁临界区内**依次复核 `admissionGen`（若期间会话发生任何事件写入、轮次/归属变更或状态栏刷新则放锁重新准入）、执行定时上下文拒绝、MCP 归属与权限校验、任务状态修改及 `schedules.json` 落盘——因此从准入校验通过到执行完成之间，其他任务控制（`pause`/`cancel`/`update`/`run`）、`tick` 或另一个 MCP 调用均不能插入，同时慢任务落盘也不阻塞 transcript 读取，也不依赖 `readMu → scheduleMu` 的跨层锁顺序。创建来源兜底只覆盖新开会话收到派发消息之前，不能替代对普通恢复会话的读取。
 
 其他读取已核对：原生事件提交/重放是有序归约，不是 MCP 准入；历史查询、快照和 relay 结束推送筛选只读已提交标注或创建元数据。`SessionPublicationFailed` 按不可变创建来源关联；人工输入接手按持久队列受理，不根据未导入的当前轮猜测。普通发送/撤回输入、审批/提问回答、设置与菜单操作保留各自既有控制规则；后台轮询、composer 推断和自动关闭保留读完记录、失败不结算或退避机制。
 
