@@ -492,7 +492,7 @@ func (s *session) retractFor(c *pb.ToolCall) {
 
 // checkNativeApproval runs under mu, once a native prompt is stable. Consuming
 // the report prevents a just-answered screen from creating a second card.
-func (s *session) checkNativeApproval(styled string) bool {
+func (s *session) checkNativeApproval(styled string, timeout time.Duration) bool {
 	source, ok := s.ag.(agent.NativeApprover)
 	if !ok || s.identityPending || s.identityFailed {
 		return false
@@ -502,7 +502,7 @@ func (s *session) checkNativeApproval(styled string) bool {
 		return false
 	}
 	h, req := match.Hook, match.Request
-	a := &approval{turnID: s.turnID, id: newID(4), decision: make(chan decision, 1), deadline: time.Now().Add(s.d.approvalTimeout()), tool: req.ToolName, digest: req.InputDigest, native: h, seen: true}
+	a := &approval{turnID: s.turnID, id: newID(4), decision: make(chan decision, 1), deadline: time.Now().Add(timeout), tool: req.ToolName, digest: req.InputDigest, native: h, seen: true}
 	req.ApprovalId = a.id
 	req.Deadline = timestamppb.New(a.deadline)
 	if err := s.appendLocked([]*pb.Event{{TurnId: a.turnID, Time: timestamppb.Now(), Kind: &pb.Event_ApprovalRequested{ApprovalRequested: req}}}, "", 0); err != nil {

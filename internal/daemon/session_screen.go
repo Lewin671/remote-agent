@@ -45,6 +45,11 @@ func (s *session) checkScreenContext(ctx context.Context) bool {
 		return false
 	}
 	scr := s.ag.Analyze(styled)
+	// Read settings outside s.mu so session core never calls settings under lock.
+	var nativeTimeout time.Duration
+	if scr.PermissionOpen {
+		nativeTimeout = s.d.approvalTimeout()
+	}
 	s.mu.Lock()
 	scr.Loading = scr.Loading && !s.cliSubmitted
 	if scr.Loading && s.loadingSince.IsZero() {
@@ -115,7 +120,7 @@ func (s *session) checkScreenContext(ctx context.Context) bool {
 		// Prompt for a request a client is asked about.
 		next, nextDetail = pb.SessionStatus_SESSION_STATUS_IDLE, ""
 	case scr.PermissionOpen && len(s.approvals) == 0:
-		if s.checkNativeApproval(styled) {
+		if s.checkNativeApproval(styled, nativeTimeout) {
 			next, nextDetail = pb.SessionStatus_SESSION_STATUS_IDLE, ""
 		} else {
 			next, nextDetail = pb.SessionStatus_SESSION_STATUS_BLOCKED, "去终端处理：无法唯一确认审批请求"

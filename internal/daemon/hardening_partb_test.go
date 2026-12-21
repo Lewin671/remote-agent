@@ -14,6 +14,7 @@ import (
 	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
+	"github.com/Lewin671/remote-agent/internal/daemon/settings"
 	"github.com/Lewin671/remote-agent/internal/outcome"
 	"github.com/Lewin671/remote-agent/internal/schedule"
 	"github.com/Lewin671/remote-agent/internal/usagestats"
@@ -449,7 +450,7 @@ func TestReconcileEnabledAgentsSerializesWithSettingsCommit(t *testing.T) {
 	wg.Wait()
 
 	got := h.d.settings()
-	if h.d.enabledCountLocked(got.DisabledAgents, h.d.installedKinds()) == 0 {
+	if settings.EnabledCount(got.DisabledAgents, h.d.installedKinds()) == 0 {
 		t.Fatalf("reconcileEnabledAgents left 0 enabled agents: %+v", got.DisabledAgents)
 	}
 }

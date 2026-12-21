@@ -102,7 +102,7 @@ func TestSettingsCommitSerializesDiskAndCache(t *testing.T) {
 	}()
 	<-written
 	go func() { _, err := h.d.updateSettings(b); bDone <- err }()
-	assertMutexHeld(t, &h.d.settingsCommitMu, "settings disk and cache commit")
+	assertMutexHeld(t, h.d.settingsMgr(), "settings disk and cache commit")
 	close(release)
 	if err := <-aDone; err != nil {
 		t.Fatal(err)

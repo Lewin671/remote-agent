@@ -12,23 +12,7 @@ import (
 // A session that has had nothing going on for a while has its CLI closed,
 // so finished conversations do not pile up as running ones and hold their
 // processes. Resuming it continues the conversation.
-const (
-	defaultIdleCloseMinutes = 6 * 60
-	minIdleCloseMinutes     = 60
-	maxIdleCloseMinutes     = 7 * 24 * 60
-)
-
 var idleCloseInterval = 30 * time.Second
-
-// idleCloseAfter is how long a session must be idle to be closed; zero
-// when closing idle sessions is turned off.
-func (d *Daemon) idleCloseAfter() time.Duration {
-	n := d.settings().IdleCloseMinutes
-	if n <= 0 {
-		return 0
-	}
-	return time.Duration(n) * time.Minute
-}
 
 // observeActivity notes events that show the session in use. Usage and
 // context updates can come from a status line refresh, not from work.

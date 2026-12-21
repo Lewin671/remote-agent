@@ -3005,17 +3005,17 @@
     "reason": "Internal RPC precondition detail returned over protocol, mapped to localized UI copy in clientcore."
   },
   {
-    "path": "internal/daemon/machine.go",
+    "path": "internal/daemon/settings/settings.go",
     "literal": "cannot_disable_last_agent: at least one installed CLI must remain enabled",
     "reason": "Daemon error code and diagnostic message matched by clientcore to localized conflict/lock text."
   },
   {
-    "path": "internal/daemon/machine.go",
+    "path": "internal/daemon/settings/settings.go",
     "literal": "agent_disabled: this CLI is disabled on this machine",
     "reason": "Daemon session rejection error prefix matched by clientcore to localized agent_disabled notice."
   },
   {
-    "path": "internal/daemon/machine.go",
+    "path": "internal/daemon/settings/settings.go",
     "literal": "settings are required",
     "reason": "Internal daemon validation error message, never rendered raw in UI."
   },
@@ -3085,7 +3085,7 @@
     "reason": "Simulated daemon RPC error outcome string in dev/test DemoRemote fixture."
   },
   {
-    "path": "internal/daemon/machine.go",
+    "path": "internal/daemon/settings/settings.go",
     "literal": "toggle_enabled is required with toggle_agent",
     "reason": "Internal daemon validation error message, never rendered raw in UI."
   },
@@ -5240,7 +5240,7 @@
     "reason": "Exact Antigravity CLI legacy preset display name matched against model catalog."
   },
   {
-    "path": "internal/daemon/machine.go",
+    "path": "internal/daemon/settings/settings.go",
     "literal": "%s does not support orchestrator settings",
     "reason": "Daemon RPC validation error string returned when orchestrator settings are sent for a non-supporting CLI."
   },

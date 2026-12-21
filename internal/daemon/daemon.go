@@ -27,6 +27,7 @@ import (
 	"github.com/Lewin671/remote-agent/internal/contextio"
 	"github.com/Lewin671/remote-agent/internal/daemon/attachments"
 	"github.com/Lewin671/remote-agent/internal/daemon/schedules"
+	"github.com/Lewin671/remote-agent/internal/daemon/settings"
 	"github.com/Lewin671/remote-agent/internal/eventlog"
 	"github.com/Lewin671/remote-agent/internal/machinestatus"
 	"github.com/Lewin671/remote-agent/internal/outcome"
@@ -164,9 +165,8 @@ type Daemon struct {
 	schedulesOnce sync.Once
 	schedules     *schedules.Manager
 
-	settingsCommitMu sync.Mutex // serializes settings file + cache commits, never the security gate
-	settingsMu       sync.Mutex
-	cached           *pb.DaemonSettings
+	settingsOnce  sync.Once
+	settingsStore *settings.Store
 
 	statusCollector *machinestatus.Collector
 	usage           *usageService
@@ -197,6 +197,7 @@ func New(dir string, cfg Config) *Daemon {
 	d.usage = &usageService{build: d.newUsageCollector}
 	d.quota = newQuotaService(dir, d.adapterList, d.byKind)
 	d.schedules = schedules.New(scheduleSessions{d})
+	d.settingsStore = settings.New(settingsHost{d})
 	d.diskGuard = machinestatus.NewDiskGuard(dir)
 	d.statusCollector = machinestatus.New(dir, d.machineRoots)
 	d.adapters = Adapters(cfg)
