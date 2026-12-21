@@ -225,6 +225,12 @@ var screenRenderDeps = []screenRenderDep{
 		explicit: func(c *Core, _ sync.DirtyFlags) bool {
 			return c.m.sec != nil && c.m.sec.dirty.AccountSecurity
 		},
+		// The PQ upgrade card shows how long ago each not-ready device was
+		// online, so a clock tick re-renders it while any device is not ready.
+		extra: func(c *Core, d sync.DirtyFlags) bool {
+			return d.Calendar && isSecReady(c) &&
+				len(c.m.sync.SecurityEngine().PQReadiness().UnreadyDeviceIDs) > 0
+		},
 	},
 	{
 		target:  corev1.ScreenTarget_SCREEN_TARGET_HANDOFF,
