@@ -790,6 +790,7 @@ export interface MessageArgs {
   "schedule.after_each_turn": { count: number };
   "schedule.agent_disabled_list_note": { agent: string; machine: string };
   "schedule.agent_disabled_pre_run": { agent: string; machine: string };
+  "schedule.agent_disabled_reason": { agent: string };
   "schedule.android_agent_notification": { [name: string]: never };
   "schedule.android_agent_notification_completion_notification": { [name: string]: never };
   "schedule.android_cannot_request_notification": { [name: string]: never };
@@ -820,11 +821,17 @@ export interface MessageArgs {
   "schedule.android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks": { [name: string]: never };
   "schedule.attention_resume": { reason: string };
   "schedule.attention_uncertain": { reason: string };
+  "schedule.background_timeout": { [name: string]: never };
+  "schedule.background_timeout_compact": { [name: string]: never };
   "schedule.beijing_time": { [name: string]: never };
   "schedule.choose_a_valid_date_and_time": { [name: string]: never };
   "schedule.computer_and_model": { [name: string]: never };
   "schedule.conversation": { [name: string]: never };
+  "schedule.could_not_persist_execution": { [name: string]: never };
+  "schedule.could_not_persist_execution_compact": { [name: string]: never };
   "schedule.could_not_run": { [name: string]: never };
+  "schedule.could_not_start_session": { [name: string]: never };
+  "schedule.could_not_start_session_compact": { [name: string]: never };
   "schedule.count": { [name: string]: never };
   "schedule.create": { [name: string]: never };
   "schedule.created_by_the_agent_in_a_conversation": { [name: string]: never };
@@ -892,6 +899,7 @@ export interface MessageArgs {
   "schedule.mark_as_read": { [name: string]: never };
   "schedule.mark_as_unread": { [name: string]: never };
   "schedule.message_required": { [name: string]: never };
+  "schedule.message_submission_unconfirmed": { [name: string]: never };
   "schedule.messages_go_to_the_current_conversation_and_wait_for": { [name: string]: never };
   "schedule.messages_will_go_to_the_current_conversation_and_wait": { [name: string]: never };
   "schedule.missing_target": { reason: string };
@@ -913,6 +921,7 @@ export interface MessageArgs {
   "schedule.no_results_yet": { [name: string]: never };
   "schedule.no_runs_next": { time: string };
   "schedule.no_scheduled_tasks_yet": { [name: string]: never };
+  "schedule.no_upcoming_calendar_occurrence": { [name: string]: never };
   "schedule.not_connected_showing_the_previous_state": { [name: string]: never };
   "schedule.notified_you": { [name: string]: never };
   "schedule.notify_on_completion": { [name: string]: never };
@@ -927,6 +936,7 @@ export interface MessageArgs {
   "schedule.plan_mode_cannot_create_execution_tasks_choose_other_permissions": { [name: string]: never };
   "schedule.project": { [name: string]: never };
   "schedule.project_required": { [name: string]: never };
+  "schedule.queued_event_recording_failed": { [name: string]: never };
   "schedule.quiet_runs": { count: number; day: string };
   "schedule.random_window": { end: string; start: string };
   "schedule.read_full_text": { [name: string]: never };
@@ -942,6 +952,7 @@ export interface MessageArgs {
   "schedule.retry_same_request": { [name: string]: never };
   "schedule.run_in": { [name: string]: never };
   "schedule.run_in_progress_cannot_run": { [name: string]: never };
+  "schedule.run_limit_reached": { [name: string]: never };
   "schedule.run_once_now": { [name: string]: never };
   "schedule.run_with_full_access": { [name: string]: never };
   "schedule.running": { [name: string]: never };
@@ -962,6 +973,8 @@ export interface MessageArgs {
   "schedule.send_to_schedules": { [name: string]: never };
   "schedule.singapore_time": { [name: string]: never };
   "schedule.skipped": { [name: string]: never };
+  "schedule.source_exited_before_turn_end": { [name: string]: never };
+  "schedule.source_turn_interrupted": { [name: string]: never };
   "schedule.starting": { [name: string]: never };
   "schedule.stopped": { [name: string]: never };
   "schedule.stopped_cannot_run": { [name: string]: never };
@@ -975,7 +988,9 @@ export interface MessageArgs {
   "schedule.takeover_via_local": { [name: string]: never };
   "schedule.task_creation_permissions_changed": { [name: string]: never };
   "schedule.task_creation_permissions_changed_the_task_stopped": { [name: string]: never };
+  "schedule.task_ended_before_manual_dispatch": { [name: string]: never };
   "schedule.task_name": { [name: string]: never };
+  "schedule.task_stopped_before_manual_dispatch": { [name: string]: never };
   "schedule.tasks_do_not_run_while_the_computer_sleeps_or": { [name: string]: never };
   "schedule.tell_the_agent_in_a_conversation_check_for_me": { [name: string]: never };
   "schedule.the_agent_created_task_interval_is_too_short": { [name: string]: never };
@@ -1007,6 +1022,7 @@ export interface MessageArgs {
   "schedule.unconfirmed": { [name: string]: never };
   "schedule.unread_on_entry": { [name: string]: never };
   "schedule.until": { value: string };
+  "schedule.until_reached": { [name: string]: never };
   "schedule.update_remote_agent_on_the_computer_to_use_scheduled": { [name: string]: never };
   "schedule.update_remote_agent_on_this_computer_to_use_scheduled": { [name: string]: never };
   "schedule.view_all_runs": { count: number };
@@ -2979,6 +2995,7 @@ export const defaultMessages = {
   },
   "schedule.agent_disabled_list_note": "{machine} 已停用 {agent}，启用或改用其他 CLI 后可恢复",
   "schedule.agent_disabled_pre_run": "{machine} 已停用 {agent}，启用该 CLI 或编辑改用其他 CLI 后才能继续自动运行",
+  "schedule.agent_disabled_reason": "{agent} 已停用",
   "schedule.android_agent_notification": "agent 通知",
   "schedule.android_agent_notification_completion_notification": "agent 通知、完成后通知",
   "schedule.android_cannot_request_notification": "无法请求通知",
@@ -3044,11 +3061,17 @@ export const defaultMessages = {
   "schedule.android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks": "需要更新这台电脑上的 remote-agent 才能使用定时任务。",
   "schedule.attention_resume": "{reason}。恢复或重新安排后从下一次自动时间开始，不重发上次消息。",
   "schedule.attention_uncertain": "{reason}。继续可能重复执行上次的消息，请先打开运行记录核实。",
+  "schedule.background_timeout": "等待后台命令完成超时",
+  "schedule.background_timeout_compact": "后台命令等待超时",
   "schedule.beijing_time": "北京时间",
   "schedule.choose_a_valid_date_and_time": "请选择有效的日期和时间",
   "schedule.computer_and_model": "电脑和模型",
   "schedule.conversation": "对话",
+  "schedule.could_not_persist_execution": "电脑未能保存本次运行记录，发送结果无法确认",
+  "schedule.could_not_persist_execution_compact": "未能保存运行记录",
   "schedule.could_not_run": "没能运行",
+  "schedule.could_not_start_session": "无法启动对话，请检查电脑上的项目目录与 CLI 状态",
+  "schedule.could_not_start_session_compact": "无法启动对话",
   "schedule.count": "次数",
   "schedule.create": "创建",
   "schedule.created_by_the_agent_in_a_conversation": "Agent 在对话里创建",
@@ -3151,6 +3174,7 @@ export const defaultMessages = {
   "schedule.mark_as_read": "标为已读",
   "schedule.mark_as_unread": "标为未读",
   "schedule.message_required": "请输入任务内容",
+  "schedule.message_submission_unconfirmed": "无法确认消息是否已送达 CLI",
   "schedule.messages_go_to_the_current_conversation_and_wait_for": "消息发到当前对话，等待当前轮结束。",
   "schedule.messages_will_go_to_the_current_conversation_and_wait": "消息会发到当前对话，等待正在运行的一轮结束。",
   "schedule.missing_target": "任务已停下：{reason}。这个任务只发到原来的对话，恢复后还会失败。",
@@ -3182,6 +3206,7 @@ export const defaultMessages = {
   "schedule.no_results_yet": "还没有结果",
   "schedule.no_runs_next": "还没有运行 · 下次 {time}",
   "schedule.no_scheduled_tasks_yet": "还没有定时任务",
+  "schedule.no_upcoming_calendar_occurrence": "所选时间规则没有下一次运行日期",
   "schedule.not_connected_showing_the_previous_state": "未连接，显示的是上次的状态",
   "schedule.notified_you": "通知了你",
   "schedule.notify_on_completion": "完成后通知",
@@ -3196,6 +3221,7 @@ export const defaultMessages = {
   "schedule.plan_mode_cannot_create_execution_tasks_choose_other_permissions": "计划模式不能创建执行任务，请先选择其他权限",
   "schedule.project": "项目",
   "schedule.project_required": "请先选择一个项目",
+  "schedule.queued_event_recording_failed": "消息已加入队列，但事件记录未完成",
   "schedule.quiet_runs": {
     "forms": {
       "other": "{day} · {count} 次，都没有通知"
@@ -3216,6 +3242,7 @@ export const defaultMessages = {
   "schedule.retry_same_request": "重试同一请求",
   "schedule.run_in": "在哪运行",
   "schedule.run_in_progress_cannot_run": "已有运行在进行或排队中",
+  "schedule.run_limit_reached": "已达到设定运行次数",
   "schedule.run_once_now": "立即运行一次",
   "schedule.run_with_full_access": "以完全放行运行？",
   "schedule.running": "正在运行",
@@ -3251,6 +3278,8 @@ export const defaultMessages = {
   "schedule.send_to_schedules": "发到",
   "schedule.singapore_time": "新加坡时间",
   "schedule.skipped": "跳过",
+  "schedule.source_exited_before_turn_end": "等待当前轮结束时对话已退出",
+  "schedule.source_turn_interrupted": "上一轮对话被中断，未继续触发",
   "schedule.starting": "正在启动",
   "schedule.stopped": "已停下",
   "schedule.stopped_cannot_run": "任务已停下，请先恢复或重排",
@@ -3274,7 +3303,9 @@ export const defaultMessages = {
   "schedule.takeover_via_local": "已由本机命令接管（原对话）",
   "schedule.task_creation_permissions_changed": "创建任务时的权限已改变",
   "schedule.task_creation_permissions_changed_the_task_stopped": "创建任务时的权限已改变，任务已停下",
+  "schedule.task_ended_before_manual_dispatch": "任务已结束，本次手动运行已跳过",
   "schedule.task_name": "任务名",
+  "schedule.task_stopped_before_manual_dispatch": "任务已停下，本次手动运行已跳过",
   "schedule.tasks_do_not_run_while_the_computer_sleeps_or": "电脑睡眠或关机时不会运行；醒来后默认在 24 小时内补跑最近一次，再晚就跳过。立即运行一次不占自动计划的次数。",
   "schedule.tell_the_agent_in_a_conversation_check_for_me": "在对话里跟 agent 说「每天 8 点帮我看看…」，它会替你建好；也可以自己新建一个。",
   "schedule.the_agent_created_task_interval_is_too_short": "Agent 创建的任务间隔过短",
@@ -3306,6 +3337,7 @@ export const defaultMessages = {
   "schedule.unconfirmed": "无法确认",
   "schedule.unread_on_entry": "进入时未读",
   "schedule.until": "到 {value}",
+  "schedule.until_reached": "已过结束时间，本次跳过",
   "schedule.update_remote_agent_on_the_computer_to_use_scheduled": "需要更新电脑上的 remote-agent 才能使用定时任务。",
   "schedule.update_remote_agent_on_this_computer_to_use_scheduled": "需要更新这台电脑上的 remote-agent 才能使用定时任务。",
   "schedule.view_all_runs": {

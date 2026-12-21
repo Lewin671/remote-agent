@@ -999,6 +999,7 @@
     </plurals>
     <string name="schedule_agent_disabled_list_note">"%1$s is disabled on %2$s; enable it or switch CLI to resume"</string>
     <string name="schedule_agent_disabled_pre_run">"%1$s is disabled on %2$s. Enable that CLI or edit the task to use another CLI before resuming"</string>
+    <string name="schedule_agent_disabled_reason">"%1$s is disabled"</string>
     <string name="schedule_android_agent_notification" formatted="false">"agent notification"</string>
     <string name="schedule_android_agent_notification_completion_notification" formatted="false">"agent notification, completion notification"</string>
     <string name="schedule_android_automatic_run_count" formatted="false">"Automatic run count"</string>
@@ -1067,11 +1068,17 @@
     <string name="schedule_android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks" formatted="false">"Update remote-agent on this computer to manage scheduled tasks"</string>
     <string name="schedule_attention_resume">"%1$s. Resuming or rescheduling starts at the next automatic time and does not resend the last message."</string>
     <string name="schedule_attention_uncertain">"%1$s. Continuing may repeat the last message. Open the run records to verify first."</string>
+    <string name="schedule_background_timeout" formatted="false">"Timed out waiting for background commands to finish"</string>
+    <string name="schedule_background_timeout_compact" formatted="false">"Background command timed out"</string>
     <string name="schedule_beijing_time" formatted="false">"Beijing time"</string>
     <string name="schedule_choose_a_valid_date_and_time" formatted="false">"Choose a valid date and time"</string>
     <string name="schedule_computer_and_model" formatted="false">"Computer and model"</string>
     <string name="schedule_conversation" formatted="false">"Conversation"</string>
+    <string name="schedule_could_not_persist_execution" formatted="false">"The computer could not save this run record; delivery is unconfirmed"</string>
+    <string name="schedule_could_not_persist_execution_compact" formatted="false">"Could not save run record"</string>
     <string name="schedule_could_not_run" formatted="false">"Could not run"</string>
+    <string name="schedule_could_not_start_session" formatted="false">"Could not start the conversation. Check the project folder and CLI on the computer"</string>
+    <string name="schedule_could_not_start_session_compact" formatted="false">"Could not start the conversation"</string>
     <string name="schedule_count" formatted="false">"Count"</string>
     <string name="schedule_create" formatted="false">"Create"</string>
     <string name="schedule_created_by_the_agent_in_a_conversation" formatted="false">"Created by the agent in a conversation"</string>
@@ -1161,6 +1168,7 @@
     <string name="schedule_mark_as_read" formatted="false">"Mark as read"</string>
     <string name="schedule_mark_as_unread" formatted="false">"Mark as unread"</string>
     <string name="schedule_message_required" formatted="false">"Enter what the agent should do"</string>
+    <string name="schedule_message_submission_unconfirmed" formatted="false">"Could not confirm whether the message reached the CLI"</string>
     <string name="schedule_messages_go_to_the_current_conversation_and_wait_for" formatted="false">"Messages go to the current conversation and wait for the current turn to end."</string>
     <string name="schedule_messages_will_go_to_the_current_conversation_and_wait" formatted="false">"Messages will go to the current conversation and wait for the running turn to end."</string>
     <string name="schedule_missing_target">"Task stopped: %1$s. This task only sends to the original conversation and will fail again if resumed."</string>
@@ -1188,6 +1196,7 @@
     <string name="schedule_no_results_yet" formatted="false">"No results yet"</string>
     <string name="schedule_no_runs_next">"Has not run yet · Next %1$s"</string>
     <string name="schedule_no_scheduled_tasks_yet" formatted="false">"No scheduled tasks yet"</string>
+    <string name="schedule_no_upcoming_calendar_occurrence" formatted="false">"No upcoming run date matches this schedule"</string>
     <string name="schedule_not_connected_showing_the_previous_state" formatted="false">"Not connected. Showing the previous state."</string>
     <string name="schedule_notified_you" formatted="false">"Notified you"</string>
     <string name="schedule_notify_on_completion" formatted="false">"Notify on completion"</string>
@@ -1202,6 +1211,7 @@
     <string name="schedule_plan_mode_cannot_create_execution_tasks_choose_other_permissions" formatted="false">"Plan mode cannot create execution tasks. Choose other permissions first."</string>
     <string name="schedule_project" formatted="false">"Project"</string>
     <string name="schedule_project_required" formatted="false">"Choose a project first"</string>
+    <string name="schedule_queued_event_recording_failed" formatted="false">"Message queued, but event recording did not complete"</string>
     <plurals name="schedule_quiet_runs">
         <item quantity="one">"%2$s · %1$d run, none notified you"</item>
         <item quantity="other">"%2$s · %1$d runs, none notified you"</item>
@@ -1220,6 +1230,7 @@
     <string name="schedule_retry_same_request" formatted="false">"Retry same request"</string>
     <string name="schedule_run_in" formatted="false">"Run in"</string>
     <string name="schedule_run_in_progress_cannot_run" formatted="false">"A run is already in progress or queued"</string>
+    <string name="schedule_run_limit_reached" formatted="false">"Reached the run limit"</string>
     <string name="schedule_run_once_now" formatted="false">"Run once now"</string>
     <string name="schedule_run_with_full_access" formatted="false">"Run with full access?"</string>
     <string name="schedule_running" formatted="false">"Running"</string>
@@ -1249,6 +1260,8 @@
     <string name="schedule_send_to_schedules" formatted="false">"Send to"</string>
     <string name="schedule_singapore_time" formatted="false">"Singapore time"</string>
     <string name="schedule_skipped" formatted="false">"Skipped"</string>
+    <string name="schedule_source_exited_before_turn_end" formatted="false">"The conversation exited before the current turn ended"</string>
+    <string name="schedule_source_turn_interrupted" formatted="false">"The previous turn was interrupted before triggering"</string>
     <string name="schedule_starting" formatted="false">"Starting"</string>
     <string name="schedule_stopped" formatted="false">"Stopped"</string>
     <string name="schedule_stopped_cannot_run" formatted="false">"Task stopped; resume or reschedule first"</string>
@@ -1268,7 +1281,9 @@
     <string name="schedule_takeover_via_local" formatted="false">"Taken over via CLI"</string>
     <string name="schedule_task_creation_permissions_changed" formatted="false">"Task creation permissions changed"</string>
     <string name="schedule_task_creation_permissions_changed_the_task_stopped" formatted="false">"Task creation permissions changed. The task stopped"</string>
+    <string name="schedule_task_ended_before_manual_dispatch" formatted="false">"The task already ended; this manual run was skipped"</string>
     <string name="schedule_task_name" formatted="false">"Task name"</string>
+    <string name="schedule_task_stopped_before_manual_dispatch" formatted="false">"The task was stopped; this manual run was skipped"</string>
     <string name="schedule_tasks_do_not_run_while_the_computer_sleeps_or" formatted="false">"Tasks do not run while the computer sleeps or is off. After waking, the latest run is caught up within 24 hours by default; later runs are skipped. Run once now does not count toward the automatic schedule."</string>
     <string name="schedule_tell_the_agent_in_a_conversation_check_for_me" formatted="false">"Tell the agent in a conversation, “Check for me every day at 8…”, and it will create a schedule. You can also create one yourself."</string>
     <string name="schedule_the_agent_created_task_interval_is_too_short" formatted="false">"The agent-created task interval is too short"</string>
@@ -1300,6 +1315,7 @@
     <string name="schedule_unconfirmed" formatted="false">"Unconfirmed"</string>
     <string name="schedule_unread_on_entry" formatted="false">"Unread on entry"</string>
     <string name="schedule_until">"Until %1$s"</string>
+    <string name="schedule_until_reached" formatted="false">"Past the end time; this run was skipped"</string>
     <string name="schedule_update_remote_agent_on_the_computer_to_use_scheduled" formatted="false">"Update remote-agent on the computer to use scheduled tasks."</string>
     <string name="schedule_update_remote_agent_on_this_computer_to_use_scheduled" formatted="false">"Update remote-agent on this computer to use scheduled tasks."</string>
     <plurals name="schedule_view_all_runs">

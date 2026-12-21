@@ -30,9 +30,45 @@ const (
 	notifSourceDaemon      = "daemon"
 	notifSourceAgentDaemon = "agent_and_daemon"
 	notifSourceUndeliver   = "undeliverable"
-	takeoverViaLocal       = "local"
-	reasonExecMissing      = "execution_session_missing"
-	reasonAgentPerms       = "agent_schedule_permissions_changed"
+	takeoverViaLocal          = "local"
+	reasonExecMissing         = "execution_session_missing"
+	reasonSourceMissing       = "source_session_missing"
+	reasonExecExited          = "execution_session_exited"
+	reasonAgentPerms          = "agent_schedule_permissions_changed"
+	reasonIntervalTooShort    = "agent_schedule_interval_below_minimum"
+	reasonExecFailed          = "execution_failed"
+	reasonExecInterrupted     = "execution_interrupted"
+	reasonMsgCancelled        = "message_cancelled"
+	reasonMsgDeliveryFailed   = "message_delivery_failed"
+	reasonQueueFailed         = "could_not_queue_message"
+	reasonInputPaused         = "execution_input_paused"
+	reasonRelayLimit          = "relay_session_limit"
+	reasonBackgroundTimeout   = "background_timeout"
+	reasonRestartLegacy       = "restart_dispatching"
+	reasonDaemonRestarted     = "daemon_restarted_during_dispatch"
+	reasonMsgUnconfirmed      = "message_submission_unconfirmed"
+	reasonNoCalendarNext      = "no_upcoming_calendar_occurrence"
+	reasonSourceInterrupted   = "source_turn_interrupted"
+	reasonSourceExited        = "source_exited_before_turn_end"
+	reasonStartSession        = "could_not_start_session"
+	reasonStartSessionPrefix  = "could_not_start_session:"
+	reasonPersistDispatch     = "could_not_persist_dispatch_result"
+	reasonPersistExec         = "could_not_persist_execution"
+	reasonAgentDisabledPrefix = "agent_disabled:"
+	reasonCatchUpExpired      = "catch_up_window_expired"
+	reasonUntilReached        = "until_reached"
+	reasonRunLimitReached     = "run_limit_reached"
+	reasonTaskPrefix          = "task_"
+	reasonBeforeManualSuffix  = "_before_manual_dispatch"
+	reasonTaskCompletedManual = "task_completed_before_manual_dispatch"
+	reasonTaskCancelledManual = "task_cancelled_before_manual_dispatch"
+	reasonQueuedRecordFailed  = "message queued, but event recording failed; do not send another copy"
+	reasonCompletedPaused     = "completed_while_paused"
+	reasonUserPaused          = "user_paused"
+	reasonUserCancelled       = "user_cancelled"
+	fallbackAgentCLI          = "CLI"
+	agentAliasAntigravity     = "antigravity"
+	agentIDAgy                = "agy"
 )
 
 // CalendarBounds carries LocalCalendar plus optional local timezone and future-day boundaries from the shell.
@@ -335,59 +371,99 @@ func ReasonText(reason string, compact bool) *corev1.Text {
 		switch reason {
 		case reasonAgentPerms:
 			return text.Msg(text.KeyScheduleTaskCreationPermissionsChanged)
-		case "agent_schedule_interval_below_minimum":
+		case reasonIntervalTooShort:
 			return text.Msg(text.KeyScheduleTheAgentCreatedTaskIntervalIsTooShort)
-		case "execution_failed":
+		case reasonExecFailed:
 			return text.Msg(text.KeyScheduleExecutionFailed)
-		case "execution_interrupted":
+		case reasonExecInterrupted:
 			return text.Msg(text.KeyScheduleExecutionInterrupted)
-		case "message_cancelled":
+		case reasonMsgCancelled:
 			return text.Msg(text.KeyScheduleTheScheduledMessageWasCanceledBeforeDelivery)
+		case reasonBackgroundTimeout:
+			return text.Msg(text.KeyScheduleBackgroundTimeoutCompact)
+		case reasonPersistDispatch, reasonPersistExec:
+			return text.Msg(text.KeyScheduleCouldNotPersistExecutionCompact)
+		}
+		if reason == reasonStartSession || strings.HasPrefix(reason, reasonStartSessionPrefix) {
+			return text.Msg(text.KeyScheduleCouldNotStartSessionCompact)
 		}
 	}
 	switch reason {
-	case "relay_session_limit":
+	case reasonRelayLimit:
 		return text.Msg(text.KeyScheduleTheRelaySSessionLimitHasBeenReached)
-	case "execution_failed":
+	case reasonBackgroundTimeout:
+		return text.Msg(text.KeyScheduleBackgroundTimeout)
+	case reasonExecFailed:
 		return text.Msg(text.KeyScheduleExecutionFailedTheTaskStopped)
-	case "execution_interrupted":
+	case reasonExecInterrupted:
 		return text.Msg(text.KeyScheduleExecutionInterruptedTheTaskStopped)
-	case "execution_session_exited":
+	case reasonExecExited:
 		return text.Msg(text.KeyScheduleTheRunningConversationEnded)
-	case "execution_session_missing", "source_session_missing":
+	case reasonExecMissing, reasonSourceMissing:
 		return text.Msg(text.KeyScheduleTheRunningConversationCouldNotBeFound)
-	case "message_delivery_failed":
+	case reasonMsgDeliveryFailed:
 		return text.Msg(text.KeyScheduleTheMessageWasNotDeliveredToTheCli)
-	case "could_not_queue_message":
+	case reasonQueueFailed:
 		return text.Msg(text.KeyScheduleTheMessageCouldNotBeQueued)
-	case "message_cancelled":
+	case reasonMsgCancelled:
 		return text.Msg(text.KeyScheduleTheScheduledMessageWasCanceledBeforeDeliveryTheTask)
-	case "execution_input_paused":
+	case reasonInputPaused:
 		return text.Msg(text.KeyScheduleTheScheduledMessageIsPausedResumeOrCancelIt)
-	case "restart_dispatching":
+	case reasonRestartLegacy, reasonDaemonRestarted:
 		return text.Msg(text.KeyScheduleDeliveryBeforeTheComputerRestartedCouldNotBeConfirmed)
-	case "agent_schedule_permissions_changed":
+	case reasonMsgUnconfirmed:
+		return text.Msg(text.KeyScheduleMessageSubmissionUnconfirmed)
+	case reasonNoCalendarNext:
+		return text.Msg(text.KeyScheduleNoUpcomingCalendarOccurrence)
+	case reasonSourceInterrupted:
+		return text.Msg(text.KeyScheduleSourceTurnInterrupted)
+	case reasonSourceExited:
+		return text.Msg(text.KeyScheduleSourceExitedBeforeTurnEnd)
+	case reasonPersistDispatch, reasonPersistExec:
+		return text.Msg(text.KeyScheduleCouldNotPersistExecution)
+	case reasonAgentPerms:
 		return text.Msg(text.KeyScheduleTaskCreationPermissionsChangedTheTaskStopped)
-	case "agent_schedule_interval_below_minimum":
+	case reasonIntervalTooShort:
 		return text.Msg(text.KeyScheduleTheAgentCreatedTaskIntervalIsTooShortThe)
-	case "catch_up_window_expired":
+	case reasonCatchUpExpired:
 		return text.Msg(text.KeyScheduleTheCatchUpWindowExpiredThisRunWasSkipped)
-	case "completed_while_paused":
+	case reasonUntilReached:
+		return text.Msg(text.KeyScheduleUntilReached)
+	case reasonRunLimitReached:
+		return text.Msg(text.KeyScheduleRunLimitReached)
+	case reasonTaskCompletedManual, reasonTaskCancelledManual:
+		return text.Msg(text.KeyScheduleTaskEndedBeforeManualDispatch)
+	case reasonQueuedRecordFailed:
+		return text.Msg(text.KeyScheduleQueuedEventRecordingFailed)
+	case reasonCompletedPaused:
 		return text.Msg(text.KeySchedulePausedTheScheduleExpiredInTheMeantime)
-	case "user_paused":
+	case reasonUserPaused:
 		return text.Msg(text.KeyQueuePaused)
-	case "user_cancelled":
+	case reasonUserCancelled:
 		return text.Msg(text.KeyScheduleDeleted)
 	case "":
 		return text.Msg(text.KeyScheduleExecutionOutcomeIsUnconfirmed)
 	default:
-		if strings.HasPrefix(reason, "agent_disabled:") {
-			id := strings.TrimPrefix(reason, "agent_disabled:")
-			agName := lists.AgentByID(id).Name
+		if reason == reasonStartSession || strings.HasPrefix(reason, reasonStartSessionPrefix) {
+			return text.Msg(text.KeyScheduleCouldNotStartSession)
+		}
+		if strings.HasPrefix(reason, reasonTaskPrefix) && strings.HasSuffix(reason, reasonBeforeManualSuffix) {
+			return text.Msg(text.KeyScheduleTaskStoppedBeforeManualDispatch)
+		}
+		if strings.HasPrefix(reason, reasonAgentDisabledPrefix) {
+			id := strings.TrimSpace(strings.TrimPrefix(reason, reasonAgentDisabledPrefix))
+			lookupID := id
+			if lookupID == agentAliasAntigravity {
+				lookupID = agentIDAgy
+			}
+			agName := lists.AgentByID(lookupID).Name
 			if agName == "" {
 				agName = id
 			}
-			return text.Msg(text.KeyScheduleReasonReturnedByTheComputer, text.Str("value", agName+" disabled"))
+			if agName == "" {
+				agName = fallbackAgentCLI
+			}
+			return text.Msg(text.KeyScheduleAgentDisabledReason, text.Str("agent", agName))
 		}
 		return text.Msg(text.KeyScheduleReasonReturnedByTheComputer, text.Str("value", reason))
 	}

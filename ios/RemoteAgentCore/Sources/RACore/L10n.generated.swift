@@ -870,6 +870,7 @@ public enum L10n {
     public static func scheduleAfterEachTurn(count: Int, locale: String = MessageLocale.current) -> String { f("schedule_after_each_turn", locale, [Int64(count)]) }
     public static func scheduleAgentDisabledListNote(agent: String, machine: String, locale: String = MessageLocale.current) -> String { f("schedule_agent_disabled_list_note", locale, [agent, machine]) }
     public static func scheduleAgentDisabledPreRun(agent: String, machine: String, locale: String = MessageLocale.current) -> String { f("schedule_agent_disabled_pre_run", locale, [agent, machine]) }
+    public static func scheduleAgentDisabledReason(agent: String, locale: String = MessageLocale.current) -> String { f("schedule_agent_disabled_reason", locale, [agent]) }
     public static func scheduleAndroidAgentNotification(locale: String = MessageLocale.current) -> String { f("schedule_android_agent_notification", locale) }
     public static func scheduleAndroidAgentNotificationCompletionNotification(locale: String = MessageLocale.current) -> String { f("schedule_android_agent_notification_completion_notification", locale) }
     public static func scheduleAndroidCannotRequestNotification(locale: String = MessageLocale.current) -> String { f("schedule_android_cannot_request_notification", locale) }
@@ -895,11 +896,17 @@ public enum L10n {
     public static func scheduleAndroidUpdateRemoteAgentOnThisComputerToManageScheduledTasks(locale: String = MessageLocale.current) -> String { f("schedule_android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks", locale) }
     public static func scheduleAttentionResume(reason: String, locale: String = MessageLocale.current) -> String { f("schedule_attention_resume", locale, [reason]) }
     public static func scheduleAttentionUncertain(reason: String, locale: String = MessageLocale.current) -> String { f("schedule_attention_uncertain", locale, [reason]) }
+    public static func scheduleBackgroundTimeout(locale: String = MessageLocale.current) -> String { f("schedule_background_timeout", locale) }
+    public static func scheduleBackgroundTimeoutCompact(locale: String = MessageLocale.current) -> String { f("schedule_background_timeout_compact", locale) }
     public static func scheduleBeijingTime(locale: String = MessageLocale.current) -> String { f("schedule_beijing_time", locale) }
     public static func scheduleChooseAValidDateAndTime(locale: String = MessageLocale.current) -> String { f("schedule_choose_a_valid_date_and_time", locale) }
     public static func scheduleComputerAndModel(locale: String = MessageLocale.current) -> String { f("schedule_computer_and_model", locale) }
     public static func scheduleConversation(locale: String = MessageLocale.current) -> String { f("schedule_conversation", locale) }
+    public static func scheduleCouldNotPersistExecution(locale: String = MessageLocale.current) -> String { f("schedule_could_not_persist_execution", locale) }
+    public static func scheduleCouldNotPersistExecutionCompact(locale: String = MessageLocale.current) -> String { f("schedule_could_not_persist_execution_compact", locale) }
     public static func scheduleCouldNotRun(locale: String = MessageLocale.current) -> String { f("schedule_could_not_run", locale) }
+    public static func scheduleCouldNotStartSession(locale: String = MessageLocale.current) -> String { f("schedule_could_not_start_session", locale) }
+    public static func scheduleCouldNotStartSessionCompact(locale: String = MessageLocale.current) -> String { f("schedule_could_not_start_session_compact", locale) }
     public static func scheduleCreate(locale: String = MessageLocale.current) -> String { f("schedule_create", locale) }
     public static func scheduleCreatedByTheAgentInAConversation(locale: String = MessageLocale.current) -> String { f("schedule_created_by_the_agent_in_a_conversation", locale) }
     public static func scheduleCreatedByYou(locale: String = MessageLocale.current) -> String { f("schedule_created_by_you", locale) }
@@ -977,6 +984,7 @@ public enum L10n {
     public static func scheduleMarkAsRead(locale: String = MessageLocale.current) -> String { f("schedule_mark_as_read", locale) }
     public static func scheduleMarkAsUnread(locale: String = MessageLocale.current) -> String { f("schedule_mark_as_unread", locale) }
     public static func scheduleMessageRequired(locale: String = MessageLocale.current) -> String { f("schedule_message_required", locale) }
+    public static func scheduleMessageSubmissionUnconfirmed(locale: String = MessageLocale.current) -> String { f("schedule_message_submission_unconfirmed", locale) }
     public static func scheduleMessagesGoToTheCurrentConversationAndWaitFor(locale: String = MessageLocale.current) -> String { f("schedule_messages_go_to_the_current_conversation_and_wait_for", locale) }
     public static func scheduleMessagesWillGoToTheCurrentConversationAndWait(locale: String = MessageLocale.current) -> String { f("schedule_messages_will_go_to_the_current_conversation_and_wait", locale) }
     public static func scheduleMissingTarget(reason: String, locale: String = MessageLocale.current) -> String { f("schedule_missing_target", locale, [reason]) }
@@ -996,6 +1004,7 @@ public enum L10n {
     public static func scheduleNoResultsYet(locale: String = MessageLocale.current) -> String { f("schedule_no_results_yet", locale) }
     public static func scheduleNoRunsNext(time: String, locale: String = MessageLocale.current) -> String { f("schedule_no_runs_next", locale, [time]) }
     public static func scheduleNoScheduledTasksYet(locale: String = MessageLocale.current) -> String { f("schedule_no_scheduled_tasks_yet", locale) }
+    public static func scheduleNoUpcomingCalendarOccurrence(locale: String = MessageLocale.current) -> String { f("schedule_no_upcoming_calendar_occurrence", locale) }
     public static func scheduleNotConnectedShowingThePreviousState(locale: String = MessageLocale.current) -> String { f("schedule_not_connected_showing_the_previous_state", locale) }
     public static func scheduleNotifiedYou(locale: String = MessageLocale.current) -> String { f("schedule_notified_you", locale) }
     public static func scheduleNotifyOnCompletion(locale: String = MessageLocale.current) -> String { f("schedule_notify_on_completion", locale) }
@@ -1008,6 +1017,7 @@ public enum L10n {
     public static func schedulePlanModeCannotCreateExecutionTasksChooseOtherPermissions(locale: String = MessageLocale.current) -> String { f("schedule_plan_mode_cannot_create_execution_tasks_choose_other_permissions", locale) }
     public static func scheduleProject(locale: String = MessageLocale.current) -> String { f("schedule_project", locale) }
     public static func scheduleProjectRequired(locale: String = MessageLocale.current) -> String { f("schedule_project_required", locale) }
+    public static func scheduleQueuedEventRecordingFailed(locale: String = MessageLocale.current) -> String { f("schedule_queued_event_recording_failed", locale) }
     public static func scheduleQuietRuns(count: Int, day: String, locale: String = MessageLocale.current) -> String { f("schedule_quiet_runs", locale, [Int64(count), day]) }
     public static func scheduleRandomWindow(end: String, start: String, locale: String = MessageLocale.current) -> String { f("schedule_random_window", locale, [end, start]) }
     public static func scheduleReadOnlyActiveRun(locale: String = MessageLocale.current) -> String { f("schedule_read_only_active_run", locale) }
@@ -1022,6 +1032,7 @@ public enum L10n {
     public static func scheduleRetrySameRequest(locale: String = MessageLocale.current) -> String { f("schedule_retry_same_request", locale) }
     public static func scheduleRunIn(locale: String = MessageLocale.current) -> String { f("schedule_run_in", locale) }
     public static func scheduleRunInProgressCannotRun(locale: String = MessageLocale.current) -> String { f("schedule_run_in_progress_cannot_run", locale) }
+    public static func scheduleRunLimitReached(locale: String = MessageLocale.current) -> String { f("schedule_run_limit_reached", locale) }
     public static func scheduleRunOnceNow(locale: String = MessageLocale.current) -> String { f("schedule_run_once_now", locale) }
     public static func scheduleRunWithFullAccess(locale: String = MessageLocale.current) -> String { f("schedule_run_with_full_access", locale) }
     public static func scheduleRunning(locale: String = MessageLocale.current) -> String { f("schedule_running", locale) }
@@ -1040,6 +1051,8 @@ public enum L10n {
     public static func scheduleSendToSchedules(locale: String = MessageLocale.current) -> String { f("schedule_send_to_schedules", locale) }
     public static func scheduleSingaporeTime(locale: String = MessageLocale.current) -> String { f("schedule_singapore_time", locale) }
     public static func scheduleSkipped(locale: String = MessageLocale.current) -> String { f("schedule_skipped", locale) }
+    public static func scheduleSourceExitedBeforeTurnEnd(locale: String = MessageLocale.current) -> String { f("schedule_source_exited_before_turn_end", locale) }
+    public static func scheduleSourceTurnInterrupted(locale: String = MessageLocale.current) -> String { f("schedule_source_turn_interrupted", locale) }
     public static func scheduleStarting(locale: String = MessageLocale.current) -> String { f("schedule_starting", locale) }
     public static func scheduleStopped(locale: String = MessageLocale.current) -> String { f("schedule_stopped", locale) }
     public static func scheduleStoppedCannotRun(locale: String = MessageLocale.current) -> String { f("schedule_stopped_cannot_run", locale) }
@@ -1051,7 +1064,9 @@ public enum L10n {
     public static func scheduleTakeoverViaLocal(locale: String = MessageLocale.current) -> String { f("schedule_takeover_via_local", locale) }
     public static func scheduleTaskCreationPermissionsChanged(locale: String = MessageLocale.current) -> String { f("schedule_task_creation_permissions_changed", locale) }
     public static func scheduleTaskCreationPermissionsChangedTheTaskStopped(locale: String = MessageLocale.current) -> String { f("schedule_task_creation_permissions_changed_the_task_stopped", locale) }
+    public static func scheduleTaskEndedBeforeManualDispatch(locale: String = MessageLocale.current) -> String { f("schedule_task_ended_before_manual_dispatch", locale) }
     public static func scheduleTaskName(locale: String = MessageLocale.current) -> String { f("schedule_task_name", locale) }
+    public static func scheduleTaskStoppedBeforeManualDispatch(locale: String = MessageLocale.current) -> String { f("schedule_task_stopped_before_manual_dispatch", locale) }
     public static func scheduleTellTheAgentInAConversationCheckForMe(locale: String = MessageLocale.current) -> String { f("schedule_tell_the_agent_in_a_conversation_check_for_me", locale) }
     public static func scheduleTheAgentCreatedTaskIntervalIsTooShort(locale: String = MessageLocale.current) -> String { f("schedule_the_agent_created_task_interval_is_too_short", locale) }
     public static func scheduleTheAgentCreatedTaskIntervalIsTooShortThe(locale: String = MessageLocale.current) -> String { f("schedule_the_agent_created_task_interval_is_too_short_the", locale) }
@@ -1080,6 +1095,7 @@ public enum L10n {
     public static func scheduleUnconfirmed(locale: String = MessageLocale.current) -> String { f("schedule_unconfirmed", locale) }
     public static func scheduleUnreadOnEntry(locale: String = MessageLocale.current) -> String { f("schedule_unread_on_entry", locale) }
     public static func scheduleUntil(value: String, locale: String = MessageLocale.current) -> String { f("schedule_until", locale, [value]) }
+    public static func scheduleUntilReached(locale: String = MessageLocale.current) -> String { f("schedule_until_reached", locale) }
     public static func scheduleUpdateRemoteAgentOnTheComputerToUseScheduled(locale: String = MessageLocale.current) -> String { f("schedule_update_remote_agent_on_the_computer_to_use_scheduled", locale) }
     public static func scheduleUpdateRemoteAgentOnThisComputerToUseScheduled(locale: String = MessageLocale.current) -> String { f("schedule_update_remote_agent_on_this_computer_to_use_scheduled", locale) }
     public static func scheduleViewAllRuns(count: Int, locale: String = MessageLocale.current) -> String { f("schedule_view_all_runs", locale, [Int64(count)]) }
@@ -2954,6 +2970,7 @@ public enum L10nMessage {
     public static func scheduleAfterEachTurn(count: Int) -> LocalizedMessage { .init(key: "schedule_after_each_turn", arguments: [.integer(Int64(count))]) }
     public static func scheduleAgentDisabledListNote(agent: String, machine: String) -> LocalizedMessage { .init(key: "schedule_agent_disabled_list_note", arguments: [.string(agent), .string(machine)]) }
     public static func scheduleAgentDisabledPreRun(agent: String, machine: String) -> LocalizedMessage { .init(key: "schedule_agent_disabled_pre_run", arguments: [.string(agent), .string(machine)]) }
+    public static func scheduleAgentDisabledReason(agent: String) -> LocalizedMessage { .init(key: "schedule_agent_disabled_reason", arguments: [.string(agent)]) }
     public static func scheduleAndroidAgentNotification() -> LocalizedMessage { .init(key: "schedule_android_agent_notification") }
     public static func scheduleAndroidAgentNotificationCompletionNotification() -> LocalizedMessage { .init(key: "schedule_android_agent_notification_completion_notification") }
     public static func scheduleAndroidCannotRequestNotification() -> LocalizedMessage { .init(key: "schedule_android_cannot_request_notification") }
@@ -2979,11 +2996,17 @@ public enum L10nMessage {
     public static func scheduleAndroidUpdateRemoteAgentOnThisComputerToManageScheduledTasks() -> LocalizedMessage { .init(key: "schedule_android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks") }
     public static func scheduleAttentionResume(reason: String) -> LocalizedMessage { .init(key: "schedule_attention_resume", arguments: [.string(reason)]) }
     public static func scheduleAttentionUncertain(reason: String) -> LocalizedMessage { .init(key: "schedule_attention_uncertain", arguments: [.string(reason)]) }
+    public static func scheduleBackgroundTimeout() -> LocalizedMessage { .init(key: "schedule_background_timeout") }
+    public static func scheduleBackgroundTimeoutCompact() -> LocalizedMessage { .init(key: "schedule_background_timeout_compact") }
     public static func scheduleBeijingTime() -> LocalizedMessage { .init(key: "schedule_beijing_time") }
     public static func scheduleChooseAValidDateAndTime() -> LocalizedMessage { .init(key: "schedule_choose_a_valid_date_and_time") }
     public static func scheduleComputerAndModel() -> LocalizedMessage { .init(key: "schedule_computer_and_model") }
     public static func scheduleConversation() -> LocalizedMessage { .init(key: "schedule_conversation") }
+    public static func scheduleCouldNotPersistExecution() -> LocalizedMessage { .init(key: "schedule_could_not_persist_execution") }
+    public static func scheduleCouldNotPersistExecutionCompact() -> LocalizedMessage { .init(key: "schedule_could_not_persist_execution_compact") }
     public static func scheduleCouldNotRun() -> LocalizedMessage { .init(key: "schedule_could_not_run") }
+    public static func scheduleCouldNotStartSession() -> LocalizedMessage { .init(key: "schedule_could_not_start_session") }
+    public static func scheduleCouldNotStartSessionCompact() -> LocalizedMessage { .init(key: "schedule_could_not_start_session_compact") }
     public static func scheduleCreate() -> LocalizedMessage { .init(key: "schedule_create") }
     public static func scheduleCreatedByTheAgentInAConversation() -> LocalizedMessage { .init(key: "schedule_created_by_the_agent_in_a_conversation") }
     public static func scheduleCreatedByYou() -> LocalizedMessage { .init(key: "schedule_created_by_you") }
@@ -3061,6 +3084,7 @@ public enum L10nMessage {
     public static func scheduleMarkAsRead() -> LocalizedMessage { .init(key: "schedule_mark_as_read") }
     public static func scheduleMarkAsUnread() -> LocalizedMessage { .init(key: "schedule_mark_as_unread") }
     public static func scheduleMessageRequired() -> LocalizedMessage { .init(key: "schedule_message_required") }
+    public static func scheduleMessageSubmissionUnconfirmed() -> LocalizedMessage { .init(key: "schedule_message_submission_unconfirmed") }
     public static func scheduleMessagesGoToTheCurrentConversationAndWaitFor() -> LocalizedMessage { .init(key: "schedule_messages_go_to_the_current_conversation_and_wait_for") }
     public static func scheduleMessagesWillGoToTheCurrentConversationAndWait() -> LocalizedMessage { .init(key: "schedule_messages_will_go_to_the_current_conversation_and_wait") }
     public static func scheduleMissingTarget(reason: String) -> LocalizedMessage { .init(key: "schedule_missing_target", arguments: [.string(reason)]) }
@@ -3080,6 +3104,7 @@ public enum L10nMessage {
     public static func scheduleNoResultsYet() -> LocalizedMessage { .init(key: "schedule_no_results_yet") }
     public static func scheduleNoRunsNext(time: String) -> LocalizedMessage { .init(key: "schedule_no_runs_next", arguments: [.string(time)]) }
     public static func scheduleNoScheduledTasksYet() -> LocalizedMessage { .init(key: "schedule_no_scheduled_tasks_yet") }
+    public static func scheduleNoUpcomingCalendarOccurrence() -> LocalizedMessage { .init(key: "schedule_no_upcoming_calendar_occurrence") }
     public static func scheduleNotConnectedShowingThePreviousState() -> LocalizedMessage { .init(key: "schedule_not_connected_showing_the_previous_state") }
     public static func scheduleNotifiedYou() -> LocalizedMessage { .init(key: "schedule_notified_you") }
     public static func scheduleNotifyOnCompletion() -> LocalizedMessage { .init(key: "schedule_notify_on_completion") }
@@ -3092,6 +3117,7 @@ public enum L10nMessage {
     public static func schedulePlanModeCannotCreateExecutionTasksChooseOtherPermissions() -> LocalizedMessage { .init(key: "schedule_plan_mode_cannot_create_execution_tasks_choose_other_permissions") }
     public static func scheduleProject() -> LocalizedMessage { .init(key: "schedule_project") }
     public static func scheduleProjectRequired() -> LocalizedMessage { .init(key: "schedule_project_required") }
+    public static func scheduleQueuedEventRecordingFailed() -> LocalizedMessage { .init(key: "schedule_queued_event_recording_failed") }
     public static func scheduleQuietRuns(count: Int, day: String) -> LocalizedMessage { .init(key: "schedule_quiet_runs", arguments: [.integer(Int64(count)), .string(day)]) }
     public static func scheduleRandomWindow(end: String, start: String) -> LocalizedMessage { .init(key: "schedule_random_window", arguments: [.string(end), .string(start)]) }
     public static func scheduleReadOnlyActiveRun() -> LocalizedMessage { .init(key: "schedule_read_only_active_run") }
@@ -3106,6 +3132,7 @@ public enum L10nMessage {
     public static func scheduleRetrySameRequest() -> LocalizedMessage { .init(key: "schedule_retry_same_request") }
     public static func scheduleRunIn() -> LocalizedMessage { .init(key: "schedule_run_in") }
     public static func scheduleRunInProgressCannotRun() -> LocalizedMessage { .init(key: "schedule_run_in_progress_cannot_run") }
+    public static func scheduleRunLimitReached() -> LocalizedMessage { .init(key: "schedule_run_limit_reached") }
     public static func scheduleRunOnceNow() -> LocalizedMessage { .init(key: "schedule_run_once_now") }
     public static func scheduleRunWithFullAccess() -> LocalizedMessage { .init(key: "schedule_run_with_full_access") }
     public static func scheduleRunning() -> LocalizedMessage { .init(key: "schedule_running") }
@@ -3124,6 +3151,8 @@ public enum L10nMessage {
     public static func scheduleSendToSchedules() -> LocalizedMessage { .init(key: "schedule_send_to_schedules") }
     public static func scheduleSingaporeTime() -> LocalizedMessage { .init(key: "schedule_singapore_time") }
     public static func scheduleSkipped() -> LocalizedMessage { .init(key: "schedule_skipped") }
+    public static func scheduleSourceExitedBeforeTurnEnd() -> LocalizedMessage { .init(key: "schedule_source_exited_before_turn_end") }
+    public static func scheduleSourceTurnInterrupted() -> LocalizedMessage { .init(key: "schedule_source_turn_interrupted") }
     public static func scheduleStarting() -> LocalizedMessage { .init(key: "schedule_starting") }
     public static func scheduleStopped() -> LocalizedMessage { .init(key: "schedule_stopped") }
     public static func scheduleStoppedCannotRun() -> LocalizedMessage { .init(key: "schedule_stopped_cannot_run") }
@@ -3135,7 +3164,9 @@ public enum L10nMessage {
     public static func scheduleTakeoverViaLocal() -> LocalizedMessage { .init(key: "schedule_takeover_via_local") }
     public static func scheduleTaskCreationPermissionsChanged() -> LocalizedMessage { .init(key: "schedule_task_creation_permissions_changed") }
     public static func scheduleTaskCreationPermissionsChangedTheTaskStopped() -> LocalizedMessage { .init(key: "schedule_task_creation_permissions_changed_the_task_stopped") }
+    public static func scheduleTaskEndedBeforeManualDispatch() -> LocalizedMessage { .init(key: "schedule_task_ended_before_manual_dispatch") }
     public static func scheduleTaskName() -> LocalizedMessage { .init(key: "schedule_task_name") }
+    public static func scheduleTaskStoppedBeforeManualDispatch() -> LocalizedMessage { .init(key: "schedule_task_stopped_before_manual_dispatch") }
     public static func scheduleTellTheAgentInAConversationCheckForMe() -> LocalizedMessage { .init(key: "schedule_tell_the_agent_in_a_conversation_check_for_me") }
     public static func scheduleTheAgentCreatedTaskIntervalIsTooShort() -> LocalizedMessage { .init(key: "schedule_the_agent_created_task_interval_is_too_short") }
     public static func scheduleTheAgentCreatedTaskIntervalIsTooShortThe() -> LocalizedMessage { .init(key: "schedule_the_agent_created_task_interval_is_too_short_the") }
@@ -3164,6 +3195,7 @@ public enum L10nMessage {
     public static func scheduleUnconfirmed() -> LocalizedMessage { .init(key: "schedule_unconfirmed") }
     public static func scheduleUnreadOnEntry() -> LocalizedMessage { .init(key: "schedule_unread_on_entry") }
     public static func scheduleUntil(value: String) -> LocalizedMessage { .init(key: "schedule_until", arguments: [.string(value)]) }
+    public static func scheduleUntilReached() -> LocalizedMessage { .init(key: "schedule_until_reached") }
     public static func scheduleUpdateRemoteAgentOnTheComputerToUseScheduled() -> LocalizedMessage { .init(key: "schedule_update_remote_agent_on_the_computer_to_use_scheduled") }
     public static func scheduleUpdateRemoteAgentOnThisComputerToUseScheduled() -> LocalizedMessage { .init(key: "schedule_update_remote_agent_on_this_computer_to_use_scheduled") }
     public static func scheduleViewAllRuns(count: Int) -> LocalizedMessage { .init(key: "schedule_view_all_runs", arguments: [.integer(Int64(count))]) }
@@ -4490,10 +4522,13 @@ schedule.android_choose_a_project,schedule.android_choose_a_time_type
 schedule.android_computer_offline_tasks_cannot_be_edited,schedule.android_follow_conversation
 schedule.android_new_result,schedule.android_run_once_now_does_not_count_toward_automatic_runs_or
 schedule.android_saving,schedule.android_task,schedule.android_the_end_date_is_in_the_past,schedule.android_unknown_time
-schedule.android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks,schedule.beijing_time
-schedule.choose_a_valid_date_and_time,schedule.computer_and_model,schedule.conversation,schedule.could_not_run
-schedule.create,schedule.created_by_the_agent_in_a_conversation,schedule.created_by_you,schedule.creating,schedule.daily
-schedule.daylight_saving_time_skips_this_time_in_the_selected,schedule.delete,schedule.delete_task,schedule.deleted
+schedule.android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks,schedule.background_timeout
+schedule.background_timeout_compact,schedule.beijing_time,schedule.choose_a_valid_date_and_time
+schedule.computer_and_model,schedule.conversation,schedule.could_not_persist_execution
+schedule.could_not_persist_execution_compact,schedule.could_not_run,schedule.could_not_start_session
+schedule.could_not_start_session_compact,schedule.create,schedule.created_by_the_agent_in_a_conversation
+schedule.created_by_you,schedule.creating,schedule.daily,schedule.daylight_saving_time_skips_this_time_in_the_selected
+schedule.delete,schedule.delete_task,schedule.deleted
 schedule.delivery_before_the_computer_restarted_could_not_be_confirmed,schedule.discard_changes
 schedule.each_run_opens_a_new_conversation_grouped_under_this
 schedule.each_run_opens_a_new_conversation_grouped_under_this_schedules,schedule.earlier,schedule.enable_cli
@@ -4508,37 +4543,40 @@ schedule.ios_stops_future_automatic_runs_messages_already_sent_and_conversations
 schedule.ios_task_details,schedule.ios_task_not_found,schedule.ios_unread,schedule.ios_unsaved_changes_will_be_lost
 schedule.jitter_hint,schedule.jitter_label,schedule.jitter_none,schedule.leave_blank_to_use_the_message_s_first_sentence
 schedule.london_time,schedule.los_angeles_time,schedule.manage,schedule.mark_all_as_read,schedule.mark_as_read
-schedule.mark_as_unread,schedule.message_required,schedule.messages_go_to_the_current_conversation_and_wait_for
+schedule.mark_as_unread,schedule.message_required,schedule.message_submission_unconfirmed
+schedule.messages_go_to_the_current_conversation_and_wait_for
 schedule.messages_will_go_to_the_current_conversation_and_wait,schedule.mon,schedule.never
 schedule.new_results_schedules,schedule.new_york_time,schedule.next_run_pending
 schedule.no_approval_is_required_for_any_operation_whenever_this
 schedule.no_approval_will_be_required_for_future_runs_existing,schedule.no_new_results,schedule.no_notification
-schedule.no_results_yet,schedule.no_scheduled_tasks_yet,schedule.not_connected_showing_the_previous_state
-schedule.notified_you,schedule.notify_on_completion,schedule.once_schedules,schedule.other_tasks,schedule.pause
-schedule.paused_the_schedule_expired_in_the_meantime
+schedule.no_results_yet,schedule.no_scheduled_tasks_yet,schedule.no_upcoming_calendar_occurrence
+schedule.not_connected_showing_the_previous_state,schedule.notified_you,schedule.notify_on_completion
+schedule.once_schedules,schedule.other_tasks,schedule.pause,schedule.paused_the_schedule_expired_in_the_meantime
 schedule.plan_mode_cannot_create_execution_tasks_choose_other_permissions,schedule.project,schedule.project_required
-schedule.read_only_active_run,schedule.read_only_busy,schedule.read_only_unconfirmed,schedule.reading_tasks
-schedule.rename_task,schedule.requested_a_run_now_the_automatic_schedule_is_unchanged,schedule.resume
-schedule.retry_creation,schedule.retry_same_request,schedule.run_in,schedule.run_in_progress_cannot_run
+schedule.queued_event_recording_failed,schedule.read_only_active_run,schedule.read_only_busy
+schedule.read_only_unconfirmed,schedule.reading_tasks,schedule.rename_task
+schedule.requested_a_run_now_the_automatic_schedule_is_unchanged,schedule.resume,schedule.retry_creation
+schedule.retry_same_request,schedule.run_in,schedule.run_in_progress_cannot_run,schedule.run_limit_reached
 schedule.run_once_now,schedule.run_with_full_access,schedule.running,schedule.sat
 schedule.saving_blank_uses_the_message_s_first_sentence,schedule.select_a_future_time,schedule.select_a_time
 schedule.select_at_least_one_day,schedule.select_explicit_permissions_before_creating_a_scheduled_task
-schedule.select_permissions,schedule.send_to_schedules,schedule.singapore_time,schedule.skipped,schedule.starting
-schedule.stopped,schedule.stopped_cannot_run,schedule.sun,schedule.takeover_via_client,schedule.takeover_via_local
+schedule.select_permissions,schedule.send_to_schedules,schedule.singapore_time,schedule.skipped
+schedule.source_exited_before_turn_end,schedule.source_turn_interrupted,schedule.starting,schedule.stopped
+schedule.stopped_cannot_run,schedule.sun,schedule.takeover_via_client,schedule.takeover_via_local
 schedule.task_creation_permissions_changed,schedule.task_creation_permissions_changed_the_task_stopped
-schedule.task_name,schedule.tell_the_agent_in_a_conversation_check_for_me
-schedule.the_agent_created_task_interval_is_too_short,schedule.the_agent_created_task_interval_is_too_short_the
-schedule.the_catch_up_window_expired_this_run_was_skipped,schedule.the_computer_is_offline_connect_to_create_tasks
-schedule.the_first_run_is_after_a_full_interval_to,schedule.the_interval_must_be_at_least_1_second
-schedule.the_message_could_not_be_queued,schedule.the_message_was_not_delivered_to_the_cli
-schedule.the_previous_creation_result_is_unconfirmed_retrying_uses_the
+schedule.task_ended_before_manual_dispatch,schedule.task_name,schedule.task_stopped_before_manual_dispatch
+schedule.tell_the_agent_in_a_conversation_check_for_me,schedule.the_agent_created_task_interval_is_too_short
+schedule.the_agent_created_task_interval_is_too_short_the,schedule.the_catch_up_window_expired_this_run_was_skipped
+schedule.the_computer_is_offline_connect_to_create_tasks,schedule.the_first_run_is_after_a_full_interval_to
+schedule.the_interval_must_be_at_least_1_second,schedule.the_message_could_not_be_queued
+schedule.the_message_was_not_delivered_to_the_cli,schedule.the_previous_creation_result_is_unconfirmed_retrying_uses_the
 schedule.the_previous_operation_s_result_is_unconfirmed_verify_the,schedule.the_relay_s_session_limit_has_been_reached
 schedule.the_run_count_must_be_a_positive_integer,schedule.the_running_conversation_could_not_be_found
 schedule.the_running_conversation_ended,schedule.the_scheduled_message_is_paused_resume_or_cancel_it
 schedule.the_scheduled_message_was_canceled_before_delivery
 schedule.the_scheduled_message_was_canceled_before_delivery_the_task
 schedule.this_task_could_not_be_found_if_the_computer,schedule.thu,schedule.time,schedule.time_zone,schedule.tokyo_time
-schedule.too_long_maximum_32_kb,schedule.tue,schedule.unconfirmed,schedule.unread_on_entry
+schedule.too_long_maximum_32_kb,schedule.tue,schedule.unconfirmed,schedule.unread_on_entry,schedule.until_reached
 schedule.update_remote_agent_on_the_computer_to_use_scheduled
 schedule.update_remote_agent_on_this_computer_to_use_scheduled,schedule.waiting_for_results
 schedule.waiting_for_the_current_turn_to_end,schedule.wed,schedule.weekdays_only,schedule.weekly_on
@@ -5079,6 +5117,7 @@ schedule.after_current_turn=i:count
 schedule.after_each_turn=i:count
 schedule.agent_disabled_list_note=s:agent,s:machine
 schedule.agent_disabled_pre_run=s:agent,s:machine
+schedule.agent_disabled_reason=s:agent
 schedule.android_connect_value1_to_edit_run_or_delete=s:value1
 schedule.android_currently_value1_finishing_directly_preserves_the_original_rule_choose_a=s:value1
 schedule.android_large_after_current_turn=i:count,s:total

@@ -4885,5 +4885,266 @@
       "zh-CN": "source",
       "en": "draft"
     }
+  },
+  {
+    "key": "schedule.background_timeout_compact",
+    "zh-CN": "后台命令等待超时",
+    "en": "Background command timed out",
+    "notes": "定时任务因等待后台命令或子任务收尾超时而停下时的列表行紧凑原因短语，末尾不加句号。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.background_timeout",
+    "zh-CN": "等待后台命令完成超时",
+    "en": "Timed out waiting for background commands to finish",
+    "notes": "定时任务因本轮结束后后台命令超时未收尾而停下时的详情与历史原因短语，可嵌入完整提示句，末尾不加句号。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.message_submission_unconfirmed",
+    "zh-CN": "无法确认消息是否已送达 CLI",
+    "en": "Could not confirm whether the message reached the CLI",
+    "notes": "定时消息提交状态未确认（uncertain）时的原因短语，可嵌入完整提示句，末尾不加句号。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.no_upcoming_calendar_occurrence",
+    "zh-CN": "所选时间规则没有下一次运行日期",
+    "en": "No upcoming run date matches this schedule",
+    "notes": "日历定时规则推算不出未来触发日期而暂停时的原因短语，可嵌入完整提示句，末尾不加句号。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.source_turn_interrupted",
+    "zh-CN": "上一轮对话被中断，未继续触发",
+    "en": "The previous turn was interrupted before triggering",
+    "notes": "按轮次延后（after_turn）的定时任务因锚定轮被中断而暂停时的原因短语，末尾不加句号。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.source_exited_before_turn_end",
+    "zh-CN": "等待当前轮结束时对话已退出",
+    "en": "The conversation exited before the current turn ended",
+    "notes": "按轮次延后（after_turn）的定时任务在等待当前轮结束期间源会话退出时的原因短语，末尾不加句号。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.could_not_start_session_compact",
+    "zh-CN": "无法启动对话",
+    "en": "Could not start the conversation",
+    "notes": "定时任务在启动或恢复对话失败时的列表行紧凑原因短语，末尾不加句号。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.could_not_start_session",
+    "zh-CN": "无法启动对话，请检查电脑上的项目目录与 CLI 状态",
+    "en": "Could not start the conversation. Check the project folder and CLI on the computer",
+    "notes": "定时任务在启动或恢复对话失败时的详情与历史原因短语，可嵌入完整提示句，末尾不加句号。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.could_not_persist_execution_compact",
+    "zh-CN": "未能保存运行记录",
+    "en": "Could not save run record",
+    "notes": "电脑端在派发定时任务时写入运行状态失败的列表行紧凑原因短语，末尾不加句号。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.could_not_persist_execution",
+    "zh-CN": "电脑未能保存本次运行记录，发送结果无法确认",
+    "en": "The computer could not save this run record; delivery is unconfirmed",
+    "notes": "电脑端在派发定时任务时写入运行状态失败（uncertain）的详情原因短语，可嵌入完整提示句，末尾不加句号。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.agent_disabled_reason",
+    "zh-CN": "{agent} 已停用",
+    "en": "{agent} is disabled",
+    "notes": "定时任务或历史运行记录因对应 CLI 被停用而跳过或暂停时的原因短语；agent 为 CLI 显示名，末尾不加句号。",
+    "params": {
+      "agent": {
+        "type": "string",
+        "example": "Claude Code"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.until_reached",
+    "zh-CN": "已过结束时间，本次跳过",
+    "en": "Past the end time; this run was skipped",
+    "notes": "定时任务已超过设定的结束时间、本次运行被跳过时的历史原因短语，末尾不加句号。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.run_limit_reached",
+    "zh-CN": "已达到设定运行次数",
+    "en": "Reached the run limit",
+    "notes": "定时任务达到最大自动运行次数上限时的原因短语，末尾不加句号。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.task_ended_before_manual_dispatch",
+    "zh-CN": "任务已结束，本次手动运行已跳过",
+    "en": "The task already ended; this manual run was skipped",
+    "notes": "手动触发立即运行时任务已处于完成或取消终态而被跳过时的历史原因短语，末尾不加句号。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.task_stopped_before_manual_dispatch",
+    "zh-CN": "任务已停下，本次手动运行已跳过",
+    "en": "The task was stopped; this manual run was skipped",
+    "notes": "手动触发立即运行时任务已进入失败停下状态而被跳过时的历史原因短语，末尾不加句号。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.queued_event_recording_failed",
+    "zh-CN": "消息已加入队列，但事件记录未完成",
+    "en": "Message queued, but event recording did not complete",
+    "notes": "定时消息已入队但会话日志记录失败时的运行状态说明，末尾不加句号。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
   }
 ]

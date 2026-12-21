@@ -759,6 +759,7 @@
 "schedule_after_a_run_count" = "运行指定次数";
 "schedule_agent_disabled_list_note" = "%2$@ 已停用 %1$@，启用或改用其他 CLI 后可恢复";
 "schedule_agent_disabled_pre_run" = "%2$@ 已停用 %1$@，启用该 CLI 或编辑改用其他 CLI 后才能继续自动运行";
+"schedule_agent_disabled_reason" = "%1$@ 已停用";
 "schedule_android_agent_notification" = "agent 通知";
 "schedule_android_agent_notification_completion_notification" = "agent 通知、完成后通知";
 "schedule_android_cannot_request_notification" = "无法请求通知";
@@ -777,11 +778,17 @@
 "schedule_android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks" = "需要更新这台电脑上的 remote-agent 才能使用定时任务。";
 "schedule_attention_resume" = "%1$@。恢复或重新安排后从下一次自动时间开始，不重发上次消息。";
 "schedule_attention_uncertain" = "%1$@。继续可能重复执行上次的消息，请先打开运行记录核实。";
+"schedule_background_timeout" = "等待后台命令完成超时";
+"schedule_background_timeout_compact" = "后台命令等待超时";
 "schedule_beijing_time" = "北京时间";
 "schedule_choose_a_valid_date_and_time" = "请选择有效的日期和时间";
 "schedule_computer_and_model" = "电脑和模型";
 "schedule_conversation" = "对话";
+"schedule_could_not_persist_execution" = "电脑未能保存本次运行记录，发送结果无法确认";
+"schedule_could_not_persist_execution_compact" = "未能保存运行记录";
 "schedule_could_not_run" = "没能运行";
+"schedule_could_not_start_session" = "无法启动对话，请检查电脑上的项目目录与 CLI 状态";
+"schedule_could_not_start_session_compact" = "无法启动对话";
 "schedule_create" = "创建";
 "schedule_created_by_the_agent_in_a_conversation" = "Agent 在对话里创建";
 "schedule_created_by_you" = "你创建";
@@ -852,6 +859,7 @@
 "schedule_mark_as_read" = "标为已读";
 "schedule_mark_as_unread" = "标为未读";
 "schedule_message_required" = "请输入任务内容";
+"schedule_message_submission_unconfirmed" = "无法确认消息是否已送达 CLI";
 "schedule_messages_go_to_the_current_conversation_and_wait_for" = "消息发到当前对话，等待当前轮结束。";
 "schedule_messages_will_go_to_the_current_conversation_and_wait" = "消息会发到当前对话，等待正在运行的一轮结束。";
 "schedule_missing_target" = "任务已停下：%1$@。这个任务只发到原来的对话，恢复后还会失败。";
@@ -869,6 +877,7 @@
 "schedule_no_results_yet" = "还没有结果";
 "schedule_no_runs_next" = "还没有运行 · 下次 %1$@";
 "schedule_no_scheduled_tasks_yet" = "还没有定时任务";
+"schedule_no_upcoming_calendar_occurrence" = "所选时间规则没有下一次运行日期";
 "schedule_not_connected_showing_the_previous_state" = "未连接，显示的是上次的状态";
 "schedule_notified_you" = "通知了你";
 "schedule_notify_on_completion" = "完成后通知";
@@ -881,6 +890,7 @@
 "schedule_plan_mode_cannot_create_execution_tasks_choose_other_permissions" = "计划模式不能创建执行任务，请先选择其他权限";
 "schedule_project" = "项目";
 "schedule_project_required" = "请先选择一个项目";
+"schedule_queued_event_recording_failed" = "消息已加入队列，但事件记录未完成";
 "schedule_random_window" = "%2$@–%1$@ 随机";
 "schedule_read_only_active_run" = "正在运行，结束前不能修改执行定义";
 "schedule_read_only_busy" = "正在处理上一次操作";
@@ -894,6 +904,7 @@
 "schedule_retry_same_request" = "重试同一请求";
 "schedule_run_in" = "在哪运行";
 "schedule_run_in_progress_cannot_run" = "已有运行在进行或排队中";
+"schedule_run_limit_reached" = "已达到设定运行次数";
 "schedule_run_once_now" = "立即运行一次";
 "schedule_run_with_full_access" = "以完全放行运行？";
 "schedule_running" = "正在运行";
@@ -909,6 +920,8 @@
 "schedule_send_to_schedules" = "发到";
 "schedule_singapore_time" = "新加坡时间";
 "schedule_skipped" = "跳过";
+"schedule_source_exited_before_turn_end" = "等待当前轮结束时对话已退出";
+"schedule_source_turn_interrupted" = "上一轮对话被中断，未继续触发";
 "schedule_starting" = "正在启动";
 "schedule_stopped" = "已停下";
 "schedule_stopped_cannot_run" = "任务已停下，请先恢复或重排";
@@ -918,7 +931,9 @@
 "schedule_takeover_via_local" = "已由本机命令接管（原对话）";
 "schedule_task_creation_permissions_changed" = "创建任务时的权限已改变";
 "schedule_task_creation_permissions_changed_the_task_stopped" = "创建任务时的权限已改变，任务已停下";
+"schedule_task_ended_before_manual_dispatch" = "任务已结束，本次手动运行已跳过";
 "schedule_task_name" = "任务名";
+"schedule_task_stopped_before_manual_dispatch" = "任务已停下，本次手动运行已跳过";
 "schedule_tell_the_agent_in_a_conversation_check_for_me" = "在对话里跟 agent 说「每天 8 点帮我看看…」，它会替你建好；也可以自己新建一个。";
 "schedule_the_agent_created_task_interval_is_too_short" = "Agent 创建的任务间隔过短";
 "schedule_the_agent_created_task_interval_is_too_short_the" = "Agent 创建的任务间隔过短，任务已停下";
@@ -947,6 +962,7 @@
 "schedule_unconfirmed" = "无法确认";
 "schedule_unread_on_entry" = "进入时未读";
 "schedule_until" = "到 %1$@";
+"schedule_until_reached" = "已过结束时间，本次跳过";
 "schedule_update_remote_agent_on_the_computer_to_use_scheduled" = "需要更新电脑上的 remote-agent 才能使用定时任务。";
 "schedule_update_remote_agent_on_this_computer_to_use_scheduled" = "需要更新这台电脑上的 remote-agent 才能使用定时任务。";
 "schedule_waiting_for_results" = "等待结果";

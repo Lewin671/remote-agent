@@ -759,6 +759,7 @@
 "schedule_after_a_run_count" = "After a run count";
 "schedule_agent_disabled_list_note" = "%1$@ is disabled on %2$@; enable it or switch CLI to resume";
 "schedule_agent_disabled_pre_run" = "%1$@ is disabled on %2$@. Enable that CLI or edit the task to use another CLI before resuming";
+"schedule_agent_disabled_reason" = "%1$@ is disabled";
 "schedule_android_agent_notification" = "agent notification";
 "schedule_android_agent_notification_completion_notification" = "agent notification, completion notification";
 "schedule_android_cannot_request_notification" = "Cannot request notification";
@@ -777,11 +778,17 @@
 "schedule_android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks" = "Update remote-agent on this computer to manage scheduled tasks";
 "schedule_attention_resume" = "%1$@. Resuming or rescheduling starts at the next automatic time and does not resend the last message.";
 "schedule_attention_uncertain" = "%1$@. Continuing may repeat the last message. Open the run records to verify first.";
+"schedule_background_timeout" = "Timed out waiting for background commands to finish";
+"schedule_background_timeout_compact" = "Background command timed out";
 "schedule_beijing_time" = "Beijing time";
 "schedule_choose_a_valid_date_and_time" = "Choose a valid date and time";
 "schedule_computer_and_model" = "Computer and model";
 "schedule_conversation" = "Conversation";
+"schedule_could_not_persist_execution" = "The computer could not save this run record; delivery is unconfirmed";
+"schedule_could_not_persist_execution_compact" = "Could not save run record";
 "schedule_could_not_run" = "Could not run";
+"schedule_could_not_start_session" = "Could not start the conversation. Check the project folder and CLI on the computer";
+"schedule_could_not_start_session_compact" = "Could not start the conversation";
 "schedule_create" = "Create";
 "schedule_created_by_the_agent_in_a_conversation" = "Created by the agent in a conversation";
 "schedule_created_by_you" = "Created by you";
@@ -852,6 +859,7 @@
 "schedule_mark_as_read" = "Mark as read";
 "schedule_mark_as_unread" = "Mark as unread";
 "schedule_message_required" = "Enter what the agent should do";
+"schedule_message_submission_unconfirmed" = "Could not confirm whether the message reached the CLI";
 "schedule_messages_go_to_the_current_conversation_and_wait_for" = "Messages go to the current conversation and wait for the current turn to end.";
 "schedule_messages_will_go_to_the_current_conversation_and_wait" = "Messages will go to the current conversation and wait for the running turn to end.";
 "schedule_missing_target" = "Task stopped: %1$@. This task only sends to the original conversation and will fail again if resumed.";
@@ -869,6 +877,7 @@
 "schedule_no_results_yet" = "No results yet";
 "schedule_no_runs_next" = "Has not run yet · Next %1$@";
 "schedule_no_scheduled_tasks_yet" = "No scheduled tasks yet";
+"schedule_no_upcoming_calendar_occurrence" = "No upcoming run date matches this schedule";
 "schedule_not_connected_showing_the_previous_state" = "Not connected. Showing the previous state.";
 "schedule_notified_you" = "Notified you";
 "schedule_notify_on_completion" = "Notify on completion";
@@ -881,6 +890,7 @@
 "schedule_plan_mode_cannot_create_execution_tasks_choose_other_permissions" = "Plan mode cannot create execution tasks. Choose other permissions first.";
 "schedule_project" = "Project";
 "schedule_project_required" = "Choose a project first";
+"schedule_queued_event_recording_failed" = "Message queued, but event recording did not complete";
 "schedule_random_window" = "%2$@–%1$@ (random)";
 "schedule_read_only_active_run" = "Running; execution settings cannot be edited until it finishes";
 "schedule_read_only_busy" = "Previous operation is still in progress";
@@ -894,6 +904,7 @@
 "schedule_retry_same_request" = "Retry same request";
 "schedule_run_in" = "Run in";
 "schedule_run_in_progress_cannot_run" = "A run is already in progress or queued";
+"schedule_run_limit_reached" = "Reached the run limit";
 "schedule_run_once_now" = "Run once now";
 "schedule_run_with_full_access" = "Run with full access?";
 "schedule_running" = "Running";
@@ -909,6 +920,8 @@
 "schedule_send_to_schedules" = "Send to";
 "schedule_singapore_time" = "Singapore time";
 "schedule_skipped" = "Skipped";
+"schedule_source_exited_before_turn_end" = "The conversation exited before the current turn ended";
+"schedule_source_turn_interrupted" = "The previous turn was interrupted before triggering";
 "schedule_starting" = "Starting";
 "schedule_stopped" = "Stopped";
 "schedule_stopped_cannot_run" = "Task stopped; resume or reschedule first";
@@ -918,7 +931,9 @@
 "schedule_takeover_via_local" = "Taken over via CLI";
 "schedule_task_creation_permissions_changed" = "Task creation permissions changed";
 "schedule_task_creation_permissions_changed_the_task_stopped" = "Task creation permissions changed. The task stopped";
+"schedule_task_ended_before_manual_dispatch" = "The task already ended; this manual run was skipped";
 "schedule_task_name" = "Task name";
+"schedule_task_stopped_before_manual_dispatch" = "The task was stopped; this manual run was skipped";
 "schedule_tell_the_agent_in_a_conversation_check_for_me" = "Tell the agent in a conversation, “Check for me every day at 8…”, and it will create a schedule. You can also create one yourself.";
 "schedule_the_agent_created_task_interval_is_too_short" = "The agent-created task interval is too short";
 "schedule_the_agent_created_task_interval_is_too_short_the" = "The agent-created task interval is too short. The task stopped";
@@ -947,6 +962,7 @@
 "schedule_unconfirmed" = "Unconfirmed";
 "schedule_unread_on_entry" = "Unread on entry";
 "schedule_until" = "Until %1$@";
+"schedule_until_reached" = "Past the end time; this run was skipped";
 "schedule_update_remote_agent_on_the_computer_to_use_scheduled" = "Update remote-agent on the computer to use scheduled tasks.";
 "schedule_update_remote_agent_on_this_computer_to_use_scheduled" = "Update remote-agent on this computer to use scheduled tasks.";
 "schedule_waiting_for_results" = "Waiting for results";
