@@ -231,21 +231,46 @@ export function SecurityPage({
                 {fmt(vm.pqUpgrade.statusText) && (
                   <div className="row help">{fmt(vm.pqUpgrade.statusText)}</div>
                 )}
-                {!vm.pqUpgrade.upgraded &&
-                  vm.pqUpgrade.unreadyDevices.map((dev) => (
-                    <div key={dev.deviceId} className="row">
-                      <span>{fmt(dev.displayName)}</span>
-                      {dev.canRemove && (
-                        <button
-                          className="btn danger"
-                          disabled={vm.busy}
-                          onClick={() => setRemoveUnreadyId(dev.deviceId)}
-                        >
-                          {l10n.t("common.remove")}
-                        </button>
-                      )}
+                {!vm.pqUpgrade.upgraded && vm.pqUpgrade.unreadyDevices.length > 0 && (
+                  <>
+                    <div className="row help" role="heading" aria-level={3}>
+                      {fmt(vm.pqUpgrade.unreadySectionTitle)}
                     </div>
-                  ))}
+                    {vm.pqUpgrade.unreadyDevices.map((dev) => (
+                      <div key={dev.deviceId} className="row">
+                        <span className="row-name">
+                          <b>{fmt(dev.displayName)}</b>
+                          {fmt(dev.subtitle) && <small>{fmt(dev.subtitle)}</small>}
+                        </span>
+                        {dev.canRemove && (
+                          <button
+                            type="button"
+                            className="link red"
+                            disabled={vm.busy}
+                            onClick={() => setRemoveUnreadyId(dev.deviceId)}
+                          >
+                            {l10n.t("common.remove")}
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </>
+                )}
+                {!vm.pqUpgrade.upgraded && vm.pqUpgrade.readyDevices.length > 0 && (
+                  <>
+                    <div className="row help" role="heading" aria-level={3}>
+                      {fmt(vm.pqUpgrade.readySectionTitle)}
+                    </div>
+                    {vm.pqUpgrade.readyDevices.map((dev) => (
+                      <div key={dev.deviceId} className="row">
+                        <span className="row-name">
+                          <b>{fmt(dev.displayName)}</b>
+                          {fmt(dev.subtitle) && <small>{fmt(dev.subtitle)}</small>}
+                        </span>
+                      </div>
+                    ))}
+                  </>
+                )}
                 {!vm.pqUpgrade.upgraded && vm.pqUpgrade.canStartUpgrade && (
                   <button
                     className="row"
