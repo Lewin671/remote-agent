@@ -21,6 +21,7 @@
 - **升级不丢安全身份与持久状态**：可从远端或原始记录重建的纯本地缓存（如客户端密文事件快照缓存、缩略图缓存）在格式变化时可直接清空重拉，不写迁移代码；但**不可自动恢复的安全身份与持久状态**（客户端 `v4` 本地安全记录与设备私钥、daemon 的 `security-v4.db` 配对身份、会话日志与定时任务定义、server 的账户与成员状态库）禁止以「升级清库重建或要求重新配对」的方式变更格式（唯一管理端也在客户端本地，清库会丢失管理权）。这类存储只做原地向前兼容扩展（可选字段、可选尾段或新表）；确需破坏性变更时，必须先经用户确认并提供保留身份与配对的原地迁移
 - **官方网页保留上一版 `PeerVersion`**：端到端业务代码仍只支持当前 `PeerVersion`，不写跨版本降级分支；当 `PeerVersion` 递增而 `RelayVersion` 未变时，`scripts/ship.sh` 自动将上一 `PeerVersion` 的最新正式版网页构建到同源子路径 `/p<N-1>/`（共享同一浏览器源下的本地密钥与安全记录），供尚未升级电脑的账户过渡操作（见 [docs/architecture.md](docs/architecture.md) 第 4 节）
 - 这些不算兼容逻辑，照常保留：适配外部工具的不同版本（Codex、Claude Code、Antigravity、浏览器、Android 和 iOS 系统），以及当前版本自己也会出现的缺失值
+- 同一个 `PeerVersion` 内的增量扩展也不算兼容逻辑：已认证的业务载荷加可选字段，新功能由 daemon 在 `MachineCapabilities` 里声明后客户端才启用，daemon 对不认识的指令返回 `unsupported_command`。破坏性改动，或必须两端同时具备、无法靠能力声明避开的新语义，仍升 `PeerVersion`（规则见 [docs/architecture.md](docs/architecture.md) 第 4 节的「版本」）
 
 改动或新建 `docs/` 下的文档前，先读 [docs/README.md](docs/README.md)，里面规定了每类内容写在哪。
 

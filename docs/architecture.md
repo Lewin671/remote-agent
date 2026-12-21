@@ -149,7 +149,7 @@ Release 不自动部署 VPS/Cloudflare：我们自己的部署在 Release 工作
 |---|---|---|
 | 登录、账户、列表、历史 | ConnectRPC over HTTPS | server 自己处理，不纳入设备间传输模块 |
 | 事件实时推送 | 主 WebSocket | server 先落库再推送，直连不改变持久同步语义 |
-| 客户端 ↔ daemon 的指令、查询、终端与分块 | Link 选路，当前产品仅有中继；直连按计划接入 | 上层不关心路径，鉴权、幂等与并发准入共享，路径只见密文 |
+| 客户端 ↔ daemon 的指令、查询、终端与分块 | Link 选路：中继或直连（各端默认自动，可按设备和电脑关闭），实现与验收状态见 [plan.md](plan.md#传输模块与直连) | 上层不关心路径，鉴权、幂等与并发准入共享，路径只见密文 |
 | 本地 CLI、hook ↔ daemon | ConnectRPC over Unix socket | 本机入口和原生 CLI 会话保持原样 |
 
 RelayPath 的指令由客户端 HTTPS `Forward` 经 server 转给 daemon 主 WebSocket，结果原路返回；终端使用独立 `/v1/term` WebSocket，不落库、不与事件推送挤队列。daemon 与 server 也分主连接和终端连接；DirectPath 的隔离与恢复见下文链接。
