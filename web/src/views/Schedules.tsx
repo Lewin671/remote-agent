@@ -142,8 +142,8 @@ function weekdayShortLabel(day: number): string {
 
 function runStatusIcon(status: ScheduleRunStatus, manual: boolean) {
   if (status === ScheduleRunStatus.RUNNING || status === ScheduleRunStatus.DISPATCHING || status === ScheduleRunStatus.QUEUED) return <LoaderCircle className="spin" />;
-  if (status === ScheduleRunStatus.COMPLETED) return manual ? <Check /> : null;
   if (status === ScheduleRunStatus.FAILED || status === ScheduleRunStatus.CANCELLED || status === ScheduleRunStatus.INTERRUPTED) return <X />;
+  if (status === ScheduleRunStatus.COMPLETED) return manual ? <Check /> : null;
   return null;
 }
 
