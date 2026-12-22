@@ -75,7 +75,7 @@ private struct OverlayStage<Overlay: View>: View {
     }
 }
 
-/// The card of a dialog: radius 30, at most 320 wide, 30 pt from the sides, with the shadow of what floats; it scrolls when text at a large size outgrows the screen.
+/// The card of a dialog: radius 24, at most 320 wide, 30 pt from the sides, with the shadow of what floats; it scrolls when text at a large size outgrows the screen.
 struct DialogCard<Content: View>: View {
     private let content: Content
 
@@ -181,9 +181,11 @@ private struct InputDialog: View {
                 Text(text).font(.subheadline).ink(DS.ink2).multilineTextAlignment(.center).padding(.bottom, 8)
             }
             Btns {
-                Btn(L10n.commonCancel(), enabled: !running, action: onDismiss)
-                Btn(running ? L10n.commonIosSaving() : (confirm ?? L10n.commonSave()), kind: .primary, enabled: !running, action: submit)
+                Btn(L10n.commonCancel(), enabled: !running, radius: DS.Radius.small, action: onDismiss)
+                Btn(running ? L10n.commonIosSaving() : (confirm ?? L10n.commonSave()), kind: .primary, enabled: !running, radius: DS.Radius.small, action: submit)
             }
+            // 12 from the card's edge, concentric with its 24.
+            .padding(.horizontal, -4)
             .padding(.top, 6)
         }
         .onChange(of: running, initial: true) { _, now in busy.wrappedValue = now }
@@ -302,12 +304,13 @@ extension View {
                     Text(errorText).font(.subheadline).ink(DS.red).multilineTextAlignment(.center).padding(.bottom, 12)
                 }
                 Btns {
-                    Btn(L10n.commonCancel(), enabled: !busy) { onCancel() }
-                    Btn(confirm, kind: danger ? .danger : .primary, enabled: !busy) {
+                    Btn(L10n.commonCancel(), enabled: !busy, radius: DS.Radius.small) { onCancel() }
+                    Btn(confirm, kind: danger ? .danger : .primary, enabled: !busy, radius: DS.Radius.small) {
                         if danger { Haptics.destructive() } else { Haptics.confirm() }
                         onConfirm()
                     }
                 }
+                .padding(.horizontal, -4)
             }
         })
     }
