@@ -380,7 +380,7 @@ function CliSettingsSheet({
           <span className="v">
             {!cli.verified && (
               <>
-                <span className="warn-txt">{l10n.t("settings.cli_unverified_short")}</span>
+                <span>{l10n.t("settings.cli_unverified_short")}</span>
                 <span>·</span>
               </>
             )}
@@ -946,7 +946,7 @@ export function MachineSettingsScreenView({
                       <b className={v.enabled ? undefined : "muted-lbl"}>{v.name}</b>
                       {!v.verified && (
                         <small>
-                          <span className="warn-txt">{l10n.t("settings.cli_unverified_short")}</span>
+                          <span>{l10n.t("settings.cli_unverified_short")}</span>
                           {v.version ? ` · ${v.version}` : ""}
                         </small>
                       )}

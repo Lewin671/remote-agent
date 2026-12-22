@@ -4,6 +4,7 @@ package codex
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"regexp"
@@ -66,6 +67,8 @@ type Parser struct {
 	generated idWindow
 	// found are the images of the last Parse.
 	found []agent.FoundImage
+	// unread names the conversation content the last Parse could not read.
+	unread []string
 	// calls are tool calls started and not yet ended, by call ID; cells
 	// maps a running exec cell to its call; current is the call running
 	// now, which items completed meanwhile belong to.
@@ -91,6 +94,42 @@ type openCall struct {
 // NewParser returns a Parser.
 func NewParser() *Parser {
 	return &Parser{questions: newIDWindow(), generated: newIDWindow(), calls: map[string]*openCall{}, cells: map[string]string{}, waits: map[string]string{}}
+}
+
+var _ agent.UnreadSource = (*Parser)(nil)
+
+// Unread returns the types of conversation content the last Parse could not
+// read, and forgets them. Conversation is what response_item records and
+// completed items carry; an event_msg or record type that is not known is
+// bookkeeping until proven otherwise.
+func (p *Parser) Unread() []string {
+	u := p.unread
+	p.unread = nil
+	return u
+}
+
+// conversationLine is the label of a record that carries conversation, ""
+// for the others.
+func conversationLine(typ string, payload json.RawMessage) string {
+	var t typed
+	_ = json.Unmarshal(payload, &t)
+	switch {
+	case typ == "response_item":
+		return typ + "/" + t.Type
+	case typ == "event_msg" && t.Type == "item_completed":
+		return typ + "/" + t.Type
+	}
+	return ""
+}
+
+// showsSomething tells an item type that is not known yet but says or runs
+// something from one that only carries settings.
+func showsSomething(payload json.RawMessage) bool {
+	var item struct {
+		Content json.RawMessage `json:"content"`
+		CallID  string          `json:"call_id"`
+	}
+	return json.Unmarshal(payload, &item) != nil || len(item.Content) > 0 && string(item.Content) != "null" || item.CallID != ""
 }
 
 // Images returns the images found by the last Parse.
@@ -237,6 +276,13 @@ type line struct {
 	Payload   json.RawMessage `json:"payload"`
 }
 
+// lineHead is line without the fields that can fail to decode but are not
+// needed to tell what the record is.
+type lineHead struct {
+	Type    string          `json:"type"`
+	Payload json.RawMessage `json:"payload"`
+}
+
 type typed struct {
 	Type string `json:"type"`
 }
@@ -245,8 +291,17 @@ type typed struct {
 // session ID. Known metadata is ignored; unknown types are diagnosed.
 func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 	p.found = nil
+	p.unread = nil
 	var l line
 	if err := json.Unmarshal(raw, &l); err != nil {
+		// A field of the wrong type fails the whole record; its type may
+		// still be readable.
+		var h lineHead
+		if json.Unmarshal(raw, &h) == nil {
+			if label := conversationLine(h.Type, h.Payload); label != "" {
+				p.unread = append(p.unread, label)
+			}
+		}
 		return nil, fmt.Errorf("rollout line: %w", err)
 	}
 	var evs []*pb.Event
@@ -264,6 +319,9 @@ func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 		return nil, agent.ErrUnknownRecord
 	}
 	if err != nil {
+		if label := conversationLine(l.Type, l.Payload); label != "" && !(errors.Is(err, agent.ErrUnknownRecord) && !showsSomething(l.Payload)) {
+			p.unread = append(p.unread, label)
+		}
 		return nil, err
 	}
 	for _, e := range evs {
@@ -739,6 +797,9 @@ func (p *Parser) responseItem(raw json.RawMessage) ([]*pb.Event, error) {
 			QuestionId: m.CallID, Answers: answers,
 		}}}), nil
 	case "reasoning", "compaction":
+		return nil, nil
+	case "additional_tools", "configuration_update":
+		// The tools offered and a settings change, not conversation.
 		return nil, nil
 	}
 	return nil, agent.ErrUnknownRecord

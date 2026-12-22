@@ -172,6 +172,7 @@ func (s *session) readBatch() (more, ok bool) {
 	}
 	for _, l := range lines {
 		var evs []*pb.Event
+		var unread []string
 		err = l.Err
 		if err != nil {
 			// The tail reader could not compact a complete oversized line.
@@ -180,6 +181,9 @@ func (s *session) readBatch() (more, ok bool) {
 			evs = nil
 		} else {
 			evs, err = s.parser.Parse(l.Data)
+			if u, ok := s.parser.(agent.UnreadSource); ok {
+				unread = u.Unread()
+			}
 		}
 		if errors.Is(err, agent.ErrSourcePending) {
 			if !flush() {
@@ -199,7 +203,7 @@ func (s *session) readBatch() (more, ok bool) {
 			// Parser errors are nonmutating. Keep pending state belonging to
 			// earlier valid records (such as images not emitted yet), rather
 			// than replacing it with an event-log projection that lacks it.
-			if diagnosticErr := s.noteParseFailure(r.Path, l.Start, l.End, l.Data, err); diagnosticErr != nil {
+			if diagnosticErr := s.noteParseFailure(r.Path, l.Start, l.End, l.Data, err, unread); diagnosticErr != nil {
 				s.mu.Lock()
 				s.reader = tail.NewReader(r.Path, l.Start)
 				s.mu.Unlock()
@@ -207,6 +211,10 @@ func (s *session) readBatch() (more, ok bool) {
 			}
 			s.parser.SkipLine()
 			evs = nil
+		} else if len(unread) > 0 {
+			// The readable blocks of the line still give their events; the
+			// failure to save the note must not hold them back.
+			_ = s.noteParseFailure(r.Path, l.Start, l.End, l.Data, nil, unread)
 		}
 		found := s.parser.Images()
 		var touchPaths []string

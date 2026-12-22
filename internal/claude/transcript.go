@@ -1,10 +1,12 @@
 package claude
 
 import (
+	"bytes"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -37,6 +39,9 @@ type Parser struct {
 	usage         *pb.TokenUsage  // running totals
 	lastMsgID     string          // assistant message whose usage was counted
 	found         []agent.FoundImage
+	// unread names, by record or block type, what the last Parse could not
+	// read of the conversation (see Unread).
+	unread []string
 	// catalog is Claude Code's model catalog, read by the adapter when the
 	// parser is made: the parser names models by the ID the transcript
 	// records, and the rows give a model's name, effort levels and context
@@ -100,7 +105,55 @@ func NewParser() *Parser {
 	return &Parser{calls: map[string]call{}, questions: map[string]*pb.QuestionAsked{}, plans: map[string]bool{}, reported: map[string]bool{}}
 }
 
-var _ agent.Parser = (*Parser)(nil)
+var (
+	_ agent.Parser       = (*Parser)(nil)
+	_ agent.UnreadSource = (*Parser)(nil)
+)
+
+// Unread returns the types of conversation content the last Parse could not
+// read, and forgets them: a record of an unknown type that carries a
+// message, a content block of an unknown type, or a conversation record that
+// did not parse. Bookkeeping the parser does not know is not listed.
+func (p *Parser) Unread() []string {
+	u := p.unread
+	p.unread = nil
+	return u
+}
+
+func (p *Parser) markUnread(label string) {
+	for _, l := range p.unread {
+		if l == label {
+			return
+		}
+	}
+	p.unread = append(p.unread, label)
+}
+
+// unreadBlocks marks the blocks whose type is none of known.
+func (p *Parser) unreadBlocks(record string, blocks []block, known ...string) {
+	for _, b := range blocks {
+		if !slices.Contains(known, b.Type) {
+			p.markUnread(record + "/" + b.Type)
+		}
+	}
+}
+
+// unknownRecord is the error for a record of a type the parser does not
+// know. One that carries a message object may be conversation.
+func (p *Parser) unknownRecord(r *record) error {
+	if bytes.HasPrefix(bytes.TrimSpace(r.Message), []byte("{")) {
+		label := r.Type
+		if r.Subtype != "" {
+			label += "/" + r.Subtype
+		}
+		p.markUnread(label)
+	}
+	return agent.ErrUnknownRecord
+}
+
+// conversationType reports whether records of this type are the user's and
+// the model's messages.
+func conversationType(t string) bool { return t == "user" || t == "assistant" }
 
 // Replay restores the parser's state from an event logged earlier.
 func (p *Parser) Replay(e *pb.Event) {
@@ -257,8 +310,18 @@ type block struct {
 // and session ID. Known metadata is ignored; unknown types are diagnosed.
 func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 	p.found = nil
+	p.unread = nil
 	var r record
 	if err := json.Unmarshal(raw, &r); err != nil {
+		// A field of the wrong type fails the whole record; its type may
+		// still be readable.
+		var h struct {
+			Type        string `json:"type"`
+			IsSidechain bool   `json:"isSidechain"`
+		}
+		if json.Unmarshal(raw, &h) == nil && !h.IsSidechain && conversationType(h.Type) {
+			p.markUnread(h.Type)
+		}
 		return nil, fmt.Errorf("transcript line: %w", err)
 	}
 	if r.IsSidechain {
@@ -275,22 +338,29 @@ func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 		switch r.Subtype {
 		case "turn_duration", "compact_boundary":
 			evs = p.system(&r)
-		case "informational", "stop_hook_summary": // terminal notices and hook bookkeeping
+		case "informational", "stop_hook_summary", // terminal notices and hook bookkeeping
+			"local_command", "away_summary", "model_refusal_fallback", "subagent_file_changes",
+			"voice_call_talk": // speech of a voice call, which clients do not show
 		default:
-			return nil, agent.ErrUnknownRecord
+			return nil, p.unknownRecord(&r)
 		}
 	case "attachment":
 		evs = p.attachment(&r)
 	case "ai-title", "api-request", "api-request-blob", "api-request-shape",
 		"atis-latch", "cost-state", "file-history-delta", "file-history-snapshot",
 		"last-prompt", "mode", "permission-mode", "queue-operation",
-		"summary", "progress":
+		"summary", "progress",
+		"session-owner", "tools-used", "api-request-route", "call-started",
+		"custom-title", "agent-name", "relocated":
 		// Bookkeeping, request tracing and terminal-only progress. Queue
 		// acknowledgements are checked independently by Queued below.
 	default:
-		return nil, agent.ErrUnknownRecord
+		return nil, p.unknownRecord(&r)
 	}
 	if err != nil {
+		if conversationType(r.Type) {
+			p.markUnread(r.Type)
+		}
 		return nil, err
 	}
 	for _, e := range evs {
@@ -329,6 +399,7 @@ func (p *Parser) user(r *record) ([]*pb.Event, error) {
 		}
 	}
 	if len(evs) > 0 {
+		p.unreadBlocks("user", blocks, "text", "image", "document", "tool_result")
 		return evs, nil
 	}
 	// The end of an interrupted turn.
@@ -352,6 +423,7 @@ func (p *Parser) user(r *record) ([]*pb.Event, error) {
 	if r.Origin.Kind != "human" {
 		return nil, nil
 	}
+	p.unreadBlocks("user", blocks, "text", "image", "document", "tool_result")
 	evs = append(evs, p.startTurn(r)...)
 	evs = append(evs, &pb.Event{TurnId: r.PromptID, Kind: &pb.Event_UserMessage{UserMessage: p.userMessage(text, blocks, r.PasteIDs)}})
 	return evs, nil
@@ -559,6 +631,11 @@ func (p *Parser) assistant(r *record) ([]*pb.Event, error) {
 			}
 		case "tool_use":
 			evs = append(evs, p.toolUse(b)...)
+		case "fallback", "redacted_thinking":
+			// Nothing to read: the two models of a switch after a refusal, and
+			// thinking the API returns encrypted.
+		default:
+			p.markUnread("assistant/" + b.Type)
 		}
 	}
 	// Every content block of a reply is its own line with the same usage;

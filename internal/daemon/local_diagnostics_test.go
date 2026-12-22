@@ -86,7 +86,7 @@ func TestUnknownRecordsAreQuietLocalDiagnostics(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := h.s.noteParseFailure("rollout", 0, 10, []byte(`{"type":"future_type"}`), agent.ErrUnknownRecord); err != nil {
+	if err := h.s.noteParseFailure("rollout", 0, 10, []byte(`{"type":"future_type"}`), agent.ErrUnknownRecord, nil); err != nil {
 		t.Fatal(err)
 	}
 	if h.s.parseHealth.Failures != 0 || h.s.parseHealth.Unknown != 1 || h.s.storageFault != "" || sink.count() != 0 {
@@ -112,7 +112,7 @@ func TestLocalParseFailuresAndLogsAreBounded(t *testing.T) {
 	slog.SetDefault(slog.New(sink))
 	defer slog.SetDefault(old)
 	for i := int64(1); i <= 3; i++ {
-		if err := h.s.noteParseFailure("rollout", i-1, i, []byte(`{"type":"user","text":"PRIVATE_BODY"}`), errors.New("PRIVATE_BODY")); err != nil {
+		if err := h.s.noteParseFailure("rollout", i-1, i, []byte(`{"type":"user","text":"PRIVATE_BODY"}`), errors.New("PRIVATE_BODY"), nil); err != nil {
 			t.Fatal(err)
 		}
 	}

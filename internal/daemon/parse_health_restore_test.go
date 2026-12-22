@@ -97,7 +97,7 @@ func TestRestoreIgnoresInvalidParseDiagnostics(t *testing.T) {
 			}
 			var raw any
 			parseErr := json.Unmarshal([]byte("{bad"), &raw)
-			if err := s.noteParseFailure("rollout", 0, 5, []byte("{bad"), parseErr); err != nil {
+			if err := s.noteParseFailure("rollout", 0, 5, []byte("{bad"), parseErr, nil); err != nil {
 				t.Fatalf("new diagnostic did not replace invalid file: %v", err)
 			}
 			h, err := loadParseHealth(dir)

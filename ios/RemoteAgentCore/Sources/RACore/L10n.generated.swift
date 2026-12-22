@@ -387,6 +387,8 @@ public enum L10n {
     public static func homeIosChooseTask(locale: String = MessageLocale.current) -> String { f("home_ios_choose_task", locale) }
     public static func homeIosNewResults(locale: String = MessageLocale.current) -> String { f("home_ios_new_results", locale) }
     public static func homeIosOpenSession(locale: String = MessageLocale.current) -> String { f("home_ios_open_session", locale) }
+    public static func homeLeaseEnded(name: String, locale: String = MessageLocale.current) -> String { f("home_lease_ended", locale, [name]) }
+    public static func homeLeaseEnding(name: String, time: String, locale: String = MessageLocale.current) -> String { f("home_lease_ending", locale, [name, time]) }
     public static func homeListFailed(reason: String, locale: String = MessageLocale.current) -> String { f("home_list_failed", locale, [reason]) }
     public static func homeListFailedRetry(reason: String, locale: String = MessageLocale.current) -> String { f("home_list_failed_retry", locale, [reason]) }
     public static func homeLive(locale: String = MessageLocale.current) -> String { f("home_live", locale) }
@@ -422,6 +424,7 @@ public enum L10n {
     public static func homeStartFirst(locale: String = MessageLocale.current) -> String { f("home_start_first", locale) }
     public static func homeTotal(count: Int, locale: String = MessageLocale.current) -> String { f("home_total", locale, [Int64(count)]) }
     public static func homeTotalLoadEarlier(count: Int, locale: String = MessageLocale.current) -> String { f("home_total_load_earlier", locale, [Int64(count)]) }
+    public static func homeUnreadContentBanner(agent: String, machine: String, locale: String = MessageLocale.current) -> String { f("home_unread_content_banner", locale, [agent, machine]) }
     public static func homeUpdateReady(locale: String = MessageLocale.current) -> String { f("home_update_ready", locale) }
     public static func homeWaitingCount(count: Int, locale: String = MessageLocale.current) -> String { f("home_waiting_count", locale, [Int64(count)]) }
     public static func imageAdd(locale: String = MessageLocale.current) -> String { f("image_add", locale) }
@@ -2492,6 +2495,8 @@ public enum L10nMessage {
     public static func homeIosChooseTask() -> LocalizedMessage { .init(key: "home_ios_choose_task") }
     public static func homeIosNewResults() -> LocalizedMessage { .init(key: "home_ios_new_results") }
     public static func homeIosOpenSession() -> LocalizedMessage { .init(key: "home_ios_open_session") }
+    public static func homeLeaseEnded(name: String) -> LocalizedMessage { .init(key: "home_lease_ended", arguments: [.string(name)]) }
+    public static func homeLeaseEnding(name: String, time: String) -> LocalizedMessage { .init(key: "home_lease_ending", arguments: [.string(name), .string(time)]) }
     public static func homeListFailed(reason: String) -> LocalizedMessage { .init(key: "home_list_failed", arguments: [.string(reason)]) }
     public static func homeListFailedRetry(reason: String) -> LocalizedMessage { .init(key: "home_list_failed_retry", arguments: [.string(reason)]) }
     public static func homeLive() -> LocalizedMessage { .init(key: "home_live") }
@@ -2527,6 +2532,7 @@ public enum L10nMessage {
     public static func homeStartFirst() -> LocalizedMessage { .init(key: "home_start_first") }
     public static func homeTotal(count: Int) -> LocalizedMessage { .init(key: "home_total", arguments: [.integer(Int64(count))]) }
     public static func homeTotalLoadEarlier(count: Int) -> LocalizedMessage { .init(key: "home_total_load_earlier", arguments: [.integer(Int64(count))]) }
+    public static func homeUnreadContentBanner(agent: String, machine: String) -> LocalizedMessage { .init(key: "home_unread_content_banner", arguments: [.string(agent), .string(machine)]) }
     public static func homeUpdateReady() -> LocalizedMessage { .init(key: "home_update_ready") }
     public static func homeWaitingCount(count: Int) -> LocalizedMessage { .init(key: "home_waiting_count", arguments: [.integer(Int64(count))]) }
     public static func imageAdd() -> LocalizedMessage { .init(key: "image_add") }
@@ -4957,6 +4963,8 @@ home.idle_count=i:count
 home.ios_approval_remaining=i:count
 home.ios_badge_sessions=i:count
 home.ios_badge_tasks=i:count
+home.lease_ended=s:name
+home.lease_ending=s:name,s:time
 home.list_failed=s:reason
 home.list_failed_retry=s:reason
 home.matches=i:count,s:query
@@ -4977,6 +4985,7 @@ home.scheduled_frequency=s:frequency
 home.scope_label=s:name
 home.total=i:count
 home.total_load_earlier=i:count
+home.unread_content_banner=s:agent,s:machine
 home.waiting_count=i:count
 image.attach_failed=i:count
 image.copy_failed=s:reason

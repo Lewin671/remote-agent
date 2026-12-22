@@ -364,7 +364,7 @@ func (c *clientService) PutSecurityState(ctx context.Context, req *connect.Reque
 		if haveHead && s.Core.Epoch != prev.Core.Epoch+1 {
 			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("security chain gap"))
 		}
-		if haveHead && !prev.Core.IsPQ() {
+		if haveHead && headRetired(prev) {
 			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("account security state is still on retired v3; upgrade to PQ v4 on v0.118.x first"))
 		}
 		if !s.Core.IsPQ() {
