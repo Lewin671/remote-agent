@@ -88,17 +88,16 @@ struct BottomBar: View {
 /// contrast), or a blue dot for new results.
 private struct BadgeMark: View {
     let badge: TabBadge
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         if badge.count > 0 {
             Text(badge.text)
                 .font(.system(size: 12, weight: .bold))
                 .monospacedDigit()
-                .foregroundStyle(scheme == .dark ? Color(white: 0.11) : .white)
+                .foregroundStyle(DS.badgeFg)
                 .padding(.horizontal, 5)
                 .frame(minWidth: 18, minHeight: 18)
-                .background(scheme == .dark ? DS.orange : DS.orangeInk, in: Capsule())
+                .background(DS.badge, in: Capsule())
                 .fixedSize()
         } else if badge.dot {
             Circle().fill(DS.blue).frame(width: 9, height: 9).offset(x: 3, y: 3)

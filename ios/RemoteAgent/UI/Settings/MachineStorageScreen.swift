@@ -225,7 +225,7 @@ private struct StorageCompositionBar: View {
                 HStack(spacing: 1) {
                     if u > 0 {
                         Rectangle()
-                            .fill(DS.ink)
+                            .fill(DS.data)
                             .frame(width: max(3, w * CGFloat(min(100, u)) / 100))
                     }
                     if p > 0 {

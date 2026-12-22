@@ -57,7 +57,7 @@ struct ConnectionCheckScreen: View {
             if !isConnected {
                 Btns {
                     Btn(L10n.connectionReconnectNow(), kind: .primary) { model.reconnectNow() }
-                    Btn(L10n.connectionTestAgain(), enabled: !busy, background: DS.gbg) { run += 1 }
+                    Btn(L10n.connectionTestAgain(), enabled: !busy, background: DS.lift) { run += 1 }
                 }
                 .padding(.horizontal, 16)
             } else {
@@ -75,7 +75,7 @@ struct ConnectionCheckScreen: View {
                     }
                 }
                 Btns {
-                    Btn(qualityCopied ? L10n.commonCopied() : L10n.connectionQualityCopy(), background: DS.gbg) {
+                    Btn(qualityCopied ? L10n.commonCopied() : L10n.connectionQualityCopy(), background: DS.lift) {
                         UIPasteboard.general.string = cc.qualityCopyText.rendered()
                         qualityCopied = true
                         qualityCopyTask?.cancel()
@@ -84,7 +84,7 @@ struct ConnectionCheckScreen: View {
                             if !Task.isCancelled { qualityCopied = false }
                         }
                     }
-                    Btn(L10n.connectionQualityClear(), kind: .negative, background: DS.gbg) {
+                    Btn(L10n.connectionQualityClear(), kind: .negative, background: DS.lift) {
                         confirmingClearQuality = true
                     }
                 }

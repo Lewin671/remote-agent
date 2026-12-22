@@ -231,7 +231,7 @@ struct ApprovalSubmitted: View {
         DarkCard(floating: floating) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 StatusMark(.waiting)
-                Text(target.head).fontWeight(.semibold).foregroundStyle(DS.orange).lineLimit(1).layoutPriority(1)
+                Text(target.head).fontWeight(.semibold).foregroundStyle(DS.orangeInk).lineLimit(1).layoutPriority(1)
                 Text(target.resultText)
                     .foregroundStyle(failed ? DS.red : DS.ink2)
                     .frame(maxWidth: .infinity, alignment: .trailing)

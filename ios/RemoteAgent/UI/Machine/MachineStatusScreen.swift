@@ -1101,7 +1101,7 @@ private struct UsageRowView: View {
                     Text(primary).figure(16, .medium, style: .callout, limit: 1.6).monospacedDigit().foregroundStyle(dim ? DS.ink3 : DS.ink).lineLimit(1).fixedSize()
                 }
                 UsageMeter(fraction: bar) {
-                    Capsule().fill(dim || !top ? DS.ink3 : DS.ink).frame(height: 5)
+                    Capsule().fill(dim || !top ? DS.ink3 : DS.data).frame(height: 5)
                     Text(secondary).font(.system(size: 12.5)).monospacedDigit().foregroundStyle(dim ? DS.ink3 : DS.ink2).lineLimit(1)
                 }
                 .animation(reduce ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.3), value: bar)

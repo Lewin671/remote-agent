@@ -49,9 +49,9 @@ struct DarkCardHead: View {
     var body: some View {
         let type = HStack(spacing: 6) {
             StatusMark(.waiting)
-            Text(kind).fontWeight(.semibold).foregroundStyle(DS.orange).lineLimit(1)
+            Text(kind).fontWeight(.semibold).foregroundStyle(DS.orangeInk).lineLimit(1)
         }
-        let time = Text(right).foregroundStyle(hot ? DS.orange : DS.ink2)
+        let time = Text(right).foregroundStyle(hot ? DS.orangeInk : DS.ink2)
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
                 type
@@ -113,7 +113,7 @@ struct CommandBlock: View {
                 .accessibilityHidden(true)
             }
             .padding(.horizontal, 14).padding(.vertical, 12)
-            .background(Color.black, in: RoundedRectangle(cornerRadius: DS.Radius.command, style: .continuous))
+            .background(DS.cmdSlot, in: RoundedRectangle(cornerRadius: DS.Radius.command, style: .continuous))
     }
 
     private func count() {

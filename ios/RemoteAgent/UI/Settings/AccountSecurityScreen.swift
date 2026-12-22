@@ -198,7 +198,7 @@ struct RecoveryCodeFigure: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(code).font(.footnote.monospaced()).ink(DS.ink).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(16)
-                .background(DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.small))
+                .background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.small)) }
             Hint(L10n.securitySaveTheRecoveryCodeOfflineAnyoneWithItCan())
             Toggle(L10n.securityISavedTheNewRecoveryCodeOffline(), isOn: $saved).font(.body).ink(DS.ink).tint(DS.blue)
         }

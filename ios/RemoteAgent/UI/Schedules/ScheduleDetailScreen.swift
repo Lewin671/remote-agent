@@ -237,7 +237,7 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                     if vm.activeRun.canOpenSession && !vm.activeRun.sessionID.isEmpty {
                         TextAction(L10n.scheduleConversation(), arrow: true) { onOpenSession(vm.activeRun.sessionID, vm.activeRun.runID, vm.activeRun.firstSeq) }
                     }
-                }.padding(16).background(DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.group)).padding(.horizontal, 16).padding(.top, 16)
+                }.padding(16).background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.group)) }.padding(.horizontal, 16).padding(.top, 16)
             }
             if vm.resultCard.hasResult_p {
                 ScheduleResultCard(card: vm.resultCard) { onOpenSession(vm.resultCard.sessionID, vm.resultCard.runID, vm.resultCard.firstSeq) }.id(vm.resultCard.runID)
@@ -362,7 +362,7 @@ struct ScheduleRecoveryNotice: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(text).font(.subheadline).ink(DS.orangeInk).frame(maxWidth: .infinity, alignment: .leading).padding(16)
-                .background(DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.small))
+                .background(DS.orangeSoft, in: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous))
             if let recovery { Btn(recovery, kind: .primary, enabled: enabled, action: action) }
             if let enableCli { Btn(enableCli, kind: recovery == nil ? .primary : .secondary, action: onEnableCli) }
         }.padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 12)

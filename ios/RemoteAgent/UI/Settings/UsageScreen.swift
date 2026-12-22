@@ -812,11 +812,11 @@ private struct UsageBarChartCanvas: View {
                         if selTok > 0 {
                             let selH = min(innerH, max(1.5, CGFloat(selTok / yMax) * innerH))
                             let selRect = CGRect(x: x, y: size.height - selH, width: barW, height: selH)
-                            ctx.fill(Path(roundedRect: selRect, cornerRadius: 1.5), with: .color(DS.ink.opacity(alpha)))
+                            ctx.fill(Path(roundedRect: selRect, cornerRadius: 1.5), with: .color(DS.data.opacity(alpha)))
                         }
                     } else {
                         let rect = CGRect(x: x, y: size.height - allH, width: barW, height: allH)
-                        ctx.fill(Path(roundedRect: rect, cornerRadius: 1.5), with: .color(DS.ink.opacity(alpha)))
+                        ctx.fill(Path(roundedRect: rect, cornerRadius: 1.5), with: .color(DS.data.opacity(alpha)))
                     }
                 }
 

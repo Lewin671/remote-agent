@@ -7,10 +7,11 @@ import RACore
 // Every page is `paper`; grouped lists on it are `gbg` (design-system §2).
 import SwiftUI
 
-/// A page: `paper`. A grouped settings page (`gray`) keeps a readable column on a wide screen.
+/// A page: `paper`. A grouped page (`gray`: settings and its pages, a computer, quotas, storage, a schedule) is `liftPage` with `lift` cards, and keeps a readable column on a wide screen.
 struct Page<Content: View>: View {
     private let gray: Bool
     private let content: Content
+    @Environment(\.horizontalSizeClass) private var width
 
     init(gray: Bool = false, @ViewBuilder content: () -> Content) {
         self.gray = gray
@@ -22,8 +23,32 @@ struct Page<Content: View>: View {
             if gray { content.readableColumn() } else { content }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(DS.paper.ignoresSafeArea())
+        .environment(\.groupedSurface, gray)
+        .background((gray ? (width == .regular ? DS.wideGroupedPage : DS.liftPage) : DS.paper).ignoresSafeArea())
         .tint(DS.blue)
+    }
+}
+
+private struct GroupedSurfaceKey: EnvironmentKey { static let defaultValue = false }
+
+extension EnvironmentValues {
+    /// The page is made of grouped lists on `liftPage`: its cards are `lift` (white in the light theme), not `gbg`. A sheet over it has its own surface and says false again.
+    var groupedSurface: Bool {
+        get { self[GroupedSurfaceKey.self] }
+        set { self[GroupedSurfaceKey.self] = newValue }
+    }
+}
+
+/// The ground of a card: `lift` on a page of grouped lists, `gbg` anywhere else.
+struct CardGround<S: InsettableShape>: View {
+    let shape: S
+    @Environment(\.groupedSurface) private var grouped
+    @Environment(\.horizontalSizeClass) private var width
+
+    var body: some View {
+        // On a wide screen a white card on the light page also has a hairline.
+        shape.fill(grouped ? DS.lift : DS.gbg)
+            .overlay { if grouped && width == .regular { shape.strokeBorder(DS.wideCardRim, lineWidth: 0.5) } }
     }
 }
 

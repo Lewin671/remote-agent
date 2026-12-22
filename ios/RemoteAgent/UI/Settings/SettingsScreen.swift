@@ -121,10 +121,7 @@ struct SettingsScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 18)
             .padding(.vertical, 20)
-            .background(
-                DS.gbg,
-                in: RoundedRectangle(cornerRadius: wide ? 14 : DS.Radius.card, style: .continuous)
-            )
+            .background { CardGround(shape: RoundedRectangle(cornerRadius: wide ? 14 : DS.Radius.card, style: .continuous)) }
             .padding(.horizontal, 16)
             .padding(.bottom, 12)
         } else {
@@ -167,10 +164,7 @@ struct SettingsScreen: View {
                             .foregroundStyle(DS.blue)
                     }
                     .frame(maxWidth: .infinity, minHeight: wide ? 44 : 50)
-                    .background(
-                        DS.gbg,
-                        in: RoundedRectangle(cornerRadius: wide ? 14 : DS.Radius.group, style: .continuous)
-                    )
+                    .background { CardGround(shape: RoundedRectangle(cornerRadius: wide ? 14 : DS.Radius.group, style: .continuous)) }
                     .contentShape(RoundedRectangle(cornerRadius: wide ? 14 : DS.Radius.group, style: .continuous))
                 }
                 .buttonStyle(.plain)

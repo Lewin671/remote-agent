@@ -121,7 +121,7 @@ struct PendingDock<Content: View, Actions: View>: View {
             if open {
                 let count = more > 0 ? L10n.dockMore(count: Int(more)) : ""
                 let gap = !count.isEmpty && !note.text.isEmpty ? " · " : ""
-                Text("\(Text(count + gap).foregroundStyle(DS.ink2))\(Text(note.text).foregroundStyle(note.urgent ? DS.orange : DS.ink2))")
+                Text("\(Text(count + gap).foregroundStyle(DS.ink2))\(Text(note.text).foregroundStyle(note.urgent ? DS.orangeInk : DS.ink2))")
                     .font(.footnote).fixedSize(horizontal: false, vertical: true)
             } else {
                 HStack(spacing: 0) {
@@ -137,7 +137,7 @@ struct PendingDock<Content: View, Actions: View>: View {
 
     private func head(withToggle: Bool = true) -> some View {
         let dot = StatusMark(.waiting)
-        let label = Text(summaryLabel).font(.footnote.weight(.semibold)).foregroundStyle(DS.orange)
+        let label = Text(summaryLabel).font(.footnote.weight(.semibold)).foregroundStyle(DS.orangeInk)
         let toggle = Group { if withToggle { toggleText } }
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) {

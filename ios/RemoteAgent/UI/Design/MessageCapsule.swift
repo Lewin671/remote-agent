@@ -30,6 +30,26 @@ struct InkCircle: View {
     }
 }
 
+private struct ComposerGlass<S: InsettableShape>: ViewModifier {
+    let shape: S
+    @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        if width == .regular && scheme == .light {
+            // A wide screen's light theme: a white box with a 1 pt line, not glass over a white page.
+            content.background { shape.fill(DS.paper) }.overlay { shape.strokeBorder(DS.wideBoxLine, lineWidth: 1) }
+        } else {
+            content.glass(shape, interactive: false)
+        }
+    }
+}
+
+extension View {
+    /// The ground of a message box: glass, and on a wide screen in the light theme white with a thin line.
+    func composerGlass<S: InsettableShape>(_ shape: S) -> some View { modifier(ComposerGlass(shape: shape)) }
+}
+
 /// ＋ at the left of the capsule, on a `fill` circle; dimmed when it can only say why nothing can be added now.
 struct PlusCircle: View {
     var dimmed = false
@@ -196,7 +216,7 @@ struct MessageCapsule<Tray: View, Top: View, Plus: View, Trailing: View>: View {
             .padding(4)
         }
         .animation(Motion.enter(), value: heightChanges)
-        .glass(shape, interactive: false)
+        .composerGlass(shape)
         .padding(.horizontal, DS.Space.m)
         .padding(.top, 4).padding(.bottom, 8)
     }
@@ -269,7 +289,7 @@ struct MessageCard<Below: View, Accessories: View>: View {
         }
         .animation(Motion.enter(), value: text.isEmpty)
         .padding(4)
-        .glass(RoundedRectangle(cornerRadius: 22, style: .continuous), interactive: false)
+        .composerGlass(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .padding(.horizontal, DS.Space.m)
         .padding(.top, 4).padding(.bottom, 8)
     }

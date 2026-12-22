@@ -116,6 +116,7 @@ extension View {
     /// rows on `DS.raised` and hides its own ground.
     func sheetSurface() -> some View {
         scrollContentBackground(.hidden)
+            .environment(\.groupedSurface, false)
             .background(DS.gbg)
             .presentationBackground(DS.gbg)
             .presentationCornerRadius(DS.Radius.sheet)

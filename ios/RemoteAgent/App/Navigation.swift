@@ -342,7 +342,7 @@ struct MainView: View {
                     }
                 }
                 .navigationSplitViewStyle(.balanced)
-                .background(DS.gbg.ignoresSafeArea())
+                .background(DS.sidebar.ignoresSafeArea())
             } else {
                 NavigationStack(path: $nav.path) {
                     FirstLevel()

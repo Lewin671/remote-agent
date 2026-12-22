@@ -120,7 +120,10 @@ struct Notice: View {
         .padding(.leading, 14).padding(.trailing, action == nil ? 14 : 6)
         .padding(.vertical, action == nil ? 10 : 0)
         .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
-        .background(tone == .attention ? DS.orangeSoft : DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous))
+        .background {
+            let shape = RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous)
+            if tone == .attention { shape.fill(DS.orangeSoft) } else { CardGround(shape: shape) }
+        }
     }
 
     private func message(_ ink: Color) -> some View {
