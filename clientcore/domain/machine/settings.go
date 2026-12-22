@@ -63,7 +63,7 @@ func BuildIdleCloseChoices(current int32) []*corev1.IdleCloseChoiceView {
 	for _, v := range vals {
 		lbl := IdleCloseLabel(v)
 		if v == IdleCloseDefaultMinutes {
-			lbl = text.JoinLiteral(" ", lbl, text.Msg(text.KeySettingsDefault))
+			lbl = text.JoinLiteral("", lbl, text.Msg(text.KeySettingsDefault))
 		}
 		out = append(out, &corev1.IdleCloseChoiceView{
 			Minutes:  v,

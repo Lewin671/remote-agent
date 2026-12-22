@@ -151,8 +151,8 @@ func TestWindowThresholdsPastResetFootnoteAndPoolMeta(t *testing.T) {
 		UsedPercent: f64(50),
 		ResetsAtMs:  now + 2*msPerHour,
 	})
-	if agyRow.MetaText == nil || len(agyRow.MetaText.Join) != 3 || keyOf(agyRow.MetaText.Join[0]) != "Gemini 4 Argon" {
-		t.Fatalf("antigravity row expected meta_text with pool_name + reset + clock, got %+v", agyRow.MetaText)
+	if agyRow.MetaText == nil || len(agyRow.MetaText.Join) != 2 || keyOf(agyRow.MetaText.Join[0]) != text.KeyQuotaResetsInHrMin {
+		t.Fatalf("antigravity row expected meta_text with reset + clock only, got %+v", agyRow.MetaText)
 	}
 }
 

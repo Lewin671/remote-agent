@@ -848,7 +848,6 @@ public enum L10n {
     public static func quotaLeft(value: String, locale: String = MessageLocale.current) -> String { f("quota_left", locale, [value]) }
     public static func quotaMin(count: Int, locale: String = MessageLocale.current) -> String { f("quota_min", locale, [Int64(count)]) }
     public static func quotaNamedDays(count: Int, name: String, locale: String = MessageLocale.current) -> String { f("quota_named_days", locale, [Int64(count), name]) }
-    public static func quotaNamedHours(count: Int, name: String, locale: String = MessageLocale.current) -> String { f("quota_named_hours", locale, [Int64(count), name]) }
     public static func quotaNoDataReceivedForThisQuota(locale: String = MessageLocale.current) -> String { f("quota_no_data_received_for_this_quota", locale) }
     public static func quotaOldHours(count: Int, locale: String = MessageLocale.current) -> String { f("quota_old_hours", locale, [Int64(count)]) }
     public static func quotaOldMinutes(count: Int, locale: String = MessageLocale.current) -> String { f("quota_old_minutes", locale, [Int64(count)]) }
@@ -1435,7 +1434,6 @@ public enum L10n {
     public static func sessionNewMessages(count: Int, locale: String = MessageLocale.current) -> String { f("session_new_messages", locale, [Int64(count)]) }
     public static func sessionNoEffort(locale: String = MessageLocale.current) -> String { f("session_no_effort", locale) }
     public static func sessionNoEffortAdjustment(model: String, locale: String = MessageLocale.current) -> String { f("session_no_effort_adjustment", locale, [model]) }
-    public static func sessionNotRunning(locale: String = MessageLocale.current) -> String { f("session_not_running", locale) }
     public static func sessionNotifyReceipt(locale: String = MessageLocale.current) -> String { f("session_notify_receipt", locale) }
     public static func sessionNotifyReceiptExpand(locale: String = MessageLocale.current) -> String { f("session_notify_receipt_expand", locale) }
     public static func sessionOfflineNote(lastSeen: String, locale: String = MessageLocale.current) -> String { f("session_offline_note", locale, [lastSeen]) }
@@ -1529,7 +1527,6 @@ public enum L10n {
     public static func settingsCliUnverifiedShort(locale: String = MessageLocale.current) -> String { f("settings_cli_unverified_short", locale) }
     public static func settingsClientName(locale: String = MessageLocale.current) -> String { f("settings_client_name", locale) }
     public static func settingsClientsAddClient(locale: String = MessageLocale.current) -> String { f("settings_clients_add_client", locale) }
-    public static func settingsClientsControlSessions(locale: String = MessageLocale.current) -> String { f("settings_clients_control_sessions", locale) }
     public static func settingsClientsCount(count: Int, locale: String = MessageLocale.current) -> String { f("settings_clients_count", locale, [Int64(count)]) }
     public static func settingsClientsFooterRedesign(locale: String = MessageLocale.current) -> String { f("settings_clients_footer_redesign", locale) }
     public static func settingsClientsGroupPaired(locale: String = MessageLocale.current) -> String { f("settings_clients_group_paired", locale) }
@@ -2956,7 +2953,6 @@ public enum L10nMessage {
     public static func quotaLeft(value: String) -> LocalizedMessage { .init(key: "quota_left", arguments: [.string(value)]) }
     public static func quotaMin(count: Int) -> LocalizedMessage { .init(key: "quota_min", arguments: [.integer(Int64(count))]) }
     public static func quotaNamedDays(count: Int, name: String) -> LocalizedMessage { .init(key: "quota_named_days", arguments: [.integer(Int64(count)), .string(name)]) }
-    public static func quotaNamedHours(count: Int, name: String) -> LocalizedMessage { .init(key: "quota_named_hours", arguments: [.integer(Int64(count)), .string(name)]) }
     public static func quotaNoDataReceivedForThisQuota() -> LocalizedMessage { .init(key: "quota_no_data_received_for_this_quota") }
     public static func quotaOldHours(count: Int) -> LocalizedMessage { .init(key: "quota_old_hours", arguments: [.integer(Int64(count))]) }
     public static func quotaOldMinutes(count: Int) -> LocalizedMessage { .init(key: "quota_old_minutes", arguments: [.integer(Int64(count))]) }
@@ -3543,7 +3539,6 @@ public enum L10nMessage {
     public static func sessionNewMessages(count: Int) -> LocalizedMessage { .init(key: "session_new_messages", arguments: [.integer(Int64(count))]) }
     public static func sessionNoEffort() -> LocalizedMessage { .init(key: "session_no_effort") }
     public static func sessionNoEffortAdjustment(model: String) -> LocalizedMessage { .init(key: "session_no_effort_adjustment", arguments: [.string(model)]) }
-    public static func sessionNotRunning() -> LocalizedMessage { .init(key: "session_not_running") }
     public static func sessionNotifyReceipt() -> LocalizedMessage { .init(key: "session_notify_receipt") }
     public static func sessionNotifyReceiptExpand() -> LocalizedMessage { .init(key: "session_notify_receipt_expand") }
     public static func sessionOfflineNote(lastSeen: String) -> LocalizedMessage { .init(key: "session_offline_note", arguments: [.string(lastSeen)]) }
@@ -3637,7 +3632,6 @@ public enum L10nMessage {
     public static func settingsCliUnverifiedShort() -> LocalizedMessage { .init(key: "settings_cli_unverified_short") }
     public static func settingsClientName() -> LocalizedMessage { .init(key: "settings_client_name") }
     public static func settingsClientsAddClient() -> LocalizedMessage { .init(key: "settings_clients_add_client") }
-    public static func settingsClientsControlSessions() -> LocalizedMessage { .init(key: "settings_clients_control_sessions") }
     public static func settingsClientsCount(count: Int) -> LocalizedMessage { .init(key: "settings_clients_count", arguments: [.integer(Int64(count))]) }
     public static func settingsClientsFooterRedesign() -> LocalizedMessage { .init(key: "settings_clients_footer_redesign") }
     public static func settingsClientsGroupPaired() -> LocalizedMessage { .init(key: "settings_clients_group_paired") }
@@ -4725,12 +4719,12 @@ session.forking,session.go_terminal,session.history_unreadable,session.interrupt
 session.interrupted,session.ios_collapsed,session.ios_connect_read,session.ios_expand,session.ios_latest
 session.ios_message_text,session.ios_reasoning,session.ios_select_text,session.ios_select_text_hint
 session.ios_title_field,session.ios_your_message,session.latest,session.load_earlier_messages,session.loading_earlier
-session.model_locked,session.no_effort,session.not_running,session.notify_receipt,session.notify_receipt_expand
-session.only_current,session.opening_slow,session.origin_elsewhere,session.origin_other,session.other_session
-session.reading_models,session.rename,session.rename_title,session.reply_moves,session.resume,session.resuming
-session.schedule_send,session.settings,session.skeleton,session.split,session.switch_after_turn,session.switch_connected
-session.switch_idle,session.terminal,session.thinking,session.title,session.title_label,session.try_again
-session.update_computer,session.usage_entry_empty_hint,session.usage_entry_no_data,session.usage_entry_offline_none
+session.model_locked,session.no_effort,session.notify_receipt,session.notify_receipt_expand,session.only_current
+session.opening_slow,session.origin_elsewhere,session.origin_other,session.other_session,session.reading_models
+session.rename,session.rename_title,session.reply_moves,session.resume,session.resuming,session.schedule_send
+session.settings,session.skeleton,session.split,session.switch_after_turn,session.switch_connected,session.switch_idle
+session.terminal,session.thinking,session.title,session.title_label,session.try_again,session.update_computer
+session.usage_entry_empty_hint,session.usage_entry_no_data,session.usage_entry_offline_none
 session.usage_entry_read_failed,session.usage_entry_title,session.view,settings.about,settings.account_quota
 settings.account_security_title,settings.add_device_item,settings.add_first_computer,settings.added
 settings.android_download_again,settings.android_install,settings.appearance,settings.approval_timeout
@@ -4742,16 +4736,16 @@ settings.cli_disabled_explanation,settings.cli_enable_on_computer,settings.cli_i
 settings.cli_new_project_defaults_footer,settings.cli_sheet_effort,settings.cli_sheet_mode,settings.cli_sheet_model
 settings.cli_switches_conflict,settings.cli_switches_footer,settings.cli_switches_keep_one
 settings.cli_switches_lease_expired_footer,settings.cli_unverified_badge,settings.cli_unverified_short
-settings.client_name,settings.clients_add_client,settings.clients_control_sessions,settings.clients_footer_redesign
-settings.clients_group_paired,settings.clients_pairing_incomplete_badge,settings.clients_pairing_incomplete_desc
-settings.clients_summary_self_only,settings.clients_title,settings.computer
-settings.computer_offline_showing_the_last_reading,settings.could_not_download_retry_later
-settings.could_not_read_the_device_list,settings.current,settings.dark,settings.default,settings.default_approval_mode
-settings.details,settings.device_id,settings.device_list_temporarily_unavailable,settings.device_not_found
-settings.empty_computers_authority_body,settings.empty_computers_title,settings.enable
-settings.enable_security_notifications,settings.exit_and_delete_local_keys,settings.how_to_enable
-settings.idle_close_off,settings.idle_close_short,settings.ios_approvals_questions_and_plans_waiting_for_you_appear_at
-settings.ios_clear_reclaimable_images,settings.ios_clears_reclaimable_originals_and_cache_unsynced_full_size_images
+settings.client_name,settings.clients_add_client,settings.clients_footer_redesign,settings.clients_group_paired
+settings.clients_pairing_incomplete_badge,settings.clients_pairing_incomplete_desc,settings.clients_summary_self_only
+settings.clients_title,settings.computer,settings.computer_offline_showing_the_last_reading
+settings.could_not_download_retry_later,settings.could_not_read_the_device_list,settings.current,settings.dark
+settings.default,settings.default_approval_mode,settings.details,settings.device_id
+settings.device_list_temporarily_unavailable,settings.device_not_found,settings.empty_computers_authority_body
+settings.empty_computers_title,settings.enable,settings.enable_security_notifications
+settings.exit_and_delete_local_keys,settings.how_to_enable,settings.idle_close_off,settings.idle_close_short
+settings.ios_approvals_questions_and_plans_waiting_for_you_appear_at,settings.ios_clear_reclaimable_images
+settings.ios_clears_reclaimable_originals_and_cache_unsynced_full_size_images
 settings.ios_computer_sessions_do_not_depend_on_alerts_unanswered_approvals
 settings.ios_connect_to_the_server_to_read_and_edit_new,settings.ios_copy_device_id,settings.ios_delete_entire_account
 settings.ios_event_projection_core,settings.ios_exit_and_delete_local_keys_from_settings
@@ -5118,7 +5112,6 @@ quota.hr=i:count
 quota.left=s:value
 quota.min=i:count
 quota.named_days=i:count,s:name
-quota.named_hours=i:count,s:name
 quota.old_hours=i:count
 quota.old_minutes=i:count
 quota.previously=s:value

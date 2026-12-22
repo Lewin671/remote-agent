@@ -44,13 +44,7 @@ import type { Remote } from "../remote";
 import { DeviceActions, useDeviceActionSucceeded } from "./DeviceManagement";
 import { RejoinButton } from "../Rejoin";
 import { applyUpdate, useUpdate } from "../update";
-import {
-  Banner,
-  NavBar,
-  Sheet,
-  Switch,
-  GlassButton,
-} from "../ui";
+import { Banner, GlassButton, NavBar, Segmented, Sheet, Switch } from "../ui";
 import { ConnCheck } from "./ConnCheck";
 import { Globe as LGlobe, Smartphone as LSmartphone, Tablet as LTablet } from "lucide-react";
 import {
@@ -624,7 +618,6 @@ export function ClientsScreenView({
       <NavBar
         onBack={onBack}
         title={l10n.t("settings.clients_title")}
-        sub={l10n.t("settings.clients_control_sessions")}
       />
       <div className="body set">
         {actionError && <div className="set-banners"><Banner kind="err">{actionError}</Banner></div>}
@@ -1102,25 +1095,18 @@ export function versionText(version: string, commit?: string): string {
 }
 
 function ThemeSeg({ value, onChange }: { value: ThemePreference; onChange: (t: ThemePreference) => void }) {
-  const choices: Array<[ThemePreference, string]> = [
-    [ThemePreference.AUTO, l10n.t("settings.theme_auto")],
-    [ThemePreference.LIGHT, l10n.t("settings.light")],
-    [ThemePreference.DARK, l10n.t("settings.dark")],
-  ];
   return (
-    <div className="seg" role="radiogroup" aria-label={l10n.t("settings.appearance")}>
-      {choices.map(([pref, label]) => (
-        <button
-          key={pref}
-          role="radio"
-          aria-checked={value === pref}
-          className={value === pref ? "on" : ""}
-          onClick={() => onChange(pref)}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      radio
+      label={l10n.t("settings.appearance")}
+      value={value}
+      onChange={onChange}
+      options={[
+        { value: ThemePreference.AUTO, label: l10n.t("settings.theme_auto") },
+        { value: ThemePreference.LIGHT, label: l10n.t("settings.light") },
+        { value: ThemePreference.DARK, label: l10n.t("settings.dark") },
+      ]}
+    />
   );
 }
 
@@ -1131,23 +1117,16 @@ function RunningSendSeg({
   value: RunningSendPreference;
   onChange: (mode: RunningSendPreference) => void;
 }) {
-  const choices: Array<[RunningSendPreference, string]> = [
-    [RunningSendPreference.STEER, l10n.t("settings.running_send_steer")],
-    [RunningSendPreference.QUEUE, l10n.t("settings.running_send_queue")],
-  ];
   return (
-    <div className="seg" role="radiogroup" aria-label={l10n.t("settings.running_send")}>
-      {choices.map(([pref, label]) => (
-        <button
-          key={pref}
-          role="radio"
-          aria-checked={value === pref}
-          className={value === pref ? "on" : ""}
-          onClick={() => onChange(pref)}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      radio
+      label={l10n.t("settings.running_send")}
+      value={value}
+      onChange={onChange}
+      options={[
+        { value: RunningSendPreference.STEER, label: l10n.t("settings.running_send_steer") },
+        { value: RunningSendPreference.QUEUE, label: l10n.t("settings.running_send_queue") },
+      ]}
+    />
   );
 }

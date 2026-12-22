@@ -381,7 +381,7 @@
   },
   {
     "key": "time.used_time",
-    "zh-CN": "{time} 使用",
+    "zh-CN": "{time}用过",
     "en": "Used {time}",
     "notes": "项目最近使用时间说明；time 为已格式化相对时间或时刻。",
     "params": {

@@ -162,7 +162,7 @@ export function SecurityPage({
               </div>
               {vm.isManager && (
                 <button
-                  className="row"
+                  className="row act"
                   disabled={!vm.canRenewNow}
                   onClick={() => host.accountSecurityAction(AccountSecurityActionKind.RENEW_LEASE)}
                 >

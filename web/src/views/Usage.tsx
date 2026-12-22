@@ -458,9 +458,6 @@ function BarAndStripsSection({
             <text className="u-yl" x={plotW} y={topPad - 4} textAnchor="end">
               {renderText(barChart?.yMaxText, locale)}
             </text>
-            <text className="u-yl" x={plotW} y={midY - 4} textAnchor="end">
-              {renderText(barChart?.yMidText, locale)}
-            </text>
           </>
         )}
         <line className="u-base" x1="0" x2={plotW} y1={barH - 0.5} y2={barH - 0.5} />

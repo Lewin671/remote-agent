@@ -509,23 +509,14 @@ function PopupDock({
   frame: Frame;
   onTerminal: () => void;
 }) {
-  const qCls = "q mono";
-  const title = renderText(popup.popupTitle) || renderText(dock.title);
   const hint = renderText(popup.hint);
   return (
     <Pending
       frame={frame}
       label={i18n.t("list_state.popup")}
-      brief={title}
+      brief=""
       meta={metaOf(frame.more > 0 && i18n.t("dock.more", { count: frame.more }), renderText(dock.meta))}
-      body={
-        title ? (
-          <>
-            <div className={qCls}>{title}</div>
-            {hint && <div className="y">{formatTrustHint(hint)}</div>}
-          </>
-        ) : undefined
-      }
+      body={hint ? <div className="y">{formatTrustHint(hint)}</div> : undefined}
       actions={
         <div className="btns">
           <button className="btn pri" disabled={!popup.canGoTerminal} onClick={onTerminal}>

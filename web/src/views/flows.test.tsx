@@ -1525,7 +1525,7 @@ it("shows and saves the machine's idle close setting, including a value outside 
   await waitForDom(() => expect(button(/^空闲自动结束会话/)?.textContent).toBe("空闲自动结束会话90 分钟"));
   await click(button(/^空闲自动结束会话/));
   const items = () => [...document.querySelectorAll<HTMLButtonElement>(".sheet .list .mi")];
-  expect(items().map((b) => b.textContent)).toEqual([message("common.close", {}, "zh-CN"), "1 小时", "90 分钟", "2 小时", "6 小时 （默认）", "12 小时", "24 小时"]);
+  expect(items().map((b) => b.textContent)).toEqual([message("common.close", {}, "zh-CN"), "1 小时", "90 分钟", "2 小时", "6 小时（默认）", "12 小时", "24 小时"]);
   expect(items().filter((b) => b.querySelector(".ck")).map((b) => b.textContent)).toEqual(["90 分钟"]);
   expect(document.querySelector(".sheet .hint")?.textContent).toContain("随时可以恢复，聊天记录都在");
   await click(button(message("common.close", {}, "zh-CN"), document));
@@ -1533,7 +1533,7 @@ it("shows and saves the machine's idle close setting, including a value outside 
   expect((r as unknown as { saved: { idleCloseMinutes: number } }).saved.idleCloseMinutes).toBe(-1);
   await click(button(/^空闲自动结束会话/));
   // Off now: the custom value is gone from the list and 关闭 is checked.
-  expect(items().map((b) => b.textContent)).toEqual([message("common.close", {}, "zh-CN"), "1 小时", "2 小时", "6 小时 （默认）", "12 小时", "24 小时"]);
+  expect(items().map((b) => b.textContent)).toEqual([message("common.close", {}, "zh-CN"), "1 小时", "2 小时", "6 小时（默认）", "12 小时", "24 小时"]);
   expect(items().filter((b) => b.querySelector(".ck")).map((b) => b.textContent)).toEqual([message("common.close", {}, "zh-CN")]);
   await click(button("12 小时", document));
   await waitForDom(() => expect(button(/^空闲自动结束会话/)?.textContent).toBe("空闲自动结束会话12 小时"));

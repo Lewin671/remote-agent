@@ -229,7 +229,7 @@ function Curve({ chart, tone, stale, reduced, moving, onScrub, onClearScrub, onS
 }
 
 const usageIcon = (agent: Agent, hasSession: boolean) => (
-  <span className={hasSession && agent !== Agent.UNSPECIFIED ? "ms-ic" : "ms-ic pr"} aria-hidden="true">
+  <span className="ms-ic" aria-hidden="true">
     {hasSession && agent !== Agent.UNSPECIFIED ? <AgentMark agent={agent} named /> : <TerminalIcon />}
   </span>
 );
@@ -328,8 +328,8 @@ function Ranking({ vm, stale, go }: { vm: MachineStatusViewModel; stale: boolean
           </>
         );
         return (
-          <li key={row.id} className={`ms-u${i === 0 && !stale ? " top" : ""}`}>
-            {top.selectedTab === MachineUsageTab.SESSIONS && row.sessionId ? <button type="button" className="ms-u" onClick={() => go("s/" + encodeURIComponent(row.sessionId))}>{body}</button> : body}
+          <li key={row.id} className={i === 0 && !stale ? "top" : undefined}>
+            {top.selectedTab === MachineUsageTab.SESSIONS && row.sessionId ? <button type="button" className="ms-u" onClick={() => go("s/" + encodeURIComponent(row.sessionId))}>{body}</button> : <div className="ms-u">{body}</div>}
           </li>
         );
       })}

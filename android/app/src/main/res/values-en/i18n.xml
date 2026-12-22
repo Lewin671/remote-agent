@@ -953,10 +953,6 @@
         <item quantity="one">"%2$s · %1$d day"</item>
         <item quantity="other">"%2$s · %1$d days"</item>
     </plurals>
-    <plurals name="quota_named_hours">
-        <item quantity="one">"%2$s · %1$d hr"</item>
-        <item quantity="other">"%2$s · %1$d hr"</item>
-    </plurals>
     <string name="quota_no_data_received_for_this_quota" formatted="false">"No data received for this quota"</string>
     <plurals name="quota_old_hours">
         <item quantity="one">"Data from %1$d hour ago; may have changed"</item>
@@ -1070,7 +1066,7 @@
     <string name="schedule_android_unknown_time" formatted="false">"Unknown time"</string>
     <string name="schedule_android_unread" formatted="false">"Unread"</string>
     <string name="schedule_android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks" formatted="false">"Update remote-agent on this computer to manage scheduled tasks"</string>
-    <string name="schedule_attention_resume">"%1$s. Resuming or rescheduling starts at the next automatic time and does not resend the last message."</string>
+    <string name="schedule_attention_resume">"%1$s. Resuming starts from the next run and does not resend the last message."</string>
     <string name="schedule_attention_uncertain">"%1$s. Continuing may repeat the last message. Open the run records to verify first."</string>
     <string name="schedule_background_timeout" formatted="false">"Timed out waiting for background commands to finish"</string>
     <string name="schedule_background_timeout_compact" formatted="false">"Background command timed out"</string>
@@ -1147,7 +1143,7 @@
     <string name="schedule_ios_attention_once">"%1$s. Run an extra time now, or change the time to reschedule."</string>
     <string name="schedule_ios_choose_a_valid_iana_time_zone" formatted="false">"Choose a valid IANA time zone"</string>
     <string name="schedule_ios_enter_a_valid_interval" formatted="false">"Enter a valid interval"</string>
-    <string name="schedule_ios_takeover_notice">"%1$s Continuing takes over the task and runs it with the permissions shown."</string>
+    <string name="schedule_ios_takeover_notice">"%1$s Resuming takes over the task and runs it with the permissions below."</string>
     <string name="schedule_ios_task_details" formatted="false">"Task details"</string>
     <string name="schedule_jitter_hint" formatted="false">"Starts at a random time within this window after the set time"</string>
     <string name="schedule_jitter_label" formatted="false">"Random delay"</string>
@@ -1204,7 +1200,7 @@
     <string name="schedule_not_connected_showing_the_previous_state" formatted="false">"Not connected. Showing the previous state."</string>
     <string name="schedule_notified_you" formatted="false">"Notified you"</string>
     <string name="schedule_notify_on_completion" formatted="false">"Notify on completion"</string>
-    <string name="schedule_notify_on_completion_by_default_when_off_only_the" formatted="false">" Notify on completion by default. When off, only the agent can send notifications."</string>
+    <string name="schedule_notify_on_completion_by_default_when_off_only_the" formatted="false">"You are notified only when the agent chooses to."</string>
     <string name="schedule_offline_machines_notice">"%1$s not connected; showing previous state"</string>
     <string name="schedule_once_at">"%1$s, once"</string>
     <string name="schedule_once_schedules" formatted="false">"Once"</string>
@@ -1583,7 +1579,7 @@
     <string name="session_end_note">"%1$s on %2$s will close. History is kept, and you can resume later."</string>
     <string name="session_end_title" formatted="false">"End this session?"</string>
     <string name="session_ended" formatted="false">"Session ended"</string>
-    <string name="session_ended_at">"%1$sEnded"</string>
+    <string name="session_ended_at">"Ended %1$s"</string>
     <string name="session_ended_message_failed" formatted="false">"A message was not sent: session ended"</string>
     <string name="session_fork" formatted="false">"Fork session"</string>
     <string name="session_fork_after_pending" formatted="false">"Available after pending items are handled"</string>
@@ -1630,7 +1626,6 @@
     </plurals>
     <string name="session_no_effort" formatted="false">"No reasoning effort"</string>
     <string name="session_no_effort_adjustment">"%1$s has no adjustable reasoning effort"</string>
-    <string name="session_not_running" formatted="false">"Nothing is running"</string>
     <string name="session_notify_receipt" formatted="false">"Notified you"</string>
     <string name="session_notify_receipt_expand" formatted="false">"Notified you, expand"</string>
     <string name="session_offline_note">"%1$sThe computer may be asleep, offline, or remote-agent may not be running. Sessions may still be running there. This page updates automatically after reconnecting; only history is available now."</string>
@@ -1792,9 +1787,8 @@
     <string name="settings_cli_unverified_short" formatted="false">"Unverified"</string>
     <string name="settings_client_name" formatted="false">"Client name"</string>
     <string name="settings_clients_add_client" formatted="false">"Add client"</string>
-    <string name="settings_clients_control_sessions" formatted="false">"Clients · Control sessions"</string>
     <string name="settings_clients_count">"%1$d"</string>
-    <string name="settings_clients_footer_redesign" formatted="false">"Times on the right show last use, not active viewing. Tap this device to rename it; computers are managed on Settings home."</string>
+    <string name="settings_clients_footer_redesign" formatted="false">"The time shown is when each client was last used."</string>
     <string name="settings_clients_group_paired" formatted="false">"Paired clients"</string>
     <string name="settings_clients_pairing_incomplete_badge" formatted="false">"Pending"</string>
     <string name="settings_clients_pairing_incomplete_desc" formatted="false">"Waiting for pattern verification and approval"</string>
@@ -1820,7 +1814,7 @@
     <string name="settings_empty_computers_member_body">"Open Settings › Add device on the managing client (%1$s) to add a computer."</string>
     <string name="settings_empty_computers_title" formatted="false">"No computers yet"</string>
     <string name="settings_enable" formatted="false">"Enable"</string>
-    <string name="settings_enable_security_notifications" formatted="false">"Enable security notifications"</string>
+    <string name="settings_enable_security_notifications" formatted="false">"Turn on"</string>
     <string name="settings_exit_and_delete_local_keys" formatted="false">"Exit and delete local keys…"</string>
     <string name="settings_follow_configuration">"Follow %1$s configuration"</string>
     <string name="settings_header_subtitle_pair">"%1$s · %2$s"</string>
@@ -1858,7 +1852,7 @@
     <string name="settings_notifications_group_privacy" formatted="false">"Lock screen &amp; privacy"</string>
     <string name="settings_notifications_on_this_client" formatted="false">"Notifications on this client"</string>
     <string name="settings_notifications_scheduled_results_desc" formatted="false">"Notify when a scheduled task produces an actionable result"</string>
-    <string name="settings_notifications_security_footer" formatted="false">"Security notifications such as management takeover requests stay enabled regardless of these switches."</string>
+    <string name="settings_notifications_security_footer" formatted="false">"Security alerts, such as requests to recover control, are sent regardless of these switches."</string>
     <string name="settings_notifications_show_content_desc" formatted="false">"When off, notifications show generic text without command details"</string>
     <string name="settings_notifications_show_content_title" formatted="false">"Show details and approve in notifications"</string>
     <string name="settings_notifications_subtitle" formatted="false">"Applies only to this device"</string>

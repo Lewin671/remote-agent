@@ -203,83 +203,85 @@ export function PendingTray({
                         <span>{statusLine}</span>
                       </span>
                     )}
-                    {it.canPromote && (
-                      <button
-                        type="button"
-                        className="pchip pri"
-                        disabled={it.promoteDisabled}
-                        onPointerDown={keepFocus}
-                        onClick={() => onPromoteItem(id)}
-                      >
-                        {i18n.t("queue.send_now")}
-                      </button>
-                    )}
-                    {it.canResume && (
-                      <button
-                        type="button"
-                        className="pchip pri"
-                        disabled={it.resumeDisabled}
-                        onPointerDown={keepFocus}
-                        onClick={() => onResumeItem(id)}
-                      >
-                        {i18n.t("composer.send")}
-                      </button>
-                    )}
-                    {it.canRetry && (
-                      <button
-                        type="button"
-                        className="pchip pri"
-                        disabled={it.retryDisabled}
-                        onPointerDown={keepFocus}
-                        onClick={() => onRetryItem(id)}
-                      >
-                        {i18n.t("common.retry")}
-                      </button>
-                    )}
-                    {it.canOpenTerminal && onTerminal && (
-                      <button
-                        type="button"
-                        className="pchip pri"
-                        disabled={it.openTerminalDisabled}
-                        onPointerDown={keepFocus}
-                        onClick={onTerminal}
-                      >
-                        {i18n.t("session.go_terminal")}
-                      </button>
-                    )}
-                    {showEdit && (
-                      <button
-                        type="button"
-                        className="pchip"
-                        disabled={it.restoreDisabled}
-                        onPointerDown={keepFocus}
-                        onClick={() => onRestoreItem(id)}
-                      >
-                        <Pencil />
-                        <span>{i18n.t("queue.edit")}</span>
-                      </button>
-                    )}
-                    {it.canCancel && (
-                      <button
-                        type="button"
-                        className="pplain"
-                        disabled={it.cancelDisabled}
-                        onPointerDown={keepFocus}
-                        onClick={() => onCancelItem(id)}
-                      >
-                        {i18n.t("queue.delete")}
-                      </button>
-                    )}
-                    {it.canIgnore && (
-                      <button
-                        type="button"
-                        className="pplain"
-                        onPointerDown={keepFocus}
-                        onClick={() => onIgnoreItem(id)}
-                      >
-                        {i18n.t("queue.ignore")}
-                      </button>
-                    )}
+                    <span className="pstream-acts">
+                      {it.canPromote && (
+                        <button
+                          type="button"
+                          className="pchip pri"
+                          disabled={it.promoteDisabled}
+                          onPointerDown={keepFocus}
+                          onClick={() => onPromoteItem(id)}
+                        >
+                          {i18n.t("queue.send_now")}
+                        </button>
+                      )}
+                      {it.canResume && (
+                        <button
+                          type="button"
+                          className="pchip pri"
+                          disabled={it.resumeDisabled}
+                          onPointerDown={keepFocus}
+                          onClick={() => onResumeItem(id)}
+                        >
+                          {i18n.t("composer.send")}
+                        </button>
+                      )}
+                      {it.canRetry && (
+                        <button
+                          type="button"
+                          className="pchip pri"
+                          disabled={it.retryDisabled}
+                          onPointerDown={keepFocus}
+                          onClick={() => onRetryItem(id)}
+                        >
+                          {i18n.t("common.retry")}
+                        </button>
+                      )}
+                      {it.canOpenTerminal && onTerminal && (
+                        <button
+                          type="button"
+                          className="pchip pri"
+                          disabled={it.openTerminalDisabled}
+                          onPointerDown={keepFocus}
+                          onClick={onTerminal}
+                        >
+                          {i18n.t("session.go_terminal")}
+                        </button>
+                      )}
+                      {showEdit && (
+                        <button
+                          type="button"
+                          className="pchip"
+                          disabled={it.restoreDisabled}
+                          onPointerDown={keepFocus}
+                          onClick={() => onRestoreItem(id)}
+                        >
+                          <Pencil />
+                          <span>{i18n.t("queue.edit")}</span>
+                        </button>
+                      )}
+                      {it.canCancel && (
+                        <button
+                          type="button"
+                          className="pplain"
+                          disabled={it.cancelDisabled}
+                          onPointerDown={keepFocus}
+                          onClick={() => onCancelItem(id)}
+                        >
+                          {i18n.t("queue.delete")}
+                        </button>
+                      )}
+                      {it.canIgnore && (
+                        <button
+                          type="button"
+                          className="pplain"
+                          onPointerDown={keepFocus}
+                          onClick={() => onIgnoreItem(id)}
+                        >
+                          {i18n.t("queue.ignore")}
+                        </button>
+                      )}
+                    </span>
                   </div>
                 </div>
               );

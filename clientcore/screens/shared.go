@@ -189,7 +189,6 @@ func buildConnectionStatus(st *State) *corev1.ConnectionStatusView {
 	case lists.ConnConnected:
 		view.State = corev1.ConnState_CONN_STATE_CONNECTED
 		view.BadgeText = text.Msg(text.KeyConnectionConnected)
-		view.SidebarBadgeText = text.Msg(text.KeyConnectionConnected)
 		if !st.LivePushConnected {
 			if !text.IsEmpty(connReasonTxt) {
 				view.DetailText = text.Msg(text.KeyConnectionLivePushIsNotConnectedSessionChangesMayBe, text.ArgText("value", connReasonTxt))
@@ -207,6 +206,7 @@ func buildConnectionStatus(st *State) *corev1.ConnectionStatusView {
 	case lists.ConnOffline:
 		view.State = corev1.ConnState_CONN_STATE_OFFLINE
 		view.BadgeText = text.Msg(text.KeyConnectionUnreachable)
+		view.SidebarBadgeText = text.Msg(text.KeyConnectionNoServer)
 		if !text.IsEmpty(connReasonTxt) {
 			view.DetailText = text.Msg(text.KeyConnectionServerDetails, text.ArgText("reason", connReasonTxt))
 		} else {
@@ -215,6 +215,7 @@ func buildConnectionStatus(st *State) *corev1.ConnectionStatusView {
 	case lists.ConnNoNetwork:
 		view.State = corev1.ConnState_CONN_STATE_NO_NETWORK
 		view.BadgeText = text.Msg(text.KeyConnectionUnavailable)
+		view.SidebarBadgeText = text.Msg(text.KeyConnectionNoNetwork)
 		view.DetailText = text.Msg(text.KeyConnectionThisDeviceHasNoNetworkItWillReconnectWhen)
 	default:
 		view.State = corev1.ConnState_CONN_STATE_CONNECTING
@@ -392,7 +393,8 @@ func projectSubtitleText(p *lists.ProjectSummary, cal lists.Calendar, includeAct
 	}
 	if p.AllOffline {
 		parts = append(parts, text.Msg(text.KeyProjectsComputerOffline))
-	} else if p.UpdatedMs > 0 {
+	} else if len(parts) == 0 && p.UpdatedMs > 0 {
+		// A project with work going on is obviously in use; the time only says something once it is quiet.
 		rel := formatRelativeTime(p.UpdatedMs, cal)
 		if !text.IsEmpty(rel) {
 			parts = append(parts, text.Msg(text.KeyTimeUsedTime, text.ArgText("time", rel)))

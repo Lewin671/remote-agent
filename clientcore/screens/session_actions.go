@@ -371,28 +371,24 @@ func buildSessionBottomCard(
 	}
 
 	out.Title = text.Msg(text.KeySessionEnded)
-	var endedPart, notePart *corev1.Text
-	if header.EndedAtMs > 0 {
-		endedPart = text.Msg(text.KeySessionEndedAt, text.ArgTimestamp("time", header.EndedAtMs, corev1.TimestampStyle_TIMESTAMP_STYLE_DATE_TIME))
-	}
+	// When it ended is the line the timeline closes with, right above this card.
 	machineDisplay := lists.MachineName(lm, "")
 	switch {
 	case in.AccountControlLost || in.Removed:
-		notePart = text.Msg(text.KeyErrorsRemoteControlExpiredControlAndNewUploadsArePaused)
+		out.Body = text.Msg(text.KeyErrorsRemoteControlExpiredControlAndNewUploadsArePaused)
 	case header.ProtocolMismatch:
-		notePart = header.ProtocolMismatchText
+		out.Body = header.ProtocolMismatchText
 	case unlinked || (in.Conn != lists.ConnConnected && !st.DisplayGrace):
-		notePart = text.Msg(text.KeySessionConnectResume)
+		out.Body = text.Msg(text.KeySessionConnectResume)
 	case !header.ComputerOnline && header.ComputerReachability != corev1.ComputerReachability_COMPUTER_REACHABILITY_UNKNOWN:
 		if machineDisplay != "" {
-			notePart = text.Msg(text.KeySessionOfflineResume, text.Str("name", machineDisplay))
+			out.Body = text.Msg(text.KeySessionOfflineResume, text.Str("name", machineDisplay))
 		} else {
-			notePart = text.Msg(text.KeyProjectsComputerOffline)
+			out.Body = text.Msg(text.KeyProjectsComputerOffline)
 		}
 	case machineDisplay != "":
-		notePart = text.Msg(text.KeySessionResumeNote, text.Str("name", machineDisplay))
+		out.Body = text.Msg(text.KeySessionResumeNote, text.Str("name", machineDisplay))
 	}
-	out.Body = text.JoinLiteral(" ", endedPart, notePart)
 
 	onlineReady := machineOnlineReady(in.Conn, st.DisplayGrace, header.ComputerOnline, header.ComputerUnlinked, header.ProtocolMismatch, in.AccountControlLost, in.Removed)
 	resumeBlocked := resumeCmd != nil && (resumeCmd.Expired || (resumeCmd.Frozen && !resumeCmd.CanAbandon))
@@ -591,13 +587,14 @@ func buildSessionMenuItems(
 				Busy:    true,
 				Danger:  true,
 			})
-		} else {
+		} else if header.Status != corev1.SessionDisplayStatus_SESSION_DISPLAY_STATUS_IDLE {
+			// Nothing to interrupt in an idle session. While its state is still
+			// being read, or it cannot be reached yet, the item stays, disabled.
 			items = append(items, &corev1.SessionMenuItemView{
-				Kind:     corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_INTERRUPT,
-				Group:    1,
-				Label:    text.Msg(text.KeySessionInterruptTurn),
-				NoteText: text.Msg(text.KeySessionNotRunning),
-				Enabled:  false,
+				Kind:    corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_INTERRUPT,
+				Group:   1,
+				Label:   text.Msg(text.KeySessionInterruptTurn),
+				Enabled: false,
 			})
 		}
 	}
