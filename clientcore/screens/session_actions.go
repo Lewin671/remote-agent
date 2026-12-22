@@ -808,9 +808,9 @@ func modeNoteText(caps lists.AgentCapabilities, mode v1.ApprovalMode) *corev1.Te
 		if agent == v1.Agent_AGENT_ANTIGRAVITY {
 			return text.Msg(text.KeyModesAgyPlanDesc)
 		}
-		return text.Msg(text.KeyModesAskGenericDesc)
+		return text.Msg(text.KeyModesPlanDesc)
 	case v1.ApprovalMode_APPROVAL_MODE_FULL_ACCESS:
-		return text.Msg(text.KeyModesAutoDesc, text.Str("agent", caps.Name))
+		return text.Msg(text.KeyModesFullDesc)
 	default:
 		return nil
 	}

@@ -654,7 +654,6 @@ public enum L10n {
     public static func modesAgyPlanDesc(locale: String = MessageLocale.current) -> String { f("modes_agy_plan_desc", locale) }
     public static func modesAsk(locale: String = MessageLocale.current) -> String { f("modes_ask", locale) }
     public static func modesAskDesc(locale: String = MessageLocale.current) -> String { f("modes_ask_desc", locale) }
-    public static func modesAskGenericDesc(locale: String = MessageLocale.current) -> String { f("modes_ask_generic_desc", locale) }
     public static func modesAuto(locale: String = MessageLocale.current) -> String { f("modes_auto", locale) }
     public static func modesAutoDesc(agent: String, locale: String = MessageLocale.current) -> String { f("modes_auto_desc", locale, [agent]) }
     public static func modesCurrentTerminal(mode: String, locale: String = MessageLocale.current) -> String { f("modes_current_terminal", locale, [mode]) }
@@ -663,12 +662,14 @@ public enum L10n {
     public static func modesDefaultVaries(mode: String, locale: String = MessageLocale.current) -> String { f("modes_default_varies", locale, [mode]) }
     public static func modesFullAccess(locale: String = MessageLocale.current) -> String { f("modes_full_access", locale) }
     public static func modesFullCurrentNote(locale: String = MessageLocale.current) -> String { f("modes_full_current_note", locale) }
+    public static func modesFullDesc(locale: String = MessageLocale.current) -> String { f("modes_full_desc", locale) }
     public static func modesFullNewNote(locale: String = MessageLocale.current) -> String { f("modes_full_new_note", locale) }
     public static func modesFullTitle(locale: String = MessageLocale.current) -> String { f("modes_full_title", locale) }
     public static func modesLockedNote(locale: String = MessageLocale.current) -> String { f("modes_locked_note", locale) }
     public static func modesModelNoAuto(locale: String = MessageLocale.current) -> String { f("modes_model_no_auto", locale) }
     public static func modesPermissionNotice(locale: String = MessageLocale.current) -> String { f("modes_permission_notice", locale) }
     public static func modesPlan(locale: String = MessageLocale.current) -> String { f("modes_plan", locale) }
+    public static func modesPlanDesc(locale: String = MessageLocale.current) -> String { f("modes_plan_desc", locale) }
     public static func modesSwitch(locale: String = MessageLocale.current) -> String { f("modes_switch", locale) }
     public static func modesSwitchFailed(reason: String, locale: String = MessageLocale.current) -> String { f("modes_switch_failed", locale, [reason]) }
     public static func modesSwitching(locale: String = MessageLocale.current) -> String { f("modes_switching", locale) }
@@ -2762,7 +2763,6 @@ public enum L10nMessage {
     public static func modesAgyPlanDesc() -> LocalizedMessage { .init(key: "modes_agy_plan_desc") }
     public static func modesAsk() -> LocalizedMessage { .init(key: "modes_ask") }
     public static func modesAskDesc() -> LocalizedMessage { .init(key: "modes_ask_desc") }
-    public static func modesAskGenericDesc() -> LocalizedMessage { .init(key: "modes_ask_generic_desc") }
     public static func modesAuto() -> LocalizedMessage { .init(key: "modes_auto") }
     public static func modesAutoDesc(agent: String) -> LocalizedMessage { .init(key: "modes_auto_desc", arguments: [.string(agent)]) }
     public static func modesCurrentTerminal(mode: String) -> LocalizedMessage { .init(key: "modes_current_terminal", arguments: [.string(mode)]) }
@@ -2771,12 +2771,14 @@ public enum L10nMessage {
     public static func modesDefaultVaries(mode: String) -> LocalizedMessage { .init(key: "modes_default_varies", arguments: [.string(mode)]) }
     public static func modesFullAccess() -> LocalizedMessage { .init(key: "modes_full_access") }
     public static func modesFullCurrentNote() -> LocalizedMessage { .init(key: "modes_full_current_note") }
+    public static func modesFullDesc() -> LocalizedMessage { .init(key: "modes_full_desc") }
     public static func modesFullNewNote() -> LocalizedMessage { .init(key: "modes_full_new_note") }
     public static func modesFullTitle() -> LocalizedMessage { .init(key: "modes_full_title") }
     public static func modesLockedNote() -> LocalizedMessage { .init(key: "modes_locked_note") }
     public static func modesModelNoAuto() -> LocalizedMessage { .init(key: "modes_model_no_auto") }
     public static func modesPermissionNotice() -> LocalizedMessage { .init(key: "modes_permission_notice") }
     public static func modesPlan() -> LocalizedMessage { .init(key: "modes_plan") }
+    public static func modesPlanDesc() -> LocalizedMessage { .init(key: "modes_plan_desc") }
     public static func modesSwitch() -> LocalizedMessage { .init(key: "modes_switch") }
     public static func modesSwitchFailed(reason: String) -> LocalizedMessage { .init(key: "modes_switch_failed", arguments: [.string(reason)]) }
     public static func modesSwitching() -> LocalizedMessage { .init(key: "modes_switching") }
@@ -4503,37 +4505,37 @@ models.orchestrator_executor_desc,models.orchestrator_executor_model,models.orch
 models.orchestrator_planner,models.orchestrator_planner_desc,models.orchestrator_planner_model
 models.orchestrator_roles_label,models.orchestrator_same_model_note,models.standard_only,models.standard_window
 models.title,models.unknown_cli,modes.account_no_auto,modes.account_unsupported,modes.agy_ask_desc,modes.agy_plan_desc
-modes.ask,modes.ask_desc,modes.ask_generic_desc,modes.auto,modes.full_access,modes.full_current_note,modes.full_new_note
-modes.full_title,modes.locked_note,modes.model_no_auto,modes.permission_notice,modes.plan,modes.switch,modes.switching
-modes.title,new_session.abandon_start,new_session.android_abandon,new_session.change_defaults,new_session.change_machine
-new_session.change_model,new_session.choose_cli,new_session.cli_picker_label,new_session.default_model
-new_session.draft_kept,new_session.enable_agent,new_session.expired_start,new_session.first_message
-new_session.follow_cli,new_session.ios_abandon,new_session.ios_attach,new_session.ios_change_computer
-new_session.ios_change_project,new_session.ios_choose_project,new_session.ios_cli_label,new_session.ios_describe
-new_session.ios_prompt_label,new_session.ios_start,new_session.ios_where,new_session.permissions,new_session.prompt
-new_session.reading_previous,new_session.reading_settings,new_session.removed_blocked,new_session.retry_save
-new_session.save_failed,new_session.saved_machine_unavailable_choose,new_session.start,new_session.swarm_placeholder
-new_session.unexpected_reply,new_session.unknown_start_retry,notifications.android_a_conversation_turn_finished
-notifications.android_a_session_needs_your_attention,notifications.android_background_push_is_disabled_in_this_build
-notifications.android_fix,notifications.android_system_notification_permission_is_disabled
-notifications.scheduled_tasks_have_new_results,notifications.the_browser_did_not_allow_notifications,projects.add_again
-projects.adding,projects.android_settings,projects.changed_elsewhere,projects.choose,projects.choose_directory
-projects.computer_offline,projects.connect_to_edit,projects.filter_show_all,projects.ios_adding,projects.ios_collapsed
-projects.ios_expanded,projects.ios_recent_ended,projects.ios_saving_settings,projects.ios_settings,projects.ios_syncing
-projects.ios_view_home,projects.load_failed,projects.manage,projects.new,projects.new_choose_directory
-projects.no_online,projects.no_online_computers,projects.no_sessions,projects.no_subdirectories,projects.others
-projects.parent_directory,projects.pin,projects.pinned,projects.reading_directory,projects.remove_action
-projects.remove_explanation,projects.remove_note,projects.removed,projects.saving_settings,projects.search
-projects.syncing,projects.unknown,projects.unpin,queue.android_scheduled,queue.cancel_all,queue.cancel_failed
-queue.canceled,queue.canceling,queue.collapse,queue.delete,queue.divider_after_turn,queue.edit,queue.edit_conflict_body
-queue.edit_conflict_merge,queue.edit_conflict_replace,queue.edit_conflict_title,queue.group_failed,queue.group_paused
-queue.group_queue,queue.group_steer,queue.group_unsure,queue.group_wait_answer,queue.ignore,queue.ios_message
-queue.other_message,queue.paused,queue.resume_failed,queue.resuming,queue.send_now,queue.status_image_wait_idle
-queue.status_steer,queue.unconfirmed_reason,queue.undo,queue.wait_terminal_draft,queue.wait_terminal_popup
-queue.wait_terminal_unrecognized,quota.agy_waiting,quota.awaiting_update,quota.exhausted_quota,quota.last_reading
-quota.no_data_received_for_this_quota,quota.quota_lookup_is_not_supported_yet,quota.quota_not_available_yet
-quota.resetting_soon,quota.third_party_models,quota.third_party_models_claude_gpt_oss,quota.unknown_time
-schedule.after_a_run_count,schedule.android_agent_notification
+modes.ask,modes.ask_desc,modes.auto,modes.full_access,modes.full_current_note,modes.full_desc,modes.full_new_note
+modes.full_title,modes.locked_note,modes.model_no_auto,modes.permission_notice,modes.plan,modes.plan_desc,modes.switch
+modes.switching,modes.title,new_session.abandon_start,new_session.android_abandon,new_session.change_defaults
+new_session.change_machine,new_session.change_model,new_session.choose_cli,new_session.cli_picker_label
+new_session.default_model,new_session.draft_kept,new_session.enable_agent,new_session.expired_start
+new_session.first_message,new_session.follow_cli,new_session.ios_abandon,new_session.ios_attach
+new_session.ios_change_computer,new_session.ios_change_project,new_session.ios_choose_project,new_session.ios_cli_label
+new_session.ios_describe,new_session.ios_prompt_label,new_session.ios_start,new_session.ios_where
+new_session.permissions,new_session.prompt,new_session.reading_previous,new_session.reading_settings
+new_session.removed_blocked,new_session.retry_save,new_session.save_failed,new_session.saved_machine_unavailable_choose
+new_session.start,new_session.swarm_placeholder,new_session.unexpected_reply,new_session.unknown_start_retry
+notifications.android_a_conversation_turn_finished,notifications.android_a_session_needs_your_attention
+notifications.android_background_push_is_disabled_in_this_build,notifications.android_fix
+notifications.android_system_notification_permission_is_disabled,notifications.scheduled_tasks_have_new_results
+notifications.the_browser_did_not_allow_notifications,projects.add_again,projects.adding,projects.android_settings
+projects.changed_elsewhere,projects.choose,projects.choose_directory,projects.computer_offline,projects.connect_to_edit
+projects.filter_show_all,projects.ios_adding,projects.ios_collapsed,projects.ios_expanded,projects.ios_recent_ended
+projects.ios_saving_settings,projects.ios_settings,projects.ios_syncing,projects.ios_view_home,projects.load_failed
+projects.manage,projects.new,projects.new_choose_directory,projects.no_online,projects.no_online_computers
+projects.no_sessions,projects.no_subdirectories,projects.others,projects.parent_directory,projects.pin,projects.pinned
+projects.reading_directory,projects.remove_action,projects.remove_explanation,projects.remove_note,projects.removed
+projects.saving_settings,projects.search,projects.syncing,projects.unknown,projects.unpin,queue.android_scheduled
+queue.cancel_all,queue.cancel_failed,queue.canceled,queue.canceling,queue.collapse,queue.delete,queue.divider_after_turn
+queue.edit,queue.edit_conflict_body,queue.edit_conflict_merge,queue.edit_conflict_replace,queue.edit_conflict_title
+queue.group_failed,queue.group_paused,queue.group_queue,queue.group_steer,queue.group_unsure,queue.group_wait_answer
+queue.ignore,queue.ios_message,queue.other_message,queue.paused,queue.resume_failed,queue.resuming,queue.send_now
+queue.status_image_wait_idle,queue.status_steer,queue.unconfirmed_reason,queue.undo,queue.wait_terminal_draft
+queue.wait_terminal_popup,queue.wait_terminal_unrecognized,quota.agy_waiting,quota.awaiting_update,quota.exhausted_quota
+quota.last_reading,quota.no_data_received_for_this_quota,quota.quota_lookup_is_not_supported_yet
+quota.quota_not_available_yet,quota.resetting_soon,quota.third_party_models,quota.third_party_models_claude_gpt_oss
+quota.unknown_time,schedule.after_a_run_count,schedule.android_agent_notification
 schedule.android_agent_notification_completion_notification,schedule.android_cannot_request_notification
 schedule.android_choose_a_project,schedule.android_choose_a_time_type
 schedule.android_computer_offline_tasks_cannot_be_edited,schedule.android_follow_conversation
