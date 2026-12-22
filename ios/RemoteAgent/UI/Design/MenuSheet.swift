@@ -117,6 +117,7 @@ extension View {
     func sheetSurface() -> some View {
         scrollContentBackground(.hidden)
             .environment(\.groupedSurface, false)
+            .environment(\.onSheetSurface, true)
             .background(DS.gbg)
             .presentationBackground(DS.gbg)
             .presentationCornerRadius(DS.Radius.sheet)

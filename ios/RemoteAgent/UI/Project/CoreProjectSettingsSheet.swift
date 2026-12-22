@@ -84,10 +84,12 @@ struct CoreProjectSettingsSheet: View {
         let modelValue = sub.isEmpty
             ? vm.modelLabel.rendered()
             : "\(vm.modelLabel.rendered()) · \(sub)"
-        if panel.machineChoices.count > 1 {
-            GRow(L10n.commonMachine(), value: vm.machineName, chevron: true) { page = .machine }
+        SheetGroup(inset: 0) {
+            if panel.machineChoices.count > 1 {
+                GRow(L10n.commonMachine(), value: vm.machineName, chevron: true) { page = .machine }
+            }
+            GRow(L10n.modelsTitle(), value: modelValue, chevron: true) { page = .model }
         }
-        GRow(L10n.modelsTitle(), value: modelValue, chevron: true) { page = .model }
     }
 
     @ViewBuilder private func machinesPage(
@@ -104,7 +106,7 @@ struct CoreProjectSettingsSheet: View {
         )
         if let blocked { Banner(blocked).padding(.bottom, 10) }
         ScrollView {
-            VStack(spacing: 0) {
+            SheetGroup {
                 ForEach(Array(panel.machineChoices.enumerated()), id: \.element.machineID) { idx, choice in
                     let note = choice.note.rendered()
                     ListItem(

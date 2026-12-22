@@ -131,6 +131,7 @@ struct ScheduleTimingContent: View {
                 }.padding(.horizontal, 16).padding(.vertical, 12)
             }
             .background(DS.gbg.ignoresSafeArea())
+            .environment(\.onSheetSurface, true)
             .navigationTitle(L10n.scheduleWhen()).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button(L10n.commonCancel()) { if !busy { onCancel() } }.disabled(busy) }
@@ -265,8 +266,11 @@ struct ScheduleTimingContent: View {
                     if converted { untilDirty = false }
                     pickingZone = false
                 }
+                .listRowBackground(DS.raised).listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: 0, leading: 14, bottom: 0, trailing: 14))
             }
             .listStyle(.plain).searchable(text: $zoneSearch)
+            .scrollContentBackground(.hidden).background(DS.gbg)
             .navigationTitle(L10n.scheduleTimeZone()).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarLeading) { Button(L10n.commonClose()) { pickingZone = false } } }
         }

@@ -96,6 +96,7 @@ struct ScheduleConfigSheet: View {
                 }.padding(.horizontal, 16).padding(.vertical, 12)
             }
             .background(DS.gbg.ignoresSafeArea())
+            .environment(\.onSheetSurface, true)
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {

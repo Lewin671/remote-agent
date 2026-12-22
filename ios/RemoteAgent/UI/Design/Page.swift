@@ -37,17 +37,21 @@ extension EnvironmentValues {
         get { self[GroupedSurfaceKey.self] }
         set { self[GroupedSurfaceKey.self] = newValue }
     }
+
+    /// Drawn on a bottom sheet's grey: its cards are the raised white (`raised`), not `gbg` on `gbg`.
+    @Entry var onSheetSurface = false
 }
 
 /// The ground of a card: `lift` on a page of grouped lists, `gbg` anywhere else.
 struct CardGround<S: InsettableShape>: View {
     let shape: S
     @Environment(\.groupedSurface) private var grouped
+    @Environment(\.onSheetSurface) private var onSheet
     @Environment(\.horizontalSizeClass) private var width
 
     var body: some View {
         // On a wide screen a white card on the light page also has a hairline.
-        shape.fill(grouped ? DS.lift : DS.gbg)
+        shape.fill(grouped ? DS.lift : onSheet ? DS.raised : DS.gbg)
             .overlay { if grouped && width == .regular { shape.strokeBorder(DS.wideCardRim, lineWidth: 0.5) } }
     }
 }

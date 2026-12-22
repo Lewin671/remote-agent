@@ -483,12 +483,23 @@ private struct HomeScopeSheet: View {
                 CoreProjectRow(row: pr, action: { choose(pr.key) }) { check(current) }
                     .accessibilityAddTraits(current ? .isSelected : [])
             }
-            LinkButton(L10n.homeManageProjects(), chevron: true) {
-                onClose()
-                nav.open(.manageProjects)
+            // One white row of its own: blue words, › at the end.
+            SheetGroup {
+                Button {
+                    onClose()
+                    nav.open(.manageProjects)
+                } label: {
+                    HStack {
+                        Text(L10n.homeManageProjects()).font(.body).foregroundStyle(DS.blue)
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(DS.ink3).accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, 2)
+                    .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(RowPressStyle())
             }
-            .font(.body)
-            .padding(.leading, 40)
         }
     }
 

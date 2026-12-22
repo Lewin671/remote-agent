@@ -119,13 +119,18 @@ extension EnvironmentValues {
 /// A list of choices in a bottom sheet (design-system §6 「弹层与对话框」): a white (`raised`) card of radius 18 on the sheet's grey, a hairline between rows.
 struct SheetGroup<Content: View>: View {
     private let content: Content
+    private let inset: CGFloat
 
-    init(@ViewBuilder content: () -> Content) { self.content = content() }
+    /// `inset`: what the rows keep from the card's edge themselves (a `GRow` has its own 14, a `ListItem` none).
+    init(inset: CGFloat = 12, @ViewBuilder content: () -> Content) {
+        self.inset = inset
+        self.content = content()
+    }
 
     var body: some View {
         VStack(spacing: 0) { content }
             .environment(\.inSheetGroup, true)
-            .padding(.horizontal, 12)
+            .padding(.horizontal, inset)
             .background(DS.raised, in: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous))
             .padding(.bottom, 12)
     }
