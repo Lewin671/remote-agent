@@ -144,7 +144,7 @@ struct ApprovalDecision: View {
                     .disabled(sendingDeny)
                     .focused($reasonFocus)
                     .padding(.horizontal, 14).padding(.vertical, 13)
-                    .background(Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: DS.Radius.command, style: .continuous))
+                    .background(DS.fill, in: RoundedRectangle(cornerRadius: DS.Radius.command, style: .continuous))
                     .padding(.bottom, 12)
                     .accessibilityLabel(L10n.approvalDenialReason())
                     .onAppear { reasonFocus = true }
@@ -158,6 +158,7 @@ struct ApprovalDecision: View {
                     .font(.footnote)
                     .foregroundStyle(DS.red)
                     .padding(.top, 10)
+                    .cardText()
             }
             if actions.showAlwaysAllow && !denying && !target.alwaysLabel.isEmpty {
                 LinkButton(target.alwaysLabel) { decide(true, always: true) }
@@ -177,21 +178,21 @@ struct ApprovalDecision: View {
         if denying {
             let denyLabel = sendingDeny ? L10n.approvalDenying() : (failedDeny ? L10n.approvalRetryDeny() : L10n.approvalDeny())
             Button(L10n.commonCancel()) { setDenying(false) }
-                .buttonStyle(.darkCard())
+                .buttonStyle(.waitingCard())
                 .disabled(sendingDeny)
             Button(denyLabel) { decide(false, message: context.sessionStore.reason(target.approvalId)) }
-                .buttonStyle(.darkCard(primary: true))
+                .buttonStyle(.waitingCard(primary: true))
                 .disabled(!actions.denySubmitEnabled)
         } else {
-            Button(L10n.approvalDeny()) { setDenying(true) }.buttonStyle(.darkCard()).disabled(locked)
+            Button(L10n.approvalDeny()) { setDenying(true) }.buttonStyle(.waitingCard()).disabled(locked)
             if actions.showFullCommand {
-                Button(L10n.approvalFullCommand(), action: onFull).buttonStyle(.darkCard(primary: true))
+                Button(L10n.approvalFullCommand(), action: onFull).buttonStyle(.waitingCard(primary: true))
             } else if actions.needScrollToView {
                 Button(L10n.approvalScrollToView(), action: onScrollToBottom)
-                    .buttonStyle(.darkCard(primary: true))
+                    .buttonStyle(.waitingCard(primary: true))
                     .disabled(locked)
             } else {
-                Button(L10n.approvalAllow()) { decide(true) }.buttonStyle(.darkCard(primary: true)).disabled(!actions.allowEnabled)
+                Button(L10n.approvalAllow()) { decide(true) }.buttonStyle(.waitingCard(primary: true)).disabled(!actions.allowEnabled)
             }
         }
     }
@@ -221,17 +222,15 @@ struct ApprovalDecision: View {
 /// with Retry / Cancel delegated to Core semantic actions.
 struct ApprovalSubmitted: View {
     let target: ApprovalTarget
-    /// Docked over the chat, with the shadow of what floats; on the home page it is in the list.
-    var floating = true
     @Environment(AccountContext.self) private var context
 
     var body: some View {
         let st = target.commandState
         let failed = target.isFailed
-        DarkCard(floating: floating) {
+        WaitingCard {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 StatusMark(.waiting)
-                Text(target.head).fontWeight(.semibold).foregroundStyle(DS.orangeInk).lineLimit(1).layoutPriority(1)
+                Text(target.head).fontWeight(.semibold).foregroundStyle(DS.ink).lineLimit(1).layoutPriority(1)
                 Text(target.resultText)
                     .foregroundStyle(failed ? DS.red : DS.ink2)
                     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -253,6 +252,8 @@ struct ApprovalSubmitted: View {
                 }
             }
             .font(.footnote)
+            .cardText()
+            .frame(minHeight: 24)
             .accessibilityElement(children: .combine)
         }
     }
@@ -267,14 +268,14 @@ struct ApprovalContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if isSkeleton {
-                Text(L10n.sessionSkeleton()).font(.subheadline).foregroundStyle(DS.ink2)
+                Text(L10n.sessionSkeleton()).font(.subheadline).foregroundStyle(DS.ink2).cardText()
             } else {
                 CommandBlock(approval.body).accessibilityLabel(L10n.listStateIosCommandLabel(command: approval.body))
                 if approval.bodyTruncated {
-                    Text(L10n.approvalTruncated()).font(.footnote).foregroundStyle(DS.red).padding(.top, 8)
+                    Text(L10n.approvalTruncated()).font(.footnote).foregroundStyle(DS.red).padding(.top, 8).cardText()
                 }
                 if !denying && !approval.description_p.isEmpty {
-                    Text(approval.description_p).font(.subheadline).foregroundStyle(DS.ink2).padding(.top, 12)
+                    Text(approval.description_p).font(.subheadline).foregroundStyle(DS.ink2).padding(.top, 12).cardText()
                 }
             }
         }

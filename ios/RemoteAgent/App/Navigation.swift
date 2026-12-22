@@ -476,6 +476,8 @@ private struct FirstLevel: View {
                         .schedules: TabBadge(count: Int(schedules.attentionCount), dot: schedules.hasNewResults_p, unit: .tasks),
                     ],
                     canCreate: canCreate,
+                    quiet: (home.hasTopAttentionCard && !home.topAttentionCard.approvalID.isEmpty)
+                        || (home.hasTopAttentionQuestion && !home.topAttentionQuestion.questionID.isEmpty),
                     onCreate: { create(home) })
             }
         }

@@ -137,7 +137,7 @@ struct PendingDock<Content: View, Actions: View>: View {
 
     private func head(withToggle: Bool = true) -> some View {
         let dot = StatusMark(.waiting)
-        let label = Text(summaryLabel).font(.footnote.weight(.semibold)).foregroundStyle(DS.orangeInk)
+        let label = Text(summaryLabel).font(.footnote.weight(.semibold)).foregroundStyle(DS.ink)
         let toggle = Group { if withToggle { toggleText } }
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) {
@@ -191,15 +191,12 @@ struct PendingDock<Content: View, Actions: View>: View {
     var body: some View {
         Group {
             if open {
-                DarkCard(floating: true) { card }
+                WaitingCard { card }
                     .transition(Motion.roomy())
             } else {
                 card
                     .padding(.horizontal, 16)
-                    .background(DS.tc, in: Capsule())
-                    .overlay { Capsule().strokeBorder(DS.tcLine, lineWidth: 1) }
-                    .environment(\.colorScheme, .dark)
-                    .floatShadow()
+                    .waitingCardGround(Capsule())
                     .transition(Motion.roomy())
             }
         }
@@ -228,6 +225,7 @@ struct PendingDock<Content: View, Actions: View>: View {
                 HStack(spacing: 12) {
                     Button(action: toggle) {
                         head(withToggle: false)
+                            .cardText()
                             .frame(minHeight: DS.minHit)
                             .contentShape(Rectangle())
                     }
@@ -244,6 +242,7 @@ struct PendingDock<Content: View, Actions: View>: View {
             } else {
                 Button(action: toggle) {
                     head()
+                        .padding(.horizontal, open ? 4 : 0)
                         .frame(minHeight: DS.minHit)
                         .contentShape(Rectangle())
                 }
@@ -362,6 +361,7 @@ struct DockFoot: View {
         }
         // The row is 44 to the finger but not to the eye: its air is the card's own.
         .padding(.vertical, -6)
+        .cardText()
     }
 }
 
@@ -372,7 +372,7 @@ struct ExternalResolutionLine: View {
     let text: String
 
     var body: some View {
-        DarkCard(floating: true) {
+        WaitingCard {
             HStack(spacing: 8) {
                 StatusMark(.waiting)
                 Text(text)
@@ -569,6 +569,7 @@ struct QuestionBody: View {
             if !progress.isEmpty { Text(progress).font(.footnote).ink(DS.ink2).padding(.top, 12) }
         }
         Text(cur.questionText).font(full ? .headline : .body.weight(.semibold)).ink(DS.ink).lineLimit(full ? nil : 4)
+            .padding(.horizontal, full ? 0 : 4)
             .padding(.top, full ? 8 : 4).padding(.bottom, full ? 12 : 6)
             .accessibilityAddTraits(.isHeader)
         if !full && cur.isLong {
@@ -597,7 +598,7 @@ struct QuestionBody: View {
         if answered && qDock.hasAnsweredText {
             let text = qDock.answeredText.rendered()
             if !text.isEmpty {
-                Text(text).font(.footnote).ink(DS.ink2).padding(.top, 6)
+                Text(text).font(.footnote).ink(DS.ink2).padding(.top, 6).padding(.horizontal, full ? 0 : 4)
             }
         } else if cmd.failed {
             let msg = cmd.resultText.rendered()
@@ -620,7 +621,7 @@ struct QuestionBody: View {
             Btn(label, kind: .primary, enabled: enabled, action: action)
         } else {
             Button(label, action: action)
-                .buttonStyle(.darkCard(primary: true))
+                .buttonStyle(.waitingCard(primary: true))
                 .disabled(!enabled)
         }
     }
@@ -657,8 +658,8 @@ private struct QuestionOptionRow: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous)
-        let ink: Color = dark ? (selected ? .black : .white) : DS.ink
-        let second: Color = dark ? (selected ? Color.black.opacity(0.6) : DS.ink2) : DS.ink2
+        let ink: Color = dark ? (selected ? DS.btnFg : DS.ink) : DS.ink
+        let second: Color = dark ? (selected ? DS.btnFg.opacity(0.65) : DS.ink2) : DS.ink2
         Button(action: onTap) {
             HStack(alignment: .top, spacing: 8) {
                 if multi {
@@ -677,15 +678,15 @@ private struct QuestionOptionRow: View {
                 if option.recommended {
                     // A neutral tag, not blue: blue says "tap" and the whole row already is (§2).
                     Text(L10n.dockRecommended()).font(.caption.weight(.semibold))
-                        .foregroundStyle(dark ? (selected ? Color.black.opacity(0.6) : Color.white.opacity(0.8)) : DS.ink2)
+                        .foregroundStyle(dark ? (selected ? DS.btnFg.opacity(0.7) : DS.ink2) : DS.ink2)
                         .padding(.horizontal, 8).padding(.vertical, 2)
-                        .background(dark ? (selected ? Color.black.opacity(0.08) : Color.white.opacity(0.14)) : DS.fill2, in: Capsule())
+                        .background(dark ? (selected ? DS.btnFg.opacity(0.14) : DS.fill2) : DS.fill2, in: Capsule())
                 }
             }
             .multilineTextAlignment(.leading)
             .padding(.horizontal, dark ? 14 : 11).padding(.vertical, dark ? 11 : 8)
             .frame(maxWidth: .infinity, minHeight: DS.minHit, alignment: .leading)
-            .background(dark ? (selected ? Color.white : Color.white.opacity(0.1)) : (selected ? DS.fill : Color.clear), in: shape)
+            .background(dark ? (selected ? DS.btn : DS.fill) : (selected ? DS.fill : Color.clear), in: shape)
             .overlay { if !dark { shape.strokeBorder(selected ? DS.blue : DS.sep, lineWidth: 1) } }
             .contentShape(Rectangle())
         }
@@ -745,6 +746,7 @@ struct PlanDock: View {
             ) {
                 Text(plan.plainPreview).font(.subheadline).lineSpacing(3).foregroundStyle(DS.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .cardText()
                     .padding(.top, 4).padding(.bottom, 4)
             } actions: {
                 PlanButtons(sessionID: sessionID, dock: dock, full: false)
@@ -808,7 +810,7 @@ struct PlanButtons: View {
         }
         if plan.hasNote {
             let note = plan.note.rendered()
-            if !note.isEmpty { Text(note).font(.footnote).ink(DS.ink2).padding(.top, 7) }
+            if !note.isEmpty { Text(note).font(.footnote).ink(DS.ink2).padding(.top, 7).padding(.horizontal, full ? 0 : 4) }
         }
         ForEach(fullChoices, id: \.choice) { opt in
             DockFoot("", link: opt.label.rendered()) { answer(opt.choice) }
@@ -853,7 +855,7 @@ struct PlanButtons: View {
                         Button(L10n.newSessionIosAbandon()) {
                             Task { await context.coreHost.abandonSessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
                         }
-                        .buttonStyle(.darkCard())
+                        .buttonStyle(.waitingCard())
                         .disabled(!plan.abandonEnabled)
                     }
                 }
@@ -866,7 +868,7 @@ struct PlanButtons: View {
                         Button(L10n.commonRetry()) {
                             Task { await context.coreHost.retrySessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
                         }
-                        .buttonStyle(.darkCard(primary: true))
+                        .buttonStyle(.waitingCard(primary: true))
                         .disabled(!plan.retryEnabled)
                     }
                 }
@@ -880,7 +882,7 @@ struct PlanButtons: View {
     @ViewBuilder private func darkChoices(_ items: [PBSessionPlanChoiceOptionView], locked: Bool) -> some View {
         ForEach(items, id: \.choice) { opt in
             Button(opt.label.rendered()) { answer(opt.choice) }
-                .buttonStyle(.darkCard(primary: opt.recommended))
+                .buttonStyle(.waitingCard(primary: opt.recommended))
                 .disabled(locked)
         }
     }
@@ -909,12 +911,12 @@ struct PopupDock: View {
             let pt = popup.hasPopupTitle ? popup.popupTitle.rendered() : ""
             let ht = popup.hasHint ? popup.hint.rendered() : ""
             if !pt.isEmpty && pt != head {
-                Text(pt).font(.body.weight(.medium)).foregroundStyle(DS.ink).padding(.bottom, ht.isEmpty ? 0 : 6)
+                Text(pt).font(.body.weight(.medium)).foregroundStyle(DS.ink).cardText().padding(.bottom, ht.isEmpty ? 0 : 6)
             }
-            if !ht.isEmpty { Text(ht).font(.footnote).foregroundStyle(DS.orangeInk) }
+            if !ht.isEmpty { Text(ht).font(.footnote).foregroundStyle(DS.orangeInk).cardText() }
         } actions: {
             Button(L10n.dockHandleTerminal(), action: onTerminal)
-                .buttonStyle(.darkCard(primary: true))
+                .buttonStyle(.waitingCard(primary: true))
                 .disabled(!popup.canGoTerminal)
         }
     }

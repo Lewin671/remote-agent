@@ -11,13 +11,16 @@ struct InkButton: View {
     private let title: String
     private let symbol: String?
     private let floating: Bool
+    private let quiet: Bool
     private let action: () -> Void
 
-    /// `floating`: it floats over the page, with the shadow of what floats.
-    init(_ title: String, symbol: String? = nil, floating: Bool = false, action: @escaping () -> Void) {
+    /// `floating`: it floats over the page, with the shadow of what floats. `quiet`: a card that waits for the person is on the page and
+    /// owns its one ink button, so this one is glass with ink words.
+    init(_ title: String, symbol: String? = nil, floating: Bool = false, quiet: Bool = false, action: @escaping () -> Void) {
         self.title = title
         self.symbol = symbol
         self.floating = floating
+        self.quiet = quiet
         self.action = action
     }
 
@@ -28,27 +31,37 @@ struct InkButton: View {
                 Text(title)
             }
         }
-        .buttonStyle(InkStyle(floating: floating))
+        .buttonStyle(InkStyle(floating: floating, quiet: quiet))
     }
 }
 
 private struct InkStyle: ButtonStyle {
     let floating: Bool
+    var quiet = false
     @Environment(\.isEnabled) private var enabled
     @Environment(\.colorScheme) private var scheme
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
-            .foregroundStyle(DS.btnFg)
+            .foregroundStyle(quiet ? DS.ink : DS.btnFg)
             .padding(.horizontal, 20)
             .frame(minHeight: 48)
-            .background(DS.btn, in: Capsule())
+            .background { if !quiet { Capsule().fill(DS.btn) } }
+            .modifier(QuietGlass(on: quiet))
             .contentShape(Capsule())
-            .shadow(color: .black.opacity(floating && enabled ? (scheme == .dark ? 0.6 : 0.18) : 0), radius: 20, y: 16)
+            .shadow(color: .black.opacity(floating && enabled && !quiet ? (scheme == .dark ? 0.6 : 0.18) : 0), radius: 20, y: 16)
             .opacity(enabled ? (configuration.isPressed ? 0.75 : 1) : 0.4)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(Motion.enter(Motion.fast), value: configuration.isPressed)
+    }
+}
+
+private struct QuietGlass: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        if on { content.glass(Capsule(), interactive: false) } else { content }
     }
 }
 

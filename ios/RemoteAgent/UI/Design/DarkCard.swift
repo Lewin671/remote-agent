@@ -1,47 +1,55 @@
-// The dark card (design-system §6 「终端卡」): what waits for you to allow
-// it, dark in both themes. Its parts are here so that every place that
-// shows an approval (the home page now, the session's dock and the wide
-// layout later) draws the same card: the shell, the head, the command
-// block and the card's buttons. What a card says and does is its user's.
+// The card of what waits for you (design-system §6 「终端卡」): the one thing
+// on a page that floats, white in the light theme and a raised grey in the
+// dark, never dark by itself. Its parts are here so that every place that
+// shows an approval (the home page, the session's dock, the approval page)
+// draws the same card: the shell, the head, the command block and the card's
+// buttons. What a card says and does is its user's.
 import SwiftUI
 
-/// The dark card's shell: `tc`, a radius of 24, a thin line in the dark
-/// theme. Inside it everything is drawn as in the dark theme, so system
-/// controls and the design's colours read on it. `floating`: docked over
-/// the page, with the shadow of what floats.
-struct DarkCard<Content: View>: View {
-    private let floating: Bool
+/// The card's shell: `floatCard`, a radius of 24, a 0.5 line, its own soft shadow. Blocks (the command, option rows,
+/// buttons, a field) are 12 from its edge, which is concentric with the 24 corner; its words (`.cardText()`) are 4 further in.
+struct WaitingCard<Content: View>: View {
     private let content: Content
 
-    init(floating: Bool = false, @ViewBuilder content: () -> Content) {
-        self.floating = floating
+    init(@ViewBuilder content: () -> Content) {
         self.content = content()
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: DS.Radius.darkCard, style: .continuous)
         VStack(alignment: .leading, spacing: 0) { content }
-            .padding(18)
+            .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(DS.tc, in: shape)
-            .overlay { shape.strokeBorder(DS.tcLine, lineWidth: 1) }
-            .environment(\.colorScheme, .dark)
-            .modifier(Floating(on: floating))
+            .waitingCardGround(RoundedRectangle(cornerRadius: DS.Radius.darkCard, style: .continuous))
     }
 }
 
-private struct Floating: ViewModifier {
-    let on: Bool
+private struct WaitingGround<S: InsettableShape>: ViewModifier {
+    let shape: S
+    @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        if on { content.floatShadow() } else { content }
+        let dark = scheme == .dark
+        content
+            .background { shape.fill(width == .regular ? DS.floatCardWide : DS.floatCard) }
+            .overlay { shape.strokeBorder(DS.floatCardLine, lineWidth: 0.5) }
+            .shadow(color: .black.opacity(dark ? 0.45 : 0.09), radius: 15, y: 10)
+            .shadow(color: .black.opacity(dark ? 0 : 0.04), radius: 1, y: 1)
     }
 }
 
-/// The card's head: the orange dot and the type word, and at the right the
-/// time left, orange in its last minute (`hot`). The two go one under the
-/// other when they do not fit side by side.
-struct DarkCardHead: View {
+extension View {
+    /// The ground of the card that waits for you: its colour, line and shadow, in any shape (the card, its single-line capsule).
+    func waitingCardGround<S: InsettableShape>(_ shape: S) -> some View { modifier(WaitingGround(shape: shape)) }
+
+    /// A card's words (head, title, note, question) sit 4 further in than its blocks.
+    func cardText() -> some View { padding(.horizontal, 4) }
+}
+
+/// The card's head: the orange dot, the type word in ink, and at the right the
+/// time left, `ink2`, orange only in its last minute (`hot`). The two go one
+/// under the other when they do not fit side by side.
+struct WaitingCardHead: View {
     let kind: String
     var right = ""
     var hot = false
@@ -49,7 +57,7 @@ struct DarkCardHead: View {
     var body: some View {
         let type = HStack(spacing: 6) {
             StatusMark(.waiting)
-            Text(kind).fontWeight(.semibold).foregroundStyle(DS.orangeInk).lineLimit(1)
+            Text(kind).fontWeight(.semibold).foregroundStyle(DS.ink).lineLimit(1)
         }
         let time = Text(right).foregroundStyle(hot ? DS.orangeInk : DS.ink2)
         ViewThatFits(in: .horizontal) {
@@ -64,11 +72,12 @@ struct DarkCardHead: View {
             }
         }
         .font(.footnote)
+        .cardText()
         .accessibilityElement(children: .combine)
     }
 }
 
-/// What would run: pure black, a radius of 12, mono 13, an orange ❯ before
+/// What would run: `cmdSlot`, a radius of 12, mono 13, an orange ❯ before
 /// the first line; it breaks anywhere and never widens the card. `lines`
 /// holds it to that many whole lines as laid out; `total` is told how many
 /// lines it takes and `more` how many of them are past `lines`, both
@@ -126,7 +135,7 @@ struct CommandBlock: View {
     }
 
     private func line(_ text: String) -> some View {
-        Text("\(Text("❯ ").foregroundStyle(DS.orange))\(Text(text).foregroundStyle(Color(white: 0.91)))")
+        Text("\(Text("❯ ").foregroundStyle(DS.ink3))\(Text(text).foregroundStyle(DS.ink))")
             .font(.footnote.monospaced())
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -140,10 +149,9 @@ func linesPast(_ lines: Int, whole: CGFloat, one: CGFloat, two: CGFloat) -> Int 
     return max(0, Int(((whole - one) / step).rounded()) + 1 - lines)
 }
 
-/// The card's buttons (design-system §6 「深色卡里的按钮」): the main one
-/// white with black text, the others translucent white with white text.
-/// Rounded rectangles of radius 12 (concentric with the card's 24 and its 12 margin), 48 tall; disabled, 40 %.
-struct DarkCardButtonStyle: ButtonStyle {
+/// The card's buttons: the screen's main button (`btn`) and the second one (`fill2`), as everywhere,
+/// rounded rectangles of radius 12 (concentric with the card's 24), 48 tall; disabled, 40 %.
+struct WaitingCardButtonStyle: ButtonStyle {
     var primary = false
     @Environment(\.isEnabled) private var enabled
 
@@ -153,16 +161,16 @@ struct DarkCardButtonStyle: ButtonStyle {
         configuration.label
             .font(.headline)
             .multilineTextAlignment(.center)
-            .foregroundStyle(primary ? Color.black : Color.white)
+            .foregroundStyle(primary ? DS.btnFg : DS.ink)
             .padding(.horizontal, 14).padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: 48)
-            .background(primary ? Color.white : Color.white.opacity(0.14), in: shape)
+            .background(primary ? DS.btn : DS.fill2, in: shape)
             .contentShape(shape)
             .opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
     }
 }
 
-extension ButtonStyle where Self == DarkCardButtonStyle {
-    /// A button on the dark card; `primary` for 允许, 批准, 提交.
-    static func darkCard(primary: Bool = false) -> DarkCardButtonStyle { DarkCardButtonStyle(primary: primary) }
+extension ButtonStyle where Self == WaitingCardButtonStyle {
+    /// A button on the card; `primary` for 允许, 批准, 提交.
+    static func waitingCard(primary: Bool = false) -> WaitingCardButtonStyle { WaitingCardButtonStyle(primary: primary) }
 }

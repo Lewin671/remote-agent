@@ -107,14 +107,15 @@ enum DS {
     /// Danger and full access; failures.
     static let red = dynamic(0xD92018, 0xFF5F55)
 
-    // The dark card and the terminal, dark in both themes.
+    // The card of what waits for you: the one thing that floats on a page.
 
-    /// The dark card's ground.
-    static let tc = dynamic(0x242428, 0x141417)
-    /// What the dark card's command sits in: sunk into the card, not pure black in the light theme.
-    static let cmdSlot = dynamic(0x141416, 0x000000)
-    /// The dark card's outline, only in the dark, where its ground is near the page's.
-    static let tcLine = dynamic(0x000000, 0xFFFFFF, alpha: (0, 0.12))
+    /// Its ground: white, #242429 in the dark (#28282D on a wide screen, see `WaitingCard`).
+    static let floatCard = dynamic(0xFFFFFF, 0x242429)
+    static let floatCardWide = dynamic(0xFFFFFF, 0x28282D)
+    /// Its 0.5 pt line.
+    static let floatCardLine = dynamic(0x000000, 0xFFFFFF, alpha: (0.08, 0.09))
+    /// What a command sits in on it: F5F5F7, #151518 in the dark.
+    static let cmdSlot = dynamic(0xF5F5F7, 0x151518)
 
     /// Spacing, multiples of 4 (design-system §4).
     enum Space {

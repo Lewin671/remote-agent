@@ -30,6 +30,8 @@ struct BottomBar: View {
     let badges: [MainTab: TabBadge]
     /// 新任务 or 新定时 can be started now: not while the server is out of reach, nor without a computer.
     let canCreate: Bool
+    /// A card that waits for the person is on the page: it owns the screen's one ink button.
+    var quiet = false
     let onCreate: () -> Void
 
     var body: some View {
@@ -43,7 +45,7 @@ struct BottomBar: View {
                 .glass(Capsule(), interactive: false)
             }
             Spacer(minLength: 0)
-            InkButton(tab == .schedules ? L10n.homeNewSchedule() : L10n.homeNewTask(), symbol: tab == .schedules ? "plus" : "square.and.pencil", floating: true, action: onCreate)
+            InkButton(tab == .schedules ? L10n.homeNewSchedule() : L10n.homeNewTask(), symbol: tab == .schedules ? "plus" : "square.and.pencil", floating: true, quiet: quiet && tab == .home, action: onCreate)
                 .disabled(!canCreate)
                 .accessibilityIdentifier("new-button")
         }
