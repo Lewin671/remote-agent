@@ -150,21 +150,23 @@ fun ManageProjectsScreen(machineId: String = "") {
     val dirPicker by remember(remote) { remote.coreHost.watchDirPicker(MANAGE_PICKER_KEY) }
         .collectAsState(initial = projectView.manage.dirPicker)
     LaunchedEffect(activeMachineId) { remote.coreHost.openManageProjects(activeMachineId) }
-    ManageProjectsScreenContent(
-        manage = projectView.manage,
-        dirPicker = dirPicker,
-        onShowAllMachines = { activeMachineId = "" },
-        onSearch = { remote.coreHost.setProjectSearch(it) },
-        onSelectProject = { key -> remote.coreHost.setHomeScope(key); nav.home() },
-        onOpenDirPicker = { remote.coreHost.openDirPicker(MANAGE_PICKER_KEY, forNewTask = false) },
-        onCloseDirPicker = { remote.coreHost.closeDirPicker(MANAGE_PICKER_KEY) },
-        onAddProject = { path -> remote.coreHost.addProject(path, MANAGE_PICKER_KEY) },
-        onTogglePin = { key -> remote.coreHost.toggleProjectPin(key) },
-        onToggleHide = { key -> remote.coreHost.toggleProjectHide(key) },
-        onRetrySave = { key -> remote.coreHost.retryProjectSave(key) },
-        onRetryLoad = { remote.coreHost.retryHomeLoad() },
-        onDismissChangedElsewhere = { remote.coreHost.dismissProjectChangedElsewhere() },
-    )
+    GroupedSurface {
+        ManageProjectsScreenContent(
+            manage = projectView.manage,
+            dirPicker = dirPicker,
+            onShowAllMachines = { activeMachineId = "" },
+            onSearch = { remote.coreHost.setProjectSearch(it) },
+            onSelectProject = { key -> remote.coreHost.setHomeScope(key); nav.home() },
+            onOpenDirPicker = { remote.coreHost.openDirPicker(MANAGE_PICKER_KEY, forNewTask = false) },
+            onCloseDirPicker = { remote.coreHost.closeDirPicker(MANAGE_PICKER_KEY) },
+            onAddProject = { path -> remote.coreHost.addProject(path, MANAGE_PICKER_KEY) },
+            onTogglePin = { key -> remote.coreHost.toggleProjectPin(key) },
+            onToggleHide = { key -> remote.coreHost.toggleProjectHide(key) },
+            onRetrySave = { key -> remote.coreHost.retryProjectSave(key) },
+            onRetryLoad = { remote.coreHost.retryHomeLoad() },
+            onDismissChangedElsewhere = { remote.coreHost.dismissProjectChangedElsewhere() },
+        )
+    }
 }
 
 @Composable
