@@ -62,7 +62,7 @@ enum DS {
     /// The page of a page made of grouped lists (设置 and its pages, 电脑, 电脑状态, 账户额度, 项目管理, 附件存储, 定时详情, 新建定时), behind its `lift` cards: F4F4F7, #0C0C0E in the dark. Pages for reading are on `paper` with `gbg` cards.
     static let liftPage = dynamic(0xF4F4F7, 0x0C0C0E, wide: (0xF8F8FA, 0x19191C))
     /// The wide window's sidebar: F2F2F5 in the light theme, `gbg` in the dark.
-    static let sidebar = dynamic(0xF2F2F5, 0x1C1C20, wide: (0xF2F2F5, 0x111113))
+    static let sidebar = dynamic(0xF2F2F5, 0x111113)
     /// On a wide screen, light theme only: the 0.5 hairline round a white card on a grouped page, and the 1 pt line round the message box.
     static let wideCardRim = dynamic(0x000000, 0x000000, alpha: (0.08, 0))
     static let wideBoxLine = dynamic(0x000000, 0x000000, alpha: (0.13, 0))

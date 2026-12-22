@@ -330,6 +330,8 @@ struct MainView: View {
                 // Wide (design-system §6 「宽屏」): the first-level page as a sidebar on the grey window, what it opens beside it.
                 NavigationSplitView {
                     FirstLevel(sidebar: true)
+                        // The sidebar column reports a compact width of its own; it is part of the wide window, so its colours are the wide ones.
+                        .environment(\.horizontalSizeClass, .regular)
                         .navigationSplitViewColumnWidth(min: 320, ideal: 360, max: 420)
                 } detail: {
                     NavigationStack(path: $nav.path) {
