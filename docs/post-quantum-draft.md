@@ -2,6 +2,8 @@
 
 本文规定 `remote-agent` 抗量子（后量子）密码学改造的协议格式、域隔离标签、配对序列、`peerwire` 密钥叠加、原地迁移状态机、防降级规则、私钥托管边界、体积与性能实测数据、测试向量和依赖清单。本文**只描述设计**，不包含已上线验收记录（验收后记入 [acceptance-notes.md](acceptance-notes.md)）；涉及的产品范围边界同步写入 [scope.md](scope.md)，长期架构结论在落地后汇总至 [architecture.md](architecture.md) 与 [transport.md](transport.md)，清理版作为后续路线记入 [plan.md](plan.md)。
 
+> 工程定位与阅读建议：本文仅涵盖基于 Go 标准库（`crypto/hpke`、`crypto/mlkem`）与成熟开源实现（`circl/mldsa65`）的端到端加密协议工程集成方案，不涉及密码分析或新密码原语研究。日常开发请勿整篇加载本文件，确需修改抗量子相关代码时按章节在短会话内按需读取；深度协议推演可优先使用 Sonnet 5.6 或 `agy`。
+
 > 术语约定：为避免与已有「存储 v4」（`internal/deviceauth/endpoint.go:25` 的 `storageVersion = 4`、`clientcore/security/store_codec.go:21` 的 `storeCodecVersion = 4`、`security-v4.db`）重名，本文用 **PQ 状态（`StateVersionPQ = 4`）** 指代新的抗量子安全状态，用 **经典状态（`StateVersionV3 = 3`）** 指代既有安全状态；二者共用不升版本号的 `EnvelopeVersion = 3` 业务信封头。
 
 ---

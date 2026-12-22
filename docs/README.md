@@ -30,7 +30,7 @@
 | [architecture-cli-usage.md](architecture-cli-usage.md) | 设计 | 接入 Codex（§6）、适配 Codex 升级（§14）、多 CLI 通用做法与接入 Antigravity（§19）、模型用量与输出速度（§22） |
 | [transport.md](transport.md) | 设计 | 传输模块、直连与中继、热备和网络切换、安全信令及路径界面规则 |
 | [transport-wire-draft.md](transport-wire-draft.md) | 设计 | 已冻结的传输字段与安全编码（协议 16），尚未接入产品 wire |
-| [post-quantum-draft.md](post-quantum-draft.md) | 设计 | 抗量子安全状态（PQ State）与清理版瘦身设计说明：线格式、域隔离标签、配对序列、实测体积与已退役的 v3 路径；状态见 [plan.md](plan.md) |
+| [post-quantum-draft.md](post-quantum-draft.md) | 设计 | 抗量子安全状态（PQ State）与清理版瘦身设计说明（仅涵盖 Go `crypto/hpke` 与 `circl/mldsa65` 工程集成，不涉及密码分析）：线格式、域隔离标签、配对序列、实测体积与已退役的 v3 路径；日常按章节按需读取，状态见 [plan.md](plan.md) |
 | [transport-notes.md](transport-notes.md) | 实测 | 传输可行性原型的吞吐、丢包、网络切换、NAT 采样与移动库证据边界 |
 | [android-client.md](android-client.md) | 设计 | Android 客户端自己的选型和约束：模块、生命周期、密钥保管、原生终端、更新、推送和在通知里审批 |
 | [ios-client.md](ios-client.md) | 设计 | iOS 客户端自己的选型和约束：工程和模块、和其他端保持一致的办法、生命周期、密钥保管、原生终端、还不能做的部分 |
