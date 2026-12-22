@@ -10,6 +10,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -57,11 +58,21 @@ data class Palette(
     val orange: Color,
     val orangeInk: Color,
     val orangeSoft: Color,
+    /** Online and switch-on graphics only; text uses [greenInk]. */
     val green: Color,
+    val greenInk: Color,
+    /** The middle of the memory-pressure scale (green to yellow to red); nowhere else. */
+    val yellow: Color,
     val red: Color,
-    /** The dark card, dark in both themes, and its thin edge in the dark one. */
+    /** The count badge on a tab: the fill, and the digits on it. */
+    val badge: Color,
+    val badgeFg: Color,
+    /** Big blocks of data: rings, bars, the disk bar, the top of a ranking. */
+    val data: Color,
+    /** The dark card, dark in both themes, its thin edge in the dark one, and the command slot sunk into it. */
     val tc: Color,
     val tcLine: Color,
+    val cmd: Color,
     val term: Color,
     val glass: Color,
     val glassLine: Color,
@@ -75,9 +86,10 @@ val LightPalette = Palette(
     paper = Color(0xFFFFFFFF), gbg = Color(0xFFF5F5F7), ink = Color(0xFF1D1D1F), ink2 = Color(0xFF6E6E73), ink3 = Color(0xFFA1A1A6),
     faint = Color(0xFFD2D2D7), sep = Color(0x17000000), fill = Color(0x0D000000), fill2 = Color(0x17000000),
     btn = Color(0xFF1D1D1F), btnFg = Color(0xFFFFFFFF), bubble = Color(0xFFF0F0F3),
-    blue = Color(0xFF0066CC), orange = Color(0xFFE06C00), orangeInk = Color(0xFFB55A00), orangeSoft = Color(0xFFFFF4E6),
-    green = Color(0xFF248A3D), red = Color(0xFFD70015),
-    tc = Color(0xFF1D1D1F), tcLine = Color.Transparent, term = Color(0xFF131315),
+    blue = Color(0xFF0A66E0), orange = Color(0xFFF26B00), orangeInk = Color(0xFFB85000), orangeSoft = Color(0xFFFFF2E6),
+    green = Color(0xFF2FB84F), greenInk = Color(0xFF1F7A34), yellow = Color(0xFFFFCC00), red = Color(0xFFD92018),
+    badge = Color(0xFFFF8A1F), badgeFg = Color(0xFF1D1D1F), data = Color(0xFF45454A),
+    tc = Color(0xFF242428), tcLine = Color.Transparent, cmd = Color(0xFF141416), term = Color(0xFF131315),
     glass = Color(0xB8FFFFFF), glassLine = Color(0x12000000), glassShadow = Color(0x1F000000), float = Color(0x2E000000),
     raised = Color(0xFFFFFFFF), dark = false,
 )
@@ -86,14 +98,38 @@ val DarkPalette = Palette(
     paper = Color(0xFF0C0C0E), gbg = Color(0xFF1C1C20), ink = Color(0xFFF5F5F7), ink2 = Color(0xFFA1A1A8), ink3 = Color(0xFF6E6E73),
     faint = Color(0xFF48484A), sep = Color(0x1AFFFFFF), fill = Color(0x12FFFFFF), fill2 = Color(0x21FFFFFF),
     btn = Color(0xFFF5F5F7), btnFg = Color(0xFF0C0C0E), bubble = Color(0xFF26262B),
-    blue = Color(0xFF4DA3FF), orange = Color(0xFFFF9F2E), orangeInk = Color(0xFFFFB25C), orangeSoft = Color(0x24FF9F2E),
-    green = Color(0xFF32D15D), red = Color(0xFFFF5A50),
-    tc = Color(0xFF141417), tcLine = Color(0x1FFFFFFF), term = Color(0xFF0D0D0F),
+    blue = Color(0xFF5AA9FF), orange = Color(0xFFFF9F2E), orangeInk = Color(0xFFFFB25C), orangeSoft = Color(0x24FF9F2E),
+    green = Color(0xFF32D15D), greenInk = Color(0xFF4FDB78), yellow = Color(0xFFFFD60A), red = Color(0xFFFF5F55),
+    badge = Color(0xFFFF9F2E), badgeFg = Color(0xFF1D1D1F), data = Color(0xFFC9C9CE),
+    tc = Color(0xFF141417), tcLine = Color(0x1FFFFFFF), cmd = Color(0xFF000000), term = Color(0xFF0D0D0F),
     glass = Color(0xAD222226), glassLine = Color(0x1FFFFFFF), glassShadow = Color(0x85000000), float = Color(0xA6000000),
     raised = Color(0xFF28282D), dark = true,
 )
 
 val LocalPalette = staticCompositionLocalOf { LightPalette }
+
+/** The theme's own palette, which a bottom sheet goes back to after a grouped page swapped it. */
+val LocalBasePalette = staticCompositionLocalOf { LightPalette }
+
+private val GroupedPaper = Color(0xFFF4F4F7)
+
+/**
+ * A page made of grouped lists (settings, a computer, quotas, projects, a task's details): in the
+ * light theme grey ground with white cards, as a bottom sheet is. The dark theme is unchanged.
+ * Everything below reads [pal], so no screen writes its own colours.
+ */
+@Composable
+fun GroupedSurface(content: @Composable () -> Unit) {
+    val p = pal
+    val grouped = remember(p) { if (p.dark) p else p.copy(paper = GroupedPaper, gbg = Color.White) }
+    CompositionLocalProvider(LocalPalette provides grouped, content = content)
+}
+
+/** Undoes [GroupedSurface] for what floats above the page: sheets and dialogs keep the theme's own surfaces. */
+@Composable
+fun BaseSurface(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalPalette provides LocalBasePalette.current, content = content)
+}
 
 val pal: Palette @Composable get() = LocalPalette.current
 
@@ -107,11 +143,10 @@ object CardColors {
     val text2 = Color(0x9EF5F5F7)
     val orange = Color(0xFFFF9F2E)
     val link = Color(0xFF6CB4FF)
-    /** The command block, black in both themes, and the command in it. */
-    val cmd = Color(0xFF000000)
+    /** The command in the command slot ([Palette.cmd]). */
     val cmdText = Color(0xFFE8E8ED)
     /** A failure on the card: the dark theme's red, which reads on the card in both. */
-    val red = Color(0xFFFF5A50)
+    val red = Color(0xFFFF5F55)
     /** The white button of the one thing to do, and the others on half-clear white. */
     val primary = Color(0xFFF5F5F7)
     val onPrimary = Color(0xFF000000)
@@ -123,6 +158,8 @@ object CardColors {
 /** Corner radii (design-system §4): 5-tier phone ladder 6 / 12 / 18 / 24 / 28. */
 object Radii {
     val R6 = RoundedCornerShape(6.dp)
+    /** The icon block of a ranking or model row (30 x 30). */
+    val R8 = RoundedCornerShape(8.dp)
     val R12 = RoundedCornerShape(12.dp)
     val R14 = R12
     val R16 = R12
@@ -263,7 +300,7 @@ fun RaTheme(p: Palette, content: @Composable () -> Unit) {
         inverseSurface = p.ink, inverseOnSurface = p.paper, scrim = Color.Black,
     )
     val ripple = RippleConfiguration(color = p.ink)
-    CompositionLocalProvider(LocalPalette provides p) {
+    CompositionLocalProvider(LocalPalette provides p, LocalBasePalette provides p) {
         MaterialTheme(colorScheme = scheme, typography = type) {
             CompositionLocalProvider(LocalRippleConfiguration provides ripple, content = content)
         }

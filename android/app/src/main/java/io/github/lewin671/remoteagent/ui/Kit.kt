@@ -303,7 +303,7 @@ private fun Grab() {
 @Composable
 fun Sheet(onClose: () -> Unit, scroll: Boolean = true, canDismiss: Boolean = true, dirty: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val copy = uiText()
-    val p = pal
+    val p = LocalBasePalette.current
     var confirmDiscard by remember { mutableStateOf(false) }
     val currentDirty by rememberUpdatedState(dirty)
     val currentCanDismiss by rememberUpdatedState(canDismiss)
@@ -328,11 +328,13 @@ fun Sheet(onClose: () -> Unit, scroll: Boolean = true, canDismiss: Boolean = tru
         scrimColor = Color.Black.copy(alpha = .35f),
         tonalElevation = 0.dp,
     ) {
-        androidx.compose.runtime.CompositionLocalProvider(LocalOnSoft provides true, LocalHintInset provides 12.dp) {
-            Column(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 24.dp).then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier),
-                content = content,
-            )
+        BaseSurface {
+            androidx.compose.runtime.CompositionLocalProvider(LocalOnSoft provides true, LocalHintInset provides 12.dp) {
+                Column(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 24.dp).then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+                    content = content,
+                )
+            }
         }
     }
     if (confirmDiscard) DiscardChangesAlert(onDismiss = { confirmDiscard = false }) { confirmDiscard = false; onClose() }
@@ -437,10 +439,12 @@ fun Alert(
 /** The shell of a dialog: centred, at most 340 wide, gbg, radius 24, the float shadow. */
 @Composable
 fun DialogCard(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    val p = pal
+    val p = LocalBasePalette.current
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxWidth().padding(horizontal = 28.dp).imePadding(), contentAlignment = Alignment.Center) {
-            Column(Modifier.widthIn(max = 340.dp).fillMaxWidth().floating(p, Radii.R24).clip(Radii.R24).background(p.gbg).padding(22.dp), content = content)
+        BaseSurface {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 28.dp).imePadding(), contentAlignment = Alignment.Center) {
+                Column(Modifier.widthIn(max = 340.dp).fillMaxWidth().floating(p, Radii.R24).clip(Radii.R24).background(p.gbg).padding(22.dp), content = content)
+            }
         }
     }
 }
@@ -627,7 +631,7 @@ fun AdaptiveSheet(
         Sheet(onClose = onClose, scroll = scroll, canDismiss = canDismiss, dirty = dirty, content = content)
         return
     }
-    val p = pal
+    val p = LocalBasePalette.current
     val copy = uiText()
     var confirmDiscard by remember { mutableStateOf(false) }
     val currentDirty by rememberUpdatedState(dirty)
@@ -641,7 +645,7 @@ fun AdaptiveSheet(
         },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp).imePadding(), contentAlignment = Alignment.Center) {
+        BaseSurface { Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp).imePadding(), contentAlignment = Alignment.Center) {
             androidx.compose.runtime.CompositionLocalProvider(LocalOnSoft provides true, LocalHintInset provides 12.dp) {
                 Column(
                     Modifier
@@ -655,7 +659,7 @@ fun AdaptiveSheet(
                     content = content,
                 )
             }
-        }
+        } }
     }
     if (confirmDiscard) DiscardChangesAlert(onDismiss = { confirmDiscard = false }) { confirmDiscard = false; onClose() }
 }

@@ -493,7 +493,7 @@ fun QuestionPage(sid: String, qid: String) {
         uiText(vm.header.title).ifEmpty { null },
         vm.header.agentName.ifEmpty { null },
     ).joinToString(" · ").ifEmpty { null }
-    PageScaffold(copy(UiMessages.dockAnswerTitle()), subtitle = subtitle) {
+    PageScaffold(copy(UiMessages.dockAnswerTitle()), subtitle = subtitle, grouped = false) {
         if (!hasQuestion) {
             PageNote(
                 if (vm.timeline.loaded) copy(UiMessages.dockAndroidQuestionAnswered())

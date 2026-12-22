@@ -79,7 +79,7 @@ fun SettingsScreen() {
             if (c.isEmpty() || c in v) v else "$v · $c"
         }
     val exitView by remote.coreHost.exitConfirmView.collectAsState()
-    SettingsScreenContent(
+    GroupedSurface { SettingsScreenContent(
         vm = vm,
         connView = connView,
         serverDisplay = vm.connCheck.serverHost,
@@ -101,7 +101,7 @@ fun SettingsScreen() {
         exitConfirmView = exitView,
         onRequestExit = { remote.coreHost.exitRequest(ExitIntentKind.EXIT_INTENT_KIND_LEAVE_ACCOUNT) },
         onConfirmExit = { remote.coreHost.exitConfirm(it) },
-    )
+    ) }
     if (checking) ConnCheckSheet { checking = false }
     if (updating) UpdateSheet { updating = false }
 }

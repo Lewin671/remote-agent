@@ -277,7 +277,7 @@ fun Segmented(
     val bounds = remember { mutableStateMapOf<Int, IntRange>() }
     val soft = LocalOnSoft.current && !dark
     Box(modifier.heightIn(min = 38.dp).segmentTrack(p, dark).padding(3.dp)) {
-        SegmentThumb(bounds, selected, if (dark) Color(0xFF636366) else if (soft) p.raised else p.paper, Modifier.matchParentSize())
+        SegmentThumb(bounds, selected, if (dark) Color(0xFF636366) else if (!p.dark) Color.White else if (soft) p.raised else p.paper, Modifier.matchParentSize())
         Row(Modifier.selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
             items.forEachIndexed { i, title ->
                 val on = i == selected
@@ -387,7 +387,7 @@ fun MachineSegmented(
         val share = (maxWidth - 6.dp) / names.size.coerceAtLeast(1)
         Box(Modifier.fillMaxWidth().heightIn(min = 38.dp).segmentTrack(p, false).padding(3.dp)) {
             Box(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState())) {
-                SegmentThumb(bounds, selected, if (LocalOnSoft.current) p.raised else p.paper, Modifier.matchParentSize())
+                SegmentThumb(bounds, selected, if (!p.dark) Color.White else if (LocalOnSoft.current) p.raised else p.paper, Modifier.matchParentSize())
                 Row(Modifier.selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
                     names.forEachIndexed { i, name ->
                         val on = i == selected

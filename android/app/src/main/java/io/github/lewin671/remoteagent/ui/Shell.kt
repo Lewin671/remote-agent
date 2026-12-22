@@ -179,22 +179,21 @@ fun BottomBar(
 }
 
 /**
- * The orange count on a tab (design-system §6 底部): orange-ink with white in
- * the light theme, orange with dark digits in the dark one, so it reads in
- * both; 99+ past 99.
+ * The orange count on a tab (design-system §6 底部): the badge fill with dark
+ * digits in both themes; 99+ past 99.
  */
 @Composable
 fun TabBadge(count: Int) {
     val p = pal
     Box(
-        Modifier.heightIn(min = 18.dp).widthIn(min = 18.dp).clip(RoundedCornerShape(9.dp)).background(if (p.dark) p.orange else p.orangeInk)
+        Modifier.heightIn(min = 18.dp).widthIn(min = 18.dp).clip(RoundedCornerShape(9.dp)).background(p.badge)
             .padding(horizontal = 5.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             if (count > 99) "99+" else count.toString(),
             style = ts(12.sp, FontWeight.Bold, 1.5f),
-            color = if (p.dark) Color(0xFF1D1D1F) else Color.White,
+            color = p.badgeFg,
             maxLines = 1,
         )
     }

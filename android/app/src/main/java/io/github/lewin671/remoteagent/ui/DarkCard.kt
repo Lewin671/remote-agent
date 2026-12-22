@@ -122,7 +122,7 @@ fun CommandBlock(text: String, modifier: Modifier = Modifier, maxLines: Int = In
         onLines(lines)
     }
     Box(
-        modifier.fillMaxWidth().clip(Radii.R12).background(CardColors.cmd).padding(horizontal = 14.dp, vertical = 12.dp),
+        modifier.fillMaxWidth().clip(Radii.R12).background(pal.cmd).padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         Text(
             shown, style = T.mono13, color = CardColors.cmdText, maxLines = maxLines, overflow = TextOverflow.Ellipsis,

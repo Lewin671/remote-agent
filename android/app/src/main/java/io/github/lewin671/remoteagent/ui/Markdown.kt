@@ -425,7 +425,7 @@ private fun ReplyCode(b: MarkdownCodeBlock) {
     val long = lines.size > FOLD_OVER
     var open by rememberSaveable { mutableStateOf(false) }
     val diff = b.lang == "diff" || b.lang == "patch"
-    val shown = remember(lines, open, diff, p) { codeText(if (long && !open) lines.take(FOLD_SHOWN) else lines, diff, p.green, p.red) }
+    val shown = remember(lines, open, diff, p) { codeText(if (long && !open) lines.take(FOLD_SHOWN) else lines, diff, p.greenInk, p.red) }
     Box(Modifier.fillMaxWidth().clip(Radii.R14).background(p.gbg)) {
         Column {
             Text(

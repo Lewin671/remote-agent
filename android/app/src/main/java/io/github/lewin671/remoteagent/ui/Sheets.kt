@@ -450,7 +450,7 @@ fun ApprovalPage(sid: String, aid: String) {
         if (a != null) uiText(dock.timeLeftPlain).ifEmpty { null } else null,
     ).joinToString(" · ").ifEmpty { null }
 
-    PageScaffold(copy(UiMessages.approvalDetails()), subtitle = subtitle) {
+    PageScaffold(copy(UiMessages.approvalDetails()), subtitle = subtitle, grouped = false) {
         if (a == null) {
             Text(
                 if (vm.timeline.loaded) copy(UiMessages.sessionApprovalResolved()) else copy(UiMessages.projectsReadingDirectory()),
@@ -532,7 +532,7 @@ fun PlanPage(sid: String) {
         it.kindCase == io.github.lewin671.remoteagent.core.proto.SessionTimelineItem.KindCase.PLAN &&
             it.plan.markdown.isNotEmpty()
     }?.plan
-    PageScaffold(copy(UiMessages.modesPlan()), subtitle = uiText(vm.header.title).ifEmpty { null }) {
+    PageScaffold(copy(UiMessages.modesPlan()), subtitle = uiText(vm.header.title).ifEmpty { null }, grouped = false) {
         if (!hasPlan) {
             if (timelinePlan != null) {
                 Column(Modifier.weight(1f).verticalScrollFaded().padding(horizontal = 16.dp)) {
@@ -582,15 +582,20 @@ fun PageScaffold(
     onBack: (() -> Unit)? = null,
     wrapTitle: Boolean = false,
     subtitleDot: io.github.lewin671.remoteagent.core.proto.MachineStatusDot? = null,
+    grouped: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val back = onBack ?: LocalNav.current.back
     if (onBack != null) androidx.activity.compose.BackHandler(onBack = onBack)
-    val p = pal
-    Column(Modifier.fillMaxSize().background(p.paper).imePadding()) {
-        PageBar(title, back, subtitle = subtitle, right = action, wrapTitle = wrapTitle, subtitleDot = subtitleDot)
-        if (readable) Column(Modifier.weight(1f).fillMaxWidth().readableColumn()) { content() }
-        else content()
+    // Pages of grouped lists sit on grey with white cards; pages that are read keep the white ground.
+    val surface: @Composable (@Composable () -> Unit) -> Unit = { if (grouped) GroupedSurface(it) else it() }
+    surface {
+        val p = pal
+        Column(Modifier.fillMaxSize().background(p.paper).imePadding()) {
+            PageBar(title, back, subtitle = subtitle, right = action, wrapTitle = wrapTitle, subtitleDot = subtitleDot)
+            if (readable) Column(Modifier.weight(1f).fillMaxWidth().readableColumn()) { content() }
+            else content()
+        }
     }
 }
 

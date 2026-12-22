@@ -360,7 +360,7 @@ fun ScheduleDetailScreen(machine: String, id: String) {
             it.mode != ScheduleFormMode.SCHEDULE_FORM_MODE_CREATE_NEW &&
             it.mode != ScheduleFormMode.SCHEDULE_FORM_MODE_CREATE_FOR_SESSION
     }
-    ScheduleDetailScreenContent(
+    GroupedSurface { ScheduleDetailScreenContent(
         vm = vm,
         editForm = activeEdit,
         sidebarProjects = home.sidebarProjects,
@@ -382,7 +382,7 @@ fun ScheduleDetailScreen(machine: String, id: String) {
             if (ag != io.github.lewin671.remoteagent.proto.Agent.AGENT_UNSPECIFIED) nav.deviceForAgent(m, ag)
             else nav.device(m)
         },
-    )
+    ) }
 }
 
 @Composable
@@ -827,11 +827,11 @@ fun NewScheduleScreen(session: String) {
         nav.back()
     }
     val content: @Composable () -> Unit = {
-        ScheduleEditorContent(
+        GroupedSurface { ScheduleEditorContent(
             vm, home.sidebarProjects, dirPicker, { ConnBanner(connView) }, ::close,
             { remote.coreHost.openDirPicker(SCHEDULE_FORM_PICKER_KEY, forNewTask = false) }, { remote.coreHost.closeDirPicker(SCHEDULE_FORM_PICKER_KEY) }, remote.coreHost::sendSchedules,
             onSearchProjects = { remote.coreHost.setProjectSearch(it) },
-        )
+        ) }
     }
     if (session.isEmpty()) content() else Sheet(::close, scroll = false) { Box(Modifier.fillMaxHeight(.9f)) { content() } }
 }
