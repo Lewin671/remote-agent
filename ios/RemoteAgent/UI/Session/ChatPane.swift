@@ -612,6 +612,13 @@ struct ChatPane: View {
         }
     }
 
+    /// The dock's card is showing in full, not folded to its single line.
+    private func isDockOpen(_ dock: PBSessionDockView) -> Bool {
+        guard dock.hasItem_p else { return false }
+        let folded = (pendingDockFold?.key == dock.foldKey) ? pendingDockFold!.folded : dock.folded
+        return !folded && !SessionDebug.shows("fold")
+    }
+
     @ViewBuilder private func bottom(
         header: PBSessionHeaderView,
         dock: PBSessionDockView?,
@@ -644,13 +651,12 @@ struct ChatPane: View {
                 if let dock, dock.hasItem_p {
                     let hide = { typing = false }
                     let key = dock.foldKey
-                    let effectiveFolded = (pendingDockFold?.key == key) ? pendingDockFold!.folded : dock.folded
-                    let isOpen = !effectiveFolded && !SessionDebug.shows("fold")
+                    let isOpen = isDockOpen(dock)
                     let openBinding = Binding(
                         get: { isOpen },
                         set: { next in
                             let targetFolded = !next
-                            guard targetFolded != effectiveFolded else { return }
+                            guard targetFolded != !isOpen else { return }
                             dockFoldGen &+= 1
                             let gen = dockFoldGen
                             pendingDockFold = (key: key, folded: targetFolded, gen: gen)
@@ -715,6 +721,7 @@ struct ChatPane: View {
                     actions: actions,
                     focus: $typing,
                     keyboardOpen: typing || keyboard.inset > keyboard.base + 1,
+                    dockOpen: dock.map(isDockOpen) ?? false,
                     maxTrayHeight: paneHeight > 0 ? max(180, paneHeight * 0.5) : 340,
                     onTerminal: onTerminal,
                     onSent: followEnd

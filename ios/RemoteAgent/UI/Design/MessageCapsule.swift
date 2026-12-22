@@ -10,17 +10,20 @@ import SwiftUI
 struct InkCircle: View {
     let symbol: String
     var enabled = true
+    /// Steps back to `fill2` and `ink`, still tappable: ■ is always so (§6 输入框), and ↑ is while a card waiting on the person is open above the box (§1 停靠区主动作避让).
+    var yielding = false
     @ScaledMetric(relativeTo: .body) private var side: CGFloat = 36
 
     var body: some View {
         Image(systemName: symbol)
             .font(.body.weight(.semibold))
-            .foregroundStyle(enabled ? DS.btnFg : DS.ink3)
+            .foregroundStyle(!enabled ? DS.ink3 : yielding ? DS.ink : DS.btnFg)
             // ink and grey, and ↑ and ■, change by cross-fading (§4 动效, 快)
             .contentTransition(.opacity)
             .frame(width: side, height: side)
-            .background(enabled ? DS.btn : DS.fill2, in: Circle())
+            .background(enabled && !yielding ? DS.btn : DS.fill2, in: Circle())
             .animation(Motion.enter(Motion.fast), value: enabled)
+            .animation(Motion.enter(Motion.fast), value: yielding)
             .animation(Motion.enter(Motion.fast), value: symbol)
             .frame(minWidth: DS.minHit, minHeight: DS.minHit)
             .contentShape(Rectangle())
