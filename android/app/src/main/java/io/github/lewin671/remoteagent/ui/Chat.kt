@@ -295,6 +295,7 @@ internal fun TimelineItemView(
     onTerminalPopup: (() -> Unit)? = null,
     receiptBefore: Boolean = false,
     receiptAfter: Boolean = false,
+    pendingPlan: Boolean = false,
 ) {
     val copy = uiText()
     val p = pal
@@ -429,16 +430,30 @@ internal fun TimelineItemView(
             var full by rememberSaveable(item.id) { mutableStateOf(false) }
             val pl = item.plan
             val folds = pl.hasFoldedDocument()
-            val doc = if (folds && !full) {
+            // While the plan still waits on the dock below, its content already shows there: this
+            // row stays one line until the user asks to see it too, so nothing is said twice.
+            val hidden = pendingPlan && !full
+            val doc = if (hidden) {
+                null
+            } else if (folds && !full) {
                 pl.foldedDocument
             } else {
                 rememberResolvedMarkdown(pl.document, pl.hasDocument(), pl.markdown)
             }
-            Column(Modifier.padding(horizontal = ChatSide, vertical = 8.dp).fillMaxWidth().clip(Radii.R18).background(p.gbg).padding(14.dp)) {
-                Text(copy(UiMessages.modesPlan()), style = T.s13b, color = p.ink2, modifier = Modifier.padding(bottom = 6.dp))
-                Markdown(doc)
-                if (folds) Box(Modifier.clickable(role = Role.Button) { full = !full }.padding(top = 8.dp)) {
-                    ArrowText(if (full) copy(UiMessages.markdownCollapse()) else copy(UiMessages.markdownExpand()), p.blue, T.s13, down = !full, up = full)
+            Column(
+                Modifier.padding(horizontal = ChatSide, vertical = 8.dp).fillMaxWidth()
+                    .let { if (hidden) it.clickable(role = Role.Button) { full = true } else it }
+                    .clip(Radii.R18).background(p.gbg).padding(14.dp),
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(copy(UiMessages.modesPlan()), style = T.s13b, color = p.ink2, modifier = Modifier.weight(1f))
+                    if (hidden) Arrow(p.ink2, T.s13, down = true)
+                }
+                if (doc != null) {
+                    Markdown(doc)
+                    if (folds || pendingPlan) Box(Modifier.clickable(role = Role.Button) { full = !full }.padding(top = 8.dp)) {
+                        ArrowText(if (full) copy(UiMessages.markdownCollapse()) else copy(UiMessages.markdownExpand()), p.blue, T.s13, down = !full, up = full)
+                    }
                 }
             }
         }

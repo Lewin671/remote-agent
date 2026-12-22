@@ -85,6 +85,7 @@ import io.github.lewin671.remoteagent.core.draftScopeStorageKey
 import io.github.lewin671.remoteagent.core.proto.AttachmentDraftView
 import io.github.lewin671.remoteagent.core.proto.SessionCommandStatus
 import io.github.lewin671.remoteagent.core.proto.SessionDisplayStatus
+import io.github.lewin671.remoteagent.core.proto.SessionDockKind
 import io.github.lewin671.remoteagent.core.proto.SessionMenuItemKind
 import io.github.lewin671.remoteagent.core.proto.SessionOpeningStage
 import io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem
@@ -740,6 +741,10 @@ internal fun ChatPane(
                         }
                         itemsIndexed(items, key = { _, it -> it.id }) { i, item ->
                             val kind = remember(item.id) { entrances.take(item.id) }
+                            // The dock below already carries the pending plan's content: the last plan
+                            // row, while that dock is open, stays one line instead of saying it twice.
+                            val pendingPlan = item.kindCase == SessionTimelineItem.KindCase.PLAN && i == items.lastIndex &&
+                                vm.dock.kind == SessionDockKind.SESSION_DOCK_KIND_PLAN && vm.dock.hasItem
                             Box(Modifier.entrance(kind)) {
                                 TimelineItemView(
                                     item = item,
@@ -749,6 +754,7 @@ internal fun ChatPane(
                                         remote.putBackDraftInput(sid, reqId)
                                     },
                                     onTerminalPopup = if (header.capabilities.terminalAvailable) onTerminal else null,
+                                    pendingPlan = pendingPlan,
                                 )
                             }
                         }
