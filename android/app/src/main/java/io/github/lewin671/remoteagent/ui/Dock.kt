@@ -383,46 +383,54 @@ internal fun QuestionBody(
             modifier = Modifier.cardText().padding(top = 12.dp),
         )
         if (!full && cur.isLong) CardLink(copy(UiMessages.markdownExpand()), onLong, lead = 0.dp)
-        cur.optionsList.forEach { o ->
-            val sel = o.optionNum in selectedNums
-            val ink = if (sel) CardInk.onPrimary else CardInk.text
-            val ink2 = if (sel) CardInk.onPrimary.copy(alpha = .6f) else CardInk.text2
-            Row(
-                Modifier.fillMaxWidth()
-                    .padding(top = 8.dp)
-                    .heightIn(min = 46.dp)
-                    .clip(Radii.R14)
-                    .background(if (sel) CardInk.primary else CardInk.field)
-                    .clickable(enabled = !dock.locked, role = if (cur.multiSelect) Role.Checkbox else Role.Button) {
-                        if (cur.multiSelect) {
-                            remote.toggleQuestionOption(sid, q.questionId, o.optionNum)
-                        } else {
-                            remote.answerQuestion(sid, q.questionId, optionNum = o.optionNum)
+        // One grouped list (design-system §6 等待卡): only the group's outer corners round, rows meet
+        // edge to edge with a thin line between, not separate rounded blocks with gaps.
+        Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            val count = cur.optionsCount
+            cur.optionsList.forEachIndexed { index, o ->
+                val sel = o.optionNum in selectedNums
+                val onPrimary = sel && !cur.multiSelect
+                val bg = if (sel) { if (cur.multiSelect) pal.fill2 else CardInk.primary } else CardInk.field
+                val ink = if (onPrimary) CardInk.onPrimary else CardInk.text
+                val ink2 = if (onPrimary) CardInk.onPrimary.copy(alpha = .6f) else CardInk.text2
+                Row(
+                    Modifier.fillMaxWidth()
+                        .heightIn(min = 46.dp)
+                        .clip(groupRowShape(index, count))
+                        .background(bg)
+                        .then(if (index > 0) Modifier.topLine(pal.sep, 14.dp) else Modifier)
+                        .clickable(enabled = !dock.locked, role = if (cur.multiSelect) Role.Checkbox else Role.Button) {
+                            if (cur.multiSelect) {
+                                remote.toggleQuestionOption(sid, q.questionId, o.optionNum)
+                            } else {
+                                remote.answerQuestion(sid, q.questionId, optionNum = o.optionNum)
+                            }
+                        }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (cur.multiSelect) {
+                        Box(
+                            Modifier.size(20.dp).clip(RoundedCornerShape(5.dp))
+                                .then(if (sel) Modifier.background(CardInk.primary) else Modifier.border(1.5.dp, pal.ink3, RoundedCornerShape(5.dp))),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (sel) Mark(Lucide.Check, CardInk.onPrimary, 14.dp)
                         }
                     }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                if (cur.multiSelect) {
-                    Box(
-                        Modifier.size(20.dp).clip(RoundedCornerShape(5.dp)).border(1.5.dp, ink2, RoundedCornerShape(5.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (sel) Mark(Lucide.Check, ink, 14.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text(o.label, style = T.s17.copy(lineHeight = 23.sp), color = ink)
+                        if (o.description.isNotEmpty()) Text(o.description, style = T.s13, color = ink2)
+                        if (sel && busy && !cur.multiSelect && resultText.isNotEmpty()) Text(resultText, style = T.s13, color = ink2)
                     }
+                    if (o.recommended) Text(
+                        copy(UiMessages.dockRecommended()),
+                        style = T.s12b,
+                        color = if (onPrimary) ink2 else CardInk.text2,
+                        modifier = Modifier.clip(Radii.Pill).background(if (onPrimary) CardInk.onPrimary.copy(alpha = .16f) else pal.fill2).padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
                 }
-                Column(Modifier.weight(1f)) {
-                    Text(o.label, style = T.s17.copy(lineHeight = 23.sp), color = ink)
-                    if (o.description.isNotEmpty()) Text(o.description, style = T.s13, color = ink2)
-                    if (sel && busy && !cur.multiSelect && resultText.isNotEmpty()) Text(resultText, style = T.s13, color = ink2)
-                }
-                if (o.recommended) Text(
-                    copy(UiMessages.dockRecommended()),
-                    style = T.s12b,
-                    color = if (sel) ink2 else CardInk.text2,
-                    modifier = Modifier.clip(Radii.Pill).background(if (sel) CardInk.onPrimary.copy(alpha = .16f) else pal.fill2).padding(horizontal = 8.dp, vertical = 2.dp),
-                )
             }
         }
         if (answered && q.hasAnsweredText()) {

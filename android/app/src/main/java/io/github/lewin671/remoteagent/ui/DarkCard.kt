@@ -576,17 +576,19 @@ fun HomeQuestionSlot(
             color = CardInk.text,
             modifier = Modifier.cardText().padding(top = if (active.header.isNotEmpty()) 4.dp else 12.dp),
         )
-        Column(Modifier.fillMaxWidth().padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().cardText().padding(top = 14.dp)) {
             val recWord = copy(UiMessages.dockRecommended())
-            active.optionsList.forEach { opt ->
+            val count = active.optionsCount
+            active.optionsList.forEachIndexed { index, opt ->
                 val isPicked = active.highlightedOptionNum == opt.optionNum
                 val dimmed = sending && !isPicked
                 val enabled = active.canAnswer && !sending
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 44.dp)
                         .disabledAlpha(!dimmed)
-                        .clip(Radii.R12)
+                        .clip(groupRowShape(index, count))
                         .background(if (isPicked) CardInk.primary else CardInk.field)
+                        .then(if (index > 0) Modifier.topLine(pal.sep, 14.dp) else Modifier)
                         .clickable(enabled = enabled, role = Role.Button) {
                             Motion.tap(view)
                             remote.homeAnswerQuestion(active.sessionId, active.questionId, opt.optionNum)

@@ -73,6 +73,14 @@ fun Modifier.topLine(color: Color, start: Dp = 0.dp): Modifier = drawBehind {
     drawLine(color, Offset(start.toPx(), 0.5.dp.toPx()), Offset(size.width, 0.5.dp.toPx()), 1.dp.toPx())
 }
 
+/** The shape of one row at [index] of [count] stacked rows that read as a single grouped list: only the
+ * group's own outer corners round, so adjacent rows meet edge to edge (design-system §6 等待卡 提问). */
+fun groupRowShape(index: Int, count: Int, radius: Dp = 12.dp): androidx.compose.foundation.shape.RoundedCornerShape {
+    val top = if (index == 0) radius else 0.dp
+    val bottom = if (index == count - 1) radius else 0.dp
+    return androidx.compose.foundation.shape.RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+}
+
 /** A tap target without ripple bounds changing the look; at least 44 dp in the caller. */
 fun Modifier.tap(enabled: Boolean = true, role: Role? = Role.Button, onClick: () -> Unit): Modifier =
     clickable(enabled = enabled, role = role, onClick = onClick)
