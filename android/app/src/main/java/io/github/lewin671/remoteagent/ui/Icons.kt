@@ -103,6 +103,9 @@ object Lucide {
     /** Failed; also closes and clears. */
     val X = lucide("x", "M18 6 6 18", "m6 6 12 12")
 
+    /** Cancelled or interrupted, at the head of a tool line. */
+    val Minus = lucide("minus", "M5 12h14")
+
     /** In progress; [Mark] turns it. */
     val LoaderCircle = lucide("loader-circle", "M21 12a9 9 0 1 1-6.219-8.56")
 

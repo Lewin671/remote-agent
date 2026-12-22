@@ -444,17 +444,34 @@ internal fun TimelineItemView(
         }
         SessionTimelineItem.KindCase.NOTE -> {
             val n = item.note
-            val color = when (n.tone) {
-                SessionNoteTone.SESSION_NOTE_TONE_POSITIVE -> p.green
-                SessionNoteTone.SESSION_NOTE_TONE_NEGATIVE -> p.red
-                SessionNoteTone.SESSION_NOTE_TONE_WARNING -> p.orange
-                else -> p.ink2
-            }
             val meta = if (n.hasMeta()) uiText(n.meta) else ""
             val click = if (n.kind == SessionNoteKind.SESSION_NOTE_KIND_TERMINAL_CHANGES && onTerminalPopup != null) onTerminalPopup else null
-            Column(Modifier.fillMaxWidth().then(if (click != null) Modifier.clickable(onClick = click) else Modifier).padding(horizontal = ChatSide, vertical = 5.dp)) {
-                Text(uiText(n.text), style = T.s13, color = color)
-                if (meta.isNotEmpty()) Text(meta, style = T.s13, color = p.ink2, modifier = Modifier.padding(top = 2.dp))
+            val record = n.kind == SessionNoteKind.SESSION_NOTE_KIND_APPROVAL ||
+                n.kind == SessionNoteKind.SESSION_NOTE_KIND_QUESTION ||
+                n.kind == SessionNoteKind.SESSION_NOTE_KIND_INTERRUPTED
+            if (record) {
+                // A decision already made reads like a finished tool line: grey mark and command, only a failure is red.
+                val failed = n.tone == SessionNoteTone.SESSION_NOTE_TONE_NEGATIVE || n.tone == SessionNoteTone.SESSION_NOTE_TONE_WARNING
+                ToolLine(
+                    when {
+                        failed -> Lucide.X
+                        n.kind == SessionNoteKind.SESSION_NOTE_KIND_INTERRUPTED -> Lucide.Minus
+                        else -> Lucide.Check
+                    },
+                    p.ink3,
+                    uiText(n.text),
+                    Modifier.padding(horizontal = ChatSide),
+                    meta = meta,
+                    metaColor = if (failed) p.red else p.ink2,
+                    onClick = click,
+                    // Only a command is set in mono; the words of an answer or an interruption are not code.
+                    bold = n.kind != SessionNoteKind.SESSION_NOTE_KIND_APPROVAL,
+                )
+            } else {
+                Column(Modifier.fillMaxWidth().then(if (click != null) Modifier.clickable(onClick = click) else Modifier).padding(horizontal = ChatSide, vertical = 5.dp)) {
+                    Text(uiText(n.text), style = T.s13, color = p.ink2)
+                    if (meta.isNotEmpty()) Text(meta, style = T.s13, color = p.ink2, modifier = Modifier.padding(top = 2.dp))
+                }
             }
         }
         SessionTimelineItem.KindCase.NOTIFY_RECEIPT -> NotifyReceiptRow(item.id, item.notifyReceipt, receiptBefore, receiptAfter)
