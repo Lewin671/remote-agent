@@ -5,6 +5,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -183,11 +185,12 @@ private fun StatusAdaptiveRow(
             }
         } else {
             Row(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                content(Modifier.weight(1f))
+                // Cards side by side share one height, so their tops and bottoms line up.
+                content(Modifier.weight(1f).fillMaxHeight())
             }
         }
     }
@@ -195,10 +198,10 @@ private fun StatusAdaptiveRow(
 
 @Composable
 private fun StatusHeader(name: String, badgeText: String, dot: MachineStatusDot, p: Palette) {
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
         Text(
             name,
-            style = ts(30.sp, FontWeight.Bold, 1.15f),
+            style = T.title,
             color = p.ink,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -330,7 +333,7 @@ private fun HeroCard(
     val chartKind = if (metric == StatusMetric.CPU) MachineChartKind.MACHINE_CHART_KIND_CPU else MachineChartKind.MACHINE_CHART_KIND_MEMORY
     val chart = if (metric == StatusMetric.CPU) view.cpu.chart else view.memory.chart
     val toneColor = if (metric == StatusMetric.MEMORY) p.pressureToneInk(view.memory.pressure, p.ink) else p.ink
-    val accent = if (dim) p.ink3 else if (metric == StatusMetric.MEMORY && toneColor != p.ink) toneColor else p.blue
+    val accent = if (dim) p.ink3 else if (metric == StatusMetric.MEMORY && toneColor != p.ink) toneColor else p.data
     val ink = if (dim) p.ink3 else toneColor
     val ink2 = if (dim) p.ink3 else p.ink2
     val label = copy(if (metric == StatusMetric.CPU) UiMessages.machineStatusCpu() else UiMessages.machineStatusMemory())
@@ -553,7 +556,7 @@ private fun UsageIcon(row: MachineUsageRow, dim: Boolean) {
     val p = pal
     val mark = if (row.agent != Agent.AGENT_UNSPECIFIED) AgentMarks.of(row.agent) else null
     Box(
-        Modifier.size(28.dp).clip(CircleShape).background(if (p.dark) Color(0x18FFFFFF) else Color(0x0D000000)),
+        Modifier.size(30.dp).clip(Radii.R8).background(p.fill2),
         contentAlignment = Alignment.Center,
     ) {
         if (row.sessionId.isNotEmpty() && mark != null) {
@@ -756,7 +759,7 @@ fun MachineStatusContent(
                             ListRow(uiText(view.disk.agentUsageLabel), p.ink, uiText(view.disk.agentUsageValue).takeIf { it.isNotEmpty() }, true, false, onOpenStorage)
                         }
                     }
-                    Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 24.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(copy(UiMessages.machineStatusTopUsage()), style = T.h20, color = p.ink, modifier = Modifier.weight(1f).semantics { heading() })
                         Box(Modifier.heightIn(min = 44.dp).clip(Radii.R14).clickable(role = Role.Button) { onSelectTab(toggleTab) }.padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
                             Text(copy(if (showingSessions) UiMessages.machineStatusShowProcesses() else UiMessages.machineStatusShowSessions()), style = T.s15, color = p.blue)
@@ -777,7 +780,7 @@ fun MachineStatusContent(
                     }
                     val footer = listOf(uiText(view.uptimeText), uiText(view.batteryText)).filter { it.isNotEmpty() }.joinToString(" · ")
                     if (footer.isNotEmpty()) {
-                        Text(footer, style = T.s13.digits(), color = p.ink3, modifier = Modifier.padding(top = 14.dp, bottom = 18.dp))
+                        Text(footer, style = T.s13.digits(), color = p.ink2, modifier = Modifier.padding(start = 8.dp, top = 14.dp, bottom = 18.dp))
                     } else {
                         Spacer(Modifier.height(18.dp))
                     }
@@ -807,7 +810,7 @@ fun MachineStatusScreen(id: String) {
         }
     }
 
-    MachineStatusContent(
+    GroupedSurface { MachineStatusContent(
         view = view,
         onMain = { metric -> remote.coreHost.selectMachineStatusMainMetric(id, metric) },
         onScrub = { kind, index, clear -> remote.coreHost.scrubMachineStatus(id, kind, index, clear) },
@@ -820,7 +823,7 @@ fun MachineStatusScreen(id: String) {
         onSession = nav.session,
         onOpenUsage = { agent, model -> nav.openUsage(id, agent, model) },
         visible = visible,
-    )
+    ) }
 }
 
 @Composable
@@ -874,10 +877,10 @@ private fun ModelUsagePreviewSection(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Box(
-                        Modifier.size(28.dp).clip(CircleShape).background(if (p.dark) Color(0x18FFFFFF) else Color(0x0D000000)),
+                        Modifier.size(30.dp).clip(Radii.R8).background(p.fill2),
                         contentAlignment = Alignment.Center,
                     ) {
-                        AgentMark(row.agent, T.s15, if (dim) p.ink3 else p.ink)
+                        AgentMark(row.agent, T.s15, if (dim) p.ink3 else p.ink2)
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

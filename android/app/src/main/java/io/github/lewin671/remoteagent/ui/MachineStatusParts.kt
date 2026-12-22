@@ -191,8 +191,8 @@ fun StatusRing(
     modifier: Modifier = Modifier,
 ) {
     val p = pal
-    val accent = p.ringToneInk(tone, p.ink, text = false)
-    val track = if (p.dark) Color(0x18FFFFFF) else Color(0x14000000)
+    val accent = p.ringToneInk(tone, p.data, text = false)
+    val track = p.fill2
     val animated by animateFloatAsState(
         targetValue = (fraction ?: 0f).coerceIn(0f, 1f),
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
@@ -211,7 +211,7 @@ fun StatusRing(
     }
 }
 
-/** Smooth 3-zone gradient scale (blue -> orange -> red) with a floating thumb at [position]. */
+/** Smooth 3-zone gradient scale (green -> yellow -> red) with a floating thumb at [position]. */
 @Composable
 fun PressureScale(position: Float, modifier: Modifier = Modifier) {
     val p = pal
@@ -220,30 +220,30 @@ fun PressureScale(position: Float, modifier: Modifier = Modifier) {
         targetValue = clamped,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
     )
-    val blue = p.blue
-    val orange = p.orange
+    val green = p.green
+    val yellow = p.yellow
     val red = p.red
-    val paper = p.paper
-    Canvas(modifier.fillMaxWidth().height(10.dp)) {
-        val barH = 4.dp.toPx()
+    val paper = p.gbg
+    Canvas(modifier.fillMaxWidth().height(12.dp)) {
+        val barH = 6.dp.toPx()
         val top = (size.height - barH) / 2f
         val r = barH / 2f
         drawRoundRect(
-            brush = Brush.horizontalGradient(listOf(blue, orange, red)),
+            brush = Brush.horizontalGradient(listOf(green, yellow, red)),
             topLeft = Offset(0f, top),
             size = Size(size.width, barH),
             cornerRadius = CornerRadius(r, r),
         )
-        val cx = (size.width * animated).coerceIn(5.dp.toPx(), size.width - 5.dp.toPx())
+        val cx = (size.width * animated).coerceIn(6.dp.toPx(), size.width - 6.dp.toPx())
         val cy = size.height / 2f
-        drawCircle(paper, radius = 5.dp.toPx(), center = Offset(cx, cy))
+        drawCircle(paper, radius = 6.dp.toPx(), center = Offset(cx, cy))
         drawCircle(
             when {
                 animated >= 0.72f -> red
-                animated >= 0.45f -> orange
-                else -> blue
+                animated >= 0.45f -> yellow
+                else -> green
             },
-            radius = 3.5.dp.toPx(),
+            radius = 3.dp.toPx(),
             center = Offset(cx, cy),
         )
     }
@@ -254,10 +254,10 @@ fun PressureScale(position: Float, modifier: Modifier = Modifier) {
 fun DiskBar(usedFraction: Float, state: DiskPressureState, modifier: Modifier = Modifier) {
     val p = pal
     val fill = usedFraction.coerceIn(0f, 1f)
-    val color = p.diskToneInk(state, p.blue, text = false)
-    val track = if (p.dark) Color(0x18FFFFFF) else Color(0x14000000)
+    val color = p.diskToneInk(state, p.data, text = false)
+    val track = p.fill2
     Row(
-        modifier.fillMaxWidth().height(6.dp).clip(Radii.Pill).background(track),
+        modifier.fillMaxWidth().height(10.dp).clip(Radii.Pill).background(track),
     ) {
         if (fill > 0.005f) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(fill).background(color))
@@ -271,12 +271,12 @@ fun UsageMeter(fraction: Float, top: Boolean, dim: Boolean, secondary: String, m
     val p = pal
     val barColor = when {
         dim -> p.ink3
-        top -> p.blue
-        else -> p.ink2.copy(alpha = .55f)
+        top -> p.data
+        else -> p.ink3
     }
-    val track = if (p.dark) Color(0x16FFFFFF) else Color(0x10000000)
+    val track = p.fill2
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f).height(4.dp).clip(Radii.Pill).background(track)) {
+        Box(Modifier.weight(1f).height(5.dp).clip(Radii.Pill).background(track)) {
             val w = fraction.coerceIn(0f, 1f)
             if (w > 0.005f) Box(Modifier.fillMaxHeight().fillMaxWidth(w).background(barColor))
         }
