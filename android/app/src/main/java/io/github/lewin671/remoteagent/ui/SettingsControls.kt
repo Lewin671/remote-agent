@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -123,32 +124,17 @@ internal fun DisambiguatorTag(code: String, a11y: String = "", modifier: Modifie
 }
 
 /**
- * One setting's few values at the right of its row (外观): a grey capsule with the chosen one raised.
+ * One setting's few values at the right of its row (外观): the same segmented control as everywhere,
+ * on the row's card, so the chosen one is the light slider.
  */
 @Composable
 fun SegPick(items: List<String>, selected: Int, enabled: Boolean = true, onSelect: (Int) -> Unit) {
-    val p = pal
-    Row(
-        Modifier.clip(Radii.R14).background(p.fill2).padding(2.dp).selectableGroup().alpha(if (enabled) 1f else .45f),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        items.forEachIndexed { i, s ->
-            val on = i == selected
-            Box(
-                Modifier.widthIn(min = 56.dp)
-                    .heightIn(min = 32.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(
-                        if (on) (if (p.paper == Color.White) p.paper else p.fill2)
-                        else Color.Transparent,
-                    )
-                    .selectable(selected = on, enabled = enabled, role = Role.RadioButton) { onSelect(i) }
-                    .padding(horizontal = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(s, style = if (on) T.s13b else T.s13, color = if (on) p.ink else p.ink2)
-            }
-        }
+    androidx.compose.runtime.CompositionLocalProvider(LocalOnSoft provides true) {
+        Segmented(
+            items, selected, onSelect,
+            Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).alpha(if (enabled) 1f else .45f),
+            enabled = { enabled },
+        )
     }
 }
 

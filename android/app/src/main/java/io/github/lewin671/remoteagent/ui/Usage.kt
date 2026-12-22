@@ -276,11 +276,10 @@ fun UsageScreenContent(
                         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                             if (!isWide) {
                                 Spacer(Modifier.height(6.dp))
-                                UsageRangeSegmented(
+                                Segmented(
                                     items = ranges.map { it.second },
                                     selected = selectedRangeIdx,
                                     onSelect = handleSelectRangeIdx,
-                                    height = 32.dp,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                                 if (preset == UsageRangePreset.USAGE_RANGE_PRESET_CUSTOM) {
@@ -420,71 +419,14 @@ private fun WideUsageToolbar(
             if (customDateText != null) {
                 UsageCustomRangeTrigger(text = customDateText, onClick = onOpenCustomDate)
             }
-            UsageRangeSegmented(
+            Segmented(
                 items = rangeLabels,
                 selected = selectedRangeIdx,
                 onSelect = onSelectRangeIdx,
-                height = 30.dp,
                 modifier = Modifier.width(300.dp),
             )
         }
         Box(Modifier.fillMaxWidth().height(0.5.dp).background(p.sep))
-    }
-}
-
-@Composable
-private fun UsageRangeSegmented(
-    items: List<String>,
-    selected: Int,
-    onSelect: (Int) -> Unit,
-    height: androidx.compose.ui.unit.Dp,
-    modifier: Modifier = Modifier,
-) {
-    val p = pal
-    val innerShape = RoundedCornerShape(7.dp)
-    val bounds = remember { mutableStateMapOf<Int, IntRange>() }
-    val innerHeight = height - 4.dp
-
-    Box(
-        modifier
-            .heightIn(min = height)
-            .clip(RoundedCornerShape(9.dp))
-            .background(p.fill)
-            .padding(2.dp),
-    ) {
-        SegmentThumb(
-            bounds = bounds,
-            selected = selected,
-            color = p.raised,
-            modifier = Modifier.height(innerHeight),
-            shape = innerShape,
-            elevation = 1.dp,
-            borderColor = p.sep,
-            frozen = Motion.reduced || LocalChartFrozen.current,
-        )
-        Row(Modifier.selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
-            items.forEachIndexed { idx, label ->
-                val on = idx == selected
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .heightIn(min = innerHeight)
-                        .segmentBounds(bounds, idx)
-                        .clip(innerShape)
-                        .selectable(selected = on, role = Role.Tab) { onSelect(idx) }
-                        .padding(horizontal = 4.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        label,
-                        style = if (on) T.s13b else T.s13.copy(fontWeight = platformWeight(FontWeight.Medium)),
-                        color = if (on) p.ink else p.ink2,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
     }
 }
 

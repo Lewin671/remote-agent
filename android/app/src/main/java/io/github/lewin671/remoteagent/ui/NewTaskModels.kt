@@ -612,7 +612,7 @@ internal fun ModelSegments(items: List<String>, selected: String, enabled: Boole
                     .then(if (item == selected) Modifier.background(pal.raised) else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label(item), style = T.s13, color = if (!enabled) pal.ink3 else if (item == selected) pal.blue else pal.ink2, maxLines = 1)
+                Text(label(item), style = T.s13, color = if (!enabled) pal.ink3 else if (item == selected) pal.ink else pal.ink2, maxLines = 1)
             }
         }
     }
