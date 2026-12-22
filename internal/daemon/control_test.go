@@ -444,6 +444,8 @@ func TestSessionEnvStripsParentCodingCLISessionMarkers(t *testing.T) {
 		"RA_EXE":                         "/bin/remote-agent",
 		"CLAUDECODE":                     "1",
 		"CLAUDE_CODE_ENTRYPOINT":         "cli",
+		"CLAUDE_CODE_CHILD_SESSION":      "1",
+		"CLAUDE_CODE_MESSAGING_TOKEN":    "secret",
 		"CODEX_THREAD_ID":                "thread-123",
 		"CODEX_SANDBOX_NETWORK_DISABLED": "1",
 		"ANTIGRAVITY_AGENT":              "1",
@@ -453,6 +455,7 @@ func TestSessionEnvStripsParentCodingCLISessionMarkers(t *testing.T) {
 	}, nil)
 	for _, stripped := range []string{
 		"RA_SESSION", "RA_EXE", "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT",
+		"CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_MESSAGING_TOKEN",
 		"CODEX_THREAD_ID", "CODEX_SANDBOX_NETWORK_DISABLED",
 		"ANTIGRAVITY_AGENT", "ANTIGRAVITY_CONVERSATION_ID", "ANTIGRAVITY_CSRF_TOKEN", "ANTIGRAVITY_TRAJECTORY_ID",
 	} {

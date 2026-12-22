@@ -103,6 +103,8 @@ func TestSubmitted(t *testing.T) {
 	a := New("", "")
 	for line, want := range map[string]bool{
 		`{"type":"user","origin":{"kind":"human"},"message":{"role":"user","content":"hello  world"}}`:                                                                    true,
+		`{"type":"user","nestedSession":true,"promptSource":"typed","turnOrigin":"human","message":{"role":"user","content":"hello world"}}`:                              true,
+		`{"type":"user","nestedSession":true,"message":{"role":"user","content":"hello world"}}`:                                                                          false,
 		`{"type":"user","message":{"role":"user","content":"hello world"}}`:                                                                                               false,
 		`{"type":"queue-operation","operation":"enqueue","content":"hello world"}`:                                                                                        true,
 		`{"type":"queue-operation","operation":"remove","content":"hello world"}`:                                                                                         false,

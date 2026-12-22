@@ -261,6 +261,9 @@ type record struct {
 	Permission  string          `json:"permissionMode"`
 	Effort      *string         `json:"perTurnEffort"`
 	Origin      *origin         `json:"origin"`
+	Nested      bool            `json:"nestedSession"`
+	Source      string          `json:"promptSource"`
+	TurnOrigin  string          `json:"turnOrigin"`
 	Message     json.RawMessage `json:"message"`
 	ToolResult  json.RawMessage `json:"toolUseResult"`
 	Attachment  json.RawMessage `json:"attachment"`
@@ -273,6 +276,18 @@ type record struct {
 
 type origin struct {
 	Kind string `json:"kind"`
+}
+
+// personTyped reports whether a user record is what a person sent. Some
+// sessions started from another Claude Code's shell mark their records
+// nestedSession and write no origin; the prompt's source and the turn's
+// origin tell a message from a slash command and its output there
+// (claude-code-notes §2).
+func personTyped(o *origin, nested bool, source, turnOrigin string) bool {
+	if o != nil {
+		return o.Kind == "human"
+	}
+	return nested && source != "" && turnOrigin == "human"
 }
 
 type message struct {
@@ -414,13 +429,14 @@ func (p *Parser) user(r *record) ([]*pb.Event, error) {
 	if r.Origin != nil && r.Origin.Kind == "task-notification" {
 		return p.startTurn(r), nil
 	}
-	if r.Origin == nil {
+	person := personTyped(r.Origin, r.Nested, r.Source, r.TurnOrigin)
+	if r.Origin == nil && !person {
 		if c := p.modelSet(text); c != nil {
 			return []*pb.Event{c}, nil
 		}
 		return nil, nil
 	}
-	if r.Origin.Kind != "human" {
+	if !person {
 		return nil, nil
 	}
 	p.unreadBlocks("user", blocks, "text", "image", "document", "tool_result")
@@ -546,7 +562,11 @@ func (p *Parser) startTurn(r *record) []*pb.Event {
 	}
 	p.inTurn, p.turnID = true, r.PromptID
 	evs = append(evs, &pb.Event{TurnId: r.PromptID, Kind: &pb.Event_TurnStarted{TurnStarted: &pb.TurnStarted{}}})
-	if c := p.context(r.Permission, "", nil); c != nil {
+	mode := r.Permission
+	if r.Nested {
+		mode = "" // records "default" for a session running in bypassPermissions
+	}
+	if c := p.context(mode, "", nil); c != nil {
 		evs = append(evs, c)
 	}
 	return evs
@@ -906,14 +926,17 @@ func (p *Parser) attachment(r *record) []*pb.Event {
 		Type     string          `json:"type"`
 		Prompt   json.RawMessage `json:"prompt"`
 		Origin   *origin         `json:"origin"`
+		Human    bool            `json:"humanTurn"`
 		PasteIDs []int32         `json:"imagePasteIds"`
 	}
 	if json.Unmarshal(r.Attachment, &a) != nil {
 		return nil
 	}
 	// A message sent while the turn ran, taken into it. With pasted images
-	// the prompt is a list of blocks instead of a string.
-	if a.Type != "queued_command" || a.Origin == nil || a.Origin.Kind != "human" {
+	// the prompt is a list of blocks instead of a string. A nested session's
+	// has no origin (personTyped).
+	person := a.Origin != nil && a.Origin.Kind == "human" || a.Origin == nil && r.Nested && a.Human
+	if a.Type != "queued_command" || !person {
 		return nil
 	}
 	var text string

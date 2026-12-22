@@ -38,6 +38,7 @@
 | 记录 | 含义 |
 |---|---|
 | `type: "user"`，`message.content` 是字符串，带 `origin: {kind: "human"}`、`promptSource: "typed"`、`promptId`、`permissionMode` | 用户发的一条消息，也就是**一轮的开始**。远程用 bracketed paste 注入的消息同样记为 `typed`；多行正文原样保留 |
+| `type: "user"`，带 `nestedSession: true`、`promptSource: "typed"`、`turnOrigin: "human"`，**没有 `origin`** | 被 Claude Code 标成子会话的会话里用户发的消息，同样是一轮的开始（2.1.354，见于在另一个 Claude Code 的 shell 里建的两个会话）。**触发条件没有查清**：同样继承了父会话的环境变量，换参数、目录、模型重试十多次都没有再出现，所以不能靠清环境变量避开，解析时必须认。它记的 `permissionMode` 不可信：会话以 bypassPermissions 运行，记的是 `default`。运行中并入的 `queued_command` 也没有 `origin`，改带 `humanTurn: true` |
 | `type: "user"`，`origin: {kind: "task-notification"}`，`promptSource: "system"` | 后台工作结束的通知，Claude Code 自己开的一轮（§10） |
 | `type: "user"`，带 `isMeta: true` | Claude Code 自己加的提示（如 `[Your previous response had no visible output…]`、`<local-command-caveat>`），不是用户说的 |
 | `type: "user"`，正文是 `<command-name>/model</command-name>…`、`<local-command-stdout>…</local-command-stdout>` | 斜杠命令和它的输出，没有 `origin`。`/model` 的输出如 `Set model to Sonnet 5.5 for this session only with low effort` |
@@ -52,6 +53,7 @@
 | `type: "permission-mode"`，`permissionMode` | 权限模式，切换后在下一次写 transcript 时记一条。**恢复会话时记的是上次的模式，不是这次启动的模式**（实测以 manual 恢复，记的是 acceptEdits） |
 | 其他：`attachment`（环境、语言、工具列表、CLAUDE.md 等）、`mode`、`atis-latch`、`last-prompt`、`ai-title`、`agent-name`、`file-history-snapshot`、`cost-state` | 和聊天内容无关 |
 
+- **不让子会话继承父会话的标记**：Claude Code 给它的 shell 加了一批只属于它自己的环境变量（父会话的消息 socket 和令牌、`CLAUDE_CODE_CHILD_SESSION`、`CLAUDE_EFFORT`、`AI_AGENT` 等）。在会话里执行 `remote-agent session create` 时，daemon 按 `parentAgentEnv` 去掉它们，否则新会话会带着父会话的令牌和标记运行。升级 Claude Code 后核对这份清单：在会话里比较 shell 的环境变量名和 Claude Code 进程自己的（`ps eww`），多出来的、又不是 `settings.json` 的 `env` 设的，就是要去掉的
 - **有结束记录的轮次有两种写法**（2.1.284；2.1.300 首条输出前中断的例外见第 10 节）：正常结束是 `turn_duration`；运行中按 Esc 打断时**只有** `[Request interrupted by user…]`，没有 `turn_duration`。在审批框或计划框里按 Esc（或选 No）时两条都有，先中断文字、后 `turn_duration`
 - **并行工具**：一次回复里的几个 `tool_use` 各占一行、紧挨着写，结果各自一行 `tool_result`，按 `tool_use_id` 对应，完成顺序不一定和调用顺序相同
 - **`tool_use` 在工具开始前就写入**：`sleep 30` 运行中去读，transcript 里已经有它的 `tool_use`，还没有 `tool_result`

@@ -1131,9 +1131,15 @@ func findInPath(name, path string) string {
 }
 
 // parentAgentEnv lists per-session runtime markers set by coding CLIs that
-// must never leak into a child session's process environment.
+// must never leak into a child session's process environment. Only what a CLI
+// sets by itself belongs here, not what a user may have configured, such as
+// CLAUDE_CODE_USE_VERTEX (claude-code-notes §2 has how to list Claude Code's).
 var parentAgentEnv = []string{
+	"AI_AGENT",
 	"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SSE_PORT", "CLAUDE_CODE_SESSION_ID",
+	"CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_CHILD_NOTES_DIR", "CLAUDE_CODE_EXECPATH",
+	"CLAUDE_CODE_MESSAGING_SOCKET", "CLAUDE_CODE_MESSAGING_TOKEN", "CLAUDE_CODE_SESSION_ATTENDED",
+	"CLAUDE_CODE_STARTER_READS_FOLDER_SETTINGS", "CLAUDE_EFFORT", "CLAUDE_PID",
 	"CODEX_CI", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "CODEX_THREAD_ID",
 	"ANTIGRAVITY_AGENT", "ANTIGRAVITY_AGENTAPI_EXE", "ANTIGRAVITY_CONVERSATION_ID",
 	"ANTIGRAVITY_CSRF_TOKEN", "ANTIGRAVITY_LS_ADDRESS", "ANTIGRAVITY_LS_VERSION",
@@ -1181,7 +1187,13 @@ func readEnvFile(path string) (map[string]string, error) {
 		return nil, err
 	}
 	env := map[string]string{}
-	return env, json.Unmarshal(b, &env)
+	if err := json.Unmarshal(b, &env); err != nil {
+		return env, err
+	}
+	for _, k := range parentAgentEnv {
+		delete(env, k)
+	}
+	return env, nil
 }
 
 // writeEnvFile stores env, readable by the owner only.

@@ -464,6 +464,41 @@ func TestQueuedMessageWithImage(t *testing.T) {
 	}
 }
 
+// A session Claude Code marks nestedSession writes no origin (2.1.354): its
+// messages still start turns and join them, its slash commands do not,
+// and the mode it records is not the session's.
+func TestNestedSessionMessages(t *testing.T) {
+	p := NewParser()
+	p.Replay(&pb.Event{Kind: &pb.Event_TurnContext{TurnContext: &pb.TurnContext{PermissionMode: "bypassPermissions"}}})
+	var started, contexts int
+	var messages []string
+	for _, l := range []string{
+		`{"type":"user","nestedSession":true,"message":{"role":"user","content":"<command-name>/theme</command-name>"}}`,
+		`{"type":"user","nestedSession":true,"turnOrigin":"human","message":{"role":"user","content":"<bash-stdout>x</bash-stdout>"}}`,
+		`{"type":"user","nestedSession":true,"promptId":"p1","promptSource":"typed","turnOrigin":"human","permissionMode":"default","message":{"role":"user","content":"hi"}}`,
+		`{"type":"attachment","nestedSession":true,"attachment":{"type":"queued_command","prompt":"more","commandMode":"prompt","humanTurn":true}}`,
+		`{"type":"attachment","nestedSession":true,"attachment":{"type":"queued_command","prompt":"done","commandMode":"task-notification"}}`,
+	} {
+		evs, err := p.Parse([]byte(l))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range evs {
+			switch {
+			case e.GetTurnStarted() != nil:
+				started++
+			case e.GetTurnContext() != nil:
+				contexts++
+			case e.GetUserMessage() != nil:
+				messages = append(messages, e.GetUserMessage().Text)
+			}
+		}
+	}
+	if started != 1 || contexts != 0 || !slices.Equal(messages, []string{"hi", "more"}) {
+		t.Errorf("turns %d, contexts %d, messages %q", started, contexts, messages)
+	}
+}
+
 // A paste Claude Code collapsed to "[Pasted text #N +M lines]" is recorded
 // between tags (2.1.287); the message is the pasted text.
 func TestPastedContentUnwrapped(t *testing.T) {

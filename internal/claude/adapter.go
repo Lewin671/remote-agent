@@ -628,6 +628,9 @@ func (a *Adapter) Submitted(line []byte, match func(recorded string) bool, _ str
 		Operation string  `json:"operation"`
 		Content   string  `json:"content"`
 		Origin    *origin `json:"origin"`
+		Nested    bool    `json:"nestedSession"`
+		Source    string  `json:"promptSource"`
+		Turn      string  `json:"turnOrigin"`
 		Message   *struct {
 			Content json.RawMessage `json:"content"`
 		} `json:"message"`
@@ -645,7 +648,7 @@ func (a *Adapter) Submitted(line []byte, match func(recorded string) bool, _ str
 	case "attachment":
 		return r.Attachment != nil && r.Attachment.Type == "queued_command" && match(contentText(r.Attachment.Prompt))
 	case "user":
-		if r.Origin == nil || r.Origin.Kind != "human" || r.Message == nil {
+		if r.Message == nil || !personTyped(r.Origin, r.Nested, r.Source, r.Turn) {
 			return false
 		}
 		return match(contentText(r.Message.Content))
