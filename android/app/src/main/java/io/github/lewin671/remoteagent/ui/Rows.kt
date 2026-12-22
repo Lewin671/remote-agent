@@ -217,7 +217,7 @@ fun PendingRow(r: AttentionRowView, first: Boolean, last: Boolean, underCard: Bo
     val ground =
         if (sidebar) Modifier.fillMaxWidth().rowGround(LocalSelectedSession.current == r.sessionId)
         else Modifier.padding(horizontal = 16.dp).padding(top = if (!first) 0.dp else if (underCard) 12.dp else 20.dp)
-            .fillMaxWidth().clip(groupShape(first, last)).background(p.gbg)
+            .fillMaxWidth().clipRow(groupShape(first, last)).background(p.gbg)
     Row(
         ground
             .clickable(role = Role.Button, onClick = onClick)
@@ -255,7 +255,7 @@ fun PendingRow(r: AttentionRowView, first: Boolean, last: Boolean, underCard: Bo
 fun MoreRow(text: String, last: Boolean = true, onClick: () -> Unit) {
     val p = pal
     Row(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(groupShape(false, last)).background(p.gbg).topLine(p.sep, start = 39.dp)
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clipRow(groupShape(false, last)).background(p.gbg).topLine(p.sep, start = 39.dp)
             .heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onClick).padding(start = 39.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) { Text(text, style = T.s15, color = p.blue) }

@@ -586,7 +586,7 @@ fun HomeQuestionSlot(
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 44.dp)
                         .disabledAlpha(!dimmed)
-                        .clip(groupRowShape(index, count))
+                        .clipRow(groupRowShape(index, count))
                         .background(if (isPicked) CardInk.primary else CardInk.field)
                         .then(if (index > 0) Modifier.topLine(pal.sep, 14.dp) else Modifier)
                         .clickable(enabled = enabled, role = Role.Button) {

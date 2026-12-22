@@ -401,7 +401,7 @@ internal fun QuestionBody(
                 Row(
                     Modifier.fillMaxWidth()
                         .heightIn(min = 46.dp)
-                        .clip(groupRowShape(index, count))
+                        .clipRow(groupRowShape(index, count))
                         .background(bg)
                         .then(if (index > 0) Modifier.topLine(pal.sep, 14.dp) else Modifier)
                         .clickable(enabled = !dock.locked, role = if (cur.multiSelect) Role.Checkbox else Role.Button) {

@@ -43,9 +43,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -74,6 +77,17 @@ fun Modifier.bottomLine(color: Color, startInset: Dp = 0.dp): Modifier = drawBeh
 /** 1dp line at the top, as a CSS border-top, from [start] in. */
 fun Modifier.topLine(color: Color, start: Dp = 0.dp): Modifier = drawBehind {
     drawLine(color, Offset(start.toPx(), 0.5.dp.toPx()), Offset(size.width, 0.5.dp.toPx()), 1.dp.toPx())
+}
+
+/**
+ * Cuts a row to its part of a list's rounded corners, for a [shape] that changes while the row is on
+ * the screen (another row joins under it). `clip` cannot do that before Android 13: when the corners
+ * stop being all alike, Compose drops what the layer has drawn and nothing asks for it again, so the
+ * row is there to touch but not to see. Here the row cuts itself each time it draws.
+ */
+fun Modifier.clipRow(shape: androidx.compose.ui.graphics.Shape): Modifier = drawWithCache {
+    val path = androidx.compose.ui.graphics.Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
+    onDrawWithContent { clipPath(path) { this@onDrawWithContent.drawContent() } }
 }
 
 /** The shape of one row at [index] of [count] stacked rows that read as a single grouped list: only the
