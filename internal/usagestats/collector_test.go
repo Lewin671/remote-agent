@@ -4,8 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -785,5 +788,293 @@ func TestQueryRejectsExcessiveBucketBounds(t *testing.T) {
 		BucketBoundsMs: bounds,
 	}, QueryOptions{}); !errors.Is(err, ErrInvalidArgument) {
 		t.Fatalf("Query with %d bucket bounds = %v, want ErrInvalidArgument", len(bounds), err)
+	}
+}
+
+// Synthetic transcripts for the resumable-parsing tests. The Claude one has a
+// request (req_a) spread over lines with another request's line between them,
+// an api-request line that only correlates with the next assistant line, and
+// a request that only becomes non-empty on its second line.
+func tailTestClaudeTranscript() string {
+	asst := func(ts, uuid, parent, req string, think int, kind string, in, cr, out int) string {
+		td := ""
+		if think > 0 {
+			td = `"thinkingDurationMs":` + itoa(think) + `,`
+		}
+		return `{"type":"assistant","timestamp":"` + ts + `","uuid":"` + uuid + `","parentUuid":"` + parent + `","requestId":"` + req + `",` + td +
+			`"message":{"id":"m_` + req + `","model":"claude-test-1","usage":{"input_tokens":` + itoa(in) + `,"cache_creation_input_tokens":0,"cache_read_input_tokens":` + itoa(cr) + `,"output_tokens":` + itoa(out) + `},"content":[{"type":"` + kind + `"}]}}` + "\n"
+	}
+	return `{"type":"api-request","timestamp":"2026-11-18T10:00:00.000Z","uuid":"u0"}` + "\n" +
+		asst("2026-11-18T10:00:00.600Z", "u1", "u0", "req_a", 300, "thinking", 10, 90, 100) +
+		`{"type":"api-request","timestamp":"2026-11-18T10:00:05.000Z","uuid":"u2"}` + "\n" +
+		asst("2026-11-18T10:00:06.000Z", "u3", "u2", "req_b", 0, "text", 5, 50, 20) +
+		asst("2026-11-18T10:00:02.000Z", "u4", "u1", "req_a", 0, "text", 10, 90, 160) +
+		"not json\n" +
+		`{"type":"api-request","timestamp":"2026-11-18T10:01:00.000Z","uuid":"u5"}` + "\n" +
+		asst("2026-11-18T10:01:01.000Z", "u6", "u5", "req_c", 0, "text", 0, 0, 0) +
+		asst("2026-11-18T10:01:03.000Z", "u7", "u6", "req_c", 0, "text", 7, 70, 30)
+}
+
+func tailTestCodexRollout() string {
+	return `{"timestamp":"2026-11-18T10:00:00.000Z","type":"event_msg","payload":{"type":"task_started"}}` + "\n" +
+		`{"timestamp":"2026-11-18T10:00:00.200Z","type":"turn_context","payload":{"model":"gpt-test"}}` + "\n" +
+		`{"timestamp":"2026-11-18T10:00:00.600Z","type":"response_item","payload":{"type":"reasoning"}}` + "\n" +
+		`{"timestamp":"2026-11-18T10:00:02.600Z","type":"token_usage_record","payload":{"response_id":"resp_1","usage":{"input_tokens":1000,"cached_input_tokens":800,"output_tokens":200,"reasoning_output_tokens":80},"thread_token_usage":{"total_tokens":1200}}}` + "\n" +
+		`{"timestamp":"2026-11-18T10:00:02.605Z","type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":1000,"cached_input_tokens":800,"output_tokens":200},"total_token_usage":{"total_tokens":1200}}}}` + "\n" +
+		`{"timestamp":"2026-11-18T10:01:00.000Z","type":"response_item","payload":{"type":"function_call_output"}}` + "\n" +
+		`{"timestamp":"2026-11-18T10:01:00.500Z","type":"response_item","payload":{"type":"function_call"}}` + "\n" +
+		`{"timestamp":"2026-11-18T10:01:03.000Z","type":"token_usage_record","payload":{"usage":{"input_tokens":50,"cached_input_tokens":10,"output_tokens":30}}}` + "\n" +
+		`{"timestamp":"2026-11-18T10:02:00.000Z","type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":60,"output_tokens":40},"total_token_usage":{"total_tokens":1400}}}}` + "\n" +
+		`{"timestamp":"2026-11-18T10:02:00.100Z","type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":60,"output_tokens":40},"total_token_usage":{"total_tokens":1400}}}}` + "\n"
+}
+
+func itoa(n int) string { return strconv.Itoa(n) }
+
+// tailTestSetup creates a collector over a temp home holding one transcript
+// file of the given agent (Claude or Codex) and returns it with the file path.
+func tailTestSetup(t *testing.T, agent pb.Agent) (*Collector, string) {
+	t.Helper()
+	dir := t.TempDir()
+	cfg := Config{StateDir: filepath.Join(dir, "state"), Now: func() time.Time { return time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC) }}
+	var path string
+	if agent == pb.Agent_AGENT_CLAUDE {
+		cfg.HasClaude, cfg.ClaudeHome = true, filepath.Join(dir, "claude")
+		path = filepath.Join(cfg.ClaudeHome, "projects", "demo", "s.jsonl")
+	} else {
+		cfg.HasCodex, cfg.CodexHome = true, filepath.Join(dir, "codex")
+		path = filepath.Join(cfg.CodexHome, "sessions", "2026", "11", "r.jsonl")
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	c, err := New(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { c.Close() })
+	return c, path
+}
+
+// tailTestWrite replaces the file content and gives it a distinct mtime so
+// the collector sees a change even when the size is the same.
+func tailTestWrite(t *testing.T, path, content string, pass int) {
+	t.Helper()
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	mt := time.Date(2026, 11, 18, 11, 59, pass, 0, time.UTC) // shortly before the clock of tailTestSetup
+	if err := os.Chtimes(path, mt, mt); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// tailTestDump returns the stored requests and rollups, sorted, for comparison.
+// Paths are masked because dedup keys of some records contain them, and the
+// ingested timestamp is not compared because it is the time the request was
+// first seen, which depends on where an earlier pass stopped.
+func tailTestDump(t *testing.T, c *Collector) string {
+	t.Helper()
+	var sb strings.Builder
+	for _, q := range []string{
+		`SELECT * FROM raw_requests ORDER BY dedup_key`,
+		`SELECT dedup_key FROM ingested_keys ORDER BY dedup_key`,
+		`SELECT * FROM hourly_buckets ORDER BY hour_start_ms, agent, model`,
+	} {
+		rows, err := c.store.db.Query(q)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cols, _ := rows.Columns()
+		for rows.Next() {
+			vals := make([]any, len(cols))
+			ptrs := make([]any, len(cols))
+			for i := range vals {
+				ptrs[i] = &vals[i]
+			}
+			if err := rows.Scan(ptrs...); err != nil {
+				t.Fatal(err)
+			}
+			sb.WriteString(fmt.Sprintln(vals...))
+		}
+		rows.Close()
+	}
+	return strings.ReplaceAll(sb.String(), filepath.Dir(c.cfg.StateDir), "DIR")
+}
+
+func tailTestPos(c *Collector, path string) *tailPos {
+	e := c.tails[path]
+	switch {
+	case e == nil:
+		return nil
+	case e.claude != nil:
+		return &e.claude.pos
+	}
+	return &e.codex.pos
+}
+
+func TestTailedScanMatchesFullScan(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		agent pb.Agent
+		data  string
+	}{
+		{"claude", pb.Agent_AGENT_CLAUDE, tailTestClaudeTranscript()},
+		{"codex", pb.Agent_AGENT_CODEX, tailTestCodexRollout()},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ref, refPath := tailTestSetup(t, tc.agent)
+			tailTestWrite(t, refPath, tc.data, 1)
+			ref.scanOnce(context.Background())
+			want := tailTestDump(t, ref)
+			if !strings.Contains(want, "claude:") && !strings.Contains(want, "codex") {
+				t.Fatalf("reference scan stored nothing:\n%s", want)
+			}
+
+			// Cuts inside lines and between the lines of one request, plus the end.
+			var cuts []int
+			for i := 1; i < len(tc.data); i += 37 {
+				cuts = append(cuts, i)
+			}
+			for i, ch := range tc.data {
+				if ch == '\n' {
+					cuts = append(cuts, i+1)
+				}
+			}
+			for _, cut := range cuts {
+				c, path := tailTestSetup(t, tc.agent)
+				tailTestWrite(t, path, tc.data[:cut], 1)
+				c.scanOnce(context.Background())
+				tailTestWrite(t, path, tc.data, 2)
+				c.scanOnce(context.Background())
+				if got := tailTestDump(t, c); got != want {
+					t.Fatalf("split at %d differs from a full scan:\n got %s\nwant %s", cut, got, want)
+				}
+			}
+		})
+	}
+}
+
+func TestGrowingFileReadsOnlyAppendedBytes(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		agent pb.Agent
+		data  string
+	}{
+		{"claude", pb.Agent_AGENT_CLAUDE, tailTestClaudeTranscript()},
+		{"codex", pb.Agent_AGENT_CODEX, tailTestCodexRollout()},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, path := tailTestSetup(t, tc.agent)
+			lines := strings.SplitAfter(tc.data, "\n")
+			// Pass 1 ends mid-line, pass 2 between the lines of a request, pass 3 at the end.
+			first := strings.Join(lines[:4], "") + lines[4][:10]
+			second := strings.Join(lines[:6], "")
+			for i, content := range []string{first, second, tc.data} {
+				tailTestWrite(t, path, content, i+1)
+				c.scanOnce(context.Background())
+				pos := tailTestPos(c, path)
+				// Only whole lines count, and only the part not read by an earlier pass.
+				done := strings.LastIndexByte(content, '\n') + 1
+				prev := 0
+				if i > 0 {
+					prev = strings.LastIndexByte([]string{first, second}[i-1], '\n') + 1
+				}
+				if pos == nil || pos.offset != int64(done) || pos.lastRead != int64(done-prev) {
+					t.Fatalf("pass %d: offset/lastRead = %+v, want %d/%d", i+1, pos, done, done-prev)
+				}
+			}
+			ref, refPath := tailTestSetup(t, tc.agent)
+			tailTestWrite(t, refPath, tc.data, 1)
+			ref.scanOnce(context.Background())
+			if got, want := tailTestDump(t, c), tailTestDump(t, ref); got != want {
+				t.Fatalf("grown file differs from a full scan:\n got %s\nwant %s", got, want)
+			}
+		})
+	}
+}
+
+func TestTailedScanFallsBackToFullScan(t *testing.T) {
+	data := tailTestClaudeTranscript()
+	other := strings.ReplaceAll(data, `"text"`, `"txt2"`)
+	for _, tc := range []struct {
+		name    string
+		rewrite func(t *testing.T, path string)
+	}{
+		{"shrunk", func(t *testing.T, path string) { tailTestWrite(t, path, strings.SplitAfter(data, "\n")[0], 2) }},
+		{"rewritten in place", func(t *testing.T, path string) { tailTestWrite(t, path, other+data, 2) }},
+		{"replaced by another file", func(t *testing.T, path string) {
+			tailTestWrite(t, path+".new", data+other, 2)
+			if err := os.Rename(path+".new", path); err != nil {
+				t.Fatal(err)
+			}
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, path := tailTestSetup(t, pb.Agent_AGENT_CLAUDE)
+			tailTestWrite(t, path, data, 1)
+			c.scanOnce(context.Background())
+			tc.rewrite(t, path)
+			c.scanOnce(context.Background())
+			info, err := os.Stat(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if pos := tailTestPos(c, path); pos == nil || pos.lastRead != info.Size() || pos.offset != info.Size() {
+				t.Fatalf("expected a full re-read of %d bytes, got %+v", info.Size(), pos)
+			}
+		})
+	}
+}
+
+func TestFailedPersistIsRetriedWithoutLosingSamples(t *testing.T) {
+	data := tailTestClaudeTranscript()
+	lines := strings.SplitAfter(data, "\n")
+	c, path := tailTestSetup(t, pb.Agent_AGENT_CLAUDE)
+	tailTestWrite(t, path, strings.Join(lines[:4], ""), 1)
+	c.scanOnce(context.Background())
+
+	// Break the store for one pass: the new lines cannot be stored.
+	if _, err := c.store.db.Exec(`ALTER TABLE ingested_keys RENAME TO ingested_keys_off`); err != nil {
+		t.Fatal(err)
+	}
+	tailTestWrite(t, path, data, 2)
+	c.scanOnce(context.Background())
+	if c.tails[path] != nil {
+		t.Fatalf("parser state advanced past data that was not stored")
+	}
+	if _, err := c.store.db.Exec(`ALTER TABLE ingested_keys_off RENAME TO ingested_keys`); err != nil {
+		t.Fatal(err)
+	}
+	c.scanOnce(context.Background())
+
+	ref, refPath := tailTestSetup(t, pb.Agent_AGENT_CLAUDE)
+	tailTestWrite(t, refPath, data, 1)
+	ref.scanOnce(context.Background())
+	if got, want := tailTestDump(t, c), tailTestDump(t, ref); got != want {
+		t.Fatalf("samples lost or duplicated after a failed write:\n got %s\nwant %s", got, want)
+	}
+}
+
+func TestTailStateIsKeptOnlyForFilesBeingWritten(t *testing.T) {
+	c, path := tailTestSetup(t, pb.Agent_AGENT_CLAUDE)
+	now := c.cfg.Now()
+	write := func(name string, age time.Duration) string {
+		p := filepath.Join(filepath.Dir(path), name)
+		if err := os.WriteFile(p, []byte(tailTestClaudeTranscript()), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(p, now.Add(-age), now.Add(-age)); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	finished := write("finished.jsonl", tailIdleTTL+time.Second)
+	oldest := write("oldest.jsonl", time.Minute)
+	for i := range maxTailStates {
+		write(fmt.Sprintf("active%d.jsonl", i), time.Duration(i)*time.Second)
+	}
+	c.scanOnce(context.Background())
+	if len(c.tails) != maxTailStates || c.tails[finished] != nil || c.tails[oldest] != nil {
+		t.Fatalf("kept %d states, finished=%v oldest=%v; want the %d most recently written", len(c.tails), c.tails[finished] != nil, c.tails[oldest] != nil, maxTailStates)
 	}
 }

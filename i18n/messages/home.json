@@ -1363,5 +1363,76 @@
       "zh-CN": "source",
       "en": "draft"
     }
+  },
+  {
+    "key": "home.lease_ending",
+    "zh-CN": "远程控制 {time} 到期。打开一次管理端（{name}）就会续期。",
+    "en": "Remote control ends {time}. Open the managing client ({name}) once to renew it.",
+    "notes": "首页横幅，显示在非管理端的客户端上：远程控制还剩不到一天。name 为管理端名称，time 为到期的日期和时间。",
+    "params": {
+      "name": {
+        "type": "string",
+        "example": "Example Phone"
+      },
+      "time": {
+        "type": "string",
+        "example": "Example"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "home.lease_ended",
+    "zh-CN": "远程控制已到期，电脑暂停更新。打开一次管理端（{name}）就会恢复。",
+    "en": "Remote control has ended and your computers stopped updating. Open the managing client ({name}) once to resume.",
+    "notes": "首页横幅，显示在非管理端的客户端上：远程控制已过期。name 为管理端名称。",
+    "params": {
+      "name": {
+        "type": "string",
+        "example": "Example Phone"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "en": "Some {agent} content on {machine} isn’t shown here; see it in the terminal view. Updating remote-agent usually fixes this.",
+    "key": "home.unread_content_banner",
+    "notes": "首页顶部的警告横幅：电脑上某个 CLI 的部分对话内容 remote-agent 读不出来，聊天记录可能不完整；终端视图仍能看到全部，升级 remote-agent 后通常恢复。完整句，保持变量位置和原有标点。 空间：横幅正文可多行。 参数：machine 为电脑名称，agent 为CLI 品牌名，保持原文。",
+    "params": {
+      "agent": {
+        "example": "Example",
+        "type": "string"
+      },
+      "machine": {
+        "example": "Example Mac",
+        "type": "string"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "en": "draft",
+      "zh-CN": "source"
+    },
+    "zh-CN": "{machine} 上的 {agent} 有内容没显示出来，可在终端视图查看。更新 remote-agent 后通常会恢复。"
   }
 ]

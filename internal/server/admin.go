@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"time"
+
+	"github.com/Lewin671/remote-agent/shared/devicesec"
 )
 
 // Admin is the operator's access to the accounts of a relay, for the
@@ -61,6 +63,36 @@ func (a *Admin) Accounts(ctx context.Context) ([]AccountInfo, error) {
 		})
 	}
 	return out, nil
+}
+
+// headRetired reports whether this version refuses to continue the account
+// chain that ends in head, so the account can no longer publish or renew.
+// RetiredAccounts asks the same question before a deployment.
+func headRetired(head devicesec.State) bool { return !head.Core.IsPQ() }
+
+// RetiredAccounts lists the accounts whose current security state this version
+// no longer accepts, including any it cannot read. A deployment compares the
+// answers of the running and the next version, so that dropping an old format
+// never strands an account that still uses it.
+func (a *Admin) RetiredAccounts(ctx context.Context) ([]string, error) {
+	rows, err := a.st.reader.QueryContext(ctx, `SELECT account_id, state FROM security_states s
+		WHERE epoch = (SELECT MAX(epoch) FROM security_states WHERE account_id = s.account_id) ORDER BY account_id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var id string
+		var raw []byte
+		if err := rows.Scan(&id, &raw); err != nil {
+			return nil, err
+		}
+		if head, err := devicesec.ParseState(raw); err != nil || headRetired(head) {
+			out = append(out, id)
+		}
+	}
+	return out, rows.Err()
 }
 
 // SetSuspended suspends or resumes an account: a suspended account's

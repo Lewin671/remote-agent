@@ -60,11 +60,17 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 			banners = append(banners, b)
 		}
 	}
+	if msg := leaseBannerNotice(st); !text.IsEmpty(msg) {
+		b := bannerView(bannerLease, true, false, false, msg, nil, corev1.BannerAction_BANNER_ACTION_UNSPECIFIED)
+		b.ShowInSidebar = true
+		banners = append(banners, b)
+	}
 	if !text.IsEmpty(sessionListErr) {
 		b := bannerView(bannerListError, false, true, false, sessionListErr, text.Msg(text.KeyCommonRetry), corev1.BannerAction_BANNER_ACTION_RETRY_LOAD)
 		b.ShowInSidebar, b.ShowInEmpty, b.BlocksLoadingSkeleton = true, true, true
 		banners = append(banners, b)
 	}
+	banners = append(banners, unreadContentBanners(dw.Machines)...)
 	if st.World.PrefsSyncing {
 		b := bannerView(bannerPrefsSyncing, false, false, true, text.Msg(text.KeyProjectsSyncing), nil, corev1.BannerAction_BANNER_ACTION_UNSPECIFIED)
 		b.ShowInSidebar, b.ShowInEmpty = true, true

@@ -325,6 +325,8 @@
 "home_ios_choose_task" = "Choose a task to see its results";
 "home_ios_new_results" = "New results";
 "home_ios_open_session" = "Open session";
+"home_lease_ended" = "Remote control has ended and your computers stopped updating. Open the managing client (%1$@) once to resume.";
+"home_lease_ending" = "Remote control ends %2$@. Open the managing client (%1$@) once to renew it.";
 "home_list_failed" = "Could not load sessions: %1$@";
 "home_list_failed_retry" = "Could not read the session list: %1$@ · Tap to retry";
 "home_live" = "In progress";
@@ -350,6 +352,7 @@
 "home_sessions_tab" = "Sessions";
 "home_sessions_unavailable" = "Sessions are unavailable";
 "home_start_first" = "Start your first session";
+"home_unread_content_banner" = "Some %1$@ content on %2$@ isn’t shown here; see it in the terminal view. Updating remote-agent usually fixes this.";
 "home_update_ready" = "A new version has been downloaded";
 "image_add" = "Add image";
 "image_back_message" = "Back to message";

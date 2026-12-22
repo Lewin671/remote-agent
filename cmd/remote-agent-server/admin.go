@@ -14,6 +14,8 @@ import (
 const adminUsage = `Usage: remote-agent-server admin [-db FILE] <command>
 
   accounts                 list the accounts, with what each stores
+  retired                  count the accounts whose security state this version
+                           no longer accepts
   suspend <account-id>     stop an account's devices; what it stored is kept
   resume <account-id>      undo suspend
   plan <account-id> owner|trial
@@ -86,6 +88,17 @@ func runAdmin(args []string) int {
 			return 2
 		}
 		err = a.Delete(ctx, args[1])
+	case "retired":
+		if !need(0) {
+			return 2
+		}
+		var ids []string
+		ids, err = a.RetiredAccounts(ctx)
+		if err != nil {
+			break
+		}
+		fmt.Println(len(ids))
+		return 0
 	default:
 		fs.Usage()
 		return 2

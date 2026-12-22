@@ -47,7 +47,7 @@
             "security": {
               "authorityDeviceId": "dev-mgr",
               "isMember": true,
-              "leaseEndMs": "1791164460000",
+              "leaseEndMs": "1791337260000",
               "selfDeviceId": "dev-mgr"
             }
           }
@@ -108,7 +108,7 @@
             "security": {
               "authorityDeviceId": "dev-mgr",
               "isMember": true,
-              "leaseEndMs": "1791164460000",
+              "leaseEndMs": "1791337260000",
               "selfDeviceId": "dev-mem"
             }
           }
