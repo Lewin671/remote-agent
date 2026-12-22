@@ -905,6 +905,7 @@ private fun BottomArea(
                     { remote.sessionSimpleCommand(sid, SessionSimpleCommandKind.SESSION_SIMPLE_COMMAND_KIND_RESUME) },
                     Modifier.fillMaxWidth().padding(top = 14.dp),
                     if (card.resumePrimary) ButtonKind.INK else ButtonKind.SECONDARY,
+                    shape = Radii.R12,
                 )
             }
             if (err.isNotEmpty()) {
@@ -959,15 +960,16 @@ private fun EndCard(
         Column(
             Modifier.widthIn(max = ChatMax).fillMaxWidth()
                 .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp)
-                .clip(Radii.R28)
+                .clip(Radii.R24)
                 .background(p.gbg)
-                .padding(18.dp),
+                .padding(12.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // The card's 24 less a 12 margin is the button's 12; the words sit 16 in.
+            Row(Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (running) Spinner(p.ink2, size = 15.dp) else StatusMark(MarkKind.OFF)
                 Text(title, style = T.s17b, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (text.isNotEmpty()) Text(text, style = T.s15, color = p.ink2, modifier = Modifier.padding(top = 6.dp))
+            if (text.isNotEmpty()) Text(text, style = T.s15, color = p.ink2, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp))
             actions()
         }
     }
