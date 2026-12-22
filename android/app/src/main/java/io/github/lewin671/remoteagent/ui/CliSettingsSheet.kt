@@ -126,7 +126,7 @@ internal fun CliSettingsSheet(
                         Text(
                             buildAnnotatedString {
                                 if (!cli.verified) {
-                                    withStyle(SpanStyle(color = p.orangeInk, fontWeight = FontWeight.SemiBold)) {
+                                    withStyle(SpanStyle(color = p.ink2, fontWeight = FontWeight.SemiBold)) {
                                         append(unverifiedWord)
                                     }
                                     withStyle(SpanStyle(color = p.ink2)) { append(" · ") }

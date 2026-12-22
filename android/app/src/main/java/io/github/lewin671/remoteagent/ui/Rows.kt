@@ -199,7 +199,7 @@ fun PendingRow(r: AttentionRowView, first: Boolean, last: Boolean, onClick: () -
             Text(
                 buildAnnotatedString {
                     if (kind.isNotEmpty()) {
-                        withStyle(SpanStyle(color = p.orangeInk, fontWeight = platformWeight(FontWeight.SemiBold))) { append(kind) }
+                        withStyle(SpanStyle(color = p.ink2, fontWeight = platformWeight(FontWeight.SemiBold))) { append(kind) }
                         if (detail.isNotEmpty()) append(" · " + detail)
                     } else {
                         append(detail)

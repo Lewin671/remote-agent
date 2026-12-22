@@ -322,7 +322,7 @@ internal fun DeviceScreenContent(
                                 if (!cli.verified) {
                                     Text(
                                         buildAnnotatedString {
-                                            withStyle(SpanStyle(color = p.orangeInk, fontWeight = FontWeight.SemiBold)) {
+                                            withStyle(SpanStyle(color = p.ink2, fontWeight = FontWeight.SemiBold)) {
                                                 append(copy(UiMessages.settingsCliUnverifiedShort()))
                                             }
                                             withStyle(SpanStyle(color = p.ink2)) { append(" · "); append(verText) }
