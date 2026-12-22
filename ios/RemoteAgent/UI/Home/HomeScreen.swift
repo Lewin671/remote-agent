@@ -118,7 +118,7 @@ struct HomeContent: View {
         .defaultScrollAnchor(HomeLaunch.flag("-homeEnd") ? .bottom : .top)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background((sidebar ? DS.sidebar : DS.paper).ignoresSafeArea())
-        .floatingBar(.top) {
+        .floatingBar(.top, ground: sidebar ? DS.sidebar : DS.paper) {
             HomeTopBar(
                 scopeSelectable: home.scopeSelectable,
                 scopeKey: home.scopeKey,
