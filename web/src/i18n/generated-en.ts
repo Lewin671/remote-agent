@@ -302,6 +302,7 @@ export const messages = {
     },
     "plural": "count"
   },
+  "dock.question_unanswered": "Question closed without an answer",
   "dock.recommended": "Recommended",
   "dock.select_then_submit": "Select, then submit",
   "dock.selected": {

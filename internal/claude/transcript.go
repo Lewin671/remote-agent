@@ -802,6 +802,11 @@ func (p *Parser) toolResult(b block, structured json.RawMessage) []*pb.Event {
 	if q, ok := p.questions[b.ToolUseID]; ok {
 		delete(p.questions, b.ToolUseID)
 		answers := parseAnswers(q, structured)
+		if b.IsError && strings.Contains(string(b.Content), "<tool_use_error>") {
+			// Never shown: Claude Code refused the call, and the model goes on
+			// and may ask again. Left open, it would hide that question.
+			return []*pb.Event{{Kind: &pb.Event_QuestionAnswered{QuestionAnswered: &pb.QuestionAnswered{QuestionId: b.ToolUseID}}}}
+		}
 		if b.IsError || answers == nil {
 			return nil // declined; the turn's end follows
 		}

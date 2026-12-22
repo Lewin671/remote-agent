@@ -912,14 +912,12 @@ func buildSessionTimeline(
 					flat = append(flat, ans.Answers...)
 				}
 			}
-			var label *corev1.Text
-			if len(flat) == 0 {
-				label = text.Msg(text.KeyDockAnswered, text.Str("answers", ""))
-			} else {
-				label = text.Msg(text.KeyDockAnswered, text.Str("answers", strings.Join(flat, "、")))
-			}
-			if src := decisionSourceSuffix(e.Origin, st, in.DeviceNames, in.ThisDeviceID, machineName); src != nil {
-				label = text.JoinLiteral("", label, src)
+			label, tone := text.Msg(text.KeyDockQuestionUnanswered), corev1.SessionNoteTone_SESSION_NOTE_TONE_NEUTRAL
+			if len(flat) > 0 {
+				label, tone = text.Msg(text.KeyDockAnswered, text.Str("answers", strings.Join(flat, "、"))), corev1.SessionNoteTone_SESSION_NOTE_TONE_POSITIVE
+				if src := decisionSourceSuffix(e.Origin, st, in.DeviceNames, in.ThisDeviceID, machineName); src != nil {
+					label = text.JoinLiteral("", label, src)
+				}
 			}
 			rawItems = append(rawItems, &corev1.SessionTimelineItem{
 				Id:     key,
@@ -928,7 +926,7 @@ func buildSessionTimeline(
 				Kind: &corev1.SessionTimelineItem_Note{
 					Note: &corev1.SessionNoteItem{
 						Kind: corev1.SessionNoteKind_SESSION_NOTE_KIND_QUESTION,
-						Tone: corev1.SessionNoteTone_SESSION_NOTE_TONE_POSITIVE,
+						Tone: tone,
 						Text: label,
 					},
 				},

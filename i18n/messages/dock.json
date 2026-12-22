@@ -193,6 +193,22 @@
     "zh-CN": "已回答：{answers}"
   },
   {
+    "en": "Question closed without an answer",
+    "key": "dock.question_unanswered",
+    "notes": "会话时间线的历史提问行：提问没有得到回答就结束了，例如 CLI 拒绝了这次提问、没有显示出来。与 dock.answered 同一位置，保持紧凑。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "en": "draft",
+      "zh-CN": "source"
+    },
+    "zh-CN": "提问已结束，没有回答"
+  },
+  {
     "en": "Use Ask mode after approval",
     "key": "dock.claude_plan_note",
     "notes": "停靠区及完整页中的提问/计划操作或状态。说明/反馈正文，允许多行。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",

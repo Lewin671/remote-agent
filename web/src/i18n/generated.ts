@@ -279,6 +279,7 @@ export interface MessageArgs {
   "dock.question_answered": { [name: string]: never };
   "dock.question_changed": { [name: string]: never };
   "dock.question_progress": { count: number; index: number };
+  "dock.question_unanswered": { [name: string]: never };
   "dock.recommended": { [name: string]: never };
   "dock.select_then_submit": { [name: string]: never };
   "dock.selected": { count: number };
@@ -2247,6 +2248,7 @@ export const defaultMessages = {
     },
     "plural": "count"
   },
+  "dock.question_unanswered": "提问已结束，没有回答",
   "dock.recommended": "推荐",
   "dock.select_then_submit": "选好后提交",
   "dock.selected": {

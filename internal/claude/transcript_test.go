@@ -409,6 +409,17 @@ func TestUsageAfterRestartSameTotal(t *testing.T) {
 	}
 }
 
+// A question Claude Code refuses to show (2.1.354 takes no previews) is
+// closed at once: the turn goes on, and it would hide the next question.
+func TestRefusedQuestionCloses(t *testing.T) {
+	p := NewParser()
+	p.Parse([]byte(`{"type":"assistant","message":{"id":"m1","model":"claude-haiku-5-5","stop_reason":"tool_use","content":[{"type":"tool_use","id":"t1","name":"AskUserQuestion","input":{"questions":[{"question":"Q?","options":[{"label":"A","preview":"a"}]}]}}]}}`))
+	evs, err := p.Parse([]byte(`{"type":"user","message":{"role":"user","content":[{"type":"tool_result","content":"<tool_use_error>InputValidationError: Only an option's label and description are shown here, not previews.</tool_use_error>","is_error":true,"tool_use_id":"t1"}]},"toolUseResult":"Error: InputValidationError"}`))
+	if err != nil || len(evs) != 1 || evs[0].GetQuestionAnswered().GetQuestionId() != "t1" || len(evs[0].GetQuestionAnswered().Answers) != 0 {
+		t.Fatalf("%v %v", evs, err)
+	}
+}
+
 // A model chosen through remote-agent stays the session's model through
 // Plan mode (review V1).
 func TestSelectedModelThroughPlan(t *testing.T) {

@@ -267,6 +267,7 @@
     <plurals name="dock_question_progress">
         <item quantity="other">"第 %2$d 题，共 %1$d 题"</item>
     </plurals>
+    <string name="dock_question_unanswered" formatted="false">"提问已结束，没有回答"</string>
     <string name="dock_recommended" formatted="false">"推荐"</string>
     <string name="dock_select_then_submit" formatted="false">"选好后提交"</string>
     <plurals name="dock_selected">

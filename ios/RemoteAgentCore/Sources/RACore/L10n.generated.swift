@@ -296,6 +296,7 @@ public enum L10n {
     public static func dockQuestionAnswered(locale: String = MessageLocale.current) -> String { f("dock_question_answered", locale) }
     public static func dockQuestionChanged(locale: String = MessageLocale.current) -> String { f("dock_question_changed", locale) }
     public static func dockQuestionProgress(count: Int, index: Int, locale: String = MessageLocale.current) -> String { f("dock_question_progress", locale, [Int64(count), Int64(index)]) }
+    public static func dockQuestionUnanswered(locale: String = MessageLocale.current) -> String { f("dock_question_unanswered", locale) }
     public static func dockRecommended(locale: String = MessageLocale.current) -> String { f("dock_recommended", locale) }
     public static func dockSelectThenSubmit(locale: String = MessageLocale.current) -> String { f("dock_select_then_submit", locale) }
     public static func dockSelected(count: Int, locale: String = MessageLocale.current) -> String { f("dock_selected", locale, [Int64(count)]) }
@@ -2404,6 +2405,7 @@ public enum L10nMessage {
     public static func dockQuestionAnswered() -> LocalizedMessage { .init(key: "dock_question_answered") }
     public static func dockQuestionChanged() -> LocalizedMessage { .init(key: "dock_question_changed") }
     public static func dockQuestionProgress(count: Int, index: Int) -> LocalizedMessage { .init(key: "dock_question_progress", arguments: [.integer(Int64(count)), .integer(Int64(index))]) }
+    public static func dockQuestionUnanswered() -> LocalizedMessage { .init(key: "dock_question_unanswered") }
     public static func dockRecommended() -> LocalizedMessage { .init(key: "dock_recommended") }
     public static func dockSelectThenSubmit() -> LocalizedMessage { .init(key: "dock_select_then_submit") }
     public static func dockSelected(count: Int) -> LocalizedMessage { .init(key: "dock_selected", arguments: [.integer(Int64(count))]) }
@@ -4428,15 +4430,15 @@ connection.reconnecting_conn_check_label,connection.server_retrying,connection.t
 connection.this_device_has_no_network_it_will_reconnect_when,connection.unavailable,connection.unreachable
 connection.working,dock.agy_plan_note,dock.answer_title,dock.claude_plan_note,dock.handle,dock.handle_terminal
 dock.ios_question_answered,dock.multiselect,dock.none_fit,dock.other_terminal,dock.plan_clear_record,dock.plan_full
-dock.plan_implement_record,dock.plan_keep,dock.plan_unread,dock.question_answered,dock.question_changed,dock.recommended
-dock.select_then_submit,dock.submitting,dock.trust_folder,dock.waiting_confirmation,errors.cannot_connect_to_terminal
-errors.client_out_of_date,errors.command_failed,errors.connection_timed_out,errors.connection_timed_out_reconnecting
-errors.disconnected_from_server,errors.establishing_push_connection,errors.executed_result_unavailable
-errors.history_could_not_continue_loading_retry,errors.history_has_a_gap_retry
-errors.history_keys_unavailable_records_from_before_recovery_cannot_be,errors.image_content_does_not_match_its_format
-errors.invalid_ciphertext_signature_key_or_content_verification_failed,errors.invalid_command
-errors.ios_cannot_find_the_server_check_your_network,errors.ios_invalid_server_address,errors.ios_terminal_closed
-errors.it_may_have_been_deleted_or_belong_to_a
+dock.plan_implement_record,dock.plan_keep,dock.plan_unread,dock.question_answered,dock.question_changed
+dock.question_unanswered,dock.recommended,dock.select_then_submit,dock.submitting,dock.trust_folder
+dock.waiting_confirmation,errors.cannot_connect_to_terminal,errors.client_out_of_date,errors.command_failed
+errors.connection_timed_out,errors.connection_timed_out_reconnecting,errors.disconnected_from_server
+errors.establishing_push_connection,errors.executed_result_unavailable,errors.history_could_not_continue_loading_retry
+errors.history_has_a_gap_retry,errors.history_keys_unavailable_records_from_before_recovery_cannot_be
+errors.image_content_does_not_match_its_format,errors.invalid_ciphertext_signature_key_or_content_verification_failed
+errors.invalid_command,errors.ios_cannot_find_the_server_check_your_network,errors.ios_invalid_server_address
+errors.ios_terminal_closed,errors.it_may_have_been_deleted_or_belong_to_a
 errors.membership_chain_conflict_security_operations_stopped_verify_devices_and
 errors.names_can_only_be_changed_on_that_device,errors.not_connected
 errors.other_clients_kept_changing_the_project_list_changes_could,errors.push_backlog_reconnecting

@@ -250,6 +250,7 @@ object UiMessages {
     fun dockQuestionAnswered(): UiMessage = UiMessage("dock.question_answered")
     fun dockQuestionChanged(): UiMessage = UiMessage("dock.question_changed")
     fun dockQuestionProgress(count: Int, index: Int): UiMessage = UiMessage("dock.question_progress", mapOf("count" to count, "index" to index))
+    fun dockQuestionUnanswered(): UiMessage = UiMessage("dock.question_unanswered")
     fun dockRecommended(): UiMessage = UiMessage("dock.recommended")
     fun dockSelectThenSubmit(): UiMessage = UiMessage("dock.select_then_submit")
     fun dockSelected(count: Int): UiMessage = UiMessage("dock.selected", mapOf("count" to count))
