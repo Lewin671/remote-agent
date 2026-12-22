@@ -41,7 +41,45 @@ type Collector struct {
 	scanErrByAg   map[pb.Agent]string
 	lastRefreshAt time.Time
 	refreshMu     sync.Mutex
+
+	// Guarded by scanMu. stamps remembers the size and mtime each file had when
+	// it was last fully handled in this process, so an unchanged file costs no
+	// database query. tails keeps the resumable parser state of recently
+	// changed Claude and Codex files, so a file that only grew is read from
+	// where the last pass stopped.
+	stamps map[string]fileStamp
+	tails  map[string]*tailEntry
 }
+
+type fileStamp struct {
+	size    int64
+	mtimeNs int64
+}
+
+type tailEntry struct {
+	claude *claudeState
+	codex  *codexState
+	mtime  time.Time // of the file when it was last read
+}
+
+func (e *tailEntry) entries() int {
+	switch {
+	case e.claude != nil:
+		return e.claude.entries()
+	case e.codex != nil:
+		return e.codex.entries()
+	}
+	return 0
+}
+
+const (
+	// maxTailStates and tailIdleTTL bound the parser state kept in memory;
+	// maxTailEntries bounds one state (a larger file is fully re-read each
+	// time it changes, as without resumption).
+	maxTailStates  = 16
+	maxTailEntries = 200_000
+	tailIdleTTL    = 10 * time.Minute
+)
 
 func New(cfg Config) (*Collector, error) {
 	if cfg.Now == nil {
@@ -59,6 +97,8 @@ func New(cfg Config) (*Collector, error) {
 		cfg:         cfg,
 		store:       st,
 		scanErrByAg: map[pb.Agent]string{},
+		stamps:      map[string]fileStamp{},
+		tails:       map[string]*tailEntry{},
 	}, nil
 }
 
@@ -176,24 +216,29 @@ func (c *Collector) scanOnce(ctx context.Context) {
 			return
 		}
 		mtimeNs := fc.mtime.UnixNano()
+		stamp := fileStamp{size: fc.size, mtimeNs: mtimeNs}
+		if c.stamps[fc.path] == stamp {
+			c.updateBackfillProgress(now, fc.mtime, isInitial, totalDays)
+			continue
+		}
 		prev, ok, err := c.store.getCursor(fc.path)
 		if err == nil && ok && prev.sizeBytes == fc.size && prev.mtimeNs == mtimeNs {
+			c.stamps[fc.path] = stamp
 			c.updateBackfillProgress(now, fc.mtime, isInitial, totalDays)
 			continue
 		}
 
-		var samples []requestSample
-		var nextOff int64
-		var lastModel string
-		var lastTotal int64 = -1
+		var res tailResult
+		res.lastTotal = -1
 
+		// The parser state is taken out of c.tails while it is advanced and only
+		// put back once its samples are stored, so a failed scan or a failed
+		// write leaves nothing ahead of the database and the next pass rescans.
 		switch fc.agent {
-		case pb.Agent_AGENT_CLAUDE:
-			samples, nextOff, err = scanClaudeFile(fc.path, 0)
-		case pb.Agent_AGENT_CODEX:
-			samples, nextOff, lastModel, lastTotal, err = scanCodexFile(fc.path)
+		case pb.Agent_AGENT_CLAUDE, pb.Agent_AGENT_CODEX:
+			res, err = c.advanceTail(fc)
 		case pb.Agent_AGENT_ANTIGRAVITY:
-			samples, nextOff, err = scanAntigravityFile(fc.path)
+			res.samples, res.offset, err = scanAntigravityFile(fc.path)
 		}
 		if err != nil {
 			logWarn("scan usage log", err)
@@ -206,21 +251,129 @@ func (c *Collector) scanOnce(ctx context.Context) {
 			agent:           fc.agent,
 			sizeBytes:       fc.size,
 			mtimeNs:         mtimeNs,
-			offsetBytes:     nextOff,
-			lastModel:       lastModel,
-			lastTotalTokens: lastTotal,
+			offsetBytes:     res.offset,
+			lastModel:       res.lastModel,
+			lastTotalTokens: res.lastTotal,
 		}
-		if err := c.store.applyBatch(ctx, cur, samples, cutoffMs, rawCutoffMs); err != nil {
+		if err := c.store.applyBatch(ctx, cur, res.samples, cutoffMs, rawCutoffMs); err != nil {
 			logWarn("persist usage samples", err)
+		} else {
+			c.stamps[fc.path] = stamp
+			if e := res.entry; e != nil {
+				e.mtime = fc.mtime
+				c.keepTail(fc.path, e, now)
+			}
 		}
 		c.updateBackfillProgress(now, fc.mtime, isInitial, totalDays)
 	}
+	c.dropIdleTails(now)
+	c.forgetStamps(files)
 
 	_ = c.store.prune(now)
 	c.backfilling.Store(false)
 	c.scannedDays.Store(totalDays)
 	c.initialDone.Store(true)
 	c.lastScanAtMs.Store(now.UnixMilli())
+}
+
+type tailResult struct {
+	entry     *tailEntry
+	samples   []requestSample
+	offset    int64
+	lastModel string
+	lastTotal int64
+}
+
+// advanceTail parses a Claude or Codex file, reading only the appended bytes
+// when the file is provably the one parsed last time and has only grown, and
+// the whole file otherwise. It returns the samples the pass created or
+// changed. The returned entry is not stored in c.tails; the caller does that
+// once the samples are persisted.
+func (c *Collector) advanceTail(fc logCandidate) (tailResult, error) {
+	res := tailResult{lastTotal: -1}
+	f, err := os.Open(fc.path)
+	if err != nil {
+		delete(c.tails, fc.path)
+		return res, err
+	}
+	defer f.Close()
+
+	e := c.tails[fc.path]
+	delete(c.tails, fc.path)
+	if e != nil {
+		switch {
+		case fc.agent == pb.Agent_AGENT_CLAUDE && e.claude != nil && e.claude.pos.resumable(f):
+		case fc.agent == pb.Agent_AGENT_CODEX && e.codex != nil && e.codex.pos.resumable(f):
+		default:
+			e = nil
+		}
+	}
+	if e == nil {
+		e = &tailEntry{}
+		if fc.agent == pb.Agent_AGENT_CLAUDE {
+			e.claude = newClaudeState()
+		} else {
+			e.codex = newCodexState()
+		}
+	}
+	switch {
+	case e.claude != nil:
+		res.samples, err = e.claude.advance(fc.path, f)
+		res.offset = e.claude.pos.offset
+	case e.codex != nil:
+		res.samples, err = e.codex.advance(fc.path, f)
+		res.offset = e.codex.pos.offset
+		res.lastModel = e.codex.curModel
+		res.lastTotal = e.codex.prevCumTotal
+	}
+	if err != nil {
+		return tailResult{lastTotal: -1}, err
+	}
+	res.entry = e
+	return res, nil
+}
+
+// keepTail stores the parser state of a file that is still being written, in
+// place of the longest unwritten one once maxTailStates are held. The first
+// backfill reads hundreds of finished files, whose state is not kept at all.
+func (c *Collector) keepTail(path string, e *tailEntry, now time.Time) {
+	if now.Sub(e.mtime) > tailIdleTTL || e.entries() > maxTailEntries {
+		return
+	}
+	c.tails[path] = e
+	if len(c.tails) <= maxTailStates {
+		return
+	}
+	oldest := path
+	for p, t := range c.tails {
+		if t.mtime.Before(c.tails[oldest].mtime) {
+			oldest = p
+		}
+	}
+	delete(c.tails, oldest)
+}
+
+// dropIdleTails drops the parser state of files unwritten for tailIdleTTL.
+func (c *Collector) dropIdleTails(now time.Time) {
+	for p, e := range c.tails {
+		if now.Sub(e.mtime) > tailIdleTTL {
+			delete(c.tails, p)
+		}
+	}
+}
+
+// forgetStamps drops the stamps of files that were not found this pass.
+func (c *Collector) forgetStamps(files []logCandidate) {
+	present := make(map[string]struct{}, len(files))
+	for _, fc := range files {
+		present[fc.path] = struct{}{}
+	}
+	for p := range c.stamps {
+		if _, ok := present[p]; !ok {
+			delete(c.stamps, p)
+			delete(c.tails, p)
+		}
+	}
 }
 
 func (c *Collector) updateBackfillProgress(now, fileMtime time.Time, isInitial bool, totalDays int32) {

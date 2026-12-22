@@ -1,10 +1,8 @@
 package usagestats
 
 import (
-	"bufio"
 	"encoding/json"
 	"fmt"
-	"io"
 	"os"
 	"strings"
 	"time"
@@ -27,158 +25,167 @@ type codexLine struct {
 	Payload   json.RawMessage `json:"payload"`
 }
 
-func scanCodexFile(path string) (samples []requestSample, offset int64, lastModel string, lastTotal int64, err error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, 0, "", -1, err
-	}
-	defer f.Close()
+// codexState is the resumable state of parsing one Codex rollout. Every
+// sample is emitted exactly once, when its line is read, and later lines only
+// depend on the turn timestamps, the model and the dedup sets kept here, so a
+// resumed parse yields the same samples as a single pass over the whole file.
+type codexState struct {
+	pos             tailPos
+	curModel        string
+	tReq, tFirst    int64
+	seenResponses   map[string]struct{}
+	seenTotalTokens map[int64]struct{}
+	prevCumTotal    int64
+	lineIdx         int64
+}
 
-	rd := bufio.NewReaderSize(f, 64*1024)
-	var curModel string
-	var tReq, tFirst int64
-	var seenResponses = map[string]bool{}
-	var seenTotalTokens = map[int64]bool{}
-	var prevCumTotal int64 = -1
-
-	resetTurn := func(tsMs int64) {
-		if tsMs > 0 {
-			tReq = tsMs
-		}
-		tFirst = 0
+func newCodexState() *codexState {
+	return &codexState{
+		seenResponses:   map[string]struct{}{},
+		seenTotalTokens: map[int64]struct{}{},
+		prevCumTotal:    -1,
 	}
-	noteFirst := func(tsMs int64) {
-		if tsMs > 0 && tReq > 0 && tFirst == 0 && tsMs >= tReq {
-			tFirst = tsMs
-		}
-	}
+}
 
+// entries is the number of retained map entries, used to bound memory.
+func (s *codexState) entries() int { return len(s.seenResponses) + len(s.seenTotalTokens) }
+
+// advance parses the complete lines appended since the previous call and
+// returns the samples they produced. On error the state must be discarded.
+func (s *codexState) advance(path string, f *os.File) ([]requestSample, error) {
 	var out []requestSample
-	var lineIdx int64
+	err := s.pos.readLines(f, func(line []byte) {
+		out = s.consume(path, line, out)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
 
-	for {
-		line, readErr := rd.ReadBytes('\n')
-		if len(line) > 0 {
-			if len(line) > 0 && line[len(line)-1] != '\n' && readErr == io.EOF {
-				break
-			}
-			lineIdx++
-			offset += int64(len(line))
+func (s *codexState) resetTurn(tsMs int64) {
+	if tsMs > 0 {
+		s.tReq = tsMs
+	}
+	s.tFirst = 0
+}
 
-			var rec codexLine
-			if json.Unmarshal(line, &rec) == nil {
-				tsMs := int64(0)
-				if !rec.Timestamp.IsZero() {
-					tsMs = rec.Timestamp.UnixMilli()
-				}
-				switch rec.Type {
-				case "turn_context":
-					var pl struct {
-						Model string `json:"model"`
-					}
-					if json.Unmarshal(rec.Payload, &pl) == nil && pl.Model != "" {
-						curModel = pl.Model
-					}
-					if tReq == 0 && tsMs > 0 {
-						tReq = tsMs
-					}
+func (s *codexState) noteFirst(tsMs int64) {
+	if tsMs > 0 && s.tReq > 0 && s.tFirst == 0 && tsMs >= s.tReq {
+		s.tFirst = tsMs
+	}
+}
 
-				case "response_item":
-					var pl struct {
-						Type string `json:"type"`
-						Role string `json:"role"`
-					}
-					if json.Unmarshal(rec.Payload, &pl) == nil {
-						switch {
-						case pl.Type == "custom_tool_call_output" || pl.Type == "function_call_output" || (pl.Type == "message" && pl.Role == "user"):
-							resetTurn(tsMs)
-						case pl.Type == "reasoning" || pl.Type == "custom_tool_call" || pl.Type == "function_call" || (pl.Type == "message" && pl.Role == "assistant"):
-							noteFirst(tsMs)
-						}
-					}
+func (s *codexState) consume(path string, line []byte, out []requestSample) []requestSample {
+	s.lineIdx++
+	var rec codexLine
+	if json.Unmarshal(line, &rec) != nil {
+		return out
+	}
+	tsMs := int64(0)
+	if !rec.Timestamp.IsZero() {
+		tsMs = rec.Timestamp.UnixMilli()
+	}
+	switch rec.Type {
+	case "turn_context":
+		var pl struct {
+			Model string `json:"model"`
+		}
+		if json.Unmarshal(rec.Payload, &pl) == nil && pl.Model != "" {
+			s.curModel = pl.Model
+		}
+		if s.tReq == 0 && tsMs > 0 {
+			s.tReq = tsMs
+		}
 
-				case "token_usage_record":
-					var pl struct {
-						ResponseID       string             `json:"response_id"`
-						Usage            *codexUsageNumbers `json:"usage"`
-						ThreadTokenUsage *codexUsageNumbers `json:"thread_token_usage"`
-					}
-					if json.Unmarshal(rec.Payload, &pl) == nil && pl.Usage != nil && curModel != "" {
-						dedupKey := ""
-						if pl.ResponseID != "" {
-							dedupKey = "codex:" + pl.ResponseID
-						} else {
-							dedupKey = fmt.Sprintf("codex:%s:%d", path, lineIdx)
-						}
-						if !seenResponses[dedupKey] {
-							seenResponses[dedupKey] = true
-							if pl.ThreadTokenUsage != nil && pl.ThreadTokenUsage.TotalTokens > 0 {
-								seenTotalTokens[pl.ThreadTokenUsage.TotalTokens] = true
-								prevCumTotal = pl.ThreadTokenUsage.TotalTokens
-							}
-							if s, ok := buildCodexSample(dedupKey, path, curModel, tsMs, tReq, tFirst, *pl.Usage); ok {
-								out = append(out, s)
-							}
-							// Next call starts from completion of tool output or next prompt; avoid reusing stale tFirst.
-							tFirst = 0
-						}
-					}
-
-				case "event_msg":
-					var head struct {
-						Type string `json:"type"`
-					}
-					if json.Unmarshal(rec.Payload, &head) != nil {
-						break
-					}
-					switch head.Type {
-					case "task_started", "turn_started", "user_message":
-						resetTurn(tsMs)
-					case "agent_message", "agent_reasoning", "item_completed":
-						noteFirst(tsMs)
-					case "token_count":
-						var tc struct {
-							Info *struct {
-								Total *codexUsageNumbers `json:"total_token_usage"`
-								Last  *codexUsageNumbers `json:"last_token_usage"`
-							} `json:"info"`
-						}
-						if json.Unmarshal(rec.Payload, &tc) == nil && tc.Info != nil && tc.Info.Last != nil && curModel != "" {
-							cumTotal := int64(0)
-							if tc.Info.Total != nil {
-								cumTotal = tc.Info.Total.TotalTokens
-							}
-							if cumTotal > 0 {
-								if seenTotalTokens[cumTotal] || cumTotal == prevCumTotal {
-									break
-								}
-								seenTotalTokens[cumTotal] = true
-								prevCumTotal = cumTotal
-							} else {
-								// Without monotonic total_token_usage, skip duplicate identical last snapshot at same timestamp.
-								prevCumTotal = cumTotal
-							}
-							dedupKey := fmt.Sprintf("codex-tc:%s:%d", path, lineIdx)
-							if cumTotal > 0 {
-								dedupKey = fmt.Sprintf("codex-tot:%s:%d", path, cumTotal)
-							}
-							if s, ok := buildCodexSample(dedupKey, path, curModel, tsMs, tReq, tFirst, *tc.Info.Last); ok {
-								out = append(out, s)
-							}
-							tFirst = 0
-						}
-					}
-				}
+	case "response_item":
+		var pl struct {
+			Type string `json:"type"`
+			Role string `json:"role"`
+		}
+		if json.Unmarshal(rec.Payload, &pl) == nil {
+			switch {
+			case pl.Type == "custom_tool_call_output" || pl.Type == "function_call_output" || (pl.Type == "message" && pl.Role == "user"):
+				s.resetTurn(tsMs)
+			case pl.Type == "reasoning" || pl.Type == "custom_tool_call" || pl.Type == "function_call" || (pl.Type == "message" && pl.Role == "assistant"):
+				s.noteFirst(tsMs)
 			}
 		}
-		if readErr == io.EOF {
+
+	case "token_usage_record":
+		var pl struct {
+			ResponseID       string             `json:"response_id"`
+			Usage            *codexUsageNumbers `json:"usage"`
+			ThreadTokenUsage *codexUsageNumbers `json:"thread_token_usage"`
+		}
+		if json.Unmarshal(rec.Payload, &pl) == nil && pl.Usage != nil && s.curModel != "" {
+			dedupKey := ""
+			if pl.ResponseID != "" {
+				dedupKey = "codex:" + pl.ResponseID
+			} else {
+				dedupKey = fmt.Sprintf("codex:%s:%d", path, s.lineIdx)
+			}
+			if _, seen := s.seenResponses[dedupKey]; !seen {
+				s.seenResponses[dedupKey] = struct{}{}
+				if pl.ThreadTokenUsage != nil && pl.ThreadTokenUsage.TotalTokens > 0 {
+					s.seenTotalTokens[pl.ThreadTokenUsage.TotalTokens] = struct{}{}
+					s.prevCumTotal = pl.ThreadTokenUsage.TotalTokens
+				}
+				if smp, ok := buildCodexSample(dedupKey, path, s.curModel, tsMs, s.tReq, s.tFirst, *pl.Usage); ok {
+					out = append(out, smp)
+				}
+				// Next call starts from completion of tool output or next prompt; avoid reusing stale tFirst.
+				s.tFirst = 0
+			}
+		}
+
+	case "event_msg":
+		var head struct {
+			Type string `json:"type"`
+		}
+		if json.Unmarshal(rec.Payload, &head) != nil {
 			break
 		}
-		if readErr != nil {
-			return nil, offset, curModel, prevCumTotal, readErr
+		switch head.Type {
+		case "task_started", "turn_started", "user_message":
+			s.resetTurn(tsMs)
+		case "agent_message", "agent_reasoning", "item_completed":
+			s.noteFirst(tsMs)
+		case "token_count":
+			var tc struct {
+				Info *struct {
+					Total *codexUsageNumbers `json:"total_token_usage"`
+					Last  *codexUsageNumbers `json:"last_token_usage"`
+				} `json:"info"`
+			}
+			if json.Unmarshal(rec.Payload, &tc) == nil && tc.Info != nil && tc.Info.Last != nil && s.curModel != "" {
+				cumTotal := int64(0)
+				if tc.Info.Total != nil {
+					cumTotal = tc.Info.Total.TotalTokens
+				}
+				if cumTotal > 0 {
+					_, seen := s.seenTotalTokens[cumTotal]
+					if seen || cumTotal == s.prevCumTotal {
+						break
+					}
+					s.seenTotalTokens[cumTotal] = struct{}{}
+					s.prevCumTotal = cumTotal
+				} else {
+					// Without monotonic total_token_usage, skip duplicate identical last snapshot at same timestamp.
+					s.prevCumTotal = cumTotal
+				}
+				dedupKey := fmt.Sprintf("codex-tc:%s:%d", path, s.lineIdx)
+				if cumTotal > 0 {
+					dedupKey = fmt.Sprintf("codex-tot:%s:%d", path, cumTotal)
+				}
+				if smp, ok := buildCodexSample(dedupKey, path, s.curModel, tsMs, s.tReq, s.tFirst, *tc.Info.Last); ok {
+					out = append(out, smp)
+				}
+				s.tFirst = 0
+			}
 		}
 	}
-	return out, offset, curModel, prevCumTotal, nil
+	return out
 }
 
 func buildCodexSample(dedupKey, sourcePath, model string, tsMs, tReq, tFirst int64, u codexUsageNumbers) (requestSample, bool) {
