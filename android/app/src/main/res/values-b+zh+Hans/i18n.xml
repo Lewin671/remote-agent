@@ -937,12 +937,6 @@
     <string name="quota_waiting">"尚未收到 %1$s 的额度。仅从这台电脑上由 remote-agent 管理的 CLI 会话读取；安装 CLI 或在其他会话中使用不会触发这里更新。"</string>
     <string name="quota_warning">"%1$s · %2$s额度即将用尽，不会自动切换 CLI 或模型"</string>
     <string name="schedule_after_a_run_count" formatted="false">"运行指定次数"</string>
-    <plurals name="schedule_after_current_turn">
-        <item quantity="other">"当前轮结束 %1$d 秒后"</item>
-    </plurals>
-    <plurals name="schedule_after_each_turn">
-        <item quantity="other">"每轮结束 %1$d 秒后"</item>
-    </plurals>
     <string name="schedule_agent_disabled_list_note">"%2$s 已停用 %1$s，启用或改用其他 CLI 后可恢复"</string>
     <string name="schedule_agent_disabled_pre_run">"%2$s 已停用 %1$s，启用该 CLI 或编辑改用其他 CLI 后才能继续自动运行"</string>
     <string name="schedule_agent_disabled_reason">"%1$s 已停用"</string>
@@ -957,7 +951,6 @@
     <string name="schedule_android_choose_directory" formatted="false">"选目录"</string>
     <string name="schedule_android_computer_offline_tasks_cannot_be_edited" formatted="false">"电脑不在线，连上后才能修改任务"</string>
     <string name="schedule_android_connect_value1_to_edit_run_or_delete">"%1$s 连上后才能修改、运行或删除。"</string>
-    <string name="schedule_android_currently_value1_finishing_directly_preserves_the_original_rule_choose_a">"当前是「%1$s」。直接完成会保留原规则；选择上面的时间类型后再更改。"</string>
     <string name="schedule_android_date" formatted="false">"日期"</string>
     <string name="schedule_android_days" formatted="false">"天"</string>
     <string name="schedule_android_delete_this_task" formatted="false">"删除这个任务？"</string>
@@ -966,12 +959,6 @@
     <string name="schedule_android_for_example_asia_shanghai" formatted="false">"例如 Asia/Shanghai"</string>
     <string name="schedule_android_hours" formatted="false">"小时"</string>
     <string name="schedule_android_interval" formatted="false">"间隔"</string>
-    <plurals name="schedule_android_large_after_current_turn">
-        <item quantity="other">"当前轮结束 %2$s 秒后"</item>
-    </plurals>
-    <plurals name="schedule_android_large_after_each_turn">
-        <item quantity="other">"每轮结束 %2$s 秒后"</item>
-    </plurals>
     <plurals name="schedule_android_large_every_days">
         <item quantity="other">"每 %2$s 天"</item>
     </plurals>
@@ -1186,8 +1173,6 @@
     <string name="schedule_send_to_schedules" formatted="false">"发到"</string>
     <string name="schedule_singapore_time" formatted="false">"新加坡时间"</string>
     <string name="schedule_skipped" formatted="false">"跳过"</string>
-    <string name="schedule_source_exited_before_turn_end" formatted="false">"等待当前轮结束时对话已退出"</string>
-    <string name="schedule_source_turn_interrupted" formatted="false">"上一轮对话被中断，未继续触发"</string>
     <string name="schedule_starting" formatted="false">"正在启动"</string>
     <string name="schedule_stopped" formatted="false">"已停下"</string>
     <string name="schedule_stopped_cannot_run" formatted="false">"任务已停下，请先恢复或重排"</string>

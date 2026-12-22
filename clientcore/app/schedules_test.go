@@ -1771,8 +1771,6 @@ func TestScheduleFormTimingZoneDirtyHandshakeAndModelPanel(t *testing.T) {
 		t.Fatalf("expected 1 list dispatch, got %d", len(dcs))
 	}
 	payload := []byte(`{"tasks":[
-		{"id":"t-after","revision":2,"status":"active","source":"client",
-		 "spec":{"title":"After turn","message":"orig msg","trigger":{"type":"after_turn","delay_seconds":30,"repeat":true},"target":{"type":"resume_session","session":"s-resume"}}},
 		{"id":"t-daily","revision":3,"status":"active","source":"client",
 		 "spec":{"title":"Daily","message":"daily msg","trigger":{"type":"calendar","time":"08:00","timezone":"UTC"},"target":{"type":"new_session","cwd":"/Users/me/app","agent":"codex","mode":"ask"}}}
 	]}`)
@@ -1963,46 +1961,7 @@ func TestScheduleFormTimingZoneDirtyHandshakeAndModelPanel(t *testing.T) {
 			singlePanel.GetPanelState(), singlePanel.GetEffortChoices(), singlePanel.GetEffortNote())
 	}
 
-	// 4. EDIT_TIMING: afterTurnUnselected apply closes form via CLOSE_FORM without RPC.
-	c.Dispatch(&corev1.Event{
-		NowMs: 1791633600140,
-		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormOpen{
-			ScheduleFormOpen: &corev1.ScheduleFormOpenAction{
-				Mode:          corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_TIMING,
-				MachineId:     "m-1",
-				TaskId:        "t-after",
-				LocalTimezone: "UTC",
-			},
-		}}},
-	})
-	atForm := viewFormVM(t, c, "")
-	if !atForm.Timing.AfterTurnUnselected || atForm.Timing.ShowTimezone || !atForm.Timing.ShowMutation {
-		t.Fatalf("after_turn edit form = (unselected=%v, showTZ=%v, showMut=%v)",
-			atForm.Timing.AfterTurnUnselected, atForm.Timing.ShowTimezone, atForm.Timing.ShowMutation)
-	}
-	atBatch := c.Dispatch(&corev1.Event{
-		NowMs: 1791633600150,
-		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormUpdateTiming{
-			ScheduleFormUpdateTiming: &corev1.ScheduleFormUpdateTimingAction{
-				FormKey: atForm.FormKey,
-				Apply:   true,
-			},
-		}}},
-	})
-	if len(findScheduleDispatches(atBatch, "update")) != 0 {
-		t.Fatalf("afterTurnUnselected apply must not send update RPC")
-	}
-	closedAT := false
-	for _, eff := range atBatch.GetEffects() {
-		if nav := eff.GetStorage().GetScheduleNavigate(); nav != nil && nav.Route == corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_CLOSE_FORM {
-			closedAT = true
-		}
-	}
-	if !closedAT || viewFormVM(t, c, atForm.FormKey).Open {
-		t.Fatalf("afterTurnUnselected apply must emit CLOSE_FORM and close form (closed=%v, open=%v)", closedAT, viewFormVM(t, c, atForm.FormKey).Open)
-	}
-
-	// 5. EDIT_TIMING: failed/blocked apply keeps dirty=true so closing still prompts; succeeding apply closes cleanly.
+	// 4. EDIT_TIMING: failed/blocked apply keeps dirty=true so closing still prompts; succeeding apply closes cleanly.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600160,
 		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormOpen{

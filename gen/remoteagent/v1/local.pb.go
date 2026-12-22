@@ -5127,11 +5127,11 @@ func (x *ImageSessionStorage) GetProtectedBytes() int64 {
 // treating an Agent's private scheduler as the source of truth.
 type ScheduleRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// create, list, get, update, pause, resume, cancel, run.
+	// create, list (task_id narrows it), get, update, pause, resume, cancel, run.
 	// notify_user is a bound local-MCP operation only.
 	Operation string `protobuf:"bytes,1,opt,name=operation,proto3" json:"operation,omitempty"`
 	TaskId    string `protobuf:"bytes,2,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
-	// Context for resolving "current" and after_turn; empty for machine callers.
+	// Context for resolving "current"; empty for machine callers.
 	SessionId string `protobuf:"bytes,3,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
 	// UTF-8 JSON TaskSpec for create/update (complete replacement), or
 	// {"text":string} for notify_user.
@@ -5139,7 +5139,9 @@ type ScheduleRequest struct {
 	// Optional optimistic concurrency check; zero omits it.
 	ExpectedRevision uint64 `protobuf:"varint,5,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
 	// Optional stable creation key. Reusing it with a different spec fails.
-	RequestId     string `protobuf:"bytes,6,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	RequestId string `protobuf:"bytes,6,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	// update only: pauses the task in the same save, so it cannot run in between.
+	Pause         bool `protobuf:"varint,7,opt,name=pause,proto3" json:"pause,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5214,6 +5216,13 @@ func (x *ScheduleRequest) GetRequestId() string {
 		return x.RequestId
 	}
 	return ""
+}
+
+func (x *ScheduleRequest) GetPause() bool {
+	if x != nil {
+		return x.Pause
+	}
+	return false
 }
 
 type ScheduleResponse struct {
@@ -6859,7 +6868,7 @@ const file_remoteagent_v1_local_proto_rawDesc = "" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x14\n" +
 	"\x05bytes\x18\x02 \x01(\x03R\x05bytes\x12'\n" +
-	"\x0fprotected_bytes\x18\x03 \x01(\x03R\x0eprotectedBytes\"\xd0\x01\n" +
+	"\x0fprotected_bytes\x18\x03 \x01(\x03R\x0eprotectedBytes\"\xe6\x01\n" +
 	"\x0fScheduleRequest\x12\x1c\n" +
 	"\toperation\x18\x01 \x01(\tR\toperation\x12\x17\n" +
 	"\atask_id\x18\x02 \x01(\tR\x06taskId\x12\x1d\n" +
@@ -6868,7 +6877,8 @@ const file_remoteagent_v1_local_proto_rawDesc = "" +
 	"\tspec_json\x18\x04 \x01(\fR\bspecJson\x12+\n" +
 	"\x11expected_revision\x18\x05 \x01(\x04R\x10expectedRevision\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x06 \x01(\tR\trequestId\"3\n" +
+	"request_id\x18\x06 \x01(\tR\trequestId\x12\x14\n" +
+	"\x05pause\x18\a \x01(\bR\x05pause\"3\n" +
 	"\x10ScheduleResponse\x12\x1f\n" +
 	"\vresult_json\x18\x01 \x01(\fR\n" +
 	"resultJson\"\x19\n" +

@@ -1093,20 +1093,6 @@ export const messages = {
   "quota.waiting": "No quota received from {name}. Data is read only from CLI sessions managed by remote-agent on this computer; installing the CLI or using another session does not update this page.",
   "quota.warning": "{name} · {window} quota is nearly exhausted. CLI and model will not switch automatically.",
   "schedule.after_a_run_count": "After a run count",
-  "schedule.after_current_turn": {
-    "forms": {
-      "one": "{count} sec after the current turn ends",
-      "other": "{count} sec after the current turn ends"
-    },
-    "plural": "count"
-  },
-  "schedule.after_each_turn": {
-    "forms": {
-      "one": "{count} sec after each turn ends",
-      "other": "{count} sec after each turn ends"
-    },
-    "plural": "count"
-  },
   "schedule.agent_disabled_list_note": "{agent} is disabled on {machine}; enable it or switch CLI to resume",
   "schedule.agent_disabled_pre_run": "{agent} is disabled on {machine}. Enable that CLI or edit the task to use another CLI before resuming",
   "schedule.agent_disabled_reason": "{agent} is disabled",
@@ -1117,25 +1103,10 @@ export const messages = {
   "schedule.android_choose_a_time_type": "Choose a time type",
   "schedule.android_computer_offline_tasks_cannot_be_edited": "Computer offline. Tasks cannot be edited",
   "schedule.android_connect_value1_to_edit_run_or_delete": "Connect {value1} to edit, run, or delete.",
-  "schedule.android_currently_value1_finishing_directly_preserves_the_original_rule_choose_a": "Currently “{value1}”. Finishing directly preserves the original rule; choose a time type above before changing it.",
   "schedule.android_days": "Days",
   "schedule.android_follow_conversation": "Follow conversation",
   "schedule.android_hours": "Hours",
   "schedule.android_interval": "Interval",
-  "schedule.android_large_after_current_turn": {
-    "forms": {
-      "one": "{total} sec after the current turn ends",
-      "other": "{total} sec after the current turn ends"
-    },
-    "plural": "count"
-  },
-  "schedule.android_large_after_each_turn": {
-    "forms": {
-      "one": "{total} sec after each turn ends",
-      "other": "{total} sec after each turn ends"
-    },
-    "plural": "count"
-  },
   "schedule.android_large_every_days": {
     "forms": {
       "one": "Every {total} day",
@@ -1412,8 +1383,6 @@ export const messages = {
   "schedule.send_to_schedules": "Send to",
   "schedule.singapore_time": "Singapore time",
   "schedule.skipped": "Skipped",
-  "schedule.source_exited_before_turn_end": "The conversation exited before the current turn ended",
-  "schedule.source_turn_interrupted": "The previous turn was interrupted before triggering",
   "schedule.starting": "Starting",
   "schedule.stopped": "Stopped",
   "schedule.stopped_cannot_run": "Task stopped; resume or reschedule first",

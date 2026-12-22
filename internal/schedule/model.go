@@ -34,11 +34,10 @@ type Trigger struct {
 	Timezone        string     `json:"timezone,omitempty" jsonschema:"Required IANA timezone for calendar"`
 	JitterMinutes   int64      `json:"jitter_minutes,omitempty" jsonschema:"Calendar only: each date runs at a pseudo-random minute from time to time+jitter_minutes (same local day), so the start varies daily"`
 	Until           *time.Time `json:"until,omitempty" jsonschema:"RFC3339 timestamp with timezone; no recurring dispatch after this instant"`
-	Type            string     `json:"type" jsonschema:"at (one timestamp), interval (fixed elapsed-time recurrence), calendar (local daily/weekly time), or after_turn (delay from the current turn ending)"`
+	Type            string     `json:"type" jsonschema:"at (one timestamp), interval (fixed elapsed-time recurrence) or calendar (local daily/weekly time)"`
 	At              *time.Time `json:"at,omitempty" jsonschema:"RFC3339 timestamp with timezone, required for at; optional first occurrence for interval"`
-	DelaySeconds    int64      `json:"delay_seconds,omitempty" jsonschema:"Nonnegative delay for after_turn, or initial interval delay; MCP after_turn repeats require at least 60 seconds"`
+	DelaySeconds    int64      `json:"delay_seconds,omitempty" jsonschema:"Nonnegative initial interval delay"`
 	IntervalSeconds int64      `json:"interval_seconds,omitempty" jsonschema:"Recurrence interval; MCP requires at least 300 seconds, explicit user CLI/client at least 1 second"`
-	Repeat          bool       `json:"repeat,omitempty" jsonschema:"For after_turn: repeat the delay after each scheduled execution ends"`
 	MaxRuns         int64      `json:"max_runs,omitempty" jsonschema:"Maximum dispatches; manual runs are excluded; zero means no limit"`
 }
 
@@ -92,9 +91,6 @@ type Task struct {
 	ScopedSession    string         `json:"scoped_session,omitempty"` // MCP delegation bound to this session
 	ScopedMode       string         `json:"scoped_mode,omitempty"`    // that session's standard mode when the delegation was made
 	Source           string         `json:"source"`
-	AnchorSession    string         `json:"anchor_session,omitempty"`
-	AnchorSeq        uint64         `json:"anchor_seq,omitempty"`
-	AnchorTurn       string         `json:"anchor_turn,omitempty"`
 	Dispatches       int64          `json:"dispatches"`
 	Runs             []Run          `json:"runs,omitempty"`
 	Active           *Run           `json:"active_run,omitempty"`

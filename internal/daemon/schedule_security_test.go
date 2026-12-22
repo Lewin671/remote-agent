@@ -50,7 +50,7 @@ func setScopedMode(h *harness, mode string) {
 	h.s.mu.Unlock()
 }
 func scopedNewSpec(h *harness, mode string) schedule.Spec {
-	s := taskSpec(schedule.Trigger{Type: "after_turn", DelaySeconds: 60})
+	s := taskSpec(atTrigger(60))
 	s.Target = schedule.Target{Type: "new_session", Mode: mode, Cwd: h.dir, Agent: "codex"}
 	return s
 }
@@ -75,7 +75,7 @@ func TestMCPScheduleCannotEscalateOrCrossTargets(t *testing.T) {
 		{"different session", schedule.Target{Type: "resume_session", Session: "other-full-session"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			s := taskSpec(schedule.Trigger{Type: "after_turn"})
+			s := taskSpec(atTrigger(0))
 			s.Target = tc.target
 			if _, err := scopedSchedule(t, h, "create", "", &s); connect.CodeOf(err) != connect.CodePermissionDenied {
 				t.Fatalf("MCP scope bypass: %v", err)
@@ -105,7 +105,7 @@ func TestMCPScheduleRejectsPlanUnknownAndCustomModes(t *testing.T) {
 	for _, mode := range []string{"plan", "unknown", "custom"} {
 		t.Run(mode, func(t *testing.T) {
 			h := scopedHarness(t, mode)
-			for _, s := range []schedule.Spec{scopedNewSpec(h, "ask"), taskSpec(schedule.Trigger{Type: "after_turn"})} {
+			for _, s := range []schedule.Spec{scopedNewSpec(h, "ask"), taskSpec(atTrigger(0))} {
 				if _, err := scopedSchedule(t, h, "create", "", &s); connect.CodeOf(err) != connect.CodePermissionDenied {
 					t.Fatalf("nonstandard mode widened: %v", err)
 				}
@@ -116,7 +116,7 @@ func TestMCPScheduleRejectsPlanUnknownAndCustomModes(t *testing.T) {
 
 func TestMCPScheduleOwnershipCoversEveryOperation(t *testing.T) {
 	h := scopedHarness(t, "ask")
-	spec := taskSpec(schedule.Trigger{Type: "after_turn", DelaySeconds: 60})
+	spec := taskSpec(atTrigger(60))
 	ownBytes, err := scopedSchedule(t, h, "create", "", &spec)
 	if err != nil {
 		t.Fatal(err)
@@ -200,7 +200,7 @@ func TestMCPResumeTaskIsBoundToTheModeItWasCreatedUnder(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			h := scopedHarness(t, "ask")
-			spec := taskSpec(schedule.Trigger{Type: "after_turn"})
+			spec := taskSpec(atTrigger(0))
 			out, err := scopedSchedule(t, h, "create", "", &spec)
 			if err != nil {
 				t.Fatal(err)

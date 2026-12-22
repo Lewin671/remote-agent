@@ -694,11 +694,11 @@ message ImageSessionStorage {
 // Keeping the same model for MCP, CLI and encrypted client commands avoids
 // treating an Agent's private scheduler as the source of truth.
 message ScheduleRequest {
-  // create, list, get, update, pause, resume, cancel, run.
+  // create, list (task_id narrows it), get, update, pause, resume, cancel, run.
   // notify_user is a bound local-MCP operation only.
   string operation = 1;
   string task_id = 2;
-  // Context for resolving "current" and after_turn; empty for machine callers.
+  // Context for resolving "current"; empty for machine callers.
   string session_id = 3;
   // UTF-8 JSON TaskSpec for create/update (complete replacement), or
   // {"text":string} for notify_user.
@@ -707,6 +707,8 @@ message ScheduleRequest {
   uint64 expected_revision = 5;
   // Optional stable creation key. Reusing it with a different spec fails.
   string request_id = 6;
+  // update only: pauses the task in the same save, so it cannot run in between.
+  bool pause = 7;
 }
 message ScheduleResponse {
   // UTF-8 JSON Task, or {"tasks":[Task,...]} for list. Includes execution history.

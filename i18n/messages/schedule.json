@@ -173,27 +173,6 @@
     }
   },
   {
-    "key": "schedule.android_currently_value1_finishing_directly_preserves_the_original_rule_choose_a",
-    "zh-CN": "当前是「{value1}」。直接完成会保留原规则；选择上面的时间类型后再更改。",
-    "en": "Currently “{value1}”. Finishing directly preserves the original rule; choose a time type above before changing it.",
-    "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。value1：界面字段或用户/CLI 原文，保留变量内容，仅翻译完整句外壳。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {
-      "value1": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "schedule.android_date",
     "zh-CN": "日期",
     "en": "Date",
@@ -304,78 +283,6 @@
     "platforms": [
       "web",
       "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.android_large_after_current_turn",
-    "zh-CN": {
-      "plural": "count",
-      "forms": {
-        "other": "当前轮结束 {total} 秒后"
-      }
-    },
-    "en": {
-      "plural": "count",
-      "forms": {
-        "one": "{total} sec after the current turn ends",
-        "other": "{total} sec after the current turn ends"
-      }
-    },
-    "notes": "Android 定时任务的完整数量句。常规数量复用共用 key；超过 JVM 复数选择器 Int 范围时，count 只选复数，total 保留 Long 的完整十进制数字，不能截断或分组。英文初稿。",
-    "params": {
-      "count": {
-        "type": "integer",
-        "example": 2
-      },
-      "total": {
-        "type": "string",
-        "example": "2147483648"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.android_large_after_each_turn",
-    "zh-CN": {
-      "plural": "count",
-      "forms": {
-        "other": "每轮结束 {total} 秒后"
-      }
-    },
-    "en": {
-      "plural": "count",
-      "forms": {
-        "one": "{total} sec after each turn ends",
-        "other": "{total} sec after each turn ends"
-      }
-    },
-    "notes": "Android 定时任务的完整数量句。常规数量复用共用 key；超过 JVM 复数选择器 Int 范围时，count 只选复数，total 保留 Long 的完整十进制数字，不能截断或分组。英文初稿。",
-    "params": {
-      "count": {
-        "type": "integer",
-        "example": 2
-      },
-      "total": {
-        "type": "string",
-        "example": "2147483648"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -3559,70 +3466,6 @@
     }
   },
   {
-    "key": "schedule.after_each_turn",
-    "zh-CN": {
-      "plural": "count",
-      "forms": {
-        "other": "每轮结束 {count} 秒后"
-      }
-    },
-    "en": {
-      "plural": "count",
-      "forms": {
-        "one": "{count} sec after each turn ends",
-        "other": "{count} sec after each turn ends"
-      }
-    },
-    "params": {
-      "count": {
-        "type": "integer",
-        "example": 2
-      }
-    },
-    "notes": "定时/设置/账户页面完整句或短标签。参数为当前页面数据，用户/CLI 原文不翻译；短标签空间紧凑，说明可换行。",
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.after_current_turn",
-    "zh-CN": {
-      "plural": "count",
-      "forms": {
-        "other": "当前轮结束 {count} 秒后"
-      }
-    },
-    "en": {
-      "plural": "count",
-      "forms": {
-        "one": "{count} sec after the current turn ends",
-        "other": "{count} sec after the current turn ends"
-      }
-    },
-    "params": {
-      "count": {
-        "type": "integer",
-        "example": 2
-      }
-    },
-    "notes": "定时/设置/账户页面完整句或短标签。参数为当前页面数据，用户/CLI 原文不翻译；短标签空间紧凑，说明可换行。",
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "schedule.stopped_count",
     "zh-CN": {
       "plural": "count",
@@ -4939,38 +4782,6 @@
     "zh-CN": "所选时间规则没有下一次运行日期",
     "en": "No upcoming run date matches this schedule",
     "notes": "日历定时规则推算不出未来触发日期而暂停时的原因短语，可嵌入完整提示句，末尾不加句号。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.source_turn_interrupted",
-    "zh-CN": "上一轮对话被中断，未继续触发",
-    "en": "The previous turn was interrupted before triggering",
-    "notes": "按轮次延后（after_turn）的定时任务因锚定轮被中断而暂停时的原因短语，末尾不加句号。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.source_exited_before_turn_end",
-    "zh-CN": "等待当前轮结束时对话已退出",
-    "en": "The conversation exited before the current turn ended",
-    "notes": "按轮次延后（after_turn）的定时任务在等待当前轮结束期间源会话退出时的原因短语，末尾不加句号。",
     "params": {},
     "platforms": [
       "web",

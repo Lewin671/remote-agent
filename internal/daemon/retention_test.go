@@ -261,7 +261,6 @@ func TestPruneExitedSessionsRemovesOldAndKeepsProtected(t *testing.T) {
 		"keep-upload-transfer",
 		"keep-sched-source",
 		"keep-sched-scoped",
-		"keep-sched-anchor",
 		"keep-sched-resume",
 		"keep-sched-active",
 		"keep-sched-active-notify",
@@ -339,7 +338,7 @@ func TestPruneExitedSessionsRemovesOldAndKeepsProtected(t *testing.T) {
 
 	var lateSess *session
 	for _, id := range []string{
-		"keep-sched-source", "keep-sched-scoped", "keep-sched-anchor", "keep-sched-resume",
+		"keep-sched-source", "keep-sched-scoped", "keep-sched-resume",
 		"keep-sched-active", "keep-sched-active-notify", "keep-sched-pending-notify",
 		"keep-sched-pending-notify-fallback", "keep-sched-followup", "keep-sched-late-run",
 	} {
@@ -354,7 +353,7 @@ func TestPruneExitedSessionsRemovesOldAndKeepsProtected(t *testing.T) {
 	lateSpec, _ := json.Marshal(schedule.Spec{
 		Title:   "Late",
 		Message: "Late run",
-		Trigger: schedule.Trigger{Type: "after_turn"},
+		Trigger: atTrigger(0),
 		Target:  schedule.Target{Type: "resume_session", Session: "keep-sched-late-run"},
 	})
 	lateRaw, err := d.scheduleCommand(&pb.ScheduleRequest{Operation: "create", SessionId: "keep-sched-late-run", SpecJson: lateSpec}, originLocal)
@@ -380,7 +379,6 @@ func TestPruneExitedSessionsRemovesOldAndKeepsProtected(t *testing.T) {
 		lt := tasks[lateTask.ID]
 		lt.Status = "cancelled"
 		lt.SourceSession = ""
-		lt.AnchorSession = ""
 		lt.Spec.Target = schedule.Target{Type: "new_session", Cwd: t.TempDir()}
 		lt.Runs = []schedule.Run{{
 			ID:              lateRunID,
@@ -395,7 +393,6 @@ func TestPruneExitedSessionsRemovesOldAndKeepsProtected(t *testing.T) {
 			Status:        "scheduled",
 			SourceSession: "keep-sched-source",
 			ScopedSession: "keep-sched-scoped",
-			AnchorSession: "keep-sched-anchor",
 			Spec:          schedule.Spec{Target: schedule.Target{Type: "resume_session", Session: "keep-sched-resume"}},
 		}
 		tasks["task-terminal-active"] = &schedule.Task{

@@ -68,80 +68,6 @@ public  final class ScheduleTimingDraftView extends
     kind_ = 0;
   }
 
-  public static final int AFTER_TURN_UNSELECTED_FIELD_NUMBER = 2;
-  private boolean afterTurnUnselected_;
-  /**
-   * <code>bool after_turn_unselected = 2 [json_name = "afterTurnUnselected"];</code>
-   * @return The afterTurnUnselected.
-   */
-  @java.lang.Override
-  public boolean getAfterTurnUnselected() {
-    return afterTurnUnselected_;
-  }
-  /**
-   * <code>bool after_turn_unselected = 2 [json_name = "afterTurnUnselected"];</code>
-   * @param value The afterTurnUnselected to set.
-   */
-  private void setAfterTurnUnselected(boolean value) {
-    
-    afterTurnUnselected_ = value;
-  }
-  /**
-   * <code>bool after_turn_unselected = 2 [json_name = "afterTurnUnselected"];</code>
-   */
-  private void clearAfterTurnUnselected() {
-
-    afterTurnUnselected_ = false;
-  }
-
-  public static final int AFTER_TURN_HINT_FIELD_NUMBER = 3;
-  private io.github.lewin671.remoteagent.core.proto.Text afterTurnHint_;
-  /**
-   * <code>.remoteagent.core.v1.Text after_turn_hint = 3 [json_name = "afterTurnHint"];</code>
-   */
-  @java.lang.Override
-  public boolean hasAfterTurnHint() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text after_turn_hint = 3 [json_name = "afterTurnHint"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getAfterTurnHint() {
-    return afterTurnHint_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : afterTurnHint_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text after_turn_hint = 3 [json_name = "afterTurnHint"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setAfterTurnHint(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    afterTurnHint_ = value;
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text after_turn_hint = 3 [json_name = "afterTurnHint"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeAfterTurnHint(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (afterTurnHint_ != null &&
-        afterTurnHint_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      afterTurnHint_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(afterTurnHint_).mergeFrom(value).buildPartial();
-    } else {
-      afterTurnHint_ = value;
-    }
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text after_turn_hint = 3 [json_name = "afterTurnHint"];</code>
-   */
-  private void clearAfterTurnHint() {
-    afterTurnHint_ = null;
-    bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
   public static final int DATE_FIELD_NUMBER = 4;
   private java.lang.String date_;
   /**
@@ -670,7 +596,7 @@ public  final class ScheduleTimingDraftView extends
    */
   @java.lang.Override
   public boolean hasIntervalHint() {
-    return ((bitField0_ & 0x00000002) != 0);
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text interval_hint = 16 [json_name = "intervalHint"];</code>
@@ -686,7 +612,7 @@ public  final class ScheduleTimingDraftView extends
   private void setIntervalHint(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     intervalHint_ = value;
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text interval_hint = 16 [json_name = "intervalHint"];</code>
@@ -701,14 +627,14 @@ public  final class ScheduleTimingDraftView extends
     } else {
       intervalHint_ = value;
     }
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text interval_hint = 16 [json_name = "intervalHint"];</code>
    */
   private void clearIntervalHint() {
     intervalHint_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static final int TIMING_ERROR_FIELD_NUMBER = 17;
@@ -718,7 +644,7 @@ public  final class ScheduleTimingDraftView extends
    */
   @java.lang.Override
   public boolean hasTimingError() {
-    return ((bitField0_ & 0x00000004) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text timing_error = 17 [json_name = "timingError"];</code>
@@ -734,7 +660,7 @@ public  final class ScheduleTimingDraftView extends
   private void setTimingError(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     timingError_ = value;
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text timing_error = 17 [json_name = "timingError"];</code>
@@ -749,14 +675,14 @@ public  final class ScheduleTimingDraftView extends
     } else {
       timingError_ = value;
     }
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text timing_error = 17 [json_name = "timingError"];</code>
    */
   private void clearTimingError() {
     timingError_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
+    bitField0_ = (bitField0_ & ~0x00000002);
   }
 
   public static final int TIMING_DONE_ENABLED_FIELD_NUMBER = 18;
@@ -915,7 +841,7 @@ public  final class ScheduleTimingDraftView extends
    */
   @java.lang.Override
   public boolean hasJitterLabel() {
-    return ((bitField0_ & 0x00000008) != 0);
+    return ((bitField0_ & 0x00000004) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text jitter_label = 22 [json_name = "jitterLabel"];</code>
@@ -931,7 +857,7 @@ public  final class ScheduleTimingDraftView extends
   private void setJitterLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     jitterLabel_ = value;
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text jitter_label = 22 [json_name = "jitterLabel"];</code>
@@ -946,14 +872,14 @@ public  final class ScheduleTimingDraftView extends
     } else {
       jitterLabel_ = value;
     }
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text jitter_label = 22 [json_name = "jitterLabel"];</code>
    */
   private void clearJitterLabel() {
     jitterLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
+    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
   public static final int JITTER_HINT_FIELD_NUMBER = 23;
@@ -963,7 +889,7 @@ public  final class ScheduleTimingDraftView extends
    */
   @java.lang.Override
   public boolean hasJitterHint() {
-    return ((bitField0_ & 0x00000010) != 0);
+    return ((bitField0_ & 0x00000008) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text jitter_hint = 23 [json_name = "jitterHint"];</code>
@@ -979,7 +905,7 @@ public  final class ScheduleTimingDraftView extends
   private void setJitterHint(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     jitterHint_ = value;
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.Text jitter_hint = 23 [json_name = "jitterHint"];</code>
@@ -994,14 +920,14 @@ public  final class ScheduleTimingDraftView extends
     } else {
       jitterHint_ = value;
     }
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.Text jitter_hint = 23 [json_name = "jitterHint"];</code>
    */
   private void clearJitterHint() {
     jitterHint_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
+    bitField0_ = (bitField0_ & ~0x00000008);
   }
 
   public static final int AT_MS_FIELD_NUMBER = 24;
@@ -1141,7 +1067,7 @@ public  final class ScheduleTimingDraftView extends
    */
   @java.lang.Override
   public boolean hasDoneLabel() {
-    return ((bitField0_ & 0x00000020) != 0);
+    return ((bitField0_ & 0x00000010) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text done_label = 29 [json_name = "doneLabel"];</code>
@@ -1157,7 +1083,7 @@ public  final class ScheduleTimingDraftView extends
   private void setDoneLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     doneLabel_ = value;
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.Text done_label = 29 [json_name = "doneLabel"];</code>
@@ -1172,14 +1098,14 @@ public  final class ScheduleTimingDraftView extends
     } else {
       doneLabel_ = value;
     }
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.Text done_label = 29 [json_name = "doneLabel"];</code>
    */
   private void clearDoneLabel() {
     doneLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000020);
+    bitField0_ = (bitField0_ & ~0x00000010);
   }
 
   public static final int APPLIED_SEQ_FIELD_NUMBER = 30;
@@ -1422,81 +1348,6 @@ public  final class ScheduleTimingDraftView extends
     public Builder clearKind() {
       copyOnWrite();
       instance.clearKind();
-      return this;
-    }
-
-    /**
-     * <code>bool after_turn_unselected = 2 [json_name = "afterTurnUnselected"];</code>
-     * @return The afterTurnUnselected.
-     */
-    @java.lang.Override
-    public boolean getAfterTurnUnselected() {
-      return instance.getAfterTurnUnselected();
-    }
-    /**
-     * <code>bool after_turn_unselected = 2 [json_name = "afterTurnUnselected"];</code>
-     * @param value The afterTurnUnselected to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAfterTurnUnselected(boolean value) {
-      copyOnWrite();
-      instance.setAfterTurnUnselected(value);
-      return this;
-    }
-    /**
-     * <code>bool after_turn_unselected = 2 [json_name = "afterTurnUnselected"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAfterTurnUnselected() {
-      copyOnWrite();
-      instance.clearAfterTurnUnselected();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text after_turn_hint = 3 [json_name = "afterTurnHint"];</code>
-     */
-    @java.lang.Override
-    public boolean hasAfterTurnHint() {
-      return instance.hasAfterTurnHint();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text after_turn_hint = 3 [json_name = "afterTurnHint"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getAfterTurnHint() {
-      return instance.getAfterTurnHint();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text after_turn_hint = 3 [json_name = "afterTurnHint"];</code>
-     */
-    public Builder setAfterTurnHint(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setAfterTurnHint(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text after_turn_hint = 3 [json_name = "afterTurnHint"];</code>
-     */
-    public Builder setAfterTurnHint(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setAfterTurnHint(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text after_turn_hint = 3 [json_name = "afterTurnHint"];</code>
-     */
-    public Builder mergeAfterTurnHint(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeAfterTurnHint(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text after_turn_hint = 3 [json_name = "afterTurnHint"];</code>
-     */
-    public Builder clearAfterTurnHint() {  copyOnWrite();
-      instance.clearAfterTurnHint();
       return this;
     }
 
@@ -2695,8 +2546,6 @@ public  final class ScheduleTimingDraftView extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "bitField0_",
             "kind_",
-            "afterTurnUnselected_",
-            "afterTurnHint_",
             "date_",
             "time_",
             "zone_",
@@ -2728,12 +2577,11 @@ public  final class ScheduleTimingDraftView extends
             "untilDefaultSecond_",
           };
           java.lang.String info =
-              "\u0000\u001f\u0000\u0001\u0001 \u001f\u0000\u0002\u0000\u0001\f\u0002\u0007\u0003" +
-              "\u1009\u0000\u0004\u0208\u0005\u0208\u0006\u0208\u0007\u0007\b\'\t\u0208\n\f\u000b" +
-              "\f\f\u0208\r\u0208\u000e\u0002\u000f\u0007\u0010\u1009\u0001\u0011\u1009\u0002\u0012" +
-              "\u0007\u0014\u0007\u0015\u001b\u0016\u1009\u0003\u0017\u1009\u0004\u0018\u0002\u0019" +
-              "\u0003\u001a\u0007\u001b\u0007\u001c\u0007\u001d\u1009\u0005\u001e\u0003\u001f\u0208" +
-              " \u0004";
+              "\u0000\u001d\u0000\u0001\u0001 \u001d\u0000\u0002\u0000\u0001\f\u0004\u0208\u0005" +
+              "\u0208\u0006\u0208\u0007\u0007\b\'\t\u0208\n\f\u000b\f\f\u0208\r\u0208\u000e\u0002" +
+              "\u000f\u0007\u0010\u1009\u0000\u0011\u1009\u0001\u0012\u0007\u0014\u0007\u0015\u001b" +
+              "\u0016\u1009\u0002\u0017\u1009\u0003\u0018\u0002\u0019\u0003\u001a\u0007\u001b\u0007" +
+              "\u001c\u0007\u001d\u1009\u0004\u001e\u0003\u001f\u0208 \u0004";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

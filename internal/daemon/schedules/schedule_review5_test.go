@@ -49,7 +49,7 @@ func TestFailedAtDefinitionUpdateRetriesSameOccurrence(t *testing.T) {
 
 func TestFailedOneShotRetryOutcome(t *testing.T) {
 	t.Parallel()
-	for _, typ := range []string{"at", "after_turn"} {
+	for _, typ := range []string{"at"} {
 		for _, outcome := range []string{"completed", "failed", "interrupted"} {
 			for _, control := range []string{"none", "pause", "cancel"} {
 				t.Run(typ+"/"+outcome+"/"+control, func(t *testing.T) {

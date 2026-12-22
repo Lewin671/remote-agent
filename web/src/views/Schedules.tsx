@@ -558,7 +558,6 @@ export function TimingSheetView({ draft, mutation, editable = true, onUpdate, on
     });
   };
   const selectedJitter = draft.jitterOptions.find((o) => o.selected) ?? draft.jitterOptions[0];
-  const afterTurnHint = renderText(draft.afterTurnHint);
   const doneLabel = renderText(draft.doneLabel);
   const kindOptions = [
     { value: String(ScheduleTimingKind.ONCE), label: t("schedule.once_schedules"), disabled: controlsDisabled },
@@ -575,93 +574,89 @@ export function TimingSheetView({ draft, mutation, editable = true, onUpdate, on
     <Sheet onClose={() => !busy && onClose()} dirty={draft.dirty} className="timing-sheet" title={t("schedule.when")}
       action={{ label: doneLabel, onClick: apply, disabled: !draft.timingDoneEnabled }}>
       {draft.showMutation && <ScheduleMutationBanner mutation={mutation} onRetry={onRetryMutation} onAbandon={onAbandonMutation} />}
-      <Segmented className="full" label={t("schedule.frequency")} value={draft.afterTurnUnselected ? undefined : String(kind)} onChange={(v) => onUpdate({ kind: Number(v) as ScheduleTimingKind })} options={kindOptions} />
-      {draft.afterTurnUnselected ? (
-        afterTurnHint && <p className="hint">{afterTurnHint}</p>
-      ) : (
-        <div className="schedule-inputs">
-          {kind === ScheduleTimingKind.ONCE && (
-            <label>{t("schedule.date_and_time")}<input type="datetime-local" disabled={controlsDisabled} value={onceLocal} onChange={(e) => {
-              const v = e.target.value;
-              setOnceLocal(v);
-              setAtDirty(true);
-              const [d = "", tm = ""] = v.split("T");
-              onUpdate({ date: d, time: tm });
-            }} /></label>
-          )}
-          {(kind === ScheduleTimingKind.DAILY || kind === ScheduleTimingKind.WEEKLY) && (
-            <label>{t("schedule.time")}<input type="time" disabled={controlsDisabled} value={draft.time} onChange={(e) => onUpdate({ time: e.target.value })} /></label>
-          )}
-          {draft.showJitter && draft.jitterOptions.length > 0 && (
-            <>
-              <label>{renderText(draft.jitterLabel)}
-                <select aria-label={renderText(draft.jitterLabel)} disabled={controlsDisabled} value={String(selectedJitter.minutes)}
-                  onChange={(e) => onUpdate({ jitterMinutes: BigInt(e.target.value) })}>
-                  {draft.jitterOptions.map((o) => <option key={String(o.minutes)} value={String(o.minutes)}>{renderText(o.label)}</option>)}
-                </select>
+      <Segmented className="full" label={t("schedule.frequency")} value={String(kind)} onChange={(v) => onUpdate({ kind: Number(v) as ScheduleTimingKind })} options={kindOptions} />
+      <div className="schedule-inputs">
+        {kind === ScheduleTimingKind.ONCE && (
+          <label>{t("schedule.date_and_time")}<input type="datetime-local" disabled={controlsDisabled} value={onceLocal} onChange={(e) => {
+            const v = e.target.value;
+            setOnceLocal(v);
+            setAtDirty(true);
+            const [d = "", tm = ""] = v.split("T");
+            onUpdate({ date: d, time: tm });
+          }} /></label>
+        )}
+        {(kind === ScheduleTimingKind.DAILY || kind === ScheduleTimingKind.WEEKLY) && (
+          <label>{t("schedule.time")}<input type="time" disabled={controlsDisabled} value={draft.time} onChange={(e) => onUpdate({ time: e.target.value })} /></label>
+        )}
+        {draft.showJitter && draft.jitterOptions.length > 0 && (
+          <>
+            <label>{renderText(draft.jitterLabel)}
+              <select aria-label={renderText(draft.jitterLabel)} disabled={controlsDisabled} value={String(selectedJitter.minutes)}
+                onChange={(e) => onUpdate({ jitterMinutes: BigInt(e.target.value) })}>
+                {draft.jitterOptions.map((o) => <option key={String(o.minutes)} value={String(o.minutes)}>{renderText(o.label)}</option>)}
+              </select>
+            </label>
+            {draft.jitterHint && <p className="hint">{renderText(draft.jitterHint)}</p>}
+          </>
+        )}
+        {kind === ScheduleTimingKind.DAILY && (
+          <label className="check-field">{t("schedule.weekdays_only")}<input type="checkbox" disabled={controlsDisabled} checked={draft.workdays} onChange={(e) => onUpdate({ workdays: e.target.checked })} /></label>
+        )}
+        {kind === ScheduleTimingKind.WEEKLY && (
+          <div className="weekdays">
+            {[1, 2, 3, 4, 5, 6, 7].map((d) => {
+              const pressed = draft.weekdays.includes(d);
+              return (
+                <button key={d} disabled={controlsDisabled} aria-pressed={pressed} className={pressed ? "on" : ""}
+                  onClick={() => onUpdate({ replaceWeekdays: true, weekdays: pressed ? draft.weekdays.filter((x) => x !== d) : [...draft.weekdays, d] })}>
+                  {weekdayShortLabel(d)}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {kind === ScheduleTimingKind.INTERVAL && (
+          <>
+            <label>{t("schedule.android_interval")}<input type="number" min="1" step="1" disabled={controlsDisabled} value={draft.interval} onChange={(e) => onUpdate({ interval: e.target.value })} /></label>
+            <label>{t("schedule.android_unit")}
+              <select aria-label={t("schedule.android_unit")} disabled={controlsDisabled} value={String(draft.unit || ScheduleIntervalUnit.HOURS)} onChange={(e) => onUpdate({ unit: Number(e.target.value) as ScheduleIntervalUnit })}>
+                {unitOptions.map(([val, label]) => <option key={val} value={String(val)}>{label}</option>)}
+              </select>
+            </label>
+            {draft.showIntervalHint && draft.intervalHint && <p className="hint">{renderText(draft.intervalHint)}</p>}
+          </>
+        )}
+        {kind !== ScheduleTimingKind.ONCE && (
+          <>
+            <label>{t("session.end")}
+              <select aria-label={t("session.end")} disabled={controlsDisabled} value={String(draft.end || ScheduleTimingEnd.NEVER)} onChange={(e) => onUpdate({ end: Number(e.target.value) as ScheduleTimingEnd })}>
+                <option value={String(ScheduleTimingEnd.NEVER)}>{t("schedule.never")}</option>
+                <option value={String(ScheduleTimingEnd.COUNT)}>{t("schedule.after_a_run_count")}</option>
+                <option value={String(ScheduleTimingEnd.DATE)}>{t("schedule.end_date")}</option>
+              </select>
+            </label>
+            {draft.end === ScheduleTimingEnd.COUNT && (
+              <label>{t("schedule.count")}<input type="number" min="1" disabled={controlsDisabled} value={draft.count} onChange={(e) => onUpdate({ count: e.target.value })} /></label>
+            )}
+            {draft.end === ScheduleTimingEnd.DATE && (
+              <label>{t("schedule.end_time")}
+                <input type="datetime-local" disabled={controlsDisabled} value={untilLocal} onChange={(e) => {
+                  const v = e.target.value;
+                  setUntilLocal(v); setUntilDirty(true);
+                  const [d = "", rawTime = ""] = v.split("T");
+                  const tm = rawTime || draft.untilDefaultTime;
+                  const sec = !rawTime ? draft.untilDefaultSecond : 0;
+                  const res = resolveZonedWall(d, tm, draft.zone, sec);
+                  onUpdate({ untilDate: d, ...(res.ms !== undefined ? { untilMs: res.ms } : {}) });
+                }} />
               </label>
-              {draft.jitterHint && <p className="hint">{renderText(draft.jitterHint)}</p>}
-            </>
-          )}
-          {kind === ScheduleTimingKind.DAILY && (
-            <label className="check-field">{t("schedule.weekdays_only")}<input type="checkbox" disabled={controlsDisabled} checked={draft.workdays} onChange={(e) => onUpdate({ workdays: e.target.checked })} /></label>
-          )}
-          {kind === ScheduleTimingKind.WEEKLY && (
-            <div className="weekdays">
-              {[1, 2, 3, 4, 5, 6, 7].map((d) => {
-                const pressed = draft.weekdays.includes(d);
-                return (
-                  <button key={d} disabled={controlsDisabled} aria-pressed={pressed} className={pressed ? "on" : ""}
-                    onClick={() => onUpdate({ replaceWeekdays: true, weekdays: pressed ? draft.weekdays.filter((x) => x !== d) : [...draft.weekdays, d] })}>
-                    {weekdayShortLabel(d)}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          {kind === ScheduleTimingKind.INTERVAL && (
-            <>
-              <label>{t("schedule.android_interval")}<input type="number" min="1" step="1" disabled={controlsDisabled} value={draft.interval} onChange={(e) => onUpdate({ interval: e.target.value })} /></label>
-              <label>{t("schedule.android_unit")}
-                <select aria-label={t("schedule.android_unit")} disabled={controlsDisabled} value={String(draft.unit || ScheduleIntervalUnit.HOURS)} onChange={(e) => onUpdate({ unit: Number(e.target.value) as ScheduleIntervalUnit })}>
-                  {unitOptions.map(([val, label]) => <option key={val} value={String(val)}>{label}</option>)}
-                </select>
-              </label>
-              {draft.showIntervalHint && draft.intervalHint && <p className="hint">{renderText(draft.intervalHint)}</p>}
-            </>
-          )}
-          {kind !== ScheduleTimingKind.ONCE && (
-            <>
-              <label>{t("session.end")}
-                <select aria-label={t("session.end")} disabled={controlsDisabled} value={String(draft.end || ScheduleTimingEnd.NEVER)} onChange={(e) => onUpdate({ end: Number(e.target.value) as ScheduleTimingEnd })}>
-                  <option value={String(ScheduleTimingEnd.NEVER)}>{t("schedule.never")}</option>
-                  <option value={String(ScheduleTimingEnd.COUNT)}>{t("schedule.after_a_run_count")}</option>
-                  <option value={String(ScheduleTimingEnd.DATE)}>{t("schedule.end_date")}</option>
-                </select>
-              </label>
-              {draft.end === ScheduleTimingEnd.COUNT && (
-                <label>{t("schedule.count")}<input type="number" min="1" disabled={controlsDisabled} value={draft.count} onChange={(e) => onUpdate({ count: e.target.value })} /></label>
-              )}
-              {draft.end === ScheduleTimingEnd.DATE && (
-                <label>{t("schedule.end_time")}
-                  <input type="datetime-local" disabled={controlsDisabled} value={untilLocal} onChange={(e) => {
-                    const v = e.target.value;
-                    setUntilLocal(v); setUntilDirty(true);
-                    const [d = "", rawTime = ""] = v.split("T");
-                    const tm = rawTime || draft.untilDefaultTime;
-                    const sec = !rawTime ? draft.untilDefaultSecond : 0;
-                    const res = resolveZonedWall(d, tm, draft.zone, sec);
-                    onUpdate({ untilDate: d, ...(res.ms !== undefined ? { untilMs: res.ms } : {}) });
-                  }} />
-                </label>
-              )}
-            </>
-          )}
-          {draft.showTimezone && (
-            <label>{t("schedule.time_zone")}<input aria-label={t("schedule.time_zone")} aria-invalid={!zoneValid} disabled={controlsDisabled} value={draft.zone} onChange={(e) => changeZone(e.target.value)} placeholder="Asia/Shanghai" /></label>
-          )}
-        </div>
-      )}
+            )}
+          </>
+        )}
+        {draft.showTimezone && (
+          <label>{t("schedule.time_zone")}<input aria-label={t("schedule.time_zone")} aria-invalid={!zoneValid} disabled={controlsDisabled} value={draft.zone} onChange={(e) => changeZone(e.target.value)} placeholder="Asia/Shanghai" /></label>
+        )}
+      </div>
       {errText && <Banner kind="err">{errText}</Banner>}
       <div className="hint">{t("schedule.tasks_do_not_run_while_the_computer_sleeps_or")}</div>
     </Sheet>

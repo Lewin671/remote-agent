@@ -88,7 +88,8 @@ enum ScheduleTimingKind {
   SCHEDULE_TIMING_KIND_DAILY = 2;
   SCHEDULE_TIMING_KIND_WEEKLY = 3;
   SCHEDULE_TIMING_KIND_INTERVAL = 4;
-  SCHEDULE_TIMING_KIND_AFTER_TURN = 5;
+  reserved 5;
+  reserved "SCHEDULE_TIMING_KIND_AFTER_TURN";
 }
 
 enum ScheduleIntervalUnit {
@@ -408,8 +409,6 @@ message ScheduleJitterOptionView {
 
 message ScheduleTimingDraftView {
   ScheduleTimingKind kind = 1;
-  bool after_turn_unselected = 2;
-  Text after_turn_hint = 3;
   string date = 4;
   string time = 5;
   string zone = 6;
@@ -425,8 +424,8 @@ message ScheduleTimingDraftView {
   Text interval_hint = 16;
   Text timing_error = 17;
   bool timing_done_enabled = 18;
-  reserved 19;
-  reserved "timing_applied";
+  reserved 2, 3, 19;
+  reserved "after_turn_unselected", "after_turn_hint", "timing_applied";
   bool show_jitter = 20;
   repeated ScheduleJitterOptionView jitter_options = 21;
   Text jitter_label = 22;

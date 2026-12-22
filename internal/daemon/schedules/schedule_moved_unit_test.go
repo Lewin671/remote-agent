@@ -152,9 +152,9 @@ func TestTerminalTasksEvictedAtCapacityAndRetention(t *testing.T) {
 func TestScheduleDiscoveryRevisionCoalesces(t *testing.T) {
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
-	createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
+	createTask(t, h, taskSpec(atTrigger(0)), "")
 	before := h.d.publishedScheduleRevision()
-	createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
+	createTask(t, h, taskSpec(atTrigger(0)), "")
 	if h.d.publishedScheduleRevision() != before {
 		t.Fatal("changes not coalesced")
 	}
@@ -269,7 +269,7 @@ func TestScheduledNotificationPolicySnapshot(t *testing.T) {
 			t.Parallel()
 			h := scheduleHarness(t)
 			defer h.s.log.Close()
-			spec := taskSpec(schedule.Trigger{Type: "after_turn"})
+			spec := taskSpec(atTrigger(0))
 			spec.Notify = policy
 			raw, _ := json.Marshal(spec)
 			data, err := h.d.scheduleCommand(&pb.ScheduleRequest{Operation: "create", SessionId: h.s.meta.ID, SpecJson: raw}, originLocal)
@@ -325,7 +325,7 @@ func TestScheduledNotificationPolicySnapshot(t *testing.T) {
 func TestScheduledFinishLaunchFailureUsesSourceSnapshot(t *testing.T) {
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
-	spec := taskSpec(schedule.Trigger{Type: "after_turn"})
+	spec := taskSpec(atTrigger(0))
 	task := createTask(t, h, spec, "")
 	h.d.scheduleTasksMap()[task.ID].Spec.Target.Type = "new_session"
 	pending := h.d.prepareScheduledDispatches(time.Now().Add(time.Second))
@@ -358,7 +358,7 @@ func TestScheduledFinishUndeliverableStopsRetrying(t *testing.T) {
 			if name == "deleted-source" {
 				source = h.s.meta.ID
 			}
-			spec := taskSpec(schedule.Trigger{Type: "after_turn"})
+			spec := taskSpec(atTrigger(0))
 			task := createTask(t, h, spec, "")
 			current := h.d.scheduleTasksMap()[task.ID]
 			current.SourceSession = source

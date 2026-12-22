@@ -14,7 +14,7 @@ import (
 func TestScheduledBackgroundFollowupKeepsContext(t *testing.T) {
 	t.Parallel()
 	h := scopedHarness(t, "ask")
-	spec := taskSpec(schedule.Trigger{Type: "after_turn", DelaySeconds: 60})
+	spec := taskSpec(atTrigger(60))
 	raw, err := scopedSchedule(t, h, "create", "", &spec)
 	if err != nil {
 		t.Fatal(err)
@@ -93,38 +93,26 @@ func TestTakeoverNeedsVerifiedHumanOrExplicitResume(t *testing.T) {
 	}
 }
 
-func TestMCPRunAndResumeRecheckMinimumIntervals(t *testing.T) {
+func TestMCPRunAndResumeRecheckMinimumInterval(t *testing.T) {
 	t.Parallel()
-	for _, typ := range []string{"interval", "after_turn"} {
-		for _, op := range []string{"run", "resume"} {
-			t.Run(typ+op, func(t *testing.T) {
-				h := scopedHarness(t, "ask")
-				tr := schedule.Trigger{Type: typ, IntervalSeconds: 300}
-				if typ == "after_turn" {
-					tr.IntervalSeconds = 0
-					tr.Repeat = true
-					tr.DelaySeconds = 60
-				}
-				spec := taskSpec(tr)
-				raw, err := scopedSchedule(t, h, "create", "", &spec)
-				if err != nil {
-					t.Fatal(err)
-				}
-				task := decodeScopedTask(t, raw)
-				editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
-					old := tasks[task.ID]
-					old.Spec.Trigger.IntervalSeconds = 1
-					if typ == "after_turn" {
-						old.Spec.Trigger.IntervalSeconds = 0
-						old.Spec.Trigger.DelaySeconds = 1
-					}
-					old.Status = "paused"
-				})
-				if _, err := scopedSchedule(t, h, op, task.ID, nil); connect.CodeOf(err) != connect.CodePermissionDenied {
-					t.Fatalf("%s allowed short interval: %v", op, err)
-				}
+	for _, op := range []string{"run", "resume"} {
+		t.Run(op, func(t *testing.T) {
+			h := scopedHarness(t, "ask")
+			spec := taskSpec(schedule.Trigger{Type: "interval", IntervalSeconds: 300})
+			raw, err := scopedSchedule(t, h, "create", "", &spec)
+			if err != nil {
+				t.Fatal(err)
+			}
+			task := decodeScopedTask(t, raw)
+			editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
+				old := tasks[task.ID]
+				old.Spec.Trigger.IntervalSeconds = 1
+				old.Status = "paused"
 			})
-		}
+			if _, err := scopedSchedule(t, h, op, task.ID, nil); connect.CodeOf(err) != connect.CodePermissionDenied {
+				t.Fatalf("%s allowed short interval: %v", op, err)
+			}
+		})
 	}
 }
 
@@ -143,7 +131,7 @@ func TestHumanInterjectionEndsMCPRestrictionAndFollowupNoticesRemainRecorded(t *
 		t.Fatalf("followup notice lost: %+v", got)
 	}
 	h.s.emit(withOrigin(&pb.Event{TurnId: "follow", Kind: &pb.Event_UserMessage{UserMessage: &pb.UserMessage{Text: "my request"}}}, originLocal))
-	spec := taskSpec(schedule.Trigger{Type: "after_turn", DelaySeconds: 60})
+	spec := taskSpec(atTrigger(60))
 	if _, err := scopedSchedule(t, h, "create", "", &spec); err != nil {
 		t.Fatalf("human turn still restricted: %v", err)
 	}
@@ -194,7 +182,7 @@ func TestMCPRestrictionUsesCurrentTurnNotQueue(t *testing.T) {
 		for _, scheduled := range []bool{false, true} {
 			t.Run(op+map[bool]string{false: "human", true: "scheduled"}[scheduled], func(t *testing.T) {
 				h := scopedHarness(t, "ask")
-				spec := taskSpec(schedule.Trigger{Type: "after_turn", DelaySeconds: 60})
+				spec := taskSpec(atTrigger(60))
 				raw, err := scopedSchedule(t, h, "create", "", &spec)
 				if err != nil {
 					t.Fatal(err)
@@ -206,7 +194,7 @@ func TestMCPRestrictionUsesCurrentTurnNotQueue(t *testing.T) {
 						t.Fatal(err)
 					}
 				} else {
-					queued := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
+					queued := createTask(t, h, taskSpec(atTrigger(0)), "")
 					h.s.emit(withOrigin(&pb.Event{TurnId: "human", Kind: &pb.Event_UserMessage{UserMessage: &pb.UserMessage{Text: "current human"}}}, originLocal))
 					h.s.emit(&pb.Event{TurnId: "human", Kind: &pb.Event_TurnStarted{TurnStarted: &pb.TurnStarted{}}})
 					h.d.tickSchedules(time.Now().Add(time.Second))
@@ -228,33 +216,20 @@ func TestMCPRestrictionUsesCurrentTurnNotQueue(t *testing.T) {
 
 func TestMCPDispatchReportsMinimumIntervalReason(t *testing.T) {
 	t.Parallel()
-	for _, typ := range []string{"interval", "after_turn"} {
-		h := scopedHarness(t, "ask")
-		tr := schedule.Trigger{Type: typ, IntervalSeconds: 300}
-		if typ == "after_turn" {
-			tr.IntervalSeconds = 0
-			tr.Repeat = true
-			tr.DelaySeconds = 60
-		}
-		spec := taskSpec(tr)
-		raw, err := scopedSchedule(t, h, "create", "", &spec)
-		if err != nil {
-			t.Fatal(err)
-		}
-		task := decodeScopedTask(t, raw)
-		editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
-			state := tasks[task.ID]
-			if typ == "interval" {
-				state.Spec.Trigger.IntervalSeconds = 1
-			} else {
-				state.Spec.Trigger.DelaySeconds = 1
-			}
-		})
-		h.d.tickSchedules(task.NextRunAt.Add(time.Second))
-		got := readTask(t, h.d, task.ID)
-		if got.Status != "paused" || got.Reason != "agent_schedule_interval_below_minimum" || got.Dispatches != 0 {
-			t.Fatalf("misleading minimum reason: %+v", got)
-		}
+	h := scopedHarness(t, "ask")
+	spec := taskSpec(schedule.Trigger{Type: "interval", IntervalSeconds: 300})
+	raw, err := scopedSchedule(t, h, "create", "", &spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	task := decodeScopedTask(t, raw)
+	editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
+		tasks[task.ID].Spec.Trigger.IntervalSeconds = 1
+	})
+	h.d.tickSchedules(task.NextRunAt.Add(time.Second))
+	got := readTask(t, h.d, task.ID)
+	if got.Status != "paused" || got.Reason != "agent_schedule_interval_below_minimum" || got.Dispatches != 0 {
+		t.Fatalf("misleading minimum reason: %+v", got)
 	}
 }
 

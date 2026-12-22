@@ -776,7 +776,6 @@
 "schedule_android_choose_a_time_type" = "Choose a time type";
 "schedule_android_computer_offline_tasks_cannot_be_edited" = "Computer offline. Tasks cannot be edited";
 "schedule_android_connect_value1_to_edit_run_or_delete" = "Connect %1$@ to edit, run, or delete.";
-"schedule_android_currently_value1_finishing_directly_preserves_the_original_rule_choose_a" = "Currently “%1$@”. Finishing directly preserves the original rule; choose a time type above before changing it.";
 "schedule_android_follow_conversation" = "Follow conversation";
 "schedule_android_new_result" = "New result";
 "schedule_android_run_once_now_does_not_count_toward_automatic_runs_or" = "Run once now does not count toward automatic runs or the calendar day's limit. Deleting stops future scheduling; sent messages and opened conversations are kept.";
@@ -929,8 +928,6 @@
 "schedule_send_to_schedules" = "Send to";
 "schedule_singapore_time" = "Singapore time";
 "schedule_skipped" = "Skipped";
-"schedule_source_exited_before_turn_end" = "The conversation exited before the current turn ended";
-"schedule_source_turn_interrupted" = "The previous turn was interrupted before triggering";
 "schedule_starting" = "Starting";
 "schedule_stopped" = "Stopped";
 "schedule_stopped_cannot_run" = "Task stopped; resume or reschedule first";

@@ -188,7 +188,7 @@ func TestPreDeliveryRestrictionUsesCreationIdentity(t *testing.T) {
 	editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
 		tasks[task.ID].Spec.Target = schedule.Target{Type: "resume_session", Session: h.s.meta.ID}
 	})
-	probeSpec := taskSpec(schedule.Trigger{Type: "after_turn", DelaySeconds: 60})
+	probeSpec := taskSpec(atTrigger(60))
 	if _, err := scopedSchedule(t, h, "create", "", &probeSpec); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Fatalf("creation restriction depends on mutable task target: %v", err)
 	}

@@ -420,25 +420,13 @@ func (h *harnessSessions) AdmitSession(_ string, sessionID string, _ bool) (*Ses
 	return snap, func() bool { return s.admissionGen.Load() == gen }, nil
 }
 
-func (h *harnessSessions) PinSession(sessionID string, _, scanAnchor bool) (*SessionSnapshot, func(), error) {
+func (h *harnessSessions) PinSession(sessionID string, _ bool) (*SessionSnapshot, func(), error) {
 	h.assertUnlocked()
 	s, err := h.lookup(sessionID)
 	if err != nil {
 		return nil, nil, err
 	}
 	snap, _ := h.snapshot(s)
-	if scanAnchor {
-		snap.AnchorErr = s.log.Each(func(e *pb.Event) {
-			snap.AnchorSeq = e.Seq
-			if e.GetTurnStarted() != nil {
-				snap.AnchorTurn = e.TurnId
-				snap.AnchorRunning = true
-			}
-			if e.GetTurnEnded() != nil {
-				snap.AnchorRunning = false
-			}
-		})
-	}
 	return snap, func() {}, nil
 }
 
@@ -740,6 +728,12 @@ func admissionFixture(t *testing.T, _ bool) (*harness, *schedule.Task) {
 	return h, own
 }
 
+// atTrigger runs once, the given number of seconds from now.
+func atTrigger(seconds int) schedule.Trigger {
+	at := time.Now().UTC().Add(time.Duration(seconds) * time.Second)
+	return schedule.Trigger{Type: "at", At: &at}
+}
+
 func taskSpec(trigger schedule.Trigger) schedule.Spec {
 	return schedule.Spec{Title: "Check", Message: "Check deployment", Trigger: trigger, Target: schedule.Target{Type: "resume_session", Session: "current"}}
 }
@@ -781,7 +775,7 @@ func completeTask(h *harness, run *schedule.Run, at time.Time) {
 
 func startScheduledTurn(t *testing.T, h *harness) *schedule.Task {
 	t.Helper()
-	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
+	task := createTask(t, h, taskSpec(atTrigger(0)), "")
 	h.d.tickSchedules(time.Now().Add(time.Second))
 	task = readTask(t, h.d, task.ID)
 	if task.Active == nil {
@@ -832,7 +826,7 @@ func restartSession(t *testing.T, h *harness) {
 
 func unconfirmedTask(t *testing.T, h *harness, now time.Time) (*schedule.Task, *schedule.Run) {
 	t.Helper()
-	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
+	task := createTask(t, h, taskSpec(atTrigger(0)), "")
 	h.d.tickSchedules(now)
 	run := readTask(t, h.d, task.ID).Active
 	_ = h.s.emit(&pb.Event{Kind: &pb.Event_InputState{InputState: &pb.InputState{RequestId: run.RequestID, Status: pb.InputStatus_INPUT_STATUS_UNCONFIRMED}}})

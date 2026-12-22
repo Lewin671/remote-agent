@@ -31,10 +31,6 @@ public enum ScheduleTimingKind
    * <code>SCHEDULE_TIMING_KIND_INTERVAL = 4;</code>
    */
   SCHEDULE_TIMING_KIND_INTERVAL(4),
-  /**
-   * <code>SCHEDULE_TIMING_KIND_AFTER_TURN = 5;</code>
-   */
-  SCHEDULE_TIMING_KIND_AFTER_TURN(5),
   UNRECOGNIZED(-1),
   ;
 
@@ -58,10 +54,6 @@ public enum ScheduleTimingKind
    * <code>SCHEDULE_TIMING_KIND_INTERVAL = 4;</code>
    */
   public static final int SCHEDULE_TIMING_KIND_INTERVAL_VALUE = 4;
-  /**
-   * <code>SCHEDULE_TIMING_KIND_AFTER_TURN = 5;</code>
-   */
-  public static final int SCHEDULE_TIMING_KIND_AFTER_TURN_VALUE = 5;
 
 
   @java.lang.Override
@@ -90,7 +82,6 @@ public enum ScheduleTimingKind
       case 2: return SCHEDULE_TIMING_KIND_DAILY;
       case 3: return SCHEDULE_TIMING_KIND_WEEKLY;
       case 4: return SCHEDULE_TIMING_KIND_INTERVAL;
-      case 5: return SCHEDULE_TIMING_KIND_AFTER_TURN;
       default: return null;
     }
   }

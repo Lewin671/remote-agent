@@ -794,8 +794,6 @@ export interface MessageArgs {
   "quota.waiting": { name: string };
   "quota.warning": { name: string; window: string };
   "schedule.after_a_run_count": { [name: string]: never };
-  "schedule.after_current_turn": { count: number };
-  "schedule.after_each_turn": { count: number };
   "schedule.agent_disabled_list_note": { agent: string; machine: string };
   "schedule.agent_disabled_pre_run": { agent: string; machine: string };
   "schedule.agent_disabled_reason": { agent: string };
@@ -806,13 +804,10 @@ export interface MessageArgs {
   "schedule.android_choose_a_time_type": { [name: string]: never };
   "schedule.android_computer_offline_tasks_cannot_be_edited": { [name: string]: never };
   "schedule.android_connect_value1_to_edit_run_or_delete": { value1: string };
-  "schedule.android_currently_value1_finishing_directly_preserves_the_original_rule_choose_a": { value1: string };
   "schedule.android_days": { [name: string]: never };
   "schedule.android_follow_conversation": { [name: string]: never };
   "schedule.android_hours": { [name: string]: never };
   "schedule.android_interval": { [name: string]: never };
-  "schedule.android_large_after_current_turn": { count: number; total: string };
-  "schedule.android_large_after_each_turn": { count: number; total: string };
   "schedule.android_large_every_days": { count: number; total: string };
   "schedule.android_large_every_hours": { count: number; total: string };
   "schedule.android_large_every_minutes": { count: number; total: string };
@@ -981,8 +976,6 @@ export interface MessageArgs {
   "schedule.send_to_schedules": { [name: string]: never };
   "schedule.singapore_time": { [name: string]: never };
   "schedule.skipped": { [name: string]: never };
-  "schedule.source_exited_before_turn_end": { [name: string]: never };
-  "schedule.source_turn_interrupted": { [name: string]: never };
   "schedule.starting": { [name: string]: never };
   "schedule.stopped": { [name: string]: never };
   "schedule.stopped_cannot_run": { [name: string]: never };
@@ -2993,18 +2986,6 @@ export const defaultMessages = {
   "quota.waiting": "尚未收到 {name} 的额度。仅从这台电脑上由 remote-agent 管理的 CLI 会话读取；安装 CLI 或在其他会话中使用不会触发这里更新。",
   "quota.warning": "{name} · {window}额度即将用尽，不会自动切换 CLI 或模型",
   "schedule.after_a_run_count": "运行指定次数",
-  "schedule.after_current_turn": {
-    "forms": {
-      "other": "当前轮结束 {count} 秒后"
-    },
-    "plural": "count"
-  },
-  "schedule.after_each_turn": {
-    "forms": {
-      "other": "每轮结束 {count} 秒后"
-    },
-    "plural": "count"
-  },
   "schedule.agent_disabled_list_note": "{machine} 已停用 {agent}，启用或改用其他 CLI 后可恢复",
   "schedule.agent_disabled_pre_run": "{machine} 已停用 {agent}，启用该 CLI 或编辑改用其他 CLI 后才能继续自动运行",
   "schedule.agent_disabled_reason": "{agent} 已停用",
@@ -3015,23 +2996,10 @@ export const defaultMessages = {
   "schedule.android_choose_a_time_type": "请选择时间类型",
   "schedule.android_computer_offline_tasks_cannot_be_edited": "电脑不在线，连上后才能修改任务",
   "schedule.android_connect_value1_to_edit_run_or_delete": "{value1} 连上后才能修改、运行或删除。",
-  "schedule.android_currently_value1_finishing_directly_preserves_the_original_rule_choose_a": "当前是「{value1}」。直接完成会保留原规则；选择上面的时间类型后再更改。",
   "schedule.android_days": "天",
   "schedule.android_follow_conversation": "跟随对话",
   "schedule.android_hours": "小时",
   "schedule.android_interval": "间隔",
-  "schedule.android_large_after_current_turn": {
-    "forms": {
-      "other": "当前轮结束 {total} 秒后"
-    },
-    "plural": "count"
-  },
-  "schedule.android_large_after_each_turn": {
-    "forms": {
-      "other": "每轮结束 {total} 秒后"
-    },
-    "plural": "count"
-  },
   "schedule.android_large_every_days": {
     "forms": {
       "other": "每 {total} 天"
@@ -3290,8 +3258,6 @@ export const defaultMessages = {
   "schedule.send_to_schedules": "发到",
   "schedule.singapore_time": "新加坡时间",
   "schedule.skipped": "跳过",
-  "schedule.source_exited_before_turn_end": "等待当前轮结束时对话已退出",
-  "schedule.source_turn_interrupted": "上一轮对话被中断，未继续触发",
   "schedule.starting": "正在启动",
   "schedule.stopped": "已停下",
   "schedule.stopped_cannot_run": "任务已停下，请先恢复或重排",

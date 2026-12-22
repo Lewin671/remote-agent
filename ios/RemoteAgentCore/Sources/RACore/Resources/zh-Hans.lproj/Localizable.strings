@@ -776,7 +776,6 @@
 "schedule_android_choose_a_time_type" = "请选择时间类型";
 "schedule_android_computer_offline_tasks_cannot_be_edited" = "电脑不在线，连上后才能修改任务";
 "schedule_android_connect_value1_to_edit_run_or_delete" = "%1$@ 连上后才能修改、运行或删除。";
-"schedule_android_currently_value1_finishing_directly_preserves_the_original_rule_choose_a" = "当前是「%1$@」。直接完成会保留原规则；选择上面的时间类型后再更改。";
 "schedule_android_follow_conversation" = "跟随对话";
 "schedule_android_new_result" = "有新结果";
 "schedule_android_run_once_now_does_not_count_toward_automatic_runs_or" = "立即运行一次不占自动次数及日历当天名额。删除任务会停止后续调度，已发出的消息和已开的对话保留。";
@@ -929,8 +928,6 @@
 "schedule_send_to_schedules" = "发到";
 "schedule_singapore_time" = "新加坡时间";
 "schedule_skipped" = "跳过";
-"schedule_source_exited_before_turn_end" = "等待当前轮结束时对话已退出";
-"schedule_source_turn_interrupted" = "上一轮对话被中断，未继续触发";
 "schedule_starting" = "正在启动";
 "schedule_stopped" = "已停下";
 "schedule_stopped_cannot_run" = "任务已停下，请先恢复或重排";

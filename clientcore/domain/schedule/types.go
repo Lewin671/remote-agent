@@ -48,7 +48,6 @@ type Trigger struct {
 	At              string `json:"at,omitempty"`
 	DelaySeconds    int64  `json:"delay_seconds,omitempty"`
 	IntervalSeconds int64  `json:"interval_seconds,omitempty"`
-	Repeat          bool   `json:"repeat,omitempty"`
 	MaxRuns         int64  `json:"max_runs,omitempty"`
 }
 

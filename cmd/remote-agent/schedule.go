@@ -31,11 +31,11 @@ All results are JSON. create/update read a complete TaskSpec from stdin unless
 --file is supplied. --json and a trailing "-" are accepted for stdin use.
 --session defaults to RA_SESSION in a managed Agent. "current" resolves there.
 
-Example TaskSpec (resume the current conversation after its turn ends):
+Example TaskSpec (continue the current conversation at a set time):
 {
   "title": "Check deployment",
   "message": "Check the deployment result and continue troubleshooting if needed.",
-  "trigger": {"type": "after_turn", "delay_seconds": 1800},
+  "trigger": {"type": "at", "at": "2027-01-15T09:00:00+08:00"},
   "target": {"type": "resume_session", "session": "current"}
 }
 
@@ -44,8 +44,6 @@ Triggers:
   interval: "interval_seconds" >= 1; optional "at" or initial "delay_seconds".
   calendar: "time":"HH:MM", required IANA "timezone", optional "weekdays" [1..7]
     (Monday=1, Sunday=7; empty means daily). One automatic run per occurrence date; manual trials do not consume it.
-  after_turn: "delay_seconds" >= 0; optional "repeat":true to delay again after
-    each scheduled execution ends. Requires a session; idle means delay from now.
   Recurring triggers accept RFC3339 "until"; "max_runs" optionally limits dispatches. Interrupted turns pause continuation.
 Targets:
   resume_session: "session" ID or "current". Automatically resumes an exited CLI.

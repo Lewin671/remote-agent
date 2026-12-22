@@ -428,7 +428,6 @@ public enum PBScheduleTimingKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   case daily // = 2
   case weekly // = 3
   case interval // = 4
-  case afterTurn // = 5
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -442,7 +441,6 @@ public enum PBScheduleTimingKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     case 2: self = .daily
     case 3: self = .weekly
     case 4: self = .interval
-    case 5: self = .afterTurn
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -454,7 +452,6 @@ public enum PBScheduleTimingKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     case .daily: return 2
     case .weekly: return 3
     case .interval: return 4
-    case .afterTurn: return 5
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -466,7 +463,6 @@ public enum PBScheduleTimingKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     .daily,
     .weekly,
     .interval,
-    .afterTurn,
   ]
 
 }
@@ -2039,20 +2035,6 @@ public struct PBScheduleTimingDraftView: @unchecked Sendable {
     set {_uniqueStorage()._kind = newValue}
   }
 
-  public var afterTurnUnselected: Bool {
-    get {return _storage._afterTurnUnselected}
-    set {_uniqueStorage()._afterTurnUnselected = newValue}
-  }
-
-  public var afterTurnHint: PBCoreText {
-    get {return _storage._afterTurnHint ?? PBCoreText()}
-    set {_uniqueStorage()._afterTurnHint = newValue}
-  }
-  /// Returns true if `afterTurnHint` has been explicitly set.
-  public var hasAfterTurnHint: Bool {return _storage._afterTurnHint != nil}
-  /// Clears the value of `afterTurnHint`. Subsequent reads from it will return its default value.
-  public mutating func clearAfterTurnHint() {_uniqueStorage()._afterTurnHint = nil}
-
   public var date: String {
     get {return _storage._date}
     set {_uniqueStorage()._date = newValue}
@@ -3566,7 +3548,7 @@ extension PBScheduleOperationKind: SwiftProtobuf._ProtoNameProviding {
 }
 
 extension PBScheduleTimingKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SCHEDULE_TIMING_KIND_UNSPECIFIED\0\u{1}SCHEDULE_TIMING_KIND_ONCE\0\u{1}SCHEDULE_TIMING_KIND_DAILY\0\u{1}SCHEDULE_TIMING_KIND_WEEKLY\0\u{1}SCHEDULE_TIMING_KIND_INTERVAL\0\u{1}SCHEDULE_TIMING_KIND_AFTER_TURN\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SCHEDULE_TIMING_KIND_UNSPECIFIED\0\u{1}SCHEDULE_TIMING_KIND_ONCE\0\u{1}SCHEDULE_TIMING_KIND_DAILY\0\u{1}SCHEDULE_TIMING_KIND_WEEKLY\0\u{1}SCHEDULE_TIMING_KIND_INTERVAL\0")
 }
 
 extension PBScheduleIntervalUnit: SwiftProtobuf._ProtoNameProviding {
@@ -5633,12 +5615,10 @@ extension PBScheduleJitterOptionView: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleTimingDraftView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{3}after_turn_unselected\0\u{3}after_turn_hint\0\u{1}date\0\u{1}time\0\u{1}zone\0\u{1}workdays\0\u{1}weekdays\0\u{1}interval\0\u{1}unit\0\u{1}end\0\u{1}count\0\u{3}until_date\0\u{3}until_ms\0\u{3}show_interval_hint\0\u{3}interval_hint\0\u{3}timing_error\0\u{3}timing_done_enabled\0\u{4}\u{2}show_jitter\0\u{3}jitter_options\0\u{3}jitter_label\0\u{3}jitter_hint\0\u{3}at_ms\0\u{3}timing_revision\0\u{3}show_timezone\0\u{1}dirty\0\u{3}show_mutation\0\u{3}done_label\0\u{3}applied_seq\0\u{3}until_default_time\0\u{3}until_default_second\0\u{b}timing_applied\0\u{c}\u{13}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{2}\u{3}date\0\u{1}time\0\u{1}zone\0\u{1}workdays\0\u{1}weekdays\0\u{1}interval\0\u{1}unit\0\u{1}end\0\u{1}count\0\u{3}until_date\0\u{3}until_ms\0\u{3}show_interval_hint\0\u{3}interval_hint\0\u{3}timing_error\0\u{3}timing_done_enabled\0\u{4}\u{2}show_jitter\0\u{3}jitter_options\0\u{3}jitter_label\0\u{3}jitter_hint\0\u{3}at_ms\0\u{3}timing_revision\0\u{3}show_timezone\0\u{1}dirty\0\u{3}show_mutation\0\u{3}done_label\0\u{3}applied_seq\0\u{3}until_default_time\0\u{3}until_default_second\0\u{b}after_turn_unselected\0\u{b}after_turn_hint\0\u{b}timing_applied\0\u{c}\u{2}\u{1}\u{c}\u{3}\u{1}\u{c}\u{13}\u{1}")
 
   fileprivate class _StorageClass {
     var _kind: PBScheduleTimingKind = .unspecified
-    var _afterTurnUnselected: Bool = false
-    var _afterTurnHint: PBCoreText? = nil
     var _date: String = String()
     var _time: String = String()
     var _zone: String = String()
@@ -5678,8 +5658,6 @@ extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
     init(copying source: _StorageClass) {
       _kind = source._kind
-      _afterTurnUnselected = source._afterTurnUnselected
-      _afterTurnHint = source._afterTurnHint
       _date = source._date
       _time = source._time
       _zone = source._zone
@@ -5727,8 +5705,6 @@ extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         // enabled. https://github.com/apple/swift-protobuf/issues/1034
         switch fieldNumber {
         case 1: try { try decoder.decodeSingularEnumField(value: &_storage._kind) }()
-        case 2: try { try decoder.decodeSingularBoolField(value: &_storage._afterTurnUnselected) }()
-        case 3: try { try decoder.decodeSingularMessageField(value: &_storage._afterTurnHint) }()
         case 4: try { try decoder.decodeSingularStringField(value: &_storage._date) }()
         case 5: try { try decoder.decodeSingularStringField(value: &_storage._time) }()
         case 6: try { try decoder.decodeSingularStringField(value: &_storage._zone) }()
@@ -5772,12 +5748,6 @@ extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       if _storage._kind != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._kind, fieldNumber: 1)
       }
-      if _storage._afterTurnUnselected != false {
-        try visitor.visitSingularBoolField(value: _storage._afterTurnUnselected, fieldNumber: 2)
-      }
-      try { if let v = _storage._afterTurnHint {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
-      } }()
       if !_storage._date.isEmpty {
         try visitor.visitSingularStringField(value: _storage._date, fieldNumber: 4)
       }
@@ -5872,8 +5842,6 @@ extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         let _storage = _args.0
         let rhs_storage = _args.1
         if _storage._kind != rhs_storage._kind {return false}
-        if _storage._afterTurnUnselected != rhs_storage._afterTurnUnselected {return false}
-        if _storage._afterTurnHint != rhs_storage._afterTurnHint {return false}
         if _storage._date != rhs_storage._date {return false}
         if _storage._time != rhs_storage._time {return false}
         if _storage._zone != rhs_storage._zone {return false}

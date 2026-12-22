@@ -34,7 +34,7 @@ func TestRealScheduleLoopClosesCompletedCLI(t *testing.T) {
 	t.Parallel()
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
-	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
+	task := createTask(t, h, taskSpec(atTrigger(0)), "")
 	editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
 		tasks[task.ID].Status = "completed"
 		tasks[task.ID].Spec.Target.Type = "new_session"

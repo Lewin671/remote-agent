@@ -1421,101 +1421,97 @@ internal fun ScheduleTimeSheet(
         }
         if (draft.showMutation) ScheduleMutationBanner(mutation, ScheduleMutationRef.newBuilder().setFormKey(formKey).build(), onEvent, Modifier.fillMaxWidth())
         SegPick(listOf(copy(UiMessages.scheduleOnceSchedules()), copy(UiMessages.scheduleDaily()), copy(UiMessages.scheduleWeeklyOn()), copy(UiMessages.scheduleEvery())),
-            if (draft.afterTurnUnselected) -1 else kindSegs.indexOf(draft.kind), sheetEnabled) { idx -> update { setKind(kindSegs[idx]) } }
-        if (draft.afterTurnUnselected && draft.afterTurnHint.isCoreTextNotEmpty()) {
-            Hint(uiText(draft.afterTurnHint))
-        } else {
-            if (draft.timingError.isCoreTextNotEmpty()) Notice(uiText(draft.timingError), tone = NoticeTone.ERROR)
-            if (draft.kind == ScheduleTimingKind.SCHEDULE_TIMING_KIND_ONCE) {
-                ScheduleSetting(copy(UiMessages.scheduleAndroidDate()), displayedOnceDate, sheetEnabled) {
-                    pickDate(displayedOnceDate) { d ->
+            kindSegs.indexOf(draft.kind), sheetEnabled) { idx -> update { setKind(kindSegs[idx]) } }
+        if (draft.timingError.isCoreTextNotEmpty()) Notice(uiText(draft.timingError), tone = NoticeTone.ERROR)
+        if (draft.kind == ScheduleTimingKind.SCHEDULE_TIMING_KIND_ONCE) {
+            ScheduleSetting(copy(UiMessages.scheduleAndroidDate()), displayedOnceDate, sheetEnabled) {
+                pickDate(displayedOnceDate) { d ->
+                    atDirty = true
+                    update {
+                        setDate(d)
+                        if (displayedOnceTime.isNotEmpty()) setTime(displayedOnceTime)
+                    }
+                }
+            }
+        }
+        if (draft.kind != ScheduleTimingKind.SCHEDULE_TIMING_KIND_INTERVAL) {
+            ScheduleSetting(copy(UiMessages.scheduleTime()), displayedOnceTime, sheetEnabled) {
+                val t = runCatching { LocalTime.parse(displayedOnceTime) }.getOrElse { LocalTime.of(8, 0) }
+                android.app.TimePickerDialog(context, { _, h, m ->
+                    val nextTime = "%02d:%02d".format(h, m)
+                    if (draft.kind == ScheduleTimingKind.SCHEDULE_TIMING_KIND_ONCE) {
                         atDirty = true
                         update {
-                            setDate(d)
-                            if (displayedOnceTime.isNotEmpty()) setTime(displayedOnceTime)
+                            if (displayedOnceDate.isNotEmpty()) setDate(displayedOnceDate)
+                            setTime(nextTime)
+                        }
+                    } else {
+                        update { setTime(nextTime) }
+                    }
+                }, t.hour, t.minute, true).show()
+            }
+        } else {
+            FieldLabel(copy(UiMessages.scheduleAndroidInterval()))
+            InputField(intervalInput, { if (sheetEnabled) { intervalInput = it; update { setInterval(it) } } }, copy(UiMessages.scheduleAndroidPositiveInteger()))
+            val unitItems = listOf(copy(UiMessages.scheduleAndroidMinutes()), copy(UiMessages.scheduleAndroidHours()), copy(UiMessages.scheduleAndroidDays()), copy(UiMessages.scheduleAndroidSeconds()))
+            GRowSeg(copy(UiMessages.scheduleAndroidUnit()), unitItems, enabled = sheetEnabled) {
+                SegPick(unitItems, unitSegs.indexOf(draft.unit).coerceAtLeast(0), sheetEnabled) { idx -> update { setUnit(unitSegs[idx]) } }
+            }
+        }
+        if (draft.showJitter && selectedJitter != null) {
+            ScheduleSetting(uiText(draft.jitterLabel), uiText(selectedJitter.label), sheetEnabled) { pickingJitter = true }
+            if (draft.jitterHint.isCoreTextNotEmpty()) Hint(uiText(draft.jitterHint))
+        }
+        if (draft.kind == ScheduleTimingKind.SCHEDULE_TIMING_KIND_DAILY) {
+            ToggleRow(copy(UiMessages.scheduleWeekdaysOnly()), copy(UiMessages.scheduleAndroidMondayToFriday()), draft.workdays, sheetEnabled) {
+                update { setWorkdays(it) }
+            }
+        }
+        if (draft.kind == ScheduleTimingKind.SCHEDULE_TIMING_KIND_WEEKLY) {
+            val days = draft.weekdaysList.toSet()
+            val dayLabels = listOf(copy(UiMessages.scheduleMon()), copy(UiMessages.scheduleTue()), copy(UiMessages.scheduleWed()),
+                copy(UiMessages.scheduleThu()), copy(UiMessages.scheduleFri()), copy(UiMessages.scheduleSat()), copy(UiMessages.scheduleSun()))
+            Row(Modifier.fillMaxWidth().clip(Radii.R14).background(pal.fill2).padding(2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                (1..7).forEach { day ->
+                    val selected = day in days
+                    Box(
+                        Modifier.weight(1f).heightIn(min = 44.dp).clip(Radii.R14)
+                            .background(if (selected) pal.knob else Color.Transparent)
+                            .toggleable(selected, sheetEnabled, Role.Checkbox) {
+                                update { setReplaceWeekdays(true).addAllWeekdays((if (selected) days - day else days + day).sorted()) }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) { Text(dayLabels[day - 1], style = if (selected) T.s13b else T.s13, color = if (selected) pal.ink else pal.ink2) }
+                }
+            }
+        }
+        if (draft.kind != ScheduleTimingKind.SCHEDULE_TIMING_KIND_ONCE) {
+            val endItems = listOf(copy(UiMessages.scheduleNever()), copy(UiMessages.scheduleAfterARunCount()), copy(UiMessages.scheduleEndDate()))
+            GRowSeg(copy(UiMessages.sessionEnd()), endItems, enabled = sheetEnabled) {
+                SegPick(endItems, endSegs.indexOf(draft.end).coerceAtLeast(0), sheetEnabled) { idx -> update { setEnd(endSegs[idx]) } }
+            }
+            if (draft.end == ScheduleTimingEnd.SCHEDULE_TIMING_END_COUNT) {
+                InputField(countInput, { if (sheetEnabled) { countInput = it; update { setCount(it) } } }, copy(UiMessages.scheduleAndroidAutomaticRunCount()))
+            }
+            if (draft.end == ScheduleTimingEnd.SCHEDULE_TIMING_END_DATE) {
+                ScheduleSetting(copy(UiMessages.scheduleAndroidEndDate()), displayedUntilDate, sheetEnabled) {
+                    pickDate(displayedUntilDate) { d ->
+                        untilDirty = true
+                        val res = ScheduleZones.resolveWall(d, draft.untilDefaultTime, draft.untilDefaultSecond, effectiveZone)
+                        update {
+                            setUntilDate(d)
+                            setUntilMs(res.ms ?: 0L)
                         }
                     }
                 }
             }
-            if (draft.kind != ScheduleTimingKind.SCHEDULE_TIMING_KIND_INTERVAL) {
-                ScheduleSetting(copy(UiMessages.scheduleTime()), displayedOnceTime, sheetEnabled) {
-                    val t = runCatching { LocalTime.parse(displayedOnceTime) }.getOrElse { LocalTime.of(8, 0) }
-                    android.app.TimePickerDialog(context, { _, h, m ->
-                        val nextTime = "%02d:%02d".format(h, m)
-                        if (draft.kind == ScheduleTimingKind.SCHEDULE_TIMING_KIND_ONCE) {
-                            atDirty = true
-                            update {
-                                if (displayedOnceDate.isNotEmpty()) setDate(displayedOnceDate)
-                                setTime(nextTime)
-                            }
-                        } else {
-                            update { setTime(nextTime) }
-                        }
-                    }, t.hour, t.minute, true).show()
-                }
-            } else {
-                FieldLabel(copy(UiMessages.scheduleAndroidInterval()))
-                InputField(intervalInput, { if (sheetEnabled) { intervalInput = it; update { setInterval(it) } } }, copy(UiMessages.scheduleAndroidPositiveInteger()))
-                val unitItems = listOf(copy(UiMessages.scheduleAndroidMinutes()), copy(UiMessages.scheduleAndroidHours()), copy(UiMessages.scheduleAndroidDays()), copy(UiMessages.scheduleAndroidSeconds()))
-                GRowSeg(copy(UiMessages.scheduleAndroidUnit()), unitItems, enabled = sheetEnabled) {
-                    SegPick(unitItems, unitSegs.indexOf(draft.unit).coerceAtLeast(0), sheetEnabled) { idx -> update { setUnit(unitSegs[idx]) } }
-                }
-            }
-            if (draft.showJitter && selectedJitter != null) {
-                ScheduleSetting(uiText(draft.jitterLabel), uiText(selectedJitter.label), sheetEnabled) { pickingJitter = true }
-                if (draft.jitterHint.isCoreTextNotEmpty()) Hint(uiText(draft.jitterHint))
-            }
-            if (draft.kind == ScheduleTimingKind.SCHEDULE_TIMING_KIND_DAILY) {
-                ToggleRow(copy(UiMessages.scheduleWeekdaysOnly()), copy(UiMessages.scheduleAndroidMondayToFriday()), draft.workdays, sheetEnabled) {
-                    update { setWorkdays(it) }
-                }
-            }
-            if (draft.kind == ScheduleTimingKind.SCHEDULE_TIMING_KIND_WEEKLY) {
-                val days = draft.weekdaysList.toSet()
-                val dayLabels = listOf(copy(UiMessages.scheduleMon()), copy(UiMessages.scheduleTue()), copy(UiMessages.scheduleWed()),
-                    copy(UiMessages.scheduleThu()), copy(UiMessages.scheduleFri()), copy(UiMessages.scheduleSat()), copy(UiMessages.scheduleSun()))
-                Row(Modifier.fillMaxWidth().clip(Radii.R14).background(pal.fill2).padding(2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    (1..7).forEach { day ->
-                        val selected = day in days
-                        Box(
-                            Modifier.weight(1f).heightIn(min = 44.dp).clip(Radii.R14)
-                                .background(if (selected) pal.knob else Color.Transparent)
-                                .toggleable(selected, sheetEnabled, Role.Checkbox) {
-                                    update { setReplaceWeekdays(true).addAllWeekdays((if (selected) days - day else days + day).sorted()) }
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) { Text(dayLabels[day - 1], style = if (selected) T.s13b else T.s13, color = if (selected) pal.ink else pal.ink2) }
-                    }
-                }
-            }
-            if (draft.kind != ScheduleTimingKind.SCHEDULE_TIMING_KIND_ONCE) {
-                val endItems = listOf(copy(UiMessages.scheduleNever()), copy(UiMessages.scheduleAfterARunCount()), copy(UiMessages.scheduleEndDate()))
-                GRowSeg(copy(UiMessages.sessionEnd()), endItems, enabled = sheetEnabled) {
-                    SegPick(endItems, endSegs.indexOf(draft.end).coerceAtLeast(0), sheetEnabled) { idx -> update { setEnd(endSegs[idx]) } }
-                }
-                if (draft.end == ScheduleTimingEnd.SCHEDULE_TIMING_END_COUNT) {
-                    InputField(countInput, { if (sheetEnabled) { countInput = it; update { setCount(it) } } }, copy(UiMessages.scheduleAndroidAutomaticRunCount()))
-                }
-                if (draft.end == ScheduleTimingEnd.SCHEDULE_TIMING_END_DATE) {
-                    ScheduleSetting(copy(UiMessages.scheduleAndroidEndDate()), displayedUntilDate, sheetEnabled) {
-                        pickDate(displayedUntilDate) { d ->
-                            untilDirty = true
-                            val res = ScheduleZones.resolveWall(d, draft.untilDefaultTime, draft.untilDefaultSecond, effectiveZone)
-                            update {
-                                setUntilDate(d)
-                                setUntilMs(res.ms ?: 0L)
-                            }
-                        }
-                    }
-                }
-            }
-            if (draft.showTimezone) {
-                FieldLabel(copy(UiMessages.scheduleTimeZone()))
-                InputField(zoneInput, { if (sheetEnabled) changeZone(it) }, copy(UiMessages.scheduleAndroidForExampleAsiaShanghai()))
-            }
-            if (draft.showIntervalHint && draft.intervalHint.isCoreTextNotEmpty()) {
-                Hint(uiText(draft.intervalHint))
-            }
+        }
+        if (draft.showTimezone) {
+            FieldLabel(copy(UiMessages.scheduleTimeZone()))
+            InputField(zoneInput, { if (sheetEnabled) changeZone(it) }, copy(UiMessages.scheduleAndroidForExampleAsiaShanghai()))
+        }
+        if (draft.showIntervalHint && draft.intervalHint.isCoreTextNotEmpty()) {
+            Hint(uiText(draft.intervalHint))
         }
     }
     if (pickingJitter && draft.showJitter && draft.jitterOptionsCount > 0) {

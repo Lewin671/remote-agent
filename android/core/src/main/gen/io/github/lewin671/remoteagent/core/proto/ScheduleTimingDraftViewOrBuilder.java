@@ -22,23 +22,6 @@ public interface ScheduleTimingDraftViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.ScheduleTimingKind getKind();
 
   /**
-   * <code>bool after_turn_unselected = 2 [json_name = "afterTurnUnselected"];</code>
-   * @return The afterTurnUnselected.
-   */
-  boolean getAfterTurnUnselected();
-
-  /**
-   * <code>.remoteagent.core.v1.Text after_turn_hint = 3 [json_name = "afterTurnHint"];</code>
-   * @return Whether the afterTurnHint field is set.
-   */
-  boolean hasAfterTurnHint();
-  /**
-   * <code>.remoteagent.core.v1.Text after_turn_hint = 3 [json_name = "afterTurnHint"];</code>
-   * @return The afterTurnHint.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getAfterTurnHint();
-
-  /**
    * <code>string date = 4 [json_name = "date"];</code>
    * @return The date.
    */

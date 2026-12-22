@@ -26,6 +26,8 @@ import (
 	"github.com/Lewin671/remote-agent/shared/outcome"
 )
 
+var errUnreadableTasks = errors.New("cannot load scheduled tasks; refusing to discard them")
+
 // The schedule lock covers mutations, never session launch or input delivery. A durable
 // dispatching record is written before any effect. After a crash there we
 // report uncertainty instead of repeating an operation that may have run.
@@ -47,7 +49,11 @@ func (m *Manager) Load() error {
 		Tasks    map[string]*schedule.Task `json:"tasks"`
 	}
 	if json.Unmarshal(b, &state) != nil || state.Version != 1 {
-		return errors.New("cannot load scheduled tasks; refusing to discard them")
+		return errUnreadableTasks
+	}
+	repeats, err := afterTurnRepeats(b)
+	if err != nil {
+		return err
 	}
 	for id, t := range state.Tasks {
 		if t == nil || t.ID != id || t.Revision == 0 {
@@ -60,8 +66,12 @@ func (m *Manager) Load() error {
 	m.cursorDirtySince = time.Time{}
 	for id, t := range state.Tasks {
 		m.tasks[id] = t
+		now := time.Now().UTC()
+		if t.Spec.Trigger.Type == "after_turn" {
+			replaceAfterTurn(t, repeats[id], now)
+			touchTask(t, now)
+		}
 		if t.Active != nil && t.Active.Status == "dispatching" {
-			now := time.Now().UTC()
 			manual := t.Active.Manual
 			m.endScheduledRun(t, now, "uncertain", "daemon_restarted_during_dispatch")
 			if !manual {
@@ -179,6 +189,10 @@ func scheduleCapacityError() error {
 
 func touchTask(t *schedule.Task, now time.Time) { t.Revision++; t.UpdatedAt = now }
 
+func pauseTask(t *schedule.Task) {
+	t.Status, t.Reason, t.ManualRequest = "paused", "user_paused", nil
+}
+
 // AppendRun appends run to runs, keeping at most the 100 most recent entries.
 func AppendRun(runs []schedule.Run, run schedule.Run) []schedule.Run {
 	runs = append(runs, run)
@@ -235,7 +249,7 @@ func (m *Manager) admitBound(q *pb.ScheduleRequest, scope string) (*SessionSnaps
 			}
 			return snap, valid, err
 		}
-		snap, unpin, err := m.sessions.PinSession(scope, true, false)
+		snap, unpin, err := m.sessions.PinSession(scope, true)
 		if err != nil {
 			return nil, nil, mcpScheduleDenied()
 		}
@@ -283,14 +297,14 @@ func (m *Manager) Execute(ctx context.Context, q *pb.ScheduleRequest, origin *pb
 				return nil, err
 			}
 		}
-		snap, unpin, err := m.sessions.PinSession(scope, true, false)
+		snap, unpin, err := m.sessions.PinSession(scope, true)
 		if err != nil {
 			return nil, mcpScheduleDenied()
 		}
 		unpin()
 		hintSnap = snap
 	} else if q.SessionId != "" && requiresScheduleAdmission(q.Operation) {
-		snap, unpin, err := m.sessions.PinSession(q.SessionId, false, false)
+		snap, unpin, err := m.sessions.PinSession(q.SessionId, false)
 		if err != nil {
 			return nil, err
 		}
@@ -302,8 +316,7 @@ func (m *Manager) Execute(ctx context.Context, q *pb.ScheduleRequest, origin *pb
 	policy := m.sessions.Policy()
 	var lastRetry executeRetry
 	for attempt := 0; attempt < 3; attempt++ {
-		// Slow validation I/O (directory Stat, CLI model/arg validation, after_turn
-		// event scan) runs outside m.mu and BEFORE admission so the admitted
+		// Slow validation I/O (directory Stat, CLI model/arg validation) runs outside m.mu and BEFORE admission so the admitted
 		// snapshot reflects the freshest session state at commit time.
 		pf, releasePins := m.prefetchRequest(ctx, q, origin, scope, hintSnap, policy)
 		if err := ctx.Err(); err != nil {
@@ -343,10 +356,6 @@ type schedulePrefetch struct {
 	targetQuery string
 	targetSnap  *SessionSnapshot
 	targetErr   error
-
-	anchorQuery string
-	anchorSnap  *SessionSnapshot
-	anchorErr   error
 
 	hasStat bool
 	statCwd string
@@ -491,9 +500,6 @@ func (m *Manager) prefetchRequest(ctx context.Context, q *pb.ScheduleRequest, or
 		if existing != nil {
 			pf.revision = existing.Revision
 			pf.lateRunID, lateSession, lateAfter = m.lateRunTargetLocked(existing)
-			if q.Operation == "resume" && existing.Spec.Trigger.Type == "after_turn" && existing.NextRunAt == nil && existing.Reason != "completed_while_paused" {
-				spec, sourceSession, needSpecIO = existing.Spec, existing.SourceSession, true
-			}
 		}
 		m.mu.Unlock()
 		if lateSession != "" {
@@ -512,8 +518,8 @@ func (m *Manager) prefetchRequest(ctx context.Context, q *pb.ScheduleRequest, or
 }
 
 func (m *Manager) prefetchSpecIO(ctx context.Context, pf *schedulePrefetch, spec schedule.Spec, sourceSession string, policy Policy, unpins *[]func()) {
-	pin := func(id string, scanAnchor bool) (*SessionSnapshot, error) {
-		snap, unpin, err := m.sessions.PinSession(id, false, scanAnchor)
+	pin := func(id string) (*SessionSnapshot, error) {
+		snap, unpin, err := m.sessions.PinSession(id, false)
 		if err != nil {
 			return nil, err
 		}
@@ -524,7 +530,7 @@ func (m *Manager) prefetchSpecIO(ctx context.Context, pf *schedulePrefetch, spec
 	var source *SessionSnapshot
 	if sourceSession != "" {
 		pf.sourceQuery = sourceSession
-		snap, err := pin(sourceSession, false)
+		snap, err := pin(sourceSession)
 		pf.sourceSnap, pf.sourceErr = snap, err
 		if err == nil && snap != nil {
 			source = snap
@@ -543,7 +549,7 @@ func (m *Manager) prefetchSpecIO(ctx context.Context, pf *schedulePrefetch, spec
 		if id == sourceSession && source != nil {
 			pf.targetSnap = source
 		} else {
-			pf.targetSnap, pf.targetErr = pin(id, false)
+			pf.targetSnap, pf.targetErr = pin(id)
 		}
 	case "new_session":
 		if source != nil && source.Info != nil {
@@ -611,24 +617,6 @@ func (m *Manager) prefetchSpecIO(ctx context.Context, pf *schedulePrefetch, spec
 		}
 	}
 
-	if spec.Trigger.Type == "after_turn" {
-		anchor := sourceSession
-		if target.Type == "resume_session" {
-			if pf.targetSnap != nil {
-				anchor = pf.targetSnap.ID
-			} else {
-				id := target.Session
-				if id == "current" || id == "" {
-					id = sourceSession
-				}
-				anchor = id
-			}
-		}
-		pf.anchorQuery = anchor
-		if anchor != "" {
-			pf.anchorSnap, pf.anchorErr = pin(anchor, true)
-		}
-	}
 }
 
 // Only these fields remain visible to the original MCP after user takeover.
@@ -657,6 +645,9 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 	if q.Operation == "list" {
 		tasks := make([]*schedule.Task, 0, len(m.tasks))
 		for _, t := range m.tasks {
+			if q.TaskId != "" && t.ID != q.TaskId {
+				continue
+			}
 			if scope != "" {
 				if t.Takeover != nil && t.Takeover.Session == scope {
 					tasks = append(tasks, t)
@@ -667,6 +658,9 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 				}
 			}
 			tasks = append(tasks, t)
+		}
+		if q.TaskId != "" && len(tasks) == 0 {
+			return nil, retryNone, outcome.FinalError(agent.ErrNotFound)
 		}
 		sort.Slice(tasks, func(i, j int) bool {
 			if tasks[i].CreatedAt.Equal(tasks[j].CreatedAt) {
@@ -722,6 +716,28 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 				}
 			}
 		}
+		t := &schedule.Task{ID: newID(16), Revision: 1, Spec: spec, CreatedAt: now, UpdatedAt: now, SourceSession: q.SessionId, Source: "local", CreationKey: key, CreationHash: hash}
+		if scope != "" {
+			t.Source, t.ScopedSession = "agent", scope
+			if err := restrictMCPTaskWithSnapshot(t, boundSnap, true); err != nil {
+				return nil, retryNone, err
+			}
+		}
+		if origin.Kind == pb.OriginKind_ORIGIN_KIND_CLIENT {
+			t.Source = "client"
+		}
+		if retry, err := m.prepareTaskFromPrefetch(t, now, pf, boundSnap, policy); retry {
+			return nil, retryStaleAdmission, nil
+		} else if err != nil {
+			return nil, retryNone, err
+		}
+		if scope != "" {
+			// Before the capacity checks: a retry adds nothing.
+			if same := m.sameUnfinishedTaskLocked(t); same != nil {
+				raw, err := json.Marshal(same)
+				return raw, retryNone, err
+			}
+		}
 		var evicted []*schedule.Task
 		restoreEvicted := func() {
 			for _, old := range evicted {
@@ -738,24 +754,6 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 		if m.nonTerminalTasksLocked() >= MaxNonTerminalTasks {
 			restoreEvicted()
 			return nil, retryNone, scheduleCapacityError()
-		}
-		t := &schedule.Task{ID: newID(16), Revision: 1, Spec: spec, CreatedAt: now, UpdatedAt: now, SourceSession: q.SessionId, Source: "local", CreationKey: key, CreationHash: hash}
-		if scope != "" {
-			t.Source, t.ScopedSession = "agent", scope
-			if err := restrictMCPTaskWithSnapshot(t, boundSnap, true); err != nil {
-				restoreEvicted()
-				return nil, retryNone, err
-			}
-		}
-		if origin.Kind == pb.OriginKind_ORIGIN_KIND_CLIENT {
-			t.Source = "client"
-		}
-		if retry, err := m.prepareTaskFromPrefetch(t, now, pf, boundSnap, policy); retry {
-			restoreEvicted()
-			return nil, retryStaleAdmission, nil
-		} else if err != nil {
-			restoreEvicted()
-			return nil, retryNone, err
 		}
 		if err := checkScheduleDefinitionGrowth(nil, t.Spec); err != nil {
 			restoreEvicted()
@@ -782,6 +780,9 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 	if q.Operation == "get" {
 		raw, err := json.Marshal(t)
 		return raw, retryNone, err
+	}
+	if t.Status == "cancelled" && (q.Operation == "pause" || q.Pause) {
+		return nil, retryNone, outcome.FinalError(errors.New("cancelled tasks cannot be paused"))
 	}
 	if q.ExpectedRevision != 0 && q.ExpectedRevision != t.Revision {
 		return nil, retryNone, revisionConflict()
@@ -814,7 +815,14 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 			prev := schedule.Clone(t)
 			notifyChanged := effectiveNotify(t.Spec.Notify) != effectiveNotify(updateSpec.Notify)
 			t.Spec.Title, t.Spec.Notify = updateSpec.Title, updateSpec.Notify
-			if scope == "" && notifyChanged {
+			if q.Pause {
+				pauseTask(t)
+				if prev.Terminal() && m.nonTerminalTasksLocked() > MaxNonTerminalTasks {
+					m.tasks[t.ID] = prev
+					return nil, retryNone, scheduleCapacityError()
+				}
+			}
+			if scope == "" && (notifyChanged || q.Pause) {
 				takeOverScheduledTask(t, origin)
 			}
 			touchTask(t, now)
@@ -887,13 +895,16 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 			t.NextRunAt = &at
 			expireSchedule(t, now)
 		}
-	case "pause":
-		if t.Status == "cancelled" {
-			return nil, retryNone, outcome.FinalError(errors.New("cancelled tasks cannot be paused"))
+		// Through MCP an update carries only what changes, so editing a paused
+		// task must not start it again; resuming is its own operation.
+		if scope != "" && prev.Status == "paused" && t.Status == "scheduled" && prev.Reason != "no_upcoming_calendar_occurrence" {
+			t.Status, t.Reason = "paused", "user_paused"
 		}
-		t.Status = "paused"
-		t.Reason = "user_paused"
-		t.ManualRequest = nil
+		if q.Pause {
+			pauseTask(t)
+		}
+	case "pause":
+		pauseTask(t)
 	case "cancel":
 		t.Status = "cancelled"
 		t.Reason = "user_cancelled"
@@ -921,14 +932,6 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 			NextSchedule(t, now)
 		} else if t.NextRunAt != nil {
 			t.Status = "scheduled"
-		} else if t.Spec.Trigger.Type == "after_turn" && prev.Reason != "completed_while_paused" {
-			if retry, err := m.prepareTaskFromPrefetch(t, now, pf, boundSnap, policy); retry {
-				m.tasks[t.ID] = prev
-				return nil, retryStaleAdmission, nil
-			} else if err != nil {
-				m.tasks[t.ID] = prev
-				return nil, retryNone, err
-			}
 		} else {
 			t.Status = "completed"
 		}
@@ -970,6 +973,25 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 	}
 	raw, err := json.Marshal(t)
 	return raw, retryNone, err
+}
+
+// sameUnfinishedTaskLocked finds the task a session would duplicate by creating
+// t: an agent that repeats a create whose reply it lost gets the first one back.
+func (m *Manager) sameUnfinishedTaskLocked(t *schedule.Task) *schedule.Task {
+	spec, err := json.Marshal(t.Spec)
+	if err != nil {
+		return nil
+	}
+	var same *schedule.Task
+	for _, old := range m.tasks {
+		if old.ScopedSession != t.ScopedSession || old.Terminal() || same != nil && !old.CreatedAt.Before(same.CreatedAt) {
+			continue
+		}
+		if b, err := json.Marshal(old.Spec); err == nil && bytes.Equal(b, spec) {
+			same = old
+		}
+	}
+	return same
 }
 
 func effectiveNotify(notify string) string {
@@ -1019,11 +1041,11 @@ func validateScheduleTitle(title string) error {
 
 // OneShotTrigger reports whether tr executes only once automatically.
 func OneShotTrigger(tr schedule.Trigger) bool {
-	return tr.Type == "at" || tr.Type == "after_turn" && !tr.Repeat
+	return tr.Type == "at"
 }
 
 func recurringTrigger(tr schedule.Trigger) bool {
-	return tr.Type == "interval" || tr.Type == "calendar" || tr.Type == "after_turn" && tr.Repeat
+	return tr.Type == "interval" || tr.Type == "calendar"
 }
 
 func scheduleMode(name string) (pb.ApprovalMode, error) {
@@ -1071,7 +1093,7 @@ func (m *Manager) prepareTaskFromPrefetch(t *schedule.Task, now time.Time, pf *s
 	if err := tr.ValidateCalendar(); err != nil {
 		return false, err
 	}
-	if tr.Until != nil && tr.Type != "interval" && tr.Type != "calendar" && !(tr.Type == "after_turn" && tr.Repeat) {
+	if tr.Until != nil && !recurringTrigger(*tr) {
 		return false, errors.New("until requires a recurring trigger")
 	}
 	if tr.Until != nil && now.After(*tr.Until) {
@@ -1181,9 +1203,6 @@ func (m *Manager) prepareTaskFromPrefetch(t *schedule.Task, now time.Time, pf *s
 	default:
 		return false, errors.New("target type must be resume_session or new_session")
 	}
-	t.AnchorSession = ""
-	t.AnchorSeq = 0
-	t.AnchorTurn = ""
 	t.Reason = ""
 	t.NextRunAt = nil
 	t.ManualRequest = nil
@@ -1200,15 +1219,15 @@ func (m *Manager) prepareTaskFromPrefetch(t *schedule.Task, now time.Time, pf *s
 			t.NextRunAt, t.Status = &at, "scheduled"
 		}
 	case "at":
-		if tr.At == nil || tr.At.IsZero() || tr.Repeat || tr.IntervalSeconds != 0 || tr.DelaySeconds != 0 {
+		if tr.At == nil || tr.At.IsZero() || tr.IntervalSeconds != 0 || tr.DelaySeconds != 0 {
 			return false, errors.New("at requires a timestamp and no recurrence or delay")
 		}
 		at := tr.At.UTC()
 		t.NextRunAt = &at
 		t.Status = "scheduled"
 	case "interval":
-		if tr.IntervalSeconds < 1 || tr.Repeat {
-			return false, errors.New("interval requires interval_seconds >= 1; repeat is only for after_turn")
+		if tr.IntervalSeconds < 1 {
+			return false, errors.New("interval requires interval_seconds >= 1")
 		}
 		at := now.Add(time.Duration(tr.DelaySeconds) * time.Second)
 		if tr.At != nil {
@@ -1220,31 +1239,8 @@ func (m *Manager) prepareTaskFromPrefetch(t *schedule.Task, now time.Time, pf *s
 		at = *t.IntervalPhase
 		t.NextRunAt = &at
 		t.Status = "scheduled"
-	case "after_turn":
-		if tr.At != nil || tr.IntervalSeconds != 0 {
-			return false, errors.New("after_turn only accepts delay_seconds, repeat and max_runs")
-		}
-		if pf == nil || pf.anchorErr != nil || pf.anchorSnap == nil {
-			return false, errors.New("after_turn needs a source session")
-		}
-		if pf.anchorSnap.AnchorErr != nil {
-			return false, fmt.Errorf("read source session events: %w", pf.anchorSnap.AnchorErr)
-		}
-		if boundSnap != nil && boundSnap.ID == pf.anchorSnap.ID && boundSnap.LastSeq > pf.anchorSnap.AnchorSeq {
-			return true, nil
-		}
-		t.AnchorSession = pf.anchorSnap.ID
-		t.AnchorSeq = pf.anchorSnap.AnchorSeq
-		t.AnchorTurn = pf.anchorSnap.AnchorTurn
-		if pf.anchorSnap.AnchorRunning && !pf.anchorSnap.Exited {
-			t.Status = "waiting_turn"
-		} else {
-			at := now.Add(time.Duration(tr.DelaySeconds) * time.Second)
-			t.NextRunAt = &at
-			t.Status = "scheduled"
-		}
 	default:
-		return false, errors.New("trigger type must be at, interval, calendar or after_turn")
+		return false, errors.New("trigger type must be at, interval or calendar")
 	}
 	expireSchedule(t, now)
 	return false, nil
@@ -1303,7 +1299,7 @@ func (m *Manager) ScheduledClosureIDs() []string {
 }
 
 func (m *Manager) taskNeedsTickWorkLocked(t *schedule.Task, now time.Time) bool {
-	if HasPendingFollowups(t) || HasPendingFinishNotifications(t) || t.Status == "waiting_turn" {
+	if HasPendingFollowups(t) || HasPendingFinishNotifications(t) {
 		return true
 	}
 	if t.Active != nil {
@@ -1327,7 +1323,7 @@ func (m *Manager) refreshDueObservations(ctx context.Context, now time.Time) {
 	m.mu.Lock()
 	ids := map[string]bool{}
 	for _, task := range m.tasks {
-		if task.ScopedSession != "" && (task.ManualRequest != nil || task.Status == "waiting_turn" || task.Status == "scheduled" && task.NextRunAt != nil && !now.Before(*task.NextRunAt)) {
+		if task.ScopedSession != "" && (task.ManualRequest != nil || task.Status == "scheduled" && task.NextRunAt != nil && !now.Before(*task.NextRunAt)) {
 			ids[task.ScopedSession] = true
 		}
 	}
@@ -1409,13 +1405,7 @@ func (m *Manager) forEachTaskTickQueryLocked(t *schedule.Task, fn func(id string
 			}
 		}
 	}
-	if t.Status == "waiting_turn" {
-		seq := t.AnchorSeq
-		if !fn(t.AnchorSession, &seq) {
-			return false
-		}
-	}
-	if t.ScopedSession != "" && (t.ManualRequest != nil || t.Status == "scheduled" || t.Status == "waiting_turn") {
+	if t.ScopedSession != "" && (t.ManualRequest != nil || t.Status == "scheduled") {
 		if !fn(t.ScopedSession, nil) {
 			return false
 		}
@@ -1436,7 +1426,7 @@ func (m *Manager) taskTickQueriesCoveredLocked(t *schedule.Task, queries map[str
 	})
 }
 
-// PrepareDispatches advances active runs, followups, waiting_turn anchors,
+// PrepareDispatches advances active runs, followups,
 // finish notifications, and due automatic/manual dispatches without holding
 // m.mu across any call to Sessions.
 func (m *Manager) PrepareDispatches(ctx context.Context, now time.Time) []*schedule.Task {
@@ -1515,58 +1505,6 @@ func (m *Manager) PrepareDispatches(ctx context.Context, now time.Time) []*sched
 			s2, c2 := m.reconfirmRunDetailed(t, now, bgTimeout, ensurePrev, states)
 			semantic = semantic || s2
 			cursor = cursor || c2
-		}
-		if t.Status == "waiting_turn" {
-			st := states[t.AnchorSession]
-			if st.Snapshot == nil {
-				ensurePrev()
-				t.Status = "failed"
-				t.Reason = "source_session_missing"
-				semantic = true
-			} else {
-				startAnchor := t.AnchorSeq
-				if st.ScanErr != nil {
-					slog.Warn("scan scheduled source events", "session", t.AnchorSession, "err", errClass(st.ScanErr))
-				} else {
-					for _, e := range st.Events {
-						if e.Seq <= startAnchor {
-							continue
-						}
-						if end := e.GetTurnEnded(); end != nil && (t.AnchorTurn == "" || e.TurnId == "" || e.TurnId == t.AnchorTurn) {
-							saved := t.AnchorSeq
-							t.AnchorSeq = startAnchor
-							ensurePrev()
-							t.AnchorSeq = saved
-							t.AnchorSeq = e.Seq
-							semantic = true
-							if end.Outcome == pb.TurnOutcome_TURN_OUTCOME_ABORTED {
-								t.Status = "paused"
-								t.Reason = "source_turn_interrupted"
-							} else {
-								at := now
-								if e.Time != nil {
-									at = e.Time.AsTime()
-								}
-								at = at.Add(time.Duration(t.Spec.Trigger.DelaySeconds) * time.Second)
-								t.NextRunAt = &at
-								t.Status = "scheduled"
-							}
-							break
-						}
-						t.AnchorSeq = e.Seq
-						cursor = true
-					}
-				}
-				if st.Snapshot.Exited && t.Status == "waiting_turn" {
-					saved := t.AnchorSeq
-					t.AnchorSeq = startAnchor
-					ensurePrev()
-					t.AnchorSeq = saved
-					t.Status = "paused"
-					t.Reason = "source_exited_before_turn_end"
-					semantic = true
-				}
-			}
 		}
 		if t.Active == nil && !t.Terminal() {
 			if until := t.Spec.Trigger.Until; until != nil && (now.After(*until) || t.NextRunAt != nil && t.NextRunAt.After(*until)) {
@@ -2348,10 +2286,6 @@ func NextSchedule(t *schedule.Task, now time.Time) {
 		} else {
 			t.NextRunAt, t.Status = &next, "scheduled"
 		}
-	case tr.Type == "after_turn" && tr.Repeat:
-		next := now.Add(time.Duration(tr.DelaySeconds) * time.Second)
-		t.NextRunAt = &next
-		t.Status = "scheduled"
 	default:
 		t.Status = "completed"
 		t.NextRunAt = nil
@@ -2515,7 +2449,6 @@ func visibleTask(t *schedule.Task) []byte {
 	t = schedule.Clone(t)
 	t.Revision = 0
 	t.UpdatedAt = time.Time{}
-	t.AnchorSeq = 0
 	t.IntervalPhase = nil
 	if t.Active != nil {
 		t.Active.AfterSeq = 0
@@ -2794,7 +2727,6 @@ func collectTaskProtectedSessions(t *schedule.Task, lateRunID string, out map[st
 	if !t.Terminal() {
 		add(t.SourceSession)
 		add(t.ScopedSession)
-		add(t.AnchorSession)
 		if t.Spec.Target.Type == "resume_session" {
 			add(t.Spec.Target.Session)
 		}

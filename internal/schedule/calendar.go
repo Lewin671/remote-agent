@@ -35,8 +35,8 @@ func (t Trigger) ValidateCalendar() error {
 			return errors.New("weekdays must be 1 through 7")
 		}
 	}
-	if t.At != nil || t.DelaySeconds != 0 || t.IntervalSeconds != 0 || t.Repeat {
-		return errors.New("calendar does not accept at, delay, interval or repeat")
+	if t.At != nil || t.DelaySeconds != 0 || t.IntervalSeconds != 0 {
+		return errors.New("calendar does not accept at, delay or interval")
 	}
 	return nil
 }

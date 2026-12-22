@@ -27,7 +27,7 @@ func TestScheduledTaskCommandIsMachineScopedAndEncrypted(t *testing.T) {
 	s := e.session(t, "sess1", 0)
 	e.online(t, true)
 	ctx := context.Background()
-	spec, _ := json.Marshal(map[string]any{"title": marker, "message": marker, "target": map[string]any{"type": "resume_session", "session": "sess1"}, "trigger": map[string]any{"type": "after_turn", "delay_seconds": 60}})
+	spec, _ := json.Marshal(map[string]any{"title": marker, "message": marker, "target": map[string]any{"type": "resume_session", "session": "sess1"}, "trigger": map[string]any{"type": "interval", "interval_seconds": 60}})
 	command := &pb.Command{Kind: &pb.Command_Schedule{Schedule: &pb.ScheduleRequest{Operation: "create", SessionId: "sess1", SpecJson: spec, RequestId: "creation-key"}}}
 	var ce *remoteclient.CommandError
 	if _, err := e.client.Do(ctx, s, command); !errors.As(err, &ce) || ce.Code != "invalid_argument" {

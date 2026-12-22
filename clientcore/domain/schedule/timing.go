@@ -20,7 +20,6 @@ const (
 	TimingDaily
 	TimingWeekly
 	TimingInterval
-	TimingAfterTurn
 )
 
 // IntervalUnit selects the unit multiplier for interval triggers.
@@ -44,30 +43,29 @@ const (
 
 // TimingDraft holds editable trigger form state matching Android ScheduleTime / iOS ScheduleTiming.
 type TimingDraft struct {
-	Kind                TimingKind
-	AfterTurnUnselected bool
-	Date                string // YYYY-MM-DD
-	Time                string // HH:MM
-	AtMs                int64
-	AtEdited            bool
-	Zone                string // IANA zone ID
-	Workdays            bool
-	Weekdays            []int // 1..7
-	Interval            string
-	Unit                IntervalUnit
-	End                 TimingEnd
-	Count               string
-	UntilDate           string // YYYY-MM-DD
-	UntilMs             int64
-	UntilEdited         bool
-	JitterMinutes       int64
-	Original            *Trigger
-	InitialAtMs         int64
-	InitialZone         string
-	InitialEnd          TimingEnd
-	InitialCount        string
-	InitialUntilDate    string
-	InitialUntilMs      int64
+	Kind             TimingKind
+	Date             string // YYYY-MM-DD
+	Time             string // HH:MM
+	AtMs             int64
+	AtEdited         bool
+	Zone             string // IANA zone ID
+	Workdays         bool
+	Weekdays         []int // 1..7
+	Interval         string
+	Unit             IntervalUnit
+	End              TimingEnd
+	Count            string
+	UntilDate        string // YYYY-MM-DD
+	UntilMs          int64
+	UntilEdited      bool
+	JitterMinutes    int64
+	Original         *Trigger
+	InitialAtMs      int64
+	InitialZone      string
+	InitialEnd       TimingEnd
+	InitialCount     string
+	InitialUntilDate string
+	InitialUntilMs   int64
 }
 
 // TimingBuildInput provides current time and optional shell-resolved DST/zone checks.
@@ -249,9 +247,6 @@ func TimingDraftFromTrigger(tr Trigger, nowMs int64, localZone string, bounds Ca
 			d.Unit = UnitSeconds
 			d.Interval = strconv.FormatInt(secs, 10)
 		}
-	case "after_turn":
-		d.Kind = TimingAfterTurn
-		d.AfterTurnUnselected = true
 	default:
 		if tr.JitterMinutes > 0 {
 			d.JitterMinutes = tr.JitterMinutes
@@ -380,7 +375,7 @@ func resolveLocalZoned(y int, m time.Month, d, hr, min, sec int, zone string) (u
 // DefaultUntilWall returns Core's default end-of-day wall time ("HH:MM") and
 // second (0..59) when a recurrence draft uses an end date, or ("", 0) otherwise.
 func (d TimingDraft) DefaultUntilWall() (string, int32) {
-	if d.AfterTurnUnselected || d.Kind == TimingOnce || d.Kind == TimingAfterTurn || d.End != EndDate {
+	if d.Kind == TimingOnce || d.End != EndDate {
 		return "", 0
 	}
 	return twoDigits(defaultUntilHour) + ":" + twoDigits(defaultUntilMinute), defaultUntilSecond
@@ -389,9 +384,6 @@ func (d TimingDraft) DefaultUntilWall() (string, int32) {
 // NeedsZone reports whether the current timing draft evaluates wall clock dates/times
 // in a timezone (calendar/once schedules, or interval schedules with an end date).
 func (d TimingDraft) NeedsZone() bool {
-	if d.AfterTurnUnselected {
-		return false
-	}
 	switch d.Kind {
 	case TimingOnce, TimingDaily, TimingWeekly:
 		return true
@@ -411,11 +403,8 @@ func (d TimingDraft) Clone() TimingDraft {
 // EqualDraft reports whether two timing drafts have identical active user-editable fields
 // for their current Kind and recurrence End mode.
 func (d TimingDraft) EqualDraft(other TimingDraft) bool {
-	if d.Kind != other.Kind || d.AfterTurnUnselected != other.AfterTurnUnselected {
+	if d.Kind != other.Kind {
 		return false
-	}
-	if d.AfterTurnUnselected || d.Kind == TimingAfterTurn {
-		return true
 	}
 	if d.NeedsZone() && strings.TrimSpace(d.Zone) != strings.TrimSpace(other.Zone) {
 		return false
@@ -610,15 +599,6 @@ func (d TimingDraft) BuildTrigger(in TimingBuildInput) (Trigger, *corev1.Text) {
 			out.DelaySeconds = d.Original.DelaySeconds
 		} else {
 			out.DelaySeconds = secs
-		}
-
-	case TimingAfterTurn:
-		if d.Original != nil && d.Original.Type == "after_turn" {
-			out = *d.Original
-			out.Weekdays = nil
-			out.JitterMinutes = 0
-		} else {
-			return Trigger{}, text.Msg(text.KeyScheduleAndroidChooseATimeType)
 		}
 
 	default:

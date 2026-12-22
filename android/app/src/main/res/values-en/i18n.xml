@@ -994,14 +994,6 @@
     <string name="quota_waiting">"No quota received from %1$s. Data is read only from CLI sessions managed by remote-agent on this computer; installing the CLI or using another session does not update this page."</string>
     <string name="quota_warning">"%1$s · %2$s quota is nearly exhausted. CLI and model will not switch automatically."</string>
     <string name="schedule_after_a_run_count" formatted="false">"After a run count"</string>
-    <plurals name="schedule_after_current_turn">
-        <item quantity="one">"%1$d sec after the current turn ends"</item>
-        <item quantity="other">"%1$d sec after the current turn ends"</item>
-    </plurals>
-    <plurals name="schedule_after_each_turn">
-        <item quantity="one">"%1$d sec after each turn ends"</item>
-        <item quantity="other">"%1$d sec after each turn ends"</item>
-    </plurals>
     <string name="schedule_agent_disabled_list_note">"%1$s is disabled on %2$s; enable it or switch CLI to resume"</string>
     <string name="schedule_agent_disabled_pre_run">"%1$s is disabled on %2$s. Enable that CLI or edit the task to use another CLI before resuming"</string>
     <string name="schedule_agent_disabled_reason">"%1$s is disabled"</string>
@@ -1016,7 +1008,6 @@
     <string name="schedule_android_choose_directory" formatted="false">"Choose directory"</string>
     <string name="schedule_android_computer_offline_tasks_cannot_be_edited" formatted="false">"Computer offline. Tasks cannot be edited"</string>
     <string name="schedule_android_connect_value1_to_edit_run_or_delete">"Connect %1$s to edit, run, or delete."</string>
-    <string name="schedule_android_currently_value1_finishing_directly_preserves_the_original_rule_choose_a">"Currently “%1$s”. Finishing directly preserves the original rule; choose a time type above before changing it."</string>
     <string name="schedule_android_date" formatted="false">"Date"</string>
     <string name="schedule_android_days" formatted="false">"Days"</string>
     <string name="schedule_android_delete_this_task" formatted="false">"Delete this task?"</string>
@@ -1025,14 +1016,6 @@
     <string name="schedule_android_for_example_asia_shanghai" formatted="false">"For example, Asia/Shanghai"</string>
     <string name="schedule_android_hours" formatted="false">"Hours"</string>
     <string name="schedule_android_interval" formatted="false">"Interval"</string>
-    <plurals name="schedule_android_large_after_current_turn">
-        <item quantity="one">"%2$s sec after the current turn ends"</item>
-        <item quantity="other">"%2$s sec after the current turn ends"</item>
-    </plurals>
-    <plurals name="schedule_android_large_after_each_turn">
-        <item quantity="one">"%2$s sec after each turn ends"</item>
-        <item quantity="other">"%2$s sec after each turn ends"</item>
-    </plurals>
     <plurals name="schedule_android_large_every_days">
         <item quantity="one">"Every %2$s day"</item>
         <item quantity="other">"Every %2$s days"</item>
@@ -1265,8 +1248,6 @@
     <string name="schedule_send_to_schedules" formatted="false">"Send to"</string>
     <string name="schedule_singapore_time" formatted="false">"Singapore time"</string>
     <string name="schedule_skipped" formatted="false">"Skipped"</string>
-    <string name="schedule_source_exited_before_turn_end" formatted="false">"The conversation exited before the current turn ended"</string>
-    <string name="schedule_source_turn_interrupted" formatted="false">"The previous turn was interrupted before triggering"</string>
     <string name="schedule_starting" formatted="false">"Starting"</string>
     <string name="schedule_stopped" formatted="false">"Stopped"</string>
     <string name="schedule_stopped_cannot_run" formatted="false">"Task stopped; resume or reschedule first"</string>

@@ -60,6 +60,9 @@ func TestMCPTakenOverTasksVisibleButReadOnly(t *testing.T) {
 			if err := json.Unmarshal(raw, &fields); err != nil {
 				t.Fatal(err)
 			}
+			if one, err := scopedSchedule(t, h, "list", task.ID, nil); err != nil || string(one) != string(raw) {
+				t.Fatalf("list of the one task: %s %v", one, err)
+			}
 			allowed := map[string]bool{"id": true, "title": true, "status": true, "next_run_at": true, "takeover": true, "mcp_read_only": true}
 			for key := range fields.Tasks[0] {
 				if !allowed[key] {
@@ -82,9 +85,11 @@ func TestMCPTakenOverTasksVisibleButReadOnly(t *testing.T) {
 			if strings.Contains(string(raw), task.ID) {
 				t.Fatalf("cross-session list: %s %v", raw, err)
 			}
-			_, err = h.d.scheduleCommandScoped(&pb.ScheduleRequest{Operation: "get", TaskId: task.ID, SessionId: "other"}, originLocal, "other")
-			if err == nil || strings.Contains(err.Error(), "transferred") {
-				t.Fatalf("cross-session get: %v", err)
+			for _, op := range []string{"get", "list"} {
+				_, err = h.d.scheduleCommandScoped(&pb.ScheduleRequest{Operation: op, TaskId: task.ID, SessionId: "other"}, originLocal, "other")
+				if err == nil || strings.Contains(err.Error(), "transferred") {
+					t.Fatalf("cross-session %s: %v", op, err)
+				}
 			}
 		})
 	}

@@ -12,27 +12,25 @@ import (
 )
 
 const (
-	paramClock             = "clock"
-	triggerTypeAt          = "at"
-	triggerTypeCalendar    = "calendar"
-	triggerTypeInterval    = "interval"
-	triggerTypeAfterTurn   = "after_turn"
-	statusFailed           = "failed"
-	statusUncertain        = "uncertain"
-	statusInterrupted      = "interrupted"
-	statusSkipped          = "skipped"
-	statusCancelled        = "cancelled"
-	statusCompleted        = "completed"
-	statusDispatching      = "dispatching"
-	statusQueued           = "queued"
-	statusRunning          = "running"
-	notifSourceAgent       = "agent"
-	notifSourceDaemon      = "daemon"
-	notifSourceAgentDaemon = "agent_and_daemon"
-	notifSourceUndeliver   = "undeliverable"
+	paramClock                = "clock"
+	triggerTypeAt             = "at"
+	triggerTypeCalendar       = "calendar"
+	triggerTypeInterval       = "interval"
+	statusFailed              = "failed"
+	statusUncertain           = "uncertain"
+	statusInterrupted         = "interrupted"
+	statusSkipped             = "skipped"
+	statusCancelled           = "cancelled"
+	statusCompleted           = "completed"
+	statusDispatching         = "dispatching"
+	statusQueued              = "queued"
+	statusRunning             = "running"
+	notifSourceAgent          = "agent"
+	notifSourceDaemon         = "daemon"
+	notifSourceAgentDaemon    = "agent_and_daemon"
+	notifSourceUndeliver      = "undeliverable"
 	takeoverViaLocal          = "local"
 	reasonExecMissing         = "execution_session_missing"
-	reasonSourceMissing       = "source_session_missing"
 	reasonExecExited          = "execution_session_exited"
 	reasonAgentPerms          = "agent_schedule_permissions_changed"
 	reasonIntervalTooShort    = "agent_schedule_interval_below_minimum"
@@ -48,8 +46,6 @@ const (
 	reasonDaemonRestarted     = "daemon_restarted_during_dispatch"
 	reasonMsgUnconfirmed      = "message_submission_unconfirmed"
 	reasonNoCalendarNext      = "no_upcoming_calendar_occurrence"
-	reasonSourceInterrupted   = "source_turn_interrupted"
-	reasonSourceExited        = "source_exited_before_turn_end"
 	reasonStartSession        = "could_not_start_session"
 	reasonStartSessionPrefix  = "could_not_start_session:"
 	reasonPersistDispatch     = "could_not_persist_dispatch_result"
@@ -290,11 +286,6 @@ func FrequencyText(tr Trigger, b CalendarBounds) *corev1.Text {
 		default:
 			return QuantityText(s, text.KeyScheduleEverySec, text.KeyScheduleAndroidLargeEverySeconds)
 		}
-	case triggerTypeAfterTurn:
-		if tr.Repeat {
-			return QuantityText(tr.DelaySeconds, text.KeyScheduleAfterEachTurn, text.KeyScheduleAndroidLargeAfterEachTurn)
-		}
-		return QuantityText(tr.DelaySeconds, text.KeyScheduleAfterCurrentTurn, text.KeyScheduleAndroidLargeAfterCurrentTurn)
 	default:
 		return text.Msg(text.KeyScheduleAndroidUnknownTime)
 	}
@@ -399,7 +390,7 @@ func ReasonText(reason string, compact bool) *corev1.Text {
 		return text.Msg(text.KeyScheduleExecutionInterruptedTheTaskStopped)
 	case reasonExecExited:
 		return text.Msg(text.KeyScheduleTheRunningConversationEnded)
-	case reasonExecMissing, reasonSourceMissing:
+	case reasonExecMissing:
 		return text.Msg(text.KeyScheduleTheRunningConversationCouldNotBeFound)
 	case reasonMsgDeliveryFailed:
 		return text.Msg(text.KeyScheduleTheMessageWasNotDeliveredToTheCli)
@@ -415,10 +406,6 @@ func ReasonText(reason string, compact bool) *corev1.Text {
 		return text.Msg(text.KeyScheduleMessageSubmissionUnconfirmed)
 	case reasonNoCalendarNext:
 		return text.Msg(text.KeyScheduleNoUpcomingCalendarOccurrence)
-	case reasonSourceInterrupted:
-		return text.Msg(text.KeyScheduleSourceTurnInterrupted)
-	case reasonSourceExited:
-		return text.Msg(text.KeyScheduleSourceExitedBeforeTurnEnd)
 	case reasonPersistDispatch, reasonPersistExec:
 		return text.Msg(text.KeyScheduleCouldNotPersistExecution)
 	case reasonAgentPerms:

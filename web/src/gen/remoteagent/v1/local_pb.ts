@@ -2280,7 +2280,7 @@ export const ImageSessionStorageSchema: GenMessage<ImageSessionStorage> = /*@__P
  */
 export type ScheduleRequest = Message<"remoteagent.v1.ScheduleRequest"> & {
   /**
-   * create, list, get, update, pause, resume, cancel, run.
+   * create, list (task_id narrows it), get, update, pause, resume, cancel, run.
    * notify_user is a bound local-MCP operation only.
    *
    * @generated from field: string operation = 1;
@@ -2293,7 +2293,7 @@ export type ScheduleRequest = Message<"remoteagent.v1.ScheduleRequest"> & {
   taskId: string;
 
   /**
-   * Context for resolving "current" and after_turn; empty for machine callers.
+   * Context for resolving "current"; empty for machine callers.
    *
    * @generated from field: string session_id = 3;
    */

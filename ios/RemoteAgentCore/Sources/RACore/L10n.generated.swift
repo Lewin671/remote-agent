@@ -874,8 +874,6 @@ public enum L10n {
     public static func quotaWaiting(name: String, locale: String = MessageLocale.current) -> String { f("quota_waiting", locale, [name]) }
     public static func quotaWarning(name: String, window: String, locale: String = MessageLocale.current) -> String { f("quota_warning", locale, [name, window]) }
     public static func scheduleAfterARunCount(locale: String = MessageLocale.current) -> String { f("schedule_after_a_run_count", locale) }
-    public static func scheduleAfterCurrentTurn(count: Int, locale: String = MessageLocale.current) -> String { f("schedule_after_current_turn", locale, [Int64(count)]) }
-    public static func scheduleAfterEachTurn(count: Int, locale: String = MessageLocale.current) -> String { f("schedule_after_each_turn", locale, [Int64(count)]) }
     public static func scheduleAgentDisabledListNote(agent: String, machine: String, locale: String = MessageLocale.current) -> String { f("schedule_agent_disabled_list_note", locale, [agent, machine]) }
     public static func scheduleAgentDisabledPreRun(agent: String, machine: String, locale: String = MessageLocale.current) -> String { f("schedule_agent_disabled_pre_run", locale, [agent, machine]) }
     public static func scheduleAgentDisabledReason(agent: String, locale: String = MessageLocale.current) -> String { f("schedule_agent_disabled_reason", locale, [agent]) }
@@ -886,10 +884,7 @@ public enum L10n {
     public static func scheduleAndroidChooseATimeType(locale: String = MessageLocale.current) -> String { f("schedule_android_choose_a_time_type", locale) }
     public static func scheduleAndroidComputerOfflineTasksCannotBeEdited(locale: String = MessageLocale.current) -> String { f("schedule_android_computer_offline_tasks_cannot_be_edited", locale) }
     public static func scheduleAndroidConnectValue1ToEditRunOrDelete(value1: String, locale: String = MessageLocale.current) -> String { f("schedule_android_connect_value1_to_edit_run_or_delete", locale, [value1]) }
-    public static func scheduleAndroidCurrentlyValue1FinishingDirectlyPreservesTheOriginalRuleChooseA(value1: String, locale: String = MessageLocale.current) -> String { f("schedule_android_currently_value1_finishing_directly_preserves_the_original_rule_choose_a", locale, [value1]) }
     public static func scheduleAndroidFollowConversation(locale: String = MessageLocale.current) -> String { f("schedule_android_follow_conversation", locale) }
-    public static func scheduleAndroidLargeAfterCurrentTurn(count: Int, total: String, locale: String = MessageLocale.current) -> String { f("schedule_android_large_after_current_turn", locale, [Int64(count), total]) }
-    public static func scheduleAndroidLargeAfterEachTurn(count: Int, total: String, locale: String = MessageLocale.current) -> String { f("schedule_android_large_after_each_turn", locale, [Int64(count), total]) }
     public static func scheduleAndroidLargeEveryDays(count: Int, total: String, locale: String = MessageLocale.current) -> String { f("schedule_android_large_every_days", locale, [Int64(count), total]) }
     public static func scheduleAndroidLargeEveryHours(count: Int, total: String, locale: String = MessageLocale.current) -> String { f("schedule_android_large_every_hours", locale, [Int64(count), total]) }
     public static func scheduleAndroidLargeEveryMinutes(count: Int, total: String, locale: String = MessageLocale.current) -> String { f("schedule_android_large_every_minutes", locale, [Int64(count), total]) }
@@ -1059,8 +1054,6 @@ public enum L10n {
     public static func scheduleSendToSchedules(locale: String = MessageLocale.current) -> String { f("schedule_send_to_schedules", locale) }
     public static func scheduleSingaporeTime(locale: String = MessageLocale.current) -> String { f("schedule_singapore_time", locale) }
     public static func scheduleSkipped(locale: String = MessageLocale.current) -> String { f("schedule_skipped", locale) }
-    public static func scheduleSourceExitedBeforeTurnEnd(locale: String = MessageLocale.current) -> String { f("schedule_source_exited_before_turn_end", locale) }
-    public static func scheduleSourceTurnInterrupted(locale: String = MessageLocale.current) -> String { f("schedule_source_turn_interrupted", locale) }
     public static func scheduleStarting(locale: String = MessageLocale.current) -> String { f("schedule_starting", locale) }
     public static func scheduleStopped(locale: String = MessageLocale.current) -> String { f("schedule_stopped", locale) }
     public static func scheduleStoppedCannotRun(locale: String = MessageLocale.current) -> String { f("schedule_stopped_cannot_run", locale) }
@@ -2983,8 +2976,6 @@ public enum L10nMessage {
     public static func quotaWaiting(name: String) -> LocalizedMessage { .init(key: "quota_waiting", arguments: [.string(name)]) }
     public static func quotaWarning(name: String, window: String) -> LocalizedMessage { .init(key: "quota_warning", arguments: [.string(name), .string(window)]) }
     public static func scheduleAfterARunCount() -> LocalizedMessage { .init(key: "schedule_after_a_run_count") }
-    public static func scheduleAfterCurrentTurn(count: Int) -> LocalizedMessage { .init(key: "schedule_after_current_turn", arguments: [.integer(Int64(count))]) }
-    public static func scheduleAfterEachTurn(count: Int) -> LocalizedMessage { .init(key: "schedule_after_each_turn", arguments: [.integer(Int64(count))]) }
     public static func scheduleAgentDisabledListNote(agent: String, machine: String) -> LocalizedMessage { .init(key: "schedule_agent_disabled_list_note", arguments: [.string(agent), .string(machine)]) }
     public static func scheduleAgentDisabledPreRun(agent: String, machine: String) -> LocalizedMessage { .init(key: "schedule_agent_disabled_pre_run", arguments: [.string(agent), .string(machine)]) }
     public static func scheduleAgentDisabledReason(agent: String) -> LocalizedMessage { .init(key: "schedule_agent_disabled_reason", arguments: [.string(agent)]) }
@@ -2995,10 +2986,7 @@ public enum L10nMessage {
     public static func scheduleAndroidChooseATimeType() -> LocalizedMessage { .init(key: "schedule_android_choose_a_time_type") }
     public static func scheduleAndroidComputerOfflineTasksCannotBeEdited() -> LocalizedMessage { .init(key: "schedule_android_computer_offline_tasks_cannot_be_edited") }
     public static func scheduleAndroidConnectValue1ToEditRunOrDelete(value1: String) -> LocalizedMessage { .init(key: "schedule_android_connect_value1_to_edit_run_or_delete", arguments: [.string(value1)]) }
-    public static func scheduleAndroidCurrentlyValue1FinishingDirectlyPreservesTheOriginalRuleChooseA(value1: String) -> LocalizedMessage { .init(key: "schedule_android_currently_value1_finishing_directly_preserves_the_original_rule_choose_a", arguments: [.string(value1)]) }
     public static func scheduleAndroidFollowConversation() -> LocalizedMessage { .init(key: "schedule_android_follow_conversation") }
-    public static func scheduleAndroidLargeAfterCurrentTurn(count: Int, total: String) -> LocalizedMessage { .init(key: "schedule_android_large_after_current_turn", arguments: [.integer(Int64(count)), .string(total)]) }
-    public static func scheduleAndroidLargeAfterEachTurn(count: Int, total: String) -> LocalizedMessage { .init(key: "schedule_android_large_after_each_turn", arguments: [.integer(Int64(count)), .string(total)]) }
     public static func scheduleAndroidLargeEveryDays(count: Int, total: String) -> LocalizedMessage { .init(key: "schedule_android_large_every_days", arguments: [.integer(Int64(count)), .string(total)]) }
     public static func scheduleAndroidLargeEveryHours(count: Int, total: String) -> LocalizedMessage { .init(key: "schedule_android_large_every_hours", arguments: [.integer(Int64(count)), .string(total)]) }
     public static func scheduleAndroidLargeEveryMinutes(count: Int, total: String) -> LocalizedMessage { .init(key: "schedule_android_large_every_minutes", arguments: [.integer(Int64(count)), .string(total)]) }
@@ -3168,8 +3156,6 @@ public enum L10nMessage {
     public static func scheduleSendToSchedules() -> LocalizedMessage { .init(key: "schedule_send_to_schedules") }
     public static func scheduleSingaporeTime() -> LocalizedMessage { .init(key: "schedule_singapore_time") }
     public static func scheduleSkipped() -> LocalizedMessage { .init(key: "schedule_skipped") }
-    public static func scheduleSourceExitedBeforeTurnEnd() -> LocalizedMessage { .init(key: "schedule_source_exited_before_turn_end") }
-    public static func scheduleSourceTurnInterrupted() -> LocalizedMessage { .init(key: "schedule_source_turn_interrupted") }
     public static func scheduleStarting() -> LocalizedMessage { .init(key: "schedule_starting") }
     public static func scheduleStopped() -> LocalizedMessage { .init(key: "schedule_stopped") }
     public static func scheduleStoppedCannotRun() -> LocalizedMessage { .init(key: "schedule_stopped_cannot_run") }
@@ -4579,9 +4565,8 @@ schedule.retry_same_request,schedule.run_in,schedule.run_in_progress_cannot_run,
 schedule.run_once_now,schedule.run_with_full_access,schedule.running,schedule.sat
 schedule.saving_blank_uses_the_message_s_first_sentence,schedule.select_a_future_time,schedule.select_a_time
 schedule.select_at_least_one_day,schedule.select_explicit_permissions_before_creating_a_scheduled_task
-schedule.select_permissions,schedule.send_to_schedules,schedule.singapore_time,schedule.skipped
-schedule.source_exited_before_turn_end,schedule.source_turn_interrupted,schedule.starting,schedule.stopped
-schedule.stopped_cannot_run,schedule.sun,schedule.takeover_via_client,schedule.takeover_via_local
+schedule.select_permissions,schedule.send_to_schedules,schedule.singapore_time,schedule.skipped,schedule.starting
+schedule.stopped,schedule.stopped_cannot_run,schedule.sun,schedule.takeover_via_client,schedule.takeover_via_local
 schedule.task_creation_permissions_changed,schedule.task_creation_permissions_changed_the_task_stopped
 schedule.task_ended_before_manual_dispatch,schedule.task_name,schedule.task_stopped_before_manual_dispatch
 schedule.tell_the_agent_in_a_conversation_check_for_me,schedule.the_agent_created_task_interval_is_too_short
@@ -5136,15 +5121,10 @@ quota.resets_in_hr_min=i:count,s:detail
 quota.resets_in_min=i:count
 quota.waiting=s:name
 quota.warning=s:name,s:window
-schedule.after_current_turn=i:count
-schedule.after_each_turn=i:count
 schedule.agent_disabled_list_note=s:agent,s:machine
 schedule.agent_disabled_pre_run=s:agent,s:machine
 schedule.agent_disabled_reason=s:agent
 schedule.android_connect_value1_to_edit_run_or_delete=s:value1
-schedule.android_currently_value1_finishing_directly_preserves_the_original_rule_choose_a=s:value1
-schedule.android_large_after_current_turn=i:count,s:total
-schedule.android_large_after_each_turn=i:count,s:total
 schedule.android_large_every_days=i:count,s:total
 schedule.android_large_every_hours=i:count,s:total
 schedule.android_large_every_minutes=i:count,s:total

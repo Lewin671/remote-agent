@@ -83,7 +83,7 @@ func TestScheduledCloseAndHumanAdmissionHaveOneOrder(t *testing.T) {
 func TestScheduledCloseBacksOffUntilNewEvent(t *testing.T) {
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
-	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
+	task := createTask(t, h, taskSpec(atTrigger(0)), "")
 	editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
 		tasks[task.ID].Spec.Target.Type = "new_session"
 		tasks[task.ID].Runs = []schedule.Run{{SessionID: h.s.meta.ID, Status: "failed"}}
@@ -104,7 +104,7 @@ func TestScheduledCloseBacksOffUntilNewEvent(t *testing.T) {
 func TestUncertainRunNeverClosesAutomatically(t *testing.T) {
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
-	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
+	task := createTask(t, h, taskSpec(atTrigger(0)), "")
 	editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
 		tsk := tasks[task.ID]
 		tsk.Spec.Target.Type = "new_session"

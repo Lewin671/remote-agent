@@ -31,7 +31,7 @@ public  final class ScheduleRequest extends
   private java.lang.String operation_;
   /**
    * <pre>
-   * create, list, get, update, pause, resume, cancel, run.
+   * create, list (task_id narrows it), get, update, pause, resume, cancel, run.
    * notify_user is a bound local-MCP operation only.
    * </pre>
    *
@@ -44,7 +44,7 @@ public  final class ScheduleRequest extends
   }
   /**
    * <pre>
-   * create, list, get, update, pause, resume, cancel, run.
+   * create, list (task_id narrows it), get, update, pause, resume, cancel, run.
    * notify_user is a bound local-MCP operation only.
    * </pre>
    *
@@ -58,7 +58,7 @@ public  final class ScheduleRequest extends
   }
   /**
    * <pre>
-   * create, list, get, update, pause, resume, cancel, run.
+   * create, list (task_id narrows it), get, update, pause, resume, cancel, run.
    * notify_user is a bound local-MCP operation only.
    * </pre>
    *
@@ -74,7 +74,7 @@ public  final class ScheduleRequest extends
   }
   /**
    * <pre>
-   * create, list, get, update, pause, resume, cancel, run.
+   * create, list (task_id narrows it), get, update, pause, resume, cancel, run.
    * notify_user is a bound local-MCP operation only.
    * </pre>
    *
@@ -86,7 +86,7 @@ public  final class ScheduleRequest extends
   }
   /**
    * <pre>
-   * create, list, get, update, pause, resume, cancel, run.
+   * create, list (task_id narrows it), get, update, pause, resume, cancel, run.
    * notify_user is a bound local-MCP operation only.
    * </pre>
    *
@@ -152,7 +152,7 @@ public  final class ScheduleRequest extends
   private java.lang.String sessionId_;
   /**
    * <pre>
-   * Context for resolving "current" and after_turn; empty for machine callers.
+   * Context for resolving "current"; empty for machine callers.
    * </pre>
    *
    * <code>string session_id = 3 [json_name = "sessionId"];</code>
@@ -164,7 +164,7 @@ public  final class ScheduleRequest extends
   }
   /**
    * <pre>
-   * Context for resolving "current" and after_turn; empty for machine callers.
+   * Context for resolving "current"; empty for machine callers.
    * </pre>
    *
    * <code>string session_id = 3 [json_name = "sessionId"];</code>
@@ -177,7 +177,7 @@ public  final class ScheduleRequest extends
   }
   /**
    * <pre>
-   * Context for resolving "current" and after_turn; empty for machine callers.
+   * Context for resolving "current"; empty for machine callers.
    * </pre>
    *
    * <code>string session_id = 3 [json_name = "sessionId"];</code>
@@ -192,7 +192,7 @@ public  final class ScheduleRequest extends
   }
   /**
    * <pre>
-   * Context for resolving "current" and after_turn; empty for machine callers.
+   * Context for resolving "current"; empty for machine callers.
    * </pre>
    *
    * <code>string session_id = 3 [json_name = "sessionId"];</code>
@@ -203,7 +203,7 @@ public  final class ScheduleRequest extends
   }
   /**
    * <pre>
-   * Context for resolving "current" and after_turn; empty for machine callers.
+   * Context for resolving "current"; empty for machine callers.
    * </pre>
    *
    * <code>string session_id = 3 [json_name = "sessionId"];</code>
@@ -364,6 +364,44 @@ public  final class ScheduleRequest extends
 
   }
 
+  public static final int PAUSE_FIELD_NUMBER = 7;
+  private boolean pause_;
+  /**
+   * <pre>
+   * update only: pauses the task in the same save, so it cannot run in between.
+   * </pre>
+   *
+   * <code>bool pause = 7 [json_name = "pause"];</code>
+   * @return The pause.
+   */
+  @java.lang.Override
+  public boolean getPause() {
+    return pause_;
+  }
+  /**
+   * <pre>
+   * update only: pauses the task in the same save, so it cannot run in between.
+   * </pre>
+   *
+   * <code>bool pause = 7 [json_name = "pause"];</code>
+   * @param value The pause to set.
+   */
+  private void setPause(boolean value) {
+    
+    pause_ = value;
+  }
+  /**
+   * <pre>
+   * update only: pauses the task in the same save, so it cannot run in between.
+   * </pre>
+   *
+   * <code>bool pause = 7 [json_name = "pause"];</code>
+   */
+  private void clearPause() {
+
+    pause_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.proto.ScheduleRequest parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -469,7 +507,7 @@ public  final class ScheduleRequest extends
 
     /**
      * <pre>
-     * create, list, get, update, pause, resume, cancel, run.
+     * create, list (task_id narrows it), get, update, pause, resume, cancel, run.
      * notify_user is a bound local-MCP operation only.
      * </pre>
      *
@@ -482,7 +520,7 @@ public  final class ScheduleRequest extends
     }
     /**
      * <pre>
-     * create, list, get, update, pause, resume, cancel, run.
+     * create, list (task_id narrows it), get, update, pause, resume, cancel, run.
      * notify_user is a bound local-MCP operation only.
      * </pre>
      *
@@ -496,7 +534,7 @@ public  final class ScheduleRequest extends
     }
     /**
      * <pre>
-     * create, list, get, update, pause, resume, cancel, run.
+     * create, list (task_id narrows it), get, update, pause, resume, cancel, run.
      * notify_user is a bound local-MCP operation only.
      * </pre>
      *
@@ -512,7 +550,7 @@ public  final class ScheduleRequest extends
     }
     /**
      * <pre>
-     * create, list, get, update, pause, resume, cancel, run.
+     * create, list (task_id narrows it), get, update, pause, resume, cancel, run.
      * notify_user is a bound local-MCP operation only.
      * </pre>
      *
@@ -526,7 +564,7 @@ public  final class ScheduleRequest extends
     }
     /**
      * <pre>
-     * create, list, get, update, pause, resume, cancel, run.
+     * create, list (task_id narrows it), get, update, pause, resume, cancel, run.
      * notify_user is a bound local-MCP operation only.
      * </pre>
      *
@@ -592,7 +630,7 @@ public  final class ScheduleRequest extends
 
     /**
      * <pre>
-     * Context for resolving "current" and after_turn; empty for machine callers.
+     * Context for resolving "current"; empty for machine callers.
      * </pre>
      *
      * <code>string session_id = 3 [json_name = "sessionId"];</code>
@@ -604,7 +642,7 @@ public  final class ScheduleRequest extends
     }
     /**
      * <pre>
-     * Context for resolving "current" and after_turn; empty for machine callers.
+     * Context for resolving "current"; empty for machine callers.
      * </pre>
      *
      * <code>string session_id = 3 [json_name = "sessionId"];</code>
@@ -617,7 +655,7 @@ public  final class ScheduleRequest extends
     }
     /**
      * <pre>
-     * Context for resolving "current" and after_turn; empty for machine callers.
+     * Context for resolving "current"; empty for machine callers.
      * </pre>
      *
      * <code>string session_id = 3 [json_name = "sessionId"];</code>
@@ -632,7 +670,7 @@ public  final class ScheduleRequest extends
     }
     /**
      * <pre>
-     * Context for resolving "current" and after_turn; empty for machine callers.
+     * Context for resolving "current"; empty for machine callers.
      * </pre>
      *
      * <code>string session_id = 3 [json_name = "sessionId"];</code>
@@ -645,7 +683,7 @@ public  final class ScheduleRequest extends
     }
     /**
      * <pre>
-     * Context for resolving "current" and after_turn; empty for machine callers.
+     * Context for resolving "current"; empty for machine callers.
      * </pre>
      *
      * <code>string session_id = 3 [json_name = "sessionId"];</code>
@@ -811,6 +849,46 @@ public  final class ScheduleRequest extends
       return this;
     }
 
+    /**
+     * <pre>
+     * update only: pauses the task in the same save, so it cannot run in between.
+     * </pre>
+     *
+     * <code>bool pause = 7 [json_name = "pause"];</code>
+     * @return The pause.
+     */
+    @java.lang.Override
+    public boolean getPause() {
+      return instance.getPause();
+    }
+    /**
+     * <pre>
+     * update only: pauses the task in the same save, so it cannot run in between.
+     * </pre>
+     *
+     * <code>bool pause = 7 [json_name = "pause"];</code>
+     * @param value The pause to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPause(boolean value) {
+      copyOnWrite();
+      instance.setPause(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * update only: pauses the task in the same save, so it cannot run in between.
+     * </pre>
+     *
+     * <code>bool pause = 7 [json_name = "pause"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPause() {
+      copyOnWrite();
+      instance.clearPause();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.ScheduleRequest)
   }
   @java.lang.Override
@@ -833,10 +911,11 @@ public  final class ScheduleRequest extends
             "specJson_",
             "expectedRevision_",
             "requestId_",
+            "pause_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0000\u0001\u0006\u0006\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u0208\u0004\n\u0005\u0003\u0006\u0208";
+              "\u0000\u0007\u0000\u0000\u0001\u0007\u0007\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0003\u0208\u0004\n\u0005\u0003\u0006\u0208\u0007\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

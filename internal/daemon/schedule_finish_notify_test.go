@@ -68,7 +68,7 @@ func TestScheduledFinishRelayRefusalUsesOnlySource(t *testing.T) {
 			sourceAvailable := name == "source"
 			h := scheduleHarness(t)
 			defer h.s.log.Close()
-			spec := taskSpec(schedule.Trigger{Type: "after_turn"})
+			spec := taskSpec(atTrigger(0))
 			task := createTask(t, h, spec, "")
 			editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
 				tasks[task.ID].Spec.Target.Type = "new_session"
@@ -207,7 +207,7 @@ func TestScheduledFinishMissingExecutionFallsBack(t *testing.T) {
 						ID:       "task",
 						Revision: 1,
 						Status:   "completed",
-						Spec:     taskSpec(schedule.Trigger{Type: "after_turn"}),
+						Spec:     taskSpec(atTrigger(0)),
 						Runs:     []schedule.Run{r},
 					}
 				})

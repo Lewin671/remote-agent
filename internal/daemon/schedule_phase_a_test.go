@@ -14,7 +14,7 @@ import (
 
 func startScheduledTurn(t *testing.T, h *harness) *schedule.Task {
 	t.Helper()
-	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
+	task := createTask(t, h, taskSpec(atTrigger(0)), "")
 	h.d.tickSchedules(time.Now().Add(time.Second))
 	task = readTask(t, h.d, task.ID)
 	if task.Active == nil {
@@ -191,7 +191,7 @@ func TestScheduledOwnershipClosureAndTakeover(t *testing.T) {
 func TestScheduledFailedDeliveryClosesCLI(t *testing.T) {
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
-	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
+	task := createTask(t, h, taskSpec(atTrigger(0)), "")
 	h.s.meta.TaskOwned = true
 	h.s.meta.ScheduledTaskID, h.s.meta.ScheduledRunID = task.ID, "failed"
 	editSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
@@ -212,7 +212,7 @@ func TestScheduledFailedDeliveryClosesCLI(t *testing.T) {
 
 func TestMCPScheduledRunCannotExtendDelegation(t *testing.T) {
 	h := scopedHarness(t, "ask")
-	spec := taskSpec(schedule.Trigger{Type: "after_turn", DelaySeconds: 60})
+	spec := taskSpec(atTrigger(60))
 	raw, err := scopedSchedule(t, h, "create", "", &spec)
 	if err != nil {
 		t.Fatal(err)
@@ -231,22 +231,16 @@ func TestMCPScheduledRunCannotExtendDelegation(t *testing.T) {
 	}
 }
 
-func TestMCPRecurrenceFloors(t *testing.T) {
-	for _, tr := range []schedule.Trigger{{Type: "interval", IntervalSeconds: 299}, {Type: "after_turn", Repeat: true, DelaySeconds: 59}} {
-		h := scopedHarness(t, "ask")
-		spec := taskSpec(tr)
-		if _, err := scopedSchedule(t, h, "create", "", &spec); connect.CodeOf(err) != connect.CodePermissionDenied {
-			t.Fatalf("MCP recurrence: %v", err)
-		}
-		createTask(t, h, spec, "") // explicit user commands retain short recurrences
-		if tr.Type == "interval" {
-			spec.Trigger.IntervalSeconds = 300
-		} else {
-			spec.Trigger.DelaySeconds = 60
-		}
-		if _, err := scopedSchedule(t, h, "create", "", &spec); err != nil {
-			t.Fatal(err)
-		}
+func TestMCPRecurrenceFloor(t *testing.T) {
+	h := scopedHarness(t, "ask")
+	spec := taskSpec(schedule.Trigger{Type: "interval", IntervalSeconds: 299})
+	if _, err := scopedSchedule(t, h, "create", "", &spec); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("MCP recurrence: %v", err)
+	}
+	createTask(t, h, spec, "") // explicit user commands retain short recurrences
+	spec.Trigger.IntervalSeconds = 300
+	if _, err := scopedSchedule(t, h, "create", "", &spec); err != nil {
+		t.Fatal(err)
 	}
 }
 

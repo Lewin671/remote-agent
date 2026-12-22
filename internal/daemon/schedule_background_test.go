@@ -18,7 +18,7 @@ func agyScheduledOwnedRun(t *testing.T) (*harness, *schedule.Task, time.Time) {
 	if err := h.d.loadSchedules(); err != nil {
 		t.Fatal(err)
 	}
-	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
+	task := createTask(t, h, taskSpec(atTrigger(0)), "")
 	now := time.Now().UTC()
 	h.d.tickSchedules(now.Add(time.Second))
 	task = readTask(t, h.d, task.ID)
@@ -258,7 +258,7 @@ func claudeScheduledOwnedRun(t *testing.T) (*harness, *schedule.Task, time.Time)
 	if err := h.d.loadSchedules(); err != nil {
 		t.Fatal(err)
 	}
-	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
+	task := createTask(t, h, taskSpec(atTrigger(0)), "")
 	now := time.Now().UTC()
 	h.d.tickSchedules(now.Add(time.Second))
 	task = readTask(t, h.d, task.ID)

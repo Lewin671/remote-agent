@@ -66,67 +66,63 @@ struct ScheduleTimingContent: View {
                     SegPick(
                         [L10n.scheduleOnceSchedules(), L10n.scheduleDaily(), L10n.scheduleWeeklyOn(), L10n.scheduleEvery()],
                         selected: Binding(
-                            get: { draft.afterTurnUnselected ? -1 : (Self.kinds.firstIndex(of: draft.kind) ?? 0) },
+                            get: { Self.kinds.firstIndex(of: draft.kind) ?? 0 },
                             set: { idx in if Self.kinds.indices.contains(idx) { let k = Self.kinds[idx]; onUpdate { $0.kind = k } } }
                         )
                     ).disabled(!sheetEnabled)
 
-                    if draft.afterTurnUnselected && draft.hasAfterTurnHint {
-                        Hint(draft.afterTurnHint.rendered())
-                    } else {
-                        if draft.kind == .once {
-                            let once = displayedOnce
-                            GroupCard {
-                                DatePicker(L10n.scheduleWhen(), selection: Binding(
-                                    get: { parse("\(once.date) \(once.time)", format: "yyyy-MM-dd HH:mm") },
-                                    set: {
-                                        let (d, t) = (format($0, "yyyy-MM-dd"), format($0, "HH:mm"))
-                                        atDirty = true
-                                        onUpdate { $0.date = d; $0.time = t }
-                                    }
-                                ), displayedComponents: [.date, .hourAndMinute])
-                                    .environment(\.timeZone, activeTimeZone).padding(.horizontal, 14).padding(.vertical, 8).disabled(!sheetEnabled)
-                            }
-                        } else if draft.kind == .daily || draft.kind == .weekly {
-                            GroupCard {
-                                DatePicker(L10n.scheduleTime(), selection: Binding(
-                                    get: { parse(draft.time, format: "HH:mm") },
-                                    set: { let t = format($0, "HH:mm"); onUpdate { $0.time = t } }
-                                ), displayedComponents: .hourAndMinute)
-                                    .environment(\.timeZone, activeTimeZone).padding(.horizontal, 14).padding(.vertical, 8).disabled(!sheetEnabled)
-                                if draft.showJitter && !draft.jitterOptions.isEmpty {
-                                    jitterRow(enabled: sheetEnabled)
+                    if draft.kind == .once {
+                        let once = displayedOnce
+                        GroupCard {
+                            DatePicker(L10n.scheduleWhen(), selection: Binding(
+                                get: { parse("\(once.date) \(once.time)", format: "yyyy-MM-dd HH:mm") },
+                                set: {
+                                    let (d, t) = (format($0, "yyyy-MM-dd"), format($0, "HH:mm"))
+                                    atDirty = true
+                                    onUpdate { $0.date = d; $0.time = t }
                                 }
+                            ), displayedComponents: [.date, .hourAndMinute])
+                                .environment(\.timeZone, activeTimeZone).padding(.horizontal, 14).padding(.vertical, 8).disabled(!sheetEnabled)
+                        }
+                    } else if draft.kind == .daily || draft.kind == .weekly {
+                        GroupCard {
+                            DatePicker(L10n.scheduleTime(), selection: Binding(
+                                get: { parse(draft.time, format: "HH:mm") },
+                                set: { let t = format($0, "HH:mm"); onUpdate { $0.time = t } }
+                            ), displayedComponents: .hourAndMinute)
+                                .environment(\.timeZone, activeTimeZone).padding(.horizontal, 14).padding(.vertical, 8).disabled(!sheetEnabled)
+                            if draft.showJitter && !draft.jitterOptions.isEmpty {
+                                jitterRow(enabled: sheetEnabled)
                             }
-                            if draft.showJitter && draft.hasJitterHint { Hint(draft.jitterHint.rendered()) }
-                            if draft.kind == .daily {
-                                GroupCard {
-                                    ToggleRow(L10n.scheduleWeekdaysOnly(), isOn: Binding(get: { draft.workdays }, set: { v in onUpdate { $0.workdays = v } }))
-                                        .disabled(!sheetEnabled)
-                                }
-                            }
-                            if draft.kind == .weekly { weekdayPicker(names: weekdays, enabled: sheetEnabled) }
-                        } else if draft.kind == .interval {
+                        }
+                        if draft.showJitter && draft.hasJitterHint { Hint(draft.jitterHint.rendered()) }
+                        if draft.kind == .daily {
                             GroupCard {
-                                HStack(spacing: 10) {
-                                    Text(L10n.scheduleEvery()).font(.body).ink(DS.ink)
-                                    TextField("30", text: $intervalInput).keyboardType(.numberPad).multilineTextAlignment(.trailing)
-                                        .frame(width: 64).disabled(!sheetEnabled)
-                                        .onChange(of: intervalInput) { _, val in if val != draft.interval { onUpdate { $0.interval = val } } }
-                                    Spacer()
-                                }.padding(.horizontal, 14).padding(.vertical, 10)
-                                Picker(L10n.scheduleEvery(), selection: Binding(
-                                    get: { Self.units.firstIndex(of: draft.unit) ?? 0 },
-                                    set: { idx in let u = Self.units[idx]; onUpdate { $0.unit = u } }
-                                )) { ForEach(units.indices, id: \.self) { Text(units[$0]).tag($0) } }
-                                    .pickerStyle(.segmented).padding(.horizontal, 14).padding(.bottom, 10).disabled(!sheetEnabled)
+                                ToggleRow(L10n.scheduleWeekdaysOnly(), isOn: Binding(get: { draft.workdays }, set: { v in onUpdate { $0.workdays = v } }))
+                                    .disabled(!sheetEnabled)
                             }
-                            if draft.showIntervalHint && draft.hasIntervalHint { Hint(draft.intervalHint.rendered()) }
                         }
-                        if draft.kind != .once { endSection(enabled: sheetEnabled) }
-                        if draft.showTimezone {
-                            GroupCard { GRow(L10n.scheduleTimeZone(), value: zoneLabel(draft.zone), chevron: sheetEnabled) { if sheetEnabled { pickingZone = true } } }
+                        if draft.kind == .weekly { weekdayPicker(names: weekdays, enabled: sheetEnabled) }
+                    } else if draft.kind == .interval {
+                        GroupCard {
+                            HStack(spacing: 10) {
+                                Text(L10n.scheduleEvery()).font(.body).ink(DS.ink)
+                                TextField("30", text: $intervalInput).keyboardType(.numberPad).multilineTextAlignment(.trailing)
+                                    .frame(width: 64).disabled(!sheetEnabled)
+                                    .onChange(of: intervalInput) { _, val in if val != draft.interval { onUpdate { $0.interval = val } } }
+                                Spacer()
+                            }.padding(.horizontal, 14).padding(.vertical, 10)
+                            Picker(L10n.scheduleEvery(), selection: Binding(
+                                get: { Self.units.firstIndex(of: draft.unit) ?? 0 },
+                                set: { idx in let u = Self.units[idx]; onUpdate { $0.unit = u } }
+                            )) { ForEach(units.indices, id: \.self) { Text(units[$0]).tag($0) } }
+                                .pickerStyle(.segmented).padding(.horizontal, 14).padding(.bottom, 10).disabled(!sheetEnabled)
                         }
+                        if draft.showIntervalHint && draft.hasIntervalHint { Hint(draft.intervalHint.rendered()) }
+                    }
+                    if draft.kind != .once { endSection(enabled: sheetEnabled) }
+                    if draft.showTimezone {
+                        GroupCard { GRow(L10n.scheduleTimeZone(), value: zoneLabel(draft.zone), chevron: sheetEnabled) { if sheetEnabled { pickingZone = true } } }
                     }
                 }.padding(.horizontal, 16).padding(.vertical, 12)
             }

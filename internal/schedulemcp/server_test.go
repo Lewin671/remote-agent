@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -33,8 +34,9 @@ func (b *backend) Schedule(_ context.Context, q *connect.Request[pb.ScheduleRequ
 	}
 	b.scope = scope
 	b.requests <- q.Msg
-	return connect.NewResponse(&pb.ScheduleResponse{ResultJson: []byte(`{"id":"created","status":"waiting_turn"}`)}), nil
+	return connect.NewResponse(&pb.ScheduleResponse{ResultJson: []byte(`{"id":"created","status":"scheduled"}`)}), nil
 }
+
 func TestToolDiscoveryAndCreate(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -63,13 +65,31 @@ func TestToolDiscoveryAndCreate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(list.Tools) != 10 {
-		t.Fatalf("tool count %d", len(list.Tools))
+	var names []string
+	for _, tool := range list.Tools {
+		names = append(names, tool.Name)
+	}
+	slices.Sort(names)
+	if got := strings.Join(names, " "); got != "notify_user schedule_cancel schedule_create schedule_list schedule_run schedule_update send_file" {
+		t.Fatalf("tools: %s", got)
 	}
 	if b.readyCount != 1 || b.readyScope != "bound-session" {
 		t.Fatalf("mcp_ready after tools/list: count=%d scope=%q", b.readyCount, b.readyScope)
 	}
 	for _, tool := range list.Tools {
+		if tool.Name == "schedule_create" {
+			raw, _ := json.Marshal(tool.InputSchema)
+			var schema struct {
+				Properties map[string]any `json:"properties"`
+				Required   []string       `json:"required"`
+			}
+			if err := json.Unmarshal(raw, &schema); err != nil {
+				t.Fatal(err)
+			}
+			if len(schema.Properties) != 12 || strings.Join(schema.Required, " ") != "title message" {
+				t.Fatalf("schedule_create parameters: %s", raw)
+			}
+		}
 		if tool.Name == "notify_user" {
 			raw, err := json.Marshal(tool.InputSchema)
 			if err != nil {
@@ -93,7 +113,7 @@ func TestToolDiscoveryAndCreate(t *testing.T) {
 	if len(b.requests) != 0 {
 		t.Fatal("invalid MCP input reached daemon")
 	}
-	res, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: "schedule_create", Arguments: map[string]any{"task": map[string]any{"title": "check", "message": "continue", "trigger": map[string]any{"type": "after_turn", "delay_seconds": 30}, "target": map[string]any{"type": "resume_session", "session": "current"}}, "request_id": "stable"}})
+	res, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: "schedule_create", Arguments: map[string]any{"title": "check", "message": "continue", "at": "2026-12-23T09:00:00+08:00", "session": "current"}})
 	if err != nil || res.IsError {
 		t.Fatalf("call: %+v %v", res, err)
 	}
@@ -101,15 +121,15 @@ func TestToolDiscoveryAndCreate(t *testing.T) {
 	if b.scope != "bound-session" {
 		t.Fatalf("missing MCP scope header: %q", b.scope)
 	}
-	if q.SessionId != "bound-session" || q.Operation != "create" || q.RequestId != "stable" {
+	if q.SessionId != "bound-session" || q.Operation != "create" || string(q.SpecJson) != `{"title":"check","message":"continue","trigger":{"type":"at","at":"2026-12-23T01:00:00Z"},"target":{"type":"resume_session","session":"current"}}` {
 		t.Fatalf("not bound: %+v", q)
 	}
-	res, err = cs.CallTool(ctx, &mcp.CallToolParams{Name: "schedule_cancel", Arguments: map[string]any{"task_id": "created", "expected_revision": 1}})
+	res, err = cs.CallTool(ctx, &mcp.CallToolParams{Name: "schedule_cancel", Arguments: map[string]any{"task_id": "created"}})
 	if err != nil || res.IsError {
 		t.Fatalf("cancel %+v %v", res, err)
 	}
 	q = <-b.requests
-	if q.Operation != "cancel" || q.TaskId != "created" || q.ExpectedRevision != 1 {
+	if q.Operation != "cancel" || q.TaskId != "created" {
 		t.Fatal("wrong cancel")
 	}
 	// The list is scoped to this session; its result must say so, or an empty
@@ -198,5 +218,17 @@ func TestSendFile(t *testing.T) {
 	res, err = cs.CallTool(ctx, &mcp.CallToolParams{Name: "send_file", Arguments: map[string]any{"path": "x"}})
 	if err != nil || !res.IsError || !strings.Contains(res.Content[0].(*mcp.TextContent).Text, "at most 6 files") {
 		t.Fatalf("refusal: %+v %v", res, err)
+	}
+}
+
+// The list of every task carries only each one's latest run.
+func TestKeepLastRunOnly(t *testing.T) {
+	var got map[string]any
+	if err := json.Unmarshal([]byte(`{"tasks":[{"id":"a","runs":[{"id":"r1"},{"id":"r2"}]},{"id":"b"}]}`), &got); err != nil {
+		t.Fatal(err)
+	}
+	keepLastRunOnly(got)
+	if b, _ := json.Marshal(got); string(b) != `{"tasks":[{"id":"a","last_run":{"id":"r2"}},{"id":"b"}]}` {
+		t.Fatalf("list: %s", b)
 	}
 }

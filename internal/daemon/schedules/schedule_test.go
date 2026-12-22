@@ -78,7 +78,7 @@ func (f *fakeSessions) AdmitSession(op string, id string, _ bool) (*SessionSnaps
 	return f.snaps[id], func() bool { return true }, nil
 }
 
-func (f *fakeSessions) PinSession(id string, _, _ bool) (*SessionSnapshot, func(), error) {
+func (f *fakeSessions) PinSession(id string, _ bool) (*SessionSnapshot, func(), error) {
 	f.assertUnlocked()
 	return f.snaps[id], func() {}, nil
 }
@@ -234,7 +234,6 @@ func TestPrepareDispatchesSkipsTasksChangedBetweenInspectAndAdvance(t *testing.T
 		statePath: filepath.Join(dir, "schedules.json"),
 		snaps: map[string]*SessionSnapshot{
 			"sess-existing": snap("sess-existing"),
-			"sess-waiting":  snap("sess-waiting"),
 			"sess-queued":   snap("sess-queued"),
 			"sess-manual":   snap("sess-manual"),
 		},
@@ -242,13 +241,13 @@ func TestPrepareDispatchesSkipsTasksChangedBetweenInspectAndAdvance(t *testing.T
 	mgr := New(fake)
 	fake.mgr = mgr
 
-	// Seed one existing waiting task so Phase A runs InspectSessions for sess-existing,
+	// Seed one existing queued run so Phase A runs InspectSessions for sess-existing,
 	// plus a dispatching task and an idle MCP-scoped task that won't be queried in Phase A.
 	mgr.mu.Lock()
 	mgr.tasks["t-existing"] = &schedule.Task{
-		ID: "t-existing", Revision: 1, Status: "waiting_turn",
-		AnchorSession: "sess-existing", AnchorSeq: 1,
-		Spec: schedule.Spec{Title: "Existing", Message: "hi", Trigger: schedule.Trigger{Type: "after_turn"}, Target: schedule.Target{Type: "resume_session", Session: "sess-existing"}},
+		ID: "t-existing", Revision: 1, Status: "queued",
+		Active: &schedule.Run{ID: "r0", Status: "queued", SessionID: "sess-existing", AfterSeq: 1},
+		Spec:   schedule.Spec{Title: "Existing", Message: "hi", Trigger: atTrigger(0), Target: schedule.Target{Type: "resume_session", Session: "sess-existing"}},
 	}
 	mgr.tasks["t-dispatching"] = &schedule.Task{
 		ID: "t-dispatching", Revision: 1, Status: "dispatching",
@@ -269,15 +268,9 @@ func TestPrepareDispatchesSkipsTasksChangedBetweenInspectAndAdvance(t *testing.T
 		}
 		injected = true
 		// Simulate concurrent changes between Phase A and Phase C:
-		// 1) A brand-new waiting_turn task appears for sess-waiting (not in queries).
-		// 2) t-dispatching finishes dispatch and becomes queued on sess-queued (not in queries).
-		// 3) t-mcp receives a manual run request for sess-manual (not in queries).
+		// 1) t-dispatching finishes dispatch and becomes queued on sess-queued (not in queries).
+		// 2) t-mcp receives a manual run request for sess-manual (not in queries).
 		mgr.mu.Lock()
-		mgr.tasks["t-new-waiting"] = &schedule.Task{
-			ID: "t-new-waiting", Revision: 1, Status: "waiting_turn",
-			AnchorSession: "sess-waiting", AnchorSeq: 2,
-			Spec: schedule.Spec{Title: "NewWait", Message: "hi", Trigger: schedule.Trigger{Type: "after_turn"}, Target: schedule.Target{Type: "resume_session", Session: "sess-waiting"}},
-		}
 		mgr.tasks["t-dispatching"].Status = "queued"
 		mgr.tasks["t-dispatching"].Active.Status = "queued"
 		mgr.tasks["t-mcp"].ManualRequest = &schedule.ManualRequest{RequestID: "m1", RequestedAt: now}
@@ -287,10 +280,6 @@ func TestPrepareDispatchesSkipsTasksChangedBetweenInspectAndAdvance(t *testing.T
 	mgr.PrepareDispatches(context.Background(), now)
 
 	mgr.mu.Lock()
-	if got := mgr.tasks["t-new-waiting"]; got.Status != "waiting_turn" || got.Reason != "" {
-		mgr.mu.Unlock()
-		t.Fatalf("new waiting_turn task failed/changed when unqueried: status=%q reason=%q", got.Status, got.Reason)
-	}
 	if got := mgr.tasks["t-dispatching"]; got.Active == nil || got.Active.Status != "queued" {
 		mgr.mu.Unlock()
 		t.Fatalf("newly queued run failed when unqueried: status=%q active=%+v runs=%+v", got.Status, got.Active, got.Runs)

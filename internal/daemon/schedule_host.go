@@ -131,7 +131,7 @@ func (h scheduleSessions) AdmitSession(operation, sessionID string, exact bool) 
 	return snap, func() bool { return s.admissionGen.Load() == gen }, nil
 }
 
-func (h scheduleSessions) PinSession(sessionID string, exact, scanAnchor bool) (*schedules.SessionSnapshot, func(), error) {
+func (h scheduleSessions) PinSession(sessionID string, exact bool) (*schedules.SessionSnapshot, func(), error) {
 	s, err := h.d.exact(sessionID)
 	if !exact {
 		s, err = h.d.session(sessionID)
@@ -153,18 +153,6 @@ func (h scheduleSessions) PinSession(sessionID string, exact, scanAnchor bool) (
 		s.mu.Unlock()
 	}
 	snap, _ := h.snapshotSessionWithGen(s)
-	if scanAnchor {
-		snap.AnchorErr = s.log.Each(func(e *pb.Event) {
-			snap.AnchorSeq = e.Seq
-			if e.GetTurnStarted() != nil {
-				snap.AnchorTurn = e.TurnId
-				snap.AnchorRunning = true
-			}
-			if e.GetTurnEnded() != nil {
-				snap.AnchorRunning = false
-			}
-		})
-	}
 	return snap, unpin, nil
 }
 

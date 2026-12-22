@@ -9,7 +9,7 @@ import (
 )
 
 func TestScheduleUntil(t *testing.T) {
-	for _, typ := range []string{"interval", "after_turn", "calendar"} {
+	for _, typ := range []string{"interval", "calendar"} {
 		t.Run(typ, func(t *testing.T) {
 			h := scheduleHarness(t)
 			defer h.s.log.Close()
@@ -19,9 +19,6 @@ func TestScheduleUntil(t *testing.T) {
 			switch typ {
 			case "interval":
 				tr.IntervalSeconds = 30
-			case "after_turn":
-				tr.Repeat = true
-				tr.DelaySeconds = 30
 			case "calendar":
 				tr.Time = now.Add(24 * time.Hour).Format("15:04")
 				tr.Timezone = "UTC"

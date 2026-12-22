@@ -2171,13 +2171,13 @@ public struct PBScheduleRequest: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// create, list, get, update, pause, resume, cancel, run.
+  /// create, list (task_id narrows it), get, update, pause, resume, cancel, run.
   /// notify_user is a bound local-MCP operation only.
   public var operation: String = String()
 
   public var taskID: String = String()
 
-  /// Context for resolving "current" and after_turn; empty for machine callers.
+  /// Context for resolving "current"; empty for machine callers.
   public var sessionID: String = String()
 
   /// UTF-8 JSON TaskSpec for create/update (complete replacement), or
@@ -2189,6 +2189,9 @@ public struct PBScheduleRequest: Sendable {
 
   /// Optional stable creation key. Reusing it with a different spec fails.
   public var requestID: String = String()
+
+  /// update only: pauses the task in the same save, so it cannot run in between.
+  public var pause: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -6009,7 +6012,7 @@ extension PBImageSessionStorage: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBScheduleRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}operation\0\u{3}task_id\0\u{3}session_id\0\u{3}spec_json\0\u{3}expected_revision\0\u{3}request_id\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}operation\0\u{3}task_id\0\u{3}session_id\0\u{3}spec_json\0\u{3}expected_revision\0\u{3}request_id\0\u{1}pause\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -6023,6 +6026,7 @@ extension PBScheduleRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
       case 4: try { try decoder.decodeSingularBytesField(value: &self.specJson) }()
       case 5: try { try decoder.decodeSingularUInt64Field(value: &self.expectedRevision) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self.requestID) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self.pause) }()
       default: break
       }
     }
@@ -6047,6 +6051,9 @@ extension PBScheduleRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
     if !self.requestID.isEmpty {
       try visitor.visitSingularStringField(value: self.requestID, fieldNumber: 6)
     }
+    if self.pause != false {
+      try visitor.visitSingularBoolField(value: self.pause, fieldNumber: 7)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -6057,6 +6064,7 @@ extension PBScheduleRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
     if lhs.specJson != rhs.specJson {return false}
     if lhs.expectedRevision != rhs.expectedRevision {return false}
     if lhs.requestID != rhs.requestID {return false}
+    if lhs.pause != rhs.pause {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

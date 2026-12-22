@@ -37,8 +37,6 @@ func manualFixture(t *testing.T, typ string) (*harness, *schedule.Task) {
 	case "interval":
 		tr.At = &due
 		tr.IntervalSeconds = 3600
-	case "after_turn":
-		tr.DelaySeconds = 3600
 	}
 	task := createTask(t, h, taskSpec(tr), "")
 	if typ == "calendar" {
@@ -48,7 +46,7 @@ func manualFixture(t *testing.T, typ string) (*harness, *schedule.Task) {
 }
 func TestManualExecutionLifecycleMatrix(t *testing.T) {
 	t.Parallel()
-	for _, typ := range []string{"at", "interval", "calendar", "after_turn"} {
+	for _, typ := range []string{"at", "interval", "calendar"} {
 		for _, ending := range []string{"completed", "failed", "interrupted", "uncertain", "cancelled", "skipped", "dispatch_rejected", "restart_dispatching", "restart_requested", "restart_queued", "input_paused"} {
 			t.Run(typ+"/"+ending, func(t *testing.T) {
 				parallelStorageTest(t)
@@ -128,7 +126,7 @@ func TestManualExecutionLifecycleMatrix(t *testing.T) {
 
 func TestManualPendingControlsAndAdmission(t *testing.T) {
 	t.Parallel()
-	for _, typ := range []string{"at", "interval", "calendar", "after_turn"} {
+	for _, typ := range []string{"at", "interval", "calendar"} {
 		for _, op := range []string{"pause", "cancel"} {
 			t.Run(typ+op, func(t *testing.T) {
 				t.Parallel()
@@ -273,7 +271,7 @@ func TestManualPauseResumeDoesNotReplayTrial(t *testing.T) {
 
 func TestManualPermissionRejectionDoesNotPausePlan(t *testing.T) {
 	t.Parallel()
-	for _, typ := range []string{"interval", "calendar", "at", "after_turn"} {
+	for _, typ := range []string{"interval", "calendar", "at"} {
 		h := scopedHarness(t, "ask")
 		tr := schedule.Trigger{Type: typ, DelaySeconds: 3600}
 		due := time.Now().Add(time.Hour)
@@ -308,7 +306,7 @@ func TestManualPermissionRejectionDoesNotPausePlan(t *testing.T) {
 
 func TestManualControlMatrix(t *testing.T) {
 	t.Parallel()
-	for _, typ := range []string{"at", "interval", "calendar", "after_turn"} {
+	for _, typ := range []string{"at", "interval", "calendar"} {
 		for _, started := range []bool{false, true} {
 			for _, control := range []string{"pause", "pause_resume", "cancel"} {
 				t.Run(typ+map[bool]string{false: "pending", true: "started"}[started]+control, func(t *testing.T) {

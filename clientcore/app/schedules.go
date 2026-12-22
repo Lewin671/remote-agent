@@ -257,8 +257,6 @@ func timingKindFromProto(k corev1.ScheduleTimingKind) schedule.TimingKind {
 		return schedule.TimingWeekly
 	case corev1.ScheduleTimingKind_SCHEDULE_TIMING_KIND_INTERVAL:
 		return schedule.TimingInterval
-	case corev1.ScheduleTimingKind_SCHEDULE_TIMING_KIND_AFTER_TURN:
-		return schedule.TimingAfterTurn
 	default:
 		return 0
 	}
@@ -2193,11 +2191,6 @@ func (c *Core) handleScheduleFormUpdateTiming(ctx *sync.StepContext, act *corev1
 	fieldEdited := false
 	if act.Kind != nil {
 		if k := timingKindFromProto(*act.Kind); k != 0 {
-			if k == schedule.TimingAfterTurn {
-				d.AfterTurnUnselected = false
-			} else if d.Kind != k {
-				d.AfterTurnUnselected = false
-			}
 			if k == schedule.TimingOnce && d.Kind != schedule.TimingOnce && d.Date == "" && d.AtMs == 0 {
 				def := schedule.NewTimingDraft(nowMs, d.Zone, bounds)
 				d.Date = def.Date
@@ -2298,22 +2291,6 @@ func (c *Core) handleScheduleFormUpdateTiming(ctx *sync.StepContext, act *corev1
 	form.Timing = d
 
 	if act.Apply {
-		if d.AfterTurnUnselected {
-			form.TimingError = nil
-			form.TimingRevision++
-			if form.Mode == corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_TIMING {
-				effMachineID := form.MachineID
-				if effMachineID == "" {
-					effMachineID = form.Config.MachineID
-				}
-				c.handleScheduleFormClose(&corev1.ScheduleFormBoolAction{FormKey: form.FormKey, Value: true})
-				*effects = append(*effects, navEffect(corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_CLOSE_FORM, effMachineID, form.TaskID, "", "", 0, form.FormKey))
-				return
-			}
-			form.TimingAppliedSeq++
-			c.m.markScheduleDirty(corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_FORM)
-			return
-		}
 		tr, errTxt := d.BuildTrigger(schedule.TimingBuildInput{
 			NowMs:       nowMs,
 			AtMs:        act.AtMs,

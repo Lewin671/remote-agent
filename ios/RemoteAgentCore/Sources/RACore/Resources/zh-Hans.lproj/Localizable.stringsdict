@@ -870,62 +870,6 @@
 			<string>%1$lld 分钟后重置</string>
 		</dict>
 	</dict>
-	<key>schedule_after_current_turn</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>other</key>
-			<string>当前轮结束 %1$lld 秒后</string>
-		</dict>
-	</dict>
-	<key>schedule_after_each_turn</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>other</key>
-			<string>每轮结束 %1$lld 秒后</string>
-		</dict>
-	</dict>
-	<key>schedule_android_large_after_current_turn</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>other</key>
-			<string>当前轮结束 %2$@ 秒后</string>
-		</dict>
-	</dict>
-	<key>schedule_android_large_after_each_turn</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>other</key>
-			<string>每轮结束 %2$@ 秒后</string>
-		</dict>
-	</dict>
 	<key>schedule_android_large_every_days</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

@@ -5783,5 +5783,80 @@
     "path": "internal/transport/direct/senderr.go",
     "literal": "direct UDP sends to local network failed with EHOSTUNREACH; on macOS enable remote-agent in System Settings -> Privacy & Security -> Local Network (系统设置 → 隐私与安全性 → 本地网络)",
     "reason": "Internal daemon slog.Warn diagnostic log for suspected macOS Local Network permission denial; never rendered as client UI copy."
+  },
+  {
+    "path": "internal/daemon/schedules/schedule.go",
+    "literal": "interval requires interval_seconds >= 1",
+    "reason": "Daemon validation error for a task definition from the local command, session MCP or client protocol; English diagnostic, not client UI copy."
+  },
+  {
+    "path": "internal/daemon/schedules/schedule.go",
+    "literal": "trigger type must be at, interval or calendar",
+    "reason": "Daemon validation error for a task definition from the local command, session MCP or client protocol; English diagnostic, not client UI copy."
+  },
+  {
+    "path": "internal/daemon/schedules/security.go",
+    "literal": "MCP recurring tasks require interval_seconds >= 300",
+    "reason": "Daemon validation error for a task definition from the local command, session MCP or client protocol; English diagnostic, not client UI copy."
+  },
+  {
+    "path": "internal/schedule/calendar.go",
+    "literal": "calendar does not accept at, delay or interval",
+    "reason": "Daemon validation error for a task definition from the local command, session MCP or client protocol; English diagnostic, not client UI copy."
+  },
+  {
+    "path": "internal/schedulemcp/input.go",
+    "literal": "calendar",
+    "reason": "Tool error returned to the model through the session MCP, or a local-command validation error; stays English and is never client UI text."
+  },
+  {
+    "path": "internal/schedulemcp/input.go",
+    "literal": "model and effort only apply to a new conversation; this one keeps its own",
+    "reason": "Tool error returned to the model through the session MCP, or a local-command validation error; stays English and is never client UI text."
+  },
+  {
+    "path": "internal/schedulemcp/input.go",
+    "literal": "say when to run: at for once, or time and timezone to repeat",
+    "reason": "Tool error returned to the model through the session MCP, or a local-command validation error; stays English and is never client UI text."
+  },
+  {
+    "path": "internal/schedulemcp/input.go",
+    "literal": "session must be new or current",
+    "reason": "Tool error returned to the model through the session MCP, or a local-command validation error; stays English and is never client UI text."
+  },
+  {
+    "path": "internal/schedulemcp/input.go",
+    "literal": "time requires timezone, an IANA name such as Asia/Shanghai",
+    "reason": "Tool error returned to the model through the session MCP, or a local-command validation error; stays English and is never client UI text."
+  },
+  {
+    "path": "internal/schedulemcp/input.go",
+    "literal": "timezone, weekdays and jitter_minutes need time",
+    "reason": "Tool error returned to the model through the session MCP, or a local-command validation error; stays English and is never client UI text."
+  },
+  {
+    "path": "internal/schedulemcp/input.go",
+    "literal": "timezone, weekdays and jitter_minutes only go with time; at already carries its offset",
+    "reason": "Tool error returned to the model through the session MCP, or a local-command validation error; stays English and is never client UI text."
+  },
+  {
+    "path": "internal/schedulemcp/input.go",
+    "literal": "use either at (once) or time (repeating), not both",
+    "reason": "Tool error returned to the model through the session MCP, or a local-command validation error; stays English and is never client UI text."
+  },
+  {
+    "path": "internal/schedulemcp/server.go",
+    "literal": "Save a message that Remote Agent sends to an agent at a later time: once (at), or every day or chosen weekdays at a local time (time + timezone). It starts a fresh conversation in this project, or continues this one with session=current. Use it only when the work must start at a future time. To hand work to a new session now, do not schedule it: run `\\\"$RA_EXE\\\" session create --agent claude|codex|agy --cwd DIR --title TITLE --prompt -` in the shell with the instructions on stdin. That opens an ordinary conversation in the user's list; always name --agent, since it defaults to codex. Scheduled tasks survive CLI exit and daemon restart, but this computer must be on to run them. New conversations use this session's CLI, directory and exact standard permissions; sessions in plan mode or with custom permissions cannot create tasks. During a scheduled run you cannot create, change or run tasks. Only a successful result means the task was saved; creating the same unfinished task again returns the existing one, so retrying after a connection error is safe. If the user edits, runs or resumes the task from a client or the command line, it becomes theirs and is read-only here.",
+    "reason": "Tool error returned to the model through the session MCP, or a local-command validation error; stays English and is never client UI text."
+  },
+  {
+    "path": "internal/schedulemcp/server.go",
+    "literal": "the changes were saved, but the task was not resumed: %w",
+    "reason": "Tool error returned to the model through the session MCP, or a local-command validation error; stays English and is never client UI text."
+  },
+  {
+    "path": "internal/schedulemcp/server.go",
+    "literal": "the task is now paused, but its other changes were not saved: %w",
+    "reason": "Tool error returned to the model through the session MCP, or a local-command validation error; stays English and is never client UI text."
   }
 ]

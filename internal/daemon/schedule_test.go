@@ -23,6 +23,13 @@ func scheduleHarness(t *testing.T) *harness {
 	}
 	return h
 }
+
+// atTrigger runs once, the given number of seconds from now.
+func atTrigger(seconds int) schedule.Trigger {
+	at := time.Now().UTC().Add(time.Duration(seconds) * time.Second)
+	return schedule.Trigger{Type: "at", At: &at}
+}
+
 func taskSpec(trigger schedule.Trigger) schedule.Spec {
 	return schedule.Spec{Title: "Check", Message: "Check deployment", Trigger: trigger, Target: schedule.Target{Type: "resume_session", Session: "current"}}
 }
@@ -57,31 +64,17 @@ func completeTask(h *harness, run *schedule.Run, at time.Time) {
 		&pb.Event{Time: timestamppb.New(at), TurnId: "scheduled-turn", Kind: &pb.Event_TurnEnded{TurnEnded: &pb.TurnEnded{Outcome: pb.TurnOutcome_TURN_OUTCOME_COMPLETED}}})
 }
 
-func TestScheduleAfterTurnBindsAndWaits(t *testing.T) {
+func TestScheduleAtDispatchesOnceWhenDue(t *testing.T) {
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
-	h.s.emit(&pb.Event{TurnId: "first", Kind: &pb.Event_TurnStarted{TurnStarted: &pb.TurnStarted{}}})
-	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn", DelaySeconds: 30}), "")
-	if task.Status != "waiting_turn" || task.NextRunAt != nil {
-		t.Fatalf("premature timer: %+v", task)
-	}
 	now := time.Now().UTC()
-	h.s.emit(&pb.Event{Time: timestamppb.New(now), TurnId: "other", Kind: &pb.Event_TurnEnded{TurnEnded: &pb.TurnEnded{Outcome: pb.TurnOutcome_TURN_OUTCOME_COMPLETED}}})
-	h.d.tickSchedules(now)
-	if readTask(t, h.d, task.ID).Status != "waiting_turn" {
-		t.Fatal("bound to wrong turn")
-	}
-	h.s.emit(&pb.Event{Time: timestamppb.New(now), TurnId: "first", Kind: &pb.Event_TurnEnded{TurnEnded: &pb.TurnEnded{Outcome: pb.TurnOutcome_TURN_OUTCOME_COMPLETED}}})
-	h.d.tickSchedules(now)
-	task = readTask(t, h.d, task.ID)
-	if task.NextRunAt == nil || !task.NextRunAt.Equal(now.Add(30*time.Second)) {
-		t.Fatalf("timer %+v", task)
-	}
+	at := now.Add(30 * time.Second)
+	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "at", At: &at}), "")
 	h.d.tickSchedules(now.Add(29 * time.Second))
 	if len(h.s.queue.Queue) != 0 {
 		t.Fatal("sent early")
 	}
-	h.d.tickSchedules(now.Add(30 * time.Second))
+	h.d.tickSchedules(at)
 	task = readTask(t, h.d, task.ID)
 	if task.Active == nil || task.Active.Status != "queued" || len(h.s.queue.Queue) != 1 || h.s.queue.Queue[0].Mode != pb.SendMode_SEND_MODE_QUEUE {
 		t.Fatalf("not queued: %+v", task)
@@ -95,7 +88,7 @@ func TestScheduleAfterTurnBindsAndWaits(t *testing.T) {
 func TestScheduleRestartKeepsQueuedExecution(t *testing.T) {
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
-	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "stable-key")
+	task := createTask(t, h, taskSpec(atTrigger(0)), "stable-key")
 	h.d.tickSchedules(time.Now().Add(time.Second))
 	before := readTask(t, h.d, task.ID)
 	if before.Active == nil {
@@ -114,7 +107,7 @@ func TestScheduleRestartKeepsQueuedExecution(t *testing.T) {
 func TestScheduleDispatchCrashNeverRepeats(t *testing.T) {
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
-	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
+	task := createTask(t, h, taskSpec(atTrigger(0)), "")
 	writeRawSchedulesDisk(t, h.d, func(tasks map[string]*schedule.Task) {
 		stored := tasks[task.ID]
 		stored.Status = "dispatching"
@@ -131,29 +124,10 @@ func TestScheduleDispatchCrashNeverRepeats(t *testing.T) {
 	}
 }
 
-func TestScheduleInterruptedAnchorPauses(t *testing.T) {
-	h := scheduleHarness(t)
-	defer h.s.log.Close()
-	h.s.emit(&pb.Event{TurnId: "first", Kind: &pb.Event_TurnStarted{TurnStarted: &pb.TurnStarted{}}})
-	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
-	h.s.emit(&pb.Event{TurnId: "first", Kind: &pb.Event_TurnEnded{TurnEnded: &pb.TurnEnded{Outcome: pb.TurnOutcome_TURN_OUTCOME_ABORTED}}})
-	h.d.tickSchedules(time.Now())
-	if readTask(t, h.d, task.ID).Status != "paused" || len(h.s.queue.Queue) != 0 {
-		t.Fatal("continued interrupted turn")
-	}
-	if _, err := h.d.scheduleCommand(&pb.ScheduleRequest{Operation: "resume", TaskId: task.ID}, originLocal); err != nil {
-		t.Fatal(err)
-	}
-	h.d.tickSchedules(time.Now().Add(time.Second))
-	if readTask(t, h.d, task.ID).Active == nil {
-		t.Fatal("explicit resume did not run")
-	}
-}
-
 func TestScheduleCreationIdempotencyAndConcurrentEdit(t *testing.T) {
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
-	spec := taskSpec(schedule.Trigger{Type: "after_turn", DelaySeconds: 100})
+	spec := taskSpec(atTrigger(100))
 	a := createTask(t, h, spec, "retry")
 	b := createTask(t, h, spec, "retry")
 	if a.ID != b.ID {
@@ -172,25 +146,22 @@ func TestScheduleCreationIdempotencyAndConcurrentEdit(t *testing.T) {
 	}
 }
 
-func TestScheduleRepeatedAfterTurnLimit(t *testing.T) {
+func TestScheduleRecurrenceStopsAtRunLimit(t *testing.T) {
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
-	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn", DelaySeconds: 5, Repeat: true, MaxRuns: 2}), "")
-	at := task.NextRunAt.Add(time.Second)
-	h.d.tickSchedules(at)
-	task = readTask(t, h.d, task.ID)
-	completeTask(h, task.Active, at)
-	h.d.tickSchedules(at)
-	task = readTask(t, h.d, task.ID)
-	if task.Status != "scheduled" || task.NextRunAt == nil || !task.NextRunAt.Equal(at.Add(5*time.Second)) {
-		t.Fatalf("wrong recurrence: %+v", task)
+	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "interval", IntervalSeconds: 5, MaxRuns: 2}), "")
+	for want := range int64(2) {
+		at := *task.NextRunAt
+		h.d.tickSchedules(at)
+		task = readTask(t, h.d, task.ID)
+		completeTask(h, task.Active, at)
+		h.d.tickSchedules(at)
+		task = readTask(t, h.d, task.ID)
+		if task.Dispatches != want+1 {
+			t.Fatalf("dispatches: %+v", task)
+		}
 	}
-	h.d.tickSchedules(at.Add(5 * time.Second))
-	task = readTask(t, h.d, task.ID)
-	completeTask(h, task.Active, at.Add(5*time.Second))
-	h.d.tickSchedules(at.Add(5 * time.Second))
-	task = readTask(t, h.d, task.ID)
-	if task.Status != "completed" || task.Dispatches != 2 || len(task.Runs) != 2 {
+	if task.Status != "completed" || task.Reason != "run_limit_reached" || len(task.Runs) != 2 {
 		t.Fatalf("limit %+v", task)
 	}
 }
@@ -198,7 +169,7 @@ func TestScheduleRepeatedAfterTurnLimit(t *testing.T) {
 func TestScheduleRunCompletionDoesNotMatchEarlierTurn(t *testing.T) {
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
-	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
+	task := createTask(t, h, taskSpec(atTrigger(0)), "")
 	now := time.Now().Add(time.Second)
 	h.d.tickSchedules(now)
 	task = readTask(t, h.d, task.ID)
@@ -270,7 +241,7 @@ func TestScheduleCancelAndPauseDoNotDispatch(t *testing.T) {
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
 	for _, op := range []string{"pause", "cancel"} {
-		task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
+		task := createTask(t, h, taskSpec(atTrigger(0)), "")
 		if _, err := h.d.scheduleCommand(&pb.ScheduleRequest{Operation: op, TaskId: task.ID}, originLocal); err != nil {
 			t.Fatal(err)
 		}
@@ -284,7 +255,7 @@ func TestScheduleCancelAndPauseDoNotDispatch(t *testing.T) {
 func TestScheduleUnconfirmedDoesNotRetry(t *testing.T) {
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
-	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn", Repeat: true}), "")
+	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "interval", IntervalSeconds: 1}), "")
 	now := time.Now().Add(time.Second)
 	h.d.tickSchedules(now)
 	task = readTask(t, h.d, task.ID)
@@ -302,7 +273,7 @@ func TestScheduleUnconfirmedDoesNotRetry(t *testing.T) {
 func TestScheduleLateConfirmationResumesRun(t *testing.T) {
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
-	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn", Repeat: true}), "")
+	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "interval", IntervalSeconds: 1}), "")
 	now := time.Now().Add(time.Second)
 	h.d.tickSchedules(now)
 	run := readTask(t, h.d, task.ID).Active
@@ -328,6 +299,7 @@ func TestScheduleLateConfirmationResumesRun(t *testing.T) {
 	h.d.tickSchedules(now)
 	// The execution is completed, and the repeating task goes on to its
 	// next one.
+	h.d.tickSchedules(now.Add(2 * time.Second))
 	got = readTask(t, h.d, task.ID)
 	if len(got.Runs) != 1 || got.Runs[0].ID != run.ID || got.Runs[0].Status != "completed" || got.Status == "uncertain" || got.Reason != "" {
 		t.Fatalf("not completed %+v", got)
@@ -344,7 +316,7 @@ func TestScheduleLateConfirmationWhilePaused(t *testing.T) {
 	t.Parallel()
 	for _, pauseFirst := range []bool{true, false} {
 		h := scheduleHarness(t)
-		task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
+		task := createTask(t, h, taskSpec(atTrigger(0)), "")
 		now := time.Now().Add(time.Second)
 		h.d.tickSchedules(now)
 		run := readTask(t, h.d, task.ID).Active
@@ -386,7 +358,7 @@ func TestScheduleLateConfirmationWhilePaused(t *testing.T) {
 // its message was reported unconfirmed.
 func unconfirmedTask(t *testing.T, h *harness, now time.Time) (*schedule.Task, *schedule.Run) {
 	t.Helper()
-	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
+	task := createTask(t, h, taskSpec(atTrigger(0)), "")
 	h.d.tickSchedules(now)
 	run := readTask(t, h.d, task.ID).Active
 	h.s.emit(&pb.Event{Kind: &pb.Event_InputState{InputState: &pb.InputState{RequestId: run.RequestID, Status: pb.InputStatus_INPUT_STATUS_UNCONFIRMED}}})
@@ -453,7 +425,7 @@ func TestScheduleLateConfirmationAfterMovingOn(t *testing.T) {
 func TestSchedulePersistenceIsPrivateAndCorruptionStopsLoad(t *testing.T) {
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
-	createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn", DelaySeconds: 10}), "")
+	createTask(t, h, taskSpec(atTrigger(10)), "")
 	path := filepath.Join(h.d.dir, "schedules.json")
 	st, err := os.Stat(path)
 	if err != nil || st.Mode().Perm() != 0o600 {
@@ -479,7 +451,7 @@ func TestScheduleRejectsInvalidSpecs(t *testing.T) {
 			t.Fatalf("accepted %s", raw)
 		}
 	}
-	b, _ := json.Marshal(taskSpec(schedule.Trigger{Type: "after_turn"}))
+	b, _ := json.Marshal(taskSpec(atTrigger(0)))
 	req := connect.NewRequest(&pb.ScheduleRequest{Operation: "create", SessionId: h.s.meta.ID, SpecJson: b})
 	_, err := (&handler{d: h.d}).Schedule(context.Background(), req)
 	if err != nil {
@@ -495,7 +467,7 @@ func TestScheduleRejectsInvalidSpecs(t *testing.T) {
 func TestSchedulePausedInputDoesNotResurrectCancelledTask(t *testing.T) {
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
-	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn", Repeat: true}), "")
+	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "interval", IntervalSeconds: 1}), "")
 	now := time.Now().Add(time.Second)
 	h.d.tickSchedules(now)
 	task = readTask(t, h.d, task.ID)
@@ -515,7 +487,7 @@ func TestSchedulePausedInputDoesNotResurrectCancelledTask(t *testing.T) {
 func TestScheduleInputPauseAndResumeAreTracked(t *testing.T) {
 	h := scheduleHarness(t)
 	defer h.s.log.Close()
-	task := createTask(t, h, taskSpec(schedule.Trigger{Type: "after_turn"}), "")
+	task := createTask(t, h, taskSpec(atTrigger(0)), "")
 	now := time.Now().Add(time.Second)
 	h.d.tickSchedules(now)
 	task = readTask(t, h.d, task.ID)

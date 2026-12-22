@@ -286,8 +286,6 @@ func mapTimingKindProto(k schedule.TimingKind) corev1.ScheduleTimingKind {
 		return corev1.ScheduleTimingKind_SCHEDULE_TIMING_KIND_WEEKLY
 	case schedule.TimingInterval:
 		return corev1.ScheduleTimingKind_SCHEDULE_TIMING_KIND_INTERVAL
-	case schedule.TimingAfterTurn:
-		return corev1.ScheduleTimingKind_SCHEDULE_TIMING_KIND_AFTER_TURN
 	default:
 		return corev1.ScheduleTimingKind_SCHEDULE_TIMING_KIND_UNSPECIFIED
 	}
@@ -1306,12 +1304,7 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 
 func buildTimingDraftView(form *ScheduleFormState, editable, busy bool) *corev1.ScheduleTimingDraftView {
 	d := form.Timing
-	var afterHint, intervalHint *corev1.Text
-	if d.AfterTurnUnselected && d.Original != nil {
-		afterHint = text.Msg(text.KeyScheduleAndroidCurrentlyValue1FinishingDirectlyPreservesTheOriginalRuleChooseA,
-			text.ArgText("value1", schedule.FrequencyText(*d.Original, schedule.CalendarBounds{})),
-		)
-	}
+	var intervalHint *corev1.Text
 	if d.Kind == schedule.TimingInterval {
 		intervalHint = text.Msg(text.KeyScheduleTheFirstRunIsAfterAFullIntervalTo)
 	}
@@ -1319,7 +1312,7 @@ func buildTimingDraftView(form *ScheduleFormState, editable, busy bool) *corev1.
 	for _, wd := range d.Weekdays {
 		weekdays = append(weekdays, int32(wd))
 	}
-	doneEnabled := editable && (d.AfterTurnUnselected || d.Kind != schedule.TimingWeekly || len(d.Weekdays) > 0)
+	doneEnabled := editable && (d.Kind != schedule.TimingWeekly || len(d.Weekdays) > 0)
 	isEditTiming := form.Mode == corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_TIMING
 	doneLabel := text.Msg(text.KeyCommonDone)
 	if isEditTiming && busy {
@@ -1353,37 +1346,35 @@ func buildTimingDraftView(form *ScheduleFormState, editable, busy bool) *corev1.
 	}
 	untilDefaultTime, untilDefaultSec := d.DefaultUntilWall()
 	return &corev1.ScheduleTimingDraftView{
-		Kind:                mapTimingKindProto(d.Kind),
-		AfterTurnUnselected: d.AfterTurnUnselected,
-		AfterTurnHint:       afterHint,
-		Date:                d.Date,
-		Time:                d.Time,
-		Zone:                d.Zone,
-		Workdays:            d.Workdays,
-		Weekdays:            weekdays,
-		Interval:            d.Interval,
-		Unit:                mapIntervalUnitProto(d.Unit),
-		End:                 mapTimingEndProto(d.End),
-		Count:               d.Count,
-		UntilDate:           d.UntilDate,
-		UntilMs:             d.UntilMs,
-		ShowIntervalHint:    d.Kind == schedule.TimingInterval,
-		IntervalHint:        intervalHint,
-		TimingError:         form.TimingError,
-		TimingDoneEnabled:   doneEnabled,
-		ShowJitter:          showJitter,
-		JitterOptions:       jitterOptions,
-		JitterLabel:         jitterLabel,
-		JitterHint:          jitterHint,
-		AtMs:                d.AtMs,
-		TimingRevision:      form.TimingRevision,
-		ShowTimezone:        d.NeedsZone(),
-		Dirty:               !d.EqualDraft(form.TimingBaseline),
-		ShowMutation:        isEditTiming,
-		DoneLabel:           doneLabel,
-		AppliedSeq:          form.TimingAppliedSeq,
-		UntilDefaultTime:    untilDefaultTime,
-		UntilDefaultSecond:  untilDefaultSec,
+		Kind:               mapTimingKindProto(d.Kind),
+		Date:               d.Date,
+		Time:               d.Time,
+		Zone:               d.Zone,
+		Workdays:           d.Workdays,
+		Weekdays:           weekdays,
+		Interval:           d.Interval,
+		Unit:               mapIntervalUnitProto(d.Unit),
+		End:                mapTimingEndProto(d.End),
+		Count:              d.Count,
+		UntilDate:          d.UntilDate,
+		UntilMs:            d.UntilMs,
+		ShowIntervalHint:   d.Kind == schedule.TimingInterval,
+		IntervalHint:       intervalHint,
+		TimingError:        form.TimingError,
+		TimingDoneEnabled:  doneEnabled,
+		ShowJitter:         showJitter,
+		JitterOptions:      jitterOptions,
+		JitterLabel:        jitterLabel,
+		JitterHint:         jitterHint,
+		AtMs:               d.AtMs,
+		TimingRevision:     form.TimingRevision,
+		ShowTimezone:       d.NeedsZone(),
+		Dirty:              !d.EqualDraft(form.TimingBaseline),
+		ShowMutation:       isEditTiming,
+		DoneLabel:          doneLabel,
+		AppliedSeq:         form.TimingAppliedSeq,
+		UntilDefaultTime:   untilDefaultTime,
+		UntilDefaultSecond: untilDefaultSec,
 	}
 }
 

@@ -46,18 +46,6 @@ func TestReasonTextMappings(t *testing.T) {
 			wantFull:    text.KeyScheduleNoUpcomingCalendarOccurrence,
 		},
 		{
-			name:        "source_turn_interrupted",
-			reason:      "source_turn_interrupted",
-			wantCompact: text.KeyScheduleSourceTurnInterrupted,
-			wantFull:    text.KeyScheduleSourceTurnInterrupted,
-		},
-		{
-			name:        "source_exited_before_turn_end",
-			reason:      "source_exited_before_turn_end",
-			wantCompact: text.KeyScheduleSourceExitedBeforeTurnEnd,
-			wantFull:    text.KeyScheduleSourceExitedBeforeTurnEnd,
-		},
-		{
 			name:        "could_not_start_session_exact",
 			reason:      "could_not_start_session",
 			wantCompact: text.KeyScheduleCouldNotStartSessionCompact,

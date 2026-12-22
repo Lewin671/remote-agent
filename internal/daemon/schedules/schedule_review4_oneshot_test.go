@@ -12,7 +12,7 @@ import (
 
 func TestFailedOneShotResumeRequiresExplicitRetry(t *testing.T) {
 	t.Parallel()
-	for _, typ := range []string{"at", "after_turn"} {
+	for _, typ := range []string{"at"} {
 		t.Run(typ, func(t *testing.T) {
 			h := scheduleHarness(t)
 			defer h.s.log.Close()
@@ -58,7 +58,7 @@ func TestFailedOneShotResumeRequiresExplicitRetry(t *testing.T) {
 }
 
 func TestOneShotPendingBeforeFailureIsNotExplicitRetry(t *testing.T) {
-	for _, typ := range []string{"at", "after_turn"} {
+	for _, typ := range []string{"at"} {
 		h := scheduleHarness(t)
 		now := time.Now()
 		tr := schedule.Trigger{Type: typ}
@@ -79,7 +79,7 @@ func TestOneShotPendingBeforeFailureIsNotExplicitRetry(t *testing.T) {
 }
 
 func TestFailedRecurringRunStillRequiresResume(t *testing.T) {
-	for _, tr := range []schedule.Trigger{{Type: "interval", IntervalSeconds: 3600}, {Type: "calendar", Time: "23:59", Timezone: "UTC"}, {Type: "after_turn", Repeat: true, DelaySeconds: 60}} {
+	for _, tr := range []schedule.Trigger{{Type: "interval", IntervalSeconds: 3600}, {Type: "calendar", Time: "23:59", Timezone: "UTC"}} {
 		h := scheduleHarness(t)
 		task := createTask(t, h, taskSpec(tr), "")
 		h.d.scheduleTasksMap()[task.ID].Status = "failed"

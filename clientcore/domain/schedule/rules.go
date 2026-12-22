@@ -60,13 +60,9 @@ func InboxGroupOf(t *Task, hasNew bool) InboxGroup {
 	return InboxRecent
 }
 
-// OneShot reports whether t executes only once (type "at", or non-repeating "after_turn").
+// OneShot reports whether t executes only once.
 func OneShot(t *Task) bool {
-	if t == nil {
-		return false
-	}
-	tr := t.Spec.Trigger
-	return tr.Type == "at" || (tr.Type == "after_turn" && !tr.Repeat)
+	return t != nil && t.Spec.Trigger.Type == "at"
 }
 
 // FailedOnce reports whether t is a failed one-shot task (recovers via explicit retry run rather than resume).
@@ -80,8 +76,7 @@ func TargetMissing(t *Task) bool {
 		return false
 	}
 	return t.Reason == "execution_session_missing" ||
-		t.Reason == "execution_session_exited" ||
-		t.Reason == "source_session_missing"
+		t.Reason == "execution_session_exited"
 }
 
 // IsStoppedRun reports whether a run status is terminal-abnormal or skipped.

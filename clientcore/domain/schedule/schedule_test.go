@@ -218,7 +218,7 @@ func TestRunGroupsAndQuietSpans(t *testing.T) {
 	}
 }
 
-func TestTimingDraftValidationAndAfterTurn(t *testing.T) {
+func TestTimingDraftValidation(t *testing.T) {
 	b := testBounds()
 	nowMs := b.Cal.NowMs
 
@@ -238,19 +238,6 @@ func TestTimingDraftValidationAndAfterTurn(t *testing.T) {
 	badInt.Interval = "999999999999999"
 	if _, errTxt := badInt.BuildTrigger(TimingBuildInput{NowMs: nowMs}); errTxt == nil || errTxt.GetKey() != text.KeyScheduleIosEnterAValidInterval {
 		t.Fatalf("expected overflow error, got %v (max/day=%d)", errTxt, int64(math.MaxInt64/86400))
-	}
-
-	// After-turn preserves original when untouched
-	orig := Trigger{Type: "after_turn", DelaySeconds: 30, Repeat: true}
-	atDraft := TimingDraftFromTrigger(orig, nowMs, "UTC", b)
-	if !atDraft.AfterTurnUnselected {
-		t.Fatalf("expected AfterTurnUnselected = true")
-	}
-	atDraft.End = EndCount
-	atDraft.Count = "3"
-	gotAT, errTxt := atDraft.BuildTrigger(TimingBuildInput{NowMs: nowMs})
-	if errTxt != nil || gotAT.Type != "after_turn" || gotAT.DelaySeconds != 30 || !gotAT.Repeat || gotAT.MaxRuns != 3 {
-		t.Fatalf("BuildTrigger after_turn = (%+v, %v)", gotAT, errTxt)
 	}
 
 	// Editing a jittered calendar task keeps its value, offers it among sorted options,
@@ -402,7 +389,6 @@ func TestJSONCodec(t *testing.T) {
 			MaxRuns:         5,
 			DelaySeconds:    10,
 			IntervalSeconds: 60,
-			Repeat:          true,
 		},
 		Target: Target{
 			Type:   "new_session",
@@ -834,7 +820,6 @@ func TestShellDelegatedTimingResolutionInZoneAndDST(t *testing.T) {
 			{"daily_never", TimingDraft{Kind: TimingDaily, End: EndNever, UntilDate: "2027-03-14"}, "", 0},
 			{"daily_count", TimingDraft{Kind: TimingDaily, End: EndCount, UntilDate: "2027-03-14"}, "", 0},
 			{"once_ignores_end_date", TimingDraft{Kind: TimingOnce, End: EndDate, UntilDate: "2027-03-14"}, "", 0},
-			{"after_turn_unselected", TimingDraft{Kind: TimingDaily, AfterTurnUnselected: true, End: EndDate, UntilDate: "2027-03-14"}, "", 0},
 		}
 		for _, tc := range cases {
 			gotTime, gotSec := tc.draft.DefaultUntilWall()
@@ -941,19 +926,6 @@ func TestTimingDraftEqualDraftIgnoresHiddenFields(t *testing.T) {
 				b.Count = "3"
 				b.UntilDate = "2028-01-01"
 				b.JitterMinutes = 30
-			},
-			wantEqual: true,
-		},
-		{
-			name: "after_turn_unselected_ignores_all_hidden_fields",
-			setup: func(a, b *TimingDraft) {
-				a.Kind, b.Kind = TimingAfterTurn, TimingAfterTurn
-				a.AfterTurnUnselected, b.AfterTurnUnselected = true, true
-				b.Date = "2028-03-03"
-				b.Time = "12:34"
-				b.Zone = "UTC"
-				b.Weekdays = []int{1, 2, 3, 4}
-				b.Interval = "99"
 			},
 			wantEqual: true,
 		},

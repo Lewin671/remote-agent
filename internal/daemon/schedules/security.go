@@ -13,7 +13,9 @@ import (
 // ErrModeObservationUnavailable indicates a native CLI has no fresh mode observation yet.
 var ErrModeObservationUnavailable = errors.New("fresh native mode observation is not available yet")
 
-var ErrMCPMinimumInterval = errors.New("MCP recurring tasks require interval_seconds >= 300 or repeat delay_seconds >= 60")
+var ErrMCPMinimumInterval = errors.New("MCP recurring tasks require interval_seconds >= 300")
+
+const mcpMinimumIntervalSeconds = 300
 
 func mcpScheduleDenied() error {
 	return outcome.FinalError(connect.NewError(connect.CodePermissionDenied, errors.New("MCP scheduling is limited to this session's own tasks, project, CLI and exact standard permissions; use the user CLI or remote client for other targets")))
@@ -29,11 +31,8 @@ func restrictMCPTaskWithSnapshot(t *schedule.Task, source *SessionSnapshot, free
 	if source == nil {
 		return mcpScheduleDenied()
 	}
-	{
-		tr := t.Spec.Trigger
-		if tr.Type == "interval" && tr.IntervalSeconds < 300 || tr.Type == "after_turn" && tr.Repeat && tr.DelaySeconds < 60 {
-			return outcome.FinalError(connect.NewError(connect.CodePermissionDenied, ErrMCPMinimumInterval))
-		}
+	if tr := t.Spec.Trigger; tr.Type == "interval" && tr.IntervalSeconds < mcpMinimumIntervalSeconds {
+		return outcome.FinalError(connect.NewError(connect.CodePermissionDenied, ErrMCPMinimumInterval))
 	}
 	if source.ObservationStale {
 		return outcome.FinalError(connect.NewError(connect.CodeUnavailable, ErrModeObservationUnavailable))

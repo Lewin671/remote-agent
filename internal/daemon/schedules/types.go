@@ -38,11 +38,6 @@ type SessionSnapshot struct {
 	CreationRunID  string
 	HumanSeq       uint64
 	LastSeq        uint64
-
-	AnchorSeq     uint64
-	AnchorTurn    string
-	AnchorRunning bool
-	AnchorErr     error
 }
 
 // SessionTickQuery asks Sessions for a snapshot and optional event slice strictly after ScanAfter.
@@ -114,7 +109,7 @@ type Sessions interface {
 	MarkMCPReady(exactSessionID string) error
 	RefreshSession(ctx context.Context, exactSessionID string, backgroundOnly bool, now time.Time) error
 	AdmitSession(operation, sessionID string, exact bool) (snap *SessionSnapshot, valid func() bool, err error)
-	PinSession(sessionID string, exact, scanAnchor bool) (*SessionSnapshot, func(), error)
+	PinSession(sessionID string, exact bool) (*SessionSnapshot, func(), error)
 	InspectSessions(queries map[string]SessionTickQuery) map[string]SessionTickState
 	AppendUserNotification(spec UserNotificationSpec) (retry bool, err error)
 	EnsureFinishNotification(spec FinishNotificationSpec) FinishNotificationOutcome

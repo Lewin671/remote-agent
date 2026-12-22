@@ -12,7 +12,7 @@ public interface ScheduleRequestOrBuilder extends
 
   /**
    * <pre>
-   * create, list, get, update, pause, resume, cancel, run.
+   * create, list (task_id narrows it), get, update, pause, resume, cancel, run.
    * notify_user is a bound local-MCP operation only.
    * </pre>
    *
@@ -22,7 +22,7 @@ public interface ScheduleRequestOrBuilder extends
   java.lang.String getOperation();
   /**
    * <pre>
-   * create, list, get, update, pause, resume, cancel, run.
+   * create, list (task_id narrows it), get, update, pause, resume, cancel, run.
    * notify_user is a bound local-MCP operation only.
    * </pre>
    *
@@ -46,7 +46,7 @@ public interface ScheduleRequestOrBuilder extends
 
   /**
    * <pre>
-   * Context for resolving "current" and after_turn; empty for machine callers.
+   * Context for resolving "current"; empty for machine callers.
    * </pre>
    *
    * <code>string session_id = 3 [json_name = "sessionId"];</code>
@@ -55,7 +55,7 @@ public interface ScheduleRequestOrBuilder extends
   java.lang.String getSessionId();
   /**
    * <pre>
-   * Context for resolving "current" and after_turn; empty for machine callers.
+   * Context for resolving "current"; empty for machine callers.
    * </pre>
    *
    * <code>string session_id = 3 [json_name = "sessionId"];</code>
@@ -104,4 +104,14 @@ public interface ScheduleRequestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getRequestIdBytes();
+
+  /**
+   * <pre>
+   * update only: pauses the task in the same save, so it cannot run in between.
+   * </pre>
+   *
+   * <code>bool pause = 7 [json_name = "pause"];</code>
+   * @return The pause.
+   */
+  boolean getPause();
 }

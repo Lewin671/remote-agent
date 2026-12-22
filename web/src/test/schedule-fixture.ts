@@ -1,5 +1,5 @@
 export interface ScheduleTriggerJson {
-  type: "calendar" | "interval" | "at" | "after_turn";
+  type: "calendar" | "interval" | "at";
   time?: string;
   timezone?: string;
   weekdays?: number[];
