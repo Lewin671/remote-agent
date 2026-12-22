@@ -47,8 +47,7 @@ func (m *publishMachine) PutMachine(context.Context, *connect.Request[pb.PutMach
 
 // The published marker is the durable trigger for a republish: after a crash
 // between installing a recovery state and re-sealing metadata, the marker is
-// still old and the next start republishes. An ordinary epoch change (a
-// renewal or a membership add/remove) must not republish everything.
+// still old and the next start republishes.
 func TestEnsurePublishedAfterRecoveryMarker(t *testing.T) {
 	t.Setenv("REMOTE_AGENT_HOME", t.TempDir())
 	backend := publishBackend{}
@@ -79,7 +78,8 @@ func TestEnsurePublishedAfterRecoveryMarker(t *testing.T) {
 	if service.puts != 1 {
 		t.Fatalf("unchanged marker republished: %d", service.puts)
 	}
-	// Every content epoch must have its own current checkpoint.
+	// At the previous epoch this machine was not a member yet: what an earlier
+	// identity published does not count.
 	if err := writePublishedEpoch(head.Core.Epoch - 1); err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +87,7 @@ func TestEnsurePublishedAfterRecoveryMarker(t *testing.T) {
 		t.Fatal(err)
 	}
 	if service.puts != 2 {
-		t.Fatalf("content epoch did not republish: %d", service.puts)
+		t.Fatalf("new identity did not republish: %d", service.puts)
 	}
 
 	// Install a recovery transition; now the marker must trigger a republish.

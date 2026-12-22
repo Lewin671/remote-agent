@@ -10,8 +10,8 @@ import (
 )
 
 // currentCheckpoint writes the owning machine's durable current session state
-// before publication. Every content epoch republishes this same bootstrap path;
-// no readable event prefix or recovery-specific side effect is required.
+// before publication. A joining or recovered client bootstraps from it; no
+// readable event prefix or recovery-specific side effect is required.
 func (c *conn) currentCheckpoint(ctx context.Context, id string, info *pb.Session) ([]byte, error) {
 	var snapshot *pb.LiveSnapshot
 	if owner, ok := c.r.backend.(interface {

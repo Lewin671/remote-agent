@@ -121,6 +121,9 @@ func (d *dispatcher) close() {
 func sameAccount(a, b *Account) bool {
 	return a.Server == b.Server && a.DeviceID == b.DeviceID && bytes.Equal(a.DeviceSeed, b.DeviceSeed) && a.Security != nil && b.Security != nil && a.Security.Pin == b.Security.Pin && bytes.Equal(a.Security.XPrivate, b.Security.XPrivate)
 }
+
+// checkpointLoop finishes, beside the session sync, what publishLoop's short
+// first attempt could not republish.
 func (c *conn) checkpointLoop(ctx context.Context) {
 	ticker := time.NewTicker(60 * time.Second)
 	defer ticker.Stop()
@@ -156,6 +159,9 @@ func (d *dispatcher) ready() {
 
 var errPublicationRefresh = errors.New("publication refresh")
 
+// publishHoldBudget bounds how long a republish may hold back new events.
+const publishHoldBudget = 10 * time.Second
+
 func (c *conn) publishLoop(ctx context.Context) {
 	r := c.r
 	timing := r.retryTime()
@@ -163,7 +169,7 @@ func (c *conn) publishLoop(ctx context.Context) {
 	var checkpointWarn, publishWarn warningGate
 	c.onSyncReady = backoff.reset
 	for ctx.Err() == nil {
-		attempt, cancel := context.WithTimeout(ctx, 60*time.Second)
+		attempt, cancel := context.WithTimeout(ctx, publishHoldBudget)
 		err := c.ensurePublished(attempt)
 		cancel()
 		if err != nil && ctx.Err() == nil && checkpointWarn.allow(timing.now()) {

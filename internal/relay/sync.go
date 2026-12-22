@@ -163,6 +163,7 @@ func (c *conn) syncLoop(ctx context.Context, sentMeta *pb.MachineMeta) error {
 				delete(slots, id)
 				delete(blocked, id)
 				delete(heads, id)
+				c.metaLocks.Delete(id)
 				c.r.forgetSession(id)
 			}
 		}
@@ -186,6 +187,9 @@ func (c *conn) syncLoop(ctx context.Context, sentMeta *pb.MachineMeta) error {
 			if err != nil {
 				state.failure.fail(id, "metadata", now, c.r.syncRetryBase)
 				continue
+			}
+			if state.synced {
+				state.meta = c.r.lastSentMeta(id, state.meta)
 			}
 			changed := !state.synced || info.LastSeq > state.after || !proto.Equal(syncMeta(info), state.meta)
 			if state.synced && !changed && !c.r.hasOwedNotify(id) {
@@ -262,7 +266,7 @@ func (c *conn) syncLoop(ctx context.Context, sentMeta *pb.MachineMeta) error {
 				continue
 			}
 			state.synced, state.onServer, state.completed = true, true, true
-			state.after, state.meta = result.after, syncMeta(result.info)
+			state.after, state.meta = result.after, c.r.lastSentMeta(result.id, syncMeta(result.info))
 			state.nextCheck = time.Now().Add(c.r.syncInterval)
 			// Re-read completed snapshots before sleeping: an event or
 			// metadata edit which landed while the worker was in flight must
@@ -332,11 +336,15 @@ func (c *conn) syncSession(ctx context.Context, id string, head *pb.SessionHead,
 	defer release()
 	floor := head.GetMetaRevision()
 	put := func() (*pb.Session, error) {
+		defer c.lockSessionMeta(id)()
 		info, err := c.r.backend.SessionInfo(id)
 		if err != nil {
 			return nil, localSyncError("metadata", err)
 		}
 		meta := syncMeta(info)
+		if sent != nil {
+			sent = c.r.lastSentMeta(id, sent)
+		}
 		if sent == nil || !proto.Equal(meta, sent) {
 			rev, err := c.putSession(ctx, id, key, info, floor)
 			if err != nil {
@@ -537,6 +545,17 @@ func (c *conn) sendNotifications(ctx context.Context, id string, info *pb.Sessio
 		}
 	}
 	return boundedOwed(owed), nil
+}
+
+// lastSentMeta returns the metadata last sent for a session. A republish may
+// have sent something newer than known, what the caller sent itself.
+func (r *Relay) lastSentMeta(id string, known *pb.Session) *pb.Session {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if last := r.sentMeta[id]; last != nil {
+		return last
+	}
+	return known
 }
 
 // sentMeta returns the metadata the server is known to hold for a

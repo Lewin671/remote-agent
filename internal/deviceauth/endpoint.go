@@ -1122,16 +1122,31 @@ func (e *Endpoint) VerifiedStates() []devicesec.State {
 
 func (e *Endpoint) Floor() uint64 { e.mu.Lock(); defer e.mu.Unlock(); return e.data.Floor }
 
-// LastRecoveryEpoch is the newest state installed through a recovery
-// statement, or 0 when the chain has none.
-func (e *Endpoint) LastRecoveryEpoch() uint64 {
+// ContentStillReadable reports whether what this device sealed at a content
+// epoch needs no re-sealing: every current member can walk PrevSecret back to
+// that epoch (a recovery breaks the walk), and this device had its current
+// identity then and still has it.
+func (e *Endpoint) ContentStillReadable(contentEpoch uint64) bool {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	var last uint64
-	for epoch := range e.data.Recovery {
-		last = max(last, epoch)
+	d := e.data
+	if !d.Member {
+		return false
 	}
-	return last
+	for ep := d.HeadEpoch; ep >= 1; ep-- {
+		s, ok := d.States[ep]
+		if !ok || s.Core.ContentEpoch < contentEpoch {
+			return false
+		}
+		if s.Core.ContentEpoch == contentEpoch {
+			_, member := s.Core.Member(d.MemberID)
+			return member
+		}
+		if prev, ok := d.States[ep-1]; !ok || prev.Core.ContentEpoch != s.Core.ContentEpoch && len(s.PrevSecret) == 0 {
+			return false
+		}
+	}
+	return false
 }
 func (e *Endpoint) HeadEpoch() uint64 { e.mu.Lock(); defer e.mu.Unlock(); return e.data.HeadEpoch }
 func (e *Endpoint) Removed() bool     { e.mu.Lock(); defer e.mu.Unlock(); return !e.data.Member }

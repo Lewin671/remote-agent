@@ -1,14 +1,17 @@
 package relay
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"net"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -268,22 +271,22 @@ type conn struct {
 	diskAlertNow  func() time.Time
 	nextDiskAlert time.Time // publisher syncLoop owns the volatile retry deadline
 
-	lifetime            context.Context // stream lifetime, independent of one command deadline
-	writes              connectionWrites
-	security            *securitySession
-	r                   *Relay
-	acct                *Account
-	machine             remoteagentv1connect.MachineServiceClient
-	publishMu           sync.Mutex
-	checkpointPending   atomic.Bool
-	checkpointMu        sync.Mutex
-	dirtyCheckpoints    map[string]bool
-	publishedEpoch      uint64
-	publishedInProgress bool
-	publishedMachine    *pb.MachineMeta
-	publishedSessions   map[string]*pb.Session
-	publishNow          chan struct{}
-	onSyncReady         func()
+	lifetime          context.Context // stream lifetime, independent of one command deadline
+	writes            connectionWrites
+	security          *securitySession
+	r                 *Relay
+	acct              *Account
+	machine           remoteagentv1connect.MachineServiceClient
+	publishMu         sync.Mutex
+	checkpointPending atomic.Bool
+	checkpointMu      sync.Mutex
+	dirtyCheckpoints  map[string]bool
+	publishedEpoch    uint64
+	publishedMachine  *pb.MachineMeta
+	publishedSessions map[string]*pb.Session
+	metaLocks         sync.Map // session ID to *sync.Mutex, see lockSessionMeta
+	publishNow        chan struct{}
+	onSyncReady       func()
 }
 
 func (c *conn) markCheckpointDirty(id string) {
@@ -406,13 +409,15 @@ func revision() uint64 {
 	return lastRev
 }
 
-// publishCurrentCheckpoint re-seals current machine and session metadata under
-// the new content key after a recovery boundary. Old events and images are
-// never re-encrypted: the new phone must not receive old plaintext. The
-// published content epoch is written last, so a crash before it makes the
-// next sync retry the whole republish. Each session uses an independent
-// timeout and converged unchanged sessions are skipped on subsequent retries.
-func (c *conn) publishCurrentCheckpoint(ctx context.Context, startedEpoch uint64, markerMatches bool) (retErr error) {
+// publishCurrentCheckpoint re-seals current session metadata. With all set
+// (first publication, a recovery boundary or a new machine identity) that is
+// the machine and every session; otherwise only sessions whose checkpoint is
+// pending. Old events and images are never re-encrypted: the new phone must not
+// receive old plaintext. The published content epoch is written last, so a
+// crash before it makes the next sync retry the whole republish. Each session
+// uses an independent timeout and converged unchanged sessions are skipped on
+// subsequent retries.
+func (c *conn) publishCurrentCheckpoint(ctx context.Context, startedEpoch uint64, all bool) (retErr error) {
 	// A full pass is also the retry of checkpoints that failed during ordinary
 	// session sync. Individual writers only set this flag; they never clear it.
 	c.r.syncTrack.setPublishActive(true)
@@ -423,28 +428,25 @@ func (c *conn) publishCurrentCheckpoint(ctx context.Context, startedEpoch uint64
 			c.checkpointPending.Store(true)
 		}
 	}()
-	if !c.publishedInProgress || c.publishedEpoch != startedEpoch {
-		if !markerMatches || c.publishedEpoch != startedEpoch {
+	opTimeout := c.r.sessionPublishTimeout()
+	if all {
+		// An unfinished pass resumes unless what it already sent became
+		// unreadable since it started.
+		if c.publishedSessions == nil || !c.security.endpoint.ContentStillReadable(c.publishedEpoch) {
 			c.publishedMachine = nil
 			c.publishedSessions = map[string]*pb.Session{}
+			c.publishedEpoch = startedEpoch
 		}
-		c.publishedEpoch = startedEpoch
-		c.publishedInProgress = true
-	}
-	if c.publishedSessions == nil {
-		c.publishedSessions = map[string]*pb.Session{}
-	}
-
-	opTimeout := c.r.sessionPublishTimeout()
-	machineMeta := c.machineMeta()
-	if c.publishedMachine == nil || !proto.Equal(c.publishedMachine, machineMeta) {
-		mctx, mcancel := c.r.withPublishTimeout(ctx, opTimeout)
-		err := c.putMachine(mctx, machineMeta)
-		mcancel()
-		if err != nil {
-			return err
+		machineMeta := c.machineMeta()
+		if c.publishedMachine == nil || !proto.Equal(c.publishedMachine, machineMeta) {
+			mctx, mcancel := c.r.withPublishTimeout(ctx, opTimeout)
+			err := c.putMachine(mctx, machineMeta)
+			mcancel()
+			if err != nil {
+				return err
+			}
+			c.publishedMachine = proto.CloneOf(machineMeta)
 		}
-		c.publishedMachine = proto.CloneOf(machineMeta)
 	}
 
 	ids := c.r.backend.SessionIDs()
@@ -467,9 +469,8 @@ func (c *conn) publishCurrentCheckpoint(ctx context.Context, startedEpoch uint64
 	c.checkpointMu.Unlock()
 
 	type pendingSession struct {
-		id      string
-		info    *pb.Session
-		curMeta *pb.Session
+		id    string
+		order int64
 	}
 	var pending []pendingSession
 	var firstErr error
@@ -477,6 +478,9 @@ func (c *conn) publishCurrentCheckpoint(ctx context.Context, startedEpoch uint64
 	deferred := 0
 	published := 0
 	for _, id := range ids {
+		if !all && !c.isCheckpointDirty(id) {
+			continue
+		}
 		info, err := c.r.backend.SessionInfo(id)
 		if err != nil {
 			failed++
@@ -485,14 +489,19 @@ func (c *conn) publishCurrentCheckpoint(ctx context.Context, startedEpoch uint64
 			}
 			continue
 		}
-		curMeta := syncMeta(info)
 		if !c.isCheckpointDirty(id) {
-			if prev, ok := c.publishedSessions[id]; ok && proto.Equal(prev, curMeta) {
+			if prev, ok := c.publishedSessions[id]; ok && proto.Equal(prev, syncMeta(info)) {
 				continue
 			}
 		}
-		pending = append(pending, pendingSession{id: id, info: info, curMeta: curMeta})
+		pending = append(pending, pendingSession{id: id, order: publishOrder(info)})
 	}
+
+	// A full pass can take minutes: running sessions go first, then the most
+	// recently ended.
+	slices.SortStableFunc(pending, func(a, b pendingSession) int {
+		return cmp.Compare(b.order, a.order)
+	})
 
 	if len(pending) > 0 {
 		lctx, lcancel := c.r.withPublishTimeout(ctx, opTimeout)
@@ -514,23 +523,32 @@ func (c *conn) publishCurrentCheckpoint(ctx context.Context, startedEpoch uint64
 				break
 			}
 			floor := floors[p.id]
-			wasDirty := c.isCheckpointDirty(p.id)
 			key, err := c.sessionKey(p.id, true)
 			if err != nil {
 				delete(c.publishedSessions, p.id)
-				if wasDirty {
-					c.markCheckpointDirty(p.id)
-				}
 				failed++
 				if firstErr == nil {
 					firstErr = err
 				}
 				continue
 			}
-			c.clearCheckpointDirty(p.id)
-			sctx, scancel := c.r.withPublishTimeout(ctx, opTimeout)
-			rev, err := c.putSession(sctx, p.id, key, p.info, floor)
-			scancel()
+			unlock := c.lockSessionMeta(p.id)
+			wasDirty := c.isCheckpointDirty(p.id)
+			// The session may have changed, and synced, since this pass began.
+			info, err := c.r.backend.SessionInfo(p.id)
+			var curMeta *pb.Session
+			if err == nil {
+				curMeta = syncMeta(info)
+				c.clearCheckpointDirty(p.id)
+				var rev uint64
+				sctx, scancel := c.r.withPublishTimeout(ctx, opTimeout)
+				rev, err = c.putSession(sctx, p.id, key, info, floor)
+				scancel()
+				if err == nil {
+					c.noteSentMeta(p.id, key, curMeta, rev)
+				}
+			}
+			unlock()
 			if err != nil {
 				delete(c.publishedSessions, p.id)
 				if wasDirty {
@@ -542,7 +560,6 @@ func (c *conn) publishCurrentCheckpoint(ctx context.Context, startedEpoch uint64
 				}
 				continue
 			}
-			c.noteSentMeta(p.id, key, p.curMeta, rev)
 			if c.isCheckpointDirty(p.id) {
 				delete(c.publishedSessions, p.id)
 				failed++
@@ -551,7 +568,9 @@ func (c *conn) publishCurrentCheckpoint(ctx context.Context, startedEpoch uint64
 				}
 				continue
 			}
-			c.publishedSessions[p.id] = p.curMeta
+			if all {
+				c.publishedSessions[p.id] = curMeta
+			}
 			published++
 		}
 	}
@@ -569,30 +588,62 @@ func (c *conn) publishCurrentCheckpoint(ctx context.Context, startedEpoch uint64
 	if c.checkpointPending.Load() || c.hasDirtyCheckpoints() {
 		return errCheckpointsPending
 	}
+	if !all {
+		return nil
+	}
 	if err := c.writeDisk(func() error { return writePublishedEpoch(startedEpoch) }); err != nil {
 		return err
 	}
-	c.publishedInProgress = false
+	c.publishedMachine, c.publishedSessions = nil, nil
 	return nil
 }
 
-// ensurePublished republishes current metadata on the first run and after a
-// recovery, even if the process crashed before the callback ran. Ordinary
-// epochs (adding or removing a device, renewing the lease) reuse the server's
-// stored metadata: only a recovery needs every session re-sealed.
+// lockSessionMeta serializes reading and sending one session's metadata between
+// the session sync and a republish: whichever sends last must have read last.
+func (c *conn) lockSessionMeta(id string) (unlock func()) {
+	mu, _ := c.metaLocks.LoadOrStore(id, &sync.Mutex{})
+	mu.(*sync.Mutex).Lock()
+	return mu.(*sync.Mutex).Unlock
+}
+
+// publishOrder ranks sessions for a full pass, larger first.
+func publishOrder(info *pb.Session) int64 {
+	if info.Status != pb.SessionStatus_SESSION_STATUS_EXITED {
+		return math.MaxInt64
+	}
+	if info.EndedAt != nil {
+		return info.EndedAt.AsTime().UnixMilli()
+	}
+	return info.CreatedAt.AsTime().UnixMilli()
+}
+
+// ensurePublished republishes all current metadata on the first run, after a
+// recovery and after this machine is paired under a new identity, even if the
+// process crashed in between. Other content epochs (adding or removing a
+// device, handing over authority) keep the server's stored metadata: members
+// read it through the PrevSecret chain, so only the marker moves. It does not
+// wait for a pass already under way: checkpointLoop comes back to what is left.
 func (c *conn) ensurePublished(ctx context.Context) error {
-	c.publishMu.Lock()
+	if !c.publishMu.TryLock() {
+		return nil
+	}
 	defer c.publishMu.Unlock()
 	if c.security != nil {
 		c.security.ensurePQKeysPublished(ctx)
 	}
 	marker, err := readPublishedEpoch()
 	_, head, _ := c.security.endpoint.Snapshot()
-	markerMatches := err == nil && head.Core.ContentEpoch == marker
-	if markerMatches && !c.checkpointPending.Load() {
+	epoch := head.Core.ContentEpoch
+	all := err != nil || !c.security.endpoint.ContentStillReadable(marker)
+	if !all && marker != epoch {
+		if err := c.writeDisk(func() error { return writePublishedEpoch(epoch) }); err != nil {
+			return err
+		}
+	}
+	if !all && !c.checkpointPending.Load() {
 		return nil
 	}
-	return c.publishCurrentCheckpoint(ctx, head.Core.ContentEpoch, markerMatches)
+	return c.publishCurrentCheckpoint(ctx, epoch, all)
 }
 
 func (c *conn) machineMeta() *pb.MachineMeta {
