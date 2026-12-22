@@ -1,5 +1,7 @@
 package transport
 
+import "github.com/Lewin671/remote-agent/shared/linkcore"
+
 // Event is an input to Engine.Handle: something the shell, the security layer
 // or the session layer observed. Times are the caller's; Handle gets "now"
 // separately.
@@ -175,7 +177,10 @@ type AcceptRound struct {
 type RetireRound struct{ Round RoundID }
 
 // CloseRound: close the round now. No more events about it are read.
-type CloseRound struct{ Round RoundID }
+type CloseRound struct {
+	Round RoundID
+	Why   linkcore.ByeReason // told to the computer for its log
+}
 
 // ClosePath: a ready path the engine will not use.
 type ClosePath struct {

@@ -280,3 +280,38 @@ func TestPathEndAppendsEchoSCTPTxRxAndPairFields(t *testing.T) {
 	}
 	t.Logf("DAEMON_LOG_LINE: %s", line)
 }
+
+// The peer's bye and its closing of both channels arrive back to back; the log
+// line must still say why, whichever channel is seen closing first.
+func TestPathEndLogsPeerBye(t *testing.T) {
+	buf := captureLog(t)
+	a, b, _ := localPair(t)
+	open := make(chan struct{})
+	b.probe.OnOpen(func() { close(open) })
+	if b.probe.ReadyState() != webrtc.DataChannelStateOpen {
+		select {
+		case <-open:
+		case <-time.After(5 * time.Second):
+			t.Fatal("probe channel did not open")
+		}
+	}
+	bye := linkcore.Bye{Reason: linkcore.ByeProbeTimeout, Echoed: 7, Late: 2, EchoMaxMs: 1400, LastEchoMs: 3000}
+	// Pion drops what is still queued when it closes; wait until a's side has it.
+	acked := make(chan struct{}, 1)
+	b.probe.SetBufferedAmountLowThreshold(0)
+	b.probe.OnBufferedAmountLow(func() { acked <- struct{}{} })
+	if err := b.probe.Send(bye.Encode()); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-acked:
+	case <-time.After(5 * time.Second):
+		t.Fatal("bye was not acknowledged")
+	}
+	b.Close()
+	a.Wait()
+	want := "peer_reason=probe_timeout peer_echoed=7 peer_late=2 peer_echo_max_ms=1400 peer_last_echo_ms=3000"
+	if out := buf.String(); !strings.Contains(out, want) {
+		t.Fatalf("log misses %q:\n%s", want, out)
+	}
+}

@@ -16,6 +16,7 @@ import (
 	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/shared/linkcore"
 	"github.com/Lewin671/remote-agent/shared/peerwire"
 	"github.com/pion/webrtc/v4"
 	"google.golang.org/protobuf/proto"
@@ -25,6 +26,10 @@ const maxFrame = 16 << 10
 const fragmentPayload = maxFrame - 128
 
 const disconnectGrace = 3 * time.Second
+
+// byeWait bounds awaitBye. Both channels of a closing association end within
+// a scheduler turn of each other; the rest is margin.
+const byeWait = 100 * time.Millisecond
 
 // iceCheckBudget is how many checks Pion sends a candidate pair before giving
 // it up for good; its default of 7 (about 1.4 s at the 200 ms check interval)
@@ -155,7 +160,7 @@ func New(ctx context.Context, cfg Config) (*Path, error) {
 		return nil, ErrLimit
 	}
 	ctx, cancel := context.WithCancel(ctx)
-	p := &Path{diag: pathDiag{born: time.Now()}, cfg: cfg, ctx: ctx, cancel: cancel, pending: map[string]*partial{}, received: make(chan message, 128), ready: make(chan struct{}, 1), low: make(chan struct{}, 1), sendMu: make(chan struct{}, 1), closed: make(chan struct{}), confirmation: make(chan struct{})}
+	p := &Path{diag: pathDiag{born: time.Now(), byeSeen: make(chan struct{})}, cfg: cfg, ctx: ctx, cancel: cancel, pending: map[string]*partial{}, received: make(chan message, 128), ready: make(chan struct{}, 1), low: make(chan struct{}, 1), sendMu: make(chan struct{}, 1), closed: make(chan struct{}), confirmation: make(chan struct{})}
 	se := webrtc.SettingEngine{}
 	se.LoggerFactory = countingLoggerFactory{drops: &p.diag.drops}
 	se.SetNetworkTypes([]webrtc.NetworkType{webrtc.NetworkTypeUDP4, webrtc.NetworkTypeUDP6})
@@ -226,7 +231,12 @@ func New(ctx context.Context, cfg Config) (*Path, error) {
 		name := "dc" + string(rune('0'+id))
 		onErr, onClose := name+"_failed", name+"_closed"
 		dc.OnError(func(error) { p.closeWhy(onErr) })
-		dc.OnClose(func() { p.closeWhy(onClose) })
+		dc.OnClose(func() {
+			if id == 0 {
+				p.awaitBye()
+			}
+			p.closeWhy(onClose)
+		})
 		if id == 0 {
 			p.data = dc
 			dc.SetBufferedAmountLowThreshold(32 << 10)
@@ -248,6 +258,10 @@ func New(ctx context.Context, cfg Config) (*Path, error) {
 			p.probe = dc
 			dc.OnMessage(func(m webrtc.DataChannelMessage) {
 				p.diag.rx()
+				if bye, ok := linkcore.ParseBye(m.Data); ok && !m.IsString {
+					p.diag.sayBye(bye)
+					return
+				}
 				// Probe channel accepts only fixed-size opaque echoes, never fragments or
 				// commands. Its response cannot amplify a request. Allow echoing once DTLS
 				// and the probe channel are open and the path's admission gate is valid,
@@ -343,6 +357,18 @@ func (p *Path) onConnectionState(state webrtc.PeerConnectionState) {
 	}
 	if state == webrtc.PeerConnectionStateFailed || state == webrtc.PeerConnectionStateClosed {
 		p.closeWhy("pc_" + state.String())
+	}
+}
+
+// awaitBye gives the probe channel a moment to hand over the peer's bye when
+// both channels close together, so the log line of this path has it.
+func (p *Path) awaitBye() {
+	t := time.NewTimer(byeWait)
+	defer t.Stop()
+	select {
+	case <-p.diag.byeSeen:
+	case <-p.ctx.Done():
+	case <-t.C:
 	}
 }
 

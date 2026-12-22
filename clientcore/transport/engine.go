@@ -149,7 +149,7 @@ func (e *Engine) Handle(now int64, ev Event) []Effect {
 		e.mainLeg(now, ev.Ready)
 	case NetworkChanged:
 		e.authorizing = false
-		e.invalidate(now, CloseNetworkChanged)
+		e.invalidate(now, CloseNetworkChanged, linkcore.ByeNetworkChanged)
 	case DiscoverNow:
 		e.refreshAndDiscover(now)
 	case RoundBooted:
@@ -176,11 +176,15 @@ func (e *Engine) Handle(now int64, ev Event) []Effect {
 	case SecuritySynced:
 		e.synced(now, ev)
 	case SecurityRejected:
-		e.invalidate(now, CloseEngine)
+		e.invalidate(now, CloseEngine, linkcore.ByeRejected)
 	case SecurityInstalled:
 		if !ev.Member || ev.Account != e.account || ev.Head != e.head {
 			e.authorizing = false
-			e.invalidate(now, CloseEngine)
+			why := linkcore.ByeHeadChanged
+			if !ev.Member {
+				why = linkcore.ByeRejected
+			}
+			e.invalidate(now, CloseEngine, why)
 			if ev.Member && e.foreground && e.legReady {
 				e.refreshAndDiscover(now)
 			}
@@ -299,7 +303,7 @@ func (e *Engine) setForeground(now int64, active bool) {
 		e.cancelTick()
 		e.hasAuthAt = false
 		e.authorizing = false
-		e.invalidate(now, CloseBackground)
+		e.invalidate(now, CloseBackground, linkcore.ByeBackground)
 		return
 	}
 	e.authorizing = false
@@ -347,7 +351,7 @@ func (e *Engine) setSupported(now int64, supported bool) {
 		e.cancelTick()
 		e.hasAuthAt = false
 		e.authorizing = false
-		e.invalidate(now, CloseEngine)
+		e.invalidate(now, CloseEngine, linkcore.ByeOther)
 		return
 	}
 	if e.foreground && e.legReady {
@@ -379,7 +383,7 @@ func (e *Engine) tick(now int64) {
 	}
 	if !e.current(now) {
 		if len(e.peers) > 0 {
-			e.invalidate(now, CloseEngine)
+			e.invalidate(now, CloseEngine, linkcore.ByeProofLapsed)
 		}
 	} else {
 		e.discover(now)
@@ -436,7 +440,11 @@ func (e *Engine) refreshAndDiscover(now int64) {
 
 func (e *Engine) synced(now int64, ev SecuritySynced) {
 	if !ev.Member || now >= ev.StartedAt+FreshMs {
-		e.invalidate(now, CloseEngine)
+		why := linkcore.ByeProofLapsed
+		if !ev.Member {
+			why = linkcore.ByeRejected
+		}
+		e.invalidate(now, CloseEngine, why)
 		return
 	}
 	if ev.Account != e.account {
@@ -446,7 +454,7 @@ func (e *Engine) synced(now int64, ev SecuritySynced) {
 		e.lifetime++
 		clear(e.owners)
 		for _, p := range e.sortedRounds() {
-			e.closeRound(now, p, CloseEngine)
+			e.closeRound(now, p, CloseEngine, linkcore.ByeHeadChanged)
 		}
 		clear(e.peers)
 		clear(e.retryAfter)
@@ -468,12 +476,12 @@ func (e *Engine) synced(now int64, ev SecuritySynced) {
 
 // invalidate forgets the security proof and every round; nothing old may
 // delay or shape the next start.
-func (e *Engine) invalidate(now int64, cause CloseCause) {
+func (e *Engine) invalidate(now int64, cause CloseCause, why linkcore.ByeReason) {
 	e.freshUntil = 0
 	e.lifetime++
 	clear(e.owners)
 	for _, p := range e.sortedRounds() {
-		e.closeRound(now, p, cause)
+		e.closeRound(now, p, cause, why)
 	}
 	clear(e.peers)
 	clear(e.failures)
@@ -490,13 +498,13 @@ func (e *Engine) setEnabled(now int64, m string, on bool) {
 	e.prefs[m] = on
 	e.lifetime++
 	e.newOwner(m)
-	cause := CloseEngine
+	cause, why := CloseEngine, linkcore.ByeOther
 	if !on {
-		cause = CloseDisabled
+		cause, why = CloseDisabled, linkcore.ByeDisabled
 	}
 	for _, p := range e.sortedRounds() {
 		if p.machine == m {
-			e.closeRound(now, p, cause)
+			e.closeRound(now, p, cause, why)
 		}
 	}
 	delete(e.peers, m)
@@ -563,7 +571,7 @@ func (e *Engine) create(now int64, m string, deadline int64, boot string) *round
 		// The session extends its own retention while the computer keeps
 		// talking; here only rounds that are not a computer's current one expire.
 		if now > p.retainUntil && e.peers[p.machine] != p {
-			e.closeRound(now, p, CloseEngine)
+			e.closeRound(now, p, CloseEngine, linkcore.ByeRetired)
 		}
 	}
 	if !e.current(now) || !e.enabled(m) {
@@ -609,11 +617,11 @@ func (e *Engine) retire(p *round) {
 	}
 }
 
-func (e *Engine) closeRound(now int64, p *round, cause CloseCause) {
+func (e *Engine) closeRound(now int64, p *round, cause CloseCause, why linkcore.ByeReason) {
 	p.live = false
 	delete(e.rounds, p.id)
 	e.finished(now, p, false, cause)
-	e.emit(CloseRound{Round: p.id})
+	e.emit(CloseRound{Round: p.id, Why: why})
 }
 
 // sortedRounds lists rounds oldest first so effects come out in a stable order.
@@ -638,7 +646,7 @@ func (e *Engine) offered(now int64, ev RoundOffered) {
 		// A new computer process: its old rounds are gone, and so is their backoff.
 		for _, p := range e.sortedRounds() {
 			if p.machine == ev.Machine {
-				e.closeRound(now, p, ClosePeerClosed)
+				e.closeRound(now, p, ClosePeerClosed, linkcore.ByePeerRestarted)
 			}
 		}
 		delete(e.peers, ev.Machine)
@@ -649,7 +657,7 @@ func (e *Engine) offered(now int64, ev RoundOffered) {
 		for _, p := range e.sortedRounds() {
 			if p.machine == ev.Machine && p.boot != "" && p.boot != ev.Boot {
 				// A new computer process: its old rounds are gone, and so is their backoff.
-				e.closeRound(now, p, ClosePeerClosed)
+				e.closeRound(now, p, ClosePeerClosed, linkcore.ByePeerRestarted)
 				if e.peers[ev.Machine] == p {
 					delete(e.peers, ev.Machine)
 				}

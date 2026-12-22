@@ -2025,3 +2025,58 @@ func TestCoordinatorKeyAgreeFailureReclaimsPendingRoundAndBacksOff(t *testing.T)
 		t.Fatalf("expected outbound round created on valid OnKeyAgreed, pending=%d rounds=%d effs=%+v", len(coord.pendingStarts), len(coord.rounds), okEffs)
 	}
 }
+
+// Every deliberate close of a working path tells the computer why first: the
+// computer's log cannot tell a phone put away from a failing path otherwise.
+func TestCoordinatorSaysByeBeforeClosing(t *testing.T) {
+	ticks := func(c *Coordinator, now int64, step func(int64) []CoordEffect, n int) (all []CoordEffect) {
+		for i := int64(1); i <= int64(n); i++ {
+			all = append(all, step(now+i*1000)...)
+		}
+		return all
+	}
+	for _, tc := range []struct {
+		want linkcore.ByeReason
+		do   func(c *Coordinator, now int64, r *coordRound) []CoordEffect
+	}{
+		{linkcore.ByeBackground, func(c *Coordinator, now int64, _ *coordRound) []CoordEffect { return c.SetLifecycle(now, false) }},
+		{linkcore.ByeNetworkChanged, func(c *Coordinator, now int64, _ *coordRound) []CoordEffect { return c.SetNetworkChanged(now) }},
+		{linkcore.ByeDisabled, func(c *Coordinator, now int64, r *coordRound) []CoordEffect {
+			return c.SetEnabled(now, r.machine, false)
+		}},
+		{linkcore.ByeRejected, func(c *Coordinator, now int64, _ *coordRound) []CoordEffect { return c.OnSecurityRejected(now) }},
+		{linkcore.ByeHeadChanged, func(c *Coordinator, now int64, _ *coordRound) []CoordEffect {
+			return c.OnSecurityInstalled(now, true, c.snap.Account, c.snap.Head+"x")
+		}},
+		{linkcore.ByeProofLapsed, func(c *Coordinator, now int64, _ *coordRound) []CoordEffect {
+			return ticks(c, now, c.OnEngineTimer, FreshMs/1000+1)
+		}},
+		{linkcore.ByeProbeTimeout, func(c *Coordinator, now int64, _ *coordRound) []CoordEffect {
+			return ticks(c, now, c.OnSessionTimer, 6)
+		}},
+	} {
+		t.Run(tc.want.String(), func(t *testing.T) {
+			coord, _, _, now, _, rid, _ := driveEstablishedCoordRound(t, "", "")
+			r := coord.rounds[rid]
+			pcID := r.globalPC[UseRead]
+			var got linkcore.Bye
+			var said, closed bool
+			for _, e := range tc.do(coord, now, r) {
+				switch e := e.(type) {
+				case CoordPcSendProbe:
+					if b, ok := linkcore.ParseBye(e.Raw); ok && e.PCID == pcID {
+						if closed || said {
+							t.Fatal("bye repeated or after the close")
+						}
+						got, said = b, true
+					}
+				case CoordPcClose:
+					closed = closed || e.PCID == pcID
+				}
+			}
+			if !closed || !said || got.Reason != tc.want || got.LastEchoMs != 65535 {
+				t.Fatalf("closed=%v said=%v bye=%+v (%s)", closed, said, got, got.Reason)
+			}
+		})
+	}
+}

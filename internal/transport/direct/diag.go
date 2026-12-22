@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/Lewin671/remote-agent/shared/linkcore"
 	"github.com/pion/webrtc/v4"
 )
 
@@ -36,6 +37,9 @@ type pathDiag struct {
 	iceState, connState        atomic.Value  // last state word
 	drops                      iceDrops      // ICE messages Pion discarded, by kind
 	sends                      sendStats     // UDP send errors on this path's muxed sockets
+	byeOnce                    sync.Once
+	byeSeen                    chan struct{} // closed once bye is set
+	bye                        linkcore.Bye  // the peer's own account of why it closed; for the log only
 }
 
 type endSnapshot struct {
@@ -228,6 +232,24 @@ func (d *pathDiag) txFrame(n int) {
 		d.txBytes.Add(int64(n))
 	}
 }
+func (d *pathDiag) sayBye(b linkcore.Bye) {
+	d.byeOnce.Do(func() {
+		d.bye = b
+		close(d.byeSeen)
+	})
+}
+
+// byeArgs is the peer's bye for the log line, or "none".
+func (d *pathDiag) byeArgs() []any {
+	select {
+	case <-d.byeSeen:
+		b := d.bye
+		return []any{"peer_reason", b.Reason.String(), "peer_echoed", b.Echoed, "peer_late", b.Late,
+			"peer_echo_max_ms", b.EchoMaxMs, "peer_last_echo_ms", b.LastEchoMs}
+	default:
+		return []any{"peer_reason", "none"}
+	}
+}
 func (d *pathDiag) rx() {
 	d.lastRxMs.Store(d.since())
 }
@@ -267,9 +289,9 @@ func (d *pathDiag) end(use, generation uint64, peer string, snap endSnapshot) {
 			pair = "none"
 		}
 	}
-	slog.Info("direct path ended", "peer", shortPeerID(peer), "use", use, "generation", generation, "reason", d.reason, "at_ms", endSince-1,
-		"ice_ms", d.iceMs.Load()-1, "dtls_ms", d.dtlsMs.Load()-1, "channel_ms", d.openMs.Load()-1, "confirm_ms", d.cfm.Load()-1,
-		"probe_ms", d.probeMs.Load()-1, "probes_echoed", d.echoed.Load(), "probes_unready", d.unready.Load(),
+	slog.Info("direct path ended", append([]any{"peer", shortPeerID(peer), "use", use, "generation", generation, "reason", d.reason, "at_ms", endSince - 1,
+		"ice_ms", d.iceMs.Load() - 1, "dtls_ms", d.dtlsMs.Load() - 1, "channel_ms", d.openMs.Load() - 1, "confirm_ms", d.cfm.Load() - 1,
+		"probe_ms", d.probeMs.Load() - 1, "probes_echoed", d.echoed.Load(), "probes_unready", d.unready.Load(),
 		"ice", word(&d.iceState), "conn", word(&d.connState),
 		"echo_send_err", d.echoSendErr.Load(),
 		"dc1_buffered", snap.dc1Buffered, "dc0_buffered", snap.dc0Buffered,
@@ -283,7 +305,7 @@ func (d *pathDiag) end(use, generation uint64, peer string, snap endSnapshot) {
 		"drop_bad_resp", d.drops.badResp.Load(), "drop_unknown_tx", d.drops.unknownTx.Load(),
 		"drop_bad_req", d.drops.badReq.Load(), "role_conflict", d.drops.roleConflict.Load(),
 		"send_err_v4_unreach", d.sends.v4Unreach.Load(), "send_err_v6_unreach", d.sends.v6Unreach.Load(),
-		"send_err_other", d.sends.otherErr.Load())
+		"send_err_other", d.sends.otherErr.Load()}, d.byeArgs()...)...)
 }
 
 func srttSecondsToMs(sec float64) int64 {

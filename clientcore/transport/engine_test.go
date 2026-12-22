@@ -3,6 +3,8 @@ package transport
 import (
 	"slices"
 	"testing"
+
+	"github.com/Lewin671/remote-agent/shared/linkcore"
 )
 
 // rig drives an Engine with a fixed clock; the test plays the session layer
@@ -283,7 +285,7 @@ func TestOldRoundLeavesCurrent(t *testing.T) {
 	r.advance(RoundMs + RetainMs + 1)
 	r.sync()
 	r.do(RoundOffered{Machine: "m1", DeadlineAt: r.now + RoundMs}) // purges the expired old round
-	if !slices.Contains(r.out, Effect(CloseRound{Round: old})) || r.e.peers["m1"].id != cur {
+	if !slices.Contains(r.out, Effect(CloseRound{Round: old, Why: linkcore.ByeRetired})) || r.e.peers["m1"].id != cur {
 		t.Fatalf("expiry closes the old round only: %#v", r.out)
 	}
 	r.do(RoundEnded{Round: old})
@@ -363,7 +365,7 @@ func TestOfferedRounds(t *testing.T) {
 	}
 	r.e.failureCount["m1"] = 3
 	r.do(RoundOffered{Machine: "m1", Boot: "b2", DeadlineAt: r.now + RoundMs})
-	if !slices.Contains(r.out, Effect(CloseRound{Round: est})) || r.e.failureCount["m1"] != 0 || len(of[AcceptRound](r.out)) != 1 {
+	if !slices.Contains(r.out, Effect(CloseRound{Round: est, Why: linkcore.ByePeerRestarted})) || r.e.failureCount["m1"] != 0 || len(of[AcceptRound](r.out)) != 1 {
 		t.Fatalf("a new process replaces the old rounds: %#v", r.out)
 	}
 	r.do(RoundOffered{Machine: "stranger", DeadlineAt: r.now + RoundMs})
@@ -514,7 +516,7 @@ func TestBackgroundAndForeground(t *testing.T) {
 	r := newRig(t, 0.5)
 	id := r.connected("m1", UseRead)
 	out := r.do(Lifecycle{Foreground: false})
-	if !slices.Contains(out, Effect(CloseRound{Round: id})) || !has[CancelTick](out) || r.e.Ready(r.now, "m1", read) || r.e.Ready(r.now, "m1", bulk("f")) {
+	if !slices.Contains(out, Effect(CloseRound{Round: id, Why: linkcore.ByeBackground})) || !has[CancelTick](out) || r.e.Ready(r.now, "m1", read) || r.e.Ready(r.now, "m1", bulk("f")) {
 		t.Fatalf("background closes direct: %#v", out)
 	}
 	if _, ok := r.e.AttemptInteractive(r.now, "m1"); ok {
@@ -931,7 +933,7 @@ func TestEngineOfferedDetectsDaemonRestartAndClearsBackoff(t *testing.T) {
 	r.do(RoundBooted{Round: id, Boot: "boot-1"})
 	// Scenario 1: daemon restarts with boot-2 while outbound round id is still active.
 	out := r.do(RoundOffered{Machine: "m1", Boot: "boot-2", DeadlineAt: r.now + RoundMs})
-	if !slices.Contains(out, Effect(CloseRound{Round: id})) {
+	if !slices.Contains(out, Effect(CloseRound{Round: id, Why: linkcore.ByePeerRestarted})) {
 		t.Fatalf("B9: expected old outbound round %d closed on new boot, got %#v", id, out)
 	}
 	acc := of[AcceptRound](out)

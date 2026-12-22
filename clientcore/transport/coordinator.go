@@ -756,6 +756,7 @@ func (c *Coordinator) stepProbeTrackers(now int64) {
 			c.maybeLowWater()
 		}
 		if timedOut {
+			c.sayBye(now, r, b, pcID, linkcore.ByeProbeTimeout)
 			c.handleEngine(now, DiagPathEnd{
 				Round:  r.id,
 				Use:    b.use,
@@ -1918,11 +1919,12 @@ func (c *Coordinator) applyEngineEffects(now int64, effs []Effect, observe func(
 		case CloseRound:
 			delete(c.pendingStarts, eff.Round)
 			if r := c.rounds[eff.Round]; r != nil {
-				c.closeRoundNow(now, r)
+				c.closeRoundNow(now, r, eff.Why)
 			}
 		case ClosePath:
 			if r := c.rounds[eff.Round]; r != nil && eff.Use != UseBoth {
 				if pcID := r.globalPC[eff.Use]; pcID != 0 {
+					c.sayBye(now, r, c.pcs[pcID], pcID, linkcore.ByeUnused)
 					c.emit(CoordPcClose{PCID: pcID, Reason: "engine_close_path"})
 				}
 			}
@@ -2235,6 +2237,11 @@ func (c *Coordinator) applySessionEffects(now int64, r *coordRound, effects []li
 			delete(r.localToGlobal, eff.ID)
 			b := c.pcs[pcID]
 			if b != nil {
+				why := linkcore.ByeOther
+				if eff.Reason == "peer_closed_round" {
+					why = linkcore.ByeRetired
+				}
+				c.sayBye(now, r, b, pcID, why)
 				c.handleEngine(now, DiagPathEnd{
 					Round:  r.id,
 					Use:    b.use,
@@ -2331,11 +2338,20 @@ func (c *Coordinator) finishSession(now int64, r *coordRound, reason string) {
 			failure = FailureNoTraversal
 		}
 	}
-	c.closeRoundNow(now, r)
+	c.closeRoundNow(now, r, linkcore.ByeOther)
 	c.handleEngine(now, RoundEnded{Round: r.id, Failure: failure, TimedOut: timedOut})
 }
 
-func (c *Coordinator) closeRoundNow(now int64, r *coordRound) {
+// sayBye tells the computer, for its log, why a working path is about to be
+// closed. It goes out on the probe channel, so the shells need nothing new.
+func (c *Coordinator) sayBye(now int64, r *coordRound, b *pcBinding, pcID uint64, why linkcore.ByeReason) {
+	if b == nil || !b.confirmed || !r.dcOpen[b.use] {
+		return
+	}
+	c.emit(CoordPcSendProbe{PCID: pcID, Raw: linkcore.NewBye(why, b.probe.Stats(), now).Encode()})
+}
+
+func (c *Coordinator) closeRoundNow(now int64, r *coordRound, why linkcore.ByeReason) {
 	if r.ended {
 		return
 	}
@@ -2358,6 +2374,7 @@ func (c *Coordinator) closeRoundNow(now int64, r *coordRound) {
 		pcID := r.localToGlobal[localID]
 		delete(r.localToGlobal, localID)
 		if b := c.pcs[pcID]; b != nil {
+			c.sayBye(now, r, b, pcID, why)
 			c.handleEngine(now, DiagPathEnd{
 				Round:  r.id,
 				Use:    b.use,
