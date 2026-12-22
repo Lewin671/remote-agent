@@ -1292,7 +1292,7 @@ export function ScheduleFormView({ vm, sessionScoped = false, actions, children 
     <>
       {vm.notices.map((n, i) =>
         n.kind === ScheduleFormNoticeKind.TARGET_INFO_HINT ? (
-          <p className="gf" key={i}>{renderText(n.text)} {t("schedule.notify_on_completion_by_default_when_off_only_the")}</p>
+          <p className="gf" key={i}>{renderText(n.text)}{!vm.notifyOnFinish && <><br />{t("schedule.notify_on_completion_by_default_when_off_only_the")}</>}</p>
         ) : n.kind === ScheduleFormNoticeKind.MODE_REQUIRED ? (
           <p className="gf" key={i}>{renderText(n.text)}</p>
         ) : (

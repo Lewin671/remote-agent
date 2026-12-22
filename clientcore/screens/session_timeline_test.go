@@ -370,6 +370,21 @@ func TestBuildSessionMenuInterruptReachabilityUnknown(t *testing.T) {
 		t.Fatalf("expected INTERRUPT menu item when ComputerReachability == UNKNOWN")
 	}
 
+	// An idle session has nothing to interrupt.
+	idleItems := buildSessionMenuItems(
+		true,
+		&corev1.SessionHeaderView{
+			ComputerOnline:       true,
+			ComputerReachability: corev1.ComputerReachability_COMPUTER_REACHABILITY_ONLINE,
+			Status:               corev1.SessionDisplayStatus_SESSION_DISPLAY_STATUS_IDLE,
+		},
+		&corev1.SessionActionsView{CanInterrupt: false},
+		"", false, false, false, false, nil,
+	)
+	if hasInterrupt(idleItems) {
+		t.Fatalf("expected no INTERRUPT menu item in an idle session")
+	}
+
 	// Confirmed OFFLINE must hide INTERRUPT menu item.
 	offlineItems := buildSessionMenuItems(
 		true,
@@ -1044,7 +1059,7 @@ func TestSessionBottomCardProjection(t *testing.T) {
 			conn:         lists.ConnConnected,
 			wantVisible:  true,
 			wantTitle:    text.KeySessionEnded,
-			wantBodyKeys: []string{text.KeySessionEndedAt, text.KeySessionResumeNote},
+			wantBodyKeys: []string{text.KeySessionResumeNote},
 			wantAction:   true,
 			wantLabel:    text.KeySessionResume,
 			wantPrimary:  true,
@@ -1069,7 +1084,7 @@ func TestSessionBottomCardProjection(t *testing.T) {
 			conn:         lists.ConnConnected,
 			wantVisible:  true,
 			wantTitle:    text.KeySessionEnded,
-			wantBodyKeys: []string{text.KeySessionEndedAt, text.KeySessionOfflineResume},
+			wantBodyKeys: []string{text.KeySessionOfflineResume},
 		},
 		{
 			name:         "ended_unlinked_explains_connect_resume",
@@ -1080,7 +1095,7 @@ func TestSessionBottomCardProjection(t *testing.T) {
 			conn:         lists.ConnOffline,
 			wantVisible:  true,
 			wantTitle:    text.KeySessionEnded,
-			wantBodyKeys: []string{text.KeySessionEndedAt, text.KeySessionConnectResume},
+			wantBodyKeys: []string{text.KeySessionConnectResume},
 		},
 		{
 			name:         "ended_protocol_mismatch_explains_update",
@@ -1091,7 +1106,7 @@ func TestSessionBottomCardProjection(t *testing.T) {
 			daemonOld:    true,
 			wantVisible:  true,
 			wantTitle:    text.KeySessionEnded,
-			wantBodyKeys: []string{text.KeySessionEndedAt, text.KeySessionUpdateComputer},
+			wantBodyKeys: []string{text.KeySessionUpdateComputer},
 		},
 		{
 			name:         "ended_control_lost_explains_expired",
@@ -1102,7 +1117,7 @@ func TestSessionBottomCardProjection(t *testing.T) {
 			controlLost:  true,
 			wantVisible:  true,
 			wantTitle:    text.KeySessionEnded,
-			wantBodyKeys: []string{text.KeySessionEndedAt, text.KeyErrorsRemoteControlExpiredControlAndNewUploadsArePaused},
+			wantBodyKeys: []string{text.KeyErrorsRemoteControlExpiredControlAndNewUploadsArePaused},
 		},
 		{
 			name:         "ended_resuming_pending_hides_action_and_error",
@@ -1125,7 +1140,7 @@ func TestSessionBottomCardProjection(t *testing.T) {
 			resumeRec:    &SessionCommandRecord{Status: corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_FAILED, ErrorText: text.Plain("tmux error")},
 			wantVisible:  true,
 			wantTitle:    text.KeySessionEnded,
-			wantBodyKeys: []string{text.KeySessionEndedAt, text.KeySessionResumeNote},
+			wantBodyKeys: []string{text.KeySessionResumeNote},
 			wantAction:   true,
 			wantLabel:    text.KeySessionTryAgain,
 			wantPrimary:  false,
@@ -1140,7 +1155,7 @@ func TestSessionBottomCardProjection(t *testing.T) {
 			resumeRec:    &SessionCommandRecord{Status: corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_FAILED, ErrorCode: "failed"},
 			wantVisible:  true,
 			wantTitle:    text.KeySessionEnded,
-			wantBodyKeys: []string{text.KeySessionEndedAt, text.KeySessionOfflineResume},
+			wantBodyKeys: []string{text.KeySessionOfflineResume},
 			wantErrKey:   text.KeySessionResumeFailed,
 		},
 		{
@@ -1152,7 +1167,7 @@ func TestSessionBottomCardProjection(t *testing.T) {
 			resumeRec:    &SessionCommandRecord{Status: corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN, Expired: true, ErrorText: text.Plain("expired")},
 			wantVisible:  true,
 			wantTitle:    text.KeySessionEnded,
-			wantBodyKeys: []string{text.KeySessionEndedAt, text.KeySessionResumeNote},
+			wantBodyKeys: []string{text.KeySessionResumeNote},
 			wantErrKey:   text.KeySessionResumeFailed,
 		},
 	}

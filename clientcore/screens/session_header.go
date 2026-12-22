@@ -94,7 +94,7 @@ func buildSessionHeader(
 		out.Cwd = cwd
 		out.ProjectKey = projKey
 		out.ShortPath = lists.ShortPath(cwd)
-		out.ProjectName = text.Plain(out.ShortPath)
+		out.ProjectName = text.Plain(projName)
 		if out.ProjectName == nil {
 			out.ProjectName = text.Plain(cwd)
 		}

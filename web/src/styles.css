@@ -425,13 +425,13 @@ h1, h2, h3 { font-weight: var(--w7); }
 .tool code, .record code { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink2); }
 .tool > span:first-child:has(> svg), .record > span:first-child:has(> svg) { flex: none; width: 14px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--ink3); }
 .tool > .muted, .record > .muted:not(:first-child) { flex: none; margin-left: auto; white-space: nowrap; }
+.record > code + .muted { flex: 0 1 auto; max-width: 64%; overflow: hidden; text-overflow: ellipsis; }
 .record pre { flex: 1; min-width: 0; margin: 0; font: 13px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .faint > .ic.spin { animation: none; }
 /* Folded: 运行了 N 条命令, opened in place to the commands only. */
 .tool.tgrp { min-height: 32px; margin: -6px 0 6px; }
 .tool.tgrp > span:nth-child(2) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tool.tgrp > .ic:last-child { flex: none; margin-left: -4px; color: var(--ink3); }
-.tool.tgrp > .muted { color: var(--ink3); }
 .grpbody { padding-left: 22px; margin: 0 0 12px; }
 .grpbody .tool { margin-bottom: 4px; }
 .nt { margin: 0 0 12px; }
@@ -559,6 +559,8 @@ h1, h2, h3 { font-weight: var(--w7); }
 .pstream-txt .clip { display: inline-flex; align-items: center; gap: 2px; color: var(--ink2); font-size: 12.5px; margin-left: 6px; vertical-align: -1px; }
 .pstream-txt .clip:first-child { margin-left: 0; }
 .pstream-txt .clip > .ic { font-size: 12px; }
+/* What can be done stays together: it moves under a long status as one. */
+.pstream-acts { display: inline-flex; flex: none; align-items: center; gap: 8px; }
 .pstream-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 8px; max-width: 92%; padding: 0 4px; font-size: 12px; }
 .pstream-st { display: inline-flex; align-items: center; gap: 5px; color: var(--ink2); margin-right: 2px; }
 .pstream-st.err { color: var(--red); }
@@ -710,6 +712,8 @@ h1, h2, h3 { font-weight: var(--w7); }
 .endcard .h { display: flex; align-items: center; gap: 8px; font-weight: var(--w6); font-size: 17px; min-width: 0; }
 .endcard .d { font-size: 15px; line-height: 1.45; color: var(--ink2); margin: 6px 0 0; overflow-wrap: anywhere; }
 .endcard .btns { margin-top: 14px; }
+.endcard .btn { border-radius: 12px; }
+.desk .endcard .btn { border-radius: 8px; }
 
 /* ---------- terminal: dark on the whole screen in either theme ---------- */
 .termview { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--term); color: #e8e8ed; min-height: 0; position: relative; }
@@ -848,6 +852,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .plist .pi small { font-size: 13px; color: var(--ink2); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
 .plist .pi.add, .plist .pi.act { color: var(--blue); }
 .plist .pi.add > .ic { width: 26px; flex: none; font-size: 20px; }
+.plist .pi.add > .chev { width: auto; margin-left: auto; font-size: 16px; }
 .plist .pi.act { padding-left: 18px; color: var(--ink); justify-content: space-between; }
 .plist .pi.act + .pi::before, .plist .pi + .pi.act::before { left: 18px; }
 .plist > .hint { padding: 12px; }
@@ -1013,7 +1018,6 @@ h1, h2, h3 { font-weight: var(--w7); }
 .pbox .acc .tok { background: none; height: 36px; padding: 0 8px; border-radius: 18px; font-size: 14px; font-weight: var(--w5); color: var(--ink2); gap: 4px; }
 .pbox .acc .cm-plus { margin-right: 4px; }
 .pbox .acc :is(.cm-plus, .snd) { width: 36px; height: 36px; font-size: 18px; }
-.pbox .acc .project-summary > .ic { transform: rotate(90deg); padding-left: 0; margin-left: 0; }
 /* Phone new-task choices wrap above the composer without moving it. */
 .composer-picker { position: absolute; z-index: 51; display: flex; flex-direction: column; padding: 8px; background: var(--s3); border: .5px solid var(--rim); border-radius: 14px; box-shadow: var(--float); overflow: hidden; }
 .composer-picker.model-picker { padding: 8px 12px; }
@@ -1049,7 +1053,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 /* The summary: the machine's name gives way first, down to three letters. */
 .acc .project-summary { flex: 0 1 auto; height: 40px; border-radius: 20px; font-weight: var(--w5); gap: 0; }
 .project-summary > span { flex: 0 1 auto; white-space: pre; }
-.project-summary > .ic { margin-left: auto; padding-left: 6px; box-sizing: content-box; }
+.project-summary > .ic { margin-left: 6px; }
 /* Wide: the main area itself, the sentence and the task in its middle. */
 .wnew { display: flex; flex-direction: column; }
 .wstart { margin: auto; width: min(640px, calc(100% - 48px)); padding: 32px 0; }
@@ -1194,7 +1198,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .side .find .x { width: 28px; height: 28px; }
 /* The list reaches the sidebar's edges so that a row's focus ring is not
    cut; its rows are inset by the padding. */
-.side .scroll { flex: 1; overflow-y: auto; min-height: 0; margin: 0 -8px; padding: 0 8px 16px; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent); }
+.side .scroll { flex: 1; overflow-y: auto; min-height: 0; margin: 0 -8px; padding: 0 8px 16px; }
 .side .home-banners { padding: 0 0 8px; }
 .side .sec, .side .sec.d { padding: 16px 12px 4px; font-size: 12px; font-weight: var(--w6); color: var(--ink2); }
 /* Rows at desktop density: 13 / 600 for the title, 12 for the summary, 11
@@ -1216,10 +1220,12 @@ h1, h2, h3 { font-weight: var(--w7); }
 .side .more-row, .side .tail { padding: 8px 12px; min-height: 32px; border-radius: 10px; font-size: 12px; }
 .side .home-note { padding: 8px 12px 0; font-size: 13px; }
 /* Where the link stands, over the bottom row; a click checks it. */
-.side .conn { display: flex; align-items: center; gap: 6px; padding: 0 12px; font-size: 12px; color: var(--ink2); min-height: 32px; flex: none; text-align: left; border-radius: 8px; }
+/* Only while there is no connection; it takes over the line above the footer. */
+.side .conn { display: flex; align-items: center; gap: 6px; padding: 0 12px; font-size: 12px; color: var(--ink2); min-height: 36px; flex: none; text-align: left; border-top: .5px solid var(--sep-wide); }
+.side .conn + .sfoot { border-top: 0; padding-top: 4px; }
 .side .conn .mark { width: 7px; height: 7px; }
 .side .conn .mark.run { width: 10px; height: 10px; border-width: 1.5px; }
-.sfoot { display: flex; gap: 8px; padding: 10px 0 8px; margin-top: 4px; border-top: .5px solid var(--sep-wide); align-items: center; flex: none; }
+.sfoot { display: flex; gap: 8px; padding: 10px 0 8px; border-top: .5px solid var(--sep-wide); align-items: center; flex: none; }
 .sfoot .seg { flex: 1; display: flex; }
 .sfoot .seg .schedule-attention-badge { min-width: 16px; height: 16px; font-size: 11px; padding: 0 4px; }
 .sfoot .seg .schedule-new-badge { width: 7px; height: 7px; }
@@ -1256,13 +1262,13 @@ h1, h2, h3 { font-weight: var(--w7); }
 .desk .ccol .ai .mdh.h3 { font-size: 15px; }
 .desk .ccol .ai .mdh.h4 { font-size: 13px; }
 .desk .ccol .ai .mdh code { font-size: 13px; }
-.desk .cbar { margin: 8px 24px 16px; border-radius: 18px; }
+.desk .cbar { margin: 8px 24px 16px; border-radius: 14px; }
 .desk .pstream-bub { font-size: 15px; line-height: 1.55; border-radius: 14px; padding: 8px 14px; }
-.desk .cbar .cm-plus, .desk .cbar .snd { width: 32px; height: 32px; }
+.desk .cbar .cm-plus, .desk .cbar .snd { width: 32px; height: 32px; border-radius: 8px; }
 .desk .cbar .cm-plus { font-size: 18px; }
 .desk .cbar .snd { font-size: 17px; }
 /* A desktop field: the text has the whole width, the controls sit on their own row under it. */
-.desk .cbar .cline { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "in in in" "plus tools send"; align-items: center; gap: 4px 8px; padding: 8px; }
+.desk .cbar .cline { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "in in in" "plus tools send"; align-items: center; gap: 4px 8px; padding: 6px; }
 .desk .cbar .cbar-tools { justify-self: start; }
 .desk .cbar .swarm-toggle { height: 32px; border-radius: 8px; font-size: 13px; }
 .desk .cbar .draft { font-size: 15px; line-height: 1.55; min-height: 40px; padding: 6px 8px 2px; }
@@ -1480,7 +1486,7 @@ input.field { margin: 0; }
 
 
 /* v8: project settings, pending inputs, compact tools and large text. */
-.row.quota-line .v { flex: 0 1 auto; min-width: 0; max-width: 62%; flex-wrap: wrap; justify-content: flex-end; text-align: right; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.row.quota-line .v { flex: 0 1 auto; min-width: 0; justify-content: flex-end; text-align: right; white-space: normal; }
 /* One setting's values: the segmented control, at the row's end. */
 /* Settings-type pages (设置, 设备, 电脑, 客户端, 额度, 项目管理): on a wide
    window their content keeps to one middle column of about 640. */
@@ -1522,8 +1528,8 @@ input.field { margin: 0; }
 .authority-setup > :is(.banner, .btn),
 .authority-form > :is(.banner, .btn) { margin-left: 16px; margin-right: 16px; }
 .security-body > .btn, .authority-setup > .btn, .authority-form > .btn { flex: none; align-self: stretch; margin-top: 12px; margin-bottom: 12px; }
-.authority-form { display: flex; flex-direction: column; }
-.authority-form > * { flex-shrink: 0; }
+.security-body, .authority-form { display: flex; flex-direction: column; }
+:is(.security-body, .authority-form) > * { flex-shrink: 0; }
 .authority-form > .banner { margin-bottom: 12px; }
 .authority-setup { height: 100%; min-height: 0; overflow-y: auto; }
 .authority-setup > * { flex-shrink: 0; }
@@ -1610,6 +1616,7 @@ input.field { margin: 0; }
 .sess.schedule-line .pv .none { color: var(--ink2); }
 .sess.schedule-line:not(:has(.gut)) .sm { padding-left: 0; }
 .schedule-row-wrap { position: relative; }
+.schedule-group > .schedule-row-wrap:last-child > .sess .sm { border-bottom: 0; }
 .schedule-read-action { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .schedule-read-action:focus-visible { inset: auto 16px 4px auto; width: auto; height: 44px; clip-path: none; background: var(--paper); color: var(--blue); padding: 8px; z-index: 1; border-radius: 14px; }
 .schedule-ended { display: flex; align-items: center; gap: 2px; min-height: 44px; margin-top: 12px; }
@@ -1935,6 +1942,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .tc .y, .desk .tc .plan { font-size: 13px; line-height: 1.55; }
 .desk .tc .q { font-size: 15px; }
 .desk .tc .opt, .desk .tc .inp { font-size: 15px; }
+.desk .tc .btn { border-radius: 6px; }
 .desk .tc .cmd { border-radius: 6px; padding: 12px; font-size: 13px; }
 .desk .tc .cmd.clamp { padding-bottom: 0; border-bottom-width: 12px; }
 .desk .tc .opt { border-radius: 6px; min-height: 40px; padding: 8px 12px; }
@@ -1966,7 +1974,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .security-qr { border-radius: 14px; }
 .desk .find { height: 32px; border-radius: 10px; font-size: 13px; }
 .desk .sheet h4 { font-size: 15px; letter-spacing: -.02em; }
-.desk .btn { min-height: 32px; padding: 0 16px; border-radius: 16px; font-size: 13px; }
+.desk .btn { min-height: 32px; padding: 0 16px; border-radius: 8px; font-size: 13px; }
 .desk .btn.sm { min-height: 28px; padding: 0 12px; font-size: 13px; }
 .desk .ichip { font-size: 12px; }
 
@@ -2004,6 +2012,8 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk :is(input:not([type="checkbox"], [type="radio"], [type="button"]), textarea), .desk .wbox, .desk .find, .desk .cbar .draft { cursor: text; }
 .desk :is(button, [role="button"], select, input, textarea):disabled { cursor: default; opacity: .4; }
 .desk .mini:disabled { opacity: .4; }
+/* A menu item grays its own words and keeps the reason under it readable. */
+.desk .list .mi:disabled { opacity: 1; }
 .desk :is(.tok, .link, .seg button, .cm-plus.off, .snd.stop):disabled { opacity: .4; }
 /* Scrollbars: thin, drawn over the content, and only plain under the pointer. */
 .desk * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
@@ -2058,7 +2068,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .sheet-head { min-height: 32px; margin: 0 0 12px; gap: 8px; }
 .desk .sheet-head > b { text-align: left; font-size: 15px; letter-spacing: -.02em; }
 .desk .sheet-head > b:first-child { margin-left: 4px; }
-.desk .sheet-head > .side-act { width: auto; min-height: 32px; padding: 0 12px; border-radius: 16px; font-size: 13px; font-weight: var(--w6); }
+.desk .sheet-head > .side-act { width: auto; min-height: 32px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: var(--w6); }
 .desk .sheet-head > .side-act:empty { display: none; }
 .desk .sheet-head > .side-act:first-child:not(:empty) { padding: 0; }
 .desk .sheet-head > .side-act.close { width: 32px; padding: 0; color: var(--ink); font-size: 18px; justify-content: center; }
@@ -2161,7 +2171,6 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .sw:active:not(:disabled) { filter: brightness(.92); }
 .desk :is(.pending-sum, .pending-action):active { opacity: .6; }
 /* It opens a menu under itself, as the project and the CLI do, so its arrow points down as theirs do. */
-.desk .wstart .acc .project-summary > .ic { transform: rotate(90deg); }
 .sheet.anchored .plist .chev { display: none; }
 
 /* ---- The wide new task, refined in place: the field is lifted a little off the page and
@@ -2304,7 +2313,8 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .ms-lg.warn, .ms-lg.warn small { color: var(--orange); }
 .ms-lg.crit, .ms-lg.crit small { color: var(--red); }
 .ms-say { display: block; font-size: 0.8125rem; color: var(--ink2); line-height: 1.4; margin-top: auto; padding-top: 10px; }
-.ms-say b { color: var(--ink); font-weight: var(--w6); }
+.ms-say { text-wrap: pretty; }
+.ms-say b { display: block; color: var(--ink); font-weight: var(--w6); }
 .ms-uv { display: block; position: relative; height: 6px; border-radius: 3px; margin-top: 14px; background: linear-gradient(90deg, var(--green) 0%, var(--green) 45%, var(--yellow) 70%, var(--red) 100%); }
 .ms-uv i { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px var(--gbg); }
 .ms-stor { display: flex; gap: 1.5px; height: 10px; border-radius: 5px; margin-top: 12px; background: var(--fill2); overflow: hidden; }
@@ -2319,21 +2329,20 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .ms-sec { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 26px 8px 10px; }
 .ms-sec h2 { margin: 0; font-size: 1.25rem; font-weight: var(--w7); letter-spacing: -.3px; }
 .ms-sec .link { font-size: 0.9375rem; }
-.ms-list { padding: 2px 0; }
+.ms-list { margin: 0; padding: 2px 0; list-style: none; }
 .ms-none { padding: 16px; font-size: 0.9375rem; color: var(--ink2); text-align: center; }
 .ms-u { display: flex; gap: 12px; padding: 11px 16px 0; width: 100%; text-align: left; position: relative; }
-.ms-ic { width: 30px; height: 30px; border-radius: 8px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #fff; margin-top: 1px; }
+.ms-ic { width: 30px; height: 30px; border-radius: 8px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 16px; background: var(--fill2); color: var(--ink2); margin-top: 1px; }
 .ms-ic .amark { width: 16px; height: 16px; }
-.ms-ic.pr { background: var(--fill2); color: var(--ink2); }
 .ms-rb { flex: 1; min-width: 0; padding-bottom: 12px; border-bottom: .5px solid var(--sep); }
-.ms-u:last-child .ms-rb { border: 0; }
+.ms-list > li:last-child .ms-rb { border: 0; }
 .ms-rt { display: flex; justify-content: space-between; gap: 10px; font-size: 1rem; }
 .ms-rt > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ms-rt > span:last-child { font-family: var(--round); font-weight: var(--w5); flex: none; font-variant-numeric: tabular-nums; }
 .ms-rm { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
 /* The bar is as long as the row's figure is against the first's, with the other figure right after it. */
 .ms-bar { display: block; flex: 0 1 auto; height: 5px; border-radius: 2.5px; background: var(--ink3); min-width: 5px; transition: width var(--ms-bar) ease; }
-.ms-u.top .ms-bar { background: var(--ink); }
+.ms-list > .top .ms-bar { background: var(--ink); }
 .ms-rm small { flex: 0 0 auto; max-width: 75%; min-width: 0; font-size: 0.78125rem; color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ms-foot { text-align: center; font-size: 0.8125rem; color: var(--ink3); margin-top: 22px; }
 /* The numbers kept from before: all of them ink3, no curve. */
@@ -2528,45 +2537,10 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
   min-width: 0;
 }
 
-.usage-page .seg.u-seg {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  width: 100%;
-  height: 32px;
-  padding: 2px;
-  border-radius: 9px;
-  background: var(--fill);
-}
-.u-nav-right .seg.u-seg {
-  width: 300px;
-  height: 30px;
-}
-.usage-page .seg.u-seg > .mo-knob {
-  border-radius: 7px;
-  background: var(--lift);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, .14), 0 0 0 .5px var(--sep);
-}
-.usage-page .seg.u-seg button {
-  min-height: 28px;
-  padding: 0 4px;
-  border-radius: 7px;
-  font-size: 13px;
-  font-weight: var(--w5);
-  color: var(--ink2);
-  white-space: nowrap;
-  display: grid;
-  place-items: center;
-}
-.u-nav-right .seg.u-seg button {
-  min-height: 26px;
-}
-.usage-page .seg.u-seg button::before {
-  inset: -6px 0;
-}
-.usage-page .seg.u-seg button.on {
-  color: var(--ink);
-  font-weight: var(--w6);
-}
+/* The shared capsule control, its four ranges of equal width. */
+.usage-page .seg.u-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
+.usage-page .seg.u-seg button { padding: 0 4px; white-space: nowrap; display: grid; place-items: center; }
+.u-nav-right .seg.u-seg { width: 300px; }
 .usage-page[data-u-zoom="200"] .seg.u-seg {
   height: auto;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2990,12 +2964,12 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .red-txt { color: var(--red) !important; font-weight: var(--w5); }
 .act-txt { color: var(--blue) !important; font-weight: var(--w5); }
 .nowrap { white-space: nowrap; flex: none; }
-.qt-win { color: var(--ink2); flex: none; font-weight: 400; }
+.qt-win { color: var(--ink2); min-width: 0; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quota-line .v > :first-child:not(:only-child) { flex: none; white-space: nowrap; }
 .cli-sep { color: var(--ink3); flex: none; }
-.set .row.quota-line .v { max-width: 62%; }
-.set .row.cli-row .v { flex: 0 1 auto; max-width: 62%; flex-wrap: wrap; justify-content: flex-end; text-align: right; row-gap: 2px; white-space: normal; overflow: visible; }
-.set .row.cli-row .v .vt { flex: 0 1 auto; max-width: 100%; }
-.set .row.cli-row .v .nowrap { flex: 0 1 auto; white-space: normal; overflow-wrap: anywhere; }
+/* The CLI's name is never broken and its mode never cut: a long model name gives way. */
+.set .row:is(.cli-row, .quota-line) .row-name { flex: 1 0 auto; max-width: 60%; }
+.set .row:is(.cli-row, .quota-line) .v { flex: 0 1 auto; max-width: none; }
 
 .set-nav-sub { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
 .set-nav-sub .mark { width: 7px; height: 7px; }
@@ -3170,13 +3144,13 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .stor-bar i { display: block; height: 100%; }
 .stor-bar i.u { background: var(--ink); }
 .stor-bar i.c { background: var(--ink3); }
-.stor-bar i.r { background: var(--orange); }
+.stor-bar i.r { background: var(--faint); }
 .stor-leg { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--ink2); }
 .stor-leg span { display: inline-flex; align-items: center; gap: 5px; }
 .stor-leg b { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
 .stor-leg b.u { background: var(--ink); }
 .stor-leg b.c { background: var(--ink3); }
-.stor-leg b.r { background: var(--orange); }
+.stor-leg b.r { background: var(--faint); }
 
 /* Licenses secondary page & viewer sheet */
 .license-pre {
@@ -3205,6 +3179,10 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
   .set .row:not(.col) { flex-wrap: wrap; row-gap: 4px; }
   .set .row:not(.col) .v { max-width: 100%; white-space: normal; flex-wrap: wrap; justify-content: flex-end; }
   .set .row:not(.col) .v .vt { white-space: normal; overflow-wrap: anywhere; }
+}
+/* The rings sit in a card of their own, narrower than a list of rows: three
+   columns still fit every phone at the normal size. */
+@container (max-width: 15rem) {
   .rings-row { grid-template-columns: 1fr; text-align: left; }
   .rg { flex-direction: row; gap: 12px; justify-content: flex-start; }
   .rg .w { margin-bottom: 0; flex: none; }

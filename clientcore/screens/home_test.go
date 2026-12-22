@@ -580,13 +580,13 @@ func TestConnectionSidebarBadgeText(t *testing.T) {
 		displayGrace bool
 		wantKey      string
 	}{
-		{"connected", lists.ConnConnected, false, "connection.connected"},
+		{"connected_hidden", lists.ConnConnected, false, ""},
 		{"connecting_no_grace", lists.ConnConnecting, false, "connection.connecting_conn_check"},
 		{"connecting_grace", lists.ConnConnecting, true, ""},
 		{"reconnecting_no_grace", lists.ConnReconnecting, false, "connection.reconnecting_conn_check"},
 		{"reconnecting_grace", lists.ConnReconnecting, true, ""},
-		{"offline_hidden", lists.ConnOffline, false, ""},
-		{"no_network_hidden", lists.ConnNoNetwork, false, ""},
+		{"offline", lists.ConnOffline, false, "connection.no_server"},
+		{"no_network", lists.ConnNoNetwork, false, "connection.no_network"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

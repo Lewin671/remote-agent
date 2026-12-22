@@ -1063,7 +1063,7 @@ func buildSessionTimeline(
 					Kind: &corev1.SessionTimelineItem_TurnEnd{
 						TurnEnd: &corev1.SessionTurnEndItem{
 							IsSessionEnded: true,
-							Label:          text.Msg(text.KeySessionEndedAt, text.ArgTimestamp("time", ts, corev1.TimestampStyle_TIMESTAMP_STYLE_DATE_TIME)),
+							Label:          text.Msg(text.KeySessionEndedAt, text.ArgText("time", formatEndedTime(ts, nil, st.Cal))),
 						},
 					},
 				})
@@ -1659,9 +1659,9 @@ func approvalDecisionText(
 		if d == v1.ApprovalDecision_APPROVAL_DECISION_ALLOW_ALWAYS {
 			kind, val := lists.ParseApprovalAlways(message)
 			if kind == lists.AlwaysDirectory {
-				base = text.JoinLiteral(" · ", base, text.Msg(text.KeyApprovalAlwaysDirectory, text.Str("path", lists.ShortPath(val))))
+				base = text.JoinLiteral(" · ", text.Msg(text.KeyApprovalAllowed), text.Msg(text.KeyApprovalAlwaysDirectory, text.Str("path", lists.ShortPath(val))))
 			} else if kind == lists.AlwaysPrefix {
-				base = text.JoinLiteral(" · ", base, text.Msg(text.KeyApprovalAlwaysPrefix, text.Str("command", val)))
+				base = text.JoinLiteral(" · ", text.Msg(text.KeyApprovalAllowed), text.Msg(text.KeyApprovalAlwaysPrefix, text.Str("command", val)))
 			} else {
 				base = text.JoinLiteral(" · ", base, text.Plain(message))
 			}

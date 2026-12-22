@@ -767,7 +767,6 @@ export interface MessageArgs {
   "quota.left": { value: string };
   "quota.min": { count: number };
   "quota.named_days": { count: number; name: string };
-  "quota.named_hours": { count: number; name: string };
   "quota.no_data_received_for_this_quota": { [name: string]: never };
   "quota.old_hours": { count: number };
   "quota.old_minutes": { count: number };
@@ -1287,7 +1286,6 @@ export interface MessageArgs {
   "session.new_messages": { count: number };
   "session.no_effort": { [name: string]: never };
   "session.no_effort_adjustment": { model: string };
-  "session.not_running": { [name: string]: never };
   "session.notify_receipt": { [name: string]: never };
   "session.notify_receipt_expand": { [name: string]: never };
   "session.offline_note": { lastSeen: string };
@@ -1385,7 +1383,6 @@ export interface MessageArgs {
   "settings.cli_unverified_short": { [name: string]: never };
   "settings.client_name": { [name: string]: never };
   "settings.clients_add_client": { [name: string]: never };
-  "settings.clients_control_sessions": { [name: string]: never };
   "settings.clients_count": { count: number };
   "settings.clients_footer_redesign": { [name: string]: never };
   "settings.clients_group_paired": { [name: string]: never };
@@ -2940,12 +2937,6 @@ export const defaultMessages = {
     },
     "plural": "count"
   },
-  "quota.named_hours": {
-    "forms": {
-      "other": "{name} · {count} 小时"
-    },
-    "plural": "count"
-  },
   "quota.no_data_received_for_this_quota": "没有收到这项额度数据",
   "quota.old_hours": {
     "forms": {
@@ -3071,7 +3062,7 @@ export const defaultMessages = {
   "schedule.android_unit": "单位",
   "schedule.android_unknown_time": "时间未知",
   "schedule.android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks": "需要更新这台电脑上的 remote-agent 才能使用定时任务。",
-  "schedule.attention_resume": "{reason}。恢复或重新安排后从下一次自动时间开始，不重发上次消息。",
+  "schedule.attention_resume": "{reason}。恢复后从下一次开始，不会重发上次的消息。",
   "schedule.attention_uncertain": "{reason}。继续可能重复执行上次的消息，请先打开运行记录核实。",
   "schedule.background_timeout": "等待后台命令完成超时",
   "schedule.background_timeout_compact": "后台命令等待超时",
@@ -3089,8 +3080,8 @@ export const defaultMessages = {
   "schedule.created_by_the_agent_in_a_conversation": "Agent 在对话里创建",
   "schedule.created_by_you": "你创建",
   "schedule.creating": "正在创建…",
-  "schedule.creation_summary": "{kind} {owner}",
-  "schedule.creation_summary_at": "{kind} {owner} · {time}",
+  "schedule.creation_summary": "{kind}{owner}",
+  "schedule.creation_summary_at": "{kind}{owner} · {time}",
   "schedule.daily": "每天",
   "schedule.daily_at": "每天 {time}",
   "schedule.date_and_time": "日期和时间",
@@ -3158,7 +3149,7 @@ export const defaultMessages = {
   "schedule.ios_attention_once": "{reason}。可立即额外执行一次，或改时间重排。",
   "schedule.ios_choose_a_valid_iana_time_zone": "请选择有效的 IANA 时区",
   "schedule.ios_enter_a_valid_interval": "请输入有效的间隔",
-  "schedule.ios_takeover_notice": "{notice}继续会由你接管任务，按任务中显示的权限运行。",
+  "schedule.ios_takeover_notice": "{notice}恢复即由你接管，按下面的权限运行。",
   "schedule.jitter_hint": "每天在设定时间之后的这段时间里随机选一个时刻开始",
   "schedule.jitter_label": "随机延后",
   "schedule.jitter_none": "不随机",
@@ -3222,7 +3213,7 @@ export const defaultMessages = {
   "schedule.not_connected_showing_the_previous_state": "未连接，显示的是上次的状态",
   "schedule.notified_you": "通知了你",
   "schedule.notify_on_completion": "完成后通知",
-  "schedule.notify_on_completion_by_default_when_off_only_the": "完成后默认通知；关闭后仅由 agent 主动通知。",
+  "schedule.notify_on_completion_by_default_when_off_only_the": "只在 agent 主动通知时提醒你。",
   "schedule.offline_machines_notice": "{machines} 未连接，显示上次状态",
   "schedule.once_at": "{time}，一次",
   "schedule.once_schedules": "一次",
@@ -3640,7 +3631,6 @@ export const defaultMessages = {
   },
   "session.no_effort": "无推理强度",
   "session.no_effort_adjustment": "{model} 没有推理强度可调",
-  "session.not_running": "会话不在运行。",
   "session.notify_receipt": "已通知你",
   "session.notify_receipt_expand": "已通知你，展开",
   "session.offline_note": "{lastSeen}可能是合盖睡眠、断网，或 remote-agent 没在运行。电脑上的会话可能还在跑，重新连上后这里会自动更新，现在只能看历史。",
@@ -3738,9 +3728,8 @@ export const defaultMessages = {
   "settings.cli_unverified_short": "未验证",
   "settings.client_name": "客户端名称",
   "settings.clients_add_client": "添加新客户端",
-  "settings.clients_control_sessions": "客户端 · 操作会话",
   "settings.clients_count": "{count} 台",
-  "settings.clients_footer_redesign": "右侧是上次使用时间，不代表此刻正在查看。点本机可修改显示名称；电脑已在设置首页统一管理。",
+  "settings.clients_footer_redesign": "右侧是上次使用的时间。",
   "settings.clients_group_paired": "已配对的客户端",
   "settings.clients_pairing_incomplete_badge": "待完成",
   "settings.clients_pairing_incomplete_desc": "尚未完成图案核对与确认",
@@ -3766,7 +3755,7 @@ export const defaultMessages = {
   "settings.empty_computers_member_body": "在管理端（{name}）上打开「设置 › 添加设备」，把电脑加进来。",
   "settings.empty_computers_title": "还没有电脑",
   "settings.enable": "开启",
-  "settings.enable_security_notifications": "开启安全通知",
+  "settings.enable_security_notifications": "开启",
   "settings.exit_and_delete_local_keys": "退出并删除本机密钥…",
   "settings.follow_configuration": "跟随 {value} 配置",
   "settings.header_subtitle_pair": "{left} · {right}",
@@ -3804,7 +3793,7 @@ export const defaultMessages = {
   "settings.notifications_group_privacy": "锁屏与隐私",
   "settings.notifications_on_this_client": "本客户端的通知",
   "settings.notifications_scheduled_results_desc": "定时运行产出需要关注的结果时提醒",
-  "settings.notifications_security_footer": "管理权恢复申请等安全通知独立于上方开关，始终尝试送达。",
+  "settings.notifications_security_footer": "管理权恢复申请等安全通知不受这些开关影响。",
   "settings.notifications_show_content_desc": "关闭后通知只写通用提示，不露出命令原文",
   "settings.notifications_show_content_title": "通知中显示内容并直接审批",
   "settings.notifications_subtitle": "只影响这台设备",
@@ -4038,7 +4027,7 @@ export const defaultMessages = {
   "time.month_group": "{month} 月",
   "time.today": "今天",
   "time.tomorrow": "明天",
-  "time.used_time": "{time} 使用",
+  "time.used_time": "{time}用过",
   "time.weekday": {
     "forms": {
       "fri": "周五",

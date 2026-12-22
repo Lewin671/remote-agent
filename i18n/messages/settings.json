@@ -2079,22 +2079,6 @@
     }
   },
   {
-    "key": "settings.clients_control_sessions",
-    "zh-CN": "客户端 · 操作会话",
-    "en": "Clients · Control sessions",
-    "notes": "Settings 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "settings.could_not_read_the_device_list",
     "zh-CN": "没能读取设备列表",
     "en": "Could not read the device list",
@@ -2480,8 +2464,8 @@
   },
   {
     "key": "settings.enable_security_notifications",
-    "zh-CN": "开启安全通知",
-    "en": "Enable security notifications",
+    "zh-CN": "开启",
+    "en": "Turn on",
     "notes": "Settings 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
     "params": {},
     "platforms": [
@@ -3658,8 +3642,8 @@
   },
   {
     "key": "settings.notifications_security_footer",
-    "zh-CN": "管理权恢复申请等安全通知独立于上方开关，始终尝试送达。",
-    "en": "Security notifications such as management takeover requests stay enabled regardless of these switches.",
+    "zh-CN": "管理权恢复申请等安全通知不受这些开关影响。",
+    "en": "Security alerts, such as requests to recover control, are sent regardless of these switches.",
     "notes": "「通知」二级页底部的安全通知独立性说明。",
     "params": {},
     "platforms": [
@@ -3874,8 +3858,8 @@
   },
   {
     "key": "settings.clients_footer_redesign",
-    "zh-CN": "右侧是上次使用时间，不代表此刻正在查看。点本机可修改显示名称；电脑已在设置首页统一管理。",
-    "en": "Times on the right show last use, not active viewing. Tap this device to rename it; computers are managed on Settings home.",
+    "zh-CN": "右侧是上次使用的时间。",
+    "en": "The time shown is when each client was last used.",
     "notes": "纯「客户端」二级页底部说明，明确电脑已收在设置首页。",
     "params": {},
     "platforms": [

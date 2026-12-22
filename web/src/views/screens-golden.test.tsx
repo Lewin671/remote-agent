@@ -181,7 +181,8 @@ describe("golden ViewModel layout and interaction", () => {
         onRetryLoad={vi.fn()}
       />,
     );
-    expect(host.querySelector(".side .conn")?.textContent).toBe(t("connection.connected"));
+    // Being connected goes without saying.
+    expect(host.querySelector(".side .conn")).toBeNull();
     expect(host.querySelectorAll(".side .sess").length).toBeGreaterThanOrEqual(3);
 
     act(() =>
@@ -753,11 +754,11 @@ describe("golden SessionScreenView layout and interaction", () => {
     act(() => applyBtn.click());
     expect(onApply).toHaveBeenCalledTimes(1);
 
-    const darkRadio = [...host.querySelectorAll<HTMLButtonElement>("[role='radio']")].find((b) =>
-      b.textContent === t("settings.dark"),
+    const lightRadio = [...host.querySelectorAll<HTMLButtonElement>("[role='radio']")].find((b) =>
+      b.textContent === t("settings.light"),
     )!;
-    act(() => darkRadio.click());
-    expect(onTheme).toHaveBeenCalledWith(ThemePreference.DARK);
+    act(() => lightRadio.click());
+    expect(onTheme).toHaveBeenCalledWith(ThemePreference.LIGHT);
 
     const checkingVm = goldenView(settingsOverviewGolden as GoldenDoc, "checkingUpdate");
     expect(checkingVm.view.case).toBe("settings");

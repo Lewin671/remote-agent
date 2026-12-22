@@ -10,7 +10,6 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
-	"google.golang.org/protobuf/proto"
 )
 
 // BeijingOffsetMinutes is UTC+8 (no DST). All displayed quota times use Beijing time.
@@ -54,13 +53,13 @@ func WindowDescriptor(agent v1.Agent, name string) Descriptor {
 		switch name {
 		case "gemini-5h":
 			return Descriptor{
-				Label:      text.Msg(text.KeyQuotaNamedHours, text.Str("name", "Gemini"), text.Int("count", 5)),
+				Label:      text.Msg(text.KeyQuotaHr, text.Int("count", 5)),
 				GroupLabel: text.Plain("Gemini"),
 				PoolName:   text.Plain("Gemini"),
 			}
 		case "gemini-weekly":
 			return Descriptor{
-				Label:      text.Msg(text.KeyQuotaNamedDays, text.Str("name", "Gemini"), text.Int("count", 7)),
+				Label:      text.Msg(text.KeyQuotaDays, text.Int("count", 7)),
 				GroupLabel: text.Plain("Gemini"),
 				PoolName:   text.Plain("Gemini"),
 			}
@@ -73,14 +72,14 @@ func WindowDescriptor(agent v1.Agent, name string) Descriptor {
 		case "3p-5h":
 			pool := text.Msg(text.KeyQuotaThirdPartyModels)
 			return Descriptor{
-				Label:      text.Msg(text.KeyQuotaNamedHours, text.ArgText("name", pool), text.Int("count", 5)),
+				Label:      text.Msg(text.KeyQuotaHr, text.Int("count", 5)),
 				GroupLabel: text.Msg(text.KeyQuotaThirdPartyModelsClaudeGptOss),
 				PoolName:   pool,
 			}
 		case "3p-weekly":
 			pool := text.Msg(text.KeyQuotaThirdPartyModels)
 			return Descriptor{
-				Label:      text.Msg(text.KeyQuotaNamedDays, text.ArgText("name", pool), text.Int("count", 7)),
+				Label:      text.Msg(text.KeyQuotaDays, text.Int("count", 7)),
 				GroupLabel: text.Msg(text.KeyQuotaThirdPartyModelsClaudeGptOss),
 				PoolName:   pool,
 			}
@@ -307,11 +306,7 @@ func buildWindowInfo(agent v1.Agent, w *v1.QuotaWindow, nowMs int64, stale bool)
 	if stale && row.RemainingText != nil {
 		row.RemainingText = text.Msg(text.KeyQuotaPreviously, text.ArgText("value", row.RemainingText))
 	}
-	var poolPart *corev1.Text
-	if desc.PoolName != nil && !proto.Equal(desc.PoolName, desc.Label) {
-		poolPart = desc.PoolName
-	}
-	row.MetaText = text.JoinLiteral(" · ", poolPart, resetText, resetClockText, footnote)
+	row.MetaText = text.JoinLiteral(" · ", resetText, resetClockText, footnote)
 
 	return &windowInfo{
 		row:         row,
