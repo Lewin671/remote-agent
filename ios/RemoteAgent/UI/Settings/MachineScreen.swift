@@ -454,7 +454,7 @@ struct MachineScreenContent<Management: View>: View {
             if !a.verified {
                 // No version read: only the unverified word, not "· unknown".
                 let verSuffix = a.version.isEmpty ? "" : " · " + a.version
-                let line = Text(unverifiedWord).foregroundStyle(DS.orangeInk).fontWeight(.semibold)
+                let line = Text(unverifiedWord).foregroundStyle(DS.ink2).fontWeight(.semibold)
                     + Text(verSuffix).foregroundStyle(DS.ink2)
                 line
             }
