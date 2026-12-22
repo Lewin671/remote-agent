@@ -264,7 +264,7 @@ struct PendingDock<Content: View, Actions: View>: View {
                     }
                     VStack(alignment: .leading, spacing: 0) { actions }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, 4).padding(.bottom, 10)
+                        .padding(.top, 4).padding(.bottom, 4)
                 }
                 .transition(.opacity)
             }
@@ -360,7 +360,8 @@ struct DockFoot: View {
                 .buttonStyle(PressStyle())
             }
         }
-        .padding(.top, 7)
+        // The row is 44 to the finger but not to the eye: its air is the card's own.
+        .padding(.vertical, -6)
     }
 }
 
@@ -496,20 +497,6 @@ struct ApprovalDock: View {
 
 // MARK: Questions
 
-private struct QuestionSteps: View {
-    let count: Int
-    let at: Int
-
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(0..<count, id: \.self) { i in
-                RoundedRectangle(cornerRadius: 2).fill(i <= at ? DS.blue : DS.fill2).frame(width: 16, height: 4)
-            }
-        }
-        .accessibilityHidden(true)
-    }
-}
-
 struct QuestionBody: View {
     enum Part { case content, actions }
 
@@ -525,7 +512,6 @@ struct QuestionBody: View {
 
     private var qDock: PBSessionQuestionDockView { dock.question }
     private var qid: String { qDock.questionID }
-    private var index: Int { Int(qDock.activeIndex) }
     private var cur: PBSessionQuestionStepView { qDock.question }
     private var cmd: PBCoreSessionCommandState { dock.command }
 
@@ -576,14 +562,11 @@ struct QuestionBody: View {
     }
 
     @ViewBuilder private var content: some View {
-        let count = Int(qDock.totalQuestions)
         let progress = qDock.hasProgressText ? qDock.progressText.rendered() : ""
         let selectedNums = Set(qDock.selectedOptionNums)
         let answered = qDock.answered
         if full {
             if !progress.isEmpty { Text(progress).font(.footnote).ink(DS.ink2).padding(.top, 12) }
-        } else if count > 1 {
-            QuestionSteps(count: count, at: index).padding(.top, 4)
         }
         Text(cur.questionText).font(full ? .headline : .body.weight(.semibold)).ink(DS.ink).lineLimit(full ? nil : 4)
             .padding(.top, full ? 8 : 4).padding(.bottom, full ? 12 : 6)
@@ -673,7 +656,7 @@ private struct QuestionOptionRow: View {
     @ScaledMetric(relativeTo: .footnote) private var box: CGFloat = 18
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: dark ? 14 : DS.Radius.small, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous)
         let ink: Color = dark ? (selected ? .black : .white) : DS.ink
         let second: Color = dark ? (selected ? Color.black.opacity(0.6) : DS.ink2) : DS.ink2
         Button(action: onTap) {
@@ -691,7 +674,13 @@ private struct QuestionOptionRow: View {
                     if !submittingText.isEmpty { Text(submittingText).font(.caption).foregroundStyle(second) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if option.recommended { Text(L10n.dockRecommended()).font(.caption.weight(.semibold)).foregroundStyle(dark ? (selected ? Color.black : DS.blue) : DS.blue) }
+                if option.recommended {
+                    // A neutral tag, not blue: blue says "tap" and the whole row already is (§2).
+                    Text(L10n.dockRecommended()).font(.caption.weight(.semibold))
+                        .foregroundStyle(dark ? (selected ? Color.black.opacity(0.6) : Color.white.opacity(0.8)) : DS.ink2)
+                        .padding(.horizontal, 8).padding(.vertical, 2)
+                        .background(dark ? (selected ? Color.black.opacity(0.08) : Color.white.opacity(0.14)) : DS.fill2, in: Capsule())
+                }
             }
             .multilineTextAlignment(.leading)
             .padding(.horizontal, dark ? 14 : 11).padding(.vertical, dark ? 11 : 8)
@@ -915,14 +904,14 @@ struct PopupDock: View {
             open: $open,
             onOpen: onOpen
         ) {
-            if popup.hasPopupTitle {
-                let pt = popup.popupTitle.rendered()
-                if !pt.isEmpty { Text(pt).font(.body.weight(.medium)).foregroundStyle(DS.ink).padding(.bottom, 6) }
+            // The title and the body are one sentence when the core has no hint: said once, and a body only with a hint.
+            let head = dock.title.rendered()
+            let pt = popup.hasPopupTitle ? popup.popupTitle.rendered() : ""
+            let ht = popup.hasHint ? popup.hint.rendered() : ""
+            if !pt.isEmpty && pt != head {
+                Text(pt).font(.body.weight(.medium)).foregroundStyle(DS.ink).padding(.bottom, ht.isEmpty ? 0 : 6)
             }
-            if popup.hasHint {
-                let ht = popup.hint.rendered()
-                if !ht.isEmpty { Text(ht).font(.footnote).foregroundStyle(DS.orangeInk) }
-            }
+            if !ht.isEmpty { Text(ht).font(.footnote).foregroundStyle(DS.orangeInk) }
         } actions: {
             Button(L10n.dockHandleTerminal(), action: onTerminal)
                 .buttonStyle(.darkCard(primary: true))
