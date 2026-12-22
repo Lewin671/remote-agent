@@ -600,7 +600,8 @@ struct ChatPane: View {
         } else if tracker.away {
             Button(action: action) {
                 Image(systemName: "arrow.down")
-                    .font(.body.weight(.semibold))
+                    // A fixed size: it sits on a 36 circle, and the text size must not grow it past its glass.
+                    .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(DS.ink)
                     .frame(width: 36, height: 36)
                     .glass(Circle())
