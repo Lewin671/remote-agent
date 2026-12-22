@@ -61,7 +61,9 @@ private fun QuotaRowItem(r: QuotaRowView) {
                         .background(
                             when (r.tone) {
                                 QuotaTone.QUOTA_TONE_STALE -> p.faint
-                                QuotaTone.QUOTA_TONE_NORMAL -> p.data
+                                // The web's --bar-fg: ink at a quarter to a third, not the data-ink
+                                // that rings, bars and the top of a ranking use.
+                                QuotaTone.QUOTA_TONE_NORMAL -> p.ink.copy(alpha = if (p.dark) .32f else .30f)
                                 QuotaTone.QUOTA_TONE_FULL -> p.red
                                 else -> p.orange
                             },
