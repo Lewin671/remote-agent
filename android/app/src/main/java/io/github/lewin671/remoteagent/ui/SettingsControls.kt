@@ -132,8 +132,9 @@ fun SegPick(items: List<String>, selected: Int, enabled: Boolean = true, onSelec
     androidx.compose.runtime.CompositionLocalProvider(LocalOnSoft provides true) {
         Segmented(
             items, selected, onSelect,
-            Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).alpha(if (enabled) 1f else .45f),
+            Modifier.alpha(if (enabled) 1f else .45f),
             enabled = { enabled },
+            equalWidth = false,
         )
     }
 }

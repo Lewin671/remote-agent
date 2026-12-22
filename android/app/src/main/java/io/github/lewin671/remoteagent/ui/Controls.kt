@@ -279,12 +279,17 @@ fun Segmented(
     enabled: (Int) -> Boolean = { true },
     dot: Int = -1,
     dark: Boolean = false,
+    // Equal width is for a whole-row switch (appearance, a mode picker); a control that shares its
+    // row with a label (`GRowSeg`) sizes each segment to its own text instead, so the control's own
+    // width is the sum of what its words need, not `N * the widest word`.
+    equalWidth: Boolean = true,
 ) {
     val p = pal
     val bounds = remember { mutableStateMapOf<Int, IntRange>() }
-    val soft = LocalOnSoft.current && !dark
     Box(modifier.heightIn(min = 38.dp).segmentTrack(p, dark).padding(3.dp)) {
-        SegmentThumb(bounds, selected, if (dark) Color(0xFF636366) else if (!p.dark) Color.White else if (soft) p.raised else p.paper, Modifier.matchParentSize())
+        // The chosen item is always a step lighter than its track (design-system §2 "越往上浮越亮"):
+        // `raised`, never `paper` itself, which a dark-theme glass track already reads lighter than.
+        SegmentThumb(bounds, selected, if (dark) Color(0xFF636366) else if (!p.dark) Color.White else p.raised, Modifier.matchParentSize())
         Row(Modifier.selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
             items.forEachIndexed { i, title ->
                 val on = i == selected
@@ -298,14 +303,14 @@ fun Segmented(
                 }
                 val shown by animateColorAsState(text, tween(Motion.FAST, easing = Motion.Decelerate), label = "segment-ink")
                 Row(
-                    Modifier.weight(1f).heightIn(min = 32.dp).segmentBounds(bounds, i)
+                    (if (equalWidth) Modifier.weight(1f) else Modifier).heightIn(min = 32.dp).segmentBounds(bounds, i)
                         .clip(Radii.Pill)
                         .selectable(selected = on, enabled = ok, role = Role.Tab) { onSelect(i) }
                         .padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
                 ) {
-                    Text(title, style = if (on) T.s13b else T.s13.copy(fontWeight = platformWeight(FontWeight.Medium)), color = shown, maxLines = 1)
+                    Text(title, style = if (on) T.s13b else T.s13.copy(fontWeight = platformWeight(FontWeight.Medium)), color = shown, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (i == dot) {
                         Spacer(Modifier.width(5.dp))
                         Box(Modifier.size(7.dp).clip(CircleShape).background(p.orange))
@@ -394,7 +399,7 @@ fun MachineSegmented(
         val share = (maxWidth - 6.dp) / names.size.coerceAtLeast(1)
         Box(Modifier.fillMaxWidth().heightIn(min = 38.dp).segmentTrack(p, false).padding(3.dp)) {
             Box(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState())) {
-                SegmentThumb(bounds, selected, if (!p.dark) Color.White else if (LocalOnSoft.current) p.raised else p.paper, Modifier.matchParentSize())
+                SegmentThumb(bounds, selected, if (!p.dark) Color.White else p.raised, Modifier.matchParentSize())
                 Row(Modifier.selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
                     names.forEachIndexed { i, name ->
                         val on = i == selected

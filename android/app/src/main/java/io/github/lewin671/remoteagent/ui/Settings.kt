@@ -196,26 +196,22 @@ internal fun SettingsScreenContent(
                         )
                     },
                     {
-                        GRow(
-                            copy(UiMessages.settingsAppearance()),
-                            trailing = {
-                                SegPick(
-                                    appearanceOpts.map { it.second },
-                                    appearanceOpts.indexOfFirst { it.first == vm.appearance.theme }.coerceAtLeast(0),
-                                ) { i -> onTheme(appearanceOpts[i].first) }
-                            },
-                        )
+                        val items = appearanceOpts.map { it.second }
+                        GRowSeg(copy(UiMessages.settingsAppearance()), items) {
+                            SegPick(
+                                items,
+                                appearanceOpts.indexOfFirst { it.first == vm.appearance.theme }.coerceAtLeast(0),
+                            ) { i -> onTheme(appearanceOpts[i].first) }
+                        }
                     },
                     {
-                        GRow(
-                            copy(UiMessages.settingsRunningSend()),
-                            trailing = {
-                                SegPick(
-                                    runningSendOpts.map { it.second },
-                                    runningSendOpts.indexOfFirst { it.first == runningSendValue }.coerceAtLeast(0),
-                                ) { i -> onRunningSend(runningSendOpts[i].first) }
-                            },
-                        )
+                        val items = runningSendOpts.map { it.second }
+                        GRowSeg(copy(UiMessages.settingsRunningSend()), items) {
+                            SegPick(
+                                items,
+                                runningSendOpts.indexOfFirst { it.first == runningSendValue }.coerceAtLeast(0),
+                            ) { i -> onRunningSend(runningSendOpts[i].first) }
+                        }
                     },
                     {
                         GRow(
