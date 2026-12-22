@@ -88,7 +88,6 @@ struct CoreProjectSettingsSheet: View {
             GRow(L10n.commonMachine(), value: vm.machineName, chevron: true) { page = .machine }
         }
         GRow(L10n.modelsTitle(), value: modelValue, chevron: true) { page = .model }
-        TextAction(L10n.commonClose(), alignment: .center, action: onClose)
     }
 
     @ViewBuilder private func machinesPage(
