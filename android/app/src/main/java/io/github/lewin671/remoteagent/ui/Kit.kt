@@ -282,13 +282,9 @@ fun GRow(
 }
 
 /**
- * A settings row whose trailing is a segmented control narrow enough to usually share the line
- * with [text] (design-system §6), but which never crushes the label to make room: [items] (the
- * control's own words) are measured once with [rememberTextMeasurer] to estimate the control's
- * width at the current font scale and locale — an upper bound, not a second live copy of
- * [segmented] (composing it twice to probe its real size would leave a disposed-but-still-attached
- * duplicate in the semantics tree). When the row is too narrow for that estimate beside the label,
- * the whole control drops to its own full-width line below the title instead of being forced to fit.
+ * A settings row that ends in a segmented control of [items] (design-system §6). Label and control
+ * share the line only when both fit whole at this font size and in this language; otherwise the
+ * control goes under the label.
  */
 @Composable
 fun GRowSeg(text: String, items: List<String>, icon: ImageVector? = null, enabled: Boolean = true, segmented: @Composable () -> Unit) {
@@ -296,35 +292,30 @@ fun GRowSeg(text: String, items: List<String>, icon: ImageVector? = null, enable
     val ink = if (enabled) p.ink else p.ink2
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val segWidth = remember(items, density) {
-        with(density) {
-            val itemPadding = 20.dp.roundToPx() // Segmented's own 10dp each side per segment.
-            val trackPadding = 6.dp.roundToPx() // Segmented's own 3dp each side around all segments.
-            items.sumOf { measurer.measure(it, T.s13b).size.width + itemPadding } + trackPadding
-        }
-    }
-    BoxWithConstraints(Modifier.fillMaxWidth().alpha(if (enabled) 1f else .6f)) {
-        val gap = 10.dp
-        val minLabel = 56.dp
-        val inline = maxWidth - with(density) { segWidth.toDp() } - gap >= minLabel
-        @Composable fun Label(oneLine: Boolean) = Row(verticalAlignment = Alignment.CenterVertically) {
+    val iconWidth = if (icon != null) iconSize(T.s17) + 6.dp else 0.dp
+    val gap = 10.dp
+    val needed = remember(text, density) { with(density) { measurer.measure(text, T.s17).size.width.toDp() } + 1.dp } + iconWidth + gap + segmentsWidth(items)
+    val label = @Composable {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) {
                 Ic(icon, iconSize(T.s17), ink)
                 Spacer(Modifier.width(6.dp))
             }
-            Text(text, style = T.s17, color = ink, maxLines = if (oneLine) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
+            Text(text, style = T.s17, color = ink)
         }
-        if (inline) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(start = 18.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { Label(oneLine = true) }
-                Spacer(Modifier.width(10.dp))
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth().alpha(if (enabled) 1f else .6f).padding(start = 18.dp, end = 16.dp)) {
+        if (needed <= maxWidth) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 50.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { label() }
+                Spacer(Modifier.width(gap))
                 segmented()
             }
         } else {
-            Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 16.dp, top = 11.dp, bottom = 11.dp)) {
-                Label(oneLine = false)
+            Column(Modifier.fillMaxWidth().padding(vertical = 11.dp)) {
+                label()
                 Spacer(Modifier.height(8.dp))
-                Box(Modifier.fillMaxWidth()) { segmented() }
+                segmented()
             }
         }
     }

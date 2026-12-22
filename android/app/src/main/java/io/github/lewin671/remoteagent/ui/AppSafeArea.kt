@@ -1,6 +1,8 @@
 package io.github.lewin671.remoteagent.ui
 
 import android.os.Build
+import android.view.WindowManager
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,19 +46,24 @@ internal fun Modifier.pageGround(color: Color): Modifier {
 }
 
 /**
- * For what is shown in a window of its own (a sheet, a full-screen dialog): the system lays no band
- * of its own over the bottom, so the sheet's colour goes to the edge, and the bars' icons follow the theme.
+ * For what is shown in a window of its own: the system lays no band of its own over the bars, so the
+ * sheet's colour goes to the edge. The icons at the bottom follow the theme; those at the top too in a
+ * [fullScreen] dialog, while over a sheet they stay as on the page that still shows there (light on
+ * the terminal, which is dark in both themes).
  */
 @Composable
-internal fun ClearDialogBars() {
+internal fun ClearDialogBars(fullScreen: Boolean = false) {
     val view = LocalView.current
     val dark = pal.dark
+    val page = if (fullScreen) null else LocalActivity.current?.window
     SideEffect {
         val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
         window.navigationBarColor = android.graphics.Color.TRANSPARENT
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         WindowCompat.getInsetsController(window, view).apply {
-            isAppearanceLightStatusBars = !dark
+            isAppearanceLightStatusBars = if (page == null) !dark else WindowCompat.getInsetsController(page, page.decorView).isAppearanceLightStatusBars
             isAppearanceLightNavigationBars = !dark
         }
     }

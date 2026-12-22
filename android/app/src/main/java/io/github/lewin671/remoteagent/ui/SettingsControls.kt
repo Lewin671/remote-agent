@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -38,15 +40,16 @@ import io.github.lewin671.remoteagent.core.proto.ClientIconKind
 
 /**
  * A 50 dp aligned row with optional 20 dp leading icon slot, primary/secondary content, and trailing slot.
- * [nameFirst]: the content is a short name that is always whole, and the trailing words give way to it.
+ * With a [value] the content is a short name that is always whole: the value takes what is left of the
+ * line and gives way, or at a large font goes on a line of its own under the name.
  */
 @Composable
 internal fun AlignedNavRow(
     onClick: () -> Unit,
     startPadding: Dp = 16.dp,
     role: Role? = null,
-    nameFirst: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
+    value: (@Composable RowScope.() -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -59,11 +62,20 @@ internal fun AlignedNavRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (leading != null) Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) { leading() }
-        Column(if (nameFirst) Modifier else Modifier.weight(1f), content = content)
-        if (trailing != null) Row(
-            if (nameFirst) Modifier.weight(1f) else Modifier,
+        val under = value != null && LocalDensity.current.fontScale >= 1.3f
+        Column(if (value == null || under) Modifier.weight(1f) else Modifier) {
+            content()
+            if (value != null && under) Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), content = value)
+        }
+        if (value != null && !under) Row(
+            Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+            content = value,
+        )
+        if (trailing != null) Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             content = trailing,
         )
     }
@@ -130,17 +142,16 @@ internal fun DisambiguatorTag(code: String, a11y: String = "", modifier: Modifie
 
 /**
  * One setting's few values at the right of its row (外观): the same segmented control as everywhere,
- * on the row's card, so the chosen one is the light slider.
+ * on the row's card, so the chosen one is the light slider. Values that do not fit are listed instead.
  */
 @Composable
 fun SegPick(items: List<String>, selected: Int, enabled: Boolean = true, onSelect: (Int) -> Unit) {
     androidx.compose.runtime.CompositionLocalProvider(LocalOnSoft provides true) {
-        Segmented(
-            items, selected, onSelect,
-            Modifier.alpha(if (enabled) 1f else .45f),
-            enabled = { enabled },
-            equalWidth = false,
-        )
+        val width = segmentsWidth(items)
+        BoxWithConstraints(Modifier.alpha(if (enabled) 1f else .45f)) {
+            if (width <= maxWidth) Segmented(items, selected, onSelect, enabled = { enabled }, equalWidth = false)
+            else SegmentStack(items, selected, onSelect, enabled = enabled)
+        }
     }
 }
 

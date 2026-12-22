@@ -761,7 +761,7 @@ internal fun ScheduleMessageEditor(vm: ScheduleFormViewModel, onEvent: (Schedule
     val busy = vm.mutation.busy
     fun cancel() { if (vm.hasUnsavedChanges) discard = true else close() }
     Dialog({ if (!busy) cancel() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        ClearDialogBars()
+        ClearDialogBars(fullScreen = true)
         BackHandler { if (!busy) cancel() }
         Column(Modifier.fillMaxSize().background(pal.paper).safeDrawingPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -839,7 +839,7 @@ fun ScheduleFieldCard(
     BasicTextField(
         value,
         onValue,
-        Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(Radii.R18).background(p.gbg).padding(horizontal = 18.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(Radii.R18).background(p.card()).padding(horizontal = 18.dp, vertical = 12.dp),
         textStyle = T.s17.copy(color = p.ink),
         cursorBrush = SolidColor(p.blue),
         maxLines = if (singleLine) 1 else maxLines,
@@ -891,6 +891,7 @@ fun NewScheduleScreen(session: String) {
             vm, home.sidebarProjects, dirPicker, { ConnBanner(connView) }, ::close,
             { remote.coreHost.openDirPicker(SCHEDULE_FORM_PICKER_KEY, forNewTask = false) }, { remote.coreHost.closeDirPicker(SCHEDULE_FORM_PICKER_KEY) }, remote.coreHost::sendSchedules,
             onSearchProjects = { remote.coreHost.setProjectSearch(it) },
+            current = session.isNotEmpty(),
         ) }
     }
     if (session.isEmpty()) content() else Sheet(::close, scroll = false) { Box(Modifier.fillMaxHeight(.9f)) { content() } }
@@ -907,9 +908,10 @@ internal fun ScheduleEditorContent(
     onCloseDirPicker: () -> Unit = {},
     onEvent: (ScheduleEvent.Builder.() -> Unit) -> Unit = {},
     onSearchProjects: (String) -> Unit = {},
+    // Said by who shows it: the form's own mode arrives a moment later.
+    current: Boolean = vm.mode == ScheduleFormMode.SCHEDULE_FORM_MODE_CREATE_FOR_SESSION,
 ) {
     val copy = uiText()
-    val current = vm.mode == ScheduleFormMode.SCHEDULE_FORM_MODE_CREATE_FOR_SESSION
     var message by remember(vm.formKey) { mutableStateOf(vm.message) }
     var title by remember(vm.formKey) { mutableStateOf(vm.title) }
     var pickProject by remember { mutableStateOf(false) }
@@ -1013,7 +1015,7 @@ internal fun ScheduleEditorContent(
             // Group's own 16 margin would double FormColumn's; ScheduleSetting already draws its
             // own line under each row (as the detail page's settings card relies on too), so this
             // wrap only needs the white card, not another divider.
-            Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(Radii.R18).background(pal.gbg)) {
+            Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(Radii.R18).background(pal.card())) {
                 settingsRows.forEach { it() }
             }
             // The plain explanation (how this task behaves) reads under its settings, 13/ink2, not
@@ -1477,7 +1479,7 @@ internal fun ScheduleTimeSheet(
                         val selected = day in days
                         Box(
                             Modifier.weight(1f).heightIn(min = 44.dp).clip(Radii.R14)
-                                .background(if (selected) (if (pal.dark) Color(0xFF636366) else pal.paper) else Color.Transparent)
+                                .background(if (selected) pal.knob else Color.Transparent)
                                 .toggleable(selected, sheetEnabled, Role.Checkbox) {
                                     update { setReplaceWeekdays(true).addAllWeekdays((if (selected) days - day else days + day).sorted()) }
                                 },

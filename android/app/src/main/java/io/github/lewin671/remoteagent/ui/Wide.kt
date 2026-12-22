@@ -82,7 +82,8 @@ fun HomeOrWide(onProjectRoute: (((String) -> Unit)?) -> Unit = {}) {
         project = { main = "n$it" },
         projectNew = { main = "n$it" },
     )
-    Row(Modifier.fillMaxSize().background(Tier.s0(base.dark))) {
+    // The window keeps clear of a side bar or a cutout once, here: neither pane counts it again.
+    Row(Modifier.fillMaxSize().background(Tier.s0(base.dark)).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
         CompositionLocalProvider(LocalNav provides here, LocalSelectedSession provides main?.takeIf { it.startsWith("s") }?.drop(1)) {
             Box(Modifier.width(SidebarWidth).fillMaxHeight()) {
                 val sidebarPalette = remember(base) { base.copy(paper = Tier.s0(base.dark), gbg = Tier.s1(base.dark)) }

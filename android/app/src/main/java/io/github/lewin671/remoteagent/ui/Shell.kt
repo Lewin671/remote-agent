@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -85,30 +86,44 @@ fun shellPadding(top: Boolean = true): PaddingValues {
 /**
  * A first-level page: [content] draws the page from the very top to the very
  * bottom, and gets the fades over both edges, [top] (the glass row at the
- * top, if any) and the [bottom] bar over them.
+ * top, if any) and the [bottom] bar over them. [docked] (the wide window's sidebar) gives the bar a
+ * place of its own under the content instead, which then ends above it and has no fade there.
  */
 @Composable
 fun ShellPage(
     modifier: Modifier = Modifier,
     top: (@Composable RowScope.() -> Unit)? = null,
+    docked: Boolean = false,
     bottom: @Composable () -> Unit,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val p = pal
-    Box(modifier.background(p.paper).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+    val ground = modifier.background(p.paper).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+    if (docked) return Column(ground) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            content()
+            EdgeFade(top = true, extra = if (top != null) 72.dp else 24.dp)
+            if (top != null) ShellTop(top)
+        }
+        Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars)) { bottom() }
+    }
+    Box(ground) {
         content()
         EdgeFade(top = true, extra = if (top != null) 72.dp else 24.dp)
         EdgeFade(top = false, extra = 100.dp)
-        if (top != null) Row(
-            Modifier.align(Alignment.TopCenter).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)
-                .padding(start = 16.dp, end = 16.dp, top = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            content = top,
-        )
+        if (top != null) ShellTop(top)
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars)) { bottom() }
     }
 }
+
+@Composable
+private fun BoxScope.ShellTop(content: @Composable RowScope.() -> Unit) = Row(
+    Modifier.align(Alignment.TopCenter).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)
+        .padding(start = 16.dp, end = 16.dp, top = 4.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
+    content = content,
+)
 
 /**
  * The bottom of 会话 and 定时: the two tabs in a glass capsule (an icon and a
@@ -156,7 +171,7 @@ fun BottomBar(
                         // The badge hangs off the icon's top right, wherever the label puts it.
                         Box {
                             Ic(if (tab == ShellTab.SESSIONS) Lucide.MessageCircle else Lucide.Clock, 22.dp, if (on) p.ink else p.ink2)
-                            Box(Modifier.align(Alignment.TopStart).offset(x = 15.dp, y = (-6).dp).wrapContentSize(unbounded = true, align = Alignment.TopStart)) {
+                            Box(Modifier.align(Alignment.TopStart).offset(x = 15.dp, y = if (LocalDensity.current.fontScale >= 1.5f) 0.dp else (-6).dp).wrapContentSize(unbounded = true, align = Alignment.TopStart)) {
                                 var heldCount by remember { mutableIntStateOf(count) }
                                 if (count > 0) heldCount = count
                                 androidx.compose.animation.AnimatedVisibility(
@@ -193,7 +208,7 @@ fun TabBadge(count: Int) {
     ) {
         Text(
             if (count > 99) "99+" else count.toString(),
-            style = ts(12.sp, FontWeight.Bold, 1.5f),
+            style = ts(12.sp, FontWeight.Bold, 1.2f),
             color = p.badgeFg,
             maxLines = 1,
         )

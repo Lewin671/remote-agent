@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -25,6 +26,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.SpanStyle
@@ -139,8 +141,10 @@ internal fun HomeScreenContent(vm: HomeViewModel, sidebar: Boolean = false) {
     val hasHeadline = !sidebar && vm.hasHeadline() && (vm.headline.kind != HeadlineKind.HEADLINE_KIND_UNSPECIFIED || vm.headline.title.isCoreTextNotEmpty())
     val startFirst = { if (vm.scopeKey.isNotEmpty()) nav.projectNew(vm.scopeKey) else pick = true }
 
+    val list = rememberLazyListState()
     ShellPage(
         Modifier.fillMaxSize(),
+        docked = sidebar,
         top = {
             Box(Modifier.weight(1f)) {
                 if (vm.scopeSelectable) {
@@ -155,7 +159,7 @@ internal fun HomeScreenContent(vm: HomeViewModel, sidebar: Boolean = false) {
         },
         bottom = {
             if (sidebar) {
-                SidebarBottomBar(ShellTab.SESSIONS, connView, onSelect = { if (it == ShellTab.SCHEDULES) nav.schedules() }, onSettings = nav.settings)
+                SidebarBottomBar(ShellTab.SESSIONS, connView, line = list.canScrollForward, onSelect = { if (it == ShellTab.SCHEDULES) nav.schedules() }, onSettings = nav.settings)
             } else {
                 ShellBottom(
                     ShellTab.SESSIONS, uiText(UiMessages.homeNewTask()), Lucide.SquarePen, enabled = vm.canStart, quiet = cardOpen,
@@ -166,7 +170,8 @@ internal fun HomeScreenContent(vm: HomeViewModel, sidebar: Boolean = false) {
     ) {
         LazyColumn(
             Modifier.fillMaxSize().align(Alignment.TopCenter).widthIn(max = 760.dp).testTag("home-list"),
-            contentPadding = shellPadding(),
+            state = list,
+            contentPadding = if (sidebar) PaddingValues(top = shellPadding().calculateTopPadding(), bottom = 12.dp) else shellPadding(),
         ) {
             item(key = "headline") {
                 Column {
@@ -442,18 +447,21 @@ internal fun ScopeCapsule(scopeKey: String, title: String, modifier: Modifier = 
 @Composable
 internal fun SidebarNewTaskButton(text: String, icon: ImageVector, enabled: Boolean, onClick: () -> Unit) {
     val p = pal
+    // At a large font its words would leave the scope beside it no room: the icon alone, still named.
+    val words = LocalDensity.current.fontScale < 1.5f
     Row(
         Modifier.heightIn(min = 44.dp)
             .disabledAlpha(enabled)
             .floating(p, Radii.Pill, enabled).clip(Radii.Pill).background(Tier.s3(p.dark))
             .border(0.5.dp, Tier.rim(p.dark), Radii.Pill)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .then(if (words) Modifier else Modifier.semantics { contentDescription = text })
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Ic(icon, 16.dp, p.ink)
-        Text(text, style = T.s13b, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (words) Text(text, style = T.s13b, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -463,14 +471,14 @@ internal fun SidebarNewTaskButton(text: String, icon: ImageVector, enabled: Bool
  * naming the connection state, the same sentence a session shows under its segmented control.
  */
 @Composable
-internal fun SidebarBottomBar(active: ShellTab, connView: ConnectionViewModel, onSelect: (ShellTab) -> Unit, onSettings: () -> Unit) {
+internal fun SidebarBottomBar(active: ShellTab, connView: ConnectionViewModel, line: Boolean = false, onSelect: (ShellTab) -> Unit, onSettings: () -> Unit) {
     val remote = LocalRemote.current
     val home by remote.homeView.collectAsState()
     val schedules by remote.schedulesView.collectAsState()
     val p = pal
     val copy = uiText()
-    // Its own ground: the list ends above it and never shows through (design-system §6 侧栏).
-    Column(Modifier.fillMaxWidth().background(p.paper)) {
+    // [line] says that the list above goes on (design-system §6 侧栏).
+    Column(Modifier.fillMaxWidth().then(if (line) Modifier.topLine(p.sep) else Modifier)) {
         ConnBanner(connView)
         Row(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp, top = 8.dp),
@@ -489,22 +497,29 @@ internal fun SidebarBottomBar(active: ShellTab, connView: ConnectionViewModel, o
                         tab == ShellTab.SCHEDULES && newResults -> uiText(UiMessages.homeAndroidSchedulesNew())
                         else -> label
                     }
-                    Box(
-                        Modifier.weight(1f).heightIn(min = 44.dp).clip(Radii.Pill)
-                            .then(if (on) Modifier.background(Tier.s3(p.dark)).border(0.5.dp, Tier.rim(p.dark), Radii.Pill) else Modifier)
-                            .selectable(selected = on, role = Role.Tab) { if (!on) onSelect(tab) }
-                            .semantics(mergeDescendants = true) { contentDescription = spoken },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(label, style = T.s13b, color = if (on) p.ink else p.ink2, maxLines = 1)
-                            if (count > 0) TabBadge(count) else if (newResults) Box(Modifier.size(9.dp).clip(CircleShape).background(p.blue))
-                        }
-                    }
+                    SidebarTab(label, on, count, newResults, spoken) { if (!on) onSelect(tab) }
                 }
             }
             GlassButton(Lucide.Settings, copy(UiMessages.commonSettings()), onSettings)
         }
+    }
+}
+
+/** One of the sidebar's two tabs. Its [count] is never cut: at a large font the label gives way. */
+@Composable
+internal fun RowScope.SidebarTab(label: String, on: Boolean, count: Int, newResults: Boolean, spoken: String, onClick: () -> Unit) {
+    val p = pal
+    Row(
+        Modifier.weight(1f).heightIn(min = 44.dp).clip(Radii.Pill)
+            .then(if (on) Modifier.background(Tier.s3(p.dark)).border(0.5.dp, Tier.rim(p.dark), Radii.Pill) else Modifier)
+            .selectable(selected = on, role = Role.Tab, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = spoken }
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+    ) {
+        Text(label, style = T.s13b, color = if (on) p.ink else p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        if (count > 0) TabBadge(count) else if (newResults) Box(Modifier.size(9.dp).clip(CircleShape).background(p.blue))
     }
 }
 

@@ -64,6 +64,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -77,6 +78,9 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
@@ -680,11 +684,17 @@ internal fun ChatPane(
                     )
                 }
                 CompositionLocalProvider(LocalChat provides chatCtx) {
+                    // The same column as the composer and the docks under it (design-system §6 宽屏 会话); the
+                    // list itself is as wide as the pane, so it scrolls from the margins as well.
+                    val column = remember(density) { ColumnPadding(ChatMax, density, top = 12.dp) }
                     LazyColumn(
                         state = list,
-                        // The same column as the composer and the docks under it (design-system §6 宽屏 会话).
-                        modifier = Modifier.align(Alignment.TopCenter).widthIn(max = ChatMax).fillMaxSize(),
-                        contentPadding = PaddingValues(top = 12.dp),
+                        modifier = Modifier.fillMaxSize().layout { measurable, constraints ->
+                            column.width = constraints.maxWidth
+                            val placeable = measurable.measure(constraints)
+                            layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                        },
+                        contentPadding = column,
                     ) {
                         if (showTopEarlierRow) {
                             fun currentTopKey() = AutoLoadTopKey(
@@ -1184,4 +1194,14 @@ fun LazyListState.keepPlace(
     if (targetIndex != index) {
         requestScrollToItem(targetIndex, firstVisibleItemScrollOffset)
     }
+}
+
+/** The padding that centres a column of at most [max] in a list [width] px wide, read as the list is measured. */
+private class ColumnPadding(private val max: Dp, private val density: Density, private val top: Dp) : PaddingValues {
+    var width by mutableIntStateOf(0)
+    private val side: Dp get() = with(density) { ((width.toDp() - max) / 2).coerceAtLeast(0.dp) }
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection) = side
+    override fun calculateRightPadding(layoutDirection: LayoutDirection) = side
+    override fun calculateTopPadding() = top
+    override fun calculateBottomPadding() = 0.dp
 }

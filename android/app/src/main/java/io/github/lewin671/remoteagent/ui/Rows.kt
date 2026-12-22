@@ -49,14 +49,15 @@ internal fun statusMarkKind(status: SessionDisplayStatus, offlineAsIdle: Boolean
 val LocalSidebar = compositionLocalOf { false }
 
 /**
- * What a home row stands on. On the phone it runs edge to edge; in the sidebar it is its own piece,
+ * What a home row stands on. On the phone it runs edge to edge and is never marked: the session it
+ * opens takes the whole screen. In the sidebar it is its own piece,
  * 8 in from both sides, a level-3 card when its session is the one open beside the list, and no
  * line is drawn between rows. The words start at 24 either way.
  */
 @Composable
 private fun Modifier.rowGround(selected: Boolean): Modifier {
     val p = pal
-    if (!LocalSidebar.current) return background(if (selected) p.fill else Color.Transparent)
+    if (!LocalSidebar.current) return this
     return padding(horizontal = SidebarRowInset).clip(Radii.R8)
         .then(if (selected) Modifier.background(Tier.s3(p.dark)).border(0.5.dp, Tier.rim(p.dark), Radii.R8) else Modifier)
 }

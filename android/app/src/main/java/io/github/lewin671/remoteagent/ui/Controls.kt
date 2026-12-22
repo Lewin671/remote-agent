@@ -1,5 +1,8 @@
 package io.github.lewin671.remoteagent.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.rememberTextMeasurer
 import io.github.lewin671.remoteagent.core.UiMessages
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -181,7 +184,7 @@ fun Notice(
         NoticeTone.WARN -> p.orangeInk
     }
     Row(
-        modifier.fillMaxWidth().clip(Radii.R18).background(if (tone == NoticeTone.WARN) p.orangeSoft else p.gbg)
+        modifier.fillMaxWidth().clip(Radii.R18).background(if (tone == NoticeTone.WARN) p.orangeSoft else p.card())
             .padding(start = 14.dp, end = if (action != null) 6.dp else 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -287,7 +290,7 @@ fun Segmented(
     val p = pal
     val bounds = remember { mutableStateMapOf<Int, IntRange>() }
     Box(modifier.heightIn(min = 38.dp).segmentTrack(p, dark).padding(3.dp)) {
-        SegmentThumb(bounds, selected, segmentThumbColor(p, dark), Modifier.matchParentSize())
+        SegmentThumb(bounds, selected, if (dark) DarkPalette.knob else p.knob, Modifier.matchParentSize())
         Row(Modifier.selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
             items.forEachIndexed { i, title ->
                 val on = i == selected
@@ -319,6 +322,38 @@ fun Segmented(
     }
 }
 
+/** How wide [items] make a [Segmented] whose segments are as wide as their words, at this font size. */
+@Composable
+internal fun segmentsWidth(items: List<String>): Dp {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(items, density) {
+        // 10 on each side of the words, and 3 around them all; 1 more each, as widths are rounded.
+        with(density) { items.sumOf { measurer.measure(it, T.s13b).size.width }.toDp() } + 21.dp * items.size + 6.dp
+    }
+}
+
+/**
+ * The same choice when the words do not fit side by side (a large font, a narrow window): one under
+ * another, so that none is cut or pushed out.
+ */
+@Composable
+internal fun SegmentStack(items: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val p = pal
+    Column(modifier.fillMaxWidth().clip(Radii.R18).background(p.fill2).padding(3.dp).selectableGroup()) {
+        items.forEachIndexed { i, title ->
+            val on = i == selected
+            Box(
+                Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(15.dp))
+                    .background(if (on) p.knob else Color.Transparent)
+                    .selectable(selected = on, enabled = enabled, role = Role.Tab) { onSelect(i) }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) { Text(title, style = if (on) T.s13b else T.s13.copy(fontWeight = platformWeight(FontWeight.Medium)), color = if (on) p.ink else p.ink2) }
+        }
+    }
+}
+
 /**
  * The track of a segmented control: glass on a page; on a sheet's grey, where glass would be white like
  * the slider, a darker fill the white slider stands out from, as on the 主题 control of 设置.
@@ -328,11 +363,6 @@ private fun Modifier.segmentTrack(p: Palette, dark: Boolean): Modifier =
     if (LocalOnSoft.current && !dark) clip(Radii.Pill).background(p.fill2)
     else glass(p, Radii.Pill, dark = dark)
 
-/**
- * The slider's one colour: white, or in the dark a mid grey that is lighter than every track it lies
- * on (a page's glass, a card's or a sheet's fill), as design-system §2 has it.
- */
-internal fun segmentThumbColor(p: Palette, dark: Boolean): Color = if (dark || p.dark) Color(0xFF636366) else Color.White
 
 /** Reports where an item of a segmented control lies, in the row of items, for the slider under the chosen one. */
 internal fun Modifier.segmentBounds(bounds: MutableMap<Int, IntRange>, i: Int): Modifier = onPlaced {
@@ -403,7 +433,7 @@ fun MachineSegmented(
         val share = (maxWidth - 6.dp) / names.size.coerceAtLeast(1)
         Box(Modifier.fillMaxWidth().heightIn(min = 38.dp).segmentTrack(p, false).padding(3.dp)) {
             Box(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState())) {
-                SegmentThumb(bounds, selected, segmentThumbColor(p, false), Modifier.matchParentSize())
+                SegmentThumb(bounds, selected, p.knob, Modifier.matchParentSize())
                 Row(Modifier.selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
                     names.forEachIndexed { i, name ->
                         val on = i == selected

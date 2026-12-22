@@ -2,11 +2,12 @@ package io.github.lewin671.remoteagent.ui
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -227,18 +228,8 @@ internal fun DeviceScreenContent(
                             AlignedNavRow(
                                 onClick = onOpenQuota,
                                 leading = { AgentMarks.of(sec.agent)?.let { Icon(it, null, Modifier.size(20.dp), p.ink2) } },
-                                trailing = {
-                                    if (trailingText.isNotEmpty()) {
-                                        Text(
-                                            trailingText,
-                                            style = T.s15.digits(),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.widthIn(max = 200.dp),
-                                        )
-                                    }
-                                    Arrow(p.ink3, T.s15)
-                                },
+                                value = { if (trailingText.isNotEmpty()) Text(trailingText, style = T.s15.digits(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                trailing = { Arrow(p.ink3, T.s15) },
                             ) {
                                 Text(sec.agentName, style = T.s17, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
@@ -252,19 +243,8 @@ internal fun DeviceScreenContent(
                             AlignedNavRow(
                                 onClick = onOpenUsage,
                                 leading = { Ic(Lucide.Gauge, 20.dp, p.ink2) },
-                                trailing = {
-                                    if (usageSummary.isNotEmpty()) {
-                                        Text(
-                                            usageSummary,
-                                            style = T.s15.digits(),
-                                            color = p.ink2,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.widthIn(max = 200.dp),
-                                        )
-                                    }
-                                    Arrow(p.ink3, T.s15)
-                                },
+                                value = { if (usageSummary.isNotEmpty()) Text(usageSummary, style = T.s15.digits(), color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                trailing = { Arrow(p.ink3, T.s15) },
                             ) {
                                 Text(copy(UiMessages.settingsUsageAndSpeed()), style = T.s17, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
@@ -296,37 +276,13 @@ internal fun DeviceScreenContent(
                                     onSelectAgent(cli.agent)
                                     openCliAgent = cli.agent
                                 },
-                                nameFirst = true,
                                 leading = {
                                     AgentMarks.of(cli.agent)?.let {
                                         Icon(it, null, Modifier.size(20.dp), if (cli.enabled) p.ink2 else p.ink3)
                                     }
                                 },
-                                trailing = {
-                                    if (!cli.enabled) {
-                                        Text(uiText(cli.disabledLabel), style = T.s13, color = p.ink2, softWrap = false, maxLines = 1)
-                                    } else {
-                                        // 完全放行 is a warning and is never cut; what is beside it is.
-                                        val danger = cli.defaultModeDanger
-                                        if (modelLbl.isNotEmpty()) {
-                                            Text(
-                                                modelLbl, style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                                modifier = if (danger) Modifier.weight(1f, fill = false) else Modifier.widthIn(max = 110.dp),
-                                            )
-                                        }
-                                        if (modelLbl.isNotEmpty() && modeLbl.isNotEmpty()) {
-                                            Text("·", style = T.s13, color = p.ink2, softWrap = false, maxLines = 1)
-                                        }
-                                        if (modeLbl.isNotEmpty()) {
-                                            Text(
-                                                modeLbl, style = T.s13, color = if (danger) p.red else p.ink2, softWrap = false, maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = if (danger) Modifier else Modifier.weight(1f, fill = false),
-                                            )
-                                        }
-                                    }
-                                    Arrow(p.ink3, T.s15)
-                                },
+                                value = { CliDefaults(cli.enabled, uiText(cli.disabledLabel), modelLbl, modeLbl, cli.defaultModeDanger) },
+                                trailing = { Arrow(p.ink3, T.s15) },
                             ) {
                                 Text(cli.name, style = T.s17, color = if (cli.enabled) p.ink else p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 if (!cli.verified) {
@@ -670,4 +626,17 @@ internal fun DeviceScreenContent(
             onClose = { pickIdleClose = false },
         )
     }
+}
+
+/**
+ * What a CLI starts with, in one line: its model and approval mode. 完全放行 is a warning and is never
+ * cut; the model beside it gives way, and takes the dot between them with it.
+ */
+@Composable
+private fun RowScope.CliDefaults(enabled: Boolean, disabled: String, model: String, mode: String, danger: Boolean) {
+    val p = pal
+    if (!enabled) return Text(disabled, style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+    val before = if (danger) (if (model.isNotEmpty() && mode.isNotEmpty()) "$model ·" else model) else listOf(model, mode).filter { it.isNotEmpty() }.joinToString(" · ")
+    if (before.isNotEmpty()) Text(before, style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+    if (danger && mode.isNotEmpty()) Text(mode, style = T.s13, color = p.red, softWrap = false, maxLines = 1)
 }

@@ -79,6 +79,8 @@ data class Palette(
     val glassShadow: Color,
     val float: Color,
     val raised: Color,
+    /** The slider of a segmented control: lighter than every track it lies on. */
+    val knob: Color,
     val dark: Boolean,
 )
 
@@ -91,7 +93,7 @@ val LightPalette = Palette(
     badge = Color(0xFFFF8A1F), badgeFg = Color(0xFF1D1D1F), data = Color(0xFF45454A),
     tc = Color(0xFFFFFFFF), tcLine = Color(0x14000000), cmd = Color(0xFFF5F5F7), term = Color(0xFF131315),
     glass = Color(0xB8FFFFFF), glassLine = Color(0x12000000), glassShadow = Color(0x1F000000), float = Color(0x2E000000),
-    raised = Color(0xFFFFFFFF), dark = false,
+    raised = Color(0xFFFFFFFF), knob = Color(0xFFFFFFFF), dark = false,
 )
 
 val DarkPalette = Palette(
@@ -103,7 +105,7 @@ val DarkPalette = Palette(
     badge = Color(0xFFFF9F2E), badgeFg = Color(0xFF1D1D1F), data = Color(0xFFC9C9CE),
     tc = Color(0xFF242429), tcLine = Color(0x17FFFFFF), cmd = Color(0xFF151518), term = Color(0xFF0D0D0F),
     glass = Color(0xAD222226), glassLine = Color(0x1FFFFFFF), glassShadow = Color(0x85000000), float = Color(0xA6000000),
-    raised = Color(0xFF28282D), dark = true,
+    raised = Color(0xFF28282D), knob = Color(0xFF636366), dark = true,
 )
 
 val LocalPalette = staticCompositionLocalOf { LightPalette }
@@ -132,6 +134,10 @@ fun BaseSurface(content: @Composable () -> Unit) {
 }
 
 val pal: Palette @Composable get() = LocalPalette.current
+
+/** A card's ground where it lies: a step above the page, or above the sheet, which is itself `gbg`. */
+@Composable
+internal fun Palette.card(): Color = if (LocalOnSoft.current) raised else gbg
 
 /**
  * What is drawn on the dark card (design-system §6 终端卡): the same in both

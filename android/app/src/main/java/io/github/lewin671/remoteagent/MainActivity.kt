@@ -89,6 +89,7 @@ class MainActivity : ComponentActivity() {
         // With three buttons the system would lay its own pale band over the bottom of every page,
         // across the sidebar and the main pane alike; each page already fades its content out there.
         if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
+        else window.navigationBarColor = android.graphics.Color.TRANSPARENT
         openSession.value = target(intent)
         openMachineStatus.value = parseLaunchMachineStatus(intent)
         openDevices.value = intent?.getBooleanExtra(Notifier.EXTRA_SECURITY, false) == true

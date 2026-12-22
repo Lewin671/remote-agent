@@ -245,7 +245,6 @@ internal fun SettingsScreenContent(
                             copy(UiMessages.settingsAccountSecurityTitle()),
                             uiText(vm.security.summaryText),
                             valueColor = if (vm.security.recoveryPending) p.orangeInk else null,
-                            singleLineValue = true,
                             onClick = onRecovery,
                             chevron = true,
                         )

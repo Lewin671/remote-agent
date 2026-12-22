@@ -571,7 +571,7 @@ class SettingsRedesignTest {
         // Module 2: CLI row + full-access single line + CLI sheet on tablet
         val fullAccessNode = ui.onNodeWithText("完全放行").performScrollTo()
         fullAccessNode.assertIsDisplayed()
-        ui.onNodeWithText("gpt-5").assertIsDisplayed()
+        ui.onNodeWithText("gpt-5", substring = true).assertIsDisplayed()
         ui.onNodeWithText("未验证 · 1.0.50").performScrollTo().assertIsDisplayed()
 
         ui.onAllNodesWithText("Codex").onLast().performScrollTo().performClick()
