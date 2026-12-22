@@ -46,8 +46,9 @@
 /* The tokens of client-v58's :root, then three surfaces the mockup writes
    out for dark only: a group or a picked row a level above gray (--lift),
    a dialog (--dialog) and a segmented control's knob (--knob); and the
-   count badge, orange-ink under white in light and orange under dark ink
-   in dark so the number keeps its contrast (--badge, --badge-fg). */
+   count badge, dark ink on orange in both themes (--badge, --badge-fg).
+   --orange and --green are for marks; text takes their darker -ink. Values
+   and reasons: docs/design-system.md section 2. */
 :root {
   color-scheme: light;
   --paper: #ffffff; --gbg: #f5f5f7; --ink: #1d1d1f; --ink2: #6e6e73; --ink3: #a1a1a6; --faint: #d2d2d7;
