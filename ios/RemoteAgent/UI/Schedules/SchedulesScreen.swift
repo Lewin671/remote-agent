@@ -189,6 +189,12 @@ private struct ScheduleSectionTitle: View {
     }
 }
 
+/// The swipe that marks a task's result read.
+private struct MarkReadSwipe: View {
+    let action: () -> Void
+    var body: some View { Button(action: action) { Label(L10n.scheduleIosRead(), systemImage: "checkmark") }.tint(DS.blue) }
+}
+
 private struct ScheduleCard: View {
     let item: PBScheduleTaskItemView
     let attention: Bool
@@ -235,7 +241,7 @@ private struct ScheduleCard: View {
         .accessibilityElement(children: .combine)
         .accessibilityHint(attention ? L10n.scheduleIosNeedsAttention() : L10n.homeIosNewResults())
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            if item.actions.canMarkRead { Button(action: onMarkRead) { Label(L10n.scheduleIosRead(), systemImage: "checkmark") }.tint(DS.blue) }
+            if item.actions.canMarkRead { MarkReadSwipe(action: onMarkRead) }
         }
         .accessibilityActions {
             if item.actions.canMarkRead { Button(L10n.scheduleMarkAsRead(), action: onMarkRead) }
@@ -281,7 +287,7 @@ private struct ScheduleSidebarRow: View {
         .buttonStyle(RowPressStyle())
         .accessibilityElement(children: .combine)
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            if item.actions.canMarkRead { Button(action: onMarkRead) { Label(L10n.scheduleIosRead(), systemImage: "checkmark") }.tint(DS.blue) }
+            if item.actions.canMarkRead { MarkReadSwipe(action: onMarkRead) }
             if item.actions.canMarkUnread { Button(action: onMarkUnread) { Text(L10n.scheduleIosUnread()) }.tint(DS.blue) }
         }
     }

@@ -118,7 +118,7 @@ struct HomeContent: View {
         .defaultScrollAnchor(HomeLaunch.flag("-homeEnd") ? .bottom : .top)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background((sidebar ? DS.sidebar : DS.paper).ignoresSafeArea())
-        .floatingBar(.top) {
+        .floatingBar(.top, ground: sidebar ? DS.sidebar : DS.paper) {
             HomeTopBar(
                 scopeSelectable: home.scopeSelectable,
                 scopeKey: home.scopeKey,
@@ -403,14 +403,6 @@ private struct HomeNotices: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            #if DEBUG
-            // -homeBanners: the long banners of a lease that ends and one for content the app cannot show, as the core words them.
-            if HomeLaunch.flag("-homeBanners") {
-                Notice(L10n.homeLeaseEnding(name: "iPhone", time: "12月25日 18:30"), tone: .attention)
-                Notice(L10n.homeLeaseEnded(name: "iPhone"), tone: .attention)
-                Notice(L10n.homeUnreadContentBanner(agent: "Claude Code", machine: "MacBook"), tone: .plain)
-            }
-            #endif
             ForEach(banners, id: \.kind) { b in
                 let msg = b.text.rendered()
                 if !msg.isEmpty {

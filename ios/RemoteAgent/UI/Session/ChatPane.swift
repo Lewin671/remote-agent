@@ -327,6 +327,7 @@ struct ChatPane: View {
     @Environment(AccountContext.self) private var context
     @Environment(Navigator.self) private var nav
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var open = ChatOpen()
     @State private var tracker = ChatScrollTracker()
     @State private var keyboard = KeyboardTrack()
@@ -618,7 +619,7 @@ struct ChatPane: View {
     private func isDockOpen(_ dock: PBSessionDockView) -> Bool {
         guard dock.hasItem_p else { return false }
         let folded = (pendingDockFold?.key == dock.foldKey) ? pendingDockFold!.folded : dock.folded
-        return !folded && !SessionDebug.shows("fold")
+        return !folded && !SessionDebug.shows("fold") && !typeSize.dockStaysLine
     }
 
     @ViewBuilder private func bottom(

@@ -85,7 +85,8 @@ struct GroupCard: View {
                 rows[i]
             }
         }
-        .background { CardGround(shape: Rectangle()) }
+        // The ground is the rounded shape itself (so its hairline is whole at the corners); the rows are cut to the same corners.
+        .background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous)) }
         .clipShape(RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous))
         .padding(.init(top: 0, leading: 16, bottom: 12, trailing: 16))
     }

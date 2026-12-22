@@ -87,6 +87,7 @@ struct CoreProjectSettingsSheet: View {
         SheetGroup(inset: 0) {
             if panel.machineChoices.count > 1 {
                 GRow(L10n.commonMachine(), value: vm.machineName, chevron: true) { page = .machine }
+                RowSeparator().padding(.leading, 14)
             }
             GRow(L10n.modelsTitle(), value: modelValue, chevron: true) { page = .model }
         }

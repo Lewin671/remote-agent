@@ -69,6 +69,11 @@ struct DockScrollState: Equatable, Sendable {
     }
 }
 
+extension DynamicTypeSize {
+    /// At the largest text sizes a waiting card does not fit above the message box: it is one line, and everything that asks whether it is open (the box, the chat's plan line, the send button) hears that it is not.
+    var dockStaysLine: Bool { self >= .accessibility4 }
+}
+
 private let pendingDockScrollSpaceID = "pendingDockScroll"
 private let pendingDockBottomAnchorID = "pendingDockBottom"
 
@@ -81,7 +86,7 @@ struct PendingDock<Content: View, Actions: View>: View {
     private let note: DockNote
     @Binding private var wanted: Bool
     /// At the largest text sizes a card does not fit above the box: it stays one line, and a tap goes to its page.
-    private var tooLarge: Bool { typeSize >= .accessibility4 }
+    private var tooLarge: Bool { typeSize.dockStaysLine }
     private var open: Bool { wanted && !tooLarge }
     private let onPage: (() -> Void)?
     private let onOpen: () -> Void
@@ -126,7 +131,7 @@ struct PendingDock<Content: View, Actions: View>: View {
             if open {
                 let count = more > 0 ? L10n.dockMore(count: Int(more)) : ""
                 let gap = !count.isEmpty && !note.text.isEmpty ? " · " : ""
-                Text("\(Text(count + gap).foregroundStyle(DS.ink2))\(Text(note.text).foregroundStyle(note.urgent ? DS.orangeInk : DS.ink2))")
+                (Text(count + gap).foregroundStyle(DS.ink2) + Text(note.text).foregroundStyle(note.urgent ? DS.orangeInk : DS.ink2))
                     .font(.footnote).fixedSize(horizontal: false, vertical: true)
             } else {
                 HStack(spacing: 0) {
@@ -918,22 +923,18 @@ struct PopupDock: View {
 
     var body: some View {
         let popup = dock.terminalPopup
+        // As the web: the header says what waits, once; the core's title and summary say the same words, so neither is written again. The body is only the hint, when there is one.
         PendingDock(
             label: L10n.listStatePopup(),
-            brief: dock.summary.rendered(),
+            brief: "",
             more: Int(dock.moreCount),
             note: DockNote(text: dock.hasMeta ? dock.meta.rendered() : ""),
             open: $open,
             onOpen: onOpen,
             onPage: onTerminal
         ) {
-            // The header says what kind of thing waits; the body is the popup's own sentence, once, and a hint only when the core gives one.
-            let pt = (popup.hasPopupTitle ? popup.popupTitle.rendered() : "").or(dock.title.rendered())
             let ht = popup.hasHint ? popup.hint.rendered() : ""
-            if !pt.isEmpty {
-                Text(pt).font(.body.weight(.medium)).foregroundStyle(DS.ink).cardText().padding(.bottom, ht.isEmpty ? 0 : 6)
-            }
-            if !ht.isEmpty { Text(ht).font(.footnote).foregroundStyle(DS.orangeInk).cardText() }
+            if !ht.isEmpty { Text(ht).font(.footnote).foregroundStyle(DS.ink2).cardText() }
         } actions: {
             Button(L10n.dockHandleTerminal(), action: onTerminal)
                 .buttonStyle(.waitingCard(primary: true))
