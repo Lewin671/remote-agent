@@ -432,8 +432,8 @@ internal fun QuestionBody(
                     if (o.recommended) Text(
                         copy(UiMessages.dockRecommended()),
                         style = T.s12b,
-                        color = if (onPrimary) ink2 else CardInk.text2,
-                        modifier = Modifier.clip(Radii.Pill).background(if (onPrimary) CardInk.onPrimary.copy(alpha = .16f) else pal.fill2).padding(horizontal = 8.dp, vertical = 2.dp),
+                        color = pal.badgeFg,
+                        modifier = Modifier.clip(Radii.Pill).background(pal.badge).padding(horizontal = 8.dp, vertical = 2.dp),
                     )
                 }
             }
@@ -467,7 +467,11 @@ internal fun QuestionBody(
                 primary = true,
             )
         }
-        Row(Modifier.fillMaxWidth().cardText().padding(top = if (cur.multiSelect) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().cardText().padding(top = if (cur.multiSelect) 4.dp else 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
             Text(if (cur.multiSelect && pickedMulti.isNotEmpty()) copy(UiMessages.dockSelected(count = pickedMulti.size)) else copy(UiMessages.dockNoneFit()), style = T.s13, color = CardInk.text2)
             CardLink(copy(UiMessages.dockOtherTerminal()), onTerminal)
         }
