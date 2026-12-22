@@ -424,6 +424,7 @@ public enum L10n {
     public static func homeStartFirst(locale: String = MessageLocale.current) -> String { f("home_start_first", locale) }
     public static func homeTotal(count: Int, locale: String = MessageLocale.current) -> String { f("home_total", locale, [Int64(count)]) }
     public static func homeTotalLoadEarlier(count: Int, locale: String = MessageLocale.current) -> String { f("home_total_load_earlier", locale, [Int64(count)]) }
+    public static func homeUnreadContentBanner(agent: String, machine: String, locale: String = MessageLocale.current) -> String { f("home_unread_content_banner", locale, [agent, machine]) }
     public static func homeUpdateReady(locale: String = MessageLocale.current) -> String { f("home_update_ready", locale) }
     public static func homeWaitingCount(count: Int, locale: String = MessageLocale.current) -> String { f("home_waiting_count", locale, [Int64(count)]) }
     public static func imageAdd(locale: String = MessageLocale.current) -> String { f("image_add", locale) }
@@ -2534,6 +2535,7 @@ public enum L10nMessage {
     public static func homeStartFirst() -> LocalizedMessage { .init(key: "home_start_first") }
     public static func homeTotal(count: Int) -> LocalizedMessage { .init(key: "home_total", arguments: [.integer(Int64(count))]) }
     public static func homeTotalLoadEarlier(count: Int) -> LocalizedMessage { .init(key: "home_total_load_earlier", arguments: [.integer(Int64(count))]) }
+    public static func homeUnreadContentBanner(agent: String, machine: String) -> LocalizedMessage { .init(key: "home_unread_content_banner", arguments: [.string(agent), .string(machine)]) }
     public static func homeUpdateReady() -> LocalizedMessage { .init(key: "home_update_ready") }
     public static func homeWaitingCount(count: Int) -> LocalizedMessage { .init(key: "home_waiting_count", arguments: [.integer(Int64(count))]) }
     public static func imageAdd() -> LocalizedMessage { .init(key: "image_add") }
@@ -4989,6 +4991,7 @@ home.scheduled_frequency=s:frequency
 home.scope_label=s:name
 home.total=i:count
 home.total_load_earlier=i:count
+home.unread_content_banner=s:agent,s:machine
 home.waiting_count=i:count
 image.attach_failed=i:count
 image.copy_failed=s:reason

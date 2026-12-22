@@ -372,8 +372,8 @@
         <item quantity="other">"剩 %1$d 分钟"</item>
     </plurals>
     <string name="home_ios_open_session" formatted="false">"打开会话"</string>
-    <string name="home_lease_ended">"远程控制有效期已过，电脑暂停接收操作和更新内容。打开一次管理端（%1$s）就会恢复。"</string>
-    <string name="home_lease_ending">"远程控制有效期到 %2$s。打开一次管理端（%1$s）就会自动续期。"</string>
+    <string name="home_lease_ended">"远程控制已到期，电脑暂停更新。打开一次管理端（%1$s）就会恢复。"</string>
+    <string name="home_lease_ending">"远程控制 %2$s 到期。打开一次管理端（%1$s）就会续期。"</string>
     <string name="home_list_failed">"没能读取会话列表：%1$s"</string>
     <string name="home_list_failed_retry">"没能读取会话列表：%1$s · 点这里重试"</string>
     <string name="home_live" formatted="false">"进行中"</string>
@@ -429,6 +429,7 @@
     <plurals name="home_total_load_earlier">
         <item quantity="other">"共 %1$d 个，滚到底加载更早的"</item>
     </plurals>
+    <string name="home_unread_content_banner">"%2$s 上的 %1$s 有内容没显示出来，可在终端视图查看。更新 remote-agent 后通常会恢复。"</string>
     <string name="home_update_ready" formatted="false">"新版本已下载"</string>
     <plurals name="home_waiting_count">
         <item quantity="other">"%1$d 件事等你"</item>

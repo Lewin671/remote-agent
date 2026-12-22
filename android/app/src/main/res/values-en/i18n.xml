@@ -388,7 +388,7 @@
         <item quantity="other">"%1$d minutes left"</item>
     </plurals>
     <string name="home_ios_open_session" formatted="false">"Open session"</string>
-    <string name="home_lease_ended">"Remote control has ended, so your computers no longer accept actions or send updates. Open the managing client (%1$s) once to resume."</string>
+    <string name="home_lease_ended">"Remote control has ended and your computers stopped updating. Open the managing client (%1$s) once to resume."</string>
     <string name="home_lease_ending">"Remote control ends %2$s. Open the managing client (%1$s) once to renew it."</string>
     <string name="home_list_failed">"Could not load sessions: %1$s"</string>
     <string name="home_list_failed_retry">"Could not read the session list: %1$s · Tap to retry"</string>
@@ -455,6 +455,7 @@
         <item quantity="one">"%1$d session. Scroll to load earlier ones"</item>
         <item quantity="other">"%1$d sessions. Scroll to load earlier ones"</item>
     </plurals>
+    <string name="home_unread_content_banner">"Some %1$s content on %2$s isn’t shown here; see it in the terminal view. Updating remote-agent usually fixes this."</string>
     <string name="home_update_ready" formatted="false">"A new version has been downloaded"</string>
     <plurals name="home_waiting_count">
         <item quantity="one">"%1$d item needs you"</item>

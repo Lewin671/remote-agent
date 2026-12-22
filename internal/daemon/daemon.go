@@ -163,6 +163,8 @@ type Daemon struct {
 
 	schedules     *schedules.Manager
 	settingsStore *settings.Store
+	// unread remembers, per CLI, that its conversation could not be read.
+	unread *unreadStore
 
 	statusCollector *machinestatus.Collector
 	usage           *usageService
@@ -194,6 +196,7 @@ func New(dir string, cfg Config) *Daemon {
 	d.quota = newQuotaService(dir, d.adapterList, d.byKind)
 	d.schedules = schedules.New(scheduleSessions{d})
 	d.settingsStore = settings.New(settingsHost{d})
+	d.unread = newUnreadStore(dir)
 	d.diskGuard = machinestatus.NewDiskGuard(dir)
 	d.statusCollector = machinestatus.New(dir, d.machineRoots)
 	d.adapters = Adapters(cfg)
@@ -934,7 +937,7 @@ func (d *Daemon) installed() []*pb.AgentInfo {
 		if a == nil || a.Bin() == "" {
 			continue
 		}
-		info := &pb.AgentInfo{Agent: a.Kind(), Version: a.Version(), Verified: d.verified(a)}
+		info := &pb.AgentInfo{Agent: a.Kind(), Version: a.Version(), Verified: d.verified(a), UnreadContent: d.unread.has(a)}
 		info.DefaultMode, info.DefaultModeSource, info.DefaultModeVaries = d.defaultMode(a, "")
 		out = append(out, info)
 	}

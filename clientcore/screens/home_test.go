@@ -1,6 +1,8 @@
 package screens
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
@@ -1210,6 +1212,47 @@ func TestBuildDirPickerStateAndConfirmLabel(t *testing.T) {
 				p.GetConfirmLabel().GetKey() != tc.wantConfirmKey || p.GetCanConfirm() != tc.wantCanConfirm {
 				t.Fatalf("picker=%+v, want browser=%v status=%q confirm=%q canConfirm=%v",
 					p, tc.wantBrowser, tc.wantStatusKey, tc.wantConfirmKey, tc.wantCanConfirm)
+			}
+		})
+	}
+}
+
+// The daemon says a CLI's content could not be read; Home warns once per
+// reachable machine and enabled CLI. The shells key banners by kind.
+func TestBuildHomeUnreadContentBanners(t *testing.T) {
+	up := true
+	down := false
+	claude := &v1.AgentInfo{Agent: v1.Agent_AGENT_CLAUDE, UnreadContent: true}
+	codex := &v1.AgentInfo{Agent: v1.Agent_AGENT_CODEX, UnreadContent: true}
+	for _, c := range []struct {
+		name     string
+		machines []*lists.Machine
+		want     []string
+	}{
+		{"reachable machine", []*lists.Machine{{ID: "m1", Reachable: &up, Meta: &v1.MachineMeta{Hostname: "dev-box", Agents: []*v1.AgentInfo{claude}}}}, []string{"unread_content:m1:claude"}},
+		{"offline machine", []*lists.Machine{{ID: "m1", Reachable: &down, Meta: &v1.MachineMeta{Agents: []*v1.AgentInfo{claude}}}}, nil},
+		{"disabled CLI", []*lists.Machine{{ID: "m1", Reachable: &up, Meta: &v1.MachineMeta{Agents: []*v1.AgentInfo{claude, codex}, DisabledAgents: []v1.Agent{v1.Agent_AGENT_CLAUDE}}}}, []string{"unread_content:m1:codex"}},
+		{"nothing unread", []*lists.Machine{{ID: "m1", Reachable: &up, Meta: &v1.MachineMeta{Agents: []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CLAUDE}}}}}, nil},
+		{"each machine and CLI once", []*lists.Machine{
+			{ID: "m1", Reachable: &up, Meta: &v1.MachineMeta{Agents: []*v1.AgentInfo{claude, codex, claude}}},
+			{ID: "m2", Reachable: &up, Meta: &v1.MachineMeta{Agents: []*v1.AgentInfo{claude}}},
+		}, []string{"unread_content:m1:codex", "unread_content:m1:claude", "unread_content:m2:claude"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			st := NewState(nil)
+			st.World.Connection = lists.ConnConnected
+			st.World.Machines = c.machines
+			var got []string
+			for _, b := range BuildHome(st, 30).GetBanners() {
+				if strings.HasPrefix(b.GetKind(), "unread_content") {
+					got = append(got, b.GetKind())
+					if !b.GetWarnTone() || b.GetErrorTone() || !b.GetShowInSidebar() || b.GetText().GetKey() != text.KeyHomeUnreadContentBanner {
+						t.Fatalf("banner = %+v", b)
+					}
+				}
+			}
+			if !slices.Equal(got, c.want) {
+				t.Fatalf("banners = %v, want %v", got, c.want)
 			}
 		})
 	}

@@ -418,7 +418,7 @@ export const messages = {
   },
   "home.ios_choose_task": "Choose a task to see its results",
   "home.ios_new_results": "New results",
-  "home.lease_ended": "Remote control has ended, so your computers no longer accept actions or send updates. Open the managing client ({name}) once to resume.",
+  "home.lease_ended": "Remote control has ended and your computers stopped updating. Open the managing client ({name}) once to resume.",
   "home.lease_ending": "Remote control ends {time}. Open the managing client ({name}) once to renew it.",
   "home.list_failed": "Could not load sessions: {reason}",
   "home.list_failed_retry": "Could not read the session list: {reason} · Tap to retry",
@@ -515,6 +515,7 @@ export const messages = {
     },
     "plural": "count"
   },
+  "home.unread_content_banner": "Some {agent} content on {machine} isn’t shown here; see it in the terminal view. Updating remote-agent usually fixes this.",
   "home.update_ready": "A new version has been downloaded",
   "home.waiting_count": {
     "forms": {

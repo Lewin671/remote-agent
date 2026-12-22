@@ -443,6 +443,12 @@ public struct PBAgentInfo: Sendable {
   /// (Claude Code's .claude/settings.json and settings.local.json).
   public var defaultModeVaries: Bool = false
 
+  /// Conversation content of this CLI could not be read by this remote-agent
+  /// build with this CLI version, so the chat may be incomplete (the terminal
+  /// view shows everything). The daemon clears it when either version
+  /// changes. Bookkeeping records the parser does not know do not set it.
+  public var unreadContent: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2724,7 +2730,7 @@ extension PBQuotaWindow: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementa
 
 extension PBAgentInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AgentInfo"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}agent\0\u{1}version\0\u{1}verified\0\u{3}default_mode\0\u{3}default_mode_source\0\u{3}default_mode_varies\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}agent\0\u{1}version\0\u{1}verified\0\u{3}default_mode\0\u{3}default_mode_source\0\u{3}default_mode_varies\0\u{3}unread_content\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2738,6 +2744,7 @@ extension PBAgentInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementati
       case 4: try { try decoder.decodeSingularEnumField(value: &self.defaultMode) }()
       case 5: try { try decoder.decodeSingularEnumField(value: &self.defaultModeSource) }()
       case 6: try { try decoder.decodeSingularBoolField(value: &self.defaultModeVaries) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self.unreadContent) }()
       default: break
       }
     }
@@ -2762,6 +2769,9 @@ extension PBAgentInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementati
     if self.defaultModeVaries != false {
       try visitor.visitSingularBoolField(value: self.defaultModeVaries, fieldNumber: 6)
     }
+    if self.unreadContent != false {
+      try visitor.visitSingularBoolField(value: self.unreadContent, fieldNumber: 7)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2772,6 +2782,7 @@ extension PBAgentInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementati
     if lhs.defaultMode != rhs.defaultMode {return false}
     if lhs.defaultModeSource != rhs.defaultModeSource {return false}
     if lhs.defaultModeVaries != rhs.defaultModeVaries {return false}
+    if lhs.unreadContent != rhs.unreadContent {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

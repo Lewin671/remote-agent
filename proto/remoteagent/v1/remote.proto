@@ -145,6 +145,11 @@ message AgentInfo {
   // Project settings in the session's folder may give another default
   // (Claude Code's .claude/settings.json and settings.local.json).
   bool default_mode_varies = 6;
+  // Conversation content of this CLI could not be read by this remote-agent
+  // build with this CLI version, so the chat may be incomplete (the terminal
+  // view shows everything). The daemon clears it when either version
+  // changes. Bookkeeping records the parser does not know do not set it.
+  bool unread_content = 7;
 }
 
 enum DefaultModeSource {

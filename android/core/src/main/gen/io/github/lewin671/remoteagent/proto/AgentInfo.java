@@ -325,6 +325,53 @@ public  final class AgentInfo extends
     defaultModeVaries_ = false;
   }
 
+  public static final int UNREAD_CONTENT_FIELD_NUMBER = 7;
+  private boolean unreadContent_;
+  /**
+   * <pre>
+   * Conversation content of this CLI could not be read by this remote-agent
+   * build with this CLI version, so the chat may be incomplete (the terminal
+   * view shows everything). The daemon clears it when either version
+   * changes. Bookkeeping records the parser does not know do not set it.
+   * </pre>
+   *
+   * <code>bool unread_content = 7 [json_name = "unreadContent"];</code>
+   * @return The unreadContent.
+   */
+  @java.lang.Override
+  public boolean getUnreadContent() {
+    return unreadContent_;
+  }
+  /**
+   * <pre>
+   * Conversation content of this CLI could not be read by this remote-agent
+   * build with this CLI version, so the chat may be incomplete (the terminal
+   * view shows everything). The daemon clears it when either version
+   * changes. Bookkeeping records the parser does not know do not set it.
+   * </pre>
+   *
+   * <code>bool unread_content = 7 [json_name = "unreadContent"];</code>
+   * @param value The unreadContent to set.
+   */
+  private void setUnreadContent(boolean value) {
+    
+    unreadContent_ = value;
+  }
+  /**
+   * <pre>
+   * Conversation content of this CLI could not be read by this remote-agent
+   * build with this CLI version, so the chat may be incomplete (the terminal
+   * view shows everything). The daemon clears it when either version
+   * changes. Bookkeeping records the parser does not know do not set it.
+   * </pre>
+   *
+   * <code>bool unread_content = 7 [json_name = "unreadContent"];</code>
+   */
+  private void clearUnreadContent() {
+
+    unreadContent_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.proto.AgentInfo parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -747,6 +794,55 @@ public  final class AgentInfo extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Conversation content of this CLI could not be read by this remote-agent
+     * build with this CLI version, so the chat may be incomplete (the terminal
+     * view shows everything). The daemon clears it when either version
+     * changes. Bookkeeping records the parser does not know do not set it.
+     * </pre>
+     *
+     * <code>bool unread_content = 7 [json_name = "unreadContent"];</code>
+     * @return The unreadContent.
+     */
+    @java.lang.Override
+    public boolean getUnreadContent() {
+      return instance.getUnreadContent();
+    }
+    /**
+     * <pre>
+     * Conversation content of this CLI could not be read by this remote-agent
+     * build with this CLI version, so the chat may be incomplete (the terminal
+     * view shows everything). The daemon clears it when either version
+     * changes. Bookkeeping records the parser does not know do not set it.
+     * </pre>
+     *
+     * <code>bool unread_content = 7 [json_name = "unreadContent"];</code>
+     * @param value The unreadContent to set.
+     * @return This builder for chaining.
+     */
+    public Builder setUnreadContent(boolean value) {
+      copyOnWrite();
+      instance.setUnreadContent(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Conversation content of this CLI could not be read by this remote-agent
+     * build with this CLI version, so the chat may be incomplete (the terminal
+     * view shows everything). The daemon clears it when either version
+     * changes. Bookkeeping records the parser does not know do not set it.
+     * </pre>
+     *
+     * <code>bool unread_content = 7 [json_name = "unreadContent"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearUnreadContent() {
+      copyOnWrite();
+      instance.clearUnreadContent();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.AgentInfo)
   }
   @java.lang.Override
@@ -769,10 +865,11 @@ public  final class AgentInfo extends
             "defaultMode_",
             "defaultModeSource_",
             "defaultModeVaries_",
+            "unreadContent_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0000\u0001\u0006\u0006\u0000\u0000\u0000\u0001\f\u0002\u0208" +
-              "\u0003\u0007\u0004\f\u0005\f\u0006\u0007";
+              "\u0000\u0007\u0000\u0000\u0001\u0007\u0007\u0000\u0000\u0000\u0001\f\u0002\u0208" +
+              "\u0003\u0007\u0004\f\u0005\f\u0006\u0007\u0007\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

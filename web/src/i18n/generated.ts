@@ -402,6 +402,7 @@ export interface MessageArgs {
   "home.start_first": { [name: string]: never };
   "home.total": { count: number };
   "home.total_load_earlier": { count: number };
+  "home.unread_content_banner": { agent: string; machine: string };
   "home.update_ready": { [name: string]: never };
   "home.waiting_count": { count: number };
   "image.add": { [name: string]: never };
@@ -2360,8 +2361,8 @@ export const defaultMessages = {
   },
   "home.ios_choose_task": "选一个任务查看结果",
   "home.ios_new_results": "有新结果",
-  "home.lease_ended": "远程控制有效期已过，电脑暂停接收操作和更新内容。打开一次管理端（{name}）就会恢复。",
-  "home.lease_ending": "远程控制有效期到 {time}。打开一次管理端（{name}）就会自动续期。",
+  "home.lease_ended": "远程控制已到期，电脑暂停更新。打开一次管理端（{name}）就会恢复。",
+  "home.lease_ending": "远程控制 {time} 到期。打开一次管理端（{name}）就会续期。",
   "home.list_failed": "没能读取会话列表：{reason}",
   "home.list_failed_retry": "没能读取会话列表：{reason} · 点这里重试",
   "home.live": "进行中",
@@ -2447,6 +2448,7 @@ export const defaultMessages = {
     },
     "plural": "count"
   },
+  "home.unread_content_banner": "{machine} 上的 {agent} 有内容没显示出来，可在终端视图查看。更新 remote-agent 后通常会恢复。",
   "home.update_ready": "新版本已下载",
   "home.waiting_count": {
     "forms": {

@@ -380,6 +380,7 @@ object UiMessages {
     fun homeStartFirst(): UiMessage = UiMessage("home.start_first")
     fun homeTotal(count: Int): UiMessage = UiMessage("home.total", mapOf("count" to count))
     fun homeTotalLoadEarlier(count: Int): UiMessage = UiMessage("home.total_load_earlier", mapOf("count" to count))
+    fun homeUnreadContentBanner(agent: String, machine: String): UiMessage = UiMessage("home.unread_content_banner", mapOf("agent" to agent, "machine" to machine))
     fun homeUpdateReady(): UiMessage = UiMessage("home.update_ready")
     fun homeWaitingCount(count: Int): UiMessage = UiMessage("home.waiting_count", mapOf("count" to count))
     fun imageAdd(): UiMessage = UiMessage("image.add")
