@@ -437,14 +437,27 @@ internal fun ScheduleDetailScreenContent(
             ScheduleMutationBanner(vm.mutation, ScheduleMutationRef.newBuilder().setMachineId(vm.machineId).setTaskId(vm.taskId).build(), onEvent, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             if (vm.attention.show) {
                 val enableCli = vm.attention.showEnableCliAction && vm.machineId.isNotEmpty()
+                // 恢复/立即运行 is the one small pill the card carries; 启用 CLI only shows when there is
+                // no such action to take over its spot.
+                val pillAction = when {
+                    vm.attention.showPrimaryAction -> uiText(vm.attention.primaryActionLabel)
+                    enableCli -> copy(UiMessages.scheduleEnableCli())
+                    else -> null
+                }
+                val onPillAction = when {
+                    vm.attention.showPrimaryAction -> ({ operate(ScheduleOperationKind.SCHEDULE_OPERATION_KIND_RECOVER) })
+                    enableCli -> ({ onOpenMachineSettings(vm.machineId, vm.attention.disabledAgent) })
+                    else -> null
+                }
                 ScheduleAttentionBanner(
                     uiText(vm.attention.message),
-                    action = if (enableCli) copy(UiMessages.scheduleEnableCli()) else null,
-                    onAction = if (enableCli) ({ onOpenMachineSettings(vm.machineId, vm.attention.disabledAgent) }) else null,
+                    action = pillAction,
+                    onAction = onPillAction,
+                    actionEnabled = if (vm.attention.showPrimaryAction) vm.attention.primaryActionEnabled else true,
                 )
-                if (vm.attention.showPrimaryAction) {
-                    PillButton(uiText(vm.attention.primaryActionLabel), { operate(ScheduleOperationKind.SCHEDULE_OPERATION_KIND_RECOVER) },
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), ButtonKind.INK, vm.attention.primaryActionEnabled)
+                if (vm.attention.showPrimaryAction && enableCli) {
+                    TextAction(copy(UiMessages.scheduleEnableCli()), { onOpenMachineSettings(vm.machineId, vm.attention.disabledAgent) },
+                        Modifier.padding(horizontal = 16.dp), style = T.s13)
                 }
             }
             if (vm.resultCard.hasResult && vm.resultCard.hasNewerResult) {
@@ -664,20 +677,30 @@ internal fun ScheduleLatestResult(card: ScheduleResultCardView, open: () -> Unit
     }
 }
 
+/**
+ * A stopped task's orange card (design-system §6 提示条): the message at the
+ * left; [action] a small ink pill at the right, not a button of its own
+ * width, so the card stays one piece.
+ */
 @Composable
 internal fun ScheduleAttentionBanner(
     text: String,
     modifier: Modifier = Modifier,
     action: String? = null,
     onAction: (() -> Unit)? = null,
+    actionEnabled: Boolean = true,
 ) {
-    Notice(
-        text,
-        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).then(modifier),
-        tone = NoticeTone.WARN,
-        action = action,
-        onAction = onAction,
-    )
+    val p = pal
+    Row(
+        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).then(modifier)
+            .fillMaxWidth().clip(Radii.R18).background(p.orangeSoft)
+            .padding(start = 14.dp, end = if (action != null) 8.dp else 14.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(text, style = T.s13, color = p.orangeInk, modifier = Modifier.weight(1f))
+        if (action != null) PillButton(action, { onAction?.invoke() }, kind = ButtonKind.INK, small = true, enabled = actionEnabled)
+    }
 }
 
 @Composable
@@ -797,6 +820,41 @@ internal fun ScheduleRunGroup(group: ScheduleHistoryGroupView, onToggleQuiet: ()
     }
 }
 
+/**
+ * A text field of the new-task/new-schedule form (design-system §6): one white card, radius 18,
+ * a 13 ink2 caption at its own top, the text right under it; not [FieldBox]'s fill on the page's
+ * own grey, which would read as two greys stacked.
+ */
+@Composable
+fun ScheduleFieldCard(
+    label: String,
+    value: String,
+    onValue: (String) -> Unit,
+    placeholder: String,
+    singleLine: Boolean = false,
+    maxLines: Int = 4,
+) {
+    val p = pal
+    Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(Radii.R18).background(p.gbg).padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 12.dp)) {
+        Text(label, style = T.s13, color = p.ink2)
+        BasicTextField(
+            value,
+            onValue,
+            Modifier.fillMaxWidth().padding(top = 4.dp),
+            textStyle = T.s17.copy(color = p.ink),
+            cursorBrush = SolidColor(p.blue),
+            maxLines = if (singleLine) 1 else maxLines,
+            singleLine = singleLine,
+            decorationBox = { inner ->
+                Box {
+                    if (value.isEmpty()) Text(placeholder, style = T.s17, color = p.ink3)
+                    inner()
+                }
+            },
+        )
+    }
+}
+
 @Composable
 fun ScheduleSetting(label: String, value: String, enabled: Boolean = true, valueColor: Color? = null, onClick: () -> Unit) {
     Box(Modifier.bottomLine(pal.sep)) { GRow(label, value, onClick = onClick, chevron = enabled, enabled = enabled, valueColor = valueColor, singleLineValue = true) }
@@ -871,40 +929,64 @@ internal fun ScheduleEditorContent(
                     else -> Hint(uiText(n.text))
                 }
             }
-            FieldLabel(copy(UiMessages.scheduleWhatShouldTheAgentDo()))
-            InputField(message, { if (vm.editable) { message = it; onEvent { setScheduleFormSetMessage(ScheduleFormStringAction.newBuilder().setFormKey(vm.formKey).setValue(it)) } } },
-                copy(UiMessages.scheduleAndroidCheckProjectUpdatesAndNotifyMeOfNoteworthyChanges()), maxLines = if (current) 4 else 8)
+            ScheduleFieldCard(
+                copy(UiMessages.scheduleWhatShouldTheAgentDo()),
+                message,
+                { if (vm.editable) { message = it; onEvent { setScheduleFormSetMessage(ScheduleFormStringAction.newBuilder().setFormKey(vm.formKey).setValue(it)) } } },
+                copy(UiMessages.scheduleAndroidCheckProjectUpdatesAndNotifyMeOfNoteworthyChanges()), maxLines = if (current) 4 else 8,
+            )
             if (vm.messageTooLong && vm.messageError.isCoreTextNotEmpty()) Hint(uiText(vm.messageError))
-            FieldLabel(copy(UiMessages.scheduleTaskName()))
-            InputField(title, {
-                if (vm.editable) {
-                    val clean = it.replace('\n', ' ').replace('\r', ' ')
-                    title = clean
-                    onEvent { setScheduleFormSetTitle(ScheduleFormStringAction.newBuilder().setFormKey(vm.formKey).setValue(clean)) }
-                }
-            }, uiText(vm.titlePlaceholder), singleLine = true)
-            ToggleRow(copy(UiMessages.scheduleNotifyOnCompletion()), "", vm.notifyOnFinish, vm.editable) {
-                onEvent { setScheduleFormSetNotify(ScheduleFormBoolAction.newBuilder().setFormKey(vm.formKey).setValue(it)) }
-            }
-            ScheduleSetting(copy(UiMessages.scheduleWhen()), uiText(vm.timingSummary), vm.editable) { timeOpen = true }
-            if (!current) {
-                ScheduleSetting(copy(UiMessages.scheduleProject()), if (vm.hasProject) uiText(vm.projectName) else copy(UiMessages.scheduleAndroidChooseAProject()), vm.editable) { pickProject = true }
-                if (vm.hasProject) {
-                    ScheduleAgentSetting(vm.availableAgentsList, vm.agent, vm.editable) { ag ->
-                        onEvent { setScheduleFormSelectAgent(ScheduleFormSelectAgentAction.newBuilder().setFormKey(vm.formKey).setAgent(ag)) }
+            ScheduleFieldCard(
+                copy(UiMessages.scheduleTaskName()),
+                title,
+                {
+                    if (vm.editable) {
+                        val clean = it.replace('\n', ' ').replace('\r', ' ')
+                        title = clean
+                        onEvent { setScheduleFormSetTitle(ScheduleFormStringAction.newBuilder().setFormKey(vm.formKey).setValue(clean)) }
                     }
-                    ScheduleSetting(copy(UiMessages.newSessionPermissions()), uiText(vm.approvalModeLabel), vm.editable,
-                        valueColor = if (vm.approvalModeIsDanger) pal.red else null) { settingsFocus = ScheduleConfigFocus.MODE }
-                    val multiMachine = vm.machineChoicesCount > 1
-                    val modelDisplay = listOfNotNull(
-                        vm.machineName.takeIf { multiMachine && it.isNotEmpty() },
-                        uiText(vm.modelLabel).ifEmpty { null },
-                        vm.orchestratorSummary.ifEmpty { vm.effortLabel }.ifEmpty { null },
-                    ).joinToString(" · ")
-                    ScheduleSetting(if (multiMachine) copy(UiMessages.scheduleComputerAndModel()) else copy(UiMessages.modelsTitle()),
-                        modelDisplay, vm.editable) { settingsFocus = if (multiMachine) ScheduleConfigFocus.ALL else ScheduleConfigFocus.MODEL }
+                },
+                uiText(vm.titlePlaceholder), singleLine = true,
+            )
+            val settingsRows = buildList<@Composable () -> Unit> {
+                add { ScheduleSetting(copy(UiMessages.scheduleWhen()), uiText(vm.timingSummary), vm.editable) { timeOpen = true } }
+                if (!current) {
+                    add { ScheduleSetting(copy(UiMessages.scheduleProject()), if (vm.hasProject) uiText(vm.projectName) else copy(UiMessages.scheduleAndroidChooseAProject()), vm.editable) { pickProject = true } }
+                    if (vm.hasProject) {
+                        add {
+                            ScheduleAgentSetting(vm.availableAgentsList, vm.agent, vm.editable) { ag ->
+                                onEvent { setScheduleFormSelectAgent(ScheduleFormSelectAgentAction.newBuilder().setFormKey(vm.formKey).setAgent(ag)) }
+                            }
+                        }
+                        add {
+                            ScheduleSetting(copy(UiMessages.newSessionPermissions()), uiText(vm.approvalModeLabel), vm.editable,
+                                valueColor = if (vm.approvalModeIsDanger) pal.red else null) { settingsFocus = ScheduleConfigFocus.MODE }
+                        }
+                        add {
+                            val multiMachine = vm.machineChoicesCount > 1
+                            val modelDisplay = listOfNotNull(
+                                vm.machineName.takeIf { multiMachine && it.isNotEmpty() },
+                                uiText(vm.modelLabel).ifEmpty { null },
+                                vm.orchestratorSummary.ifEmpty { vm.effortLabel }.ifEmpty { null },
+                            ).joinToString(" · ")
+                            ScheduleSetting(if (multiMachine) copy(UiMessages.scheduleComputerAndModel()) else copy(UiMessages.modelsTitle()),
+                                modelDisplay, vm.editable) { settingsFocus = if (multiMachine) ScheduleConfigFocus.ALL else ScheduleConfigFocus.MODEL }
+                        }
+                    }
+                }
+                add {
+                    ToggleRow(copy(UiMessages.scheduleNotifyOnCompletion()), "", vm.notifyOnFinish, vm.editable) {
+                        onEvent { setScheduleFormSetNotify(ScheduleFormBoolAction.newBuilder().setFormKey(vm.formKey).setValue(it)) }
+                    }
                 }
             }
+            // Group's own 16 margin would double FormColumn's; ScheduleSetting already draws its
+            // own line under each row (as the detail page's settings card relies on too), so this
+            // wrap only needs the white card, not another divider.
+            Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(Radii.R18).background(pal.gbg)) {
+                settingsRows.forEach { it() }
+            }
+            if (vm.hasLocationText()) Hint(uiText(vm.locationText))
             if (vm.submitDisabledReason.isCoreTextNotEmpty() && !vm.canSubmit) Hint(uiText(vm.submitDisabledReason))
             PillButton(uiText(vm.submitLabel), {
                 if (!vm.canSubmit) return@PillButton
@@ -1040,7 +1122,7 @@ private fun ScheduleConfigSheet(
         }
         if (focus != ScheduleConfigFocus.MODE && !vm.lockMachine && vm.machineSelectable && vm.machineChoicesCount > 1) {
             FieldLabel(copy(UiMessages.commonMachine()))
-            Column(Modifier.selectableGroup()) {
+            SheetList(Modifier.selectableGroup()) {
                 vm.machineChoicesList.forEach { m ->
                     ListItem(m.name, uiText(m.note).ifEmpty { null }, m.selected, enabled = enabled && m.supported, onClick = {
                         onEvent { setScheduleFormSelectMachine(ScheduleFormStringAction.newBuilder().setFormKey(vm.formKey).setValue(m.machineId)) }
@@ -1053,7 +1135,7 @@ private fun ScheduleConfigSheet(
         }
         if (focus == ScheduleConfigFocus.MODE || focus == ScheduleConfigFocus.ALL || focus == ScheduleConfigFocus.TARGET) {
             FieldLabel(copy(UiMessages.newSessionPermissions()))
-            Column(Modifier.selectableGroup()) {
+            SheetList(Modifier.selectableGroup()) {
                 vm.modeChoicesList.forEach { opt ->
                     ListItem(uiText(opt.label), if (!opt.enabled) uiText(opt.disabledReason).ifEmpty { null } else null, opt.selected,
                         enabled = enabled && opt.enabled, danger = opt.isDanger, onClick = { selectModel(mode = opt.mode) })
@@ -1089,10 +1171,10 @@ private fun ScheduleConfigSheet(
                         ModelSegments(panel.effortChoicesList, panel.selectedEffort, panelEnabled) { selectModel(effort = it) }
                     }
                     val shown = if (showAllModels) panel.modelsList else panel.modelsList.filterNot { it.hiddenWhenFolded }
-                    Column(Modifier.selectableGroup()) {
-                        ModelPanelRow(uiText(panel.defaultModelLabel), panel.defaultModelChecked, panelEnabled) { selectModel(model = "") }
+                    SheetList(Modifier.selectableGroup()) {
+                        ModelPanelRow(uiText(panel.defaultModelLabel), panel.defaultModelChecked, panelEnabled, Modifier.padding(horizontal = 18.dp)) { selectModel(model = "") }
                         shown.forEach { m ->
-                            ModelPanelRow(m.displayName.ifEmpty { m.slug }, m.checked, panelEnabled, trailingHint = m.trailingHint) { selectModel(model = m.slug) }
+                            ModelPanelRow(m.displayName.ifEmpty { m.slug }, m.checked, panelEnabled, Modifier.topLine(pal.sep, 18.dp).padding(horizontal = 18.dp), trailingHint = m.trailingHint) { selectModel(model = m.slug) }
                         }
                     }
                     if (!showAllModels && panel.hasMoreModels) {
@@ -1405,7 +1487,7 @@ internal fun ScheduleTimeSheet(
     if (pickingJitter && draft.showJitter && draft.jitterOptionsCount > 0) {
         Sheet({ pickingJitter = false }) {
             SheetHead(uiText(draft.jitterLabel), copy(UiMessages.commonCancel()), { pickingJitter = false })
-            Column(Modifier.selectableGroup()) {
+            SheetList(Modifier.selectableGroup()) {
                 draft.jitterOptionsList.forEachIndexed { idx, opt ->
                     ListItem(
                         uiText(opt.label),
