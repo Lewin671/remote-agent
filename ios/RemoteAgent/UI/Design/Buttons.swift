@@ -21,20 +21,23 @@ struct Btn: View {
     private let busy: Bool
     private let background: Color?
     private let fill: Bool
+    private let radius: CGFloat?
     private let action: () -> Void
 
-    /// `background` replaces a secondary button's surface, as `card` inside a grey card; `fill` takes the width offered.
-    init(_ text: String, kind: BtnKind = .secondary, enabled: Bool = true, busy: Bool = false, background: Color? = nil, fill: Bool = true, action: @escaping () -> Void) {
+    /// `background` replaces a secondary button's surface, as `card` inside a grey card; `fill` takes the width offered; `radius` makes it a rounded rectangle of that radius, as inside a card (a 24 card with a 12 margin holds a 12), not a capsule.
+    init(_ text: String, kind: BtnKind = .secondary, enabled: Bool = true, busy: Bool = false, background: Color? = nil, fill: Bool = true, radius: CGFloat? = nil, action: @escaping () -> Void) {
         self.text = text
         self.kind = kind
         self.enabled = enabled
         self.busy = busy
         self.background = background
         self.fill = fill
+        self.radius = radius
         self.action = action
     }
 
     var body: some View {
+        let shape: AnyShape = radius.map { AnyShape(RoundedRectangle(cornerRadius: $0, style: .continuous)) } ?? AnyShape(Capsule())
         let (back, fore): (Color, Color) = switch kind {
         case .primary: (DS.btn, DS.btnFg)
         case .secondary: (DS.fill2, DS.ink)
@@ -52,8 +55,8 @@ struct Btn: View {
             }
             .padding(.horizontal, 20).padding(.vertical, 10)
             .frame(maxWidth: fill ? .infinity : nil, minHeight: 48)
-            .background(background ?? back, in: Capsule())
-            .contentShape(Capsule())
+            .background(background ?? back, in: shape)
+            .contentShape(shape)
         }
         .buttonStyle(PressStyle())
         .disabled(!enabled)

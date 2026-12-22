@@ -753,7 +753,7 @@ struct SessionEndCard: View {
             if card.showResumeAction || !errText.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
                     if card.showResumeAction {
-                        Btn(card.resumeLabel.rendered(), kind: card.resumePrimary ? .primary : .secondary, action: onResume)
+                        Btn(card.resumeLabel.rendered(), kind: card.resumePrimary ? .primary : .secondary, radius: DS.Radius.small, action: onResume)
                     }
                     if !errText.isEmpty {
                         Text(errText).font(.footnote).foregroundStyle(DS.red).padding(.top, 8)
@@ -763,7 +763,7 @@ struct SessionEndCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .padding(.horizontal, 18).padding(.vertical, 16)
+        .padding(.horizontal, DS.Space.l).padding(.vertical, DS.Space.l)
         .glass(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous), interactive: false)
         .padding(.horizontal, DS.Space.m).padding(.top, 4).padding(.bottom, 8)
     }
