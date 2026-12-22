@@ -143,30 +143,50 @@ fun MachineRingsCard(
             }
             if (online) Arrow(p.ink3, T.s15)
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            for (r in rings) {
-                val accent = p.ringToneInk(r.tone, p.ink)
-                val labelStr = uiText(r.label)
-                val valueStr = uiText(r.valueText).ifEmpty { "—" }
-                val spoken = uiText(r.a11YLabel).ifEmpty { listOf(labelStr, valueStr).filter { it.isNotEmpty() }.joinToString(" ") }
-                // Ring above, value and name centered under it (design-system §6 电脑页): the ring is
-                // the picture, the number and name read below it, not beside it.
-                Column(
-                    Modifier.semantics(mergeDescendants = true) { contentDescription = spoken },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    StatusRing(if (r.hasValue) r.fraction.toFloat() else null, r.tone, r.kind.icon())
-                    Text(
-                        valueStr,
-                        style = ts(16.sp, FontWeight.SemiBold).digits(),
-                        color = if (r.hasValue && online) accent else p.ink3,
-                        maxLines = 1,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                    Text(labelStr, style = T.s12, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Side by side when there is room; at large font sizes, where a long value or label (an
+        // English "Disk free") needs much more of the row, the three stack top to bottom instead
+        // of being crushed into a row too tight for the one after. A plain narrow phone at 1x still
+        // has room for three short rings side by side, so only a genuinely tight sliver also forces
+        // the stack, not an ordinary card width.
+        val fontScale = LocalDensity.current.fontScale
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val stack = fontScale >= 1.3f || maxWidth < 180.dp
+            if (stack) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    for (r in rings) MachineRingItem(r, online, p, Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    for (r in rings) MachineRingItem(r, online, p, Modifier.weight(1f))
                 }
             }
         }
+    }
+}
+
+/** Ring above, value and name centered under it (design-system §6 电脑页): the ring is the picture,
+ * the number and name read below it, not beside it; each ring shares the row evenly so a long value
+ * or a large font never starves the one after it. */
+@Composable
+private fun MachineRingItem(r: MachineRingView, online: Boolean, p: Palette, modifier: Modifier = Modifier) {
+    val accent = p.ringToneInk(r.tone, p.ink)
+    val labelStr = uiText(r.label)
+    val valueStr = uiText(r.valueText).ifEmpty { "—" }
+    val spoken = uiText(r.a11YLabel).ifEmpty { listOf(labelStr, valueStr).filter { it.isNotEmpty() }.joinToString(" ") }
+    Column(
+        modifier.semantics(mergeDescendants = true) { contentDescription = spoken },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        StatusRing(if (r.hasValue) r.fraction.toFloat() else null, r.tone, r.kind.icon())
+        Text(
+            valueStr,
+            style = ts(16.sp, FontWeight.SemiBold).digits(),
+            color = if (r.hasValue && online) accent else p.ink3,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        Text(labelStr, style = T.s12, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
