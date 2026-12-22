@@ -36,9 +36,10 @@ private struct ComposerGlass<S: InsettableShape>: ViewModifier {
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        if width == .regular && scheme == .light {
-            // A wide screen's light theme: a white box with a 1 pt line, not glass over a white page.
-            content.background { shape.fill(DS.paper) }.overlay { shape.strokeBorder(DS.wideBoxLine, lineWidth: 1) }
+        if width == .regular {
+            // A wide screen: the box is its level's own surface with a 1 pt line, not glass over the page (design-system §2 「宽屏表面」).
+            content.background { shape.fill(scheme == .dark ? DS.gbg : DS.paper) }
+                .overlay { shape.strokeBorder(scheme == .dark ? Color.white.opacity(0.10) : DS.wideBoxLine, lineWidth: 1) }
         } else {
             content.glass(shape, interactive: false)
         }

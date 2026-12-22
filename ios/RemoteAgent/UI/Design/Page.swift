@@ -11,7 +11,6 @@ import SwiftUI
 struct Page<Content: View>: View {
     private let gray: Bool
     private let content: Content
-    @Environment(\.horizontalSizeClass) private var width
 
     init(gray: Bool = false, @ViewBuilder content: () -> Content) {
         self.gray = gray
@@ -24,7 +23,7 @@ struct Page<Content: View>: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .environment(\.groupedSurface, gray)
-        .background((gray ? (width == .regular ? DS.wideGroupedPage : DS.liftPage) : DS.paper).ignoresSafeArea())
+        .background((gray ? DS.liftPage : DS.paper).ignoresSafeArea())
         .tint(DS.blue)
     }
 }

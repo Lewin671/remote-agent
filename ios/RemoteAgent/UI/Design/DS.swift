@@ -23,8 +23,13 @@ import SwiftUI
 import UIKit
 
 enum DS {
-    private static func dynamic(_ light: UInt32, _ dark: UInt32, alpha: (Double, Double) = (1, 1)) -> Color {
-        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? rgb(dark, alpha.1) : rgb(light, alpha.0) })
+    /// A colour of the light and the dark theme. `wide`: the values on a wide screen (a regular width), where the surfaces are the four levels of
+    /// design-system §2 「宽屏表面」 and everything that names them follows.
+    private static func dynamic(_ light: UInt32, _ dark: UInt32, alpha: (Double, Double) = (1, 1), wide: (light: UInt32, dark: UInt32)? = nil) -> Color {
+        Color(uiColor: UIColor { trait in
+            let (l, d) = trait.horizontalSizeClass == .regular ? (wide?.light ?? light, wide?.dark ?? dark) : (light, dark)
+            return trait.userInterfaceStyle == .dark ? rgb(d, alpha.1) : rgb(l, alpha.0)
+        })
     }
 
     private static func rgb(_ hex: UInt32, _ alpha: Double) -> UIColor {
@@ -36,11 +41,11 @@ enum DS {
     // Surfaces.
 
     /// The page: white, #0C0C0E in the dark.
-    static let paper = dynamic(0xFFFFFF, 0x0C0C0E)
+    static let paper = dynamic(0xFFFFFF, 0x0C0C0E, wide: (0xFFFFFF, 0x19191C))
     /// The grey surface on the page: cards, grouped lists, the list of what waits, notices.
-    static let gbg = dynamic(0xF5F5F7, 0x1C1C20)
+    static let gbg = dynamic(0xF5F5F7, 0x1C1C20, wide: (0xF5F5F7, 0x222226))
     /// The rounded lists on a sheet's `gbg`: white, one grey up from `gbg` in the dark.
-    static let raised = dynamic(0xFFFFFF, 0x28282D)
+    static let raised = dynamic(0xFFFFFF, 0x28282D, wide: (0xFFFFFF, 0x2B2B30))
     /// Level-3 anchored panels and their half-point rim.
     static let popover = dynamic(0xFFFFFF, 0x2B2B30)
     static let rim = dynamic(0x000000, 0xFFFFFF, alpha: (0.08, 0.10))
@@ -49,15 +54,13 @@ enum DS {
     /// Secondary buttons, a segmented control's groove, the chosen tab's ground, project avatars.
     static let fill2 = dynamic(0x000000, 0xFFFFFF, alpha: (0.09, 0.13))
     /// Your message's bubble.
-    static let bubble = dynamic(0xF0F0F3, 0x26262B)
+    static let bubble = dynamic(0xF0F0F3, 0x26262B, wide: (0xF5F5F7, 0x222226))
     /// The cards of 电脑状态 (`lift`): white, one grey up from the page in the dark.
-    static let lift = dynamic(0xFFFFFF, 0x1C1C20)
+    static let lift = dynamic(0xFFFFFF, 0x1C1C20, wide: (0xFFFFFF, 0x222226))
     /// The page of a page made of grouped lists (设置 and its pages, 电脑, 电脑状态, 账户额度, 项目管理, 附件存储, 定时详情, 新建定时), behind its `lift` cards: F4F4F7, #0C0C0E in the dark. Pages for reading are on `paper` with `gbg` cards.
-    static let liftPage = dynamic(0xF4F4F7, 0x0C0C0E)
+    static let liftPage = dynamic(0xF4F4F7, 0x0C0C0E, wide: (0xF8F8FA, 0x19191C))
     /// The wide window's sidebar: F2F2F5 in the light theme, `gbg` in the dark.
-    static let sidebar = dynamic(0xF2F2F5, 0x1C1C20)
-    /// The main area of a grouped page on a wide screen: F8F8FA in the light theme; the dark is `liftPage`.
-    static let wideGroupedPage = dynamic(0xF8F8FA, 0x0C0C0E)
+    static let sidebar = dynamic(0xF2F2F5, 0x1C1C20, wide: (0xF2F2F5, 0x111113))
     /// On a wide screen, light theme only: the 0.5 hairline round a white card on a grouped page, and the 1 pt line round the message box.
     static let wideCardRim = dynamic(0x000000, 0x000000, alpha: (0.08, 0))
     static let wideBoxLine = dynamic(0x000000, 0x000000, alpha: (0.13, 0))
@@ -110,8 +113,7 @@ enum DS {
     // The card of what waits for you: the one thing that floats on a page.
 
     /// Its ground: white, #242429 in the dark (#28282D on a wide screen, see `WaitingCard`).
-    static let floatCard = dynamic(0xFFFFFF, 0x242429)
-    static let floatCardWide = dynamic(0xFFFFFF, 0x28282D)
+    static let floatCard = dynamic(0xFFFFFF, 0x242429, wide: (0xFFFFFF, 0x28282D))
     /// Its 0.5 pt line.
     static let floatCardLine = dynamic(0x000000, 0xFFFFFF, alpha: (0.08, 0.09))
     /// What a command sits in on it: F5F5F7, #151518 in the dark.

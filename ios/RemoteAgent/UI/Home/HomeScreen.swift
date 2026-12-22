@@ -81,12 +81,13 @@ struct HomeContent: View {
     var onOpenSecurity: () -> Void = {}
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.sidebarCreate) private var sidebarCreate
 
     var body: some View {
         let timelineIDs = timelineAnimationIDs
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                HomeHeadlineView(headline: home.headline, connection: connection)
+                if !sidebar { HomeHeadlineView(headline: home.headline, connection: connection) }
                 HomeNotices(
                     banners: home.banners,
                     onOpenSecurity: onOpenSecurity,
@@ -127,16 +128,19 @@ struct HomeContent: View {
         }
     }
 
+    /// The wide window's sidebar: what waits is one row each, with no card and no big title (design-system §6 「宽屏」).
+    private var sidebar: Bool { sidebarCreate != nil }
+
     private var showTopCard: Bool {
-        home.hasTopAttentionCard && !home.topAttentionCard.approvalID.isEmpty
+        !sidebar && home.hasTopAttentionCard && !home.topAttentionCard.approvalID.isEmpty
     }
 
     private var showTopQuestion: Bool {
-        !showTopCard && home.hasTopAttentionQuestion && !home.topAttentionQuestion.questionID.isEmpty
+        !sidebar && !showTopCard && home.hasTopAttentionQuestion && !home.topAttentionQuestion.questionID.isEmpty
     }
 
     private var filteredAttentionRows: [PBCoreAttentionRowView] {
-        home.attention.filter { !$0.promotedToTop }
+        sidebar ? home.attention : home.attention.filter { !$0.promotedToTop }
     }
 
     private var timelineAnimationIDs: [String] {
@@ -198,6 +202,9 @@ struct HomeContent: View {
             ? attentionRows
             : Array(attentionRows.prefix(foldLimit))
         let hidden = max(0, attentionRows.count - rows.count)
+        if sidebar && !attentionRows.isEmpty {
+            SectionTitle(title: L10n.homePendingLabel(count: attentionRows.count), dated: false)
+        }
         ForEach(Array(rows.enumerated()), id: \.element.listID) { index, row in
             HomePendingRow(
                 row: row,
@@ -396,13 +403,6 @@ private struct HomeNotices: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            ForEach(banners, id: \.kind) { b in
-                let msg = b.text.rendered()
-                if !msg.isEmpty {
-                    let act = b.actionLabel.rendered()
-                    let clickable = !act.isEmpty && b.action != .unspecified
-                    let tone: NoticeTone = b.errorTone ? .error : (b.warnTone ? .attention : .plain)
-                    Notice(
             #if DEBUG
             // -homeBanners: the long banners of a lease that ends and one for content the app cannot show, as the core words them.
             if HomeLaunch.flag("-homeBanners") {
@@ -411,6 +411,13 @@ private struct HomeNotices: View {
                 Notice(L10n.homeUnreadContentBanner(agent: "Claude Code", machine: "MacBook"), tone: .plain)
             }
             #endif
+            ForEach(banners, id: \.kind) { b in
+                let msg = b.text.rendered()
+                if !msg.isEmpty {
+                    let act = b.actionLabel.rendered()
+                    let clickable = !act.isEmpty && b.action != .unspecified
+                    let tone: NoticeTone = b.errorTone ? .error : (b.warnTone ? .attention : .plain)
+                    Notice(
                         msg,
                         tone: tone,
                         symbol: b.clockIcon ? "clock" : nil,

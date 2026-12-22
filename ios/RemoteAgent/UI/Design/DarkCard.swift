@@ -25,7 +25,6 @@ struct WaitingCard<Content: View>: View {
 
 private struct WaitingGround<S: InsettableShape>: ViewModifier {
     let shape: S
-    @Environment(\.horizontalSizeClass) private var width
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
@@ -33,7 +32,7 @@ private struct WaitingGround<S: InsettableShape>: ViewModifier {
         // The shadows belong to the card's own shape, not to what is drawn on it: a shadow on the whole view would give the command slot, the buttons and every word a shadow of their own.
         content
             .background {
-                shape.fill(width == .regular ? DS.floatCardWide : DS.floatCard)
+                shape.fill(DS.floatCard)
                     .shadow(color: .black.opacity(dark ? 0.45 : 0.09), radius: 15, y: 10)
                     .shadow(color: .black.opacity(dark ? 0 : 0.04), radius: 1, y: 1)
             }
