@@ -18,8 +18,9 @@ public  final class SchedulesViewModel extends
     machineErrors_ = emptyProtobufList();
     attention14_ = emptyProtobufList();
     fresh_ = emptyProtobufList();
-    others_ = emptyProtobufList();
+    upcoming_ = emptyProtobufList();
     ended_ = emptyProtobufList();
+    running_ = emptyProtobufList();
   }
   private int bitField0_;
   public static final int ATTENTION_COUNT_FIELD_NUMBER = 1;
@@ -713,101 +714,145 @@ public  final class SchedulesViewModel extends
     fresh_.remove(index);
   }
 
-  public static final int OTHERS_FIELD_NUMBER = 16;
-  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> others_;
+  public static final int UPCOMING_FIELD_NUMBER = 16;
+  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> upcoming_;
   /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+   * <pre>
+   * By next run time; paused tasks last.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
    */
   @java.lang.Override
-  public java.util.List<io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> getOthersList() {
-    return others_;
+  public java.util.List<io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> getUpcomingList() {
+    return upcoming_;
   }
   /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+   * <pre>
+   * By next run time; paused tasks last.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
    */
   public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemViewOrBuilder> 
-      getOthersOrBuilderList() {
-    return others_;
+      getUpcomingOrBuilderList() {
+    return upcoming_;
   }
   /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+   * <pre>
+   * By next run time; paused tasks last.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
    */
   @java.lang.Override
-  public int getOthersCount() {
-    return others_.size();
+  public int getUpcomingCount() {
+    return upcoming_.size();
   }
   /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+   * <pre>
+   * By next run time; paused tasks last.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
    */
   @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView getOthers(int index) {
-    return others_.get(index);
+  public io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView getUpcoming(int index) {
+    return upcoming_.get(index);
   }
   /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+   * <pre>
+   * By next run time; paused tasks last.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
    */
-  public io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemViewOrBuilder getOthersOrBuilder(
+  public io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemViewOrBuilder getUpcomingOrBuilder(
       int index) {
-    return others_.get(index);
+    return upcoming_.get(index);
   }
-  private void ensureOthersIsMutable() {
-    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> tmp = others_;
+  private void ensureUpcomingIsMutable() {
+    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> tmp = upcoming_;
     if (!tmp.isModifiable()) {
-      others_ =
+      upcoming_ =
           com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
      }
   }
 
   /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+   * <pre>
+   * By next run time; paused tasks last.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setOthers(
+  private void setUpcoming(
       int index, io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView value) {
     value.getClass();  // minimal bytecode null check
-    ensureOthersIsMutable();
-    others_.set(index, value);
+    ensureUpcomingIsMutable();
+    upcoming_.set(index, value);
   }
   /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+   * <pre>
+   * By next run time; paused tasks last.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addOthers(io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView value) {
+  private void addUpcoming(io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView value) {
     value.getClass();  // minimal bytecode null check
-    ensureOthersIsMutable();
-    others_.add(value);
+    ensureUpcomingIsMutable();
+    upcoming_.add(value);
   }
   /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+   * <pre>
+   * By next run time; paused tasks last.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addOthers(
+  private void addUpcoming(
       int index, io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView value) {
     value.getClass();  // minimal bytecode null check
-    ensureOthersIsMutable();
-    others_.add(index, value);
+    ensureUpcomingIsMutable();
+    upcoming_.add(index, value);
   }
   /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+   * <pre>
+   * By next run time; paused tasks last.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
    */
-  private void addAllOthers(
+  private void addAllUpcoming(
       java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> values) {
-    ensureOthersIsMutable();
+    ensureUpcomingIsMutable();
     com.google.protobuf.AbstractMessageLite.addAll(
-        values, others_);
+        values, upcoming_);
   }
   /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+   * <pre>
+   * By next run time; paused tasks last.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
    */
-  private void clearOthers() {
-    others_ = emptyProtobufList();
+  private void clearUpcoming() {
+    upcoming_ = emptyProtobufList();
   }
   /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+   * <pre>
+   * By next run time; paused tasks last.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
    */
-  private void removeOthers(int index) {
-    ensureOthersIsMutable();
-    others_.remove(index);
+  private void removeUpcoming(int index) {
+    ensureUpcomingIsMutable();
+    upcoming_.remove(index);
   }
 
   public static final int ENDED_FIELD_NUMBER = 17;
@@ -1007,54 +1052,6 @@ public  final class SchedulesViewModel extends
     bitField0_ = (bitField0_ & ~0x00000020);
   }
 
-  public static final int OTHERS_SECTION_TITLE_FIELD_NUMBER = 22;
-  private io.github.lewin671.remoteagent.core.proto.Text othersSectionTitle_;
-  /**
-   * <code>.remoteagent.core.v1.Text others_section_title = 22 [json_name = "othersSectionTitle"];</code>
-   */
-  @java.lang.Override
-  public boolean hasOthersSectionTitle() {
-    return ((bitField0_ & 0x00000040) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text others_section_title = 22 [json_name = "othersSectionTitle"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getOthersSectionTitle() {
-    return othersSectionTitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : othersSectionTitle_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text others_section_title = 22 [json_name = "othersSectionTitle"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setOthersSectionTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    othersSectionTitle_ = value;
-    bitField0_ |= 0x00000040;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text others_section_title = 22 [json_name = "othersSectionTitle"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeOthersSectionTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (othersSectionTitle_ != null &&
-        othersSectionTitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      othersSectionTitle_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(othersSectionTitle_).mergeFrom(value).buildPartial();
-    } else {
-      othersSectionTitle_ = value;
-    }
-    bitField0_ |= 0x00000040;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text others_section_title = 22 [json_name = "othersSectionTitle"];</code>
-   */
-  private void clearOthersSectionTitle() {
-    othersSectionTitle_ = null;
-    bitField0_ = (bitField0_ & ~0x00000040);
-  }
-
   public static final int CAN_MARK_ALL_READ_FIELD_NUMBER = 23;
   private boolean canMarkAllRead_;
   /**
@@ -1105,6 +1102,147 @@ public  final class SchedulesViewModel extends
   private void clearInitialLoaded() {
 
     initialLoaded_ = false;
+  }
+
+  public static final int RUNNING_FIELD_NUMBER = 27;
+  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> running_;
+  /**
+   * <pre>
+   * Shown after attention, without a section title.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> getRunningList() {
+    return running_;
+  }
+  /**
+   * <pre>
+   * Shown after attention, without a section title.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+   */
+  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemViewOrBuilder> 
+      getRunningOrBuilderList() {
+    return running_;
+  }
+  /**
+   * <pre>
+   * Shown after attention, without a section title.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+   */
+  @java.lang.Override
+  public int getRunningCount() {
+    return running_.size();
+  }
+  /**
+   * <pre>
+   * Shown after attention, without a section title.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView getRunning(int index) {
+    return running_.get(index);
+  }
+  /**
+   * <pre>
+   * Shown after attention, without a section title.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+   */
+  public io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemViewOrBuilder getRunningOrBuilder(
+      int index) {
+    return running_.get(index);
+  }
+  private void ensureRunningIsMutable() {
+    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> tmp = running_;
+    if (!tmp.isModifiable()) {
+      running_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+
+  /**
+   * <pre>
+   * Shown after attention, without a section title.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setRunning(
+      int index, io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureRunningIsMutable();
+    running_.set(index, value);
+  }
+  /**
+   * <pre>
+   * Shown after attention, without a section title.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addRunning(io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureRunningIsMutable();
+    running_.add(value);
+  }
+  /**
+   * <pre>
+   * Shown after attention, without a section title.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addRunning(
+      int index, io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureRunningIsMutable();
+    running_.add(index, value);
+  }
+  /**
+   * <pre>
+   * Shown after attention, without a section title.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+   */
+  private void addAllRunning(
+      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> values) {
+    ensureRunningIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, running_);
+  }
+  /**
+   * <pre>
+   * Shown after attention, without a section title.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+   */
+  private void clearRunning() {
+    running_ = emptyProtobufList();
+  }
+  /**
+   * <pre>
+   * Shown after attention, without a section title.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+   */
+  private void removeRunning(int index) {
+    ensureRunningIsMutable();
+    running_.remove(index);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SchedulesViewModel parseFrom(
@@ -1914,104 +2052,152 @@ public  final class SchedulesViewModel extends
     }
 
     /**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+     * <pre>
+     * By next run time; paused tasks last.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
      */
     @java.lang.Override
-    public java.util.List<io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> getOthersList() {
+    public java.util.List<io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> getUpcomingList() {
       return java.util.Collections.unmodifiableList(
-          instance.getOthersList());
+          instance.getUpcomingList());
     }
     /**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+     * <pre>
+     * By next run time; paused tasks last.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
      */
     @java.lang.Override
-    public int getOthersCount() {
-      return instance.getOthersCount();
+    public int getUpcomingCount() {
+      return instance.getUpcomingCount();
     }/**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+     * <pre>
+     * By next run time; paused tasks last.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
      */
     @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView getOthers(int index) {
-      return instance.getOthers(index);
+    public io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView getUpcoming(int index) {
+      return instance.getUpcoming(index);
     }
     /**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+     * <pre>
+     * By next run time; paused tasks last.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
      */
-    public Builder setOthers(
+    public Builder setUpcoming(
         int index, io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView value) {
       copyOnWrite();
-      instance.setOthers(index, value);
+      instance.setUpcoming(index, value);
       return this;
     }
     /**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+     * <pre>
+     * By next run time; paused tasks last.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
      */
-    public Builder setOthers(
+    public Builder setUpcoming(
         int index, io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView.Builder builderForValue) {
       copyOnWrite();
-      instance.setOthers(index,
+      instance.setUpcoming(index,
           builderForValue.build());
       return this;
     }
     /**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+     * <pre>
+     * By next run time; paused tasks last.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
      */
-    public Builder addOthers(io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView value) {
+    public Builder addUpcoming(io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView value) {
       copyOnWrite();
-      instance.addOthers(value);
+      instance.addUpcoming(value);
       return this;
     }
     /**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+     * <pre>
+     * By next run time; paused tasks last.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
      */
-    public Builder addOthers(
+    public Builder addUpcoming(
         int index, io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView value) {
       copyOnWrite();
-      instance.addOthers(index, value);
+      instance.addUpcoming(index, value);
       return this;
     }
     /**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+     * <pre>
+     * By next run time; paused tasks last.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
      */
-    public Builder addOthers(
+    public Builder addUpcoming(
         io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView.Builder builderForValue) {
       copyOnWrite();
-      instance.addOthers(builderForValue.build());
+      instance.addUpcoming(builderForValue.build());
       return this;
     }
     /**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+     * <pre>
+     * By next run time; paused tasks last.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
      */
-    public Builder addOthers(
+    public Builder addUpcoming(
         int index, io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView.Builder builderForValue) {
       copyOnWrite();
-      instance.addOthers(index,
+      instance.addUpcoming(index,
           builderForValue.build());
       return this;
     }
     /**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+     * <pre>
+     * By next run time; paused tasks last.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
      */
-    public Builder addAllOthers(
+    public Builder addAllUpcoming(
         java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> values) {
       copyOnWrite();
-      instance.addAllOthers(values);
+      instance.addAllUpcoming(values);
       return this;
     }
     /**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+     * <pre>
+     * By next run time; paused tasks last.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
      */
-    public Builder clearOthers() {
+    public Builder clearUpcoming() {
       copyOnWrite();
-      instance.clearOthers();
+      instance.clearUpcoming();
       return this;
     }
     /**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+     * <pre>
+     * By next run time; paused tasks last.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
      */
-    public Builder removeOthers(int index) {
+    public Builder removeUpcoming(int index) {
       copyOnWrite();
-      instance.removeOthers(index);
+      instance.removeUpcoming(index);
       return this;
     }
 
@@ -2221,53 +2407,6 @@ public  final class SchedulesViewModel extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text others_section_title = 22 [json_name = "othersSectionTitle"];</code>
-     */
-    @java.lang.Override
-    public boolean hasOthersSectionTitle() {
-      return instance.hasOthersSectionTitle();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text others_section_title = 22 [json_name = "othersSectionTitle"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getOthersSectionTitle() {
-      return instance.getOthersSectionTitle();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text others_section_title = 22 [json_name = "othersSectionTitle"];</code>
-     */
-    public Builder setOthersSectionTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setOthersSectionTitle(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text others_section_title = 22 [json_name = "othersSectionTitle"];</code>
-     */
-    public Builder setOthersSectionTitle(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setOthersSectionTitle(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text others_section_title = 22 [json_name = "othersSectionTitle"];</code>
-     */
-    public Builder mergeOthersSectionTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeOthersSectionTitle(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text others_section_title = 22 [json_name = "othersSectionTitle"];</code>
-     */
-    public Builder clearOthersSectionTitle() {  copyOnWrite();
-      instance.clearOthersSectionTitle();
-      return this;
-    }
-
-    /**
      * <code>bool can_mark_all_read = 23 [json_name = "canMarkAllRead"];</code>
      * @return The canMarkAllRead.
      */
@@ -2323,6 +2462,156 @@ public  final class SchedulesViewModel extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Shown after attention, without a section title.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> getRunningList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getRunningList());
+    }
+    /**
+     * <pre>
+     * Shown after attention, without a section title.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+     */
+    @java.lang.Override
+    public int getRunningCount() {
+      return instance.getRunningCount();
+    }/**
+     * <pre>
+     * Shown after attention, without a section title.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView getRunning(int index) {
+      return instance.getRunning(index);
+    }
+    /**
+     * <pre>
+     * Shown after attention, without a section title.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+     */
+    public Builder setRunning(
+        int index, io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView value) {
+      copyOnWrite();
+      instance.setRunning(index, value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Shown after attention, without a section title.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+     */
+    public Builder setRunning(
+        int index, io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setRunning(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Shown after attention, without a section title.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+     */
+    public Builder addRunning(io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView value) {
+      copyOnWrite();
+      instance.addRunning(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Shown after attention, without a section title.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+     */
+    public Builder addRunning(
+        int index, io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView value) {
+      copyOnWrite();
+      instance.addRunning(index, value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Shown after attention, without a section title.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+     */
+    public Builder addRunning(
+        io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addRunning(builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Shown after attention, without a section title.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+     */
+    public Builder addRunning(
+        int index, io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addRunning(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Shown after attention, without a section title.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+     */
+    public Builder addAllRunning(
+        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> values) {
+      copyOnWrite();
+      instance.addAllRunning(values);
+      return this;
+    }
+    /**
+     * <pre>
+     * Shown after attention, without a section title.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+     */
+    public Builder clearRunning() {
+      copyOnWrite();
+      instance.clearRunning();
+      return this;
+    }
+    /**
+     * <pre>
+     * Shown after attention, without a section title.
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+     */
+    public Builder removeRunning(int index) {
+      copyOnWrite();
+      instance.removeRunning(index);
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SchedulesViewModel)
   }
   @java.lang.Override
@@ -2357,23 +2646,24 @@ public  final class SchedulesViewModel extends
             io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView.class,
             "fresh_",
             io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView.class,
-            "others_",
+            "upcoming_",
             io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView.class,
             "ended_",
             io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView.class,
             "totalEnded_",
             "endedExpanded_",
             "endedLabel_",
-            "othersSectionTitle_",
             "canMarkAllRead_",
             "initialLoaded_",
+            "running_",
+            io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView.class,
           };
           java.lang.String info =
-              "\u0000\u0016\u0000\u0001\u0001\u001a\u0016\u0000\u0005\u0000\u0001\u0004\u0002\u0007" +
+              "\u0000\u0016\u0000\u0001\u0001\u001b\u0016\u0000\u0006\u0000\u0001\u0004\u0002\u0007" +
               "\u0004\u0007\u0005\u1009\u0000\u0006\u1009\u0001\u0007\u0007\b\u1009\u0002\t\u1009" +
               "\u0003\n\u001b\u000b\u0007\f\u0007\r\u1009\u0004\u000e\u001b\u000f\u001b\u0010\u001b" +
-              "\u0011\u001b\u0012\u0004\u0014\u0007\u0015\u1009\u0005\u0016\u1009\u0006\u0017\u0007" +
-              "\u001a\u0007";
+              "\u0011\u001b\u0012\u0004\u0014\u0007\u0015\u1009\u0005\u0017\u0007\u001a\u0007\u001b" +
+              "\u001b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

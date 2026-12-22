@@ -59,7 +59,7 @@ class I18nBatchCTest(private val locale: String) {
         devices = mapOf(client.id to client, "m" to DeviceView("m", DeviceKind.DEVICE_KIND_MACHINE, stamp, DeviceMeta.newBuilder().setName("Example computer").build())), sessions = mapOf("s" to session))
     private val sampleSchedulesVm: io.github.lewin671.remoteagent.core.proto.SchedulesViewModel
         get() = io.github.lewin671.remoteagent.core.proto.SchedulesViewModel.newBuilder()
-            .addOthers(
+            .addUpcoming(
                 io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView.newBuilder()
                     .setMachineId("m")
                     .setTaskId("t")

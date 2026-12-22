@@ -58,50 +58,20 @@ public interface ScheduleTaskItemViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.ScheduleDisplayGroup getGroup();
 
   /**
-   * <code>.remoteagent.core.v1.ScheduleTaskStatus status = 5 [json_name = "status"];</code>
-   * @return The enum numeric value on the wire for status.
-   */
-  int getStatusValue();
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTaskStatus status = 5 [json_name = "status"];</code>
-   * @return The status.
-   */
-  io.github.lewin671.remoteagent.core.proto.ScheduleTaskStatus getStatus();
-
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTone tone = 6 [json_name = "tone"];</code>
-   * @return The enum numeric value on the wire for tone.
-   */
-  int getToneValue();
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTone tone = 6 [json_name = "tone"];</code>
-   * @return The tone.
-   */
-  io.github.lewin671.remoteagent.core.proto.ScheduleTone getTone();
-
-  /**
    * <code>bool has_unread = 7 [json_name = "hasUnread"];</code>
    * @return The hasUnread.
    */
   boolean getHasUnread();
 
   /**
-   * <code>bool in_progress = 8 [json_name = "inProgress"];</code>
-   * @return The inProgress.
-   */
-  boolean getInProgress();
-
-  /**
+   * <pre>
+   * Only for upcoming tasks: the title is drawn muted.
+   * </pre>
+   *
    * <code>bool paused = 9 [json_name = "paused"];</code>
    * @return The paused.
    */
   boolean getPaused();
-
-  /**
-   * <code>bool machine_offline = 10 [json_name = "machineOffline"];</code>
-   * @return The machineOffline.
-   */
-  boolean getMachineOffline();
 
   /**
    * <code>bool selected = 11 [json_name = "selected"];</code>
@@ -110,37 +80,42 @@ public interface ScheduleTaskItemViewOrBuilder extends
   boolean getSelected();
 
   /**
+   * <pre>
+   * When it stopped, started, reported or ended; for upcoming tasks, when it runs next.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text time_text = 12 [json_name = "timeText"];</code>
    * @return Whether the timeText field is set.
    */
   boolean hasTimeText();
   /**
+   * <pre>
+   * When it stopped, started, reported or ended; for upcoming tasks, when it runs next.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text time_text = 12 [json_name = "timeText"];</code>
    * @return The timeText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getTimeText();
 
   /**
-   * <code>.remoteagent.core.v1.Text attention_lead = 13 [json_name = "attentionLead"];</code>
-   * @return Whether the attentionLead field is set.
+   * <pre>
+   * How the last run went wrong, shown before preview and a separator dot. Empty when it did not.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text lead = 28 [json_name = "lead"];</code>
+   * @return Whether the lead field is set.
    */
-  boolean hasAttentionLead();
+  boolean hasLead();
   /**
-   * <code>.remoteagent.core.v1.Text attention_lead = 13 [json_name = "attentionLead"];</code>
-   * @return The attentionLead.
+   * <pre>
+   * How the last run went wrong, shown before preview and a separator dot. Empty when it did not.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text lead = 28 [json_name = "lead"];</code>
+   * @return The lead.
    */
-  io.github.lewin671.remoteagent.core.proto.Text getAttentionLead();
-
-  /**
-   * <code>.remoteagent.core.v1.Text attention_reason = 14 [json_name = "attentionReason"];</code>
-   * @return Whether the attentionReason field is set.
-   */
-  boolean hasAttentionReason();
-  /**
-   * <code>.remoteagent.core.v1.Text attention_reason = 14 [json_name = "attentionReason"];</code>
-   * @return The attentionReason.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getAttentionReason();
+  io.github.lewin671.remoteagent.core.proto.Text getLead();
 
   /**
    * <code>.remoteagent.core.v1.Text preview = 15 [json_name = "preview"];</code>
@@ -154,12 +129,6 @@ public interface ScheduleTaskItemViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getPreview();
 
   /**
-   * <code>bool preview_is_placeholder = 16 [json_name = "previewIsPlaceholder"];</code>
-   * @return The previewIsPlaceholder.
-   */
-  boolean getPreviewIsPlaceholder();
-
-  /**
    * <code>.remoteagent.core.v1.Text metadata = 17 [json_name = "metadata"];</code>
    * @return Whether the metadata field is set.
    */
@@ -169,34 +138,6 @@ public interface ScheduleTaskItemViewOrBuilder extends
    * @return The metadata.
    */
   io.github.lewin671.remoteagent.core.proto.Text getMetadata();
-
-  /**
-   * <code>.remoteagent.core.v1.Text timing_text = 18 [json_name = "timingText"];</code>
-   * @return Whether the timingText field is set.
-   */
-  boolean hasTimingText();
-  /**
-   * <code>.remoteagent.core.v1.Text timing_text = 18 [json_name = "timingText"];</code>
-   * @return The timingText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getTimingText();
-
-  /**
-   * <code>.remoteagent.core.v1.Text next_run_text = 19 [json_name = "nextRunText"];</code>
-   * @return Whether the nextRunText field is set.
-   */
-  boolean hasNextRunText();
-  /**
-   * <code>.remoteagent.core.v1.Text next_run_text = 19 [json_name = "nextRunText"];</code>
-   * @return The nextRunText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getNextRunText();
-
-  /**
-   * <code>bool read_only = 24 [json_name = "readOnly"];</code>
-   * @return The readOnly.
-   */
-  boolean getReadOnly();
 
   /**
    * <code>.remoteagent.core.v1.ScheduleTaskActionsView actions = 26 [json_name = "actions"];</code>
@@ -219,4 +160,33 @@ public interface ScheduleTaskItemViewOrBuilder extends
    * @return The menuSubtitle.
    */
   io.github.lewin671.remoteagent.core.proto.Text getMenuSubtitle();
+
+  /**
+   * <pre>
+   * The run a running row opens. Only set in the running group.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.ScheduleActiveRunView active_run = 29 [json_name = "activeRun"];</code>
+   * @return Whether the activeRun field is set.
+   */
+  boolean hasActiveRun();
+  /**
+   * <pre>
+   * The run a running row opens. Only set in the running group.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.ScheduleActiveRunView active_run = 29 [json_name = "activeRun"];</code>
+   * @return The activeRun.
+   */
+  io.github.lewin671.remoteagent.core.proto.ScheduleActiveRunView getActiveRun();
+
+  /**
+   * <pre>
+   * Runs on a schedule rather than once: a repeat icon follows the title.
+   * </pre>
+   *
+   * <code>bool repeats = 30 [json_name = "repeats"];</code>
+   * @return The repeats.
+   */
+  boolean getRepeats();
 }

@@ -573,6 +573,7 @@ describe("golden SessionScreenView layout and interaction", () => {
         vm={listVm.view.value}
         actions={{
           onSelectTask,
+          onOpenRun: vi.fn(),
           onToggleEnded: vi.fn(),
           onMarkAllRead,
           onMarkRead: vi.fn(),
@@ -584,13 +585,14 @@ describe("golden SessionScreenView layout and interaction", () => {
     );
     expect(host.querySelector(".tbar button")).toBeNull();
     expect(host.textContent).toContain("One-shot deploy check");
-    expect(host.querySelector(".rc.warn")).toBeTruthy();
+    expect(host.querySelector(".schedule-line.attention .mark.wait")).toBeTruthy();
     expect(host.querySelector(".sec-act")).toBeNull();
     mount(
       <SchedulesListView
         vm={{ ...listVm.view.value, canMarkAllRead: true }}
         actions={{
           onSelectTask,
+          onOpenRun: vi.fn(),
           onToggleEnded: vi.fn(),
           onMarkAllRead,
           onMarkRead: vi.fn(),

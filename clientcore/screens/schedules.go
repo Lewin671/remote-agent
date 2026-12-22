@@ -572,157 +572,133 @@ func taskMenuSubtitle(st *State, e schedule.TaskEntry, bounds schedule.CalendarB
 	return text.JoinLiteral(" · ", parts...)
 }
 
-type scopeVariety struct {
-	multiProject bool
-	multiAgent   bool
-	multiMachine bool
+// taskDestinationText says where a task that has not run yet will send its message.
+func taskDestinationText(st *State, t *schedule.Task) *corev1.Text {
+	if !t.Spec.Target.Resumes() {
+		return text.Msg(text.KeyScheduleOpensNewConversation)
+	}
+	if s := findSessionEntry(st, t.Spec.Target.Session); s != nil && s.Info != nil {
+		return text.Msg(text.KeyScheduleSendsToConversation, text.ArgText("title", sessionDisplayTitle(st, s.ID)))
+	}
+	return text.Msg(text.KeyScheduleSendsToAConversation)
 }
 
-func computeScopeVariety(st *State, entries []schedule.TaskEntry) scopeVariety {
-	projects := make(map[string]bool)
-	agents := make(map[v1.Agent]bool)
-	machines := make(map[string]bool)
-	for _, e := range entries {
-		cwd, ag, _ := taskCwdAndAgent(st, e)
-		if cwd != "" {
-			projects[cwd] = true
+// activeRunView is the view of a run still in progress; its zero form for nil.
+func activeRunView(r *schedule.Run) *corev1.ScheduleActiveRunView {
+	if r == nil {
+		return &corev1.ScheduleActiveRunView{}
+	}
+	return &corev1.ScheduleActiveRunView{
+		HasActive: true,
+		RunId:     r.ID,
+		SessionId: r.SessionID,
+		FirstSeq:  r.FirstSeq(),
+		Status:    mapRunStatus(r.Status),
+		StatusText: text.Msg(text.KeyScheduleRunningSince,
+			text.ArgTimestamp(paramTime, schedule.RunTimeMs(r), corev1.TimestampStyle_TIMESTAMP_STYLE_TIME),
+		),
+		CanOpenSession: r.SessionID != "",
+	}
+}
+
+// runActivityText is what a run is doing now, as the session list would say it.
+func runActivityText(st *State, r *schedule.Run) *corev1.Text {
+	running := mapRunStatus(r.Status) == corev1.ScheduleRunStatus_SCHEDULE_RUN_STATUS_RUNNING
+	if item := lists.ItemOf(&st.World, findSessionEntry(st, r.SessionID), st.Cal); item != nil {
+		row := buildSessionRow(item, lists.RowMeta{}, st.Cal, false)
+		if item.NeedsAttention {
+			return row.SecondLine
 		}
-		if ag != v1.Agent_AGENT_UNSPECIFIED {
-			agents[ag] = true
-		}
-		if e.MachineID != "" {
-			machines[e.MachineID] = true
+		if running && item.PlainPreview != "" {
+			return row.Preview
 		}
 	}
-	return scopeVariety{
-		multiProject: len(projects) > 1,
-		multiAgent:   len(agents) > 1,
-		multiMachine: len(machines) > 1,
+	// A new conversation has no turn to wait for, it is still starting.
+	if !running && r.TargetType != "new_session" {
+		return schedule.RunResultText(r)
 	}
+	return text.Msg(text.KeyScheduleRunning)
 }
 
 func buildTaskItemView(
 	st *State,
 	e schedule.TaskEntry,
-	group corev1.ScheduleDisplayGroup,
-	hasUnread bool,
-	sv scopeVariety,
+	inbox schedule.InboxGroup,
+	manyMachines bool,
 	bounds schedule.CalendarBounds,
 ) *corev1.ScheduleTaskItemView {
 	ss := st.Schedules
 	t := e.Task
-	tg := schedule.GroupOf(t)
-	writable := schedule.Writable(&st.World, e.MachineID)
-	inProgress := schedule.InProgress(t)
-	ln := schedule.LatestNotification(t)
-
-	var timeMs int64
-	if tg == schedule.GroupAttention {
-		timeMs = schedule.StoppedTimeMs(t)
-	} else if ln != nil {
-		timeMs = schedule.NotificationTimeMs(ln)
+	hasUnread := ss.Seen.HasNewResult(e.MachineID, t)
+	machineName := lists.MachineName(findMachine(st, e.MachineID), e.MachineID)
+	run := schedule.ActiveRun(t)
+	view := &corev1.ScheduleTaskItemView{
+		MachineId:    e.MachineID,
+		TaskId:       t.ID,
+		Title:        t.Spec.Title,
+		HasUnread:    hasUnread,
+		Repeats:      !schedule.OneShot(t),
+		Selected:     ss.SelectedMachineID == e.MachineID && ss.SelectedTaskID == t.ID,
+		Actions:      buildTaskActions(st, e.MachineID, t, hasUnread, ss.Mutations["op:"+e.MachineID+"/"+t.ID], true),
+		MenuSubtitle: taskMenuSubtitle(st, e, bounds),
 	}
 
-	var tone corev1.ScheduleTone
-	switch {
-	case tg == schedule.GroupAttention:
-		tone = corev1.ScheduleTone_SCHEDULE_TONE_WARN
-	case inProgress || tg == schedule.GroupActive:
-		tone = corev1.ScheduleTone_SCHEDULE_TONE_LIVE
-	default:
-		tone = corev1.ScheduleTone_SCHEDULE_TONE_NEUTRAL
+	var disabledNote *corev1.Text
+	if name := disabledNewSessionAgentName(st, e); name != "" {
+		disabledNote = text.Msg(text.KeyScheduleAgentDisabledListNote, text.Str("machine", machineName), text.Str("agent", name))
+	}
+	switch inbox {
+	case schedule.InboxAttention:
+		view.Group = corev1.ScheduleDisplayGroup_SCHEDULE_DISPLAY_GROUP_ATTENTION
+		view.TimeText = schedule.RowTimeText(schedule.LastActivityMs(t), bounds)
+		view.Lead = schedule.AttentionLeadText(t)
+		if disabledNote != nil && strings.HasPrefix(t.Reason, "agent_disabled:") {
+			view.Preview = disabledNote
+		} else {
+			view.Preview = schedule.ReasonText(t.Reason, true)
+		}
+	case schedule.InboxRunning:
+		view.Group = corev1.ScheduleDisplayGroup_SCHEDULE_DISPLAY_GROUP_RUNNING
+		view.TimeText = schedule.StartedRowText(run, bounds)
+		view.Preview = runActivityText(st, run)
+		view.ActiveRun = activeRunView(run)
+	case schedule.InboxFresh:
+		view.Group = corev1.ScheduleDisplayGroup_SCHEDULE_DISPLAY_GROUP_FRESH
+		ln := schedule.LatestNotification(t)
+		view.TimeText = schedule.RowTimeText(schedule.NotificationTimeMs(ln), bounds)
+		if ln != nil && schedule.IsStoppedRun(ln.Status) {
+			view.Lead, view.Preview = schedule.StoppedRunText(ln)
+		} else {
+			view.Preview = schedule.RunHistoryRowText(ln)
+		}
+	case schedule.InboxUpcoming:
+		view.Group = corev1.ScheduleDisplayGroup_SCHEDULE_DISPLAY_GROUP_UPCOMING
+		view.Paused = t.Status == "paused"
+		view.TimeText = schedule.NextRowText(t, bounds)
+		if disabledNote != nil {
+			view.Preview = disabledNote
+		} else if view.Lead, view.Preview = schedule.LastResultText(t, bounds); text.IsEmpty(view.Preview) {
+			view.Preview = taskDestinationText(st, t)
+		}
+	case schedule.InboxEnded:
+		view.Group = corev1.ScheduleDisplayGroup_SCHEDULE_DISPLAY_GROUP_ENDED
+		view.TimeText = schedule.RowTimeText(schedule.LastActivityMs(t), bounds)
 	}
 
-	var attentionLead, attentionReason, preview *corev1.Text
-	var previewPlaceholder bool
-	disabledAgentName := disabledNewSessionAgentName(st, e)
-	if tg == schedule.GroupAttention {
-		rawLead := schedule.AttentionLeadText(t)
-		if disabledAgentName != "" && strings.HasPrefix(t.Reason, "agent_disabled:") {
-			mac := findMachine(st, e.MachineID)
-			attentionReason = text.Msg(text.KeyScheduleAgentDisabledListNote, text.Str("machine", lists.MachineName(mac, e.MachineID)), text.Str("agent", disabledAgentName))
-		} else {
-			attentionReason = schedule.ReasonText(t.Reason, true)
+	if inbox != schedule.InboxEnded {
+		var meta []*corev1.Text
+		if run != nil && inbox != schedule.InboxRunning {
+			meta = append(meta, text.Msg(text.KeyScheduleRunning))
 		}
-		preview = text.JoinLiteral(" · ", rawLead, attentionReason)
-		if !text.IsEmpty(attentionReason) {
-			attentionLead = text.JoinLiteral("", rawLead, text.Plain(" · "))
-		} else {
-			attentionLead = rawLead
-		}
-	} else if disabledAgentName != "" {
-		mac := findMachine(st, e.MachineID)
-		attentionReason = text.Msg(text.KeyScheduleAgentDisabledListNote, text.Str("machine", lists.MachineName(mac, e.MachineID)), text.Str("agent", disabledAgentName))
-		preview = attentionReason
-	} else if hasUnread && ln != nil {
-		if schedule.IsStoppedRun(ln.Status) {
-			preview = schedule.ReasonText(ln.Reason, true)
-		} else {
-			preview = schedule.RunSummaryText(ln)
-			if text.IsEmpty(preview) {
-				preview = schedule.RunResultText(ln)
+		if manyMachines {
+			meta = append(meta, text.Plain(machineName))
+			if !schedule.Writable(&st.World, e.MachineID) {
+				meta = append(meta, text.Msg(text.KeyListStateUnlinked))
 			}
 		}
-	} else {
-		preview, previewPlaceholder = schedule.LastResultText(t, bounds)
+		view.Metadata = text.JoinLiteral(" · ", meta...)
 	}
-
-	timing := schedule.TimingText(t.Spec.Trigger, bounds)
-	cwd, _, aName := taskCwdAndAgent(st, e)
-	metaParts := []*corev1.Text{timing}
-	if sv.multiProject && cwd != "" {
-		if pn := lists.ProjectName(cwd); pn != "" {
-			metaParts = append(metaParts, text.Plain(pn))
-		}
-	}
-	if sv.multiAgent && aName != "" {
-		metaParts = append(metaParts, text.Plain(aName))
-	}
-	if sv.multiMachine {
-		mac := findMachine(st, e.MachineID)
-		metaParts = append(metaParts, text.Plain(lists.MachineName(mac, e.MachineID)))
-	}
-	if t.Spec.Target.Type == "resume_session" {
-		if s := findSessionEntry(st, t.Spec.Target.Session); s != nil && s.Info != nil {
-			metaParts = append(metaParts, text.Msg(text.KeyScheduleIn, text.ArgText("value", sessionDisplayTitle(st, s.ID))))
-		} else {
-			metaParts = append(metaParts, text.Msg(text.KeyScheduleInConversation))
-		}
-	}
-	if t.Status == "paused" {
-		metaParts = append(metaParts, text.Msg(text.KeyQueuePaused))
-	}
-	if !writable {
-		metaParts = append(metaParts, text.Msg(text.KeyListStateUnlinked))
-	}
-
-	mut := ss.Mutations["op:"+e.MachineID+"/"+t.ID]
-	actions := buildTaskActions(st, e.MachineID, t, hasUnread, mut, true)
-
-	return &corev1.ScheduleTaskItemView{
-		MachineId:            e.MachineID,
-		TaskId:               t.ID,
-		Title:                t.Spec.Title,
-		Group:                group,
-		Status:               mapTaskStatus(t.Status),
-		Tone:                 tone,
-		HasUnread:            hasUnread,
-		InProgress:           inProgress,
-		Paused:               t.Status == "paused",
-		MachineOffline:       !writable,
-		Selected:             ss.SelectedMachineID == e.MachineID && ss.SelectedTaskID == t.ID,
-		TimeText:             schedule.RowTimeText(timeMs, bounds),
-		AttentionLead:        attentionLead,
-		AttentionReason:      attentionReason,
-		Preview:              preview,
-		PreviewIsPlaceholder: previewPlaceholder,
-		Metadata:             text.JoinLiteral(" · ", metaParts...),
-		TimingText:           timing,
-		NextRunText:          schedule.NextText(t, bounds),
-		ReadOnly:             !writable,
-		Actions:              actions,
-		MenuSubtitle:         taskMenuSubtitle(st, e, bounds),
-	}
+	return view
 }
 
 // BuildSchedules constructs the layout-agnostic SchedulesViewModel.
@@ -740,23 +716,20 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 	entries := visibleScheduleEntries(st)
 
 	stopped := schedule.SortInbox(entries, schedule.InboxAttention, ss.Seen)
-	recent := schedule.SortInbox(entries, schedule.InboxRecent, ss.Seen)
+	running := schedule.SortInbox(entries, schedule.InboxRunning, ss.Seen)
+	fresh := schedule.SortInbox(entries, schedule.InboxFresh, ss.Seen)
+	upcoming := schedule.SortInbox(entries, schedule.InboxUpcoming, ss.Seen)
 	endedAll := schedule.SortInbox(entries, schedule.InboxEnded, ss.Seen)
 
-	var fresh, others []schedule.TaskEntry
-	for _, e := range recent {
-		if ss.Seen.HasNewResult(e.MachineID, e.Task) {
-			fresh = append(fresh, e)
-		} else {
-			others = append(others, e)
-		}
-	}
-
 	hasAnyNew := false
+	entryMachines := make(map[string]bool)
+	// The next run of any task, listed under 接下来 or not.
+	var nextMs int64
 	for _, e := range entries {
-		if ss.Seen.HasNewResult(e.MachineID, e.Task) {
-			hasAnyNew = true
-			break
+		hasAnyNew = hasAnyNew || ss.Seen.HasNewResult(e.MachineID, e.Task)
+		entryMachines[e.MachineID] = true
+		if ms := schedule.ParseRFC3339Ms(e.Task.NextRunAt); ms > 0 && schedule.GroupOf(e.Task) == schedule.GroupActive && (nextMs == 0 || ms < nextMs) {
+			nextMs = ms
 		}
 	}
 
@@ -826,7 +799,7 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 		}
 	}
 
-	visibleTotal := len(stopped) + len(recent) + len(endedAll)
+	visibleTotal := len(stopped) + len(running) + len(fresh) + len(upcoming) + len(endedAll)
 	headline := &corev1.ScheduleHeadlineView{}
 	switch {
 	case visibleTotal == 0:
@@ -853,36 +826,22 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 		headline.Kind = corev1.ScheduleHeadlineKind_SCHEDULE_HEADLINE_KIND_NO_NEW_RESULTS
 		headline.Title = text.Msg(text.KeyScheduleNoNewResults)
 	}
+	if visibleTotal > 0 && len(stopped) == 0 && nextMs > 0 {
+		headline.Sub = text.Msg(text.KeyScheduleNextOneAt, text.ArgText("time", schedule.NextTimeText(nextMs, bounds)))
+	}
 
-	sv := computeScopeVariety(st, entries)
-	attentionViews := make([]*corev1.ScheduleTaskItemView, 0, len(stopped))
-	for _, e := range stopped {
-		attentionViews = append(attentionViews, buildTaskItemView(st, e, corev1.ScheduleDisplayGroup_SCHEDULE_DISPLAY_GROUP_ATTENTION, ss.Seen.HasNewResult(e.MachineID, e.Task), sv, bounds))
-	}
-	freshViews := make([]*corev1.ScheduleTaskItemView, 0, len(fresh))
-	for _, e := range fresh {
-		freshViews = append(freshViews, buildTaskItemView(st, e, corev1.ScheduleDisplayGroup_SCHEDULE_DISPLAY_GROUP_FRESH, true, sv, bounds))
-	}
-	otherViews := make([]*corev1.ScheduleTaskItemView, 0, len(others))
-	for _, e := range others {
-		otherViews = append(otherViews, buildTaskItemView(st, e, corev1.ScheduleDisplayGroup_SCHEDULE_DISPLAY_GROUP_OTHER, false, sv, bounds))
-	}
-	endedViews := make([]*corev1.ScheduleTaskItemView, 0, len(endedShown))
-	for _, e := range endedShown {
-		endedViews = append(endedViews, buildTaskItemView(st, e, corev1.ScheduleDisplayGroup_SCHEDULE_DISPLAY_GROUP_ENDED, false, sv, bounds))
+	views := func(group schedule.InboxGroup, list []schedule.TaskEntry) []*corev1.ScheduleTaskItemView {
+		out := make([]*corev1.ScheduleTaskItemView, 0, len(list))
+		for _, e := range list {
+			out = append(out, buildTaskItemView(st, e, group, len(entryMachines) > 1, bounds))
+		}
+		return out
 	}
 
 	var emptyHint *corev1.Text
 	showEmptyHint := visibleTotal == 0 && !loading
 	if showEmptyHint {
 		emptyHint = text.Msg(text.KeyScheduleTellTheAgentInAConversationCheckForMe)
-	}
-
-	var othersTitle *corev1.Text
-	if len(stopped) == 0 && len(fresh) == 0 {
-		othersTitle = text.Msg(text.KeyScheduleAndroidTask)
-	} else {
-		othersTitle = text.Msg(text.KeyScheduleOtherTasks)
 	}
 
 	var endedLabel *corev1.Text
@@ -903,14 +862,14 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 		Loading:             loading,
 		ShowEmptyHint:       showEmptyHint,
 		EmptyHint:           emptyHint,
-		Attention:           attentionViews,
-		Fresh:               freshViews,
-		Others:              otherViews,
-		Ended:               endedViews,
+		Attention:           views(schedule.InboxAttention, stopped),
+		Running:             views(schedule.InboxRunning, running),
+		Fresh:               views(schedule.InboxFresh, fresh),
+		Upcoming:            views(schedule.InboxUpcoming, upcoming),
+		Ended:               views(schedule.InboxEnded, endedShown),
 		TotalEnded:          int32(len(endedAll)),
 		EndedExpanded:       ss.EndedExpanded,
 		EndedLabel:          endedLabel,
-		OthersSectionTitle:  othersTitle,
 		CanMarkAllRead:      len(fresh) > 1,
 		InitialLoaded:       st.World.MachinesListed || st.World.SessionsListed || st.World.PrefsLoaded,
 	}
@@ -1043,18 +1002,11 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 	}
 
 	// Active run.
-	activeView := &corev1.ScheduleActiveRunView{}
+	var active *schedule.Run
 	if task.Active != nil && schedule.IsInProgressStatus(task.Active.Status) {
-		activeView.HasActive = true
-		activeView.RunId = task.Active.ID
-		activeView.SessionId = task.Active.SessionID
-		activeView.FirstSeq = task.Active.FirstSeq()
-		activeView.Status = mapRunStatus(task.Active.Status)
-		activeView.StatusText = text.Msg(text.KeyScheduleRunningSince,
-			text.ArgTimestamp(paramTime, schedule.RunTimeMs(task.Active), corev1.TimestampStyle_TIMESTAMP_STYLE_TIME),
-		)
-		activeView.CanOpenSession = task.Active.SessionID != ""
+		active = task.Active
 	}
+	activeView := activeRunView(active)
 
 	// Result pinning & resolution.
 	allRuns := schedule.AllRuns(task)
@@ -1944,6 +1896,11 @@ func BuildScheduleSessionStrip(st *State, sessionID string) *corev1.ScheduleSess
 	ss := ensureScheduleState(st)
 	bounds := scheduleBounds(st)
 
+	// A run's own conversation belongs to its task until the user replies.
+	ownerTask, ownerMachine := "", ""
+	if s := findSessionEntry(st, sessionID); s != nil && s.Info != nil && s.Info.TaskOwned {
+		ownerTask, ownerMachine = s.Info.ScheduledTaskId, s.MachineID
+	}
 	var matching []schedule.TaskEntry
 	for _, m := range st.World.Machines {
 		if m == nil || !schedule.Supported(m, st.World.ClientVersion) {
@@ -1957,7 +1914,7 @@ func BuildScheduleSessionStrip(st *State, sessionID string) *corev1.ScheduleSess
 			if !schedule.Visible(t) || schedule.GroupOf(t) == schedule.GroupEnded {
 				continue
 			}
-			if t.Spec.Target.Type == "resume_session" && t.Spec.Target.Session == sessionID {
+			if t.Spec.Target.Resumes() && t.Spec.Target.Session == sessionID || ownerTask != "" && t.ID == ownerTask && m.ID == ownerMachine {
 				matching = append(matching, schedule.TaskEntry{MachineID: m.ID, Task: t})
 			}
 		}

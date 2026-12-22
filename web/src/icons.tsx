@@ -25,6 +25,7 @@ import {
   Paperclip as LPaperclip,
   Pencil as LPencil,
   Plus as LPlus,
+  Repeat as LRepeat,
   Search as LSearch,
   Settings as LSettings,
   Square as LSquare,
@@ -108,6 +109,8 @@ export const Laptop = icon(LLaptop);
 
 /** Scheduled tasks. */
 export const Clock = icon(LClock);
+/** A scheduled task that runs more than once. */
+export const Repeat = icon(LRepeat);
 
 /** Agent-shared file types and menu actions. */
 export const VideoIcon = icon(LVideo);

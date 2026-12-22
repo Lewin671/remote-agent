@@ -25,6 +25,7 @@ const (
 	statusDispatching         = "dispatching"
 	statusQueued              = "queued"
 	statusRunning             = "running"
+	dayToday                  = "today"
 	notifSourceAgent          = "agent"
 	notifSourceDaemon         = "daemon"
 	notifSourceAgentDaemon    = "agent_and_daemon"
@@ -139,7 +140,7 @@ func (b CalendarBounds) DayBucketKey(ms int64) string {
 	today, yesterday, _, tomorrow, dayAfter := b.bounds()
 	if today > 0 {
 		if ms >= today && ms < tomorrow {
-			return "today"
+			return dayToday
 		}
 		if ms >= yesterday && ms < today {
 			return "yesterday"
@@ -553,66 +554,83 @@ func NotificationSourceText(source string) *corev1.Text {
 	}
 }
 
-// LastResultText builds the preview line for a task without unread notifications.
-func LastResultText(t *Task, b CalendarBounds) (preview *corev1.Text, isPlaceholder bool) {
-	if t == nil {
-		return nil, false
-	}
-	if GroupOf(t) == GroupAttention {
-		return ReasonText(t.Reason, false), false
-	}
-	runs := AllRuns(t)
-	if InProgress(t) {
-		if ln := LatestNotification(t); ln != nil {
-			return RunHistoryRowText(ln), false
-		}
-		return text.Msg(text.KeyScheduleNoResultsYet), true
-	}
+// LastResultText describes how t's last finished run went. lead is set when it
+// did not finish or did not run, and preview then holds the reason. Both are
+// nil when no run has finished.
+func LastResultText(t *Task, b CalendarBounds) (lead, preview *corev1.Text) {
+	runs := slices.DeleteFunc(AllRuns(t), func(r *Run) bool { return IsInProgressStatus(r.Status) })
 	if len(runs) == 0 {
-		if ms := ParseRFC3339Ms(t.NextRunAt); ms > 0 {
-			return text.Msg(text.KeyScheduleNoRunsNext, text.ArgText("time", WhenText(ms, b))), false
-		}
-		return text.Msg(text.KeyScheduleHasNotRunYet), false
-	}
-	if ln := LatestNotification(t); ln != nil {
-		if s := RunSummaryText(ln); !text.IsEmpty(s) {
-			return s, false
-		}
-		return RunResultText(ln), false
-	}
-	// Check if all runs today were quiet.
-	var todayRuns []*Run
-	for _, r := range runs {
-		if b.DayBucketKey(RunTimeMs(r)) == "today" {
-			todayRuns = append(todayRuns, r)
-		}
-	}
-	if len(todayRuns) > 1 {
-		allQuiet := true
-		for _, r := range todayRuns {
-			if !IsQuietRun(r) {
-				allQuiet = false
-				break
-			}
-		}
-		if allQuiet {
-			return text.Msg(text.KeyScheduleRunsTodayNoneNotifiedYou, text.Int("count", int64(len(todayRuns)))), false
-		}
+		return nil, nil
 	}
 	last := runs[0]
-	resText := RunResultText(last)
-	when := WhenText(RunTimeMs(last), b)
-	var detail *corev1.Text
-	if last.Notified || IsStoppedRun(last.Status) {
-		detail = RunSummaryText(last)
+	if IsStoppedRun(last.Status) {
+		return StoppedRunText(last)
 	}
-	if !text.IsEmpty(detail) {
-		return text.Msg(text.KeyScheduleLastResultDetail, text.ArgText("detail", detail), text.ArgText("result", resText), text.ArgText("time", when)), false
+	if ln := LatestNotification(t); ln != nil && !IsStoppedRun(ln.Status) {
+		return nil, RunHistoryRowText(ln)
 	}
-	return text.Msg(text.KeyScheduleLastResult, text.ArgText("result", resText), text.ArgText("time", when)), false
+	today := 0
+	for _, r := range runs {
+		if b.DayBucketKey(RunTimeMs(r)) != dayToday {
+			break
+		}
+		if !IsQuietRun(r) {
+			today = 0
+			break
+		}
+		today++
+	}
+	if today > 1 {
+		return nil, text.Msg(text.KeyScheduleRunsTodayNoneNotifiedYou, text.Int("count", int64(today)))
+	}
+	return nil, text.Msg(text.KeyScheduleLastResult, text.ArgText("result", RunResultText(last)), text.ArgText("time", WhenText(RunTimeMs(last), b)))
 }
 
-// AttentionLeadText returns the short orange status word ("Could not run" vs "Stopped").
+// StoppedRunText says that a run did not finish, or did not run at all, and why.
+func StoppedRunText(r *Run) (lead, reason *corev1.Text) {
+	lead = text.Msg(text.KeyScheduleLastRunUnfinished)
+	if r.Status == statusSkipped || r.Status == statusCancelled {
+		lead = text.Msg(text.KeyScheduleLastRunSkipped)
+	}
+	return lead, ReasonText(r.Reason, true)
+}
+
+// NextRowText says when an upcoming task runs next, or that it is paused.
+func NextRowText(t *Task, b CalendarBounds) *corev1.Text {
+	if GroupOf(t) == GroupPaused {
+		return text.Msg(text.KeyQueuePaused)
+	}
+	ms := ParseRFC3339Ms(t.NextRunAt)
+	if ms <= 0 {
+		return text.Msg(text.KeyScheduleNextRunPending)
+	}
+	return NextTimeText(ms, b)
+}
+
+// NextTimeText formats a coming moment; a weekday stands in for the date within
+// a week.
+func NextTimeText(ms int64, b CalendarBounds) *corev1.Text {
+	if _, _, _, _, dayAfter := b.bounds(); dayAfter > 0 && ms >= dayAfter && ms < dayAfter+5*86_400_000 {
+		return text.Msg(text.KeyTimeDayClock, text.ArgText("day", text.Time(ms, corev1.TimestampStyle_TIMESTAMP_STYLE_WEEKDAY)), text.ArgTimestamp(paramClock, ms, corev1.TimestampStyle_TIMESTAMP_STYLE_TIME))
+	}
+	return WhenText(ms, b)
+}
+
+// StartedRowText formats when a run started; one still waiting to start has no
+// time to show.
+func StartedRowText(r *Run, b CalendarBounds) *corev1.Text {
+	ms := ParseRFC3339Ms(r.StartedAt)
+	if ms <= 0 {
+		return nil
+	}
+	when := WhenText(ms, b)
+	if b.DayBucketKey(ms) == dayToday {
+		when = RowTimeText(ms, b)
+	}
+	return text.Msg(text.KeyScheduleStartedAt, text.ArgText("time", when))
+}
+
+// AttentionLeadText returns the leading status word ("Could not run" vs "Stopped").
 func AttentionLeadText(t *Task) *corev1.Text {
 	if t != nil && t.Status == statusFailed && OneShot(t) {
 		return text.Msg(text.KeyScheduleCouldNotRun)

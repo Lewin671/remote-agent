@@ -19,9 +19,11 @@ beforeAll(() => {
 it("shows schedule inbox groups, fixed leading dots, two kinds of badges and the wide empty state", () => {
   const doc = design(), chapter = doc.querySelector("#schedules")!;
   const list = chapter.querySelector("#p-daily")!;
-  // Stopped tasks first with an orange dot, then new results with a blue one, which can all be marked read.
-  expect(list.querySelectorAll(".rc.warn .dotk.o")).toHaveLength(1);
-  expect(list.querySelectorAll(".rc:not(.warn) .dotk:not(.o)").length).toBeGreaterThan(0);
+  // Stopped tasks first with an orange dot, then running ones, then new results with a blue one, which can all be marked read.
+  expect(list.querySelectorAll(".row.stop .dotk.o")).toHaveLength(1);
+  expect(list.querySelectorAll(".row.run .spin")).toHaveLength(1);
+  expect(list.querySelectorAll(".row.new .dotk:not(.o)").length).toBeGreaterThan(0);
+  expect(list.textContent).toContain(message("schedule.up_next"));
   expect(list.querySelector(".sec")?.textContent).toContain(message("schedule.mark_all_as_read"));
   expect(chapter.querySelectorAll(".schedule-unread")).toHaveLength(0);
   expect(chapter.querySelector("#schedule-wide-empty .wempty > span:first-child")?.textContent).toBe(message("home.ios_choose_task"));

@@ -1620,28 +1620,27 @@ input.field { margin: 0; }
 .schedule-list > .home-note { margin: 0; }
 .schedule-group > .sec { padding-top: 26px; min-height: 44px; align-items: center; }
 .sec .sec-act { margin-left: auto; color: var(--blue); font-size: 15px; font-weight: 400; min-height: 44px; }
-/* A card: a task that stopped (orange dot, its reason in orange, 去处理 ›)
-   or one with a new result (blue dot, four lines of it, 看全文 ›). */
-.rc { display: block; width: calc(100% - 32px); margin: 12px 16px 0; background: var(--gbg); border-radius: 24px; padding: 18px; text-align: left; }
-.rc .row1 { display: flex; align-items: center; gap: 8px; font-size: 15px; }
-.rc .row1 b { flex: 1; min-width: 0; font-weight: var(--w6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rc .row1 > span { flex: none; font-size: 13px; color: var(--ink2); }
-.rc .pv { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; margin-top: 10px; font-size: 17px; line-height: 1.5; overflow-wrap: anywhere; }
-.rc.warn .pv { -webkit-line-clamp: 2; line-clamp: 2; font-size: 15px; color: var(--ink2); }
-.rc .pv strong, .sess.schedule-line .pv strong { color: var(--orange-ink); font-weight: var(--w6); }
-.rc .pv .none { color: var(--ink2); }
-.rc .f { display: flex; align-items: center; gap: 10px; margin-top: 12px; min-width: 0; }
-.rc .mc { flex: 1; min-width: 0; font-size: 13px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rc .go { flex: none; display: flex; align-items: center; font-size: 15px; color: var(--blue); }
-.rc .go > .ic { font-size: 16px; }
-.rc .mc > .spin, .sess.schedule-line .mc > .spin { width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; }
-/* A row: the title (500; ink2 once paused), its time, two lines, the third line. */
-.sess.schedule-line .row1 b { font-weight: var(--w5); }
+/* Rows of the session list, the state in the same leading column. A stopped
+   task keeps its orange to the dot; a result is read in ink, three lines of
+   it; what runs next is quieter, one line. */
+.schedule-group.now { padding-top: 14px; }
+.sess.schedule-line .sm { padding-bottom: 14px; }
+.sess.schedule-line .mc { display: block; }
+/* The repeat icon follows the title, which only shrinks; the time stays at the right. */
+.sess.schedule-line .row1 b { flex: 0 1 auto; }
+.sess.schedule-line .row1 > span { margin-left: auto; }
+.sess.schedule-line .repeats { flex: none; display: flex; align-self: center; margin-left: -5px; font-size: 13px; color: var(--ink2); }
+.side .sess.schedule-line .repeats { font-size: 11px; }
+.sess.schedule-line .pv strong { font-weight: var(--w5); color: var(--ink); }
+.sess.schedule-line.attention .pv strong { font-weight: var(--w6); }
+.sess.schedule-line.fresh .pv { -webkit-line-clamp: 3; line-clamp: 3; line-height: 1.5; margin-top: 4px; color: var(--ink); }
+.sess.schedule-line:is(.running, .upcoming) .row1 b { font-weight: var(--w5); }
+.sess.schedule-line:is(.running, .upcoming) .pv { -webkit-line-clamp: 1; line-clamp: 1; overflow-wrap: anywhere; }
 .sess.schedule-line.paused .row1 b { color: var(--ink2); }
-.sess.schedule-line .pv .none { color: var(--ink2); }
-.sess.schedule-line:not(:has(.gut)) .sm { padding-left: 0; }
+.sess.schedule-line.ended > .gut { display: none; }
+.sess.schedule-line.ended .sm { padding: 12px 24px 12px 0; }
+.sess.schedule-line.ended .row1 b { font-weight: 400; }
 .schedule-row-wrap { position: relative; }
-.schedule-group > .schedule-row-wrap:last-child > .sess .sm { border-bottom: 0; }
 .schedule-read-action { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .schedule-read-action:focus-visible { inset: auto 16px 4px auto; width: auto; height: 44px; clip-path: none; background: var(--paper); color: var(--blue); padding: 8px; z-index: 1; border-radius: 14px; }
 .schedule-ended { display: flex; align-items: center; gap: 2px; min-height: 44px; margin-top: 12px; }
@@ -1650,17 +1649,12 @@ input.field { margin: 0; }
 /* The wide sidebar: the same groups as rows, the dot at their head. */
 .side .schedule-sidebar { padding-top: 6px; }
 .side .schedule-group > .sec { padding: 14px 12px 4px; min-height: 0; font-size: 12px; color: var(--ink2); }
-.side .schedule-group.divided { position: relative; margin-top: 6px; padding-top: 6px; }
-.side .schedule-group.divided::before { content: ""; position: absolute; top: 0; left: 12px; right: 12px; border-top: .5px solid var(--sep-wide); }
+.side .schedule-group.now { padding-top: 0; }
 .side .sec .sec-act { font-size: 12px; min-height: 28px; }
 .side .schedule-list > .home-note { padding: 6px 12px 0; font-size: 12px; line-height: 1.5; }
 .side .schedule-list > .banner { margin: 4px 4px 8px; }
 .side .sess.schedule-line .sm { padding: 0; }
-.side .sess.schedule-line > .gut > .spin { width: 11px; height: 11px; margin-top: 1px; color: var(--ink2); }
-.side .sess.schedule-line:is(.unread, .attention, .sel) .row1 b { font-weight: var(--w6); }
-.side .sess.schedule-line .pv strong { font-weight: var(--w5); }
-/* The line is one run of text; as a block it can end in an ellipsis. */
-.sess.schedule-line .sm > .mc { display: block; }
+.side .sess.schedule-line.fresh .pv { -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.4; margin-top: 2px; }
 .side .schedule-ended { padding: 10px 12px; margin: 4px 0 0; font-size: 12px; }
 .schedule-choices .sess { padding-left: 12px; }
 
@@ -1898,10 +1892,6 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk :is(.page.set, .body.settings, .schedule-detail, .schedule-create) :is(.sheet, .pop, .dialog) { --s2: var(--sheet-s2); }
 .desk :is(.page.set, .body.settings, .schedule-detail, .schedule-create) :is(.grp, .rings-card, .ms-card, .mc-grid .mc, .addrow, .stor-card):not(:is(.sheet, .pop, .dialog) *) { box-shadow: 0 0 0 .5px var(--hair); }
 /* Schedules: cards 14, text 15. */
-.desk .rc { margin: 8px 16px 0; padding: 16px; border-radius: 14px; }
-.desk .rc .row1 { font-size: 13px; }
-.desk .rc .row1 b { font-size: 15px; }
-.desk .rc .pv, .desk .rc.warn .pv { font-size: 15px; line-height: 1.55; }
 .desk .schedule-attention { margin: 10px 16px 0; padding: 10px 12px 10px 16px; border-radius: 14px; font-size: 13px; }
 .desk .schedule-attention-msg > .mark { margin-top: 5px; }
 .desk .schedule-attention-acts > .link { font-size: 13px; min-height: 28px; }

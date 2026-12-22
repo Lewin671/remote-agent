@@ -48,16 +48,21 @@ func GroupOf(t *Task) TaskGroup {
 	return GroupActive
 }
 
-// InboxGroupOf classifies a visible task into Attention, Recent, or Ended.
+// InboxGroupOf places a visible task in the list. A running task with an
+// unread result stays with the results, so the result is not lost from view.
 func InboxGroupOf(t *Task, hasNew bool) InboxGroup {
 	g := GroupOf(t)
-	if g == GroupAttention {
+	switch {
+	case g == GroupAttention:
 		return InboxAttention
-	}
-	if g == GroupEnded && !hasNew {
+	case hasNew:
+		return InboxFresh
+	case ActiveRun(t) != nil:
+		return InboxRunning
+	case g == GroupEnded:
 		return InboxEnded
 	}
-	return InboxRecent
+	return InboxUpcoming
 }
 
 // OneShot reports whether t executes only once.
@@ -70,9 +75,12 @@ func FailedOnce(t *Task) bool {
 	return t != nil && t.Status == "failed" && OneShot(t)
 }
 
+// Resumes reports whether t sends its messages to an existing conversation.
+func (t Target) Resumes() bool { return t.Type == "resume_session" }
+
 // TargetMissing reports whether t is a resume_session task stopped because its destination conversation is gone.
 func TargetMissing(t *Task) bool {
-	if t == nil || t.Spec.Target.Type != "resume_session" {
+	if t == nil || !t.Spec.Target.Resumes() {
 		return false
 	}
 	return t.Reason == "execution_session_missing" ||
@@ -93,20 +101,20 @@ func IsInProgressStatus(status string) bool {
 	return status == "dispatching" || status == "queued" || status == "running"
 }
 
-// InProgress reports whether t has an active dispatching/queued/running execution.
-func InProgress(t *Task) bool {
+// ActiveRun returns t's dispatching, queued or running execution, or nil.
+func ActiveRun(t *Task) *Run {
 	if t == nil {
-		return false
+		return nil
 	}
 	if t.Active != nil && IsInProgressStatus(t.Active.Status) {
-		return true
+		return t.Active
 	}
 	for i := range t.Runs {
 		if IsInProgressStatus(t.Runs[i].Status) {
-			return true
+			return &t.Runs[i]
 		}
 	}
-	return false
+	return nil
 }
 
 // IsQuietRun reports whether r is a silent completed run eligible for same-day folding.
@@ -143,40 +151,32 @@ func compareRunsByTimeDesc(a, b *Run) int {
 	return cmp.Compare(b.ID, a.ID)
 }
 
+// nextRunOrder ranks upcoming tasks: soonest first, then those with no time
+// yet, then paused ones.
+func nextRunOrder(t *Task) int64 {
+	if GroupOf(t) == GroupPaused {
+		return math.MaxInt64
+	}
+	if ms := ParseRFC3339Ms(t.NextRunAt); ms > 0 {
+		return ms
+	}
+	return math.MaxInt64 - 1
+}
+
 func compareInboxEntries(group InboxGroup, a, b TaskEntry) int {
+	var c int
 	switch group {
-	case InboxAttention:
-		if c := cmp.Compare(StoppedTimeMs(b.Task), StoppedTimeMs(a.Task)); c != 0 {
-			return c
-		}
-	case InboxEnded:
-		if c := cmp.Compare(NotificationTimeMs(LatestNotification(b.Task)), NotificationTimeMs(LatestNotification(a.Task))); c != 0 {
-			return c
-		}
-		ua, ub := ParseRFC3339Ms(a.Task.UpdatedAt), ParseRFC3339Ms(b.Task.UpdatedAt)
-		if ua == 0 {
-			ua = ParseRFC3339Ms(a.Task.CreatedAt)
-		}
-		if ub == 0 {
-			ub = ParseRFC3339Ms(b.Task.CreatedAt)
-		}
-		if c := cmp.Compare(ub, ua); c != 0 {
-			return c
-		}
-	case InboxRecent:
-		if c := cmp.Compare(NotificationTimeMs(LatestNotification(b.Task)), NotificationTimeMs(LatestNotification(a.Task))); c != 0 {
-			return c
-		}
-		xa, xb := ParseRFC3339Ms(a.Task.NextRunAt), ParseRFC3339Ms(b.Task.NextRunAt)
-		if xa == 0 {
-			xa = math.MaxInt64
-		}
-		if xb == 0 {
-			xb = math.MaxInt64
-		}
-		if c := cmp.Compare(xa, xb); c != 0 {
-			return c
-		}
+	case InboxAttention, InboxEnded:
+		c = cmp.Compare(LastActivityMs(b.Task), LastActivityMs(a.Task))
+	case InboxRunning:
+		c = cmp.Compare(RunTimeMs(ActiveRun(b.Task)), RunTimeMs(ActiveRun(a.Task)))
+	case InboxFresh:
+		c = cmp.Compare(NotificationTimeMs(LatestNotification(b.Task)), NotificationTimeMs(LatestNotification(a.Task)))
+	case InboxUpcoming:
+		c = cmp.Compare(nextRunOrder(a.Task), nextRunOrder(b.Task))
+	}
+	if c != 0 {
+		return c
 	}
 	if c := cmp.Compare(a.MachineID, b.MachineID); c != 0 {
 		return c
@@ -243,8 +243,9 @@ func LatestNotification(t *Task) *Run {
 	return best
 }
 
-// StoppedTimeMs returns the display timestamp for an attention-group task.
-func StoppedTimeMs(t *Task) int64 {
+// LastActivityMs returns when a stopped or ended task last ran, or last changed
+// if it never did.
+func LastActivityMs(t *Task) int64 {
 	if t == nil {
 		return 0
 	}

@@ -64,6 +64,8 @@ data class Nav(
     val rejoin: (String) -> Unit = {},
     val schedules: () -> Unit = {},
     val task: (machine: String, id: String) -> Unit = { _, _ -> },
+    /** Back from a run's own conversation: to the list when it was opened there, otherwise to its task. */
+    val leaveRun: (machine: String, id: String) -> Unit = task,
     val newTask: (session: String) -> Unit = {},
     val scheduledSession: (sid: String, seq: Long) -> Unit = { _, _ -> },
     /** A session the new-task page just started: it takes the page's place, so back goes where the page was opened from. */

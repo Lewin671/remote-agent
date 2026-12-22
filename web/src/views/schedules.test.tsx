@@ -204,7 +204,7 @@ async function setTasks(r: DemoRemote, tasks: ScheduleTaskJson[], machineId = "m
 
 function taskHasUnread(core: CoreHost, taskId: string) {
   const vm = core.viewSchedules();
-  const item = [...vm.attention, ...vm.fresh, ...vm.others, ...vm.ended].find((x) => x.taskId === taskId);
+  const item = [...vm.attention, ...vm.fresh, ...vm.upcoming, ...vm.ended].find((x) => x.taskId === taskId);
   return !!item?.hasUnread;
 }
 
@@ -1006,15 +1006,15 @@ it("marks only the recent group read, retains the attention dot, and exposes key
   await setTasks(r, [t0, t1, t2]);
   const go = vi.fn();
   await mount(<SchedulesPage remote={r} go={go} />);
-  expect(host.querySelector('.attention .row1 [aria-label="需要你处理"]')).not.toBeNull();
-  expect(host.querySelector(".attention .pv strong")?.textContent).toBe(`${message("schedule.stopped")} · `);
+  expect(host.querySelector('.attention .gut [aria-label="需要你处理"]')).not.toBeNull();
+  expect(host.querySelector(".attention .pv strong")?.textContent).toBe(message("schedule.stopped"));
   expect(host.querySelector(".attention .pv")?.textContent).toBe(`${message("schedule.stopped")} · ${message("schedule.execution_failed")}`);
   expect(host.querySelector(".hl-sub")?.textContent).toBe("另有 2 个新结果");
-  expect(host.querySelectorAll(".attention .schedule-unread-dot")).toHaveLength(1);
+  expect(host.querySelectorAll(".attention .mark")).toHaveLength(1);
   await click(message("schedule.mark_all_as_read"));
   const vmAfter = core.viewSchedules();
-  expect(host.querySelector('.attention .row1 [aria-label="需要你处理"]')).not.toBeNull();
-  expect([...vmAfter.fresh, ...vmAfter.others].filter((x) => x.hasUnread)).toHaveLength(0);
+  expect(host.querySelector('.attention .gut [aria-label="需要你处理"]')).not.toBeNull();
+  expect([...vmAfter.fresh, ...vmAfter.upcoming].filter((x) => x.hasUnread)).toHaveLength(0);
   expect(button(message("schedule.mark_all_as_read"))).toBeUndefined();
   const unread = host.querySelector<HTMLButtonElement>('.schedule-read-action[aria-label="标为未读"]')!;
   await act(async () => unread.click());
@@ -1163,6 +1163,23 @@ it.each(["light", "dark"])("aligns the inline attention callout, compact recover
   delete document.documentElement.dataset.theme;
 });
 
+it("opens a running task's conversation, and its settings only when there is none yet", async () => {
+  const active = (session_id?: string) => run("now", { status: "running", ended_at: undefined, notified: false, session_id });
+  const r = remote([]);
+  await setTasks(r, [task({ id: "t-run", runs: [], active_run: active("s-now") })]);
+  const go = vi.fn(), open = vi.spyOn(getCoreHost(r), "scheduleDetailOpenRun");
+  await mount(<SchedulesPage remote={r} go={go} />);
+  const row = () => host.querySelector<HTMLButtonElement>(".schedule-line.running")!;
+  expect(row().querySelector(".mark.run")).not.toBeNull();
+  await act(async () => row().click());
+  expect(open).toHaveBeenCalledWith("mac", "t-run", "now");
+  open.mockClear();
+  await setTasks(r, [task({ id: "t-run", runs: [], active_run: active() })]);
+  await act(async () => row().click());
+  expect(open).not.toHaveBeenCalled();
+  expect(go).toHaveBeenLastCalledWith("tasks/mac/t-run");
+});
+
 it("keeps wide sidebar rows compact and deduplicated without redundant banners, scope filter or 1-item fold buttons", async () => {
   const stopped = task({
     id: "t-stop",
@@ -1204,58 +1221,18 @@ it("keeps wide sidebar rows compact and deduplicated without redundant banners, 
   expect(host.querySelector(".side-top .scp")).toBeNull();
   expect(host.querySelector(".side-top .side-title")?.textContent).toBe(message("home.schedules_tab"));
   expect(host.querySelector(".side .whl")).toBeNull();
-  expect(host.querySelector(".side .rc")).toBeNull();
-  expect(host.querySelector(".side .sec")).toBeNull();
-  expect(host.querySelectorAll(".side .sess.schedule-line")).toHaveLength(3);
-  expect(host.querySelectorAll(".side .sess.schedule-line .mc")).toHaveLength(0);
+  expect([...host.querySelectorAll(".side .sec")].map((x) => x.textContent)).toEqual([message("schedule.up_next")]);
 
   const rows = [...host.querySelectorAll<HTMLElement>(".side .sess.schedule-line")];
-
-  // Stopped row translates background_timeout to human-readable Chinese without raw code, "电脑返回的原因", or .paused dimming.
+  expect(rows).toHaveLength(3);
+  // The daemon's reason code reads as a sentence, and a stopped task is not dimmed like a paused one.
   const stopRow = rows.find((el) => el.textContent?.includes("早盘巡检"))!;
-  expect(stopRow.textContent).not.toContain("background_timeout");
   expect(stopRow.classList.contains("paused")).toBe(false);
-  expect(stopRow.querySelector(".pv")?.textContent).toContain("后台命令等待超时");
-
-  // Never-run one-shot row shows its schedule once without "还没有运行 · 下次 ..." stutter.
+  expect(stopRow.querySelector(".pv")?.textContent).toBe(`${message("schedule.stopped")} · ${message("schedule.background_timeout_compact")}`);
+  // A task that has not run says its time once, on the right.
   const onceRow = rows.find((el) => el.textContent?.includes("核查微信配置"))!;
-  expect(onceRow.querySelector(".pv")?.textContent).not.toContain(message("schedule.has_not_run_yet"));
-  expect(onceRow.querySelector(".pv")?.textContent).toContain("一次");
-
-  // Shared timezone is stripped from compact list rows, but preserved in Detail.
-  const dailyRow = rows.find((el) => el.textContent?.includes("每日简报"))!;
-  expect(dailyRow.textContent).not.toContain("北京时间");
-
-  // Mobile attention card for daemon-paused recurring task omits redundant "已暂停" tag on line 3; single shared zone is stripped on mobile too.
-  const stoppedPaused = { ...stopped, status: "paused" as const };
-  await setTasks(r, [stoppedPaused, oncePending, dailyZoned]);
-  await act(async () => root!.render(<SchedulesPage remote={r} go={() => {}} />));
-  await settle();
-  expect(host.querySelector(".rc.warn .mc")?.textContent).not.toContain(message("queue.paused"));
-  expect(host.textContent).not.toContain("北京时间");
-
-  // When mobile mixes local-timezone calendar tasks or distinct non-preset zones (Europe/Paris vs Asia/Seoul), disambiguating zone labels stay visible.
-  const localDaily = task({
-    id: "t-local",
-    spec: { ...task().spec, title: "本地晨报", trigger: { type: "calendar", time: "08:00", timezone: "America/Los_Angeles" } },
-    runs: [run("l1", { notified: false, final_summary: "正常" })],
-  });
-  const parisDaily = task({
-    id: "t-paris",
-    spec: { ...task().spec, title: "巴黎巡检", trigger: { type: "calendar", time: "09:00", timezone: "Europe/Paris" } },
-    runs: [run("p1", { notified: false, final_summary: "正常" })],
-  });
-  const seoulDaily = task({
-    id: "t-seoul",
-    spec: { ...task().spec, title: "首尔巡检", trigger: { type: "calendar", time: "09:00", timezone: "Asia/Seoul" } },
-    runs: [run("s1", { notified: false, final_summary: "正常" })],
-  });
-  await setTasks(r, [localDaily, dailyZoned]);
-  expect(host.textContent).toContain("北京时间");
-  await setTasks(r, [parisDaily, seoulDaily]);
-  expect(host.textContent).toContain("Paris时间");
-  expect(host.textContent).toContain("Seoul时间");
-  await setTasks(r, [stoppedPaused, oncePending, dailyZoned]);
+  expect(onceRow.querySelector(".row1 > span")?.textContent).toMatch(/\d/);
+  expect(onceRow.querySelector(".pv")?.textContent).toBe(message("schedule.opens_new_conversation"));
 
   // Detail for stopped task with 6 earlier runs: shows cadence in header subtitle (not triple "已停下") and all 6 earlier runs without "查看全部 6 次".
   await act(async () => root!.render(<ScheduleDetail remote={r} machineId="mac" id="t-stop" go={() => {}} onBack={() => {}} />));

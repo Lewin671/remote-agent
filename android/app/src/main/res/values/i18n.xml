@@ -976,16 +976,13 @@
     </plurals>
     <string name="schedule_android_minutes" formatted="false">"分钟"</string>
     <string name="schedule_android_monday_to_friday" formatted="false">"周一到周五"</string>
-    <string name="schedule_android_new_result" formatted="false">"有新结果"</string>
     <string name="schedule_android_new_result_0653c4" formatted="false">"有新结果"</string>
     <string name="schedule_android_positive_integer" formatted="false">"正整数"</string>
     <string name="schedule_android_read" formatted="false">"已读"</string>
     <string name="schedule_android_run_once_now_does_not_count_toward_automatic_runs_or" formatted="false">"立即运行一次不占自动次数及日历当天名额。删除任务会停止后续调度，已发出的消息和已开的对话保留。"</string>
-    <string name="schedule_android_running_label" formatted="false">"正在运行 ·"</string>
     <string name="schedule_android_saving" formatted="false">"保存中…"</string>
     <string name="schedule_android_seconds" formatted="false">"秒"</string>
     <string name="schedule_android_stop_future_scheduling_sent_messages_and_opened_conversations_are_kept" formatted="false">"停止后续调度，已发出的消息和已开的对话保留。"</string>
-    <string name="schedule_android_task" formatted="false">"任务"</string>
     <string name="schedule_android_task_not_found_it_may_have_been_deleted_on_another" formatted="false">"任务未找到，可能已在另一端删除"</string>
     <string name="schedule_android_the_end_date_is_in_the_past" formatted="false">"结束日期已经过去"</string>
     <string name="schedule_android_unit" formatted="false">"单位"</string>
@@ -995,7 +992,7 @@
     <string name="schedule_attention_resume">"%1$s。恢复后从下一次开始，不会重发上次的消息。"</string>
     <string name="schedule_attention_uncertain">"%1$s。继续可能重复执行上次的消息，请先打开运行记录核实。"</string>
     <string name="schedule_background_timeout" formatted="false">"等待后台命令完成超时"</string>
-    <string name="schedule_background_timeout_compact" formatted="false">"后台命令等待超时"</string>
+    <string name="schedule_background_timeout_compact" formatted="false">"后台命令一直没结束"</string>
     <string name="schedule_beijing_time" formatted="false">"北京时间"</string>
     <string name="schedule_choose_a_valid_date_and_time" formatted="false">"请选择有效的日期和时间"</string>
     <string name="schedule_computer_and_model" formatted="false">"电脑和模型"</string>
@@ -1073,7 +1070,8 @@
         <item quantity="other">"%1$d 分钟内"</item>
     </plurals>
     <string name="schedule_last_result">"%2$s %1$s"</string>
-    <string name="schedule_last_result_detail">"%3$s %2$s：%1$s"</string>
+    <string name="schedule_last_run_skipped" formatted="false">"上次没运行"</string>
+    <string name="schedule_last_run_unfinished" formatted="false">"上次没跑完"</string>
     <string name="schedule_latest_summary">"最近一次 %2$s：%1$s"</string>
     <string name="schedule_leave_blank_to_use_the_message_s_first_sentence" formatted="false">"留空就用消息的第一句"</string>
     <plurals name="schedule_limits_both">
@@ -1105,13 +1103,12 @@
     <string name="schedule_new_results_schedules" formatted="false">"新结果"</string>
     <string name="schedule_new_york_time" formatted="false">"纽约时间"</string>
     <string name="schedule_next">"下次 %1$s"</string>
+    <string name="schedule_next_one_at">"下一个在%1$s"</string>
     <string name="schedule_next_run_pending" formatted="false">"下次待定"</string>
     <string name="schedule_no_approval_is_required_for_any_operation_whenever_this" formatted="false">"任务每次运行时，所有操作都不审批。"</string>
     <string name="schedule_no_approval_will_be_required_for_future_runs_existing" formatted="false">"以后每次运行都不审批。已开出的对话不变。"</string>
     <string name="schedule_no_new_results" formatted="false">"没有新结果"</string>
     <string name="schedule_no_notification" formatted="false">"没有通知"</string>
-    <string name="schedule_no_results_yet" formatted="false">"还没有结果"</string>
-    <string name="schedule_no_runs_next">"还没有运行 · 下次 %1$s"</string>
     <string name="schedule_no_scheduled_tasks_yet" formatted="false">"还没有定时任务"</string>
     <string name="schedule_no_upcoming_calendar_occurrence" formatted="false">"所选时间规则没有下一次运行日期"</string>
     <string name="schedule_not_connected_showing_the_previous_state" formatted="false">"未连接，显示的是上次的状态"</string>
@@ -1122,7 +1119,7 @@
     <string name="schedule_once_at">"%1$s，一次"</string>
     <string name="schedule_once_schedules" formatted="false">"一次"</string>
     <string name="schedule_only_changes_this_task_it_still_runs_on_the" formatted="false">"只修改这个任务。它仍在原来的电脑运行；已开出的对话保留原来的设置。"</string>
-    <string name="schedule_other_tasks" formatted="false">"其他任务"</string>
+    <string name="schedule_opens_new_conversation" formatted="false">"新开对话"</string>
     <string name="schedule_pause" formatted="false">"暂停"</string>
     <string name="schedule_paused_the_schedule_expired_in_the_meantime" formatted="false">"已暂停：期间计划已到期"</string>
     <string name="schedule_plan_mode_cannot_create_execution_tasks_choose_other_permissions" formatted="false">"计划模式不能创建执行任务，请先选择其他权限"</string>
@@ -1133,13 +1130,13 @@
         <item quantity="other">"%2$s · %1$d 次，都没有通知"</item>
     </plurals>
     <string name="schedule_random_window">"%2$s–%1$s 随机"</string>
-    <string name="schedule_read_full_text" formatted="false">"看全文"</string>
     <string name="schedule_read_only_active_run" formatted="false">"正在运行，结束前不能修改执行定义"</string>
     <string name="schedule_read_only_busy" formatted="false">"正在处理上一次操作"</string>
     <string name="schedule_read_only_unconfirmed" formatted="false">"上一次操作结果未确认"</string>
     <string name="schedule_reading_tasks" formatted="false">"正在读取任务…"</string>
     <string name="schedule_reason_returned_by_the_computer">"电脑返回的原因：%1$s"</string>
     <string name="schedule_rename_task" formatted="false">"重命名任务"</string>
+    <string name="schedule_repeats" formatted="false">"重复运行"</string>
     <string name="schedule_requested_a_run_now_the_automatic_schedule_is_unchanged" formatted="false">"已请求立即运行一次，不改变自动计划。"</string>
     <string name="schedule_resume" formatted="false">"恢复"</string>
     <string name="schedule_retry_creation" formatted="false">"重试创建"</string>
@@ -1150,7 +1147,6 @@
     <string name="schedule_run_once_now" formatted="false">"立即运行一次"</string>
     <string name="schedule_run_with_full_access" formatted="false">"以完全放行运行？"</string>
     <string name="schedule_running" formatted="false">"正在运行"</string>
-    <string name="schedule_running_schedules" formatted="false">"正在运行 · "</string>
     <string name="schedule_running_since">"正在运行 · %1$s 开始"</string>
     <plurals name="schedule_runs_count">
         <item quantity="other">"%1$d 次"</item>
@@ -1171,8 +1167,11 @@
     <string name="schedule_select_permissions" formatted="false">"请选择权限"</string>
     <string name="schedule_send_to">"%2$s · 发到「%1$s」"</string>
     <string name="schedule_send_to_schedules" formatted="false">"发到"</string>
+    <string name="schedule_sends_to_a_conversation" formatted="false">"发到已有对话"</string>
+    <string name="schedule_sends_to_conversation">"发到「%1$s」"</string>
     <string name="schedule_singapore_time" formatted="false">"新加坡时间"</string>
     <string name="schedule_skipped" formatted="false">"跳过"</string>
+    <string name="schedule_started_at">"%1$s 开始"</string>
     <string name="schedule_starting" formatted="false">"正在启动"</string>
     <string name="schedule_stopped" formatted="false">"已停下"</string>
     <string name="schedule_stopped_cannot_run" formatted="false">"任务已停下，请先恢复或重排"</string>
@@ -1185,7 +1184,6 @@
     </plurals>
     <string name="schedule_strip_single">"定时 · %1$s，%2$s"</string>
     <string name="schedule_sun" formatted="false">"日"</string>
-    <string name="schedule_take_action" formatted="false">"去处理"</string>
     <string name="schedule_takeover_via_client" formatted="false">"已由客户端接管（原对话）"</string>
     <string name="schedule_takeover_via_local" formatted="false">"已由本机命令接管（原对话）"</string>
     <string name="schedule_task_creation_permissions_changed" formatted="false">"创建任务时的权限已改变"</string>
@@ -1225,6 +1223,7 @@
     <string name="schedule_unread_on_entry" formatted="false">"进入时未读"</string>
     <string name="schedule_until">"到 %1$s"</string>
     <string name="schedule_until_reached" formatted="false">"已过结束时间，本次跳过"</string>
+    <string name="schedule_up_next" formatted="false">"接下来"</string>
     <string name="schedule_update_remote_agent_on_the_computer_to_use_scheduled" formatted="false">"需要更新电脑上的 remote-agent 才能使用定时任务。"</string>
     <string name="schedule_update_remote_agent_on_this_computer_to_use_scheduled" formatted="false">"需要更新这台电脑上的 remote-agent 才能使用定时任务。"</string>
     <plurals name="schedule_view_all_runs">

@@ -471,6 +471,20 @@ func EndedGroupFor(endedMs int64, cal Calendar) EndedGroup {
 	return g
 }
 
+// ItemOf resolves one session the way the lists do, or nil for a nil session.
+func ItemOf(w *World, s *Session, cal Calendar) *SessionItem {
+	if s == nil {
+		return nil
+	}
+	machines := make(map[string]*Machine, 1)
+	for _, m := range w.Machines {
+		if m != nil && m.ID == s.MachineID {
+			machines[m.ID] = m
+		}
+	}
+	return buildSessionItem(w, machines, s, Scope{}, cal)
+}
+
 func buildSessionItem(
 	w *World,
 	machinesByID map[string]*Machine,

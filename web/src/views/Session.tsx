@@ -111,8 +111,12 @@ export function SessionPage({
     [host, sessionId],
   );
 
+  useEffect(() => () => {
+    if (host.scheduleRunOpenedFromList === sessionId) host.scheduleRunOpenedFromList = "";
+  }, [host, sessionId]);
+
   const handleBack = () => {
-    if (go && header?.taskOwned && header.scheduledTaskId && header.machineId) {
+    if (go && header?.taskOwned && header.scheduledTaskId && header.machineId && host.scheduleRunOpenedFromList !== sessionId) {
       go(routeForTask(header.machineId, header.scheduledTaskId));
       return;
     }

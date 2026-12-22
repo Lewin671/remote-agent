@@ -144,18 +144,30 @@ public interface SchedulesViewModelOrBuilder extends
   int getFreshCount();
 
   /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+   * <pre>
+   * By next run time; paused tasks last.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
    */
   java.util.List<io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> 
-      getOthersList();
+      getUpcomingList();
   /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+   * <pre>
+   * By next run time; paused tasks last.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
    */
-  io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView getOthers(int index);
+  io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView getUpcoming(int index);
   /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView others = 16 [json_name = "others"];</code>
+   * <pre>
+   * By next run time; paused tasks last.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
    */
-  int getOthersCount();
+  int getUpcomingCount();
 
   /**
    * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
@@ -195,17 +207,6 @@ public interface SchedulesViewModelOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getEndedLabel();
 
   /**
-   * <code>.remoteagent.core.v1.Text others_section_title = 22 [json_name = "othersSectionTitle"];</code>
-   * @return Whether the othersSectionTitle field is set.
-   */
-  boolean hasOthersSectionTitle();
-  /**
-   * <code>.remoteagent.core.v1.Text others_section_title = 22 [json_name = "othersSectionTitle"];</code>
-   * @return The othersSectionTitle.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getOthersSectionTitle();
-
-  /**
    * <code>bool can_mark_all_read = 23 [json_name = "canMarkAllRead"];</code>
    * @return The canMarkAllRead.
    */
@@ -216,4 +217,30 @@ public interface SchedulesViewModelOrBuilder extends
    * @return The initialLoaded.
    */
   boolean getInitialLoaded();
+
+  /**
+   * <pre>
+   * Shown after attention, without a section title.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+   */
+  java.util.List<io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> 
+      getRunningList();
+  /**
+   * <pre>
+   * Shown after attention, without a section title.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+   */
+  io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView getRunning(int index);
+  /**
+   * <pre>
+   * Shown after attention, without a section title.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView running = 27 [json_name = "running"];</code>
+   */
+  int getRunningCount();
 }

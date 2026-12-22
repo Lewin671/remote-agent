@@ -24,13 +24,17 @@ public enum ScheduleDisplayGroup
    */
   SCHEDULE_DISPLAY_GROUP_FRESH(2),
   /**
-   * <code>SCHEDULE_DISPLAY_GROUP_OTHER = 3;</code>
+   * <code>SCHEDULE_DISPLAY_GROUP_UPCOMING = 3;</code>
    */
-  SCHEDULE_DISPLAY_GROUP_OTHER(3),
+  SCHEDULE_DISPLAY_GROUP_UPCOMING(3),
   /**
    * <code>SCHEDULE_DISPLAY_GROUP_ENDED = 4;</code>
    */
   SCHEDULE_DISPLAY_GROUP_ENDED(4),
+  /**
+   * <code>SCHEDULE_DISPLAY_GROUP_RUNNING = 5;</code>
+   */
+  SCHEDULE_DISPLAY_GROUP_RUNNING(5),
   UNRECOGNIZED(-1),
   ;
 
@@ -47,13 +51,17 @@ public enum ScheduleDisplayGroup
    */
   public static final int SCHEDULE_DISPLAY_GROUP_FRESH_VALUE = 2;
   /**
-   * <code>SCHEDULE_DISPLAY_GROUP_OTHER = 3;</code>
+   * <code>SCHEDULE_DISPLAY_GROUP_UPCOMING = 3;</code>
    */
-  public static final int SCHEDULE_DISPLAY_GROUP_OTHER_VALUE = 3;
+  public static final int SCHEDULE_DISPLAY_GROUP_UPCOMING_VALUE = 3;
   /**
    * <code>SCHEDULE_DISPLAY_GROUP_ENDED = 4;</code>
    */
   public static final int SCHEDULE_DISPLAY_GROUP_ENDED_VALUE = 4;
+  /**
+   * <code>SCHEDULE_DISPLAY_GROUP_RUNNING = 5;</code>
+   */
+  public static final int SCHEDULE_DISPLAY_GROUP_RUNNING_VALUE = 5;
 
 
   @java.lang.Override
@@ -80,8 +88,9 @@ public enum ScheduleDisplayGroup
       case 0: return SCHEDULE_DISPLAY_GROUP_UNSPECIFIED;
       case 1: return SCHEDULE_DISPLAY_GROUP_ATTENTION;
       case 2: return SCHEDULE_DISPLAY_GROUP_FRESH;
-      case 3: return SCHEDULE_DISPLAY_GROUP_OTHER;
+      case 3: return SCHEDULE_DISPLAY_GROUP_UPCOMING;
       case 4: return SCHEDULE_DISPLAY_GROUP_ENDED;
+      case 5: return SCHEDULE_DISPLAY_GROUP_RUNNING;
       default: return null;
     }
   }

@@ -39,6 +39,9 @@ private fun circle(cx: Int, cy: Int, r: Int) = "M${cx - r} ${cy}a$r $r 0 1 0 ${2
 
 object Lucide {
     val Clock = lucide("clock", circle(12, 12, 10), "M12 6v6l4 2")
+    /** A scheduled task that runs more than once. */
+    val Repeat = lucide("repeat", "m17 2 4 4-4 4", "M3 11v-1a4 4 0 0 1 4-4h14", "m7 22-4-4 4-4", "M21 13v1a4 4 0 0 1-4 4H3")
+
     /** Goes to another page or sheet. */
     val ChevronRight = lucide("chevron-right", "m9 18 6-6-6-6")
 

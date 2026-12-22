@@ -9,7 +9,7 @@ import RAProto
 import SwiftUI
 
 /// The gutter of a row: the status graphic's column, so that titles line up with or without one.
-private struct Gutter: DynamicProperty {
+struct Gutter: DynamicProperty {
     @ScaledMetric(relativeTo: .body) var width: CGFloat = 26
 }
 
@@ -84,14 +84,20 @@ struct EndedRowLayout: View {
 
 /// The title with the time at its right; at the accessibility sizes the
 /// time goes under it, at the right, rather than squeezing it.
-private struct TitleAndTime: View {
+struct TitleAndTime: View {
     let title: String
     let time: String
     let weight: Font.Weight
+    var color = DS.ink
+    /// A repeat icon follows the title.
+    var repeats = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let name = Text(title).font(.body.weight(weight)).foregroundStyle(DS.ink)
+        let name = HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text(title).font(.body.weight(weight)).foregroundStyle(color)
+            if repeats { SymbolImage("repeat", style: .caption, color: DS.ink2, label: L10n.scheduleRepeats()) }
+        }
         let when = Text(time).font(.footnote).foregroundStyle(DS.ink2)
         if typeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 2) {

@@ -4,7 +4,7 @@ import { Agent, ApprovalMode } from "../gen/remoteagent/v1/event_pb";
 import {
   ScheduleDisplayGroup, ScheduleFormMode, ScheduleFormNoticeKind, ScheduleFormNoticeSeverity,
   ScheduleIntervalUnit, ScheduleMenuItemKind, ScheduleOperationKind, ScheduleRunStatus,
-  ScheduleTargetType, ScheduleTimingEnd, ScheduleTimingKind, ScheduleTone,
+  ScheduleTargetType, ScheduleTimingEnd, ScheduleTimingKind,
   type ScheduleFormViewModel, type ScheduleMutationView, type ScheduleResultCardView,
   type ScheduleDetailViewModel, type ScheduleSessionStripViewModel, type SchedulesViewModel,
   type ScheduleTaskActionsView, type ScheduleTaskItemView, type ScheduleTimingDraftView,
@@ -20,7 +20,7 @@ import { renderText } from "../core/text";
 import { Markdown } from "../markdown";
 import { type Remote } from "../remote";
 import { Alert, Banner, CountTitle, Exp, NavBar, Segmented, Sheet, Switch, useDialogFocus, useEscape, useOverlayExit } from "../ui";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Ellipsis, LoaderCircle, X } from "../icons";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Ellipsis, LoaderCircle, Repeat, X } from "../icons";
 import { OrchestratorControls, OrchestratorRoleEditor, type ModelSelectionPatch, type OrchestratorRole } from "./NewTaskModels";
 import { DirPickerSheet, ProjectItem, ProjectList } from "./Projects";
 import { ScheduleMessageEditor, ScheduleMutationBanner, ScheduleText, ScheduleTextarea } from "./ScheduleText";
@@ -28,15 +28,8 @@ import { ScheduleMessageEditor, ScheduleMutationBanner, ScheduleText, ScheduleTe
 const { t } = l10n;
 const str = renderText;
 const KEY_FREQ_IN_ZONE = "schedule.frequency_in_zone";
-const KEY_DAILY_AT = "schedule.daily_at";
-const KEY_WORKDAYS_AT = "schedule.workdays_at";
-const KEY_WEEKLY_AT = "schedule.weekly_at";
 const KEY_NEXT = "schedule.next";
 const KEY_ONCE_AT = "schedule.once_at";
-const KEY_ONCE_SCHED = "schedule.once_schedules";
-const KEY_NO_RUNS_NEXT = "schedule.no_runs_next";
-const KEY_NOT_RUN_YET = "schedule.has_not_run_yet";
-const KEY_PAUSED = "queue.paused";
 const KEY_STOPPED = "schedule.stopped";
 const noticeKind = (s: ScheduleFormNoticeSeverity): "" | "err" | "warn" =>
   s === ScheduleFormNoticeSeverity.ERROR ? "err" : s === ScheduleFormNoticeSeverity.WARN ? "warn" : "";
@@ -151,6 +144,7 @@ function runStatusIcon(status: ScheduleRunStatus, manual: boolean) {
 
 export interface ScheduleListActions {
   onSelectTask(machineId: string, taskId: string): void;
+  onOpenRun(machineId: string, taskId: string, runId: string, sessionId: string): void;
   onToggleEnded(): void;
   onMarkAllRead(): void;
   onMarkRead(machineId: string, taskId: string): void;
@@ -225,102 +219,44 @@ function unwrapFrequency(node?: Text): Text | undefined {
   return node;
 }
 
-function extractZoneId(node?: Text): string {
-  if (node?.key === KEY_FREQ_IN_ZONE) {
-    const z = findArgNode(node, "zone");
-    return z ? str(z) : "";
-  }
-  if (node?.key === KEY_DAILY_AT || node?.key === KEY_WORKDAYS_AT || node?.key === KEY_WEEKLY_AT) {
-    return "__local__";
-  }
-  return "";
-}
+/** How each group's row looks: its class, and the state in its leading column. */
+const ROW: Partial<Record<ScheduleDisplayGroup, { cls: string; mark?: string; label?: () => string }>> = {
+  [ScheduleDisplayGroup.ATTENTION]: { cls: "attention", mark: "wait", label: () => t("schedule.needs_your_attention") },
+  [ScheduleDisplayGroup.RUNNING]: { cls: "running", mark: "run", label: () => t("schedule.running") },
+  [ScheduleDisplayGroup.FRESH]: { cls: "fresh", mark: "unread", label: () => t("home.ios_new_results") },
+  [ScheduleDisplayGroup.UPCOMING]: { cls: "upcoming" },
+  [ScheduleDisplayGroup.ENDED]: { cls: "ended" },
+};
 
-function compactMeta(meta: Text | undefined, stripZone: boolean, dropPaused = false): string {
-  if (!meta) { return ""; }
-  if (meta.join.length === 0) {
-    if (dropPaused && meta.key === KEY_PAUSED) { return ""; }
-    return str(stripZone ? unwrapFrequency(meta) : meta);
-  }
-  const join = meta.join
-    .filter((p) => !(dropPaused && p.key === KEY_PAUSED))
-    .map((p, idx) => (idx === 0 && stripZone ? (unwrapFrequency(p) ?? p) : p));
-  return str({ ...meta, join });
-}
-
-export function ScheduleItemRow({ item, layout, gut = false, stripZone = false, selected: selectedProp = false, actions }: {
-  item: ScheduleTaskItemView; layout: "card" | "row"; gut?: boolean; stripZone?: boolean; selected?: boolean; actions: ScheduleListActions;
+export function ScheduleItemRow({ item, last = false, selected = false, actions }: {
+  item: ScheduleTaskItemView; last?: boolean; selected?: boolean; actions: ScheduleListActions;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const attention = item.group === ScheduleDisplayGroup.ATTENTION || item.tone === ScheduleTone.BAD || item.tone === ScheduleTone.WARN;
-  const isPaused = item.paused && !attention;
-  const fresh = item.hasUnread, isSelected = item.selected || selectedProp, card = layout === "card" && (attention || fresh);
-  const timeStr = str(item.timeText);
-  const leadStr = str(item.attentionLead), reasonStr = str(item.attentionReason), previewStr = str(item.preview);
-  const rawFreq = unwrapFrequency(item.timingText);
-  const freqStr = str(stripZone || gut ? rawFreq : item.timingText);
-  const nextStr = item.nextRunText?.key === KEY_NEXT ? str(item.nextRunText) : "";
-  const metaStr = compactMeta(item.metadata, stripZone, attention);
-  const menuSubStr = str(item.menuSubtitle);
-  const isOnce = rawFreq?.key === KEY_ONCE_AT || rawFreq?.key === KEY_ONCE_SCHED;
-  const isNeverRun = item.preview?.key === KEY_NO_RUNS_NEXT || item.preview?.key === KEY_NOT_RUN_YET;
-  const suppressMobilePv = !gut && !card && !attention && !item.inProgress && isNeverRun && isOnce;
-
-  const renderDot = () => {
-    if (!attention && !fresh) { return null; }
-    return <i className={"mark schedule-unread-dot " + (attention ? "wait attention-dot" : "unread")} role="img" aria-label={attention ? t("schedule.needs_your_attention") : t("home.ios_new_results")} />;
-  };
-  const renderWideSecondary = (): ReactNode => {
-    if (attention) { return <><strong>{leadStr}</strong>{reasonStr}</>; }
-    if (item.inProgress) { return <>{t("schedule.running_schedules")}{!item.previewIsPlaceholder && previewStr ? previewStr : freqStr}</>; }
-    if (isPaused) { return [t("queue.paused"), freqStr].filter(Boolean).join(" · "); }
-    if (isNeverRun) { return isOnce ? freqStr : ([freqStr, nextStr].filter(Boolean).join(" · ") || previewStr); }
-    if (item.previewIsPlaceholder) { return <span className="none">{previewStr}</span>; }
-    return previewStr || freqStr;
-  };
-  const renderMobilePv = (): ReactNode => {
-    if (suppressMobilePv) { return null; }
-    if (attention) { return <span className="pv"><strong>{leadStr}</strong>{reasonStr}</span>; }
-    if (item.previewIsPlaceholder) { return <span className="pv"><span className="none">{previewStr}</span></span>; }
-    return <span className="pv">{previewStr}</span>;
-  };
-
-  const flags = (fresh ? " unread" : "") + (attention ? " attention" : "") + (isPaused ? " paused" : "") + (item.machineOffline ? " off" : "") + (isSelected ? " sel" : "");
-  const btnProps = {
-    onContextMenu: (e: React.MouseEvent) => { if (matchMedia("(min-width: 900px)").matches) { e.preventDefault(); setMenuOpen(true); } },
-    onClick: () => actions.onSelectTask(item.machineId, item.taskId),
-  };
-  const showReadBtn = !!item.actions?.canMarkRead || !!item.actions?.canMarkUnread;
+  const isSelected = item.selected || selected;
+  const time = str(item.timeText), lead = str(item.lead), preview = str(item.preview), meta = str(item.metadata);
+  const run = item.activeRun, look = ROW[item.group];
+  const canMark = !!item.actions?.canMarkRead || !!item.actions?.canMarkUnread;
   return (
     <div className={"schedule-row-wrap" + (isSelected ? " schedule-selected" : "")} ref={wrap}>
-      {card ? (
-        <button className={"rc schedule-line" + (attention ? " warn" : "") + flags} {...btnProps}>
-          <span className="row1">{renderDot()}<b>{item.title}</b>{timeStr && <span>{timeStr}</span>}</span>
-          {renderMobilePv()}
-          <span className="f">
-            <span className="mc">{item.inProgress && <><LoaderCircle className="spin" />{t("schedule.running_schedules")}</>}{metaStr}</span>
-            <span className="go">{attention ? t("schedule.take_action") : t("schedule.read_full_text")}<ChevronRight /></span>
-          </span>
-        </button>
-      ) : (
-        <button className={"sess schedule-line" + flags} {...btnProps}>
-          {gut && <span className="gut">{renderDot() || (item.inProgress ? <LoaderCircle className="spin" /> : null)}</span>}
-          <span className="sm">
-            <span className="row1"><b>{item.title}</b>{timeStr && <span>{timeStr}</span>}</span>
-            {gut ? <span className="pv">{renderWideSecondary()}</span> : renderMobilePv()}
-            {!gut && <span className="mc">{item.inProgress && <><LoaderCircle className="spin" />{t("schedule.running_schedules")}</>}{metaStr}</span>}
-          </span>
-        </button>
-      )}
-      {showReadBtn && (
-        <button className="schedule-read-action" aria-label={fresh ? t("schedule.mark_as_read") : t("schedule.mark_as_unread")}
-          onClick={() => (fresh ? actions.onMarkRead(item.machineId, item.taskId) : actions.onMarkUnread(item.machineId, item.taskId, isSelected))}>
-          {fresh ? t("schedule.mark_as_read") : t("schedule.mark_as_unread")}
+      <button className={"sess schedule-line " + (look?.cls ?? "") + (item.paused ? " paused" : "") + (isSelected ? " sel" : "") + (last ? " last" : "")}
+        onContextMenu={(e) => { if (matchMedia("(min-width: 900px)").matches) { e.preventDefault(); setMenuOpen(true); } }}
+        onClick={() => (run?.canOpenSession ? actions.onOpenRun(item.machineId, item.taskId, run.runId, run.sessionId) : actions.onSelectTask(item.machineId, item.taskId))}>
+        <span className="gut">{look?.mark && <i className={"mark " + look.mark} role="img" aria-label={look.label?.()} />}</span>
+        <span className="sm">
+          <span className="row1"><b>{item.title}</b>{item.repeats && <i className="repeats" role="img" aria-label={t("schedule.repeats")}><Repeat /></i>}{time && <span>{time}</span>}</span>
+          {(lead || preview) && <span className="pv">{lead && <strong>{lead}</strong>}{lead && preview && " · "}{preview}</span>}
+          {meta && <span className="mc">{meta}</span>}
+        </span>
+      </button>
+      {canMark && (
+        <button className="schedule-read-action" aria-label={item.hasUnread ? t("schedule.mark_as_read") : t("schedule.mark_as_unread")}
+          onClick={() => (item.hasUnread ? actions.onMarkRead(item.machineId, item.taskId) : actions.onMarkUnread(item.machineId, item.taskId, isSelected))}>
+          {item.hasUnread ? t("schedule.mark_as_read") : t("schedule.mark_as_unread")}
         </button>
       )}
       {menuOpen && (
-        <ScheduleMenu title={item.title} subtitle={menuSubStr} actions={item.actions} anchor={wrap} onClose={() => setMenuOpen(false)}
+        <ScheduleMenu title={item.title} subtitle={str(item.menuSubtitle)} actions={item.actions} anchor={wrap} onClose={() => setMenuOpen(false)}
           onOperate={(op) => actions.onOperate(item.machineId, item.taskId, op)}
           onMarkRead={() => actions.onMarkRead(item.machineId, item.taskId)}
           onMarkUnread={() => actions.onMarkUnread(item.machineId, item.taskId, isSelected)} />
@@ -332,16 +268,9 @@ export function ScheduleItemRow({ item, layout, gut = false, stripZone = false, 
 export function SchedulesListView({ vm, sidebar = false, selected, actions }: {
   vm: SchedulesViewModel; sidebar?: boolean; selected?: string; actions: ScheduleListActions;
 }) {
-  const layout = sidebar ? "row" : "card";
-  const zones = new Set<string>();
-  for (const it of [...vm.attention, ...vm.fresh, ...vm.others, ...vm.ended]) {
-    const z = extractZoneId(it.timingText);
-    if (z) { zones.add(z); }
-  }
-  const stripZone = sidebar || zones.size === 0 || zones.size === 1;
-  const renderRows = (items: ScheduleTaskItemView[], l: "card" | "row" = layout) => {
-    return items.map((item) => <ScheduleItemRow key={`${item.machineId}/${item.taskId}`} item={item} layout={l} gut={sidebar} stripZone={stripZone} selected={selected === routeForTask(item.machineId, item.taskId)} actions={actions} />);
-  };
+  const rows = (items: ScheduleTaskItemView[]) => items.map((item, i) => (
+    <ScheduleItemRow key={`${item.machineId}/${item.taskId}`} item={item} last={i === items.length - 1} selected={selected === routeForTask(item.machineId, item.taskId)} actions={actions} />
+  ));
 
   const connected = vm.connection?.state === ConnState.CONNECTED;
   const headlineStr = connected ? str(vm.headline?.title) : "";
@@ -349,12 +278,8 @@ export function SchedulesListView({ vm, sidebar = false, selected, actions }: {
   const unsupportedStr = str(vm.unsupportedNotice);
   const offlineStr = str(vm.offlineNotice);
   const emptyHintStr = str(vm.emptyHint);
-  const othersTitleStr = str(vm.othersSectionTitle);
   const endedLabelStr = str(vm.endedLabel);
-  const hasAttention = Boolean(vm.attention.length);
-  const hasFresh = Boolean(vm.fresh.length);
-  const showOthersSec = sidebar ? hasFresh : (hasAttention || hasFresh);
-  const divideOthers = sidebar && hasAttention && !hasFresh;
+  const now = [...vm.attention, ...vm.running];
 
   const list = (
     <div className="schedule-list">
@@ -370,20 +295,20 @@ export function SchedulesListView({ vm, sidebar = false, selected, actions }: {
       {offlineStr && <Banner>{offlineStr}</Banner>}
       {vm.loading && <p className="home-note" data-late="1"><LoaderCircle className="spin" />{t("schedule.reading_tasks")}</p>}
       {!sidebar && vm.showEmptyHint && emptyHintStr && <p className="home-note">{emptyHintStr}</p>}
-      {hasAttention && <section className="schedule-group attention-group">{renderRows(vm.attention, layout)}</section>}
-      {hasFresh && (
+      {now.length > 0 && <section className="schedule-group now">{rows(now)}</section>}
+      {vm.fresh.length > 0 && (
         <section className="schedule-group">
           <div className="sec">
             {t("schedule.new_results_schedules")}
             {vm.canMarkAllRead && <button className="sec-act" onClick={actions.onMarkAllRead}>{t("schedule.mark_all_as_read")}</button>}
           </div>
-          {renderRows(vm.fresh)}
+          {rows(vm.fresh)}
         </section>
       )}
-      {Boolean(vm.others.length) && (
-        <section className={"schedule-group" + (divideOthers ? " divided" : "")}>
-          {showOthersSec && othersTitleStr && <div className="sec">{othersTitleStr}</div>}
-          {renderRows(vm.others, "row")}
+      {vm.upcoming.length > 0 && (
+        <section className="schedule-group">
+          <div className="sec">{t("schedule.up_next")}</div>
+          {rows(vm.upcoming)}
         </section>
       )}
       {Boolean(vm.ended.length) && (
@@ -392,14 +317,14 @@ export function SchedulesListView({ vm, sidebar = false, selected, actions }: {
             <span>{endedLabelStr}</span>
             <Exp up={vm.endedExpanded} />
           </button>
-          {vm.endedExpanded && renderRows(vm.ended, "row")}
+          {vm.endedExpanded && rows(vm.ended)}
         </section>
       )}
     </div>
   );
 
   const title = (() => {
-    const emptyLoading = vm.loading && vm.attention.length === 0 && vm.fresh.length === 0 && vm.others.length === 0 && vm.ended.length === 0;
+    const emptyLoading = vm.loading && now.length + vm.fresh.length + vm.upcoming.length + vm.ended.length === 0;
     return (!emptyLoading && headlineStr) || t("home.schedules_tab");
   })();
   if (sidebar) { return <div className="scroll schedule-sidebar">{list}</div>; }
@@ -431,6 +356,7 @@ export function SchedulesPage({ remote, go, sidebar = false, selected }: { remot
 
   const actions: ScheduleListActions = {
     onSelectTask: (mid, tid) => go(routeForTask(mid, tid)),
+    onOpenRun: (mid, tid, runId, sessionId) => { host.scheduleRunOpenedFromList = sessionId; host.scheduleDetailOpenRun(mid, tid, runId); },
     onToggleEnded: () => host.scheduleToggleEnded(),
     onMarkAllRead: () => host.scheduleMarkRead([], true),
     onMarkRead: (mid, tid) => host.scheduleMarkRead([{ machineId: mid, taskId: tid }], false),

@@ -666,6 +666,8 @@ export class CoreHost {
     this.dispatchSchedules({ case: "scheduleFormUpdateTiming", value: create(ScheduleFormUpdateTimingActionSchema, opts) });
   onScheduleFormClose(formKey: string, fn: () => void): () => void { return this.storage.onScheduleFormClose(formKey, fn); }
   onScheduleFormOpenTiming(formKey: string, fn: (formKey: string) => void): () => void { return this.storage.onScheduleFormOpenTiming(formKey, fn); }
+  /** The run conversation last opened straight from the schedules list: going back returns there, not to its task. */
+  scheduleRunOpenedFromList = "";
   getScheduleFocus(sessionId: string) { return this.storage.getScheduleFocus(sessionId); }
   clearScheduleFocus(sessionId: string): void { this.storage.clearScheduleFocus(sessionId); }
   hasUnsavedScheduleDrafts(): boolean { return this.storage.hasUnsavedScheduleDrafts(); }

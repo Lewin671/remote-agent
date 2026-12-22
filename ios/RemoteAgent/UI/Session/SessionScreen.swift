@@ -218,7 +218,9 @@ struct SessionScreen: View {
         }
         .tint(DS.blue)
         .task(id: header.scheduledTaskID) {
-            guard header.taskOwned, !header.scheduledTaskID.isEmpty,
+            // Going back leads to the task, or to the list when the run was opened there. A wide window
+            // keeps the list beside it, so back always leads to the task.
+            guard header.taskOwned, !header.scheduledTaskID.isEmpty, nav.wide || !(nav.tab == .schedules && nav.path.count == 1),
                   nav.path.last == page, !nav.path.dropLast().contains(.schedule(machine: machineID, id: header.scheduledTaskID)) else { return }
             nav.path.insert(.schedule(machine: machineID, id: header.scheduledTaskID), at: max(0, nav.path.count - 1))
         }

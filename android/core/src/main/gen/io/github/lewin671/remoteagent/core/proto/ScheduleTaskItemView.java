@@ -6,6 +6,11 @@
 package io.github.lewin671.remoteagent.core.proto;
 
 /**
+ * <pre>
+ * One row of the list. Every group fills the same fields; the group decides
+ * the mark in the leading column and how heavy the text is.
+ * </pre>
+ *
  * Protobuf type {@code remoteagent.core.v1.ScheduleTaskItemView}
  */
 @com.google.protobuf.Generated
@@ -206,90 +211,6 @@ public  final class ScheduleTaskItemView extends
     group_ = 0;
   }
 
-  public static final int STATUS_FIELD_NUMBER = 5;
-  private int status_;
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTaskStatus status = 5 [json_name = "status"];</code>
-   * @return The enum numeric value on the wire for status.
-   */
-  @java.lang.Override
-  public int getStatusValue() {
-    return status_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTaskStatus status = 5 [json_name = "status"];</code>
-   * @return The status.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.ScheduleTaskStatus getStatus() {
-    io.github.lewin671.remoteagent.core.proto.ScheduleTaskStatus result = io.github.lewin671.remoteagent.core.proto.ScheduleTaskStatus.forNumber(status_);
-    return result == null ? io.github.lewin671.remoteagent.core.proto.ScheduleTaskStatus.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTaskStatus status = 5 [json_name = "status"];</code>
-   * @param value The enum numeric value on the wire for status to set.
-   */
-  private void setStatusValue(int value) {
-      status_ = value;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTaskStatus status = 5 [json_name = "status"];</code>
-   * @param value The status to set.
-   */
-  private void setStatus(io.github.lewin671.remoteagent.core.proto.ScheduleTaskStatus value) {
-    status_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTaskStatus status = 5 [json_name = "status"];</code>
-   */
-  private void clearStatus() {
-
-    status_ = 0;
-  }
-
-  public static final int TONE_FIELD_NUMBER = 6;
-  private int tone_;
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTone tone = 6 [json_name = "tone"];</code>
-   * @return The enum numeric value on the wire for tone.
-   */
-  @java.lang.Override
-  public int getToneValue() {
-    return tone_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTone tone = 6 [json_name = "tone"];</code>
-   * @return The tone.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.ScheduleTone getTone() {
-    io.github.lewin671.remoteagent.core.proto.ScheduleTone result = io.github.lewin671.remoteagent.core.proto.ScheduleTone.forNumber(tone_);
-    return result == null ? io.github.lewin671.remoteagent.core.proto.ScheduleTone.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTone tone = 6 [json_name = "tone"];</code>
-   * @param value The enum numeric value on the wire for tone to set.
-   */
-  private void setToneValue(int value) {
-      tone_ = value;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTone tone = 6 [json_name = "tone"];</code>
-   * @param value The tone to set.
-   */
-  private void setTone(io.github.lewin671.remoteagent.core.proto.ScheduleTone value) {
-    tone_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTone tone = 6 [json_name = "tone"];</code>
-   */
-  private void clearTone() {
-
-    tone_ = 0;
-  }
-
   public static final int HAS_UNREAD_FIELD_NUMBER = 7;
   private boolean hasUnread_;
   /**
@@ -316,35 +237,13 @@ public  final class ScheduleTaskItemView extends
     hasUnread_ = false;
   }
 
-  public static final int IN_PROGRESS_FIELD_NUMBER = 8;
-  private boolean inProgress_;
-  /**
-   * <code>bool in_progress = 8 [json_name = "inProgress"];</code>
-   * @return The inProgress.
-   */
-  @java.lang.Override
-  public boolean getInProgress() {
-    return inProgress_;
-  }
-  /**
-   * <code>bool in_progress = 8 [json_name = "inProgress"];</code>
-   * @param value The inProgress to set.
-   */
-  private void setInProgress(boolean value) {
-    
-    inProgress_ = value;
-  }
-  /**
-   * <code>bool in_progress = 8 [json_name = "inProgress"];</code>
-   */
-  private void clearInProgress() {
-
-    inProgress_ = false;
-  }
-
   public static final int PAUSED_FIELD_NUMBER = 9;
   private boolean paused_;
   /**
+   * <pre>
+   * Only for upcoming tasks: the title is drawn muted.
+   * </pre>
+   *
    * <code>bool paused = 9 [json_name = "paused"];</code>
    * @return The paused.
    */
@@ -353,6 +252,10 @@ public  final class ScheduleTaskItemView extends
     return paused_;
   }
   /**
+   * <pre>
+   * Only for upcoming tasks: the title is drawn muted.
+   * </pre>
+   *
    * <code>bool paused = 9 [json_name = "paused"];</code>
    * @param value The paused to set.
    */
@@ -361,37 +264,15 @@ public  final class ScheduleTaskItemView extends
     paused_ = value;
   }
   /**
+   * <pre>
+   * Only for upcoming tasks: the title is drawn muted.
+   * </pre>
+   *
    * <code>bool paused = 9 [json_name = "paused"];</code>
    */
   private void clearPaused() {
 
     paused_ = false;
-  }
-
-  public static final int MACHINE_OFFLINE_FIELD_NUMBER = 10;
-  private boolean machineOffline_;
-  /**
-   * <code>bool machine_offline = 10 [json_name = "machineOffline"];</code>
-   * @return The machineOffline.
-   */
-  @java.lang.Override
-  public boolean getMachineOffline() {
-    return machineOffline_;
-  }
-  /**
-   * <code>bool machine_offline = 10 [json_name = "machineOffline"];</code>
-   * @param value The machineOffline to set.
-   */
-  private void setMachineOffline(boolean value) {
-    
-    machineOffline_ = value;
-  }
-  /**
-   * <code>bool machine_offline = 10 [json_name = "machineOffline"];</code>
-   */
-  private void clearMachineOffline() {
-
-    machineOffline_ = false;
   }
 
   public static final int SELECTED_FIELD_NUMBER = 11;
@@ -423,6 +304,10 @@ public  final class ScheduleTaskItemView extends
   public static final int TIME_TEXT_FIELD_NUMBER = 12;
   private io.github.lewin671.remoteagent.core.proto.Text timeText_;
   /**
+   * <pre>
+   * When it stopped, started, reported or ended; for upcoming tasks, when it runs next.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text time_text = 12 [json_name = "timeText"];</code>
    */
   @java.lang.Override
@@ -430,6 +315,10 @@ public  final class ScheduleTaskItemView extends
     return ((bitField0_ & 0x00000001) != 0);
   }
   /**
+   * <pre>
+   * When it stopped, started, reported or ended; for upcoming tasks, when it runs next.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text time_text = 12 [json_name = "timeText"];</code>
    */
   @java.lang.Override
@@ -437,6 +326,10 @@ public  final class ScheduleTaskItemView extends
     return timeText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : timeText_;
   }
   /**
+   * <pre>
+   * When it stopped, started, reported or ended; for upcoming tasks, when it runs next.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text time_text = 12 [json_name = "timeText"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
@@ -446,6 +339,10 @@ public  final class ScheduleTaskItemView extends
     bitField0_ |= 0x00000001;
   }
   /**
+   * <pre>
+   * When it stopped, started, reported or ended; for upcoming tasks, when it runs next.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text time_text = 12 [json_name = "timeText"];</code>
    */
   @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
@@ -461,6 +358,10 @@ public  final class ScheduleTaskItemView extends
     bitField0_ |= 0x00000001;
   }
   /**
+   * <pre>
+   * When it stopped, started, reported or ended; for upcoming tasks, when it runs next.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text time_text = 12 [json_name = "timeText"];</code>
    */
   private void clearTimeText() {
@@ -468,100 +369,72 @@ public  final class ScheduleTaskItemView extends
     bitField0_ = (bitField0_ & ~0x00000001);
   }
 
-  public static final int ATTENTION_LEAD_FIELD_NUMBER = 13;
-  private io.github.lewin671.remoteagent.core.proto.Text attentionLead_;
+  public static final int LEAD_FIELD_NUMBER = 28;
+  private io.github.lewin671.remoteagent.core.proto.Text lead_;
   /**
-   * <code>.remoteagent.core.v1.Text attention_lead = 13 [json_name = "attentionLead"];</code>
+   * <pre>
+   * How the last run went wrong, shown before preview and a separator dot. Empty when it did not.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text lead = 28 [json_name = "lead"];</code>
    */
   @java.lang.Override
-  public boolean hasAttentionLead() {
+  public boolean hasLead() {
     return ((bitField0_ & 0x00000002) != 0);
   }
   /**
-   * <code>.remoteagent.core.v1.Text attention_lead = 13 [json_name = "attentionLead"];</code>
+   * <pre>
+   * How the last run went wrong, shown before preview and a separator dot. Empty when it did not.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text lead = 28 [json_name = "lead"];</code>
    */
   @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getAttentionLead() {
-    return attentionLead_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : attentionLead_;
+  public io.github.lewin671.remoteagent.core.proto.Text getLead() {
+    return lead_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : lead_;
   }
   /**
-   * <code>.remoteagent.core.v1.Text attention_lead = 13 [json_name = "attentionLead"];</code>
+   * <pre>
+   * How the last run went wrong, shown before preview and a separator dot. Empty when it did not.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text lead = 28 [json_name = "lead"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setAttentionLead(io.github.lewin671.remoteagent.core.proto.Text value) {
+  private void setLead(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
-    attentionLead_ = value;
+    lead_ = value;
     bitField0_ |= 0x00000002;
   }
   /**
-   * <code>.remoteagent.core.v1.Text attention_lead = 13 [json_name = "attentionLead"];</code>
+   * <pre>
+   * How the last run went wrong, shown before preview and a separator dot. Empty when it did not.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text lead = 28 [json_name = "lead"];</code>
    */
   @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeAttentionLead(io.github.lewin671.remoteagent.core.proto.Text value) {
+  private void mergeLead(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
-    if (attentionLead_ != null &&
-        attentionLead_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      attentionLead_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(attentionLead_).mergeFrom(value).buildPartial();
+    if (lead_ != null &&
+        lead_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      lead_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(lead_).mergeFrom(value).buildPartial();
     } else {
-      attentionLead_ = value;
+      lead_ = value;
     }
     bitField0_ |= 0x00000002;
   }
   /**
-   * <code>.remoteagent.core.v1.Text attention_lead = 13 [json_name = "attentionLead"];</code>
+   * <pre>
+   * How the last run went wrong, shown before preview and a separator dot. Empty when it did not.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text lead = 28 [json_name = "lead"];</code>
    */
-  private void clearAttentionLead() {
-    attentionLead_ = null;
+  private void clearLead() {
+    lead_ = null;
     bitField0_ = (bitField0_ & ~0x00000002);
-  }
-
-  public static final int ATTENTION_REASON_FIELD_NUMBER = 14;
-  private io.github.lewin671.remoteagent.core.proto.Text attentionReason_;
-  /**
-   * <code>.remoteagent.core.v1.Text attention_reason = 14 [json_name = "attentionReason"];</code>
-   */
-  @java.lang.Override
-  public boolean hasAttentionReason() {
-    return ((bitField0_ & 0x00000004) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text attention_reason = 14 [json_name = "attentionReason"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getAttentionReason() {
-    return attentionReason_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : attentionReason_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text attention_reason = 14 [json_name = "attentionReason"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setAttentionReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    attentionReason_ = value;
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text attention_reason = 14 [json_name = "attentionReason"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeAttentionReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (attentionReason_ != null &&
-        attentionReason_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      attentionReason_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(attentionReason_).mergeFrom(value).buildPartial();
-    } else {
-      attentionReason_ = value;
-    }
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text attention_reason = 14 [json_name = "attentionReason"];</code>
-   */
-  private void clearAttentionReason() {
-    attentionReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
   public static final int PREVIEW_FIELD_NUMBER = 15;
@@ -571,7 +444,7 @@ public  final class ScheduleTaskItemView extends
    */
   @java.lang.Override
   public boolean hasPreview() {
-    return ((bitField0_ & 0x00000008) != 0);
+    return ((bitField0_ & 0x00000004) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text preview = 15 [json_name = "preview"];</code>
@@ -587,7 +460,7 @@ public  final class ScheduleTaskItemView extends
   private void setPreview(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     preview_ = value;
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text preview = 15 [json_name = "preview"];</code>
@@ -602,40 +475,14 @@ public  final class ScheduleTaskItemView extends
     } else {
       preview_ = value;
     }
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text preview = 15 [json_name = "preview"];</code>
    */
   private void clearPreview() {
     preview_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
-  }
-
-  public static final int PREVIEW_IS_PLACEHOLDER_FIELD_NUMBER = 16;
-  private boolean previewIsPlaceholder_;
-  /**
-   * <code>bool preview_is_placeholder = 16 [json_name = "previewIsPlaceholder"];</code>
-   * @return The previewIsPlaceholder.
-   */
-  @java.lang.Override
-  public boolean getPreviewIsPlaceholder() {
-    return previewIsPlaceholder_;
-  }
-  /**
-   * <code>bool preview_is_placeholder = 16 [json_name = "previewIsPlaceholder"];</code>
-   * @param value The previewIsPlaceholder to set.
-   */
-  private void setPreviewIsPlaceholder(boolean value) {
-    
-    previewIsPlaceholder_ = value;
-  }
-  /**
-   * <code>bool preview_is_placeholder = 16 [json_name = "previewIsPlaceholder"];</code>
-   */
-  private void clearPreviewIsPlaceholder() {
-
-    previewIsPlaceholder_ = false;
+    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
   public static final int METADATA_FIELD_NUMBER = 17;
@@ -645,7 +492,7 @@ public  final class ScheduleTaskItemView extends
    */
   @java.lang.Override
   public boolean hasMetadata() {
-    return ((bitField0_ & 0x00000010) != 0);
+    return ((bitField0_ & 0x00000008) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text metadata = 17 [json_name = "metadata"];</code>
@@ -661,7 +508,7 @@ public  final class ScheduleTaskItemView extends
   private void setMetadata(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     metadata_ = value;
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.Text metadata = 17 [json_name = "metadata"];</code>
@@ -676,136 +523,14 @@ public  final class ScheduleTaskItemView extends
     } else {
       metadata_ = value;
     }
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.Text metadata = 17 [json_name = "metadata"];</code>
    */
   private void clearMetadata() {
     metadata_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
-  }
-
-  public static final int TIMING_TEXT_FIELD_NUMBER = 18;
-  private io.github.lewin671.remoteagent.core.proto.Text timingText_;
-  /**
-   * <code>.remoteagent.core.v1.Text timing_text = 18 [json_name = "timingText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasTimingText() {
-    return ((bitField0_ & 0x00000020) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text timing_text = 18 [json_name = "timingText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getTimingText() {
-    return timingText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : timingText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text timing_text = 18 [json_name = "timingText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setTimingText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    timingText_ = value;
-    bitField0_ |= 0x00000020;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text timing_text = 18 [json_name = "timingText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeTimingText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (timingText_ != null &&
-        timingText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      timingText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(timingText_).mergeFrom(value).buildPartial();
-    } else {
-      timingText_ = value;
-    }
-    bitField0_ |= 0x00000020;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text timing_text = 18 [json_name = "timingText"];</code>
-   */
-  private void clearTimingText() {
-    timingText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000020);
-  }
-
-  public static final int NEXT_RUN_TEXT_FIELD_NUMBER = 19;
-  private io.github.lewin671.remoteagent.core.proto.Text nextRunText_;
-  /**
-   * <code>.remoteagent.core.v1.Text next_run_text = 19 [json_name = "nextRunText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasNextRunText() {
-    return ((bitField0_ & 0x00000040) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text next_run_text = 19 [json_name = "nextRunText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getNextRunText() {
-    return nextRunText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : nextRunText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text next_run_text = 19 [json_name = "nextRunText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setNextRunText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    nextRunText_ = value;
-    bitField0_ |= 0x00000040;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text next_run_text = 19 [json_name = "nextRunText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeNextRunText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (nextRunText_ != null &&
-        nextRunText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      nextRunText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(nextRunText_).mergeFrom(value).buildPartial();
-    } else {
-      nextRunText_ = value;
-    }
-    bitField0_ |= 0x00000040;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text next_run_text = 19 [json_name = "nextRunText"];</code>
-   */
-  private void clearNextRunText() {
-    nextRunText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000040);
-  }
-
-  public static final int READ_ONLY_FIELD_NUMBER = 24;
-  private boolean readOnly_;
-  /**
-   * <code>bool read_only = 24 [json_name = "readOnly"];</code>
-   * @return The readOnly.
-   */
-  @java.lang.Override
-  public boolean getReadOnly() {
-    return readOnly_;
-  }
-  /**
-   * <code>bool read_only = 24 [json_name = "readOnly"];</code>
-   * @param value The readOnly to set.
-   */
-  private void setReadOnly(boolean value) {
-    
-    readOnly_ = value;
-  }
-  /**
-   * <code>bool read_only = 24 [json_name = "readOnly"];</code>
-   */
-  private void clearReadOnly() {
-
-    readOnly_ = false;
+    bitField0_ = (bitField0_ & ~0x00000008);
   }
 
   public static final int ACTIONS_FIELD_NUMBER = 26;
@@ -815,7 +540,7 @@ public  final class ScheduleTaskItemView extends
    */
   @java.lang.Override
   public boolean hasActions() {
-    return ((bitField0_ & 0x00000080) != 0);
+    return ((bitField0_ & 0x00000010) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.ScheduleTaskActionsView actions = 26 [json_name = "actions"];</code>
@@ -831,7 +556,7 @@ public  final class ScheduleTaskItemView extends
   private void setActions(io.github.lewin671.remoteagent.core.proto.ScheduleTaskActionsView value) {
     value.getClass();  // minimal bytecode null check
     actions_ = value;
-    bitField0_ |= 0x00000080;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.ScheduleTaskActionsView actions = 26 [json_name = "actions"];</code>
@@ -846,14 +571,14 @@ public  final class ScheduleTaskItemView extends
     } else {
       actions_ = value;
     }
-    bitField0_ |= 0x00000080;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.ScheduleTaskActionsView actions = 26 [json_name = "actions"];</code>
    */
   private void clearActions() {
     actions_ = null;
-    bitField0_ = (bitField0_ & ~0x00000080);
+    bitField0_ = (bitField0_ & ~0x00000010);
   }
 
   public static final int MENU_SUBTITLE_FIELD_NUMBER = 27;
@@ -863,7 +588,7 @@ public  final class ScheduleTaskItemView extends
    */
   @java.lang.Override
   public boolean hasMenuSubtitle() {
-    return ((bitField0_ & 0x00000100) != 0);
+    return ((bitField0_ & 0x00000020) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text menu_subtitle = 27 [json_name = "menuSubtitle"];</code>
@@ -879,7 +604,7 @@ public  final class ScheduleTaskItemView extends
   private void setMenuSubtitle(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     menuSubtitle_ = value;
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.Text menu_subtitle = 27 [json_name = "menuSubtitle"];</code>
@@ -894,14 +619,120 @@ public  final class ScheduleTaskItemView extends
     } else {
       menuSubtitle_ = value;
     }
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.Text menu_subtitle = 27 [json_name = "menuSubtitle"];</code>
    */
   private void clearMenuSubtitle() {
     menuSubtitle_ = null;
-    bitField0_ = (bitField0_ & ~0x00000100);
+    bitField0_ = (bitField0_ & ~0x00000020);
+  }
+
+  public static final int ACTIVE_RUN_FIELD_NUMBER = 29;
+  private io.github.lewin671.remoteagent.core.proto.ScheduleActiveRunView activeRun_;
+  /**
+   * <pre>
+   * The run a running row opens. Only set in the running group.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.ScheduleActiveRunView active_run = 29 [json_name = "activeRun"];</code>
+   */
+  @java.lang.Override
+  public boolean hasActiveRun() {
+    return ((bitField0_ & 0x00000040) != 0);
+  }
+  /**
+   * <pre>
+   * The run a running row opens. Only set in the running group.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.ScheduleActiveRunView active_run = 29 [json_name = "activeRun"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.ScheduleActiveRunView getActiveRun() {
+    return activeRun_ == null ? io.github.lewin671.remoteagent.core.proto.ScheduleActiveRunView.getDefaultInstance() : activeRun_;
+  }
+  /**
+   * <pre>
+   * The run a running row opens. Only set in the running group.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.ScheduleActiveRunView active_run = 29 [json_name = "activeRun"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setActiveRun(io.github.lewin671.remoteagent.core.proto.ScheduleActiveRunView value) {
+    value.getClass();  // minimal bytecode null check
+    activeRun_ = value;
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <pre>
+   * The run a running row opens. Only set in the running group.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.ScheduleActiveRunView active_run = 29 [json_name = "activeRun"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeActiveRun(io.github.lewin671.remoteagent.core.proto.ScheduleActiveRunView value) {
+    value.getClass();  // minimal bytecode null check
+    if (activeRun_ != null &&
+        activeRun_ != io.github.lewin671.remoteagent.core.proto.ScheduleActiveRunView.getDefaultInstance()) {
+      activeRun_ =
+        io.github.lewin671.remoteagent.core.proto.ScheduleActiveRunView.newBuilder(activeRun_).mergeFrom(value).buildPartial();
+    } else {
+      activeRun_ = value;
+    }
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <pre>
+   * The run a running row opens. Only set in the running group.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.ScheduleActiveRunView active_run = 29 [json_name = "activeRun"];</code>
+   */
+  private void clearActiveRun() {
+    activeRun_ = null;
+    bitField0_ = (bitField0_ & ~0x00000040);
+  }
+
+  public static final int REPEATS_FIELD_NUMBER = 30;
+  private boolean repeats_;
+  /**
+   * <pre>
+   * Runs on a schedule rather than once: a repeat icon follows the title.
+   * </pre>
+   *
+   * <code>bool repeats = 30 [json_name = "repeats"];</code>
+   * @return The repeats.
+   */
+  @java.lang.Override
+  public boolean getRepeats() {
+    return repeats_;
+  }
+  /**
+   * <pre>
+   * Runs on a schedule rather than once: a repeat icon follows the title.
+   * </pre>
+   *
+   * <code>bool repeats = 30 [json_name = "repeats"];</code>
+   * @param value The repeats to set.
+   */
+  private void setRepeats(boolean value) {
+    
+    repeats_ = value;
+  }
+  /**
+   * <pre>
+   * Runs on a schedule rather than once: a repeat icon follows the title.
+   * </pre>
+   *
+   * <code>bool repeats = 30 [json_name = "repeats"];</code>
+   */
+  private void clearRepeats() {
+
+    repeats_ = false;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView parseFrom(
@@ -988,6 +819,11 @@ public  final class ScheduleTaskItemView extends
   }
 
   /**
+   * <pre>
+   * One row of the list. Every group fills the same fields; the group decides
+   * the mark in the leading column and how heavy the text is.
+   * </pre>
+   *
    * Protobuf type {@code remoteagent.core.v1.ScheduleTaskItemView}
    */
   public static final class Builder extends
@@ -1195,98 +1031,6 @@ public  final class ScheduleTaskItemView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.ScheduleTaskStatus status = 5 [json_name = "status"];</code>
-     * @return The enum numeric value on the wire for status.
-     */
-    @java.lang.Override
-    public int getStatusValue() {
-      return instance.getStatusValue();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTaskStatus status = 5 [json_name = "status"];</code>
-     * @param value The status to set.
-     * @return This builder for chaining.
-     */
-    public Builder setStatusValue(int value) {
-      copyOnWrite();
-      instance.setStatusValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTaskStatus status = 5 [json_name = "status"];</code>
-     * @return The status.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.ScheduleTaskStatus getStatus() {
-      return instance.getStatus();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTaskStatus status = 5 [json_name = "status"];</code>
-     * @param value The enum numeric value on the wire for status to set.
-     * @return This builder for chaining.
-     */
-    public Builder setStatus(io.github.lewin671.remoteagent.core.proto.ScheduleTaskStatus value) {
-      copyOnWrite();
-      instance.setStatus(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTaskStatus status = 5 [json_name = "status"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearStatus() {
-      copyOnWrite();
-      instance.clearStatus();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTone tone = 6 [json_name = "tone"];</code>
-     * @return The enum numeric value on the wire for tone.
-     */
-    @java.lang.Override
-    public int getToneValue() {
-      return instance.getToneValue();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTone tone = 6 [json_name = "tone"];</code>
-     * @param value The tone to set.
-     * @return This builder for chaining.
-     */
-    public Builder setToneValue(int value) {
-      copyOnWrite();
-      instance.setToneValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTone tone = 6 [json_name = "tone"];</code>
-     * @return The tone.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.ScheduleTone getTone() {
-      return instance.getTone();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTone tone = 6 [json_name = "tone"];</code>
-     * @param value The enum numeric value on the wire for tone to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTone(io.github.lewin671.remoteagent.core.proto.ScheduleTone value) {
-      copyOnWrite();
-      instance.setTone(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTone tone = 6 [json_name = "tone"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTone() {
-      copyOnWrite();
-      instance.clearTone();
-      return this;
-    }
-
-    /**
      * <code>bool has_unread = 7 [json_name = "hasUnread"];</code>
      * @return The hasUnread.
      */
@@ -1315,34 +1059,10 @@ public  final class ScheduleTaskItemView extends
     }
 
     /**
-     * <code>bool in_progress = 8 [json_name = "inProgress"];</code>
-     * @return The inProgress.
-     */
-    @java.lang.Override
-    public boolean getInProgress() {
-      return instance.getInProgress();
-    }
-    /**
-     * <code>bool in_progress = 8 [json_name = "inProgress"];</code>
-     * @param value The inProgress to set.
-     * @return This builder for chaining.
-     */
-    public Builder setInProgress(boolean value) {
-      copyOnWrite();
-      instance.setInProgress(value);
-      return this;
-    }
-    /**
-     * <code>bool in_progress = 8 [json_name = "inProgress"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearInProgress() {
-      copyOnWrite();
-      instance.clearInProgress();
-      return this;
-    }
-
-    /**
+     * <pre>
+     * Only for upcoming tasks: the title is drawn muted.
+     * </pre>
+     *
      * <code>bool paused = 9 [json_name = "paused"];</code>
      * @return The paused.
      */
@@ -1351,6 +1071,10 @@ public  final class ScheduleTaskItemView extends
       return instance.getPaused();
     }
     /**
+     * <pre>
+     * Only for upcoming tasks: the title is drawn muted.
+     * </pre>
+     *
      * <code>bool paused = 9 [json_name = "paused"];</code>
      * @param value The paused to set.
      * @return This builder for chaining.
@@ -1361,40 +1085,16 @@ public  final class ScheduleTaskItemView extends
       return this;
     }
     /**
+     * <pre>
+     * Only for upcoming tasks: the title is drawn muted.
+     * </pre>
+     *
      * <code>bool paused = 9 [json_name = "paused"];</code>
      * @return This builder for chaining.
      */
     public Builder clearPaused() {
       copyOnWrite();
       instance.clearPaused();
-      return this;
-    }
-
-    /**
-     * <code>bool machine_offline = 10 [json_name = "machineOffline"];</code>
-     * @return The machineOffline.
-     */
-    @java.lang.Override
-    public boolean getMachineOffline() {
-      return instance.getMachineOffline();
-    }
-    /**
-     * <code>bool machine_offline = 10 [json_name = "machineOffline"];</code>
-     * @param value The machineOffline to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMachineOffline(boolean value) {
-      copyOnWrite();
-      instance.setMachineOffline(value);
-      return this;
-    }
-    /**
-     * <code>bool machine_offline = 10 [json_name = "machineOffline"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearMachineOffline() {
-      copyOnWrite();
-      instance.clearMachineOffline();
       return this;
     }
 
@@ -1427,6 +1127,10 @@ public  final class ScheduleTaskItemView extends
     }
 
     /**
+     * <pre>
+     * When it stopped, started, reported or ended; for upcoming tasks, when it runs next.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text time_text = 12 [json_name = "timeText"];</code>
      */
     @java.lang.Override
@@ -1434,6 +1138,10 @@ public  final class ScheduleTaskItemView extends
       return instance.hasTimeText();
     }
     /**
+     * <pre>
+     * When it stopped, started, reported or ended; for upcoming tasks, when it runs next.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text time_text = 12 [json_name = "timeText"];</code>
      */
     @java.lang.Override
@@ -1441,6 +1149,10 @@ public  final class ScheduleTaskItemView extends
       return instance.getTimeText();
     }
     /**
+     * <pre>
+     * When it stopped, started, reported or ended; for upcoming tasks, when it runs next.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text time_text = 12 [json_name = "timeText"];</code>
      */
     public Builder setTimeText(io.github.lewin671.remoteagent.core.proto.Text value) {
@@ -1449,6 +1161,10 @@ public  final class ScheduleTaskItemView extends
       return this;
       }
     /**
+     * <pre>
+     * When it stopped, started, reported or ended; for upcoming tasks, when it runs next.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text time_text = 12 [json_name = "timeText"];</code>
      */
     public Builder setTimeText(
@@ -1458,6 +1174,10 @@ public  final class ScheduleTaskItemView extends
       return this;
     }
     /**
+     * <pre>
+     * When it stopped, started, reported or ended; for upcoming tasks, when it runs next.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text time_text = 12 [json_name = "timeText"];</code>
      */
     public Builder mergeTimeText(io.github.lewin671.remoteagent.core.proto.Text value) {
@@ -1466,6 +1186,10 @@ public  final class ScheduleTaskItemView extends
       return this;
     }
     /**
+     * <pre>
+     * When it stopped, started, reported or ended; for upcoming tasks, when it runs next.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text time_text = 12 [json_name = "timeText"];</code>
      */
     public Builder clearTimeText() {  copyOnWrite();
@@ -1474,96 +1198,73 @@ public  final class ScheduleTaskItemView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text attention_lead = 13 [json_name = "attentionLead"];</code>
+     * <pre>
+     * How the last run went wrong, shown before preview and a separator dot. Empty when it did not.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text lead = 28 [json_name = "lead"];</code>
      */
     @java.lang.Override
-    public boolean hasAttentionLead() {
-      return instance.hasAttentionLead();
+    public boolean hasLead() {
+      return instance.hasLead();
     }
     /**
-     * <code>.remoteagent.core.v1.Text attention_lead = 13 [json_name = "attentionLead"];</code>
+     * <pre>
+     * How the last run went wrong, shown before preview and a separator dot. Empty when it did not.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text lead = 28 [json_name = "lead"];</code>
      */
     @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getAttentionLead() {
-      return instance.getAttentionLead();
+    public io.github.lewin671.remoteagent.core.proto.Text getLead() {
+      return instance.getLead();
     }
     /**
-     * <code>.remoteagent.core.v1.Text attention_lead = 13 [json_name = "attentionLead"];</code>
+     * <pre>
+     * How the last run went wrong, shown before preview and a separator dot. Empty when it did not.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text lead = 28 [json_name = "lead"];</code>
      */
-    public Builder setAttentionLead(io.github.lewin671.remoteagent.core.proto.Text value) {
+    public Builder setLead(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
-      instance.setAttentionLead(value);
+      instance.setLead(value);
       return this;
       }
     /**
-     * <code>.remoteagent.core.v1.Text attention_lead = 13 [json_name = "attentionLead"];</code>
+     * <pre>
+     * How the last run went wrong, shown before preview and a separator dot. Empty when it did not.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text lead = 28 [json_name = "lead"];</code>
      */
-    public Builder setAttentionLead(
+    public Builder setLead(
         io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
       copyOnWrite();
-      instance.setAttentionLead(builderForValue.build());
+      instance.setLead(builderForValue.build());
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text attention_lead = 13 [json_name = "attentionLead"];</code>
+     * <pre>
+     * How the last run went wrong, shown before preview and a separator dot. Empty when it did not.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text lead = 28 [json_name = "lead"];</code>
      */
-    public Builder mergeAttentionLead(io.github.lewin671.remoteagent.core.proto.Text value) {
+    public Builder mergeLead(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
-      instance.mergeAttentionLead(value);
+      instance.mergeLead(value);
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text attention_lead = 13 [json_name = "attentionLead"];</code>
+     * <pre>
+     * How the last run went wrong, shown before preview and a separator dot. Empty when it did not.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text lead = 28 [json_name = "lead"];</code>
      */
-    public Builder clearAttentionLead() {  copyOnWrite();
-      instance.clearAttentionLead();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text attention_reason = 14 [json_name = "attentionReason"];</code>
-     */
-    @java.lang.Override
-    public boolean hasAttentionReason() {
-      return instance.hasAttentionReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text attention_reason = 14 [json_name = "attentionReason"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getAttentionReason() {
-      return instance.getAttentionReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text attention_reason = 14 [json_name = "attentionReason"];</code>
-     */
-    public Builder setAttentionReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setAttentionReason(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text attention_reason = 14 [json_name = "attentionReason"];</code>
-     */
-    public Builder setAttentionReason(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setAttentionReason(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text attention_reason = 14 [json_name = "attentionReason"];</code>
-     */
-    public Builder mergeAttentionReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeAttentionReason(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text attention_reason = 14 [json_name = "attentionReason"];</code>
-     */
-    public Builder clearAttentionReason() {  copyOnWrite();
-      instance.clearAttentionReason();
+    public Builder clearLead() {  copyOnWrite();
+      instance.clearLead();
       return this;
     }
 
@@ -1615,34 +1316,6 @@ public  final class ScheduleTaskItemView extends
     }
 
     /**
-     * <code>bool preview_is_placeholder = 16 [json_name = "previewIsPlaceholder"];</code>
-     * @return The previewIsPlaceholder.
-     */
-    @java.lang.Override
-    public boolean getPreviewIsPlaceholder() {
-      return instance.getPreviewIsPlaceholder();
-    }
-    /**
-     * <code>bool preview_is_placeholder = 16 [json_name = "previewIsPlaceholder"];</code>
-     * @param value The previewIsPlaceholder to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPreviewIsPlaceholder(boolean value) {
-      copyOnWrite();
-      instance.setPreviewIsPlaceholder(value);
-      return this;
-    }
-    /**
-     * <code>bool preview_is_placeholder = 16 [json_name = "previewIsPlaceholder"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPreviewIsPlaceholder() {
-      copyOnWrite();
-      instance.clearPreviewIsPlaceholder();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text metadata = 17 [json_name = "metadata"];</code>
      */
     @java.lang.Override
@@ -1686,128 +1359,6 @@ public  final class ScheduleTaskItemView extends
      */
     public Builder clearMetadata() {  copyOnWrite();
       instance.clearMetadata();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text timing_text = 18 [json_name = "timingText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasTimingText() {
-      return instance.hasTimingText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text timing_text = 18 [json_name = "timingText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getTimingText() {
-      return instance.getTimingText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text timing_text = 18 [json_name = "timingText"];</code>
-     */
-    public Builder setTimingText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setTimingText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text timing_text = 18 [json_name = "timingText"];</code>
-     */
-    public Builder setTimingText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setTimingText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text timing_text = 18 [json_name = "timingText"];</code>
-     */
-    public Builder mergeTimingText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeTimingText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text timing_text = 18 [json_name = "timingText"];</code>
-     */
-    public Builder clearTimingText() {  copyOnWrite();
-      instance.clearTimingText();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text next_run_text = 19 [json_name = "nextRunText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasNextRunText() {
-      return instance.hasNextRunText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text next_run_text = 19 [json_name = "nextRunText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getNextRunText() {
-      return instance.getNextRunText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text next_run_text = 19 [json_name = "nextRunText"];</code>
-     */
-    public Builder setNextRunText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setNextRunText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text next_run_text = 19 [json_name = "nextRunText"];</code>
-     */
-    public Builder setNextRunText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setNextRunText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text next_run_text = 19 [json_name = "nextRunText"];</code>
-     */
-    public Builder mergeNextRunText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeNextRunText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text next_run_text = 19 [json_name = "nextRunText"];</code>
-     */
-    public Builder clearNextRunText() {  copyOnWrite();
-      instance.clearNextRunText();
-      return this;
-    }
-
-    /**
-     * <code>bool read_only = 24 [json_name = "readOnly"];</code>
-     * @return The readOnly.
-     */
-    @java.lang.Override
-    public boolean getReadOnly() {
-      return instance.getReadOnly();
-    }
-    /**
-     * <code>bool read_only = 24 [json_name = "readOnly"];</code>
-     * @param value The readOnly to set.
-     * @return This builder for chaining.
-     */
-    public Builder setReadOnly(boolean value) {
-      copyOnWrite();
-      instance.setReadOnly(value);
-      return this;
-    }
-    /**
-     * <code>bool read_only = 24 [json_name = "readOnly"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearReadOnly() {
-      copyOnWrite();
-      instance.clearReadOnly();
       return this;
     }
 
@@ -1905,6 +1456,117 @@ public  final class ScheduleTaskItemView extends
       return this;
     }
 
+    /**
+     * <pre>
+     * The run a running row opens. Only set in the running group.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.ScheduleActiveRunView active_run = 29 [json_name = "activeRun"];</code>
+     */
+    @java.lang.Override
+    public boolean hasActiveRun() {
+      return instance.hasActiveRun();
+    }
+    /**
+     * <pre>
+     * The run a running row opens. Only set in the running group.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.ScheduleActiveRunView active_run = 29 [json_name = "activeRun"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.ScheduleActiveRunView getActiveRun() {
+      return instance.getActiveRun();
+    }
+    /**
+     * <pre>
+     * The run a running row opens. Only set in the running group.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.ScheduleActiveRunView active_run = 29 [json_name = "activeRun"];</code>
+     */
+    public Builder setActiveRun(io.github.lewin671.remoteagent.core.proto.ScheduleActiveRunView value) {
+      copyOnWrite();
+      instance.setActiveRun(value);
+      return this;
+      }
+    /**
+     * <pre>
+     * The run a running row opens. Only set in the running group.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.ScheduleActiveRunView active_run = 29 [json_name = "activeRun"];</code>
+     */
+    public Builder setActiveRun(
+        io.github.lewin671.remoteagent.core.proto.ScheduleActiveRunView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setActiveRun(builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * The run a running row opens. Only set in the running group.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.ScheduleActiveRunView active_run = 29 [json_name = "activeRun"];</code>
+     */
+    public Builder mergeActiveRun(io.github.lewin671.remoteagent.core.proto.ScheduleActiveRunView value) {
+      copyOnWrite();
+      instance.mergeActiveRun(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * The run a running row opens. Only set in the running group.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.ScheduleActiveRunView active_run = 29 [json_name = "activeRun"];</code>
+     */
+    public Builder clearActiveRun() {  copyOnWrite();
+      instance.clearActiveRun();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * Runs on a schedule rather than once: a repeat icon follows the title.
+     * </pre>
+     *
+     * <code>bool repeats = 30 [json_name = "repeats"];</code>
+     * @return The repeats.
+     */
+    @java.lang.Override
+    public boolean getRepeats() {
+      return instance.getRepeats();
+    }
+    /**
+     * <pre>
+     * Runs on a schedule rather than once: a repeat icon follows the title.
+     * </pre>
+     *
+     * <code>bool repeats = 30 [json_name = "repeats"];</code>
+     * @param value The repeats to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRepeats(boolean value) {
+      copyOnWrite();
+      instance.setRepeats(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Runs on a schedule rather than once: a repeat icon follows the title.
+     * </pre>
+     *
+     * <code>bool repeats = 30 [json_name = "repeats"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRepeats() {
+      copyOnWrite();
+      instance.clearRepeats();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ScheduleTaskItemView)
   }
   @java.lang.Override
@@ -1926,31 +1588,23 @@ public  final class ScheduleTaskItemView extends
             "taskId_",
             "title_",
             "group_",
-            "status_",
-            "tone_",
             "hasUnread_",
-            "inProgress_",
             "paused_",
-            "machineOffline_",
             "selected_",
             "timeText_",
-            "attentionLead_",
-            "attentionReason_",
             "preview_",
-            "previewIsPlaceholder_",
             "metadata_",
-            "timingText_",
-            "nextRunText_",
-            "readOnly_",
             "actions_",
             "menuSubtitle_",
+            "lead_",
+            "activeRun_",
+            "repeats_",
           };
           java.lang.String info =
-              "\u0000\u0016\u0000\u0001\u0001\u001b\u0016\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u0208\u0004\f\u0005\f\u0006\f\u0007\u0007\b\u0007\t\u0007\n\u0007\u000b\u0007" +
-              "\f\u1009\u0000\r\u1009\u0001\u000e\u1009\u0002\u000f\u1009\u0003\u0010\u0007\u0011" +
-              "\u1009\u0004\u0012\u1009\u0005\u0013\u1009\u0006\u0018\u0007\u001a\u1009\u0007\u001b" +
-              "\u1009\b";
+              "\u0000\u000f\u0000\u0001\u0001\u001e\u000f\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0003\u0208\u0004\f\u0007\u0007\t\u0007\u000b\u0007\f\u1009\u0000\u000f\u1009\u0002" +
+              "\u0011\u1009\u0003\u001a\u1009\u0004\u001b\u1009\u0005\u001c\u1009\u0001\u001d\u1009" +
+              "\u0006\u001e\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

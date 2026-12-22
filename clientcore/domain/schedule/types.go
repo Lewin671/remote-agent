@@ -175,7 +175,9 @@ type InboxGroup uint8
 
 const (
 	InboxAttention InboxGroup = iota + 1
-	InboxRecent
+	InboxRunning
+	InboxFresh
+	InboxUpcoming
 	InboxEnded
 )
 

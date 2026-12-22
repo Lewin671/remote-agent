@@ -29,6 +29,12 @@ struct SchedulesScreen: View {
                 context.dispatch { $0.schedules.scheduleMarkUnread = .with { $0.machineID = item.machineID; $0.taskID = item.taskID; $0.value = true } }
             },
             onOpenTask: { item in
+                let run = item.activeRun
+                if run.canOpenSession {
+                    context.sessionStore.jumpToScheduledRun(run.sessionID, runID: run.runID, seq: run.firstSeq)
+                    nav.open(.session(id: run.sessionID))
+                    return
+                }
                 context.dispatch { $0.schedules.scheduleSelectTask = .with { $0.machineID = item.machineID; $0.taskID = item.taskID } }
                 nav.open(.schedule(machine: item.machineID, id: item.taskID))
             }
@@ -84,36 +90,16 @@ struct SchedulesContent<ConnectionView: View>: View {
                         Text(vm.emptyHint.rendered()).font(.body).foregroundStyle(DS.ink2)
                             .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, DS.Space.page).padding(.top, 8)
                     }
-                    ForEach(vm.attention, id: \.listRowID) { item in
-                        if sidebarCreate != nil {
-                            ScheduleSidebarRow(item: item, mark: .waiting, onMarkRead: { onMarkRead(item) }, onMarkUnread: {}, onOpen: { onOpenTask(item) })
-                        } else {
-                            ScheduleCard(item: item, attention: true, onMarkRead: { onMarkRead(item) }, onOpen: { onOpenTask(item) })
-                        }
-                    }
+                    // Stopped tasks, then what runs now: no title between or over them.
+                    rows(vm.attention + vm.running)
                     if !vm.fresh.isEmpty {
-                        if sidebarCreate == nil {
-                            ScheduleSectionTitle(L10n.scheduleNewResultsSchedules(),
-                                                 action: vm.canMarkAllRead ? L10n.scheduleMarkAllAsRead() : nil, onAction: onMarkAllRead)
-                        }
-                        ForEach(vm.fresh, id: \.listRowID) { item in
-                            if sidebarCreate != nil {
-                                ScheduleSidebarRow(item: item, mark: .unread, onMarkRead: { onMarkRead(item) }, onMarkUnread: {}, onOpen: { onOpenTask(item) })
-                            } else {
-                                ScheduleCard(item: item, attention: false, onMarkRead: { onMarkRead(item) }, onOpen: { onOpenTask(item) })
-                            }
-                        }
+                        ScheduleSectionTitle(L10n.scheduleNewResultsSchedules(),
+                                             action: vm.canMarkAllRead ? L10n.scheduleMarkAllAsRead() : nil, onAction: onMarkAllRead)
+                        rows(vm.fresh)
                     }
-                    if !vm.others.isEmpty {
-                        let othersTitle = vm.othersSectionTitle.rendered()
-                        if sidebarCreate == nil { ScheduleSectionTitle(othersTitle.isEmpty ? L10n.scheduleOtherTasks() : othersTitle) }
-                        ForEach(Array(vm.others.enumerated()), id: \.element.listRowID) { i, item in
-                            if sidebarCreate != nil {
-                                ScheduleSidebarRow(item: item, mark: nil, onMarkRead: {}, onMarkUnread: { onMarkUnread(item) }, onOpen: { onOpenTask(item) })
-                            } else {
-                                ScheduleListRow(item: item, last: i == vm.others.count - 1, onMarkUnread: { onMarkUnread(item) }, onOpen: { onOpenTask(item) })
-                            }
-                        }
+                    if !vm.upcoming.isEmpty {
+                        ScheduleSectionTitle(L10n.scheduleUpNext())
+                        rows(vm.upcoming)
                     }
                     if !vm.ended.isEmpty || vm.totalEnded > 0 {
                         let endedTitle = vm.endedLabel.rendered()
@@ -129,15 +115,7 @@ struct SchedulesContent<ConnectionView: View>: View {
                         }
                         .buttonStyle(PressStyle())
                         .accessibilityValue(vm.endedExpanded ? L10n.projectsIosExpanded() : L10n.sessionIosCollapsed())
-                        if vm.endedExpanded {
-                            ForEach(Array(vm.ended.enumerated()), id: \.element.listRowID) { i, item in
-                                if sidebarCreate != nil {
-                                    ScheduleSidebarRow(item: item, mark: nil, onMarkRead: {}, onMarkUnread: { onMarkUnread(item) }, onOpen: { onOpenTask(item) })
-                                } else {
-                                    ScheduleListRow(item: item, last: i == vm.ended.count - 1, onMarkUnread: { onMarkUnread(item) }, onOpen: { onOpenTask(item) })
-                                }
-                            }
-                        }
+                        if vm.endedExpanded { rows(vm.ended) }
                     }
                     Color.clear.frame(height: 24)
                 }
@@ -145,6 +123,15 @@ struct SchedulesContent<ConnectionView: View>: View {
             }
             .listStyle(.plain).scrollContentBackground(.hidden)
             .environment(\.defaultMinListRowHeight, 0).readableColumn()
+        }
+    }
+}
+
+private extension SchedulesContent {
+    func rows(_ items: [PBScheduleTaskItemView]) -> some View {
+        ForEach(Array(items.enumerated()), id: \.element.listRowID) { i, item in
+            ScheduleListRow(item: item, last: i == items.count - 1, onMarkRead: { onMarkRead(item) },
+                            onMarkUnread: { onMarkUnread(item) }, onOpen: { onOpenTask(item) })
         }
     }
 }
@@ -195,136 +182,66 @@ private struct MarkReadSwipe: View {
     var body: some View { Button(action: action) { Label(L10n.scheduleIosRead(), systemImage: "checkmark") }.tint(DS.blue) }
 }
 
-private struct ScheduleCard: View {
-    let item: PBScheduleTaskItemView
-    let attention: Bool
-    let onMarkRead: () -> Void
-    let onOpen: () -> Void
-    var body: some View {
-        let when = item.timeText.rendered()
-        Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    StatusMark(attention ? .waiting : .unread)
-                    Text(item.title).font(.body.weight(.semibold)).foregroundStyle(DS.ink).lineLimit(2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if !when.isEmpty { Text(when).font(.footnote).foregroundStyle(DS.ink2).fixedSize() }
-                }
-                if attention {
-                    let lead = item.attentionLead.rendered(), reason = item.attentionReason.rendered()
-                    if !lead.isEmpty {
-                        (Text(lead).foregroundStyle(DS.orangeInk).fontWeight(.semibold) + Text(reason).foregroundStyle(DS.ink2))
-                            .font(.subheadline).lineLimit(2)
-                    } else {
-                        Text(item.preview.rendered()).font(.subheadline).foregroundStyle(DS.ink2).lineLimit(2)
-                    }
-                    HStack {
-                        let meta = item.metadata.rendered()
-                        if !meta.isEmpty { Text(meta).font(.footnote).foregroundStyle(DS.ink2).lineLimit(1) }
-                        Spacer(minLength: 8)
-                        Text(L10n.scheduleIosTakeAction()).font(.subheadline.weight(.semibold)).foregroundStyle(DS.blue).fixedSize()
-                    }
-                } else {
-                    Text(item.preview.rendered()).font(.body).foregroundStyle(DS.ink).lineLimit(4)
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(item.metadata.rendered()).font(.footnote).foregroundStyle(DS.ink2).fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 8)
-                        Text(L10n.scheduleIosReadFullText()).font(.subheadline.weight(.semibold)).foregroundStyle(DS.blue).fixedSize()
-                    }
-                }
-            }
-            .padding(.horizontal, 20).padding(.vertical, 18)
-            .background(DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)).contentShape(Rectangle())
-        }
-        .buttonStyle(PressStyle())
-        .padding(.horizontal, DS.Space.l).padding(.bottom, 12)
-        .accessibilityElement(children: .combine)
-        .accessibilityHint(attention ? L10n.scheduleIosNeedsAttention() : L10n.homeIosNewResults())
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            if item.actions.canMarkRead { MarkReadSwipe(action: onMarkRead) }
-        }
-        .accessibilityActions {
-            if item.actions.canMarkRead { Button(L10n.scheduleMarkAsRead(), action: onMarkRead) }
-        }
-    }
-}
-
-/// A task in the wide sidebar: one row, as the web draws it: a dot (orange for what stopped, blue for a new result), the title, the time,
-/// and one line under it. No card.
-private struct ScheduleSidebarRow: View {
-    let item: PBScheduleTaskItemView
-    let mark: StatusKind?
-    let onMarkRead: () -> Void
-    let onMarkUnread: () -> Void
-    let onOpen: () -> Void
-
-    var body: some View {
-        let when = item.timeText.rendered()
-        let lead = item.attentionLead.rendered(), reason = item.attentionReason.rendered()
-        Button(action: onOpen) {
-            HStack(alignment: .top, spacing: 8) {
-                Group { if let mark { StatusMark(mark) } else { Color.clear } }.frame(width: 10, height: 20)
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(item.title).font(.body.weight(mark == nil ? .medium : .semibold))
-                            .foregroundStyle(item.paused || item.group == .ended ? DS.ink2 : DS.ink)
-                            .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                        if !when.isEmpty { Text(when).font(.footnote).foregroundStyle(DS.ink2).fixedSize() }
-                    }
-                    if mark == .waiting && !lead.isEmpty {
-                        (Text(lead).foregroundStyle(DS.orangeInk).fontWeight(.semibold) + Text(reason).foregroundStyle(DS.ink2))
-                            .font(.subheadline).lineLimit(1)
-                    } else {
-                        Text(item.preview.rendered()).font(.subheadline).foregroundStyle(DS.ink2).lineLimit(1)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-            }
-            .padding(.horizontal, DS.Space.l).padding(.vertical, 10)
-            .frame(minHeight: DS.minHit)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(RowPressStyle())
-        .accessibilityElement(children: .combine)
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            if item.actions.canMarkRead { MarkReadSwipe(action: onMarkRead) }
-            if item.actions.canMarkUnread { Button(action: onMarkUnread) { Text(L10n.scheduleIosUnread()) }.tint(DS.blue) }
-        }
-    }
-}
-
+/// A task as a row of the session list. The leading column says what it needs or does; a result is read in ink, three lines of it,
+/// and what runs next takes one line. One that ended is its title and when.
 struct ScheduleListRow: View {
     let item: PBScheduleTaskItemView
     let last: Bool
+    var onMarkRead: () -> Void = {}
     var onMarkUnread: () -> Void = {}
     var onOpen: () -> Void = {}
+    private let gutter = Gutter()
+
+    private var mark: (kind: StatusKind, spoken: String)? {
+        switch item.group {
+        case .attention: (.waiting, L10n.scheduleIosNeedsAttention())
+        case .running: (.running, L10n.scheduleRunning())
+        case .fresh: (.unread, L10n.homeIosNewResults())
+        default: nil
+        }
+    }
+
     var body: some View {
-        let when = item.timeText.rendered()
+        let attention = item.group == .attention, fresh = item.group == .fresh, ended = item.group == .ended
+        let lead = item.lead.rendered(), preview = item.preview.rendered(), meta = item.metadata.rendered()
         Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(item.title).font(.body.weight(.medium))
-                        .foregroundStyle(item.paused || item.group == .ended ? DS.ink2 : DS.ink)
-                        .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                    if !when.isEmpty { Text(when).font(.footnote).foregroundStyle(DS.ink2).fixedSize() }
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                if !ended {
+                    ZStack(alignment: .leading) {
+                        Text(" ").font(.headline).hidden()
+                        if let mark { StatusMark(mark.kind).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 } }
+                    }
+                    .frame(width: gutter.width, alignment: .leading)
                 }
-                Text(item.preview.rendered()).font(.subheadline).foregroundStyle(DS.ink2).lineLimit(2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                HStack(spacing: 5) {
-                    if item.inProgress { Spinner().frame(width: 10, height: 10) }
-                    Text(item.metadata.rendered()).font(.footnote).foregroundStyle(DS.ink2).fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: fresh ? 4 : 3) {
+                    TitleAndTime(title: item.title, time: item.timeText.rendered(), weight: ended ? .regular : attention || fresh ? .semibold : .medium,
+                                 color: item.paused ? DS.ink2 : DS.ink, repeats: item.repeats)
+                    if !lead.isEmpty || !preview.isEmpty {
+                        (Text(lead).fontWeight(attention ? .semibold : .medium).foregroundStyle(DS.ink)
+                            + Text(lead.isEmpty || preview.isEmpty ? preview : " · " + preview))
+                            .font(.subheadline).foregroundStyle(fresh ? DS.ink : DS.ink2)
+                            .lineSpacing(fresh ? 2 : 0)
+                            .lineLimit(fresh ? 3 : attention ? 2 : 1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    if !meta.isEmpty { Text(meta).font(.footnote).foregroundStyle(DS.ink2).lineLimit(1).padding(.top, 1) }
                 }
+                .padding(.top, ended ? 12 : 13).padding(.bottom, ended ? 12 : 14).padding(.trailing, DS.Space.page)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .bottom) { if !last { RowSeparator() } }
             }
-            .padding(.horizontal, DS.Space.page).padding(.vertical, 12)
-            .overlay(alignment: .bottom) { if !last { RowSeparator().padding(.leading, DS.Space.page) } }
+            .padding(.leading, DS.Space.page)
             .contentShape(Rectangle())
         }
         .buttonStyle(RowPressStyle())
         .accessibilityElement(children: .combine)
+        .accessibilityValue(mark?.spoken ?? "")
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            if item.actions.canMarkRead { MarkReadSwipe(action: onMarkRead) }
             if item.actions.canMarkUnread { Button(action: onMarkUnread) { Text(L10n.scheduleIosUnread()) }.tint(DS.blue) }
         }
         .accessibilityActions {
+            if item.actions.canMarkRead { Button(L10n.scheduleMarkAsRead(), action: onMarkRead) }
             if item.actions.canMarkUnread { Button(L10n.scheduleMarkAsUnread(), action: onMarkUnread) }
         }
     }

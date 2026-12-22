@@ -277,12 +277,11 @@ func buildSessionRow(item *lists.SessionItem, meta lists.RowMeta, cal lists.Cale
 	metaLine := text.JoinLiteral(" · ", metaParts...)
 
 	var secondLine *corev1.Text
-	if item.ShownStatus == lists.StatusRunning || item.ShownStatus == lists.StatusStarting {
+	switch item.ShownStatus {
+	case lists.StatusRunning, lists.StatusStarting, lists.StatusPopup:
 		secondLine = preview
-	} else if !text.IsEmpty(stText) {
+	default:
 		secondLine = text.JoinLiteral(" · ", stText, preview)
-	} else {
-		secondLine = preview
 	}
 
 	return &corev1.SessionRowView{

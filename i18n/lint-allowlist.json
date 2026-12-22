@@ -190,6 +190,11 @@
     "reason": "Native tool protocol/brand identifier, preserved verbatim."
   },
   {
+    "path": "ios/RemoteAgent/UI/Design/Rows.swift",
+    "literal": "repeat",
+    "reason": "SF Symbol identifier for a repeating scheduled task; never displayed as text."
+  },
+  {
     "path": "ios/RemoteAgent/UI/Session/ChatRowViews.swift",
     "literal": "xmark",
     "reason": "SF Symbol identifier selecting the tool-status icon; never displayed as text."
@@ -2346,8 +2351,18 @@
   },
   {
     "path": "web/src/views/Schedules.tsx",
-    "literal": " attention",
+    "literal": "sm",
     "reason": "Technical non-UI literal (CSS class, Banner variant, or RPC error/conflict code) matched by i18n scanner lookback."
+  },
+  {
+    "path": "web/src/views/Schedules.tsx",
+    "literal": "(null); const [menuOpen, setMenuOpen] = useState(false); const isSelected = item.selected || selected; const time = str(item.timeText), lead = str(item.lead), preview = str(item.preview), meta = str(item.metadata); const run = item.activeRun, look = ROW[item.group]; const canMark = !!item.actions?.canMarkRead || !!item.actions?.canMarkUnread; return (",
+    "reason": "Lexical JSX scanner false positive: TypeScript/JSX expression between angle brackets, not a rendered text node."
+  },
+  {
+    "path": "web/src/views/Schedules.tsx",
+    "literal": ")); const connected = vm.connection?.state === ConnState.CONNECTED; const headlineStr = connected ? str(vm.headline?.title) : \"\"; const subTitle = connected ? str(vm.headline?.sub) : \"\"; const unsupportedStr = str(vm.unsupportedNotice); const offlineStr = str(vm.offlineNotice); const emptyHintStr = str(vm.emptyHint); const endedLabelStr = str(vm.endedLabel); const now = [...vm.attention, ...vm.running]; const list = (",
+    "reason": "Lexical JSX scanner false positive: TypeScript/JSX expression between angle brackets, not a rendered text node."
   },
   {
     "path": "web/src/views/Schedules.tsx",
@@ -2362,11 +2377,6 @@
   {
     "path": "web/src/views/Schedules.tsx",
     "literal": "spin",
-    "reason": "Technical non-UI literal (CSS class, Banner variant, or RPC error/conflict code) matched by i18n scanner lookback."
-  },
-  {
-    "path": "web/src/views/Schedules.tsx",
-    "literal": "schedule-group attention-group",
     "reason": "Technical non-UI literal (CSS class, Banner variant, or RPC error/conflict code) matched by i18n scanner lookback."
   },
   {
@@ -2446,27 +2456,7 @@
   },
   {
     "path": "web/src/views/Schedules.tsx",
-    "literal": "(null); const [menuOpen, setMenuOpen] = useState(false); const attention = item.group === ScheduleDisplayGroup.ATTENTION || item.tone === ScheduleTone.BAD || item.tone === ScheduleTone.WARN; const fresh = item.hasUnread, isSelected = item.selected || selectedProp, card = layout === \"card\" && (attention || fresh); const dot = (attention || fresh) &&",
-    "reason": "Lexical JSX scanner false positive: TypeScript/JSX expression between angle brackets, not a rendered text node."
-  },
-  {
-    "path": "web/src/views/Schedules.tsx",
-    "literal": "; const leadText = renderText(item.attentionLead), reasonText = renderText(item.attentionReason), previewText = renderText(item.preview); const row1 =",
-    "reason": "Lexical JSX scanner false positive: TypeScript/JSX expression between angle brackets, not a rendered text node."
-  },
-  {
-    "path": "web/src/views/Schedules.tsx",
-    "literal": ": item.previewIsPlaceholder ?",
-    "reason": "Lexical JSX scanner false positive: TypeScript/JSX expression between angle brackets, not a rendered text node."
-  },
-  {
-    "path": "web/src/views/Schedules.tsx",
     "literal": "); const list = (",
-    "reason": "Lexical JSX scanner false positive: TypeScript/JSX expression between angle brackets, not a rendered text node."
-  },
-  {
-    "path": "web/src/views/Schedules.tsx",
-    "literal": "); const connected = vm.connection?.state === ConnState.CONNECTED; const title = (connected && renderText(vm.headline?.title)) || t(\"home.schedules_tab\"); const subTitle = connected ? renderText(vm.headline?.sub) : \"\"; if (sidebar) return",
     "reason": "Lexical JSX scanner false positive: TypeScript/JSX expression between angle brackets, not a rendered text node."
   },
   {

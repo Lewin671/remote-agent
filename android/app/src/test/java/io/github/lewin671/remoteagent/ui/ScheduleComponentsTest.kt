@@ -60,13 +60,13 @@ class ScheduleComponentsTest {
         assertTrue(clicked)
     }
 
-    @Test fun newResultRowAnnouncesUnreadAndOfflineState() {
+    @Test fun newResultRowAnnouncesUnread() {
         val item = ScheduleTaskItemView.newBuilder()
             .setMachineId("computer")
             .setTaskId("task")
             .setTitle("很长的任务名".repeat(30))
+            .setGroup(ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_FRESH)
             .setHasUnread(true)
-            .setMachineOffline(true)
             .setPreview(corePlainText("最近摘要".repeat(100)))
             .setMetadata(coreMsgText("schedule.the_computer_is_offline_connect_to_create_tasks"))
             .build()
@@ -493,33 +493,24 @@ class ScheduleComponentsTest {
         ui.onAllNodesWithContentDescription("120 件需要处理", substring = true).assertCountEquals(1)
     }
 
-    @Test fun firstRunningTaskShowsNoResultWithoutRepeatingRunningInItsPreview() {
-        val item = ScheduleTaskItemView.newBuilder()
-            .setMachineId("computer")
-            .setTaskId("first")
-            .setTitle("首次检查")
-            .setInProgress(true)
-            .setPreview(corePlainText("还没有结果"))
-            .setPreviewIsPlaceholder(true)
-            .build()
-        ui.setContent { RaTheme(ThemeMode.LIGHT) { TaskRow(item) {} } }
-        ui.onNodeWithText("还没有结果", useUnmergedTree = true).assertExists()
-        ui.onAllNodesWithText("正在运行", substring = true, useUnmergedTree = true).assertCountEquals(1)
-    }
-
-    @Test fun attentionReasonUsesMutedTextRatherThanTheOrangeStatusColor() {
+    @Test fun stoppedRowKeepsItsReasonOutOfTheStatusColor() {
         val item = ScheduleTaskItemView.newBuilder()
             .setMachineId("computer")
             .setTaskId("attention")
             .setGroup(ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_ATTENTION)
             .setTitle("每日总结")
-            .setPreview(corePlainText("已停下 · 权限需要确认"))
+            .setLead(corePlainText("已停下"))
+            .setPreview(corePlainText("权限需要确认"))
             .build()
         var muted = Color.Unspecified
-        ui.setContent { RaTheme(ThemeMode.LIGHT) { muted = pal.ink2; TaskRow(item) {} } }
+        var ink = Color.Unspecified
+        ui.setContent { RaTheme(ThemeMode.LIGHT) { muted = pal.ink2; ink = pal.ink; TaskRow(item) {} } }
+        ui.onNodeWithContentDescription("需要你处理").assertExists()
         val layouts = mutableListOf<TextLayoutResult>()
         ui.onNodeWithText("已停下 · 权限需要确认", useUnmergedTree = true)
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        assertEquals(muted, layouts.single().layoutInput.style.color)
+        val text = layouts.single().layoutInput
+        assertEquals(muted, text.style.color)
+        assertEquals(ink, text.text.spanStyles.single().item.color)
     }
 }

@@ -26,8 +26,9 @@ public enum PBScheduleDisplayGroup: SwiftProtobuf.Enum, Swift.CaseIterable {
   case unspecified // = 0
   case attention // = 1
   case fresh // = 2
-  case other // = 3
+  case upcoming // = 3
   case ended // = 4
+  case running // = 5
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -39,8 +40,9 @@ public enum PBScheduleDisplayGroup: SwiftProtobuf.Enum, Swift.CaseIterable {
     case 0: self = .unspecified
     case 1: self = .attention
     case 2: self = .fresh
-    case 3: self = .other
+    case 3: self = .upcoming
     case 4: self = .ended
+    case 5: self = .running
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -50,8 +52,9 @@ public enum PBScheduleDisplayGroup: SwiftProtobuf.Enum, Swift.CaseIterable {
     case .unspecified: return 0
     case .attention: return 1
     case .fresh: return 2
-    case .other: return 3
+    case .upcoming: return 3
     case .ended: return 4
+    case .running: return 5
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -61,8 +64,9 @@ public enum PBScheduleDisplayGroup: SwiftProtobuf.Enum, Swift.CaseIterable {
     .unspecified,
     .attention,
     .fresh,
-    .other,
+    .upcoming,
     .ended,
+    .running,
   ]
 
 }
@@ -1056,6 +1060,8 @@ public struct PBScheduleMachineErrorView: Sendable {
   fileprivate var _error: PBCoreText? = nil
 }
 
+/// One row of the list. Every group fills the same fields; the group decides
+/// the mark in the leading column and how heavy the text is.
 public struct PBScheduleTaskItemView: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1081,34 +1087,15 @@ public struct PBScheduleTaskItemView: @unchecked Sendable {
     set {_uniqueStorage()._group = newValue}
   }
 
-  public var status: PBScheduleTaskStatus {
-    get {return _storage._status}
-    set {_uniqueStorage()._status = newValue}
-  }
-
-  public var tone: PBScheduleTone {
-    get {return _storage._tone}
-    set {_uniqueStorage()._tone = newValue}
-  }
-
   public var hasUnread_p: Bool {
     get {return _storage._hasUnread_p}
     set {_uniqueStorage()._hasUnread_p = newValue}
   }
 
-  public var inProgress: Bool {
-    get {return _storage._inProgress}
-    set {_uniqueStorage()._inProgress = newValue}
-  }
-
+  /// Only for upcoming tasks: the title is drawn muted.
   public var paused: Bool {
     get {return _storage._paused}
     set {_uniqueStorage()._paused = newValue}
-  }
-
-  public var machineOffline: Bool {
-    get {return _storage._machineOffline}
-    set {_uniqueStorage()._machineOffline = newValue}
   }
 
   public var selected: Bool {
@@ -1116,6 +1103,7 @@ public struct PBScheduleTaskItemView: @unchecked Sendable {
     set {_uniqueStorage()._selected = newValue}
   }
 
+  /// When it stopped, started, reported or ended; for upcoming tasks, when it runs next.
   public var timeText: PBCoreText {
     get {return _storage._timeText ?? PBCoreText()}
     set {_uniqueStorage()._timeText = newValue}
@@ -1125,23 +1113,15 @@ public struct PBScheduleTaskItemView: @unchecked Sendable {
   /// Clears the value of `timeText`. Subsequent reads from it will return its default value.
   public mutating func clearTimeText() {_uniqueStorage()._timeText = nil}
 
-  public var attentionLead: PBCoreText {
-    get {return _storage._attentionLead ?? PBCoreText()}
-    set {_uniqueStorage()._attentionLead = newValue}
+  /// How the last run went wrong, shown before preview and a separator dot. Empty when it did not.
+  public var lead: PBCoreText {
+    get {return _storage._lead ?? PBCoreText()}
+    set {_uniqueStorage()._lead = newValue}
   }
-  /// Returns true if `attentionLead` has been explicitly set.
-  public var hasAttentionLead: Bool {return _storage._attentionLead != nil}
-  /// Clears the value of `attentionLead`. Subsequent reads from it will return its default value.
-  public mutating func clearAttentionLead() {_uniqueStorage()._attentionLead = nil}
-
-  public var attentionReason: PBCoreText {
-    get {return _storage._attentionReason ?? PBCoreText()}
-    set {_uniqueStorage()._attentionReason = newValue}
-  }
-  /// Returns true if `attentionReason` has been explicitly set.
-  public var hasAttentionReason: Bool {return _storage._attentionReason != nil}
-  /// Clears the value of `attentionReason`. Subsequent reads from it will return its default value.
-  public mutating func clearAttentionReason() {_uniqueStorage()._attentionReason = nil}
+  /// Returns true if `lead` has been explicitly set.
+  public var hasLead: Bool {return _storage._lead != nil}
+  /// Clears the value of `lead`. Subsequent reads from it will return its default value.
+  public mutating func clearLead() {_uniqueStorage()._lead = nil}
 
   public var preview: PBCoreText {
     get {return _storage._preview ?? PBCoreText()}
@@ -1152,11 +1132,6 @@ public struct PBScheduleTaskItemView: @unchecked Sendable {
   /// Clears the value of `preview`. Subsequent reads from it will return its default value.
   public mutating func clearPreview() {_uniqueStorage()._preview = nil}
 
-  public var previewIsPlaceholder: Bool {
-    get {return _storage._previewIsPlaceholder}
-    set {_uniqueStorage()._previewIsPlaceholder = newValue}
-  }
-
   public var metadata: PBCoreText {
     get {return _storage._metadata ?? PBCoreText()}
     set {_uniqueStorage()._metadata = newValue}
@@ -1165,29 +1140,6 @@ public struct PBScheduleTaskItemView: @unchecked Sendable {
   public var hasMetadata: Bool {return _storage._metadata != nil}
   /// Clears the value of `metadata`. Subsequent reads from it will return its default value.
   public mutating func clearMetadata() {_uniqueStorage()._metadata = nil}
-
-  public var timingText: PBCoreText {
-    get {return _storage._timingText ?? PBCoreText()}
-    set {_uniqueStorage()._timingText = newValue}
-  }
-  /// Returns true if `timingText` has been explicitly set.
-  public var hasTimingText: Bool {return _storage._timingText != nil}
-  /// Clears the value of `timingText`. Subsequent reads from it will return its default value.
-  public mutating func clearTimingText() {_uniqueStorage()._timingText = nil}
-
-  public var nextRunText: PBCoreText {
-    get {return _storage._nextRunText ?? PBCoreText()}
-    set {_uniqueStorage()._nextRunText = newValue}
-  }
-  /// Returns true if `nextRunText` has been explicitly set.
-  public var hasNextRunText: Bool {return _storage._nextRunText != nil}
-  /// Clears the value of `nextRunText`. Subsequent reads from it will return its default value.
-  public mutating func clearNextRunText() {_uniqueStorage()._nextRunText = nil}
-
-  public var readOnly: Bool {
-    get {return _storage._readOnly}
-    set {_uniqueStorage()._readOnly = newValue}
-  }
 
   public var actions: PBScheduleTaskActionsView {
     get {return _storage._actions ?? PBScheduleTaskActionsView()}
@@ -1206,6 +1158,22 @@ public struct PBScheduleTaskItemView: @unchecked Sendable {
   public var hasMenuSubtitle: Bool {return _storage._menuSubtitle != nil}
   /// Clears the value of `menuSubtitle`. Subsequent reads from it will return its default value.
   public mutating func clearMenuSubtitle() {_uniqueStorage()._menuSubtitle = nil}
+
+  /// The run a running row opens. Only set in the running group.
+  public var activeRun: PBScheduleActiveRunView {
+    get {return _storage._activeRun ?? PBScheduleActiveRunView()}
+    set {_uniqueStorage()._activeRun = newValue}
+  }
+  /// Returns true if `activeRun` has been explicitly set.
+  public var hasActiveRun: Bool {return _storage._activeRun != nil}
+  /// Clears the value of `activeRun`. Subsequent reads from it will return its default value.
+  public mutating func clearActiveRun() {_uniqueStorage()._activeRun = nil}
+
+  /// Runs on a schedule rather than once: a repeat icon follows the title.
+  public var repeats: Bool {
+    get {return _storage._repeats}
+    set {_uniqueStorage()._repeats = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1309,9 +1277,10 @@ public struct PBSchedulesViewModel: @unchecked Sendable {
     set {_uniqueStorage()._fresh = newValue}
   }
 
-  public var others: [PBScheduleTaskItemView] {
-    get {return _storage._others}
-    set {_uniqueStorage()._others = newValue}
+  /// By next run time; paused tasks last.
+  public var upcoming: [PBScheduleTaskItemView] {
+    get {return _storage._upcoming}
+    set {_uniqueStorage()._upcoming = newValue}
   }
 
   public var ended: [PBScheduleTaskItemView] {
@@ -1338,15 +1307,6 @@ public struct PBSchedulesViewModel: @unchecked Sendable {
   /// Clears the value of `endedLabel`. Subsequent reads from it will return its default value.
   public mutating func clearEndedLabel() {_uniqueStorage()._endedLabel = nil}
 
-  public var othersSectionTitle: PBCoreText {
-    get {return _storage._othersSectionTitle ?? PBCoreText()}
-    set {_uniqueStorage()._othersSectionTitle = newValue}
-  }
-  /// Returns true if `othersSectionTitle` has been explicitly set.
-  public var hasOthersSectionTitle: Bool {return _storage._othersSectionTitle != nil}
-  /// Clears the value of `othersSectionTitle`. Subsequent reads from it will return its default value.
-  public mutating func clearOthersSectionTitle() {_uniqueStorage()._othersSectionTitle = nil}
-
   public var canMarkAllRead: Bool {
     get {return _storage._canMarkAllRead}
     set {_uniqueStorage()._canMarkAllRead = newValue}
@@ -1355,6 +1315,12 @@ public struct PBSchedulesViewModel: @unchecked Sendable {
   public var initialLoaded: Bool {
     get {return _storage._initialLoaded}
     set {_uniqueStorage()._initialLoaded = newValue}
+  }
+
+  /// Shown after attention, without a section title.
+  public var running: [PBScheduleTaskItemView] {
+    get {return _storage._running}
+    set {_uniqueStorage()._running = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -3516,7 +3482,7 @@ public struct PBScheduleCacheWrittenEvent: Sendable {
 fileprivate let _protobuf_package = "remoteagent.core.v1"
 
 extension PBScheduleDisplayGroup: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SCHEDULE_DISPLAY_GROUP_UNSPECIFIED\0\u{1}SCHEDULE_DISPLAY_GROUP_ATTENTION\0\u{1}SCHEDULE_DISPLAY_GROUP_FRESH\0\u{1}SCHEDULE_DISPLAY_GROUP_OTHER\0\u{1}SCHEDULE_DISPLAY_GROUP_ENDED\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SCHEDULE_DISPLAY_GROUP_UNSPECIFIED\0\u{1}SCHEDULE_DISPLAY_GROUP_ATTENTION\0\u{1}SCHEDULE_DISPLAY_GROUP_FRESH\0\u{1}SCHEDULE_DISPLAY_GROUP_UPCOMING\0\u{1}SCHEDULE_DISPLAY_GROUP_ENDED\0\u{1}SCHEDULE_DISPLAY_GROUP_RUNNING\0")
 }
 
 extension PBScheduleTaskStatus: SwiftProtobuf._ProtoNameProviding {
@@ -4177,31 +4143,24 @@ extension PBScheduleMachineErrorView: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBScheduleTaskItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleTaskItemView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{3}task_id\0\u{1}title\0\u{1}group\0\u{1}status\0\u{1}tone\0\u{3}has_unread\0\u{3}in_progress\0\u{1}paused\0\u{3}machine_offline\0\u{1}selected\0\u{3}time_text\0\u{3}attention_lead\0\u{3}attention_reason\0\u{1}preview\0\u{3}preview_is_placeholder\0\u{1}metadata\0\u{3}timing_text\0\u{3}next_run_text\0\u{4}\u{5}read_only\0\u{2}\u{2}actions\0\u{3}menu_subtitle\0\u{b}next_run_ms\0\u{b}has_notification\0\u{b}is_agent_created\0\u{b}takeover\0\u{b}read_only_reason\0\u{c}\u{14}\u{1}\u{c}\u{15}\u{1}\u{c}\u{16}\u{1}\u{c}\u{17}\u{1}\u{c}\u{19}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{3}task_id\0\u{1}title\0\u{1}group\0\u{4}\u{3}has_unread\0\u{2}\u{2}paused\0\u{2}\u{2}selected\0\u{3}time_text\0\u{2}\u{3}preview\0\u{2}\u{2}metadata\0\u{2}\u{9}actions\0\u{3}menu_subtitle\0\u{1}lead\0\u{3}active_run\0\u{1}repeats\0\u{b}status\0\u{b}tone\0\u{b}in_progress\0\u{b}machine_offline\0\u{b}attention_lead\0\u{b}attention_reason\0\u{b}preview_is_placeholder\0\u{b}timing_text\0\u{b}next_run_text\0\u{b}next_run_ms\0\u{b}has_notification\0\u{b}is_agent_created\0\u{b}takeover\0\u{b}read_only\0\u{b}read_only_reason\0\u{c}\u{5}\u{1}\u{c}\u{6}\u{1}\u{c}\u{8}\u{1}\u{c}\u{a}\u{1}\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}\u{c}\u{10}\u{1}\u{c}\u{12}\u{1}\u{c}\u{13}\u{1}\u{c}\u{14}\u{1}\u{c}\u{15}\u{1}\u{c}\u{16}\u{1}\u{c}\u{17}\u{1}\u{c}\u{18}\u{1}\u{c}\u{19}\u{1}")
 
   fileprivate class _StorageClass {
     var _machineID: String = String()
     var _taskID: String = String()
     var _title: String = String()
     var _group: PBScheduleDisplayGroup = .unspecified
-    var _status: PBScheduleTaskStatus = .unspecified
-    var _tone: PBScheduleTone = .unspecified
     var _hasUnread_p: Bool = false
-    var _inProgress: Bool = false
     var _paused: Bool = false
-    var _machineOffline: Bool = false
     var _selected: Bool = false
     var _timeText: PBCoreText? = nil
-    var _attentionLead: PBCoreText? = nil
-    var _attentionReason: PBCoreText? = nil
+    var _lead: PBCoreText? = nil
     var _preview: PBCoreText? = nil
-    var _previewIsPlaceholder: Bool = false
     var _metadata: PBCoreText? = nil
-    var _timingText: PBCoreText? = nil
-    var _nextRunText: PBCoreText? = nil
-    var _readOnly: Bool = false
     var _actions: PBScheduleTaskActionsView? = nil
     var _menuSubtitle: PBCoreText? = nil
+    var _activeRun: PBScheduleActiveRunView? = nil
+    var _repeats: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -4216,24 +4175,17 @@ extension PBScheduleTaskItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       _taskID = source._taskID
       _title = source._title
       _group = source._group
-      _status = source._status
-      _tone = source._tone
       _hasUnread_p = source._hasUnread_p
-      _inProgress = source._inProgress
       _paused = source._paused
-      _machineOffline = source._machineOffline
       _selected = source._selected
       _timeText = source._timeText
-      _attentionLead = source._attentionLead
-      _attentionReason = source._attentionReason
+      _lead = source._lead
       _preview = source._preview
-      _previewIsPlaceholder = source._previewIsPlaceholder
       _metadata = source._metadata
-      _timingText = source._timingText
-      _nextRunText = source._nextRunText
-      _readOnly = source._readOnly
       _actions = source._actions
       _menuSubtitle = source._menuSubtitle
+      _activeRun = source._activeRun
+      _repeats = source._repeats
     }
   }
 
@@ -4256,24 +4208,17 @@ extension PBScheduleTaskItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         case 2: try { try decoder.decodeSingularStringField(value: &_storage._taskID) }()
         case 3: try { try decoder.decodeSingularStringField(value: &_storage._title) }()
         case 4: try { try decoder.decodeSingularEnumField(value: &_storage._group) }()
-        case 5: try { try decoder.decodeSingularEnumField(value: &_storage._status) }()
-        case 6: try { try decoder.decodeSingularEnumField(value: &_storage._tone) }()
         case 7: try { try decoder.decodeSingularBoolField(value: &_storage._hasUnread_p) }()
-        case 8: try { try decoder.decodeSingularBoolField(value: &_storage._inProgress) }()
         case 9: try { try decoder.decodeSingularBoolField(value: &_storage._paused) }()
-        case 10: try { try decoder.decodeSingularBoolField(value: &_storage._machineOffline) }()
         case 11: try { try decoder.decodeSingularBoolField(value: &_storage._selected) }()
         case 12: try { try decoder.decodeSingularMessageField(value: &_storage._timeText) }()
-        case 13: try { try decoder.decodeSingularMessageField(value: &_storage._attentionLead) }()
-        case 14: try { try decoder.decodeSingularMessageField(value: &_storage._attentionReason) }()
         case 15: try { try decoder.decodeSingularMessageField(value: &_storage._preview) }()
-        case 16: try { try decoder.decodeSingularBoolField(value: &_storage._previewIsPlaceholder) }()
         case 17: try { try decoder.decodeSingularMessageField(value: &_storage._metadata) }()
-        case 18: try { try decoder.decodeSingularMessageField(value: &_storage._timingText) }()
-        case 19: try { try decoder.decodeSingularMessageField(value: &_storage._nextRunText) }()
-        case 24: try { try decoder.decodeSingularBoolField(value: &_storage._readOnly) }()
         case 26: try { try decoder.decodeSingularMessageField(value: &_storage._actions) }()
         case 27: try { try decoder.decodeSingularMessageField(value: &_storage._menuSubtitle) }()
+        case 28: try { try decoder.decodeSingularMessageField(value: &_storage._lead) }()
+        case 29: try { try decoder.decodeSingularMessageField(value: &_storage._activeRun) }()
+        case 30: try { try decoder.decodeSingularBoolField(value: &_storage._repeats) }()
         default: break
         }
       }
@@ -4298,23 +4243,11 @@ extension PBScheduleTaskItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       if _storage._group != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._group, fieldNumber: 4)
       }
-      if _storage._status != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._status, fieldNumber: 5)
-      }
-      if _storage._tone != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._tone, fieldNumber: 6)
-      }
       if _storage._hasUnread_p != false {
         try visitor.visitSingularBoolField(value: _storage._hasUnread_p, fieldNumber: 7)
       }
-      if _storage._inProgress != false {
-        try visitor.visitSingularBoolField(value: _storage._inProgress, fieldNumber: 8)
-      }
       if _storage._paused != false {
         try visitor.visitSingularBoolField(value: _storage._paused, fieldNumber: 9)
-      }
-      if _storage._machineOffline != false {
-        try visitor.visitSingularBoolField(value: _storage._machineOffline, fieldNumber: 10)
       }
       if _storage._selected != false {
         try visitor.visitSingularBoolField(value: _storage._selected, fieldNumber: 11)
@@ -4322,36 +4255,27 @@ extension PBScheduleTaskItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       try { if let v = _storage._timeText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
       } }()
-      try { if let v = _storage._attentionLead {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
-      } }()
-      try { if let v = _storage._attentionReason {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
-      } }()
       try { if let v = _storage._preview {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
       } }()
-      if _storage._previewIsPlaceholder != false {
-        try visitor.visitSingularBoolField(value: _storage._previewIsPlaceholder, fieldNumber: 16)
-      }
       try { if let v = _storage._metadata {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
       } }()
-      try { if let v = _storage._timingText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
-      } }()
-      try { if let v = _storage._nextRunText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
-      } }()
-      if _storage._readOnly != false {
-        try visitor.visitSingularBoolField(value: _storage._readOnly, fieldNumber: 24)
-      }
       try { if let v = _storage._actions {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 26)
       } }()
       try { if let v = _storage._menuSubtitle {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
       } }()
+      try { if let v = _storage._lead {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
+      } }()
+      try { if let v = _storage._activeRun {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 29)
+      } }()
+      if _storage._repeats != false {
+        try visitor.visitSingularBoolField(value: _storage._repeats, fieldNumber: 30)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -4365,24 +4289,17 @@ extension PBScheduleTaskItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         if _storage._taskID != rhs_storage._taskID {return false}
         if _storage._title != rhs_storage._title {return false}
         if _storage._group != rhs_storage._group {return false}
-        if _storage._status != rhs_storage._status {return false}
-        if _storage._tone != rhs_storage._tone {return false}
         if _storage._hasUnread_p != rhs_storage._hasUnread_p {return false}
-        if _storage._inProgress != rhs_storage._inProgress {return false}
         if _storage._paused != rhs_storage._paused {return false}
-        if _storage._machineOffline != rhs_storage._machineOffline {return false}
         if _storage._selected != rhs_storage._selected {return false}
         if _storage._timeText != rhs_storage._timeText {return false}
-        if _storage._attentionLead != rhs_storage._attentionLead {return false}
-        if _storage._attentionReason != rhs_storage._attentionReason {return false}
+        if _storage._lead != rhs_storage._lead {return false}
         if _storage._preview != rhs_storage._preview {return false}
-        if _storage._previewIsPlaceholder != rhs_storage._previewIsPlaceholder {return false}
         if _storage._metadata != rhs_storage._metadata {return false}
-        if _storage._timingText != rhs_storage._timingText {return false}
-        if _storage._nextRunText != rhs_storage._nextRunText {return false}
-        if _storage._readOnly != rhs_storage._readOnly {return false}
         if _storage._actions != rhs_storage._actions {return false}
         if _storage._menuSubtitle != rhs_storage._menuSubtitle {return false}
+        if _storage._activeRun != rhs_storage._activeRun {return false}
+        if _storage._repeats != rhs_storage._repeats {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -4394,7 +4311,7 @@ extension PBScheduleTaskItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SchedulesViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}attention_count\0\u{3}has_new_results\0\u{4}\u{2}can_create\0\u{1}connection\0\u{1}headline\0\u{3}any_machine_supported\0\u{3}unsupported_notice\0\u{3}offline_notice\0\u{3}machine_errors\0\u{1}loading\0\u{3}show_empty_hint\0\u{3}empty_hint\0\u{1}attention\0\u{1}fresh\0\u{1}others\0\u{1}ended\0\u{3}total_ended\0\u{4}\u{2}ended_expanded\0\u{3}ended_label\0\u{3}others_section_title\0\u{3}can_mark_all_read\0\u{4}\u{3}initial_loaded\0\u{b}attention_badge_text\0\u{b}has_more_ended\0\u{b}selected_machine_id\0\u{b}selected_task_id\0\u{c}\u{3}\u{1}\u{c}\u{13}\u{1}\u{c}\u{18}\u{1}\u{c}\u{19}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}attention_count\0\u{3}has_new_results\0\u{4}\u{2}can_create\0\u{1}connection\0\u{1}headline\0\u{3}any_machine_supported\0\u{3}unsupported_notice\0\u{3}offline_notice\0\u{3}machine_errors\0\u{1}loading\0\u{3}show_empty_hint\0\u{3}empty_hint\0\u{1}attention\0\u{1}fresh\0\u{1}upcoming\0\u{1}ended\0\u{3}total_ended\0\u{4}\u{2}ended_expanded\0\u{3}ended_label\0\u{4}\u{2}can_mark_all_read\0\u{4}\u{3}initial_loaded\0\u{1}running\0\u{b}attention_badge_text\0\u{b}has_more_ended\0\u{b}others_section_title\0\u{b}selected_machine_id\0\u{b}selected_task_id\0\u{c}\u{3}\u{1}\u{c}\u{13}\u{1}\u{c}\u{16}\u{1}\u{c}\u{18}\u{1}\u{c}\u{19}\u{1}")
 
   fileprivate class _StorageClass {
     var _attentionCount: Int32 = 0
@@ -4411,14 +4328,14 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     var _emptyHint: PBCoreText? = nil
     var _attention: [PBScheduleTaskItemView] = []
     var _fresh: [PBScheduleTaskItemView] = []
-    var _others: [PBScheduleTaskItemView] = []
+    var _upcoming: [PBScheduleTaskItemView] = []
     var _ended: [PBScheduleTaskItemView] = []
     var _totalEnded: Int32 = 0
     var _endedExpanded: Bool = false
     var _endedLabel: PBCoreText? = nil
-    var _othersSectionTitle: PBCoreText? = nil
     var _canMarkAllRead: Bool = false
     var _initialLoaded: Bool = false
+    var _running: [PBScheduleTaskItemView] = []
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -4443,14 +4360,14 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       _emptyHint = source._emptyHint
       _attention = source._attention
       _fresh = source._fresh
-      _others = source._others
+      _upcoming = source._upcoming
       _ended = source._ended
       _totalEnded = source._totalEnded
       _endedExpanded = source._endedExpanded
       _endedLabel = source._endedLabel
-      _othersSectionTitle = source._othersSectionTitle
       _canMarkAllRead = source._canMarkAllRead
       _initialLoaded = source._initialLoaded
+      _running = source._running
     }
   }
 
@@ -4483,14 +4400,14 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         case 13: try { try decoder.decodeSingularMessageField(value: &_storage._emptyHint) }()
         case 14: try { try decoder.decodeRepeatedMessageField(value: &_storage._attention) }()
         case 15: try { try decoder.decodeRepeatedMessageField(value: &_storage._fresh) }()
-        case 16: try { try decoder.decodeRepeatedMessageField(value: &_storage._others) }()
+        case 16: try { try decoder.decodeRepeatedMessageField(value: &_storage._upcoming) }()
         case 17: try { try decoder.decodeRepeatedMessageField(value: &_storage._ended) }()
         case 18: try { try decoder.decodeSingularInt32Field(value: &_storage._totalEnded) }()
         case 20: try { try decoder.decodeSingularBoolField(value: &_storage._endedExpanded) }()
         case 21: try { try decoder.decodeSingularMessageField(value: &_storage._endedLabel) }()
-        case 22: try { try decoder.decodeSingularMessageField(value: &_storage._othersSectionTitle) }()
         case 23: try { try decoder.decodeSingularBoolField(value: &_storage._canMarkAllRead) }()
         case 26: try { try decoder.decodeSingularBoolField(value: &_storage._initialLoaded) }()
+        case 27: try { try decoder.decodeRepeatedMessageField(value: &_storage._running) }()
         default: break
         }
       }
@@ -4545,8 +4462,8 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       if !_storage._fresh.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._fresh, fieldNumber: 15)
       }
-      if !_storage._others.isEmpty {
-        try visitor.visitRepeatedMessageField(value: _storage._others, fieldNumber: 16)
+      if !_storage._upcoming.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._upcoming, fieldNumber: 16)
       }
       if !_storage._ended.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._ended, fieldNumber: 17)
@@ -4560,14 +4477,14 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       try { if let v = _storage._endedLabel {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
       } }()
-      try { if let v = _storage._othersSectionTitle {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
-      } }()
       if _storage._canMarkAllRead != false {
         try visitor.visitSingularBoolField(value: _storage._canMarkAllRead, fieldNumber: 23)
       }
       if _storage._initialLoaded != false {
         try visitor.visitSingularBoolField(value: _storage._initialLoaded, fieldNumber: 26)
+      }
+      if !_storage._running.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._running, fieldNumber: 27)
       }
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -4592,14 +4509,14 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         if _storage._emptyHint != rhs_storage._emptyHint {return false}
         if _storage._attention != rhs_storage._attention {return false}
         if _storage._fresh != rhs_storage._fresh {return false}
-        if _storage._others != rhs_storage._others {return false}
+        if _storage._upcoming != rhs_storage._upcoming {return false}
         if _storage._ended != rhs_storage._ended {return false}
         if _storage._totalEnded != rhs_storage._totalEnded {return false}
         if _storage._endedExpanded != rhs_storage._endedExpanded {return false}
         if _storage._endedLabel != rhs_storage._endedLabel {return false}
-        if _storage._othersSectionTitle != rhs_storage._othersSectionTitle {return false}
         if _storage._canMarkAllRead != rhs_storage._canMarkAllRead {return false}
         if _storage._initialLoaded != rhs_storage._initialLoaded {return false}
+        if _storage._running != rhs_storage._running {return false}
         return true
       }
       if !storagesAreEqual {return false}

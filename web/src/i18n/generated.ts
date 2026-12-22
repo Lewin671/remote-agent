@@ -817,7 +817,6 @@ export interface MessageArgs {
   "schedule.android_run_once_now_does_not_count_toward_automatic_runs_or": { [name: string]: never };
   "schedule.android_saving": { [name: string]: never };
   "schedule.android_seconds": { [name: string]: never };
-  "schedule.android_task": { [name: string]: never };
   "schedule.android_the_end_date_is_in_the_past": { [name: string]: never };
   "schedule.android_unit": { [name: string]: never };
   "schedule.android_unknown_time": { [name: string]: never };
@@ -890,7 +889,8 @@ export interface MessageArgs {
   "schedule.jitter_none": { [name: string]: never };
   "schedule.jitter_within_minutes": { count: number };
   "schedule.last_result": { result: string; time: string };
-  "schedule.last_result_detail": { detail: string; result: string; time: string };
+  "schedule.last_run_skipped": { [name: string]: never };
+  "schedule.last_run_unfinished": { [name: string]: never };
   "schedule.latest_summary": { summary: string; time: string };
   "schedule.leave_blank_to_use_the_message_s_first_sentence": { [name: string]: never };
   "schedule.limits_both": { count: number; time: string };
@@ -916,13 +916,12 @@ export interface MessageArgs {
   "schedule.new_results_schedules": { [name: string]: never };
   "schedule.new_york_time": { [name: string]: never };
   "schedule.next": { value: string };
+  "schedule.next_one_at": { time: string };
   "schedule.next_run_pending": { [name: string]: never };
   "schedule.no_approval_is_required_for_any_operation_whenever_this": { [name: string]: never };
   "schedule.no_approval_will_be_required_for_future_runs_existing": { [name: string]: never };
   "schedule.no_new_results": { [name: string]: never };
   "schedule.no_notification": { [name: string]: never };
-  "schedule.no_results_yet": { [name: string]: never };
-  "schedule.no_runs_next": { time: string };
   "schedule.no_scheduled_tasks_yet": { [name: string]: never };
   "schedule.no_upcoming_calendar_occurrence": { [name: string]: never };
   "schedule.not_connected_showing_the_previous_state": { [name: string]: never };
@@ -933,7 +932,7 @@ export interface MessageArgs {
   "schedule.once_at": { time: string };
   "schedule.once_schedules": { [name: string]: never };
   "schedule.only_changes_this_task_it_still_runs_on_the": { [name: string]: never };
-  "schedule.other_tasks": { [name: string]: never };
+  "schedule.opens_new_conversation": { [name: string]: never };
   "schedule.pause": { [name: string]: never };
   "schedule.paused_the_schedule_expired_in_the_meantime": { [name: string]: never };
   "schedule.plan_mode_cannot_create_execution_tasks_choose_other_permissions": { [name: string]: never };
@@ -942,13 +941,13 @@ export interface MessageArgs {
   "schedule.queued_event_recording_failed": { [name: string]: never };
   "schedule.quiet_runs": { count: number; day: string };
   "schedule.random_window": { end: string; start: string };
-  "schedule.read_full_text": { [name: string]: never };
   "schedule.read_only_active_run": { [name: string]: never };
   "schedule.read_only_busy": { [name: string]: never };
   "schedule.read_only_unconfirmed": { [name: string]: never };
   "schedule.reading_tasks": { [name: string]: never };
   "schedule.reason_returned_by_the_computer": { value: string };
   "schedule.rename_task": { [name: string]: never };
+  "schedule.repeats": { [name: string]: never };
   "schedule.requested_a_run_now_the_automatic_schedule_is_unchanged": { [name: string]: never };
   "schedule.resume": { [name: string]: never };
   "schedule.retry_creation": { [name: string]: never };
@@ -959,7 +958,6 @@ export interface MessageArgs {
   "schedule.run_once_now": { [name: string]: never };
   "schedule.run_with_full_access": { [name: string]: never };
   "schedule.running": { [name: string]: never };
-  "schedule.running_schedules": { [name: string]: never };
   "schedule.running_since": { time: string };
   "schedule.runs_count": { count: number };
   "schedule.runs_today_none_notified_you": { count: number };
@@ -974,8 +972,11 @@ export interface MessageArgs {
   "schedule.select_permissions": { [name: string]: never };
   "schedule.send_to": { detail: string; value: string };
   "schedule.send_to_schedules": { [name: string]: never };
+  "schedule.sends_to_a_conversation": { [name: string]: never };
+  "schedule.sends_to_conversation": { title: string };
   "schedule.singapore_time": { [name: string]: never };
   "schedule.skipped": { [name: string]: never };
+  "schedule.started_at": { time: string };
   "schedule.starting": { [name: string]: never };
   "schedule.stopped": { [name: string]: never };
   "schedule.stopped_cannot_run": { [name: string]: never };
@@ -984,7 +985,6 @@ export interface MessageArgs {
   "schedule.strip_count": { count: number; state: string };
   "schedule.strip_single": { frequency: string; state: string };
   "schedule.sun": { [name: string]: never };
-  "schedule.take_action": { [name: string]: never };
   "schedule.takeover_via_client": { [name: string]: never };
   "schedule.takeover_via_local": { [name: string]: never };
   "schedule.task_creation_permissions_changed": { [name: string]: never };
@@ -1024,6 +1024,7 @@ export interface MessageArgs {
   "schedule.unread_on_entry": { [name: string]: never };
   "schedule.until": { value: string };
   "schedule.until_reached": { [name: string]: never };
+  "schedule.up_next": { [name: string]: never };
   "schedule.update_remote_agent_on_the_computer_to_use_scheduled": { [name: string]: never };
   "schedule.update_remote_agent_on_this_computer_to_use_scheduled": { [name: string]: never };
   "schedule.view_all_runs": { count: number };
@@ -3034,7 +3035,6 @@ export const defaultMessages = {
   "schedule.android_run_once_now_does_not_count_toward_automatic_runs_or": "立即运行一次不占自动次数及日历当天名额。删除任务会停止后续调度，已发出的消息和已开的对话保留。",
   "schedule.android_saving": "保存中…",
   "schedule.android_seconds": "秒",
-  "schedule.android_task": "任务",
   "schedule.android_the_end_date_is_in_the_past": "结束日期已经过去",
   "schedule.android_unit": "单位",
   "schedule.android_unknown_time": "时间未知",
@@ -3042,7 +3042,7 @@ export const defaultMessages = {
   "schedule.attention_resume": "{reason}。恢复后从下一次开始，不会重发上次的消息。",
   "schedule.attention_uncertain": "{reason}。继续可能重复执行上次的消息，请先打开运行记录核实。",
   "schedule.background_timeout": "等待后台命令完成超时",
-  "schedule.background_timeout_compact": "后台命令等待超时",
+  "schedule.background_timeout_compact": "后台命令一直没结束",
   "schedule.beijing_time": "北京时间",
   "schedule.choose_a_valid_date_and_time": "请选择有效的日期和时间",
   "schedule.computer_and_model": "电脑和模型",
@@ -3137,7 +3137,8 @@ export const defaultMessages = {
     "plural": "count"
   },
   "schedule.last_result": "{time} {result}",
-  "schedule.last_result_detail": "{time} {result}：{detail}",
+  "schedule.last_run_skipped": "上次没运行",
+  "schedule.last_run_unfinished": "上次没跑完",
   "schedule.latest_summary": "最近一次 {time}：{summary}",
   "schedule.leave_blank_to_use_the_message_s_first_sentence": "留空就用消息的第一句",
   "schedule.limits_both": {
@@ -3178,13 +3179,12 @@ export const defaultMessages = {
   "schedule.new_results_schedules": "新结果",
   "schedule.new_york_time": "纽约时间",
   "schedule.next": "下次 {value}",
+  "schedule.next_one_at": "下一个在{time}",
   "schedule.next_run_pending": "下次待定",
   "schedule.no_approval_is_required_for_any_operation_whenever_this": "任务每次运行时，所有操作都不审批。",
   "schedule.no_approval_will_be_required_for_future_runs_existing": "以后每次运行都不审批。已开出的对话不变。",
   "schedule.no_new_results": "没有新结果",
   "schedule.no_notification": "没有通知",
-  "schedule.no_results_yet": "还没有结果",
-  "schedule.no_runs_next": "还没有运行 · 下次 {time}",
   "schedule.no_scheduled_tasks_yet": "还没有定时任务",
   "schedule.no_upcoming_calendar_occurrence": "所选时间规则没有下一次运行日期",
   "schedule.not_connected_showing_the_previous_state": "未连接，显示的是上次的状态",
@@ -3195,7 +3195,7 @@ export const defaultMessages = {
   "schedule.once_at": "{time}，一次",
   "schedule.once_schedules": "一次",
   "schedule.only_changes_this_task_it_still_runs_on_the": "只修改这个任务。它仍在原来的电脑运行；已开出的对话保留原来的设置。",
-  "schedule.other_tasks": "其他任务",
+  "schedule.opens_new_conversation": "新开对话",
   "schedule.pause": "暂停",
   "schedule.paused_the_schedule_expired_in_the_meantime": "已暂停：期间计划已到期",
   "schedule.plan_mode_cannot_create_execution_tasks_choose_other_permissions": "计划模式不能创建执行任务，请先选择其他权限",
@@ -3209,13 +3209,13 @@ export const defaultMessages = {
     "plural": "count"
   },
   "schedule.random_window": "{start}–{end} 随机",
-  "schedule.read_full_text": "看全文",
   "schedule.read_only_active_run": "正在运行，结束前不能修改执行定义",
   "schedule.read_only_busy": "正在处理上一次操作",
   "schedule.read_only_unconfirmed": "上一次操作结果未确认",
   "schedule.reading_tasks": "正在读取任务…",
   "schedule.reason_returned_by_the_computer": "电脑返回的原因：{value}",
   "schedule.rename_task": "重命名任务",
+  "schedule.repeats": "重复运行",
   "schedule.requested_a_run_now_the_automatic_schedule_is_unchanged": "已请求立即运行一次，不改变自动计划。",
   "schedule.resume": "恢复",
   "schedule.retry_creation": "重试创建",
@@ -3226,7 +3226,6 @@ export const defaultMessages = {
   "schedule.run_once_now": "立即运行一次",
   "schedule.run_with_full_access": "以完全放行运行？",
   "schedule.running": "正在运行",
-  "schedule.running_schedules": "正在运行 · ",
   "schedule.running_since": "正在运行 · {time} 开始",
   "schedule.runs_count": {
     "forms": {
@@ -3256,8 +3255,11 @@ export const defaultMessages = {
   "schedule.select_permissions": "请选择权限",
   "schedule.send_to": "{value} · 发到「{detail}」",
   "schedule.send_to_schedules": "发到",
+  "schedule.sends_to_a_conversation": "发到已有对话",
+  "schedule.sends_to_conversation": "发到「{title}」",
   "schedule.singapore_time": "新加坡时间",
   "schedule.skipped": "跳过",
+  "schedule.started_at": "{time} 开始",
   "schedule.starting": "正在启动",
   "schedule.stopped": "已停下",
   "schedule.stopped_cannot_run": "任务已停下，请先恢复或重排",
@@ -3276,7 +3278,6 @@ export const defaultMessages = {
   },
   "schedule.strip_single": "定时 · {frequency}，{state}",
   "schedule.sun": "日",
-  "schedule.take_action": "去处理",
   "schedule.takeover_via_client": "已由客户端接管（原对话）",
   "schedule.takeover_via_local": "已由本机命令接管（原对话）",
   "schedule.task_creation_permissions_changed": "创建任务时的权限已改变",
@@ -3316,6 +3317,7 @@ export const defaultMessages = {
   "schedule.unread_on_entry": "进入时未读",
   "schedule.until": "到 {value}",
   "schedule.until_reached": "已过结束时间，本次跳过",
+  "schedule.up_next": "接下来",
   "schedule.update_remote_agent_on_the_computer_to_use_scheduled": "需要更新电脑上的 remote-agent 才能使用定时任务。",
   "schedule.update_remote_agent_on_this_computer_to_use_scheduled": "需要更新这台电脑上的 remote-agent 才能使用定时任务。",
   "schedule.view_all_runs": {

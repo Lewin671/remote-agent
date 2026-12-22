@@ -499,21 +499,6 @@
     }
   },
   {
-    "key": "schedule.android_new_result",
-    "zh-CN": "有新结果",
-    "en": "New result",
-    "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "schedule.android_new_result_0653c4",
     "zh-CN": "有新结果",
     "en": "New result",
@@ -572,20 +557,6 @@
     }
   },
   {
-    "key": "schedule.android_running_label",
-    "zh-CN": "正在运行 ·",
-    "en": "Running ·",
-    "notes": "Android 原有完整句；参数保留原始详情或已经本地化的字段，英文初稿待审。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "schedule.android_saving",
     "zh-CN": "保存中…",
     "en": "Saving…",
@@ -624,22 +595,6 @@
     "params": {},
     "platforms": [
       "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.android_task",
-    "zh-CN": "任务",
-    "en": "Task",
-    "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -1809,22 +1764,6 @@
     }
   },
   {
-    "key": "schedule.no_results_yet",
-    "zh-CN": "还没有结果",
-    "en": "No results yet",
-    "notes": "schedules 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "schedule.runs_today_none_notified_you",
     "zh-CN": {
       "plural": "count",
@@ -1998,21 +1937,6 @@
     }
   },
   {
-    "key": "schedule.running_schedules",
-    "zh-CN": "正在运行 · ",
-    "en": "Running · ",
-    "notes": "Schedules 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "schedule.in",
     "zh-CN": "在「{value}」里",
     "en": "In “{value}”",
@@ -2043,36 +1967,6 @@
       "web",
       "android",
       "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.take_action",
-    "zh-CN": "去处理",
-    "en": "Take action",
-    "notes": "Schedules 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.read_full_text",
-    "zh-CN": "看全文",
-    "en": "Read full text",
-    "notes": "Schedules 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android"
     ],
     "status": {
       "zh-CN": "source",
@@ -2401,22 +2295,6 @@
     "key": "schedule.mark_all_as_read",
     "zh-CN": "全部标为已读",
     "en": "Mark all as read",
-    "notes": "Schedules 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.other_tasks",
-    "zh-CN": "其他任务",
-    "en": "Other tasks",
     "notes": "Schedules 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
     "params": {},
     "platforms": [
@@ -3673,27 +3551,6 @@
     }
   },
   {
-    "key": "schedule.no_runs_next",
-    "zh-CN": "还没有运行 · 下次 {time}",
-    "en": "Has not run yet · Next {time}",
-    "params": {
-      "time": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "notes": "定时/设置/账户页面完整句或短标签。参数为当前页面数据，用户/CLI 原文不翻译；短标签空间紧凑，说明可换行。",
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "schedule.limits_both",
     "zh-CN": {
       "plural": "count",
@@ -3904,35 +3761,6 @@
     }
   },
   {
-    "key": "schedule.last_result_detail",
-    "zh-CN": "{time} {result}：{detail}",
-    "en": "{time} {result}: {detail}",
-    "params": {
-      "time": {
-        "type": "string",
-        "example": "Example"
-      },
-      "result": {
-        "type": "string",
-        "example": "Example"
-      },
-      "detail": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "notes": "定时列表最近结果；time 为本地化日期时间、result 为本地状态短语、detail 为 agent/daemon 原始摘要。详情不可翻译，最多列表可用空间。",
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "schedule.ios_attention_once",
     "zh-CN": "{reason}。可立即额外执行一次，或改时间重排。",
     "en": "{reason}. Run an extra time now, or change the time to reschedule.",
@@ -4098,20 +3926,6 @@
     }
   },
   {
-    "key": "schedule.ios_read_full_text",
-    "zh-CN": "看全文 ›",
-    "en": "Read full text ›",
-    "notes": "iOS SchedulesScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "schedule.ios_seconds",
     "zh-CN": "秒",
     "en": "Seconds",
@@ -4130,20 +3944,6 @@
     "zh-CN": "停止之后的自动运行。已发出的消息和已开的对话会保留。",
     "en": "Stops future automatic runs. Messages already sent and conversations already opened are retained.",
     "notes": "iOS ScheduleDetailScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.ios_take_action",
-    "zh-CN": "去处理 ›",
-    "en": "Take action ›",
-    "notes": "iOS SchedulesScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
     "platforms": [
       "ios"
@@ -4731,8 +4531,8 @@
   },
   {
     "key": "schedule.background_timeout_compact",
-    "zh-CN": "后台命令等待超时",
-    "en": "Background command timed out",
+    "zh-CN": "后台命令一直没结束",
+    "en": "A background command never finished",
     "notes": "定时任务因等待后台命令或子任务收尾超时而停下时的列表行紧凑原因短语，末尾不加句号。",
     "params": {},
     "platforms": [
@@ -4947,6 +4747,165 @@
     "zh-CN": "消息已加入队列，但事件记录未完成",
     "en": "Message queued, but event recording did not complete",
     "notes": "定时消息已入队但会话日志记录失败时的运行状态说明，末尾不加句号。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.up_next",
+    "zh-CN": "接下来",
+    "en": "Up next",
+    "notes": "定时列表分组标题：没有新结果、还会再运行的任务，按下次运行时间排；已暂停的排最后。短标签。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.repeats",
+    "zh-CN": "重复运行",
+    "en": "Repeats",
+    "notes": "定时列表里任务名后面循环图标的读屏名称：这个任务会重复运行，不是只运行一次。短语。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.next_one_at",
+    "zh-CN": "下一个在{time}",
+    "en": "Next one: {time}",
+    "notes": "定时列表大标题下面的副标题，说下一次运行是什么时候。time 是本地化的日期时间，如“今天 23:00”。",
+    "params": {
+      "time": {
+        "type": "string",
+        "example": "Example"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.started_at",
+    "zh-CN": "{time} 开始",
+    "en": "Started {time}",
+    "notes": "定时列表里正在运行的任务，行尾的开始时间；空间紧凑。time 是本地化时刻。",
+    "params": {
+      "time": {
+        "type": "string",
+        "example": "Example"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.last_run_unfinished",
+    "zh-CN": "上次没跑完",
+    "en": "Last run didn't finish",
+    "notes": "定时列表第二行开头，后面接“ · 原因”。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.last_run_skipped",
+    "zh-CN": "上次没运行",
+    "en": "Last run was skipped",
+    "notes": "定时列表第二行开头，后面接“ · 原因”；上一次到点但没有执行。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.sends_to_conversation",
+    "zh-CN": "发到「{title}」",
+    "en": "Sends to “{title}”",
+    "notes": "定时列表里还没运行过的任务，第二行说明消息发到哪个对话。title 是对话标题，不翻译。",
+    "params": {
+      "title": {
+        "type": "string",
+        "example": "Example"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.sends_to_a_conversation",
+    "zh-CN": "发到已有对话",
+    "en": "Sends to an existing conversation",
+    "notes": "同上，但拿不到对话标题。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.opens_new_conversation",
+    "zh-CN": "新开对话",
+    "en": "Opens a new conversation",
+    "notes": "定时列表里还没运行过的任务，第二行说明每次运行会新开一个对话。",
     "params": {},
     "platforms": [
       "web",

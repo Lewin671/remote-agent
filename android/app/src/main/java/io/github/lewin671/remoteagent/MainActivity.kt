@@ -398,6 +398,24 @@ class MainActivity : ComponentActivity() {
             leave()
             nav.navigate(route) { launchSingleTop = single }
         }
+        val task: (String, String) -> Unit = { machine, id ->
+            val safeMachine = sanitizeRouteExtra(machine)
+            val safeId = sanitizeRouteExtra(id)
+            if (safeMachine != null && safeId != null) {
+                val current = nav.currentBackStackEntry
+                val sid = current?.arguments?.getString("id")
+                if (current?.destination?.route == "session/{id}" &&
+                    sid != null && remote.currentSessionView(sid)?.header?.taskOwned == true
+                ) {
+                    leave()
+                    nav.popBackStack()
+                }
+                val currentTask = nav.currentBackStackEntry
+                if (currentTask?.destination?.route != "task/{machine}/{id}" || currentTask.arguments?.getString("id") != safeId || currentTask.arguments?.getString("machine") != safeMachine) {
+                    go("task/${routeArg(safeMachine)}/${routeArg(safeId)}", true)
+                }
+            }
+        }
         return Nav(
             back = {
                 leave()
@@ -416,23 +434,12 @@ class MainActivity : ComponentActivity() {
                 leave()
                 if (!nav.popBackStack("schedules", inclusive = false)) nav.navigate("schedules") { popUpTo("home"); launchSingleTop = true }
             },
-            task = { machine, id ->
-                val safeMachine = sanitizeRouteExtra(machine)
-                val safeId = sanitizeRouteExtra(id)
-                if (safeMachine != null && safeId != null) {
-                    val current = nav.currentBackStackEntry
-                    val sid = current?.arguments?.getString("id")
-                    if (current?.destination?.route == "session/{id}" &&
-                        sid != null && remote.currentSessionView(sid)?.header?.taskOwned == true
-                    ) {
-                        leave()
-                        nav.popBackStack()
-                    }
-                    val currentTask = nav.currentBackStackEntry
-                    if (currentTask?.destination?.route != "task/{machine}/{id}" || currentTask.arguments?.getString("id") != safeId || currentTask.arguments?.getString("machine") != safeMachine) {
-                        go("task/${routeArg(safeMachine)}/${routeArg(safeId)}", true)
-                    }
-                }
+            task = task,
+            leaveRun = { machine, id ->
+                if (nav.previousBackStackEntry?.destination?.route == "schedules") {
+                    leave()
+                    nav.popBackStack()
+                } else task(machine, id)
             },
             newTask = { go("newtask?session=${routeArg(it)}") },
             startedSession = { sid ->

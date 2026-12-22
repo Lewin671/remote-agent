@@ -97,7 +97,12 @@ fun SchedulesScreen() {
         },
         onOpenTask = { item ->
             remote.coreHost.selectScheduleTask(item.machineId, item.taskId)
-            nav.task(item.machineId, item.taskId)
+            val run = item.activeRun
+            when {
+                !run.canOpenSession -> nav.task(item.machineId, item.taskId)
+                run.firstSeq > 0L -> nav.scheduledSession(run.sessionId, run.firstSeq)
+                else -> nav.session(run.sessionId)
+            }
         },
     )
 }
@@ -112,9 +117,10 @@ internal fun SchedulesScreenContent(
 ) {
     val copy = uiText()
     val headline = vm.headline
-    val attention = vm.attention14List
+    // Stopped tasks, then what runs now: no title between or over them.
+    val now = vm.attention14List + vm.runningList
     val fresh = vm.freshList
-    val others = vm.othersList
+    val upcoming = vm.upcomingList
     val ended = vm.endedList
 
     fun markRead(item: ScheduleTaskItemView) = onEvent {
@@ -169,8 +175,9 @@ internal fun SchedulesScreenContent(
                     Text(uiText(vm.emptyHint), style = T.s17, color = pal.ink2, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp))
                 }
             }
-            items(attention, key = { schedItemKey("stop", it) }) { item ->
-                ScheduleCard(item, warn = true, onMark = { toggleMark(item) }) { onOpenTask(item) }
+            if (now.isNotEmpty()) item("now-gap") { Spacer(Modifier.height(14.dp)) }
+            items(now, key = { schedItemKey("now", it) }) { item ->
+                TaskRow(item, last = item == now.last(), onMark = { toggleMark(item) }) { onOpenTask(item) }
             }
             if (fresh.isNotEmpty()) {
                 item("fresh") {
@@ -181,11 +188,11 @@ internal fun SchedulesScreenContent(
                 }
             }
             items(fresh, key = { schedItemKey("new", it) }) { item ->
-                ScheduleCard(item, warn = false, onMark = { markRead(item) }) { onOpenTask(item) }
+                TaskRow(item, last = item == fresh.last(), onMark = { markRead(item) }) { onOpenTask(item) }
             }
-            if (others.isNotEmpty()) item("others") { ScheduleSection(uiText(vm.othersSectionTitle)) }
-            items(others, key = { schedItemKey("o", it) }) { item ->
-                TaskRow(item, last = item == others.last(), onMark = { toggleMark(item) }) { onOpenTask(item) }
+            if (upcoming.isNotEmpty()) item("upcoming") { ScheduleSection(copy(UiMessages.scheduleUpNext())) }
+            items(upcoming, key = { schedItemKey("next", it) }) { item ->
+                TaskRow(item, last = item == upcoming.last(), onMark = { toggleMark(item) }) { onOpenTask(item) }
             }
             if (vm.totalEnded > 0 || ended.isNotEmpty()) {
                 item("ended") {
@@ -211,42 +218,6 @@ private fun ScheduleSection(text: String, action: String? = null, onAction: () -
     Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 22.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = T.s15b, color = pal.ink, modifier = Modifier.weight(1f))
         if (action != null) TextAction(action, onAction, style = T.s15, alignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp))
-    }
-}
-
-@Composable
-internal fun ScheduleCard(item: ScheduleTaskItemView, warn: Boolean, onMark: () -> Unit, onClick: () -> Unit) {
-    val copy = uiText()
-    val p = pal
-    SwipeToMark(item.actions.canMarkRead || item.actions.canMarkUnread, item.actions.canMarkRead, onMark, onClick,
-        Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).clip(Radii.R28)) {
-        Column(Modifier.fillMaxWidth().background(p.gbg).padding(18.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ScheduleResultDot(if (warn) p.orange else p.blue, if (warn) copy(UiMessages.scheduleNeedsYourAttention()) else copy(UiMessages.scheduleAndroidNewResult()))
-                Text(item.title, Modifier.weight(1f), style = T.s15b, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(uiText(item.timeText), style = T.s13, color = p.ink2, maxLines = 1)
-            }
-            if (warn && item.attentionLead.isCoreTextNotEmpty()) {
-                Text(
-                    buildAnnotatedString {
-                        withStyle(SpanStyle(color = p.orangeInk, fontWeight = T.s15b.fontWeight)) { append(uiText(item.attentionLead)) }
-                        append(uiText(item.attentionReason))
-                    },
-                    style = T.s15, color = p.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp),
-                )
-            } else {
-                Text(
-                    uiText(item.preview),
-                    style = if (warn) T.s15 else T.s17.copy(lineHeight = 25.5.sp),
-                    color = if (warn) p.ink2 else p.ink,
-                    maxLines = if (warn) 2 else 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp),
-                )
-            }
-            Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(uiText(item.metadata), style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                ArrowText(if (warn) copy(UiMessages.scheduleTakeAction()) else copy(UiMessages.scheduleReadFullText()), p.blue, T.s15)
-            }
-        }
     }
 }
 
@@ -294,41 +265,59 @@ private fun SwipeToMark(
     }
 }
 
+/**
+ * A task as a row of the session list. The leading column says what it needs or does; a result is
+ * read in ink, three lines of it, and what runs next takes one line.
+ */
 @Composable
 internal fun TaskRow(item: ScheduleTaskItemView, last: Boolean = false, onMark: () -> Unit = {}, onClick: () -> Unit) {
     val copy = uiText()
     val p = pal
-    val attention = item.group == ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_ATTENTION
+    val group = item.group
+    val fresh = group == ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_FRESH
+    val attention = group == ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_ATTENTION
+    val ended = group == ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_ENDED
+    val (mark, spoken) = when (group) {
+        ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_ATTENTION -> MarkKind.WAITING to copy(UiMessages.scheduleNeedsYourAttention())
+        ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_RUNNING -> MarkKind.RUNNING to copy(UiMessages.scheduleRunning())
+        ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_FRESH -> MarkKind.UNREAD to copy(UiMessages.scheduleAndroidNewResult0653C4())
+        else -> null to ""
+    }
     SwipeToMark(item.actions.canMarkRead || item.actions.canMarkUnread, item.actions.canMarkRead, onMark, onClick) {
         Row(Modifier.fillMaxWidth().padding(start = 24.dp), verticalAlignment = Alignment.Top) {
-            if (attention || item.hasUnread) {
-                Box(Modifier.width(26.dp).padding(top = 20.dp)) {
-                    ScheduleResultDot(if (attention) p.orange else p.blue, if (attention) copy(UiMessages.scheduleNeedsYourAttention()) else copy(UiMessages.scheduleAndroidNewResult0653C4()))
-                }
+            // The dot is smaller than the ring; both centre on the title.
+            if (!ended) Box(Modifier.width(26.dp).padding(top = if (mark == MarkKind.RUNNING) 17.dp else 20.dp)) {
+                mark?.let { StatusMark(it, Modifier.semantics { contentDescription = spoken }) }
             }
-            Column(Modifier.weight(1f).then(if (last) Modifier else Modifier.bottomLine(p.sep)).padding(end = 24.dp, top = 13.dp, bottom = 13.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(item.title, Modifier.weight(1f), style = T.s17b, color = if (item.paused) p.ink3 else p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(uiText(item.timeText), style = T.s13, color = p.ink2, maxLines = 1)
-                }
+            Column(
+                Modifier.weight(1f).then(if (last) Modifier else Modifier.bottomLine(p.sep))
+                    .padding(end = 24.dp, top = if (ended) 12.dp else 13.dp, bottom = if (ended) 12.dp else 14.dp),
+            ) {
+                TitleAndTime(item.title, uiText(item.timeText), if (ended) T.s17 else if (attention || fresh) T.s17b else T.s17m, if (item.paused) p.ink2 else p.ink, item.repeats)
+                val lead = uiText(item.lead)
                 val preview = uiText(item.preview)
-                if (preview.isNotEmpty()) Text(preview, Modifier.padding(top = 2.dp), style = T.s15, color = p.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (item.inProgress) {
-                        Spinner(p.ink2, size = 12.dp)
-                        Text(copy(UiMessages.scheduleAndroidRunningLabel()), style = T.s13, color = p.ink2)
-                    }
-                    Text(uiText(item.metadata), style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+                if (lead.isNotEmpty() || preview.isNotEmpty()) Text(
+                    buildAnnotatedString {
+                        if (lead.isNotEmpty()) withStyle(SpanStyle(color = p.ink, fontWeight = if (attention) T.s17b.fontWeight else T.s17m.fontWeight)) { append(lead) }
+                        if (lead.isNotEmpty() && preview.isNotEmpty()) append(" · ")
+                        append(preview)
+                    },
+                    Modifier.padding(top = if (fresh) 4.dp else 3.dp),
+                    style = if (fresh) T.s15.copy(lineHeight = 22.5.sp) else T.s15,
+                    color = if (fresh) p.ink else p.ink2,
+                    maxLines = if (fresh) 3 else if (attention) 2 else 1, overflow = TextOverflow.Ellipsis,
+                )
+                val meta = uiText(item.metadata)
+                if (meta.isNotEmpty()) Text(meta, Modifier.padding(top = 4.dp), style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
 }
 
 @Composable
-internal fun ScheduleResultDot(color: Color = pal.blue, description: String? = null) {
-    val label = description ?: uiText(UiMessages.scheduleUnreadOnEntry())
-    Box(Modifier.size(8.dp).background(color, CircleShape).semantics { contentDescription = label })
+internal fun ScheduleResultDot() {
+    val label = uiText(UiMessages.scheduleUnreadOnEntry())
+    Box(Modifier.size(8.dp).background(pal.blue, CircleShape).semantics { contentDescription = label })
 }
 
 @Composable

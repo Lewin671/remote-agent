@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.agentName
 import io.github.lewin671.remoteagent.core.proto.*
 import io.github.lewin671.remoteagent.proto.Agent
@@ -179,17 +180,23 @@ fun EndedRow(
  * side at a large font size, the time goes under the title, at the right.
  */
 @Composable
-private fun TitleAndTime(title: String, time: String, style: androidx.compose.ui.text.TextStyle) {
+internal fun TitleAndTime(title: String, time: String, style: androidx.compose.ui.text.TextStyle, color: Color = pal.ink, repeats: Boolean = false) {
     val p = pal
+    val name: @Composable (Modifier) -> Unit = { modifier ->
+        Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(title, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (repeats) Ic(Lucide.Repeat, iconSize(T.s13), p.ink2, contentDescription = uiText(UiMessages.scheduleRepeats()))
+        }
+    }
     if (LocalDensity.current.fontScale >= 1.8f && time.isNotEmpty()) {
         Column(Modifier.fillMaxWidth()) {
-            Text(title, style = style, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            name(Modifier)
             Text(time, style = T.s13, color = p.ink2, maxLines = 1, modifier = Modifier.align(Alignment.End))
         }
         return
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(title, style = style, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        name(Modifier.weight(1f))
         if (time.isNotEmpty()) Text(time, style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 160.dp))
     }
 }

@@ -264,16 +264,16 @@ func TestScheduleDiscoveryCacheRevisionAndUnsupportedCleanup(t *testing.T) {
 		}}},
 	})
 	vm := viewSchedulesVM(t, c)
-	if len(vm.Others) != 1 || vm.Others[0].Title != "Cached check" {
-		t.Fatalf("expected cached task in Others, got fresh=%d others=%d (%+v)", len(vm.Fresh), len(vm.Others), vm.Others)
+	if len(vm.Upcoming) != 1 || vm.Upcoming[0].Title != "Cached check" {
+		t.Fatalf("expected cached task in Upcoming, got fresh=%d upcoming=%d (%+v)", len(vm.Fresh), len(vm.Upcoming), vm.Upcoming)
 	}
 
 	// Settle live list at revision 5.
 	liveJSON := []byte(`{"tasks":[{"id":"t-live","revision":5,"status":"active","source":"client","created_at":"2026-10-09T08:00:00Z","updated_at":"2026-10-10T08:00:00Z","spec":{"title":"Live check","message":"run","trigger":{"type":"calendar","time":"08:00","timezone":"UTC"},"target":{"type":"new_session","cwd":"/Users/me/app","agent":"codex","mode":"ask"}}}]}`)
 	settleScheduleCommand(t, c, listCmds[0], 1791633600060, liveJSON, "", "")
 	vm = viewSchedulesVM(t, c)
-	if len(vm.Others) != 1 || vm.Others[0].Title != "Live check" {
-		t.Fatalf("expected live task after settle, got %+v", vm.Others)
+	if len(vm.Upcoming) != 1 || vm.Upcoming[0].Title != "Live check" {
+		t.Fatalf("expected live task after settle, got %+v", vm.Upcoming)
 	}
 
 	// Bump ScheduleRevision via SeedDemoWorld -> triggers second list fetch.
@@ -325,7 +325,7 @@ func TestScheduleDiscoveryCacheRevisionAndUnsupportedCleanup(t *testing.T) {
 		t.Fatalf("expected ScheduleDeleteCacheEffect when machine becomes unsupported")
 	}
 	vm = viewSchedulesVM(t, c)
-	if len(vm.Others) != 0 {
+	if len(vm.Upcoming) != 0 {
 		t.Fatalf("expected tasks cleared after unsupported cleanup")
 	}
 }
@@ -371,11 +371,8 @@ func TestScheduleInboxDetailPinnedResultAndFinalAnswer(t *testing.T) {
 		text.KeyScheduleCouldNotRun:     "没能运行",
 		text.KeyScheduleExecutionFailed: "执行失败",
 	}
-	gotLead := renderTextZh(dict, att.AttentionLead)
-	gotReason := renderTextZh(dict, att.AttentionReason)
-	gotPreview := renderTextZh(dict, att.Preview)
-	if gotLead != "没能运行 · " || gotReason != "执行失败" || gotLead+gotReason != gotPreview {
-		t.Fatalf("attention rendered texts = lead:%q reason:%q preview:%q, want lead with trailing separator and verbatim reason", gotLead, gotReason, gotPreview)
+	if lead, reason := renderTextZh(dict, att.Lead), renderTextZh(dict, att.Preview); lead != "没能运行" || reason != "执行失败" {
+		t.Fatalf("attention rendered texts = lead:%q reason:%q", lead, reason)
 	}
 
 	// SessionStrip for s-resume shows t1!
@@ -913,7 +910,7 @@ func TestScheduleSeenLoadedDiscardsStaleAndMismatchedOpID(t *testing.T) {
 		t.Fatalf("matching op_id=%d did not settle seen state: %+v", op1, snap)
 	}
 	if vm := viewSchedulesVM(t, c); len(vm.Fresh) != 1 {
-		t.Fatalf("expected 1 fresh task after empty seen load, got fresh=%d others=%d", len(vm.Fresh), len(vm.Others))
+		t.Fatalf("expected 1 fresh task after empty seen load, got fresh=%d upcoming=%d", len(vm.Fresh), len(vm.Upcoming))
 	}
 
 	// 3. Duplicate reply with the already-completed op1 carrying t1/r1 as seen must be discarded.
@@ -1054,7 +1051,7 @@ func TestScheduleSeenLoadedDiscardsStaleAndMismatchedOpID(t *testing.T) {
 		}}},
 	})
 	if vm := viewSchedulesVM(t, c); len(vm.Fresh) != 1 {
-		t.Fatalf("expected new account's unseen task in Fresh after op2=%d, got fresh=%d others=%d", op2, len(vm.Fresh), len(vm.Others))
+		t.Fatalf("expected new account's unseen task in Fresh after op2=%d, got fresh=%d upcoming=%d", op2, len(vm.Fresh), len(vm.Upcoming))
 	}
 }
 
@@ -1328,7 +1325,7 @@ func TestScheduleMenuItemsPermissionsAndTakeover(t *testing.T) {
 	// List context menu puts read/unread before run-now, while detail puts run-now first.
 	listVM := viewSchedulesVM(t, c)
 	var listItem *corev1.ScheduleTaskItemView
-	for _, it := range append(append([]*corev1.ScheduleTaskItemView{}, listVM.Fresh...), listVM.Others...) {
+	for _, it := range append(append([]*corev1.ScheduleTaskItemView{}, listVM.Fresh...), listVM.Upcoming...) {
 		if it.TaskId == "t-active-read" {
 			listItem = it
 			break

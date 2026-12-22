@@ -318,8 +318,8 @@ private fun SessionTopBar(
     } else null
 
     val taskOwned = header.taskOwned
-    BackHandler(enabled = taskOwned && !dark) { nav.task(header.machineId, header.scheduledTaskId) }
-    val back = { if (taskOwned) nav.task(header.machineId, header.scheduledTaskId) else nav.back() }
+    BackHandler(enabled = taskOwned && !dark) { nav.leaveRun(header.machineId, header.scheduledTaskId) }
+    val back = { if (taskOwned) nav.leaveRun(header.machineId, header.scheduledTaskId) else nav.back() }
 
     val chip = if (header.hasDirectChip()) header.directChip else null
     val canKeepDirect = !dark && chip?.canKeepPopoverOpen == true
