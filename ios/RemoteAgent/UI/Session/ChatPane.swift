@@ -480,6 +480,7 @@ struct ChatPane: View {
             ChatDiagnosticRing.shared.record(.paneHeight, Double($0)); paneHeight = $0
         }
         .environment(\.chatHeight, paneHeight)
+        .environment(\.planDockOpen, dock.map { $0.hasItem_p && $0.kind == .plan && isDockOpen($0) } ?? false)
         .environment(open)
         .environment(
             \.chatActions,
