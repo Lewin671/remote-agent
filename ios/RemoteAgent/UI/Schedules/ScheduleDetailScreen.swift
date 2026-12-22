@@ -361,9 +361,23 @@ struct ScheduleRecoveryNotice: View {
     var onEnableCli: () -> Void = {}
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(text).font(.subheadline).ink(DS.orangeInk).frame(maxWidth: .infinity, alignment: .leading).padding(16)
-                .background(DS.orangeSoft, in: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous))
-            if let recovery { Btn(recovery, kind: .primary, enabled: enabled, action: action) }
+            // The reason and a small ink 恢复 beside it, as the web draws it, not a full-width button under it.
+            HStack(alignment: .center, spacing: 12) {
+                Text(text).font(.subheadline).ink(DS.orangeInk).frame(maxWidth: .infinity, alignment: .leading)
+                if let recovery {
+                    Button(action: action) {
+                        Text(recovery).font(.subheadline.weight(.semibold)).foregroundStyle(DS.btnFg).lineLimit(1)
+                            .padding(.horizontal, 16).frame(minHeight: 36)
+                            .background(DS.btn, in: Capsule())
+                            .frame(minHeight: DS.minHit).contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressStyle())
+                    .disabled(!enabled)
+                    .opacity(enabled ? 1 : 0.4)
+                }
+            }
+            .padding(.leading, 16).padding(.trailing, recovery == nil ? 16 : 8).padding(.vertical, recovery == nil ? 16 : 10)
+            .background(DS.orangeSoft, in: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous))
             if let enableCli { Btn(enableCli, kind: recovery == nil ? .primary : .secondary, action: onEnableCli) }
         }.padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 12)
     }
