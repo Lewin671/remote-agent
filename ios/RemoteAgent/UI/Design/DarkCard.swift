@@ -149,6 +149,24 @@ func linesPast(_ lines: Int, whole: CGFloat, one: CGFloat, two: CGFloat) -> Int 
     return max(0, Int(((whole - one) / step).rounded()) + 1 - lines)
 }
 
+/// A question's options on the card: one list of `fill`, radius 12, a hairline between rows, not loose blocks.
+struct OptionGroup<Content: View>: View {
+    private let content: Content
+
+    init(@ViewBuilder content: () -> Content) { self.content = content() }
+
+    var body: some View {
+        VStack(spacing: 0) { content }
+            .background(DS.fill)
+            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous))
+    }
+}
+
+/// The hairline above a row of an `OptionGroup` that follows another.
+struct OptionDivider: View {
+    var body: some View { Rectangle().fill(DS.sep).frame(height: 0.5).accessibilityHidden(true) }
+}
+
 /// The card's buttons: the screen's main button (`btn`) and the second one (`fill2`), as everywhere,
 /// rounded rectangles of radius 12 (concentric with the card's 24), 48 tall; disabled, 40 %.
 struct WaitingCardButtonStyle: ButtonStyle {

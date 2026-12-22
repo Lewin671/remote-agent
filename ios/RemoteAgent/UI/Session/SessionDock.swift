@@ -579,22 +579,7 @@ struct QuestionBody: View {
             }
             .buttonStyle(PressStyle())
         }
-        ForEach(Array(cur.options.enumerated()), id: \.offset) { i, option in
-            let num = option.optionNum > 0 ? option.optionNum : Int32(i + 1)
-            let selected = selectedNums.contains(num)
-            let submittingText = (selected && cmd.busy && !cur.multiSelect) ? cmd.resultText.rendered() : ""
-            QuestionOptionRow(
-                option: option, multi: cur.multiSelect, selected: selected, submittingText: submittingText,
-                dark: !full
-            ) {
-                if cur.multiSelect {
-                    toggleOption(num)
-                } else {
-                    submitSingle(num)
-                }
-            }
-            .disabled(dock.locked)
-        }
+        optionList(selectedNums: selectedNums)
         if answered && qDock.hasAnsweredText {
             let text = qDock.answeredText.rendered()
             if !text.isEmpty {
@@ -614,6 +599,29 @@ struct QuestionBody: View {
                 .padding(.top, 6)
             }
         }
+    }
+
+    @ViewBuilder private func optionList(selectedNums: Set<Int32>) -> some View {
+        let rows = ForEach(Array(cur.options.enumerated()), id: \.offset) { i, option in
+            let num = option.optionNum > 0 ? option.optionNum : Int32(i + 1)
+            let selected = selectedNums.contains(num)
+            let submittingText = (selected && cmd.busy && !cur.multiSelect) ? cmd.resultText.rendered() : ""
+            VStack(spacing: 0) {
+                if i > 0 && !full { OptionDivider() }
+                QuestionOptionRow(
+                    option: option, multi: cur.multiSelect, selected: selected, submittingText: submittingText,
+                    dark: !full
+                ) {
+                    if cur.multiSelect {
+                        toggleOption(num)
+                    } else {
+                        submitSingle(num)
+                    }
+                }
+                .disabled(dock.locked)
+            }
+        }
+        if full { rows } else { OptionGroup { rows } }
     }
 
     @ViewBuilder private func primaryActionButton(_ label: String, enabled: Bool = true, action: @escaping () -> Void) -> some View {
@@ -657,14 +665,16 @@ private struct QuestionOptionRow: View {
     @ScaledMetric(relativeTo: .footnote) private var box: CGFloat = 18
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous)
-        let ink: Color = dark ? (selected ? DS.btnFg : DS.ink) : DS.ink
-        let second: Color = dark ? (selected ? DS.btnFg.opacity(0.65) : DS.ink2) : DS.ink2
+        let shape = dark ? RoundedRectangle(cornerRadius: 0) : RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous)
+        // On the card a chosen single answer is the main button's colours; a ticked multi-choice row is `fill2` with a `btn` box.
+        let filled = dark && selected && !multi
+        let ink: Color = filled ? DS.btnFg : DS.ink
+        let second: Color = filled ? DS.btnFg.opacity(0.65) : DS.ink2
         Button(action: onTap) {
             HStack(alignment: .top, spacing: 8) {
                 if multi {
                     Image(systemName: selected ? "checkmark.square.fill" : "square")
-                        .foregroundStyle(dark ? ink : (selected ? DS.blue : DS.ink2))
+                        .foregroundStyle(dark ? (selected ? DS.btn : DS.ink2) : (selected ? DS.blue : DS.ink2))
                         .frame(width: box, height: box).padding(.top, 1)
                 } else if selected {
                     Image(systemName: "checkmark").font(.footnote.weight(.semibold)).foregroundStyle(dark ? ink : DS.blue).padding(.top, 3)
@@ -678,20 +688,20 @@ private struct QuestionOptionRow: View {
                 if option.recommended {
                     // A neutral tag, not blue: blue says "tap" and the whole row already is (§2).
                     Text(L10n.dockRecommended()).font(.caption.weight(.semibold))
-                        .foregroundStyle(dark ? (selected ? DS.btnFg.opacity(0.7) : DS.ink2) : DS.ink2)
+                        .foregroundStyle(filled ? DS.btnFg.opacity(0.7) : DS.ink2)
                         .padding(.horizontal, 8).padding(.vertical, 2)
-                        .background(dark ? (selected ? DS.btnFg.opacity(0.14) : DS.fill2) : DS.fill2, in: Capsule())
+                        .background(filled ? DS.btnFg.opacity(0.14) : DS.fill2, in: Capsule())
                 }
             }
             .multilineTextAlignment(.leading)
             .padding(.horizontal, dark ? 14 : 11).padding(.vertical, dark ? 11 : 8)
             .frame(maxWidth: .infinity, minHeight: DS.minHit, alignment: .leading)
-            .background(dark ? (selected ? DS.btn : DS.fill) : (selected ? DS.fill : Color.clear), in: shape)
+            .background(dark ? (filled ? DS.btn : (selected ? DS.fill2 : Color.clear)) : (selected ? DS.fill : Color.clear), in: shape)
             .overlay { if !dark { shape.strokeBorder(selected ? DS.blue : DS.sep, lineWidth: 1) } }
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
-        .padding(.vertical, 3)
+        .padding(.vertical, dark ? 0 : 3)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }

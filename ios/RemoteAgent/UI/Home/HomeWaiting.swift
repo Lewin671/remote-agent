@@ -320,12 +320,13 @@ struct HomeQuestionCard: View {
 
     private var optionsList: some View {
         let recWord = L10n.dockRecommended()
-        return VStack(spacing: 8) {
-            ForEach(question.options, id: \.optionNum) { opt in
+        return OptionGroup {
+            ForEach(Array(question.options.enumerated()), id: \.element.optionNum) { index, opt in
+                if index > 0 { OptionDivider() }
                 let isPicked = question.highlightedOptionNum == opt.optionNum
                 let dimmed = sending && !isPicked
                 let enabled = question.canAnswer && !sending
-                let shape = RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous)
+                let shape = Rectangle()
                 let ink: Color = isPicked ? DS.btnFg : DS.ink
                 let subInk: Color = isPicked ? DS.btnFg.opacity(0.65) : DS.ink2
                 Button {
