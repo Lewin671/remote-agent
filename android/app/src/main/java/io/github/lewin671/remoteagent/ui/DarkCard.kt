@@ -576,7 +576,7 @@ fun HomeQuestionSlot(
             color = CardInk.text,
             modifier = Modifier.cardText().padding(top = if (active.header.isNotEmpty()) 4.dp else 12.dp),
         )
-        Column(Modifier.fillMaxWidth().cardText().padding(top = 14.dp)) {
+        Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
             val recWord = copy(UiMessages.dockRecommended())
             val count = active.optionsCount
             active.optionsList.forEachIndexed { index, opt ->
@@ -635,7 +635,11 @@ fun HomeQuestionSlot(
         if (!active.canAnswer && active.hasOfflineNote()) {
             Text(uiText(active.offlineNote), style = T.s13, color = CardInk.text2, modifier = Modifier.cardText().padding(top = 8.dp))
         }
-        Row(Modifier.fillMaxWidth().cardText().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().cardText().padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
             Text(copy(UiMessages.dockNoneFit()), style = T.s13, color = CardInk.text2)
             CardLink(copy(UiMessages.homeQuestionAnswerInTerminal()), { onOpenTerminal(active.sessionId) })
         }
