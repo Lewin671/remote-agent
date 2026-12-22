@@ -69,6 +69,11 @@ struct DockScrollState: Equatable, Sendable {
     }
 }
 
+extension DynamicTypeSize {
+    /// At the largest text sizes a waiting card does not fit above the message box: it is one line, and everything that asks whether it is open (the box, the chat's plan line, the send button) hears that it is not.
+    var dockStaysLine: Bool { self >= .accessibility4 }
+}
+
 private let pendingDockScrollSpaceID = "pendingDockScroll"
 private let pendingDockBottomAnchorID = "pendingDockBottom"
 
@@ -81,7 +86,7 @@ struct PendingDock<Content: View, Actions: View>: View {
     private let note: DockNote
     @Binding private var wanted: Bool
     /// At the largest text sizes a card does not fit above the box: it stays one line, and a tap goes to its page.
-    private var tooLarge: Bool { typeSize >= .accessibility4 }
+    private var tooLarge: Bool { typeSize.dockStaysLine }
     private var open: Bool { wanted && !tooLarge }
     private let onPage: (() -> Void)?
     private let onOpen: () -> Void
