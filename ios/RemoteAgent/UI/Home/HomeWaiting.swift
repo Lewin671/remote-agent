@@ -368,7 +368,7 @@ struct HomeQuestionCard: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, 11)
                     .frame(maxWidth: .infinity, minHeight: DS.minHit, alignment: .leading)
-                    .background(isPicked ? DS.btn : DS.fill, in: shape)
+                    .background(isPicked ? DS.btn : Color.clear, in: shape)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(PressStyle())
