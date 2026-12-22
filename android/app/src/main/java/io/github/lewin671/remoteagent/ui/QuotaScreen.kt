@@ -61,7 +61,7 @@ private fun QuotaRowItem(r: QuotaRowView) {
                         .background(
                             when (r.tone) {
                                 QuotaTone.QUOTA_TONE_STALE -> p.faint
-                                QuotaTone.QUOTA_TONE_NORMAL -> p.ink
+                                QuotaTone.QUOTA_TONE_NORMAL -> p.data
                                 QuotaTone.QUOTA_TONE_FULL -> p.red
                                 else -> p.orange
                             },
