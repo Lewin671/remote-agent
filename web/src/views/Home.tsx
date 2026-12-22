@@ -28,7 +28,7 @@ import { t } from "../i18n";
 import { Check, ChevronDown, ChevronRight, Clock, LoaderCircle, MessageCircle, Plus, Search, Settings, SquarePen, X } from "../icons";
 import { useFresh } from "../motion";
 import { type Remote } from "../remote";
-import { Avatar, Banner, GlassButton, PathText, Segmented, Sheet, Skeleton, StateMark, useRemote, type Mark } from "../ui";
+import { Avatar, Banner, CountTitle, GlassButton, PathText, Segmented, Sheet, Skeleton, StateMark, useRemote, type Mark } from "../ui";
 import { applyUpdate, useUpdate } from "../update";
 import { ApprovalCard } from "./ApprovalCard";
 import { ConnCheck } from "./ConnCheck";
@@ -43,13 +43,6 @@ export type { Go } from "../core/host";
 function connMark(c?: ConnectionStatusView): Mark {
   if (!c || c.state === ConnState.CONNECTED) return "online";
   return c.state === ConnState.RECONNECTING || c.state === ConnState.CONNECTING ? "run" : "off";
-}
-
-function highlightTitle(text: string, n: number): ReactNode {
-  const s = n > 0 ? String(n) : "";
-  const idx = s ? text.indexOf(s) : -1;
-  if (idx < 0) return text;
-  return <>{text.slice(0, idx)}<em>{s}</em>{text.slice(idx + s.length)}</>;
 }
 
 function UpdateBanner() {
@@ -97,7 +90,7 @@ function Headline({ vm, onDetails }: { vm?: HomeHeadlineView; onDetails?: () => 
   const subText = renderText(vm.sub);
   return (
     <div className={hlClass}>
-      <h1 className="hl">{highlightTitle(renderText(vm.title), vm.highlightCount)}</h1>
+      <CountTitle text={renderText(vm.title)} count={vm.highlightCount} />
       {(subText || vm.detailsAction) && (
         <div className={"hl-sub" + (vm.subError ? " err" : "") + (vm.subPath ? " path" : "")}>
           {vm.subPath && subText ? <PathText path={subText} /> : subText}

@@ -19,7 +19,7 @@ import {
 import { renderText } from "../core/text";
 import { Markdown } from "../markdown";
 import { type Remote } from "../remote";
-import { Alert, Banner, Exp, NavBar, Segmented, Sheet, Switch, useDialogFocus, useEscape, useOverlayExit } from "../ui";
+import { Alert, Banner, CountTitle, Exp, NavBar, Segmented, Sheet, Switch, useDialogFocus, useEscape, useOverlayExit } from "../ui";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Ellipsis, LoaderCircle, X } from "../icons";
 import { OrchestratorControls, OrchestratorRoleEditor, type ModelSelectionPatch, type OrchestratorRole } from "./NewTaskModels";
 import { DirPickerSheet, ProjectItem, ProjectList } from "./Projects";
@@ -142,9 +142,9 @@ function weekdayShortLabel(day: number): string {
 
 function runStatusIcon(status: ScheduleRunStatus, manual: boolean) {
   if (status === ScheduleRunStatus.RUNNING || status === ScheduleRunStatus.DISPATCHING || status === ScheduleRunStatus.QUEUED) return <LoaderCircle className="spin" />;
-  if (status === ScheduleRunStatus.COMPLETED) return manual ? <Check /> : <span className="schedule-lead" />;
+  if (status === ScheduleRunStatus.COMPLETED) return manual ? <Check /> : null;
   if (status === ScheduleRunStatus.FAILED || status === ScheduleRunStatus.CANCELLED || status === ScheduleRunStatus.INTERRUPTED) return <X />;
-  return <span className="schedule-lead" />;
+  return null;
 }
 
 // --- List & Menu ---
@@ -407,7 +407,7 @@ export function SchedulesListView({ vm, sidebar = false, selected, actions }: {
     <div className="page schedules-page">
       <div className="body under-bar">
         <div className="tbar"><span className="tsp" /></div>
-        <h1 className="hl">{title}</h1>
+        <CountTitle text={title} count={vm.headline?.highlightCount} />
         {subTitle && <div className="hl-sub">{subTitle}</div>}
         {list}
       </div>

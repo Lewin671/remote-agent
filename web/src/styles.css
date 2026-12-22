@@ -52,22 +52,24 @@
   color-scheme: light;
   --paper: #ffffff; --gbg: #f5f5f7; --ink: #1d1d1f; --ink2: #6e6e73; --ink3: #a1a1a6; --faint: #d2d2d7;
   --sep: rgba(0,0,0,.09); --fill: rgba(0,0,0,.05); --fill2: rgba(0,0,0,.09);
-  --blue: #0066cc; --orange: #e06c00; --orange-ink: #b55a00; --orange-soft: #fff4e6; --green: #248a3d; --red: #d70015; --yellow: #ffcc00;
+  --blue: #0a66e0; --orange: #f26b00; --orange-ink: #b85000; --orange-soft: #fff2e6; --green: #2fb84f; --green-ink: #1f7a34; --red: #d92018; --yellow: #ffcc00;
   --btn: #1d1d1f; --btn-fg: #ffffff; --bubble: #f0f0f3;
-  --tc: #1d1d1f; --tc-line: transparent; --tc-link: #6cb4ff;
+  --tc: #242428; --tc-cmd: #141416; --tc-line: transparent; --tc-link: #6cb4ff;
   --glass: rgba(255,255,255,.72); --glass-line: rgba(0,0,0,.07);
   --glass-shadow: 0 6px 24px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.7);
   --float: 0 16px 40px rgba(0,0,0,.18);
   --term: #131315;
-  --lift: #ffffff; --dialog: #f5f5f7; --knob: #ffffff; --badge: #b55a00; --badge-fg: #ffffff;
+  --lift: #ffffff; --dialog: #f5f5f7; --knob: #ffffff; --badge: #ff8a1f; --badge-fg: #1d1d1f;
+  /* Settings-type pages: gray under white cards, as in a sheet. */
+  --group: #f4f4f7; --card: #ffffff; --data: #45454a;
   /* Wide surfaces (design-system §2 宽屏表面): four levels, read by .desk. */
-  --s0: #ececef; --s1: #ffffff; --s2: #f4f4f6; --s3: #ffffff;
+  --s0: #f2f2f5; --s1: #ffffff; --s2: #f5f5f7; --s3: #ffffff; --group-wide: #f8f8fa; --card-wide: #ffffff;
   --hair: rgba(0,0,0,.08); --sep-wide: rgba(0,0,0,.08); --rim: rgba(0,0,0,.08);
   --elev: 0 0 0 .5px rgba(0,0,0,.08), 0 12px 32px rgba(0,0,0,.14), 0 1px 3px rgba(0,0,0,.08);
   --hov: rgba(0,0,0,.05); --press: rgba(0,0,0,.08); --seg: rgba(0,0,0,.06); --edge-hi: rgba(0,0,0,.3);
-  --tc-wide: #1d1d1f; --tc-line-wide: transparent; --thumb: rgba(0,0,0,.28);
-  --in-bg: #f4f4f6; --in-edge: rgba(0,0,0,.10); --in-edge-hi: rgba(0,0,0,.24); --nt-lift: 0 1px 2px rgba(0,0,0,.05), 0 18px 44px -18px rgba(0,0,0,.18);
-  --edge-b-top: 68%; --edge-b-mid: 94%;
+  --tc-wide: #242428; --tc-line-wide: transparent; --thumb: rgba(0,0,0,.28);
+  --in-bg: #ffffff; --in-edge: rgba(0,0,0,.13); --in-edge-hi: rgba(0,0,0,.24); --nt-lift: 0 1px 2px rgba(0,0,0,.05), 0 18px 44px -18px rgba(0,0,0,.18);
+  --edge-b-top: 68%; --edge-b-mid: 94%; --sheet-paper: #ffffff; --sheet-gbg: #f5f5f7;
   --bar-fg: color-mix(in srgb, var(--ink) 30%, transparent);
 }
 /* Dark: chosen in settings, or the system's when the setting is auto. */
@@ -75,21 +77,22 @@
   color-scheme: dark;
   --paper: #0c0c0e; --gbg: #1c1c20; --ink: #f5f5f7; --ink2: #a1a1a8; --ink3: #6e6e73; --faint: #48484a;
   --sep: rgba(255,255,255,.10); --fill: rgba(255,255,255,.07); --fill2: rgba(255,255,255,.13);
-  --blue: #4da3ff; --orange: #ff9f2e; --orange-ink: #ffb25c; --orange-soft: rgba(255,159,46,.14); --green: #32d15d; --red: #ff5a50; --yellow: #ffd60a;
+  --blue: #5aa9ff; --orange: #ff9f2e; --orange-ink: #ffb25c; --orange-soft: rgba(255,159,46,.14); --green: #32d15d; --green-ink: #4fdb78; --red: #ff5f55; --yellow: #ffd60a;
   --btn: #f5f5f7; --btn-fg: #0c0c0e; --bubble: #26262b;
-  --tc: #141417; --tc-line: rgba(255,255,255,.12);
+  --tc: #141417; --tc-cmd: #000; --tc-line: rgba(255,255,255,.12);
   --glass: rgba(34,34,38,.68); --glass-line: rgba(255,255,255,.12);
   --glass-shadow: 0 6px 24px rgba(0,0,0,.52), inset 0 1px 0 rgba(255,255,255,.10);
   --float: 0 14px 36px rgba(0,0,0,.65);
   --term: #0d0d0f;
   --lift: #28282d; --dialog: #28282d; --knob: #3a3a40; --badge: #ff9f2e; --badge-fg: #1d1d1f;
-  --s0: #111113; --s1: #19191c; --s2: #222226; --s3: #2b2b30;
+  --group: #0c0c0e; --card: #1c1c20; --data: #c9c9ce;
+  --s0: #111113; --s1: #19191c; --s2: #222226; --s3: #2b2b30; --group-wide: #19191c; --card-wide: #222226;
   --hair: rgba(255,255,255,.07); --sep-wide: rgba(255,255,255,.08); --rim: rgba(255,255,255,.10);
   --elev: 0 0 0 .5px rgba(255,255,255,.10), inset 0 1px 0 rgba(255,255,255,.06), 0 12px 32px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.3);
   --hov: rgba(255,255,255,.05); --press: rgba(255,255,255,.08); --seg: rgba(0,0,0,.28); --edge-hi: rgba(255,255,255,.32);
   --tc-wide: #0c0c0e; --tc-line-wide: rgba(255,255,255,.12); --thumb: rgba(255,255,255,.28);
   --in-bg: #26262b; --in-edge: rgba(255,255,255,.14); --in-edge-hi: rgba(255,255,255,.28); --nt-lift: 0 1px 2px rgba(0,0,0,.18), 0 18px 44px -18px rgba(0,0,0,.45);
-  --edge-b-top: 72%; --edge-b-mid: 95%;
+  --edge-b-top: 72%; --edge-b-mid: 95%; --sheet-paper: #0c0c0e; --sheet-gbg: #1c1c20;
   --bar-fg: color-mix(in srgb, var(--ink) 32%, transparent);
 }
 @media (prefers-color-scheme: dark) {
@@ -97,21 +100,22 @@
     color-scheme: dark;
     --paper: #0c0c0e; --gbg: #1c1c20; --ink: #f5f5f7; --ink2: #a1a1a8; --ink3: #6e6e73; --faint: #48484a;
     --sep: rgba(255,255,255,.10); --fill: rgba(255,255,255,.07); --fill2: rgba(255,255,255,.13);
-    --blue: #4da3ff; --orange: #ff9f2e; --orange-ink: #ffb25c; --orange-soft: rgba(255,159,46,.14); --green: #32d15d; --red: #ff5a50; --yellow: #ffd60a;
+    --blue: #5aa9ff; --orange: #ff9f2e; --orange-ink: #ffb25c; --orange-soft: rgba(255,159,46,.14); --green: #32d15d; --green-ink: #4fdb78; --red: #ff5f55; --yellow: #ffd60a;
     --btn: #f5f5f7; --btn-fg: #0c0c0e; --bubble: #26262b;
-    --tc: #141417; --tc-line: rgba(255,255,255,.12);
+    --tc: #141417; --tc-cmd: #000; --tc-line: rgba(255,255,255,.12);
     --glass: rgba(34,34,38,.68); --glass-line: rgba(255,255,255,.12);
     --glass-shadow: 0 6px 24px rgba(0,0,0,.52), inset 0 1px 0 rgba(255,255,255,.10);
     --float: 0 14px 36px rgba(0,0,0,.65);
     --term: #0d0d0f;
     --lift: #28282d; --dialog: #28282d; --knob: #3a3a40; --badge: #ff9f2e; --badge-fg: #1d1d1f;
-    --s0: #111113; --s1: #19191c; --s2: #222226; --s3: #2b2b30;
+    --group: #0c0c0e; --card: #1c1c20; --data: #c9c9ce;
+    --s0: #111113; --s1: #19191c; --s2: #222226; --s3: #2b2b30; --group-wide: #19191c; --card-wide: #222226;
     --hair: rgba(255,255,255,.07); --sep-wide: rgba(255,255,255,.08); --rim: rgba(255,255,255,.10);
     --elev: 0 0 0 .5px rgba(255,255,255,.10), inset 0 1px 0 rgba(255,255,255,.06), 0 12px 32px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.3);
     --hov: rgba(255,255,255,.05); --press: rgba(255,255,255,.08); --seg: rgba(0,0,0,.28); --edge-hi: rgba(255,255,255,.32);
     --tc-wide: #0c0c0e; --tc-line-wide: rgba(255,255,255,.12); --thumb: rgba(255,255,255,.28);
     --in-bg: #26262b; --in-edge: rgba(255,255,255,.14); --in-edge-hi: rgba(255,255,255,.28); --nt-lift: 0 1px 2px rgba(0,0,0,.18), 0 18px 44px -18px rgba(0,0,0,.45);
-    --edge-b-top: 72%; --edge-b-mid: 95%;
+    --edge-b-top: 72%; --edge-b-mid: 95%; --sheet-paper: #0c0c0e; --sheet-gbg: #1c1c20;
     --bar-fg: color-mix(in srgb, var(--ink) 32%, transparent);
   }
 }
@@ -175,6 +179,12 @@ h1, h2, h3 { font-weight: var(--w7); }
 /* ---------- phone shell: the whole viewport, no bars ---------- */
 .phone { height: var(--viewport-height, 100%); display: flex; flex-direction: column; background: var(--paper); padding-top: env(safe-area-inset-top); position: fixed; left: 0; right: 0; top: var(--viewport-top, 0px); }
 .page { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--paper); }
+/* A page made of grouped lists (settings and what is under it, one task) is
+   gray with white cards, the way a sheet already is; a page that is read
+   (home, a conversation, the schedules) stays paper. What floats over it
+   goes back to its own surfaces. */
+:is(.page.set, .body.settings, .schedule-detail, .schedule-create) { --paper: var(--group); --gbg: var(--card); background: var(--paper); }
+:is(.page.set, .body.settings, .schedule-detail, .schedule-create) :is(.sheet, .pop, .dialog) { --paper: var(--sheet-paper); --gbg: var(--sheet-gbg); }
 .body { flex: 1; overflow-y: auto; min-height: 0; -webkit-overflow-scrolling: touch; }
 /* The top of a page: glass buttons over the content, which fades out
    under a gradient of the page's own color; no bar, no blur. */
@@ -290,8 +300,8 @@ h1, h2, h3 { font-weight: var(--w7); }
 /* Any line may break anywhere, so a command never widens the card. Cut,
    it shows whole lines only: the black border under the clamp hides no
    half line and keeps the bottom padding. */
-.tc .cmd { margin: 14px 0 0; background: #000; border-radius: 12px; padding: 12px 14px; font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: #e8e8ed; }
-.tc .cmd.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 5); line-clamp: var(--lines, 5); overflow: hidden; padding-bottom: 0; border-bottom: 12px solid #000; }
+.tc .cmd { margin: 14px 0 0; background: var(--tc-cmd); border-radius: 12px; padding: 12px 14px; font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: #e8e8ed; }
+.tc .cmd.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 5); line-clamp: var(--lines, 5); overflow: hidden; padding-bottom: 0; border-bottom: 12px solid var(--tc-cmd); }
 .tc .cmd b { color: #ff9f2e; font-weight: 400; }
 .tc .ml { display: flex; align-items: center; gap: 6px; font-size: 13px; color: rgba(245,245,247,.62); margin-top: 8px; min-height: 20px; }
 .tc .ml button, .tc .lk { color: var(--tc-link); min-height: 32px; margin: -6px 0; }
@@ -492,7 +502,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .cb { position: relative; background: var(--gbg); border-radius: 12px; }
 .cb pre { padding: 10px 14px; font: 13px/1.5 var(--mono); color: var(--ink2); overflow-x: auto; white-space: pre; scrollbar-width: none; }
 .cb .cbt { display: inline-block; padding-right: 32px; }
-.cb .add { color: var(--green); }
+.cb .add { color: var(--green-ink); }
 .cb .del { color: var(--red); }
 /* 44 to touch, though a one-line block is lower: the code under the icon
    fades out over the block's own height only. */
@@ -1165,6 +1175,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .desk {
   --paper: var(--s1); --gbg: var(--s2); --lift: var(--s3); --dialog: var(--s3); --bubble: var(--s2); --knob: var(--s3);
   --float: var(--elev); --tc: var(--tc-wide); --tc-line: var(--tc-line-wide); --sep: var(--sep-wide);
+  --group: var(--group-wide); --card: var(--card-wide); --sheet-paper: var(--s1); --sheet-gbg: var(--s3); --sheet-s2: var(--s2);
   display: grid; grid-template-columns: 288px minmax(0, 1fr); padding: 8px 8px 8px 0; height: 100%; background: var(--s0);
   font: 15px/1.45 var(--sans); letter-spacing: 0; text-autospace: normal; font-variant-numeric: tabular-nums;
 }
@@ -1645,7 +1656,7 @@ input.field { margin: 0; }
 .schedule-detail > .body { padding-bottom: 32px; }
 .schedule-detail-content { width: 100%; max-width: 760px; margin-inline: auto; display: flow-root; }
 .schedule-detail-content > .banner { margin: 10px 16px 0; }
-.schedule-attention { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; margin: 10px 16px 0; padding: 12px 14px 12px 16px; border-radius: 16px; background: var(--orange-soft); color: var(--orange-ink); box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--orange) 22%, transparent); font-size: 14px; line-height: 1.45; }
+.schedule-attention { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; margin: 10px 16px 0; padding: 12px 14px 12px 18px; border-radius: 18px; background: var(--orange-soft); color: var(--orange-ink); box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--orange) 22%, transparent); font-size: 14px; line-height: 1.45; }
 .schedule-attention-msg { flex: 1 1 220px; min-width: 0; display: flex; align-items: flex-start; gap: 10px; }
 .schedule-attention-msg > .mark { width: 8px; height: 8px; margin-top: 6px; flex: none; }
 .schedule-attention-msg > span { min-width: 0; overflow-wrap: anywhere; }
@@ -1669,12 +1680,14 @@ input.field { margin: 0; }
 .schedule-running .spin { color: var(--ink); }
 .schedule-empty-run { display: flex; align-items: center; gap: 8px; margin: 14px 22px 2px; color: var(--ink2); font-size: 15px; }
 .schedule-empty-run > .ic { font-size: 15px; color: var(--ink3); flex: none; }
-.schedule-history > .label { padding: 22px 22px 6px; align-items: baseline; min-height: 0; }
-.schedule-history > .label > span { color: var(--ink3); font-size: 12px; }
-.schedule-history > .schedule-runs { background: transparent; border-radius: 0; margin: 0 16px; border-top: .5px solid var(--sep); overflow: visible; }
-.schedule-runs > .schedule-run { padding: 10px 6px; min-height: 44px; align-items: flex-start; border-radius: 8px; }
-.schedule-runs > .row + .row::before { left: 26px; right: 6px; }
-.schedule-runs > .schedule-more { margin: 0; padding: 0 6px 0 26px; border-radius: 8px; font-size: 14px; }
+.schedule-history > .label { padding: 22px 32px 8px; }
+.schedule-runs > .schedule-run { padding-block: 10px; min-height: 44px; align-items: flex-start; gap: 10px; }
+.schedule-runs > .row + .row::before { left: 42px; }
+.schedule-runs > .schedule-more { margin: 0; padding: 0 16px 0 42px; font-size: 15px; }
+/* No run here has a mark: the gutter goes too, and the text starts where the card's other rows do. */
+.schedule-runs:not(:has(.schedule-lead > *)) .schedule-lead { display: none; }
+.schedule-runs:not(:has(.schedule-lead > *)) > .row + .row::before { left: 18px; }
+.schedule-runs:not(:has(.schedule-lead > *)) > .schedule-more { padding-left: 18px; }
 .schedule-run .schedule-lead { width: 14px; flex: none; display: flex; align-items: center; justify-content: center; padding-top: 3px; color: var(--ink3); font-size: 13px; }
 .schedule-run.failed .schedule-lead { color: var(--orange-ink); }
 .schedule-run .schedule-lead > .mark { width: 7px; height: 7px; }
@@ -1700,7 +1713,7 @@ input.field { margin: 0; }
 .schedule-field > .chev { margin-left: -4px; }
 .schedule-field .seg { margin-left: auto; flex-wrap: wrap; border-radius: 18px; }
 .foot { margin: 8px 0 0; padding: 0 24px; font-size: 13px; line-height: 1.45; color: var(--ink2); text-align: center; overflow-wrap: anywhere; }
-.schedule-detail-content > .foot { padding: 0 22px; font-size: 12px; color: var(--ink3); }
+.schedule-detail-content > .foot { padding: 0 32px; text-align: left; }
 /* On a wide window the page's top is a toolbar of one line, as a session's is. */
 @media (min-width: 900px) {
   .dm > .schedules-page > .navbar { min-height: 52px; padding: 0 12px 0 24px; }
@@ -1713,7 +1726,8 @@ input.field { margin: 0; }
 
 /* 新定时: the whole-page sheet; from a conversation, a sheet. */
 .schedule-body { padding-block: 12px 24px; }
-.schedule-body > .field { width: auto; margin: 0 16px 12px; }
+.schedule-body > .field { width: auto; margin: 0 16px 12px; background: var(--gbg); border-radius: 18px; }
+.sheet .schedule-body > .field { background: var(--lift); }
 .schedule-body > .banner { margin: 0 16px 12px; }
 .schedule-body > .grp { margin-bottom: 12px; }
 .field textarea { display: block; width: 100%; border: 0; outline: none; background: none; resize: none; padding: 2px 0 0; font-size: 17px; line-height: 1.45; color: var(--ink); }
@@ -1865,12 +1879,16 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .recovery-code { border-radius: 14px; margin-inline: 16px; }
 .desk .txt { font-size: 13px; }
 .desk .hint, .desk .fl { font-size: 13px; }
+/* On a grouped page level 2 is the white card, told from the gray by a hairline. */
+.desk :is(.page.set, .body.settings, .schedule-detail, .schedule-create) { --s2: var(--card); }
+.desk :is(.page.set, .body.settings, .schedule-detail, .schedule-create) :is(.sheet, .pop, .dialog) { --s2: var(--sheet-s2); }
+.desk :is(.page.set, .body.settings, .schedule-detail, .schedule-create) :is(.grp, .rings-card, .ms-card, .mc-grid .mc, .addrow, .stor-card) { box-shadow: 0 0 0 .5px var(--hair); }
 /* Schedules: cards 14, text 15. */
 .desk .rc { margin: 8px 16px 0; padding: 16px; border-radius: 14px; }
 .desk .rc .row1 { font-size: 13px; }
 .desk .rc .row1 b { font-size: 15px; }
 .desk .rc .pv, .desk .rc.warn .pv { font-size: 15px; line-height: 1.55; }
-.desk .schedule-attention { margin: 10px 16px 0; padding: 10px 12px 10px 16px; border-radius: 12px; font-size: 13px; }
+.desk .schedule-attention { margin: 10px 16px 0; padding: 10px 12px 10px 16px; border-radius: 14px; font-size: 13px; }
 .desk .schedule-attention-msg > .mark { margin-top: 5px; }
 .desk .schedule-attention-acts > .link { font-size: 13px; min-height: 28px; }
 .desk .btn.sm.schedule-recover-btn { min-height: 30px; padding: 0 14px; border-radius: 8px; font-size: 13px; }
@@ -1880,10 +1898,9 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .schedule-result-head > button { font-size: 13px; min-height: 32px; margin: -6px -4px -6px auto; }
 .desk .schedule-result h4 { font-size: 15px; }
 .desk .schedule-empty-run { margin: 12px 20px 0; font-size: 13px; }
-.desk .schedule-history > .label { padding: 18px 20px 6px; font-size: 12px; }
-.desk .schedule-runs > .schedule-run { padding: 8px 8px; min-height: 38px; }
-.desk .schedule-runs > .row + .row::before { left: 28px; right: 8px; }
-.desk .schedule-runs > .schedule-more { min-height: 36px; padding: 0 8px 0 28px; font-size: 13px; }
+.desk .schedule-history > .label { padding: 18px 32px 6px; font-size: 12px; }
+.desk .schedule-runs > .schedule-run { padding-block: 8px; min-height: 38px; }
+.desk .schedule-runs > .schedule-more { min-height: 36px; font-size: 13px; }
 .desk .schedule-run small { font-size: 13px; }
 .desk .schedule-run .quiet { font-size: 13px; }
 .desk .schedule-spec { margin: 16px 16px 12px; border-radius: 14px; }
@@ -1894,7 +1911,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .schedule-spec-rows > .row { min-height: 42px; font-size: 14px; }
 .desk .schedule-spec-rows > .row .v { font-size: 14px; }
 .desk .schedule-text { font-size: 15px; line-height: 1.55; }
-.desk .schedule-detail-content > .foot { padding-inline: 20px; text-align: left; }
+.desk .schedule-detail-content > .foot { padding-inline: 32px; }
 .desk .schedule-selection-empty { flex-direction: column; gap: 16px; font-size: 15px; }
 .desk .schedule-selection-empty .btn { flex: none; }
 .desk .schedule-zero-empty { gap: 8px; }
@@ -2319,7 +2336,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .ms-uv i { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px var(--gbg); }
 .ms-stor { display: flex; gap: 1.5px; height: 10px; border-radius: 5px; margin-top: 12px; background: var(--fill2); overflow: hidden; }
 .ms-stor i { display: block; height: 100%; }
-.ms-stor .a { background: var(--ink); }
+.ms-stor .a { background: var(--data); }
 .ms-stor .b { background: var(--faint); }
 .ms-stor.warn :is(.a, .b) { background: var(--orange); }
 .ms-stor.crit :is(.a, .b) { background: var(--red); }
@@ -2342,7 +2359,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .ms-rm { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
 /* The bar is as long as the row's figure is against the first's, with the other figure right after it. */
 .ms-bar { display: block; flex: 0 1 auto; height: 5px; border-radius: 2.5px; background: var(--ink3); min-width: 5px; transition: width var(--ms-bar) ease; }
-.ms-list > .top .ms-bar { background: var(--ink); }
+.ms-list > .top .ms-bar { background: var(--data); }
 .ms-rm small { flex: 0 0 auto; max-width: 75%; min-width: 0; font-size: 0.78125rem; color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ms-foot { text-align: center; font-size: 0.8125rem; color: var(--ink3); margin-top: 22px; }
 /* The numbers kept from before: all of them ink3, no curve. */
@@ -2741,7 +2758,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
   stroke-width: 4px;
   stroke-linejoin: round;
 }
-.u-bar { fill: var(--ink); }
+.u-bar { fill: var(--data); }
 .u-bar.ghost { fill: var(--fill2); }
 .u-bar.dim { opacity: .28; }
 .u-strip { margin-top: 12px; }
@@ -3118,7 +3135,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .rg svg.ring-svg { width: 50px; height: 50px; transform: rotate(-90deg); display: block; }
 .rg circle { fill: none; stroke-width: 5.2; stroke-linecap: round; }
 .rg circle.t { stroke: var(--fill2); }
-.rg circle.p { stroke: var(--ink); opacity: .78; }
+.rg circle.p { stroke: var(--data); }
 .rg.warn circle.p { stroke: var(--orange); opacity: 1; }
 .rg.crit circle.p { stroke: var(--red); opacity: 1; }
 .rg .g { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--ink2); font-size: 17px; }
@@ -3142,13 +3159,13 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .stor-hd span { font-size: 13px; color: var(--ink2); font-variant-numeric: tabular-nums; }
 .stor-bar { height: 10px; border-radius: 5px; background: var(--fill2); overflow: hidden; display: flex; gap: 1.5px; margin: 10px 0 8px; }
 .stor-bar i { display: block; height: 100%; }
-.stor-bar i.u { background: var(--ink); }
+.stor-bar i.u { background: var(--data); }
 .stor-bar i.c { background: var(--ink3); }
 .stor-bar i.r { background: var(--faint); }
 .stor-leg { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--ink2); }
 .stor-leg span { display: inline-flex; align-items: center; gap: 5px; }
 .stor-leg b { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
-.stor-leg b.u { background: var(--ink); }
+.stor-leg b.u { background: var(--data); }
 .stor-leg b.c { background: var(--ink3); }
 .stor-leg b.r { background: var(--faint); }
 
