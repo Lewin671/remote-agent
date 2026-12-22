@@ -714,7 +714,9 @@ struct ChatPane: View {
                     .transition(Motion.roomy(rise: Motion.dockRise))
                 }
                 if taskOwned { Text(L10n.sessionReplyMoves()).font(.footnote).foregroundStyle(DS.ink2).padding(8) }
-                SessionComposer(
+                // Writing why not: the reason box is the only box on the screen (design-system §6 「等待卡」), not two over the keyboard.
+                let writingReason = dock.map { $0.hasItem_p && $0.kind == .approval && isDockOpen($0) && ApprovalTarget(sessionId: sessionID, dock: $0).actions.showDenyForm } ?? false
+                if !writingReason { SessionComposer(
                     sessionID: sessionID,
                     header: header,
                     composer: composer,
@@ -725,7 +727,7 @@ struct ChatPane: View {
                     maxTrayHeight: paneHeight > 0 ? max(180, paneHeight * 0.5) : 340,
                     onTerminal: onTerminal,
                     onSent: followEnd
-                )
+                ) }
             }
             .animation(dock?.hasItem_p != true ? Motion.exit() : Motion.enter(), value: dock?.itemID ?? "")
         }
