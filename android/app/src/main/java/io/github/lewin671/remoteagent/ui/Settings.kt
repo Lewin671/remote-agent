@@ -135,7 +135,7 @@ internal fun SettingsScreenContent(
     CompositionLocalProvider(LocalOnSoft provides false) {
         Column(
             Modifier.fillMaxSize()
-                .background(p.paper)
+                .pageGround(p.paper)
                 .verticalScrollFaded()
                 .settingsReadableColumn(),
         ) {

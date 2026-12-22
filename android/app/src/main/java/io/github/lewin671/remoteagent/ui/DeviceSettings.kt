@@ -296,6 +296,7 @@ internal fun DeviceScreenContent(
                                     onSelectAgent(cli.agent)
                                     openCliAgent = cli.agent
                                 },
+                                nameFirst = true,
                                 leading = {
                                     AgentMarks.of(cli.agent)?.let {
                                         Icon(it, null, Modifier.size(20.dp), if (cli.enabled) p.ink2 else p.ink3)
@@ -305,14 +306,23 @@ internal fun DeviceScreenContent(
                                     if (!cli.enabled) {
                                         Text(uiText(cli.disabledLabel), style = T.s13, color = p.ink2, softWrap = false, maxLines = 1)
                                     } else {
+                                        // 完全放行 is a warning and is never cut; what is beside it is.
+                                        val danger = cli.defaultModeDanger
                                         if (modelLbl.isNotEmpty()) {
-                                            Text(modelLbl, style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 110.dp))
+                                            Text(
+                                                modelLbl, style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                                modifier = if (danger) Modifier.weight(1f, fill = false) else Modifier.widthIn(max = 110.dp),
+                                            )
                                         }
                                         if (modelLbl.isNotEmpty() && modeLbl.isNotEmpty()) {
                                             Text("·", style = T.s13, color = p.ink2, softWrap = false, maxLines = 1)
                                         }
                                         if (modeLbl.isNotEmpty()) {
-                                            Text(modeLbl, style = T.s13, color = if (cli.defaultModeDanger) p.red else p.ink2, softWrap = false, maxLines = 1)
+                                            Text(
+                                                modeLbl, style = T.s13, color = if (danger) p.red else p.ink2, softWrap = false, maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = if (danger) Modifier else Modifier.weight(1f, fill = false),
+                                            )
                                         }
                                     }
                                     Arrow(p.ink3, T.s15)

@@ -36,12 +36,16 @@ import io.github.lewin671.remoteagent.core.MessageResolver
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.ClientIconKind
 
-/** A 50 dp aligned row with optional 20 dp leading icon slot, primary/secondary content, and trailing slot. */
+/**
+ * A 50 dp aligned row with optional 20 dp leading icon slot, primary/secondary content, and trailing slot.
+ * [nameFirst]: the content is a short name that is always whole, and the trailing words give way to it.
+ */
 @Composable
 internal fun AlignedNavRow(
     onClick: () -> Unit,
     startPadding: Dp = 16.dp,
     role: Role? = null,
+    nameFirst: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -55,10 +59,11 @@ internal fun AlignedNavRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (leading != null) Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) { leading() }
-        Column(Modifier.weight(1f), content = content)
+        Column(if (nameFirst) Modifier else Modifier.weight(1f), content = content)
         if (trailing != null) Row(
+            if (nameFirst) Modifier.weight(1f) else Modifier,
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
             content = trailing,
         )
     }

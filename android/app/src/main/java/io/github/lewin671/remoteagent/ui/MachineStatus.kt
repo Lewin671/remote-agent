@@ -720,7 +720,7 @@ fun MachineStatusContent(
     Column(
         Modifier
             .fillMaxSize()
-            .background(p.paper)
+            .pageGround(p.paper)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -24,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.lewin671.remoteagent.core.Remote
@@ -141,7 +143,8 @@ private fun connBannerContent(
 /**
  * The way to the server, under the navigation bar and apart from the session's state; nothing when
  * online. It names the nearest stretch that is down (client-v30 「断线」): this device's network, or
- * the server, whose details open from the bar.
+ * the server, whose details open from the bar. A quiet line on the page's own ground, not a band
+ * of another grey across it; only the clock warning has a ground.
  */
 @Composable
 fun ConnBanner(conn: ConnectionViewModel) = connBannerContent(conn) { b, icon, text, onDetails ->
@@ -150,9 +153,9 @@ fun ConnBanner(conn: ConnectionViewModel) = connBannerContent(conn) { b, icon, t
     val color = if (b.errorTone) p.red else if (warn) p.orangeInk else p.ink2
     Row(
         Modifier.fillMaxWidth()
-            .background(if (warn) p.orangeSoft else p.gbg)
-            .then(if (b.showDetails) Modifier.clickable(onClick = onDetails) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 5.dp),
+            .then(if (warn) Modifier.background(p.orangeSoft) else Modifier)
+            .then(if (b.showDetails) Modifier.clickable(role = Role.Button, onClick = onDetails).heightIn(min = 44.dp) else Modifier)
+            .padding(horizontal = 24.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Mark(icon, color, 12.dp)

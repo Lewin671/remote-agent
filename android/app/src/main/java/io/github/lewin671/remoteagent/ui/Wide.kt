@@ -86,7 +86,7 @@ fun HomeOrWide(onProjectRoute: (((String) -> Unit)?) -> Unit = {}) {
         CompositionLocalProvider(LocalNav provides here, LocalSelectedSession provides main?.takeIf { it.startsWith("s") }?.drop(1)) {
             Box(Modifier.width(SidebarWidth).fillMaxHeight()) {
                 val sidebarPalette = remember(base) { base.copy(paper = Tier.s0(base.dark), gbg = Tier.s1(base.dark)) }
-                CompositionLocalProvider(LocalPalette provides sidebarPalette) {
+                CompositionLocalProvider(LocalPalette provides sidebarPalette, LocalSidebar provides true) {
                     val remote = LocalRemote.current
                     val vm by remote.homeView.collectAsState()
                     HomeScreenContent(vm, sidebar = true)

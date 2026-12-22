@@ -248,10 +248,9 @@ internal fun HomeScreenContent(vm: HomeViewModel, sidebar: Boolean = false) {
                 }
             }
             itemsIndexed(visibleAttention, key = { _, r -> "att:${r.sessionId}" }) { idx, row ->
-                val first = !showCard && !showQuestion && idx == 0
                 val last = idx == visibleAttention.lastIndex && hiddenAttentionCount == 0
                 animatedItem {
-                    PendingRow(row, first = first, last = last) { nav.session(row.sessionId) }
+                    PendingRow(row, first = idx == 0, last = last, underCard = showCard || showQuestion) { nav.session(row.sessionId) }
                 }
             }
             if (hiddenAttentionCount > 0) {
@@ -470,7 +469,8 @@ internal fun SidebarBottomBar(active: ShellTab, connView: ConnectionViewModel, o
     val schedules by remote.schedulesView.collectAsState()
     val p = pal
     val copy = uiText()
-    Column(Modifier.fillMaxWidth()) {
+    // Its own ground: the list ends above it and never shows through (design-system §6 侧栏).
+    Column(Modifier.fillMaxWidth().background(p.paper)) {
         ConnBanner(connView)
         Row(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp, top = 8.dp),

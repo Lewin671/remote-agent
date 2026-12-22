@@ -25,11 +25,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -48,8 +46,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.LifecycleStartEffect
 import io.github.lewin671.remoteagent.core.ScheduleZones
 import io.github.lewin671.remoteagent.core.UiMessages
@@ -411,7 +407,7 @@ internal fun ScheduleDetailScreenContent(
         setScheduleOperate(ScheduleOperateAction.newBuilder().setMachineId(vm.machineId).setTaskId(vm.taskId).setOperation(op))
     }
 
-    Column(Modifier.fillMaxSize().background(pal.paper)) {
+    Column(Modifier.fillMaxSize().pageGround(pal.paper)) {
         PageBar(if (vm.found) vm.title else copy(UiMessages.queueAndroidScheduled()), onBack, if (vm.found) uiText(vm.subtitle) else "", if (vm.found) ({ menu = true }) else null)
         connBanner()
         if (!vm.found) {
@@ -765,13 +761,7 @@ internal fun ScheduleMessageEditor(vm: ScheduleFormViewModel, onEvent: (Schedule
     val busy = vm.mutation.busy
     fun cancel() { if (vm.hasUnsavedChanges) discard = true else close() }
     Dialog({ if (!busy) cancel() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        val view = LocalView.current
-        val light = pal.ink.luminance() < .5f
-        SideEffect {
-            (view.parent as? DialogWindowProvider)?.window?.let { w ->
-                WindowCompat.getInsetsController(w, view).apply { isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = light }
-            }
-        }
+        ClearDialogBars()
         BackHandler { if (!busy) cancel() }
         Column(Modifier.fillMaxSize().background(pal.paper).safeDrawingPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -845,25 +835,26 @@ fun ScheduleFieldCard(
     editable: Boolean = true,
 ) {
     val p = pal
-    Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(Radii.R18).background(p.gbg).padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 12.dp)) {
-        Text(label, style = T.s13, color = p.ink2)
-        BasicTextField(
-            value,
-            onValue,
-            Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(top = 4.dp).semantics { contentDescription = label },
-            textStyle = T.s17.copy(color = p.ink),
-            cursorBrush = SolidColor(p.blue),
-            maxLines = if (singleLine) 1 else maxLines,
-            singleLine = singleLine,
-            readOnly = !editable,
-            decorationBox = { inner ->
-                Box {
+    // The whole card is the text field, its label included, so a tap anywhere on it starts writing.
+    BasicTextField(
+        value,
+        onValue,
+        Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(Radii.R18).background(p.gbg).padding(horizontal = 18.dp, vertical = 12.dp),
+        textStyle = T.s17.copy(color = p.ink),
+        cursorBrush = SolidColor(p.blue),
+        maxLines = if (singleLine) 1 else maxLines,
+        singleLine = singleLine,
+        readOnly = !editable,
+        decorationBox = { inner ->
+            Column {
+                Text(label, style = T.s13, color = p.ink2)
+                Box(Modifier.fillMaxWidth().padding(top = 4.dp)) {
                     if (value.isEmpty()) Text(placeholder, style = T.s17, color = p.ink3)
                     inner()
                 }
-            },
-        )
-    }
+            }
+        },
+    )
 }
 
 @Composable
@@ -937,7 +928,7 @@ internal fun ScheduleEditorContent(
     // A standalone "新定时" page paints its own full-page ground; a session's own sheet already has
     // one (its containerColor), so painting a second, full-size `paper` here would both double the
     // fill and, in the dark theme, mismatch it (GroupedSurface leaves `paper` alone there).
-    Column(Modifier.fillMaxSize().then(if (current) Modifier else Modifier.background(pal.paper))) {
+    Column(Modifier.fillMaxSize().then(if (current) Modifier else Modifier.pageGround(pal.paper))) {
         if (current) {
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextAction(copy(UiMessages.commonCancel()), onClose, style = T.s15)
@@ -958,11 +949,11 @@ internal fun ScheduleEditorContent(
         // mismatched box inside the sheet's own background — a plain Column, with no fill of its own,
         // leaves both to the sheet.
         val formContent: @Composable ColumnScope.() -> Unit = {
-            ScheduleMutationBanner(vm.mutation, ScheduleMutationRef.newBuilder().setFormKey(vm.formKey).build(), onEvent, Modifier.fillMaxWidth())
+            ScheduleMutationBanner(vm.mutation, ScheduleMutationRef.newBuilder().setFormKey(vm.formKey).build(), onEvent, Modifier.fillMaxWidth().padding(bottom = 12.dp))
             vm.noticesList.forEach { n ->
                 when (n.severity) {
-                    ScheduleFormNoticeSeverity.SCHEDULE_FORM_NOTICE_SEVERITY_ERROR -> Notice(uiText(n.text), tone = NoticeTone.ERROR)
-                    ScheduleFormNoticeSeverity.SCHEDULE_FORM_NOTICE_SEVERITY_WARN -> Notice(uiText(n.text), tone = NoticeTone.WARN)
+                    ScheduleFormNoticeSeverity.SCHEDULE_FORM_NOTICE_SEVERITY_ERROR -> Notice(uiText(n.text), Modifier.padding(bottom = 12.dp), tone = NoticeTone.ERROR)
+                    ScheduleFormNoticeSeverity.SCHEDULE_FORM_NOTICE_SEVERITY_WARN -> Notice(uiText(n.text), Modifier.padding(bottom = 12.dp), tone = NoticeTone.WARN)
                     else -> Unit
                 }
             }

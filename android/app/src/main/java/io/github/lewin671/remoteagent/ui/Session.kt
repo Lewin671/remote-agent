@@ -682,7 +682,8 @@ internal fun ChatPane(
                 CompositionLocalProvider(LocalChat provides chatCtx) {
                     LazyColumn(
                         state = list,
-                        modifier = Modifier.fillMaxSize(),
+                        // The same column as the composer and the docks under it (design-system §6 宽屏 会话).
+                        modifier = Modifier.align(Alignment.TopCenter).widthIn(max = ChatMax).fillMaxSize(),
                         contentPadding = PaddingValues(top = 12.dp),
                     ) {
                         if (showTopEarlierRow) {

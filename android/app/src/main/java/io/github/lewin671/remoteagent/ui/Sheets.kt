@@ -591,7 +591,7 @@ fun PageScaffold(
     val surface: @Composable (@Composable () -> Unit) -> Unit = { if (grouped) GroupedSurface(it) else it() }
     surface {
         val p = pal
-        Column(Modifier.fillMaxSize().background(p.paper).imePadding()) {
+        Column(Modifier.fillMaxSize().pageGround(p.paper).imePadding()) {
             PageBar(title, back, subtitle = subtitle, right = action, wrapTitle = wrapTitle, subtitleDot = subtitleDot)
             if (readable) Column(Modifier.weight(1f).fillMaxWidth().readableColumn()) { content() }
             else content()

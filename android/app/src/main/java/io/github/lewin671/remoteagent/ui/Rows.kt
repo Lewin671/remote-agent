@@ -1,11 +1,13 @@
 package io.github.lewin671.remoteagent.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -15,6 +17,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.agentName
 import io.github.lewin671.remoteagent.core.proto.*
@@ -42,6 +45,31 @@ internal fun statusMarkKind(status: SessionDisplayStatus, offlineAsIdle: Boolean
     else -> null
 }
 
+/** Whether a home row is drawn in the wide window's sidebar (design-system §6 侧栏). */
+val LocalSidebar = compositionLocalOf { false }
+
+/**
+ * What a home row stands on. On the phone it runs edge to edge; in the sidebar it is its own piece,
+ * 8 in from both sides, a level-3 card when its session is the one open beside the list, and no
+ * line is drawn between rows. The words start at 24 either way.
+ */
+@Composable
+private fun Modifier.rowGround(selected: Boolean): Modifier {
+    val p = pal
+    if (!LocalSidebar.current) return background(if (selected) p.fill else Color.Transparent)
+    return padding(horizontal = SidebarRowInset).clip(Radii.R8)
+        .then(if (selected) Modifier.background(Tier.s3(p.dark)).border(0.5.dp, Tier.rim(p.dark), Radii.R8) else Modifier)
+}
+
+private val SidebarRowInset = 8.dp
+
+/** The 24 margin of a row's words, less what [rowGround] already stands in from the edge. */
+private val rowMargin: Dp
+    @Composable get() = if (LocalSidebar.current) 24.dp - SidebarRowInset else 24.dp
+
+@Composable
+private fun Modifier.rowLine(last: Boolean): Modifier = if (last || LocalSidebar.current) this else bottomLine(pal.sep)
+
 /**
  * A live session row rendered from Core's [SessionRowView]: status graphic, title & time,
  * status/preview line, and optional third metadata line.
@@ -68,10 +96,10 @@ fun SessionRow(
     ).filter { it.isNotEmpty() }.joinToString("，")
 
     Row(
-        Modifier.fillMaxWidth().background(if (r.selected || LocalSelectedSession.current == r.sessionId) p.fill else Color.Transparent)
+        Modifier.fillMaxWidth().rowGround(r.selected || LocalSelectedSession.current == r.sessionId)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
-            .padding(start = 24.dp),
+            .padding(start = rowMargin),
     ) {
         Box(Modifier.width(Gutter).padding(top = 17.dp)) {
             androidx.compose.animation.Crossfade(
@@ -82,8 +110,8 @@ fun SessionRow(
         }
         Column(
             Modifier.weight(1f)
-                .then(if (last) Modifier else Modifier.bottomLine(p.sep))
-                .padding(top = 13.dp, bottom = 13.dp, end = 24.dp),
+                .rowLine(last)
+                .padding(top = 13.dp, bottom = 13.dp, end = rowMargin),
         ) {
             TitleAndTime(title, time, T.s17b)
             if (secondText.isNotEmpty()) {
@@ -129,16 +157,16 @@ fun EndedRow(
     val right = uiText(r.right)
     val spoken = listOf(title, right).filter { it.isNotEmpty() }.joinToString("，")
     Row(
-        Modifier.fillMaxWidth().background(if (r.selected || LocalSelectedSession.current == r.sessionId) p.fill else Color.Transparent)
+        Modifier.fillMaxWidth().rowGround(r.selected || LocalSelectedSession.current == r.sessionId)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
-            .padding(start = 24.dp),
+            .padding(start = rowMargin),
     ) {
         Box(
             Modifier.weight(1f)
-                .then(if (last) Modifier else Modifier.bottomLine(p.sep))
+                .rowLine(last)
                 .heightIn(min = 48.dp)
-                .padding(top = 12.dp, bottom = 12.dp, end = 24.dp),
+                .padding(top = 12.dp, bottom = 12.dp, end = rowMargin),
         ) {
             TitleAndTime(title, right, T.s17)
         }
@@ -174,26 +202,36 @@ fun groupShape(first: Boolean, last: Boolean, radius: Int = 18): RoundedCornerSh
 
 /**
  * A row of the grey list of what waits (design-system §6 等你的事), rendered from Core's [AttentionRowView].
+ * The list is its own rounded piece, a step below the headline, or closer to the waiting card when it is [underCard].
+ * In the sidebar it is a plain row like the ones under it, so that the only card there is the open session.
  */
 @Composable
-fun PendingRow(r: AttentionRowView, first: Boolean, last: Boolean, onClick: () -> Unit) {
+fun PendingRow(r: AttentionRowView, first: Boolean, last: Boolean, underCard: Boolean = false, onClick: () -> Unit) {
     val title = uiText(r.title)
     val kind = uiText(r.kindText)
     val detail = uiText(r.detail)
     val spoken = listOf(title, kind, detail)
         .filter { it.isNotEmpty() }.joinToString("，")
     val p = pal
-    Row(
-        Modifier.padding(horizontal = 16.dp).padding(top = if (first) 10.dp else 0.dp)
+    val sidebar = LocalSidebar.current
+    val ground =
+        if (sidebar) Modifier.fillMaxWidth().rowGround(LocalSelectedSession.current == r.sessionId)
+        else Modifier.padding(horizontal = 16.dp).padding(top = if (!first) 0.dp else if (underCard) 12.dp else 20.dp)
             .fillMaxWidth().clip(groupShape(first, last)).background(p.gbg)
+    Row(
+        ground
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
-            .then(if (first) Modifier else Modifier.topLine(p.sep, start = 39.dp))
-            .padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .then(if (first || sidebar) Modifier else Modifier.topLine(p.sep, start = 39.dp))
+            .then(
+                if (sidebar) Modifier.padding(horizontal = rowMargin, vertical = 10.dp)
+                else Modifier.padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+            ),
+        verticalAlignment = if (sidebar) Alignment.Top else Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (sidebar) 0.dp else 12.dp),
     ) {
-        StatusMark(MarkKind.WAITING)
+        if (sidebar) Box(Modifier.width(Gutter).padding(top = 4.dp)) { StatusMark(MarkKind.WAITING) }
+        else StatusMark(MarkKind.WAITING)
         Column(Modifier.weight(1f)) {
             Text(title, style = T.s17b, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
@@ -208,7 +246,7 @@ fun PendingRow(r: AttentionRowView, first: Boolean, last: Boolean, onClick: () -
                 style = T.s15, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp),
             )
         }
-        Ic(Lucide.ChevronRight, 18.dp, p.ink3)
+        if (!sidebar) Ic(Lucide.ChevronRight, 18.dp, p.ink3)
     }
 }
 

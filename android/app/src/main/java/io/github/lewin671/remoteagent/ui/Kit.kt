@@ -389,6 +389,7 @@ fun Sheet(onClose: () -> Unit, scroll: Boolean = true, canDismiss: Boolean = tru
         tonalElevation = 0.dp,
     ) {
         BaseSurface {
+            ClearDialogBars()
             androidx.compose.runtime.CompositionLocalProvider(LocalOnSoft provides true, LocalHintInset provides 12.dp) {
                 Column(
                     Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 24.dp).then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier),

@@ -287,9 +287,7 @@ fun Segmented(
     val p = pal
     val bounds = remember { mutableStateMapOf<Int, IntRange>() }
     Box(modifier.heightIn(min = 38.dp).segmentTrack(p, dark).padding(3.dp)) {
-        // The chosen item is always a step lighter than its track (design-system §2 "越往上浮越亮"):
-        // `raised`, never `paper` itself, which a dark-theme glass track already reads lighter than.
-        SegmentThumb(bounds, selected, if (dark) Color(0xFF636366) else if (!p.dark) Color.White else p.raised, Modifier.matchParentSize())
+        SegmentThumb(bounds, selected, segmentThumbColor(p, dark), Modifier.matchParentSize())
         Row(Modifier.selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
             items.forEachIndexed { i, title ->
                 val on = i == selected
@@ -329,6 +327,12 @@ fun Segmented(
 private fun Modifier.segmentTrack(p: Palette, dark: Boolean): Modifier =
     if (LocalOnSoft.current && !dark) clip(Radii.Pill).background(p.fill2)
     else glass(p, Radii.Pill, dark = dark)
+
+/**
+ * The slider's one colour: white, or in the dark a mid grey that is lighter than every track it lies
+ * on (a page's glass, a card's or a sheet's fill), as design-system §2 has it.
+ */
+internal fun segmentThumbColor(p: Palette, dark: Boolean): Color = if (dark || p.dark) Color(0xFF636366) else Color.White
 
 /** Reports where an item of a segmented control lies, in the row of items, for the slider under the chosen one. */
 internal fun Modifier.segmentBounds(bounds: MutableMap<Int, IntRange>, i: Int): Modifier = onPlaced {
@@ -399,7 +403,7 @@ fun MachineSegmented(
         val share = (maxWidth - 6.dp) / names.size.coerceAtLeast(1)
         Box(Modifier.fillMaxWidth().heightIn(min = 38.dp).segmentTrack(p, false).padding(3.dp)) {
             Box(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState())) {
-                SegmentThumb(bounds, selected, if (!p.dark) Color.White else p.raised, Modifier.matchParentSize())
+                SegmentThumb(bounds, selected, segmentThumbColor(p, false), Modifier.matchParentSize())
                 Row(Modifier.selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
                     names.forEachIndexed { i, name ->
                         val on = i == selected

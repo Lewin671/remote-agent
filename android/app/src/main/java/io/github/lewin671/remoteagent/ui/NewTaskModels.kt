@@ -320,7 +320,7 @@ internal fun OrchestratorRoleEditor(
     val efforts = if (isPlanner) orch.plannerEffortChoicesList else orch.executorEffortChoicesList
     val selectedEffort = if (isPlanner) orch.plannerEffort else orch.executorEffort
     val trackBg = if (p.dark) Color.Black.copy(alpha = 0.28f) else p.fill
-    val activeTileBg = if (p.dark) Color(0xFF3A3A40) else Color.White
+    val activeTileBg = segmentThumbColor(p, false)
     val rolesLabel = uiText(UiMessages.modelsOrchestratorRolesLabel())
 
     Column(Modifier.fillMaxWidth().testTag("orch-subpage")) {

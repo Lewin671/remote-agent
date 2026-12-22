@@ -85,7 +85,7 @@
   --glass-shadow: 0 6px 24px rgba(0,0,0,.52), inset 0 1px 0 rgba(255,255,255,.10);
   --float: 0 14px 36px rgba(0,0,0,.65);
   --term: #0d0d0f;
-  --lift: #28282d; --dialog: #28282d; --knob: #3a3a40; --badge: #ff9f2e; --badge-fg: #1d1d1f;
+  --lift: #28282d; --dialog: #28282d; --knob: #636366; --badge: #ff9f2e; --badge-fg: #1d1d1f;
   --group: #0c0c0e; --card: #1c1c20; --data: #c9c9ce;
   --s0: #111113; --s1: #19191c; --s2: #222226; --s3: #2b2b30; --group-wide: #19191c; --card-wide: #222226;
   --hair: rgba(255,255,255,.07); --sep-wide: rgba(255,255,255,.08); --rim: rgba(255,255,255,.10);
@@ -108,7 +108,7 @@
     --glass-shadow: 0 6px 24px rgba(0,0,0,.52), inset 0 1px 0 rgba(255,255,255,.10);
     --float: 0 14px 36px rgba(0,0,0,.65);
     --term: #0d0d0f;
-    --lift: #28282d; --dialog: #28282d; --knob: #3a3a40; --badge: #ff9f2e; --badge-fg: #1d1d1f;
+    --lift: #28282d; --dialog: #28282d; --knob: #636366; --badge: #ff9f2e; --badge-fg: #1d1d1f;
     --group: #0c0c0e; --card: #1c1c20; --data: #c9c9ce;
     --s0: #111113; --s1: #19191c; --s2: #222226; --s3: #2b2b30; --group-wide: #19191c; --card-wide: #222226;
     --hair: rgba(255,255,255,.07); --sep-wide: rgba(255,255,255,.08); --rim: rgba(255,255,255,.10);
