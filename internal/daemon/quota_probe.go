@@ -11,14 +11,22 @@ import (
 
 // Adapters whose CLI quota can be probed (agent.UsageProbeSource) are probed
 // when their log directory shows activity, or once on startup if no record is
-// saved. What a CLI's logs look like, what its probe returns and how its
-// failures read all belong to the adapter.
+// saved. Each probe starts a CLI process, so after a successful one further
+// activity waits out probeMinInterval, unless a client has the computer's page
+// open (noteViewed). What a CLI's logs look like, what its probe returns and
+// how its failures read all belong to the adapter.
 const (
 	probeLogPollInterval  = 5 * time.Second
 	probeLogQuietDebounce = 20 * time.Second
 	probeLogMaxWait       = 3 * time.Minute
-	probeAuthBackoffBase  = 5 * time.Minute
-	probeAuthBackoffMax   = time.Hour
+	// probeMinInterval spaces successful probes nobody is looking at.
+	probeMinInterval = 10 * time.Minute
+	// probeViewedInterval replaces it, and the quiet wait, while a client is
+	// looking; a view counts for as long. It spaces failed probes too, as no
+	// quiet wait does.
+	probeViewedInterval  = time.Minute
+	probeAuthBackoffBase = 5 * time.Minute
+	probeAuthBackoffMax  = time.Hour
 )
 
 type probeMonitor struct {
@@ -29,6 +37,8 @@ type probeMonitor struct {
 	pending         bool
 	firstActivityAt time.Time
 	lastActivityAt  time.Time
+	lastProbeAt     time.Time // finished, whatever came of it
+	lastOKAt        time.Time
 	authFailures    int
 	backoffUntil    time.Time
 }
@@ -70,6 +80,20 @@ func (q *quotaService) probeLoop(ctx context.Context) {
 			step()
 		}
 	}
+}
+
+// noteViewed records that a client has this computer's page open, where the
+// limits are shown: it reads the machine status only while that page is.
+func (q *quotaService) noteViewed(at time.Time) {
+	q.mu.Lock()
+	q.viewedAt = at
+	q.mu.Unlock()
+}
+
+func (q *quotaService) viewedSince(t time.Time) bool {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	return q.viewedAt.After(t)
 }
 
 func (q *quotaService) probeSource(kind pb.Agent) (agent.UsageProbeSource, bool) {
@@ -127,10 +151,16 @@ func (q *quotaService) probeStep(ctx context.Context, kind pb.Agent, m *probeMon
 			return
 		}
 	}
-	quietReady := now.Sub(m.lastActivityAt) >= probeLogQuietDebounce
-	maxWaitReady := now.Sub(m.firstActivityAt) >= probeLogMaxWait
-	if !quietReady && !maxWaitReady {
-		return
+	if q.viewedSince(now.Add(-probeViewedInterval)) {
+		if now.Sub(m.lastProbeAt) < probeViewedInterval {
+			return
+		}
+	} else {
+		quietReady := now.Sub(m.lastActivityAt) >= probeLogQuietDebounce
+		maxWaitReady := now.Sub(m.firstActivityAt) >= probeLogMaxWait
+		if !quietReady && !maxWaitReady || now.Sub(m.lastOKAt) < probeMinInterval {
+			return
+		}
 	}
 	q.runProbe(ctx, kind, m, src)
 }
@@ -149,6 +179,10 @@ func (q *quotaService) runProbe(ctx context.Context, kind pb.Agent, m *probeMoni
 	m.baseline, _ = src.ScanLogs(nil)
 	m.baselineReady = true
 	m.pending = false
+	m.lastProbeAt = finished
+	if err == nil {
+		m.lastOKAt = finished
+	}
 
 	if ctx.Err() != nil {
 		return

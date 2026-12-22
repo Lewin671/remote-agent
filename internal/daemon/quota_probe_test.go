@@ -211,17 +211,63 @@ func TestAgyQuotaSkipsStartupWhenSavedAndDebouncesActivity(t *testing.T) {
 	if err := os.Chtimes(shortLog, clk.now, clk.now); err != nil {
 		t.Fatal(err)
 	}
-	h.d.quota.probeStep(context.Background(), pb.Agent_AGENT_ANTIGRAVITY, m)
-	clk.Advance(19 * time.Second)
-	h.d.quota.probeStep(context.Background(), pb.Agent_AGENT_ANTIGRAVITY, m)
-	if got := readProbeCount(t, countFile); got != 1 {
-		t.Fatalf("probed before 20s quiet debounce: %d", got)
+	step := func(advance time.Duration, want int, why string) {
+		t.Helper()
+		clk.Advance(advance)
+		h.d.quota.probeStep(context.Background(), pb.Agent_AGENT_ANTIGRAVITY, m)
+		if got := readProbeCount(t, countFile); got != want {
+			t.Fatalf("%s: probe count = %d, want %d", why, got, want)
+		}
 	}
-	clk.Advance(1 * time.Second)
-	h.d.quota.probeStep(context.Background(), pb.Agent_AGENT_ANTIGRAVITY, m)
-	if got := readProbeCount(t, countFile); got != 2 {
-		t.Fatalf("expected probe after 20s quiet, got %d", got)
+	// The probe above finished 60s ago: quiet alone is not enough until
+	// probeMinInterval has passed, and the activity is not forgotten meanwhile.
+	step(0, 1, "activity noted")
+	step(probeLogQuietDebounce, 1, "quiet within the minimum interval")
+	step(probeMinInterval-time.Minute-probeLogQuietDebounce-time.Second, 1, "just before the minimum interval")
+	step(time.Second, 2, "minimum interval passed")
+
+	// While a client has the page open, new activity is probed without the
+	// quiet wait, at most once per probeViewedInterval.
+	touch := func() {
+		if err := os.Chtimes(shortLog, clk.now, clk.now); err != nil {
+			t.Fatal(err)
+		}
+		h.d.quota.noteViewed(clk.now)
 	}
+	h.d.quota.noteViewed(clk.now)
+	step(probeViewedInterval, 2, "viewed without new activity")
+	touch()
+	step(0, 3, "viewed with new activity")
+	clk.Advance(time.Second)
+	touch()
+	step(0, 3, "viewed again within the viewed interval")
+	h.d.quota.noteViewed(clk.now.Add(30 * time.Second))
+	step(probeViewedInterval, 4, "viewed interval passed")
+
+	// A failed probe is spaced the same way while viewed.
+	if err := os.WriteFile(modeFile, []byte("unsupported"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	clk.Advance(probeViewedInterval)
+	touch()
+	step(0, 5, "viewed, probe fails")
+	clk.Advance(probeLogPollInterval)
+	touch()
+	step(0, 5, "viewed again right after a failure")
+	if err := os.WriteFile(modeFile, []byte("ok"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	step(probeViewedInterval-probeLogPollInterval-time.Second, 5, "viewed interval after a failure not over")
+	step(time.Second, 6, "viewed interval after a failure passed")
+
+	// Nobody looking and the minimum interval long over: the quiet wait decides.
+	clk.Advance(2 * probeMinInterval)
+	if err := os.Chtimes(shortLog, clk.now, clk.now); err != nil {
+		t.Fatal(err)
+	}
+	step(0, 6, "activity noted")
+	step(probeLogQuietDebounce-time.Second, 6, "not quiet for long enough")
+	step(time.Second, 7, "quiet for long enough")
 	q := agyQuota(h.d)
 	if len(q) != 1 || q[0].Account != antigravity.EmailFingerprint("probe-user@example.com") || q[0].Login != pb.QuotaLogin_QUOTA_LOGIN_SUBSCRIPTION {
 		t.Fatalf("expected the probe login account without duplicates, got %v", q)
@@ -275,7 +321,7 @@ func TestAgyQuotaErrorsPreserveLastDataAndDistinguishReasons(t *testing.T) {
 		if err := os.WriteFile(modeFile, []byte(mode), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		clk.Advance(time.Minute)
+		clk.Advance(probeMinInterval)
 		logPath := filepath.Join(logDir, fmt.Sprintf("cli-%d.log", clk.now.Unix()))
 		if err := os.WriteFile(logPath, []byte("I1117 10:01:00.000 server_oauth.go:221] applyAuthResult: email=err@example.com\n"), 0o600); err != nil {
 			t.Fatal(err)

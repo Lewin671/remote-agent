@@ -67,6 +67,8 @@ type quotaService struct {
 	store  quotaStore // CLI account limits
 	// reported is each session's last raw status line quota, before merging.
 	reported map[string]quotaReport
+	// viewedAt is when a client last had this computer's page open.
+	viewedAt time.Time
 }
 
 func newQuotaService(dir string, adapters func() []agent.Adapter, byKind func(pb.Agent) (agent.Adapter, bool)) *quotaService {

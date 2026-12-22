@@ -41,6 +41,7 @@ func (d *Daemon) machineRoots() map[int]string {
 	return out
 }
 func (h *handler) GetMachineStatus(ctx context.Context, _ *connect.Request[pb.GetMachineStatusRequest]) (*connect.Response[pb.MachineStatus], error) {
+	h.d.quota.noteViewed(time.Now())
 	if h.d.statusCollector == nil {
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New(i18n.MachineStatusUnavailable("zh-CN")))
 	}
