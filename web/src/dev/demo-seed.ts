@@ -122,7 +122,7 @@ export function seedDemoApp(host: CoreHost, params: URLSearchParams): Remote {
       selfDeviceId: DEMO_DEVICE,
       authorityDeviceId: DEMO_DEVICE,
       headEpoch: 1n,
-      leaseEndMs: nowMs + 86_400_000n,
+      leaseEndMs: nowMs + 259_200_000n,
       trustedMachineIds: machines.map((m) => m.machineId),
       trustedClientIds: [DEMO_DEVICE],
     }),
