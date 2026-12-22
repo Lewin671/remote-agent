@@ -403,6 +403,14 @@ private struct HomeNotices: View {
                     let clickable = !act.isEmpty && b.action != .unspecified
                     let tone: NoticeTone = b.errorTone ? .error : (b.warnTone ? .attention : .plain)
                     Notice(
+            #if DEBUG
+            // -homeBanners: the long banners of a lease that ends and one for content the app cannot show, as the core words them.
+            if HomeLaunch.flag("-homeBanners") {
+                Notice(L10n.homeLeaseEnding(name: "iPhone", time: "12月25日 18:30"), tone: .attention)
+                Notice(L10n.homeLeaseEnded(name: "iPhone"), tone: .attention)
+                Notice(L10n.homeUnreadContentBanner(agent: "Claude Code", machine: "MacBook"), tone: .plain)
+            }
+            #endif
                         msg,
                         tone: tone,
                         symbol: b.clockIcon ? "clock" : nil,

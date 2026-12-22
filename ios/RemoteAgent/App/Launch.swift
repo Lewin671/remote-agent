@@ -37,6 +37,7 @@
 //   -homeFilter <text>               something typed in the title filter
 //   -homeExpand                      what waits and 进行中 opened in full
 //   -homeEnd                         the home page scrolled to its end
+//   -homeBanners                     the long banners (lease ending, lease ended, unread content) under the title
 //   -homeCard <full|deny>            the home page's dark card with its command opened, or writing why not
 //   -projectSheet <main|machine|model|context|mode>   项目设置 on a page
 //   -projectDraft <text>             something written in the new-session box
