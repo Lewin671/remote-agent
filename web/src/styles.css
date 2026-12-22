@@ -218,6 +218,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .fab:disabled { opacity: .35; box-shadow: none; }
 /* While a card waits for you on this page its button is the one solid button; this one steps back. */
 .page:has(.tc:not(.line)) .fab { background: var(--glass); color: var(--ink); box-shadow: var(--glass-shadow); border: .5px solid var(--glass-line); -webkit-backdrop-filter: saturate(180%) blur(22px); backdrop-filter: saturate(180%) blur(22px); }
+@media (prefers-reduced-transparency: reduce) { .page:has(.tc:not(.line)) .fab { background: var(--gbg); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 .page:has(.tc:not(.line)) .fab:disabled { opacity: 1; color: var(--ink3); }
 
 /* A first-level page's title, as 设置: 34, no second line. */
@@ -664,7 +665,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .tc .q { margin-top: 12px; font-size: 17px; line-height: 1.45; overflow-wrap: anywhere; }
 .tc .q.mono { font: var(--w5) 15px/1.5 var(--mono); }
 .tc .answers { margin-top: 4px; }
-.tc .opt { width: 100%; min-height: 46px; border-radius: 12px; background: var(--fill); padding: 10px 14px; margin-top: 8px; position: relative; font-size: 17px; line-height: 1.35; display: flex; align-items: center; gap: 10px; text-align: left; color: var(--ink); }
+.tc .opt { width: 100%; min-height: 46px; border-radius: var(--opt-r, 12px); background: var(--fill); padding: 10px 14px; margin-top: 8px; position: relative; font-size: 17px; line-height: 1.35; display: flex; align-items: center; gap: 10px; text-align: left; color: var(--ink); }
 .tc .opt > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .tc .opt small { display: block; font-size: 13px; color: var(--ink2); margin-top: 1px; }
 .tc .opt small.err { color: var(--red); }
@@ -679,7 +680,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .tc .opt.on:has(.box) { background: var(--fill2); color: var(--ink); }
 .tc .opt.on:has(.box) small { color: var(--ink2); }
 .tc .opt .tag { flex: none; font-size: 12px; font-weight: var(--w6); padding: 2px 8px; border-radius: 999px; background: var(--fill2); color: var(--ink); }
-.tc .opt.on .tag { background: color-mix(in srgb, var(--btn-fg) 16%, transparent); color: color-mix(in srgb, var(--btn-fg) 66%, transparent); }
+.tc .opt.on:not(:has(.box)) .tag { background: color-mix(in srgb, var(--btn-fg) 16%, transparent); color: color-mix(in srgb, var(--btn-fg) 66%, transparent); }
 .tc .opt .box { width: 20px; height: 20px; border-radius: 6px; box-shadow: inset 0 0 0 1.5px var(--ink3); flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
 .tc .opt.on .box { background: var(--btn); color: var(--btn-fg); box-shadow: none; }
 .tc .opt > .ck { flex: none; font-size: 18px; }
@@ -1895,7 +1896,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 /* On a grouped page level 2 is the white card, told from the gray by a hairline. */
 .desk :is(.page.set, .body.settings, .schedule-detail, .schedule-create) { --s2: var(--card); }
 .desk :is(.page.set, .body.settings, .schedule-detail, .schedule-create) :is(.sheet, .pop, .dialog) { --s2: var(--sheet-s2); }
-.desk :is(.page.set, .body.settings, .schedule-detail, .schedule-create) :is(.grp, .rings-card, .ms-card, .mc-grid .mc, .addrow, .stor-card) { box-shadow: 0 0 0 .5px var(--hair); }
+.desk :is(.page.set, .body.settings, .schedule-detail, .schedule-create) :is(.grp, .rings-card, .ms-card, .mc-grid .mc, .addrow, .stor-card):not(:is(.sheet, .pop, .dialog) *) { box-shadow: 0 0 0 .5px var(--hair); }
 /* Schedules: cards 14, text 15. */
 .desk .rc { margin: 8px 16px 0; padding: 16px; border-radius: 14px; }
 .desk .rc .row1 { font-size: 13px; }
@@ -1975,7 +1976,8 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .tc .btn { border-radius: 6px; }
 .desk .tc .cmd { border-radius: 6px; padding: 12px; font-size: 13px; }
 .desk .tc .cmd.clamp { padding-bottom: 0; border-bottom-width: 12px; }
-.desk .tc .opt { border-radius: 6px; min-height: 40px; padding: 8px 12px; }
+.desk .tc { --opt-r: 6px; }
+.desk .tc .opt { min-height: 40px; padding: 8px 12px; }
 .desk .tc .inp { border-radius: 6px; min-height: 40px; padding: 8px 12px; }
 .desk .tool, .desk .record { font-size: 12px; line-height: 1.5; gap: 8px; }
 .desk .tool code, .desk .record code, .desk .record pre { font-size: 12px; line-height: 1.5; }
@@ -2415,7 +2417,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .dock.docked-deny { overflow-y: auto; max-height: var(--dock-deny-max, 82vh); }
 
 .tc .q-opts { display: flex; flex-direction: column; margin-top: 14px; }
-.tc .q-opt { position: relative; width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 12px; background: var(--fill); color: var(--ink); font-size: 15px; line-height: 1.35; display: flex; align-items: center; gap: 10px; text-align: left;
+.tc .q-opt { position: relative; width: 100%; min-height: 48px; padding: 10px 14px; border-radius: var(--opt-r, 12px); background: var(--fill); color: var(--ink); font-size: 15px; line-height: 1.35; display: flex; align-items: center; gap: 10px; text-align: left;
   transition: background-color var(--m-fast) var(--ease-out), color var(--m-fast) var(--ease-out), opacity var(--m-fast) var(--ease-out); }
 .tc .q-opt > div { flex: 1; min-width: 0; }
 .tc .q-opt b { display: block; font-weight: var(--w6); }
