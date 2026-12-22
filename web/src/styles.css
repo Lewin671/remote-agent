@@ -55,7 +55,7 @@
   --sep: rgba(0,0,0,.09); --fill: rgba(0,0,0,.05); --fill2: rgba(0,0,0,.09);
   --blue: #0a66e0; --orange: #f26b00; --orange-ink: #b85000; --orange-soft: #fff2e6; --green: #2fb84f; --green-ink: #1f7a34; --red: #d92018; --yellow: #ffcc00;
   --btn: #1d1d1f; --btn-fg: #ffffff; --bubble: #f0f0f3;
-  --tc: #242428; --tc-cmd: #141416; --tc-line: transparent; --tc-link: #6cb4ff;
+  --tc: #ffffff; --tc-cmd: #f5f5f7; --tc-line: rgba(0,0,0,.08); --tc-shadow: 0 1px 2px rgba(0,0,0,.04), 0 10px 30px rgba(0,0,0,.09); --tc-link: #6cb4ff;
   --glass: rgba(255,255,255,.72); --glass-line: rgba(0,0,0,.07);
   --glass-shadow: 0 6px 24px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.7);
   --float: 0 16px 40px rgba(0,0,0,.18);
@@ -68,7 +68,7 @@
   --hair: rgba(0,0,0,.08); --sep-wide: rgba(0,0,0,.08); --rim: rgba(0,0,0,.08);
   --elev: 0 0 0 .5px rgba(0,0,0,.08), 0 12px 32px rgba(0,0,0,.14), 0 1px 3px rgba(0,0,0,.08);
   --hov: rgba(0,0,0,.05); --press: rgba(0,0,0,.08); --seg: rgba(0,0,0,.06); --edge-hi: rgba(0,0,0,.3);
-  --tc-wide: #242428; --tc-line-wide: transparent; --thumb: rgba(0,0,0,.28);
+  --tc-wide: #ffffff; --tc-line-wide: rgba(0,0,0,.08); --thumb: rgba(0,0,0,.28);
   --in-bg: #ffffff; --in-edge: rgba(0,0,0,.13); --in-edge-hi: rgba(0,0,0,.24); --nt-lift: 0 1px 2px rgba(0,0,0,.05), 0 18px 44px -18px rgba(0,0,0,.18);
   --edge-b-top: 68%; --edge-b-mid: 94%; --sheet-paper: #ffffff; --sheet-gbg: #f5f5f7;
   --bar-fg: color-mix(in srgb, var(--ink) 30%, transparent);
@@ -80,7 +80,7 @@
   --sep: rgba(255,255,255,.10); --fill: rgba(255,255,255,.07); --fill2: rgba(255,255,255,.13);
   --blue: #5aa9ff; --orange: #ff9f2e; --orange-ink: #ffb25c; --orange-soft: rgba(255,159,46,.14); --green: #32d15d; --green-ink: #4fdb78; --red: #ff5f55; --yellow: #ffd60a;
   --btn: #f5f5f7; --btn-fg: #0c0c0e; --bubble: #26262b;
-  --tc: #141417; --tc-cmd: #000; --tc-line: rgba(255,255,255,.12);
+  --tc: #242429; --tc-cmd: #151518; --tc-line: rgba(255,255,255,.09); --tc-shadow: 0 10px 30px rgba(0,0,0,.45);
   --glass: rgba(34,34,38,.68); --glass-line: rgba(255,255,255,.12);
   --glass-shadow: 0 6px 24px rgba(0,0,0,.52), inset 0 1px 0 rgba(255,255,255,.10);
   --float: 0 14px 36px rgba(0,0,0,.65);
@@ -91,7 +91,7 @@
   --hair: rgba(255,255,255,.07); --sep-wide: rgba(255,255,255,.08); --rim: rgba(255,255,255,.10);
   --elev: 0 0 0 .5px rgba(255,255,255,.10), inset 0 1px 0 rgba(255,255,255,.06), 0 12px 32px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.3);
   --hov: rgba(255,255,255,.05); --press: rgba(255,255,255,.08); --seg: rgba(0,0,0,.28); --edge-hi: rgba(255,255,255,.32);
-  --tc-wide: #0c0c0e; --tc-line-wide: rgba(255,255,255,.12); --thumb: rgba(255,255,255,.28);
+  --tc-wide: #28282d; --tc-line-wide: rgba(255,255,255,.10); --thumb: rgba(255,255,255,.28);
   --in-bg: #26262b; --in-edge: rgba(255,255,255,.14); --in-edge-hi: rgba(255,255,255,.28); --nt-lift: 0 1px 2px rgba(0,0,0,.18), 0 18px 44px -18px rgba(0,0,0,.45);
   --edge-b-top: 72%; --edge-b-mid: 95%; --sheet-paper: #0c0c0e; --sheet-gbg: #1c1c20;
   --bar-fg: color-mix(in srgb, var(--ink) 32%, transparent);
@@ -103,7 +103,7 @@
     --sep: rgba(255,255,255,.10); --fill: rgba(255,255,255,.07); --fill2: rgba(255,255,255,.13);
     --blue: #5aa9ff; --orange: #ff9f2e; --orange-ink: #ffb25c; --orange-soft: rgba(255,159,46,.14); --green: #32d15d; --green-ink: #4fdb78; --red: #ff5f55; --yellow: #ffd60a;
     --btn: #f5f5f7; --btn-fg: #0c0c0e; --bubble: #26262b;
-    --tc: #141417; --tc-cmd: #000; --tc-line: rgba(255,255,255,.12);
+    --tc: #242429; --tc-cmd: #151518; --tc-line: rgba(255,255,255,.09); --tc-shadow: 0 10px 30px rgba(0,0,0,.45);
     --glass: rgba(34,34,38,.68); --glass-line: rgba(255,255,255,.12);
     --glass-shadow: 0 6px 24px rgba(0,0,0,.52), inset 0 1px 0 rgba(255,255,255,.10);
     --float: 0 14px 36px rgba(0,0,0,.65);
@@ -114,7 +114,7 @@
     --hair: rgba(255,255,255,.07); --sep-wide: rgba(255,255,255,.08); --rim: rgba(255,255,255,.10);
     --elev: 0 0 0 .5px rgba(255,255,255,.10), inset 0 1px 0 rgba(255,255,255,.06), 0 12px 32px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.3);
     --hov: rgba(255,255,255,.05); --press: rgba(255,255,255,.08); --seg: rgba(0,0,0,.28); --edge-hi: rgba(255,255,255,.32);
-    --tc-wide: #0c0c0e; --tc-line-wide: rgba(255,255,255,.12); --thumb: rgba(255,255,255,.28);
+    --tc-wide: #28282d; --tc-line-wide: rgba(255,255,255,.10); --thumb: rgba(255,255,255,.28);
     --in-bg: #26262b; --in-edge: rgba(255,255,255,.14); --in-edge-hi: rgba(255,255,255,.28); --nt-lift: 0 1px 2px rgba(0,0,0,.18), 0 18px 44px -18px rgba(0,0,0,.45);
     --edge-b-top: 72%; --edge-b-mid: 95%; --sheet-paper: #0c0c0e; --sheet-gbg: #1c1c20;
     --bar-fg: color-mix(in srgb, var(--ink) 32%, transparent);
@@ -216,6 +216,8 @@ h1, h2, h3 { font-weight: var(--w7); }
 .fab { height: 56px; border-radius: 28px; padding: 0 22px 0 18px; background: var(--btn); color: var(--btn-fg); display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: var(--w6); box-shadow: var(--float); white-space: nowrap; }
 .fab > .ic { font-size: 22px; }
 .fab:disabled { opacity: .35; box-shadow: none; }
+/* While a card waits for you on this page its button is the one solid button; this one steps back. */
+.page:has(.tc:not(.line)) .fab { background: var(--glass); color: var(--ink); box-shadow: var(--glass-shadow); border: .5px solid var(--glass-line); -webkit-backdrop-filter: saturate(180%) blur(22px); backdrop-filter: saturate(180%) blur(22px); }
 
 /* A first-level page's title, as 设置: 34, no second line. */
 .large { display: flex; align-items: center; gap: 8px; padding: 6px 24px 2px; }
@@ -287,38 +289,38 @@ h1, h2, h3 { font-weight: var(--w7); }
 
 /* The dark card: a command waiting to be allowed, dark in both themes.
    What will run comes first, on pure black; then why; then the buttons. */
-.tc { margin: 20px 16px 0; background: var(--tc); border: .5px solid var(--tc-line); color: #f5f5f7; border-radius: 24px; padding: 14px 12px 12px; display: flex; flex-direction: column; min-width: 0; }
-.tc > :is(.k, h4, .m, .ml, .y, .q, .plan, .st) { padding-inline: 4px; }
-.tc .k { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: var(--w6); color: #ff9f2e; white-space: nowrap; min-width: 0; }
-.tc .k > i { width: 8px; height: 8px; border-radius: 50%; background: #ff9f2e; flex: none; }
-.tc .k > span { margin-left: auto; font-weight: 400; color: rgba(245,245,247,.62); overflow: hidden; text-overflow: ellipsis; }
-.tc .k .hot { color: #ff9f2e; }
+.tc { margin: 20px 16px 0; background: var(--tc); border: .5px solid var(--tc-line); box-shadow: var(--tc-shadow); color: var(--ink); border-radius: 24px; padding: 14px 12px 12px; display: flex; flex-direction: column; min-width: 0; }
+.tc > :is(.k, h4, .m, .ml, .y, .q, .plan, .st), .pending-scroll > :is(.ml, .y, .q, .q-hdr, .plan, .st) { padding-inline: 4px; }
+.tc .k { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: var(--w6); color: var(--ink); white-space: nowrap; min-width: 0; }
+.tc .k > i { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); flex: none; }
+.tc .k > span { margin-left: auto; font-weight: 400; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; }
+.tc .k .hot { color: var(--orange-ink); }
 .tc h4 { margin: 12px 0 0; font-size: 20px; font-weight: var(--w7); letter-spacing: -.02em; }
 .tc h4 button { display: flex; align-items: center; gap: 2px; max-width: 100%; min-height: 32px; }
 .tc h4 button > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.tc h4 .ic { color: rgba(245,245,247,.5); font-size: 18px; }
-.tc .m { font-size: 13px; color: rgba(245,245,247,.62); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tc h4 .ic { color: var(--ink3); font-size: 18px; }
+.tc .m { font-size: 13px; color: var(--ink2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Any line may break anywhere, so a command never widens the card. Cut,
    it shows whole lines only: the black border under the clamp hides no
    half line and keeps the bottom padding. */
-.tc .cmd { margin: 14px 0 0; background: var(--tc-cmd); border-radius: 12px; padding: 12px 14px; font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: #e8e8ed; }
+.tc .cmd { margin: 14px 0 0; background: var(--tc-cmd); border-radius: 12px; padding: 12px 14px; font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
 .tc .cmd.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 5); line-clamp: var(--lines, 5); overflow: hidden; padding-bottom: 0; border-bottom: 12px solid var(--tc-cmd); }
-.tc .cmd b { color: #ff9f2e; font-weight: 400; }
-.tc .ml { display: flex; align-items: center; gap: 6px; font-size: 13px; color: rgba(245,245,247,.62); margin-top: 8px; min-height: 20px; }
-.tc .ml button, .tc .lk { color: var(--tc-link); min-height: 32px; margin: -6px 0; }
-.tc .ml.red { color: #ff8a80; }
-.tc .y { font-size: 15px; line-height: 1.4; color: rgba(245,245,247,.66); margin-top: 12px; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.tc .inp { margin-top: 12px; min-height: 48px; max-height: 140px; width: 100%; border: 0; outline: none; resize: none; border-radius: 12px; background: rgba(255,255,255,.1); padding: 13px 14px; font-size: 17px; line-height: 1.35; color: #f5f5f7; caret-color: #ff9f2e; field-sizing: content; }
-.tc .inp::placeholder { color: rgba(245,245,247,.5); }
+.tc .cmd b { color: var(--ink3); font-weight: 400; }
+.tc .ml { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink2); margin-top: 8px; min-height: 20px; }
+.tc .ml button, .tc .lk { color: var(--blue); min-height: 32px; margin: -6px 0; }
+.tc .ml.red { color: var(--red); }
+.tc .y { font-size: 15px; line-height: 1.4; color: var(--ink2); margin-top: 12px; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.tc .inp { margin-top: 12px; min-height: 48px; max-height: 140px; width: 100%; border: 0; outline: none; resize: none; border-radius: 12px; background: var(--fill); padding: 13px 14px; font-size: 17px; line-height: 1.35; color: var(--ink); caret-color: var(--blue); field-sizing: content; }
+.tc .inp::placeholder { color: var(--ink2); }
 .tc .btns { margin-top: 16px; }
-.tc .btn { background: rgba(255,255,255,.13); color: #f5f5f7; border-radius: 12px; min-height: 44px; }
-.tc .btn.pri { background: #f5f5f7; color: #000; }
+.tc .btn { background: var(--fill2); color: var(--ink); border-radius: 12px; min-height: 44px; }
+.tc .btn.pri { background: var(--btn); color: var(--btn-fg); }
 /* Submitted: the card locks and shrinks to one line of where it stands. */
 .tc.line { flex-direction: row; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 999px; font-size: 15px; min-height: 48px; }
-.tc.line .k { flex: 1; font-size: 15px; font-weight: 400; color: rgba(245,245,247,.82); }
+.tc.line .k { flex: 1; font-size: 15px; font-weight: 400; color: var(--ink); }
 .tc.line .k > span { margin-left: 6px; white-space: nowrap; }
-.tc.line .k > span.red { color: #ff8a80 !important; }
-.tc.line > button { color: var(--tc-link); min-height: 44px; flex: none; }
+.tc.line .k > span.red { color: var(--red) !important; }
+.tc.line > button { color: var(--blue); min-height: 44px; flex: none; }
 /* On a wide window the card keeps to 480. */
 @media (min-width: 900px) { .tc { max-width: 480px; } }
 
@@ -633,7 +635,7 @@ h1, h2, h3 { font-weight: var(--w7); }
    the room the column leaves it, --content-max set by Dock) and the
    actions stay in view. Folded, it is one dark line. */
 .dock { flex: none; margin: 0 12px 8px; }
-.dock > .tc { margin: 0; box-shadow: var(--float); }
+.dock > .tc { margin: 0; }
 .tc > .pending-content { display: flex; flex-direction: column; min-height: 0; flex: 0 1 auto; }
 .pending-content { max-height: var(--content-max, 240px); }
 .pending-scroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
@@ -643,50 +645,58 @@ h1, h2, h3 { font-weight: var(--w7); }
 .pending.reasoning .pending-content { max-height: none; }
 .pending.reasoning .pending-scroll { max-height: var(--content-max, 240px); }
 .pending-scroll .y { display: block; -webkit-line-clamp: unset; line-clamp: unset; }
-/* The head: only the dot and the type word are orange. */
+/* The head: only the dot is orange. */
 .pending-sum { display: flex; align-items: center; gap: 7px; min-width: 0; min-height: 44px; margin: -12px 0; color: inherit; font: inherit; white-space: nowrap; }
-.pending-sum > i { width: 8px; height: 8px; border-radius: 50%; background: #ff9f2e; flex: none; }
-.tc .k > .pending-brief { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: rgba(245,245,247,.62); }
-.tc .k > :is(.pending-action, .pending-full) { flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: -12px 0 -12px 4px; padding-left: 8px; color: var(--tc-link); font-weight: 400; }
-.dock.submitting .pending-action { color: rgba(245,245,247,.62); }
+.pending-sum > i { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); flex: none; }
+.tc .k > .pending-brief { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: var(--ink2); }
+.tc .k > :is(.pending-action, .pending-full) { flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: -12px 0 -12px 4px; padding-left: 8px; color: var(--blue); font-weight: 400; }
+.dock.submitting .pending-action { color: var(--ink2); }
 .tc.line > .pending-sum { flex: 1; margin: -12px 0; }
-.dock .tc.line .pending-sum { font-size: 13px; font-weight: var(--w6); color: #ff9f2e; }
-.tc.line .pending-sum .pending-brief { flex: 1; min-width: 0; margin-left: 2px; overflow: hidden; text-overflow: ellipsis; font-weight: 400; color: rgba(245,245,247,.62); text-align: left; }
-.tc.line .pending-sum .pending-action { flex: none; display: inline-flex; align-items: center; gap: 2px; color: var(--tc-link); font-weight: 400; }
+.dock .tc.line .pending-sum { font-size: 13px; font-weight: var(--w6); color: var(--ink); }
+.tc.line .pending-sum .pending-label { flex: none; margin: 0; color: inherit; font-weight: inherit; }
+.tc.line .pending-sum .pending-brief { flex: 1; min-width: 0; margin-left: 2px; overflow: hidden; text-overflow: ellipsis; font-weight: 400; color: var(--ink2); text-align: left; }
+.tc.line .pending-sum .pending-action { flex: none; display: inline-flex; align-items: center; gap: 2px; color: var(--blue); font-weight: 400; }
 /* What the card holds besides a command: a question and its options, a
    plan, a popup's title. */
-.tc .q-hdr { margin-top: 12px; font-size: 12px; font-weight: var(--w6); color: rgba(245,245,247,.62); }
+.tc .q-hdr { margin-top: 12px; font-size: 12px; font-weight: var(--w6); color: var(--ink2); }
 .tc .q-hdr + .q { margin-top: 4px; }
 .tc .q { margin-top: 12px; font-size: 17px; line-height: 1.45; overflow-wrap: anywhere; }
 .tc .q.mono { font: var(--w5) 15px/1.5 var(--mono); }
 .tc .answers { margin-top: 4px; }
-.tc .opt { width: 100%; min-height: 46px; border-radius: 12px; background: rgba(255,255,255,.1); padding: 10px 14px; margin-top: 8px; font-size: 17px; line-height: 1.35; display: flex; align-items: center; gap: 10px; text-align: left; color: #f5f5f7; }
+.tc .opt { width: 100%; min-height: 46px; border-radius: 12px; background: var(--fill); padding: 10px 14px; margin-top: 8px; position: relative; font-size: 17px; line-height: 1.35; display: flex; align-items: center; gap: 10px; text-align: left; color: var(--ink); }
 .tc .opt > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.tc .opt small { display: block; font-size: 13px; color: rgba(245,245,247,.62); margin-top: 1px; }
-.tc .opt small.err { color: #ff8a80; }
-.tc .opt.on { background: #f5f5f7; color: #000; }
-.tc .opt.on small { color: rgba(0,0,0,.6); }
+.tc .opt small { display: block; font-size: 13px; color: var(--ink2); margin-top: 1px; }
+.tc .opt small.err { color: var(--red); }
+.tc .opt.on { background: var(--btn); color: var(--btn-fg); }
+.tc .opt.on small { color: color-mix(in srgb, var(--btn-fg) 66%, transparent); }
 .tc .opt:disabled:not(.on) { opacity: .6; }
-.tc .opt .tag { flex: none; font-size: 12px; font-weight: var(--w6); padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.14); color: rgba(245,245,247,.8); }
-.tc .opt.on .tag { background: rgba(0,0,0,.08); color: rgba(0,0,0,.6); }
-.tc .opt .box { width: 20px; height: 20px; border-radius: 6px; box-shadow: inset 0 0 0 1.5px rgba(245,245,247,.5); flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
-.tc .opt.on .box { background: #000; color: #fff; box-shadow: none; }
+/* The choices are one grouped list, a hairline between rows, as lists are everywhere else. */
+.tc :is(.opt, .q-opt):has(+ :is(.opt, .q-opt)) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.tc :is(.opt + .opt, .q-opt + .q-opt) { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+.tc :is(.opt + .opt, .q-opt + .q-opt)::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; border-top: .5px solid var(--sep); }
+/* Several can be ticked: the box says which, the row stays light. */
+.tc .opt.on:has(.box) { background: var(--fill2); color: var(--ink); }
+.tc .opt.on:has(.box) small { color: var(--ink2); }
+.tc .opt .tag { flex: none; font-size: 12px; font-weight: var(--w6); padding: 2px 8px; border-radius: 999px; background: var(--fill2); color: var(--ink); }
+.tc .opt.on .tag { background: color-mix(in srgb, var(--btn-fg) 16%, transparent); color: color-mix(in srgb, var(--btn-fg) 66%, transparent); }
+.tc .opt .box { width: 20px; height: 20px; border-radius: 6px; box-shadow: inset 0 0 0 1.5px var(--ink3); flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
+.tc .opt.on .box { background: var(--btn); color: var(--btn-fg); box-shadow: none; }
 .tc .opt > .ck { flex: none; font-size: 18px; }
-.tc .st { margin-top: 10px; font-size: 15px; color: rgba(245,245,247,.75); display: flex; align-items: center; gap: 8px; }
+.tc .st { margin-top: 10px; padding-inline: 4px; font-size: 15px; color: var(--ink2); display: flex; align-items: center; gap: 8px; }
 .tc .st .lk { margin: 0 0 0 auto; display: inline-flex; align-items: center; min-height: 44px; }
-.tc .plan { margin-top: 12px; font-size: 15px; line-height: 1.5; color: rgba(245,245,247,.85); overflow-wrap: anywhere; }
+.tc .plan { margin-top: 12px; font-size: 15px; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
 .tc .plan :where(p, ul, ol, pre, blockquote) { margin: 0; }
 .tc .plan > :where(* + *) { margin-top: 8px; }
 .tc .plan :where(ul, ol) { padding-left: 20px; }
 .tc .plan .mdh { font-weight: var(--w6); }
-.tc .plan .cb { background: rgba(255,255,255,.08); }
-.tc .plan .cb pre { color: rgba(245,245,247,.8); }
+.tc .plan .cb { background: var(--fill); }
+.tc .plan .cb pre { color: var(--ink); }
 .tc .plan .cp::before { background: none; }
-.tc code { font-size: 13px; background: rgba(255,255,255,.12); border-radius: 6px; padding: 1px 5px; }
+.tc code { font-size: 13px; background: var(--fill); border-radius: 6px; padding: 1px 5px; }
 .tc pre code, .tc .cmd code { background: none; padding: 0; }
-.tc .banner { background: rgba(255,255,255,.1); color: rgba(245,245,247,.75); margin-top: 12px; }
-.tc .banner.err { color: #ff8a80; }
-.tc .banner button { color: var(--tc-link); }
+.tc .banner { background: var(--fill); color: var(--ink2); margin-top: 12px; }
+.tc .banner.err { color: var(--red); }
+.tc .banner button { color: var(--blue); }
 .tc .btns + .btns { margin-top: 8px; }
 /* Pages for what the dock has no room for: the dark card at the bottom
    of a paper page, its content scrolling over the buttons. */
@@ -2024,7 +2034,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk :is(input, textarea, select):focus-visible, .desk [tabindex="-1"]:focus-visible, [tabindex="-1"]:focus-visible { outline: none; }
 .desk .field:focus-visible, .desk .field:focus-within { box-shadow: inset 0 0 0 1px var(--edge-hi); }
 .desk .find:focus-within { box-shadow: inset 0 0 0 1px var(--edge-hi); }
-.desk .tc .inp:focus-visible { box-shadow: inset 0 0 0 1px rgba(255,255,255,.4); }
+.desk .tc .inp:focus-visible { box-shadow: inset 0 0 0 1px var(--edge-hi, var(--ink3)); }
 .desk ::selection { background: color-mix(in srgb, var(--blue) 28%, transparent); }
 .desk button, .desk summary, .desk [role="button"], .desk a, .desk select, .desk label[for], .desk .row.backup-check { cursor: pointer; }
 .desk :is(input:not([type="checkbox"], [type="radio"], [type="button"]), textarea), .desk .wbox, .desk .find, .desk .cbar .draft { cursor: text; }
@@ -2053,9 +2063,9 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
   .desk .snd.stop:hover:not(:disabled) { background: var(--hov); }
   .desk .cm-plus:hover:not(.off) { background: var(--fill2); }
   .desk .tok:hover:not(:disabled) { background: var(--fill2); }
-  .desk .tc .btn:hover:not(:disabled, .pri) { background: rgba(255,255,255,.2); }
-  .desk .tc .btn.pri:hover:not(:disabled) { background: #e4e4e8; }
-  .desk .tc .opt:hover:not(:disabled, .on) { background: rgba(255,255,255,.16); }
+  .desk .tc .btn:hover:not(:disabled, .pri) { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+  .desk .tc .btn.pri:hover:not(:disabled) { background: color-mix(in srgb, var(--btn) 88%, var(--btn-fg)); }
+  .desk .tc .opt:hover:not(:disabled, .on) { background: var(--fill2); }
   .desk .attach-menu button:hover, .desk .alt-send-menu button:hover, .desk .pchip:hover:not(:disabled) { background: var(--hov); }
   .desk .pplain:hover:not(:disabled), .desk .stream-rule .rule-act:hover:not(:disabled) { color: var(--ink); }
   .desk .newmsg:hover { background: color-mix(in srgb, var(--s3), var(--ink) 6%); }
@@ -2395,26 +2405,26 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 
 /* ---------- v63 additions: inline question, direct chip/popover, 4-block diag, sheet drag, deny polish ---------- */
 .tc h4, .sheet-head > b { text-wrap: balance; }
-.tc .inp:focus-visible { box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); }
-.tc .deny-err { margin-top: 8px; padding-inline: 4px; font-size: 13px; color: #ff8a80; overflow-wrap: anywhere; }
+.tc .inp:focus-visible { box-shadow: inset 0 0 0 1px var(--edge-hi, var(--ink3)); }
+.tc .deny-err { margin-top: 8px; padding-inline: 4px; font-size: 13px; color: var(--red); overflow-wrap: anywhere; }
 .tc .btn.spin-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .tc.docked-deny .pending-scroll { min-height: 120px; }
 .dock.docked-deny { overflow-y: auto; max-height: var(--dock-deny-max, 82vh); }
 
-.tc .q-opts { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
-.tc .q-opt { width: 100%; min-height: 44px; padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,.08); color: #f5f5f7; font-size: 15px; line-height: 1.35; display: flex; align-items: center; gap: 10px; text-align: left;
+.tc .q-opts { display: flex; flex-direction: column; margin-top: 14px; }
+.tc .q-opt { position: relative; width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 12px; background: var(--fill); color: var(--ink); font-size: 15px; line-height: 1.35; display: flex; align-items: center; gap: 10px; text-align: left;
   transition: background-color var(--m-fast) var(--ease-out), color var(--m-fast) var(--ease-out), opacity var(--m-fast) var(--ease-out); }
 .tc .q-opt > div { flex: 1; min-width: 0; }
 .tc .q-opt b { display: block; font-weight: var(--w6); }
-.tc .q-opt small { display: block; margin-top: 2px; font-size: 13px; color: rgba(245,245,247,.62); }
-.tc .q-opt.picking { background: #f5f5f7; color: #0c0c0e; }
-.tc .q-opt.picking small { color: rgba(12,12,14,.62); }
+.tc .q-opt small { display: block; margin-top: 2px; font-size: 13px; color: var(--ink2); }
+.tc .q-opt.picking { background: var(--btn); color: var(--btn-fg); }
+.tc .q-opt.picking small { color: color-mix(in srgb, var(--btn-fg) 66%, transparent); }
 .tc .q-opt.dimmed { opacity: .4; }
 .tc .q-opt:disabled { cursor: default; }
-.tc .q-err { margin-top: 10px; padding: 0 4px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: #ff8a80; }
-.tc .q-err button { color: var(--tc-link); font-weight: var(--w6); min-height: 36px; flex: none; white-space: nowrap; }
-.tc .q-foot { margin-top: 10px; padding: 0 4px; min-height: 44px; display: flex; align-items: center; gap: 4px; font-size: 13px; color: rgba(245,245,247,.62); }
-.tc .q-foot button { color: var(--tc-link); min-height: 44px; display: inline-flex; align-items: center; gap: 2px; font-weight: var(--w5); }
+.tc .q-err { margin-top: 10px; padding: 0 4px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--red); }
+.tc .q-err button { color: var(--blue); font-weight: var(--w6); min-height: 36px; flex: none; white-space: nowrap; }
+.tc .q-foot { margin-top: 10px; padding: 0 4px; min-height: 44px; display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--ink2); }
+.tc .q-foot button { color: var(--blue); min-height: 44px; display: inline-flex; align-items: center; gap: 2px; font-weight: var(--w5); }
 .tc.line.q-exit { opacity: 0; transform: translateY(-4px); transition: opacity var(--m-base-out) var(--ease-in), transform var(--m-base-out) var(--ease-in); }
 
 /* Session header direct marker & light popover */
