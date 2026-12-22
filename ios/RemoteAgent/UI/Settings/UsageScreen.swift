@@ -823,9 +823,6 @@ private struct UsageBarChartCanvas: View {
                 if barChart.hasYMaxText {
                     drawHaloLabel(ctx, text: barChart.yMaxText.rendered(), x: w, bottomY: topPad - 2)
                 }
-                if barChart.hasYMidText {
-                    drawHaloLabel(ctx, text: barChart.yMidText.rendered(), x: w, bottomY: midY - 2)
-                }
             }
 
             var base = Path()
