@@ -185,7 +185,6 @@ internal fun ManageProjectsScreenContent(
     onRetryLoad: () -> Unit = {},
     onDismissChangedElsewhere: () -> Unit = {},
 ) {
-    val p = pal
     var menu by remember { mutableStateOf<ProjectRowView?>(null) }
     var removing by remember { mutableStateOf<ProjectRowView?>(null) }
     var adding by remember { mutableStateOf(false) }
@@ -194,6 +193,9 @@ internal fun ManageProjectsScreenContent(
     } else null
 
     PageScaffold(uiText(UiMessages.homeManageProjects()), subtitle = filterLabel) {
+        // Read after PageScaffold's own GroupedSurface is installed, not before it, so the page's
+        // own grey/white cards match the rest of a grouped page even called without that wrapper.
+        val p = pal
         LazyColumn(
             Modifier.weight(1f).padding(horizontal = 16.dp).testTag("manage-projects-list"),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp),

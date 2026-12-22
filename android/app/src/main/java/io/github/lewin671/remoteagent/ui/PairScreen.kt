@@ -138,11 +138,13 @@ internal fun PairScreenContent(
     onDone: () -> Unit = {},
 ) {
     val copy = uiText()
-    val p = pal
     PageScaffold(
         if (replacesDeviceId.isNotEmpty()) copy(UiMessages.securityRejoinAndResumeSessions())
         else copy(UiMessages.homeAddDevice()),
     ) {
+        // Read after PageScaffold's own GroupedSurface is installed, not before it, so a grey card
+        // here (the SAS pattern comparison) sits white on grey like the rest of a grouped page.
+        val p = pal
         FormColumn(
             Modifier.fillMaxWidth()
                 .verticalScrollFaded(),
