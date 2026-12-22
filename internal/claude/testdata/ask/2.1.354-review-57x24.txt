@@ -1,0 +1,24 @@
+
+─────────────────────────────────────────────────────────
+  [1mAsk[0m  Day ✔   Time ✔  [1;7m Submit [0m
+
+  [1mDay:[0m   Mon
+  [1mTime:[0m  PM
+
+  [38;5;153m❯[39m [38;5;248m1. [38;5;153mSubmit answers[39m
+    [38;5;248m2. [39mCancel
+
+  [38;5;248m←/→ to switch · enter to select · esc to cancel[39m
+
+
+
+
+
+
+
+
+
+
+
+
+

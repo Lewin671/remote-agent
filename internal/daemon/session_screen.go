@@ -420,7 +420,11 @@ func (s *session) answerBy(ctx context.Context, questionID string, options []int
 		others = slices.Delete(slices.Clone(items), int(*index), int(*index)+1)
 		items = items[*index : *index+1]
 	}
-	if !s.ag.Analyze(styled).QuestionOpen || !showsQuestion(styled, items, others) {
+	shown := showsQuestion(styled, items, others)
+	if source, ok := s.ag.(agent.ClippedQuestionSource); ok && !shown && len(items) == 1 {
+		shown = source.ShowsClippedQuestion(styled, items[0], others)
+	}
+	if !s.ag.Analyze(styled).QuestionOpen || !shown {
 		return outcome.FinalError(errNotAnswering)
 	}
 	// Known before the keys go out: the transcript may record the answer

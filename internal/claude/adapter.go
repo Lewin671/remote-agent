@@ -732,9 +732,9 @@ func (a *Adapter) ClearInput() []byte                           { return []byte(
 // input box it opens the rewind menu.
 func (a *Adapter) Interrupt() []byte { return []byte(agent.KeyEsc) }
 
-// DoctorModels: the oldest model of the catalog that takes effort levels,
-// at its own default level, and the newest to switch to and back from. The
-// check sends its message on the older one, which is the cheaper.
+// DoctorModels: the newest model of the catalog's last family that takes
+// effort levels, at its own default level, and the catalog's first to switch
+// to and back from. The check sends its message on the former, the cheaper.
 func (a *Adapter) DoctorModels() (string, string, string, string) {
 	cat, err := a.catalog()
 	if err != nil {
@@ -743,7 +743,12 @@ func (a *Adapter) DoctorModels() (string, string, string, string) {
 	// Models whose own default level is named: a check reading the effort
 	// back needs one that is not left to the session.
 	var picks []*Model
+	seen := map[string]bool{}
 	for _, m := range cat.Models {
+		if m.ShortName != "" && seen[m.ShortName] {
+			continue // the menu may list only the newest of a family
+		}
+		seen[m.ShortName] = true
 		if len(m.Efforts) > 0 && m.DefaultEffort != "" {
 			picks = append(picks, m)
 		}

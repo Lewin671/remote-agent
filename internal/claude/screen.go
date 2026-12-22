@@ -2,8 +2,10 @@ package claude
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
+	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/agent"
 )
 
@@ -28,6 +30,7 @@ var popups = []struct{ text, name string }{
 	{"Accessing workspace", "trust folder"},
 	{"Bypass Permissions mode", "bypass warning"},
 	{"Claude has written up a plan", "plan"},
+	{"manually approve edits", "plan"}, // the plan prompt's row; 2.1.354 dropped the sentence above
 	{"Ready to submit your answers?", "question"},
 	{"Enter to select", "question"},
 	{"Select model", "model menu"},
@@ -63,13 +66,32 @@ func screenLines(styled string) []line {
 	return lines
 }
 
-// AnalyzeScreen reads a capture made with escape sequences kept.
-func AnalyzeScreen(styled string) agent.Screen {
-	lines := screenLines(styled)
+// waitsForDraft reports whether a dialog shows above the input box, which
+// keeps the keys: since 2.1.354 a draft in the box is not covered, and the
+// dialog takes keys only once it is sent, cleared or stashed, or a moment
+// after typing stops (claude-code-notes §4). top is the box's first line.
+func waitsForDraft(lines []line, top int) bool {
+	for i, n := top-2, 0; i >= 0 && n < 3; i-- {
+		t := lines[i].plain
+		if strings.HasPrefix(t, "  Send or clear your message") || strings.HasPrefix(t, "  You can answer in a moment") {
+			return true
+		}
+		if strings.TrimSpace(t) != "" {
+			n++ // the hint wraps in a narrow window
+		}
+	}
+	return false
+}
 
-	var s agent.Screen
-	top, bottom := composer(lines)
-	if top < 0 {
+// dialogScreen names the dialog that lines end with. A dialog always has a
+// list, which row recognizes; without one the words are text, as while
+// starting up.
+func dialogScreen(lines []line, row func(plain string) bool) agent.Screen {
+	name := ""
+	if askDialog(plainLines(lines)) != nil {
+		// Before the words below: a question may ask "Do you want to …?".
+		name = "question"
+	} else {
 		// The dialog's own words are the lowest match; what is above it
 		// may be conversation.
 	find:
@@ -77,33 +99,37 @@ func AnalyzeScreen(styled string) agent.Screen {
 			// A narrow window may wrap the words onto the next line.
 			joined := lines[i].plain
 			if i+1 < len(lines) {
-				joined = strings.Join(strings.Fields(joined+" "+lines[i+1].plain), " ")
+				joined = normalize(joined + " " + lines[i+1].plain)
 			}
 			for _, p := range popups {
 				if strings.Contains(lines[i].plain, p.text) || strings.Contains(joined, p.text) {
-					s.Popup = p.name
+					name = p.name
 					break find
 				}
 			}
 		}
-		// A dialog always shows a numbered list with a highlighted row;
-		// without one the words are text, as while starting up.
-		selection := false
-		for _, l := range lines {
-			if selectionRE.MatchString(l.plain) {
-				selection = true
-			}
-		}
 		switch {
-		case !selection:
-			s.Popup = ""
-		case s.Popup == "":
-			s.Popup = "menu"
+		case !slices.ContainsFunc(lines, func(l line) bool { return row(l.plain) }):
+			name = ""
+		case name == "":
+			name = "menu"
 		}
-		s.QuestionOpen = s.Popup == "question"
-		s.PlanOpen = s.Popup == "plan"
-		s.PermissionOpen = s.Popup == "approval"
-		return s
+	}
+	return agent.Screen{Popup: name, QuestionOpen: name == "question", PlanOpen: name == "plan", PermissionOpen: name == "approval"}
+}
+
+// AnalyzeScreen reads a capture made with escape sequences kept.
+func AnalyzeScreen(styled string) agent.Screen {
+	lines := screenLines(styled)
+
+	var s agent.Screen
+	top, bottom := composer(lines)
+	if top < 0 {
+		return dialogScreen(lines, selectionRE.MatchString)
+	}
+	if waitsForDraft(lines, top) {
+		// The input box is there, but what it would send is not wanted now.
+		return dialogScreen(lines[:top-1], func(l string) bool { return menuRow.MatchString(l) })
 	}
 
 	s.ComposerReady = true
@@ -121,6 +147,108 @@ func AnalyzeScreen(styled string) agent.Screen {
 		}
 	}
 	return s
+}
+
+func plainLines(lines []line) []string {
+	out := make([]string, len(lines))
+	for i, l := range lines {
+		out[i] = l.plain
+	}
+	return out
+}
+
+// askHeader matches the first line of the question dialog since 2.1.354:
+// "Ask · Theme", or the tabs "Ask  Fruit ✔   Size   Submit".
+var askHeader = regexp.MustCompile(`^ {1,4}Ask(?: · |  +)\S`)
+
+// clippedRE matches the note a dialog taller than the window ends with, above
+// its key hints: "↑ 4 more lines · +2 more options". The dialog then fills
+// the screen and its top is cut off.
+var clippedRE = regexp.MustCompile(`^ ?↑ \d+ more lines?\b`)
+
+// clippedAt is the line of that note, or -1 when the whole dialog shows.
+func clippedAt(lines []string) int {
+	seen := 0
+	for i := len(lines) - 1; i >= 0 && seen < 5; i-- {
+		if clippedRE.MatchString(lines[i]) {
+			return i
+		}
+		if strings.TrimSpace(lines[i]) != "" {
+			seen++
+		}
+	}
+	return -1
+}
+
+// askDialog returns the lines of the question dialog as drawn since
+// 2.1.354, its submit page included; nil when it is not showing. Its key
+// hints do not tell it from other menus, which share them, and change with
+// the row the cursor is on and the window's width (claude-code-notes §7):
+// the header does. Only where the header is cut off are the hints used,
+// along with the rows this dialog adds.
+func askDialog(lines []string) []string {
+	for i := len(lines) - 1; i >= 0; i-- {
+		if askHeader.MatchString(lines[i]) && (i == 0 || isRule(lines[i-1])) {
+			return lines[i:]
+		}
+	}
+	at := clippedAt(lines)
+	if at < 0 {
+		return nil
+	}
+	rows := numberedRows(lines[:at])
+	if len(rows) == 0 {
+		return nil
+	}
+	foot := normalize(strings.Join(lines[at:], " "))
+	last := rows[len(rows)-1].label
+	if strings.Contains(foot, "enter to select") || strings.Contains(foot, "space to toggle") || strings.Contains(foot, "more opt") ||
+		strings.Contains(last, "Type something else") || submitRows(rows) {
+		return lines
+	}
+	return nil
+}
+
+// ShowsClippedQuestion implements agent.ClippedQuestionSource: every option
+// on the screen is q's, and they would not pass for one of others.
+func (a *Adapter) ShowsClippedQuestion(styled string, q *pb.Question, others []*pb.Question) bool {
+	lines := screenLines(styled)
+	if top, _ := composer(lines); top > 0 && waitsForDraft(lines, top) {
+		lines = lines[:top-1]
+	}
+	dialog := askDialog(plainLines(lines))
+	if dialog == nil || askHeader.MatchString(dialog[0]) {
+		return false
+	}
+	rows := numberedRows(dialog)
+	return optionsMatch(rows, q) && !slices.ContainsFunc(others, func(o *pb.Question) bool { return optionsMatch(rows, o) })
+}
+
+// optionsMatch reports whether the rows showing are options of q, each
+// followed by its description, and at most the text row under them. White
+// space is left out, as wrapping changes it.
+func optionsMatch(rows []row, q *pb.Question) bool {
+	squeeze := func(s string) string { return strings.Join(strings.Fields(s), "") }
+	matched := 0
+	for _, r := range rows {
+		if r.num == len(q.Options)+1 {
+			continue
+		}
+		if r.num < 1 || r.num > len(q.Options) {
+			return false
+		}
+		text := squeeze(r.label + r.detail)
+		if q.MultiSelect {
+			if _, rest, ok := strings.Cut(text, "]"); ok {
+				text = rest
+			}
+		}
+		if !strings.HasPrefix(text, squeeze(q.Options[r.num-1].Label)) {
+			return false
+		}
+		matched++
+	}
+	return matched > 0
 }
 
 // composer finds the input box: the lowest line starting with the prompt
@@ -244,7 +372,8 @@ var spinnerRE = regexp.MustCompile(`…\s*\(\d+s\b`)
 
 // busy reports whether the screen shows Claude Code working: its spinner
 // line just above the input box, or the input box's prompt dimmed (color
-// 246), as while a turn runs (claude-code-notes §4).
+// 246, or 248 since 2.1.354), as while a turn runs (claude-code-notes §4).
+// The prompt matters most: a tip may sit between the spinner and the box.
 func busy(lines []line, top int) bool {
 	for i := top - 2; i >= 0 && i >= top-3; i-- {
 		if spinnerRE.MatchString(lines[i].plain) {
@@ -253,7 +382,7 @@ func busy(lines []line, top int) bool {
 	}
 	for _, r := range agent.Runs(lines[top].styled) {
 		if strings.Contains(r.Text, promptMark) {
-			return r.FG == 246
+			return r.FG == 246 || r.FG == 248
 		}
 	}
 	return false

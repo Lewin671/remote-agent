@@ -40,18 +40,13 @@ func TestModelMenu2_1_300(t *testing.T) {
 	}
 	// The menu lists the catalog's models in their order under "Default
 	// (recommended)": each row is found by the name the catalog gives the
-	// model, and one the window does not reach is looked up by the place
-	// the catalog gives it.
+	// model.
 	cat := testCatalog(t)
 	for i, m := range cat.Models[:9] {
-		got, err := modelRow(cat, rows, m)
-		if err != nil || got.num != i+2 || got.label != m.Name {
-			t.Errorf("%s: %+v, %v", m.ID, got, err)
+		got, ok := modelRow(rows, m)
+		if !ok || got.num != i+2 || got.label != m.Name {
+			t.Errorf("%s: %+v, %v", m.ID, got, ok)
 		}
-	}
-	scrolled := cat.Models[9] // Opus 4.7, below the drawn rows
-	if got, err := modelRow(cat, rows, scrolled); err != nil || got.num != 11 || got.label != "Opus 4.7" {
-		t.Errorf("scrolled row: %+v, %v", got, err)
 	}
 	if cur := cursorRow(rows); cur < 0 || !strings.HasPrefix(rows[cur].label, "Haiku 5.5") {
 		t.Fatalf("cursor row: %+v", rows)
@@ -198,18 +193,15 @@ func testSetModelScrollsToRow(t *testing.T) {
 	}
 }
 
-// modelRow finds a model by its menu label; one scrolled out of the window
-// is looked up by the place the catalog gives it.
+// modelRow finds a model by its menu label among the rows on the screen.
 func TestModelRow(t *testing.T) {
 	cat := testCatalog(t)
 	rows := []row{{num: 3, label: "Fable 5.1"}, {num: 4, label: "Sonnet 5.5", cursor: true}}
-	got, err := modelRow(cat, rows, cat.ByID("claude-sonnet-5-5"))
-	if err != nil || got.num != 4 || got.label != "Sonnet 5.5" {
-		t.Fatalf("visible row: %+v, %v", got, err)
+	if got, ok := modelRow(rows, cat.ByID("claude-sonnet-5-5")); !ok || got.num != 4 || got.label != "Sonnet 5.5" {
+		t.Fatalf("visible row: %+v, %v", got, ok)
 	}
-	got, err = modelRow(cat, rows, cat.ByID("claude-sonnet-4-6"))
-	if err != nil || got.num != 13 || got.label != "Sonnet 4.6" {
-		t.Fatalf("scrolled row: %+v, %v", got, err)
+	if got, ok := modelRow(rows, cat.ByID("claude-sonnet-4-6")); ok {
+		t.Fatalf("a row not on the screen: %+v", got)
 	}
 }
 
@@ -266,13 +258,13 @@ func TestModelRowShortLabels2_1_300(t *testing.T) {
 		{"claude-sonnet-5-5", "Sonnet", 4},
 		{"claude-haiku-5-5", "Haiku", 5},
 	} {
-		got, err := modelRow(cat, rows, cat.ByID(c.id))
-		if err != nil || got.num != c.num || got.label != c.label {
-			t.Errorf("%s: %+v, %v", c.id, got, err)
+		got, ok := modelRow(rows, cat.ByID(c.id))
+		if !ok || got.num != c.num || got.label != c.label {
+			t.Errorf("%s: %+v, %v", c.id, got, ok)
 		}
 	}
 	// Sharing a short name does not make an older model the displayed one.
-	if got, _ := modelRow(cat, rows, cat.ByID("claude-haiku-4-5-20251001")); got.num == 5 {
+	if got, _ := modelRow(rows, cat.ByID("claude-haiku-4-5-20251001")); got.num == 5 {
 		t.Fatal("Haiku 4.5 matched the Haiku 5.5 row")
 	}
 }

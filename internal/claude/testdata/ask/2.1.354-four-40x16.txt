@@ -1,0 +1,16 @@
+────────────────────────────────────────
+  [1mAsk[0m [1;7m Programming [0m  Environment
+   Notifications   Database   Submit
+
+  Which language?
+  [38;5;153m❯[39m [38;5;248m1.[39m [38;5;153mGo[39m
+       [38;5;248mSimple[39m [38;5;248mconcurrency[39m [38;5;248mmodel,[39m [38;5;248mfast[39m
+       [38;5;248mcompilation,[39m [38;5;248measy[39m [38;5;248mdeployment[39m
+    [38;5;248m2.[39m Rust
+       [38;5;248mMemory[39m [38;5;248msafety[39m [38;5;248mwithout[39m [38;5;248mGC,[39m [38;5;248mhigh[39m
+       [38;5;248mperformance,[39m [38;5;248msteeper[39m [38;5;248mlearning[39m
+       [38;5;248mcurve[39m
+    [38;5;248m3.[39m [38;5;248mType[39m [38;5;248msomething[39m [38;5;248melse[39m
+
+  [38;5;248menter[39m [38;5;248mto[39m [38;5;248mselect[39m [38;5;248m·[39m [38;5;248mesc[39m [38;5;248mto[39m [38;5;248mcancel[39m
+

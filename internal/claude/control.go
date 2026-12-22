@@ -32,6 +32,11 @@ func plainText(styled string) string {
 	return strings.ReplaceAll(agent.StripANSI(styled), "\u00a0", " ")
 }
 
+// textLines are the lines of a plain capture without the blank ones at its end.
+func textLines(plain string) []string {
+	return strings.Split(strings.TrimRight(plain, "\n "), "\n")
+}
+
 func waitFor(t agent.Term, what string, ok func(agent.Screen, string) bool) (string, error) {
 	styled, err := agent.WaitFor(t, what, func(styled string) bool { return ok(AnalyzeScreen(styled), plainText(styled)) })
 	return plainText(styled), err
@@ -87,8 +92,12 @@ func rowsAfter(plain, title string) []row {
 	if start < 0 {
 		return nil
 	}
+	return numberedRows(lines[start+1:])
+}
+
+func numberedRows(lines []string) []row {
 	var out []row
-	for _, l := range lines[start+1:] {
+	for _, l := range lines {
 		m := menuRow.FindStringSubmatch(l)
 		if m == nil {
 			if len(out) > 0 && strings.TrimSpace(l) != "" && strings.HasPrefix(l, "  ") && out[len(out)-1].detail == "" {
@@ -156,36 +165,47 @@ func shownEffort(plain string) string {
 		if strings.Contains(lines[i], "Effort not supported") {
 			return ""
 		}
-		if m := effortRE.FindStringSubmatch(lines[i]); m != nil && strings.Contains(lines[i], "to adjust") {
+		m := effortRE.FindStringSubmatch(lines[i])
+		if m == nil {
+			continue
+		}
+		// A narrow window wraps the line within "←/→ to adjust".
+		if whole := normalize(strings.Join(lines[i:min(i+2, len(lines))], " ")); strings.Contains(whole, "to adjust") {
 			return strings.ToLower(m[1])
 		}
 	}
 	return ""
 }
 
+// modelRowMatches reports whether a /model row is the model's. In a narrow
+// window 2.1.354 leaves only the full name in the detail column.
 func modelRowMatches(r row, m *Model) bool {
-	return r.label == m.Name || (m.ShortName != "" && r.label == m.ShortName && strings.HasPrefix(r.detail, m.Name+" ·"))
+	return r.label == m.Name || (m.ShortName != "" && r.label == m.ShortName && (r.detail == m.Name || strings.HasPrefix(r.detail, m.Name+" ·")))
+}
+
+// modelRows are the rows of the /model menu. A window shorter than the menu
+// cuts its title off, and then nothing but the menu is on the screen.
+func modelRows(plain string) []row {
+	if rows := rowsAfter(plain, "Select model"); rows != nil {
+		return rows
+	}
+	if !strings.Contains(normalize(plain), menuHint) {
+		return nil
+	}
+	return numberedRows(textLines(plain))
 }
 
 // modelRow is the /model row a model is switched by. Its label is the
 // catalog's name, or its short name with the full name in the detail
-// column. A narrow window may have scrolled the row out of
-// sight, in which case the number the row has in the list is used. The
-// menu lists the catalog's models in their order, under "Default
-// (recommended)" as its first row, so the number is the model's place in
-// the catalog plus two; the label is checked after the move.
-func modelRow(cat *Catalog, rows []row, m *Model) (row, error) {
+// column. ok is false when the row is not on the screen: scrolled out of a
+// short window, or not in the menu.
+func modelRow(rows []row, m *Model) (row, bool) {
 	for _, r := range rows {
 		if modelRowMatches(r, m) {
-			return r, nil
+			return r, true
 		}
 	}
-	for i, c := range cat.Models {
-		if c == m {
-			return row{num: i + 2, label: m.Name}, nil
-		}
-	}
-	return row{}, fmt.Errorf("model %s has no row in Claude Code's /model menu", m.ID)
+	return row{}, false
 }
 
 // SetModel picks the model in /model with the arrow keys, sets the effort
@@ -220,40 +240,62 @@ func (a *Adapter) SetModel(t agent.Term, model, effort string) (operationErr err
 	if err := agent.Slash(t, "/model"); err != nil {
 		return err
 	}
-	plain, err := waitFor(t, "the model menu", func(_ agent.Screen, p string) bool {
-		return strings.Contains(p, "Select model") && strings.Contains(normalize(p), menuHint)
+	plain, err := waitFor(t, "the model menu", func(scr agent.Screen, p string) bool {
+		return !scr.ComposerReady && len(modelRows(p)) > 0 && strings.Contains(normalize(p), menuHint)
 	})
 	if err != nil {
 		bail(t)
 		return err
 	}
-	rows := rowsAfter(plain, "Select model")
+	rows := modelRows(plain)
 	cur := slices.IndexFunc(rows, func(r row) bool { return r.cursor })
 	if cur < 0 {
 		bail(t)
 		return errors.New("cannot find the cursor in Claude Code's /model menu")
 	}
-	target, err := modelRow(cat, rows, info)
-	if err != nil {
-		bail(t)
-		return err
-	}
-	label := target.label
-	key := agent.KeyDown
-	steps := target.num - rows[cur].num
-	if steps < 0 {
-		key, steps = agent.KeyUp, -steps
-	}
-	for i := 0; i < steps; i++ {
-		if err := t.Write([]byte(key)); err != nil {
-			return err
+	start, steps, key := rows[cur].num, 0, agent.KeyDown
+	if target, ok := modelRow(rows, info); ok {
+		if steps = target.num - start; steps < 0 {
+			key, steps = agent.KeyUp, -steps
 		}
-		if err := agent.Wait(t, 60*time.Millisecond); err != nil {
-			return err
+		for i := 0; i < steps; i++ {
+			if err := t.Write([]byte(key)); err != nil {
+				return err
+			}
+			if err := agent.Wait(t, 60*time.Millisecond); err != nil {
+				return err
+			}
+		}
+	} else {
+		// Look for it row by row: the menu may leave models out and order
+		// them unlike the catalog (claude-code-notes §9). The list wraps at
+		// its ends, so being back at the start means it is not there.
+		for at, found := start, false; !found; {
+			if err := t.Write([]byte(agent.KeyDown)); err != nil {
+				return err
+			}
+			if _, err := waitFor(t, "the cursor to move", func(_ agent.Screen, p string) bool {
+				for _, r := range modelRows(p) {
+					if r.cursor && r.num != at {
+						at, found = r.num, modelRowMatches(r, info)
+						return true
+					}
+				}
+				return false
+			}); err != nil {
+				bail(t)
+				return err
+			}
+			if at == start && !found {
+				bail(t)
+				return fmt.Errorf("%w: %w", agent.ErrUnsupported, fmt.Errorf("model %s has no row in Claude Code's /model menu", info.ID))
+			}
 		}
 	}
-	plain, err = waitFor(t, "the cursor on "+label, func(_ agent.Screen, p string) bool {
-		for _, r := range rowsAfter(p, "Select model") {
+	// Whatever the keys did, only the wanted row is confirmed: its label, or
+	// its short label with the full name beside it, must be the cursor's.
+	plain, err = waitFor(t, "the cursor on "+info.Name, func(_ agent.Screen, p string) bool {
+		for _, r := range modelRows(p) {
 			if r.cursor {
 				return modelRowMatches(r, info)
 			}
@@ -748,6 +790,12 @@ func (a *Adapter) AnswerPlan(t agent.Term, choice pb.PlanChoice, _ *agent.PlanFa
 	if !scr.PlanOpen {
 		return agent.ErrNoPlan
 	}
+	if err := focusDialog(t); err != nil {
+		return err
+	}
+	if _, plain, err = screenNow(t); err != nil {
+		return err
+	}
 	var label string
 	switch choice {
 	case pb.PlanChoice_PLAN_CHOICE_IMPLEMENT:
@@ -759,43 +807,186 @@ func (a *Adapter) AnswerPlan(t agent.Term, choice pb.PlanChoice, _ *agent.PlanFa
 	default:
 		return outcome.FinalError(fmt.Errorf("unknown plan choice %v", choice))
 	}
-	for _, r := range rowsAfter(plain, "Would you like to proceed?") {
+	rows := planRows(plain)
+	for i, r := range rows {
 		if strings.Contains(strings.ToLower(r.label), label) {
-			return t.Write([]byte(strconv.Itoa(r.num)))
+			// On the last row digits are text: it is a field for feedback.
+			if err := onRow(t, rows[max(i, len(rows)-2)].num); err != nil {
+				return err
+			}
+			if err := t.Write([]byte(strconv.Itoa(r.num))); err != nil {
+				return err
+			}
+			_, err := waitFor(t, "the plan prompt to close", func(scr agent.Screen, _ string) bool { return !scr.PlanOpen })
+			return err
 		}
 	}
 	return fmt.Errorf("%w: the plan prompt offers no %q", agent.ErrUnsupported, label)
 }
 
-// tickRE reads a multi-select row: its number and whether it is ticked.
-var tickRE = regexp.MustCompile(`^\s*(?:❯\s*)?(\d+)\.\s+\[(.)\]`)
+// planRows are the plan prompt's choices. A window shorter than the prompt
+// cuts its title off, and then nothing but the prompt is on the screen.
+func planRows(plain string) []row {
+	if rows := rowsAfter(plain, "Would you like to proceed?"); rows != nil {
+		return rows
+	}
+	lines := textLines(plain)
+	if clippedAt(lines) < 0 {
+		return nil
+	}
+	return numberedRows(lines)
+}
 
-// toggles are the option numbers to press so that exactly want is ticked.
-func toggles(plain string, n int, want []int32) []int32 {
-	ticked := map[int32]bool{}
+// focusDialog gives the keys to a dialog waiting behind a draft in the input
+// box, or they would be typed into it. The draft is stashed, as the screen
+// suggests; Claude Code puts it back after the next message sent. It keeps
+// one stash only, so a draft is not stashed over another
+// (claude-code-notes §4).
+func focusDialog(t agent.Term) error {
+	styled, err := t.Capture()
+	if err != nil {
+		return err
+	}
+	lines := screenLines(styled)
+	top, bottom := composer(lines)
+	if top < 0 {
+		return nil
+	}
+	if !waitsForDraft(lines, top) {
+		return agent.ErrNotAnswering
+	}
+	if bottom != top+1 || !emptyPrompt(lines[top].styled) {
+		for _, l := range lines[bottom+1:] {
+			if strings.Contains(l.plain, "draft stashed") {
+				return agent.ErrNotReady
+			}
+		}
+		if err := t.Write([]byte(agent.KeyCtrlS)); err != nil {
+			return err
+		}
+	}
+	// Keys pressed before the dialog has the cursor are dropped. Seen twice,
+	// so that a frame drawn in between does not count.
+	held := 0
+	_, err = agent.WaitFor(t, "the dialog to take keys", func(styled string) bool {
+		top, _ := composer(screenLines(styled))
+		if _, ok := cursorAt(plainText(styled)); ok && top < 0 {
+			held++
+		} else {
+			held = 0
+		}
+		return held >= 2
+	})
+	return err
+}
+
+// buttonRE matches the cursor on the button under a multi-select question.
+var buttonRE = regexp.MustCompile(`^\s*❯\s+(Submit|Next)\s*$`)
+
+// belowRows stands for the button in cursorAt.
+const belowRows = 1 << 16
+
+// cursorAt is the number of the row the dialog's cursor is on; ok is false
+// when none is seen.
+func cursorAt(plain string) (num int, ok bool) {
+	lines := strings.Split(plain, "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		if buttonRE.MatchString(lines[i]) {
+			return belowRows, true
+		}
+		if m := menuRow.FindStringSubmatch(lines[i]); m != nil && strings.Contains(m[1], "❯") {
+			num, _ = strconv.Atoi(m[2])
+			return num, true
+		}
+	}
+	return 0, false
+}
+
+// onRow moves the cursor up to row last or above it, where the number keys
+// pick rows. Below are a text field, which takes digits as text, and a
+// button, which ignores them (claude-code-notes §7, §8); someone at the
+// terminal may have left the cursor there.
+func onRow(t agent.Term, last int) error {
+	for i := 0; ; i++ {
+		_, plain, err := screenNow(t)
+		if err != nil {
+			return err
+		}
+		at, ok := cursorAt(plain)
+		if !ok || at <= last {
+			return nil
+		}
+		if i > last+3 {
+			return agent.ErrNotAnswering
+		}
+		if err := t.Write([]byte(agent.KeyUp)); err != nil {
+			return err
+		}
+		if err := agent.Wait(t, 100*time.Millisecond); err != nil {
+			return err
+		}
+	}
+}
+
+// tickRE reads a multi-select row: its number and whether it is ticked.
+var tickRE = regexp.MustCompile(`^\s*(?:[❯↓↑]\s*)*(\d+)\.\s+\[(.)\]`)
+
+// ticks are the options on the screen and whether each is ticked.
+func ticks(plain string) map[int32]bool {
+	out := map[int32]bool{}
 	for _, l := range strings.Split(plain, "\n") {
 		if m := tickRE.FindStringSubmatch(l); m != nil {
 			k, _ := strconv.Atoi(m[1])
-			ticked[int32(k)] = m[2] != " "
-		}
-	}
-	wanted := map[int32]bool{}
-	for _, o := range want {
-		wanted[o] = true
-	}
-	var out []int32
-	for k := int32(1); k <= int32(n); k++ {
-		if ticked[k] != wanted[k] {
-			out = append(out, k)
+			out[int32(k)] = m[2] != " "
 		}
 	}
 	return out
 }
 
+// tick presses option numbers so that exactly want of the n options are
+// ticked. A number toggles its option, and the local user may have ticked
+// some, so only those that differ are pressed.
+func tick(t agent.Term, plain string, n int, want []int32) error {
+	ticked := ticks(plain)
+	scrolls := askDialog(textLines(plain)) != nil
+	press := func(k int32) error {
+		if err := t.Write([]byte(strconv.Itoa(int(k)))); err != nil {
+			return err
+		}
+		return agent.Wait(t, 100*time.Millisecond)
+	}
+	for k := int32(1); k <= int32(n); k++ {
+		on, shown := ticked[k]
+		if !shown && scrolls {
+			// A short window hides options (claude-code-notes §7). Pressing
+			// one brings it into view, toggled.
+			if err := press(k); err != nil {
+				return err
+			}
+			if _, err := waitFor(t, "the option to show", func(_ agent.Screen, p string) bool {
+				on, shown = ticks(p)[k]
+				return shown
+			}); err != nil {
+				return err
+			}
+		}
+		if on != slices.Contains(want, k) {
+			if err := press(k); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 // reviewing reports whether the page that submits the answers is showing:
-// its question with the "Submit answers" row under it. The words alone,
-// say in the conversation above a question, are not it.
+// its question, or since 2.1.354 the question dialog, with "Submit answers"
+// and "Cancel" as its rows. The words alone, say in the conversation above
+// a question, are not it.
 func reviewing(plain string) bool {
+	if dialog := askDialog(textLines(plain)); dialog != nil {
+		return submitRows(numberedRows(dialog))
+	}
 	for _, r := range rowsAfter(plain, "Ready to submit your answers?") {
 		if r.num == 1 {
 			return strings.HasPrefix(r.label, "Submit answers")
@@ -804,10 +995,19 @@ func reviewing(plain string) bool {
 	return false
 }
 
+// submitRows reports whether a list ends with the submit page's two rows.
+// The same words as options of a question have its text row under them.
+func submitRows(rows []row) bool {
+	n := len(rows)
+	return n >= 2 && rows[n-2].num == 1 && strings.HasPrefix(rows[n-2].label, "Submit answers") &&
+		rows[n-1].num == 2 && strings.HasPrefix(rows[n-1].label, "Cancel")
+}
+
 // Answer presses the option numbers of the question showing: one picks
 // and moves on; for a multi-select question they tick options and → goes
 // on. After the last question Claude Code shows a review page, where 1
-// submits (claude-code-notes §7).
+// submits; since 2.1.354 a lone multi-select question has none, and → goes
+// to its Submit button instead (claude-code-notes §7).
 //
 // The review page left by answers given in the terminal names the
 // questions too, but there the numbers submit and cancel: nothing is
@@ -816,6 +1016,9 @@ func (a *Adapter) Answer(t agent.Term, q *pb.QuestionAsked, index *int32, option
 	t, nativeWrites := agent.ObserveNative(t)
 	defer func() { operationErr = nativeWrites.Failure(operationErr) }()
 
+	if err := focusDialog(t); err != nil {
+		return err
+	}
 	styled, err := t.Capture()
 	if err != nil {
 		return err
@@ -829,7 +1032,11 @@ func (a *Adapter) Answer(t agent.Term, q *pb.QuestionAsked, index *int32, option
 	} else if len(q.Questions) > 1 {
 		// Without an index, answer the question that is showing, found in
 		// the screen with wrapping undone; never guess.
-		screen := normalize(plainText(styled))
+		screen := plainText(styled)
+		if dialog := askDialog(textLines(screen)); dialog != nil {
+			screen = strings.Join(dialog, "\n") // not the conversation above it
+		}
+		screen = normalize(screen)
 		i = -1
 		for j, item := range q.Questions {
 			if strings.Contains(screen, normalize(item.Text)) {
@@ -850,43 +1057,72 @@ func (a *Adapter) Answer(t agent.Term, q *pb.QuestionAsked, index *int32, option
 	if !item.MultiSelect && len(options) != 1 {
 		return fmt.Errorf("the question takes one option, got %d", len(options))
 	}
-	keys := options
-	if item.MultiSelect {
-		// A number toggles its option: press only those whose tick differs
-		// from the answer, as the local user may have ticked some.
-		keys = toggles(plainText(styled), len(item.Options), options)
+	if err := onRow(t, len(item.Options)); err != nil {
+		return err
 	}
-	for _, o := range keys {
-		if err := t.Write([]byte(strconv.Itoa(int(o)))); err != nil {
+	if item.MultiSelect {
+		_, plain, err := screenNow(t)
+		if err != nil {
 			return err
 		}
-		if err := agent.Wait(t, 100*time.Millisecond); err != nil {
+		if err := tick(t, plain, len(item.Options), options); err != nil {
 			return err
 		}
+	} else if err := t.Write([]byte(strconv.Itoa(int(options[0])))); err != nil {
+		return err
+	} else if err := agent.Wait(t, 100*time.Millisecond); err != nil {
+		return err
 	}
 	if item.MultiSelect {
 		if err := t.Write([]byte(agent.KeyRight)); err != nil {
 			return err
 		}
 	}
-	// Submit on the review page if it comes up.
-	deadline := time.Now().Add(1500 * time.Millisecond)
-	for time.Now().Before(deadline) {
-		scr, plain, err := screenNow(t)
-		if err != nil {
-			return err
-		}
-		if reviewing(plain) {
-			return t.Write([]byte("1"))
-		}
+	// Then the next question shows, or the dialog closes, or it asks to
+	// submit: on the review page, or with the button of a lone question.
+	submit := ""
+	if _, err := waitFor(t, "Claude Code to take the answer", func(scr agent.Screen, p string) bool {
 		if !scr.QuestionOpen {
-			return nil
+			return true
 		}
-		if err := agent.Wait(t, 100*time.Millisecond); err != nil {
-			return err
+		if reviewing(p) {
+			submit = "1"
+			return true
+		}
+		if len(q.Questions) == 1 {
+			if at, _ := cursorAt(p); at == belowRows {
+				submit = agent.KeyEnter
+			}
+			return submit != ""
+		}
+		if dialog := askDialog(textLines(p)); dialog != nil && !askHeader.MatchString(dialog[0]) {
+			return !optionsMatch(numberedRows(dialog), item) // the question is cut off
+		}
+		next := lowestQuestion(p, q)
+		return next >= 0 && next != i
+	}); err != nil && (len(q.Questions) == 1 || t.Context().Err() != nil) {
+		return err // of several, the next may only be cut off and look alike
+	}
+	if submit == "" {
+		return nil
+	}
+	if err := t.Write([]byte(submit)); err != nil {
+		return err
+	}
+	_, err = waitFor(t, "Claude Code to take the submitted answers", func(scr agent.Screen, _ string) bool { return !scr.QuestionOpen })
+	return err
+}
+
+// lowestQuestion is the question of q whose text is lowest on the screen:
+// the dialog's own, below any mention in the conversation. -1 if none is.
+func lowestQuestion(plain string, q *pb.QuestionAsked) int {
+	screen, found, at := normalize(plain), -1, -1
+	for i, item := range q.Questions {
+		if k := strings.LastIndex(screen, normalize(item.Text)); k > at {
+			found, at = i, k
 		}
 	}
-	return nil
+	return found
 }
 
 // A rollback attempt is not proof. Read the settled mode again and report

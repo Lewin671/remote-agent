@@ -471,6 +471,13 @@ type PlanFacts struct {
 type PlanSource interface{ Plan() *PlanFacts }
 type ConversationEvents interface{ EventConversation(e *pb.Event) string }
 
+// ClippedQuestionSource tells whether a question dialog too tall for the
+// window, its question cut off, is the one asking q and none of others: by
+// the options still showing.
+type ClippedQuestionSource interface {
+	ShowsClippedQuestion(styled string, q *pb.Question, others []*pb.Question) bool
+}
+
 type PlanInspector interface {
 	PlanScreen(styled string, facts *PlanFacts) bool
 }
@@ -673,6 +680,7 @@ const (
 	KeyEnter = "\r"
 	KeyBTab  = "\x1b[Z"
 	KeyAltM  = "\x1bm"
+	KeyCtrlS = "\x13"
 )
 
 // MenuWait bounds how long a step waits for its screen.
