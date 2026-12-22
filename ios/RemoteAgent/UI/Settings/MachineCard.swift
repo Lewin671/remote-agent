@@ -112,8 +112,7 @@ struct MachineCard: View {
             .padding(.vertical, (wide || isDimmed) ? 14 : 16)
             .background {
                 if !useOutline {
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .fill(DS.gbg)
+                    CardGround(shape: RoundedRectangle(cornerRadius: radius, style: .continuous))
                 }
             }
             .overlay {

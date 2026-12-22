@@ -171,18 +171,17 @@ struct ManageProjectsContent: View {
     }
 
     var body: some View {
-        Page {
+        Page(gray: true) {
             VStack(spacing: 0) {
                 ConnectionBar()
                 List {
-                    Group {
+                    if !manage.filterMachineID.isEmpty || !visibleBanners.isEmpty || forceElsewhere { Section {
                         if !manage.filterMachineID.isEmpty {
                             Banner(
                                 L10n.projectsFilterMachineSubtitle(name: manage.filterMachineName.or(manage.filterMachineID)),
                                 action: L10n.projectsFilterShowAll(),
                                 onAction: onShowAllMachines
                             )
-                            .padding(.vertical, 4)
                         }
                         ForEach(visibleBanners, id: \.kind) { b in
                             let msg = b.text.rendered()
@@ -203,25 +202,32 @@ struct ManageProjectsContent: View {
                                         }
                                     } : nil
                                 )
-                                .padding(.vertical, 4)
                             }
                         }
                         if forceElsewhere && !manage.banners.contains(where: { $0.dismissible }) {
                             Banner(L10n.projectsChangedElsewhere(), action: L10n.commonGotIt(), onAction: onDismissChangedElsewhere)
-                                .padding(.vertical, 4)
                         }
+                    }
+                    .listRowInsets(EdgeInsets(top: 4, leading: DS.Space.l, bottom: 4, trailing: DS.Space.l))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear) }
+                    // The projects are one white card on `liftPage`, as the grouped lists of the other pages.
+                    Section {
                         CoreProjectList(listing: manage.listing, onSearch: onSearch, onNew: onStartAdd) { pr in
                             row(pr)
                         }
-                        Hint(L10n.projectsRemoveNote())
-                            .padding(.top, 4)
-                            .padding(.bottom, 16)
                     }
                     .listRowInsets(EdgeInsets(top: 0, leading: DS.Space.l, bottom: 0, trailing: DS.Space.l))
                     .listRowSeparator(.hidden)
-                    .listRowBackground(DS.gbg)
+                    .listRowBackground(DS.lift)
+                    Section {
+                        Hint(L10n.projectsRemoveNote())
+                    }
+                    .listRowInsets(EdgeInsets(top: 0, leading: DS.Space.l, bottom: 16, trailing: DS.Space.l))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
                 }
-                .listStyle(.plain)
+                .listStyle(.insetGrouped)
                 .scrollContentBackground(.hidden)
                 .environment(\.defaultMinListRowHeight, 0)
                 .scrollDismissesKeyboard(.immediately)

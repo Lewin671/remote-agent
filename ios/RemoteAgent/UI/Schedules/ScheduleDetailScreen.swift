@@ -237,7 +237,7 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                     if vm.activeRun.canOpenSession && !vm.activeRun.sessionID.isEmpty {
                         TextAction(L10n.scheduleConversation(), arrow: true) { onOpenSession(vm.activeRun.sessionID, vm.activeRun.runID, vm.activeRun.firstSeq) }
                     }
-                }.padding(16).background(DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.group)).padding(.horizontal, 16).padding(.top, 16)
+                }.padding(16).background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.group)) }.padding(.horizontal, 16).padding(.top, 16)
             }
             if vm.resultCard.hasResult_p {
                 ScheduleResultCard(card: vm.resultCard) { onOpenSession(vm.resultCard.sessionID, vm.resultCard.runID, vm.resultCard.firstSeq) }.id(vm.resultCard.runID)
@@ -285,14 +285,16 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
     }
 
     private var historySection: some View {
-        GroupCard {
+        // The left slot is for the unread dot; with no dot to show anywhere the text keeps the rows' own left edge.
+        let slot = vm.earlierGroups.contains { $0.runs.contains(where: \.unreadOnEntry) }
+        return GroupCard {
             ForEach(vm.earlierGroups, id: \.groupKey) { group in
                 if group.foldedQuiet && group.runs.count > 1 {
                     GRow(group.foldedTitle.rendered(), sub: group.hasFoldedSummary ? group.foldedSummary.rendered() : nil, chevron: false) {
                         onToggleQuietGroup(group.groupKey)
                     }.trailing { Arrow(DS.ink2, direction: group.expanded ? .up : .down) }
-                    if group.expanded { ForEach(group.runs, id: \.runID) { runRow($0) } }
-                } else { ForEach(group.runs, id: \.runID) { runRow($0) } }
+                    if group.expanded { ForEach(group.runs, id: \.runID) { runRow($0, slot: slot) } }
+                } else { ForEach(group.runs, id: \.runID) { runRow($0, slot: slot) } }
             }
             if !vm.showAllRuns && vm.hasMoreEarlierRuns_p {
                 GRow(vm.hasViewAllText ? vm.viewAllText.rendered() : L10n.scheduleViewAllRuns(count: Int(vm.totalEarlierRuns)), action: true, onTap: onShowAllRuns)
@@ -300,11 +302,11 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
         }
     }
 
-    private func runRow(_ run: PBScheduleRunRowView) -> some View {
+    private func runRow(_ run: PBScheduleRunRowView, slot: Bool) -> some View {
         let canOpen = run.canOpenSession && !run.sessionID.isEmpty
         return Button { if canOpen { onOpenSession(run.sessionID, run.runID, run.firstSeq) } } label: {
             HStack(alignment: .top, spacing: 0) {
-                ZStack { if run.unreadOnEntry { Circle().fill(DS.blue).frame(width: 8, height: 8).accessibilityLabel(L10n.scheduleUnreadOnEntry()) } }.frame(width: 22, height: 20)
+                if slot { ZStack { if run.unreadOnEntry { Circle().fill(DS.blue).frame(width: 8, height: 8).accessibilityLabel(L10n.scheduleUnreadOnEntry()) } }.frame(width: 22, height: 20) }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(run.timeText.rendered()).font(.subheadline).ink(DS.ink2)
                     Text(run.summaryText.rendered()).font(.body).ink(DS.ink).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
@@ -359,9 +361,23 @@ struct ScheduleRecoveryNotice: View {
     var onEnableCli: () -> Void = {}
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(text).font(.subheadline).ink(DS.orangeInk).frame(maxWidth: .infinity, alignment: .leading).padding(16)
-                .background(DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.small))
-            if let recovery { Btn(recovery, kind: .primary, enabled: enabled, action: action) }
+            // The reason and a small ink 恢复 beside it, as the web draws it, not a full-width button under it.
+            HStack(alignment: .center, spacing: 12) {
+                Text(text).font(.subheadline).ink(DS.orangeInk).frame(maxWidth: .infinity, alignment: .leading)
+                if let recovery {
+                    Button(action: action) {
+                        Text(recovery).font(.subheadline.weight(.semibold)).foregroundStyle(DS.btnFg).lineLimit(1)
+                            .padding(.horizontal, 16).frame(minHeight: 36)
+                            .background(DS.btn, in: Capsule())
+                            .frame(minHeight: DS.minHit).contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressStyle())
+                    .disabled(!enabled)
+                    .opacity(enabled ? 1 : 0.4)
+                }
+            }
+            .padding(.leading, 16).padding(.trailing, recovery == nil ? 16 : 8).padding(.vertical, recovery == nil ? 16 : 10)
+            .background(DS.orangeSoft, in: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous))
             if let enableCli { Btn(enableCli, kind: recovery == nil ? .primary : .secondary, action: onEnableCli) }
         }.padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 12)
     }

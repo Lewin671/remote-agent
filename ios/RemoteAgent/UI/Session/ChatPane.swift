@@ -480,6 +480,7 @@ struct ChatPane: View {
             ChatDiagnosticRing.shared.record(.paneHeight, Double($0)); paneHeight = $0
         }
         .environment(\.chatHeight, paneHeight)
+        .environment(\.planDockOpen, dock.map { $0.hasItem_p && $0.kind == .plan && isDockOpen($0) } ?? false)
         .environment(open)
         .environment(
             \.chatActions,
@@ -599,7 +600,8 @@ struct ChatPane: View {
         } else if tracker.away {
             Button(action: action) {
                 Image(systemName: "arrow.down")
-                    .font(.body.weight(.semibold))
+                    // A fixed size: it sits on a 36 circle, and the text size must not grow it past its glass.
+                    .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(DS.ink)
                     .frame(width: 36, height: 36)
                     .glass(Circle())
@@ -610,6 +612,13 @@ struct ChatPane: View {
             .accessibilityLabel(L10n.sessionIosLatest())
             .transition(Motion.appear(rise: Motion.bubbleRise))
         }
+    }
+
+    /// The dock's card is showing in full, not folded to its single line.
+    private func isDockOpen(_ dock: PBSessionDockView) -> Bool {
+        guard dock.hasItem_p else { return false }
+        let folded = (pendingDockFold?.key == dock.foldKey) ? pendingDockFold!.folded : dock.folded
+        return !folded && !SessionDebug.shows("fold")
     }
 
     @ViewBuilder private func bottom(
@@ -644,13 +653,12 @@ struct ChatPane: View {
                 if let dock, dock.hasItem_p {
                     let hide = { typing = false }
                     let key = dock.foldKey
-                    let effectiveFolded = (pendingDockFold?.key == key) ? pendingDockFold!.folded : dock.folded
-                    let isOpen = !effectiveFolded && !SessionDebug.shows("fold")
+                    let isOpen = isDockOpen(dock)
                     let openBinding = Binding(
                         get: { isOpen },
                         set: { next in
                             let targetFolded = !next
-                            guard targetFolded != effectiveFolded else { return }
+                            guard targetFolded != !isOpen else { return }
                             dockFoldGen &+= 1
                             let gen = dockFoldGen
                             pendingDockFold = (key: key, folded: targetFolded, gen: gen)
@@ -708,17 +716,20 @@ struct ChatPane: View {
                     .transition(Motion.roomy(rise: Motion.dockRise))
                 }
                 if taskOwned { Text(L10n.sessionReplyMoves()).font(.footnote).foregroundStyle(DS.ink2).padding(8) }
-                SessionComposer(
+                // Writing why not: the reason box is the only box on the screen (design-system §6 「等待卡」), not two over the keyboard.
+                let writingReason = dock.map { $0.hasItem_p && $0.kind == .approval && isDockOpen($0) && ApprovalTarget(sessionId: sessionID, dock: $0).actions.showDenyForm } ?? false
+                if !writingReason { SessionComposer(
                     sessionID: sessionID,
                     header: header,
                     composer: composer,
                     actions: actions,
                     focus: $typing,
                     keyboardOpen: typing || keyboard.inset > keyboard.base + 1,
+                    dockOpen: dock.map(isDockOpen) ?? false,
                     maxTrayHeight: paneHeight > 0 ? max(180, paneHeight * 0.5) : 340,
                     onTerminal: onTerminal,
                     onSent: followEnd
-                )
+                ) }
             }
             .animation(dock?.hasItem_p != true ? Motion.exit() : Motion.enter(), value: dock?.itemID ?? "")
         }
@@ -746,7 +757,7 @@ struct SessionEndCard: View {
             if card.showResumeAction || !errText.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
                     if card.showResumeAction {
-                        Btn(card.resumeLabel.rendered(), kind: card.resumePrimary ? .primary : .secondary, action: onResume)
+                        Btn(card.resumeLabel.rendered(), kind: card.resumePrimary ? .primary : .secondary, radius: DS.Radius.small, action: onResume)
                     }
                     if !errText.isEmpty {
                         Text(errText).font(.footnote).foregroundStyle(DS.red).padding(.top, 8)
@@ -756,7 +767,7 @@ struct SessionEndCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .padding(.horizontal, 18).padding(.vertical, 16)
+        .padding(.horizontal, DS.Space.l).padding(.vertical, DS.Space.l)
         .glass(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous), interactive: false)
         .padding(.horizontal, DS.Space.m).padding(.top, 4).padding(.bottom, 8)
     }

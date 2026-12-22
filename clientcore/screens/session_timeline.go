@@ -1289,8 +1289,10 @@ type decidedCall struct {
 }
 
 // decidedRunningCalls pairs each call still running with the decided request
-// for it, by seq of the call's start. As for finished calls, tool and input
-// digest must match, and only one of each: two equal commands stay unpaired.
+// for it, by seq of the call's start. Tool and input digest must match, as for
+// finished calls, and two equal calls running at once stay unpaired. The same
+// command may have run before, so only the newest request counts, asked in this
+// turn and after the last equal call came back.
 func decidedRunningCalls(events []*v1.Event, p *projection.State) map[uint64]decidedCall {
 	type digestKey struct{ tool, digest string }
 	calls := make(map[digestKey][]uint64)
@@ -1303,27 +1305,27 @@ func decidedRunningCalls(events []*v1.Event, p *projection.State) map[uint64]dec
 	if len(calls) == 0 || len(p.Resolved) == 0 {
 		return nil
 	}
-	requests := make(map[digestKey][]string)
+	asked := make(map[digestKey]string)
 	for _, e := range events {
-		if a := e.GetApprovalRequested(); a != nil {
-			if k := (digestKey{a.ToolName, a.InputDigest}); len(calls[k]) == 1 {
-				requests[k] = append(requests[k], a.ApprovalId)
-			}
+		switch k := e.Kind.(type) {
+		case *v1.Event_TurnStarted, *v1.Event_TurnEnded:
+			clear(asked)
+		case *v1.Event_ToolCall:
+			delete(asked, digestKey{k.ToolCall.GetItemType(), k.ToolCall.GetInputDigest()})
+		case *v1.Event_ApprovalRequested:
+			asked[digestKey{k.ApprovalRequested.GetToolName(), k.ApprovalRequested.GetInputDigest()}] = k.ApprovalRequested.GetApprovalId()
 		}
 	}
 	var out map[uint64]decidedCall
-	for k, ids := range requests {
-		if len(ids) != 1 {
-			continue
-		}
-		ra := p.Resolved[ids[0]]
-		if ra == nil || !approvalDecisionRecorded(ra.Decision) {
+	for k, seqs := range calls {
+		ra := p.Resolved[asked[k]]
+		if len(seqs) != 1 || ra == nil || !approvalDecisionRecorded(ra.Decision) {
 			continue
 		}
 		if out == nil {
 			out = make(map[uint64]decidedCall)
 		}
-		out[calls[k][0]] = decidedCall{approvalID: ids[0], resolved: ra}
+		out[seqs[0]] = decidedCall{approvalID: asked[k], resolved: ra}
 	}
 	return out
 }

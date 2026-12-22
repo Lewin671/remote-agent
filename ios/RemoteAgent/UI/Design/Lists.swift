@@ -85,7 +85,7 @@ struct GroupCard: View {
                 rows[i]
             }
         }
-        .background(DS.gbg)
+        .background { CardGround(shape: Rectangle()) }
         .clipShape(RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous))
         .padding(.init(top: 0, leading: 16, bottom: 12, trailing: 16))
     }

@@ -154,7 +154,7 @@ struct ContextBox: View {
             }
         }
         .padding(12)
-        .background(DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous))
+        .background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous)) }
     }
 }
 

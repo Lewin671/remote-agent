@@ -30,6 +30,8 @@ struct BottomBar: View {
     let badges: [MainTab: TabBadge]
     /// 新任务 or 新定时 can be started now: not while the server is out of reach, nor without a computer.
     let canCreate: Bool
+    /// A card that waits for the person is on the page: it owns the screen's one ink button.
+    var quiet = false
     let onCreate: () -> Void
 
     var body: some View {
@@ -43,7 +45,7 @@ struct BottomBar: View {
                 .glass(Capsule(), interactive: false)
             }
             Spacer(minLength: 0)
-            InkButton(tab == .schedules ? L10n.homeNewSchedule() : L10n.homeNewTask(), symbol: tab == .schedules ? "plus" : "square.and.pencil", floating: true, action: onCreate)
+            InkButton(tab == .schedules ? L10n.homeNewSchedule() : L10n.homeNewTask(), symbol: tab == .schedules ? "plus" : "square.and.pencil", floating: true, quiet: quiet && tab == .home, action: onCreate)
                 .disabled(!canCreate)
                 .accessibilityIdentifier("new-button")
         }
@@ -88,17 +90,16 @@ struct BottomBar: View {
 /// contrast), or a blue dot for new results.
 private struct BadgeMark: View {
     let badge: TabBadge
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         if badge.count > 0 {
             Text(badge.text)
                 .font(.system(size: 12, weight: .bold))
                 .monospacedDigit()
-                .foregroundStyle(scheme == .dark ? Color(white: 0.11) : .white)
+                .foregroundStyle(DS.badgeFg)
                 .padding(.horizontal, 5)
                 .frame(minWidth: 18, minHeight: 18)
-                .background(scheme == .dark ? DS.orange : DS.orangeInk, in: Capsule())
+                .background(DS.badge, in: Capsule())
                 .fixedSize()
         } else if badge.dot {
             Circle().fill(DS.blue).frame(width: 9, height: 9).offset(x: 3, y: 3)

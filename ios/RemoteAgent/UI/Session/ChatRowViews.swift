@@ -37,6 +37,8 @@ struct ChatActions: Sendable {
 
 extension EnvironmentValues {
     @Entry var chatActions = ChatActions()
+    /// The plan waiting for approval is open in the dock below: the same plan in the chat is only a line that opens it, not a second copy.
+    @Entry var planDockOpen = false
 }
 
 /// Which rows are opened in place, by row key.
@@ -635,11 +637,13 @@ private struct TimelineToolRow: View {
             ChatToolLine(.running, color: DS.ink, title: runningTitle, meta: meta)
         default:
             let ok = call.status == .ok
+            // A refusal is a decision, not a failure: ✕ and its words in the quiet inks, no spinner and no red (§2).
+            let denied = call.status == .denied
             let meta = call.completedMetaText.rendered()
             ChatToolLine(
-                ok ? .completed : .failed, color: ok ? DS.ink3 : DS.red,
+                ok ? .completed : .failed, color: ok || denied ? DS.ink3 : DS.red,
                 title: title, meta: meta,
-                metaColor: !ok || (call.hasDecisionLabel && !call.decisionAllowed) ? DS.red : DS.ink2
+                metaColor: !ok && !denied ? DS.red : DS.ink2
             )
         }
     }
@@ -801,10 +805,28 @@ private struct PlanCard: View {
     let key: String
     let plan: PBSessionPlanItem
     @Environment(ChatOpen.self) private var open
+    @Environment(\.planDockOpen) private var inDock
 
     var body: some View {
         let folds = plan.hasFoldedDocument
         let isOpen = open.isOpen(key)
+        if inDock && !isOpen {
+            Button {
+                open.toggle(key)
+            } label: {
+                ArrowText(L10n.modesPlan(), color: DS.ink2, style: .footnote, direction: .down)
+                    .padding(.vertical, 8).contentShape(Rectangle())
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(PressStyle())
+            .padding(.horizontal, chatMargin)
+            .accessibilityHint(L10n.sessionIosExpand())
+        } else {
+            card(folds: folds, isOpen: isOpen)
+        }
+    }
+
+    @ViewBuilder private func card(folds: Bool, isOpen: Bool) -> some View {
         let doc = (folds && !isOpen)
             ? plan.foldedDocument
             : Markdown.resolved(plan.document, hasDocument: plan.hasDocument, fallback: plan.markdown)
@@ -813,7 +835,7 @@ private struct PlanCard: View {
             MarkdownView(doc)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 4)
-            if folds {
+            if folds || inDock {
                 Button {
                     open.toggle(key)
                 } label: {

@@ -83,19 +83,22 @@ private struct OnboardingEntryView: View {
         Page {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
-                    VStack(alignment: .leading, spacing: 0) {
+                    // Centred, the weight of it a third of the way down (design-system §6 「未登录首屏」), not the name in the corner over an empty page.
+                    VStack(spacing: 0) {
                         AppMark.badge(size: 56, radius: 14)
                         Text("remote-agent")
-                            .font(.largeTitle.bold())
+                            .font(.title.bold())
                             .foregroundStyle(DS.ink)
-                            .padding(.top, 18)
+                            .padding(.top, 16)
                         Text(L10n.securityControlAiCodingClisOnYourComputerFromAny())
-                            .font(.body)
+                            .font(.subheadline)
                             .foregroundStyle(DS.ink2)
+                            .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 8)
                     }
-                    .padding(.init(top: 28, leading: 24, bottom: 0, trailing: 24))
+                    .frame(maxWidth: .infinity)
+                    .padding(.init(top: 72, leading: 24, bottom: 0, trailing: 24))
                     Spacer(minLength: 0)
                     LegacyRepairBanner(show: vm.showLegacyRepairBanner) {
                         Task { await app.coreHost.appRootDismissUpgradeNotice() }

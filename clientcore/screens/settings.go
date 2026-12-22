@@ -1829,12 +1829,10 @@ func buildAttachmentStorageView(quotaBytes int64, extra *MachineSettingsExtra, a
 	v.UploadedPercent, v.PreviewPercent, v.ReservePercent = storagePercents(st.UploadBytes, st.CacheBytes, st.EmergencyReserveBytes, effLimit)
 
 	nearFull := effLimit > 0 && float64(st.UploadBytes+st.EmergencyReserveBytes)/float64(effLimit) >= 0.85
-	v.SummaryWarn = st.EmergencyReserveBytes > 0 || nearFull
-	if st.EmergencyReserveBytes > 0 {
-		v.SummaryText = text.Msg(text.KeySettingsStorageSummaryReserve, text.ArgText("used", usedTxt), text.ArgText("limit", limitLbl))
-	} else {
-		v.SummaryText = text.Msg(text.KeySettingsStorageSummaryPair, text.ArgText("used", usedTxt), text.ArgText("limit", limitLbl))
-	}
+	// Every computer keeps the reserve while its disk is fine, so having one is
+	// no warning; the storage page has a row for it.
+	v.SummaryWarn = nearFull
+	v.SummaryText = text.Msg(text.KeySettingsStorageSummaryPair, text.ArgText("used", usedTxt), text.ArgText("limit", limitLbl))
 
 	reclaim := st.ReclaimableBytes + st.CacheBytes
 	v.CanClear = reclaim > 0 && !extra.CleaningImages

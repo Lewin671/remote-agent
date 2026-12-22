@@ -524,8 +524,12 @@ func TestMachineSettingsRedesignProjections(t *testing.T) {
 	if vm.Connection.GetRowValueText().GetKey() != text.KeyTransportRowRelayMs {
 		t.Fatalf("expected direct row relay_ms, got %+v", vm.Connection.GetRowValueText())
 	}
-	if !vm.AttachmentStorage.SummaryWarn || vm.AttachmentStorage.ReservePercent == 0 || vm.AttachmentStorage.GetSummaryText().GetKey() != text.KeySettingsStorageSummaryReserve {
-		t.Fatalf("expected attachment storage reserve warn, got %+v", vm.AttachmentStorage)
+	if !vm.AttachmentStorage.SummaryWarn || vm.AttachmentStorage.ReservePercent == 0 || vm.AttachmentStorage.GetSummaryText().GetKey() != text.KeySettingsStorageSummaryPair {
+		t.Fatalf("expected a nearly full store to warn, got %+v", vm.AttachmentStorage)
+	}
+	mExtra.ImageStorage = &v1.ImageStorageUsage{UploadBytes: 10 * 1024 * 1024, EmergencyReserveBytes: 32 * 1024 * 1024}
+	if got := buildAttachmentStorageView(500*1024*1024, mExtra, true); got.SummaryWarn || !got.ShowEmergencyReserve {
+		t.Fatalf("a kept reserve is the healthy state, not a warning: %+v", got)
 	}
 	if vm.ProjectCount != 1 {
 		t.Fatalf("expected ProjectCount=1 excluding hidden, got %d", vm.ProjectCount)

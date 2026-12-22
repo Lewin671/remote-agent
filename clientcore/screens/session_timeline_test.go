@@ -1514,39 +1514,87 @@ func TestToolGroupStatusAndRunningToolMeta(t *testing.T) {
 			name     string
 			decision v1.ApprovalDecision
 			digest   string
+			before   []*v1.Event // what the session holds ahead of the running call
 			items    int
 			status   corev1.SessionToolStatus
 		}{
-			{"allowed", v1.ApprovalDecision_APPROVAL_DECISION_ALLOW, "d1", 1, corev1.SessionToolStatus_SESSION_TOOL_STATUS_RUNNING},
-			{"denied", v1.ApprovalDecision_APPROVAL_DECISION_DENY, "d1", 1, corev1.SessionToolStatus_SESSION_TOOL_STATUS_DENIED},
-			{"another_call", v1.ApprovalDecision_APPROVAL_DECISION_DENY, "d2", 2, corev1.SessionToolStatus_SESSION_TOOL_STATUS_RUNNING},
+			{"allowed", v1.ApprovalDecision_APPROVAL_DECISION_ALLOW, "d1", nil, 1, corev1.SessionToolStatus_SESSION_TOOL_STATUS_RUNNING},
+			{"denied", v1.ApprovalDecision_APPROVAL_DECISION_DENY, "d1", nil, 1, corev1.SessionToolStatus_SESSION_TOOL_STATUS_DENIED},
+			{"another_call", v1.ApprovalDecision_APPROVAL_DECISION_DENY, "d2", nil, 2, corev1.SessionToolStatus_SESSION_TOOL_STATUS_RUNNING},
+			// Allowed once and finished, asked again and denied: the newest request is the one.
+			{"same_command_again", v1.ApprovalDecision_APPROVAL_DECISION_DENY, "d1", []*v1.Event{
+				{Seq: 1, Kind: &v1.Event_ApprovalRequested{ApprovalRequested: &v1.ApprovalRequested{ApprovalId: "old", ToolName: "Bash", Command: "touch a", InputDigest: "d1"}}},
+				{Seq: 2, Kind: &v1.Event_ToolCall{ToolCall: &v1.ToolCall{CallId: "c0", Title: "touch a", ItemType: "Bash", InputDigest: "d1"}}},
+			}, 3, corev1.SessionToolStatus_SESSION_TOOL_STATUS_DENIED},
 		} {
 			s := &lists.Session{ID: "s1", MachineID: "m1", Info: &v1.Session{Id: "s1", Agent: v1.Agent_AGENT_CLAUDE, Status: v1.SessionStatus_SESSION_STATUS_RUNNING}}
 			m := &lists.Machine{ID: "m1", Online: true}
 			st := NewState(&world.State{World: lists.World{Connection: lists.ConnConnected, Machines: []*lists.Machine{m}, Sessions: []*lists.Session{s}}})
 			vm := BuildSessionView(world.SessionSnapshot{
 				Found: true, LiveLoaded: true, Conn: lists.ConnConnected, Session: s, Machine: m,
-				Events: []*v1.Event{
-					{Seq: 1, Kind: &v1.Event_ToolStarted{ToolStarted: &v1.ToolStarted{CallId: "c1", Title: "touch a", ItemType: "Bash", InputDigest: "d1"}}},
-					{Seq: 2, Kind: &v1.Event_ApprovalRequested{ApprovalRequested: &v1.ApprovalRequested{ApprovalId: "ap1", ToolName: "Bash", Command: "touch a", InputDigest: tc.digest}}},
-				},
+				Events: append(tc.before,
+					&v1.Event{Seq: 11, Kind: &v1.Event_ToolStarted{ToolStarted: &v1.ToolStarted{CallId: "c1", Title: "touch a", ItemType: "Bash", InputDigest: "d1"}}},
+					&v1.Event{Seq: 12, Kind: &v1.Event_ApprovalRequested{ApprovalRequested: &v1.ApprovalRequested{ApprovalId: "ap1", ToolName: "Bash", Command: "touch a", InputDigest: tc.digest}}},
+				),
 				Projection: &projection.State{
-					Running:  true,
-					Tools:    []*projection.RunningTool{{Seq: 1, CallId: "c1", Title: "touch a", ItemType: "Bash", InputDigest: "d1"}},
-					Resolved: map[string]*projection.ResolvedApproval{"ap1": {Decision: tc.decision, Message: "no"}},
+					Running: true,
+					Tools:   []*projection.RunningTool{{Seq: 11, CallId: "c1", Title: "touch a", ItemType: "Bash", InputDigest: "d1"}},
+					Resolved: map[string]*projection.ResolvedApproval{
+						"ap1": {Decision: tc.decision, Message: "no"},
+						"old": {Decision: v1.ApprovalDecision_APPROVAL_DECISION_ALLOW},
+					},
 				},
 			}, st, &corev1.SessionScreenRequest{SessionId: "s1"}, nil)
 			items := vm.GetTimeline().GetItems()
 			if len(items) != tc.items {
 				t.Fatalf("%s: %d items, want %d: %v", tc.name, len(items), tc.items, items)
 			}
-			call := items[0].GetToolCall()
+			var call *corev1.SessionToolCallItem
+			for _, it := range items {
+				if c := it.GetToolCall(); c.GetCallId() == "c1" {
+					call = c
+				}
+			}
 			if call.GetStatus() != tc.status {
 				t.Fatalf("%s: status = %v, want %v", tc.name, call.GetStatus(), tc.status)
 			}
 			if denied := tc.status == corev1.SessionToolStatus_SESSION_TOOL_STATUS_DENIED; denied != (call.GetCompletedMetaText() != nil) {
 				t.Fatalf("%s: meta = %v", tc.name, call.GetCompletedMetaText())
 			}
+		}
+	})
+
+	t.Run("an_earlier_turns_denial_stays_with_its_turn", func(t *testing.T) {
+		// Denied last turn, now running without a question: it runs, and the
+		// old note stays where it was.
+		s := &lists.Session{ID: "s1", MachineID: "m1", Info: &v1.Session{Id: "s1", Agent: v1.Agent_AGENT_CLAUDE, Status: v1.SessionStatus_SESSION_STATUS_RUNNING}}
+		m := &lists.Machine{ID: "m1", Online: true}
+		st := NewState(&world.State{World: lists.World{Connection: lists.ConnConnected, Machines: []*lists.Machine{m}, Sessions: []*lists.Session{s}}})
+		vm := BuildSessionView(world.SessionSnapshot{
+			Found: true, LiveLoaded: true, Conn: lists.ConnConnected, Session: s, Machine: m,
+			Events: []*v1.Event{
+				{Seq: 1, Kind: &v1.Event_ApprovalRequested{ApprovalRequested: &v1.ApprovalRequested{ApprovalId: "old", ToolName: "Bash", Command: "touch a", InputDigest: "d1"}}},
+				{Seq: 2, Kind: &v1.Event_TurnEnded{TurnEnded: &v1.TurnEnded{}}},
+				{Seq: 3, Kind: &v1.Event_TurnStarted{TurnStarted: &v1.TurnStarted{}}},
+				{Seq: 4, Kind: &v1.Event_ToolStarted{ToolStarted: &v1.ToolStarted{CallId: "c1", Title: "touch a", ItemType: "Bash", InputDigest: "d1"}}},
+			},
+			Projection: &projection.State{
+				Running:  true,
+				Tools:    []*projection.RunningTool{{Seq: 4, CallId: "c1", Title: "touch a", ItemType: "Bash", InputDigest: "d1"}},
+				Resolved: map[string]*projection.ResolvedApproval{"old": {Decision: v1.ApprovalDecision_APPROVAL_DECISION_DENY}},
+			},
+		}, st, &corev1.SessionScreenRequest{SessionId: "s1"}, nil)
+		var notes int
+		for _, it := range vm.GetTimeline().GetItems() {
+			if it.GetNote().GetKind() == corev1.SessionNoteKind_SESSION_NOTE_KIND_APPROVAL {
+				notes++
+			}
+			if c := it.GetToolCall(); c != nil && c.GetStatus() != corev1.SessionToolStatus_SESSION_TOOL_STATUS_RUNNING {
+				t.Fatalf("the running call reads as %v", c.GetStatus())
+			}
+		}
+		if notes != 1 {
+			t.Fatalf("%d approval notes, want the old one", notes)
 		}
 	})
 

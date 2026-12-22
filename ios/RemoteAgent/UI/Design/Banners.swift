@@ -42,6 +42,9 @@ struct Banner: View {
         }
         .padding(.leading, 12).padding(.trailing, action != nil && onAction != nil ? 4 : 12)
         .frame(minHeight: 38)
-        .background(tone == .warn ? DS.orangeSoft : DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous))
+        .background {
+            let shape = RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous)
+            if tone == .warn { shape.fill(DS.orangeSoft) } else { CardGround(shape: shape) }
+        }
     }
 }

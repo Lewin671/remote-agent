@@ -42,7 +42,7 @@ struct HomeResolvedLine: View {
             if checked {
                 Image(systemName: "checkmark")
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(DS.orangeInk)
+                    .foregroundStyle(DS.ink2)
                     .accessibilityHidden(true)
             }
             Text(text)
@@ -54,12 +54,7 @@ struct HomeResolvedLine: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .frame(minHeight: 48, alignment: .leading)
-        .background(DS.tc, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .strokeBorder(DS.tcLine, lineWidth: 1)
-        }
-        .environment(\.colorScheme, .dark)
+        .waitingCardGround(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }
@@ -92,6 +87,7 @@ private struct HomeCardTitle: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .cardText()
         .padding(.top, 12)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
@@ -159,20 +155,21 @@ struct HomeApprovalCard: View {
                 )
                 .padding(.horizontal, DS.Space.card)
             } else if card.isSkeleton {
-                DarkCard {
-                    DarkCardHead(kind: card.kindText.rendered())
+                WaitingCard {
+                    WaitingCardHead(kind: card.kindText.rendered())
                     Text(L10n.sessionSkeleton())
                         .font(.subheadline)
                         .foregroundStyle(DS.ink2)
+                        .cardText()
                         .padding(.top, 12)
                 }
                 .padding(.horizontal, DS.Space.card)
             } else if actions.showSubmitted {
-                ApprovalSubmitted(target: target, floating: false)
+                ApprovalSubmitted(target: target)
                     .padding(.horizontal, DS.Space.card)
             } else {
-                DarkCard {
-                    DarkCardHead(kind: card.kindText.rendered(), right: card.time.rendered(), hot: card.hot)
+                WaitingCard {
+                    WaitingCardHead(kind: card.kindText.rendered(), right: card.time.rendered(), hot: card.hot)
                     HomeCardTitle(
                         sessionID: card.sessionID,
                         titleText: card.title.rendered(),
@@ -185,6 +182,7 @@ struct HomeApprovalCard: View {
                         Text(desc)
                             .font(.subheadline)
                             .foregroundStyle(DS.ink2)
+                            .cardText()
                             .padding(.top, 12)
                     }
                     ApprovalDecision(
@@ -239,7 +237,7 @@ struct HomeApprovalCard: View {
             .padding(.top, 14)
             .accessibilityLabel(L10n.listStateIosCommandLabel(command: card.body))
         if actions.showExpand && more > 0 {
-            Text(L10n.markdownIosHiddenLines(count: more)).font(.footnote).foregroundStyle(DS.ink2).padding(.top, 8)
+            Text(L10n.markdownIosHiddenLines(count: more)).font(.footnote).foregroundStyle(DS.ink2).cardText().padding(.top, 8)
         } else if actions.showCollapse && total > Self.lines {
             HStack(spacing: 4) {
                 Text(L10n.markdownLineCount(count: total)).font(.footnote).foregroundStyle(DS.ink2)
@@ -256,10 +254,10 @@ struct HomeApprovalCard: View {
                     }
                 }.font(.footnote)
             }
-            .padding(.vertical, -8).padding(.top, 8)
+            .cardText().padding(.vertical, -8).padding(.top, 8)
         }
         if card.truncated {
-            Text(L10n.approvalTruncated()).font(.footnote).foregroundStyle(DS.red).padding(.top, 8)
+            Text(L10n.approvalTruncated()).font(.footnote).foregroundStyle(DS.red).cardText().padding(.top, 8)
         }
     }
 }
@@ -282,8 +280,8 @@ struct HomeQuestionCard: View {
                 )
                 .padding(.horizontal, DS.Space.card)
             } else {
-                DarkCard {
-                    DarkCardHead(kind: question.badgeText.rendered(), right: question.timeText.rendered())
+                WaitingCard {
+                    WaitingCardHead(kind: question.badgeText.rendered(), right: question.timeText.rendered())
                     HomeCardTitle(
                         sessionID: question.sessionID,
                         titleText: question.title.rendered(),
@@ -293,11 +291,13 @@ struct HomeQuestionCard: View {
                         Text(question.header)
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(DS.ink2)
+                            .cardText()
                             .padding(.top, 12)
                     }
                     Text(question.questionText)
                         .font(.body.weight(.semibold))
                         .foregroundStyle(DS.ink)
+                        .cardText()
                         .padding(.top, question.header.isEmpty ? 12 : 4)
                         .accessibilityAddTraits(.isHeader)
                     optionsList
@@ -320,14 +320,15 @@ struct HomeQuestionCard: View {
 
     private var optionsList: some View {
         let recWord = L10n.dockRecommended()
-        return VStack(spacing: 8) {
-            ForEach(question.options, id: \.optionNum) { opt in
+        return OptionGroup {
+            ForEach(Array(question.options.enumerated()), id: \.element.optionNum) { index, opt in
+                if index > 0 { OptionDivider() }
                 let isPicked = question.highlightedOptionNum == opt.optionNum
                 let dimmed = sending && !isPicked
                 let enabled = question.canAnswer && !sending
-                let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-                let ink: Color = isPicked ? .black : .white
-                let subInk: Color = isPicked ? Color.black.opacity(0.6) : DS.ink2
+                let shape = Rectangle()
+                let ink: Color = isPicked ? DS.btnFg : DS.ink
+                let subInk: Color = isPicked ? DS.btnFg.opacity(0.65) : DS.ink2
                 Button {
                     SessionHaptics.tap()
                     let host = context.coreHost
@@ -353,19 +354,21 @@ struct HomeQuestionCard: View {
                         if opt.recommended && !recWord.isEmpty {
                             Text(recWord)
                                 .font(.caption.weight(.semibold))
-                                .foregroundStyle(isPicked ? Color.black.opacity(0.62) : DS.blue)
+                                .foregroundStyle(isPicked ? DS.btnFg.opacity(0.7) : DS.ink2)
+                                .padding(.horizontal, 8).padding(.vertical, 2)
+                                .background(isPicked ? DS.btnFg.opacity(0.14) : DS.fill2, in: Capsule())
                         }
                         if sending && isPicked && showSpinner {
                             ProgressView()
                                 .controlSize(.small)
-                                .tint(.black)
+                                .tint(DS.btnFg)
                         }
                     }
                     .multilineTextAlignment(.leading)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 11)
                     .frame(maxWidth: .infinity, minHeight: DS.minHit, alignment: .leading)
-                    .background(isPicked ? Color.white : Color.white.opacity(0.1), in: shape)
+                    .background(isPicked ? DS.btn : DS.fill, in: shape)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(PressStyle())
@@ -385,6 +388,7 @@ struct HomeQuestionCard: View {
                 Text(errMsg)
                     .font(.footnote)
                     .foregroundStyle(DS.red)
+                    .cardText()
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if question.canRetry {
                     LinkButton(L10n.commonRetry()) {
@@ -410,6 +414,7 @@ struct HomeQuestionCard: View {
                 Text(text)
                     .font(.footnote)
                     .foregroundStyle(DS.ink2)
+                    .cardText()
                     .padding(.top, 8)
             }
         }

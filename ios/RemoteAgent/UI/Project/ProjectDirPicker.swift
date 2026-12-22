@@ -168,7 +168,7 @@ struct CoreDirPickerContent: View {
                 Text(statusNote).font(.subheadline).ink(DS.ink2).padding(.vertical, 8)
             }
             ScrollView {
-                VStack(spacing: 0) {
+                SheetGroup {
                     if !picker.parentPath.isEmpty {
                         ListItem(L10n.projectsParentDirectory(), last: picker.dirs.isEmpty, icon: "chevron.left") {
                             onNavigate(picker.parentPath)

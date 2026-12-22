@@ -330,6 +330,8 @@ struct MainView: View {
                 // Wide (design-system §6 「宽屏」): the first-level page as a sidebar on the grey window, what it opens beside it.
                 NavigationSplitView {
                     FirstLevel(sidebar: true)
+                        // The sidebar column reports a compact width of its own; it is part of the wide window, so its colours are the wide ones.
+                        .environment(\.horizontalSizeClass, .regular)
                         .navigationSplitViewColumnWidth(min: 320, ideal: 360, max: 420)
                 } detail: {
                     NavigationStack(path: $nav.path) {
@@ -342,7 +344,7 @@ struct MainView: View {
                     }
                 }
                 .navigationSplitViewStyle(.balanced)
-                .background(DS.gbg.ignoresSafeArea())
+                .background(DS.sidebar.ignoresSafeArea())
             } else {
                 NavigationStack(path: $nav.path) {
                     FirstLevel()
@@ -465,7 +467,7 @@ private struct FirstLevel: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Nothing can be started out of reach of the server, nor without a computer to run it.
         .environment(\.sidebarCreate, sidebar ? SidebarCreate(enabled: canCreate) { create(home) } : nil)
-        .floatingBar(.bottom) {
+        .floatingBar(.bottom, ground: sidebar ? DS.sidebar : DS.paper) {
             if sidebar {
                 SidebarFooter(tab: $nav.tab)
             } else {
@@ -476,6 +478,8 @@ private struct FirstLevel: View {
                         .schedules: TabBadge(count: Int(schedules.attentionCount), dot: schedules.hasNewResults_p, unit: .tasks),
                     ],
                     canCreate: canCreate,
+                    quiet: (home.hasTopAttentionCard && !home.topAttentionCard.approvalID.isEmpty)
+                        || (home.hasTopAttentionQuestion && !home.topAttentionQuestion.questionID.isEmpty),
                     onCreate: { create(home) })
             }
         }

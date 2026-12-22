@@ -154,11 +154,16 @@ struct SessionScreen: View {
         let wide = width == .regular
         let both = wide && tab == 2 && hasTerminal
         let term = tab == 1 && hasTerminal
-        let views = wide ? [L10n.sessionChat(), L10n.sessionTerminal(), L10n.sessionSplit()] : [L10n.sessionChat(), L10n.sessionTerminal()]
-        let view = Binding(get: { both ? 2 : term ? 1 : 0 }, set: { pick($0) })
+        // Wide: 聊天 / 并排 / 终端 (the tab numbers stay: 1 terminal, 2 split).
+        let views = wide ? [L10n.sessionChat(), L10n.sessionSplit(), L10n.sessionTerminal()] : [L10n.sessionChat(), L10n.sessionTerminal()]
+        let view = Binding(
+            get: { wide ? (both ? 1 : term ? 2 : 0) : (term ? 1 : 0) },
+            set: { pick(wide ? [0, 2, 1][$0] : $0) }
+        )
         let titleText = header.title.rendered()
         let statusText = header.statusText.rendered()
-        let modeText = header.hasApprovalModeLabel ? header.approvalModeLabel.rendered() : ""
+        // An ended session says 已结束 and nothing after it: what mode it had is no longer a setting.
+        let modeText = header.hasApprovalModeLabel && header.status != .ended ? header.approvalModeLabel.rendered() : ""
         let modeDanger = header.approvalMode == .fullAccess
         let high = header.highContextWarning
         let popup = header.status == .popup

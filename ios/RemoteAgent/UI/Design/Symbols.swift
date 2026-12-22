@@ -45,19 +45,26 @@ struct Mark: View {
     static let progress = "progress"
     private let name: String
     private let color: Color?
-    @ScaledMetric private var size: CGFloat
+    @ScaledMetric private var scaled: CGFloat
+    private let base: CGFloat
 
     init(_ name: String, color: Color? = nil, size: CGFloat = 12, relativeTo: Font.TextStyle = .caption) {
         self.name = name
         self.color = color
-        _size = ScaledMetric(wrappedValue: size, relativeTo: relativeTo)
+        base = size
+        _scaled = ScaledMetric(wrappedValue: size, relativeTo: relativeTo)
     }
+
+    /// Grows with the text but stops at what the largest ordinary size gives (about 1.5 times): at the accessibility sizes a mark does not outgrow its column and push into the words.
+    private var size: CGFloat { min(scaled, base * 1.5) }
 
     var body: some View {
         if name == Self.progress {
             Spinner(color: color ?? DS.ink2).frame(width: size, height: size).accessibilityHidden(true)
         } else {
-            SymbolImage(name, size: size / 0.8, color: color).frame(width: size, height: size)
+            // Drawn at its capped size: SymbolImage would scale it again.
+            Image(systemName: name).font(.system(size: size * 0.8, weight: .medium)).ink(color)
+                .frame(width: size, height: size).accessibilityHidden(true)
         }
     }
 }

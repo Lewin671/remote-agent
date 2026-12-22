@@ -138,7 +138,7 @@ struct StatusRing: View {
             Circle().stroke(DS.fill2, lineWidth: 5.5)
             if let fraction {
                 Circle().trim(from: 0, to: max(fraction, 0.002))
-                    .stroke(tone.ink(DS.ink, text: false), style: StrokeStyle(lineWidth: 5.5, lineCap: .round))
+                    .stroke(tone.ink(DS.data, text: false), style: StrokeStyle(lineWidth: 5.5, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(reduce ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.4), value: fraction)
             }
@@ -225,7 +225,7 @@ struct MachineRingsCard: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .background(DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous))
+        .background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous)) }
         .opacity(online ? 1 : 0.55)
         .ringsCardAction(enabled: online, action: onOpen)
         .padding(.init(top: 0, leading: 16, bottom: 12, trailing: 16))
@@ -281,7 +281,7 @@ struct PressureScale: View {
     }
 }
 
-/// The disk bar (ui-spec A3 ②): 10 high; filled proportion in `ink` (or red when critical) against the groove.
+/// The disk bar (ui-spec A3 ②): 10 high; filled proportion in `data` (or red when critical) against the groove.
 struct DiskBar: View {
     let usedFraction: Double
     let state: PBDiskPressureState
@@ -291,7 +291,7 @@ struct DiskBar: View {
         let fillColor: Color = switch state {
         case .critical: DS.red
         case .low: DS.orange
-        default: DS.ink
+        default: DS.data
         }
         GeometryReader { geo in
             ZStack(alignment: .leading) {

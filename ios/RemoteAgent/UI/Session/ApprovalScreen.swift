@@ -109,10 +109,10 @@ struct ApprovalScreen: View {
             VStack(spacing: 0) {
                 Group {
                     if actions.showSubmitted {
-                        ApprovalSubmitted(target: target, floating: false)
+                        ApprovalSubmitted(target: target)
                     } else {
-                        DarkCard {
-                            DarkCardHead(kind: dock.title.rendered())
+                        WaitingCard {
+                            WaitingCardHead(kind: dock.title.rendered())
                             ApprovalContent(approval: dock.approval, isSkeleton: dock.isSkeleton, denying: actions.showDenyForm)
                                 .textSelection(.enabled)
                                 .padding(.top, 14)

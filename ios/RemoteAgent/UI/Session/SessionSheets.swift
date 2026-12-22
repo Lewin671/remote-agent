@@ -32,24 +32,26 @@ struct SessionModeSheet: View {
             if actions.hasModeTerminalNotice {
                 Text(actions.modeTerminalNotice.rendered()).font(.footnote).ink(DS.ink2).padding(.bottom, 4)
             }
-            ForEach(Array(choices.enumerated()), id: \.offset) { i, choice in
-                ListItem(
-                    choice.label.rendered(),
-                    desc: choice.note.rendered(),
-                    checked: choice.selected,
-                    enabled: choice.enabled,
-                    danger: choice.danger,
-                    last: i == choices.count - 1,
-                    onTap: choice.enabled
-                        ? {
-                            if choice.confirmRequired {
-                                confirmFull = true
-                            } else {
-                                set(choice.mode)
+            SheetGroup {
+                ForEach(Array(choices.enumerated()), id: \.offset) { i, choice in
+                    ListItem(
+                        choice.label.rendered(),
+                        desc: choice.note.rendered(),
+                        checked: choice.selected,
+                        enabled: choice.enabled,
+                        danger: choice.danger,
+                        last: i == choices.count - 1,
+                        onTap: choice.enabled
+                            ? {
+                                if choice.confirmRequired {
+                                    confirmFull = true
+                                } else {
+                                    set(choice.mode)
+                                }
                             }
-                        }
-                        : nil
-                )
+                            : nil
+                    )
+                }
             }
             if actions.hasModePermissionNotice {
                 Hint(actions.modePermissionNotice.rendered())
@@ -141,17 +143,17 @@ struct SessionModelSheet: View {
             }
             FieldLabel(L10n.modelsTitle())
             if actions.modelSheetState == .locked {
-                ListItem(actions.lockedModelLabel.rendered(), desc: L10n.sessionModelLocked(), enabled: false, last: true)
+                SheetGroup { ListItem(actions.lockedModelLabel.rendered(), desc: L10n.sessionModelLocked(), enabled: false, last: true) }
                 if actions.hasLockedOrchestrator_p {
                     FieldLabel(L10n.modelsOrchestratorPairTitle())
                     let lines = [
                         actions.hasLockedOrchestratorPlanner ? actions.lockedOrchestratorPlanner.rendered() : "",
                         actions.hasLockedOrchestratorExecutor ? actions.lockedOrchestratorExecutor.rendered() : "",
                     ].filter { !$0.isEmpty }.joined(separator: "\n")
-                    ListItem(lines, desc: L10n.sessionEffortLocked(), enabled: false, last: true)
+                    SheetGroup { ListItem(lines, desc: L10n.sessionEffortLocked(), enabled: false, last: true) }
                 } else {
                     FieldLabel(L10n.modelsEffort())
-                    ListItem(actions.lockedEffortLabel.rendered(), desc: L10n.sessionEffortLocked(), enabled: false, last: true)
+                    SheetGroup { ListItem(actions.lockedEffortLabel.rendered(), desc: L10n.sessionEffortLocked(), enabled: false, last: true) }
                 }
             } else {
                 if actions.hasModelsError {
@@ -206,14 +208,16 @@ struct SessionModelSheet: View {
         } else {
             let valueStr = entry.hasValueText ? entry.valueText.rendered() : ""
             let descStr = entry.hasSubtitle ? entry.subtitle.rendered() : ""
-            ListItem(
-                L10n.usageTitle(),
-                desc: descStr,
-                enabled: entry.supported && onUsage != nil,
-                small: valueStr.isEmpty ? nil : valueStr,
-                last: true,
-                onTap: entry.supported ? onUsage : nil
-            )
+            SheetGroup {
+                ListItem(
+                    L10n.usageTitle(),
+                    desc: descStr,
+                    enabled: entry.supported && onUsage != nil,
+                    small: valueStr.isEmpty ? nil : valueStr,
+                    last: true,
+                    onTap: entry.supported ? onUsage : nil
+                )
+            }
             if entry.hasFootnote {
                 let foot = entry.footnote.rendered()
                 if !foot.isEmpty { Hint(foot) }
@@ -227,17 +231,19 @@ struct SessionModelSheet: View {
         let folded = actions.foldedModelChoices
         let shown = (all || folded.isEmpty) ? offered : folded
         let hasMore = !all && actions.hasMoreModels_p
-        ForEach(Array(shown.enumerated()), id: \.element.slug) { i, m in
-            let note = m.hasNote ? m.note.rendered() : ""
-            ListItem(
-                m.displayName,
-                checked: m.selected,
-                enabled: enabled,
-                small: note.isEmpty ? nil : note,
-                last: i == shown.count - 1 && !hasMore
-            ) {
-                if !m.selected {
-                    setModel(m.slug, "")
+        SheetGroup {
+            ForEach(Array(shown.enumerated()), id: \.element.slug) { i, m in
+                let note = m.hasNote ? m.note.rendered() : ""
+                ListItem(
+                    m.displayName,
+                    checked: m.selected,
+                    enabled: enabled,
+                    small: note.isEmpty ? nil : note,
+                    last: i == shown.count - 1 && !hasMore
+                ) {
+                    if !m.selected {
+                        setModel(m.slug, "")
+                    }
                 }
             }
         }

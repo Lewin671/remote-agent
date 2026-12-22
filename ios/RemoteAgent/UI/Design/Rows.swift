@@ -133,7 +133,7 @@ struct SectionTitle: View {
 }
 
 /// One row of the grey list of what waits (design-system §6 「等你的事」):
-/// the orange dot, the title (17 / 600), then the type word (`orangeInk`,
+/// the orange dot, the title (17 / 600), then the type word (`ink2`,
 /// 600) · the summary (15, `ink2`), and › at the end. `first` and `last`
 /// round the list's corners; rows between have a hairline from the text.
 struct PendingRowLayout: View {
@@ -148,7 +148,7 @@ struct PendingRowLayout: View {
             StatusMark(.waiting)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.headline).foregroundStyle(DS.ink).lineLimit(1)
-                Text("\(Text(kind).fontWeight(.semibold).foregroundStyle(DS.orangeInk))\(summary.isEmpty ? "" : " · " + summary)")
+                Text("\(Text(kind).fontWeight(.semibold).foregroundStyle(DS.ink2))\(summary.isEmpty ? "" : " · " + summary)")
                     .font(.subheadline).foregroundStyle(DS.ink2).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

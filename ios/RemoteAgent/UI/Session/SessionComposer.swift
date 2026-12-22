@@ -54,6 +54,8 @@ struct SessionComposeBox<Tray: View, Top: View>: View {
     var canInterrupt = false
     var hasDraft: Bool
     var hasTray = false
+    /// A pending card is open in the dock above: the ↑ / ■ button yields to it.
+    var dockOpen = false
     var supportsSwarm = false
     var swarmEnabled = false
     var swarmLabel = ""
@@ -113,12 +115,12 @@ struct SessionComposeBox<Tray: View, Top: View>: View {
 
     @ViewBuilder private var choice: some View {
         if !hasDraft, let onInterrupt {
-            Button(action: onInterrupt) { InkCircle(symbol: "stop.fill", enabled: canInterrupt) }
+            Button(action: onInterrupt) { InkCircle(symbol: "stop.fill", enabled: canInterrupt, yielding: true) }
                 .buttonStyle(PressScale())
                 .disabled(!canInterrupt)
                 .accessibilityLabel(L10n.sessionInterrupt())
         } else {
-            Button(action: onSend) { InkCircle(symbol: "arrow.up", enabled: canSend) }
+            Button(action: onSend) { InkCircle(symbol: "arrow.up", enabled: canSend, yielding: dockOpen) }
                 .buttonStyle(PressScale())
                 .disabled(!canSend)
                 .accessibilityLabel(L10n.composerSend())
@@ -198,6 +200,7 @@ struct SessionComposer: View {
     let actions: PBSessionActionsView
     var focus: FocusState<Bool>.Binding
     var keyboardOpen = false
+    var dockOpen = false
     var maxTrayHeight: CGFloat = 340
     var onTerminal: () -> Void = {}
     /// A message is being sent from this box, with or without attachments.
@@ -269,6 +272,7 @@ struct SessionComposer: View {
                 canInterrupt: composer.canInterrupt,
                 hasDraft: hasDraft,
                 hasTray: showTray,
+                dockOpen: dockOpen,
                 supportsSwarm: composer.supportsSwarm,
                 swarmEnabled: composer.swarmEnabled,
                 swarmLabel: composer.hasSwarmLabel ? composer.swarmLabel.rendered() : L10n.composerSwarmLabel(),

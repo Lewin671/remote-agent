@@ -23,8 +23,15 @@ import SwiftUI
 import UIKit
 
 enum DS {
-    private static func dynamic(_ light: UInt32, _ dark: UInt32, alpha: (Double, Double) = (1, 1)) -> Color {
-        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? rgb(dark, alpha.1) : rgb(light, alpha.0) })
+    /// A colour of the light and the dark theme. `wide`: the values on a wide screen (a regular width), where the surfaces are the four levels of
+    /// design-system §2 「宽屏表面」 and everything that names them follows.
+    private static func dynamic(_ light: UInt32, _ dark: UInt32, alpha: (Double, Double) = (1, 1), wideAlpha: (Double, Double)? = nil, wide: (light: UInt32, dark: UInt32)? = nil) -> Color {
+        Color(uiColor: UIColor { trait in
+            let isWide = trait.horizontalSizeClass == .regular
+            let (l, d) = isWide ? (wide?.light ?? light, wide?.dark ?? dark) : (light, dark)
+            let a = isWide ? (wideAlpha ?? alpha) : alpha
+            return trait.userInterfaceStyle == .dark ? rgb(d, a.1) : rgb(l, a.0)
+        })
     }
 
     private static func rgb(_ hex: UInt32, _ alpha: Double) -> UIColor {
@@ -36,11 +43,11 @@ enum DS {
     // Surfaces.
 
     /// The page: white, #0C0C0E in the dark.
-    static let paper = dynamic(0xFFFFFF, 0x0C0C0E)
+    static let paper = dynamic(0xFFFFFF, 0x0C0C0E, wide: (0xFFFFFF, 0x19191C))
     /// The grey surface on the page: cards, grouped lists, the list of what waits, notices.
-    static let gbg = dynamic(0xF5F5F7, 0x1C1C20)
+    static let gbg = dynamic(0xF5F5F7, 0x1C1C20, wide: (0xF5F5F7, 0x222226))
     /// The rounded lists on a sheet's `gbg`: white, one grey up from `gbg` in the dark.
-    static let raised = dynamic(0xFFFFFF, 0x28282D)
+    static let raised = dynamic(0xFFFFFF, 0x28282D, wide: (0xFFFFFF, 0x2B2B30))
     /// Level-3 anchored panels and their half-point rim.
     static let popover = dynamic(0xFFFFFF, 0x2B2B30)
     static let rim = dynamic(0x000000, 0xFFFFFF, alpha: (0.08, 0.10))
@@ -49,11 +56,16 @@ enum DS {
     /// Secondary buttons, a segmented control's groove, the chosen tab's ground, project avatars.
     static let fill2 = dynamic(0x000000, 0xFFFFFF, alpha: (0.09, 0.13))
     /// Your message's bubble.
-    static let bubble = dynamic(0xF0F0F3, 0x26262B)
+    static let bubble = dynamic(0xF0F0F3, 0x26262B, wide: (0xF5F5F7, 0x222226))
     /// The cards of 电脑状态 (`lift`): white, one grey up from the page in the dark.
-    static let lift = dynamic(0xFFFFFF, 0x1C1C20)
-    /// The page 电脑状态 is drawn on, behind its `lift` cards: F2F2F7, #0C0C0E in the dark.
-    static let liftPage = dynamic(0xF2F2F7, 0x0C0C0E)
+    static let lift = dynamic(0xFFFFFF, 0x1C1C20, wide: (0xFFFFFF, 0x222226))
+    /// The page of a page made of grouped lists (设置 and its pages, 电脑, 电脑状态, 账户额度, 项目管理, 附件存储, 定时详情, 新建定时), behind its `lift` cards: F4F4F7, #0C0C0E in the dark. Pages for reading are on `paper` with `gbg` cards.
+    static let liftPage = dynamic(0xF4F4F7, 0x0C0C0E, wide: (0xF8F8FA, 0x19191C))
+    /// The wide window's sidebar: F2F2F5 in the light theme, `gbg` in the dark.
+    static let sidebar = dynamic(0xF2F2F5, 0x111113)
+    /// On a wide screen, light theme only: the 0.5 hairline round a white card on a grouped page, and the 1 pt line round the message box.
+    static let wideCardRim = dynamic(0x000000, 0x000000, alpha: (0.08, 0))
+    static let wideBoxLine = dynamic(0x000000, 0x000000, alpha: (0.13, 0))
 
     // Text and graphics.
 
@@ -67,6 +79,8 @@ enum DS {
     static let faint = dynamic(0xD2D2D7, 0x48484A)
     /// 1 pt separators.
     static let sep = dynamic(0x000000, 0xFFFFFF, alpha: (0.09, 0.10))
+    /// Big blocks of data: a ring, a bar, the disk bar, the top of a ranking. Quieter than `ink`, which stays for text and lines.
+    static let data = dynamic(0x45454A, 0xC9C9CE)
     /// Quota progress fill for normal (above 20%) bars.
     static let barFg = dynamic(0x1D1D1F, 0xF5F5F7, alpha: (0.30, 0.32))
 
@@ -79,26 +93,33 @@ enum DS {
     // Colours that each mean one thing.
 
     /// What can be tapped as text, the chosen one's check, an unread result.
-    static let blue = dynamic(0x0066CC, 0x4DA3FF)
-    /// Waits for you: the dot, the number in the large title, badges.
-    static let orange = dynamic(0xE06C00, 0xFF9F2E)
+    static let blue = dynamic(0x0A66E0, 0x5AA9FF)
+    /// Waits for you, as a graphic only: the dot, the number in the large title. Never for words: those are `orangeInk`.
+    static let orange = dynamic(0xF26B00, 0xFF9F2E)
     /// Waits for you, as text: type words, reasons, the text of an orange notice.
-    static let orangeInk = dynamic(0xB55A00, 0xFFB25C)
+    static let orangeInk = dynamic(0xB85000, 0xFFB25C)
     /// The ground of a notice that wants you to act.
-    static let orangeSoft = dynamic(0xFFF4E6, 0xFF9F2E, alpha: (1, 0.14))
-    /// Online.
-    static let green = dynamic(0x248A3D, 0x32D15D)
+    static let orangeSoft = dynamic(0xFFF2E6, 0xFF9F2E, alpha: (1, 0.14))
+    /// The ground of a tab's count badge, and its figure.
+    static let badge = dynamic(0xFF8A1F, 0xFF9F2E)
+    static let badgeFg = dynamic(0x1D1D1F, 0x1D1D1F)
+    /// Online, as a graphic only: the dot, a switch that is on. Words are `greenInk`.
+    static let green = dynamic(0x2FB84F, 0x32D15D)
+    /// Green as text: a diff's added lines.
+    static let greenInk = dynamic(0x1F7A34, 0x4FDB78)
     /// The middle of the memory pressure scale, between its green and its red (`yellow`): nothing else.
     static let yellow = dynamic(0xFFCC00, 0xFFD60A)
     /// Danger and full access; failures.
-    static let red = dynamic(0xD70015, 0xFF5A50)
+    static let red = dynamic(0xD92018, 0xFF5F55)
 
-    // The dark card and the terminal, dark in both themes.
+    // The card of what waits for you: the one thing that floats on a page.
 
-    /// The dark card's ground.
-    static let tc = dynamic(0x1D1D1F, 0x141417)
-    /// The dark card's outline, only in the dark, where its ground is near the page's.
-    static let tcLine = dynamic(0x000000, 0xFFFFFF, alpha: (0, 0.12))
+    /// Its ground: white, #242429 in the dark (#28282D on a wide screen, see `WaitingCard`).
+    static let floatCard = dynamic(0xFFFFFF, 0x242429, wide: (0xFFFFFF, 0x28282D))
+    /// Its 0.5 pt line.
+    static let floatCardLine = dynamic(0x000000, 0xFFFFFF, alpha: (0.08, 0.09), wideAlpha: (0.08, 0.10))
+    /// What a command sits in on it: F5F5F7, #151518 in the dark.
+    static let cmdSlot = dynamic(0xF5F5F7, 0x151518)
 
     /// Spacing, multiples of 4 (design-system §4).
     enum Space {
@@ -160,7 +181,7 @@ extension DS {
     static let markdown: MarkdownTheme = {
         var t = MarkdownTheme(
             text: DS.ink, secondary: DS.ink2, muted: DS.ink2, line: DS.sep, soft: DS.gbg, chip: DS.fill, track: DS.faint,
-            link: DS.blue, added: DS.green, removed: DS.red)
+            link: DS.blue, added: DS.greenInk, removed: DS.red)
         t.bodySize = 17
         t.bodyLineHeight = 1.55
         t.headingSizes = [20, 17, 15]

@@ -81,12 +81,13 @@ struct HomeContent: View {
     var onOpenSecurity: () -> Void = {}
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.sidebarCreate) private var sidebarCreate
 
     var body: some View {
         let timelineIDs = timelineAnimationIDs
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                HomeHeadlineView(headline: home.headline, connection: connection)
+                if !sidebar { HomeHeadlineView(headline: home.headline, connection: connection) }
                 HomeNotices(
                     banners: home.banners,
                     onOpenSecurity: onOpenSecurity,
@@ -116,7 +117,7 @@ struct HomeContent: View {
         .scrollDismissesKeyboard(.immediately)
         .defaultScrollAnchor(HomeLaunch.flag("-homeEnd") ? .bottom : .top)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(DS.paper.ignoresSafeArea())
+        .background((sidebar ? DS.sidebar : DS.paper).ignoresSafeArea())
         .floatingBar(.top) {
             HomeTopBar(
                 scopeSelectable: home.scopeSelectable,
@@ -127,16 +128,19 @@ struct HomeContent: View {
         }
     }
 
+    /// The wide window's sidebar: what waits is one row each, with no card and no big title (design-system §6 「宽屏」).
+    private var sidebar: Bool { sidebarCreate != nil }
+
     private var showTopCard: Bool {
-        home.hasTopAttentionCard && !home.topAttentionCard.approvalID.isEmpty
+        !sidebar && home.hasTopAttentionCard && !home.topAttentionCard.approvalID.isEmpty
     }
 
     private var showTopQuestion: Bool {
-        !showTopCard && home.hasTopAttentionQuestion && !home.topAttentionQuestion.questionID.isEmpty
+        !sidebar && !showTopCard && home.hasTopAttentionQuestion && !home.topAttentionQuestion.questionID.isEmpty
     }
 
     private var filteredAttentionRows: [PBCoreAttentionRowView] {
-        home.attention.filter { !$0.promotedToTop }
+        sidebar ? home.attention : home.attention.filter { !$0.promotedToTop }
     }
 
     private var timelineAnimationIDs: [String] {
@@ -198,6 +202,9 @@ struct HomeContent: View {
             ? attentionRows
             : Array(attentionRows.prefix(foldLimit))
         let hidden = max(0, attentionRows.count - rows.count)
+        if sidebar && !attentionRows.isEmpty {
+            SectionTitle(title: L10n.homePendingLabel(count: attentionRows.count), dated: false)
+        }
         ForEach(Array(rows.enumerated()), id: \.element.listID) { index, row in
             HomePendingRow(
                 row: row,
@@ -396,6 +403,14 @@ private struct HomeNotices: View {
 
     var body: some View {
         VStack(spacing: 8) {
+            #if DEBUG
+            // -homeBanners: the long banners of a lease that ends and one for content the app cannot show, as the core words them.
+            if HomeLaunch.flag("-homeBanners") {
+                Notice(L10n.homeLeaseEnding(name: "iPhone", time: "12月25日 18:30"), tone: .attention)
+                Notice(L10n.homeLeaseEnded(name: "iPhone"), tone: .attention)
+                Notice(L10n.homeUnreadContentBanner(agent: "Claude Code", machine: "MacBook"), tone: .plain)
+            }
+            #endif
             ForEach(banners, id: \.kind) { b in
                 let msg = b.text.rendered()
                 if !msg.isEmpty {
@@ -441,7 +456,8 @@ private struct HomeScopeSheet: View {
             CoreProjectList(
                 listing: home.sidebarProjects,
                 onSearch: { q in context.dispatch { $0.navigation.projectSetSearch.query = q } },
-                onNew: { browsing = true }
+                onNew: { browsing = true },
+                sheet: true
             ) {
                 if let all = home.scopeMenu.first(where: { $0.allProjects }) {
                     Button {
@@ -460,7 +476,6 @@ private struct HomeScopeSheet: View {
                         .frame(minHeight: 52)
                     }
                     .buttonStyle(RowHighlight())
-                    .overlay(alignment: .bottom) { RowSeparator().padding(.leading, 40) }
                     .accessibilityAddTraits(all.checked ? .isSelected : [])
                 }
             } row: { pr in
@@ -468,12 +483,23 @@ private struct HomeScopeSheet: View {
                 CoreProjectRow(row: pr, action: { choose(pr.key) }) { check(current) }
                     .accessibilityAddTraits(current ? .isSelected : [])
             }
-            LinkButton(L10n.homeManageProjects(), chevron: true) {
-                onClose()
-                nav.open(.manageProjects)
+            // One white row of its own: blue words, › at the end.
+            SheetGroup {
+                Button {
+                    onClose()
+                    nav.open(.manageProjects)
+                } label: {
+                    HStack {
+                        Text(L10n.homeManageProjects()).font(.body).foregroundStyle(DS.blue)
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(DS.ink3).accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, 2)
+                    .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(RowPressStyle())
             }
-            .font(.body)
-            .padding(.leading, 40)
         }
     }
 

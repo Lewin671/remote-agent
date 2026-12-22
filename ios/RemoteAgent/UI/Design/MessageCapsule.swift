@@ -10,21 +10,45 @@ import SwiftUI
 struct InkCircle: View {
     let symbol: String
     var enabled = true
+    /// Steps back to `fill2` and `ink`, still tappable: ■ is always so (§6 输入框), and ↑ is while a card waiting on the person is open above the box (§1 停靠区主动作避让).
+    var yielding = false
     @ScaledMetric(relativeTo: .body) private var side: CGFloat = 36
 
     var body: some View {
         Image(systemName: symbol)
             .font(.body.weight(.semibold))
-            .foregroundStyle(enabled ? DS.btnFg : DS.ink3)
+            .foregroundStyle(!enabled ? DS.ink3 : yielding ? DS.ink : DS.btnFg)
             // ink and grey, and ↑ and ■, change by cross-fading (§4 动效, 快)
             .contentTransition(.opacity)
             .frame(width: side, height: side)
-            .background(enabled ? DS.btn : DS.fill2, in: Circle())
+            .background(enabled && !yielding ? DS.btn : DS.fill2, in: Circle())
             .animation(Motion.enter(Motion.fast), value: enabled)
+            .animation(Motion.enter(Motion.fast), value: yielding)
             .animation(Motion.enter(Motion.fast), value: symbol)
             .frame(minWidth: DS.minHit, minHeight: DS.minHit)
             .contentShape(Rectangle())
     }
+}
+
+private struct ComposerGlass<S: InsettableShape>: ViewModifier {
+    let shape: S
+    @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        if width == .regular {
+            // A wide screen: the box is its level's own surface with a 1 pt line, not glass over the page (design-system §2 「宽屏表面」).
+            content.background { shape.fill(scheme == .dark ? DS.gbg : DS.paper) }
+                .overlay { shape.strokeBorder(scheme == .dark ? Color.white.opacity(0.10) : DS.wideBoxLine, lineWidth: 1) }
+        } else {
+            content.glass(shape, interactive: false)
+        }
+    }
+}
+
+extension View {
+    /// The ground of a message box: glass, and on a wide screen in the light theme white with a thin line.
+    func composerGlass<S: InsettableShape>(_ shape: S) -> some View { modifier(ComposerGlass(shape: shape)) }
 }
 
 /// ＋ at the left of the capsule, on a `fill` circle; dimmed when it can only say why nothing can be added now.
@@ -193,7 +217,7 @@ struct MessageCapsule<Tray: View, Top: View, Plus: View, Trailing: View>: View {
             .padding(4)
         }
         .animation(Motion.enter(), value: heightChanges)
-        .glass(shape, interactive: false)
+        .composerGlass(shape)
         .padding(.horizontal, DS.Space.m)
         .padding(.top, 4).padding(.bottom, 8)
     }
@@ -266,7 +290,7 @@ struct MessageCard<Below: View, Accessories: View>: View {
         }
         .animation(Motion.enter(), value: text.isEmpty)
         .padding(4)
-        .glass(RoundedRectangle(cornerRadius: 22, style: .continuous), interactive: false)
+        .composerGlass(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .padding(.horizontal, DS.Space.m)
         .padding(.top, 4).padding(.bottom, 8)
     }

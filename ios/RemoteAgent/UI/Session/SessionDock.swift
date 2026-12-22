@@ -79,7 +79,11 @@ struct PendingDock<Content: View, Actions: View>: View {
     private let summaryBrief: String
     private let more: Int
     private let note: DockNote
-    @Binding private var open: Bool
+    @Binding private var wanted: Bool
+    /// At the largest text sizes a card does not fit above the box: it stays one line, and a tap goes to its page.
+    private var tooLarge: Bool { typeSize >= .accessibility4 }
+    private var open: Bool { wanted && !tooLarge }
+    private let onPage: (() -> Void)?
     private let onOpen: () -> Void
     private let extra: AnyView?
     private let scrollResetID: String?
@@ -97,7 +101,7 @@ struct PendingDock<Content: View, Actions: View>: View {
 
     init(
         label: String, brief: String, more: Int, note: DockNote = DockNote(),
-        open: Binding<Bool>, onOpen: @escaping () -> Void, extra: AnyView? = nil,
+        open: Binding<Bool>, onOpen: @escaping () -> Void, onPage: (() -> Void)? = nil, extra: AnyView? = nil,
         scrollResetID: String? = nil, scrollToBottomToken: Int = 0,
         onScrollStateChange: ((DockScrollState) -> Void)? = nil,
         @ViewBuilder content: () -> Content, @ViewBuilder actions: () -> Actions
@@ -106,7 +110,8 @@ struct PendingDock<Content: View, Actions: View>: View {
         self.summaryBrief = brief
         self.more = more
         self.note = note
-        _open = open
+        _wanted = open
+        self.onPage = onPage
         self.onOpen = onOpen
         self.extra = extra
         self.scrollResetID = scrollResetID
@@ -121,7 +126,7 @@ struct PendingDock<Content: View, Actions: View>: View {
             if open {
                 let count = more > 0 ? L10n.dockMore(count: Int(more)) : ""
                 let gap = !count.isEmpty && !note.text.isEmpty ? " · " : ""
-                Text("\(Text(count + gap).foregroundStyle(DS.ink2))\(Text(note.text).foregroundStyle(note.urgent ? DS.orange : DS.ink2))")
+                Text("\(Text(count + gap).foregroundStyle(DS.ink2))\(Text(note.text).foregroundStyle(note.urgent ? DS.orangeInk : DS.ink2))")
                     .font(.footnote).fixedSize(horizontal: false, vertical: true)
             } else {
                 HStack(spacing: 0) {
@@ -137,7 +142,7 @@ struct PendingDock<Content: View, Actions: View>: View {
 
     private func head(withToggle: Bool = true) -> some View {
         let dot = StatusMark(.waiting)
-        let label = Text(summaryLabel).font(.footnote.weight(.semibold)).foregroundStyle(DS.orange)
+        let label = Text(summaryLabel).font(.footnote.weight(.semibold)).foregroundStyle(DS.ink)
         let toggle = Group { if withToggle { toggleText } }
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) {
@@ -184,22 +189,20 @@ struct PendingDock<Content: View, Actions: View>: View {
     }
 
     private func toggle() {
+        if tooLarge, let onPage { onPage(); return }
         if !open { onOpen() }
-        withAnimation(reduceMotion ? nil : Motion.enter()) { open.toggle() }
+        withAnimation(reduceMotion ? nil : Motion.enter()) { wanted.toggle() }
     }
 
     var body: some View {
         Group {
             if open {
-                DarkCard(floating: true) { card }
+                WaitingCard { card }
                     .transition(Motion.roomy())
             } else {
                 card
                     .padding(.horizontal, 16)
-                    .background(DS.tc, in: Capsule())
-                    .overlay { Capsule().strokeBorder(DS.tcLine, lineWidth: 1) }
-                    .environment(\.colorScheme, .dark)
-                    .floatShadow()
+                    .waitingCardGround(Capsule())
                     .transition(Motion.roomy())
             }
         }
@@ -228,6 +231,7 @@ struct PendingDock<Content: View, Actions: View>: View {
                 HStack(spacing: 12) {
                     Button(action: toggle) {
                         head(withToggle: false)
+                            .cardText()
                             .frame(minHeight: DS.minHit)
                             .contentShape(Rectangle())
                     }
@@ -244,6 +248,7 @@ struct PendingDock<Content: View, Actions: View>: View {
             } else {
                 Button(action: toggle) {
                     head()
+                        .padding(.horizontal, open ? 4 : 0)
                         .frame(minHeight: DS.minHit)
                         .contentShape(Rectangle())
                 }
@@ -264,7 +269,7 @@ struct PendingDock<Content: View, Actions: View>: View {
                     }
                     VStack(alignment: .leading, spacing: 0) { actions }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, 4).padding(.bottom, 10)
+                        .padding(.top, 4).padding(.bottom, 4)
                 }
                 .transition(.opacity)
             }
@@ -360,7 +365,9 @@ struct DockFoot: View {
                 .buttonStyle(PressStyle())
             }
         }
-        .padding(.top, 7)
+        // The row is 44 to the finger but not to the eye: its air is the card's own.
+        .padding(.vertical, -6)
+        .cardText()
     }
 }
 
@@ -371,7 +378,7 @@ struct ExternalResolutionLine: View {
     let text: String
 
     var body: some View {
-        DarkCard(floating: true) {
+        WaitingCard {
             HStack(spacing: 8) {
                 StatusMark(.waiting)
                 Text(text)
@@ -398,6 +405,7 @@ struct ApprovalDock: View {
     var startReason = false
     let onOpen: () -> Void
     @Environment(AccountContext.self) private var context
+    @Environment(Navigator.self) private var nav
     @State private var scrollToBottomToken = 0
     @State private var lastReport = ""
 
@@ -445,6 +453,7 @@ struct ApprovalDock: View {
                     note: DockNote(text: timeText, urgent: dock.urgent),
                     open: $open,
                     onOpen: onOpen,
+                    onPage: { nav.open(.approval(session: sessionID, approval: approval.approvalID)) },
                     scrollResetID: resetKey,
                     scrollToBottomToken: scrollToBottomToken,
                     onScrollStateChange: (dock.isSkeleton || !open || bodyVersion.isEmpty || bodyVersion == "skeleton") ? nil : { state in
@@ -496,20 +505,6 @@ struct ApprovalDock: View {
 
 // MARK: Questions
 
-private struct QuestionSteps: View {
-    let count: Int
-    let at: Int
-
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(0..<count, id: \.self) { i in
-                RoundedRectangle(cornerRadius: 2).fill(i <= at ? DS.blue : DS.fill2).frame(width: 16, height: 4)
-            }
-        }
-        .accessibilityHidden(true)
-    }
-}
-
 struct QuestionBody: View {
     enum Part { case content, actions }
 
@@ -525,7 +520,6 @@ struct QuestionBody: View {
 
     private var qDock: PBSessionQuestionDockView { dock.question }
     private var qid: String { qDock.questionID }
-    private var index: Int { Int(qDock.activeIndex) }
     private var cur: PBSessionQuestionStepView { qDock.question }
     private var cmd: PBCoreSessionCommandState { dock.command }
 
@@ -576,16 +570,14 @@ struct QuestionBody: View {
     }
 
     @ViewBuilder private var content: some View {
-        let count = Int(qDock.totalQuestions)
         let progress = qDock.hasProgressText ? qDock.progressText.rendered() : ""
         let selectedNums = Set(qDock.selectedOptionNums)
         let answered = qDock.answered
         if full {
             if !progress.isEmpty { Text(progress).font(.footnote).ink(DS.ink2).padding(.top, 12) }
-        } else if count > 1 {
-            QuestionSteps(count: count, at: index).padding(.top, 4)
         }
         Text(cur.questionText).font(full ? .headline : .body.weight(.semibold)).ink(DS.ink).lineLimit(full ? nil : 4)
+            .padding(.horizontal, full ? 0 : 4)
             .padding(.top, full ? 8 : 4).padding(.bottom, full ? 12 : 6)
             .accessibilityAddTraits(.isHeader)
         if !full && cur.isLong {
@@ -595,26 +587,11 @@ struct QuestionBody: View {
             }
             .buttonStyle(PressStyle())
         }
-        ForEach(Array(cur.options.enumerated()), id: \.offset) { i, option in
-            let num = option.optionNum > 0 ? option.optionNum : Int32(i + 1)
-            let selected = selectedNums.contains(num)
-            let submittingText = (selected && cmd.busy && !cur.multiSelect) ? cmd.resultText.rendered() : ""
-            QuestionOptionRow(
-                option: option, multi: cur.multiSelect, selected: selected, submittingText: submittingText,
-                dark: !full
-            ) {
-                if cur.multiSelect {
-                    toggleOption(num)
-                } else {
-                    submitSingle(num)
-                }
-            }
-            .disabled(dock.locked)
-        }
+        optionList(selectedNums: selectedNums)
         if answered && qDock.hasAnsweredText {
             let text = qDock.answeredText.rendered()
             if !text.isEmpty {
-                Text(text).font(.footnote).ink(DS.ink2).padding(.top, 6)
+                Text(text).font(.footnote).ink(DS.ink2).padding(.top, 6).padding(.horizontal, full ? 0 : 4)
             }
         } else if cmd.failed {
             let msg = cmd.resultText.rendered()
@@ -632,12 +609,35 @@ struct QuestionBody: View {
         }
     }
 
+    @ViewBuilder private func optionList(selectedNums: Set<Int32>) -> some View {
+        let rows = ForEach(Array(cur.options.enumerated()), id: \.offset) { i, option in
+            let num = option.optionNum > 0 ? option.optionNum : Int32(i + 1)
+            let selected = selectedNums.contains(num)
+            let submittingText = (selected && cmd.busy && !cur.multiSelect) ? cmd.resultText.rendered() : ""
+            VStack(spacing: 0) {
+                if i > 0 && !full { OptionDivider() }
+                QuestionOptionRow(
+                    option: option, multi: cur.multiSelect, selected: selected, submittingText: submittingText,
+                    dark: !full
+                ) {
+                    if cur.multiSelect {
+                        toggleOption(num)
+                    } else {
+                        submitSingle(num)
+                    }
+                }
+                .disabled(dock.locked)
+            }
+        }
+        if full { rows } else { OptionGroup { rows } }
+    }
+
     @ViewBuilder private func primaryActionButton(_ label: String, enabled: Bool = true, action: @escaping () -> Void) -> some View {
         if full {
             Btn(label, kind: .primary, enabled: enabled, action: action)
         } else {
             Button(label, action: action)
-                .buttonStyle(.darkCard(primary: true))
+                .buttonStyle(.waitingCard(primary: true))
                 .disabled(!enabled)
         }
     }
@@ -673,14 +673,16 @@ private struct QuestionOptionRow: View {
     @ScaledMetric(relativeTo: .footnote) private var box: CGFloat = 18
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: dark ? 14 : DS.Radius.small, style: .continuous)
-        let ink: Color = dark ? (selected ? .black : .white) : DS.ink
-        let second: Color = dark ? (selected ? Color.black.opacity(0.6) : DS.ink2) : DS.ink2
+        let shape = dark ? RoundedRectangle(cornerRadius: 0) : RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous)
+        // On the card a chosen single answer is the main button's colours; a ticked multi-choice row is `fill2` with a `btn` box.
+        let filled = dark && selected && !multi
+        let ink: Color = filled ? DS.btnFg : DS.ink
+        let second: Color = filled ? DS.btnFg.opacity(0.65) : DS.ink2
         Button(action: onTap) {
             HStack(alignment: .top, spacing: 8) {
                 if multi {
                     Image(systemName: selected ? "checkmark.square.fill" : "square")
-                        .foregroundStyle(dark ? ink : (selected ? DS.blue : DS.ink2))
+                        .foregroundStyle(dark ? (selected ? DS.btn : DS.ink2) : (selected ? DS.blue : DS.ink2))
                         .frame(width: box, height: box).padding(.top, 1)
                 } else if selected {
                     Image(systemName: "checkmark").font(.footnote.weight(.semibold)).foregroundStyle(dark ? ink : DS.blue).padding(.top, 3)
@@ -691,17 +693,23 @@ private struct QuestionOptionRow: View {
                     if !submittingText.isEmpty { Text(submittingText).font(.caption).foregroundStyle(second) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if option.recommended { Text(L10n.dockRecommended()).font(.caption.weight(.semibold)).foregroundStyle(dark ? (selected ? Color.black : DS.blue) : DS.blue) }
+                if option.recommended {
+                    // A neutral tag, not blue: blue says "tap" and the whole row already is (§2).
+                    Text(L10n.dockRecommended()).font(.caption.weight(.semibold))
+                        .foregroundStyle(filled ? DS.btnFg.opacity(0.7) : DS.ink2)
+                        .padding(.horizontal, 8).padding(.vertical, 2)
+                        .background(filled ? DS.btnFg.opacity(0.14) : DS.fill2, in: Capsule())
+                }
             }
             .multilineTextAlignment(.leading)
             .padding(.horizontal, dark ? 14 : 11).padding(.vertical, dark ? 11 : 8)
             .frame(maxWidth: .infinity, minHeight: DS.minHit, alignment: .leading)
-            .background(dark ? (selected ? Color.white : Color.white.opacity(0.1)) : (selected ? DS.fill : Color.clear), in: shape)
+            .background(dark ? (filled ? DS.btn : (selected ? DS.fill2 : Color.clear)) : (selected ? DS.fill : Color.clear), in: shape)
             .overlay { if !dark { shape.strokeBorder(selected ? DS.blue : DS.sep, lineWidth: 1) } }
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
-        .padding(.vertical, 3)
+        .padding(.vertical, dark ? 0 : 3)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
@@ -723,7 +731,8 @@ struct QuestionDock: View {
             more: Int(dock.moreCount),
             note: DockNote(text: progress),
             open: $open,
-            onOpen: onOpen
+            onOpen: onOpen,
+            onPage: onLong
         ) {
             QuestionBody(sessionID: sessionID, dock: dock, part: .content, full: false, onLong: onLong)
         } actions: {
@@ -747,15 +756,17 @@ struct PlanDock: View {
             Text(L10n.sessionSkeleton()).font(.subheadline).ink(DS.ink2)
         } else {
             PendingDock(
-                label: dock.title.rendered(),
+                label: L10n.listStatePlan(),
                 brief: dock.summary.rendered(),
                 more: Int(dock.moreCount),
                 open: $open,
                 onOpen: onOpen,
+                onPage: onFull,
                 extra: AnyView(TextAction(L10n.markdownExpand(), style: .subheadline, alignment: .trailing, arrow: true, action: onFull))
             ) {
                 Text(plan.plainPreview).font(.subheadline).lineSpacing(3).foregroundStyle(DS.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .cardText()
                     .padding(.top, 4).padding(.bottom, 4)
             } actions: {
                 PlanButtons(sessionID: sessionID, dock: dock, full: false)
@@ -819,7 +830,7 @@ struct PlanButtons: View {
         }
         if plan.hasNote {
             let note = plan.note.rendered()
-            if !note.isEmpty { Text(note).font(.footnote).ink(DS.ink2).padding(.top, 7) }
+            if !note.isEmpty { Text(note).font(.footnote).ink(DS.ink2).padding(.top, 7).padding(.horizontal, full ? 0 : 4) }
         }
         ForEach(fullChoices, id: \.choice) { opt in
             DockFoot("", link: opt.label.rendered()) { answer(opt.choice) }
@@ -864,7 +875,7 @@ struct PlanButtons: View {
                         Button(L10n.newSessionIosAbandon()) {
                             Task { await context.coreHost.abandonSessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
                         }
-                        .buttonStyle(.darkCard())
+                        .buttonStyle(.waitingCard())
                         .disabled(!plan.abandonEnabled)
                     }
                 }
@@ -877,7 +888,7 @@ struct PlanButtons: View {
                         Button(L10n.commonRetry()) {
                             Task { await context.coreHost.retrySessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
                         }
-                        .buttonStyle(.darkCard(primary: true))
+                        .buttonStyle(.waitingCard(primary: true))
                         .disabled(!plan.retryEnabled)
                     }
                 }
@@ -891,7 +902,7 @@ struct PlanButtons: View {
     @ViewBuilder private func darkChoices(_ items: [PBSessionPlanChoiceOptionView], locked: Bool) -> some View {
         ForEach(items, id: \.choice) { opt in
             Button(opt.label.rendered()) { answer(opt.choice) }
-                .buttonStyle(.darkCard(primary: opt.recommended))
+                .buttonStyle(.waitingCard(primary: opt.recommended))
                 .disabled(locked)
         }
     }
@@ -908,24 +919,24 @@ struct PopupDock: View {
     var body: some View {
         let popup = dock.terminalPopup
         PendingDock(
-            label: dock.title.rendered(),
+            label: L10n.listStatePopup(),
             brief: dock.summary.rendered(),
             more: Int(dock.moreCount),
             note: DockNote(text: dock.hasMeta ? dock.meta.rendered() : ""),
             open: $open,
-            onOpen: onOpen
+            onOpen: onOpen,
+            onPage: onTerminal
         ) {
-            if popup.hasPopupTitle {
-                let pt = popup.popupTitle.rendered()
-                if !pt.isEmpty { Text(pt).font(.body.weight(.medium)).foregroundStyle(DS.ink).padding(.bottom, 6) }
+            // The header says what kind of thing waits; the body is the popup's own sentence, once, and a hint only when the core gives one.
+            let pt = (popup.hasPopupTitle ? popup.popupTitle.rendered() : "").or(dock.title.rendered())
+            let ht = popup.hasHint ? popup.hint.rendered() : ""
+            if !pt.isEmpty {
+                Text(pt).font(.body.weight(.medium)).foregroundStyle(DS.ink).cardText().padding(.bottom, ht.isEmpty ? 0 : 6)
             }
-            if popup.hasHint {
-                let ht = popup.hint.rendered()
-                if !ht.isEmpty { Text(ht).font(.footnote).foregroundStyle(DS.orangeInk) }
-            }
+            if !ht.isEmpty { Text(ht).font(.footnote).foregroundStyle(DS.orangeInk).cardText() }
         } actions: {
             Button(L10n.dockHandleTerminal(), action: onTerminal)
-                .buttonStyle(.darkCard(primary: true))
+                .buttonStyle(.waitingCard(primary: true))
                 .disabled(!popup.canGoTerminal)
         }
     }

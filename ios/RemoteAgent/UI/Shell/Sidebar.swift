@@ -17,7 +17,7 @@ extension EnvironmentValues {
     @Entry var sidebarCreate: SidebarCreate?
 }
 
-/// The small ink button at the top of the sidebar.
+/// The small button at the top of the sidebar: on the raised surface (level 3), in ink words. The wide screen's one ink button is the waiting card's, or the message box's.
 struct SidebarCreateButton: View {
     let create: SidebarCreate
     let schedules: Bool
@@ -26,10 +26,11 @@ struct SidebarCreateButton: View {
         Button(action: create.action) {
             Label(schedules ? L10n.homeNewSchedule() : L10n.homeNewTask(), systemImage: schedules ? "plus" : "square.and.pencil")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(DS.btnFg)
+                .foregroundStyle(DS.ink)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 36)
-                .background(DS.btn, in: Capsule())
+                .background(DS.popover, in: Capsule())
+                .overlay { Capsule().strokeBorder(DS.rim, lineWidth: 0.5) }
                 .frame(minHeight: DS.minHit)
                 .contentShape(Rectangle())
         }
