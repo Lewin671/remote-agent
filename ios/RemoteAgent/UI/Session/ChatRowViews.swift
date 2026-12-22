@@ -635,11 +635,13 @@ private struct TimelineToolRow: View {
             ChatToolLine(.running, color: DS.ink, title: runningTitle, meta: meta)
         default:
             let ok = call.status == .ok
+            // A refusal is a decision, not a failure: ✕ and its words in the quiet inks, no spinner and no red (§2).
+            let denied = call.status == .denied
             let meta = call.completedMetaText.rendered()
             ChatToolLine(
-                ok ? .completed : .failed, color: ok ? DS.ink3 : DS.red,
+                ok ? .completed : .failed, color: ok || denied ? DS.ink3 : DS.red,
                 title: title, meta: meta,
-                metaColor: !ok || (call.hasDecisionLabel && !call.decisionAllowed) ? DS.red : DS.ink2
+                metaColor: !ok && !denied ? DS.red : DS.ink2
             )
         }
     }
