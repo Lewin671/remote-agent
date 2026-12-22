@@ -158,7 +158,8 @@ struct SessionScreen: View {
         let view = Binding(get: { both ? 2 : term ? 1 : 0 }, set: { pick($0) })
         let titleText = header.title.rendered()
         let statusText = header.statusText.rendered()
-        let modeText = header.hasApprovalModeLabel ? header.approvalModeLabel.rendered() : ""
+        // An ended session says 已结束 and nothing after it: what mode it had is no longer a setting.
+        let modeText = header.hasApprovalModeLabel && header.status != .ended ? header.approvalModeLabel.rendered() : ""
         let modeDanger = header.approvalMode == .fullAccess
         let high = header.highContextWarning
         let popup = header.status == .popup
