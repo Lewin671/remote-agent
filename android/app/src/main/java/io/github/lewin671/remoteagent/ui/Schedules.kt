@@ -497,12 +497,12 @@ internal fun ScheduleDetailScreenContent(
                 Hint(uiText(vm.emptyHistoryText))
             }
             Card(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                Column {
-                    Row(Modifier.fillMaxWidth().bottomLine(pal.sep).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(copy(UiMessages.scheduleWhatShouldTheAgentDo()), Modifier.weight(1f), style = T.s15, color = pal.ink)
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(copy(UiMessages.scheduleWhatShouldTheAgentDo()), Modifier.weight(1f), style = T.s13, color = pal.ink2)
                         TextAction(copy(UiMessages.toolsAndroidEdit()), { onOpenEdit(ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_MESSAGE) }, enabled = vm.actions.canEditDefinition, style = T.s13)
                     }
-                    ScheduleDescription(vm.message, Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
+                    ScheduleDescription(vm.message, Modifier.padding(top = 4.dp))
                 }
             }
             Label(copy(UiMessages.commonSettings()))
@@ -794,12 +794,21 @@ internal fun ScheduleMessageEditor(vm: ScheduleFormViewModel, onEvent: (Schedule
 @Composable
 internal fun ScheduleRunGroup(group: ScheduleHistoryGroupView, onToggleQuiet: () -> Unit, openRun: (ScheduleRunRowView) -> Unit) {
     if (group.foldedQuiet && group.runsCount > 1) {
-        Box(Modifier.bottomLine(pal.sep)) {
-            GRow(uiText(group.foldedTitle), singleLineValue = true, onClick = onToggleQuiet,
-                trailing = { Ic(if (group.expanded) Lucide.ChevronUp else Lucide.ChevronDown, 16.dp, pal.ink2) })
-        }
-        if (group.foldedSummary.isCoreTextNotEmpty()) {
-            Text(uiText(group.foldedSummary), style = T.s12, color = pal.ink2, modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp))
+        // One row, one thing: title and its summary line stack in the same column the other runs'
+        // text sits in, with no line splitting them in two.
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(onClick = onToggleQuiet)
+                .bottomLine(pal.sep).padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Box(Modifier.width(22.dp))
+            Column(Modifier.weight(1f)) {
+                Text(uiText(group.foldedTitle), style = T.s15, color = pal.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (group.foldedSummary.isCoreTextNotEmpty()) {
+                    Text(uiText(group.foldedSummary), style = T.s13, color = pal.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Ic(if (group.expanded) Lucide.ChevronUp else Lucide.ChevronDown, 16.dp, pal.ink2, modifier = Modifier.padding(top = 3.dp))
         }
         if (!group.expanded) return
     }
@@ -916,9 +925,26 @@ internal fun ScheduleEditorContent(
     var timeOpen by remember { mutableStateOf(false) }
     var confirmFullAccess by remember { mutableStateOf(false) }
 
+    fun submit() {
+        if (!vm.canSubmit) return
+        if (vm.requiresFullAccessConfirm) confirmFullAccess = true
+        else onEvent { setScheduleFormSubmit(ScheduleFormBoolAction.newBuilder().setFormKey(vm.formKey).setValue(false)) }
+    }
+    val submitButton = @Composable { PillButton(uiText(vm.submitLabel), ::submit, kind = ButtonKind.INK, small = true, enabled = vm.canSubmit) }
+
     Column(Modifier.fillMaxSize().background(pal.paper)) {
-        if (current) SheetHead(copy(UiMessages.scheduleScheduleMessagesToThisConversation()), copy(UiMessages.commonCancel()), onClose)
-        else PageBar(copy(UiMessages.homeNewSchedule()), onClose)
+        if (current) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextAction(copy(UiMessages.commonCancel()), onClose, style = T.s15)
+                Text(
+                    copy(UiMessages.scheduleScheduleMessagesToThisConversation()), style = T.s17b, color = pal.ink,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 8.dp), textAlign = TextAlign.Center,
+                )
+                submitButton()
+            }
+        } else {
+            PageBar(copy(UiMessages.homeNewSchedule()), onClose, right = submitButton)
+        }
         connBanner()
         FormColumn(Modifier.weight(1f).fillMaxWidth().readableColumn().imePadding().verticalScrollFaded()) {
             ScheduleMutationBanner(vm.mutation, ScheduleMutationRef.newBuilder().setFormKey(vm.formKey).build(), onEvent, Modifier.fillMaxWidth())
@@ -926,7 +952,7 @@ internal fun ScheduleEditorContent(
                 when (n.severity) {
                     ScheduleFormNoticeSeverity.SCHEDULE_FORM_NOTICE_SEVERITY_ERROR -> Notice(uiText(n.text), tone = NoticeTone.ERROR)
                     ScheduleFormNoticeSeverity.SCHEDULE_FORM_NOTICE_SEVERITY_WARN -> Notice(uiText(n.text), tone = NoticeTone.WARN)
-                    else -> Hint(uiText(n.text))
+                    else -> Unit
                 }
             }
             ScheduleFieldCard(
@@ -986,13 +1012,14 @@ internal fun ScheduleEditorContent(
             Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(Radii.R18).background(pal.gbg)) {
                 settingsRows.forEach { it() }
             }
-            if (vm.hasLocationText()) Hint(uiText(vm.locationText))
-            if (vm.submitDisabledReason.isCoreTextNotEmpty() && !vm.canSubmit) Hint(uiText(vm.submitDisabledReason))
-            PillButton(uiText(vm.submitLabel), {
-                if (!vm.canSubmit) return@PillButton
-                if (vm.requiresFullAccessConfirm) confirmFullAccess = true
-                else onEvent { setScheduleFormSubmit(ScheduleFormBoolAction.newBuilder().setFormKey(vm.formKey).setValue(false)) }
-            }, Modifier.fillMaxWidth().padding(vertical = 16.dp), ButtonKind.INK, vm.canSubmit)
+            // The plain explanation (how this task behaves) reads under its settings, 13/ink2, not
+            // pinned to the top against the first card.
+            vm.noticesList.forEach { n ->
+                if (n.severity != ScheduleFormNoticeSeverity.SCHEDULE_FORM_NOTICE_SEVERITY_ERROR &&
+                    n.severity != ScheduleFormNoticeSeverity.SCHEDULE_FORM_NOTICE_SEVERITY_WARN
+                ) Hint(uiText(n.text))
+            }
+            Spacer(Modifier.height(16.dp))
         }
     }
 

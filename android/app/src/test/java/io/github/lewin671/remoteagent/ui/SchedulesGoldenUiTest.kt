@@ -141,10 +141,10 @@ class SchedulesGoldenUiTest {
             }
         }
         ui.onNodeWithText(messageTextForTest(UiMessages.homeNewSchedule())).assertExists()
-        ui.onNodeWithText(messageTextForTest(UiMessages.scheduleCreate())).performScrollTo().assertIsNotEnabled()
+        ui.onNodeWithText(messageTextForTest(UiMessages.scheduleCreate())).assertIsNotEnabled()
 
         ui.runOnIdle { currentForm = form2 }
-        ui.onNodeWithText(messageTextForTest(UiMessages.scheduleCreate())).performScrollTo().assertIsEnabled().performClick()
+        ui.onNodeWithText(messageTextForTest(UiMessages.scheduleCreate())).assertIsEnabled().performClick()
         assertEquals(false, submitted)
 
         ui.runOnIdle { currentForm = form3 }
@@ -163,7 +163,7 @@ class SchedulesGoldenUiTest {
                 .setCanSubmit(true)
                 .build()
         }
-        ui.onNodeWithText(messageTextForTest(UiMessages.scheduleCreate())).performScrollTo().performClick()
+        ui.onNodeWithText(messageTextForTest(UiMessages.scheduleCreate())).performClick()
         ui.onNodeWithText(messageTextForTest(UiMessages.scheduleRunWithFullAccess())).assertExists()
         ui.onNodeWithText(messageTextForTest(UiMessages.modesFullAccess()), useUnmergedTree = true).performClick()
         assertEquals(true, submitted)
