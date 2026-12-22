@@ -25,10 +25,12 @@ import UIKit
 enum DS {
     /// A colour of the light and the dark theme. `wide`: the values on a wide screen (a regular width), where the surfaces are the four levels of
     /// design-system §2 「宽屏表面」 and everything that names them follows.
-    private static func dynamic(_ light: UInt32, _ dark: UInt32, alpha: (Double, Double) = (1, 1), wide: (light: UInt32, dark: UInt32)? = nil) -> Color {
+    private static func dynamic(_ light: UInt32, _ dark: UInt32, alpha: (Double, Double) = (1, 1), wideAlpha: (Double, Double)? = nil, wide: (light: UInt32, dark: UInt32)? = nil) -> Color {
         Color(uiColor: UIColor { trait in
-            let (l, d) = trait.horizontalSizeClass == .regular ? (wide?.light ?? light, wide?.dark ?? dark) : (light, dark)
-            return trait.userInterfaceStyle == .dark ? rgb(d, alpha.1) : rgb(l, alpha.0)
+            let isWide = trait.horizontalSizeClass == .regular
+            let (l, d) = isWide ? (wide?.light ?? light, wide?.dark ?? dark) : (light, dark)
+            let a = isWide ? (wideAlpha ?? alpha) : alpha
+            return trait.userInterfaceStyle == .dark ? rgb(d, a.1) : rgb(l, a.0)
         })
     }
 
@@ -115,7 +117,7 @@ enum DS {
     /// Its ground: white, #242429 in the dark (#28282D on a wide screen, see `WaitingCard`).
     static let floatCard = dynamic(0xFFFFFF, 0x242429, wide: (0xFFFFFF, 0x28282D))
     /// Its 0.5 pt line.
-    static let floatCardLine = dynamic(0x000000, 0xFFFFFF, alpha: (0.08, 0.09))
+    static let floatCardLine = dynamic(0x000000, 0xFFFFFF, alpha: (0.08, 0.09), wideAlpha: (0.08, 0.10))
     /// What a command sits in on it: F5F5F7, #151518 in the dark.
     static let cmdSlot = dynamic(0xF5F5F7, 0x151518)
 
