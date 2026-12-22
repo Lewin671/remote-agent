@@ -1507,6 +1507,49 @@ func TestToolGroupStatusAndRunningToolMeta(t *testing.T) {
 		}
 	})
 
+	t.Run("decided_call_still_running_is_one_row", func(t *testing.T) {
+		// The same command must not also stand as a decision note, and a denied
+		// one must not keep spinning until the CLI reports it back.
+		for _, tc := range []struct {
+			name     string
+			decision v1.ApprovalDecision
+			digest   string
+			items    int
+			status   corev1.SessionToolStatus
+		}{
+			{"allowed", v1.ApprovalDecision_APPROVAL_DECISION_ALLOW, "d1", 1, corev1.SessionToolStatus_SESSION_TOOL_STATUS_RUNNING},
+			{"denied", v1.ApprovalDecision_APPROVAL_DECISION_DENY, "d1", 1, corev1.SessionToolStatus_SESSION_TOOL_STATUS_DENIED},
+			{"another_call", v1.ApprovalDecision_APPROVAL_DECISION_DENY, "d2", 2, corev1.SessionToolStatus_SESSION_TOOL_STATUS_RUNNING},
+		} {
+			s := &lists.Session{ID: "s1", MachineID: "m1", Info: &v1.Session{Id: "s1", Agent: v1.Agent_AGENT_CLAUDE, Status: v1.SessionStatus_SESSION_STATUS_RUNNING}}
+			m := &lists.Machine{ID: "m1", Online: true}
+			st := NewState(&world.State{World: lists.World{Connection: lists.ConnConnected, Machines: []*lists.Machine{m}, Sessions: []*lists.Session{s}}})
+			vm := BuildSessionView(world.SessionSnapshot{
+				Found: true, LiveLoaded: true, Conn: lists.ConnConnected, Session: s, Machine: m,
+				Events: []*v1.Event{
+					{Seq: 1, Kind: &v1.Event_ToolStarted{ToolStarted: &v1.ToolStarted{CallId: "c1", Title: "touch a", ItemType: "Bash", InputDigest: "d1"}}},
+					{Seq: 2, Kind: &v1.Event_ApprovalRequested{ApprovalRequested: &v1.ApprovalRequested{ApprovalId: "ap1", ToolName: "Bash", Command: "touch a", InputDigest: tc.digest}}},
+				},
+				Projection: &projection.State{
+					Running:  true,
+					Tools:    []*projection.RunningTool{{Seq: 1, CallId: "c1", Title: "touch a", ItemType: "Bash", InputDigest: "d1"}},
+					Resolved: map[string]*projection.ResolvedApproval{"ap1": {Decision: tc.decision, Message: "no"}},
+				},
+			}, st, &corev1.SessionScreenRequest{SessionId: "s1"}, nil)
+			items := vm.GetTimeline().GetItems()
+			if len(items) != tc.items {
+				t.Fatalf("%s: %d items, want %d: %v", tc.name, len(items), tc.items, items)
+			}
+			call := items[0].GetToolCall()
+			if call.GetStatus() != tc.status {
+				t.Fatalf("%s: status = %v, want %v", tc.name, call.GetStatus(), tc.status)
+			}
+			if denied := tc.status == corev1.SessionToolStatus_SESSION_TOOL_STATUS_DENIED; denied != (call.GetCompletedMetaText() != nil) {
+				t.Fatalf("%s: meta = %v", tc.name, call.GetCompletedMetaText())
+			}
+		}
+	})
+
 	t.Run("running_tool_meta_and_frozen", func(t *testing.T) {
 		base := int64(1_791_078_060_000)
 		buildRunning := func(nowMs int64, online bool, offlineSinceMs int64, sinceMs int64, hasApproval bool) *corev1.SessionToolCallItem {

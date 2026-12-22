@@ -339,7 +339,7 @@ func (r *timelineToolRun) add(tcCtx *timelineToolCtx, rawItems *[]*corev1.Sessio
 		if ra := tcCtx.p.Resolved[aid]; ra != nil {
 			r.flush(rawItems)
 			item.DecisionLabel = approvalDecisionText(ra.Decision, ra.Message, ra.Origin, tcCtx.st, tcCtx.in.DeviceNames, tcCtx.in.ThisDeviceID, tcCtx.machineName)
-			item.DecisionAllowed = ra.Decision == v1.ApprovalDecision_APPROVAL_DECISION_ALLOW || ra.Decision == v1.ApprovalDecision_APPROVAL_DECISION_ALLOW_ALWAYS
+			item.DecisionAllowed = approvalAllowed(ra.Decision)
 			item.CompletedMetaText = buildCompletedToolMeta(item.Status, tc.ExitCode, item.DecisionLabel, tc.DurationMs)
 			*rawItems = append(*rawItems, &corev1.SessionTimelineItem{
 				Id:     eventItemID(e.Seq),
@@ -563,6 +563,14 @@ func buildSessionTimeline(
 		mergedApprovals[aid] = true
 	}
 
+	// A decided request whose call has not come back yet: one row says it, the
+	// call's own. Without this the command showed twice until it finished, and
+	// a denied one kept spinning.
+	decidedRunning := decidedRunningCalls(events, p)
+	for _, d := range decidedRunning {
+		mergedApprovals[d.approvalID] = true
+	}
+
 	bgBySeq := make(map[uint64]*projection.BackgroundTool, len(p.Background))
 	for _, bg := range p.Background {
 		if bg != nil && bg.Tool != nil {
@@ -703,13 +711,18 @@ func buildSessionTimeline(
 					rt = runningToolFromStarted(e)
 					unfin = true
 				}
+				call := buildRunningToolView(e, rt, cwd, home, unfin)
+				if d, ok := decidedRunning[e.Seq]; ok && !approvalAllowed(d.resolved.Decision) {
+					call.Status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_DENIED
+					call.StatusLabel = nil
+					call.DecisionLabel = approvalDecisionText(d.resolved.Decision, d.resolved.Message, d.resolved.Origin, st, in.DeviceNames, in.ThisDeviceID, machineName)
+					call.CompletedMetaText = buildCompletedToolMeta(call.Status, nil, call.DecisionLabel, 0)
+				}
 				rawItems = append(rawItems, &corev1.SessionTimelineItem{
 					Id:     key,
 					Seq:    e.Seq,
 					EndSeq: e.Seq,
-					Kind: &corev1.SessionTimelineItem_ToolCall{
-						ToolCall: buildRunningToolView(e, rt, cwd, home, unfin),
-					},
+					Kind:   &corev1.SessionTimelineItem_ToolCall{ToolCall: call},
 				})
 			}
 
@@ -861,7 +874,7 @@ func buildSessionTimeline(
 				continue
 			}
 			tools.flush(&rawItems)
-			ok := ra.Decision == v1.ApprovalDecision_APPROVAL_DECISION_ALLOW || ra.Decision == v1.ApprovalDecision_APPROVAL_DECISION_ALLOW_ALWAYS
+			ok := approvalAllowed(ra.Decision)
 			what := a.Command
 			if what == "" {
 				what = a.ToolName
@@ -1264,6 +1277,55 @@ func cliErrorTurnReason(reason string) string {
 	default:
 		return r
 	}
+}
+
+func approvalAllowed(d v1.ApprovalDecision) bool {
+	return d == v1.ApprovalDecision_APPROVAL_DECISION_ALLOW || d == v1.ApprovalDecision_APPROVAL_DECISION_ALLOW_ALWAYS
+}
+
+type decidedCall struct {
+	approvalID string
+	resolved   *projection.ResolvedApproval
+}
+
+// decidedRunningCalls pairs each call still running with the decided request
+// for it, by seq of the call's start. As for finished calls, tool and input
+// digest must match, and only one of each: two equal commands stay unpaired.
+func decidedRunningCalls(events []*v1.Event, p *projection.State) map[uint64]decidedCall {
+	type digestKey struct{ tool, digest string }
+	calls := make(map[digestKey][]uint64)
+	for _, t := range p.Tools {
+		if t != nil && t.InputDigest != "" {
+			k := digestKey{t.ItemType, t.InputDigest}
+			calls[k] = append(calls[k], t.Seq)
+		}
+	}
+	if len(calls) == 0 || len(p.Resolved) == 0 {
+		return nil
+	}
+	requests := make(map[digestKey][]string)
+	for _, e := range events {
+		if a := e.GetApprovalRequested(); a != nil {
+			if k := (digestKey{a.ToolName, a.InputDigest}); len(calls[k]) == 1 {
+				requests[k] = append(requests[k], a.ApprovalId)
+			}
+		}
+	}
+	var out map[uint64]decidedCall
+	for k, ids := range requests {
+		if len(ids) != 1 {
+			continue
+		}
+		ra := p.Resolved[ids[0]]
+		if ra == nil || !approvalDecisionRecorded(ra.Decision) {
+			continue
+		}
+		if out == nil {
+			out = make(map[uint64]decidedCall)
+		}
+		out[calls[k][0]] = decidedCall{approvalID: ids[0], resolved: ra}
+	}
+	return out
 }
 
 func approvalDecisionRecorded(d v1.ApprovalDecision) bool {
