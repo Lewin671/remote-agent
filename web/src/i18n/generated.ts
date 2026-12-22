@@ -597,7 +597,6 @@ export interface MessageArgs {
   "modes.agy_plan_desc": { [name: string]: never };
   "modes.ask": { [name: string]: never };
   "modes.ask_desc": { [name: string]: never };
-  "modes.ask_generic_desc": { [name: string]: never };
   "modes.auto": { [name: string]: never };
   "modes.auto_desc": { agent: string };
   "modes.current_terminal": { mode: string };
@@ -606,12 +605,14 @@ export interface MessageArgs {
   "modes.default_varies": { mode: string };
   "modes.full_access": { [name: string]: never };
   "modes.full_current_note": { [name: string]: never };
+  "modes.full_desc": { [name: string]: never };
   "modes.full_new_note": { [name: string]: never };
   "modes.full_title": { [name: string]: never };
   "modes.locked_note": { [name: string]: never };
   "modes.model_no_auto": { [name: string]: never };
   "modes.permission_notice": { [name: string]: never };
   "modes.plan": { [name: string]: never };
+  "modes.plan_desc": { [name: string]: never };
   "modes.switch": { [name: string]: never };
   "modes.switch_failed": { reason: string };
   "modes.switching": { [name: string]: never };
@@ -2705,7 +2706,6 @@ export const defaultMessages = {
   "modes.agy_plan_desc": "先只读探索并写方案，批准后回到默认模式执行",
   "modes.ask": "询问",
   "modes.ask_desc": "需要审批时由你确认，超时拒绝",
-  "modes.ask_generic_desc": "需要审批时由你确认",
   "modes.auto": "自动",
   "modes.auto_desc": "由 {agent} 自己判断，拿不准的在对话里问你",
   "modes.current_terminal": "当前：{mode}（在终端设置）",
@@ -2714,12 +2714,14 @@ export const defaultMessages = {
   "modes.default_varies": "{mode}（项目设置可能不同）",
   "modes.full_access": "完全放行",
   "modes.full_current_note": "之后所有操作都不会再问你，手机上也收不到审批。只对这个会话生效。",
+  "modes.full_desc": "不再问你，所有操作直接执行",
   "modes.full_new_note": "之后所有操作都不会再问你，手机上也收不到审批。只对这次新建的会话生效。",
   "modes.full_title": "切到完全放行？",
   "modes.locked_note": "以完全放行启动后本次会话内无法退回需审批的模式；要恢复审批请新建会话。",
   "modes.model_no_auto": "这个模型没有自动模式，换一种审批模式再开始",
   "modes.permission_notice": "照实显示终端中的模式；不提供切到 accept edits 的按钮。",
   "modes.plan": "计划",
+  "modes.plan_desc": "先写方案，你批准后再动手",
   "modes.switch": "切换",
   "modes.switch_failed": "没能切换：{reason}",
   "modes.switching": "正在切换…",

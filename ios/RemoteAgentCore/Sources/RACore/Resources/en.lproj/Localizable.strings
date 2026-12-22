@@ -566,7 +566,6 @@
 "modes_agy_plan_desc" = "Explore read-only and write a plan; after approval, return to the default mode to execute";
 "modes_ask" = "Ask";
 "modes_ask_desc" = "You confirm approval requests; deny on timeout";
-"modes_ask_generic_desc" = "You confirm approval requests";
 "modes_auto" = "Auto";
 "modes_auto_desc" = "%1$@ decides, and asks you in the conversation when unsure";
 "modes_current_terminal" = "Current: %1$@ (set in terminal)";
@@ -575,12 +574,14 @@
 "modes_default_varies" = "%1$@ (project settings may differ)";
 "modes_full_access" = "Full access";
 "modes_full_current_note" = "Operations will no longer ask for confirmation, and no approvals will appear on your phone. Applies only to this session.";
+"modes_full_desc" = "Never asks you; everything runs right away";
 "modes_full_new_note" = "Operations will no longer ask for confirmation, and no approvals will appear on your phone. Applies only to the new session.";
 "modes_full_title" = "Switch to Full access?";
 "modes_locked_note" = "A session started with Full access cannot return to a mode requiring approval. Start a new session to restore approvals.";
 "modes_model_no_auto" = "This model does not support Auto mode. Choose another approval mode before starting.";
 "modes_permission_notice" = "Shows the mode reported by the terminal; switching to accept edits is not offered.";
 "modes_plan" = "Plan";
+"modes_plan_desc" = "Writes a plan first and acts after you approve it";
 "modes_switch" = "Switch";
 "modes_switch_failed" = "Could not switch: %1$@";
 "modes_switching" = "Switching…";
