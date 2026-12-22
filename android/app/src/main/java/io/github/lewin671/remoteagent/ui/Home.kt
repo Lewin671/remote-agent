@@ -71,8 +71,14 @@ private fun HomeDiskReminders() {
 @Composable
 fun HomeScreen() {
     val remote = LocalRemote.current
-    val nav = LocalNav.current
     val vm by remote.homeView.collectAsState()
+    HomeScreenContent(vm)
+}
+
+@Composable
+internal fun HomeScreenContent(vm: HomeViewModel) {
+    val remote = LocalRemote.current
+    val nav = LocalNav.current
     val connView by remote.coreHost.connectionView.collectAsState()
 
     var filterText by remember(vm.scopeKey) { mutableStateOf(vm.filterQuery) }
