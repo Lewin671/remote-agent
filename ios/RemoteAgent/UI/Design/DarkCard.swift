@@ -5,7 +5,7 @@
 // block and the card's buttons. What a card says and does is its user's.
 import SwiftUI
 
-/// The dark card's shell: `tc`, a radius of 30, a thin line in the dark
+/// The dark card's shell: `tc`, a radius of 24, a thin line in the dark
 /// theme. Inside it everything is drawn as in the dark theme, so system
 /// controls and the design's colours read on it. `floating`: docked over
 /// the page, with the shadow of what floats.
@@ -68,7 +68,7 @@ struct DarkCardHead: View {
     }
 }
 
-/// What would run: pure black, a radius of 16, mono 13, an orange ❯ before
+/// What would run: pure black, a radius of 12, mono 13, an orange ❯ before
 /// the first line; it breaks anywhere and never widens the card. `lines`
 /// holds it to that many whole lines as laid out; `total` is told how many
 /// lines it takes and `more` how many of them are past `lines`, both
@@ -142,10 +142,12 @@ func linesPast(_ lines: Int, whole: CGFloat, one: CGFloat, two: CGFloat) -> Int 
 
 /// The card's buttons (design-system §6 「深色卡里的按钮」): the main one
 /// white with black text, the others translucent white with white text.
-/// Capsules 48 tall; disabled, 40 %.
+/// Rounded rectangles of radius 12 (concentric with the card's 24 and its 12 margin), 48 tall; disabled, 40 %.
 struct DarkCardButtonStyle: ButtonStyle {
     var primary = false
     @Environment(\.isEnabled) private var enabled
+
+    private let shape = RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous)
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -154,8 +156,8 @@ struct DarkCardButtonStyle: ButtonStyle {
             .foregroundStyle(primary ? Color.black : Color.white)
             .padding(.horizontal, 14).padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: 48)
-            .background(primary ? Color.white : Color.white.opacity(0.14), in: Capsule())
-            .contentShape(Capsule())
+            .background(primary ? Color.white : Color.white.opacity(0.14), in: shape)
+            .contentShape(shape)
             .opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
     }
 }
