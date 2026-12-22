@@ -143,27 +143,27 @@ fun MachineRingsCard(
             }
             if (online) Arrow(p.ink3, T.s15)
         }
-        StatusAdaptiveRow { itemMod ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             for (r in rings) {
                 val accent = p.ringToneInk(r.tone, p.ink)
                 val labelStr = uiText(r.label)
                 val valueStr = uiText(r.valueText).ifEmpty { "—" }
                 val spoken = uiText(r.a11YLabel).ifEmpty { listOf(labelStr, valueStr).filter { it.isNotEmpty() }.joinToString(" ") }
-                Row(
-                    itemMod.semantics(mergeDescendants = true) { contentDescription = spoken },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                // Ring above, value and name centered under it (design-system §6 电脑页): the ring is
+                // the picture, the number and name read below it, not beside it.
+                Column(
+                    Modifier.semantics(mergeDescendants = true) { contentDescription = spoken },
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     StatusRing(if (r.hasValue) r.fraction.toFloat() else null, r.tone, r.kind.icon())
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            valueStr,
-                            style = ts(16.sp, FontWeight.SemiBold).digits(),
-                            color = if (r.hasValue && online) accent else p.ink3,
-                            maxLines = 1,
-                        )
-                        Text(labelStr, style = T.s12, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+                    Text(
+                        valueStr,
+                        style = ts(16.sp, FontWeight.SemiBold).digits(),
+                        color = if (r.hasValue && online) accent else p.ink3,
+                        maxLines = 1,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                    Text(labelStr, style = T.s12, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
