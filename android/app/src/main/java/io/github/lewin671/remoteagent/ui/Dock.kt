@@ -641,17 +641,16 @@ internal fun PlanButtons(
 private fun PopupDock(sid: String, dock: SessionDockView, onTerminal: () -> Unit, onOpenChange: (Boolean) -> Unit = {}) {
     val copy = uiText()
     val popup = dock.terminalPopup
+    // dock.title, dock.summary and popup.popupTitle are the same fixed sentence (core always
+    // sets them together): the card head already says it, so neither the folded summary nor the
+    // body repeats it — the body is just the hint, in a quiet ink, not the orange of a time warning.
     PendingCoreDock(
         sid,
-        dock,
+        dock.toBuilder().clearSummary().build(),
         onOpenChange = onOpenChange,
         body = {
-            // The card's own title already says what the popup is: say it again only when the words differ.
-            if (popup.hasPopupTitle() && uiText(popup.popupTitle) != uiText(dock.title)) {
-                Text(uiText(popup.popupTitle), style = T.mono13.copy(fontSize = 15.sp, lineHeight = 22.sp), color = CardInk.text, modifier = Modifier.cardText().padding(top = 12.dp))
-            }
             if (popup.hasHint()) {
-                Text(uiText(popup.hint), style = T.s13, color = CardInk.hot, modifier = Modifier.cardText().padding(top = 8.dp))
+                Text(uiText(popup.hint), style = T.s13, color = CardInk.text2, modifier = Modifier.cardText().padding(top = 12.dp))
             }
         },
     ) {
