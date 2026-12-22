@@ -435,10 +435,9 @@ struct NewTaskModelPanel: View {
             }
         }
         .padding(12)
-        .background(DS.popover)
         .clipShape(RoundedRectangle(cornerRadius: 14))
+        .background { RoundedRectangle(cornerRadius: 14).fill(DS.popover).floatShadow() }
         .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(DS.rim, lineWidth: 0.5) }
-        .floatShadow()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L10n.modelsIosPicker())
         .accessibilityIdentifier("new-model-popover")

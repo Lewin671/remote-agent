@@ -47,10 +47,15 @@ private struct InkStyle: ButtonStyle {
             .foregroundStyle(quiet ? DS.ink : DS.btnFg)
             .padding(.horizontal, 20)
             .frame(minHeight: 48)
-            .background { if !quiet { Capsule().fill(DS.btn) } }
+            .background {
+                if !quiet {
+                    // Its own shape casts the shadow, not its words.
+                    Capsule().fill(DS.btn)
+                        .shadow(color: .black.opacity(floating && enabled ? (scheme == .dark ? 0.6 : 0.18) : 0), radius: 20, y: 16)
+                }
+            }
             .modifier(QuietGlass(on: quiet))
             .contentShape(Capsule())
-            .shadow(color: .black.opacity(floating && enabled && !quiet ? (scheme == .dark ? 0.6 : 0.18) : 0), radius: 20, y: 16)
             .opacity(enabled ? (configuration.isPressed ? 0.75 : 1) : 0.4)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(Motion.enter(Motion.fast), value: configuration.isPressed)
