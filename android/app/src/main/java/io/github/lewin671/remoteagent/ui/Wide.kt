@@ -1,6 +1,7 @@
 package io.github.lewin671.remoteagent.ui
 
 import io.github.lewin671.remoteagent.core.UiMessages
+import io.github.lewin671.remoteagent.core.proto.HomeViewModel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -112,8 +113,14 @@ fun HomeOrWide(onProjectRoute: (((String) -> Unit)?) -> Unit = {}) {
 @Composable
 private fun WideHomeSidebar() {
     val remote = LocalRemote.current
-    val nav = LocalNav.current
     val vm by remote.homeView.collectAsState()
+    WideHomeSidebarContent(vm)
+}
+
+@Composable
+internal fun WideHomeSidebarContent(vm: HomeViewModel) {
+    val remote = LocalRemote.current
+    val nav = LocalNav.current
     val copy = uiText()
     var pick by rememberSaveable { mutableStateOf(false) }
     var menu by rememberSaveable { mutableStateOf(false) }
@@ -122,7 +129,10 @@ private fun WideHomeSidebar() {
         if (vm.filterQuery.isEmpty() && filterText.isNotEmpty()) filterText = ""
     }
 
-    val attentionRows = vm.attentionList.filterNot { it.promotedToTop }
+    // The phone drops its single `promotedToTop` item from this list because that one gets its
+    // own big waiting card above it instead; the sidebar never draws that card, so every pending
+    // item — including the one a phone would promote — is just another one-line row here.
+    val attentionRows = vm.attentionList
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -130,10 +140,12 @@ private fun WideHomeSidebar() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(Modifier.weight(1f, fill = false)) {
+            // The scope capsule, when there is one, sits at the left; 新任务 always sits flush
+            // against the sidebar's own right margin (same rule as web), never drifting to the
+            // middle just because there is nothing to its left.
+            Box(Modifier.weight(1f)) {
                 if (vm.scopeSelectable) ScopeCapsule(vm.scopeKey, uiText(vm.scopeTitle)) { menu = true }
             }
-            Spacer(Modifier.weight(1f))
             SidebarNewTaskButton(uiText(UiMessages.homeNewTask()), Lucide.SquarePen, vm.canStart) {
                 if (vm.scopeKey.isNotEmpty()) nav.projectNew(vm.scopeKey) else pick = true
             }
