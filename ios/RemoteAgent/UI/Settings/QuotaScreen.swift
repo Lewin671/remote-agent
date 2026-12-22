@@ -135,7 +135,8 @@ private struct QuotaWindow: View {
         case .full: DS.red
         case .warn: DS.orange
         case .stale: DS.ink3
-        default: DS.ink
+        // Plenty left is a quiet bar, as on the computer's page (§6 额度): a full ink bar per window shouts when there are many.
+        default: DS.barFg
         }
         let meta = row.metaText.rendered()
         let head = typeSize.isAccessibilitySize
@@ -154,8 +155,8 @@ private struct QuotaWindow: View {
                             Capsule().fill(fill).frame(width: geo.size.width * frac)
                         }
                 }
-                .frame(height: 6)
-                .padding(.top, 6)
+                .frame(height: 4)
+                .padding(.top, 8)
                 .accessibilityHidden(true)
             }
             if !meta.isEmpty { Text(meta).font(.footnote).ink(DS.ink2).padding(.top, 8) }
