@@ -416,7 +416,6 @@ struct MachineScreenContent<Management: View>: View {
     }
 
     @ViewBuilder private func cliRow(_ a: PBCliVersionView) -> some View {
-        let ver = a.version.or(L10n.settingsIosUnknown())
         let unverifiedWord = L10n.settingsCliUnverifiedShort()
         let modelLabel = a.defaultModelLabel.rendered()
         let modeLabel = a.defaultModeLabel.rendered()
@@ -427,7 +426,8 @@ struct MachineScreenContent<Management: View>: View {
                 return (nil, disabledLabel, DS.ink2)
             }
             if !modelLabel.isEmpty && !modeLabel.isEmpty {
-                return (modelLabel + " · ", modeLabel, a.defaultModeDanger ? DS.red : DS.ink2)
+                // The dot goes with the model: the gap to the mode is the row's own, the same on both sides of it.
+                return (modelLabel + " ·", modeLabel, a.defaultModeDanger ? DS.red : DS.ink2)
             }
             if !modeLabel.isEmpty {
                 return (nil, modeLabel, a.defaultModeDanger ? DS.red : DS.ink2)
@@ -452,7 +452,8 @@ struct MachineScreenContent<Management: View>: View {
         }
         .subView {
             if !a.verified {
-                let verSuffix = " · " + ver
+                // No version read: only the unverified word, not "· unknown".
+                let verSuffix = a.version.isEmpty ? "" : " · " + a.version
                 let line = Text(unverifiedWord).foregroundStyle(DS.orangeInk).fontWeight(.semibold)
                     + Text(verSuffix).foregroundStyle(DS.ink2)
                 line
