@@ -6,17 +6,24 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
@@ -75,8 +82,15 @@ fun HomeScreen() {
     HomeScreenContent(vm)
 }
 
+/**
+ * [sidebar] is the wide window's own version of this same page (design-system §6 宽屏「侧栏」),
+ * drawn by the same rows and states as the phone so nothing here has two drawings: no big headline
+ * and no floating waiting card (the main pane beside it carries whatever is open instead, so the
+ * single item a phone promotes to that card is just another row here), 新任务 moves to the top bar
+ * at the right, and the bottom is 会话/定时 plus the gear instead of the phone's tab bar and FAB.
+ */
 @Composable
-internal fun HomeScreenContent(vm: HomeViewModel) {
+internal fun HomeScreenContent(vm: HomeViewModel, sidebar: Boolean = false) {
     val remote = LocalRemote.current
     val nav = LocalNav.current
     val connView by remote.coreHost.connectionView.collectAsState()
@@ -85,13 +99,14 @@ internal fun HomeScreenContent(vm: HomeViewModel) {
     LaunchedEffect(vm.filterQuery) {
         if (vm.filterQuery.isEmpty() && filterText.isNotEmpty()) filterText = ""
     }
-    val wide = LocalConfiguration.current.screenWidthDp >= 600
+    val wide = sidebar || LocalConfiguration.current.screenWidthDp >= 600
     var allAttention by remember(vm.scopeKey) { mutableStateOf(false) }
     var allRunning by remember(vm.scopeKey, vm.filterQuery) { mutableStateOf(false) }
 
-    val showCard = vm.hasTopAttentionCard() && vm.topAttentionCard.approvalId.isNotEmpty()
-    val showQuestion = !showCard && vm.hasTopAttentionQuestion() && vm.topAttentionQuestion.questionId.isNotEmpty()
-    val attentionRows = vm.attentionList.filterNot { it.promotedToTop }
+    val showCard = !sidebar && vm.hasTopAttentionCard() && vm.topAttentionCard.approvalId.isNotEmpty()
+    val showQuestion = !sidebar && !showCard && vm.hasTopAttentionQuestion() && vm.topAttentionQuestion.questionId.isNotEmpty()
+    // The sidebar never draws the big card a phone promotes one item to, so nothing is excluded here.
+    val attentionRows = if (sidebar) vm.attentionList else vm.attentionList.filterNot { it.promotedToTop }
     val visibleAttention =
         if (wide || allAttention || vm.attentionFoldLimit <= 0 || attentionRows.size <= vm.attentionFoldLimit) attentionRows
         else attentionRows.take(vm.attentionFoldLimit)
@@ -121,7 +136,8 @@ internal fun HomeScreenContent(vm: HomeViewModel) {
     var details by remember { mutableStateOf(false) }
     var updating by remember { mutableStateOf(false) }
 
-    val hasHeadline = vm.hasHeadline() && (vm.headline.kind != HeadlineKind.HEADLINE_KIND_UNSPECIFIED || vm.headline.title.isCoreTextNotEmpty())
+    val hasHeadline = !sidebar && vm.hasHeadline() && (vm.headline.kind != HeadlineKind.HEADLINE_KIND_UNSPECIFIED || vm.headline.title.isCoreTextNotEmpty())
+    val startFirst = { if (vm.scopeKey.isNotEmpty()) nav.projectNew(vm.scopeKey) else pick = true }
 
     ShellPage(
         Modifier.fillMaxSize(),
@@ -131,13 +147,21 @@ internal fun HomeScreenContent(vm: HomeViewModel) {
                     ScopeCapsule(vm.scopeKey, uiText(vm.scopeTitle)) { menu = true }
                 }
             }
-            GlassButton(Lucide.Settings, uiText(UiMessages.commonSettings()), nav.settings)
+            if (sidebar) {
+                SidebarNewTaskButton(uiText(UiMessages.homeNewTask()), Lucide.SquarePen, vm.canStart, startFirst)
+            } else {
+                GlassButton(Lucide.Settings, uiText(UiMessages.commonSettings()), nav.settings)
+            }
         },
         bottom = {
-            ShellBottom(
-                ShellTab.SESSIONS, uiText(UiMessages.homeNewTask()), Lucide.SquarePen, enabled = vm.canStart, quiet = cardOpen,
-                onAction = { if (vm.scopeKey.isNotEmpty()) nav.projectNew(vm.scopeKey) else pick = true },
-            )
+            if (sidebar) {
+                SidebarBottomBar(ShellTab.SESSIONS, connView, onSelect = { if (it == ShellTab.SCHEDULES) nav.schedules() }, onSettings = nav.settings)
+            } else {
+                ShellBottom(
+                    ShellTab.SESSIONS, uiText(UiMessages.homeNewTask()), Lucide.SquarePen, enabled = vm.canStart, quiet = cardOpen,
+                    onAction = startFirst,
+                )
+            }
         },
     ) {
         LazyColumn(
@@ -206,7 +230,7 @@ internal fun HomeScreenContent(vm: HomeViewModel) {
                     }
                 }
             }
-            if (!showCard) {
+            if (!sidebar && !showCard) {
                 item(key = "top-question") {
                     animatedItem {
                         HomeQuestionSlot(
@@ -216,6 +240,11 @@ internal fun HomeScreenContent(vm: HomeViewModel) {
                             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp),
                         )
                     }
+                }
+            }
+            if (sidebar && attentionRows.isNotEmpty()) {
+                item(key = "label:pending") {
+                    animatedItem { GroupTitle(uiText(UiMessages.homePendingLabel(count = attentionRows.size)), date = false) }
                 }
             }
             itemsIndexed(visibleAttention, key = { _, r -> "att:${r.sessionId}" }) { idx, row ->
@@ -405,6 +434,77 @@ internal fun ScopeCapsule(scopeKey: String, title: String, modifier: Modifier = 
         Text(title, style = T.s15b, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         Spacer(Modifier.size(4.dp))
         Ic(Lucide.ChevronDown, 15.dp, p.ink3)
+    }
+}
+
+/** 新任务 in the sidebar (design-system §6 侧栏): a level-3 button with a thin edge, ink words and
+ * icon, not an ink fill — it is always there, so it does not need the loudest colour; the solid
+ * ink fill stays for the one primary action in view (allow, send, start). */
+@Composable
+internal fun SidebarNewTaskButton(text: String, icon: ImageVector, enabled: Boolean, onClick: () -> Unit) {
+    val p = pal
+    Row(
+        Modifier.heightIn(min = 44.dp)
+            .disabledAlpha(enabled)
+            .floating(p, Radii.Pill, enabled).clip(Radii.Pill).background(Tier.s3(p.dark))
+            .border(0.5.dp, Tier.rim(p.dark), Radii.Pill)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Ic(icon, 16.dp, p.ink)
+        Text(text, style = T.s13b, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * The sidebar's own fixed bottom bar (design-system §6 侧栏): 会话/定时 as a segmented control (not
+ * the phone's pill tabs) with the gear beside it, and — only while disconnected — one line above it
+ * naming the connection state, the same sentence a session shows under its segmented control.
+ */
+@Composable
+internal fun SidebarBottomBar(active: ShellTab, connView: ConnectionViewModel, onSelect: (ShellTab) -> Unit, onSettings: () -> Unit) {
+    val remote = LocalRemote.current
+    val home by remote.homeView.collectAsState()
+    val schedules by remote.schedulesView.collectAsState()
+    val p = pal
+    val copy = uiText()
+    Column(Modifier.fillMaxWidth()) {
+        ConnBanner(connView)
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp, top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(Modifier.weight(1f).clip(Radii.Pill).background(Tier.s2(p.dark)).padding(3.dp).selectableGroup()) {
+                for (tab in ShellTab.entries) {
+                    val on = tab == active
+                    val count = if (tab == ShellTab.SESSIONS) home.waitingTotal else schedules.attentionCount1
+                    val newResults = tab == ShellTab.SCHEDULES && schedules.hasNewResults
+                    val label = uiText(tab.label)
+                    val spoken = when {
+                        count > 0 && tab == ShellTab.SESSIONS -> uiText(UiMessages.homeAndroidSessionsPending(count))
+                        count > 0 -> uiText(UiMessages.homeAndroidSchedulesPending(count))
+                        tab == ShellTab.SCHEDULES && newResults -> uiText(UiMessages.homeAndroidSchedulesNew())
+                        else -> label
+                    }
+                    Box(
+                        Modifier.weight(1f).heightIn(min = 44.dp).clip(Radii.Pill)
+                            .then(if (on) Modifier.background(Tier.s3(p.dark)).border(0.5.dp, Tier.rim(p.dark), Radii.Pill) else Modifier)
+                            .selectable(selected = on, role = Role.Tab) { if (!on) onSelect(tab) }
+                            .semantics(mergeDescendants = true) { contentDescription = spoken },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(label, style = T.s13b, color = if (on) p.ink else p.ink2, maxLines = 1)
+                            if (count > 0) TabBadge(count) else if (newResults) Box(Modifier.size(9.dp).clip(CircleShape).background(p.blue))
+                        }
+                    }
+                }
+            }
+            GlassButton(Lucide.Settings, copy(UiMessages.commonSettings()), onSettings)
+        }
     }
 }
 
