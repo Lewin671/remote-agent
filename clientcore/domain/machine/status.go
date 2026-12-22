@@ -686,13 +686,6 @@ func BuildUsageRows(
 
 		cpuTxt := text.Plain(pctText(r.CpuPercent))
 		memTxt := FormatBinarySize(r.MemoryBytes)
-		var sec *corev1.Text
-		if !sessionsTab && sessTitle != nil {
-			sec = text.Join(text.KeyCommonNoteSeparator, cpuTxt, memTxt, sessTitle)
-		} else {
-			sec = text.Join(text.KeyCommonNoteSeparator, cpuTxt, memTxt)
-		}
-
 		var cpuFrac, memFrac float64
 		if maxCPU > 0 {
 			cpuFrac = clampUnit(r.CpuPercent / maxCPU)
@@ -701,10 +694,13 @@ func BuildUsageRows(
 			memFrac = clampUnit(float64(r.MemoryBytes) / float64(maxMem))
 		}
 		barFrac := cpuFrac
-		valTxt := cpuTxt
+		valTxt, sec := cpuTxt, memTxt
 		if mainMetric == corev1.MachineChartKind_MACHINE_CHART_KIND_MEMORY {
 			barFrac = memFrac
-			valTxt = memTxt
+			valTxt, sec = memTxt, cpuTxt
+		}
+		if !sessionsTab && sessTitle != nil {
+			sec = text.JoinLiteral(" · ", sec, sessTitle)
 		}
 		out = append(out, &corev1.MachineUsageRow{
 			Id:          r.Id,

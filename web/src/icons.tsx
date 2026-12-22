@@ -10,6 +10,7 @@ import {
   Copy as LCopy,
   Clock as LClock,
   SquareCheck as LSquareCheck,
+  SquarePen as LSquarePen,
   ChevronDown as LChevronDown,
   ChevronLeft as LChevronLeft,
   ChevronRight as LChevronRight,
@@ -80,6 +81,7 @@ export const Copy = icon(LCopy);
 /** A task in a reply's list: still to do, and done. */
 export const Box = icon(LSquare);
 export const BoxChecked = icon(LSquareCheck);
+export const SquarePen = icon(LSquarePen);
 /** A push went out to you: the receipt in a conversation. */
 export const Bell = icon(LBell);
 /** Done; also the chosen one of several. */

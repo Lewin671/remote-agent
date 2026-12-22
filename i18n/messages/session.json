@@ -448,7 +448,7 @@
     "zh-CN": "会话已结束"
   },
   {
-    "en": "{time}Ended",
+    "en": "Ended {time}",
     "key": "session.ended_at",
     "notes": "会话页顶栏、菜单、历史行或恢复卡。完整提示/历史行；参数可重排，不翻译用户内容。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 参数：time 为已按当前界面语言格式化的本地时间。",
     "params": {
@@ -1313,22 +1313,6 @@
       "zh-CN": "source"
     },
     "zh-CN": "{model} 没有推理强度可调"
-  },
-  {
-    "en": "Nothing is running",
-    "key": "session.not_running",
-    "notes": "会话页的可视状态、历史提示或操作标签。可视短标签/状态提示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "会话不在运行。"
   },
   {
     "en": "Notified you",

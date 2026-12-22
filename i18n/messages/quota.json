@@ -731,42 +731,6 @@
     }
   },
   {
-    "key": "quota.named_hours",
-    "zh-CN": {
-      "plural": "count",
-      "forms": {
-        "other": "{name} · {count} 小时"
-      }
-    },
-    "en": {
-      "plural": "count",
-      "forms": {
-        "one": "{name} · {count} hr",
-        "other": "{name} · {count} hr"
-      }
-    },
-    "params": {
-      "name": {
-        "type": "string",
-        "example": "Example"
-      },
-      "count": {
-        "type": "integer",
-        "example": 2
-      }
-    },
-    "notes": "额度窗口标签；name 是 CLI 或额度池名称、count 是窗口小时数。短标签，不改变额度边界。",
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "quota.named_days",
     "zh-CN": {
       "plural": "count",

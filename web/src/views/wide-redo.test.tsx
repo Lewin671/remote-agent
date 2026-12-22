@@ -24,7 +24,7 @@ const bg = (sel: string) => getComputedStyle(document.querySelector(sel)!).backg
 
 it.each([
   ["dark", ["#111113", "#19191c", "#222226", "#2b2b30"]],
-  ["light", ["#ececef", "#ffffff", "#f4f4f6", "#ffffff"]],
+  ["light", ["#f2f2f5", "#ffffff", "#f5f5f7", "#ffffff"]],
 ])("draws the wide window in four surfaces, %s", (theme, [s0, s1, s2, s3]) => {
   document.documentElement.dataset.theme = theme;
   document.body.innerHTML = `<div class="desk"><aside class="side"></aside><main class="dm"><div class="grp"></div><div class="me"><div>hi</div></div></main><div class="overlay"><div class="sheet"></div></div></div><div class="phone"><div class="page"></div></div>`;

@@ -419,8 +419,8 @@ export const TimelineRow = memo(function TimelineRow({
             <span className={canceled ? "muted" : ok ? "ok" : "x"}>
               {canceled ? <Minus /> : ok ? <Check /> : <X />}
             </span>
-            <code>{renderText(n.meta)}</code>
-            <span className="muted">{renderText(n.text)}</span>
+            <code>{renderText(n.text)}</code>
+            <span className="muted">{renderText(n.meta)}</span>
           </div>
         );
       }

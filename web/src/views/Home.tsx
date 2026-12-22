@@ -25,10 +25,10 @@ import {
   type TailRowView,
 } from "../gen/remoteagent/core/v1/home_view_pb";
 import { t } from "../i18n";
-import { Check, ChevronDown, ChevronRight, Clock, LoaderCircle, MessageCircle, Plus, Search, Settings, X } from "../icons";
+import { Check, ChevronDown, ChevronRight, Clock, LoaderCircle, MessageCircle, Plus, Search, Settings, SquarePen, X } from "../icons";
 import { useFresh } from "../motion";
 import { type Remote } from "../remote";
-import { Avatar, Banner, ConnBar, GlassButton, PathText, Segmented, Sheet, Skeleton, StateMark, useRemote, type Mark } from "../ui";
+import { Avatar, Banner, CountTitle, GlassButton, PathText, Segmented, Sheet, Skeleton, StateMark, useRemote, type Mark } from "../ui";
 import { applyUpdate, useUpdate } from "../update";
 import { ApprovalCard } from "./ApprovalCard";
 import { ConnCheck } from "./ConnCheck";
@@ -45,13 +45,6 @@ function connMark(c?: ConnectionStatusView): Mark {
   return c.state === ConnState.RECONNECTING || c.state === ConnState.CONNECTING ? "run" : "off";
 }
 
-function highlightTitle(text: string, n: number): ReactNode {
-  const s = n > 0 ? String(n) : "";
-  const idx = s ? text.indexOf(s) : -1;
-  if (idx < 0) return text;
-  return <>{text.slice(0, idx)}<em>{s}</em>{text.slice(idx + s.length)}</>;
-}
-
 function UpdateBanner() {
   const ready = useUpdate() === "ready";
   if (isArchivedWeb()) {
@@ -60,10 +53,9 @@ function UpdateBanner() {
   return ready ? <Banner action={t("common.reload")} onAction={applyUpdate}>{t("home.update_ready")}</Banner> : null;
 }
 
-function HomeBanners({ vm, remote, go, quiet, hideClockSkew }: { vm: HomeViewModel; remote: Remote; go: Go; quiet?: boolean; hideClockSkew?: boolean }) {
+function HomeBanners({ vm, remote, go, quiet }: { vm: HomeViewModel; remote: Remote; go: Go; quiet?: boolean }) {
   const host = useCoreHost(remote);
-  let banners = quiet ? vm.banners.filter((b) => b.showInSidebar) : vm.banners;
-  if (hideClockSkew) banners = banners.filter((b) => b.kind !== "clock_skew");
+  const banners = quiet ? vm.banners.filter((b) => b.showInSidebar) : vm.banners;
   const onBannerAction = (act: BannerAction) => {
     if (act === BannerAction.OPEN_SECURITY) go("settings/security");
     else if (act === BannerAction.RETRY_LOAD) host.homeRetryLoad();
@@ -98,7 +90,7 @@ function Headline({ vm, onDetails }: { vm?: HomeHeadlineView; onDetails?: () => 
   const subText = renderText(vm.sub);
   return (
     <div className={hlClass}>
-      <h1 className="hl">{highlightTitle(renderText(vm.title), vm.highlightCount)}</h1>
+      <CountTitle text={renderText(vm.title)} count={vm.highlightCount} />
       {(subText || vm.detailsAction) && (
         <div className={"hl-sub" + (vm.subError ? " err" : "") + (vm.subPath ? " path" : "")}>
           {vm.subPath && subText ? <PathText path={subText} /> : subText}
@@ -476,7 +468,6 @@ export function HomeView(p: {
   onRetryLoad: () => void;
   onOpenDetails: () => void;
   banners?: ReactNode;
-  connBar?: ReactNode;
   bottomBar?: ReactNode;
 }) {
   const { vm, remote } = p;
@@ -509,7 +500,6 @@ export function HomeView(p: {
           <div className="sp" />
           <GlassButton label={t("common.settings")} onClick={p.onOpenSettings}><Settings /></GlassButton>
         </div>
-        {p.connBar}
         <Headline vm={vm.headline} onDetails={p.onOpenDetails} />
         {p.banners}
         <HomeEmpty empty={vm.empty} onAddDevice={p.onAddDevice} onStartFirst={p.onStart} onRetry={p.onRetryLoad} />
@@ -586,8 +576,7 @@ export function Home({ remote, go }: { remote: Remote; go: Go }) {
         onLoadMoreEnded={() => host.homeLoadMoreEnded()}
         onRetryLoad={() => host.homeRetryLoad()}
         onOpenDetails={() => setConnOpen(true)}
-        connBar={<ConnBar remote={remote} />}
-        banners={<HomeBanners vm={vm} remote={remote} go={go} hideClockSkew />}
+        banners={<HomeBanners vm={vm} remote={remote} go={go} />}
         bottomBar={<BottomBar remote={remote} active="sessions" waiting={vm.waitingTotal} canStart={vm.canStart && vm.connection?.state === ConnState.CONNECTED} onStart={startTask} go={go} />}
       />
       {picking && <NewFlow remote={remote} go={go} onClose={() => setPicking(false)} />}
@@ -641,7 +630,7 @@ export function SidebarView(p: {
         {tasks ? (
           <button type="button" className="mini" disabled={p.canCreateSchedule === false} onClick={p.onNewSchedule ?? p.onNewTask}><Plus />{t("home.new_schedule")}</button>
         ) : (
-          <button type="button" className="ib" aria-label={t("home.new_task")} disabled={!vm.canStart} onClick={p.onNewTask}><Plus /></button>
+          <button type="button" className="mini" disabled={!vm.canStart} onClick={p.onNewTask}><SquarePen />{t("home.new_task")}</button>
         )}
       </div>
       {!tasks && vm.canFilter && <FilterBar query={vm.filterQuery} onChange={p.onSetFilter} />}
@@ -819,7 +808,7 @@ export function BottomBar(p: { remote: Remote; active: "sessions" | "tasks"; act
         </button>
       </div>
       <button type="button" className="fab" disabled={p.action ? p.action.disabled : !canStart} onClick={p.action ? p.action.onClick : p.onStart}>
-        {p.action ? p.action.icon : <Plus />}{p.action ? p.action.label : t("home.new_task")}
+        {p.action ? p.action.icon : <SquarePen />}{p.action ? p.action.label : t("home.new_task")}
       </button>
     </div>
   );

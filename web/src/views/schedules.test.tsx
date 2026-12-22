@@ -1153,7 +1153,7 @@ it.each(["light", "dark"])("aligns the inline attention callout, compact recover
   expect(specStyle.marginLeft).toBe(cardStyle.marginLeft);
   expect(specStyle.marginRight).toBe(cardStyle.marginRight);
   expect(alertStyle.paddingLeft).toBe(cardStyle.paddingLeft);
-  expect(alertStyle.borderRadius).toBe("12px");
+  expect(alertStyle.borderRadius).toBe("14px");
   expect(cardStyle.borderRadius).toBe("14px");
   expect(recoverStyle.flexGrow).toBe("0");
   expect(recoverStyle.borderRadius).toBe("8px");

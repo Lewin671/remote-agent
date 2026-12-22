@@ -3362,8 +3362,8 @@
   },
   {
     "key": "schedule.notify_on_completion_by_default_when_off_only_the",
-    "zh-CN": "完成后默认通知；关闭后仅由 agent 主动通知。",
-    "en": " Notify on completion by default. When off, only the agent can send notifications.",
+    "zh-CN": "只在 agent 主动通知时提醒你。",
+    "en": "You are notified only when the agent chooses to.",
     "notes": "Schedules 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。 本句紧接同段前一句，英文保留句前空格；中文不加空格。",
     "params": {},
     "platforms": [
@@ -4016,8 +4016,8 @@
   },
   {
     "key": "schedule.attention_resume",
-    "zh-CN": "{reason}。恢复或重新安排后从下一次自动时间开始，不重发上次消息。",
-    "en": "{reason}. Resuming or rescheduling starts at the next automatic time and does not resend the last message.",
+    "zh-CN": "{reason}。恢复后从下一次开始，不会重发上次的消息。",
+    "en": "{reason}. Resuming starts from the next run and does not resend the last message.",
     "params": {
       "reason": {
         "type": "string",
@@ -4312,8 +4312,8 @@
   },
   {
     "key": "schedule.ios_takeover_notice",
-    "zh-CN": "{notice}继续会由你接管任务，按任务中显示的权限运行。",
-    "en": "{notice} Continuing takes over the task and runs it with the permissions shown.",
+    "zh-CN": "{notice}恢复即由你接管，按下面的权限运行。",
+    "en": "{notice} Resuming takes over the task and runs it with the permissions below.",
     "notes": "iOS 原生界面。保留中文原句；短标签和按钮空间紧凑，正文可换行。权限变化任务的完整接管提醒；notice 为本端按任务状态解析的前一句完整说明。",
     "params": {
       "notice": {
@@ -4489,7 +4489,7 @@
   },
   {
     "key": "schedule.creation_summary",
-    "zh-CN": "{kind} {owner}",
+    "zh-CN": "{kind}{owner}",
     "en": "{kind} {owner}",
     "notes": "定时详情页底部创建方式与来源说明；kind 与 owner 均为完整短句。",
     "params": {
@@ -4514,7 +4514,7 @@
   },
   {
     "key": "schedule.creation_summary_at",
-    "zh-CN": "{kind} {owner} · {time}",
+    "zh-CN": "{kind}{owner} · {time}",
     "en": "{kind} {owner} · {time}",
     "notes": "定时详情页底部创建方式、来源与创建时间说明。",
     "params": {

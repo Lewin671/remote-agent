@@ -143,7 +143,7 @@ export function ToolGroupView({ group, itemSeq = 0n }: { group: SessionToolGroup
         <button className="tool single tgrp" onClick={() => setOpen(!open)} aria-expanded={open}>
           {toolGroupMark(group.status)}
           <span>{renderText(group.summary)}</span>
-          <span className="muted"><Exp up={open} /></span>
+          <Exp up={open} />
         </button>
         {open && (
           <div className="grpbody">

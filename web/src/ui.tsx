@@ -464,26 +464,29 @@ function PopMenu({ onClose, children }: { onClose: () => void; children: ReactNo
 
 /** A segmented control: one setting's values, or a view, side by side in
  * a gray capsule, the picked one on a light knob (never ink). */
-export function Segmented<T extends string>({
+export function Segmented<T extends string | number>({
   options,
   value,
   onChange,
   label,
   className = "",
+  radio = false,
 }: {
   options: { value: T; label: ReactNode; disabled?: boolean; aria?: string }[];
   value: T | undefined;
   onChange: (v: T) => void;
   label: string;
   className?: string;
+  /** A stored choice reads as radio buttons, a view switch as pressed ones. */
+  radio?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useKnob(ref, value);
   return (
-    <div className={"seg " + className} role="group" aria-label={label} ref={ref}>
+    <div className={"seg " + className} role={radio ? "radiogroup" : "group"} aria-label={label} ref={ref}>
       <i className="mo-knob" aria-hidden />
       {options.map((o) => (
-        <button key={o.value} className={o.value === value ? "on" : ""} aria-pressed={o.value === value} aria-label={o.aria} disabled={o.disabled} onClick={() => o.value !== value && onChange(o.value)}>
+        <button key={o.value} className={o.value === value ? "on" : ""} {...(radio ? { role: "radio" as const, "aria-checked": o.value === value } : { "aria-pressed": o.value === value })} aria-label={o.aria} disabled={o.disabled} onClick={() => o.value !== value && onChange(o.value)}>
           {o.label}
         </button>
       ))}
@@ -632,4 +635,11 @@ export function Switch({
       onClick={() => onChange(!on)}
     />
   );
+}
+
+/** A page headline whose count is the one coloured thing in it. */
+export function CountTitle({ text, count = 0 }: { text: string; count?: number }) {
+  const n = count ? String(count) : "";
+  const at = n ? text.indexOf(n) : -1;
+  return <h1 className="hl">{at === -1 ? text : [text.slice(0, at), <em key="n">{n}</em>, text.slice(at + n.length)]}</h1>;
 }

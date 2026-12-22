@@ -13,9 +13,9 @@
     --paper: #ffffff; --gbg: #f5f5f7; --lift: #ffffff; --dialog: #f5f5f7;
     --ink: #1d1d1f; --ink2: #6e6e73; --ink3: #a1a1a6; --faint: #d2d2d7;
     --sep: rgba(0,0,0,.09); --fill: rgba(0,0,0,.05); --fill2: rgba(0,0,0,.09);
-    --blue: #0066cc; --orange: #e06c00; --orange-ink: #b55a00; --orange-soft: #fff4e6; --green: #248a3d; --yellow: #ffcc00; --red: #d70015;
+    --blue: #0a66e0; --orange: #f26b00; --orange-ink: #b85000; --orange-soft: #fff2e6; --green: #2fb84f; --yellow: #ffcc00; --red: #d92018;
     --btn: #1d1d1f; --btn-fg: #ffffff; --bubble: #f0f0f3;
-    --tc: #1d1d1f; --tc-line: transparent;
+    --tc: #ffffff; --tc-line: rgba(0,0,0,.08); --tc-cmd: #f5f5f7; --tc-shadow: 0 1px 2px rgba(0,0,0,.04), 0 10px 30px rgba(0,0,0,.09);
     --glass: rgba(255,255,255,.72); --glass-line: rgba(0,0,0,.07);
     --glass-shadow: 0 6px 24px rgba(0,0,0,.11), inset 0 1px 0 rgba(255,255,255,.72);
     --float: 0 16px 40px rgba(0,0,0,.18);
@@ -25,13 +25,13 @@
   }
   [data-theme="dark"] {
     --page: #050506; --frame: #2b2b2e;
-    /* 手机深色明度阶梯：cmd #000 < paper #0c0c0e < tc #141417 < gbg #1c1c20 < bubble #26262b < lift/dialog #28282d */
+    /* 手机深色明度阶梯：paper #0c0c0e < tc-cmd #151518 < gbg #1c1c20 < tc #242429 < bubble #26262b < lift/dialog #28282d */
     --paper: #0c0c0e; --gbg: #1c1c20; --lift: #28282d; --dialog: #28282d;
     --ink: #f5f5f7; --ink2: #a1a1a8; --ink3: #6e6e73; --faint: #48484a;
     --sep: rgba(255,255,255,.10); --fill: rgba(255,255,255,.07); --fill2: rgba(255,255,255,.13);
-    --blue: #4da3ff; --orange: #ff9f2e; --orange-ink: #ffb25c; --orange-soft: rgba(255,159,46,.14); --green: #32d15d; --yellow: #ffd60a; --red: #ff5a50;
+    --blue: #5aa9ff; --orange: #ff9f2e; --orange-ink: #ffb25c; --orange-soft: rgba(255,159,46,.14); --green: #32d15d; --yellow: #ffd60a; --red: #ff5f55;
     --btn: #f5f5f7; --btn-fg: #0c0c0e; --bubble: #26262b;
-    --tc: #141417; --tc-line: rgba(255,255,255,.12);
+    --tc: #242429; --tc-line: rgba(255,255,255,.09); --tc-cmd: #151518; --tc-shadow: 0 10px 30px rgba(0,0,0,.45);
     --glass: rgba(34,34,38,.68); --glass-line: rgba(255,255,255,.12);
     --glass-shadow: 0 6px 24px rgba(0,0,0,.52), inset 0 1px 0 rgba(255,255,255,.10);
     --float: 0 14px 36px rgba(0,0,0,.65);
@@ -90,6 +90,9 @@
   .sb i { width: 26px; height: 12px; border-radius: 4px; border: 1px solid var(--ink3); position: relative; }
   .sb i::after { content: ""; position: absolute; inset: 1.5px; right: 5px; background: currentColor; border-radius: 2px; }
   /* 上下边缘渐隐：全高滚动；顶栏保留通透，底栏（124px）在玻璃上沿留折射、在按钮周围及下方收实，避免按钮空隙透出半截残字 */
+  /* 分组页（设置、电脑、额度、定时详情等）：亮色灰底白卡；弹层换回自己的表面。规则见 design-system.md 第 2 节 */
+  :root:not([data-theme="dark"]) .phone:not([data-theme="dark"], [data-theme="dark"] *):has(> .scroll > .gl + .grp) { --paper: #f4f4f7; --gbg: #ffffff; }
+  :root:not([data-theme="dark"]) .phone:not([data-theme="dark"], [data-theme="dark"] *) > :is(.sheet, .dialog) { --paper: #ffffff; --gbg: #f5f5f7; }
   .edge { position: absolute; left: 0; right: 0; z-index: 4; pointer-events: none; }
   .edge.t { top: 0; height: 72px; background: linear-gradient(to bottom, color-mix(in srgb, var(--paper) 76%, transparent) 0%, color-mix(in srgb, var(--paper) 36%, transparent) 52%, transparent 100%); }
   .edge.t.tall { height: 108px; background: linear-gradient(to bottom, color-mix(in srgb, var(--paper) 76%, transparent) 0%, color-mix(in srgb, var(--paper) 32%, transparent) 45%, transparent 100%); }
@@ -118,31 +121,30 @@
   .sec.d { font-size: 13px; font-weight: 400; color: var(--ink2); padding-top: 24px; }
 
   /* 终端卡：外圆角 24、内嵌块距边 12、内圆角 12（24 − 12 = 12 严格同心）；头部文字补 4px 至 16px */
-  .tc { margin: 20px 16px 0; background: var(--tc); border: .5px solid var(--tc-line); color: #f5f5f7; border-radius: 24px; padding: 14px 12px 12px; display: flex; flex-direction: column; }
-  :is([data-theme="dark"], [data-theme="dark"] *) .tc { box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
+  .tc { margin: 20px 16px 0; background: var(--tc); border: .5px solid var(--tc-line); box-shadow: var(--tc-shadow); color: var(--ink); border-radius: 24px; padding: 14px 12px 12px; display: flex; flex-direction: column; }
   .tc .k, .tc h4, .tc .m, .tc .ml, .tc .y, .tc .q, .tc .plan, .tc .st, .tc .ft { padding-left: 4px; padding-right: 4px; }
-  .tc .k { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: #ff9f2e; white-space: nowrap; }
-  .tc .k i { width: 8px; height: 8px; border-radius: 50%; background: #ff9f2e; flex: none; }
-  .tc .k span { margin-left: auto; font-weight: 400; color: rgba(245,245,247,.62); }
-  .tc .k span.hot { color: #ff9f2e; }
-  .tc .k a { color: #6cb4ff; font-weight: 400; margin-left: 4px; padding: 10px 0 10px 12px; margin-top: -10px; margin-bottom: -10px; }
+  .tc .k { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+  .tc .k i { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); flex: none; }
+  .tc .k span { margin-left: auto; font-weight: 400; color: var(--ink2); }
+  .tc .k span.hot { color: var(--orange-ink); }
+  .tc .k a { color: var(--blue); font-weight: 400; margin-left: 4px; padding: 10px 0 10px 12px; margin-top: -10px; margin-bottom: -10px; }
   .tc h4 { margin: 10px 0 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; text-wrap: balance; display: flex; align-items: center; gap: 2px; }
   .tc h4 span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .tc h4 svg { color: rgba(245,245,247,.5); }
-  .tc .m { font-size: 13px; color: rgba(245,245,247,.62); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tc .cmd { margin-top: 12px; background: #000; border-radius: 12px; padding: 11px 12px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: #e8e8ed; position: relative; }
+  .tc h4 svg { color: var(--ink3); }
+  .tc .m { font-size: 13px; color: var(--ink2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tc .cmd { margin-top: 12px; background: var(--tc-cmd); border-radius: 12px; padding: 11px 12px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); position: relative; }
   :is([data-theme="dark"], [data-theme="dark"] *) .tc .cmd { box-shadow: inset 0 0 0 .5px rgba(255,255,255,.07); }
-  .tc .cmd.clamp { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: 0; border-bottom: 11px solid #000; }
-  .tc .cmd.fade-b::after { content: ""; position: sticky; display: block; left: 0; right: 0; bottom: -11px; height: 28px; margin: -28px -12px -11px; background: linear-gradient(transparent, #000 88%); pointer-events: none; border-radius: 0 0 12px 12px; }
-  .tc .cmd b { color: #ff9f2e; font-weight: 400; }
-  .tc .ml { font-size: 13px; color: rgba(245,245,247,.62); margin-top: 8px; }
-  .tc .y { font-size: 15px; line-height: 1.4; color: rgba(245,245,247,.66); margin-top: 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .tc .inp { margin-top: 10px; min-height: 46px; border-radius: 12px; background: rgba(255,255,255,.09); padding: 12px 12px; font-size: 16px; color: rgba(245,245,247,.52); }
-  .tc .inp i { display: inline-block; width: 2px; height: 19px; background: #ff9f2e; vertical-align: -4px; margin-right: 2px; }
+  .tc .cmd.clamp { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: 0; border-bottom: 11px solid var(--tc-cmd); }
+  .tc .cmd.fade-b::after { content: ""; position: sticky; display: block; left: 0; right: 0; bottom: -11px; height: 28px; margin: -28px -12px -11px; background: linear-gradient(transparent, var(--tc-cmd) 88%); pointer-events: none; border-radius: 0 0 12px 12px; }
+  .tc .cmd b { color: var(--ink3); font-weight: 400; }
+  .tc .ml { font-size: 13px; color: var(--ink2); margin-top: 8px; }
+  .tc .y { font-size: 15px; line-height: 1.4; color: var(--ink2); margin-top: 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tc .inp { margin-top: 10px; min-height: 46px; border-radius: 12px; background: var(--fill); padding: 12px 12px; font-size: 16px; color: var(--ink2); }
+  .tc .inp i { display: inline-block; width: 2px; height: 19px; background: var(--blue); vertical-align: -4px; margin-right: 2px; }
   .tc .bs { display: flex; gap: 8px; margin-top: 12px; }
   .cb { flex: 1; height: 48px; border-radius: 999px; border: 0; font: inherit; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--btn); color: var(--btn-fg); padding: 0 22px; white-space: nowrap; }
-  .tc .cb { height: 44px; border-radius: 12px; font-size: 16px; background: #f5f5f7; color: #0c0c0e; }
-  .tc .cb.no { background: rgba(255,255,255,.12); color: #f5f5f7; }
+  .tc .cb { height: 44px; border-radius: 12px; font-size: 16px; background: var(--btn); color: var(--btn-fg); }
+  .tc .cb.no { background: var(--fill2); color: var(--ink); }
 
   /* 其余等你的事：一件一行（圆角 18） */
   .pl { margin: 10px 16px 0; background: var(--gbg); border-radius: 18px; overflow: hidden; }
@@ -186,10 +188,11 @@
   .tabs div { width: 76px; height: 52px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10px; font-weight: 600; color: var(--ink2); position: relative; }
   .tabs .on { background: var(--fill2); color: var(--ink); }
   .tabs .n { position: absolute; top: 5px; left: 44px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--orange); color: #1d1d1f; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0 5px; }
-  [data-theme="light"] .tabs .n { color: #fff; background: var(--orange-ink); }
+  [data-theme="light"] .tabs .n { color: #1d1d1f; background: #ff8a1f; }
   .tabs .d { position: absolute; top: 8px; left: 47px; width: 9px; height: 9px; border-radius: 50%; background: var(--blue); }
   .fab { height: 56px; border-radius: 28px; padding: 0 22px 0 18px; background: var(--btn); color: var(--btn-fg); display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; box-shadow: var(--float); }
   .fab.dis { opacity: .4; box-shadow: none; }
+  .phone:has(.scroll .tc:not(.line)) .fab:not(.dis) { background: var(--glass); color: var(--ink); border: .5px solid var(--glass-line); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: saturate(180%) blur(22px); backdrop-filter: saturate(180%) blur(22px); }
 
   .empty { padding: 4px 24px 0; }
   .empty p { font-size: 17px; line-height: 1.45; color: var(--ink2); margin: 10px 0 26px; }
@@ -240,8 +243,7 @@
   .dock { position: absolute; left: 12px; right: 12px; bottom: 90px; z-index: 6; }
   .dock:has(~ .cdock) { bottom: 158px; }
   .dock:has(~ .cdock .pfold) { bottom: 132px; }
-  .dock .tc { margin: 0; box-shadow: var(--float); }
-  :is([data-theme="dark"], [data-theme="dark"] *) .dock .tc { box-shadow: inset 0 1px 0 rgba(255,255,255,.07), var(--float); }
+  .dock .tc { margin: 0; }
   /* 停靠区有展开的待处理卡时，下方输入框主动作钮自动降为次级（fill2 + ink），避免双高亮块撞车 */
   .dock:has(.tc:not(.line)) ~ .cbar .snd:not(.off), .dock:has(.tc:not(.line)) ~ .cdock .snd:not(.off), .dock:has(.tc:not(.line)) ~ .cdock .steer { background: var(--fill2); color: var(--ink); }
   .dock:has(.tc:not(.line)) ~ .cbar, .dock:has(.tc:not(.line)) ~ .cdock > .crow, .dock:has(.tc:not(.line)) ~ .cdock > .cinput { box-shadow: 0 2px 10px rgba(0,0,0,.08); }
@@ -418,7 +420,7 @@
 
   /* ---------- 宽屏（.desk 四级表面 s0–s3，与 web/src/styles.css 原值一致；圆角 4 档：6 / 8 / 14 / 18 + 独立胶囊） ---------- */
   .win, .desk {
-    --s0: #ececef; --s1: #ffffff; --s2: #f4f4f6; --s3: #ffffff;
+    --s0: #f2f2f5; --s1: #ffffff; --s2: #f5f5f7; --s3: #ffffff;
     --paper: var(--s1); --gbg: var(--s2); --lift: var(--s3); --dialog: var(--s3); --bubble: var(--s2); --knob: var(--s3);
     --in-bg: #f4f4f6; --in-edge: rgba(0,0,0,.10); --seg: rgba(0,0,0,.06);
     --hair: rgba(0,0,0,.08); --rim: rgba(0,0,0,.08); --sep: rgba(0,0,0,.08);
@@ -435,7 +437,7 @@
     --ink: #f5f5f7; --ink2: #a1a1a6; --ink3: #6e6e73; --faint: #48484a;
     --fill: rgba(255,255,255,.09); --fill2: rgba(255,255,255,.15); --seg: rgba(0,0,0,.28);
     --btn: #f5f5f7; --btn-fg: #000000;
-    --tc: #0c0c0e; --tc-line: rgba(255,255,255,.12);
+    --tc: #28282d; --tc-line: rgba(255,255,255,.10);
     --in-bg: #26262b; --in-edge: rgba(255,255,255,.14);
     --hair: rgba(255,255,255,.07); --rim: rgba(255,255,255,.10); --sep: rgba(255,255,255,.08);
     --elev: 0 0 0 .5px rgba(255,255,255,.10), inset 0 1px 0 rgba(255,255,255,.06), 0 12px 32px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.3);
@@ -499,7 +501,7 @@
   .termcol { box-shadow: inset 0 0 0 .5px rgba(255,255,255,.08); flex: 1; min-width: 0; background: var(--term); color: #e8e8ed; border-radius: 14px; padding: 16px 20px; font: 12px/1.65 ui-monospace, "SF Mono", Menlo, monospace; white-space: pre-wrap; overflow: hidden; }
   /* 宽屏会话停靠卡与双行圆角 14 输入框（与 720 对话列同宽对齐，内部按钮圆角 8 = 14 − 6 同心） */
   .wdock { position: absolute; left: 24px; right: 24px; bottom: 102px; z-index: 5; }
-  .wdock .tc { margin: 0 auto; max-width: 720px; border-radius: 14px; padding: 14px 16px; box-shadow: 0 0 0 .5px var(--rim), var(--float); }
+  .wdock .tc { margin: 0 auto; max-width: 720px; border-radius: 14px; padding: 14px 16px; box-shadow: 0 0 0 .5px var(--rim), var(--tc-shadow); }
   .wdock .tc .k, .wdock .tc .y { padding-left: 0; padding-right: 0; }
   .wdock .tc .cmd { font-size: 12px; margin-top: 10px; border-radius: 6px; max-height: 110px; overflow: auto; }
   .wdock .tc .y { font-size: 13px; }
@@ -616,17 +618,17 @@
   .mi .n { min-width: 0; }
   .mi.act { color: var(--blue); }
   .pane { max-width: 640px; margin: 0 auto; width: 100%; }
-  /* 深色卡里的提问文字和选项（圆角 12 同心） */
+  /* 等待卡里的提问文字和选项（圆角 12 同心） */
   .tc .q { margin-top: 10px; font-size: 16px; font-weight: 500; line-height: 1.45; }
-  .tc .opt { min-height: 48px; border-radius: 12px; background: rgba(255,255,255,.08); padding: 11px 14px; margin-top: 10px; font-size: 16px; line-height: 1.35; display: flex; align-items: center; gap: 10px; position: relative; }
+  .tc .opt { min-height: 48px; border-radius: 12px; background: var(--fill); padding: 11px 14px; margin-top: 10px; font-size: 16px; line-height: 1.35; display: flex; align-items: center; gap: 10px; position: relative; }
   .tc .opt:has(+ .opt) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
   .tc .opt + .opt { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
-  .tc .opt + .opt::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; border-top: .5px solid rgba(255,255,255,.10); }
+  .tc .opt + .opt::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; border-top: .5px solid var(--sep); }
   .tc .opt.on + .opt::before, .tc .opt + .opt.on::before { display: none; }
-  .tc .opt small { display: block; font-size: 13px; color: rgba(245,245,247,.58); margin-top: 2px; }
-  .tc .opt.on { background: #f5f5f7; color: #0c0c0e; } .tc .opt.on small { color: rgba(0,0,0,.6); }
-  .tc .st { margin-top: 4px; font-size: 13.5px; color: rgba(245,245,247,.62); display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 36px; }
-  .tc .st a, .tc .ft a { color: #6cb4ff; display: inline-flex; align-items: center; gap: 2px; min-height: 36px; }
+  .tc .opt small { display: block; font-size: 13px; color: var(--ink2); margin-top: 2px; }
+  .tc .opt.on { background: var(--btn); color: var(--btn-fg); } .tc .opt.on small { color: color-mix(in srgb, var(--btn-fg) 66%, transparent); }
+  .tc .st { margin-top: 4px; font-size: 13.5px; color: var(--ink2); display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 36px; }
+  .tc .st a, .tc .ft a { color: var(--blue); display: inline-flex; align-items: center; gap: 2px; min-height: 36px; }
   .tc.line { flex-direction: row; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 999px; font-size: 15px; }   /* 收起成一行 */
   .tc.line .k { flex: 1; min-width: 0; padding: 0; } .tc.line .k span { margin-left: 6px; overflow: hidden; text-overflow: ellipsis; }
   /* 应用标志 AppMark：单色 gbg 底 + 0.5px sep 细边 + ink 符号，不用橙色、不加渐变 */
@@ -694,7 +696,7 @@
 <div class="note" id="v68-changelog">
   <h4>相对 v67 的改动</h4><ul>
   <li><b>修复渲染与布局问题</b>：修正<a href="#conversation">会话</a>停靠卡与待发区 <code>.cdock</code> 重叠、<code>.cdock</code> 占位字变黑与发送钮未靠右、无序号待发项多余缩进、<a href="#devices">多端排队</a> toast 压住待发区与运行条、<a href="#wide">宽屏新任务</a> <code>↑</code> 发送图标错位、<a href="#usage">用量与速度</a>柱图右侧标线文字压柱、<a href="#machine-detail">电脑页</a>「未验证」三行折字与三只圆环缺失，以及暗色下离线/较慢灰点对比度偏低。</li>
-  <li><b>提问深色卡与待发区视觉减重</b>：深色卡内相邻选项合为一张半透明浅底分组列表（0.5px 细分隔线，去黑缝），卡底统一收成一行居中入口「去终端输入其他回答 ›」；深色卡展开期间，下方待发区默认折成单行摘要（点开可看全），避免两张圆角 24 重卡上下硬叠。</li>
+  <li><b>提问等待卡与待发区视觉减重</b>：等待卡内相邻选项合为一张半透明浅底分组列表（0.5px 细分隔线，去黑缝），卡底统一收成一行居中入口「去终端输入其他回答 ›」；等待卡展开期间，下方待发区默认折成单行摘要（点开可看全），避免两张圆角 24 重卡上下硬叠。</li>
   <li><b>同步已定稿规范与清理新旧冲突</b>：<a href="#settings">设置页</a>、<a href="#wide">宽屏设置</a>与<a href="#account-management">账户管理</a>里的设置屏同步为已定稿的 Plan B 独立电脑卡；<a href="#direct">电脑 › 直连</a>与<a href="#conncheck">连接检测</a>移除已废除的「正在测速 / 中继同样顺畅」旧文案并修正英文双发底注；<a href="#cli-switches">启用 CLI</a> 边界详态与宽屏页同步为 v64 单行弹层结构；<a href="#conncheck">连接检测</a>补齐「慢在本机」样例与状态行；顶栏章节导航补全 <code>iOS 删除账户</code> 与 <code>手机附件存储</code>。</li>
   </ul>
 </div>
@@ -843,9 +845,9 @@ NOT-A-RECOVERY-CODE</div><div class="grp"><div class="mi"><svg class="ic ck" wid
 .sx-home .find { margin: 18px 16px 0; height: 40px; border-radius: 999px; background: var(--fill); display: flex; align-items: center; gap: 8px; padding: 0 8px 0 14px; font-size: 17px; color: var(--ink3); }
 .sx-home .find.typed { color: var(--ink); }
 .sx-home .find .x { margin-left: auto; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; color: var(--ink3); }
-.sx-home .tc .ml a { color: #6cb4ff; margin-left: 6px; }
+.sx-home .tc .ml a { color: var(--blue); margin-left: 6px; }
 .sx-home .tc .opt > div { flex: 1; min-width: 0; }
-.sx-home .tc .tag { flex: none; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.14); color: rgba(245,245,247,.82); }
+.sx-home .tc .tag { flex: none; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--fill2); color: var(--ink2); }
 .sx-home .sheet .hd { padding: 0 14px 10px; }
 .sx-home .sheet .hd b { flex: 1; text-align: center; }
 .sx-home .sheet .hd .ta { min-width: 44px; justify-content: flex-end; }
@@ -856,7 +858,7 @@ NOT-A-RECOVERY-CODE</div><div class="grp"><div class="mi"><svg class="ic ck" wid
 </style>
 <section id="home" class="sx-home">
 <h2>主页</h2>
-<p class="hint">主页是全高滚动的会话时间线，内容从顶部玻璃胶囊和底部玻璃标签下方折射滑过。左上角范围胶囊决定看哪个项目或「全部项目」；大标题一句话说现在的情况。等你的事按审批、提问、计划、弹窗排列，同类先处理等得最久的：排第一的如果是审批，或选项不超过 3 个的简短单选提问，在主页直接展开成深色焦点卡原地处理；多题、多选、选项超过 3 个的提问以及计划、终端弹窗则作为列表项点进会话处理。</p>
+<p class="hint">主页是全高滚动的会话时间线，内容从顶部玻璃胶囊和底部玻璃标签下方折射滑过。左上角范围胶囊决定看哪个项目或「全部项目」；大标题一句话说现在的情况。等你的事按审批、提问、计划、弹窗排列，同类先处理等得最久的：排第一的如果是审批，或选项不超过 3 个的简短单选提问，在主页直接展开成等待卡原地处理；多题、多选、选项超过 3 个的提问以及计划、终端弹窗则作为列表项点进会话处理。</p>
 <div class="screens">
   <div><div class="phone"><div class="sb"><span>9:41</span><i></i></div><div class="edge t"></div><div class="edge b"></div><div class="tbar"><div class="gcap glass"><span class="av">全</span><span>全部项目</span><svg class="ic" width="15" height="15"><use href="#lu-chevron-down"/></svg></div><span class="sp"></span><div class="gbtn glass"><svg class="ic" width="22" height="22"><use href="#lu-settings"/></svg></div></div><div class="scroll"><div class="hl"><em>4</em> 件事等你</div><div class="hl-sub">1 个会话在运行，2 个空闲</div><div class="tc"><div class="k"><i></i>请求执行<span>剩 8 分钟，超时拒绝</span></div><h4><span>重构 API 层</span><svg class="ic" width="18" height="18"><use href="#lu-chevron-right"/></svg></h4><div class="m">foo · VPS-dev</div><div class="cmd mono clamp" style="-webkit-line-clamp:5"><b>❯ </b>rm -rf gen/remoteagent &amp;&amp; \
 buf generate --template buf.gen.yaml &amp;&amp; \
@@ -864,7 +866,7 @@ go build ./... &amp;&amp; \
 go test ./internal/... -count=1 \
   -run 'Test(Pair|Session|Terminal)' &amp;&amp; \
 go vet ./... &amp;&amp; \
-git status --short gen/</div><div class="ml">还有 2 行没显示</div><div class="y">跑一遍全部测试，确认拆包没有破坏行为。先清掉旧的生成文件再用 buf 重新生成，编译通过后只跑配对、会话和终端三组测试</div><div class="bs"><button class="cb no">拒绝</button><button class="cb">看完整命令</button></div></div><div class="pl"><div class="pr"><i class="dotk o" style="margin:0"></i><div class="nb"><b>升级依赖</b><span><i>Codex 在问你</i> · 大版本也一起升吗？</span></div><svg class="ic chev" width="16" height="16"><use href="#lu-chevron-right"/></svg></div><div class="pr"><i class="dotk o" style="margin:0"></i><div class="nb"><b>重写同步层</b><span><i>计划待批准</i> · 共 9 步，预计改 31 个文件</span></div><svg class="ic chev" width="16" height="16"><use href="#lu-chevron-right"/></svg></div><div class="pr"><i class="dotk o" style="margin:0"></i><div class="nb"><b>梳理登录流程</b><span><i>终端里有弹窗</i> · Permission Config Editor</span></div><svg class="ic chev" width="16" height="16"><use href="#lu-chevron-right"/></svg></div></div><div class="sec">进行中</div><div class="row"><span class="gut"><i class="spin"></i></span><div class="rb"><div class="r1"><b>修复登录超时</b><time>刚刚</time></div><div class="r2 one">运行中 · <code>go test ./auth/...</code></div><div class="r3">foo · Codex · MacBook</div></div></div><div class="row"><span class="gut"><i class="hol"></i></span><div class="rb"><div class="r1"><b>补充接口文档</b><time>8:12</time></div><div class="r2">空闲 · 已补充 12 个接口的说明，要生成 OpenAPI 吗？</div><div class="r3">foo · Claude Code · MacBook</div></div></div><div class="row"><span class="gut"><i class="hol"></i></span><div class="rb"><div class="r1"><b>整理部署脚本</b><time>11:25</time></div><div class="r2">空闲 · 还没发消息</div><div class="r3">billing · Antigravity · iMac</div></div></div><div class="sec d">今天</div><div class="row done"><span class="gut"></span><div class="rb"><div class="r1"><b>发布秋季文章</b><time>blog · 7:50</time></div></div></div><div class="row done"><span class="gut"></span><div class="rb"><div class="r1"><b>拆分 handler 包</b><time>foo · 7:10</time></div></div></div></div><div class="bbar"><div class="tabs glass"><div class="on"><svg class="ic" width="23" height="23"><use href="#lu-message-circle"/></svg>会话<span class="n">4</span></div><div><svg class="ic" width="23" height="23"><use href="#lu-clock"/></svg>定时<span class="d"></span></div></div><div class="fab"><svg class="ic" width="20" height="20"><use href="#lu-square-pen"/></svg>新任务</div></div><div class="homebar"></div></div><p class="cap"><b>全部项目，有等你的事。</b>最急的一件展开成深色焦点卡（外圆角 24、内嵌命令块与按钮圆角 12 同心）。命令最多显示 5 行，没显示全时没有「允许」，只有「拒绝」和「看完整命令」，下面写还有几行没显示。</p></div>
+git status --short gen/</div><div class="ml">还有 2 行没显示</div><div class="y">跑一遍全部测试，确认拆包没有破坏行为。先清掉旧的生成文件再用 buf 重新生成，编译通过后只跑配对、会话和终端三组测试</div><div class="bs"><button class="cb no">拒绝</button><button class="cb">看完整命令</button></div></div><div class="pl"><div class="pr"><i class="dotk o" style="margin:0"></i><div class="nb"><b>升级依赖</b><span><i>Codex 在问你</i> · 大版本也一起升吗？</span></div><svg class="ic chev" width="16" height="16"><use href="#lu-chevron-right"/></svg></div><div class="pr"><i class="dotk o" style="margin:0"></i><div class="nb"><b>重写同步层</b><span><i>计划待批准</i> · 共 9 步，预计改 31 个文件</span></div><svg class="ic chev" width="16" height="16"><use href="#lu-chevron-right"/></svg></div><div class="pr"><i class="dotk o" style="margin:0"></i><div class="nb"><b>梳理登录流程</b><span><i>终端里有弹窗</i> · Permission Config Editor</span></div><svg class="ic chev" width="16" height="16"><use href="#lu-chevron-right"/></svg></div></div><div class="sec">进行中</div><div class="row"><span class="gut"><i class="spin"></i></span><div class="rb"><div class="r1"><b>修复登录超时</b><time>刚刚</time></div><div class="r2 one">运行中 · <code>go test ./auth/...</code></div><div class="r3">foo · Codex · MacBook</div></div></div><div class="row"><span class="gut"><i class="hol"></i></span><div class="rb"><div class="r1"><b>补充接口文档</b><time>8:12</time></div><div class="r2">空闲 · 已补充 12 个接口的说明，要生成 OpenAPI 吗？</div><div class="r3">foo · Claude Code · MacBook</div></div></div><div class="row"><span class="gut"><i class="hol"></i></span><div class="rb"><div class="r1"><b>整理部署脚本</b><time>11:25</time></div><div class="r2">空闲 · 还没发消息</div><div class="r3">billing · Antigravity · iMac</div></div></div><div class="sec d">今天</div><div class="row done"><span class="gut"></span><div class="rb"><div class="r1"><b>发布秋季文章</b><time>blog · 7:50</time></div></div></div><div class="row done"><span class="gut"></span><div class="rb"><div class="r1"><b>拆分 handler 包</b><time>foo · 7:10</time></div></div></div></div><div class="bbar"><div class="tabs glass"><div class="on"><svg class="ic" width="23" height="23"><use href="#lu-message-circle"/></svg>会话<span class="n">4</span></div><div><svg class="ic" width="23" height="23"><use href="#lu-clock"/></svg>定时<span class="d"></span></div></div><div class="fab"><svg class="ic" width="20" height="20"><use href="#lu-square-pen"/></svg>新任务</div></div><div class="homebar"></div></div><p class="cap"><b>全部项目，有等你的事。</b>最急的一件展开成等待卡（外圆角 24、内嵌命令块与按钮圆角 12 同心）。命令最多显示 5 行，没显示全时没有「允许」，只有「拒绝」和「看完整命令」，下面写还有几行没显示。</p></div>
   <div><div class="phone"><div class="sb"><span>9:41</span><i></i></div><div class="edge t"></div><div class="edge b"></div><div class="tbar"><div class="gcap glass"><span class="av">全</span><span>全部项目</span><svg class="ic" width="15" height="15"><use href="#lu-chevron-down"/></svg></div><span class="sp"></span><div class="gbtn glass"><svg class="ic" width="22" height="22"><use href="#lu-settings"/></svg></div></div><div class="scroll"><div class="hl"><em>6</em> 件事等你</div><div class="hl-sub">1 个会话在运行，2 个空闲</div><div class="tc"><div class="k"><i></i>请求执行<span>剩 8 分钟，超时拒绝</span></div><h4><span>重构 API 层</span><svg class="ic" width="18" height="18"><use href="#lu-chevron-right"/></svg></h4><div class="m">foo · VPS-dev</div><div class="cmd mono"><b>❯ </b>rm -rf gen/remoteagent &amp;&amp; \
 buf generate --template buf.gen.yaml &amp;&amp; \
 go build ./... &amp;&amp; \
@@ -1036,12 +1038,12 @@ git status --short gen/</div><div class="ml">还有 2 行没显示</div><div cla
 .sx-conversation .dock .tc .body { max-height: 300px; overflow-y: auto; }
 .sx-conversation .dock .tc .y { display: block; -webkit-line-clamp: unset; }
 .sx-conversation .dock.kb0 { bottom: 303px; }
-.sx-conversation .tc .inp.typed { color: #f5f5f7; }
+.sx-conversation .tc .inp.typed { color: var(--ink); }
 .sx-conversation .tc .opt > div { flex: 1; min-width: 0; }
-.sx-conversation .tc .tag { flex: none; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.14); color: rgba(245,245,247,.8); }
-.sx-conversation .tc .st a { color: #6cb4ff; display: inline-flex; align-items: center; gap: 2px; min-height: 36px; }
-.sx-conversation .tc .plan { margin-top: 12px; font-size: 15px; line-height: 1.5; color: rgba(245,245,247,.85); }
-.sx-conversation .tc code, .sx-conversation .tc .plan code { font-size: 13px; background: rgba(255,255,255,.12); border-radius: 6px; padding: 1px 5px; }
+.sx-conversation .tc .tag { flex: none; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--fill2); color: var(--ink2); }
+.sx-conversation .tc .st a { color: var(--blue); display: inline-flex; align-items: center; gap: 2px; min-height: 36px; }
+.sx-conversation .tc .plan { margin-top: 12px; font-size: 15px; line-height: 1.5; color: var(--ink2); }
+.sx-conversation .tc code, .sx-conversation .tc .plan code { font-size: 13px; background: var(--fill2); border-radius: 6px; padding: 1px 5px; }
 .sx-conversation .tc .q.mono { font-weight: 500; }
 .sx-conversation .turn b { font-weight: 600; color: var(--ink); }
 .sx-conversation .pfoot { position: absolute; left: 16px; right: 16px; bottom: 30px; z-index: 6; display: flex; flex-direction: column; gap: 8px; }
@@ -1088,9 +1090,9 @@ buf generate --template buf.gen.yaml &amp;&amp; \
 go build ./... &amp;&amp; \
 go test ./internal/... -count=1 -run 'Test(Pair|Session|Terminal)' &amp;&amp; \
 git status --short gen/</div><div class="y">清理旧的生成文件后重新生成 protobuf 代码</div><div class="inp typed">别删 gen，直接 buf generate 覆盖就行<i></i></div><div class="bs"><button class="cb no">取消</button><button class="cb">拒绝</button></div></div></div><div class="kb sx-kb">键盘</div><div class="homebar"></div></div><p class="cap"><b>审批拒绝写理由（保持 5 行命令可见）</b>：点「拒绝」写理由时，命令区保留至少 5 行高度（超出可上下滚动核对），绝不压扁到 2 行；理由输入框与「取消 / 拒绝」贴在键盘上方。</p></div>
-  <div><div class="phone"><div class="sb"><span>9:41</span><i></i></div><div class="edge t tall"></div><div class="edge b"></div><div class="tbar"><div class="gbtn glass"><svg class="ic" width="24" height="24"><use href="#lu-chevron-left"/></svg></div><div class="ttl"><b>升级依赖</b><span>等你回答 · 询问</span></div><div class="gbtn glass"><svg class="ic" width="22" height="22"><use href="#lu-ellipsis"/></svg></div></div><div class="vseg glass"><span class="on">聊天</span><span>终端</span></div><div class="scroll chat end" style="padding-bottom:400px"><div class="me"><div>把依赖都升级到最新的版本</div></div><div class="tl"><svg class="ic" width="14" height="14"><use href="#lu-check"/></svg><code>go list -m -u all</code></div><div class="ai">有 12 个依赖可以升级，其中 <code>pgx</code> 是 v4 → v5 的大版本。</div></div><div class="dock"><div class="tc"><div class="k"><i></i>Codex 在问你<span>第 1 题，共 2 题</span><a>收起</a></div><div class="body"><div class="q">大版本也一起升吗？</div><div class="opt"><div>只升小版本<small>改动小，go build 大概率直接通过</small></div><span class="tag">推荐</span></div><div class="opt"><div>包括 pgx v5<small>要改连接池和事务相关的调用</small></div></div></div><div class="st"><a>去终端输入其他回答<svg class="ic" width="14" height="14"><use href="#lu-chevron-right"/></svg></a></div></div></div><div class="cdock glass"><div class="ptray"><div class="pfold"><span>1 条等你回答后送达</span><svg class="ic" width="14" height="14"><use href="#lu-chevron-up"/></svg></div></div><div class="crow"><span class="plus"><svg class="ic" width="20" height="20"><use href="#lu-plus"/></svg></span><span class="ph">回答后它才会看到</span><span class="snd off"><svg class="ic" width="20" height="20"><use href="#lu-arrow-up"/></svg></span></div></div><div class="homebar"></div></div><p class="cap"><b>提问</b>：选项合为一张半透明浅底分组列表（0.5px 细线分隔），底部收成一行居中入口「去终端输入其他回答 ›」；点选项直接回答，多题逐题往下走。深色卡展开期间，下方待发区自动折成单行摘要（点开可看全），避免两张大卡上下硬叠。</p></div>
+  <div><div class="phone"><div class="sb"><span>9:41</span><i></i></div><div class="edge t tall"></div><div class="edge b"></div><div class="tbar"><div class="gbtn glass"><svg class="ic" width="24" height="24"><use href="#lu-chevron-left"/></svg></div><div class="ttl"><b>升级依赖</b><span>等你回答 · 询问</span></div><div class="gbtn glass"><svg class="ic" width="22" height="22"><use href="#lu-ellipsis"/></svg></div></div><div class="vseg glass"><span class="on">聊天</span><span>终端</span></div><div class="scroll chat end" style="padding-bottom:400px"><div class="me"><div>把依赖都升级到最新的版本</div></div><div class="tl"><svg class="ic" width="14" height="14"><use href="#lu-check"/></svg><code>go list -m -u all</code></div><div class="ai">有 12 个依赖可以升级，其中 <code>pgx</code> 是 v4 → v5 的大版本。</div></div><div class="dock"><div class="tc"><div class="k"><i></i>Codex 在问你<span>第 1 题，共 2 题</span><a>收起</a></div><div class="body"><div class="q">大版本也一起升吗？</div><div class="opt"><div>只升小版本<small>改动小，go build 大概率直接通过</small></div><span class="tag">推荐</span></div><div class="opt"><div>包括 pgx v5<small>要改连接池和事务相关的调用</small></div></div></div><div class="st"><a>去终端输入其他回答<svg class="ic" width="14" height="14"><use href="#lu-chevron-right"/></svg></a></div></div></div><div class="cdock glass"><div class="ptray"><div class="pfold"><span>1 条等你回答后送达</span><svg class="ic" width="14" height="14"><use href="#lu-chevron-up"/></svg></div></div><div class="crow"><span class="plus"><svg class="ic" width="20" height="20"><use href="#lu-plus"/></svg></span><span class="ph">回答后它才会看到</span><span class="snd off"><svg class="ic" width="20" height="20"><use href="#lu-arrow-up"/></svg></span></div></div><div class="homebar"></div></div><p class="cap"><b>提问</b>：选项合为一张半透明浅底分组列表（0.5px 细线分隔），底部收成一行居中入口「去终端输入其他回答 ›」；点选项直接回答，多题逐题往下走。等待卡展开期间，下方待发区自动折成单行摘要（点开可看全），避免两张大卡上下硬叠。</p></div>
   <div><div class="phone"><div class="sb"><span>9:41</span><i></i></div><div class="edge t tall"></div><div class="edge b"></div><div class="tbar"><div class="gbtn glass"><svg class="ic" width="24" height="24"><use href="#lu-chevron-left"/></svg></div><div class="ttl"><b>拆分订单服务</b><span>计划待批准 · 计划</span></div><div class="gbtn glass"><svg class="ic" width="22" height="22"><use href="#lu-ellipsis"/></svg></div></div><div class="vseg glass"><span class="on">聊天</span><span>终端</span></div><div class="scroll chat"><div class="turn">iMac 终端里模式切到了 <b>计划</b></div><div class="me"><div>先出个方案，把订单服务里的库存逻辑拆出去</div></div><div class="tl"><svg class="ic" width="14" height="14"><use href="#lu-check"/></svg><span class="g">读取了 14 个文件</span></div><div class="ai">方案如下，批准后开始改。</div></div><div class="dock"><div class="tc"><div class="k"><i></i>计划待批准<span></span><a>展开全文<svg class="ic" width="15" height="15"><use href="#lu-chevron-right"/></svg></a><a>收起</a></div><div class="body"><div class="plan">1. 新建 <code>inventory</code> 包，迁移库存扣减和回滚<br>2. 订单服务改为调用接口，保留旧实现做开关<br>3. 补充集成测试，覆盖并发扣减…</div></div><div class="bs"><button class="cb no">修改计划…</button><button class="cb">批准</button></div></div></div><div class="cbar glass"><span class="plus"><svg class="ic" width="20" height="20"><use href="#lu-plus"/></svg></span><span class="ph">回答后它才会看到</span><span class="snd off"><svg class="ic" width="20" height="20"><use href="#lu-arrow-up"/></svg></span></div><div class="homebar"></div></div><p class="cap"><b>计划</b>：同样默认展开，计划正文跟着卡片内容区滚动，不单独限高。头部的「展开全文」进整页。Claude Code 和 Antigravity 只有「修改计划… / 批准」，批准后退出计划，回到询问 / 默认模式。</p></div>
-  <div><div class="phone"><div class="sb"><span>9:41</span><i></i></div><div class="edge t tall"></div><div class="edge b"></div><div class="tbar"><div class="gbtn glass"><svg class="ic" width="24" height="24"><use href="#lu-chevron-left"/></svg></div><div class="ttl"><b>billing · 11:25</b><span>终端里有弹窗 · 询问</span></div><div class="gbtn glass"><svg class="ic" width="22" height="22"><use href="#lu-ellipsis"/></svg></div></div><div class="vseg glass"><span class="on">聊天</span><span>终端<i class="dotk o"></i></span></div><div class="scroll chat"><div class="turn">11:25 · ~/Code/billing</div></div><div class="dock"><div class="tc"><div class="k"><i></i>终端里有弹窗<span>Codex 在等你</span><a>收起</a></div><div class="body"><div class="q mono">Trust this folder?</div></div><div class="bs"><button class="cb">去终端处理</button></div></div></div><div class="cdock glass"><div class="ptray"><div class="pfold"><span>1 条等你回答后送达</span><svg class="ic" width="14" height="14"><use href="#lu-chevron-up"/></svg></div></div><div class="crow"><span class="plus"><svg class="ic" width="20" height="20"><use href="#lu-plus"/></svg></span><span class="ph">回答后它才会看到</span><span class="snd off"><svg class="ic" width="20" height="20"><use href="#lu-arrow-up"/></svg></span></div></div><div class="homebar"></div></div><p class="cap"><b>终端弹窗</b>：其他弹窗在卡里写弹窗标题，按钮是「去终端处理」；分段控件的「终端」上加一个橙点；下方待发区同样在深色卡展开期间折成单行摘要。</p></div>
+  <div><div class="phone"><div class="sb"><span>9:41</span><i></i></div><div class="edge t tall"></div><div class="edge b"></div><div class="tbar"><div class="gbtn glass"><svg class="ic" width="24" height="24"><use href="#lu-chevron-left"/></svg></div><div class="ttl"><b>billing · 11:25</b><span>终端里有弹窗 · 询问</span></div><div class="gbtn glass"><svg class="ic" width="22" height="22"><use href="#lu-ellipsis"/></svg></div></div><div class="vseg glass"><span class="on">聊天</span><span>终端<i class="dotk o"></i></span></div><div class="scroll chat"><div class="turn">11:25 · ~/Code/billing</div></div><div class="dock"><div class="tc"><div class="k"><i></i>终端里有弹窗<span>Codex 在等你</span><a>收起</a></div><div class="body"><div class="q mono">Trust this folder?</div></div><div class="bs"><button class="cb">去终端处理</button></div></div></div><div class="cdock glass"><div class="ptray"><div class="pfold"><span>1 条等你回答后送达</span><svg class="ic" width="14" height="14"><use href="#lu-chevron-up"/></svg></div></div><div class="crow"><span class="plus"><svg class="ic" width="20" height="20"><use href="#lu-plus"/></svg></span><span class="ph">回答后它才会看到</span><span class="snd off"><svg class="ic" width="20" height="20"><use href="#lu-arrow-up"/></svg></span></div></div><div class="homebar"></div></div><p class="cap"><b>终端弹窗</b>：其他弹窗在卡里写弹窗标题，按钮是「去终端处理」；分段控件的「终端」上加一个橙点；下方待发区同样在等待卡展开期间折成单行摘要。</p></div>
   <div><div class="phone"><div class="sb"><span>9:41</span><i></i></div><div class="edge t"></div><div class="edge b hi"></div><div class="tbar"><div class="gbtn glass"><svg class="ic" width="24" height="24"><use href="#lu-chevron-left"/></svg></div><div class="ttl"><b>计划全文</b><span>拆分订单服务 · 计划待批准</span></div><span class="gbtn"></span></div><div class="scroll chat" style="padding-top:112px;padding-bottom:200px"><div class="ai">把订单服务里的库存逻辑拆成独立的包，分三步，每一步都能单独上线和回滚。</div><div class="ai"><ol style="margin:0;padding-left:22px"><li>新建 <code>inventory</code> 包，迁移库存扣减和回滚</li><li>订单服务改为调用接口，保留旧实现做开关</li><li>补充集成测试，覆盖并发扣减和超时回滚</li></ol></div><div class="ai">涉及 5 个文件，改动集中在 <code>orders/checkout.go</code>，其余只是换调用方式。</div></div><div class="pfoot"><button class="cb sec">清空上下文后执行</button><div class="r"><button class="cb sec">修改计划…</button><button class="cb">批准</button></div></div><div class="homebar"></div></div><p class="cap"><b>计划整页</b>：从卡片头部的「展开全文」进入。纸色页面，正文完整显示，按钮贴在底部。Codex 多一个「清空上下文后执行」；Claude Code 和 Antigravity 只有「修改计划… / 批准」。</p></div>
   <div><div class="phone term"><div class="sb"><span>9:41</span><i></i></div><div class="tbar"><div class="gbtn glass"><svg class="ic" width="24" height="24"><use href="#lu-chevron-left"/></svg></div><div class="ttl"><b>修复登录超时</b><span>运行中 · 询问</span></div><div class="gbtn glass"><svg class="ic" width="22" height="22"><use href="#lu-ellipsis"/></svg></div></div><div class="vseg glass"><span>聊天</span><span class="on">终端</span></div><div class="tchips"><div class="glass"><span>电脑上 120×40</span><a><svg class="ic" width="14" height="14"><use href="#lu-maximize-2"/></svg>适配我的屏幕</a></div><div class="fz glass"><b>A−</b><span>14</span><b>A+</b></div></div><div class="tty t2 tiny"><span class="d">• Explored</span>
   <span class="d">└</span> Search func Login in auth · Read login.go, redis.go
@@ -1139,7 +1141,7 @@ git status --short gen/</div><div class="y">清理旧的生成文件后重新生
       <div class="tc line" style="margin:0 0 8px"><div class="k"><i></i>请求执行<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">go test ./... -count=1</span><a>处理<svg class="ic" width="15" height="15"><use href="#lu-chevron-down"/></svg></a></div></div>
       <div class="cbar glass" style="position:static"><span class="plus"><svg class="ic" width="20" height="20"><use href="#lu-plus"/></svg></span><span class="tx">顺便看下 lint</span><span class="snd"><svg class="ic" width="20" height="20"><use href="#lu-arrow-up"/></svg></span></div>
     </div>
-    <p style="font-size:13px;line-height:1.55;color:var(--ink2);margin:10px 0 0">严格满足第 1 节「一屏最多一个墨色实心按钮」：展开期间即使暗色模式下 <code>btn</code> 是近白实心圆，也不会和深色卡上的白底「允许」上下撞车；读屏标签与可用态保持不变。</p>
+    <p style="font-size:13px;line-height:1.55;color:var(--ink2);margin:10px 0 0">严格满足第 1 节「一屏最多一个墨色实心按钮」：展开期间即使暗色模式下 <code>btn</code> 是近白实心圆，也不会和等待卡上的主按钮「允许」上下撞车；读屏标签与可用态保持不变。</p>
   </div>
 
   <div style="width:375px;background:var(--paper);border-radius:24px;padding:16px;box-shadow:inset 0 0 0 .5px var(--sep)" id="reject-keep-cmd-err">
@@ -2326,20 +2328,20 @@ go test ./internal/... -count=1</div><div class="bs"><button class="cb no dis">�
 .sx-states .st .me small.or { color: var(--orange-ink); }
 .sx-states .st .me small a { color: var(--blue); }
 .sx-states .st .pmore { display: flex; justify-content: flex-end; gap: 8px; font-size: 13px; color: var(--ink2); margin-top: 12px; }
-/* 深色卡里的补充 */
+/* 等待卡里的补充 */
 .sx-states .tc .bs .cb.dis { opacity: .4; }
 .sx-states .tc .opt > div { flex: 1; min-width: 0; }
-.sx-states .tc .opt small.red { color: #ff6b6b; }
-.sx-states .tc .opt.on small.red { color: #d70015; }
+.sx-states .tc .opt small.red { color: var(--red); }
+.sx-states .tc .opt.on small.red { color: var(--red); }
 .sx-states .tc .opt .ck { flex: none; }
-.sx-states .tc .st2 { margin-top: 10px; font-size: 15px; display: flex; align-items: center; color: rgba(245,245,247,.75); }
-.sx-states .tc .st2 a { margin-left: auto; color: #6cb4ff; min-height: 44px; display: inline-flex; align-items: center; }
-.sx-states .tc .inp.typed { color: #f5f5f7; }
-.sx-states .tc.line .spin { width: 12px; height: 12px; border-width: 1.5px; border-color: #f5f5f7; border-right-color: transparent; }
-.sx-states .tc.line .k { color: #f5f5f7; font-weight: 500; }
-.sx-states .tc.line .k.r { color: #ff6b6b; }
-.sx-states .tc.line .k span { color: rgba(245,245,247,.62); }
-.sx-states .tc.line > a { color: #6cb4ff; flex: none; min-height: 44px; display: inline-flex; align-items: center; }
+.sx-states .tc .st2 { margin-top: 10px; font-size: 15px; display: flex; align-items: center; color: var(--ink2); }
+.sx-states .tc .st2 a { margin-left: auto; color: var(--blue); min-height: 44px; display: inline-flex; align-items: center; }
+.sx-states .tc .inp.typed { color: var(--ink); }
+.sx-states .tc.line .spin { width: 12px; height: 12px; border-width: 1.5px; border-color: var(--ink); border-right-color: transparent; }
+.sx-states .tc.line .k { color: var(--ink); font-weight: 500; }
+.sx-states .tc.line .k.r { color: var(--red); }
+.sx-states .tc.line .k span { color: var(--ink2); }
+.sx-states .tc.line > a { color: var(--blue); flex: none; min-height: 44px; display: inline-flex; align-items: center; }
 /* 状态卡 */
 .sx-states .endc { background: var(--gbg); border-radius: 24px; padding: 16px; }
 .sx-states .endc + .endc { margin-top: 8px; }
@@ -2401,7 +2403,7 @@ go test ./internal/... -count=1</div><div class="bs"><button class="cb no dis">�
 </style>
 <section id="states" class="sx-states">
 <h2>状态集</h2>
-<p class="hint">把各个画面里不常见的状态单独摆出来，每格是一个组件在这种状态下的样子：状态图形加状态词、深色卡的各种处理结果、提示条、待发区、失败提示等。画法和完整画面里一致。</p>
+<p class="hint">把各个画面里不常见的状态单独摆出来，每格是一个组件在这种状态下的样子：状态图形加状态词、等待卡的各种处理结果、提示条、待发区、失败提示等。画法和完整画面里一致。</p>
 <div class="stg">
 
   <div class="st">
@@ -2903,14 +2905,14 @@ go test ./internal/... -count=1</div><div class="bs"><button class="cb no dis">�
 .sx-cli .banner .ta { min-height: 0; flex: none; }
 .sx-cli .sheet.full .grp { background: var(--gbg); }
 :is([data-theme="dark"], [data-theme="dark"] *) .sx-cli .sheet.full .grp { background: var(--gbg); }
-/* 深色卡里的多选框：勾选行保持克制的半透明提亮，把唯一纯白高光留给底部「提交」主按钮 */
-.sx-cli .tc .bx { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid rgba(245,245,247,.45); flex: none; display: flex; align-items: center; justify-content: center; }
-.sx-cli .tc .opt.on:has(.bx) { background: rgba(255,255,255,.14); color: #f5f5f7; }
-.sx-cli .tc .opt.on:has(.bx) small { color: rgba(245,245,247,.66); }
+/* 等待卡里的多选框：勾选行保持克制的半透明提亮，把唯一纯白高光留给底部「提交」主按钮 */
+.sx-cli .tc .bx { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--ink3); flex: none; display: flex; align-items: center; justify-content: center; }
+.sx-cli .tc .opt.on:has(.bx) { background: var(--fill2); color: var(--ink); }
+.sx-cli .tc .opt.on:has(.bx) small { color: var(--ink2); }
 .sx-cli .tc .opt.on:has(.bx) + .opt::before, .sx-cli .tc .opt + .opt.on:has(.bx)::before { display: block; }
-.sx-cli .tc .opt.on .bx { background: #f5f5f7; border-color: #f5f5f7; color: #0c0c0e; }
-.sx-cli .tc .ft { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 13px; color: rgba(245,245,247,.62); }
-.sx-cli .tc .ft a, .sx-cli .tc .ml a { color: #6cb4ff; display: inline-flex; align-items: center; min-height: 44px; }
+.sx-cli .tc .opt.on .bx { background: var(--btn); border-color: var(--btn); color: var(--btn-fg); }
+.sx-cli .tc .ft { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 13px; color: var(--ink2); }
+.sx-cli .tc .ft a, .sx-cli .tc .ml a { color: var(--blue); display: inline-flex; align-items: center; min-height: 44px; }
 /* 长问题整页 */
 .sx-cli .qh { padding: 0 24px; font-size: 13px; color: var(--ink2); }
 .sx-cli .qq { padding: 8px 24px 18px; font-size: 20px; font-weight: 600; line-height: 1.35; letter-spacing: -.01em; }
@@ -2922,7 +2924,7 @@ go test ./internal/... -count=1</div><div class="bs"><button class="cb no dis">�
 </style>
 <section id="cli" class="sx-cli">
 <h2>多 CLI 与能力差异</h2>
-<p class="hint">三种 CLI（Codex、Claude Code、Antigravity）用同一套界面，差别只在能做什么：用哪个 CLI 在新任务输入框底栏选（宽屏在句子里选），只列目标机器已安装并启用的；会话里能不能换模型、能用哪些审批模式按 CLI 和启动方式决定，暂时用不了的项置灰，并在下面写原因。等你处理的审批、提问、计划、终端弹窗三个 CLI 共用同一张深色卡。</p>
+<p class="hint">三种 CLI（Codex、Claude Code、Antigravity）用同一套界面，差别只在能做什么：用哪个 CLI 在新任务输入框底栏选（宽屏在句子里选），只列目标机器已安装并启用的；会话里能不能换模型、能用哪些审批模式按 CLI 和启动方式决定，暂时用不了的项置灰，并在下面写原因。等你处理的审批、提问、计划、终端弹窗三个 CLI 共用同一张等待卡。</p>
 <div class="screens">
   <div><div class="phone" id="cli-project-3"><div class="sb"><span>9:41</span><i></i></div><div class="dim" style="background:var(--frame);opacity:.94"></div><div class="sheet full"><div class="nt-hd"><div class="gbtn" style="background:var(--fill)"><svg class="ic" width="20" height="20"><use href="#lu-x"/></svg></div><div class="nt-where"><span class="nt-p"><span class="av">f</span><span>foo</span><svg class="ic" width="14" height="14"><use href="#lu-chevron-down"/></svg></span><span class="nt-m"><span>MacBook</span><svg class="ic" width="12" height="12"><use href="#lu-chevron-down"/></svg></span></div><span style="width:44px;flex:none"></span></div><div class="nt-body" style="justify-content:flex-end"><div class="cli-pop"><div class="it"><svg class="amk" width="16" height="16"><use href="#mark-codex"/></svg><span>Codex</span></div><div class="it"><svg class="amk" width="16" height="16"><use href="#mark-claude"/></svg><span>Claude Code</span></div><div class="it on"><svg class="amk" width="16" height="16"><use href="#mark-agy"/></svg><span>Antigravity</span><svg class="ic ck" width="16" height="16"><use href="#lu-check"/></svg></div></div><div class="pbox"><div class="ptx">给登录接口加限流<i></i></div><div class="pbar"><span class="plus"><svg class="ic" width="20" height="20"><use href="#lu-plus"/></svg></span><span class="pchip on"><svg class="amk" width="14" height="14"><use href="#mark-agy"/></svg><span>Antigravity</span><svg class="ic" width="12" height="12"><use href="#lu-chevron-down"/></svg></span><span class="pchip"><span>Gemini 4 Argon · high</span><svg class="ic" width="12" height="12"><use href="#lu-chevron-down"/></svg></span><span class="snd"><svg class="ic" width="18" height="18"><use href="#lu-arrow-up"/></svg></span></div></div></div><div class="kb">键盘</div></div><div class="homebar"></div></div><p class="cap"><b>三种 CLI 都可用。</b>点底栏的 CLI 胶囊就地弹出锚定小菜单（不动键盘），列出这台机器可用 CLI，当前打蓝勾。换了之后模型摘要换成那个 CLI 在这个项目里的一套，已写的字和图片保留。已经开始的会话固定属于创建它的 CLI，不能换</p></div>
   <div><div class="phone" id="cli-missing-fallback"><div class="sb"><span>9:41</span><i></i></div><div class="dim" style="background:var(--frame);opacity:.94"></div><div class="sheet full"><div class="nt-hd"><div class="gbtn" style="background:var(--fill)"><svg class="ic" width="20" height="20"><use href="#lu-x"/></svg></div><div class="nt-where"><span class="nt-p"><span class="av">f</span><span>foo</span><svg class="ic" width="14" height="14"><use href="#lu-chevron-down"/></svg></span><span class="nt-m"><span>VPS-dev</span><svg class="ic" width="12" height="12"><use href="#lu-chevron-down"/></svg></span></div><span style="width:44px;flex:none"></span></div><div class="banner" style="margin-top:8px"><span>VPS-dev 没有 Antigravity，这次用 Codex</span><span class="ta">换电脑</span></div><div class="nt-body" style="justify-content:flex-end"><div class="pbox"><div class="ptx">给登录接口加限流<i></i></div><div class="pbar"><span class="plus"><svg class="ic" width="20" height="20"><use href="#lu-plus"/></svg></span><span class="pchip"><svg class="amk" width="14" height="14"><use href="#mark-codex"/></svg><span>Codex</span><svg class="ic" width="12" height="12"><use href="#lu-chevron-down"/></svg></span><span class="pchip"><span>GPT-6-Astra · medium</span><svg class="ic" width="12" height="12"><use href="#lu-chevron-down"/></svg></span><span class="snd"><svg class="ic" width="18" height="18"><use href="#lu-arrow-up"/></svg></span></div></div></div><div class="kb">键盘</div></div><div class="homebar"></div></div><p class="cap"><b>机器上没有记住的 CLI。</b>VPS-dev 装了 Codex 和 Claude Code，没装 Antigravity。CLI 菜单只列这台机器可用的，上面的提示条写明这次改用哪个，不默默换掉，也不改项目记住的 Antigravity；「换电脑」切机器</p></div>
@@ -3997,7 +3999,7 @@ go test ./internal/... -count=1</div><div class="bs"><button class="cb no dis">�
 <section id="wide" class="sx-wide">
 <h2>宽屏</h2>
 <div class="win"><div class="side"><div class="side-top"><span class="scp"><span class="av">全</span><span>全部项目</span><svg class="ic" width="14" height="14"><use href="#lu-chevron-down"/></svg></span><span class="sp"></span><span class="mini"><svg class="ic" width="15" height="15"><use href="#lu-square-pen"/></svg>新任务</span></div><div class="whl"><em>2</em> 件事等你</div><div class="wsub">1 个会话在运行，1 个空闲</div><div class="find"><svg class="ic" width="14" height="14"><use href="#lu-search"/></svg>按标题筛选<kbd>⌘K</kbd></div><div class="slist"><div class="srow"><span class="gut"><i class="dotk o"></i></span><div class="rb"><div class="r1"><b>重构 API 层</b><time>剩 8 分钟</time></div><div class="r2">等待审批 · 请求执行 go test ./... -count=1</div><div class="r3">foo · Codex · VPS-dev</div></div></div><div class="srow"><span class="gut"><i class="dotk o"></i></span><div class="rb"><div class="r1"><b>升级依赖</b><time>9:20</time></div><div class="r2">等你回答 · 大版本也一起升吗？</div><div class="r3">billing · Antigravity · MacBook</div></div></div><div class="slabel">进行中</div><div class="srow"><span class="gut"><i class="spin"></i></span><div class="rb"><div class="r1"><b>修复登录超时</b><time>刚刚</time></div><div class="r2">运行中 · 正在执行 <code>go test ./auth/...</code></div><div class="r3">foo · Codex · MacBook</div></div></div><div class="srow"><span class="gut"><i class="hol"></i></span><div class="rb"><div class="r1"><b>补充接口文档</b><time>8:12</time></div><div class="r2">空闲 · 已补充 12 个接口的说明，要生成 OpenAPI 吗？</div><div class="r3">foo · Claude Code · MacBook</div></div></div><div class="slabel">今天</div><div class="srow done"><span class="gut"></span><div class="rb"><div class="r1"><b>发布秋季文章</b><time>blog · 7:50</time></div></div></div><div class="srow done"><span class="gut"></span><div class="rb"><div class="r1"><b>拆分 handler 包</b><time>foo · 7:10</time></div></div></div><div class="slabel">昨天</div><div class="srow done"><span class="gut"></span><div class="rb"><div class="r1"><b>修复 RSS 日期格式</b><time>blog · 18:44</time></div></div></div><div class="srow done"><span class="gut"></span><div class="rb"><div class="r1"><b>整理读书笔记目录</b><time>notes · 11:02</time></div></div></div><div class="slabel">近 7 天</div><div class="srow done"><span class="gut"></span><div class="rb"><div class="r1"><b>介绍下这个项目</b><time>foo · 周二</time></div></div></div></div><div class="conn"><i class="dotk g"></i>已连接</div><div class="sfoot"><div class="seg"><span class="on"><svg class="ic" width="14" height="14"><use href="#lu-message-circle"/></svg>会话</span><span><svg class="ic" width="14" height="14"><use href="#lu-clock"/></svg>定时</span></div><span class="ib"><svg class="ic" width="17" height="17"><use href="#lu-settings"/></svg></span></div></div><div class="main"><div class="wstart"><div class="sent"><span class="g">在<span class="tok p"><span class="av">f</span><span>foo · MacBook</span><svg class="ic" width="14" height="14"><use href="#lu-chevron-down"/></svg></span></span><span class="g">用<span class="tok"><svg class="amk" width="14" height="14"><use href="#mark-codex"/></svg><span>Codex</span><svg class="ic" width="14" height="14"><use href="#lu-chevron-down"/></svg></span></span></div><div class="wbox"><div class="wtx"><i></i>要做什么</div><div class="wbar"><span class="plus"><svg class="ic" width="18" height="18"><use href="#lu-plus"/></svg></span><span class="wchip">GPT-6-Astra · medium<svg class="ic" width="13" height="13"><use href="#lu-chevron-down"/></svg></span><span class="kh">⌘↵ 开始</span><span class="snd off"><svg class="ic" width="16" height="16"><use href="#lu-arrow-up"/></svg></span></div></div></div></div></div>
-<p class="wcap"><b>主页 · 全部项目（四级表面 s0–s3）。</b>整个桌面由四级表面拉开：窗口与侧栏用 <code>s0</code>（亮 <code>#ececef</code> / 暗 <code>#111113</code>），主区圆角纸用 <code>s1</code>（亮 <code>#ffffff</code> / 暗 <code>#19191c</code>，不再用纯黑 <code>#000</code>），设置分组与气泡用 <code>s2</code>（亮 <code>#f4f4f6</code> / 暗 <code>#222226</code>），选中会话行、顶栏次级「新任务」按钮和弹出菜单用 <code>s3</code>（亮 <code>#ffffff</code> / 暗 <code>#2b2b30</code>）加 <code>0.5px rim</code> 细边；网页不画系统窗口红黄绿三点。右边主区域是宽 640 的新任务输入区：「在 [foo · MacBook] 用 [Codex]」下面跟圆角 14 的输入盒，盒内控件一律圆角 8（14 − 6 同心）。侧栏列表在独立滚动区里，底部的「已连接」与底栏上缘以 <code>0.5px sep</code> 分界，绝不浮在列表上切掉最后一行。</p>
+<p class="wcap"><b>主页 · 全部项目（四级表面 s0–s3）。</b>整个桌面由四级表面拉开：窗口与侧栏用 <code>s0</code>（亮 <code>#f2f2f5</code> / 暗 <code>#111113</code>），主区圆角纸用 <code>s1</code>（亮 <code>#ffffff</code> / 暗 <code>#19191c</code>，不再用纯黑 <code>#000</code>），设置分组与气泡用 <code>s2</code>（亮 <code>#f4f4f6</code> / 暗 <code>#222226</code>），选中会话行、顶栏次级「新任务」按钮和弹出菜单用 <code>s3</code>（亮 <code>#ffffff</code> / 暗 <code>#2b2b30</code>）加 <code>0.5px rim</code> 细边；网页不画系统窗口红黄绿三点。右边主区域是宽 640 的新任务输入区：「在 [foo · MacBook] 用 [Codex]」下面跟圆角 14 的输入盒，盒内控件一律圆角 8（14 − 6 同心）。侧栏列表在独立滚动区里，底部的「已连接」与底栏上缘以 <code>0.5px sep</code> 分界，绝不浮在列表上切掉最后一行。</p>
 <div style="height:32px"></div>
 <div class="win"><div class="side"><div class="side-top"><span class="scp"><span class="av">f</span><span>foo</span><svg class="ic" width="14" height="14"><use href="#lu-chevron-down"/></svg></span><span class="sp"></span><span class="mini"><svg class="ic" width="15" height="15"><use href="#lu-square-pen"/></svg>新任务</span></div><div class="whl"><em>1</em> 件事等你</div><div class="wsub">1 个会话在运行，1 个空闲</div><div class="find"><svg class="ic" width="14" height="14"><use href="#lu-search"/></svg>按标题筛选<kbd>⌘K</kbd></div><div class="slist"><div class="srow sel"><span class="gut"><i class="dotk o"></i></span><div class="rb"><div class="r1"><b>重构 API 层</b><time>剩 8 分钟</time></div><div class="r2">等待审批 · 请求执行 go test ./... -count=1</div><div class="r3">Codex · VPS-dev</div></div></div><div class="slabel">进行中</div><div class="srow"><span class="gut"><i class="spin"></i></span><div class="rb"><div class="r1"><b>修复登录超时</b><time>刚刚</time></div><div class="r2">运行中 · 正在执行 <code>go test ./auth/...</code></div><div class="r3">Codex · MacBook</div></div></div><div class="srow"><span class="gut"><i class="hol"></i></span><div class="rb"><div class="r1"><b>补充接口文档</b><time>8:12</time></div><div class="r2">空闲 · 已补充 12 个接口的说明，要生成 OpenAPI 吗？</div><div class="r3">Claude Code · MacBook</div></div></div><div class="slabel">今天</div><div class="srow done"><span class="gut"></span><div class="rb"><div class="r1"><b>拆分 handler 包</b><time>7:10</time></div></div></div><div class="srow done"><span class="gut"></span><div class="rb"><div class="r1"><b>给登录接口加限流</b><time>6:42</time></div></div></div><div class="slabel">昨天</div><div class="srow done"><span class="gut"></span><div class="rb"><div class="r1"><b>补充错误码说明</b><time>18:44</time></div></div></div><div class="srow done"><span class="gut"></span><div class="rb"><div class="r1"><b>排查偶发的 502</b><time>11:02</time></div></div></div><div class="slabel">近 7 天</div><div class="srow done"><span class="gut"></span><div class="rb"><div class="r1"><b>介绍下这个项目</b><time>周二</time></div></div></div></div><div class="conn"><i class="dotk g"></i>已连接</div><div class="sfoot"><div class="seg"><span class="on"><svg class="ic" width="14" height="14"><use href="#lu-message-circle"/></svg>会话</span><span><svg class="ic" width="14" height="14"><use href="#lu-clock"/></svg>定时</span></div><span class="ib"><svg class="ic" width="17" height="17"><use href="#lu-settings"/></svg></span></div></div><div class="main"><div class="tool"><b>重构 API 层</b><span class="st"><i class="dotk o"></i>等待审批 · 询问</span><span class="sp"></span><div class="seg"><span>聊天</span><span>终端</span><span class="on">并排</span></div><span class="ib" style="background:var(--fill)"><svg class="ic" width="18" height="18"><use href="#lu-ellipsis"/></svg></span></div><div class="split"><div class="col"><div class="colin"><div class="me src"><div>把 handler 拆到单独的包里</div><small>MacBook 终端</small></div><div class="tl"><svg class="ic" width="14" height="14"><use href="#lu-check"/></svg><span class="g">编辑 5 个文件　+84 −61</span></div><div class="tl"><svg class="ic" width="14" height="14"><use href="#lu-check"/></svg><code>mkdir -p internal/handler</code><span class="rt">已允许</span></div><div class="ai">拆分完成，跑一下测试确认没有破坏现有行为。</div></div><div class="wdock"><div class="tc"><div class="k"><i></i>请求执行<span>剩 8 分钟</span><a>收起</a></div><div class="cmd mono"><b>❯ </b>go test ./... -count=1</div><div class="y">跑一遍全部测试，确认拆包没有破坏行为</div><div class="bs"><button class="cb no">拒绝</button><button class="cb">允许</button></div></div></div><div class="wcomp"><div class="ph">消息</div><div class="wbar"><span class="plus"><svg class="ic" width="18" height="18"><use href="#lu-plus"/></svg></span><span class="kh">⌘↵ 发送</span><span class="snd"><svg class="ic" width="16" height="16"><use href="#lu-stop"/></svg></span></div></div></div><div class="termcol"><span class="tchip">已适配这块屏幕 · 96×40<a>还原</a></span>
 <span class="d">• Edited</span> 5 files (+84 -61)

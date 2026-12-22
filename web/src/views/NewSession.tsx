@@ -520,7 +520,7 @@ export function ConfigSummary({ summary, bare, ...button }: {
       ) : effort ? (
         <span className="effort"> · {effort}</span>
       ) : null}
-      <ChevronRight />
+      <ChevronDown />
     </button>
   );
 }

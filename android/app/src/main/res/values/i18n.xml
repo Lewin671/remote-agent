@@ -901,9 +901,6 @@
     <plurals name="quota_named_days">
         <item quantity="other">"%2$s · %1$d 天"</item>
     </plurals>
-    <plurals name="quota_named_hours">
-        <item quantity="other">"%2$s · %1$d 小时"</item>
-    </plurals>
     <string name="quota_no_data_received_for_this_quota" formatted="false">"没有收到这项额度数据"</string>
     <plurals name="quota_old_hours">
         <item quantity="other">"%1$d 小时前的数据，可能已变化"</item>
@@ -1003,7 +1000,7 @@
     <string name="schedule_android_unknown_time" formatted="false">"时间未知"</string>
     <string name="schedule_android_unread" formatted="false">"未读"</string>
     <string name="schedule_android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks" formatted="false">"需要更新这台电脑上的 remote-agent 才能使用定时任务。"</string>
-    <string name="schedule_attention_resume">"%1$s。恢复或重新安排后从下一次自动时间开始，不重发上次消息。"</string>
+    <string name="schedule_attention_resume">"%1$s。恢复后从下一次开始，不会重发上次的消息。"</string>
     <string name="schedule_attention_uncertain">"%1$s。继续可能重复执行上次的消息，请先打开运行记录核实。"</string>
     <string name="schedule_background_timeout" formatted="false">"等待后台命令完成超时"</string>
     <string name="schedule_background_timeout_compact" formatted="false">"后台命令等待超时"</string>
@@ -1021,8 +1018,8 @@
     <string name="schedule_created_by_the_agent_in_a_conversation" formatted="false">"Agent 在对话里创建"</string>
     <string name="schedule_created_by_you" formatted="false">"你创建"</string>
     <string name="schedule_creating" formatted="false">"正在创建…"</string>
-    <string name="schedule_creation_summary">"%1$s %2$s"</string>
-    <string name="schedule_creation_summary_at">"%1$s %2$s · %3$s"</string>
+    <string name="schedule_creation_summary">"%1$s%2$s"</string>
+    <string name="schedule_creation_summary_at">"%1$s%2$s · %3$s"</string>
     <string name="schedule_daily" formatted="false">"每天"</string>
     <string name="schedule_daily_at">"每天 %1$s"</string>
     <string name="schedule_date_and_time" formatted="false">"日期和时间"</string>
@@ -1075,7 +1072,7 @@
     <string name="schedule_ios_attention_once">"%1$s。可立即额外执行一次，或改时间重排。"</string>
     <string name="schedule_ios_choose_a_valid_iana_time_zone" formatted="false">"请选择有效的 IANA 时区"</string>
     <string name="schedule_ios_enter_a_valid_interval" formatted="false">"请输入有效的间隔"</string>
-    <string name="schedule_ios_takeover_notice">"%1$s继续会由你接管任务，按任务中显示的权限运行。"</string>
+    <string name="schedule_ios_takeover_notice">"%1$s恢复即由你接管，按下面的权限运行。"</string>
     <string name="schedule_ios_task_details" formatted="false">"任务详情"</string>
     <string name="schedule_jitter_hint" formatted="false">"每天在设定时间之后的这段时间里随机选一个时刻开始"</string>
     <string name="schedule_jitter_label" formatted="false">"随机延后"</string>
@@ -1128,7 +1125,7 @@
     <string name="schedule_not_connected_showing_the_previous_state" formatted="false">"未连接，显示的是上次的状态"</string>
     <string name="schedule_notified_you" formatted="false">"通知了你"</string>
     <string name="schedule_notify_on_completion" formatted="false">"完成后通知"</string>
-    <string name="schedule_notify_on_completion_by_default_when_off_only_the" formatted="false">"完成后默认通知；关闭后仅由 agent 主动通知。"</string>
+    <string name="schedule_notify_on_completion_by_default_when_off_only_the" formatted="false">"只在 agent 主动通知时提醒你。"</string>
     <string name="schedule_offline_machines_notice">"%1$s 未连接，显示上次状态"</string>
     <string name="schedule_once_at">"%1$s，一次"</string>
     <string name="schedule_once_schedules" formatted="false">"一次"</string>
@@ -1542,7 +1539,6 @@
     </plurals>
     <string name="session_no_effort" formatted="false">"无推理强度"</string>
     <string name="session_no_effort_adjustment">"%1$s 没有推理强度可调"</string>
-    <string name="session_not_running" formatted="false">"会话不在运行。"</string>
     <string name="session_notify_receipt" formatted="false">"已通知你"</string>
     <string name="session_notify_receipt_expand" formatted="false">"已通知你，展开"</string>
     <string name="session_offline_note">"%1$s可能是合盖睡眠、断网，或 remote-agent 没在运行。电脑上的会话可能还在跑，重新连上后这里会自动更新，现在只能看历史。"</string>
@@ -1704,9 +1700,8 @@
     <string name="settings_cli_unverified_short" formatted="false">"未验证"</string>
     <string name="settings_client_name" formatted="false">"客户端名称"</string>
     <string name="settings_clients_add_client" formatted="false">"添加新客户端"</string>
-    <string name="settings_clients_control_sessions" formatted="false">"客户端 · 操作会话"</string>
     <string name="settings_clients_count">"%1$d 台"</string>
-    <string name="settings_clients_footer_redesign" formatted="false">"右侧是上次使用时间，不代表此刻正在查看。点本机可修改显示名称；电脑已在设置首页统一管理。"</string>
+    <string name="settings_clients_footer_redesign" formatted="false">"右侧是上次使用的时间。"</string>
     <string name="settings_clients_group_paired" formatted="false">"已配对的客户端"</string>
     <string name="settings_clients_pairing_incomplete_badge" formatted="false">"待完成"</string>
     <string name="settings_clients_pairing_incomplete_desc" formatted="false">"尚未完成图案核对与确认"</string>
@@ -1732,7 +1727,7 @@
     <string name="settings_empty_computers_member_body">"在管理端（%1$s）上打开「设置 › 添加设备」，把电脑加进来。"</string>
     <string name="settings_empty_computers_title" formatted="false">"还没有电脑"</string>
     <string name="settings_enable" formatted="false">"开启"</string>
-    <string name="settings_enable_security_notifications" formatted="false">"开启安全通知"</string>
+    <string name="settings_enable_security_notifications" formatted="false">"开启"</string>
     <string name="settings_exit_and_delete_local_keys" formatted="false">"退出并删除本机密钥…"</string>
     <string name="settings_follow_configuration">"跟随 %1$s 配置"</string>
     <string name="settings_header_subtitle_pair">"%1$s · %2$s"</string>
@@ -1770,7 +1765,7 @@
     <string name="settings_notifications_group_privacy" formatted="false">"锁屏与隐私"</string>
     <string name="settings_notifications_on_this_client" formatted="false">"本客户端的通知"</string>
     <string name="settings_notifications_scheduled_results_desc" formatted="false">"定时运行产出需要关注的结果时提醒"</string>
-    <string name="settings_notifications_security_footer" formatted="false">"管理权恢复申请等安全通知独立于上方开关，始终尝试送达。"</string>
+    <string name="settings_notifications_security_footer" formatted="false">"管理权恢复申请等安全通知不受这些开关影响。"</string>
     <string name="settings_notifications_show_content_desc" formatted="false">"关闭后通知只写通用提示，不露出命令原文"</string>
     <string name="settings_notifications_show_content_title" formatted="false">"通知中显示内容并直接审批"</string>
     <string name="settings_notifications_subtitle" formatted="false">"只影响这台设备"</string>
@@ -1993,7 +1988,7 @@
     <string name="time_month_group">"%1$d 月"</string>
     <string name="time_today" formatted="false">"今天"</string>
     <string name="time_tomorrow" formatted="false">"明天"</string>
-    <string name="time_used_time">"%1$s 使用"</string>
+    <string name="time_used_time">"%1$s用过"</string>
     <string name="time_weekday_fri">"周五"</string>
     <string name="time_weekday_mon">"周一"</string>
     <string name="time_weekday_other">"周日"</string>
