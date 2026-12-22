@@ -994,6 +994,7 @@ h1, h2, h3 { font-weight: var(--w7); }
    recovery request, a stopped task) on orange-soft in orange-ink. */
 .banner { background: var(--gbg); border-radius: 12px; padding: 4px 6px 4px 14px; font-size: 13px; line-height: 1.45; color: var(--ink2); display: flex; gap: 10px; align-items: center; min-height: 44px; }
 .banner > span { flex: 1; padding: 8px 0; min-width: 0; overflow-wrap: anywhere; }
+.banner > span:last-child { margin-right: 8px; } /* no button to its right: both edges alike */
 .banner button { margin-left: auto; color: var(--blue); white-space: nowrap; min-height: 36px; padding: 0 8px; flex: none; }
 .banner button:disabled { color: var(--ink2); }
 .banner.warn { background: var(--orange-soft); color: var(--orange-ink); }
