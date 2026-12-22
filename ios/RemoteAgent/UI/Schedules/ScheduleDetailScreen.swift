@@ -285,14 +285,16 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
     }
 
     private var historySection: some View {
-        GroupCard {
+        // The left slot is for the unread dot; with no dot to show anywhere the text keeps the rows' own left edge.
+        let slot = vm.earlierGroups.contains { $0.runs.contains(where: \.unreadOnEntry) }
+        return GroupCard {
             ForEach(vm.earlierGroups, id: \.groupKey) { group in
                 if group.foldedQuiet && group.runs.count > 1 {
                     GRow(group.foldedTitle.rendered(), sub: group.hasFoldedSummary ? group.foldedSummary.rendered() : nil, chevron: false) {
                         onToggleQuietGroup(group.groupKey)
                     }.trailing { Arrow(DS.ink2, direction: group.expanded ? .up : .down) }
-                    if group.expanded { ForEach(group.runs, id: \.runID) { runRow($0) } }
-                } else { ForEach(group.runs, id: \.runID) { runRow($0) } }
+                    if group.expanded { ForEach(group.runs, id: \.runID) { runRow($0, slot: slot) } }
+                } else { ForEach(group.runs, id: \.runID) { runRow($0, slot: slot) } }
             }
             if !vm.showAllRuns && vm.hasMoreEarlierRuns_p {
                 GRow(vm.hasViewAllText ? vm.viewAllText.rendered() : L10n.scheduleViewAllRuns(count: Int(vm.totalEarlierRuns)), action: true, onTap: onShowAllRuns)
@@ -300,11 +302,11 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
         }
     }
 
-    private func runRow(_ run: PBScheduleRunRowView) -> some View {
+    private func runRow(_ run: PBScheduleRunRowView, slot: Bool) -> some View {
         let canOpen = run.canOpenSession && !run.sessionID.isEmpty
         return Button { if canOpen { onOpenSession(run.sessionID, run.runID, run.firstSeq) } } label: {
             HStack(alignment: .top, spacing: 0) {
-                ZStack { if run.unreadOnEntry { Circle().fill(DS.blue).frame(width: 8, height: 8).accessibilityLabel(L10n.scheduleUnreadOnEntry()) } }.frame(width: 22, height: 20)
+                if slot { ZStack { if run.unreadOnEntry { Circle().fill(DS.blue).frame(width: 8, height: 8).accessibilityLabel(L10n.scheduleUnreadOnEntry()) } }.frame(width: 22, height: 20) }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(run.timeText.rendered()).font(.subheadline).ink(DS.ink2)
                     Text(run.summaryText.rendered()).font(.body).ink(DS.ink).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
