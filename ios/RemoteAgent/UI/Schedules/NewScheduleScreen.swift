@@ -141,15 +141,26 @@ struct NewScheduleContent: View {
                     ScheduleMutationBanner(mutation: vm.mutation, onRetry: onRetryMutation, onAbandon: onAbandonMutation)
                         .padding(.horizontal, 16)
                     GroupCard {
-                        TextField(L10n.scheduleWhatShouldTheAgentDo(), text: $messageText, axis: .vertical)
-                            .lineLimit(3...8).padding(14).disabled(!vm.editable || busy)
-                            .onChange(of: messageText) { _, new in if new != vm.message { onSetMessage(new) } }
+                        // Each box says what it is in a small title above the words (as the web does); the placeholder is only a hint.
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L10n.scheduleWhatShouldTheAgentDo()).font(.footnote).foregroundStyle(DS.ink2)
+                            TextField("", text: $messageText, axis: .vertical)
+                                .accessibilityLabel(L10n.scheduleWhatShouldTheAgentDo())
+                                .lineLimit(3...8).disabled(!vm.editable || busy)
+                                .onChange(of: messageText) { _, new in if new != vm.message { onSetMessage(new) } }
+                        }
+                        .padding(.horizontal, 14).padding(.vertical, 12)
                     }
                     if vm.messageTooLong && vm.hasMessageError { Hint(vm.messageError.rendered()).padding(.horizontal, 16).padding(.bottom, 12) }
                     GroupCard {
                         let ph = vm.hasTitlePlaceholder ? vm.titlePlaceholder.rendered() : (vm.autoTitle.isEmpty ? L10n.scheduleTaskName() : vm.autoTitle)
-                        TextField(ph, text: $titleText).padding(.horizontal, 14).padding(.vertical, 12).disabled(!vm.editable || busy)
-                            .onChange(of: titleText) { _, new in let f = titleInput(new); if f != new { titleText = f; return }; if f != vm.title { onSetTitle(f) } }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L10n.scheduleTaskName()).font(.footnote).foregroundStyle(DS.ink2)
+                            TextField(ph, text: $titleText).disabled(!vm.editable || busy)
+                                .accessibilityLabel(L10n.scheduleTaskName())
+                                .onChange(of: titleText) { _, new in let f = titleInput(new); if f != new { titleText = f; return }; if f != vm.title { onSetTitle(f) } }
+                        }
+                        .padding(.horizontal, 14).padding(.vertical, 12)
                     }
                     GroupCard {
                         GRow(L10n.scheduleWhen(), value: vm.timingSummary.rendered(), chevron: true) { if vm.editable && !busy { onOpenTiming() } }
