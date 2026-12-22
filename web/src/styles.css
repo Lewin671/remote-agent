@@ -218,6 +218,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .fab:disabled { opacity: .35; box-shadow: none; }
 /* While a card waits for you on this page its button is the one solid button; this one steps back. */
 .page:has(.tc:not(.line)) .fab { background: var(--glass); color: var(--ink); box-shadow: var(--glass-shadow); border: .5px solid var(--glass-line); -webkit-backdrop-filter: saturate(180%) blur(22px); backdrop-filter: saturate(180%) blur(22px); }
+.page:has(.tc:not(.line)) .fab:disabled { opacity: 1; color: var(--ink3); }
 
 /* A first-level page's title, as 设置: 34, no second line. */
 .large { display: flex; align-items: center; gap: 8px; padding: 6px 24px 2px; }
@@ -994,6 +995,7 @@ h1, h2, h3 { font-weight: var(--w7); }
    recovery request, a stopped task) on orange-soft in orange-ink. */
 .banner { background: var(--gbg); border-radius: 12px; padding: 4px 6px 4px 14px; font-size: 13px; line-height: 1.45; color: var(--ink2); display: flex; gap: 10px; align-items: center; min-height: 44px; }
 .banner > span { flex: 1; padding: 8px 0; min-width: 0; overflow-wrap: anywhere; }
+.banner > span:last-child { margin-right: 8px; } /* no button to its right: both edges alike */
 .banner button { margin-left: auto; color: var(--blue); white-space: nowrap; min-height: 36px; padding: 0 8px; flex: none; }
 .banner button:disabled { color: var(--ink2); }
 .banner.warn { background: var(--orange-soft); color: var(--orange-ink); }

@@ -96,22 +96,6 @@
     }
   },
   {
-    "key": "modes.ask_generic_desc",
-    "zh-CN": "需要审批时由你确认",
-    "en": "You confirm approval requests",
-    "notes": "审批模式选择器里「需要确认」模式的说明，用于未识别的 Agent 类型（通用说法）。可视短标签/状态提示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "modes.auto",
     "zh-CN": "自动",
     "en": "Auto",
@@ -249,6 +233,22 @@
     }
   },
   {
+    "key": "modes.full_desc",
+    "zh-CN": "不再问你，所有操作直接执行",
+    "en": "Never asks you; everything runs right away",
+    "notes": "审批模式选择器里「完全放行」下面的一行说明。必须说清它不会再请求批准。 空间：说明正文允许多行。 无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
     "key": "modes.full_current_note",
     "zh-CN": "之后所有操作都不会再问你，手机上也收不到审批。只对这个会话生效。",
     "en": "Operations will no longer ask for confirmation, and no approvals will appear on your phone. Applies only to this session.",
@@ -349,6 +349,22 @@
     "zh-CN": "计划",
     "en": "Plan",
     "notes": "审批模式选择器的标签或说明。可视短标签/状态提示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "modes.plan_desc",
+    "zh-CN": "先写方案，你批准后再动手",
+    "en": "Writes a plan first and acts after you approve it",
+    "notes": "审批模式选择器里「计划」下面的一行说明（Codex 和 Claude Code）。 空间：说明正文允许多行。 无变量。",
     "params": {},
     "platforms": [
       "web",

@@ -666,7 +666,6 @@
     <string name="modes_agy_plan_desc" formatted="false">"先只读探索并写方案，批准后回到默认模式执行"</string>
     <string name="modes_ask" formatted="false">"询问"</string>
     <string name="modes_ask_desc" formatted="false">"需要审批时由你确认，超时拒绝"</string>
-    <string name="modes_ask_generic_desc" formatted="false">"需要审批时由你确认"</string>
     <string name="modes_auto" formatted="false">"自动"</string>
     <string name="modes_auto_desc">"由 %1$s 自己判断，拿不准的在对话里问你"</string>
     <string name="modes_current_terminal">"当前：%1$s（在终端设置）"</string>
@@ -675,12 +674,14 @@
     <string name="modes_default_varies">"%1$s（项目设置可能不同）"</string>
     <string name="modes_full_access" formatted="false">"完全放行"</string>
     <string name="modes_full_current_note" formatted="false">"之后所有操作都不会再问你，手机上也收不到审批。只对这个会话生效。"</string>
+    <string name="modes_full_desc" formatted="false">"不再问你，所有操作直接执行"</string>
     <string name="modes_full_new_note" formatted="false">"之后所有操作都不会再问你，手机上也收不到审批。只对这次新建的会话生效。"</string>
     <string name="modes_full_title" formatted="false">"切到完全放行？"</string>
     <string name="modes_locked_note" formatted="false">"以完全放行启动后本次会话内无法退回需审批的模式；要恢复审批请新建会话。"</string>
     <string name="modes_model_no_auto" formatted="false">"这个模型没有自动模式，换一种审批模式再开始"</string>
     <string name="modes_permission_notice" formatted="false">"照实显示终端中的模式；不提供切到 accept edits 的按钮。"</string>
     <string name="modes_plan" formatted="false">"计划"</string>
+    <string name="modes_plan_desc" formatted="false">"先写方案，你批准后再动手"</string>
     <string name="modes_switch" formatted="false">"切换"</string>
     <string name="modes_switch_failed">"没能切换：%1$s"</string>
     <string name="modes_switching" formatted="false">"正在切换…"</string>
