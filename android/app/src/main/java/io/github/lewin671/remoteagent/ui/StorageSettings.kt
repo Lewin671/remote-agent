@@ -172,7 +172,7 @@ internal fun MachineAttachmentStorage(
             Row(Modifier.fillMaxSize()) {
                 if (upPct > 0) Box(Modifier.weight(upPct.toFloat()).fillMaxHeight().background(p.ink))
                 if (prePct > 0) Box(Modifier.weight(prePct.toFloat()).fillMaxHeight().background(p.ink3))
-                if (resPct > 0) Box(Modifier.weight(resPct.toFloat()).fillMaxHeight().background(p.orange))
+                if (resPct > 0) Box(Modifier.weight(resPct.toFloat()).fillMaxHeight().background(p.faint))
                 if (remPct > 0) Spacer(Modifier.weight(remPct.toFloat()))
             }
         }
@@ -180,7 +180,7 @@ internal fun MachineAttachmentStorage(
             StorageLegendDot(p.ink, copy(UiMessages.settingsStorageLegendUploaded()))
             StorageLegendDot(p.ink3, copy(UiMessages.settingsStorageLegendPreview()))
             if (storage.showEmergencyReserve) {
-                StorageLegendDot(p.orange, copy(UiMessages.settingsStorageLegendReserve()))
+                StorageLegendDot(p.faint, copy(UiMessages.settingsStorageLegendReserve()))
             }
         }
     }
