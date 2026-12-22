@@ -923,22 +923,18 @@ struct PopupDock: View {
 
     var body: some View {
         let popup = dock.terminalPopup
+        // As the web: the header says what waits, once; the core's title and summary say the same words, so neither is written again. The body is only the hint, when there is one.
         PendingDock(
             label: L10n.listStatePopup(),
-            brief: dock.summary.rendered(),
+            brief: "",
             more: Int(dock.moreCount),
             note: DockNote(text: dock.hasMeta ? dock.meta.rendered() : ""),
             open: $open,
             onOpen: onOpen,
             onPage: onTerminal
         ) {
-            // The header says what kind of thing waits; the body is the popup's own sentence, once, and a hint only when the core gives one.
-            let pt = (popup.hasPopupTitle ? popup.popupTitle.rendered() : "").or(dock.title.rendered())
             let ht = popup.hasHint ? popup.hint.rendered() : ""
-            if !pt.isEmpty {
-                Text(pt).font(.body.weight(.medium)).foregroundStyle(DS.ink).cardText().padding(.bottom, ht.isEmpty ? 0 : 6)
-            }
-            if !ht.isEmpty { Text(ht).font(.footnote).foregroundStyle(DS.orangeInk).cardText() }
+            if !ht.isEmpty { Text(ht).font(.footnote).foregroundStyle(DS.ink2).cardText() }
         } actions: {
             Button(L10n.dockHandleTerminal(), action: onTerminal)
                 .buttonStyle(.waitingCard(primary: true))
