@@ -273,9 +273,8 @@ jobs:
   # scripts/install.sh, so macOS keeps permissions across both kinds of build.
   dist-macos:
     needs: dist
-    # Only needs codesign and notarytool, so it runs on Intel and leaves the
-    # scarcer arm64 runners to the iOS jobs.
-    runs-on: macos-15-intel
+    # Only needs codesign and notarytool; use the general macos-15 pool.
+    runs-on: macos-15
     timeout-minutes: 30
     outputs:
       commit: ${{ steps.source.outputs.commit }}
