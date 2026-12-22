@@ -11,6 +11,7 @@ import SwiftUI
 struct Page<Content: View>: View {
     private let gray: Bool
     private let content: Content
+    @Environment(\.sidebarCreate) private var sidebar
 
     init(gray: Bool = false, @ViewBuilder content: () -> Content) {
         self.gray = gray
@@ -23,7 +24,7 @@ struct Page<Content: View>: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .environment(\.groupedSurface, gray)
-        .background((gray ? DS.liftPage : DS.paper).ignoresSafeArea())
+        .background((gray ? DS.liftPage : sidebar != nil ? DS.sidebar : DS.paper).ignoresSafeArea())
         .tint(DS.blue)
     }
 }

@@ -117,7 +117,7 @@ struct HomeContent: View {
         .scrollDismissesKeyboard(.immediately)
         .defaultScrollAnchor(HomeLaunch.flag("-homeEnd") ? .bottom : .top)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(DS.paper.ignoresSafeArea())
+        .background((sidebar ? DS.sidebar : DS.paper).ignoresSafeArea())
         .floatingBar(.top) {
             HomeTopBar(
                 scopeSelectable: home.scopeSelectable,

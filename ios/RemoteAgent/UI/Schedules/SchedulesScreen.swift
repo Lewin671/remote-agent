@@ -59,9 +59,15 @@ struct SchedulesContent<ConnectionView: View>: View {
             List {
                 Group {
                     if let sidebarCreate {
-                        HStack { Spacer(); SidebarCreateButton(create: sidebarCreate, schedules: true) }.padding(.horizontal, DS.Space.card)
+                        // The wide sidebar: the page's name and 新定时 on one line, no big title (design-system §6 「宽屏」).
+                        HStack {
+                            Text(L10n.homeSchedulesTab()).font(.headline).foregroundStyle(DS.ink).accessibilityAddTraits(.isHeader)
+                            Spacer()
+                            SidebarCreateButton(create: sidebarCreate, schedules: true)
+                        }.padding(.horizontal, DS.Space.l)
+                    } else {
+                        ScheduleHeadlineView(headline: vm.headline)
                     }
-                    ScheduleHeadlineView(headline: vm.headline)
                     connectionBar()
                     if !vm.anyMachineSupported && vm.hasUnsupportedNotice {
                         Banner(vm.unsupportedNotice.rendered()).padding(.horizontal, DS.Space.l).padding(.vertical, 4)
@@ -79,20 +85,34 @@ struct SchedulesContent<ConnectionView: View>: View {
                             .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, DS.Space.page).padding(.top, 8)
                     }
                     ForEach(vm.attention, id: \.listRowID) { item in
-                        ScheduleCard(item: item, attention: true, onMarkRead: { onMarkRead(item) }, onOpen: { onOpenTask(item) })
+                        if sidebarCreate != nil {
+                            ScheduleSidebarRow(item: item, mark: .waiting, onMarkRead: { onMarkRead(item) }, onMarkUnread: {}, onOpen: { onOpenTask(item) })
+                        } else {
+                            ScheduleCard(item: item, attention: true, onMarkRead: { onMarkRead(item) }, onOpen: { onOpenTask(item) })
+                        }
                     }
                     if !vm.fresh.isEmpty {
-                        ScheduleSectionTitle(L10n.scheduleNewResultsSchedules(),
-                                             action: vm.canMarkAllRead ? L10n.scheduleMarkAllAsRead() : nil, onAction: onMarkAllRead)
+                        if sidebarCreate == nil {
+                            ScheduleSectionTitle(L10n.scheduleNewResultsSchedules(),
+                                                 action: vm.canMarkAllRead ? L10n.scheduleMarkAllAsRead() : nil, onAction: onMarkAllRead)
+                        }
                         ForEach(vm.fresh, id: \.listRowID) { item in
-                            ScheduleCard(item: item, attention: false, onMarkRead: { onMarkRead(item) }, onOpen: { onOpenTask(item) })
+                            if sidebarCreate != nil {
+                                ScheduleSidebarRow(item: item, mark: .unread, onMarkRead: { onMarkRead(item) }, onMarkUnread: {}, onOpen: { onOpenTask(item) })
+                            } else {
+                                ScheduleCard(item: item, attention: false, onMarkRead: { onMarkRead(item) }, onOpen: { onOpenTask(item) })
+                            }
                         }
                     }
                     if !vm.others.isEmpty {
                         let othersTitle = vm.othersSectionTitle.rendered()
-                        ScheduleSectionTitle(othersTitle.isEmpty ? L10n.scheduleOtherTasks() : othersTitle)
+                        if sidebarCreate == nil { ScheduleSectionTitle(othersTitle.isEmpty ? L10n.scheduleOtherTasks() : othersTitle) }
                         ForEach(Array(vm.others.enumerated()), id: \.element.listRowID) { i, item in
-                            ScheduleListRow(item: item, last: i == vm.others.count - 1, onMarkUnread: { onMarkUnread(item) }, onOpen: { onOpenTask(item) })
+                            if sidebarCreate != nil {
+                                ScheduleSidebarRow(item: item, mark: nil, onMarkRead: {}, onMarkUnread: { onMarkUnread(item) }, onOpen: { onOpenTask(item) })
+                            } else {
+                                ScheduleListRow(item: item, last: i == vm.others.count - 1, onMarkUnread: { onMarkUnread(item) }, onOpen: { onOpenTask(item) })
+                            }
                         }
                     }
                     if !vm.ended.isEmpty || vm.totalEnded > 0 {
@@ -111,7 +131,11 @@ struct SchedulesContent<ConnectionView: View>: View {
                         .accessibilityValue(vm.endedExpanded ? L10n.projectsIosExpanded() : L10n.sessionIosCollapsed())
                         if vm.endedExpanded {
                             ForEach(Array(vm.ended.enumerated()), id: \.element.listRowID) { i, item in
-                                ScheduleListRow(item: item, last: i == vm.ended.count - 1, onMarkUnread: { onMarkUnread(item) }, onOpen: { onOpenTask(item) })
+                                if sidebarCreate != nil {
+                                    ScheduleSidebarRow(item: item, mark: nil, onMarkRead: {}, onMarkUnread: { onMarkUnread(item) }, onOpen: { onOpenTask(item) })
+                                } else {
+                                    ScheduleListRow(item: item, last: i == vm.ended.count - 1, onMarkUnread: { onMarkUnread(item) }, onOpen: { onOpenTask(item) })
+                                }
                             }
                         }
                     }
@@ -215,6 +239,50 @@ private struct ScheduleCard: View {
         }
         .accessibilityActions {
             if item.actions.canMarkRead { Button(L10n.scheduleMarkAsRead(), action: onMarkRead) }
+        }
+    }
+}
+
+/// A task in the wide sidebar: one row, as the web draws it: a dot (orange for what stopped, blue for a new result), the title, the time,
+/// and one line under it. No card.
+private struct ScheduleSidebarRow: View {
+    let item: PBScheduleTaskItemView
+    let mark: StatusKind?
+    let onMarkRead: () -> Void
+    let onMarkUnread: () -> Void
+    let onOpen: () -> Void
+
+    var body: some View {
+        let when = item.timeText.rendered()
+        let lead = item.attentionLead.rendered(), reason = item.attentionReason.rendered()
+        Button(action: onOpen) {
+            HStack(alignment: .top, spacing: 8) {
+                Group { if let mark { StatusMark(mark) } else { Color.clear } }.frame(width: 10, height: 20)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(item.title).font(.body.weight(mark == nil ? .medium : .semibold))
+                            .foregroundStyle(item.paused || item.group == .ended ? DS.ink2 : DS.ink)
+                            .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                        if !when.isEmpty { Text(when).font(.footnote).foregroundStyle(DS.ink2).fixedSize() }
+                    }
+                    if mark == .waiting && !lead.isEmpty {
+                        (Text(lead).foregroundStyle(DS.orangeInk).fontWeight(.semibold) + Text(reason).foregroundStyle(DS.ink2))
+                            .font(.subheadline).lineLimit(1)
+                    } else {
+                        Text(item.preview.rendered()).font(.subheadline).foregroundStyle(DS.ink2).lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            }
+            .padding(.horizontal, DS.Space.l).padding(.vertical, 10)
+            .frame(minHeight: DS.minHit)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(RowPressStyle())
+        .accessibilityElement(children: .combine)
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            if item.actions.canMarkRead { Button(action: onMarkRead) { Label(L10n.scheduleIosRead(), systemImage: "checkmark") }.tint(DS.blue) }
+            if item.actions.canMarkUnread { Button(action: onMarkUnread) { Text(L10n.scheduleIosUnread()) }.tint(DS.blue) }
         }
     }
 }
