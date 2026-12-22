@@ -712,7 +712,6 @@ private fun UsageChartsStack(
 
     val chartsA11y = uiText(vm.chartsA11YLabel)
     val maxLabel = if (barChart != null) uiText(barChart.yMaxText) else ""
-    val midLabel = if (barChart != null) uiText(barChart.yMidText) else ""
 
     val labelStrokePaint = remember(p.paper, density) {
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -832,16 +831,15 @@ private fun UsageChartsStack(
                             }
                         }
 
+                        // Only the top label is drawn on the bars: a second number sitting over the
+                        // bars at half height read as a second scale. The half-height line alone still
+                        // gives a sense of proportion.
                         val labelOffset = 4.dp.toPx()
-                        drawIntoCanvas { canvas ->
-                            val nc = canvas.nativeCanvas
-                            if (maxLabel.isNotEmpty()) {
+                        if (maxLabel.isNotEmpty()) {
+                            drawIntoCanvas { canvas ->
+                                val nc = canvas.nativeCanvas
                                 nc.drawText(maxLabel, w, topPx - labelOffset, labelStrokePaint)
                                 nc.drawText(maxLabel, w, topPx - labelOffset, labelFillPaint)
-                            }
-                            if (midLabel.isNotEmpty()) {
-                                nc.drawText(midLabel, w, midY - labelOffset, labelStrokePaint)
-                                nc.drawText(midLabel, w, midY - labelOffset, labelFillPaint)
                             }
                         }
                     }
