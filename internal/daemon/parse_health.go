@@ -96,27 +96,52 @@ func parseErrorCategory(err error) string {
 }
 
 // noteParseFailure serializes with event commits through mu; readMu is held.
-func (s *session) noteParseFailure(path string, start, end int64, raw []byte, parseErr error) error {
+// parseErr is nil for a line that parsed but held a block the parser could not
+// read; unread are the parser's labels for conversation content it could not
+// read (agent.UnreadSource). Only a line past the byte watermark counts, as
+// for any diagnostic: reading history again does not raise the CLI's
+// unread-content state anew.
+func (s *session) noteParseFailure(path string, start, end int64, raw []byte, parseErr error, unread []string) error {
+	counted, err := s.saveParseFailure(path, start, end, raw, parseErr, unread)
+	// Outside mu: naming the CLI version may run the CLI after an update.
+	if counted && len(unread) > 0 {
+		s.d.unread.note(s.ag, unreadLabel(unread[0]))
+	}
+	return err
+}
+
+// saveParseFailure reports whether the line is past the watermark, so that it
+// counts, and saved.
+func (s *session) saveParseFailure(path string, start, end int64, raw []byte, parseErr error, unread []string) (counted bool, err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	h := s.parseHealth
 	if h.Path == path && end <= h.End {
-		return nil
+		return false, nil
 	}
-	h.Path, h.Start, h.End, h.Type, h.Category = path, start, end, recordType(raw), parseErrorCategory(parseErr)
-	if errors.Is(parseErr, agent.ErrUnknownRecord) {
+	unknown := parseErr == nil || errors.Is(parseErr, agent.ErrUnknownRecord)
+	h.Path, h.Start, h.End, h.Type = path, start, end, recordType(raw)
+	if parseErr == nil {
+		h.Category = "unknown_block"
+		if len(unread) > 0 {
+			h.Type = unreadLabel(unread[0])
+		}
+	} else {
+		h.Category = parseErrorCategory(parseErr)
+	}
+	if unknown {
 		h.Unknown++
 	} else {
 		h.Failures++
 	}
 	if err := s.saveParseHealthLocked(h); err != nil {
-		return err
+		return false, err
 	}
-	if !errors.Is(parseErr, agent.ErrUnknownRecord) && (s.parseWarnAt.IsZero() || time.Since(s.parseWarnAt) >= time.Minute) {
+	if !unknown && (s.parseWarnAt.IsZero() || time.Since(s.parseWarnAt) >= time.Minute) {
 		slog.Warn("CLI parse failure", "session", s.meta.ID, "start", start, "end", end, "type", h.Type, "category", h.Category, "failures", h.Failures)
 		s.parseWarnAt = time.Now()
 	}
-	return nil
+	return true, nil
 }
 
 // resetParseWatermark preserves cumulative counts and the latest diagnostic,

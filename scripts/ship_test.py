@@ -29,6 +29,44 @@ class DeploymentMetadataTests(unittest.TestCase):
             web.source([dict(self.row(), Source='unknown')])
 
 
+class RetiredAccountCheckTests(unittest.TestCase):
+    """Runs deploy/check-retired.sh against a docker that answers for both servers."""
+
+    def check(self, running, upcoming, database=True, **env):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ('bin', 'data', 'next'):
+                (root / name).mkdir()
+            if database:
+                (root / 'data/remote-agent.db').write_text('')
+            docker = root / 'bin/docker'
+            docker.write_text('#!/bin/sh\n'
+                              'case "$1" in\n'
+                              f'run) {upcoming} ;;\n'
+                              f'compose) {running} ;;\n'
+                              'esac\n')
+            docker.chmod(0o755)
+            script = Path(__file__).parents[1] / 'deploy/check-retired.sh'
+            return subprocess.run(['sh', str(script)], cwd=root, text=True, capture_output=True,
+                                  env={**os.environ, 'PATH': f"{root / 'bin'}:{os.environ['PATH']}", 'RA_ALLOW_RETIRED': '', **env})
+
+    def test_refuses_only_a_server_that_drops_more_accounts(self):
+        cases = [
+            ('drops accounts', 'echo 0', 'echo 7', {}, False),
+            ('already dropped', 'echo 7', 'echo 7', {}, True),
+            ('accounts were deleted', 'echo 7', 'echo 1', {}, True),
+            ('running server predates the check', 'exit 2', 'echo 7', {}, True),
+            ('running server is down', 'exit 1', 'echo 0', {}, False),
+            ('next server cannot read the database', 'echo 0', 'exit 1', {}, False),
+            ('overridden', 'echo 0', 'echo 7', {'RA_ALLOW_RETIRED': '1'}, True),
+        ]
+        for name, running, upcoming, env, ok in cases:
+            with self.subTest(name):
+                result = self.check(running, upcoming, **env)
+                self.assertEqual(result.returncode == 0, ok, result.stderr)
+        self.assertEqual(self.check('exit 1', 'exit 1', database=False).returncode, 0)
+
+
 class WebOnlyShipTests(unittest.TestCase):
     def run_ship(self, peer='17', relay='17', prebuilt_core=False, presplit=False, missing_commit=False):
         with tempfile.TemporaryDirectory() as tmp:

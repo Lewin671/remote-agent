@@ -97,4 +97,17 @@ public interface AgentInfoOrBuilder extends
    * @return The defaultModeVaries.
    */
   boolean getDefaultModeVaries();
+
+  /**
+   * <pre>
+   * Conversation content of this CLI could not be read by this remote-agent
+   * build with this CLI version, so the chat may be incomplete (the terminal
+   * view shows everything). The daemon clears it when either version
+   * changes. Bookkeeping records the parser does not know do not set it.
+   * </pre>
+   *
+   * <code>bool unread_content = 7 [json_name = "unreadContent"];</code>
+   * @return The unreadContent.
+   */
+  boolean getUnreadContent();
 }

@@ -274,6 +274,7 @@ func (e *Engine) refreshWorld() {
 	w.RecoveryPending = e.security.RecoveryPending
 	w.RecoveryReadyMs = e.security.RecoveryReadyMs
 	w.RecoveryStatusStale = e.security.RecoveryStatusStale
+	w.LeaseEndMs = e.security.LeaseEndMs
 	w.World.SessionListFailed = !w.SessionListError.IsZero()
 	w.World.Prefs = e.prefs.Prefs
 	w.World.PrefsLoaded = e.prefs.Loaded

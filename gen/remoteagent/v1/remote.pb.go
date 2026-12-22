@@ -705,8 +705,13 @@ type AgentInfo struct {
 	// Project settings in the session's folder may give another default
 	// (Claude Code's .claude/settings.json and settings.local.json).
 	DefaultModeVaries bool `protobuf:"varint,6,opt,name=default_mode_varies,json=defaultModeVaries,proto3" json:"default_mode_varies,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Conversation content of this CLI could not be read by this remote-agent
+	// build with this CLI version, so the chat may be incomplete (the terminal
+	// view shows everything). The daemon clears it when either version
+	// changes. Bookkeeping records the parser does not know do not set it.
+	UnreadContent bool `protobuf:"varint,7,opt,name=unread_content,json=unreadContent,proto3" json:"unread_content,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AgentInfo) Reset() {
@@ -777,6 +782,13 @@ func (x *AgentInfo) GetDefaultModeSource() DefaultModeSource {
 func (x *AgentInfo) GetDefaultModeVaries() bool {
 	if x != nil {
 		return x.DefaultModeVaries
+	}
+	return false
+}
+
+func (x *AgentInfo) GetUnreadContent() bool {
+	if x != nil {
+		return x.UnreadContent
 	}
 	return false
 }
@@ -5099,14 +5111,15 @@ const file_remoteagent_v1_remote_proto_rawDesc = "" +
 	"\fresets_at_ms\x18\x03 \x01(\x03R\n" +
 	"resetsAtMs\x12%\n" +
 	"\x0ewindow_minutes\x18\x04 \x01(\x03R\rwindowMinutesB\x0f\n" +
-	"\r_used_percent\"\xb2\x02\n" +
+	"\r_used_percent\"\xd9\x02\n" +
 	"\tAgentInfo\x12+\n" +
 	"\x05agent\x18\x01 \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\tR\aversion\x12\x1a\n" +
 	"\bverified\x18\x03 \x01(\bR\bverified\x12?\n" +
 	"\fdefault_mode\x18\x04 \x01(\x0e2\x1c.remoteagent.v1.ApprovalModeR\vdefaultMode\x12Q\n" +
 	"\x13default_mode_source\x18\x05 \x01(\x0e2!.remoteagent.v1.DefaultModeSourceR\x11defaultModeSource\x12.\n" +
-	"\x13default_mode_varies\x18\x06 \x01(\bR\x11defaultModeVaries\"\xb0\x14\n" +
+	"\x13default_mode_varies\x18\x06 \x01(\bR\x11defaultModeVaries\x12%\n" +
+	"\x0eunread_content\x18\a \x01(\bR\runreadContent\"\xb0\x14\n" +
 	"\aCommand\x121\n" +
 	"\x04send\x18\x01 \x01(\v2\x1b.remoteagent.v1.SendRequestH\x00R\x04send\x12@\n" +
 	"\tinterrupt\x18\x02 \x01(\v2 .remoteagent.v1.InterruptRequestH\x00R\tinterrupt\x12S\n" +
