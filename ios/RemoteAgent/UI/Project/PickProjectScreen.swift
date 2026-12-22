@@ -11,7 +11,7 @@ struct CoreProjectPickList: View {
     let onNew: () -> Void
 
     var body: some View {
-        CoreProjectList(listing: listing, onSearch: onSearch, onNew: onNew) { pr in
+        CoreProjectList(listing: listing, onSearch: onSearch, onNew: onNew, sheet: true) { pr in
             CoreProjectRow(row: pr, action: { onPick(pr.key) }) { Arrow(DS.ink3, style: .body) }
         }
     }

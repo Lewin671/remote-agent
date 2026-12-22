@@ -13,6 +13,7 @@ struct CoreProjectRow<Trailing: View, Accessory: View>: View {
     private let trailing: Trailing
     private let accessory: Accessory
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.inSheetGroup) private var inGroup
 
     init(
         row: PBCoreProjectRowView,
@@ -75,7 +76,7 @@ struct CoreProjectRow<Trailing: View, Accessory: View>: View {
                 .padding(.top, -10)
             }
         }
-        .bottomLine(startInset: 34)
+        .bottomLine(inGroup ? .clear : DS.sep, startInset: 34)
     }
 }
 
@@ -98,15 +99,19 @@ struct CoreProjectList<First: View, Row: View>: View {
     private let onNew: () -> Void
     private let first: First
     private let row: (PBCoreProjectRowView) -> Row
+    /// In a bottom sheet: each run of rows is a white card of radius 18 with a hairline between rows.
+    private let sheet: Bool
     @State private var search = ""
 
     init(
         listing: PBCoreProjectListingView,
         onSearch: ((String) -> Void)? = nil,
         onNew: @escaping () -> Void,
+        sheet: Bool = false,
         @ViewBuilder first: () -> First,
         @ViewBuilder row: @escaping (PBCoreProjectRowView) -> Row
     ) {
+        self.sheet = sheet
         self.listing = listing
         self.onSearch = onSearch
         self.onNew = onNew
@@ -136,18 +141,39 @@ struct CoreProjectList<First: View, Row: View>: View {
                     }
                 }
         }
-        if query.isEmpty { first }
+        if query.isEmpty {
+            if sheet && First.self != EmptyView.self { SheetGroup { first } } else { first }
+        }
         if listing.titled && !pinned.isEmpty && !others.isEmpty {
             FieldLabel(L10n.projectsPinned())
         }
-        ForEach(pinned, id: \.key) { row($0) }
+        rows(pinned)
         if listing.titled && !pinned.isEmpty && !others.isEmpty {
             FieldLabel(L10n.projectsOthers())
         }
-        ForEach(others, id: \.key) { row($0) }
+        rows(others)
         if !emptyMatch.isEmpty {
             Hint(emptyMatch).padding(.bottom, 8)
         }
+        if sheet { SheetGroup { newButton } } else { newButton }
+    }
+
+    @ViewBuilder private func rows(_ list: [PBCoreProjectRowView]) -> some View {
+        if sheet {
+            if !list.isEmpty {
+                SheetGroup {
+                    ForEach(Array(list.enumerated()), id: \.element.key) { i, pr in
+                        if i > 0 { RowSeparator().padding(.leading, 34) }
+                        row(pr)
+                    }
+                }
+            }
+        } else {
+            ForEach(list, id: \.key) { row($0) }
+        }
+    }
+
+    private var newButton: some View {
         Button(action: onNew) {
             HStack(spacing: 12) {
                 SymbolImage("plus", size: 18, color: DS.blue, relativeTo: .subheadline).frame(width: 22)
@@ -164,9 +190,10 @@ extension CoreProjectList where First == EmptyView {
         listing: PBCoreProjectListingView,
         onSearch: ((String) -> Void)? = nil,
         onNew: @escaping () -> Void,
+        sheet: Bool = false,
         @ViewBuilder row: @escaping (PBCoreProjectRowView) -> Row
     ) {
-        self.init(listing: listing, onSearch: onSearch, onNew: onNew, first: { EmptyView() }, row: row)
+        self.init(listing: listing, onSearch: onSearch, onNew: onNew, sheet: sheet, first: { EmptyView() }, row: row)
     }
 }
 

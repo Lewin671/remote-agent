@@ -441,7 +441,8 @@ private struct HomeScopeSheet: View {
             CoreProjectList(
                 listing: home.sidebarProjects,
                 onSearch: { q in context.dispatch { $0.navigation.projectSetSearch.query = q } },
-                onNew: { browsing = true }
+                onNew: { browsing = true },
+                sheet: true
             ) {
                 if let all = home.scopeMenu.first(where: { $0.allProjects }) {
                     Button {
@@ -460,7 +461,6 @@ private struct HomeScopeSheet: View {
                         .frame(minHeight: 52)
                     }
                     .buttonStyle(RowHighlight())
-                    .overlay(alignment: .bottom) { RowSeparator().padding(.leading, 40) }
                     .accessibilityAddTraits(all.checked ? .isSelected : [])
                 }
             } row: { pr in
