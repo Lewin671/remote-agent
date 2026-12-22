@@ -239,7 +239,7 @@ struct SessionModelSheet: View {
                     checked: m.selected,
                     enabled: enabled,
                     small: note.isEmpty ? nil : note,
-                    last: i == shown.count - 1 && !hasMore
+                    last: i == shown.count - 1
                 ) {
                     if !m.selected {
                         setModel(m.slug, "")

@@ -146,7 +146,7 @@ struct MachineStorageContent: View {
                 )
 
                 HStack(spacing: 14) {
-                    StorageLegendDot(color: DS.ink, label: L10n.settingsStorageLegendUploaded())
+                    StorageLegendDot(color: DS.data, label: L10n.settingsStorageLegendUploaded())
                     StorageLegendDot(color: DS.ink3, label: L10n.settingsStorageLegendPreview())
                     if s.showEmergencyReserve {
                         StorageLegendDot(color: DS.faint, label: L10n.settingsStorageLegendReserve())
