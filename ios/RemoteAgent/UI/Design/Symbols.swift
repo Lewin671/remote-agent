@@ -62,7 +62,9 @@ struct Mark: View {
         if name == Self.progress {
             Spinner(color: color ?? DS.ink2).frame(width: size, height: size).accessibilityHidden(true)
         } else {
-            SymbolImage(name, size: size / 0.8, color: color).frame(width: size, height: size)
+            // Drawn at its capped size: SymbolImage would scale it again.
+            Image(systemName: name).font(.system(size: size * 0.8, weight: .medium)).ink(color)
+                .frame(width: size, height: size).accessibilityHidden(true)
         }
     }
 }
