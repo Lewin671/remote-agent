@@ -218,6 +218,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .fab:disabled { opacity: .35; box-shadow: none; }
 /* While a card waits for you on this page its button is the one solid button; this one steps back. */
 .page:has(.tc:not(.line)) .fab { background: var(--glass); color: var(--ink); box-shadow: var(--glass-shadow); border: .5px solid var(--glass-line); -webkit-backdrop-filter: saturate(180%) blur(22px); backdrop-filter: saturate(180%) blur(22px); }
+.page:has(.tc:not(.line)) .fab:disabled { opacity: 1; color: var(--ink3); }
 
 /* A first-level page's title, as 设置: 34, no second line. */
 .large { display: flex; align-items: center; gap: 8px; padding: 6px 24px 2px; }
