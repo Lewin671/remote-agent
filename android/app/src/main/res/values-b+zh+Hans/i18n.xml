@@ -1829,7 +1829,6 @@
     <string name="settings_storage_page_footer" formatted="false">"附件保存在这台电脑上；清理只释放可回收原图与预览缓存，进行中会话引用的文件保留。"</string>
     <string name="settings_storage_section_details" formatted="false">"明细与上限"</string>
     <string name="settings_storage_summary_pair">"%2$s / %1$s"</string>
-    <string name="settings_storage_summary_reserve">"%2$s / %1$s · 预留启用"</string>
     <string name="settings_storage_used_headline">"已占用 %1$s"</string>
     <string name="settings_subscription_error">"订阅失败：%1$s"</string>
     <string name="settings_the_account_keys_in_this_browser_will_be_deleted" formatted="false">"会先删除这个浏览器里的账户密钥，再用配对码加入。"</string>

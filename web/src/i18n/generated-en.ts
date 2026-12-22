@@ -1991,7 +1991,6 @@ export const messages = {
   "settings.storage_page_footer": "Attachments stay on this computer; clearing frees reclaimable originals and preview cache while keeping files used by live sessions.",
   "settings.storage_section_details": "Breakdown & limit",
   "settings.storage_summary_pair": "{used} / {limit}",
-  "settings.storage_summary_reserve": "{used} / {limit} · Reserve on",
   "settings.storage_used_headline": "Used {used}",
   "settings.subscription_error": "Subscription failed: {reason}",
   "settings.the_account_keys_in_this_browser_will_be_deleted": "The account keys in this browser will be deleted before joining with a pairing code.",

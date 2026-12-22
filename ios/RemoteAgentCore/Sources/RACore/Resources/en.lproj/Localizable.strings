@@ -1557,7 +1557,6 @@
 "settings_storage_page_footer" = "Attachments stay on this computer; clearing frees reclaimable originals and preview cache while keeping files used by live sessions.";
 "settings_storage_section_details" = "Breakdown & limit";
 "settings_storage_summary_pair" = "%2$@ / %1$@";
-"settings_storage_summary_reserve" = "%2$@ / %1$@ · Reserve on";
 "settings_storage_used_headline" = "Used %1$@";
 "settings_subscription_error" = "Subscription failed: %1$@";
 "settings_the_account_keys_in_this_browser_will_be_deleted" = "The account keys in this browser will be deleted before joining with a pairing code.";

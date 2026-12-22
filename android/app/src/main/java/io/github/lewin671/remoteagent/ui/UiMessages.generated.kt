@@ -95,7 +95,7 @@ private val plainUiMessages: HashMap<String, Int> by lazy {
 }
 
 private val formattedUiMessages: HashMap<String, UiMessageSpec> by lazy {
-    HashMap<String, UiMessageSpec>(667).apply {
+    HashMap<String, UiMessageSpec>(666).apply {
         registerFormattedUiMessages0(this)
         registerFormattedUiMessages1(this)
         registerFormattedUiMessages2(this)
@@ -2142,7 +2142,6 @@ private fun registerFormattedUiMessages2(m: HashMap<String, UiMessageSpec>) {
     m["settings.security_summary_non_authority"] = UiMessageSpec(R.string.settings_security_summary_non_authority, arrayOf("name"))
     m["settings.storage_limit_headline"] = UiMessageSpec(R.string.settings_storage_limit_headline, arrayOf("limit"))
     m["settings.storage_summary_pair"] = UiMessageSpec(R.string.settings_storage_summary_pair, arrayOf("limit", "used"))
-    m["settings.storage_summary_reserve"] = UiMessageSpec(R.string.settings_storage_summary_reserve, arrayOf("limit", "used"))
     m["settings.storage_used_headline"] = UiMessageSpec(R.string.settings_storage_used_headline, arrayOf("used"))
     m["settings.subscription_error"] = UiMessageSpec(R.string.settings_subscription_error, arrayOf("reason"))
     m["settings.uploading"] = UiMessageSpec(R.string.settings_uploading, arrayOf("value"))
@@ -2201,10 +2200,10 @@ private fun registerFormattedUiMessages2(m: HashMap<String, UiMessageSpec>) {
     m["transport.diag_pair_ok"] = UiMessageSpec(R.string.transport_diag_pair_ok, arrayOf("count"))
     m["transport.diag_pair_traffic"] = UiMessageSpec(R.string.transport_diag_pair_traffic, arrayOf("got", "sent"))
     m["transport.diag_pair_wait"] = UiMessageSpec(R.string.transport_diag_pair_wait, arrayOf("count"))
+    m["transport.diag_probe_last_echo"] = UiMessageSpec(R.string.transport_diag_probe_last_echo, arrayOf("seconds"))
 }
 
 private fun registerFormattedUiMessages3(m: HashMap<String, UiMessageSpec>) {
-    m["transport.diag_probe_last_echo"] = UiMessageSpec(R.string.transport_diag_probe_last_echo, arrayOf("seconds"))
     m["transport.diag_probe_late"] = UiMessageSpec(R.string.transport_diag_probe_late, arrayOf("count"))
     m["transport.diag_probe_late_max"] = UiMessageSpec(R.string.transport_diag_probe_late_max, arrayOf("count", "max"))
     m["transport.diag_probe_lost"] = UiMessageSpec(R.string.transport_diag_probe_lost, arrayOf("count"))

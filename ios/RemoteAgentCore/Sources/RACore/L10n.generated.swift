@@ -1695,7 +1695,6 @@ public enum L10n {
     public static func settingsStoragePageFooter(locale: String = MessageLocale.current) -> String { f("settings_storage_page_footer", locale) }
     public static func settingsStorageSectionDetails(locale: String = MessageLocale.current) -> String { f("settings_storage_section_details", locale) }
     public static func settingsStorageSummaryPair(limit: String, used: String, locale: String = MessageLocale.current) -> String { f("settings_storage_summary_pair", locale, [limit, used]) }
-    public static func settingsStorageSummaryReserve(limit: String, used: String, locale: String = MessageLocale.current) -> String { f("settings_storage_summary_reserve", locale, [limit, used]) }
     public static func settingsStorageUsedHeadline(used: String, locale: String = MessageLocale.current) -> String { f("settings_storage_used_headline", locale, [used]) }
     public static func settingsSubscriptionError(reason: String, locale: String = MessageLocale.current) -> String { f("settings_subscription_error", locale, [reason]) }
     public static func settingsTheAccountKeysInThisBrowserWillBeDeleted(locale: String = MessageLocale.current) -> String { f("settings_the_account_keys_in_this_browser_will_be_deleted", locale) }
@@ -3804,7 +3803,6 @@ public enum L10nMessage {
     public static func settingsStoragePageFooter() -> LocalizedMessage { .init(key: "settings_storage_page_footer") }
     public static func settingsStorageSectionDetails() -> LocalizedMessage { .init(key: "settings_storage_section_details") }
     public static func settingsStorageSummaryPair(limit: String, used: String) -> LocalizedMessage { .init(key: "settings_storage_summary_pair", arguments: [.string(limit), .string(used)]) }
-    public static func settingsStorageSummaryReserve(limit: String, used: String) -> LocalizedMessage { .init(key: "settings_storage_summary_reserve", arguments: [.string(limit), .string(used)]) }
     public static func settingsStorageUsedHeadline(used: String) -> LocalizedMessage { .init(key: "settings_storage_used_headline", arguments: [.string(used)]) }
     public static func settingsSubscriptionError(reason: String) -> LocalizedMessage { .init(key: "settings_subscription_error", arguments: [.string(reason)]) }
     public static func settingsTheAccountKeysInThisBrowserWillBeDeleted() -> LocalizedMessage { .init(key: "settings_the_account_keys_in_this_browser_will_be_deleted") }
@@ -5282,7 +5280,6 @@ settings.save_error=s:reason
 settings.security_summary_non_authority=s:name
 settings.storage_limit_headline=s:limit
 settings.storage_summary_pair=s:limit,s:used
-settings.storage_summary_reserve=s:limit,s:used
 settings.storage_used_headline=s:used
 settings.subscription_error=s:reason
 settings.uploading=s:value

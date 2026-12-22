@@ -4735,31 +4735,6 @@
     }
   },
   {
-    "key": "settings.storage_summary_reserve",
-    "zh-CN": "{used} / {limit} · 预留启用",
-    "en": "{used} / {limit} · Reserve on",
-    "notes": "触发应急预留时电脑页「附件存储」行尾橙色告警摘要。",
-    "params": {
-      "used": {
-        "type": "string",
-        "example": "498 MB"
-      },
-      "limit": {
-        "type": "string",
-        "example": "512 MB"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "settings.storage_legend_uploaded",
     "zh-CN": "上传附件",
     "en": "Uploaded",

@@ -521,7 +521,7 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
       }),
       attachmentStorage: create(AttachmentStorageViewSchema, {
         loaded: true,
-        summaryText: create(TextSchema, { literal: "480 MB / 512 MB · 预留启用" }),
+        summaryText: create(TextSchema, { literal: "480 MB / 512 MB" }),
         summaryWarn: true,
         limitLabel: create(TextSchema, { literal: "512 MB" }),
         quotaChoices: [
