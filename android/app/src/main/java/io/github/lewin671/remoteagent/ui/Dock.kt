@@ -432,8 +432,8 @@ internal fun QuestionBody(
                     if (o.recommended) Text(
                         copy(UiMessages.dockRecommended()),
                         style = T.s12b,
-                        color = pal.badgeFg,
-                        modifier = Modifier.clip(Radii.Pill).background(pal.badge).padding(horizontal = 8.dp, vertical = 2.dp),
+                        color = if (onPrimary) ink2 else CardInk.text2,
+                        modifier = Modifier.clip(Radii.Pill).background(if (onPrimary) CardInk.onPrimary.copy(alpha = .16f) else pal.fill2).padding(horizontal = 8.dp, vertical = 2.dp),
                     )
                 }
             }
