@@ -365,6 +365,8 @@ export interface MessageArgs {
   "home.ios_badge_tasks": { count: number };
   "home.ios_choose_task": { [name: string]: never };
   "home.ios_new_results": { [name: string]: never };
+  "home.lease_ended": { name: string };
+  "home.lease_ending": { name: string; time: string };
   "home.list_failed": { reason: string };
   "home.list_failed_retry": { reason: string };
   "home.live": { [name: string]: never };
@@ -2358,6 +2360,8 @@ export const defaultMessages = {
   },
   "home.ios_choose_task": "选一个任务查看结果",
   "home.ios_new_results": "有新结果",
+  "home.lease_ended": "远程控制有效期已过，电脑暂停接收操作和更新内容。打开一次管理端（{name}）就会恢复。",
+  "home.lease_ending": "远程控制有效期到 {time}。打开一次管理端（{name}）就会自动续期。",
   "home.list_failed": "没能读取会话列表：{reason}",
   "home.list_failed_retry": "没能读取会话列表：{reason} · 点这里重试",
   "home.live": "进行中",

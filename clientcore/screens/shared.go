@@ -403,6 +403,7 @@ func projectSubtitleText(p *lists.ProjectSummary, cal lists.Calendar, includeAct
 
 const (
 	bannerClockSkew, bannerRecovery, bannerListError, bannerPrefsSyncing = "clock_skew", "recovery", "list_error", "prefs_syncing"
+	bannerLease                                                          = "lease"
 	bannerPrefsLoadFailed, bannerBlocked, bannerSaveError, bannerChanged = "prefs_load_failed", "blocked", "save_error", "changed_elsewhere"
 )
 
@@ -418,6 +419,30 @@ func recoveryBannerNotice(isManager, pending, stale bool, readyMs int64) *corev1
 		return text.Msg(text.KeySecuritySecurityStateMayBeOutOfDateConnectAnd)
 	}
 	return nil
+}
+
+// leaseWarnMs is how long before remote control ends the home screen says so.
+// The managing client renews whenever it is opened, so a lease this close to
+// its end means that client has not been opened for about two days.
+const leaseWarnMs = 24 * 60 * 60 * 1000
+
+// leaseBannerNotice tells the other clients that remote control is about to
+// end, or has ended, and which client renews it. The managing client renews by
+// itself while it is open and gets no notice.
+func leaseBannerNotice(st *State) *corev1.Text {
+	left := st.LeaseEndMs - st.Cal.NowMs
+	manager := ManagerNameText(st.State)
+	if st.World.IsManager || st.Removed || st.LeaseEndMs <= 0 || st.Cal.NowMs <= 0 || left >= leaseWarnMs {
+		return nil
+	}
+	name := text.ArgText("name", text.Msg(text.KeySecurityClient))
+	if hasReason(manager, st.World.ManagerName) {
+		name = reasonArg("name", manager, st.World.ManagerName)
+	}
+	if left <= 0 {
+		return text.Msg(text.KeyHomeLeaseEnded, name)
+	}
+	return text.Msg(text.KeyHomeLeaseEnding, name, text.ArgText("time", text.Time(st.LeaseEndMs, corev1.TimestampStyle_TIMESTAMP_STYLE_DATE_TIME)))
 }
 
 func bannerView(kind string, warn, errTone, syncing bool, msg, actionLabel *corev1.Text, action corev1.BannerAction) *corev1.BannerView {

@@ -187,6 +187,26 @@ func TestDirectInstallAndLeaseGates(t *testing.T) {
 	if s.directCurrent(self, peer, hash) {
 		t.Fatal("installed head did not invalidate old direct binding")
 	}
+	// What publishing reports, before and after synchronization blocks the session.
+	pauseReason := func() string {
+		_, err := s.sealMessage(&pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_MACHINE_META, MachineId: c.acct.DeviceID, Sender: c.acct.DeviceID}, devicesec.MachineMeta, nil, &pb.MachineMeta{})
+		if err == nil {
+			t.Fatal("sealed without a current lease")
+		}
+		return s.publicationPauseReason(err)
+	}
+	wantPause := func(want string) {
+		t.Helper()
+		if got := pauseReason(); got != want {
+			t.Fatalf("pause reason %q, want %q", got, want)
+		}
+		s.setAuthorized(false)
+		defer s.setAuthorized(true)
+		if got := pauseReason(); got != want {
+			t.Fatalf("pause reason once blocked %q, want %q", got, want)
+		}
+	}
+	wantPause("lease_missing")
 	lease, err := deviceauth.BuildLeasePQ(next, keys.phone, keys.phoneMLDSASeed, now)
 	if err != nil {
 		t.Fatal(err)
@@ -200,6 +220,7 @@ func TestDirectInstallAndLeaseGates(t *testing.T) {
 	if s.directCurrent(self, peer, newHash) {
 		t.Fatal("lease expiration extended by clock skew")
 	}
+	wantPause("lease_expired")
 }
 
 func TestDirectCurrentSurvivesConcurrentRenewalAndRejectsInvalidation(t *testing.T) {

@@ -1363,5 +1363,51 @@
       "zh-CN": "source",
       "en": "draft"
     }
+  },
+  {
+    "key": "home.lease_ending",
+    "zh-CN": "远程控制有效期到 {time}。打开一次管理端（{name}）就会自动续期。",
+    "en": "Remote control ends {time}. Open the managing client ({name}) once to renew it.",
+    "notes": "首页横幅，显示在非管理端的客户端上：远程控制还剩不到一天。name 为管理端名称，time 为到期的日期和时间。",
+    "params": {
+      "name": {
+        "type": "string",
+        "example": "Example Phone"
+      },
+      "time": {
+        "type": "string",
+        "example": "Example"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "home.lease_ended",
+    "zh-CN": "远程控制有效期已过，电脑暂停接收操作和更新内容。打开一次管理端（{name}）就会恢复。",
+    "en": "Remote control has ended, so your computers no longer accept actions or send updates. Open the managing client ({name}) once to resume.",
+    "notes": "首页横幅，显示在非管理端的客户端上：远程控制已过期。name 为管理端名称。",
+    "params": {
+      "name": {
+        "type": "string",
+        "example": "Example Phone"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
   }
 ]

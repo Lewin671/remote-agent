@@ -630,6 +630,31 @@ func securitySyncErrorClass(err error) string {
 	return "other"
 }
 
+// publicationPauseReason names why publishing stopped. Nothing can be sealed
+// without a current lease, which only the managing client issues. Synchronization
+// blocks the session when the lease is not valid, and sealing then fails as
+// untrusted, so the lease is checked again for that error too.
+func (s *securitySession) publicationPauseReason(err error) string {
+	if !errors.Is(err, devicesec.ErrUntrusted) && !errors.Is(err, devicesec.ErrStale) {
+		return securitySyncErrorClass(err)
+	}
+	if s.endpoint.Removed() {
+		return "removed"
+	}
+	lease := s.endpoint.CheckLease(s.now())
+	switch {
+	case errors.Is(lease, devicesec.ErrStale) && s.endpoint.LeaseExpiration() == 0:
+		return "lease_missing"
+	case errors.Is(lease, devicesec.ErrStale):
+		return "lease_expired"
+	case lease != nil:
+		return securitySyncErrorClass(lease)
+	case s.blocked.Load():
+		return "not_authorized"
+	}
+	return securitySyncErrorClass(err)
+}
+
 // The periodic loop remains independent of WS readiness. Its caller budget
 // does not own the shared pull: that round has its own recovery deadline.
 func (s *securitySession) syncLoop(ctx context.Context, interval time.Duration, initialDone chan<- struct{}) error {

@@ -325,6 +325,8 @@
 "home_ios_choose_task" = "选一个任务查看结果";
 "home_ios_new_results" = "有新结果";
 "home_ios_open_session" = "打开会话";
+"home_lease_ended" = "远程控制有效期已过，电脑暂停接收操作和更新内容。打开一次管理端（%1$@）就会恢复。";
+"home_lease_ending" = "远程控制有效期到 %2$@。打开一次管理端（%1$@）就会自动续期。";
 "home_list_failed" = "没能读取会话列表：%1$@";
 "home_list_failed_retry" = "没能读取会话列表：%1$@ · 点这里重试";
 "home_live" = "进行中";

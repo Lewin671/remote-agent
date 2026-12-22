@@ -387,6 +387,8 @@ public enum L10n {
     public static func homeIosChooseTask(locale: String = MessageLocale.current) -> String { f("home_ios_choose_task", locale) }
     public static func homeIosNewResults(locale: String = MessageLocale.current) -> String { f("home_ios_new_results", locale) }
     public static func homeIosOpenSession(locale: String = MessageLocale.current) -> String { f("home_ios_open_session", locale) }
+    public static func homeLeaseEnded(name: String, locale: String = MessageLocale.current) -> String { f("home_lease_ended", locale, [name]) }
+    public static func homeLeaseEnding(name: String, time: String, locale: String = MessageLocale.current) -> String { f("home_lease_ending", locale, [name, time]) }
     public static func homeListFailed(reason: String, locale: String = MessageLocale.current) -> String { f("home_list_failed", locale, [reason]) }
     public static func homeListFailedRetry(reason: String, locale: String = MessageLocale.current) -> String { f("home_list_failed_retry", locale, [reason]) }
     public static func homeLive(locale: String = MessageLocale.current) -> String { f("home_live", locale) }
@@ -2495,6 +2497,8 @@ public enum L10nMessage {
     public static func homeIosChooseTask() -> LocalizedMessage { .init(key: "home_ios_choose_task") }
     public static func homeIosNewResults() -> LocalizedMessage { .init(key: "home_ios_new_results") }
     public static func homeIosOpenSession() -> LocalizedMessage { .init(key: "home_ios_open_session") }
+    public static func homeLeaseEnded(name: String) -> LocalizedMessage { .init(key: "home_lease_ended", arguments: [.string(name)]) }
+    public static func homeLeaseEnding(name: String, time: String) -> LocalizedMessage { .init(key: "home_lease_ending", arguments: [.string(name), .string(time)]) }
     public static func homeListFailed(reason: String) -> LocalizedMessage { .init(key: "home_list_failed", arguments: [.string(reason)]) }
     public static func homeListFailedRetry(reason: String) -> LocalizedMessage { .init(key: "home_list_failed_retry", arguments: [.string(reason)]) }
     public static func homeLive() -> LocalizedMessage { .init(key: "home_live") }
@@ -4963,6 +4967,8 @@ home.idle_count=i:count
 home.ios_approval_remaining=i:count
 home.ios_badge_sessions=i:count
 home.ios_badge_tasks=i:count
+home.lease_ended=s:name
+home.lease_ending=s:name,s:time
 home.list_failed=s:reason
 home.list_failed_retry=s:reason
 home.matches=i:count,s:query

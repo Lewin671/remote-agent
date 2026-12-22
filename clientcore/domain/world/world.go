@@ -25,9 +25,11 @@ type State struct {
 	RecoveryPending     bool
 	RecoveryReadyMs     int64
 	RecoveryStatusStale bool
-	DisconnectedAtMs    int64
-	LivePushConnected   bool
-	PrefsBroken         bool
+	// LeaseEndMs is when remote control ends unless the managing client renews it; 0 when unknown.
+	LeaseEndMs        int64
+	DisconnectedAtMs  int64
+	LivePushConnected bool
+	PrefsBroken       bool
 
 	ProjectChangedElsewhere bool
 	PrefsGlobalError        Reason

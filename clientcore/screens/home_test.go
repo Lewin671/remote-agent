@@ -631,6 +631,43 @@ func TestBuildHomeNoMachinesCanAddDevice(t *testing.T) {
 	}
 }
 
+func TestBuildHomeLeaseBanner(t *testing.T) {
+	const now, hour = int64(1_800_000_000_000), int64(60 * 60 * 1000)
+	for _, tc := range []struct {
+		name    string
+		isMgr   bool
+		leaseMs int64
+		mgrName string
+		wantKey string
+	}{
+		{"unknown", false, 0, "Example Phone", ""},
+		{"plenty_left", false, now + 24*hour, "Example Phone", ""},
+		{"under_a_day", false, now + 24*hour - 1, "Example Phone", text.KeyHomeLeaseEnding},
+		{"unnamed_manager", false, now + hour, "", text.KeyHomeLeaseEnding},
+		{"ended", false, now, "Example Phone", text.KeyHomeLeaseEnded},
+		{"managing_client_renews_itself", true, now + hour, "", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			st := NewState(nil)
+			st.World.Connection = lists.ConnConnected
+			st.World.IsManager, st.World.ManagerName = tc.isMgr, tc.mgrName
+			st.LeaseEndMs, st.Cal.NowMs = tc.leaseMs, now
+			var got *corev1.BannerView
+			for _, b := range BuildHome(st, 0).GetBanners() {
+				if b.GetKind() == bannerLease {
+					got = b
+				}
+			}
+			if got.GetText().GetKey() != tc.wantKey {
+				t.Fatalf("banner = %+v, want key %q", got, tc.wantKey)
+			}
+			if tc.wantKey != "" && (!got.GetWarnTone() || !got.GetShowInSidebar() || len(got.GetText().GetArgs()) == 0) {
+				t.Fatalf("banner = %+v, want a named warning also shown in the sidebar", got)
+			}
+		})
+	}
+}
+
 func TestBuildHomeFoldAndTopAttentionDedup(t *testing.T) {
 	makeState := func(query, selectedID string) *State {
 		st := NewState(nil)

@@ -343,6 +343,8 @@ object UiMessages {
     fun homeIdleCount(count: Int): UiMessage = UiMessage("home.idle_count", mapOf("count" to count))
     fun homeIosApprovalRemaining(count: Int): UiMessage = UiMessage("home.ios_approval_remaining", mapOf("count" to count))
     fun homeIosOpenSession(): UiMessage = UiMessage("home.ios_open_session")
+    fun homeLeaseEnded(name: String): UiMessage = UiMessage("home.lease_ended", mapOf("name" to name))
+    fun homeLeaseEnding(name: String, time: String): UiMessage = UiMessage("home.lease_ending", mapOf("name" to name, "time" to time))
     fun homeListFailed(reason: String): UiMessage = UiMessage("home.list_failed", mapOf("reason" to reason))
     fun homeListFailedRetry(reason: String): UiMessage = UiMessage("home.list_failed_retry", mapOf("reason" to reason))
     fun homeLive(): UiMessage = UiMessage("home.live")

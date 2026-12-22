@@ -325,6 +325,8 @@
 "home_ios_choose_task" = "Choose a task to see its results";
 "home_ios_new_results" = "New results";
 "home_ios_open_session" = "Open session";
+"home_lease_ended" = "Remote control has ended, so your computers no longer accept actions or send updates. Open the managing client (%1$@) once to resume.";
+"home_lease_ending" = "Remote control ends %2$@. Open the managing client (%1$@) once to renew it.";
 "home_list_failed" = "Could not load sessions: %1$@";
 "home_list_failed_retry" = "Could not read the session list: %1$@ · Tap to retry";
 "home_live" = "In progress";

@@ -185,7 +185,8 @@ func (c *conn) publishLoop(ctx context.Context) {
 		}
 		if !errors.Is(err, errPublicationRefresh) {
 			if publishWarn.allow(timing.now()) {
-				slog.Warn("relay: publication paused; retrying", "code", connect.CodeOf(err).String())
+				slog.Warn("relay: publication paused; retrying",
+					"code", connect.CodeOf(err).String(), "reason", c.security.publicationPauseReason(err))
 			}
 			timing.wait(ctx, backoff.failure())
 		}
