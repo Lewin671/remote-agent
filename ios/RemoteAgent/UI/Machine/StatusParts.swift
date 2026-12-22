@@ -225,7 +225,7 @@ struct MachineRingsCard: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .background(DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous))
+        .background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous)) }
         .opacity(online ? 1 : 0.55)
         .ringsCardAction(enabled: online, action: onOpen)
         .padding(.init(top: 0, leading: 16, bottom: 12, trailing: 16))

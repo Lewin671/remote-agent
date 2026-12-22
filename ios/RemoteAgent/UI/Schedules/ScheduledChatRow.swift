@@ -110,7 +110,7 @@ struct ScheduleResultCard: View {
                 }
             }
         }
-        .padding(16).background(DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.group))
+        .padding(16).background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.group)) }
         .padding(.horizontal, 16).padding(.top, 16)
     }
 }
