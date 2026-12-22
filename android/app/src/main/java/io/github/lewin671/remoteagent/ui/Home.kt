@@ -397,7 +397,7 @@ internal fun EmptyHomeView(
 }
 
 @Composable
-private fun ScopeCapsule(scopeKey: String, title: String, modifier: Modifier = Modifier, onOpen: () -> Unit) {
+internal fun ScopeCapsule(scopeKey: String, title: String, modifier: Modifier = Modifier, onOpen: () -> Unit) {
     val p = pal
     GlassCapsule(onOpen, modifier.testTag("scope-title"), onClickLabel = uiText(UiMessages.homeAndroidChangeScope())) {
         ProjectAvatar(title, 28, all = scopeKey.isEmpty())
@@ -411,7 +411,7 @@ private fun ScopeCapsule(scopeKey: String, title: String, modifier: Modifier = M
 private const val HOME_SCOPE_PICKER_KEY = "home-scope"
 
 @Composable
-private fun ScopeSheet(vm: HomeViewModel, onPick: (String) -> Unit, onClose: () -> Unit) {
+internal fun ScopeSheet(vm: HomeViewModel, onPick: (String) -> Unit, onClose: () -> Unit) {
     val p = pal
     val nav = LocalNav.current
     val remote = LocalRemote.current
