@@ -4,7 +4,7 @@
 
 没有特别标注的条目都是实测结果，推断或没测过的会在句中标「推测」「未验证」。升级 Claude Code 后，涉及的条目要重新验证。
 
-最近一次验证：Claude Code **2.1.300**，macOS，tmux 3.7c，2026-10-17；在此之前是 2.1.287（2026-10-03）和 2.1.284（2026-09-29）。实测在独立的 tmux socket 里进行，会话用 `--settings <文件>` 注入 hook，2026-10-17 起用**模型目录里的具体 ID**（如 `claude-haiku-5-5`、`claude-sonnet-5-5`）；此前用别名 `--model haiku`（部分条目用 sonnet，已注明）。本机 `~/.claude/settings.json` 的 `permissions.defaultMode` 是 `bypassPermissions`、`skipDangerousModePermissionPrompt` 为 true、`language` 为中文，下文凡是受它们影响的地方会注明。`permissions.defaultMode` 是 bypass 时，`FullAccess` 为真（第 5 节），启动时用 `--permission-mode default` 仍会进入 manual。
+最近一次验证：Claude Code **2.1.354**，macOS，tmux 3.7c，2026-12-22，只核对了屏幕、提问、计划、切换模型和模式（第 4、5、7、8、9 节），并在 2.1.300 和 2.1.322 上对照；上一次完整验证是 2.1.300（2026-10-17），更早是 2.1.287（2026-10-03）和 2.1.284（2026-09-29）。实测在独立的 tmux socket 里进行，会话用 `--settings <文件>` 注入 hook，2026-10-17 起用**模型目录里的具体 ID**（如 `claude-haiku-5-5`、`claude-sonnet-5-5`）；此前用别名 `--model haiku`（部分条目用 sonnet，已注明）。本机 `~/.claude/settings.json` 的 `permissions.defaultMode` 是 `bypassPermissions`、`skipDangerousModePermissionPrompt` 为 true、`language` 为中文，下文凡是受它们影响的地方会注明。`permissions.defaultMode` 是 bypass 时，`FullAccess` 为真（第 5 节），启动时用 `--permission-mode default` 仍会进入 manual。
 
 标注了版本的条目以该版本为准；升级后重新验证过的会在版本号里带上新版本。
 
@@ -97,13 +97,17 @@
 | 输入框里有草稿 | `❯` + U+00A0 后跟普通颜色的字，光标（反色空格）在末尾 |
 | 多行草稿 | 两条横线之间有多行，第二行起以两个空格缩进 |
 | 运行中且有排队消息 | 占位提示 `Press up to edit queued messages`：第一个字符反色（光标），其余淡色（`\e[0;2m`） |
-| 运行中 | 输入框的 `❯` 变成灰色（`\e[38;5;246m`），横线上方有一行转圈的状态，如 `· Fermenting… (8s · ↓ 118 tokens)` |
+| 运行中 | 输入框的 `❯` 变成灰色（`\e[38;5;246m`，**2.1.354 起是 248**），横线上方有一行转圈的状态，如 `· Fermenting… (8s · ↓ 118 tokens)` |
 | 之前的用户消息 | `❯ ` 带背景色（`\e[48;5;237m`），不紧挨横线 |
 | 列表里选中的行（权限框、提问、计划、菜单） | ` ❯ 1. Yes`：前面有空格，`❯` 是颜色 153，**不反色** |
 | 输入框下方 | 先是 statusLine（本机是自定义脚本，内容因人而异），最后是模式行，如 `⏸ manual mode on · ← for agents` |
 
 - 模式行下面偶尔会多一行提示（如 `tmux focus-events off · add 'set -g focus-events on'…`），模式行不一定是最后一行
 - 弹窗出现时输入框整个消失，横线变成弹窗的上边框
+- **2.1.354 起，运行中转圈那行和输入框之间可能多一行 `⎿  Tip: …`**，所以转圈行不一定紧挨横线；这时模式行末尾有 `· esc to interrupt`
+- **2.1.354 起，输入框里有草稿时弹窗不再盖住它**：提问、计划、权限框显示在输入框上方，按键仍进输入框，弹窗的选项没有光标，底部换成 `Send or clear your message to answer · ctrl+s to stash`。按 Ctrl+S 收起草稿（右下角 `draft stashed`），约半秒后先显示 `You can answer in a moment`，再过约半秒输入框消失、弹窗出现光标，这时才接受按键，之前按的数字会丢。收起的草稿在下一次提交消息或斜杠命令后自动回到输入框；空输入框里再按 Ctrl+S 也会取回。**只能存一份**，再收起一份会覆盖前一份。2.1.300 和 2.1.322 的程序里没有这几句文字
+- **2.1.354 起，弹窗比窗口高时从顶部截掉**，在按键提示上面留一行 `↑ 4 more lines`（可能接 `· +2 more options`），标题、题干、`Would you like to proceed?` 都可能看不到；按键提示也按宽度删减，30 列时只剩 `esc to cancel`。`/model` 菜单的标题会被截掉，但没有这一行
+- 2.1.354 的按键提示改成小写（`enter to select`、`esc to cancel`），多个菜单共用，`/theme` 也写 `enter to select`，不能凭它认出是哪个弹窗
 - bracketed paste 的正文和回车一次写入，Claude Code 正常提交，多行正文完整保留
 
 ## 5. 权限模式
@@ -150,6 +154,14 @@
 - **两条路的实测对比**：
   - **让原生选择框照常出现、从外面按数字键回答**：可行。本地终端里看得到问题，本地先答或远程先答都会写 `tool_result`，从 transcript 就能知道已经答了
   - **阻塞 `PreToolUse` hook，由 hook 返回答案**：hook 返回 `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","updatedInput":{…原 tool_input,"answers":{"<问题原文>":"<label>"}}}}` 后，界面不弹选择框，直接显示 `User answered Claude's questions: · <问题> → <答案>`，模型按这个答案继续（manual 模式下实测，之后也没有再弹权限框）。但是 **hook 阻塞期间终端里只有 `(running PreToolUse hook · 8s …)`，看不到问题**，本地没法回答，只能按 Esc 中断
+- **2.1.354 换了样子**（2026-12-22 实测，屏幕见 `internal/claude/testdata/ask/`）：
+  - 横线下第一行是标题：只有一题时 `Ask · 主题`，多题时是标签 `Ask  水果 ✔   尺寸   Submit`（窄窗口里折行）。自填行改叫 `Type something else`，没有 `Chat about this` 了
+  - 底部提示随光标所在的行变：选项上是 `enter to select`（单选）或 `space to toggle`（多选），自填行上是 `enter to submit` 或 `enter to confirm`，按钮上是 `enter to confirm`
+  - 提交页没有 `Ready to submit your answers?`，只列 `水果:  Apple`，没答的写 `Not answered`，下面是 `1. Submit answers` / `2. Cancel`
+  - **只有一道多选题时没有提交页**：→ 把光标移到 `Submit` 按钮，要再按回车
+  - 窗口矮时只画一部分选项：首尾行带 `↑`/`↓`，或写成 `↓ 4 more`。没画出来的选项按数字照样生效，多选时窗口会滚到那一项
+  - **数字键只在光标停在选项上时有用**：光标在自填行时当文字输入，在按钮上时不起作用。↑ 能回到选项
+  - 不接受选项的 `preview` 字段：调用直接失败（`tool_result` 是 `<tool_use_error>InputValidationError: …`），界面不弹提问，这一轮继续，模型会去掉它再问一次。这次失败的调用在 transcript 里也有 `tool_use`
 - 按 Esc：拒绝这次调用并中断这一轮（和权限框一样，推测；实测的是计划框和权限框）
 
 ## 8. 计划（ExitPlanMode）
@@ -160,6 +172,7 @@
   - bypass 不可用时：`1. Yes, auto-accept edits`
   - bypass 不可用、auto 可用时（sonnet，以 `--permission-mode default` 启动）：`1. Yes, and use auto mode`
   - 两种情况下第 2、3 项都是 `2. Yes, manually approve edits`、`3. Tell Claude what to change`（下面一行 `shift+tab to approve with this feedback`）
+- **2.1.354 去掉了 `Claude has written up a plan and is ready to execute.`**，只剩 `Would you like to proceed?`；选项文字没变，底部是 `ctrl+g to edit in Vim · <计划文件> · esc to cancel`
 - 按 2：计划被批准（`tool_result` 为 `User has approved your plan…`，另有 `plan_mode_exit` 附件），模式回到 manual，模型开始执行
 - 按 3：光标移到第 3 项，它变成输入框，打的字替换掉选项文字（`❯ 3. make it a single step`），回车后这是一次带说明的拒绝：`tool_result` 为 `…the user said:\nmake it a single step`，模型留在 Plan 模式重新规划
 - 按 Esc：拒绝并中断这一轮，留在 Plan 模式，记 `[Request interrupted by user for tool use]` 和 `turn_duration`
@@ -170,6 +183,7 @@
 - `/model` 回车打开 `Select model`：`1. Default (recommended)`，然后是**模型目录的行，按目录的顺序**（第 13 节）。2.1.300（Claude Max，2026-10-17）是 `2. Opus 5.5`、`3. Fable 5.1`、`4. Sonnet 5.5`、`5. Haiku 5.5`（目录的 main 段），接着 `6. Haiku 4.5`、`7. Sonnet 5`、`8. Opus 5`、`9. Fable 5`、`10. Opus 4.8`…（overflow 段，这一档是各家族当前模型的上一代），末尾一行 `… +3 models`（开头的字符是 U+2026 `…`，不是别的箭头符号；窗口越矮这个数字越大，20 行窗口下是 `… +10 models`）表示还有更多，全部 12 行。每行后面是显示名和说明（`2.  Opus 5.5  For complex work and everyday tasks`），当前模型带 `✔`，光标（`❯`）停在当前模型上。2.1.293（2026-10-09）是同样的列法：`2. Opus`、`3. Fable`、`4. Sonnet`、`5. Haiku`，显示名写当前的 `Opus 5.5`、`Fable 5.1`、`Sonnet 5.5`、`Haiku 5.5`，没有旧版本；**目录不可用时会退回编译在二进制里的清单**（同一天用 `CLAUDE_CODE_MODEL_CATALOG=1` 实测：行一样，只有 `Default (recommended)` 后面写的默认模型不同——目录说 Opus 5.5，内置清单说 Sonnet 5.5），两种列法都得能认。**小窗口里列表首尾的可见行各带一个 `↑`/`↓` 标记**（如 `  ↑ 3.  Fable 5.1`、`  ↓ 5.  Haiku 5.5 ✔`），光标行本身不带标记（2.1.300 实测，缩小的窗口里光标始终留在中间、不进标记行）；滚动后行号仍是全表里的绝对编号（实测：20 行窗口里从 1 按 10 次 ↓ 到 11），**按 ↓ 到底会回到第一行（会绕圈）**。解析时必须认这些标记，否则标记行会连同它的选项一起丢掉；光标行万一带标记（如 `❯ ↓ 10.`）也要能认出光标。截图见 `internal/claude/testdata/model/model-2.1.300.txt` 和 `model-2.1.300-narrow.txt`
 - **同一版本也会用短标签**（2.1.300，2026-10-23 隔离验收实测）：本机已有含 `claude-sonnet-5-5`、`claude-haiku-5-5` 的缓存目录，但 `/model` 只列 Default、Opus、Fable、Sonnet、Haiku；`Sonnet` 右侧是 `Sonnet 5.5 · Efficient for routine tasks`，`Haiku` 右侧是 `Haiku 5.5 · Fastest for quick answers`，当前行带 `✔`。不能凭 CLI 版本或目录存在就假定左侧标签是完整显示名。捕获的两张菜单画面见 `internal/claude/testdata/model/model-2.1.300-short-{haiku,sonnet}.txt`；本次没有确认它为何没有使用缓存目录的完整列表。
 - **2.1.322 没取到目录时只列四个模型**（2026-11-10 实测，只发必要流量、目录取不到，第 13 节）：`1. Default (recommended)  Opus 5.5 · …`、`2. Opus  Opus 5.5 · …`、`3. Fable  Fable 5.2 · …`、`4. Sonnet  Sonnet 5.5 · …`、`5. Haiku  Haiku 5.5 · …`，全是短标签，没有 overflow 段，也没有 `… +N models`。这时菜单按编译在 CLI 里的清单列，**顺序和发布的目录不同**（目录的 main 段是 Opus、Sonnet、Fable、Haiku），本机缓存里那份过期目录也没有起作用。菜单上方的说明变成 `Switch between Claude models. Your pick becomes the default for new sessions. For other/previous model names, specify with --model.`，底部仍是 `Enter to set as default · s to use this session only · Esc to cancel`
+- **2.1.354 的菜单只见过五行**（Default、Opus、Fable、Sonnet、Haiku，短标签；本机设了只发必要流量），说明是 `Your pick is the default for new sessions. For other models, use --model.`，底部是 `↑/↓ to navigate · s to use this session only · enter to save · esc to cancel`。57 列时说明那一栏只剩 `Opus 5.6`，没有 ` · …`；40 列时 `←/→ to adjust` 折成两行；高 14 到 16 行时只画光标那一行，前后写 `↑ 4 more`、`↓ 3 more`
 - 列表下面是 effort 行：`◐ Medium effort (default) ←/→ to adjust`。**档位是这一行模型自己的**（目录的 `runtime.effort_levels`；Opus 4.6 没有 xhigh，实测它的档位是 low、medium、high、max），`←/→` 每按一次走一档。两端的行为随版本不同：**2.1.300 两端停住、不循环**（在 Max 再按 → 仍是 Max，在 Low 再按 ← 仍是 Low）；**2.1.287 首尾相接**（2026-10-17 用 npm 临时前缀装的 2.1.287、haiku 会话实测：从 Medium 按 ← 到 Low，在 Low 再按 ← 到 Max，在 Max 按 → 回到 Low）。两个版本的档位顺序相同，只是 2.1.287 会循环，所以按「目标相对当前档位」的方向按键在两种行为下都能到目标，不需要按版本分支，取舍见 [architecture.md](architecture.md) 第 16 节。没有档位的模型显示 `○ Effort not supported for Haiku 4.5`（2.1.300 实测，跟着光标走：光标停在 Haiku 4.5 那一行就写它，哪怕会话在用别的模型；2.1.287 的 Haiku 4.5 写 `○ Effort not supported for Haiku`，2.1.284 同）
 - 底部：`Enter to set as default · s to use this session only · Esc to cancel`。**回车改全局默认值，`s` 只改当前会话**；按 `s` 后 `~/.claude/settings.json` 不变
 - **按数字键等于移到那一行再按回车**（走「设为默认」这条路），不能用
@@ -229,6 +243,7 @@
 ## 12. 做实测时的注意事项
 
 - 用独立的 tmux socket，测完 `kill-server`；hook 用 `--settings` 注入，不要改 `~/.claude/settings.json`，测前测后对比它的校验值
+- **2.1.300 启动时会改 `~/.claude/settings.json`**：`"model": "opus"` 被改成 `"opus[1m]"`（用临时的 `CLAUDE_CONFIG_DIR` 复现；2.1.322 和 2.1.354 不改）。对照旧版前先备份这个文件，测完比对
 - 信任目录会写进 `~/.claude.json`（和 Codex 的信任写进 `config.toml` 一样，是全局状态）
 - 测试用具体模型 ID，别用别名：`--model claude-haiku-5-5` 省额度，但它有 auto 和 effort，`claude-haiku-4-5-20251001` 两样都没有（别名 `haiku` 指哪个模型随版本变）
 - 不要在菜单里按数字键或回车，也不要打 `/model <ID>` 或 `/effort <档位>`：都会改掉全局默认模型（第 9 节）
