@@ -296,8 +296,12 @@ function AppRoot() {
         const h = new CoreHost(undefined);
         ownedHost = h;
         if (import.meta.env.DEV && isDemoLocation()) {
-          const [{ seedDemoApp }, ws] = await Promise.all([
+          const params = new URLSearchParams(location.search);
+          // ?demo=full previews the test suite's rich sample world; plain ?demo stays minimal.
+          const full = params.get("demo") === "full";
+          const [{ seedDemoApp }, fullDemo, ws] = await Promise.all([
             import("./dev/demo-seed"),
+            full ? import("./dev/demo") : undefined,
             loadWorkspace().catch(() => undefined),
             preloadRoute(initialRoute).catch(() => undefined),
           ]);
@@ -305,7 +309,8 @@ function AppRoot() {
             h.dispose();
             return;
           }
-          seedDemoApp(h, new URLSearchParams(location.search));
+          if (fullDemo) fullDemo.DemoRemote.create(params, undefined, undefined, h).start();
+          else seedDemoApp(h, params);
           await h.warmLocalCache(initialRoute);
           if (!alive) {
             h.dispose();
