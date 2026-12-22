@@ -842,6 +842,7 @@ fun ScheduleFieldCard(
     placeholder: String,
     singleLine: Boolean = false,
     maxLines: Int = 4,
+    editable: Boolean = true,
 ) {
     val p = pal
     Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(Radii.R18).background(p.gbg).padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 12.dp)) {
@@ -849,11 +850,12 @@ fun ScheduleFieldCard(
         BasicTextField(
             value,
             onValue,
-            Modifier.fillMaxWidth().padding(top = 4.dp),
+            Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(top = 4.dp).semantics { contentDescription = label },
             textStyle = T.s17.copy(color = p.ink),
             cursorBrush = SolidColor(p.blue),
             maxLines = if (singleLine) 1 else maxLines,
             singleLine = singleLine,
+            readOnly = !editable,
             decorationBox = { inner ->
                 Box {
                     if (value.isEmpty()) Text(placeholder, style = T.s17, color = p.ink3)
@@ -873,7 +875,7 @@ fun ScheduleSetting(label: String, value: String, enabled: Boolean = true, value
 internal fun ScheduleAgentSetting(agents: List<AgentOptionView>, selected: io.github.lewin671.remoteagent.proto.Agent, enabled: Boolean, onSelect: (io.github.lewin671.remoteagent.proto.Agent) -> Unit) {
     if (agents.size < 2) return
     val idx = agents.indexOfFirst { it.agent == selected || it.selected }.coerceAtLeast(0)
-    Box(Modifier.bottomLine(pal.sep)) { GRow("CLI", trailing = { SegPick(agents.map { it.displayName }, idx, enabled) { onSelect(agents[it].agent) } }) }
+    Box(Modifier.bottomLine(pal.sep)) { GRowSeg("CLI", agents.map { it.displayName }, enabled = enabled) { SegPick(agents.map { it.displayName }, idx, enabled) { onSelect(agents[it].agent) } } }
 }
 
 private const val SCHEDULE_FORM_PICKER_KEY = "schedule-form"
@@ -932,9 +934,12 @@ internal fun ScheduleEditorContent(
     }
     val submitButton = @Composable { PillButton(uiText(vm.submitLabel), ::submit, kind = ButtonKind.INK, small = true, enabled = vm.canSubmit) }
 
-    Column(Modifier.fillMaxSize().background(pal.paper)) {
+    // A standalone "新定时" page paints its own full-page ground; a session's own sheet already has
+    // one (its containerColor), so painting a second, full-size `paper` here would both double the
+    // fill and, in the dark theme, mismatch it (GroupedSurface leaves `paper` alone there).
+    Column(Modifier.fillMaxSize().then(if (current) Modifier else Modifier.background(pal.paper))) {
         if (current) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextAction(copy(UiMessages.commonCancel()), onClose, style = T.s15)
                 Text(
                     copy(UiMessages.scheduleScheduleMessagesToThisConversation()), style = T.s17b, color = pal.ink,
@@ -946,7 +951,13 @@ internal fun ScheduleEditorContent(
             PageBar(copy(UiMessages.homeNewSchedule()), onClose, right = submitButton)
         }
         connBanner()
-        FormColumn(Modifier.weight(1f).fillMaxWidth().readableColumn().imePadding().verticalScrollFaded()) {
+        val formModifier = Modifier.weight(1f).fillMaxWidth().readableColumn().imePadding().verticalScrollFaded()
+        // FormColumn's own 16dp margin is for a standalone page (!current, PageBar above); inside the
+        // sheet a session schedules itself in, that margin is already the sheet's own, so a second
+        // 16dp here would double it and FormColumn's dark `pal.paper` fill would paint a second,
+        // mismatched box inside the sheet's own background — a plain Column, with no fill of its own,
+        // leaves both to the sheet.
+        val formContent: @Composable ColumnScope.() -> Unit = {
             ScheduleMutationBanner(vm.mutation, ScheduleMutationRef.newBuilder().setFormKey(vm.formKey).build(), onEvent, Modifier.fillMaxWidth())
             vm.noticesList.forEach { n ->
                 when (n.severity) {
@@ -960,6 +971,7 @@ internal fun ScheduleEditorContent(
                 message,
                 { if (vm.editable) { message = it; onEvent { setScheduleFormSetMessage(ScheduleFormStringAction.newBuilder().setFormKey(vm.formKey).setValue(it)) } } },
                 copy(UiMessages.scheduleAndroidCheckProjectUpdatesAndNotifyMeOfNoteworthyChanges()), maxLines = if (current) 4 else 8,
+                editable = vm.editable,
             )
             if (vm.messageTooLong && vm.messageError.isCoreTextNotEmpty()) Hint(uiText(vm.messageError))
             ScheduleFieldCard(
@@ -973,6 +985,7 @@ internal fun ScheduleEditorContent(
                     }
                 },
                 uiText(vm.titlePlaceholder), singleLine = true,
+                editable = vm.editable,
             )
             val settingsRows = buildList<@Composable () -> Unit> {
                 add { ScheduleSetting(copy(UiMessages.scheduleWhen()), uiText(vm.timingSummary), vm.editable) { timeOpen = true } }
@@ -1021,6 +1034,7 @@ internal fun ScheduleEditorContent(
             }
             Spacer(Modifier.height(16.dp))
         }
+        if (current) Column(formModifier, content = formContent) else FormColumn(formModifier, content = formContent)
     }
 
     if (confirmFullAccess) FullAccessConfirmAlert(vm, onEvent) { confirmFullAccess = false }
@@ -1449,10 +1463,10 @@ internal fun ScheduleTimeSheet(
             } else {
                 FieldLabel(copy(UiMessages.scheduleAndroidInterval()))
                 InputField(intervalInput, { if (sheetEnabled) { intervalInput = it; update { setInterval(it) } } }, copy(UiMessages.scheduleAndroidPositiveInteger()))
-                GRow(copy(UiMessages.scheduleAndroidUnit()), trailing = {
-                    SegPick(listOf(copy(UiMessages.scheduleAndroidMinutes()), copy(UiMessages.scheduleAndroidHours()), copy(UiMessages.scheduleAndroidDays()), copy(UiMessages.scheduleAndroidSeconds())),
-                        unitSegs.indexOf(draft.unit).coerceAtLeast(0), sheetEnabled) { idx -> update { setUnit(unitSegs[idx]) } }
-                })
+                val unitItems = listOf(copy(UiMessages.scheduleAndroidMinutes()), copy(UiMessages.scheduleAndroidHours()), copy(UiMessages.scheduleAndroidDays()), copy(UiMessages.scheduleAndroidSeconds()))
+                GRowSeg(copy(UiMessages.scheduleAndroidUnit()), unitItems, enabled = sheetEnabled) {
+                    SegPick(unitItems, unitSegs.indexOf(draft.unit).coerceAtLeast(0), sheetEnabled) { idx -> update { setUnit(unitSegs[idx]) } }
+                }
             }
             if (draft.showJitter && selectedJitter != null) {
                 ScheduleSetting(uiText(draft.jitterLabel), uiText(selectedJitter.label), sheetEnabled) { pickingJitter = true }
@@ -1482,10 +1496,10 @@ internal fun ScheduleTimeSheet(
                 }
             }
             if (draft.kind != ScheduleTimingKind.SCHEDULE_TIMING_KIND_ONCE) {
-                GRow(copy(UiMessages.sessionEnd()), trailing = {
-                    SegPick(listOf(copy(UiMessages.scheduleNever()), copy(UiMessages.scheduleAfterARunCount()), copy(UiMessages.scheduleEndDate())),
-                        endSegs.indexOf(draft.end).coerceAtLeast(0), sheetEnabled) { idx -> update { setEnd(endSegs[idx]) } }
-                })
+                val endItems = listOf(copy(UiMessages.scheduleNever()), copy(UiMessages.scheduleAfterARunCount()), copy(UiMessages.scheduleEndDate()))
+                GRowSeg(copy(UiMessages.sessionEnd()), endItems, enabled = sheetEnabled) {
+                    SegPick(endItems, endSegs.indexOf(draft.end).coerceAtLeast(0), sheetEnabled) { idx -> update { setEnd(endSegs[idx]) } }
+                }
                 if (draft.end == ScheduleTimingEnd.SCHEDULE_TIMING_END_COUNT) {
                     InputField(countInput, { if (sheetEnabled) { countInput = it; update { setCount(it) } } }, copy(UiMessages.scheduleAndroidAutomaticRunCount()))
                 }
