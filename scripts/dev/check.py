@@ -31,6 +31,7 @@ def commands(platform, tier):
         if tier == "full":
             cmds.append((ROOT, ["python3", "scripts/core/check_proto_gen.py"]))
             cmds.append((ROOT, ["python3", "scripts/release.py", "check-relay-impact"]))
+            cmds.append((ROOT, ["python3", "scripts/check_docs.py"]))
         return cmds
     if platform == "web":
         return [(ROOT / "web", ["pnpm", "typecheck"]), (ROOT / "web", ["pnpm", "test"])]

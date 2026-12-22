@@ -59,7 +59,7 @@ CryptoKit 的 Ed25519 签名带随机盐，同一条消息两次签名不同，�
 - **ping**：URLSession 没有定时 ping，改为每 20 秒发一次，下一次到点时上一个 pong 还没回就断开重连。pong 只在有读取挂起时才送达，主连接一直在读，不受影响
 - **超时**：URLSession 没有单独的建连超时。登录和开流有 15 秒上限，其余请求连不上要等 45 秒的请求超时
 - **重定向**：session 级的 delegate 对 RPC、普通请求和 WebSocket 握手一律不跟随（[architecture §9](architecture.md#9-账户设备和密钥)）
-- **本机有没有网**：`NWPathMonitor` 的结果当作线索，不当作结论；没网时 URLSession 直接报未联网而不去解析，这几种错误和解析失败一样算本机网络不通（[architecture · 断线时显示什么](architecture.md#断线时显示什么)）
+- **本机有没有网**：`NWPathMonitor` 的结果当作线索，不当作结论；没网时 URLSession 直接报未联网而不去解析，这几种错误和解析失败一样算本机网络不通（[architecture · 断线时显示什么](architecture-security-sync.md#断线时显示什么)）
 - **应用切换器**：进入后台前盖住窗口，系统截下的快照里没有解密后的内容
 
 ## 加密和密钥
@@ -85,7 +85,7 @@ CryptoKit 的 Ed25519 签名带随机盐，同一条消息两次签名不同，�
 
 前台（含暂时 inactive）时后台队列每 500 ms 投递一次主线程 ping，最多一个待回复请求。超过两秒未回复，后台复制缓冲和当前及前四个单调秒桶的逐路径计数，原子保存一份 JSON；恢复响应后更新同一文件的持续时间。主线程只执行数值追加；后台快照在短锁内作有界复制，编码、写入及清理均在锁外。正常响应不写文件，进入后台暂停探测，防止系统挂起被当成卡顿。
 
-文件在 App 自己的 `Library/Application Support/Diagnostics/` 中，只保留最新五份，排除系统备份，使用首次解锁后可访问的文件保护。不上传，不增加界面入口或协议字段。取回方式见 [development](development.md#ios-卡顿诊断)，覆盖边界与性能测量见 [验收记录](acceptance-notes.md#release-本机卡顿诊断2026-11-06)。
+文件在 App 自己的 `Library/Application Support/Diagnostics/` 中，只保留最新五份，排除系统备份，使用首次解锁后可访问的文件保护。不上传，不增加界面入口或协议字段。取回方式见 [development](development.md#ios-卡顿诊断)，覆盖边界与性能测量见 [验收记录](archive/acceptance-notes-through-2026-11.md#release-本机卡顿诊断2026-11-06)。
 
 ## 文件附件
 
@@ -101,7 +101,7 @@ CryptoKit 的 Ed25519 签名带随机盐，同一条消息两次签名不同，�
 
 书签不保证源文件始终可读：重新读取时发现源文件删除、权限失效或文件长度变化，保留条目并提示移除后重新选择。共享队列恢复到输入框而本机没有书签时，只在本次内存中保留名称和大小，要求重新选择，不启动上传或持久化空书签；不会拿电脑路径读取手机文件。未知结果重试保留原请求的文件 ID，草稿重新上传不能改写它。所有位置共用文件条目，历史正文只隐藏事件已经证明的精确引用行；规则与网页 helper 一致。
 
-自动测试和模拟器的实际覆盖边界见 [文件附件 iOS 验收](acceptance-notes.md#文件附件iosphase-b2026-10-28)。
+自动测试和模拟器的实际覆盖边界见 [文件附件 iOS 验收](archive/acceptance-notes-through-2026-11.md#文件附件iosphase-b2026-10-28)。
 
 ## Agent 发来的文件
 

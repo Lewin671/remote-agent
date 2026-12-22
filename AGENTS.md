@@ -1,6 +1,6 @@
 # remote-agent
 
-在任何设备上远程操作跑在自己电脑 tmux 里的 AI 编程 CLI（Codex、Claude Code 和 Antigravity）。组成部分：Go 写的本地 daemon、Go 写的中继 server，以及 PWA 客户端、Android 原生客户端和开发中的 iOS 原生客户端。项目范围见 [docs/scope.md](docs/scope.md)，技术决策见 [docs/architecture.md](docs/architecture.md)，当前进度和下一步见 [docs/plan.md](docs/plan.md)。
+在任何设备上远程操作跑在自己电脑 tmux 里的 AI 编程 CLI（Codex、Claude Code 和 Antigravity）。组成部分：Go 写的本地 daemon、Go 写的中继 server，以及 PWA 客户端、Android 原生客户端和开发中的 iOS 原生客户端。项目范围见 [docs/scope.md](docs/scope.md)，总体架构见 [docs/architecture.md](docs/architecture.md)，当前进度和下一步见 [docs/plan.md](docs/plan.md)，全部文档目录见 [docs/README.md](docs/README.md)。开发或给子 agent 写任务说明时，以 [docs/README.md](docs/README.md) 为索引按需只读与当前任务直接相关的文档或章节，不整篇加载无关设计文档或 `docs/archive/` 下的历史归档。
 
 有两件事是这个项目存在的理由，改动时请保住它们：
 
@@ -23,7 +23,7 @@
 - 这些不算兼容逻辑，照常保留：适配外部工具的不同版本（Codex、Claude Code、Antigravity、浏览器、Android 和 iOS 系统），以及当前版本自己也会出现的缺失值
 - 同一个 `PeerVersion` 内的增量扩展也不算兼容逻辑：已认证的业务载荷加可选字段，新功能由 daemon 在 `MachineCapabilities` 里声明后客户端才启用，daemon 对不认识的指令返回 `unsupported_command`。破坏性改动，或必须两端同时具备、无法靠能力声明避开的新语义，仍升 `PeerVersion`（规则见 [docs/architecture.md](docs/architecture.md) 第 4 节的「版本」）
 
-改动或新建 `docs/` 下的文档前，先读 [docs/README.md](docs/README.md)，里面规定了每类内容写在哪。
+改动或新建 `docs/` 下的文档前，先读 [docs/README.md](docs/README.md)，里面规定了每类内容写在哪；查阅文档时按任务只读对应专题文档与章节，不把无关文档或 `docs/archive/` 整篇带入上下文；改动后运行 `python3 scripts/check_docs.py` 核对索引、相对链接与体积预算。
 
 ## 界面文案走文案源
 

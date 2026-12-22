@@ -24,7 +24,10 @@
 | [reference.md](reference.md)、[reference.zh-CN.md](reference.zh-CN.md) | 说明 | 给使用者的参考（英文为主，附中文）：组件、命令、安全模型、下载与校验、更新、源码结构 |
 | [self-hosting.md](self-hosting.md)、[self-hosting.zh-CN.md](self-hosting.zh-CN.md) | 说明 | 给别人看的自部署指南（英文为主，附中文），从 Release 安装中继、网页和 daemon |
 | [scope.md](scope.md) | 边界 | 要解决的问题、组件职责、信任边界、MVP 做与不做 |
-| [architecture.md](architecture.md) | 设计 | 部署和发布、报文分层、通信方式、技术决策、接入 Codex、Claude Code 和 Antigravity（含多 CLI 的通用做法）、审批、项目、账户和密钥、同步和指令、终端、推送、daemon 设置、账户额度、定时任务、电脑状态、模型用量与输出速度 |
+| [architecture.md](architecture.md) | 设计 | 总体架构与核心决策：部署和发布、报文分层、通信方式、协议版本、技术决策、审批、项目、终端、推送、接入 Claude Code（§16）、会话图片与文件索引、界面语言与文案契约；部分专题拆至下列三份设计文档 |
+| [architecture-security-sync.md](architecture-security-sync.md) | 设计 | 账户、设备和密钥（原 architecture.md §9）、密文报文、事件同步与远程指令（§10） |
+| [architecture-daemon-schedules.md](architecture-daemon-schedules.md) | 设计 | daemon 设置、按电脑启停 CLI、远程新建会话与状态推导（§13）、定时任务（§18）、电脑状态与磁盘保护（§21） |
+| [architecture-cli-usage.md](architecture-cli-usage.md) | 设计 | 接入 Codex（§6）、适配 Codex 升级（§14）、多 CLI 通用做法与接入 Antigravity（§19）、模型用量与输出速度（§22） |
 | [transport.md](transport.md) | 设计 | 传输模块、直连与中继、热备和网络切换、安全信令及路径界面规则 |
 | [transport-wire-draft.md](transport-wire-draft.md) | 设计 | 已冻结的传输字段与安全编码（协议 16），尚未接入产品 wire |
 | [post-quantum-draft.md](post-quantum-draft.md) | 设计 | 抗量子安全状态（PQ State）与清理版瘦身设计说明：线格式、域隔离标签、配对序列、实测体积与已退役的 v3 路径；状态见 [plan.md](plan.md) |
@@ -38,9 +41,10 @@
 | [antigravity-notes.md](antigravity-notes.md) | 实测 | Antigravity CLI 的行为：启动、brain、hook、工作区信任、模型提问、工件审批、配额 |
 | [android-notes.md](android-notes.md) | 实测 | Android 客户端依赖的库和系统的表现：中继 HTTP/Protobuf 通信、Termux 终端组件、加密、FCM、模拟器、选图和图片 |
 | [browser-notes.md](browser-notes.md) | 实测 | 网页客户端在浏览器和扩展里遇到的问题，如 AdGuard 拦截 WebSocket |
-| [design-system.md](design-system.md) | 设计 | 界面的视觉与交互规范：信息层级、颜色、字号、圆角、材质、图标、组件、对话正文的排版和文案，及审查清单 |
+| [design-system.md](design-system.md) | 设计 | 界面的视觉与交互通用规范：信息层级、颜色、字号、圆角、材质、图标、组件索引、对话正文的排版和文案，及审查清单 |
+| [design-components.md](design-components.md) | 设计 | 界面组件规范（原 design-system.md §6）：文件卡、电脑状态、用量与速度、主页/列表/设置/会话控件及三端手势与平板布局对照 |
 | [plan.md](plan.md) | 计划 | 各部分的当前状态和缺口、下一步、待确认事项、已完成的里程碑 |
-| [acceptance-notes.md](acceptance-notes.md) | 验收 | 各阶段和各端做过的验收：自动测试、真实 CLI、模拟器，以及复现办法 |
+| [acceptance-notes.md](acceptance-notes.md) | 验收 | 验证等级定义与 2026-12 起的验收记录：自动测试、真实 CLI、模拟器及复现办法；2026-11 及更早的历史记录归档在 [archive/acceptance-notes-through-2026-11.md](archive/acceptance-notes-through-2026-11.md) |
 | [design/client-v68.html](design/client-v68.html) | 界面稿 | 当前完整界面稿：网页（手机和宽屏）、Android 和 iOS，含设置页 4 组与 Plan B 独立电脑卡（宽屏 2 列网格）、电脑页 4 核心模块（纯客户端/通知二级页、CLI 单行设置弹层、直连统一弹层与附件存储二级页）、Agent 文件卡、电脑状态和磁盘保护、模型用量与速度、对话里的通知回执、连接检测耗时拆分（5 次取居中一次，三段相加等于总耗时，含慢在本机详态）。旧版本在 git 历史里，见第 5 节 |
 
 根目录的 README（英文，附 README.zh-CN.md）面向使用者，也是搜索引擎和 AI 了解本项目的首要入口：动画、一段「是什么」的定义、功能表、工作原理、试用（含让编程 agent 代装的提示词）、自部署简版、和其他方案的对比、常见问题、限制和链接，每节都要能单独读懂；组件、命令、安全模型、下载校验和更新放在 reference.md。README、reference 和自部署指南是公开的门面，内容以本目录的设计文档为准，两种语言同步改；AGENTS.md 只写开发流程和给 agent 的规则，其中重述的核心约束属于有意保留的摘要，以 scope.md 为准。
@@ -108,4 +112,5 @@
 - [ ] plan.md 里没有新增过程记录：状态写在「当前状态」，证据写在 acceptance-notes.md
 - [ ] 新建或删除文档时，第 2 节的表格已同步
 - [ ] 改了界面稿的，按 [design-system.md](design-system.md) 第 9 节的审查清单看过
+- [ ] 运行 `python3 scripts/check_docs.py` 通过（文档索引、相对链接与体积预算）
 - [ ] rebase 后看一眼别人刚推的文档改动，确认和自己的结论不冲突

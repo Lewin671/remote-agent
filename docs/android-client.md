@@ -61,7 +61,7 @@ URI 权限在内存附件、加密草稿和待确认消息均不再引用它时�
 
 HELD_BY_CLI 快照即使没有先前 QUEUED 事件，也恢复正文、附件、来源与发送模式；纯文件消息使用同一文件条目。已知完整正文与来源优先于快照预览，模式可以实时变化；只有状态或阶段的更新不清除附件。新会话首条消息创建成功后仍不把本机来源保存到首条待确认记录，限制见 [session-files.md](session-files.md#历史事件与网页)。历史引用放回后的失败条目不等于增加了首条消息缓存。
 
-验收范围见 [文件附件 Android](acceptance-notes.md#文件附件androidphase-b2026-10-28)。
+验收范围见 [文件附件 Android](archive/acceptance-notes-through-2026-11.md#文件附件android-phase-b2026-10-28)。
 
 ## Agent 发来的文件
 
