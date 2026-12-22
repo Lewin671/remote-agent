@@ -567,7 +567,7 @@ func buildAttentionCardView(item *lists.SessionItem, st *State) *corev1.Attentio
 		KindText:              kindText,
 		Where:                 text.JoinLiteral(" · ", whereParts...),
 		Time:                  timeText,
-		Hot:                   item.MinutesLeft > 0 && item.MinutesLeft <= 2,
+		Hot:                   item.MinutesLeft == 1, // under a minute, as in the session
 		Body:                  body,
 		ToolName:              lists.ApprovalDisplay(p.ApprovalToolName),
 		Truncated:             p.ApprovalTruncated,

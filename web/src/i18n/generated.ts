@@ -1512,7 +1512,6 @@ export interface MessageArgs {
   "settings.storage_page_footer": { [name: string]: never };
   "settings.storage_section_details": { [name: string]: never };
   "settings.storage_summary_pair": { limit: string; used: string };
-  "settings.storage_summary_reserve": { limit: string; used: string };
   "settings.storage_used_headline": { used: string };
   "settings.subscription_error": { reason: string };
   "settings.the_account_keys_in_this_browser_will_be_deleted": { [name: string]: never };
@@ -3861,7 +3860,6 @@ export const defaultMessages = {
   "settings.storage_page_footer": "附件保存在这台电脑上；清理只释放可回收原图与预览缓存，进行中会话引用的文件保留。",
   "settings.storage_section_details": "明细与上限",
   "settings.storage_summary_pair": "{used} / {limit}",
-  "settings.storage_summary_reserve": "{used} / {limit} · 预留启用",
   "settings.storage_used_headline": "已占用 {used}",
   "settings.subscription_error": "订阅失败：{reason}",
   "settings.the_account_keys_in_this_browser_will_be_deleted": "会先删除这个浏览器里的账户密钥，再用配对码加入。",

@@ -1658,7 +1658,6 @@ object UiMessages {
     fun settingsStoragePageFooter(): UiMessage = UiMessage("settings.storage_page_footer")
     fun settingsStorageSectionDetails(): UiMessage = UiMessage("settings.storage_section_details")
     fun settingsStorageSummaryPair(limit: String, used: String): UiMessage = UiMessage("settings.storage_summary_pair", mapOf("limit" to limit, "used" to used))
-    fun settingsStorageSummaryReserve(limit: String, used: String): UiMessage = UiMessage("settings.storage_summary_reserve", mapOf("limit" to limit, "used" to used))
     fun settingsStorageUsedHeadline(used: String): UiMessage = UiMessage("settings.storage_used_headline", mapOf("used" to used))
     fun settingsSubscriptionError(reason: String): UiMessage = UiMessage("settings.subscription_error", mapOf("reason" to reason))
     fun settingsTheAccountKeysInThisBrowserWillBeDeleted(): UiMessage = UiMessage("settings.the_account_keys_in_this_browser_will_be_deleted")
