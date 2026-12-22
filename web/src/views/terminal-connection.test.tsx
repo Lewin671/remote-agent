@@ -34,7 +34,7 @@ afterEach(async () => {
 function setMainOnline(remote: DemoRemote, online: boolean) {
   remote.setDemoMainOnline(online);
 }
-async function mount() {
+async function mount(firstFrame = true) {
   vi.useFakeTimers();
   let hidden = false, width = 600;
   vi.spyOn(document, "hidden", "get").mockImplementation(() => hidden);
@@ -57,7 +57,7 @@ async function mount() {
   });
   host = document.createElement("div"); document.body.append(host); root = createRoot(host);
   await act(async () => root!.render(<TerminalView remote={remote} session={demoSessions(remote).get("s-run")!} />));
-  await act(async () => { await frame({ kind: { case: "snapshot", value: { cols: 80, rows: 24, data: new Uint8Array([65]) } } } as never); });
+  if (firstFrame) await act(async () => { await frame({ kind: { case: "snapshot", value: { cols: 80, rows: 24, data: new Uint8Array([65]) } } } as never); });
   sendInput.mockClear(); sendResize.mockClear(); sendHistory.mockClear();
   const layout = (value: number, paneHeight = 480, screenHeight = 480) => {
     width = value;
@@ -106,6 +106,18 @@ it("defers the first fit of a terminal reopened in the background until visible"
   expect(state.sendResize).not.toHaveBeenCalled();
   await act(async () => { state.hide(false); document.dispatchEvent(new Event("visibilitychange")); });
   expect(state.sendResize).toHaveBeenCalledTimes(1);
+});
+
+it("measures the first fit only once the strip above the live terminal is on screen", async () => {
+  const { frame, layout, sendResize } = await mount(false);
+  await act(async () => {
+    await frame({ kind: { case: "snapshot", value: { cols: 80, rows: 24, data: new Uint8Array([65]) } } } as never);
+    layout(600);
+    expect(host.querySelector(".ttool")).toBeNull();
+    expect(sendResize).not.toHaveBeenCalled();
+  });
+  expect(host.querySelector(".ttool")).not.toBeNull();
+  expect(sendResize).toHaveBeenCalledTimes(1);
 });
 
 it("reopens a hidden terminal after offline arrives in the same turn as close once main returns", async () => {

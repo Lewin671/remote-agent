@@ -148,6 +148,8 @@ export function TerminalView({
   // Each connection fits once on its own, unless "还原" was chosen here.
   const [linked, setLinked] = useState(false);
   const autoFitted = useRef(false);
+  // Whether the page on screen is the live one, not only the state behind it.
+  const shownLive = useRef(false);
   /** This connection's first snapshot is on the screen. */
   const pictured = useRef(false);
   const released = useRef(false);
@@ -196,7 +198,8 @@ export function TerminalView({
     let refit: ReturnType<typeof setTimeout> | undefined;
     const resize = () => {
       if (document.hidden) return;
-      if (pictured.current && conn.current && !autoFitted.current) {
+      // Not before the terminal is live: the strip above it mounts then, and a fit measured without it hides the top rows.
+      if (pictured.current && conn.current && !autoFitted.current && shownLive.current) {
         autoFitted.current = true;
         if (!released.current) fitNow.current();
       }
@@ -248,6 +251,7 @@ export function TerminalView({
   }, []);
 
   useEffect(() => {
+    shownLive.current = phase === TerminalUiPhase.LIVE;
     resizeRef.current();
   }, [phase]);
 
