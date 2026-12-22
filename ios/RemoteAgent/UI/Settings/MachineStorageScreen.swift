@@ -149,7 +149,7 @@ struct MachineStorageContent: View {
                     StorageLegendDot(color: DS.ink, label: L10n.settingsStorageLegendUploaded())
                     StorageLegendDot(color: DS.ink3, label: L10n.settingsStorageLegendPreview())
                     if s.showEmergencyReserve {
-                        StorageLegendDot(color: DS.orange, label: L10n.settingsStorageLegendReserve())
+                        StorageLegendDot(color: DS.faint, label: L10n.settingsStorageLegendReserve())
                     }
                     Spacer(minLength: 0)
                 }
@@ -235,7 +235,7 @@ private struct StorageCompositionBar: View {
                     }
                     if r > 0 {
                         Rectangle()
-                            .fill(DS.orange)
+                            .fill(DS.faint)
                             .frame(width: max(3, w * CGFloat(min(100, r)) / 100))
                     }
                     Spacer(minLength: 0)
