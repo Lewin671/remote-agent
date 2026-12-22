@@ -126,7 +126,7 @@ struct PendingDock<Content: View, Actions: View>: View {
             if open {
                 let count = more > 0 ? L10n.dockMore(count: Int(more)) : ""
                 let gap = !count.isEmpty && !note.text.isEmpty ? " · " : ""
-                Text("\(Text(count + gap).foregroundStyle(DS.ink2))\(Text(note.text).foregroundStyle(note.urgent ? DS.orangeInk : DS.ink2))")
+                (Text(count + gap).foregroundStyle(DS.ink2) + Text(note.text).foregroundStyle(note.urgent ? DS.orangeInk : DS.ink2))
                     .font(.footnote).fixedSize(horizontal: false, vertical: true)
             } else {
                 HStack(spacing: 0) {

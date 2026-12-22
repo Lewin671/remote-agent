@@ -137,7 +137,7 @@ struct CommandBlock: View {
     }
 
     private func line(_ text: String) -> some View {
-        Text("\(Text("❯ ").foregroundStyle(DS.ink3))\(Text(text).foregroundStyle(DS.ink))")
+        (Text("❯ ").foregroundStyle(DS.ink3) + Text(text).foregroundStyle(DS.ink))
             .font(.footnote.monospaced())
             .frame(maxWidth: .infinity, alignment: .leading)
     }

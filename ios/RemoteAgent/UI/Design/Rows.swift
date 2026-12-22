@@ -148,7 +148,7 @@ struct PendingRowLayout: View {
             StatusMark(.waiting)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.headline).foregroundStyle(DS.ink).lineLimit(1)
-                Text("\(Text(kind).fontWeight(.semibold).foregroundStyle(DS.ink2))\(summary.isEmpty ? "" : " · " + summary)")
+                (Text(kind).fontWeight(.semibold).foregroundStyle(DS.ink2) + Text(summary.isEmpty ? "" : " · " + summary))
                     .font(.subheadline).foregroundStyle(DS.ink2).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
