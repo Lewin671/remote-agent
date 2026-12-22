@@ -128,6 +128,7 @@ fun BottomBar(
     actionIcon: ImageVector,
     onAction: () -> Unit,
     actionEnabled: Boolean,
+    actionQuiet: Boolean = false,
 ) {
     val p = pal
     Row(
@@ -174,7 +175,7 @@ fun BottomBar(
             }
         }
         Spacer(Modifier.weight(1f).widthIn(min = 12.dp))
-        InkFab(action, actionIcon, onAction, enabled = actionEnabled)
+        InkFab(action, actionIcon, onAction, enabled = actionEnabled, quiet = actionQuiet)
     }
 }
 
@@ -214,7 +215,7 @@ fun BackRow(onBack: () -> Unit, modifier: Modifier = Modifier, trailing: (@Compo
  * reach) on 会话, the stopped tasks or new results on 定时.
  */
 @Composable
-fun ShellBottom(active: ShellTab, action: String, icon: ImageVector, enabled: Boolean, onAction: () -> Unit) {
+fun ShellBottom(active: ShellTab, action: String, icon: ImageVector, enabled: Boolean, quiet: Boolean = false, onAction: () -> Unit) {
     val remote = LocalRemote.current
     val nav = LocalNav.current
     val home by remote.homeView.collectAsState()
@@ -222,6 +223,6 @@ fun ShellBottom(active: ShellTab, action: String, icon: ImageVector, enabled: Bo
     BottomBar(
         active, home.waitingTotal, schedules.attentionCount1, schedules.hasNewResults,
         onSelect = { if (it == ShellTab.SESSIONS) nav.home() else nav.schedules() },
-        action = action, actionIcon = icon, onAction = onAction, actionEnabled = enabled,
+        action = action, actionIcon = icon, onAction = onAction, actionEnabled = enabled, actionQuiet = quiet,
     )
 }

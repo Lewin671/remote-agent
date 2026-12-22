@@ -13,6 +13,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
@@ -50,12 +52,49 @@ import kotlinx.coroutines.delay
 /** Whole lines of a command the home's card shows before 看完整命令. */
 const val CARD_LINES = 5
 
-/** The shell: tc, radius 24, the thin edge in the dark theme; [float] when it floats over the page (docked). */
+/**
+ * What is drawn on the floating card: ordinary tokens. The card is a plain surface, not a dark one; only
+ * its dot is orange.
+ */
+object CardInk {
+    val text: Color @Composable get() = pal.ink
+    val text2: Color @Composable get() = pal.ink2
+    /** The dot, a graphic. */
+    val dot: Color @Composable get() = pal.orange
+    /** Orange words: the time left once it is under a minute, a warning. */
+    val hot: Color @Composable get() = pal.orangeInk
+    val link: Color @Composable get() = pal.blue
+    val red: Color @Composable get() = pal.red
+    val primary: Color @Composable get() = pal.btn
+    val onPrimary: Color @Composable get() = pal.btnFg
+    val secondary: Color @Composable get() = pal.fill2
+    /** A field or a choice row on the card. */
+    val field: Color @Composable get() = pal.fill
+    val cmdText: Color @Composable get() = pal.ink
+    /** The ❯ at the head of a command. */
+    val prompt: Color @Composable get() = pal.ink3
+}
+
+/** The words on the card sit 4 further in than its blocks (the command, choices, buttons): 16 against 12. */
+fun Modifier.cardText(): Modifier = padding(horizontal = 4.dp)
+
+/** The card's shadow: light, so that it floats without a dark halo. */
+private fun Modifier.cardShadow(p: Palette, shape: Shape): Modifier =
+    shadow(14.dp, shape, clip = false, ambientColor = if (p.dark) Color(0x59000000) else Color(0x17000000), spotColor = if (p.dark) Color(0x59000000) else Color(0x17000000))
+
+/** The card's own surface: the one thing that floats on the page. Wide dark windows lift it a step. */
+@Composable
+internal fun Modifier.cardSurface(shape: Shape): Modifier {
+    val p = pal
+    val fill = if (p.dark && wideWindow()) Color(0xFF28282D) else p.tc
+    return cardShadow(p, shape).clip(shape).background(fill).border(0.5.dp, p.tcLine, shape)
+}
+
+/** The shell: the card surface, radius 24, 12 in from its edge; the words add 4 (see [cardText]). */
 @Composable
 fun DarkCard(modifier: Modifier = Modifier, float: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
-    val p = pal
     Column(
-        modifier.fillMaxWidth().floating(p, Radii.R24, float).clip(Radii.R24).background(p.tc).border(0.5.dp, p.tcLine, Radii.R24).padding(18.dp),
+        modifier.fillMaxWidth().cardSurface(Radii.R24).padding(12.dp),
         content = content,
     )
 }
@@ -65,13 +104,13 @@ fun DarkCard(modifier: Modifier = Modifier, float: Boolean = false, content: @Co
 fun DarkCardHead(kind: String, right: String = "", hot: Boolean = false, trailing: (@Composable () -> Unit)? = null) {
     val kindRow: @Composable (Modifier) -> Unit = { m ->
         Row(m, verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(CardColors.orange))
+            Box(Modifier.size(8.dp).clip(CircleShape).background(CardInk.dot))
             Spacer(Modifier.width(7.dp))
-            Text(kind, style = T.s13b, color = CardColors.orange)
+            Text(kind, style = T.s13b, color = CardInk.text)
         }
     }
     val rightText: @Composable () -> Unit = {
-        if (right.isNotEmpty()) Text(right, style = T.s13, color = if (hot) CardColors.orange else CardColors.text2, textAlign = TextAlign.End)
+        if (right.isNotEmpty()) Text(right, style = T.s13, color = if (hot) CardInk.hot else CardInk.text2, textAlign = TextAlign.End)
     }
     // Keep the compact row when its actual contents fit. Otherwise give the
     // title a full row; metadata and actions remain together below it.
@@ -84,7 +123,7 @@ fun DarkCardHead(kind: String, right: String = "", hot: Boolean = false, trailin
                 trailing?.invoke()
             }
         },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().cardText().padding(top = 4.dp),
     ) { measurables, constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val kind = measurables[0].measure(loose)
@@ -102,16 +141,17 @@ fun DarkCardHead(kind: String, right: String = "", hot: Boolean = false, trailin
 }
 
 /**
- * The command, black in both themes, mono 13 after an orange ❯. It wraps
+ * The command in its slot, mono 13 in ink after a grey ❯. It wraps
  * anywhere and never scrolls on its own. With [maxLines] it shows that many
  * whole lines; [onLines] hears how many it takes at full length, as laid out
  * at this width.
  */
 @Composable
 fun CommandBlock(text: String, modifier: Modifier = Modifier, maxLines: Int = Int.MAX_VALUE, onLines: (Int) -> Unit = {}) {
-    val shown: AnnotatedString = remember(text) {
+    val prompt = CardInk.prompt
+    val shown: AnnotatedString = remember(text, prompt) {
         buildAnnotatedString {
-            withStyle(SpanStyle(color = CardColors.orange)) { append("❯ ") }
+            withStyle(SpanStyle(color = prompt)) { append("❯ ") }
             append(text)
         }
     }
@@ -125,21 +165,21 @@ fun CommandBlock(text: String, modifier: Modifier = Modifier, maxLines: Int = In
         modifier.fillMaxWidth().clip(Radii.R12).background(pal.cmd).padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         Text(
-            shown, style = T.mono13, color = CardColors.cmdText, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
+            shown, style = T.mono13, color = CardInk.cmdText, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth().onSizeChanged { width = it.width }.testTag("command"),
         )
     }
 }
 
-/** A button on the dark card: white with black text for the one thing to do, half-clear white otherwise; 48, 17 / 600. */
+/** A button on the dark card: white with black text for the one thing to do, half-clear white otherwise; 48, 17 / 600, radius 12 (the card's 24 less its 12 margin). */
 @Composable
 fun CardButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false, enabled: Boolean = true) {
     Box(
-        modifier.heightIn(min = 48.dp).disabledAlpha(enabled).clip(Radii.Pill).background(if (primary) CardColors.primary else CardColors.secondary)
+        modifier.heightIn(min = 48.dp).disabledAlpha(enabled).clip(Radii.R12).background(if (primary) CardInk.primary else CardInk.secondary)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = T.s17b, color = if (primary) CardColors.onPrimary else CardColors.text, textAlign = TextAlign.Center, maxLines = 2)
+        Text(text, style = T.s17b, color = if (primary) CardInk.onPrimary else CardInk.text, textAlign = TextAlign.Center, maxLines = 2)
     }
 }
 
@@ -174,12 +214,12 @@ fun CardField(
             }
             .semantics { contentDescription = label },
         readOnly = readOnly,
-        textStyle = T.s17.copy(color = if (readOnly) CardColors.text2 else CardColors.text),
-        cursorBrush = SolidColor(CardColors.orange),
+        textStyle = T.s17.copy(color = if (readOnly) CardInk.text2 else CardInk.text),
+        cursorBrush = SolidColor(CardInk.dot),
         maxLines = 4,
         decorationBox = { inner ->
-            Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(Radii.R12).background(CardColors.field).padding(horizontal = 14.dp, vertical = 13.dp)) {
-                if (value.isEmpty()) Text(placeholder, style = T.s17, color = CardColors.text2.copy(alpha = .5f))
+            Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(Radii.R12).background(CardInk.field).padding(horizontal = 14.dp, vertical = 13.dp)) {
+                if (value.isEmpty()) Text(placeholder, style = T.s17, color = CardInk.text2.copy(alpha = .5f))
                 inner()
             }
         },
@@ -202,21 +242,21 @@ fun DarkCardLine(
     val copy = uiText()
     val p = pal
     Row(
-        modifier.fillMaxWidth().clip(Radii.R24).background(p.tc).border(0.5.dp, p.tcLine, Radii.R24).heightIn(min = 48.dp)
+        modifier.fillMaxWidth().cardSurface(Radii.R24).heightIn(min = 48.dp)
             .padding(start = 16.dp, end = if (retry != null || abandon != null) 6.dp else 16.dp, top = 6.dp, bottom = 6.dp)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(CardColors.orange))
+        Box(Modifier.size(8.dp).clip(CircleShape).background(CardInk.dot))
         Spacer(Modifier.width(7.dp))
-        Text(kind, style = T.s13b, color = CardColors.orange, maxLines = 1)
+        Text(kind, style = T.s13b, color = CardInk.text, maxLines = 1)
         Spacer(Modifier.width(8.dp))
-        Text(status, style = T.s13, color = if (error) CardColors.red else CardColors.text2, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(status, style = T.s13, color = if (error) CardInk.red else CardInk.text2, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (retry != null) Box(Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = retry).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
-            Text(copy(UiMessages.commonRetry()), style = T.s13b, color = CardColors.link)
+            Text(copy(UiMessages.commonRetry()), style = T.s13b, color = CardInk.link)
         }
         if (abandon != null) Box(Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = abandon).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
-            Text(copy(UiMessages.commonCancel()), style = T.s13, color = CardColors.link)
+            Text(copy(UiMessages.commonCancel()), style = T.s13, color = CardInk.link)
         }
     }
 }
@@ -344,13 +384,13 @@ fun ApprovalButtons(
             if (actions.allowEnabled && actions.showAlwaysAllow) d.resolve(true, always = true)
         },
         contentAlignment = Alignment.Center,
-    ) { Text(alwaysLabel, style = T.s15, color = CardColors.link) }
+    ) { Text(alwaysLabel, style = T.s15, color = CardInk.link) }
 }
 
 @Composable
 private fun HomeResolvedLine(text: String, checked: Boolean, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().clip(Radii.R24).background(pal.tc).border(0.5.dp, pal.tcLine, Radii.R24).heightIn(min = 48.dp)
+        modifier.fillMaxWidth().cardSurface(Radii.R24).heightIn(min = 48.dp)
             .padding(horizontal = 16.dp, vertical = 10.dp).semantics(mergeDescendants = true) {
                 liveRegion = LiveRegionMode.Polite
             },
@@ -388,7 +428,7 @@ fun ApprovalCard(
     if (card.isSkeleton) {
         DarkCard(modifier) {
             DarkCardHead(kind)
-            Text(copy(UiMessages.sessionSkeleton()), style = T.s15, color = CardColors.text2, modifier = Modifier.padding(top = 12.dp))
+            Text(copy(UiMessages.sessionSkeleton()), style = T.s15, color = CardInk.text2, modifier = Modifier.cardText().padding(top = 12.dp))
         }
         return
     }
@@ -427,27 +467,27 @@ fun ApprovalCard(
     DarkCard(modifier.semantics(mergeDescendants = false) {}) {
         DarkCardHead(kind, time, card.hot)
         DarkCardSessionTitle(uiText(card.title), onOpen)
-        Text(uiText(card.where), style = T.s13, color = CardColors.text2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+        Text(uiText(card.where), style = T.s13, color = CardInk.text2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.cardText().padding(top = 2.dp))
         if (command.isNotEmpty()) CommandBlock(
             command, Modifier.padding(top = 14.dp),
             maxLines = if (actions.showCollapse) Int.MAX_VALUE else CARD_LINES,
             onLines = { lines = it },
         )
-        if (clamped && more > 0) Text(copy(UiMessages.markdownIosHiddenLines(count = more)), style = T.s13, color = CardColors.text2, modifier = Modifier.padding(top = 8.dp))
-        else if (actions.showCollapse && lines > 0) Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(copy(UiMessages.markdownLineCount(count = lines)), style = T.s13, color = CardColors.text2)
+        if (clamped && more > 0) Text(copy(UiMessages.markdownIosHiddenLines(count = more)), style = T.s13, color = CardInk.text2, modifier = Modifier.cardText().padding(top = 8.dp))
+        else if (actions.showCollapse && lines > 0) Row(Modifier.cardText(), verticalAlignment = Alignment.CenterVertically) {
+            Text(copy(UiMessages.markdownLineCount(count = lines)), style = T.s13, color = CardInk.text2)
             Box(
                 Modifier.heightIn(min = 36.dp).clickable(role = Role.Button) {
                     remote.reportApprovalLayout(card.sessionId, card.approvalId, isHome = true, isPage = false, bodyVersion = bodyVersion, measured = true, overflows = true, atBottom = false, setExpanded = true, expanded = false)
                 }.padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(copy(UiMessages.markdownCollapse()), style = T.s13, color = CardColors.link)
+                Text(copy(UiMessages.markdownCollapse()), style = T.s13, color = CardInk.link)
             }
         }
-        if (card.truncated) Text(copy(UiMessages.approvalTruncated()), style = T.s13, color = CardColors.red, modifier = Modifier.padding(top = 8.dp))
+        if (card.truncated) Text(copy(UiMessages.approvalTruncated()), style = T.s13, color = CardInk.red, modifier = Modifier.cardText().padding(top = 8.dp))
         if (!actions.showDenyForm && card.description.isNotEmpty()) {
-            Text(card.description.trim(), style = T.s15, color = CardColors.text2, modifier = Modifier.padding(top = 12.dp))
+            Text(card.description.trim(), style = T.s15, color = CardInk.text2, modifier = Modifier.cardText().padding(top = 12.dp))
         }
         ApprovalButtons(
             approvalId = card.approvalId,
@@ -467,14 +507,14 @@ fun ApprovalCard(
 @Composable
 private fun DarkCardSessionTitle(title: String, onOpen: () -> Unit) {
     Row(
-        Modifier.padding(top = 12.dp).heightIn(min = 32.dp)
+        Modifier.cardText().padding(top = 12.dp).heightIn(min = 32.dp)
             .clickable(onClickLabel = uiText(UiMessages.homeIosOpenSession()), role = Role.Button, onClick = onOpen)
             .semantics { heading() },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, style = T.h20, color = CardColors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        Text(title, style = T.h20, color = CardInk.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         Spacer(Modifier.width(2.dp))
-        Ic(Lucide.ChevronRight, 20.dp, CardColors.text.copy(alpha = .5f))
+        Ic(Lucide.ChevronRight, 20.dp, pal.ink3)
     }
 }
 
@@ -525,16 +565,16 @@ fun HomeQuestionSlot(
         DarkCardSessionTitle(uiText(active.title)) { onOpenSession(active.sessionId) }
         val where = uiText(active.where)
         if (where.isNotEmpty()) {
-            Text(where, style = T.s13, color = CardColors.text2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+            Text(where, style = T.s13, color = CardInk.text2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.cardText().padding(top = 2.dp))
         }
         if (active.header.isNotEmpty()) {
-            Text(active.header, style = T.s12b, color = CardColors.text2, modifier = Modifier.padding(top = 12.dp))
+            Text(active.header, style = T.s12b, color = CardInk.text2, modifier = Modifier.cardText().padding(top = 12.dp))
         }
         Text(
             active.questionText,
             style = T.s17,
-            color = CardColors.text,
-            modifier = Modifier.padding(top = if (active.header.isNotEmpty()) 4.dp else 12.dp),
+            color = CardInk.text,
+            modifier = Modifier.cardText().padding(top = if (active.header.isNotEmpty()) 4.dp else 12.dp),
         )
         Column(Modifier.fillMaxWidth().padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val recWord = copy(UiMessages.dockRecommended())
@@ -546,7 +586,7 @@ fun HomeQuestionSlot(
                     Modifier.fillMaxWidth().heightIn(min = 44.dp)
                         .disabledAlpha(!dimmed)
                         .clip(Radii.R12)
-                        .background(if (isPicked) CardColors.primary else Color(0x14FFFFFF))
+                        .background(if (isPicked) CardInk.primary else CardInk.field)
                         .clickable(enabled = enabled, role = Role.Button) {
                             Motion.tap(view)
                             remote.homeAnswerQuestion(active.sessionId, active.questionId, opt.optionNum)
@@ -559,23 +599,23 @@ fun HomeQuestionSlot(
                         val title = buildAnnotatedString {
                             append(opt.label)
                             if (opt.recommended && recWord.isNotEmpty()) {
-                                withStyle(SpanStyle(color = if (isPicked) CardColors.onPrimary.copy(alpha = .62f) else CardColors.text2, fontWeight = T.s13.fontWeight)) {
+                                withStyle(SpanStyle(color = if (isPicked) CardInk.onPrimary.copy(alpha = .62f) else CardInk.text2, fontWeight = T.s13.fontWeight)) {
                                     append(" · $recWord")
                                 }
                             }
                         }
-                        Text(title, style = T.s15b, color = if (isPicked) CardColors.onPrimary else CardColors.text)
+                        Text(title, style = T.s15b, color = if (isPicked) CardInk.onPrimary else CardInk.text)
                         if (opt.description.isNotEmpty()) {
                             Text(
                                 opt.description,
                                 style = T.s13,
-                                color = if (isPicked) CardColors.onPrimary.copy(alpha = .62f) else CardColors.text2,
+                                color = if (isPicked) CardInk.onPrimary.copy(alpha = .62f) else CardInk.text2,
                                 modifier = Modifier.padding(top = 2.dp),
                             )
                         }
                     }
                     if (sending && isPicked && showSpinner) {
-                        Spinner(CardColors.onPrimary, size = 16.dp)
+                        Spinner(CardInk.onPrimary, size = 16.dp)
                     }
                 }
             }
@@ -591,10 +631,10 @@ fun HomeQuestionSlot(
             )
         }
         if (!active.canAnswer && active.hasOfflineNote()) {
-            Text(uiText(active.offlineNote), style = T.s13, color = CardColors.text2, modifier = Modifier.padding(top = 8.dp))
+            Text(uiText(active.offlineNote), style = T.s13, color = CardInk.text2, modifier = Modifier.cardText().padding(top = 8.dp))
         }
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(copy(UiMessages.dockNoneFit()), style = T.s13, color = CardColors.text2)
+        Row(Modifier.fillMaxWidth().cardText().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(copy(UiMessages.dockNoneFit()), style = T.s13, color = CardInk.text2)
             CardLink(copy(UiMessages.homeQuestionAnswerInTerminal()), { onOpenTerminal(active.sessionId) })
         }
     }

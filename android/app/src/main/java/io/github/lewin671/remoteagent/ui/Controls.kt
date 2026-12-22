@@ -88,6 +88,7 @@ fun PillButton(
     enabled: Boolean = true,
     small: Boolean = false,
     icon: ImageVector? = null,
+    shape: androidx.compose.ui.graphics.Shape = Radii.Pill,
 ) {
     val p = pal
     val (back, fore) = when (kind) {
@@ -96,7 +97,7 @@ fun PillButton(
         ButtonKind.DANGER -> p.red to Color.White
     }
     Row(
-        modifier.heightIn(min = if (small) 38.dp else 48.dp).disabledAlpha(enabled).clip(Radii.Pill).background(back)
+        modifier.heightIn(min = if (small) 38.dp else 48.dp).disabledAlpha(enabled).clip(shape).background(back)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = if (small) 18.dp else 22.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -108,16 +109,20 @@ fun PillButton(
 
 /** The ink new button at the bottom right: 「新任务」「新定时」, 56 tall and floating; greyed and flat when it cannot be used. */
 @Composable
-fun InkFab(text: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun InkFab(text: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, quiet: Boolean = false) {
     val p = pal
+    // [quiet]: another thing on the page is the one to do (an approval waits), so this steps back to glass.
+    val ink = if (quiet) p.ink else p.btnFg
     Row(
-        modifier.heightIn(min = 56.dp).floating(p, Radii.Pill, enabled).disabledAlpha(enabled, .35f).clip(Radii.Pill).background(p.btn)
+        modifier.heightIn(min = 56.dp)
+            .then(if (quiet) Modifier.glass(p, Radii.Pill) else Modifier.floating(p, Radii.Pill, enabled).clip(Radii.Pill).background(p.btn))
+            .disabledAlpha(enabled, .35f)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(start = 18.dp, end = 22.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Ic(icon, 20.dp, p.btnFg)
-        Text(text, style = T.s17b, color = p.btnFg, maxLines = 1)
+        Ic(icon, 20.dp, ink)
+        Text(text, style = T.s17b, color = ink, maxLines = 1)
     }
 }
 

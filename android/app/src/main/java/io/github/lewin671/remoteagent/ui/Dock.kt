@@ -78,26 +78,26 @@ fun DockShell(content: @Composable () -> Unit) {
 private fun DockLine(label: String, rest: String, onOpen: () -> Unit) {
     val copy = uiText()
     val p = pal
-    val shape = RoundedCornerShape(22.dp)
+    val shape = Radii.R24
     Row(
-        Modifier.fillMaxWidth().floating(p, shape).clip(shape).background(p.tc).border(0.5.dp, p.tcLine, shape)
+        Modifier.fillMaxWidth().cardSurface(shape)
             .heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = copy(UiMessages.dockHandle()), onClick = onOpen)
             .padding(start = 16.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(CardColors.orange))
+        Box(Modifier.size(8.dp).clip(CircleShape).background(CardInk.dot))
         Text(
             buildAnnotatedString {
-                withStyle(SpanStyle(color = CardColors.orange, fontWeight = T.s13b.fontWeight)) { append(label) }
-                if (rest.isNotEmpty()) withStyle(SpanStyle(color = CardColors.text2)) { append(" · $rest") }
+                withStyle(SpanStyle(color = CardInk.text, fontWeight = T.s13b.fontWeight)) { append(label) }
+                if (rest.isNotEmpty()) withStyle(SpanStyle(color = CardInk.text2)) { append(" · $rest") }
             },
             style = T.s13,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        ArrowText(copy(UiMessages.dockHandle()), CardColors.link, T.s13, down = true)
+        ArrowText(copy(UiMessages.dockHandle()), CardInk.link, T.s13, down = true)
     }
 }
 
@@ -112,7 +112,7 @@ fun CardLink(
     lead: androidx.compose.ui.unit.Dp = 12.dp,
     enabled: Boolean = true,
 ) {
-    val linkColor = if (enabled) CardColors.link else CardColors.text2.copy(alpha = 0.45f)
+    val linkColor = if (enabled) CardInk.link else CardInk.text2.copy(alpha = 0.45f)
     Box(modifier.heightIn(min = 44.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(start = lead), contentAlignment = Alignment.CenterEnd) {
         if (arrow) ArrowText(text, linkColor, T.s13, down = down, up = up) else Text(text, style = T.s13, color = linkColor)
     }
@@ -126,15 +126,15 @@ fun CardNote(
     actionEnabled: Boolean = true,
     onAction: () -> Unit = {},
 ) {
-    Row(modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = T.s13, color = CardColors.red, modifier = Modifier.weight(1f))
+    Row(modifier.fillMaxWidth().cardText().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = T.s13, color = CardInk.red, modifier = Modifier.weight(1f))
         if (action != null) CardLink(action, onAction, arrow = false, enabled = actionEnabled)
     }
 }
 
 @Composable
 private fun DockSkeleton() = DockShell {
-    DarkCard(float = true) { Text(uiText(UiMessages.sessionSkeleton()), style = T.s15, color = CardColors.text2) }
+    DarkCard(float = true) { Text(uiText(UiMessages.sessionSkeleton()), style = T.s15, color = CardInk.text2, modifier = Modifier.cardText()) }
 }
 
 /** Main entry point for Session's docked pending action card (`SessionViewModel.dock`). */
@@ -258,9 +258,9 @@ private fun PendingCoreDock(
 fun ApprovalContent(a: SessionApprovalDockView, maxLines: Int = Int.MAX_VALUE) {
     val body = a.body.trim()
     if (body.isNotEmpty()) CommandBlock(body, Modifier.padding(top = 14.dp), maxLines = maxLines)
-    if (a.bodyTruncated) Text(uiText(UiMessages.approvalTruncated()), style = T.s13, color = CardColors.red, modifier = Modifier.padding(top = 8.dp))
+    if (a.bodyTruncated) Text(uiText(UiMessages.approvalTruncated()), style = T.s13, color = CardInk.red, modifier = Modifier.cardText().padding(top = 8.dp))
     if (a.description.isNotEmpty()) {
-        Text(a.description.trim(), style = T.s15, color = CardColors.text2, modifier = Modifier.padding(top = 12.dp))
+        Text(a.description.trim(), style = T.s15, color = CardInk.text2, modifier = Modifier.cardText().padding(top = 12.dp))
     }
 }
 
@@ -361,7 +361,7 @@ internal fun QuestionBody(
     val dock = vm.dock
     val q = dock.question
     if (dock.isSkeleton && q.question.questionText.isEmpty()) {
-        if (part != 2) Text(copy(UiMessages.sessionSkeleton()), style = T.s15, color = CardColors.text2, modifier = Modifier.padding(top = 12.dp))
+        if (part != 2) Text(copy(UiMessages.sessionSkeleton()), style = T.s15, color = CardInk.text2, modifier = Modifier.cardText().padding(top = 12.dp))
         return
     }
     val cur = q.question
@@ -377,22 +377,22 @@ internal fun QuestionBody(
         Text(
             cur.questionText,
             style = T.s17.copy(lineHeight = 24.6.sp),
-            color = CardColors.text,
+            color = CardInk.text,
             maxLines = if (full) Int.MAX_VALUE else 4,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = Modifier.cardText().padding(top = 12.dp),
         )
         if (!full && cur.isLong) CardLink(copy(UiMessages.markdownExpand()), onLong, lead = 0.dp)
         cur.optionsList.forEach { o ->
             val sel = o.optionNum in selectedNums
-            val ink = if (sel) CardColors.onPrimary else CardColors.text
-            val ink2 = if (sel) CardColors.onPrimary.copy(alpha = .6f) else CardColors.text2
+            val ink = if (sel) CardInk.onPrimary else CardInk.text
+            val ink2 = if (sel) CardInk.onPrimary.copy(alpha = .6f) else CardInk.text2
             Row(
                 Modifier.fillMaxWidth()
                     .padding(top = 8.dp)
                     .heightIn(min = 46.dp)
                     .clip(Radii.R14)
-                    .background(if (sel) CardColors.primary else CardColors.field)
+                    .background(if (sel) CardInk.primary else CardInk.field)
                     .clickable(enabled = !dock.locked, role = if (cur.multiSelect) Role.Checkbox else Role.Button) {
                         if (cur.multiSelect) {
                             remote.toggleQuestionOption(sid, q.questionId, o.optionNum)
@@ -420,13 +420,13 @@ internal fun QuestionBody(
                 if (o.recommended) Text(
                     copy(UiMessages.dockRecommended()),
                     style = T.s12b,
-                    color = if (sel) ink2 else CardColors.text.copy(alpha = .8f),
-                    modifier = Modifier.clip(Radii.Pill).background(if (sel) Color(0x14000000) else Color(0x24FFFFFF)).padding(horizontal = 8.dp, vertical = 2.dp),
+                    color = if (sel) ink2 else CardInk.text2,
+                    modifier = Modifier.clip(Radii.Pill).background(if (sel) CardInk.onPrimary.copy(alpha = .16f) else pal.fill2).padding(horizontal = 8.dp, vertical = 2.dp),
                 )
             }
         }
         if (answered && q.hasAnsweredText()) {
-            Text(uiText(q.answeredText), style = T.s13, color = CardColors.text2, modifier = Modifier.padding(top = 10.dp))
+            Text(uiText(q.answeredText), style = T.s13, color = CardInk.text2, modifier = Modifier.cardText().padding(top = 10.dp))
         } else if (failed && resultText.isNotEmpty()) {
             CardNote(
                 resultText,
@@ -454,8 +454,8 @@ internal fun QuestionBody(
                 primary = true,
             )
         }
-        Row(Modifier.fillMaxWidth().padding(top = if (cur.multiSelect) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (cur.multiSelect && pickedMulti.isNotEmpty()) copy(UiMessages.dockSelected(count = pickedMulti.size)) else copy(UiMessages.dockNoneFit()), style = T.s13, color = CardColors.text2)
+        Row(Modifier.fillMaxWidth().cardText().padding(top = if (cur.multiSelect) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (cur.multiSelect && pickedMulti.isNotEmpty()) copy(UiMessages.dockSelected(count = pickedMulti.size)) else copy(UiMessages.dockNoneFit()), style = T.s13, color = CardInk.text2)
             CardLink(copy(UiMessages.dockOtherTerminal()), onTerminal)
         }
     }
@@ -530,14 +530,14 @@ internal fun PlanDock(sid: String, vm: SessionViewModel, onOpenChange: (Boolean)
             Text(
                 plan.plainPreview,
                 style = T.s15,
-                color = CardColors.text,
-                modifier = Modifier.padding(top = 12.dp),
+                color = CardInk.text,
+                modifier = Modifier.cardText().padding(top = 12.dp),
             )
         },
     ) {
         PlanButtons(sid, vm, full = false)
         if (plan.hasNote()) {
-            Text(uiText(plan.note), style = T.s13, color = CardColors.text2, modifier = Modifier.padding(top = 8.dp))
+            Text(uiText(plan.note), style = T.s13, color = CardInk.text2, modifier = Modifier.cardText().padding(top = 8.dp))
         }
     }
 }
@@ -629,11 +629,12 @@ private fun PopupDock(sid: String, dock: SessionDockView, onTerminal: () -> Unit
         dock,
         onOpenChange = onOpenChange,
         body = {
-            if (popup.hasPopupTitle()) {
-                Text(uiText(popup.popupTitle), style = T.mono13.copy(fontSize = 15.sp, lineHeight = 22.sp), color = CardColors.text, modifier = Modifier.padding(top = 12.dp))
+            // The card's own title already says what the popup is: say it again only when the words differ.
+            if (popup.hasPopupTitle() && uiText(popup.popupTitle) != uiText(dock.title)) {
+                Text(uiText(popup.popupTitle), style = T.mono13.copy(fontSize = 15.sp, lineHeight = 22.sp), color = CardInk.text, modifier = Modifier.cardText().padding(top = 12.dp))
             }
             if (popup.hasHint()) {
-                Text(uiText(popup.hint), style = T.s13, color = CardColors.orange, modifier = Modifier.padding(top = 8.dp))
+                Text(uiText(popup.hint), style = T.s13, color = CardInk.hot, modifier = Modifier.cardText().padding(top = 8.dp))
             }
         },
     ) {

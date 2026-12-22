@@ -69,7 +69,7 @@ data class Palette(
     val badgeFg: Color,
     /** Big blocks of data: rings, bars, the disk bar, the top of a ranking. */
     val data: Color,
-    /** The dark card, dark in both themes, its thin edge in the dark one, and the command slot sunk into it. */
+    /** The one card that floats over the page (approval, question, plan), its thin edge, and the command slot sunk into it. */
     val tc: Color,
     val tcLine: Color,
     val cmd: Color,
@@ -89,7 +89,7 @@ val LightPalette = Palette(
     blue = Color(0xFF0A66E0), orange = Color(0xFFF26B00), orangeInk = Color(0xFFB85000), orangeSoft = Color(0xFFFFF2E6),
     green = Color(0xFF2FB84F), greenInk = Color(0xFF1F7A34), yellow = Color(0xFFFFCC00), red = Color(0xFFD92018),
     badge = Color(0xFFFF8A1F), badgeFg = Color(0xFF1D1D1F), data = Color(0xFF45454A),
-    tc = Color(0xFF242428), tcLine = Color.Transparent, cmd = Color(0xFF141416), term = Color(0xFF131315),
+    tc = Color(0xFFFFFFFF), tcLine = Color(0x14000000), cmd = Color(0xFFF5F5F7), term = Color(0xFF131315),
     glass = Color(0xB8FFFFFF), glassLine = Color(0x12000000), glassShadow = Color(0x1F000000), float = Color(0x2E000000),
     raised = Color(0xFFFFFFFF), dark = false,
 )
@@ -101,7 +101,7 @@ val DarkPalette = Palette(
     blue = Color(0xFF5AA9FF), orange = Color(0xFFFF9F2E), orangeInk = Color(0xFFFFB25C), orangeSoft = Color(0x24FF9F2E),
     green = Color(0xFF32D15D), greenInk = Color(0xFF4FDB78), yellow = Color(0xFFFFD60A), red = Color(0xFFFF5F55),
     badge = Color(0xFFFF9F2E), badgeFg = Color(0xFF1D1D1F), data = Color(0xFFC9C9CE),
-    tc = Color(0xFF141417), tcLine = Color(0x1FFFFFFF), cmd = Color(0xFF000000), term = Color(0xFF0D0D0F),
+    tc = Color(0xFF242429), tcLine = Color(0x17FFFFFF), cmd = Color(0xFF151518), term = Color(0xFF0D0D0F),
     glass = Color(0xAD222226), glassLine = Color(0x1FFFFFFF), glassShadow = Color(0x85000000), float = Color(0xA6000000),
     raised = Color(0xFF28282D), dark = true,
 )

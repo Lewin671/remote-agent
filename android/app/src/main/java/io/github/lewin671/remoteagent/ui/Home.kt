@@ -102,6 +102,10 @@ internal fun HomeScreenContent(vm: HomeViewModel) {
         else vm.runningList.take(vm.runningFoldLimit)
     val hiddenRunningCount = vm.runningList.size - visibleRunning.size
 
+    // While a card waits for a decision, the card holds the one thing to do and the new-task button steps back.
+    val resolvedPhases = setOf(HomeFocusPhase.HOME_FOCUS_PHASE_RESOLVED_THIS_CLIENT, HomeFocusPhase.HOME_FOCUS_PHASE_RESOLVED_ELSEWHERE)
+    val cardOpen = (showCard && vm.topAttentionCard.phase !in resolvedPhases) ||
+        (showQuestion && vm.topAttentionQuestion.phase !in resolvedPhases)
     val hasRows = showCard || showQuestion || visibleAttention.isNotEmpty() || visibleRunning.isNotEmpty() || vm.endedGroupsCount > 0 || vm.hasEndedTail()
     var calm by remember { mutableStateOf(false) }
     LaunchedEffect(vm.scopeKey, vm.filterQuery, hasRows) {
@@ -131,7 +135,7 @@ internal fun HomeScreenContent(vm: HomeViewModel) {
         },
         bottom = {
             ShellBottom(
-                ShellTab.SESSIONS, uiText(UiMessages.homeNewTask()), Lucide.SquarePen, enabled = vm.canStart,
+                ShellTab.SESSIONS, uiText(UiMessages.homeNewTask()), Lucide.SquarePen, enabled = vm.canStart, quiet = cardOpen,
                 onAction = { if (vm.scopeKey.isNotEmpty()) nav.projectNew(vm.scopeKey) else pick = true },
             )
         },

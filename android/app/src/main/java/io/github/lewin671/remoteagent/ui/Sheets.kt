@@ -498,7 +498,7 @@ fun ApprovalPage(sid: String, aid: String) {
         DarkCard(Modifier.weight(1f, fill = false).then(card)) {
             DarkCardHead(uiText(dock.title), uiText(dock.timeLeftPlain))
             if (dock.isSkeleton) {
-                Text(copy(UiMessages.sessionSkeleton()), style = T.s15, color = CardColors.text2, modifier = Modifier.padding(top = 12.dp))
+                Text(copy(UiMessages.sessionSkeleton()), style = T.s15, color = CardInk.text2, modifier = Modifier.padding(top = 12.dp))
                 return@DarkCard
             }
             Column(
