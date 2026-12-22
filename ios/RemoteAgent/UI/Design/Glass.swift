@@ -52,13 +52,15 @@ extension View {
     }
 
     /// Floats `bar` over the top or bottom edge of the page, with the content sliding under it and fading out there.
-    func floatingBar<Bar: View>(_ edge: VerticalEdge, @ViewBuilder bar: () -> Bar) -> some View {
-        modifier(FloatingBar(edge: edge, bar: bar()))
+    /// `ground`: the colour the page fades into at that edge: the page's, or the wide sidebar's own.
+    func floatingBar<Bar: View>(_ edge: VerticalEdge, ground: Color = DS.paper, @ViewBuilder bar: () -> Bar) -> some View {
+        modifier(FloatingBar(edge: edge, ground: ground, bar: bar()))
     }
 }
 
 private struct FloatingBar<Bar: View>: ViewModifier {
     let edge: VerticalEdge
+    let ground: Color
     let bar: Bar
 
     func body(content: Content) -> some View {
@@ -66,13 +68,13 @@ private struct FloatingBar<Bar: View>: ViewModifier {
             if edge == .bottom {
                 // The system's blur would show the lines under the bar half read; the bottom of the page is the page's colour (§4 材质), as before iOS 26.
                 content.scrollEdgeEffectHidden(true, for: .bottom)
-                    .safeAreaBar(edge: edge, spacing: 0) { bar.background { EdgeFade(edge: edge) } }
+                    .safeAreaBar(edge: edge, spacing: 0) { bar.background { EdgeFade(edge: edge, ground: ground) } }
             } else {
                 content.safeAreaBar(edge: edge, spacing: 0) { bar }
             }
         } else {
             content.safeAreaInset(edge: edge, spacing: 0) {
-                bar.background { EdgeFade(edge: edge) }
+                bar.background { EdgeFade(edge: edge, ground: ground) }
             }
         }
     }
@@ -81,6 +83,7 @@ private struct FloatingBar<Bar: View>: ViewModifier {
 /// The page's colour, solid at the screen's edge and gone a little past what floats there.
 struct EdgeFade: View {
     let edge: VerticalEdge
+    var ground: Color = DS.paper
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -88,18 +91,18 @@ struct EdgeFade: View {
         let dark = scheme == .dark
         let stops: [Gradient.Stop] = if top {
             [
-                .init(color: DS.paper.opacity(0.76), location: 0),
-                .init(color: DS.paper.opacity(0.36), location: 0.52),
-                .init(color: DS.paper.opacity(0), location: 1),
+                .init(color: ground.opacity(0.76), location: 0),
+                .init(color: ground.opacity(0.36), location: 0.52),
+                .init(color: ground.opacity(0), location: 1),
             ]
         } else {
             [
-                .init(color: DS.paper, location: 0),
-                .init(color: DS.paper, location: 0.32),
-                .init(color: DS.paper.opacity(0.99), location: 0.42),
-                .init(color: DS.paper.opacity(dark ? 0.95 : 0.94), location: 0.54),
-                .init(color: DS.paper.opacity(dark ? 0.72 : 0.68), location: 0.70),
-                .init(color: DS.paper.opacity(0), location: 1),
+                .init(color: ground, location: 0),
+                .init(color: ground, location: 0.32),
+                .init(color: ground.opacity(0.99), location: 0.42),
+                .init(color: ground.opacity(dark ? 0.95 : 0.94), location: 0.54),
+                .init(color: ground.opacity(dark ? 0.72 : 0.68), location: 0.70),
+                .init(color: ground.opacity(0), location: 1),
             ]
         }
         LinearGradient(stops: stops, startPoint: top ? .top : .bottom, endPoint: top ? .bottom : .top)

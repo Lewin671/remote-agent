@@ -467,7 +467,7 @@ private struct FirstLevel: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Nothing can be started out of reach of the server, nor without a computer to run it.
         .environment(\.sidebarCreate, sidebar ? SidebarCreate(enabled: canCreate) { create(home) } : nil)
-        .floatingBar(.bottom) {
+        .floatingBar(.bottom, ground: sidebar ? DS.sidebar : DS.paper) {
             if sidebar {
                 SidebarFooter(tab: $nav.tab)
             } else {
