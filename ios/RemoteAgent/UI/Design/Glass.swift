@@ -63,7 +63,13 @@ private struct FloatingBar<Bar: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         if #available(iOS 26, *), Glass.system {
-            content.safeAreaBar(edge: edge, spacing: 0) { bar }
+            if edge == .bottom {
+                // The system's blur would show the lines under the bar half read; the bottom of the page is the page's colour (§4 材质), as before iOS 26.
+                content.scrollEdgeEffectHidden(true, for: .bottom)
+                    .safeAreaBar(edge: edge, spacing: 0) { bar.background { EdgeFade(edge: edge) } }
+            } else {
+                content.safeAreaBar(edge: edge, spacing: 0) { bar }
+            }
         } else {
             content.safeAreaInset(edge: edge, spacing: 0) {
                 bar.background { EdgeFade(edge: edge) }
