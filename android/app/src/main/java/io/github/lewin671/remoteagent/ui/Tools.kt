@@ -133,7 +133,7 @@ internal fun ToolCallRow(
                 ExpandableTool(rowKey, body, Modifier, expanded = expanded, onToggle = onToggle) {
                     ToolLine(
                         if (ok) Lucide.Check else Lucide.X,
-                        if (ok) p.ink3 else p.ink2,
+                        p.ink3,
                         tool.title.lines().firstOrNull().orEmpty(),
                         meta = meta,
                         metaColor = if (tool.hasDecisionLabel() && !tool.decisionAllowed) p.red else p.ink2,

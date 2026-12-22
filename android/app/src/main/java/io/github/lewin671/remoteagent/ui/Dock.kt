@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -255,9 +256,10 @@ private fun PendingCoreDock(
 }
 
 @Composable
-fun ApprovalContent(a: SessionApprovalDockView, maxLines: Int = Int.MAX_VALUE) {
+fun ApprovalContent(a: SessionApprovalDockView, maxLines: Int = Int.MAX_VALUE, onLines: (Int) -> Unit = {}) {
     val body = a.body.trim()
-    if (body.isNotEmpty()) CommandBlock(body, Modifier.padding(top = 14.dp), maxLines = maxLines)
+    if (body.isNotEmpty()) CommandBlock(body, Modifier.padding(top = 14.dp), maxLines = maxLines, onLines = onLines)
+    else onLines(0)
     if (a.bodyTruncated) Text(uiText(UiMessages.approvalTruncated()), style = T.s13, color = CardInk.red, modifier = Modifier.cardText().padding(top = 8.dp))
     if (a.description.isNotEmpty()) {
         Text(a.description.trim(), style = T.s15, color = CardInk.text2, modifier = Modifier.cardText().padding(top = 12.dp))
@@ -281,6 +283,7 @@ internal fun ApprovalDock(
     val bodyVersion = actions.bodyVersion
     val d = rememberApprovalReply(sid, a.approvalId, dock.command, isHome = false)
     val denying = actions.showDenyForm
+    var commandLines by remember(a.approvalId, bodyVersion) { mutableIntStateOf(0) }
     var dockOpen by remember { mutableStateOf(!dock.folded) }
     val scrollState = key(a.approvalId, bodyVersion) { rememberScrollState() }
     var scrollMeasured by remember(a.approvalId, bodyVersion) { mutableStateOf(false) }
@@ -325,13 +328,15 @@ internal fun ApprovalDock(
                 { CardLink(copy(UiMessages.markdownExpand()), { onFull(a.approvalId) }) }
             } else null,
             scrollState = scrollState,
-            scrollMinHeight = if (denying) 120.dp else 0.dp,
+            // A command that would need 5 lines keeps that much room while the reason is being typed,
+            // so it does not shrink when the 2-line description collapses; a short command stays its own height.
+            scrollMinHeight = if (denying && commandLines >= CARD_LINES) 120.dp else 0.dp,
             onOpenChange = {
                 dockOpen = it
                 onOpenChange(it)
             },
             onScrollMeasured = { scrollMeasured = true },
-            body = { ApprovalContent(a) },
+            body = { ApprovalContent(a, onLines = { commandLines = it }) },
         ) {
             ApprovalButtons(
                 approvalId = a.approvalId,
