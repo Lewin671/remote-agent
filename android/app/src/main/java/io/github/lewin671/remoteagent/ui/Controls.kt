@@ -114,9 +114,11 @@ fun InkFab(text: String, icon: ImageVector, onClick: () -> Unit, modifier: Modif
     // [quiet]: another thing on the page is the one to do (an approval waits), so this steps back to glass.
     val ink = if (quiet) p.ink else p.btnFg
     Row(
+        // The fade wraps the whole button, including its ink background: placed before it in the
+        // chain, alpha would only dim the icon and words and leave a flat black pill behind them.
         modifier.heightIn(min = 56.dp)
-            .then(if (quiet) Modifier.glass(p, Radii.Pill) else Modifier.floating(p, Radii.Pill, enabled).clip(Radii.Pill).background(p.btn))
             .disabledAlpha(enabled, .35f)
+            .then(if (quiet) Modifier.glass(p, Radii.Pill) else Modifier.floating(p, Radii.Pill, enabled).clip(Radii.Pill).background(p.btn))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(start = 18.dp, end = 22.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
