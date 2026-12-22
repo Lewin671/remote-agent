@@ -79,7 +79,11 @@ struct PendingDock<Content: View, Actions: View>: View {
     private let summaryBrief: String
     private let more: Int
     private let note: DockNote
-    @Binding private var open: Bool
+    @Binding private var wanted: Bool
+    /// At the largest text sizes a card does not fit above the box: it stays one line, and a tap goes to its page.
+    private var tooLarge: Bool { typeSize >= .accessibility4 }
+    private var open: Bool { wanted && !tooLarge }
+    private let onPage: (() -> Void)?
     private let onOpen: () -> Void
     private let extra: AnyView?
     private let scrollResetID: String?
@@ -97,7 +101,7 @@ struct PendingDock<Content: View, Actions: View>: View {
 
     init(
         label: String, brief: String, more: Int, note: DockNote = DockNote(),
-        open: Binding<Bool>, onOpen: @escaping () -> Void, extra: AnyView? = nil,
+        open: Binding<Bool>, onOpen: @escaping () -> Void, onPage: (() -> Void)? = nil, extra: AnyView? = nil,
         scrollResetID: String? = nil, scrollToBottomToken: Int = 0,
         onScrollStateChange: ((DockScrollState) -> Void)? = nil,
         @ViewBuilder content: () -> Content, @ViewBuilder actions: () -> Actions
@@ -106,7 +110,8 @@ struct PendingDock<Content: View, Actions: View>: View {
         self.summaryBrief = brief
         self.more = more
         self.note = note
-        _open = open
+        _wanted = open
+        self.onPage = onPage
         self.onOpen = onOpen
         self.extra = extra
         self.scrollResetID = scrollResetID
@@ -184,8 +189,9 @@ struct PendingDock<Content: View, Actions: View>: View {
     }
 
     private func toggle() {
+        if tooLarge, let onPage { onPage(); return }
         if !open { onOpen() }
-        withAnimation(reduceMotion ? nil : Motion.enter()) { open.toggle() }
+        withAnimation(reduceMotion ? nil : Motion.enter()) { wanted.toggle() }
     }
 
     var body: some View {
@@ -399,6 +405,7 @@ struct ApprovalDock: View {
     var startReason = false
     let onOpen: () -> Void
     @Environment(AccountContext.self) private var context
+    @Environment(Navigator.self) private var nav
     @State private var scrollToBottomToken = 0
     @State private var lastReport = ""
 
@@ -446,6 +453,7 @@ struct ApprovalDock: View {
                     note: DockNote(text: timeText, urgent: dock.urgent),
                     open: $open,
                     onOpen: onOpen,
+                    onPage: { nav.open(.approval(session: sessionID, approval: approval.approvalID)) },
                     scrollResetID: resetKey,
                     scrollToBottomToken: scrollToBottomToken,
                     onScrollStateChange: (dock.isSkeleton || !open || bodyVersion.isEmpty || bodyVersion == "skeleton") ? nil : { state in
@@ -723,7 +731,8 @@ struct QuestionDock: View {
             more: Int(dock.moreCount),
             note: DockNote(text: progress),
             open: $open,
-            onOpen: onOpen
+            onOpen: onOpen,
+            onPage: onLong
         ) {
             QuestionBody(sessionID: sessionID, dock: dock, part: .content, full: false, onLong: onLong)
         } actions: {
@@ -747,11 +756,12 @@ struct PlanDock: View {
             Text(L10n.sessionSkeleton()).font(.subheadline).ink(DS.ink2)
         } else {
             PendingDock(
-                label: dock.title.rendered(),
+                label: L10n.listStatePlan(),
                 brief: dock.summary.rendered(),
                 more: Int(dock.moreCount),
                 open: $open,
                 onOpen: onOpen,
+                onPage: onFull,
                 extra: AnyView(TextAction(L10n.markdownExpand(), style: .subheadline, alignment: .trailing, arrow: true, action: onFull))
             ) {
                 Text(plan.plainPreview).font(.subheadline).lineSpacing(3).foregroundStyle(DS.ink)
@@ -909,18 +919,18 @@ struct PopupDock: View {
     var body: some View {
         let popup = dock.terminalPopup
         PendingDock(
-            label: dock.title.rendered(),
+            label: L10n.listStatePopup(),
             brief: dock.summary.rendered(),
             more: Int(dock.moreCount),
             note: DockNote(text: dock.hasMeta ? dock.meta.rendered() : ""),
             open: $open,
-            onOpen: onOpen
+            onOpen: onOpen,
+            onPage: onTerminal
         ) {
-            // The title and the body are one sentence when the core has no hint: said once, and a body only with a hint.
-            let head = dock.title.rendered()
-            let pt = popup.hasPopupTitle ? popup.popupTitle.rendered() : ""
+            // The header says what kind of thing waits; the body is the popup's own sentence, once, and a hint only when the core gives one.
+            let pt = (popup.hasPopupTitle ? popup.popupTitle.rendered() : "").or(dock.title.rendered())
             let ht = popup.hasHint ? popup.hint.rendered() : ""
-            if !pt.isEmpty && pt != head {
+            if !pt.isEmpty {
                 Text(pt).font(.body.weight(.medium)).foregroundStyle(DS.ink).cardText().padding(.bottom, ht.isEmpty ? 0 : 6)
             }
             if !ht.isEmpty { Text(ht).font(.footnote).foregroundStyle(DS.orangeInk).cardText() }
