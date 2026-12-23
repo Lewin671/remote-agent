@@ -75,6 +75,7 @@ class MainActivity : ComponentActivity() {
         val app = application as RaApp
         val initialTheme = app.prefs.cachedTheme()
         val initialPalette = app.prefs.cachedPalette()
+        applySplashScreenPalette(this, initialPalette)
         val sysNight = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
         val initialDark = when (initialTheme) {
@@ -98,6 +99,9 @@ class MainActivity : ComponentActivity() {
         openDevices.value = intent?.getBooleanExtra(Notifier.EXTRA_SECURITY, false) == true
         setContent {
             val settings by app.prefs.settings.collectAsState(Settings(theme = initialTheme, palette = initialPalette))
+            LaunchedEffect(settings.palette) {
+                applySplashScreenPalette(this@MainActivity, settings.palette)
+            }
             RaTheme(settings.theme, settings.palette) {
                 val p = pal
                 androidx.compose.runtime.SideEffect {
@@ -746,6 +750,23 @@ internal fun routeScheduleDetailNavigation(
         popNewTask()
     }
     openFullDetail(machineId, taskId)
+}
+
+internal fun launchThemeResId(palette: io.github.lewin671.remoteagent.ui.PaletteId): Int = when (palette) {
+    io.github.lewin671.remoteagent.ui.PaletteId.BLUE -> R.style.Theme_RemoteAgent_Launch_Blue
+    io.github.lewin671.remoteagent.ui.PaletteId.TEAL -> R.style.Theme_RemoteAgent_Launch_Teal
+    io.github.lewin671.remoteagent.ui.PaletteId.GREEN -> R.style.Theme_RemoteAgent_Launch_Green
+    io.github.lewin671.remoteagent.ui.PaletteId.GRAY -> R.style.Theme_RemoteAgent_Launch_Gray
+    io.github.lewin671.remoteagent.ui.PaletteId.WINE -> R.style.Theme_RemoteAgent_Launch_Wine
+}
+
+internal fun applySplashScreenPalette(
+    activity: android.app.Activity,
+    palette: io.github.lewin671.remoteagent.ui.PaletteId,
+) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        activity.splashScreen.setSplashScreenTheme(launchThemeResId(palette))
+    }
 }
 
 internal fun androidDeviceDescription(context: android.content.Context): String {

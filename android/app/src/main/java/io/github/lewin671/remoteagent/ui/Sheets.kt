@@ -151,61 +151,54 @@ fun RenameDialog(sid: String, vm: SessionViewModel, onClose: () -> Unit) {
         if (busy) return
         remote.renameSession(sid, value.text)
     }
-    Dialog(
-        onDismissRequest = { if (!busy) onClose() },
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
+    DialogCard(onDismiss = { if (!busy) onClose() }) {
         val window = LocalWindowInfo.current
         LaunchedEffect(window) {
             snapshotFlow { window.isWindowFocused }.collect { if (it) focus.requestFocus() }
         }
-        val shape = if (wideWindow()) Radii.R20 else Radii.R26
-        ClearDialogBars()
-        Box(Modifier.fillMaxWidth().padding(horizontal = 30.dp).imePadding(), contentAlignment = Alignment.Center) {
-            Column(
-                Modifier.widthIn(max = 320.dp).fillMaxWidth().floating(p, shape).clip(shape).background(p.pop).rim(p.dark, shape)
-                    .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(copy(UiMessages.sessionRenameTitle()), style = T.s17b, color = p.ink, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 12.dp))
-                BasicTextField(
-                    value,
-                    { next ->
-                        val capped = limitCodePoints(next.text, maxLen)
-                        value = if (capped == next.text) next else next.copy(
-                            text = capped,
-                            selection = TextRange(
-                                next.selection.start.coerceAtMost(capped.length),
-                                next.selection.end.coerceAtMost(capped.length),
-                            ),
-                            composition = next.composition?.let { c ->
-                                val s = c.start.coerceAtMost(capped.length)
-                                val e = c.end.coerceAtMost(capped.length)
-                                if (s < e) TextRange(s, e) else null
-                            },
-                        )
+        Text(
+            copy(UiMessages.sessionRenameTitle()),
+            style = T.s17b,
+            color = p.ink,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+        )
+        BasicTextField(
+            value,
+            { next ->
+                val capped = limitCodePoints(next.text, maxLen)
+                value = if (capped == next.text) next else next.copy(
+                    text = capped,
+                    selection = TextRange(
+                        next.selection.start.coerceAtMost(capped.length),
+                        next.selection.end.coerceAtMost(capped.length),
+                    ),
+                    composition = next.composition?.let { c ->
+                        val s = c.start.coerceAtMost(capped.length)
+                        val e = c.end.coerceAtMost(capped.length)
+                        if (s < e) TextRange(s, e) else null
                     },
-                    Modifier.fillMaxWidth().padding(bottom = 8.dp).focusRequester(focus),
-                    textStyle = T.s15.copy(color = p.ink),
-                    cursorBrush = SolidColor(p.link),
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { save() }),
-                    decorationBox = { inner -> FieldBox { inner() } },
                 )
-                val err = if (vm.actions.hasRenameErrorText()) uiText(vm.actions.renameErrorText) else ""
-                Text(
-                    err.ifEmpty { copy(UiMessages.sessionAutoTitleHint()) },
-                    style = T.s13,
-                    color = if (err.isNotEmpty()) p.red else p.ink2,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(bottom = 14.dp),
-                )
-                Btns {
-                    PillButton(uiText(UiMessages.commonCancel()), onClose, Modifier.weight(1f), enabled = !busy)
-                    PillButton(uiText(UiMessages.commonSave()), { save() }, Modifier.weight(1f), ButtonKind.INK, enabled = !busy)
-                }
-            }
+            },
+            Modifier.fillMaxWidth().padding(bottom = 8.dp).focusRequester(focus),
+            textStyle = T.s15.copy(color = p.ink),
+            cursorBrush = SolidColor(p.link),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { save() }),
+            decorationBox = { inner -> FieldBox { inner() } },
+        )
+        val err = if (vm.actions.hasRenameErrorText()) uiText(vm.actions.renameErrorText) else ""
+        Text(
+            err.ifEmpty { copy(UiMessages.sessionAutoTitleHint()) },
+            style = T.s13,
+            color = if (err.isNotEmpty()) p.red else p.ink2,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
+        )
+        Btns {
+            PillButton(uiText(UiMessages.commonCancel()), onClose, Modifier.weight(1f), enabled = !busy)
+            PillButton(uiText(UiMessages.commonSave()), { save() }, Modifier.weight(1f), ButtonKind.INK, enabled = !busy)
         }
     }
 }

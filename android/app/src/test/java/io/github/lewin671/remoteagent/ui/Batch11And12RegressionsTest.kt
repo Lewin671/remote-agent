@@ -50,7 +50,9 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import io.github.lewin671.remoteagent.R
 import io.github.lewin671.remoteagent.RaAppTestRule
+import io.github.lewin671.remoteagent.launchThemeResId
 import io.github.lewin671.remoteagent.core.Account
 import io.github.lewin671.remoteagent.core.Api
 import io.github.lewin671.remoteagent.core.Remote
@@ -155,7 +157,7 @@ class Batch11And12RegressionsTest {
         remote.close()
     }
 
-    private var composeTargetView: View? = null
+    private var composeHostView: View? = null
 
     private fun dispatchWindowInsets(statusTopDp: Int, navBottomDp: Int, imeBottomDp: Int = 0) {
         val d = ui.activity.resources.displayMetrics.density
@@ -168,11 +170,14 @@ class Batch11And12RegressionsTest {
                 .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, topPx, 0, 0))
                 .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, navPx))
                 .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, imePx))
+                .setInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars(), Insets.of(0, topPx, 0, 0))
+                .setInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, navPx))
                 .setVisible(WindowInsetsCompat.Type.statusBars(), topPx > 0)
                 .setVisible(WindowInsetsCompat.Type.navigationBars(), navPx > 0)
                 .setVisible(WindowInsetsCompat.Type.ime(), imePx > 0)
                 .build()
-            val target = composeTargetView ?: ui.activity.findViewById(android.R.id.content)
+            val content = ui.activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+            val target = composeHostView ?: content.getChildAt(0) ?: content
             ViewCompat.dispatchApplyWindowInsets(target, compat)
         }
         ui.waitForIdle()
@@ -186,8 +191,7 @@ class Batch11And12RegressionsTest {
         var showSchedules by mutableStateOf(false)
 
         ui.setContent {
-            val localView = androidx.compose.ui.platform.LocalView.current
-            composeTargetView = (localView.parent as? View) ?: localView
+            composeHostView = androidx.compose.ui.platform.LocalView.current.parent as? View
             RaTheme(ThemeMode.DARK) {
                 CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav, LocalMessageLocale provides "zh-CN") {
                     if (showSchedules) {
@@ -214,6 +218,7 @@ class Batch11And12RegressionsTest {
 
         // Same invariant on SchedulesWideLayout
         ui.runOnIdle { showSchedules = true }
+        ui.waitForIdle()
         dispatchWindowInsets(statusTopDp = 24, navBottomDp = 48, imeBottomDp = 0)
         val schedNoIme = ui.onNodeWithTag("wide-schedules-sidebar").fetchSemanticsNode().boundsInRoot
         assertEquals(32f, schedNoIme.top / density, 1.0f)
@@ -736,15 +741,22 @@ class Batch11And12RegressionsTest {
         ui.waitForIdle()
 
         val titleNode = ui.onNodeWithTag("wide-session-title").fetchSemanticsNode()
+        val statusNode = ui.onNodeWithTag("wide-session-status").fetchSemanticsNode()
         val modeNode = ui.onNodeWithTag("wide-session-mode").fetchSemanticsNode()
-        val rowWidth = ui.onNodeWithTag("wide-session-title-status-row").fetchSemanticsNode().boundsInRoot.width
+        val rowBounds = ui.onNodeWithTag("wide-session-title-status-row").fetchSemanticsNode().boundsInRoot
+        val rowWidth = rowBounds.width
         assertTrue(
             "Expected wide session title width (${titleNode.boundsInRoot.width}) >= 50% of title+status row ($rowWidth)",
             titleNode.boundsInRoot.width >= rowWidth * 0.49f,
         )
+        val statusLayouts = mutableListOf<TextLayoutResult>()
+        statusNode.config[SemanticsActions.GetTextLayoutResult].action?.invoke(statusLayouts)
+        assertTrue("Expected long status text to ellipsize first when tight", statusLayouts.single().isLineEllipsized(0))
+
         val modeLayouts = mutableListOf<TextLayoutResult>()
         modeNode.config[SemanticsActions.GetTextLayoutResult].action?.invoke(modeLayouts)
-        assertFalse("Approval mode ('完全放行') must remain visible without horizontal overflow", modeLayouts.single().didOverflowWidth)
+        assertFalse("Approval mode ('完全放行') must remain visible without ellipsis", modeLayouts.single().isLineEllipsized(0))
+        assertTrue("Approval mode must fit completely inside row bounds", modeNode.boundsInRoot.right <= rowBounds.right + 1f)
     }
 
     /** #162: AndroidManifest.xml must not enable predictive back (enableOnBackInvokedCallback="true"). */
@@ -982,5 +994,111 @@ class Batch11And12RegressionsTest {
             )
         }
         assertNull(openedSessions.firstOrNull())
+    }
+
+    /** #163: Launch themes use generated palette base colors (never legacy white/#FF0C0C0E) and monochrome AppMark splash icon. */
+    @Test
+    fun launchThemesUseGeneratedPaletteBaseColorsAndMonochromeAppMark() {
+        val baseDir = listOf(File("src/main/res"), File("app/src/main/res"), File("android/app/src/main/res"))
+            .first { it.isDirectory }
+        val lightThemes = File(baseDir, "values/themes.xml").readText()
+        val darkThemes = File(baseDir, "values-night/themes.xml").readText()
+        val splashMark = File(baseDir, "drawable/ic_splash_app_mark.xml").readText()
+
+        assertFalse("Light themes.xml must not use @android:color/white", lightThemes.contains("@android:color/white"))
+        assertFalse("Dark themes.xml must not use #FF0C0C0E", darkThemes.contains("#FF0C0C0E", ignoreCase = true))
+        for (id in listOf("blue", "teal", "green", "gray", "wine")) {
+            assertTrue("Light themes.xml missing @color/ra_launch_base_$id", lightThemes.contains("@color/ra_launch_base_$id"))
+            assertTrue("Dark themes.xml missing @color/ra_launch_base_$id", darkThemes.contains("@color/ra_launch_base_$id"))
+        }
+        assertFalse("Splash AppMark must not carry legacy orange fill", splashMark.contains("#FFF5820A", ignoreCase = true))
+        assertTrue("Splash AppMark must be monochrome stroke", splashMark.contains("?android:attr/textColorPrimary"))
+
+        // Verify all 5 PaletteIds map to distinct launch theme style resource IDs
+        val mappedStyles = PaletteId.entries.map { launchThemeResId(it) }.toSet()
+        assertEquals(5, mappedStyles.size)
+        assertEquals(R.style.Theme_RemoteAgent_Launch_Blue, launchThemeResId(PaletteId.BLUE))
+        assertEquals(R.style.Theme_RemoteAgent_Launch_Wine, launchThemeResId(PaletteId.WINE))
+    }
+
+    /** #168: Disconnected running schedule tiles render translucent (not white tileOn) with muted badge, and wide sidebar row shows 未连接. */
+    @Test
+    fun disconnectedRunningScheduleTileAndSidebarRowRenderTranslucentAndMuted() {
+        val runningTile = ScheduleTileView.newBuilder()
+            .setMachineId("m1")
+            .setTaskId("t-on")
+            .setTitle("Online run")
+            .setKind(ScheduleTileKind.SCHEDULE_TILE_KIND_RUNNING)
+            .setSpan(ScheduleTileSpan.SCHEDULE_TILE_SPAN_FULL)
+            .setStatusText(textLit("正在运行"))
+            .setTimeText(textLit("14:05 开始"))
+            .setCli(Agent.AGENT_CLAUDE)
+            .build()
+        val disconnectedTile = ScheduleTileView.newBuilder()
+            .setMachineId("m1")
+            .setTaskId("t-off")
+            .setTitle("Offline run")
+            .setKind(ScheduleTileKind.SCHEDULE_TILE_KIND_DISCONNECTED)
+            .setSpan(ScheduleTileSpan.SCHEDULE_TILE_SPAN_FULL)
+            .setStatusText(textLit("未连接"))
+            .setTimeText(textLit("14:05 开始"))
+            .setCli(Agent.AGENT_CLAUDE)
+            .build()
+        val disconnectedSidebarItem = ScheduleTaskItemView.newBuilder()
+            .setMachineId("m1")
+            .setTaskId("t-off")
+            .setTitle("Offline sidebar run")
+            .setGroup(ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_RUNNING)
+            .setDisconnected(true)
+            .setPreview(textLit("未连接"))
+            .setTimeText(textLit("14:05 开始"))
+            .setCli(Agent.AGENT_CLAUDE)
+            .build()
+
+        var showDisconnected by mutableStateOf(false)
+        ui.setContent {
+            RaTheme(ThemeMode.DARK) {
+                CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav, LocalMessageLocale provides "zh-CN") {
+                    Column(Modifier.background(pal.base)) {
+                        Box(Modifier.size(width = 320.dp, height = 110.dp).testTag("sched-tile-probe")) {
+                            ScheduleFullTile(
+                                tile = if (showDisconnected) disconnectedTile else runningTile,
+                                onClick = {},
+                            )
+                        }
+                        SchedulesWideLayout(
+                            vm = SchedulesViewModel.newBuilder()
+                                .setInitialLoaded(true)
+                                .addRunning(disconnectedSidebarItem)
+                                .build(),
+                        )
+                    }
+                }
+            }
+        }
+        ui.waitForIdle()
+
+        fun sampleTileBgBrightness(): Int {
+            val view = ui.activity.findViewById<View>(android.R.id.content)
+            val bounds = ui.onNodeWithTag("sched-tile-probe").fetchSemanticsNode().boundsInRoot
+            val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(bmp))
+            // Sample inside the upper-right body of ScheduleFullTile (tile height ~76dp inside 110dp probe box)
+            val px = bmp.getPixel((bounds.right - 36f).toInt(), (bounds.top + 36f).toInt())
+            return ((px shr 16) and 0xFF) + ((px shr 8) and 0xFF) + (px and 0xFF)
+        }
+
+        val runningWhiteBrightness = sampleTileBgBrightness()
+        assertTrue("Expected SCHEDULE_TILE_KIND_RUNNING to render bright white tileOn, got sum=$runningWhiteBrightness", runningWhiteBrightness > 650)
+
+        ui.runOnIdle { showDisconnected = true }
+        ui.waitForIdle()
+        val disconnectedTranslucentBrightness = sampleTileBgBrightness()
+        assertTrue(
+            "Expected SCHEDULE_TILE_KIND_DISCONNECTED to render dark translucent tile instead of white tileOn, got sum=$disconnectedTranslucentBrightness",
+            disconnectedTranslucentBrightness < 300,
+        )
+        ui.onAllNodesWithText("未连接")[0].assertIsDisplayed()
+        ui.onNodeWithText("Offline sidebar run").assertIsDisplayed()
     }
 }

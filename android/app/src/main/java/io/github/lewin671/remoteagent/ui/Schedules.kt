@@ -260,7 +260,9 @@ internal fun SchedulesWideLayout(
                 Box(
                     Modifier
                         .windowInsetsPadding(
-                            WindowInsets.systemBars
+                            WindowInsets.statusBars
+                                .union(WindowInsets.navigationBars)
+                                .union(WindowInsets.captionBar)
                                 .union(WindowInsets.displayCutout)
                                 .only(WindowInsetsSides.Vertical),
                         )
@@ -530,7 +532,7 @@ private fun ScheduleSidebarRow(
     val copy = uiText()
     val p = pal
     val isWaiting = item.group == ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_ATTENTION
-    val isRunning = item.group == ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_RUNNING
+    val isRunning = item.group == ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_RUNNING && !item.disconnected
     val badgeTone = when {
         isWaiting -> CliBadgeTone.WAITING
         isRunning && p.dark -> CliBadgeTone.RUNNING_SIDEBAR_DARK
@@ -565,7 +567,7 @@ private fun ScheduleSidebarRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(11.dp),
     ) {
-        CliCircleBadge(item.cli, badgeTone, size = 28.dp, iconSize = 15.dp, muted = item.paused)
+        CliCircleBadge(item.cli, badgeTone, size = 28.dp, iconSize = 15.dp, muted = item.paused || item.disconnected)
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(
@@ -994,6 +996,7 @@ internal fun ScheduleFullTile(
     val copy = uiText()
     val p = pal
     val isRunning = tile.kind == ScheduleTileKind.SCHEDULE_TILE_KIND_RUNNING
+    val isDisconnected = tile.kind == ScheduleTileKind.SCHEDULE_TILE_KIND_DISCONNECTED
     val isStopped = tile.kind == ScheduleTileKind.SCHEDULE_TILE_KIND_STOPPED
     val isNewResult = tile.kind == ScheduleTileKind.SCHEDULE_TILE_KIND_NEW_RESULT
     val badgeTone = when {
@@ -1060,7 +1063,7 @@ internal fun ScheduleFullTile(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            CliCircleBadge(tile.cli, badgeTone, size = 30.dp, iconSize = 15.dp, muted = tile.paused || tile.disconnected)
+            CliCircleBadge(tile.cli, badgeTone, size = 30.dp, iconSize = 15.dp, muted = tile.paused || isDisconnected)
             if (tile.showUnreadDot) {
                 Box(Modifier.size(7.dp).clip(CircleShape).background(p.link).testTag("schedule-tile-unread-dot"))
             }
@@ -1098,7 +1101,7 @@ internal fun ScheduleFullTile(
                 Ic(Lucide.Repeat, 14.dp, repeatColor)
             }
         }
-        if (bodyStr.isNotEmpty() && !isRunning) {
+        if (bodyStr.isNotEmpty() && !isRunning && !isDisconnected) {
             Text(
                 bodyStr,
                 style = ts(13.5.sp, FontWeight.Normal, 1.4f),
@@ -1156,7 +1159,13 @@ internal fun ScheduleHalfTile(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            CliCircleBadge(tile.cli, CliBadgeTone.IDLE, size = 30.dp, iconSize = 15.dp, muted = tile.paused || tile.disconnected)
+            CliCircleBadge(
+                tile.cli,
+                CliBadgeTone.IDLE,
+                size = 30.dp,
+                iconSize = 15.dp,
+                muted = tile.paused || tile.kind == ScheduleTileKind.SCHEDULE_TILE_KIND_DISCONNECTED,
+            )
             Text(
                 statusStr,
                 style = ts(13.5.sp, FontWeight.Normal, 1.3f),
@@ -2103,7 +2112,7 @@ internal fun ScheduleMessageEditor(vm: ScheduleFormViewModel, onEvent: (Schedule
     Dialog({ if (!busy) cancel() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         ClearDialogBars(fullScreen = true)
         BackHandler { if (!busy) cancel() }
-        Column(Modifier.fillMaxSize().pageWall(WallKind.READ).safeDrawingPadding().imePadding()) {
+        Column(Modifier.fillMaxSize().pageWall(WallKind.READ).safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextAction(copy(UiMessages.commonCancel()), ::cancel, enabled = !busy)
                 Text(copy(UiMessages.scheduleWhatShouldTheAgentDo()), Modifier.weight(1f), style = T.s15b, color = pal.ink, textAlign = TextAlign.Center)

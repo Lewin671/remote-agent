@@ -406,10 +406,12 @@ private fun WideSessionTitleStatusRow(
                     )
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Box {
                 if (hasStatus && hasSuffix) {
-                    Text(" · ", style = T.s13, color = sub, maxLines = 1)
+                    Text(" · ", style = T.s13, color = sub, maxLines = 1, softWrap = false)
                 }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 if (mode.isNotEmpty()) {
                     Text(
                         mode,
@@ -417,15 +419,15 @@ private fun WideSessionTitleStatusRow(
                         color = if (modeIsDanger) p.red else sub,
                         maxLines = 1,
                         softWrap = false,
-                        overflow = TextOverflow.Clip,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.testTag("wide-session-mode"),
                     )
                 }
                 if (showDirectBadge) {
-                    if (mode.isNotEmpty()) Text(" · ", style = T.s13, color = sub, maxLines = 1)
+                    if (mode.isNotEmpty()) Text(" · ", style = T.s13, color = sub, maxLines = 1, softWrap = false)
                     Ic(Lucide.Zap, 13.dp, sub)
                     Spacer(Modifier.width(3.dp))
-                    Text(directLabel, style = T.s13, color = sub, maxLines = 1)
+                    Text(directLabel, style = T.s13, color = sub, maxLines = 1, softWrap = false)
                 }
             }
         },
@@ -443,10 +445,16 @@ private fun WideSessionTitleStatusRow(
             0
         }
 
-        val suffixPlaceable = measurables[2].measure(loose.copy(maxWidth = rightBudget))
-        val statusBudget = (rightBudget - suffixPlaceable.width).coerceAtLeast(0)
+        val suffixPlaceable = measurables[3].measure(loose.copy(maxWidth = rightBudget))
+        val remainingForStatusAndSep = (rightBudget - suffixPlaceable.width).coerceAtLeast(0)
+        val sepNaturalW = if (hasStatus && hasSuffix) measurables[2].maxIntrinsicWidth(constraints.maxHeight) else 0
+        val showStatusAndSep = hasStatus && remainingForStatusAndSep > sepNaturalW
+        val sepPlaceable = measurables[2].measure(
+            loose.copy(maxWidth = if (showStatusAndSep) sepNaturalW else 0),
+        )
+        val statusBudget = if (showStatusAndSep) (remainingForStatusAndSep - sepPlaceable.width).coerceAtLeast(0) else 0
         val statusPlaceable = measurables[1].measure(loose.copy(maxWidth = statusBudget))
-        val actualRightW = statusPlaceable.width + suffixPlaceable.width
+        val actualRightW = statusPlaceable.width + sepPlaceable.width + suffixPlaceable.width
 
         val titleMaxW = if (actualRightW > 0) {
             (totalW - actualRightW - gapPx).coerceAtLeast(minReservedTitleW)
@@ -459,17 +467,22 @@ private fun WideSessionTitleStatusRow(
             constraints.minHeight,
             titlePlaceable.height,
             statusPlaceable.height,
+            sepPlaceable.height,
             suffixPlaceable.height,
         )
         layout(totalW, rowHeight) {
             titlePlaceable.placeRelative(0, (rowHeight - titlePlaceable.height) / 2)
             if (actualRightW > 0) {
-                val statusX = titlePlaceable.width + gapPx
-                statusPlaceable.placeRelative(statusX, (rowHeight - statusPlaceable.height) / 2)
-                suffixPlaceable.placeRelative(
-                    statusX + statusPlaceable.width,
-                    (rowHeight - suffixPlaceable.height) / 2,
-                )
+                var x = titlePlaceable.width + gapPx
+                if (statusPlaceable.width > 0) {
+                    statusPlaceable.placeRelative(x, (rowHeight - statusPlaceable.height) / 2)
+                    x += statusPlaceable.width
+                }
+                if (sepPlaceable.width > 0) {
+                    sepPlaceable.placeRelative(x, (rowHeight - sepPlaceable.height) / 2)
+                    x += sepPlaceable.width
+                }
+                suffixPlaceable.placeRelative(x, (rowHeight - suffixPlaceable.height) / 2)
             }
         }
     }
