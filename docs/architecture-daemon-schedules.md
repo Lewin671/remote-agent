@@ -138,7 +138,7 @@ MCP 每次操作先确认 daemon 支持受限委托；不支持时拒绝工具�
 
 `MachineCapabilities.scheduled_tasks` 表示可管理任务。`MachineMeta.schedule_revision` 只携带单调修订号，不携带任务列表；任务、运行记录、通知或下次时间等客户端可见状态变化时递增；事件游标和恢复记账不递增。修订号跨重启保留，以两秒窗口合并元数据更新。三端均按能力筛选机器，在修订号变化、电脑上线或中继重连后用既有加密 Schedule 机器指令重新取列表，不另加任务轮询。各端只缓存经过验证的签名密文响应，离线时重新验证并显示上次任务状态，禁止修改；任务内容在内存中解密。
 
-三端通过独立「定时」入口聚合各电脑任务，提供新建/编辑、改名、暂停/恢复、立即额外运行和删除确认，以及按天查看运行历史。删除沿用 cancel 语义，停止未来调度，保留已开的对话。会话菜单可创建当前对话任务，对话定时条提供管理入口；运行记录按 ID 打开任务会话，并定位对应轮次。连续静默轮只有在同天、明确完成且没有通知、待处理或后续回复时才折叠；定位的轮次展开。任务会话接手沿用既有恢复/回复流程，不因打开运行记录就解除归属。界面与共同文案见 [client-v68 · 定时任务](design/client-v68.html#schedules)；iOS 的原生控件与无 APNs 边界见 [ios-client.md](ios-client.md)。
+三端通过独立「定时」入口聚合各电脑任务，提供新建/编辑、改名、暂停/恢复、立即额外运行和删除确认，以及按天查看运行历史。删除沿用 cancel 语义，停止未来调度，保留已开的对话。会话菜单可创建当前对话任务，对话定时条提供管理入口；运行记录按 ID 打开任务会话，并定位对应轮次。连续静默轮只有在同天、明确完成且没有通知、待处理或后续回复时才折叠；定位的轮次展开。任务会话接手沿用既有恢复/回复流程，不因打开运行记录就解除归属。界面与共同文案见 [client-v69 · 定时任务](design/client-v69.html#schedules)；iOS 的原生控件与无 APNs 边界见 [ios-client.md](ios-client.md)。
 
 ### 协议版本与升级
 
@@ -179,7 +179,7 @@ dispatching 状态在新建/恢复会话和注入消息之前持锁保存；会�
 
 ## 21. 电脑状态与磁盘保护
 
-电脑状态是账户 Client 设备按需读取的机器能力，回答电脑忙不忙、哪里快满了、是谁占的，不是后台监控或远程进程管理。`GetMachineStatus` 属于集中的只读指令，不写受理记录和历史文件；状态内容端到端加密，不写入日志，中继只见密文。机器级指令不能带会话范围。字段以 [local.proto](../proto/remoteagent/v1/local.proto)、[remote.proto](../proto/remoteagent/v1/remote.proto) 为准，采集口径和测试在 `internal/machinestatus`。画面见 [client-v68 · 电脑状态](design/client-v68.html#machine-status)，视觉取值见 [design-system](design-components.md#文件交付与电脑状态)，平台做法见 [Android](android-client.md#电脑状态与磁盘保护)、[iOS](ios-client.md#电脑状态与磁盘保护)。
+电脑状态是账户 Client 设备按需读取的机器能力，回答电脑忙不忙、哪里快满了、是谁占的，不是后台监控或远程进程管理。`GetMachineStatus` 属于集中的只读指令，不写受理记录和历史文件；状态内容端到端加密，不写入日志，中继只见密文。机器级指令不能带会话范围。字段以 [local.proto](../proto/remoteagent/v1/local.proto)、[remote.proto](../proto/remoteagent/v1/remote.proto) 为准，采集口径和测试在 `internal/machinestatus`。画面见 [client-v69 · 电脑状态](design/client-v69.html#machine-status)，视觉取值见 [design-system](design-components.md#文件交付与电脑状态)，平台做法见 [Android](android-client.md#电脑状态与磁盘保护)、[iOS](ios-client.md#电脑状态与磁盘保护)。
 
 ### 按需采样与口径
 

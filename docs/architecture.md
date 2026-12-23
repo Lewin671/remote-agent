@@ -444,7 +444,7 @@ Codex 以原生 TUI 跑在 tmux 的 PTY 代理下，由 daemon 结合 rollout �
 
 项目在范围菜单、新建时的选项目和项目管理三处是同一个列表：同样的分组和排序、同样的两行（名字；路径加进行中的数量，没有进行中而它的电脑都不在线时写「电脑不在线」）、同样的「新项目…」，只有行尾不同。两端各由一个共用的组件画，免得三处各自演变。
 
-主页和范围菜单见 [client-v68 · 主页](design/client-v68.html#home)，项目管理的布局与具体交互见 [client-v68 · 项目管理](design/client-v68.html#projects)。目标机器离线时由用户选这次用的机器，不改项目设置，也不在输入中途自动更换机器或 CLI。在新建输入框旁切换 CLI 保留草稿，改用项目设置里这个 CLI 的那一套。
+主页和范围菜单见 [client-v69 · 主页](design/client-v69.html#home)，项目管理的布局与具体交互见 [client-v69 · 项目管理](design/client-v69.html#projects)。目标机器离线时由用户选这次用的机器，不改项目设置，也不在输入中途自动更换机器或 CLI。在新建输入框旁切换 CLI 保留草稿，改用项目设置里这个 CLI 的那一套。
 
 ## 9. 账户、设备和密钥
 
@@ -550,7 +550,7 @@ Claude Code 和 Codex 走同一条路：原生 TUI 跑在 tmux 的 PTY 代理下
 
 ### 账户额度
 
-电脑页「额度与用量」组按这台机器上已启用的 CLI 摘要账户额度，点开进入「账户额度」二级页显示登录账户的完整用量；它与会话上下文占用、累计 token、remote-agent 的附件存储配额分别展示。不同 CLI 不相加，不按模型或会话切分账户额度；不同机器也不凭套餐名推断为同一个账户。界面见 [client-v68 · 账户额度](design/client-v68.html#quota)。
+电脑页「额度与用量」组按这台机器上已启用的 CLI 摘要账户额度，点开进入「账户额度」二级页显示登录账户的完整用量；它与会话上下文占用、累计 token、remote-agent 的附件存储配额分别展示。不同 CLI 不相加，不按模型或会话切分账户额度；不同机器也不凭套餐名推断为同一个账户。界面见 [client-v69 · 账户额度](design/client-v69.html#quota)。
 
 Codex 读这台电脑上所有运行的 rollout 额度字段，不限于 remote-agent 管理的会话：其他终端直接开的会话、其他 Agent 调用的 `codex exec` 用的是同一个登录，也写同样的 rollout。daemon 每分钟扫一次 `$CODEX_HOME/sessions` 下自上次以来修改过的 rollout（启动时回看 8 天，单次最多读 16 个文件，每个只读末尾 1 MiB），取上报时间最新的一条，只读本地文件，不向任何服务查询；只含额度、没有 token 统计的 `token_count` 也采集，沿用之前的 token 计数且保留来源时间。Codex 用 rollout 的额度字段（[codex-notes §1](codex-notes.md#1-数据从哪读)）。Claude Code 的 transcript 没有账户额度，额度只在状态栏命令的输入里（[claude-code-notes §2](claude-code-notes.md#2-transcript)）。
 

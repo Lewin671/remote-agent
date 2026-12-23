@@ -160,7 +160,7 @@ Android 发送文件与图片（系统文件选择器在注入点按下不响应
 
 ## 新配色、审批卡与宽屏表面的界面验收（2026-12-22）
 
-规则见 [design-system §2、§6](design-system.md)，画面见 [client-v68](design/client-v68.html)。隔离的本地中继和 daemon、临时账户，真实 Claude Code 2.1.354 / Haiku 5.5 会话，各端亮暗两套。
+规则见 [design-system §2、§6](design-system.md)，画面见 [client-v68](design/client-v69.html)。隔离的本地中继和 daemon、临时账户，真实 Claude Code 2.1.354 / Haiku 5.5 会话，各端亮暗两套。
 
 | 客户端 | 走过的操作 |
 |---|---|

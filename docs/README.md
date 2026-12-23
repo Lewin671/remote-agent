@@ -45,7 +45,7 @@
 | [design-components.md](design-components.md) | 设计 | 界面组件规范（原 design-system.md §6）：文件卡、电脑状态、用量与速度、主页/列表/设置/会话控件及三端手势与平板布局对照 |
 | [plan.md](plan.md) | 计划 | 各部分的当前状态和缺口、下一步、待确认事项、已完成的里程碑 |
 | [acceptance-notes.md](acceptance-notes.md) | 验收 | 验证等级定义与 2026-12 起的验收记录：自动测试、真实 CLI、模拟器及复现办法；2026-11 及更早的历史记录归档在 [archive/acceptance-notes-through-2026-11.md](archive/acceptance-notes-through-2026-11.md) |
-| [design/client-v68.html](design/client-v68.html) | 界面稿 | 当前完整界面稿：网页（手机和宽屏）、Android 和 iOS，含设置页 4 组与 Plan B 独立电脑卡（宽屏 2 列网格）、电脑页 4 核心模块（纯客户端/通知二级页、CLI 单行设置弹层、直连统一弹层与附件存储二级页）、Agent 文件卡、电脑状态和磁盘保护、模型用量与速度、对话里的通知回执、连接检测耗时拆分（5 次取居中一次，三段相加等于总耗时，含慢在本机详态）。旧版本在 git 历史里，见第 5 节 |
+| [design/client-v69.html](design/client-v69.html) | 界面稿 | 当前完整界面稿：网页（手机和宽屏）、Android 和 iOS，含五套同曲线配色与单束顶光墙面（`scripts/palette.py`）、手机主页与定时任务整行/半格磁贴、贴边深色终端面板与回看、弹层/菜单/确认框、设置页 4 组与独立电脑卡（宽屏 2 列网格 +「本机 › 配色」五行点）、电脑页 4 核心模块、Agent 文件卡、电脑状态和磁盘保护、模型用量与速度（单色 `data` 柱图）、对话通知回执与连接检测耗时拆分。旧版本在 git 历史里，见第 5 节 |
 
 根目录的 README（英文，附 README.zh-CN.md）面向使用者，也是搜索引擎和 AI 了解本项目的首要入口：动画、一段「是什么」的定义、功能表、工作原理、试用（含让编程 agent 代装的提示词）、自部署简版、和其他方案的对比、常见问题、限制和链接，每节都要能单独读懂；组件、命令、安全模型、下载校验和更新放在 reference.md。README、reference 和自部署指南是公开的门面，内容以本目录的设计文档为准，两种语言同步改；AGENTS.md 只写开发流程和给 agent 的规则，其中重述的核心约束属于有意保留的摘要，以 scope.md 为准。
 

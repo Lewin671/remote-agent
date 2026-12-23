@@ -63,7 +63,7 @@ remote-agent 依赖 Codex 的屏幕和 rollout，Codex 升级可能改变它们�
 
 ## 19. 接入 Antigravity
 
-Antigravity CLI（`agy`）走和 Codex、Claude Code 同一条路：原生 TUI 跑在 tmux 的 PTY 代理下，输出读 transcript，审批和轮次边界靠 hook 和屏幕状态，屏幕只用来判断状态和按键作答。实测依据见 [antigravity-notes.md](antigravity-notes.md)（下文「notes §n」），界面见 [client-v68 · 多 CLI](design/client-v68.html#cli)。
+Antigravity CLI（`agy`）走和 Codex、Claude Code 同一条路：原生 TUI 跑在 tmux 的 PTY 代理下，输出读 transcript，审批和轮次边界靠 hook 和屏幕状态，屏幕只用来判断状态和按键作答。实测依据见 [antigravity-notes.md](antigravity-notes.md)（下文「notes §n」），界面见 [client-v69 · 多 CLI](design/client-v69.html#cli)。
 
 ### 多个 CLI 的通用做法
 
@@ -108,7 +108,7 @@ Antigravity 接入将协议从 12 提升为 13：`Agent` 枚举加 `AGENT_ANTIGR
 
 ## 22. 模型用量与输出速度
 
-> **状态（协议 17）：** daemon 本地采集存储（`internal/usagestats`）、`GetUsageStats` 加密只读查询、共享核心 `clientcore` 及 Web / Android / iOS 三端界面均已接入，并可在电脑页「额度与用量 › 用量与速度」一级直达。界面见 [client-v68 · 用量与速度](design/client-v68.html#usage)，组件规则见 [design-components](design-components.md#用量与速度)。
+> **状态（协议 17）：** daemon 本地采集存储（`internal/usagestats`）、`GetUsageStats` 加密只读查询、共享核心 `clientcore` 及 Web / Android / iOS 三端界面均已接入，并可在电脑页「额度与用量 › 用量与速度」一级直达。界面见 [client-v69 · 用量与速度](design/client-v69.html#usage)，组件规则见 [design-components](design-components.md#用量与速度)。
 
 统计单位严格是 **`(agent, model)` 这一对**：不同 CLI 使用同名或同族模型（如 Claude Code 的 `Opus 5.5` 与其他 CLI 的同名模型）记作独立序列，不跨 CLI 合并，也不对各 CLI 原生报出的模型名做跨端归一。daemon **只做被动采集**：只从 CLI 自己落盘的本地记录提取每次模型请求的 token 消耗量、缓存命中率、输出速度（`tok/s`）与首字延迟（TTFT），绝不主动发请求，也不为统计启动或唤醒 CLI。**不折算金额**：订阅制、团队配额与按量接口混用，按公开 API 单价换算的金额会误导用户，全端只展示 token 数量与比率。
 
