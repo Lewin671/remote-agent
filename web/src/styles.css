@@ -2208,6 +2208,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .fbtn { width: 32px; height: 32px; font-size: 18px; background: none; }
 .desk .sheet .hint, .desk .sheet .fl { margin-left: 4px; margin-right: 4px; }
 .desk .sheet:not(.anchored) :is(.fl, .hint) { margin-left: 16px; margin-right: 16px; }
+.desk .sheet:not(.anchored) > .gf { padding-inline: 16px; }
 .desk .sheet:not(.anchored) .label { padding: 14px 16px 6px; }
 .desk .sheet:not(.anchored) .schedule-inputs .in-lbl { padding: 0 16px; }
 .schedule-menu .mi > .ic { color: var(--ink2); flex: none; font-size: 18px; }
