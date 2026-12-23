@@ -90,5 +90,10 @@ describe("Markdown WASM binding smoke and React view rendering", () => {
     const math = html("前文\n$$\n\\frac{a+b}{c}\n\n* x_1\n$$\n后文");
     expect(math).toContain('<span class="mdmath">(a+b)/c * x₁</span>');
     expect(math.match(/<p>/g)).toHaveLength(3);
+
+    const goCode = html('```go\n// handler\nfunc Name() string {\n  return "func // literal"\n}\n```');
+    expect(goCode).toContain('<i class="cm">// handler</i>');
+    expect(goCode).toContain('<u class="kw">func</u> Name() string {');
+    expect(goCode).toContain('<u class="kw">return</u> &quot;func // literal&quot;');
   });
 });

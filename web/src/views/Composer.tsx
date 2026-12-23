@@ -268,7 +268,7 @@ export function Composer({
 
   return (
     <div
-      className={"cbar glass" + (offline ? " offline" : "") + (dropping ? " drop" : "")}
+      className={"cbar" + (offline ? " offline" : "") + (dropping ? " drop" : "")}
       data-drop-label={i18n.t("attachment.release_to_add")}
       {...cardProps}
     >

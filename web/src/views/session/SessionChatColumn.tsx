@@ -382,6 +382,7 @@ export function SessionChatColumn({
       {!showEndCard && (
         <Dock
           dock={dock}
+          agent={header?.agent}
           room={room}
           height={colHeight}
           reason={approvalReason}

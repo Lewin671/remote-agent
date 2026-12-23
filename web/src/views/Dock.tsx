@@ -5,6 +5,7 @@ import * as i18n from "../i18n";
 // what has no room opens as a page, and the buttons stay in view.
 
 import { useCallback, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { AgentMark } from "../agent-mark";
 import { renderText } from "../core/text";
 import {
   PlanRecoveryLayout,
@@ -15,6 +16,7 @@ import {
   type SessionQuestionDockView,
   type SessionTerminalPopupDockView,
 } from "../gen/remoteagent/core/v1/session_view_pb";
+import { type Agent } from "../gen/remoteagent/v1/event_pb";
 import { type PlanChoice } from "../gen/remoteagent/v1/local_pb";
 import { Check, ChevronRight } from "../icons";
 import { Markdown } from "../markdown";
@@ -24,12 +26,23 @@ import { ApprovalCard } from "./ApprovalCard";
 
 type Frame = { open: boolean; onToggle: () => void; more: number };
 
-function OpenHead({ frame, label, meta, extra, busy }: { frame: Frame; label: string; meta?: ReactNode; extra?: ReactNode; busy?: boolean }) {
+function DockLead({ agent }: { agent?: Agent }) {
+  if (agent) {
+    return (
+      <i className="dock-ic">
+        <AgentMark agent={agent} named />
+      </i>
+    );
+  }
+  return <i />;
+}
+
+function OpenHead({ frame, agent, label, meta, extra, busy }: { frame: Frame; agent?: Agent; label: string; meta?: ReactNode; extra?: ReactNode; busy?: boolean }) {
   const keep = (e: { preventDefault(): void }) => e.preventDefault();
   return (
     <div className="k pending-head">
       <button className="pending-sum" aria-expanded onMouseDown={keep} onClick={frame.onToggle}>
-        <i />
+        <DockLead agent={agent} />
         <span className="pending-label">{label}</span>
       </button>
       <span className="pending-brief">{meta}</span>
@@ -42,13 +55,13 @@ function OpenHead({ frame, label, meta, extra, busy }: { frame: Frame; label: st
   );
 }
 
-function FoldedLine({ frame, label, brief, busy }: { frame: Frame; label: string; brief: string; busy?: boolean }) {
+function FoldedLine({ frame, agent, label, brief, busy }: { frame: Frame; agent?: Agent; label: string; brief: string; busy?: boolean }) {
   const info = [brief, frame.more > 0 ? i18n.t("dock.more", { count: frame.more }) : ""].filter(Boolean).join(" · ");
   return (
     <div className={"dock pending" + (busy ? " submitting" : "")}>
       <div className="tc line">
         <button className="k pending-sum" aria-expanded={false} onMouseDown={(e) => e.preventDefault()} onClick={frame.onToggle}>
-          <i />
+          <DockLead agent={agent} />
           <span className="pending-label">{label}</span>
           <span className="pending-brief">{info}</span>
           <span className="pending-action">{busy ? i18n.t("dock.waiting_confirmation") : <>{i18n.t("dock.handle")} <Exp /></>}</span>
@@ -60,6 +73,7 @@ function FoldedLine({ frame, label, brief, busy }: { frame: Frame; label: string
 
 function Pending({
   frame,
+  agent,
   label,
   brief,
   meta,
@@ -69,6 +83,7 @@ function Pending({
   actions,
 }: {
   frame: Frame;
+  agent?: Agent;
   label: string;
   brief: string;
   meta?: ReactNode;
@@ -77,11 +92,11 @@ function Pending({
   body: ReactNode;
   actions: ReactNode;
 }) {
-  if (!frame.open) return <FoldedLine frame={frame} label={label} brief={brief} busy={busy} />;
+  if (!frame.open) return <FoldedLine frame={frame} agent={agent} label={label} brief={brief} busy={busy} />;
   return (
     <div className={"dock pending open" + (busy ? " submitting" : "")}>
       <div className="tc">
-        <OpenHead frame={frame} label={label} meta={meta} extra={extra} busy={busy} />
+        <OpenHead frame={frame} agent={agent} label={label} meta={meta} extra={extra} busy={busy} />
         <div className="pending-content">
           <div className="pending-scroll">{body}</div>
           <div className="pending-actions">{actions}</div>
@@ -103,6 +118,7 @@ function metaOf(...parts: ReactNode[]): ReactNode {
 
 function ApprovalDock({
   dock,
+  agent,
   approval,
   frame,
   reason,
@@ -114,6 +130,7 @@ function ApprovalDock({
   onAbandonCommand,
 }: {
   dock: SessionDockView;
+  agent?: Agent;
   approval: SessionApprovalDockView;
   frame: Frame;
   reason?: string;
@@ -151,7 +168,7 @@ function ApprovalDock({
   const cmd = dock.command;
   const slotKey = cmd?.slotKey ?? "";
   if (!frame.open) {
-    return <FoldedLine frame={frame} label={title} brief={renderText(dock.summary).replace(/\s+/g, " ")} busy={!!cmd?.busy} />;
+    return <FoldedLine frame={frame} agent={agent} label={title} brief={renderText(dock.summary).replace(/\s+/g, " ")} busy={!!cmd?.busy} />;
   }
   const reasoning = !!approval.dockActions?.showDenyForm;
   const body = approval.body;
@@ -159,6 +176,7 @@ function ApprovalDock({
     <div className={"dock pending open" + (reasoning ? " reasoning" : "") + (cmd?.busy ? " submitting" : "")}>
       <ApprovalCard
         approvalId={approval.approvalId}
+        agent={agent}
         kind={title}
         body={body}
         description={approval.description}
@@ -181,6 +199,7 @@ function ApprovalDock({
         head={
           <OpenHead
             frame={frame}
+            agent={agent}
             label={title}
             meta={metaOf(
               frame.more > 0 && i18n.t("dock.more", { count: frame.more }),
@@ -317,6 +336,7 @@ function useQuestionState(
 
 function QuestionDock({
   dock,
+  agent,
   q,
   frame,
   onTerminal,
@@ -326,6 +346,7 @@ function QuestionDock({
   onAbandonCommand,
 }: {
   dock: SessionDockView;
+  agent?: Agent;
   q: SessionQuestionDockView;
   frame: Frame;
   onTerminal: () => void;
@@ -338,6 +359,7 @@ function QuestionDock({
   return (
     <Pending
       frame={frame}
+      agent={agent}
       label={p.label}
       brief={p.text}
       busy={p.busy}
@@ -440,6 +462,7 @@ function PlanButtons({
 
 function PlanDock({
   dock,
+  agent,
   plan,
   frame,
   onFull,
@@ -448,6 +471,7 @@ function PlanDock({
   onAbandonCommand,
 }: {
   dock: SessionDockView;
+  agent?: Agent;
   plan: SessionPlanDockView;
   frame: Frame;
   onFull: () => void;
@@ -464,6 +488,7 @@ function PlanDock({
   return (
     <Pending
       frame={frame}
+      agent={agent}
       label={i18n.t("list_state.plan")}
       brief={title}
       busy={!!dock.command?.busy}
@@ -500,11 +525,13 @@ function formatTrustHint(text: string) {
 
 function PopupDock({
   dock,
+  agent,
   popup,
   frame,
   onTerminal,
 }: {
   dock: SessionDockView;
+  agent?: Agent;
   popup: SessionTerminalPopupDockView;
   frame: Frame;
   onTerminal: () => void;
@@ -513,6 +540,7 @@ function PopupDock({
   return (
     <Pending
       frame={frame}
+      agent={agent}
       label={i18n.t("list_state.popup")}
       brief=""
       meta={metaOf(frame.more > 0 && i18n.t("dock.more", { count: frame.more }), renderText(dock.meta))}
@@ -541,6 +569,7 @@ export function dockContentMax(room: number, height: number): number | undefined
 
 export interface DockProps {
   dock?: SessionDockView;
+  agent?: Agent;
   room?: number;
   height?: number;
   reason?: string;
@@ -572,6 +601,7 @@ export interface DockProps {
 
 export function Dock({
   dock,
+  agent,
   room = Infinity,
   height = 0,
   reason,
@@ -653,6 +683,7 @@ export function Dock({
         <ApprovalDock
           key={dock.itemId}
           dock={dock}
+          agent={agent}
           approval={a}
           frame={frame}
           reason={reason}
@@ -671,6 +702,7 @@ export function Dock({
         <QuestionDock
           key={dock.itemId}
           dock={dock}
+          agent={agent}
           q={dock.detail.value}
           frame={frame}
           onTerminal={onTerminal}
@@ -686,6 +718,7 @@ export function Dock({
         <PlanDock
           key={dock.itemId}
           dock={dock}
+          agent={agent}
           plan={dock.detail.value}
           frame={frame}
           onFull={() => onPlan?.()}
@@ -700,6 +733,7 @@ export function Dock({
         <PopupDock
           key={dock.itemId}
           dock={dock}
+          agent={agent}
           popup={dock.detail.value}
           frame={frame}
           onTerminal={onTerminal}
@@ -730,6 +764,7 @@ function DockBox({ style, children }: { style: CSSProperties; children: ReactNod
 
 export function QuestionPage({
   dock,
+  agent,
   q,
   agentName,
   title,
@@ -741,6 +776,7 @@ export function QuestionPage({
   onAbandonCommand,
 }: {
   dock: SessionDockView;
+  agent?: Agent;
   q: SessionQuestionDockView;
   agentName: string;
   title: string;
@@ -757,7 +793,7 @@ export function QuestionPage({
       <NavBar onBack={onBack} title={i18n.t("dock.answer_title")} sub={`${title} · ${agentName}`} />
       <div className="tc">
         <div className="k">
-          <i />
+          <DockLead agent={agent} />
           {p.label}
           {p.progress && <span>{p.progress}</span>}
         </div>
@@ -775,6 +811,7 @@ export function QuestionPage({
 
 export function ApprovalPage({
   dock,
+  agent,
   approval,
   title,
   reason,
@@ -787,6 +824,7 @@ export function ApprovalPage({
   onAbandonCommand,
 }: {
   dock: SessionDockView;
+  agent?: Agent;
   approval: SessionApprovalDockView;
   title: string;
   reason?: string;
@@ -830,6 +868,7 @@ export function ApprovalPage({
       <NavBar onBack={onBack} title={i18n.t("approval.details")} sub={`${title}${timeText ? " · " + timeText : ""}`} />
       <ApprovalCard
         approvalId={approval.approvalId}
+        agent={agent}
         kind={renderText(dock.title)}
         body={body}
         description={approval.description}

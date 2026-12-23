@@ -6,11 +6,13 @@ import * as i18n from "../i18n";
 // reports discrete layout facts, and drives smooth scrolling.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { renderText } from "../core/text";
+import { AgentMark } from "../agent-mark";
+import { renderText as textOf } from "../core/text";
 import {
   type ApprovalActionsView,
   type SessionCommandState,
 } from "../gen/remoteagent/core/v1/home_view_pb";
+import { type Agent } from "../gen/remoteagent/v1/event_pb";
 import { ChevronRight, LoaderCircle } from "../icons";
 import { approvalNeedsScroll, isApprovalAtBottom, isShortApprovalViewport } from "./approval-scroll";
 
@@ -32,6 +34,7 @@ function linesOf(el: HTMLElement | null, text: string): number {
 
 export interface ApprovalCardProps {
   approvalId?: string;
+  agent?: Agent;
   kind: string;
   body: string;
   description?: string;
@@ -75,6 +78,7 @@ export interface ApprovalCardProps {
 
 export function ApprovalCard({
   approvalId = "",
+  agent,
   kind,
   body,
   description = "",
@@ -201,11 +205,20 @@ export function ApprovalCard({
 
   const cmdBusy = !!command?.busy;
   const cmdFailed = !!command?.failed;
-  const resultMsg = renderText(command?.resultText);
+  const resultMsg = textOf(command?.resultText);
+
+  let leadIcon: ReactNode = <i />;
+  if (agent) {
+    leadIcon = (
+      <i className="dock-ic">
+        <AgentMark agent={agent} named />
+      </i>
+    );
+  }
 
   const head = (right: ReactNode, isHot = false) => (
     <div className="k">
-      <i />
+      {leadIcon}
       {kind}
       {right && <span className={isHot ? "hot" : ""}>{right}</span>}
     </div>
@@ -224,7 +237,7 @@ export function ApprovalCard({
     return (
       <div className="tc line" role="status">
         <div className="k">
-          <i />
+          {leadIcon}
           {kind}
           <span className={cmdFailed ? "red" : ""}>{resultMsg}</span>
         </div>

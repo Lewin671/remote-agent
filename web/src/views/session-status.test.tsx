@@ -82,8 +82,8 @@ describe("a list row", () => {
     expect(text).toContain(message("list_state.idle"));
   });
 
-  it("says 电脑离线 once the lists are in and the computer is not", () => {
-    expect(row((r) => patchSyncState(r, { conn: "online" }))).toContain(message("list_state.offline"));
+  it("says 未连接 once the lists are in and the computer is not", () => {
+    expect(row((r) => patchSyncState(r, { conn: "online" }))).toContain(message("list_state.unlinked"));
   });
 
   it("says 未连接 when the server cannot be reached", () => {

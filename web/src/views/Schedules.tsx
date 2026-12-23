@@ -1294,7 +1294,7 @@ export function ScheduleStripView({ vm, onSelectTask }: { vm: ScheduleSessionStr
   if (!vm.visible || vm.tasks.length === 0) return null;
   return (
     <>
-      <button className="schedule-strip glass" onClick={() => (vm.tasks.length === 1 ? onSelectTask(vm.tasks[0].machineId, vm.tasks[0].taskId) : setChoosing(true))}>
+      <button className="schedule-strip" onClick={() => (vm.tasks.length === 1 ? onSelectTask(vm.tasks[0].machineId, vm.tasks[0].taskId) : setChoosing(true))}>
         <Clock /><span>{renderText(vm.summaryText)}</span><span className="act">{t("schedule.manage")}<ChevronRight /></span>
       </button>
       {choosing && (

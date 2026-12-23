@@ -64,6 +64,7 @@ export function SessionAbsentPage({
 export function renderSessionDockPage({
   page,
   dock,
+  agent,
   title,
   agentLabel,
   approvalReason,
@@ -81,6 +82,7 @@ export function renderSessionDockPage({
 }: {
   page: SessionPageOverlay;
   dock?: SessionDockView;
+  agent?: Agent;
   title: string;
   agentLabel: string;
   approvalReason?: string;
@@ -120,6 +122,7 @@ export function renderSessionDockPage({
     return (
       <QuestionPage
         dock={dock}
+        agent={agent}
         q={dock.detail.value}
         agentName={agentLabel}
         title={title}
@@ -141,6 +144,7 @@ export function renderSessionDockPage({
       return (
         <ApprovalPage
           dock={dock}
+          agent={agent}
           approval={ap}
           title={title}
           reason={approvalReason}
