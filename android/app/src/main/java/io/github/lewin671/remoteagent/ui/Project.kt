@@ -754,7 +754,7 @@ fun CoreDirPickerBody(
                 uiText(picker.statusNote),
                 style = T.s13,
                 color = p.ink2,
-                modifier = Modifier.padding(vertical = 12.dp),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
             )
             else -> {
                 if (picker.crumbsCount > 0) Text(
@@ -773,7 +773,7 @@ fun CoreDirPickerBody(
                     },
                     style = T.mono13,
                     color = p.ink2,
-                    modifier = Modifier.padding(bottom = 6.dp),
+                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 6.dp),
                 )
                 if (picker.error.isCoreTextNotEmpty()) Notice(
                     uiText(picker.error),
@@ -786,7 +786,7 @@ fun CoreDirPickerBody(
                     uiText(picker.statusNote),
                     style = T.s13,
                     color = p.ink2,
-                    modifier = Modifier.padding(vertical = 8.dp),
+                    modifier = Modifier.padding(8.dp),
                 )
                 val listState = remember(picker.currentPath) { androidx.compose.foundation.lazy.LazyListState() }
                 val fillBrowserHeight = !(LocalOnSheet.current && wideWindow())
