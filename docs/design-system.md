@@ -204,6 +204,7 @@
 | `square-pen` | `square.and.pencil` | 新建会话；重命名 | 主页右下「新任务」、宽屏侧栏顶部「新任务」、长按菜单 |
 | `settings` | `gearshape` | 设置 | 主页与定时页右上圆钮、宽屏侧栏底部图标按钮 |
 | `repeat` | `repeat` | 会重复运行的定时任务 | 定时任务名后面（手机 `14`、宽屏 `12`、`ink2`），读屏「重复运行」 |
+| `play` / `pause` / `check` / 实心小圆点 / `trash-2` | `play` / `pause` / `checkmark` / `circle.fill`（实心小圆点） / `trash` | 立即运行、恢复 / 暂停 / 标为已读 / 标为未读 / 删除 | 定时任务菜单（磁贴长按菜单等） |
 | `message-circle` / `clock` | `message` / `clock` | 会话 / 定时 | 底栏胶囊两个标签；`clock` 也用在会话定时提示条 |
 | `arrow-up` | `arrow.up` | 发送 | 输入框右侧圆钮 |
 | `square`（实心圆角 / 描边空心） | `stop.fill` / `square` | 中断这一轮 | 运行中输入框空着时占发送钮位置用实心圆角方块；会话 `⋯` 与长按菜单里的「中断本轮」用描边空心方块（普通 `ink` 字，仅「结束会话」标红） |
