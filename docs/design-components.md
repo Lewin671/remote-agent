@@ -200,7 +200,7 @@
 - **无障碍、系统设置与三端组件**：
   - **读屏（VoiceOver / TalkBack）**：顶栏直连标记为按钮，读作「直连已生效，点按查看连接详情」（不读闪电符号名）；「连接」组状态行整行合并朗读「连接状态：正在用直连，延迟 14 毫秒」或含原因全文；排障单每行自检合并朗读「电脑在线并响应：正常」等，行首圆点 `aria-hidden="true"`；重试开始、重试结果与复制结果通过 `polite` 实时区播报
   - **200% 字号与降低透明度**：`200%` 字号下，顶栏副标题允许折为两行，轻气泡底栏左右两项放不下时上下排布，「连接」组与排障单行内主文字居左折行、右侧毫秒数或状态词折到下一行靠右；开启「降低透明度」时，`glass` 控件退化为不透明 `pop` 底加 `0.5px hair` 细边，轻气泡本身使用实心 `pop` 底无需透明模糊
-  - **三端组件**：网页用 `<button aria-expanded>` + 锚定浮层（`<900px` 底部 `.sheet`，`>=900px` 宽 `460px` 居中 `<dialog>`）；iOS 用副标题 `Button` + SF Symbols `bolt.horizontal`、紧凑 `.popover`、`List` `.insetGrouped` + `Toggle`、排障单 iPhone `.sheet`（`.presentationDetents([.medium, .large])`）与 iPad `.formSheet`；Android 用可点击状态区 + `zap` `ImageVector`、`Popup(focusable = true)`、分组卡片 + M3 `Switch`、手机 `ModalBottomSheet`（支持预测式返回）与平板（`>=840dp`）居中 `BasicAlertDialog`
+  - **三端组件**：网页用 `<button aria-expanded>` + 锚定浮层（`<900px` 底部 `.sheet`，`>=900px` 宽 `460px` 居中 `<dialog>`）；iOS 用副标题 `Button` + SF Symbols `bolt.horizontal`、紧凑 `.popover`、`List` `.insetGrouped` + `Toggle`、排障单 iPhone `.sheet`（`.presentationDetents([.medium, .large])`）与 iPad `.formSheet`；Android 用可点击状态区 + `zap` `ImageVector`、`Popup(focusable = true)`、分组卡片 + M3 `Switch`、手机 `ModalBottomSheet` 与平板（`>=840dp`）居中 `BasicAlertDialog`
 - **动效**：顶栏标记与「连接」组状态词变化均用常档 `200ms` 交叉淡入（退出 `160ms`），状态行与「为什么没连上 ›」增减做常档高度过渡，页面初次打开不播进入；开启「减少动态效果」时去掉位移、缩放与高度动画，只留 `<=120ms` 淡入淡出，转圈改为静止半环
 
 **列表行**（设置类的分组圆角列表）：手机 `card` 底圆角 `26`、行高不小于 `54`（宽屏圆角 `16`、行高不小于 `46`；底部弹层内 `group` 底圆角 `22`、行高不小于 `52`）；主行 `16.5–17` 号，第二行 `13` 号 `ink2`；行间 `0.5px hair` 细线，按下整行铺 `sel`。值写在行尾，`ink2`。导航行末尾放 `›`，操作行（如「清理查看缓存」「重新读取」）用 `link` 字、不放 `›`，危险操作用 `red` 字。
@@ -325,11 +325,11 @@
 | **启用哪些 CLI** | `card` 分组圆角列表 + `role="switch"` 按钮（`aria-checked`、`aria-disabled` + 锁定原因描述） | 分组卡片 + 原生 `Toggle`，行首 `AgentMark` 单色 `Path`，合并读屏标签说明最后一项锁定原因 | `card` 圆角分组卡片 + 开关，`semantics(mergeDescendants = true)` 播报选中与不可关原因 |
 | **直连（标记、轻气泡、连接组、排障单）** | 顶栏 `<button aria-expanded>` + `zap` + 锚定 `pop` 轻气泡；窄屏排障单用上圆角 `34` `.sheet`，宽屏用圆角 `20` `<dialog>` | 副标题 `Button` + `bolt.horizontal`；`.popover`；iPhone 排障单用 `.sheet`，iPad 用 `.formSheet`；复制用 `doc.on.doc` / `checkmark` | 顶栏可点热区 + `zap` `ImageVector`；`Popup`；手机排障单用上圆角 `34` `ModalBottomSheet`，平板用圆角 `20` `BasicAlertDialog` |
 | **流式待发气泡与单按钮发送（形态 A）** | 待发消息以靠右半透明 `soft` 气泡内联在对话流末尾，配细横线与明牌动作；空框停止钮 `■` 为低噪 `soft`，有草稿仅保留单一 `↑` | Core `core/v1` 字段与 Swift 视图渲染靠右待发气泡、单按钮发送及长按切换时机 | 待发消息内联在会话 `LazyColumn` 末尾（含本地缩略图与三按钮冲突确认框）；空框停止钮为 `soft`，长按 `↑` 切换单次时机 |
-| **弹层下拉关闭** | Pointer Events 追踪抓手与 `scrollTop <= 0` 起手，dirty 表单回弹后弹 `pop` 确认框（`red-fill` 放弃按钮）；`Esc` 同理 | 原生 `UISheetPresentationController` 跟手下拉 + 交互式收键盘；dirty 表单由 `presentationControllerDidAttemptToDismiss` 拦截确认 | `ModalBottomSheet` + `NestedScrollConnection` + Android 14+ 预测式返回；dirty 表单拦截弹 `pop` 确认框 |
+| **弹层下拉关闭** | Pointer Events 追踪抓手与 `scrollTop <= 0` 起手，dirty 表单回弹后弹 `pop` 确认框（`red-fill` 放弃按钮）；`Esc` 同理 | 原生 `UISheetPresentationController` 跟手下拉 + 交互式收键盘；dirty 表单由 `presentationControllerDidAttemptToDismiss` 拦截确认 | `ModalBottomSheet` + `NestedScrollConnection` + `BackHandler`；dirty 表单拦截弹 `pop` 确认框 |
 | **拒绝写理由 & 停靠区避让** | `dock` 停靠卡内嵌 `<textarea>`、保留 5 行 `code` 命令槽；展开期间下方 `.snd` 切为 `soft` 次级 | `dock` 停靠卡内嵌自增高输入贴键盘上沿、隐藏底部输入条；下方主圆钮 `120ms` 切为 `soft` | `dock` 停靠卡随 `imePadding()` 上移、保留 5 行命令滚动区；下方主圆钮 `120ms` 切为 `soft` |
 | **AppMark 首屏与启动壳** | HTML 内联单色 `card` 底 SVG `AppMark`，`base` 启动壳 `300ms` 延迟等待字，宽屏 `400px` 居中列 | Launch Screen 铺 `base` 底，首帧居中单色 `AppMark`，失败提供 `soft` 次按钮「重新加载」 | Android 12+ `SplashScreen` 衔接到 `base` 底单色 `AppMark` 启动壳，未登录首屏铺 `wall-home` |
 
-- **返回与边缘手势差异**：iOS 二级设置页、会话页与详情页支持左边缘右滑返回（贴边终端面板保留左缘系统手势区）；Android 全端接入 `OnBackInvokedCallback` 预测式返回（浮层优先关闭，dirty 弹层拦截确认）；网页用浏览器历史栈管理页面路由（新任务启动后 `replaceState` 接替），浮层按 `Esc` 逐层关闭
+- **返回与边缘手势差异**：iOS 二级设置页、会话页与详情页支持左边缘右滑返回（贴边终端面板保留左缘系统手势区）。Android 的返回先关浮层、再退页面；预测式返回的预览动画还没有启用。网页用浏览器历史栈管理页面路由（新任务启动后 `replaceState` 接替），浮层按 `Esc` 逐层关闭
 - **宽屏、iPad 与 Android 平板自适应分界**：
   - **网页**：视口宽 `>= 900px` 启用 `wall-wide` 双栏布局（左 `292px` 浮动 `side` 侧栏 + 右 `300px` 起无框主区）；主区宽 `>= 840px`（窗口约 `>= 1140px`）时会话顶栏露出「并排（聊天 + 终端）」第三视图，变窄时自动退回聊天且不覆盖记住的偏好
   - **iPad（iPadOS）**：常规宽度（`horizontalSizeClass == .regular`）采用双栏（左侧 `292pt` 浮动侧栏 + 右侧主区，字号、圆角与居中 `640pt` 设置列 / `720pt` 对话列与宽屏一致）；进入 Slide Over 或窄分屏（`.compact`）时无损退化为与 iPhone 相同的单栏栈与底部 `.sheet`
