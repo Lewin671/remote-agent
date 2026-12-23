@@ -204,8 +204,10 @@ async function setTasks(r: DemoRemote, tasks: ScheduleTaskJson[], machineId = "m
 
 function taskHasUnread(core: CoreHost, taskId: string) {
   const vm = core.viewSchedules();
-  const item = [...vm.attention, ...vm.fresh, ...vm.upcoming, ...vm.ended].find((x) => x.taskId === taskId);
-  return !!item?.hasUnread;
+  const item = [...vm.attention, ...vm.running, ...vm.fresh, ...vm.upcoming].find((x) => x.taskId === taskId);
+  if (item) return !!item.hasUnread;
+  const ended = vm.endedGroups.flatMap((g) => g.items).find((x) => x.taskId === taskId);
+  return !!ended?.actions?.canMarkRead;
 }
 
 function scheduleCalls(r: DemoRemote, op?: string) {

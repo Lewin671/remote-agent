@@ -88,8 +88,10 @@ async function mount() {
   await waitForDom(() => expect(coreHost.viewSchedules().fresh.length).toBe(2));
   const taskHasUnread = (id: string) => {
     const vm = coreHost.viewSchedules();
-    const row = [...vm.attention, ...vm.fresh, ...vm.upcoming, ...vm.ended].find((x) => x.taskId === id);
-    return !!row?.hasUnread;
+    const row = [...vm.attention, ...vm.running, ...vm.fresh, ...vm.upcoming].find((x) => x.taskId === id);
+    if (row) return !!row.hasUnread;
+    const ended = vm.endedGroups.flatMap((g) => g.items).find((x) => x.taskId === id);
+    return !!ended?.actions?.canMarkRead;
   };
   return { remote, coreHost, tasks, refresh, taskHasUnread };
 }

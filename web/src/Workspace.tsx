@@ -91,7 +91,7 @@ function useMainScrolled(route: string, wide: boolean) {
 function WideTasksEmpty({ host, go }: { host: CoreHost; go: Go }) {
   const vm = useSchedulesView(host, 1);
   if (vm.showEmptyHint) {
-    const titleStr = str(vm.headline?.title);
+    const titleStr = str(vm.subtitle) || l10n.t("schedule.no_scheduled_tasks_yet");
     const hintStr = str(vm.emptyHint);
     return (
       <div className="center schedule-selection-empty schedule-zero-empty">
