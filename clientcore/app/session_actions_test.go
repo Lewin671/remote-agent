@@ -2468,10 +2468,10 @@ func TestSessionRenameUnchangedMarksHomeAndProjectDirtyAndMissingCheckpointMenu(
 		Title:  "Keep This Name",
 		Agent:  v1.Agent_AGENT_CLAUDE,
 		Status: v1.SessionStatus_SESSION_STATUS_RUNNING,
-	}, nil) // nil checkpoint: simulates relay omitting oversized checkpoint (#171)
+	}, nil) // nil checkpoint: simulates relay omitting oversized checkpoint
 	c := makeSemanticTestCore(t, sess, nil)
 
-	// #171: On Home tile menu, a RUNNING session without a checkpoint must disable Fork and enable Interrupt.
+	// On Home tile menu, a RUNNING session without a checkpoint must disable Fork and enable Interrupt.
 	homeResp, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Home{Home: &corev1.HomeScreenRequest{}}})
 	if err != nil {
 		t.Fatalf("View(Home): %v", err)
@@ -2494,7 +2494,7 @@ func TestSessionRenameUnchangedMarksHomeAndProjectDirtyAndMissingCheckpointMenu(
 			tiles[0].GetMenuItems(), sawForkDisabled, sawInterruptEnabled)
 	}
 
-	// #177: Saving an unchanged title from a tile/sidebar rename dialog must emit RenderEffect for HOME and PROJECT as well as SESSION.
+	// Saving an unchanged title from a tile/sidebar rename dialog must emit RenderEffect for HOME and PROJECT as well as SESSION.
 	batch := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_061_000,
 		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRename{

@@ -261,7 +261,7 @@ func TestScheduleDisconnectedRunningAndFreshActiveRun(t *testing.T) {
 	}, ","))
 	st.World.Connection = lists.ConnConnected
 
-	// Online (#169): fresh task with ActiveRun replaces top-right time_text with schedule.running on both tile and sidebar row.
+	// Online: fresh task with ActiveRun replaces top-right time_text with schedule.running on both tile and sidebar row.
 	onlineVM := BuildSchedules(st, 0)
 	tileByID := make(map[string]*corev1.ScheduleTileView)
 	for _, tv := range onlineVM.Tiles {
@@ -284,7 +284,7 @@ func TestScheduleDisconnectedRunningAndFreshActiveRun(t *testing.T) {
 			tileByID["run"].GetKind(), onlineVM.Running[0].GetDisconnected())
 	}
 
-	// Offline machine (#168): running task becomes SCHEDULE_TILE_KIND_DISCONNECTED with list_state.unlinked,
+	// Offline machine: running task becomes SCHEDULE_TILE_KIND_DISCONNECTED with list_state.unlinked,
 	// preserves started_at|TIME and includes unlinked in A11YLabel; wide sidebar row sets Disconnected=true
 	// and second-line Preview=list_state.unlinked; other groups (stopped, fresh, upcoming) do not change kind or disconnected.
 	st.World.Machines[0].Online = false
