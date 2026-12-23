@@ -63,7 +63,7 @@ function mount(node: React.ReactNode) {
 }
 
 function machineRow(id: string): HTMLElement {
-  const el = host.querySelector<HTMLElement>(`.conn-check .mi[data-machine-id="${id}"]`);
+  const el = document.querySelector<HTMLElement>(`.conn-check .mi[data-machine-id="${id}"]`);
   if (!el) throw new Error(`Machine row '${id}' not found`);
   return el;
 }
@@ -91,7 +91,7 @@ describe("connection check golden rendering", () => {
     );
 
     // Server row rendered from golden cc (86 ms, online dot)
-    const serverRow = [...host.querySelectorAll<HTMLElement>(".conn-check .mi")].find((e) =>
+    const serverRow = [...document.querySelectorAll<HTMLElement>(".conn-check .mi")].find((e) =>
       e.querySelector(".mt")?.firstChild?.textContent === message("security.server"),
     )!;
     expect(serverRow.querySelector(".mv")?.textContent?.trim()).toBe("86 ms");
@@ -153,11 +153,11 @@ describe("connection check golden rendering", () => {
     expect(timeoutSegs[1]).toEqual({ label: "电脑处理", slowTag: "", value: "超过 15 秒", detail: "", emphasized: true });
 
     // Footer renders text directly from core
-    expect(host.querySelector(".gf")?.textContent).toBe(renderText(vm.connCheck?.footerText));
-    expect(host.querySelector(".gf")?.textContent).toContain(
+    expect(document.querySelector(".gf")?.textContent).toBe(renderText(vm.connCheck?.footerText));
+    expect(document.querySelector(".gf")?.textContent).toContain(
       message("connection.latency_is_one_round_trip_the_server_row_measures"),
     );
-    expect(host.querySelector<HTMLButtonElement>(".conn-again button")!.disabled).toBe(false);
+    expect(document.querySelector<HTMLButtonElement>(".conn-again button")!.disabled).toBe(false);
   });
 
   it("renders golden connCheckBreakdown cleanly in English", () => {
@@ -178,8 +178,8 @@ describe("connection check golden rendering", () => {
     expect(segs[1].label).toBe("Computer");
     expect(segs[1].slowTag).toBe("Slow");
     expect(segs[1].detail).toContain("Mostly queued");
-    expect(host.querySelector(".gf")?.textContent).toBe(renderText(vm.connCheck?.footerText));
-    expect(host.querySelector(".gf")?.textContent).toContain(
+    expect(document.querySelector(".gf")?.textContent).toBe(renderText(vm.connCheck?.footerText));
+    expect(document.querySelector(".gf")?.textContent).toContain(
       message("connection.latency_is_one_round_trip_the_server_row_measures"),
     );
   });
@@ -226,7 +226,7 @@ describe("connection check golden rendering", () => {
       { label: "网络往返", slowTag: "", value: "—", detail: "", emphasized: false },
       { label: "电脑处理", slowTag: "", value: "—", detail: "", emphasized: false },
     ]);
-    expect(host.querySelector<HTMLButtonElement>(".conn-again button")!.disabled).toBe(true);
+    expect(document.querySelector<HTMLButtonElement>(".conn-again button")!.disabled).toBe(true);
   });
 });
 
@@ -253,7 +253,7 @@ describe("connection check event wiring and core integration", () => {
     );
 
     expect(events).toEqual(["start"]);
-    const btn = host.querySelector<HTMLButtonElement>(".conn-again button")!;
+    const btn = document.querySelector<HTMLButtonElement>(".conn-again button")!;
     expect(btn.disabled).toBe(false);
     act(() => btn.click());
     expect(events).toEqual(["start", "start"]);
@@ -268,7 +268,7 @@ describe("connection check event wiring and core integration", () => {
         onClose={vi.fn()}
       />,
     ));
-    expect(host.querySelector<HTMLButtonElement>(".conn-again button")!.disabled).toBe(true);
+    expect(document.querySelector<HTMLButtonElement>(".conn-again button")!.disabled).toBe(true);
 
     act(() => root?.unmount());
     root = undefined;
@@ -295,7 +295,7 @@ describe("connection check event wiring and core integration", () => {
         onClose={vi.fn()}
       />,
     );
-    expect(host.querySelector(".conn-quality-section")).toBeNull();
+    expect(document.querySelector(".conn-quality-section")).toBeNull();
 
     const withQuality = create(ConnCheckSummaryViewSchema, {
       ...emptyCc,
@@ -328,8 +328,8 @@ describe("connection check event wiring and core integration", () => {
       />,
     ));
 
-    expect(host.querySelector(".conn-quality-group .fl")?.textContent).toBe("近 14 天（记录 2 天）");
-    const rows = [...host.querySelectorAll<HTMLElement>(".conn-quality .mi")].map((el) => [
+    expect(document.querySelector(".conn-quality-group .fl")?.textContent).toBe("近 14 天（记录 2 天）");
+    const rows = [...document.querySelectorAll<HTMLElement>(".conn-quality .mi")].map((el) => [
       el.querySelector(".mt")?.textContent,
       el.querySelector(".mv")?.textContent,
     ]);
@@ -338,7 +338,7 @@ describe("connection check event wiring and core integration", () => {
       ["恢复耗时", "3 次 · 中位/P95/最长 <=0.5s / 0.5-1s / 620ms"],
     ]);
 
-    const copyBtn = [...host.querySelectorAll<HTMLButtonElement>(".conn-quality-actions button")].find(
+    const copyBtn = [...document.querySelectorAll<HTMLButtonElement>(".conn-quality-actions button")].find(
       (b) => b.textContent === message("connection.quality_copy"),
     )!;
     await act(async () => { copyBtn.click(); await Promise.resolve(); });
@@ -347,18 +347,18 @@ describe("connection check event wiring and core integration", () => {
     );
     expect(copyBtn.textContent).toBe(message("common.copied"));
 
-    const clearBtn = [...host.querySelectorAll<HTMLButtonElement>(".conn-quality-actions button")].find(
+    const clearBtn = [...document.querySelectorAll<HTMLButtonElement>(".conn-quality-actions button")].find(
       (b) => b.textContent === message("connection.quality_clear"),
     )!;
     act(() => clearBtn.click());
     expect(onResetQuality).not.toHaveBeenCalled();
-    const dialog = host.querySelector<HTMLElement>('[role="alertdialog"]')!;
+    const dialog = document.querySelector<HTMLElement>('[role="alertdialog"]')!;
     expect(dialog.textContent).toContain(message("connection.quality_clear_confirm"));
 
     const confirmBtn = dialog.querySelector<HTMLButtonElement>(".btn.danger")!;
     act(() => confirmBtn.click());
     expect(onResetQuality).toHaveBeenCalledTimes(1);
-    expect(host.querySelector('[role="alertdialog"]')).toBeNull();
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
   });
 
   describe("live core smoke with DemoRemote", () => {
@@ -367,9 +367,9 @@ describe("connection check event wiring and core integration", () => {
         first: message("connection.latency_is_one_round_trip_the_server_row_measures"),
         second: message("connection.latency_footer_breakdown"),
       });
-    const footer = () => host.querySelector(".gf")!.textContent!;
+    const footer = () => document.querySelector(".gf")!.textContent!;
     const settle = () =>
-      waitForDom(() => expect(host.querySelector<HTMLButtonElement>(".conn-again button")!.disabled).toBe(false));
+      waitForDom(() => expect(document.querySelector<HTMLButtonElement>(".conn-again button")!.disabled).toBe(false));
 
     beforeEach(() => vi.stubGlobal("RTCPeerConnection", class {}));
     afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); });

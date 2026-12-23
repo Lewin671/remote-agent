@@ -298,7 +298,7 @@ function demo(): DemoRemote {
   return createDemo(new URLSearchParams());
 }
 
-const button = (text: string | RegExp, within: ParentNode = host) =>
+const button = (text: string | RegExp, within: ParentNode = document.body) =>
   [...within.querySelectorAll("button")].find((b) => (typeof text === "string" ? b.textContent === text : text.test(b.textContent ?? ""))) as HTMLButtonElement | undefined;
 
 /** The round button at the input's right: sends, or starts a new session. */
@@ -344,10 +344,10 @@ it("keeps the context warning and the settings behind ⋯ on a narrow phone", as
     // ⋯ carries the high context as a dot, and its menu the reading; ＋
     // only adds images.
     expect(host.querySelector(".more.context-high")?.getAttribute("aria-label")).toContain("上下文占用 86%");
-    expect(host.querySelector(".cm-plus")?.getAttribute("aria-label")).toBe(message("image.add"));
+    expect(host.querySelector(".cm-plus")?.getAttribute("aria-label")).toBe(message("new_session.ios_attach"));
     expect(host.querySelector(`button[aria-label="${message("composer.send")}"]`)).toBeTruthy();
     await fromMenu("上下文占用已用 86%");
-    expect(host.textContent).toContain(message("session.settings"));
+    expect(document.body.textContent).toContain(message("session.settings"));
   } finally {
     act(() => viewport.setViewport({ width: 1024, height: 768 }));
   }
@@ -358,14 +358,14 @@ it("chooses the computer for a new folder with a segmented control, only where t
   const several = demo();
   vi.spyOn(several, "machineCommand").mockResolvedValue(listing);
   mount(<NewFlow remote={several} go={() => undefined} start="new" onClose={() => undefined} />);
-  expect(host.querySelectorAll(".seg.machines button").length).toBe(demoMachines(several).size);
+  expect(document.querySelectorAll(".seg.machines button").length).toBe(demoMachines(several).size);
   expect(button(message("common.cancel", {}, "zh-CN"))).toBeUndefined();
   act(() => root!.unmount());
   const one = demo();
   vi.spyOn(one, "machineCommand").mockResolvedValue(listing);
   keepOnlyMachines(one, [...demoMachines(one).keys()][0]);
   mount(<NewFlow remote={one} go={() => undefined} start="new" onClose={() => undefined} />);
-  expect(host.querySelector(".seg.machines")).toBeNull();
+  expect(document.querySelector(".seg.machines")).toBeNull();
   expect(button(message("common.cancel", {}, "zh-CN"))).toBeUndefined();
 });
 
@@ -494,18 +494,18 @@ it("greys out modes a Claude Code session cannot switch to, and effort for a mod
   const r = demo();
   await mountAsync(<HostModeSheet r={r} sid="s-claude-idle" onClose={() => undefined} />);
   expect(button(new RegExp("^" + message("modes.full_access")))?.disabled).toBe(true);
-  expect(host.textContent).toContain(message("modes.agent_own", { agent: "Claude Code" }));
+  expect(document.body.textContent).toContain(message("modes.agent_own", { agent: "Claude Code" }));
   // The model list says which models come without auto; account restriction takes precedence.
   await waitForDom(() => expect(button(new RegExp("^" + message("modes.auto")))?.disabled).toBe(true));
-  expect(host.textContent).toContain(message("modes.account_unsupported"));
+  expect(document.body.textContent).toContain(message("modes.account_unsupported"));
   expect(button(new RegExp("^" + message("modes.ask")))?.disabled).toBe(false);
   // acceptEdits is none of the four: nothing is ticked, and it says so.
-  expect(host.querySelector(".ck")).toBeNull();
-  expect(host.textContent).toContain(message("modes.current_terminal", {"mode":"acceptEdits"}));
-  expect(host.textContent).toContain("不提供切到 accept edits 的按钮");
+  expect(document.querySelector(".ck")).toBeNull();
+  expect(document.body.textContent).toContain(message("modes.current_terminal", {"mode":"acceptEdits"}));
+  expect(document.body.textContent).toContain("不提供切到 accept edits 的按钮");
   await act(async () => root!.render(<HostSessionSheet r={r} sid="s-claude-idle" onClose={() => undefined} />));
-  await waitForDom(() => expect(host.textContent).toContain(message("session.no_effort_adjustment", {"model":"Haiku 4.5"})));
-  expect(host.querySelector(".slider")).toBeNull();
+  await waitForDom(() => expect(document.body.textContent).toContain(message("session.no_effort_adjustment", {"model":"Haiku 4.5"})));
+  expect(document.querySelector(".slider")).toBeNull();
 });
 
 it("offers no clear-and-implement on a Claude Code plan", async () => {
@@ -550,9 +550,9 @@ it("shows Antigravity session settings as read-only, locks full-access modes, an
   };
   await mountAsync(<HostModeSheet r={r} sid={s.id} onClose={() => undefined} />);
   await waitForDom(() => expect(button(new RegExp("^" + message("modes.auto")))?.disabled).toBe(false));
-  expect(host.textContent).not.toContain(message("modes.account_unsupported"));
+  expect(document.body.textContent).not.toContain(message("modes.account_unsupported"));
   expect(button(new RegExp("^" + message("modes.full_access")))?.disabled).toBe(true);
-  expect(host.textContent).toContain(message("modes.agent_own", { agent: "Antigravity" }));
+  expect(document.body.textContent).toContain(message("modes.agent_own", { agent: "Antigravity" }));
   expect(button(new RegExp("^" + message("modes.ask")))?.disabled).toBe(false);
 
   // When started in full access, all four modes are locked.
@@ -561,21 +561,21 @@ it("shows Antigravity session settings as read-only, locks full-access modes, an
   for (const label of [/^询问/, /^自动/, /^计划/, /^完全放行/]) {
     expect(button(label)?.disabled).toBe(true);
   }
-  expect(host.textContent).toContain(message("modes.agent_own", { agent: "Antigravity" }));
+  expect(document.body.textContent).toContain(message("modes.agent_own", { agent: "Antigravity" }));
 
   // Session settings show context & compact, with read-only model and effort.
   await act(async () => root!.render(<HostSessionSheet r={r} sid={s.id} onClose={() => undefined} />));
-  await waitForDom(() => expect(host.textContent).toContain("Gemini 3.1 Pro (High)"));
-  expect(host.textContent).toContain("28%");
+  await waitForDom(() => expect(document.body.textContent).toContain("Gemini 3.1 Pro (High)"));
+  expect(document.body.textContent).toContain("28%");
   expect(button(message("session.compact"))).toBeTruthy();
-  expect(host.textContent).toContain(message("session.model_locked"));
-  expect(host.textContent).toContain(message("session.effort_locked"));
-  expect(host.querySelector(".efforts")).toBeNull();
+  expect(document.body.textContent).toContain(message("session.model_locked"));
+  expect(document.body.textContent).toContain(message("session.effort_locked"));
+  expect(document.querySelector(".efforts")).toBeNull();
 
   // Session ⋯ menu omits 分叉会话 for Antigravity, and plan dock shows Antigravity's note.
   await act(async () => root!.render(<SessionPage remote={r} sessionId={s.id} onBack={() => undefined} wide={false} />));
   await click(host.querySelector<HTMLButtonElement>(".navbar .more")!);
-  expect([...host.querySelectorAll(".menu .mi")].some((b) => /分叉/.test(b.textContent ?? ""))).toBe(false);
+  expect([...document.querySelectorAll(".menu .mi")].some((b) => /分叉/.test(b.textContent ?? ""))).toBe(false);
   const planDock = create(SessionDockViewSchema, {
     hasItem: true,
     kind: SessionDockKind.PLAN,
@@ -1626,11 +1626,11 @@ describe("phone composer pickers", () => {
       expect(document.activeElement).not.toBe(input);
       expect(host.querySelector(".model-picker")).toBeNull();
       await act(async () => { await vi.advanceTimersByTimeAsync(30); });
-      expect(host.querySelector(".sheet")).toBeNull();
+      expect(document.querySelector(".sheet")).toBeNull();
       viewport.height = 700;
       act(() => viewport.dispatchEvent(new Event("resize")));
       await act(async () => { await vi.advanceTimersByTimeAsync(0); });
-      expect(host.querySelector(".sheet .sheet-head")?.textContent).toContain(target === "project" ? message("projects.choose", {}, "zh-CN") : message("common.machine", {}, "zh-CN"));
+      expect(document.querySelector(".sheet .sheet-head")?.textContent).toContain(target === "project" ? message("projects.choose", {}, "zh-CN") : message("common.machine", {}, "zh-CN"));
     } finally {
       vi.useRealTimers();
       media.mockRestore();
@@ -1759,7 +1759,7 @@ describe("phone composer pickers", () => {
     const r = demo();
     mount(<WideHome remote={r} go={() => undefined} project="/Users/me/Code/foo" />);
     await fromMenu("新会话设置");
-    expect(host.querySelector(".sheet")).not.toBeNull();
+    expect(document.querySelector(".sheet")).not.toBeNull();
     expect(host.querySelector(".composer-picker")).toBeNull();
   });
 });
@@ -1857,7 +1857,7 @@ it("refreshes the model picker and lists GPT-6.1-Sol alongside the default with 
 
 it("abandons an unexpired unknown fork and starts with a new ID", async () => {
   const r = demo();
-  const rows = () => [...host.querySelectorAll<HTMLButtonElement>(".menu .mi")].filter((b) => /分叉/.test(b.textContent ?? ""));
+  const rows = () => [...document.querySelectorAll<HTMLButtonElement>(".menu .mi")].filter((b) => /分叉/.test(b.textContent ?? ""));
   const row = () => rows()[0]!;
   const abandon = () => rows().find((b) => /^放弃上次的分叉/.test(b.textContent ?? ""))!;
   const go = (route: string) => { location.hash = "#/" + route; };
@@ -1871,7 +1871,7 @@ it("abandons an unexpired unknown fork and starts with a new ID", async () => {
   expect(row().textContent).toContain(message("session.fork_unknown"));
   const slot = command.mock.calls[0][2];
   expect(slot).toBeTruthy();
-  await click(host.querySelector<HTMLElement>(".overlay .dim")!);
+  await click(document.querySelector<HTMLElement>(".overlay .dim")!);
   await click(host.querySelector<HTMLButtonElement>(".navbar .more")!);
   expect(rows()).toHaveLength(2);
   await click(abandon());
@@ -1893,7 +1893,7 @@ it("keeps the route opened after a fork was sent when its reply arrives after un
   const go = (route: string) => { location.hash = "#/" + route; };
   await mountAsync(<SessionPage remote={r} sessionId="s-idle" onBack={() => undefined} wide={false} go={go} />);
   await fromMenu("分叉会话");
-  await click(host.querySelector<HTMLElement>(".overlay .dim")!);
+  await click(document.querySelector<HTMLElement>(".overlay .dim")!);
   act(() => root?.unmount());
   root = undefined;
   location.hash = "#/devices";
@@ -1909,7 +1909,7 @@ it("keeps the route opened after a fork was sent when its reply arrives after un
 
 it("forks a session from ⋯: says why it cannot yet, reports a failure in the menu, and opens the fork", async () => {
   const r = demo();
-  const row = () => [...host.querySelectorAll<HTMLButtonElement>(".menu .mi")].find((b) => /分叉/.test(b.textContent ?? ""))!;
+  const row = () => [...document.querySelectorAll<HTMLButtonElement>(".menu .mi")].find((b) => /分叉/.test(b.textContent ?? ""))!;
   const go = (route: string) => { location.hash = "#/" + route; };
 
   // A running session shows the item grayed out, with when it will work.
@@ -1943,7 +1943,7 @@ it("forks a session from ⋯: says why it cannot yet, reports a failure in the m
   expect(button(message("session.rename"))!.disabled).toBe(true);
   await act(async () => { forkGate.release(); await reply; });
   expect(location.hash).toMatch(/^#\/s\/s-fork-/);
-  expect(host.querySelector(".menu")).toBeNull();
+  expect(document.querySelector(".menu")).toBeNull();
 
   // The fork carries the conversation and says where it came from.
   const id = decodeURIComponent(location.hash.slice(4));
@@ -1969,9 +1969,9 @@ describe("the home timeline and its scope (client-v27)", () => {
     // Waiting sessions are rows here, not cards.
     expect(host.querySelector(".tc, .pr")).toBeNull();
     await click(host.querySelector<HTMLButtonElement>(".side-top .scp")!);
-    expect(host.querySelector(".sheet.anchored")).toBeTruthy();
-    await click([...host.querySelectorAll<HTMLButtonElement>(".sheet.anchored .pi")].find((b) => b.querySelector("b")?.textContent === "billing"));
-    expect(host.querySelector(".sheet.anchored")).toBeNull();
+    expect(document.querySelector(".sheet.anchored")).toBeTruthy();
+    await click([...document.querySelectorAll<HTMLButtonElement>(".sheet.anchored .pi")].find((b) => b.querySelector("b")?.textContent === "billing"));
+    expect(document.querySelector(".sheet.anchored")).toBeNull();
     expect(went).toEqual([""]);
     expect(host.querySelector(".side-top .scp b")?.textContent).toBe("billing");
     // Core strictly filters the sidebar timeline to the picked project.
@@ -2171,8 +2171,8 @@ it("rejects restoring a failed file message before changing draft or dismissing 
   updateDemoMachine(r, s.machineId, (m) => { m.meta!.capabilities!.fileUpload = false; });
   const uploadSpy = vi.spyOn(r, "machineCommand");
   await click(button(message("queue.edit"), host.querySelector(".pstream-item")!));
-  await waitForDom(() => expect(host.querySelector(".dialog")).toBeTruthy());
-  await click(button(message("queue.edit_conflict_merge"), host.querySelector(".dialog")!));
+  await waitForDom(() => expect(document.querySelector(".dialog")).toBeTruthy());
+  await click(button(message("queue.edit_conflict_merge"), document.querySelector(".dialog")!));
   expect(host.textContent).toContain(message("session.update_computer"));
   expect(core.viewAttachmentDraft(scope).draft?.text).toBe("existing draft");
   expect(core.viewSession(s.id).composer?.pendingTray?.orderedItems ?? []).toHaveLength(1);

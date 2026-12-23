@@ -463,7 +463,7 @@ it("shows 3-button draft-conflict dialog on Edit when composer is non-empty and 
   )!;
   await act(async () => editBtn.click());
 
-  const dialog = host.querySelector<HTMLElement>(".dialog")!;
+  const dialog = document.querySelector<HTMLElement>(".dialog")!;
   expect(dialog).toBeTruthy();
   expect(dialog.textContent).toContain(message("queue.edit_conflict_title"));
 
@@ -472,16 +472,16 @@ it("shows 3-button draft-conflict dialog on Edit when composer is non-empty and 
     (b) => b.textContent === message("common.cancel"),
   )!;
   await act(async () => cancelBtn.click());
-  expect(host.querySelector(".dialog")).toBeNull();
+  expect(document.querySelector(".dialog")).toBeNull();
   expect(ta.value).toBe("current draft");
 
   // Re-open and choose Replace -> replaces current draft with item text
   await act(async () => editBtn.click());
-  const replaceBtn = [...host.querySelectorAll<HTMLButtonElement>(".dialog button")].find(
+  const replaceBtn = [...document.querySelectorAll<HTMLButtonElement>(".dialog button")].find(
     (b) => b.textContent === message("queue.edit_conflict_replace"),
   )!;
   await act(async () => replaceBtn.click());
-  expect(host.querySelector(".dialog")).toBeNull();
+  expect(document.querySelector(".dialog")).toBeNull();
   expect(core.viewAttachmentDraft(scope).draft?.text).not.toContain("current draft");
 
   // Now draft has restored item's text -> clicking Edit on another item and choosing Merge keeps both
@@ -491,7 +491,7 @@ it("shows 3-button draft-conflict dialog on Edit when composer is non-empty and 
   )!;
   const beforeMerge = core.viewAttachmentDraft(scope).draft?.text ?? "";
   await act(async () => secondEdit.click());
-  const mergeBtn = [...host.querySelectorAll<HTMLButtonElement>(".dialog button")].find(
+  const mergeBtn = [...document.querySelectorAll<HTMLButtonElement>(".dialog button")].find(
     (b) => b.textContent === message("queue.edit_conflict_merge"),
   )!;
   await act(async () => mergeBtn.click());

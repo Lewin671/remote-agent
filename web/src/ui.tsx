@@ -1,7 +1,8 @@
 import { t } from "./i18n";
 // Small building blocks shared by the views.
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject, type TouchEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject, type TouchEvent } from "react";
+import { createPortal } from "react-dom";
 import { ConnBannerKind, useConnectionView, useCoreHost } from "./core/host";
 import { renderText } from "./core/text";
 import { useExit, useKnob, useMarkSwap } from "./motion";
@@ -215,54 +216,73 @@ export function Sheet({
   const dragStyle = dragY > 0 && !place ? { transform: `translateY(${Math.round(dragY)}px)` } : place;
 
   return (
-    <div className="overlay" ref={root}>
-      <div className="dim" onClick={requestClose} />
-      <div
-        ref={sheetRef}
-        className={"sheet " + (at ? "anchored " : "") + (dragging ? "dragging " : "") + (snapping ? "snap " : "") + className}
-        style={dragStyle}
-        role="dialog"
-        aria-modal="true"
-        onTouchStart={onTouchStart}
-        onTouchMove={onTouchMove}
-        onTouchEnd={finishDrag}
-        onTouchCancel={finishDrag}
-      >
-        {/* The handle is the phone sheet's; a dialog in a wide window has nothing to drag. */}
-        {!wide && <button className="grab" aria-label={t("common.close")} onClick={requestClose} />}
-        {title !== undefined && (
-          <div className="sheet-head">
-            {back ? (
-              <span className="side-act">
-                <button className="fbtn" aria-label={t("common.back")} onClick={back}>
-                  <ChevronLeft />
-                </button>
-              </span>
-            ) : (
-              <span className="side-act" />
-            )}
-            <b>{title}</b>
-            {action ? <button className="side-act" disabled={action.disabled} onClick={action.onClick}>{action.label}</button> : wide ? <button className="side-act close" aria-label={t("common.close")} title={t("common.close")} onClick={requestClose}><X /></button> : <span className="side-act" />}
-          </div>
+    <OverlayPortal>
+      <div className="overlay" ref={root}>
+        <div className="dim" onClick={requestClose} />
+        <div
+          ref={sheetRef}
+          className={"sheet " + (at ? "anchored " : "") + (dragging ? "dragging " : "") + (snapping ? "snap " : "") + className}
+          style={dragStyle}
+          role="dialog"
+          aria-modal="true"
+          onTouchStart={onTouchStart}
+          onTouchMove={onTouchMove}
+          onTouchEnd={finishDrag}
+          onTouchCancel={finishDrag}
+        >
+          {/* The handle is the phone sheet's; a dialog in a wide window has nothing to drag. */}
+          {!wide && <button className="grab" aria-label={t("common.close")} onClick={requestClose} />}
+          {title !== undefined && (
+            <div className="sheet-head">
+              {back ? (
+                <span className="side-act">
+                  <button className="fbtn" aria-label={t("common.back")} onClick={back}>
+                    <ChevronLeft />
+                  </button>
+                </span>
+              ) : (
+                <span className="side-act" />
+              )}
+              <b>{title}</b>
+              {action ? <button className="side-act" disabled={action.disabled} onClick={action.onClick}>{action.label}</button> : wide ? <button className="side-act close" aria-label={t("common.close")} title={t("common.close")} onClick={requestClose}><X /></button> : <span className="side-act" />}
+            </div>
+          )}
+          {children}
+        </div>
+        {confirmDiscard && (
+          <Alert
+            title={t("common.discard_changes_title")}
+            text=""
+            ok={t("common.discard_changes")}
+            cancel={t("common.keep_editing")}
+            danger
+            onCancel={() => setConfirmDiscard(false)}
+            onOk={() => {
+              setConfirmDiscard(false);
+              onClose();
+            }}
+          />
         )}
-        {children}
       </div>
-      {confirmDiscard && (
-        <Alert
-          title={t("common.discard_changes_title")}
-          text=""
-          ok={t("common.discard_changes")}
-          cancel={t("common.keep_editing")}
-          danger
-          onCancel={() => setConfirmDiscard(false)}
-          onOk={() => {
-            setConfirmDiscard(false);
-            onClose();
-          }}
-        />
-      )}
-    </div>
+    </OverlayPortal>
   );
+}
+
+/** Portals a modal or floating overlay to the top of the shell (.desk on wide
+ * so desktop overlay rules match, document.body on phone) so scroll containers
+ * with mask-image, overflow, or transforms never clip or stack above it. */
+export function OverlayPortal({ children }: { children: ReactNode }) {
+  const wide = useWide();
+  const [deskEl, setDeskEl] = useState<Element | null>(() =>
+    typeof document !== "undefined" && wide ? document.querySelector(".desk") : null,
+  );
+  useLayoutEffect(() => {
+    if (typeof document === "undefined") return;
+    setDeskEl(wide ? document.querySelector(".desk") : null);
+  }, [wide]);
+  if (typeof document === "undefined") return <>{children}</>;
+  const liveDesk = wide ? (deskEl?.isConnected ? deskEl : document.querySelector(".desk")) : null;
+  return createPortal(children, liveDesk ?? document.body);
 }
 
 /** A sheet or a dialog that goes: its dim fades and the panel drops or fades
@@ -381,22 +401,24 @@ export function Alert({
   useOverlayExit(root);
   useDialogFocus(root);
   return (
-    <div className="overlay" ref={root}>
-      <div className="dim" onClick={() => { if (canDismiss) onCancel(); }} />
-      <div className="dialog" role="alertdialog" aria-modal="true">
-        {/* Danger shows on the button, never the title (design-system §2). */}
-        <h5>{title}</h5>
-        {text && <p>{text}</p>}
-        <div className="btns">
-          <button className="btn" disabled={!canDismiss} onClick={() => { if (canDismiss) onCancel(); }}>
-            {cancel ?? t("common.cancel")}
-          </button>
-          <button className={"btn " + (danger ? "danger" : "pri")} disabled={okDisabled} onClick={() => { if (!okDisabled) onOk(); }}>
-            {ok}
-          </button>
+    <OverlayPortal>
+      <div className="overlay" ref={root}>
+        <div className="dim" onClick={() => { if (canDismiss) onCancel(); }} />
+        <div className="dialog" role="alertdialog" aria-modal="true">
+          {/* Danger shows on the button, never the title (design-system §2). */}
+          <h5>{title}</h5>
+          {text && <p>{text}</p>}
+          <div className="btns">
+            <button className="btn" disabled={!canDismiss} onClick={() => { if (canDismiss) onCancel(); }}>
+              {cancel ?? t("common.cancel")}
+            </button>
+            <button className={"btn " + (danger ? "danger" : "pri")} disabled={okDisabled} onClick={() => { if (!okDisabled) onOk(); }}>
+              {ok}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </OverlayPortal>
   );
 }
 

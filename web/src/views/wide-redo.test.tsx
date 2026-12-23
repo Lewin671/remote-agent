@@ -191,11 +191,11 @@ it("resolves open tile and sidebar menus live from HomeViewModel, closes when se
   await act(async () => {
     tileBtn.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
   });
-  const liftSlot = host.querySelector<HTMLElement>(".tile-lift-slot")!;
+  const liftSlot = document.querySelector<HTMLElement>(".tile-lift-slot")!;
   expect(liftSlot).not.toBeNull();
   expect(liftSlot.hasAttribute("inert")).toBe(true);
   expect(liftSlot.querySelector<HTMLButtonElement>(".home-tile")!.tabIndex).toBe(-1);
-  expect(host.querySelector<HTMLButtonElement>(".tile-pop-mi")!.disabled).toBe(false);
+  expect(document.querySelector<HTMLButtonElement>(".tile-pop-mi")!.disabled).toBe(false);
 
   // Live update while menu stays open: FORK becomes busy with progress note.
   await act(async () =>
@@ -215,7 +215,7 @@ it("resolves open tile and sidebar menus live from HomeViewModel, closes when se
       />,
     ),
   );
-  const updatedMi = host.querySelector<HTMLButtonElement>(".tile-pop-mi")!;
+  const updatedMi = document.querySelector<HTMLButtonElement>(".tile-pop-mi")!;
   expect(updatedMi.disabled).toBe(true);
   expect(updatedMi.textContent).toContain("正在分叉…");
 
@@ -237,7 +237,7 @@ it("resolves open tile and sidebar menus live from HomeViewModel, closes when se
       />,
     ),
   );
-  expect(host.querySelector(".tile-pop")).toBeNull();
+  expect(document.querySelector(".tile-pop")).toBeNull();
 
   // Wide sidebar row context menu also updates live and closes on session removal.
   await act(async () =>
@@ -260,7 +260,7 @@ it("resolves open tile and sidebar menus live from HomeViewModel, closes when se
   await act(async () => {
     host.querySelector<HTMLButtonElement>(".side .sess")!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
   });
-  expect(host.querySelector<HTMLButtonElement>(".tile-pop-mi")!.disabled).toBe(false);
+  expect(document.querySelector<HTMLButtonElement>(".tile-pop-mi")!.disabled).toBe(false);
   await act(async () =>
     root.render(
       <SidebarView
@@ -278,7 +278,7 @@ it("resolves open tile and sidebar menus live from HomeViewModel, closes when se
       />,
     ),
   );
-  expect(host.querySelector<HTMLButtonElement>(".tile-pop-mi")!.textContent).toContain("正在分叉…");
+  expect(document.querySelector<HTMLButtonElement>(".tile-pop-mi")!.textContent).toContain("正在分叉…");
   await act(async () =>
     root.render(
       <SidebarView
@@ -296,7 +296,7 @@ it("resolves open tile and sidebar menus live from HomeViewModel, closes when se
       />,
     ),
   );
-  expect(host.querySelector(".tile-pop")).toBeNull();
+  expect(document.querySelector(".tile-pop")).toBeNull();
   await act(async () => root.unmount());
 });
 
@@ -538,4 +538,236 @@ it("surfaces all non-tile Home notices in the wide sidebar including prefs retry
 
   await act(async () => root.unmount());
   r.dispose();
+});
+
+it("portals Sheet and Alert out of masked scroll containers to .desk or document.body while preserving Esc stacking, focus restoration, and phone pull-to-close", async () => {
+  const { useState } = await import("react");
+  const { vi } = await import("vitest");
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+
+  // 1) Wide (.desk): portals to .desk outside .side .scroll mask-image, traps & restores focus, and Esc pops only top Alert.
+  const mediaSpy = vi.spyOn(window, "matchMedia").mockImplementation(
+    (q: string) => ({ matches: q.includes("min-width: 900px"), media: q, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList,
+  );
+  let closed = 0;
+  function WideNested() {
+    const [open, setOpen] = useState(false);
+    return (
+      <div className="desk">
+        <aside className="side">
+          <div className="scroll">
+            <button type="button" className="opener" onClick={() => setOpen(true)}>打开弹层</button>
+            {open && (
+              <Sheet title="编辑定时" dirty onClose={() => { closed++; setOpen(false); }}>
+                <button type="button" className="inside-btn">内容按钮</button>
+              </Sheet>
+            )}
+          </div>
+        </aside>
+      </div>
+    );
+  }
+  await act(async () => root.render(<WideNested />));
+  const opener = host.querySelector<HTMLButtonElement>(".opener")!;
+  opener.focus();
+  await act(async () => opener.click());
+
+  const deskEl = host.querySelector<HTMLElement>(".desk")!;
+  const sheetEl = document.querySelector<HTMLElement>(".sheet")!;
+  expect(sheetEl).not.toBeNull();
+  expect(sheetEl.closest(".scroll")).toBeNull();
+  expect(sheetEl.parentElement?.parentElement).toBe(deskEl);
+
+  // Press Escape on dirty sheet -> opens confirmDiscard Alert on top without closing Sheet.
+  await act(async () => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  });
+  const alertEl = document.querySelector<HTMLElement>('[role="alertdialog"]')!;
+  expect(alertEl).not.toBeNull();
+  expect(alertEl.closest(".scroll")).toBeNull();
+  expect(alertEl.parentElement?.parentElement).toBe(deskEl);
+  expect(closed).toBe(0);
+
+  // Press Escape while Alert is on top -> closes ONLY Alert, leaving Sheet open!
+  await act(async () => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  });
+  expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+  expect(document.querySelector(".sheet")).not.toBeNull();
+  expect(closed).toBe(0);
+
+  // Confirm discard -> closes Sheet and restores focus to opener button!
+  await act(async () => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  });
+  const discardOk = document.querySelector<HTMLButtonElement>('[role="alertdialog"] .btn.danger')!;
+  await act(async () => discardOk.click());
+  expect(document.querySelector(".sheet")).toBeNull();
+  expect(closed).toBe(1);
+  expect(document.activeElement).toBe(opener);
+
+  // 2) Phone: portals to document.body outside .home-flow mask-image and closes on downward drag.
+  mediaSpy.mockImplementation(
+    (q: string) => ({ matches: false, media: q, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList,
+  );
+  let phoneClosed = 0;
+  await act(async () =>
+    root.render(
+      <div className="phone">
+        <div className="home-flow">
+          <Sheet title="手机弹层" onClose={() => { phoneClosed++; }}>
+            <div>弹层内容</div>
+          </Sheet>
+        </div>
+      </div>,
+    ),
+  );
+  const phoneSheet = document.querySelector<HTMLElement>(".sheet")!;
+  expect(phoneSheet.closest(".home-flow")).toBeNull();
+  expect(phoneSheet.parentElement?.parentElement).toBe(document.body);
+  const head = phoneSheet.querySelector<HTMLElement>(".sheet-head")!;
+  await act(async () => {
+    head.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [{ clientY: 100 } as Touch] }));
+    head.dispatchEvent(new TouchEvent("touchmove", { bubbles: true, touches: [{ clientY: 220 } as Touch] }));
+    head.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [] }));
+  });
+  expect(phoneClosed).toBe(1);
+
+  mediaSpy.mockRestore();
+  await act(async () => root.unmount());
+  host.remove();
+});
+
+it("clamps tile long-press menu inside short landscape viewports and ignores long-press/contextmenu when menuItems is empty", async () => {
+  const { create } = await import("@bufbuild/protobuf");
+  const { vi } = await import("vitest");
+  const { Agent } = await import("../gen/remoteagent/v1/event_pb");
+  const {
+    HomeTileState,
+    HomeTileViewSchema,
+    HomeViewModelSchema,
+    SessionMenuItemKind,
+    SessionMenuItemViewSchema,
+  } = await import("../gen/remoteagent/core/v1/home_view_pb");
+  const { TextSchema } = await import("../gen/remoteagent/core/v1/text_pb");
+  const { HomeView } = await import("./Home");
+
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const noop = () => undefined;
+
+  // 1) Empty menuItems: neither right-click nor touch long-press opens a popover, lifts, or swallows tap onClick.
+  vi.useFakeTimers();
+  let openedCount = 0;
+  const emptyVm = create(HomeViewModelSchema, {
+    scopeTitle: create(TextSchema, { literal: "全部项目" }),
+    tiles: [
+      create(HomeTileViewSchema, {
+        sessionId: "s-off",
+        cli: Agent.CODEX,
+        state: HomeTileState.DISCONNECTED,
+        statusText: create(TextSchema, { literal: "未连接" }),
+        title: create(TextSchema, { literal: "离线会话" }),
+        menuItems: [],
+      }),
+    ],
+  });
+  await act(async () =>
+    root.render(
+      <HomeView
+        vm={emptyVm}
+        onSelectScope={noop}
+        onSetFilter={noop}
+        onOpenSession={() => { openedCount++; }}
+        onOpenSettings={noop}
+        onManageProjects={noop}
+        onAddDevice={noop}
+        onStart={noop}
+        onLoadMoreEnded={noop}
+        onRetryLoad={noop}
+        onOpenDetails={noop}
+      />,
+    ),
+  );
+  const offTile = host.querySelector<HTMLButtonElement>(".home-tile.is-disc")!;
+  const ctxEvent = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+  await act(async () => { offTile.dispatchEvent(ctxEvent); });
+  expect(ctxEvent.defaultPrevented).toBe(false);
+  expect(document.querySelector(".tile-pop")).toBeNull();
+  expect(document.querySelector(".tile-lift-slot")).toBeNull();
+
+  await act(async () => {
+    offTile.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [{ clientX: 40, clientY: 40 } as Touch] }));
+    await vi.advanceTimersByTimeAsync(600);
+    offTile.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [] }));
+    offTile.click();
+  });
+  expect(document.querySelector(".tile-pop")).toBeNull();
+  expect(openedCount).toBe(1);
+  vi.useRealTimers();
+
+  // 2) Short landscape viewport (innerHeight = 320): neither above nor below fits 240px menu -> top clamps to <= 320 - 240 - 16 = 64.
+  const origInnerHeight = window.innerHeight;
+  Object.defineProperty(window, "innerHeight", { value: 320, configurable: true });
+  const origOffsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
+  Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
+    configurable: true,
+    get() {
+      return (this as HTMLElement).classList?.contains("tile-pop") ? 240 : 0;
+    },
+  });
+  try {
+    const fullVm = create(HomeViewModelSchema, {
+      scopeTitle: create(TextSchema, { literal: "全部项目" }),
+      tiles: [
+        create(HomeTileViewSchema, {
+          sessionId: "s-live",
+          cli: Agent.CODEX,
+          state: HomeTileState.RUNNING,
+          statusText: create(TextSchema, { literal: "正在运行" }),
+          title: create(TextSchema, { literal: "横屏会话" }),
+          menuItems: [
+            create(SessionMenuItemViewSchema, { kind: SessionMenuItemKind.GO_TERMINAL, group: 0, label: create(TextSchema, { literal: "去终端" }), enabled: true }),
+            create(SessionMenuItemViewSchema, { kind: SessionMenuItemKind.END_SESSION, group: 2, label: create(TextSchema, { literal: "结束会话" }), enabled: true, danger: true }),
+          ],
+        }),
+      ],
+    });
+    await act(async () =>
+      root.render(
+        <HomeView
+          vm={fullVm}
+          onSelectScope={noop}
+          onSetFilter={noop}
+          onOpenSession={noop}
+          onOpenSettings={noop}
+          onManageProjects={noop}
+          onAddDevice={noop}
+          onStart={noop}
+          onLoadMoreEnded={noop}
+          onRetryLoad={noop}
+          onOpenDetails={noop}
+        />,
+      ),
+    );
+    const liveTile = host.querySelector<HTMLButtonElement>(".home-tile.is-on")!;
+    liveTile.getBoundingClientRect = () => new DOMRect(24, 110, 180, 106); // top=110, bottom=216 -> neither side has 240+24 room!
+    await act(async () => {
+      liveTile.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    });
+    const pop = document.querySelector<HTMLElement>(".tile-pop")!;
+    expect(pop).not.toBeNull();
+    const topPx = parseFloat(pop.style.top);
+    expect(topPx).toBeGreaterThanOrEqual(16);
+    expect(topPx + 240).toBeLessThanOrEqual(320 - 16);
+  } finally {
+    Object.defineProperty(window, "innerHeight", { value: origInnerHeight, configurable: true });
+    if (origOffsetHeight) Object.defineProperty(HTMLElement.prototype, "offsetHeight", origOffsetHeight);
+  }
+
+  await act(async () => root.unmount());
+  host.remove();
 });

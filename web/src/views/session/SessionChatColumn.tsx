@@ -20,7 +20,7 @@ import { SendMode } from "../../gen/remoteagent/v1/event_pb";
 import { type PlanChoice } from "../../gen/remoteagent/v1/local_pb";
 import { canAnimate } from "../../motion";
 import { type Remote } from "../../remote";
-import { StateMark, useDialogFocus, useEscape, useOverlayExit } from "../../ui";
+import { OverlayPortal, StateMark, useDialogFocus, useEscape, useOverlayExit } from "../../ui";
 import { AttachButton, TrayView, useDropPaste } from "../Attach";
 import { Composer } from "../Composer";
 import { Dock } from "../Dock";
@@ -481,24 +481,26 @@ function EditConflictDialog({
   useOverlayExit(root);
   useDialogFocus(root);
   return (
-    <div className="overlay" ref={root}>
-      <div className="dim" onClick={onCancel} />
-      <div className="dialog" role="alertdialog" aria-modal="true">
-        <h5>{i18n.t("queue.edit_conflict_title")}</h5>
-        <p>{i18n.t("queue.edit_conflict_body")}</p>
-        <div className="btns stack">
-          <button type="button" className="btn pri" onClick={onMerge}>
-            {i18n.t("queue.edit_conflict_merge")}
-          </button>
-          <button type="button" className="btn" onClick={onReplace}>
-            {i18n.t("queue.edit_conflict_replace")}
-          </button>
-          <button type="button" className="btn" onClick={onCancel}>
-            {i18n.t("common.cancel")}
-          </button>
+    <OverlayPortal>
+      <div className="overlay" ref={root}>
+        <div className="dim" onClick={onCancel} />
+        <div className="dialog" role="alertdialog" aria-modal="true">
+          <h5>{i18n.t("queue.edit_conflict_title")}</h5>
+          <p>{i18n.t("queue.edit_conflict_body")}</p>
+          <div className="btns stack">
+            <button type="button" className="btn pri" onClick={onMerge}>
+              {i18n.t("queue.edit_conflict_merge")}
+            </button>
+            <button type="button" className="btn" onClick={onReplace}>
+              {i18n.t("queue.edit_conflict_replace")}
+            </button>
+            <button type="button" className="btn" onClick={onCancel}>
+              {i18n.t("common.cancel")}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </OverlayPortal>
   );
 }
 

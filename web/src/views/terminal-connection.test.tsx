@@ -793,3 +793,85 @@ it("measures character width at actual 12px font size and honors live .xterm-scr
   expect(liveCell).toBeCloseTo(570 / 76, 5);
   expect(fitTerminalCols(paneWidth, liveCell) * (570 / 76)).toBeLessThanOrEqual(paneWidth);
 });
+
+it("detects Android hardware-back keyboard dismissal via visualViewport and blurs before refocusing on first keyboard tap", async () => {
+  const listeners = new Set<() => void>();
+  const vv = {
+    width: 393,
+    height: 800,
+    scale: 1,
+    offsetTop: 0,
+    addEventListener: (_t: string, fn: () => void) => { listeners.add(fn); },
+    removeEventListener: (_t: string, fn: () => void) => { listeners.delete(fn); },
+  };
+  const origInnerHeight = window.innerHeight;
+  Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
+  vi.stubGlobal("visualViewport", vv);
+
+  try {
+    await mount();
+    const kbBtn = host.querySelector<HTMLButtonElement>(".keys button.kb")!;
+    const xtermInput = host.querySelector<HTMLTextAreaElement>(".xterm-helper-textarea")!;
+    expect(kbBtn.getAttribute("aria-pressed")).toBe("false");
+
+    // 1) Tap keyboard button -> focuses xterm and soft keyboard shrinks visualViewport to 460px.
+    await act(async () => {
+      kbBtn.click();
+      vv.height = 460;
+      listeners.forEach((fn) => fn());
+    });
+    expect(document.activeElement).toBe(xtermInput);
+    expect(kbBtn.getAttribute("aria-pressed")).toBe("true");
+
+    // 2) Android system Back dismisses soft keyboard: visualViewport returns to 800px WITHOUT blurring xtermInput!
+    await act(async () => {
+      vv.height = 800;
+      listeners.forEach((fn) => fn());
+    });
+    expect(document.activeElement).toBe(xtermInput);
+    expect(kbBtn.getAttribute("aria-pressed")).toBe("false");
+
+    // 3) First tap on keyboard button must blur() first and then focus() so Android Chrome re-opens the IME immediately!
+    const callOrder: string[] = [];
+    const origBlur = xtermInput.blur.bind(xtermInput);
+    const origFocus = xtermInput.focus.bind(xtermInput);
+    vi.spyOn(xtermInput, "blur").mockImplementation(() => {
+      callOrder.push("blur");
+      origBlur();
+    });
+    vi.spyOn(xtermInput, "focus").mockImplementation((opts) => {
+      callOrder.push("focus");
+      origFocus(opts);
+    });
+
+    await act(async () => {
+      kbBtn.click();
+      vv.height = 460;
+      listeners.forEach((fn) => fn());
+    });
+    expect(callOrder).toEqual(["blur", "focus"]);
+    expect(document.activeElement).toBe(xtermInput);
+    expect(kbBtn.getAttribute("aria-pressed")).toBe("true");
+
+    // 4) #188: When pinch-zoomed (visualViewport.scale !== 1), keyboard-open falls back to textarea focus so tapping .kb closes it instead of only re-opening.
+    await act(async () => {
+      vv.scale = 2;
+      vv.height = 400;
+      listeners.forEach((fn) => fn());
+    });
+    expect(kbBtn.getAttribute("aria-pressed")).toBe("true");
+    await act(async () => {
+      kbBtn.click();
+    });
+    expect(document.activeElement).not.toBe(xtermInput);
+    expect(kbBtn.getAttribute("aria-pressed")).toBe("false");
+    await act(async () => {
+      kbBtn.click();
+    });
+    expect(document.activeElement).toBe(xtermInput);
+    expect(kbBtn.getAttribute("aria-pressed")).toBe("true");
+  } finally {
+    Object.defineProperty(window, "innerHeight", { value: origInnerHeight, configurable: true });
+    vi.unstubAllGlobals();
+  }
+});

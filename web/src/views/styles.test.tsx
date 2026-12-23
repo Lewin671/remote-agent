@@ -132,11 +132,60 @@ it("expands terminal key-bar buttons to a 44px touch target while keeping 40px v
   expect(getComputedStyle(document.querySelector(".sent-lit")!).flexShrink).toBe("0");
 });
 
-it("draws glass opaque when the system asks for less transparency", () => {
+it("draws glass opaque when the system asks for less transparency, including wide .desk .glass and .sf-menu", () => {
   const css = readFileSync("src/styles.css", "utf8");
   const reduced = css.split("\n").find((l) => l.startsWith("@media (prefers-reduced-transparency: reduce) { .glass {")) ?? "";
   expect(reduced).toContain("background: var(--pop);");
   expect(reduced).toContain("backdrop-filter: none;");
+  expect(css).toContain("@media (prefers-reduced-transparency: reduce) { .desk .glass { background: var(--pop); } }");
+  expect(css).toContain("@media (prefers-reduced-transparency: reduce) { .sf-menu { background: var(--pop);");
+});
+
+it("uses zero-specificity :where() for specular-rim relative positioning, border on .rcheck-dot for high-contrast, scrollable .tile-pop, and unmasked .chat-stage", () => {
+  const css = readFileSync("src/styles.css", "utf8");
+  expect(css).toContain(":where(.glass, .gbtn,");
+  expect(css).not.toContain(":is(.glass, .gbtn,");
+  // #187: press feedback and .desk :disabled keep :is() specificity so phone :active overrides .btn.pri, .fab.pri, .tc .btn, .tdraft .btn, .tstate .btn, .viewer .gbtn, .pbox .acc .tok
+  expect(css).toContain(":is(.gbtn, .navbar button.back, .navbar button.more, .fbtn, .ib, .btn:not(.pri):not(.danger),");
+  expect(css).toContain(":is(.btn.pri, .fab.pri):active:not(:disabled)");
+  expect(css).toContain(".desk :is(button, [role=\"button\"], select, input, textarea):disabled");
+
+  document.body.innerHTML = [
+    '<div class="attach-menu glass"></div>',
+    '<div class="alt-send-menu glass"></div>',
+    '<div class="tstate glass"></div>',
+    '<div class="pop"></div>',
+    '<div class="desk"><div class="attach-menu glass"></div><div class="alt-send-menu glass"></div></div>',
+    '<div class="dpop"></div>',
+    '<div class="viewer"><div class="vact"><button class="glass">保存</button></div></div>',
+    '<span class="rcheck"><input type="checkbox"><span class="rcheck-dot"></span></span>',
+    '<div class="tile-pop"></div>',
+    '<div class="chat-stage"><div class="chatwrap"><div class="body chat"></div></div><button class="newmsg">新消息</button></div>',
+  ].join("");
+
+  expect(getComputedStyle(document.querySelector(".attach-menu")!).position).toBe("absolute");
+  expect(getComputedStyle(document.querySelector(".alt-send-menu")!).position).toBe("absolute");
+  expect(getComputedStyle(document.querySelector(".tstate")!).position).toBe("absolute");
+
+  const popBg = getComputedStyle(document.querySelector(".pop")!).backgroundColor;
+  expect(popBg).not.toBe("");
+  expect(getComputedStyle(document.querySelector(".desk .attach-menu.glass")!).backgroundColor).toBe(popBg);
+  expect(getComputedStyle(document.querySelector(".desk .alt-send-menu.glass")!).backgroundColor).toBe(popBg);
+  expect(getComputedStyle(document.querySelector(".dpop")!).backgroundColor).toBe(popBg);
+  expect(getComputedStyle(document.querySelector(".viewer .vact button")!).justifyContent).toBe("center");
+
+  const dot = getComputedStyle(document.querySelector(".rcheck-dot")!);
+  expect(dot.borderTopStyle).toBe("solid");
+  expect(dot.borderTopWidth).toBe("1.5px");
+  expect(dot.boxShadow === "" || dot.boxShadow === "none").toBe(true);
+
+  const pop = getComputedStyle(document.querySelector(".tile-pop")!);
+  expect(pop.maxHeight).toBe("calc(100dvh - 32px)");
+  expect(pop.overflowY).toBe("auto");
+
+  const stage = getComputedStyle(document.querySelector(".chat-stage")!);
+  expect(stage.maskImage === "" || stage.maskImage === "none").toBe(true);
+  expect(document.querySelector(".newmsg")!.closest(".chatwrap")).toBeNull();
 });
 
 it("keeps the running ring still when the system asks for less motion", () => {

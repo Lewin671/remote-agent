@@ -16,12 +16,11 @@ import { type PlanChoice } from "../../gen/remoteagent/v1/local_pb";
 import { ChevronRight } from "../../icons";
 import { type Remote } from "../../remote";
 import { ModeSheet, RenameDialog, SessionSheet } from "../../sheets";
-import { ActionSheet, Alert, NavBar, PathText, Sheet, StateMark } from "../../ui";
+import { ActionSheet, Alert, NavBar, OverlayPortal, PathText, Sheet, StateMark } from "../../ui";
 import { ApprovalPage, PlanPage, QuestionPage } from "../Dock";
 import { ImageViewer } from "../Images";
 import { ScheduleCreate } from "../pages";
 import { SharedFilePreviewOverlay, type SharedFilePreviewTarget } from "../SharedFiles";
-import { createPortal } from "react-dom";
 import { Suspense, useEffect, useLayoutEffect, useState, type ReactNode, type RefObject } from "react";
 
 export type SessionPageOverlay = "" | "plan" | "question" | { approval: string };
@@ -439,8 +438,8 @@ export function SessionOverlays({
           onClose={onCloseViewingShared}
         />
       )}
-      {directOpen && header && chip && typeof document !== "undefined" && createPortal(
-        <>
+      {directOpen && header && chip && (
+        <OverlayPortal>
           <div className="dpop-back" onClick={onCloseDirect} />
           <div
             className="dpop"
@@ -469,8 +468,7 @@ export function SessionOverlays({
               )}
             </div>
           </div>
-        </>,
-        document.body,
+        </OverlayPortal>
       )}
     </>
   );

@@ -20,7 +20,7 @@ import {
 import { renderText } from "../core/text";
 import { Markdown } from "../markdown";
 import { type Remote } from "../remote";
-import { Alert, Banner, Exp, GlassButton, NavBar, RoundCheck, Segmented, Sheet, Switch, useDialogFocus, useEscape, useOverlayExit } from "../ui";
+import { Alert, Banner, Exp, GlassButton, NavBar, OverlayPortal, RoundCheck, Segmented, Sheet, Switch, useDialogFocus, useEscape, useOverlayExit } from "../ui";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Ellipsis, ExclamationMark, LoaderCircle, Repeat, Settings as SettingsIcon, X } from "../icons";
 import { ConnCheck } from "./ConnCheck";
 import { OrchestratorControls, OrchestratorRoleEditor, type ModelSelectionPatch, type OrchestratorRole } from "./NewTaskModels";
@@ -247,14 +247,21 @@ export function ScheduleItemRow({ item, last = false, selected = false, actions 
   const time = str(item.timeText), lead = str(item.lead), preview = str(item.preview);
   const run = item.activeRun, look = ROW[item.group];
   const canMark = !!item.actions?.canMarkRead || !!item.actions?.canMarkUnread;
-  const icTone = item.group === ScheduleDisplayGroup.ATTENTION ? " is-wt" : item.group === ScheduleDisplayGroup.RUNNING ? " is-on" : "";
-  const rowCls = ["sess", "schedule-line", look?.cls ?? "", item.paused ? "paused" : "", isSelected ? "sel" : "", last ? "last" : ""].filter(Boolean).join(" ");
+  const hasMenu = Boolean(item.actions?.menuItems.length);
+  const icTone = item.disconnected
+    ? " is-disc"
+    : item.group === ScheduleDisplayGroup.ATTENTION
+      ? " is-wt"
+      : item.group === ScheduleDisplayGroup.RUNNING
+        ? " is-on"
+        : "";
+  const rowCls = ["sess", "schedule-line", look?.cls ?? "", item.disconnected ? "is-disc" : "", item.paused ? "paused" : "", isSelected ? "sel" : "", last ? "last" : ""].filter(Boolean).join(" ");
   return (
     <div className={isSelected ? "schedule-row-wrap schedule-selected" : "schedule-row-wrap"} ref={wrap}>
       <button className={rowCls}
-        onContextMenu={(e) => { if (matchMedia("(min-width: 900px)").matches) { e.preventDefault(); setMenuOpen(true); } }}
+        onContextMenu={(e) => { if (hasMenu && matchMedia("(min-width: 900px)").matches) { e.preventDefault(); setMenuOpen(true); } }}
         onClick={() => (run?.canOpenSession ? actions.onOpenRun(item.machineId, item.taskId, run.runId, run.sessionId) : actions.onSelectTask(item.machineId, item.taskId))}>
-        <span className={"sr-ic" + icTone} aria-label={look?.label?.()}>
+        <span className={"sr-ic" + icTone} aria-label={item.disconnected ? t("list_state.unlinked") : look?.label?.()}>
           <ScheduleCliIcon cli={item.cli} />
         </span>
         <span className="sm">
@@ -268,7 +275,7 @@ export function ScheduleItemRow({ item, last = false, selected = false, actions 
           {item.hasUnread ? t("schedule.mark_as_read") : t("schedule.mark_as_unread")}
         </button>
       )}
-      {menuOpen && (
+      {menuOpen && hasMenu && (
         <ScheduleMenu title={item.title} subtitle={str(item.menuSubtitle)} actions={item.actions} anchor={wrap} onClose={() => { setMenuOpen(false); }}
           onOperate={(op) => { actions.onOperate(item.machineId, item.taskId, op); }}
           onMarkRead={() => { actions.onMarkRead(item.machineId, item.taskId); }}
@@ -305,6 +312,7 @@ function ScheduleTileCard({ tile, selected = false, actions }: {
   const isFull = tile.span === ScheduleTileSpan.FULL;
   const isStopped = tile.kind === ScheduleTileKind.STOPPED;
   const isRunning = tile.kind === ScheduleTileKind.RUNNING;
+  const isDisconnected = tile.kind === ScheduleTileKind.DISCONNECTED;
   const isNewResult = tile.kind === ScheduleTileKind.NEW_RESULT;
   const statusStr = str(tile.statusText);
   const timeStr = str(tile.timeText);
@@ -313,6 +321,7 @@ function ScheduleTileCard({ tile, selected = false, actions }: {
   const run = tile.activeRun;
   const canMark = !!tile.actions?.canMarkRead || !!tile.actions?.canMarkUnread;
   const hasUnread = !!tile.actions?.canMarkRead || tile.showUnreadDot;
+  const hasMenu = Boolean(tile.actions?.menuItems.length);
 
   const cls = [
     "home-tile",
@@ -320,7 +329,8 @@ function ScheduleTileCard({ tile, selected = false, actions }: {
     isFull ? "span-full" : "span-half",
     isStopped ? "is-wt" : "",
     isRunning ? "is-on" : "",
-    menuOpen ? "is-lifted" : "",
+    isDisconnected ? "is-disc" : "",
+    menuOpen && hasMenu ? "is-lifted" : "",
   ].filter(Boolean).join(" ");
 
   return (
@@ -332,7 +342,7 @@ function ScheduleTileCard({ tile, selected = false, actions }: {
         onPointerDown={(e) => {
           if (e.pointerType === "mouse" && e.button !== 0) return;
           consumedRef.current = false;
-          if (e.pointerType === "mouse") return;
+          if (!hasMenu || e.pointerType === "mouse") return;
           startRef.current = { x: e.clientX, y: e.clientY };
           clearTimeout(timerRef.current);
           timerRef.current = setTimeout(() => {
@@ -349,6 +359,7 @@ function ScheduleTileCard({ tile, selected = false, actions }: {
         onPointerUp={clearPress}
         onPointerCancel={clearPress}
         onContextMenu={(e) => {
+          if (!hasMenu) return;
           e.preventDefault();
           clearPress();
           setMenuOpen(true);
@@ -394,7 +405,7 @@ function ScheduleTileCard({ tile, selected = false, actions }: {
           {hasUnread ? t("schedule.mark_as_read") : t("schedule.mark_as_unread")}
         </button>
       )}
-      {menuOpen && (
+      {menuOpen && hasMenu && (
         <ScheduleMenu title={tile.title} subtitle={str(tile.menuSubtitle)} actions={tile.actions} anchor={wrap} onClose={() => { setMenuOpen(false); }}
           onOperate={(op) => { actions.onOperate(tile.machineId, tile.taskId, op); }}
           onMarkRead={() => { actions.onMarkRead(tile.machineId, tile.taskId); }}
@@ -1116,20 +1127,22 @@ function TaskNameDialog({ vm, onSetTitle, onSave, onClose }: { vm: ScheduleFormV
   useDialogFocus(root);
   useEffect(() => { input.current?.focus(); input.current?.select(); }, []);
   return (
-    <div className="overlay" ref={root}>
-      <div className="dim" onClick={() => !busy && onClose()} />
-      <form className="dialog rename" role="dialog" aria-modal="true" aria-label={t("schedule.rename_task")}
-        onSubmit={(e) => { e.preventDefault(); if (vm.canSubmit) onSave(); }}>
-        <h5>{t("schedule.rename_task")}</h5>
-        <input ref={input} className="field" aria-label={t("schedule.task_name")} placeholder={t("schedule.leave_blank_to_use_the_message_s_first_sentence")}
-          enterKeyHint="done" readOnly={!vm.editable} value={vm.title} onChange={(e) => onSetTitle(e.target.value)} />
-        {errText ? <p className="red">{t("settings.save_error", { reason: errText })}</p> : <p>{t("schedule.saving_blank_uses_the_message_s_first_sentence")}</p>}
-        <div className="btns">
-          <button type="button" className="btn" disabled={busy} onClick={onClose}>{t("common.cancel")}</button>
-          <button type="submit" className="btn pri" disabled={!vm.canSubmit}>{renderText(vm.submitLabel)}</button>
-        </div>
-      </form>
-    </div>
+    <OverlayPortal>
+      <div className="overlay" ref={root}>
+        <div className="dim" onClick={() => !busy && onClose()} />
+        <form className="dialog rename" role="dialog" aria-modal="true" aria-label={t("schedule.rename_task")}
+          onSubmit={(e) => { e.preventDefault(); if (vm.canSubmit) onSave(); }}>
+          <h5>{t("schedule.rename_task")}</h5>
+          <input ref={input} className="field" aria-label={t("schedule.task_name")} placeholder={t("schedule.leave_blank_to_use_the_message_s_first_sentence")}
+            enterKeyHint="done" readOnly={!vm.editable} value={vm.title} onChange={(e) => onSetTitle(e.target.value)} />
+          {errText ? <p className="red">{t("settings.save_error", { reason: errText })}</p> : <p>{t("schedule.saving_blank_uses_the_message_s_first_sentence")}</p>}
+          <div className="btns">
+            <button type="button" className="btn" disabled={busy} onClick={onClose}>{t("common.cancel")}</button>
+            <button type="submit" className="btn pri" disabled={!vm.canSubmit}>{renderText(vm.submitLabel)}</button>
+          </div>
+        </form>
+      </div>
+    </OverlayPortal>
   );
 }
 

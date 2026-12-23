@@ -308,7 +308,7 @@ describe("Per-machine CLI switches and entry points", () => {
         }}
       />,
     );
-    const entryBtn = hostEl.querySelector<HTMLButtonElement>(".session-usage-entry button");
+    const entryBtn = document.querySelector<HTMLButtonElement>(".session-usage-entry button");
     expect(entryBtn).toBeTruthy();
     expect(entryBtn!.getAttribute("aria-label")).toContain(message("session.usage_entry_title"));
     entryBtn!.click();
@@ -485,11 +485,41 @@ describe("Usage & Output Speed screen", () => {
         onOpenUsage={() => undefined}
       />,
     );
-    expect(hostEl.textContent).toContain("11万");
-    expect(hostEl.textContent).toContain(
+    expect(document.body.textContent).toContain("11万");
+    expect(document.body.textContent).toContain(
       message("usage.entry_no_speed", {
         detail: `${message("usage.entry_last_7d")} · ${message("usage.entry_cache_pct", { pct: "70%" })}`,
       }),
     );
+
+    // 200% zoom cap (#167): when phone inline width shrinks below 302px (e.g. 393px @ 200% zoom -> 196.5px),
+    // usageTableZoom caps .u-table at 130% effective magnification (0.65x of 200%) while leaving 100% phone and wide untouched.
+    const { usageTableZoom } = await import("./Usage");
+    expect(usageTableZoom(393, false)).toBe(1);
+    expect(usageTableZoom(1280, true)).toBe(1);
+    expect(usageTableZoom(196.5, false)).toBeCloseTo(196.5 / 302, 3);
+
+    act(() => root?.unmount());
+    hostEl.remove();
+
+    const rZoom = createDemo("demo=full");
+    const origGetRect = HTMLElement.prototype.getBoundingClientRect;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.classList?.contains("usage-page")) {
+        return new DOMRect(0, 0, 196.5, 426);
+      }
+      return origGetRect.call(this);
+    });
+    try {
+      await mountAsync(<UsagePage remote={rZoom} machineId="mac" go={() => undefined} onBack={() => undefined} />);
+      await flushUi(10);
+      const pageEl = hostEl.querySelector<HTMLElement>(".usage-page")!;
+      const tableEl = hostEl.querySelector<HTMLElement>(".u-table")!;
+      expect(pageEl.getAttribute("data-u-zoom")).toBe("200");
+      expect(tableEl.getAttribute("data-u-table-capped")).toBe("1");
+      expect(parseFloat(tableEl.style.getPropertyValue("--u-table-zoom"))).toBeCloseTo(196.5 / 302, 2);
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });

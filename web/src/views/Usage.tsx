@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { AgentMark } from "../agent-mark";
 import {
   UsageSortColumn,
@@ -39,15 +39,24 @@ const RANGE_OPTIONS: Array<{ value: string; preset: UsageRangePreset; label: (lo
 ];
 
 const WARN_BANNER_KIND = "warn" as const;
+const USAGE_TABLE_MIN_INLINE_PX = 302;
+
+/** Caps the single-column Usage model table at 130% effective magnification when
+ *  page zoom (>130% on phone, e.g. 200% -> 196.5px inline width) shrinks the
+ *  available column below 302px, preventing column headers and numbers from truncating. */
+export function usageTableZoom(contentWidth: number, twoCol: boolean): number {
+  if (twoCol || contentWidth <= 0 || contentWidth >= USAGE_TABLE_MIN_INLINE_PX) return 1;
+  return Math.max(0.5, Number((contentWidth / USAGE_TABLE_MIN_INLINE_PX).toFixed(4)));
+}
 
 function useLargeFontScale(): boolean {
   const [large, setLarge] = useState(() => {
     if (typeof window === "undefined" || typeof getComputedStyle !== "function") return false;
-    return parseFloat(getComputedStyle(document.documentElement).fontSize) >= 24;
+    return parseFloat(getComputedStyle(document.documentElement).fontSize) >= 24 || window.innerWidth <= 272;
   });
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const check = () => setLarge(parseFloat(getComputedStyle(document.documentElement).fontSize) >= 24);
+    const check = () => setLarge(parseFloat(getComputedStyle(document.documentElement).fontSize) >= 24 || window.innerWidth <= 272);
     check();
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
@@ -512,12 +521,14 @@ function BarAndStripsSection({
 function ModelTableSection({
   vm,
   twoCol,
+  tableZoom = 1,
   locale,
   onSelectSort,
   onRowClick,
 }: {
   vm: UsageViewModel;
   twoCol: boolean;
+  tableZoom?: number;
   locale: Locale;
   onSelectSort: (col: UsageSortColumn) => void;
   onRowClick: (row: UsageModelRowView) => void;
@@ -531,9 +542,14 @@ function ModelTableSection({
   const noSampleA11y = t("usage.no_sample_a11y", undefined, locale);
   const nameMax = twoCol ? 42 : 36;
   const showExtra = !!vm.unsupportedFootnote;
+  const capped = tableZoom < 1;
 
   return (
-    <div className="u-table">
+    <div
+      className="u-table"
+      data-u-table-capped={capped ? "1" : undefined}
+      style={capped ? ({ "--u-table-zoom": String(tableZoom) } as CSSProperties) : undefined}
+    >
       <div className="u-cols u-thead">
         <span className="u-th-model">{t("usage.col_model", undefined, locale)}</span>
         {sortCols.map((col, idx) => {
@@ -749,16 +765,24 @@ export function UsageScreenView({
     const el = pageRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     const measure = () => {
-      const w = el.getBoundingClientRect().width;
+      // clientWidth reports local CSS inline size (e.g. 196px under 200% zoom on a 393px phone),
+      // whereas getBoundingClientRect().width multiplies by ancestor CSS zoom in Chromium 128+.
+      const w = el.clientWidth || el.getBoundingClientRect().width;
       if (w > 0) setContentWidth(Math.round(w));
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
-    return () => ro.disconnect();
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
   }, []);
 
   const twoCol = contentWidth > 0 ? contentWidth >= 900 : wide;
+  const tableZoom = usageTableZoom(contentWidth, twoCol);
+  const isZoom200 = largeFont || (!twoCol && contentWidth > 0 && contentWidth <= 272);
 
   const preset = vm.preset;
 
@@ -788,7 +812,7 @@ export function UsageScreenView({
     <div
       ref={pageRef}
       className={twoCol ? "page usage-page u-two" : "page usage-page"}
-      data-u-zoom={largeFont ? "200" : undefined}
+      data-u-zoom={isZoom200 ? "200" : undefined}
     >
       <NavBar
         onBack={onBack}
@@ -913,6 +937,7 @@ export function UsageScreenView({
               <ModelTableSection
                 vm={vm}
                 twoCol={twoCol}
+                tableZoom={tableZoom}
                 locale={locale}
                 onSelectSort={onSelectSort}
                 onRowClick={handleRowClick}

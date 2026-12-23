@@ -151,6 +151,7 @@ export function TerminalView({
   const resizeRef = useRef(() => {});
   const [draftCopied, setDraftCopied] = useState(false);
   const [kbOpen, setKbOpen] = useState(false);
+  const isSoftKeyboardOpenRef = useRef<() => boolean>(() => false);
   const terminalIdRef = useRef("");
   if (!terminalIdRef.current) terminalIdRef.current = `term-${++nextTerminalStreamId}`;
   const terminalId = terminalIdRef.current;
@@ -249,10 +250,29 @@ export function TerminalView({
     viewport.current = { width: pan.current!.clientWidth, height: box.current!.clientHeight };
     const hostEl = host.current!;
     t.open(hostEl);
-    const onFocusIn = () => { setKbOpen(true); };
-    const onFocusOut = () => { setKbOpen(false); };
-    hostEl.addEventListener("focusin", onFocusIn);
-    hostEl.addEventListener("focusout", onFocusOut);
+    let lastVpWidth = window.visualViewport?.width ?? window.innerWidth;
+    let restingVpHeight = Math.max(window.innerHeight, window.visualViewport?.height ?? 0);
+    const computeSoftKeyboardOpen = () => {
+      const ta = hostEl.querySelector("textarea");
+      const focused = ta ? document.activeElement === ta : hostEl.contains(document.activeElement);
+      const vv = window.visualViewport;
+      if (!vv || (vv.scale ?? 1) !== 1) return focused;
+      const w = vv.width || window.innerWidth;
+      if (Math.abs(w - lastVpWidth) > 24) {
+        lastVpWidth = w;
+        restingVpHeight = Math.max(window.innerHeight, vv.height);
+      } else if (vv.height > restingVpHeight) {
+        restingVpHeight = vv.height;
+      }
+      const baseline = Math.max(window.innerHeight, restingVpHeight);
+      return focused && baseline - vv.height > 80;
+    };
+    const syncKbOpen = () => { setKbOpen(computeSoftKeyboardOpen()); };
+    isSoftKeyboardOpenRef.current = computeSoftKeyboardOpen;
+    hostEl.addEventListener("focusin", syncKbOpen);
+    hostEl.addEventListener("focusout", syncKbOpen);
+    window.addEventListener("resize", syncKbOpen);
+    window.visualViewport?.addEventListener("resize", syncKbOpen);
     const typed = t.onData((d) => {
       if (historyRef.current.phase !== TerminalHistoryPhase.OPEN && historyRef.current.ui?.phase === TerminalUiPhase.LIVE) {
         conn.current?.sendInput(enc.encode(d));
@@ -318,8 +338,11 @@ export function TerminalView({
     sized.observe(host.current!);
     sized.observe(pan.current!);
     return () => {
-      hostEl.removeEventListener("focusin", onFocusIn);
-      hostEl.removeEventListener("focusout", onFocusOut);
+      hostEl.removeEventListener("focusin", syncKbOpen);
+      hostEl.removeEventListener("focusout", syncKbOpen);
+      window.removeEventListener("resize", syncKbOpen);
+      window.visualViewport?.removeEventListener("resize", syncKbOpen);
+      isSoftKeyboardOpenRef.current = () => false;
       resizeRef.current = () => {};
       typed.dispose();
       sized.disconnect();
@@ -610,11 +633,15 @@ export function TerminalView({
   };
   const openKeyboard = () => {
     if (historyRef.current.phase !== TerminalHistoryPhase.IDLE) leaveReading();
+    if (host.current?.contains(document.activeElement)) {
+      term.current?.blur();
+    }
     term.current?.focus();
   };
   const toggleKeyboard = () => {
-    if (kbOpen) {
+    if (isSoftKeyboardOpenRef.current()) {
       term.current?.blur();
+      setKbOpen(false);
       return;
     }
     openKeyboard();

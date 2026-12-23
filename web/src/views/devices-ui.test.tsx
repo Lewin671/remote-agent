@@ -223,3 +223,101 @@ it("dispatches AddDeviceActionKind.RETRY in DELIVERING and FAILED steps", async 
   await click(message("common.retry"));
   expect(actSpy).toHaveBeenCalledWith(AddDeviceActionKind.RETRY);
 });
+
+it("exposes native unchecked checkbox role and accessible label text across all security confirmation rows and multiselect question options", async () => {
+  const { create } = await import("@bufbuild/protobuf");
+  const { getCoreHost, AddDeviceStep } = await import("../core/host");
+  const { AddDeviceViewModelSchema, PairingCandidateItemViewSchema } = await import("../gen/remoteagent/core/v1/security_view_pb");
+  const { CodeBackup } = await import("./AuthorityKit");
+  const { Dock } = await import("./Dock");
+  const {
+    SessionDockKind,
+    SessionDockViewSchema,
+    SessionQuestionDockViewSchema,
+    SessionQuestionOptionViewSchema,
+    SessionQuestionStepViewSchema,
+  } = await import("../gen/remoteagent/core/v1/session_view_pb");
+
+  // 1) Recovery code offline backup confirmation (create / recover / rotate / handoff)
+  await mount(<CodeBackup code="ABCD-EFGH-1234" saved={false} onSaved={() => {}} />);
+  const backupInput = host.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+  expect(backupInput).not.toBeNull();
+  expect(backupInput.checked).toBe(false);
+  expect(backupInput.closest("label")?.textContent?.trim()).toBe(message("security.i_saved_the_new_recovery_code_offline"));
+
+  // 2) SAS pattern match & old-device replacement confirmations
+  const r = demo("role=authority");
+  const coreHost = getCoreHost(r);
+  vi.spyOn(coreHost, "addDeviceOpen").mockImplementation(() => undefined);
+  vi.spyOn(coreHost, "addDeviceClose").mockImplementation(() => undefined);
+  vi.spyOn(coreHost, "viewAddDevice").mockReturnValue(
+    create(AddDeviceViewModelSchema, {
+      step: AddDeviceStep.COMPARE_SAS,
+      formattedCode: "1234 5678",
+      sasEmoji: ["🚀", "🧭", "🔑", "🧩"],
+      sasConfirmedChecked: false,
+      replacementCandidates: [
+        create(PairingCandidateItemViewSchema, {
+          deviceId: "old-dev",
+          title: "Old Phone",
+          selected: false,
+        }),
+      ],
+    }),
+  );
+  await act(async () => root.render(<PairCodePage remote={r} onBack={() => {}} />));
+  const pairChecks = [...host.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+  expect(pairChecks).toHaveLength(2);
+  expect(pairChecks[0].checked).toBe(false);
+  expect(pairChecks[0].closest("label")?.textContent).toContain(
+    message("security.patterns_match_the_new_device_confirmed_first"),
+  );
+  expect(pairChecks[1].checked).toBe(false);
+  expect(pairChecks[1].closest("label")?.textContent).toContain("Old Phone");
+
+  // 3) Multi-select Question dock options expose role="checkbox" + aria-checked="false" when unchecked
+  const qDock = create(SessionDockViewSchema, {
+    hasItem: true,
+    kind: SessionDockKind.QUESTION,
+    itemId: "q1",
+    detail: {
+      case: "question",
+      value: create(SessionQuestionDockViewSchema, {
+        questionId: "q1",
+        question: create(SessionQuestionStepViewSchema, {
+          multiSelect: true,
+          questionText: "选择要检查的项",
+          options: [
+            create(SessionQuestionOptionViewSchema, { optionNum: 1, label: "权限校验" }),
+            create(SessionQuestionOptionViewSchema, { optionNum: 2, label: "日志脱敏" }),
+          ],
+        }),
+        selectedOptionNums: [2],
+      }),
+    },
+  });
+  await act(async () =>
+    root.render(
+      <Dock
+        dock={qDock}
+        onExpand={() => {}}
+        onDetail={() => {}}
+        onPlan={() => {}}
+        onTerminal={() => {}}
+        onEditApprovalDeny={() => {}}
+        onReportApprovalLayout={() => {}}
+        onSetDockFold={() => {}}
+        onResolveApproval={() => {}}
+        onToggleQuestionOption={() => {}}
+        onAnswerQuestion={() => {}}
+        onAnswerPlan={() => {}}
+        onRetryCommand={() => {}}
+        onAbandonCommand={() => {}}
+      />,
+    ),
+  );
+  const optChecks = [...host.querySelectorAll<HTMLButtonElement>('[role="checkbox"]')];
+  expect(optChecks).toHaveLength(2);
+  expect(optChecks[0].getAttribute("aria-checked")).toBe("false");
+  expect(optChecks[1].getAttribute("aria-checked")).toBe("true");
+});

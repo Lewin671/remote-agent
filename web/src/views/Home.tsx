@@ -35,7 +35,7 @@ import { Box, Check, ChevronDown, ChevronRight, Clock, CloudOff, GitForkIcon, Me
 import { useFresh } from "../motion";
 import { type Remote } from "../remote";
 import { RenameDialog } from "../sheets";
-import { Alert, Avatar, Banner, GlassButton, Segmented, Sheet, Skeleton, StateMark, useDialogFocus, useEscape, useOverlayExit, useRemote, type Mark } from "../ui";
+import { Alert, Avatar, Banner, GlassButton, OverlayPortal, Segmented, Sheet, Skeleton, StateMark, useDialogFocus, useEscape, useOverlayExit, useRemote, type Mark } from "../ui";
 import { applyUpdate, useUpdate } from "../update";
 import { ConnCheck } from "./ConnCheck";
 import { DiskReminders } from "./DiskReminders";
@@ -123,13 +123,14 @@ export function SessionRow({
     row.status === SessionDisplayStatus.QUESTION ||
     row.status === SessionDisplayStatus.PLAN ||
     row.status === SessionDisplayStatus.POPUP;
+  const isDisconnected = row.status === SessionDisplayStatus.OFFLINE || row.status === SessionDisplayStatus.UNLINKED;
   const rowCls =
     "sess" +
-    (isRunning ? " is-on" : isWaiting ? " is-wt" : "") +
+    (isRunning ? " is-on" : isWaiting ? " is-wt" : isDisconnected ? " is-disc" : "") +
     (last ? " last" : "") +
     (row.selected ? " sel" : "") +
     (fresh ? " fresh" : "");
-  const icCls = "sr-ic" + (isRunning ? " is-on" : isWaiting ? " is-wt" : "");
+  const icCls = "sr-ic" + (isRunning ? " is-on" : isWaiting ? " is-wt" : isDisconnected ? " is-disc" : "");
   const timeVal = renderText(row.time);
   const second = renderText(row.secondLine) || renderText(row.preview);
   return (
@@ -169,8 +170,8 @@ function AttentionSidebarRow({
   onOpenMenu?: (sessionId: string, el: HTMLElement) => void;
 }) {
   const waitingTone = !row.disconnected;
-  const cls = "sess" + (waitingTone ? " is-wt" : "") + (selected ? " sel" : "");
-  const icCls = "sr-ic" + (waitingTone ? " is-wt" : "");
+  const cls = "sess" + (waitingTone ? " is-wt" : " is-disc") + (selected ? " sel" : "");
+  const icCls = "sr-ic" + (waitingTone ? " is-wt" : " is-disc");
   const timeVal = renderText(row.time);
   const second = renderText(row.secondLine) || renderText(row.summary);
   return (
@@ -416,7 +417,7 @@ function HomeTile({
   }, []);
 
   const handleTouchStart = (e: TouchEvent<HTMLButtonElement>) => {
-    if (e.touches.length !== 1) return;
+    if (e.touches.length !== 1 || tile.menuItems.length === 0) return;
     const touch = e.touches[0];
     const target = e.currentTarget;
     startPt.current = { x: touch.clientX, y: touch.clientY };
@@ -438,6 +439,7 @@ function HomeTile({
   };
 
   const handleContextMenu = (e: MouseEvent<HTMLButtonElement>) => {
+    if (tile.menuItems.length === 0) return;
     e.preventDefault();
     cancelPress();
     onOpenMenu(tile, e.currentTarget);
@@ -522,8 +524,9 @@ function TileMenuPopover({
     const margin = active.tile ? 16 : 8;
     const left = Math.max(margin, Math.min(active.rect.left, window.innerWidth - popW - margin));
     const roomBelow = window.innerHeight - active.rect.bottom - 24;
-    const top = roomBelow < popH && active.rect.top > popH + 24 ? active.rect.top - popH - gap : active.rect.bottom + gap;
-    setPos({ left, top: Math.max(margin, top) });
+    const rawTop = roomBelow < popH && active.rect.top > popH + 24 ? active.rect.top - popH - gap : active.rect.bottom + gap;
+    const top = Math.max(margin, Math.min(rawTop, window.innerHeight - popH - margin));
+    setPos({ left, top });
   }, [active, gap]);
 
   const host = remote ? getCoreHost(remote) : undefined;
@@ -555,57 +558,59 @@ function TileMenuPopover({
   };
 
   return (
-    <div ref={rootRef} className={active.tile ? "overlay tile-menu-overlay" : "overlay tile-menu-overlay anchored-menu"}>
-      <div className="dim" onClick={onClose} />
-      {active.tile && (
+    <OverlayPortal>
+      <div ref={rootRef} className={active.tile ? "overlay tile-menu-overlay" : "overlay tile-menu-overlay anchored-menu"}>
+        <div className="dim" onClick={onClose} />
+        {active.tile && (
+          <div
+            className="tile-lift-slot"
+            style={{
+              left: `${active.rect.left}px`,
+              top: `${active.rect.top}px`,
+              width: `${active.rect.width}px`,
+              height: `${active.rect.height}px`,
+            }}
+            aria-hidden="true"
+            inert
+          >
+            <HomeTile tile={active.tile} lifted onOpen={onClose} onOpenMenu={() => undefined} />
+          </div>
+        )}
         <div
-          className="tile-lift-slot"
-          style={{
-            left: `${active.rect.left}px`,
-            top: `${active.rect.top}px`,
-            width: `${active.rect.width}px`,
-            height: `${active.rect.height}px`,
-          }}
-          aria-hidden="true"
-          inert
+          ref={popRef}
+          className="tile-pop"
+          style={{ left: `${pos.left}px`, top: `${pos.top}px` }}
+          role="dialog"
+          aria-modal="true"
         >
-          <HomeTile tile={active.tile} lifted onOpen={onClose} onOpenMenu={() => undefined} />
+          {items.map((item, idx) => {
+            const showSep = idx > 0 && item.group !== items[idx - 1].group;
+            const rowKey = `${item.kind}-${idx}`;
+            const wrapCls = "tile-pop-item-wrap";
+            const noteCls = item.noteError ? "red" : undefined;
+            const label = renderText(item.label);
+            const note = renderText(item.noteText);
+            return (
+              <div key={rowKey} className={wrapCls}>
+                {showSep && <div className="tile-pop-sep" />}
+                <button
+                  type="button"
+                  className={item.danger ? "tile-pop-mi danger" : "tile-pop-mi"}
+                  disabled={!item.enabled || item.busy}
+                  onClick={() => triggerItem(item)}
+                >
+                  <span className="tile-pop-lbl">
+                    <span>{label}</span>
+                    {note && <small className={noteCls}>{note}</small>}
+                  </span>
+                  {listMenuItemIcon(item.kind)}
+                </button>
+              </div>
+            );
+          })}
         </div>
-      )}
-      <div
-        ref={popRef}
-        className="tile-pop"
-        style={{ left: `${pos.left}px`, top: `${pos.top}px` }}
-        role="dialog"
-        aria-modal="true"
-      >
-        {items.map((item, idx) => {
-          const showSep = idx > 0 && item.group !== items[idx - 1].group;
-          const rowKey = `${item.kind}-${idx}`;
-          const wrapCls = "tile-pop-item-wrap";
-          const noteCls = item.noteError ? "red" : undefined;
-          const label = renderText(item.label);
-          const note = renderText(item.noteText);
-          return (
-            <div key={rowKey} className={wrapCls}>
-              {showSep && <div className="tile-pop-sep" />}
-              <button
-                type="button"
-                className={item.danger ? "tile-pop-mi danger" : "tile-pop-mi"}
-                disabled={!item.enabled || item.busy}
-                onClick={() => triggerItem(item)}
-              >
-                <span className="tile-pop-lbl">
-                  <span>{label}</span>
-                  {note && <small className={noteCls}>{note}</small>}
-                </span>
-                {listMenuItemIcon(item.kind)}
-              </button>
-            </div>
-          );
-        })}
       </div>
-    </div>
+    </OverlayPortal>
   );
 }
 

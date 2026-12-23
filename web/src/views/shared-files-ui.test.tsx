@@ -176,13 +176,13 @@ it("orders the downloaded web menu as save, share… (only when canShare), separ
   });
   const card = host!.querySelector<HTMLElement>(".sf-fc")!;
   card.getBoundingClientRect = () => new DOMRect(20, 120, 296, 62);
-  const items = () => [...host!.querySelectorAll('.sf-ctx-overlay [role="menuitem"]')].map((b) => b.textContent);
+  const items = () => [...document.querySelectorAll('.sf-ctx-overlay [role="menuitem"]')].map((b) => b.textContent);
   const openClose = async () => {
     await act(async () => {
       card.dispatchEvent(new KeyboardEvent("keydown", { key: "ContextMenu", bubbles: true }));
     });
     const got = items();
-    const seps = host!.querySelectorAll(".sf-ctx-overlay .sf-mgap").length;
+    const seps = document.querySelectorAll(".sf-ctx-overlay .sf-mgap").length;
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
@@ -332,7 +332,7 @@ it("supports phone long-press blurred overlay, wide right-click menu, keyboard C
     );
     await vi.advanceTimersByTimeAsync(500);
   });
-  const overlay = host!.querySelector(".sf-ctx-overlay");
+  const overlay = document.querySelector(".sf-ctx-overlay");
   expect(overlay).toBeTruthy();
   expect(overlay!.textContent).toContain("~/Movies/daocheng/cover.png");
   expect(overlay!.textContent).toContain("来自 MacBook");
@@ -350,13 +350,13 @@ it("supports phone long-press blurred overlay, wide right-click menu, keyboard C
     SharedFileCardStatus.AVAILABLE,
   );
   expect(await r.sharedFileStore.getCompletedBlob("s-sf-states", fDone.fileId)).toBeUndefined();
-  expect(host!.querySelector(".sf-ctx-overlay")).toBeNull();
+  expect(document.querySelector(".sf-ctx-overlay")).toBeNull();
 
   // Paused card keyboard ContextMenu -> Cancel download discards partial bytes.
   await act(async () => {
     cards[1].dispatchEvent(new KeyboardEvent("keydown", { key: "ContextMenu", bubbles: true }));
   });
-  const pausedOverlay = host!.querySelector(".sf-ctx-overlay")!;
+  const pausedOverlay = document.querySelector(".sf-ctx-overlay")!;
   expect(pausedOverlay.textContent).toContain("继续下载");
   const cancelBtn = [...pausedOverlay.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((b) =>
     b.textContent?.includes("取消下载"),
@@ -374,13 +374,13 @@ it("supports phone long-press blurred overlay, wide right-click menu, keyboard C
   await act(async () => {
     cards[2].dispatchEvent(new KeyboardEvent("keydown", { key: "F10", shiftKey: true, bubbles: true }));
   });
-  const offOverlay = host!.querySelector(".sf-ctx-overlay")!;
+  const offOverlay = document.querySelector(".sf-ctx-overlay")!;
   expect(offOverlay.textContent).toContain("~/Movies/daocheng/out/daocheng-final.mp4");
   expect(offOverlay.querySelectorAll('[role="menuitem"]').length).toBe(0);
   await act(async () => {
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
   });
-  expect(host!.querySelector(".sf-ctx-overlay")).toBeNull();
+  expect(document.querySelector(".sf-ctx-overlay")).toBeNull();
 
   // Wide mode right-click uses Sheet .menu instead of .sf-ctx-overlay.
   wideMode = true;
@@ -392,7 +392,7 @@ it("supports phone long-press blurred overlay, wide right-click menu, keyboard C
   await act(async () => {
     wideCard.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
   });
-  expect(host!.querySelector(".sf-ctx-overlay")).toBeNull();
+  expect(document.querySelector(".sf-ctx-overlay")).toBeNull();
   const sheetMenu = document.body.querySelector(".menu");
   expect(sheetMenu).toBeTruthy();
   expect(sheetMenu!.textContent).toContain("~/Movies/daocheng/out/daocheng-final.mp4");

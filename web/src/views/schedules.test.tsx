@@ -219,7 +219,7 @@ function scheduleCalls(r: DemoRemote, op?: string) {
 }
 
 function button(text: string | RegExp) {
-  return [...host.querySelectorAll("button")].find((b) =>
+  return [...document.body.querySelectorAll("button")].find((b) =>
     typeof text === "string" ? b.textContent === text : text.test(b.textContent ?? ""),
   );
 }
@@ -276,17 +276,17 @@ it("renders detail menu order, delete alertdialog guard, and offline disabled it
   };
   await mount(<ScheduleDetailView vm={vm} actions={baseActions} />);
   await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="更多"]')!.click());
-  expect([...host.querySelectorAll(".schedule-menu .mi")].map((b) => b.textContent)).toEqual([
+  expect([...document.querySelectorAll(".schedule-menu .mi")].map((b) => b.textContent)).toEqual([
     message("schedule.run_once_now"),
     message("schedule.mark_as_unread"),
     message("schedule.pause"),
     message("schedule.delete_task"),
   ]);
-  expect(host.querySelector(".schedule-menu .mi.danger")?.textContent).toBe(message("schedule.delete_task"));
+  expect(document.querySelector(".schedule-menu .mi.danger")?.textContent).toBe(message("schedule.delete_task"));
   // Delete requires confirmation in [role="alertdialog"] before firing onOperate(CANCEL).
   await click(message("schedule.delete_task"));
   expect(onOperate).not.toHaveBeenCalled();
-  expect(host.querySelector('[role="alertdialog"]')?.textContent).toContain(
+  expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(
     message("schedule.stops_automatic_runs_existing_conversations_remain"),
   );
   await click(message("schedule.delete"));
@@ -356,7 +356,7 @@ it("offers the scheduled-send menu and links the conversation strip to its task"
   await settle();
   await act(async () => host.querySelector<HTMLButtonElement>(".navbar .more")!.click());
   await click(message("session.schedule_send"));
-  expect(host.querySelector(".schedule-session-overlay")?.textContent).toContain(
+  expect(document.querySelector(".schedule-session-overlay")?.textContent).toContain(
     message("schedule.schedule_messages_to_this_conversation"),
   );
 });
@@ -368,7 +368,7 @@ it("preserves message and timing drafts when a viewport layout remounts the form
   await input(host.querySelector("textarea")!, "保留这条消息");
   await click(/^什么时候/);
   await click(message("schedule.every"));
-  await input(host.querySelector('input[type="number"]')!, "15");
+  await input(document.querySelector('input[type="number"]')!, "15");
   await click(message("common.done"));
   await act(async () => root!.render(<div />));
   await act(async () => root!.render(<ScheduleCreate {...props} />));
@@ -391,7 +391,7 @@ it("edits the task name with selection and keeps the other settings", async () =
   const r = remote();
   await mount(<ScheduleDetail remote={r} machineId="mac" id="task-1" go={() => {}} onBack={() => {}} />);
   await click(/^任务名/);
-  const dialog = host.querySelector('[aria-label="重命名任务"]')!;
+  const dialog = document.querySelector('[aria-label="重命名任务"]')!;
   const name = dialog.querySelector<HTMLInputElement>('input[aria-label="任务名"]')!;
   expect(document.activeElement).toBe(name);
   expect(name.selectionStart).toBe(0);
@@ -406,7 +406,7 @@ it("edits the task name with selection and keeps the other settings", async () =
   });
   expect(host.querySelector(".navbar .title b")?.textContent).toBe("项目巡检");
   await click(/^任务名/);
-  await input(host.querySelector<HTMLInputElement>('[aria-label="重命名任务"] input')!, "");
+  await input(document.querySelector<HTMLInputElement>('[aria-label="重命名任务"] input')!, "");
   await click(message("common.save"));
   expect(JSON.parse(new TextDecoder().decode(scheduleCalls(r, "update")[1].kind.value.specJson)).title).toBe(
     task().spec.message,
@@ -415,7 +415,7 @@ it("edits the task name with selection and keeps the other settings", async () =
   await click(/^任务名/);
   await click(message("common.save"));
   expect(scheduleCalls(r, "update")).toHaveLength(2);
-  expect(host.querySelector('[aria-label="重命名任务"]')).toBeNull();
+  expect(document.querySelector('[aria-label="重命名任务"]')).toBeNull();
 });
 
 it("uses the shared multiple-task strip wording", async () => {
@@ -427,7 +427,7 @@ it("uses the shared multiple-task strip wording", async () => {
   await mount(<ScheduleStrip remote={r} sessionId="s-idle" go={go} />);
   expect(host.textContent).toContain("2 个定时");
   await click(/2 个定时/);
-  expect(host.querySelectorAll(".schedule-choices .schedule-line")).toHaveLength(2);
+  expect(document.querySelectorAll(".schedule-choices .schedule-line")).toHaveLength(2);
   await click(/第二个任务/);
   expect(go).toHaveBeenCalledWith("tasks/mac/t2");
 });
@@ -485,7 +485,7 @@ it.each([31, 62, 123])("preserves an unchanged %i-second interval and validates 
   expect(JSON.parse(new TextDecoder().decode(updates1[0].kind.value.specJson)).trigger).toEqual(t.spec.trigger);
 
   await click(/^什么时候/);
-  await input(host.querySelector<HTMLInputElement>('input[type="number"]')!, String(seconds + 60));
+  await input(document.querySelector<HTMLInputElement>('input[type="number"]')!, String(seconds + 60));
   await click(message("common.done"));
   const updates2 = scheduleCalls(r, "update");
   expect(JSON.parse(new TextDecoder().decode(updates2[1].kind.value.specJson)).trigger).toEqual({
@@ -495,10 +495,10 @@ it.each([31, 62, 123])("preserves an unchanged %i-second interval and validates 
   });
 
   await click(/^什么时候/);
-  await input(host.querySelector<HTMLInputElement>('input[type="number"]')!, "0");
+  await input(document.querySelector<HTMLInputElement>('input[type="number"]')!, "0");
   await click(message("common.done"));
   expect(scheduleCalls(r, "update")).toHaveLength(2);
-  expect(host.textContent).toContain(message("schedule.ios_enter_a_valid_interval"));
+  expect(document.body.textContent).toContain(message("schedule.ios_enter_a_valid_interval"));
 });
 
 it("converts cutoff display across zones while retaining the absolute instant", async () => {
@@ -506,8 +506,8 @@ it("converts cutoff display across zones while retaining the absolute instant", 
   const r = remote([task({ spec: { ...task().spec, trigger } })]);
   await mount(<ScheduleDetail remote={r} machineId="mac" id="task-1" go={() => {}} onBack={() => {}} />);
   await click(/^什么时候/);
-  const cutoff = () => host.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
-  const zone = host.querySelector<HTMLInputElement>('input[aria-label="时区"]')!;
+  const cutoff = () => document.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+  const zone = document.querySelector<HTMLInputElement>('input[aria-label="时区"]')!;
   expect(cutoff().value).toBe("2027-10-30T08:15");
   await input(zone, "America/Los_Angeles");
   expect(cutoff().value).toBe("2027-10-29T17:15");
@@ -517,8 +517,8 @@ it("converts cutoff display across zones while retaining the absolute instant", 
   );
 
   await click(/^什么时候/);
-  const cutoff2 = () => host.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
-  const zone2 = host.querySelector<HTMLInputElement>('input[aria-label="时区"]')!;
+  const cutoff2 = () => document.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+  const zone2 = document.querySelector<HTMLInputElement>('input[aria-label="时区"]')!;
   await input(zone2, "Asia/Tokyo");
   expect(cutoff2().value).toBe("2027-10-30T09:15");
   await input(cutoff2(), "2027-11-01T09:30");
@@ -541,9 +541,9 @@ it("keeps an edited cutoff instant when a zone change lands it in a repeated wal
   ]);
   await mount(<ScheduleDetail remote={r} machineId="mac" id="task-1" go={() => {}} onBack={() => {}} />);
   await click(/^什么时候/);
-  const cutoff = () => host.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+  const cutoff = () => document.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
   await input(cutoff(), "2027-11-07T06:30");
-  await input(host.querySelector<HTMLInputElement>('input[aria-label="时区"]')!, "America/New_York");
+  await input(document.querySelector<HTMLInputElement>('input[aria-label="时区"]')!, "America/New_York");
   expect(cutoff().value).toBe("2027-11-07T01:30");
   await click(message("common.done"));
   expect(JSON.parse(new TextDecoder().decode(scheduleCalls(r, "update")[0].kind.value.specJson)).trigger.until).toBe(
@@ -559,13 +559,13 @@ it.each(["at", "cutoff"])("rejects a DST gap and saves the first repeated time f
   const r = remote([task({ spec: { ...task().spec, trigger } })]);
   await mount(<ScheduleDetail remote={r} machineId="mac" id="task-1" go={() => {}} onBack={() => {}} />);
   await click(/^什么时候/);
-  const zone = host.querySelector<HTMLInputElement>('input[aria-label="时区"]')!;
+  const zone = document.querySelector<HTMLInputElement>('input[aria-label="时区"]')!;
   await input(zone, "America/Los_Angeles");
-  const local = host.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+  const local = document.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
   await input(local, "2027-03-14T02:30");
   await click(message("common.done"));
   expect(scheduleCalls(r, "update")).toHaveLength(0);
-  expect(host.textContent).toContain(message("schedule.daylight_saving_time_skips_this_time_in_the_selected"));
+  expect(document.body.textContent).toContain(message("schedule.daylight_saving_time_skips_this_time_in_the_selected"));
   await input(zone, "Europe/Berlin");
   await input(local, "2027-10-31T02:30");
   await click(message("common.done"));
@@ -595,7 +595,7 @@ it("formats a summer PDT one-shot task via draft.atMs and sends expectedRevision
       onClose={() => {}}
     />,
   );
-  const local = host.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+  const local = document.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
   expect(local.value).toBe("2027-07-01T09:00");
   await click(message("common.done"));
   expect(patches.at(-1)).toMatchObject({
@@ -649,8 +649,8 @@ it("resolves 23:59:59 across DST transition days and keeps explicit 23:59 at 0s 
       onClose={() => {}}
     />,
   );
-  const local = host.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
-  const zone = host.querySelector<HTMLInputElement>('input[aria-label="时区"]')!;
+  const local = document.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+  const zone = document.querySelector<HTMLInputElement>('input[aria-label="时区"]')!;
   expect(local.value).toBe("2027-03-14T23:59");
   // Untouched default cutoff resolves with Core's default second (59).
   await click(message("common.done"));
@@ -730,7 +730,7 @@ it("creates with the new computer's displayed defaults after switching without e
   await mount(<ScheduleCreate remote={r} go={() => {}} onBack={() => {}} />);
   await input(host.querySelector("textarea")!, "检查回复");
   await click(/^电脑和模型/);
-  const machineRow = [...host.querySelectorAll<HTMLButtonElement>("button")].find(
+  const machineRow = [...document.querySelectorAll<HTMLButtonElement>("button")].find(
     (b) => b.querySelector(".mt")?.textContent === message("common.machine"),
   );
   expect(machineRow, host.textContent ?? "").toBeTruthy();
@@ -832,7 +832,7 @@ it("opens a full message editor, guards cancel and validates UTF-8 bytes", async
   expect(button(message("common.save"))?.disabled).toBe(true);
   await input(host.querySelector("textarea")!, "第一行\n第二行");
   await click(message("common.cancel"));
-  expect(host.querySelector('[role="alertdialog"]')?.textContent).toContain(message("schedule.discard_changes"));
+  expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(message("schedule.discard_changes"));
   expect(scheduleCalls(r, "update")).toHaveLength(0);
   await click(message("schedule.discard_changes_schedule_text"));
   expect(host.querySelector(".schedule-editor")).toBeNull();
@@ -872,7 +872,7 @@ it("disables weekly completion without selected days and hides interval timezone
     ) : null;
   }
   await mount(<TimingSheetHarness />);
-  const jitterSelect = host.querySelector<HTMLSelectElement>(`select[aria-label="${message("schedule.jitter_label")}"]`)!;
+  const jitterSelect = document.querySelector<HTMLSelectElement>(`select[aria-label="${message("schedule.jitter_label")}"]`)!;
   expect(jitterSelect).not.toBeNull();
   await act(async () => {
     jitterSelect.value = "30";
@@ -882,10 +882,10 @@ it("disables weekly completion without selected days and hides interval timezone
   await click("周一");
   expect(button(message("common.done"))?.disabled).toBe(true);
   await click(message("schedule.every"));
-  expect(host.querySelector('[aria-label="时区"]')).toBeNull();
-  expect(host.querySelector(`select[aria-label="${message("schedule.jitter_label")}"]`)).toBeNull();
+  expect(document.querySelector('[aria-label="时区"]')).toBeNull();
+  expect(document.querySelector(`select[aria-label="${message("schedule.jitter_label")}"]`)).toBeNull();
   await click(message("schedule.once_schedules"));
-  expect(host.querySelector(`select[aria-label="${message("schedule.jitter_label")}"]`)).toBeNull();
+  expect(document.querySelector(`select[aria-label="${message("schedule.jitter_label")}"]`)).toBeNull();
   await click(message("schedule.weekly_on"));
   expect(button(message("common.done"))?.disabled).toBe(true);
   await click("周五");
@@ -1061,7 +1061,7 @@ it("marks the selected wide row unread through its context menu and exits the de
   vi.spyOn(window, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList);
   await mount(<SchedulesPage remote={r} go={go} sidebar selected="tasks/mac/task-1" />);
   await act(async () => host.querySelector(".schedule-line")!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })));
-  expect(host.querySelector(".schedule-menu")).not.toBeNull();
+  expect(document.querySelector(".schedule-menu")).not.toBeNull();
   await click(message("schedule.mark_as_unread"));
   expect(taskHasUnread(core, t.id)).toBe(true);
   expect(go).toHaveBeenCalledWith("tasks");
@@ -1082,7 +1082,7 @@ it("re-arms a cancelled one-shot from the wide row menu with a new time before s
     await act(async () => host.querySelector(".schedule-line")!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })));
     await click(message("schedule.resume"));
     expect(scheduleCalls(r, "update")).toHaveLength(0);
-    expect(host.querySelector('[role="dialog"]')?.textContent).toContain(message("schedule.when"));
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(message("schedule.when"));
     await click(message("common.done"));
     const updates = scheduleCalls(r, "update");
     expect(updates).toHaveLength(1);
@@ -1317,7 +1317,7 @@ it("passes open menu actions directly to CoreHost even if snapshot advanced whil
   const go = vi.fn();
   await mount(<ScheduleDetail remote={r} machineId="mac" id={before.id} go={go} onBack={() => {}} />);
   await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="更多"]')!.click());
-  const control = [...host.querySelectorAll<HTMLButtonElement>(".schedule-menu .mi")].find(
+  const control = [...document.querySelectorAll<HTMLButtonElement>(".schedule-menu .mi")].find(
     (b) => b.textContent === message("schedule.mark_as_unread"),
   )!;
   await setTasks(r, [current]);
@@ -1368,4 +1368,84 @@ it("renders machine errors, unsupported notice, and offline notice inside wide s
   expect(retryBtn).not.toBeNull();
   await act(async () => retryBtn.click());
   expect(onRetryMachine).toHaveBeenCalledWith("mac");
+});
+
+it("draws running tasks on an offline computer as translucent disconnected tiles and gray sidebar icons (#168) and never lifts empty-menu tiles (#170)", async () => {
+  const activeRun = run("run-off", { status: "running", ended_at: undefined, notified: false, session_id: "s-idle", started_at: "2026-12-23T06:05:00Z" });
+  const runningTask = task({ id: "t-disc-run", spec: { ...task().spec, title: "离线巡检" }, runs: [], active_run: activeRun });
+  const r = remote([runningTask], { cached: [runningTask] });
+
+  // While online: renders white active tile (.is-on).
+  await mount(<SchedulesPage remote={r} go={() => {}} />);
+  expect(host.querySelector(".sched-tile.is-on")).not.toBeNull();
+  expect(host.querySelector(".sched-tile.is-disc")).toBeNull();
+
+  // Machine goes offline: Core emits SCHEDULE_TILE_KIND_DISCONNECTED + ScheduleTaskItemView.disconnected = true.
+  await act(async () => {
+    patchSyncState(r, {
+      conn: "online",
+      machines: new Map([...demoMachines(r)].map(([id, m]) => [id, id === "mac" ? { ...m, online: false } : m])),
+    });
+  });
+  await settle();
+
+  const discTile = host.querySelector<HTMLButtonElement>(".sched-tile.is-disc")!;
+  expect(discTile).not.toBeNull();
+  expect(host.querySelector(".sched-tile.is-on")).toBeNull();
+  expect(discTile.querySelector(".sched-st-txt")?.textContent).toBe(message("list_state.unlinked"));
+  expect(discTile.querySelector(".sched-time")?.textContent).toContain("开始");
+  expect(discTile.getAttribute("aria-label")).toContain(message("list_state.unlinked"));
+
+  // Wide sidebar row also uses .sr-ic.is-disc (not .is-on) and shows 未连接 on second line.
+  await act(async () => root!.render(<Sidebar remote={r} active="tasks" go={() => {}} />));
+  await settle();
+  const sideRow = [...host.querySelectorAll<HTMLElement>(".side .sess.schedule-line")].find((el) =>
+    el.textContent?.includes("离线巡检"),
+  )!;
+  expect(sideRow).toBeTruthy();
+  const srIc = sideRow.querySelector<HTMLElement>(".sr-ic")!;
+  expect(srIc.classList.contains("is-disc")).toBe(true);
+  expect(srIc.classList.contains("is-on")).toBe(false);
+  expect(srIc.getAttribute("aria-label")).toBe(message("list_state.unlinked"));
+  expect(sideRow.querySelector(".pv")?.textContent).toContain(message("list_state.unlinked"));
+
+  // Empty menuItems on a schedule tile never lifts (.is-lifted) or opens ScheduleMenu on contextmenu / long-press.
+  const { SchedulesListView } = await import("./Schedules");
+  const { SchedulesViewModelSchema, ScheduleTileKind, ScheduleTileSpan, ScheduleTileViewSchema } = await import(
+    "../gen/remoteagent/core/v1/schedules_view_pb"
+  );
+  const emptyMenuVm = create(SchedulesViewModelSchema, {
+    tiles: [
+      create(ScheduleTileViewSchema, {
+        machineId: "mac",
+        taskId: "t-nomenu",
+        title: "无菜单磁贴",
+        kind: ScheduleTileKind.DISCONNECTED,
+        span: ScheduleTileSpan.FULL,
+        statusText: create(TextSchema, { key: "list_state.unlinked" }),
+      }),
+    ],
+  });
+  await act(async () =>
+    root!.render(
+      <SchedulesListView
+        vm={emptyMenuVm}
+        actions={{
+          onSelectTask: vi.fn(),
+          onOpenRun: vi.fn(),
+          onMarkAllRead: vi.fn(),
+          onMarkRead: vi.fn(),
+          onMarkUnread: vi.fn(),
+          onOperate: vi.fn(),
+          onRetryMachine: vi.fn(),
+        }}
+      />,
+    ),
+  );
+  const noMenuTile = host.querySelector<HTMLButtonElement>(".sched-tile.is-disc")!;
+  const ctxEv = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+  await act(async () => { noMenuTile.dispatchEvent(ctxEv); });
+  expect(ctxEv.defaultPrevented).toBe(false);
+  expect(noMenuTile.classList.contains("is-lifted")).toBe(false);
+  expect(document.querySelector(".schedule-menu")).toBeNull();
 });

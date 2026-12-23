@@ -158,7 +158,7 @@ describe("golden ViewModel layout and interaction", () => {
     expect(onOpenSession).toHaveBeenCalledWith("s-appr");
 
     act(() => host.querySelector<HTMLButtonElement>(".tbar .scope")!.click());
-    const betaBtn = [...host.querySelectorAll<HTMLButtonElement>(".plist .pi")].find((b) =>
+    const betaBtn = [...document.querySelectorAll<HTMLButtonElement>(".plist .pi")].find((b) =>
       b.textContent?.includes("beta"),
     )!;
     expect(betaBtn).toBeTruthy();
@@ -266,7 +266,7 @@ describe("golden ViewModel layout and interaction", () => {
 
     expect(host.querySelector(".plist .pi b")?.textContent).toBe("alpha");
     act(() => host.querySelector<HTMLButtonElement>(".dots")!.click());
-    const pinBtn = [...host.querySelectorAll<HTMLButtonElement>(".menu .mi")].find((b) =>
+    const pinBtn = [...document.querySelectorAll<HTMLButtonElement>(".menu .mi")].find((b) =>
       b.textContent?.includes(t("projects.unpin")),
     )!;
     act(() => pinBtn.click());
@@ -322,7 +322,7 @@ describe("golden ViewModel layout and interaction", () => {
     )!;
     expect(changeMachineBtn).toBeTruthy();
     act(() => changeMachineBtn.click());
-    const machineChoiceBtn = [...host.querySelectorAll<HTMLButtonElement>(".mi")].find((b) =>
+    const machineChoiceBtn = [...document.querySelectorAll<HTMLButtonElement>(".mi")].find((b) =>
       b.textContent?.includes("Workstation"),
     )!;
     expect(machineChoiceBtn).toBeTruthy();
@@ -645,7 +645,7 @@ describe("golden SessionScreenView layout and interaction", () => {
     act(() => editMsgBtn.click());
     expect(onOpenEdit).toHaveBeenCalledWith(ScheduleFormMode.EDIT_MESSAGE);
     act(() => host.querySelector<HTMLButtonElement>('[aria-label="更多"]')!.click());
-    const runBtn = [...host.querySelectorAll<HTMLButtonElement>(".schedule-menu button")].find(
+    const runBtn = [...document.querySelectorAll<HTMLButtonElement>(".schedule-menu button")].find(
       (b) => b.textContent === t("schedule.run_once_now"),
     )!;
     act(() => runBtn.click());
@@ -701,7 +701,7 @@ describe("golden SessionScreenView layout and interaction", () => {
         onClose={vi.fn()}
       />,
     );
-    const doneBtn = [...host.querySelectorAll<HTMLButtonElement>("button")].find(
+    const doneBtn = [...document.querySelectorAll<HTMLButtonElement>(".sheet button")].find(
       (b) => b.textContent === t("common.done"),
     )!;
     act(() => doneBtn.click());

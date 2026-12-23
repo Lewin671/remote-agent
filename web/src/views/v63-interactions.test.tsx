@@ -86,7 +86,7 @@ describe("Home session tiles & long-press context menu", () => {
     await act(async () => {
       waitTile.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
     });
-    const pop = host.querySelector(".tile-pop")!;
+    const pop = document.querySelector(".tile-pop")!;
     expect(pop).not.toBeNull();
     const termBtn = [...pop.querySelectorAll<HTMLButtonElement>(".tile-pop-mi")].find((b) =>
       b.textContent?.includes(message("session.go_terminal")),
@@ -403,7 +403,7 @@ describe("ModeSheet error banner navigation", () => {
     };
     await mountAsync(<SessionPage remote={r} sessionId="s-idle" onBack={() => undefined} wide={false} />);
     await click(host.querySelector<HTMLButtonElement>(".navbar .more")!);
-    const modeItem = [...host.querySelectorAll<HTMLButtonElement>(".menu .mi")].find((b) =>
+    const modeItem = [...document.querySelectorAll<HTMLButtonElement>(".menu .mi")].find((b) =>
       b.textContent?.includes(message("modes.title")),
     )!;
     await click(modeItem);

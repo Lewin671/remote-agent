@@ -37,7 +37,7 @@ import {
 } from "../icons";
 import { errorText, type Remote } from "../remote";
 import { saveBlobAsDownload } from "../shared-files";
-import { GlassButton, Sheet, useDialogFocus, useEscape, useWide } from "../ui";
+import { GlassButton, OverlayPortal, Sheet, useDialogFocus, useEscape, useWide } from "../ui";
 import { ImageViewer, useObjectUrl } from "./Images";
 
 export interface SharedFilePreviewTarget {
@@ -427,44 +427,46 @@ function PhoneContextOverlay({
   };
 
   return (
-    <div className="sf-ctx-overlay" ref={rootRef} {...overlayDialogProps}>
-      <div className="sf-blur" onClick={onClose} />
-      <div className="sf-ctx" style={{ top, left }}>
-        <div className={cardClass(file.status)} onClick={onClose}>
-          <CardVisuals file={file} thumbUrl={thumbUrl} caption={sub} />
-        </div>
-        <div className="sf-menu" role="menu">
-          <div className="sf-mh">
-            <div>{fullPath}</div>
-            {sourceCaption && <small>{sourceCaption}</small>}
-            {file.subtitleIsError && <small className="sf-mh-err">{sub}</small>}
+    <OverlayPortal>
+      <div className="sf-ctx-overlay" ref={rootRef} {...overlayDialogProps}>
+        <div className="sf-blur" onClick={onClose} />
+        <div className="sf-ctx" style={{ top, left }}>
+          <div className={cardClass(file.status)} onClick={onClose}>
+            <CardVisuals file={file} thumbUrl={thumbUrl} caption={sub} />
           </div>
-          {items.map((item, idx) => {
-            const { showGap, noSep } = menuSeparatorFlags(items, idx);
-            return (
-              <div key={item.id}>
-                {showGap && <div className="sf-mgap" />}
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={item.disabled}
-                  title={item.disabledReason}
-                  className={"sf-mi" + (item.red ? " red" : "") + (noSep ? " no-sep" : "")}
-                  onClick={() => {
-                    if (item.disabled) return;
-                    onClose();
-                    item.onClick();
-                  }}
-                >
-                  <span>{item.label}</span>
-                  {item.icon}
-                </button>
-              </div>
-            );
-          })}
+          <div className="sf-menu" role="menu">
+            <div className="sf-mh">
+              <div>{fullPath}</div>
+              {sourceCaption && <small>{sourceCaption}</small>}
+              {file.subtitleIsError && <small className="sf-mh-err">{sub}</small>}
+            </div>
+            {items.map((item, idx) => {
+              const { showGap, noSep } = menuSeparatorFlags(items, idx);
+              return (
+                <div key={item.id}>
+                  {showGap && <div className="sf-mgap" />}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={item.disabled}
+                    title={item.disabledReason}
+                    className={"sf-mi" + (item.red ? " red" : "") + (noSep ? " no-sep" : "")}
+                    onClick={() => {
+                      if (item.disabled) return;
+                      onClose();
+                      item.onClick();
+                    }}
+                  >
+                    <span>{item.label}</span>
+                    {item.icon}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
-    </div>
+    </OverlayPortal>
   );
 }
 

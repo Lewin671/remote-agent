@@ -16,7 +16,7 @@
 //   &history-prefix                        restore an incomplete cached prefix before the complete history
 //   ?demo&backfill=800&history-delay=500#/s/s-run  cold long history: empty, latest page, then full history
 //   ?demo&backfill=60#/s/s-run              60 turns of tools and replies, of which the last 10 show first and the rest load above 1.5 s later
-//   ?demo&files=1#/s/s-run             attachment menu on a file-capable machine
+//   ?demo&files=0#/s/s-run             a machine without file-upload capability
 //   ?demo&draft=1&sendmenu=1#/s/s-run       running draft and long-press menu
 //   ?demo&queue-all=1#/s/s-multi           queue, held, paused, other device
 //   ?demo&cancel=failed&queue-all=1#/s/s-multi  cancel retry
@@ -2456,6 +2456,10 @@ export class DemoRemote extends Remote {
     this.evs.clear();
     this.evs.set(f.session, [create(EventSchema, {seq:1n,sessionId:f.session,kind:{case:"userMessage",value:{text:"检查 PR 的回复。"}}}),create(EventSchema, {seq:2n,sessionId:f.session,kind:{case:"agentMessage",value:{text:"有变化时会通知你。"}}})]);
     const tasks = f.tasks as DemoScheduleTask[];
+    if (this.opts.has("scheduled-disc") && tasks[1]) {
+      tasks[1].runs = [...(tasks[1].runs ?? []), { id: "run-live", started_at: "2026-10-24T18:55:00Z", start_seq: 5, after_seq: 4, status: "running", notified: false }];
+      setTimeout(() => this.setDemoConnection("offline"), 750);
+    }
     this.demoSchedules.set("mac", tasks);
     this.stored={revision:1n,prefs:create(ProjectPrefsSchema,{schema:1,settings:[{path:"/example/project",machineId:"mac",agent:Agent.CLAUDE,agents:[{agent:Agent.CLAUDE,model:"haiku",mode:ApprovalMode.AUTO}]}]})};
   }
@@ -2602,7 +2606,7 @@ export class DemoRemote extends Remote {
         ],
         capabilities: {
           imageUpload: true,
-          fileUpload: this.opts.has("files"),
+          fileUpload: this.opts.get("files") !== "0",
           maxImagesPerMessage: 6,
           maxUploadBytes: 20n * 1024n * 1024n,
           blobChunkBytes: 786432,
@@ -2628,7 +2632,7 @@ export class DemoRemote extends Remote {
           codexVerified: true,
           capabilities: {
             imageUpload: true,
-          fileUpload: this.opts.has("files"),
+            fileUpload: this.opts.get("files") !== "0",
             maxImagesPerMessage: 6,
             blobChunkBytes: 786432,
             approvalAlways: true,
@@ -3732,7 +3736,7 @@ export class DemoRemote extends Remote {
     onFrame: (f: TerminalDeliveredFrame) => void,
     onClose: (reason: string) => void,
     _signal?: AbortSignal,
-    _onStateChange?: Parameters<Remote["openTerminal"]>[4],
+    onStateChange?: Parameters<Remote["openTerminal"]>[4],
     terminalId = "",
   ): Promise<TermConn> {
     await this.pause(400);
@@ -3753,6 +3757,8 @@ export class DemoRemote extends Remote {
       snapshot(own);
       if (this.opts.get("term") === "closed")
         this.scheduleDemoTimer(() => open && onClose("stream closed: output backlog"), 800);
+      if (this.opts.get("term") === "rebuild")
+        this.scheduleDemoTimer(() => open && onStateChange?.({ kind: "confirm", confirmKind: 2 }), 200);
       // New live output while reading, so the "有新输出" pill shows.
       if (this.opts.get("term") === "history")
         for (const at of [3000, 6000])

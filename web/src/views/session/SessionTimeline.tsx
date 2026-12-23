@@ -423,10 +423,11 @@ export const ChatBody = memo(function ChatBody({
   );
 
   return (
-    <div className="chatwrap">
-      <div
-        className="body chat"
-        ref={scroller}
+    <div className="chat-stage">
+      <div className="chatwrap">
+        <div
+          className="body chat"
+          ref={scroller}
         onPointerDownCapture={() => {
           pressedAt.current = Date.now();
         }}
@@ -515,6 +516,7 @@ export const ChatBody = memo(function ChatBody({
           onRetry={onRetrySession}
         />
       )}
+      </div>
       {(away || unseen > 0) && (
         <NewMessages
           n={unseen}

@@ -11,7 +11,7 @@ import {
 } from "./gen/remoteagent/core/v1/session_view_pb";
 import { ApprovalMode } from "./gen/remoteagent/v1/event_pb";
 import { Check, ChevronRight, LoaderCircle } from "./icons";
-import { Alert, Banner, Segmented, Sheet, useDialogFocus, useEscape, useOverlayExit } from "./ui";
+import { Alert, Banner, OverlayPortal, Segmented, Sheet, useDialogFocus, useEscape, useOverlayExit } from "./ui";
 
 /** A session sheet's head: what it sets in bold, and whose session. */
 function SheetHead({ name, header }: { name: string; header?: SessionHeaderView }) {
@@ -79,38 +79,40 @@ export function RenameDialog({
   }, [succeededSeq, onClose]);
 
   return (
-    <div className="overlay" ref={root}>
-      <div className="dim" onClick={onClose} />
-      <form
-        className="dialog rename"
-        role="dialog"
-        aria-modal="true"
-        aria-label={i18n.t("session.rename_title")}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!busy) onRename(title);
-        }}
-      >
-        <h5>{i18n.t("session.rename_title")}</h5>
-        <input
-          ref={input}
-          className="field"
-          aria-label={i18n.t("session.title_label")}
-          value={title}
-          enterKeyHint="done"
-          onChange={(e) => setTitle(clamp(e.target.value))}
-        />
-        {error ? <p className="red">{error}</p> : <p>{i18n.t("session.auto_title_hint")}</p>}
-        <div className="btns">
-          <button type="button" className="btn" disabled={busy} onClick={onClose}>
-            {i18n.t("common.cancel")}
-          </button>
-          <button type="submit" className="btn pri" disabled={busy}>
-            {i18n.t("common.save")}
-          </button>
-        </div>
-      </form>
-    </div>
+    <OverlayPortal>
+      <div className="overlay" ref={root}>
+        <div className="dim" onClick={onClose} />
+        <form
+          className="dialog rename"
+          role="dialog"
+          aria-modal="true"
+          aria-label={i18n.t("session.rename_title")}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!busy) onRename(title);
+          }}
+        >
+          <h5>{i18n.t("session.rename_title")}</h5>
+          <input
+            ref={input}
+            className="field"
+            aria-label={i18n.t("session.title_label")}
+            value={title}
+            enterKeyHint="done"
+            onChange={(e) => setTitle(clamp(e.target.value))}
+          />
+          {error ? <p className="red">{error}</p> : <p>{i18n.t("session.auto_title_hint")}</p>}
+          <div className="btns">
+            <button type="button" className="btn" disabled={busy} onClick={onClose}>
+              {i18n.t("common.cancel")}
+            </button>
+            <button type="submit" className="btn pri" disabled={busy}>
+              {i18n.t("common.save")}
+            </button>
+          </div>
+        </form>
+      </div>
+    </OverlayPortal>
   );
 }
 
