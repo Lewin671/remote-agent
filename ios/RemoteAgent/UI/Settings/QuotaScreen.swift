@@ -39,12 +39,12 @@ struct QuotaScreenContent: View {
     @ViewBuilder private func content(_ vm: PBQuotaViewModel) -> some View {
         let offlineNotice = vm.offlineNotice.rendered()
         if !offlineNotice.isEmpty {
-            GroupNote(offlineNotice, color: DS.orangeInk)
+            GroupNote(offlineNotice, color: DS.waitInk)
         }
         if vm.hasBanner {
             let msg = vm.banner.message.rendered()
             if !msg.isEmpty {
-                GroupNote(msg, color: vm.banner.severity == .full ? DS.red : DS.orangeInk)
+                GroupNote(msg, color: vm.banner.severity == .full ? DS.red : DS.waitInk)
             }
         }
         ForEach(Array(vm.sections.enumerated()), id: \.offset) { _, section in
@@ -127,16 +127,15 @@ private struct QuotaWindow: View {
     var body: some View {
         let ink: Color = switch row.tone {
         case .full: DS.red
-        case .warn: DS.orangeInk
+        case .warn: DS.waitInk
         case .stale: DS.ink3
         default: DS.ink2
         }
         let fill: Color = switch row.tone {
         case .full: DS.red
-        case .warn: DS.orange
+        case .warn: DS.waitB
         case .stale: DS.ink3
-        // Plenty left is a quiet bar, as on the computer's page (§6 额度): a full ink bar per window shouts when there are many.
-        default: DS.barFg
+        default: DS.data
         }
         let meta = row.metaText.rendered()
         let head = typeSize.isAccessibilitySize
@@ -150,7 +149,7 @@ private struct QuotaWindow: View {
             if row.hasPercent_p {
                 let frac = min(1, max(0, Double(row.remainingPercent) / 100.0))
                 GeometryReader { geo in
-                    Capsule().fill(DS.fill2)
+                    Capsule().fill(DS.soft)
                         .overlay(alignment: .leading) {
                             Capsule().fill(fill).frame(width: geo.size.width * frac)
                         }

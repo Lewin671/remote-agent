@@ -179,7 +179,7 @@ struct NewTaskCli: View {
             }
             .padding(.horizontal, 10)
             .frame(minHeight: 34)
-            .background(DS.fill, in: Capsule())
+            .background(DS.soft, in: Capsule())
             .contentShape(Rectangle())
         }
         .accessibilityLabel(L10n.newSessionIosCliNamed(name: agentName(agent)))
@@ -201,34 +201,34 @@ struct NewTaskModel: View {
                     if !summary.orchestratorSummary.isEmpty {
                         Text(summary.prefix + summary.model)
                             .font(.footnote)
-                            .ink(active ? DS.blue : DS.ink)
+                            .ink(active ? DS.link : DS.ink)
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
                         Text(" · " + summary.orchestratorSummary)
                             .font(.footnote)
-                            .ink(active ? DS.blue : DS.ink2)
+                            .ink(active ? DS.link : DS.ink2)
                             .lineLimit(1)
                             .truncationMode(.tail)
                     } else {
                         Text(summary.prefix + summary.model)
                             .font(.footnote)
-                            .ink(active ? DS.blue : DS.ink)
+                            .ink(active ? DS.link : DS.ink)
                             .lineLimit(1)
                         if !summary.effort.isEmpty {
                             Text(" · " + summary.effort)
                                 .font(.footnote)
-                                .ink(active ? DS.blue : DS.ink2)
+                                .ink(active ? DS.link : DS.ink2)
                                 .lineLimit(1)
                                 .fixedSize()
                         }
                     }
                 }
-                Arrow(active ? DS.blue : DS.ink3, style: .caption2, direction: active ? .up : .down)
+                Arrow(active ? DS.link : DS.ink3, style: .caption2, direction: active ? .up : .down)
             }
             .padding(.horizontal, 10)
             .frame(minHeight: 34)
-            .background(DS.fill, in: Capsule())
-            .overlay { if active { Capsule().strokeBorder(DS.blue.opacity(0.35), lineWidth: 1) } }
+            .background(active ? DS.sel : DS.soft, in: Capsule())
+            .overlay { if active { Capsule().strokeBorder(DS.link.opacity(0.35), lineWidth: 1) } }
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())

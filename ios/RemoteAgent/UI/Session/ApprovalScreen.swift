@@ -91,7 +91,7 @@ struct ApprovalScreen: View {
         .navBar(
             L10n.approvalDetails(),
             subtitle: subtitle,
-            subtitleColor: urgent ? DS.orangeInk : nil
+            subtitleColor: urgent ? DS.waitInk : nil
         )
         .followCoreSession(session)
         .sessionSamples(session)

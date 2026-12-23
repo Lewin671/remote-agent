@@ -11,34 +11,62 @@ import Testing
     private func defaults() -> UserDefaults { UserDefaults(suiteName: suite)! }
 
     @Test func startsFromTheDefaults() {
-        defer { defaults().removePersistentDomain(forName: suite) }
+        defer {
+            defaults().removePersistentDomain(forName: suite)
+            DS.setPalette(.defaultPalette)
+        }
         let s = SettingsStore(defaults: defaults()).settings
         #expect(s == LocalSettings())
         #expect(s.theme == .auto)
+        #expect(s.palette == .blue)
     }
 
-    @Test func aChangeIsStoredAndReadByTheNextStore() {
-        defer { defaults().removePersistentDomain(forName: suite) }
+    @Test func themeAndPalettePersistIndependently() {
+        defer {
+            defaults().removePersistentDomain(forName: suite)
+            DS.setPalette(.defaultPalette)
+        }
         let store = SettingsStore(defaults: defaults())
         store.update { $0.theme = .dark }
-        #expect(store.settings.theme == .dark)
-        let next = SettingsStore(defaults: defaults()).settings
-        #expect(next == LocalSettings(theme: .dark))
+        #expect(store.settings == LocalSettings(theme: .dark, palette: .blue))
+
+        store.update { $0.palette = .wine }
+        #expect(store.settings == LocalSettings(theme: .dark, palette: .wine))
+        #expect(DS.palette == .wine)
+
+        store.update { $0.theme = .light }
+        #expect(store.settings == LocalSettings(theme: .light, palette: .wine))
+
+        let reloaded = SettingsStore(defaults: defaults()).settings
+        #expect(reloaded == LocalSettings(theme: .light, palette: .wine))
     }
 
     @Test func clearGoesBackToTheDefaults() {
-        defer { defaults().removePersistentDomain(forName: suite) }
+        defer {
+            defaults().removePersistentDomain(forName: suite)
+            DS.setPalette(.defaultPalette)
+        }
         let store = SettingsStore(defaults: defaults())
-        store.update { $0.theme = .light }
+        store.update {
+            $0.theme = .light
+            $0.palette = .teal
+        }
         store.clear()
         #expect(store.settings == LocalSettings())
+        #expect(DS.palette == .blue)
         #expect(SettingsStore(defaults: defaults()).settings == LocalSettings())
     }
 
-    @Test func aStoredValueThatIsNotAThemeFallsBackToTheSystems() {
-        defer { defaults().removePersistentDomain(forName: suite) }
+    @Test func unknownStoredValuesFallBackToDefaults() {
+        defer {
+            defaults().removePersistentDomain(forName: suite)
+            DS.setPalette(.defaultPalette)
+        }
         defaults().set("sepia", forKey: "settings.theme")
-        #expect(SettingsStore(defaults: defaults()).settings.theme == .auto)
+        defaults().set("ultraviolet", forKey: "settings.palette")
+        let loaded = SettingsStore(defaults: defaults()).settings
+        #expect(loaded.theme == .auto)
+        #expect(loaded.palette == .blue)
     }
 
     @Test func themeModesMapToColorSchemes() {

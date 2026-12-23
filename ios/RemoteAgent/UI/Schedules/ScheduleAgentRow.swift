@@ -73,7 +73,8 @@ private struct ScheduleAgentPicker: UIViewRepresentable {
         }
         control.selectedSegmentIndex = agents.firstIndex { $0.agent.rawValue == selection } ?? UISegmentedControl.noSegment
         control.isEnabled = enabled
-        control.selectedSegmentTintColor = UIColor(DS.raised)
+        let _ = DS.palette
+        control.selectedSegmentTintColor = UIColor(DS.segOn)
         control.setTitleTextAttributes([.foregroundColor: UIColor(DS.ink)], for: .normal)
         control.setTitleTextAttributes([.foregroundColor: UIColor(DS.ink)], for: .selected)
     }

@@ -30,6 +30,13 @@ struct RemoteAgentApp: App {
                 .environment(settings)
                 .environment(\.locale, Locale(identifier: MessageLocale.current))
                 .preferredColorScheme(settings.settings.theme.colorScheme)
+                .transaction { tx in
+                    // Switching theme or palette must never animate.
+                    if tx.disablesAnimations { tx.animation = nil }
+                }
+                .onAppear {
+                    SettingsStore.applyWindowAppearance(settings.settings.theme)
+                }
                 // The stream is kept only while the app is in front (architecture §10 「后台和内存」).
                 .onChange(of: phase, initial: true) { _, new in
                     // Hosting the tests, the app stays as it starts: no Keychain, no connection.

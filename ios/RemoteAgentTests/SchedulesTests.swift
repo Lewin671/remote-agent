@@ -237,7 +237,7 @@ import UIKit
                 #expect(control.titleForSegment(at: 0) == "Codex" && control.titleForSegment(at: 1) == "Claude Code")
                 if agents.count > 2 { #expect(control.titleForSegment(at: 2) == "Antigravity") }
                 #expect(control.selectedSegmentIndex == 1)
-                #expect(control.selectedSegmentTintColor?.resolvedColor(with: control.traitCollection) == UIColor(DS.raised).resolvedColor(with: control.traitCollection))
+                #expect(control.selectedSegmentTintColor?.resolvedColor(with: control.traitCollection) == UIColor(DS.segOn).resolvedColor(with: control.traitCollection))
                 let normal = control.titleTextAttributes(for: .normal)?[.foregroundColor] as? UIColor
                 let selected = control.titleTextAttributes(for: .selected)?[.foregroundColor] as? UIColor
                 #expect(normal?.resolvedColor(with: control.traitCollection) == UIColor(DS.ink).resolvedColor(with: control.traitCollection))

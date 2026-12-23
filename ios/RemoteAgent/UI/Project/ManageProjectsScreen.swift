@@ -219,7 +219,7 @@ struct ManageProjectsContent: View {
                     }
                     .listRowInsets(EdgeInsets(top: 0, leading: DS.Space.l, bottom: 0, trailing: DS.Space.l))
                     .listRowSeparator(.hidden)
-                    .listRowBackground(DS.lift)
+                    .listRowBackground(DS.card)
                     Section {
                         Hint(L10n.projectsRemoveNote())
                     }
@@ -258,8 +258,8 @@ struct ManageProjectsContent: View {
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if can {
-                Button(L10n.projectsRemoveAction()) { onAskRemove(pr.key) }.tint(DS.red)
-                Button(pr.pinned ? L10n.projectsUnpin() : L10n.projectsPin()) { onPin(pr.key) }.tint(DS.blue)
+                Button(L10n.projectsRemoveAction()) { onAskRemove(pr.key) }.tint(DS.redFill)
+                Button(pr.pinned ? L10n.projectsUnpin() : L10n.projectsPin()) { onPin(pr.key) }.tint(DS.link)
             }
         }
     }

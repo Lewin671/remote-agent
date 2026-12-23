@@ -78,7 +78,7 @@ struct OrchestratorControlsView: View {
                         id: "orch-pair-planner"
                     ) { onOpenRole(.planner) }
                     Rectangle()
-                        .fill(DS.sep)
+                        .fill(DS.hair)
                         .frame(height: 0.5)
                         .padding(.leading, 12)
                     pairRow(
@@ -87,7 +87,7 @@ struct OrchestratorControlsView: View {
                         id: "orch-pair-executor"
                     ) { onOpenRole(.executor) }
                 }
-                .background(DS.fill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(DS.soft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .accessibilityIdentifier("orch-pair-card")
                 if orch.hasSameModelNote {
                     let note = orch.sameModelNote.rendered()
@@ -238,7 +238,7 @@ struct OrchestratorRoleEditorView: View {
                                 .lineLimit(1)
                             Spacer(minLength: 8)
                             if opt.checked {
-                                Image(systemName: "checkmark").foregroundStyle(DS.blue)
+                                Image(systemName: "checkmark").foregroundStyle(DS.link)
                             }
                         }
                         .frame(height: 44)
@@ -252,7 +252,7 @@ struct OrchestratorRoleEditorView: View {
 
             if !efforts.isEmpty {
                 Rectangle()
-                    .fill(DS.sep)
+                    .fill(DS.hair)
                     .frame(height: 0.5)
                     .padding(.vertical, 2)
                 Text(L10n.modelsEffort()).font(.caption).ink(DS.ink2)
@@ -359,19 +359,19 @@ struct NewTaskModelPanel: View {
                         Button { page = .main } label: {
                             Label(L10n.modelsAll(), systemImage: "chevron.left").font(.headline)
                         }
-                        .buttonStyle(.plain).tint(DS.blue)
+                        .buttonStyle(.plain).tint(DS.link)
                         .accessibilityIdentifier("new-model-back")
                     } else if showOrchPage {
                         Button { page = .main } label: {
                             Label("Orchestrator", systemImage: "chevron.left").font(.headline)
                         }
-                        .buttonStyle(.plain).tint(DS.blue)
+                        .buttonStyle(.plain).tint(DS.link)
                         .accessibilityIdentifier("new-model-back")
                     } else {
                         Text(L10n.modelsTitle()).font(.headline).ink(DS.ink)
                     }
                     Spacer()
-                    Button(L10n.commonDone(), action: onClose).tint(DS.blue)
+                    Button(L10n.commonDone(), action: onClose).tint(DS.link)
                         .frame(minWidth: 44, minHeight: 44)
                 }
                 .frame(minHeight: 44)
@@ -412,7 +412,7 @@ struct NewTaskModelPanel: View {
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .disabled(controlsDisabled)
                                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { controlsHeight = $0 }
-                                    .background(DS.popover)
+                                    .background(DS.pop)
                                     .visualEffect { effect, geometry in
                                         let pinned = shouldPinModelControls(
                                             bodyHeight: geometry.bounds(of: .scrollView)?.height ?? 0,
@@ -436,8 +436,8 @@ struct NewTaskModelPanel: View {
         }
         .padding(12)
         .clipShape(RoundedRectangle(cornerRadius: 14))
-        .background { RoundedRectangle(cornerRadius: 14).fill(DS.popover).floatShadow() }
-        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(DS.rim, lineWidth: 0.5) }
+        .background { RoundedRectangle(cornerRadius: 14).fill(DS.pop).floatShadow() }
+        .specularRim(RoundedRectangle(cornerRadius: 14))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L10n.modelsIosPicker())
         .accessibilityIdentifier("new-model-popover")
@@ -525,7 +525,7 @@ struct NewTaskModelPanel: View {
                 Text(title).lineLimit(1).ink(DS.ink)
                 Spacer(minLength: 8)
                 if checked {
-                    Image(systemName: "checkmark").foregroundStyle(DS.blue)
+                    Image(systemName: "checkmark").foregroundStyle(DS.link)
                 } else if !trailingHint.isEmpty {
                     Text(trailingHint)
                         .font(.caption)
@@ -549,16 +549,16 @@ struct NewTaskModelSegments<Item: Hashable>: View {
         HStack(spacing: 0) {
             ForEach(items, id: \.self) { item in
                 Button { Haptics.selection(); onPick(item) } label: {
-                    Text(label(item)).font(.footnote).lineLimit(1).minimumScaleFactor(0.75)
+                    Text(label(item)).font(.footnote.weight(item == selected ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.75)
                         .frame(maxWidth: .infinity, minHeight: 40)
-                        .foregroundStyle(item == selected ? DS.blue : DS.ink2)
-                        .background(item == selected ? DS.popover : .clear, in: RoundedRectangle(cornerRadius: 12))
+                        .foregroundStyle(item == selected ? DS.ink : DS.ink2)
+                        .background(item == selected ? DS.segOn : .clear, in: RoundedRectangle(cornerRadius: 12))
                         .padding(2).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(item == selected ? .isSelected : [])
             }
-        }.background(DS.fill, in: RoundedRectangle(cornerRadius: 14))
+        }.background(DS.soft, in: RoundedRectangle(cornerRadius: 14))
     }
 }
 

@@ -4,8 +4,10 @@
 // updates itself because it is side-loaded, this one does not.
 import Foundation
 import Observation
+import QuartzCore
 import RAProto
 import SwiftUI
+import UIKit
 
 extension PBThemePreference {
     /// Normalizes `.unspecified` / unknown values to `.auto` (follow system).
@@ -22,6 +24,14 @@ extension PBThemePreference {
         case .light: .light
         case .dark: .dark
         default: nil
+        }
+    }
+
+    var interfaceStyle: UIUserInterfaceStyle {
+        switch self {
+        case .light: .light
+        case .dark: .dark
+        default: .unspecified
         }
     }
 
@@ -42,8 +52,31 @@ extension PBThemePreference {
     }
 }
 
+extension PaletteId {
+    var pbPreference: PBPalettePreference {
+        switch self {
+        case .blue: .blue
+        case .teal: .teal
+        case .green: .green
+        case .gray: .gray
+        case .wine: .wine
+        }
+    }
+
+    init(_ pref: PBPalettePreference) {
+        switch pref {
+        case .teal: self = .teal
+        case .green: self = .green
+        case .gray: self = .gray
+        case .wine: self = .wine
+        default: self = .blue
+        }
+    }
+}
+
 struct LocalSettings: Equatable, Sendable {
     var theme: PBThemePreference = .auto
+    var palette: PaletteId = .defaultPalette
 }
 
 /// Reads and writes `LocalSettings`; views that read `settings` are redrawn when it changes.
@@ -55,30 +88,85 @@ final class SettingsStore {
 
     private enum Key {
         static let theme = "settings.theme"
+        static let palette = "settings.palette"
     }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        settings = Self.read(defaults)
+        var loaded = Self.read(defaults)
+        #if DEBUG
+        if !LaunchDriver.isTesting, defaults === UserDefaults.standard {
+            let args = ProcessInfo.processInfo.arguments
+            if let i = args.firstIndex(of: "-palette"), i + 1 < args.count {
+                loaded.palette = PaletteId.resolve(args[i + 1])
+            }
+            if let i = args.firstIndex(of: "-theme"), i + 1 < args.count {
+                loaded.theme = PBThemePreference(storageValue: args[i + 1])
+            }
+        }
+        #endif
+        settings = loaded
+        DS.setPalette(loaded.palette)
+        Self.applyWindowAppearance(loaded.theme)
     }
 
-    /// Changes the settings and stores them.
+    /// Changes the settings and stores them immediately without transition animation.
     func update(_ change: (inout LocalSettings) -> Void) {
         var next = settings
         change(&next)
         next.theme = next.theme.normalized
         guard next != settings else { return }
-        settings = next
-        defaults.set(next.theme.storageValue, forKey: Key.theme)
+        let themeChanged = next.theme != settings.theme
+        let paletteChanged = next.palette != settings.palette
+        var tx = Transaction()
+        tx.disablesAnimations = true
+        withTransaction(tx) {
+            settings = next
+            if paletteChanged {
+                DS.setPalette(next.palette)
+            }
+        }
+        if themeChanged {
+            defaults.set(next.theme.storageValue, forKey: Key.theme)
+            Self.applyWindowAppearance(next.theme)
+        }
+        if paletteChanged {
+            defaults.set(next.palette.rawValue, forKey: Key.palette)
+        }
     }
 
     /// Back to the defaults, as on logging out.
     func clear() {
         defaults.removeObject(forKey: Key.theme)
-        settings = LocalSettings()
+        defaults.removeObject(forKey: Key.palette)
+        var tx = Transaction()
+        tx.disablesAnimations = true
+        withTransaction(tx) {
+            settings = LocalSettings()
+            DS.setPalette(.defaultPalette)
+        }
+        Self.applyWindowAppearance(.auto)
+    }
+
+    static func applyWindowAppearance(_ theme: PBThemePreference) {
+        let style = theme.interfaceStyle
+        UIView.performWithoutAnimation {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            for scene in UIApplication.shared.connectedScenes {
+                guard let windowScene = scene as? UIWindowScene else { continue }
+                for window in windowScene.windows where window.overrideUserInterfaceStyle != style {
+                    window.overrideUserInterfaceStyle = style
+                }
+            }
+            CATransaction.commit()
+        }
     }
 
     private static func read(_ d: UserDefaults) -> LocalSettings {
-        LocalSettings(theme: d.string(forKey: Key.theme).map(PBThemePreference.init(storageValue:)) ?? .auto)
+        LocalSettings(
+            theme: d.string(forKey: Key.theme).map(PBThemePreference.init(storageValue:)) ?? .auto,
+            palette: PaletteId.resolve(d.string(forKey: Key.palette))
+        )
     }
 }

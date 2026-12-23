@@ -14,7 +14,7 @@ struct CreateAccountScreen: View {
 
     var body: some View {
         let create = vm.create
-        Page(gray: true) {
+        Page(wall: .home, gray: true) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     LargeTitle(L10n.securityCreateAccount())
@@ -167,7 +167,7 @@ struct EmergencyRecoveryScreen: View {
         let inForm = rec.phase == .form || rec.phase == .unspecified
         let statusHint = rec.statusHintText.rendered()
         let backupStatus = rec.backupStatusText.rendered()
-        Page(gray: true) {
+        Page(wall: .home, gray: true) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     LargeTitle(L10n.securityRecoverManagementWithARecoveryCode())

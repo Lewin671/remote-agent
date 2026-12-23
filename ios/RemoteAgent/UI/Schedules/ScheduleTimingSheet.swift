@@ -126,9 +126,11 @@ struct ScheduleTimingContent: View {
                     }
                 }.padding(.horizontal, 16).padding(.vertical, 12)
             }
-            .background(DS.gbg.ignoresSafeArea())
+            .scrollContentBackground(.hidden)
+            .background(DS.sheet.ignoresSafeArea())
             .environment(\.onSheetSurface, true)
             .navigationTitle(L10n.scheduleWhen()).navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button(L10n.commonCancel()) { if !busy { onCancel() } }.disabled(busy) }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -197,10 +199,10 @@ struct ScheduleTimingContent: View {
                 } label: {
                     Text(names[day - 1]).font(isSelected ? .subheadline.weight(.semibold) : .subheadline)
                         .ink(isSelected ? DS.ink : DS.ink2).frame(maxWidth: .infinity, minHeight: DS.minHit)
-                        .background(isSelected ? DS.paper : Color.clear, in: RoundedRectangle(cornerRadius: 10))
+                        .background(isSelected ? DS.segOn : Color.clear, in: RoundedRectangle(cornerRadius: 10))
                 }.buttonStyle(.plain).disabled(!enabled)
             }
-        }.padding(3).background(DS.fill2, in: RoundedRectangle(cornerRadius: 12))
+        }.padding(3).background(DS.soft, in: RoundedRectangle(cornerRadius: 12))
     }
 
     @ViewBuilder private func endSection(enabled: Bool) -> some View {
@@ -262,11 +264,11 @@ struct ScheduleTimingContent: View {
                     if converted { untilDirty = false }
                     pickingZone = false
                 }
-                .listRowBackground(DS.raised).listRowSeparator(.hidden)
+                .listRowBackground(DS.group).listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 0, leading: 14, bottom: 0, trailing: 14))
             }
             .listStyle(.plain).searchable(text: $zoneSearch)
-            .scrollContentBackground(.hidden).background(DS.gbg)
+            .sheetSurface()
             .navigationTitle(L10n.scheduleTimeZone()).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarLeading) { Button(L10n.commonClose()) { pickingZone = false } } }
         }

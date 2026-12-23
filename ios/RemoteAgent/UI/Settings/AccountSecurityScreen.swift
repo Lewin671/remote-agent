@@ -48,7 +48,7 @@ struct AccountSecurityScreen: View {
                     Button {
                         Task { await context.coreHost.accountSecurityAction(.setSubpage, subpage: .overview) }
                     } label: {
-                        SymbolImage("chevron.left", size: 22, color: DS.blue)
+                        SymbolImage("chevron.left", size: 22, color: DS.link)
                     }
                     .accessibilityLabel(L10n.commonBack())
                 }
@@ -200,7 +200,7 @@ struct RecoveryCodeFigure: View {
                 .frame(maxWidth: .infinity, alignment: .leading).padding(16)
                 .background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.small)) }
             Hint(L10n.securitySaveTheRecoveryCodeOfflineAnyoneWithItCan())
-            Toggle(L10n.securityISavedTheNewRecoveryCodeOffline(), isOn: $saved).font(.body).ink(DS.ink).tint(DS.blue)
+            Toggle(L10n.securityISavedTheNewRecoveryCodeOffline(), isOn: $saved).font(.body).ink(DS.ink).tint(DS.green)
         }
         .padding(16)
     }

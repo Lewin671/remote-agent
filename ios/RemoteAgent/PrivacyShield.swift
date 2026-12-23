@@ -70,8 +70,8 @@ final class PrivacyShield {
 struct PrivacyCover: View {
     var body: some View {
         ZStack {
-            DS.gbg.ignoresSafeArea()
-            AppMark.view(size: 56, color: DS.blue)
+            DS.base.ignoresSafeArea()
+            AppMark.view(size: 56, color: DS.link)
         }
         .accessibilityHidden(true)
     }

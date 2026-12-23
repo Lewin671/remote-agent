@@ -231,13 +231,13 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
             if vm.resultCard.hasResult_p && vm.resultCard.hasNewerResult_p { TextAction(L10n.homeIosNewResults(), action: onShowLatestResult).padding(.horizontal, 16) }
             if vm.activeRun.hasActive_p {
                 HStack(spacing: 6) {
-                    SymbolImage(Mark.progress, style: .subheadline, color: DS.blue)
-                    Text(vm.activeRun.statusText.rendered()).font(.subheadline).ink(DS.blue)
+                    SymbolImage(Mark.progress, style: .subheadline, color: DS.link)
+                    Text(vm.activeRun.statusText.rendered()).font(.subheadline).ink(DS.link)
                     Spacer(minLength: 0)
                     if vm.activeRun.canOpenSession && !vm.activeRun.sessionID.isEmpty {
                         TextAction(L10n.scheduleConversation(), arrow: true) { onOpenSession(vm.activeRun.sessionID, vm.activeRun.runID, vm.activeRun.firstSeq) }
                     }
-                }.padding(16).background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.group)) }.padding(.horizontal, 16).padding(.top, 16)
+                }.padding(16).background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.card)) }.padding(.horizontal, 16).padding(.top, 16)
             }
             if vm.resultCard.hasResult_p {
                 ScheduleResultCard(card: vm.resultCard) { onOpenSession(vm.resultCard.sessionID, vm.resultCard.runID, vm.resultCard.firstSeq) }.id(vm.resultCard.runID)
@@ -306,7 +306,7 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
         let canOpen = run.canOpenSession && !run.sessionID.isEmpty
         return Button { if canOpen { onOpenSession(run.sessionID, run.runID, run.firstSeq) } } label: {
             HStack(alignment: .top, spacing: 0) {
-                if slot { ZStack { if run.unreadOnEntry { Circle().fill(DS.blue).frame(width: 8, height: 8).accessibilityLabel(L10n.scheduleUnreadOnEntry()) } }.frame(width: 22, height: 20) }
+                if slot { ZStack { if run.unreadOnEntry { Circle().fill(DS.link).frame(width: 8, height: 8).accessibilityLabel(L10n.scheduleUnreadOnEntry()) } }.frame(width: 22, height: 20) }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(run.timeText.rendered()).font(.subheadline).ink(DS.ink2)
                     Text(run.summaryText.rendered()).font(.body).ink(DS.ink).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
@@ -363,12 +363,18 @@ struct ScheduleRecoveryNotice: View {
         VStack(alignment: .leading, spacing: 12) {
             // The reason and a small ink 恢复 beside it, as the web draws it, not a full-width button under it.
             HStack(alignment: .center, spacing: 12) {
-                Text(text).font(.subheadline).ink(DS.orangeInk).frame(maxWidth: .infinity, alignment: .leading)
+                ZStack {
+                    Circle().fill(DS.waitGradient)
+                    Image(systemName: "exclamationmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+                }
+                .frame(width: 24, height: 24)
+                .accessibilityHidden(true)
+                Text(text).font(.subheadline).ink(DS.ink).frame(maxWidth: .infinity, alignment: .leading)
                 if let recovery {
                     Button(action: action) {
-                        Text(recovery).font(.subheadline.weight(.semibold)).foregroundStyle(DS.btnFg).lineLimit(1)
+                        Text(recovery).font(.subheadline.weight(.semibold)).foregroundStyle(DS.priInk).lineLimit(1)
                             .padding(.horizontal, 16).frame(minHeight: 36)
-                            .background(DS.btn, in: Capsule())
+                            .background(DS.pri, in: Capsule())
                             .frame(minHeight: DS.minHit).contentShape(Rectangle())
                     }
                     .buttonStyle(PressStyle())
@@ -376,8 +382,8 @@ struct ScheduleRecoveryNotice: View {
                     .opacity(enabled ? 1 : 0.4)
                 }
             }
-            .padding(.leading, 16).padding(.trailing, recovery == nil ? 16 : 8).padding(.vertical, recovery == nil ? 16 : 10)
-            .background(DS.orangeSoft, in: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous))
+            .padding(.leading, 14).padding(.trailing, recovery == nil ? 16 : 8).padding(.vertical, recovery == nil ? 14 : 10)
+            .background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous)) }
             if let enableCli { Btn(enableCli, kind: recovery == nil ? .primary : .secondary, action: onEnableCli) }
         }.padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 12)
     }

@@ -73,10 +73,9 @@ struct EndedRowLayout: View {
 
     var body: some View {
         TitleAndTime(title: title, time: right, weight: .regular)
-            .padding(.vertical, 12)
+            .padding(.vertical, 10)
             .padding(.trailing, DS.Space.page)
-            .frame(maxWidth: .infinity, minHeight: DS.minHit, alignment: .leading)
-            .overlay(alignment: .bottom) { if !last { RowSeparator() } }
+            .frame(maxWidth: .infinity, minHeight: 45, alignment: .leading)
             .padding(.leading, DS.Space.page)
             .contentShape(Rectangle())
     }
@@ -115,10 +114,8 @@ struct TitleAndTime: View {
 
 /// A row's hairline.
 struct RowSeparator: View {
-    @Environment(\.displayScale) private var scale
-
     var body: some View {
-        Rectangle().fill(DS.sep).frame(height: 1 / scale).accessibilityHidden(true)
+        Rectangle().fill(DS.hair).frame(height: 0.5).accessibilityHidden(true)
     }
 }
 
@@ -129,11 +126,11 @@ struct SectionTitle: View {
 
     var body: some View {
         Text(title)
-            .font(dated ? .footnote : .subheadline.weight(.semibold))
+            .font(dated ? .system(size: 14, weight: .semibold) : .subheadline.weight(.semibold))
             .foregroundStyle(dated ? DS.ink2 : DS.ink)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, DS.Space.page)
-            .padding(.top, dated ? 26 : 30).padding(.bottom, 4)
+            .padding(.top, dated ? 22 : 26).padding(.bottom, 6)
             .accessibilityAddTraits(.isHeader)
     }
 }
@@ -172,7 +169,7 @@ struct PendingMoreRow: View {
     let text: String
 
     var body: some View {
-        Text(text).font(.subheadline).foregroundStyle(DS.blue)
+        Text(text).font(.subheadline).foregroundStyle(DS.link)
             .padding(.leading, 39).padding(.vertical, 10)
             .frame(maxWidth: .infinity, minHeight: DS.minHit, alignment: .leading)
             .contentShape(Rectangle())
@@ -181,11 +178,10 @@ struct PendingMoreRow: View {
 }
 
 extension View {
-    /// One row's part of the grey list of what waits: its ground, the list's corners where it starts and ends, and the hairline above a row that follows another.
     func pendingListSegment(first: Bool, last: Bool) -> some View {
-        let r = DS.Radius.pending
+        let r = DS.Radius.group
         return background(
-            DS.gbg,
+            DS.card,
             in: UnevenRoundedRectangle(
                 topLeadingRadius: first ? r : 0, bottomLeadingRadius: last ? r : 0, bottomTrailingRadius: last ? r : 0,
                 topTrailingRadius: first ? r : 0, style: .continuous)

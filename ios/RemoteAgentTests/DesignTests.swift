@@ -17,8 +17,18 @@ private extension RGBA {
         let (hi, lo) = (max(luminance, other.luminance), min(luminance, other.luminance))
         return (hi + 0.05) / (lo + 0.05)
     }
+
+    func composited(over base: RGBA) -> RGBA {
+        var out = RGBA(0)
+        out.r = r * a + base.r * (1 - a)
+        out.g = g * a + base.g * (1 - a)
+        out.b = b * a + base.b * (1 - a)
+        out.a = 1
+        return out
+    }
 }
 
+@MainActor
 @Suite struct DesignTests {
     @Test func contrastIsTheWcagRatio() {
         #expect(abs(RGBA(0x000000).contrast(with: RGBA(0xFFFFFF)) - 21) < 0.001)
@@ -31,29 +41,55 @@ private extension RGBA {
         #expect(projectName("/") == L10n.projectsUnknown())
     }
 
-    @Test func textToBeReadKeepsItsContrastInBothThemes() {
-        // design-system §2: ink and ink2 at least 4.5:1 on the page and on the grey surface, and the colours that are text on the page.
-        for style in [ColorScheme.light, .dark] {
-            var env = EnvironmentValues()
-            env.colorScheme = style
-            func rgba(_ c: Color) -> RGBA {
-                var (r, g, b, a) = (CGFloat(0), CGFloat(0), CGFloat(0), CGFloat(0))
-                UIColor(cgColor: c.resolve(in: env).cgColor).getRed(&r, green: &g, blue: &b, alpha: &a)
-                var x = RGBA(0)
-                (x.r, x.g, x.b, x.a) = (Double(r), Double(g), Double(b), Double(a))
-                return x
-            }
-            for ground in [DS.paper, DS.gbg] {
-                for text in [DS.ink, DS.ink2] {
-                    #expect(rgba(text).contrast(with: rgba(ground)) >= 4.5, "\(style) \(text) on \(ground)")
+    @Test func allFivePalettesKeepTextContrastInLightAndDark() {
+        defer { DS.setPalette(.defaultPalette) }
+        for id in PaletteId.allCases {
+            DS.setPalette(id)
+            for style in [ColorScheme.light, .dark] {
+                var env = EnvironmentValues()
+                env.colorScheme = style
+                func rgba(_ c: Color) -> RGBA {
+                    var (r, g, b, a) = (CGFloat(0), CGFloat(0), CGFloat(0), CGFloat(0))
+                    UIColor(cgColor: c.resolve(in: env).cgColor).getRed(&r, green: &g, blue: &b, alpha: &a)
+                    var x = RGBA(0)
+                    (x.r, x.g, x.b, x.a) = (Double(r), Double(g), Double(b), Double(a))
+                    return x
                 }
+                let base = rgba(DS.base)
+                let card = rgba(DS.card).composited(over: base)
+                let dock = rgba(DS.dock)
+                for ground in [base, card, dock] {
+                    for text in [DS.ink, DS.ink2] {
+                        let fg = rgba(text).composited(over: ground)
+                        #expect(fg.contrast(with: ground) >= 4.5, "\(id) \(style) \(text) on \(ground)")
+                    }
+                }
+                for text in [DS.link, DS.waitInk, DS.red] {
+                    let fg = rgba(text).composited(over: base)
+                    #expect(fg.contrast(with: base) >= 4.5, "\(id) \(style) \(text)")
+                }
+                #expect(rgba(DS.priInk).contrast(with: rgba(DS.pri)) >= 4.5, "\(id) \(style) pri")
+                let tileOn = rgba(DS.tileOn)
+                #expect(rgba(DS.onInk).contrast(with: tileOn) >= 4.5, "\(id) \(style) onInk")
+                #expect(rgba(DS.onInk2).composited(over: tileOn).contrast(with: tileOn) >= 4.5, "\(id) \(style) onInk2")
             }
-            for text in [DS.blue, DS.orangeInk, DS.red] {
-                #expect(rgba(text).contrast(with: rgba(DS.paper)) >= 4.5, "\(style) \(text)")
-            }
-            // The ink button's text on its ink.
-            #expect(rgba(DS.btnFg).contrast(with: rgba(DS.btn)) >= 4.5, "\(style)")
         }
+    }
+
+    @Test func wallAxialPointsMatchCssAngles() {
+        let vertical = WallUIView.axialPoints(angleDeg: 180, size: CGSize(width: 393, height: 852))
+        #expect(abs(vertical.start.x - 0.5) < 1e-6 && abs(vertical.start.y - 0) < 1e-6)
+        #expect(abs(vertical.end.x - 0.5) < 1e-6 && abs(vertical.end.y - 1) < 1e-6)
+
+        let wide = WallUIView.axialPoints(angleDeg: 168, size: CGSize(width: 1440, height: 900))
+        let du = wide.end.x - wide.start.x
+        let dv = wide.end.y - wide.start.y
+        let norm2 = du * du + dv * dv
+        let tTopLeft = ((0 - wide.start.x) * du + (0 - wide.start.y) * dv) / norm2
+        let tBottomRight = ((1 - wide.start.x) * du + (1 - wide.start.y) * dv) / norm2
+        #expect(abs(tTopLeft - 0) < 1e-5)
+        #expect(abs(tBottomRight - 1) < 1e-5)
+        #expect(WallNoiseCache.patternColor != nil)
     }
 }
 

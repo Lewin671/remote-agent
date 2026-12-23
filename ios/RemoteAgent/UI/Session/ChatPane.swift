@@ -380,7 +380,6 @@ struct ChatPane: View {
         bottom(header: header, dock: dock, composer: composer, actions: actions, bottomCard: bottomCard)
             .frame(maxWidth: 720)
             .frame(maxWidth: .infinity)
-            .background { EdgeFade(edge: .bottom) }
             .overlay(alignment: .top) {
                 pill { followEnd() }
                     .alignmentGuide(.top) { $0[.bottom] + 8 }
@@ -425,6 +424,7 @@ struct ChatPane: View {
                 }
             }
         )
+        .edgeFadeMask(.bottom)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             bottomInset(
                 header: header,

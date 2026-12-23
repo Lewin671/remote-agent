@@ -49,9 +49,9 @@ struct BottomBar: View {
                 .disabled(!canCreate)
                 .accessibilityIdentifier("new-button")
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 16)
         .padding(.top, 8)
-        .padding(.bottom, 4)
+        .padding(.bottom, 8)
         // The bar keeps its size past the largest standard text size; a long press shows a tab's name large, as the system's tab bar does.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
@@ -63,16 +63,21 @@ struct BottomBar: View {
             if !on { tab = which }
         } label: {
             VStack(spacing: 2) {
-                Image(systemName: symbol).font(.title3)
-                Text(label).font(.system(size: 10, weight: .semibold))
+                Image(systemName: symbol)
+                    .font(.system(size: 20, weight: .medium))
+                    .overlay(alignment: .topTrailing) {
+                        if !on {
+                            BadgeMark(badge: badge).offset(x: 5, y: -3)
+                        }
+                    }
+                Text(label).font(.system(size: 10.5, weight: .semibold))
             }
             .foregroundStyle(on ? DS.ink : DS.ink2)
-            .frame(width: 76, height: 52)
-            .background { if on { Capsule().fill(DS.fill2) } }
-            .overlay(alignment: .topLeading) { BadgeMark(badge: badge).offset(x: 44, y: 5) }
+            .frame(width: 78, height: 52)
+            .background { if on { Capsule().fill(DS.sel) } }
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressScale())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(badge.spoken)
@@ -85,24 +90,15 @@ struct BottomBar: View {
     }
 }
 
-/// The count on a tab: an orange capsule with the number (`orangeInk` under
-/// white in the light theme, `orange` under dark text in the dark, for the
-/// contrast), or a blue dot for new results.
+/// 7 pt dot on the unselected tab (`waitB` when waiting/stopped, `link` when only new results).
 private struct BadgeMark: View {
     let badge: TabBadge
 
     var body: some View {
         if badge.count > 0 {
-            Text(badge.text)
-                .font(.system(size: 12, weight: .bold))
-                .monospacedDigit()
-                .foregroundStyle(DS.badgeFg)
-                .padding(.horizontal, 5)
-                .frame(minWidth: 18, minHeight: 18)
-                .background(DS.badge, in: Capsule())
-                .fixedSize()
+            Circle().fill(DS.waitB).frame(width: 7, height: 7)
         } else if badge.dot {
-            Circle().fill(DS.blue).frame(width: 9, height: 9).offset(x: 3, y: 3)
+            Circle().fill(DS.link).frame(width: 7, height: 7)
         }
     }
 }

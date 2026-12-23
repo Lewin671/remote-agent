@@ -131,7 +131,7 @@ struct PendingDock<Content: View, Actions: View>: View {
             if open {
                 let count = more > 0 ? L10n.dockMore(count: Int(more)) : ""
                 let gap = !count.isEmpty && !note.text.isEmpty ? " · " : ""
-                (Text(count + gap).foregroundStyle(DS.ink2) + Text(note.text).foregroundStyle(note.urgent ? DS.orangeInk : DS.ink2))
+                (Text(count + gap).foregroundStyle(DS.ink2) + Text(note.text).foregroundStyle(note.urgent ? DS.waitInk : DS.ink2))
                     .font(.footnote).fixedSize(horizontal: false, vertical: true)
             } else {
                 HStack(spacing: 0) {
@@ -189,7 +189,7 @@ struct PendingDock<Content: View, Actions: View>: View {
             Image(systemName: open ? "chevron.up" : "chevron.down").imageScale(.small)
         }
         .font(.footnote)
-        .foregroundStyle(DS.blue)
+        .foregroundStyle(DS.link)
         .fixedSize()
     }
 
@@ -362,7 +362,7 @@ struct DockFoot: View {
                 if !left.isEmpty { Text(left).font(.footnote).ink(DS.ink2).frame(maxWidth: .infinity, alignment: .leading) }
                 Button(action: onLink) {
                     Group {
-                        if arrow { ArrowText(link, style: .footnote.weight(.semibold)) } else { Text(link).font(.footnote.weight(.semibold)).ink(DS.blue) }
+                        if arrow { ArrowText(link, style: .footnote.weight(.semibold)) } else { Text(link).font(.footnote.weight(.semibold)).ink(DS.link) }
                     }
                     .multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true)
                     .hitTarget(alignment: .trailing)
@@ -681,16 +681,16 @@ private struct QuestionOptionRow: View {
         let shape = dark ? RoundedRectangle(cornerRadius: 0) : RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous)
         // On the card a chosen single answer is the main button's colours; a ticked multi-choice row is `fill2` with a `btn` box.
         let filled = dark && selected && !multi
-        let ink: Color = filled ? DS.btnFg : DS.ink
-        let second: Color = filled ? DS.btnFg.opacity(0.65) : DS.ink2
+        let ink: Color = filled ? DS.priInk : DS.ink
+        let second: Color = filled ? DS.priInk.opacity(0.65) : DS.ink2
         Button(action: onTap) {
             HStack(alignment: .top, spacing: 8) {
                 if multi {
                     Image(systemName: selected ? "checkmark.square.fill" : "square")
-                        .foregroundStyle(dark ? (selected ? DS.btn : DS.ink2) : (selected ? DS.blue : DS.ink2))
+                        .foregroundStyle(dark ? (selected ? DS.pri : DS.ink2) : (selected ? DS.link : DS.ink2))
                         .frame(width: box, height: box).padding(.top, 1)
                 } else if selected {
-                    Image(systemName: "checkmark").font(.footnote.weight(.semibold)).foregroundStyle(dark ? ink : DS.blue).padding(.top, 3)
+                    Image(systemName: "checkmark").font(.footnote.weight(.semibold)).foregroundStyle(dark ? ink : DS.link).padding(.top, 3)
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(option.label).font(dark ? .body : .footnote).foregroundStyle(ink)
@@ -699,18 +699,17 @@ private struct QuestionOptionRow: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if option.recommended {
-                    // A neutral tag, not blue: blue says "tap" and the whole row already is (§2).
                     Text(L10n.dockRecommended()).font(.caption.weight(.semibold))
-                        .foregroundStyle(filled ? DS.btnFg.opacity(0.7) : DS.ink2)
+                        .foregroundStyle(filled ? DS.priInk.opacity(0.7) : DS.ink2)
                         .padding(.horizontal, 8).padding(.vertical, 2)
-                        .background(filled ? DS.btnFg.opacity(0.14) : DS.fill2, in: Capsule())
+                        .background(filled ? DS.priInk.opacity(0.14) : DS.sel, in: Capsule())
                 }
             }
             .multilineTextAlignment(.leading)
             .padding(.horizontal, dark ? 14 : 11).padding(.vertical, dark ? 11 : 8)
             .frame(maxWidth: .infinity, minHeight: DS.minHit, alignment: .leading)
-            .background(dark ? (filled ? DS.btn : (selected ? DS.fill2 : Color.clear)) : (selected ? DS.fill : Color.clear), in: shape)
-            .overlay { if !dark { shape.strokeBorder(selected ? DS.blue : DS.sep, lineWidth: 1) } }
+            .background(dark ? (filled ? DS.pri : (selected ? DS.sel : Color.clear)) : (selected ? DS.soft : Color.clear), in: shape)
+            .overlay { if !dark { shape.strokeBorder(selected ? DS.link : DS.hair, lineWidth: 1) } }
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())

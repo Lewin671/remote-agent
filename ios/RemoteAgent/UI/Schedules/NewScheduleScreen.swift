@@ -200,7 +200,7 @@ struct NewScheduleContent: View {
                 Button(action: onCreate) {
                     Text(vm.submitLabel.rendered())
                         .font(.body.weight(.semibold))
-                }.buttonStyle(.borderedProminent).tint(DS.btn).foregroundStyle(DS.btnFg).disabled(!vm.canSubmit)
+                }.buttonStyle(.borderedProminent).tint(DS.pri).foregroundStyle(DS.priInk).disabled(!vm.canSubmit)
             }
         }
         .onChange(of: vm.formKey, initial: true) { _, key in

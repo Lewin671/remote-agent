@@ -7,16 +7,16 @@ import SwiftUI
 import UIKit
 
 extension View {
-    /// A 1 pt line at the bottom of the element, as a CSS border-bottom.
-    func bottomLine(_ color: Color = DS.sep, startInset: CGFloat = 0) -> some View {
+    /// A 0.5 pt hairline at the bottom of the element.
+    func bottomLine(_ color: Color = DS.hair, startInset: CGFloat = 0) -> some View {
         overlay(alignment: .bottom) {
-            Rectangle().fill(color).frame(height: 1).padding(.leading, startInset).accessibilityHidden(true)
+            Rectangle().fill(color).frame(height: 0.5).padding(.leading, startInset).accessibilityHidden(true)
         }
     }
 
-    /// A 1 pt line at the top, as a CSS border-top.
-    func topLine(_ color: Color = DS.sep) -> some View {
-        overlay(alignment: .top) { Rectangle().fill(color).frame(height: 1).accessibilityHidden(true) }
+    /// A 0.5 pt hairline at the top.
+    func topLine(_ color: Color = DS.hair) -> some View {
+        overlay(alignment: .top) { Rectangle().fill(color).frame(height: 0.5).accessibilityHidden(true) }
     }
 
     /// Makes the element at least 44 × 44 to the finger without changing what is drawn (design-system §4).
@@ -26,23 +26,28 @@ extension View {
 
     /// On a wide screen (an iPad, a phone on its side) settings rows keep a centred column instead of stretching across the window.
     func readableColumn() -> some View {
-        frame(maxWidth: DS.column).frame(maxWidth: .infinity)
+        frame(maxWidth: DS.settingsColumn).frame(maxWidth: .infinity)
     }
 }
 
-/// How a tappable piece answers a touch: it dims, as the system's plain buttons do.
+/// Scales to 0.96 on press and springs back (dimming only when Reduce Motion is enabled).
 struct PressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.opacity(configuration.isPressed ? 0.55 : 1)
+        configuration.label
+            .opacity(configuration.isPressed && reduceMotion ? 0.65 : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? Motion.pressScale : 1)
+            .animation(Motion.enter(Motion.fast), value: configuration.isPressed)
     }
 }
 
-/// How a tappable row answers a touch: its surface darkens under the finger, as a system list row's does.
+/// How a tappable row answers a touch: fills with `DS.sel`.
 struct RowPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .contentShape(Rectangle())
-            .background(configuration.isPressed ? DS.fill : Color.clear, ignoresSafeAreaEdges: [])
+            .background(configuration.isPressed ? DS.sel : Color.clear, ignoresSafeAreaEdges: [])
     }
 }
 
@@ -106,7 +111,7 @@ struct ArrowText: View {
     private let style: Font
     private let direction: ArrowDirection
 
-    init(_ text: String, color: Color = DS.blue, style: Font = .subheadline, direction: ArrowDirection = .right) {
+    init(_ text: String, color: Color = DS.link, style: Font = .subheadline, direction: ArrowDirection = .right) {
         self.text = text
         self.color = color
         self.style = style
@@ -138,7 +143,7 @@ struct Code: View {
         Text(text).font(.footnote.monospaced()).ink(DS.ink2)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 10).padding(.vertical, 7)
-            .background(DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.code, style: .continuous))
+            .background(DS.code, in: RoundedRectangle(cornerRadius: DS.Radius.code, style: .continuous))
     }
 }
 
@@ -177,8 +182,8 @@ struct AppMark: Shape {
     static func badge(size: CGFloat = 56, radius: CGFloat = 14) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return ZStack {
-            shape.fill(DS.gbg)
-            shape.strokeBorder(DS.sep, lineWidth: 0.5)
+            shape.fill(DS.card)
+            shape.strokeBorder(DS.hair, lineWidth: 0.5)
             view(size: size <= 48 ? 10 : 12, color: DS.ink)
         }
         .frame(width: size, height: size)
@@ -194,7 +199,7 @@ struct StartupShell: View {
 
     var body: some View {
         ZStack {
-            DS.paper.ignoresSafeArea()
+            DS.base.ignoresSafeArea()
             VStack(spacing: 14) {
                 AppMark.badge(size: 48, radius: 12)
                 if let status, !status.isEmpty {

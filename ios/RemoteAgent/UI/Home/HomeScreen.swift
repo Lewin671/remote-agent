@@ -114,11 +114,11 @@ struct HomeContent: View {
             .frame(maxWidth: .infinity)
             .animation(reduceMotion ? nil : Motion.enter(), value: timelineIDs)
         }
+        .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)
         .defaultScrollAnchor(HomeLaunch.flag("-homeEnd") ? .bottom : .top)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background((sidebar ? DS.sidebar : DS.paper).ignoresSafeArea())
-        .floatingBar(.top, ground: sidebar ? DS.sidebar : DS.paper) {
+        .floatingBar(.top) {
             HomeTopBar(
                 scopeSelectable: home.scopeSelectable,
                 scopeKey: home.scopeKey,
@@ -387,7 +387,7 @@ private struct HomeHeadlineView: View {
         if headline.kind == .waiting && headline.highlightCount > 0 {
             var attributed = AttributedString(rendered)
             if let range = attributed.range(of: String(headline.highlightCount)) {
-                attributed[range].foregroundColor = DS.orange
+                attributed[range].foregroundColor = DS.waitB
             }
             return Text(attributed)
         }
@@ -482,7 +482,7 @@ private struct HomeScopeSheet: View {
                     nav.open(.manageProjects)
                 } label: {
                     HStack {
-                        Text(L10n.homeManageProjects()).font(.body).foregroundStyle(DS.blue)
+                        Text(L10n.homeManageProjects()).font(.body).foregroundStyle(DS.link)
                         Spacer(minLength: 8)
                         Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(DS.ink3).accessibilityHidden(true)
                     }
@@ -503,7 +503,7 @@ private struct HomeScopeSheet: View {
 
     private func check(_ on: Bool) -> some View {
         let checkSymbol = "checkmark"
-        return Image(systemName: checkSymbol).font(.body.weight(.semibold)).foregroundStyle(DS.blue).opacity(on ? 1 : 0)
+        return Image(systemName: checkSymbol).font(.body.weight(.semibold)).foregroundStyle(DS.link).opacity(on ? 1 : 0)
             .accessibilityHidden(true)
     }
 }

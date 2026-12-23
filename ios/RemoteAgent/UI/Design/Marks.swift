@@ -62,9 +62,9 @@ struct StatusMark: View {
                 Spinner(color: DS.ink).frame(width: side + 2, height: side + 2)
             case .idle:
                 Circle().strokeBorder(DS.ink3, lineWidth: 1.6).frame(width: side, height: side)
-            case .waiting: dot(DS.orange)
+            case .waiting: dot(DS.waitB)
             case .off: dot(DS.faint)
-            case .unread: dot(DS.blue)
+            case .unread: dot(DS.link)
             case .online: dot(DS.green)
             }
         }
@@ -120,7 +120,7 @@ struct Avatar: View {
             .font(.system(size: side * 0.5, weight: .bold))
             .foregroundStyle(DS.ink)
             .frame(width: side, height: side)
-            .background(DS.fill2, in: Circle())
+            .background(DS.sel, in: Circle())
             .accessibilityHidden(true)
     }
 }

@@ -18,7 +18,7 @@ struct FieldBox<Content: View>: View {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 14).padding(.vertical, 11)
-            .background(background ?? DS.fill, in: RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous))
+            .background(background ?? DS.soft, in: RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous))
     }
 }
 
@@ -114,7 +114,7 @@ struct InputField: View {
             .submitLabel(submitLabel)
             .onSubmit { onSubmit?() }
             .focused($focused)
-            .tint(DS.blue)
+            .tint(DS.link)
             .accessibilityLabel(label ?? placeholder)
         }
 
@@ -224,7 +224,7 @@ struct PairingCodeTextFieldRepresentable: UIViewRepresentable {
         tf.smartInsertDeleteType = .no
         tf.textAlignment = .center
         tf.returnKeyType = .next
-        tf.tintColor = UIColor(DS.blue)
+        tf.tintColor = UIColor(DS.link)
         tf.textColor = UIColor(DS.ink)
         tf.attributedPlaceholder = NSAttributedString(
             string: placeholder,
@@ -254,7 +254,10 @@ struct PairingCodeTextFieldRepresentable: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: UITextField, context: Context) {
+        let _ = DS.palette
         applyCoreUpdate(uiView, coordinator: context.coordinator)
+        uiView.tintColor = UIColor(DS.link)
+        uiView.textColor = UIColor(DS.ink)
     }
 
     private func updateFont(_ tf: UITextField, empty: Bool) {
@@ -351,12 +354,12 @@ struct FilterBox: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
-                .tint(DS.blue)
+                .tint(DS.link)
                 .accessibilityLabel(resolvedPlaceholder)
         }
         .padding(.leading, 14).padding(.trailing, text.isEmpty ? 14 : 40)
-        .frame(minHeight: 36)
-        .background(DS.fill, in: Capsule())
+        .frame(minHeight: 40)
+        .background(DS.soft, in: Capsule())
         .overlay(alignment: .trailing) {
             if !text.isEmpty { IconButton("xmark", label: L10n.homeClearFilter(), size: 16, color: DS.ink3) { text = "" } }
         }

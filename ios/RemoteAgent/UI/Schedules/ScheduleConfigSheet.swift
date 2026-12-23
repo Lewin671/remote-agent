@@ -95,9 +95,11 @@ struct ScheduleConfigSheet: View {
                     }
                 }.padding(.horizontal, 16).padding(.vertical, 12)
             }
-            .background(DS.gbg.ignoresSafeArea())
+            .scrollContentBackground(.hidden)
+            .background(DS.sheet.ignoresSafeArea())
             .environment(\.onSheetSurface, true)
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     if showOrchSubpage {

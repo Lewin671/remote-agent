@@ -60,7 +60,7 @@ private struct SheetBody<Content: View>: View {
         .onPreferenceChange(SheetPinnedKey.self) { pinned = $0 }
         .presentationDetents(detents)
         .sheetSurface()
-        .tint(DS.blue)
+        .tint(DS.link)
     }
 }
 
@@ -96,7 +96,7 @@ struct SheetHead: View {
         HStack(spacing: 10) {
             if let onBack {
                 Button(action: onBack) {
-                    SymbolImage("chevron.left", size: 22, color: DS.blue).hitTarget(minWidth: 28, alignment: .leading)
+                    SymbolImage("chevron.left", size: 22, color: DS.link).hitTarget(minWidth: 28, alignment: .leading)
                 }
                 .buttonStyle(PressStyle())
                 .accessibilityLabel(L10n.commonBack())
@@ -131,7 +131,7 @@ struct SheetGroup<Content: View>: View {
         VStack(spacing: 0) { content }
             .environment(\.inSheetGroup, true)
             .padding(.horizontal, inset)
-            .background(DS.raised, in: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous))
+            .background(DS.group, in: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous))
             .padding(.bottom, 12)
     }
 }

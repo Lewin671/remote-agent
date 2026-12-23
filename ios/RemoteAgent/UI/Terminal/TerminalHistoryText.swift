@@ -47,11 +47,11 @@ enum TerminalHistoryText {
         return colors
     }()
 
-    static let background = UIColor(TermColors.bg)
+    static var background: UIColor { UIColor(TermColors.bg) }
     static let foreground = UIColor(TermColors.text)
     /// The grey of the reader's one status line, under the terminal's own font.
     static let status = UIColor(TermColors.tool)
-    static let link = UIColor(TermColors.link)
+    static var link: UIColor { UIColor(TermColors.link) }
     /// The tap target the 重试 link carries, so the delegate can tell it apart.
     static let retryURL = URL(string: "ra-retry://retry")!
 

@@ -39,26 +39,33 @@ private struct InkStyle: ButtonStyle {
     let floating: Bool
     var quiet = false
     @Environment(\.isEnabled) private var enabled
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
-            .foregroundStyle(quiet ? DS.ink : DS.btnFg)
-            .padding(.horizontal, 20)
-            .frame(minHeight: 48)
+            .font(.body.weight(.semibold))
+            .foregroundStyle(quiet ? DS.ink : DS.priInk)
+            .padding(.leading, 20)
+            .padding(.trailing, 24)
+            .frame(minHeight: floating ? 60 : 50)
             .background {
                 if !quiet {
-                    // Its own shape casts the shadow, not its words.
-                    Capsule().fill(DS.btn)
-                        .shadow(color: .black.opacity(floating && enabled ? (scheme == .dark ? 0.6 : 0.18) : 0), radius: 20, y: 16)
+                    Capsule().fill(DS.pri)
+                        .modifier(FloatingShadowIf(on: floating && enabled))
                 }
             }
             .modifier(QuietGlass(on: quiet))
             .contentShape(Capsule())
-            .opacity(enabled ? (configuration.isPressed ? 0.75 : 1) : 0.4)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(enabled ? (configuration.isPressed && reduceMotion ? 0.75 : 1) : 0.4)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? Motion.pressScale : 1)
             .animation(Motion.enter(Motion.fast), value: configuration.isPressed)
+    }
+}
+
+private struct FloatingShadowIf: ViewModifier {
+    let on: Bool
+    func body(content: Content) -> some View {
+        if on { content.floatShadow() } else { content }
     }
 }
 
@@ -90,7 +97,7 @@ struct LinkButton: View {
                 Text(title)
                 if chevron { Image(systemName: "chevron.right").imageScale(.small).accessibilityHidden(true) }
             }
-            .foregroundStyle(danger ? DS.red : DS.blue)
+            .foregroundStyle(danger ? DS.red : DS.link)
             .frame(minHeight: DS.minHit)
             .contentShape(Rectangle())
         }
@@ -125,28 +132,36 @@ struct Notice: View {
     }
 
     var body: some View {
-        let ink: Color = switch tone {
-        case .plain: DS.ink2
-        case .error: DS.red
-        case .attention: DS.orangeInk
-        }
+        let ink: Color = tone == .error ? DS.red : DS.ink
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { message(ink); act }
+            HStack(spacing: 10) { message(ink); act }
             VStack(alignment: .trailing, spacing: 0) { message(ink); act }
         }
-        .font(.footnote)
+        .font(.subheadline)
         .padding(.leading, 14).padding(.trailing, action == nil ? 14 : 6)
         .padding(.vertical, action == nil ? 10 : 0)
-        .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .background {
-            let shape = RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous)
-            if tone == .attention { shape.fill(DS.orangeSoft) } else { CardGround(shape: shape) }
+            CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous))
         }
     }
 
     private func message(_ ink: Color) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            if let symbol { Image(systemName: symbol).accessibilityHidden(true) }
+        HStack(spacing: 10) {
+            if tone == .attention {
+                ZStack {
+                    Circle().fill(DS.waitGradient)
+                    Image(systemName: symbol ?? "exclamationmark")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(.white)
+                }
+                .frame(width: 24, height: 24)
+                .accessibilityHidden(true)
+            } else if let symbol {
+                Image(systemName: symbol)
+                    .foregroundStyle(tone == .error ? DS.red : DS.ink2)
+                    .accessibilityHidden(true)
+            }
             Text(text).fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(ink)
@@ -189,7 +204,7 @@ struct FilterField: View {
         .font(.body)
         .padding(.horizontal, 14)
         .frame(minHeight: 40)
-        .background(DS.fill, in: Capsule())
+        .background(DS.soft, in: Capsule())
         .contentShape(Capsule())
         .onTapGesture { focused = true }
     }

@@ -168,7 +168,7 @@ private struct SharedFileMenuView: View {
                 .accessibilityElement(children: .combine)
                 ForEach(item.menuItems, id: \.action) { menuItem in
                     divider
-                    if menuItem.separated { Rectangle().fill(DS.fill).frame(height: 8) }
+                    if menuItem.separated { Rectangle().fill(DS.soft).frame(height: 8) }
                     row(menuItem, for: item)
                 }
             }
@@ -176,17 +176,14 @@ private struct SharedFileMenuView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .frame(width: width, height: height)
-        .background(MenuInk.ground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(DS.pop, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .shadow(color: .black.opacity(scheme == .dark ? 0.6 : 0.22), radius: 30, y: 20)
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(scheme == .dark ? Color.white.opacity(0.10) : Color.black.opacity(0.08), lineWidth: 0.5)
-        }
+        .floatShadow()
+        .specularRim(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     @ViewBuilder private var divider: some View {
-        Rectangle().fill(DS.sep).frame(height: 0.5)
+        Rectangle().fill(DS.hair).frame(height: 0.5)
     }
 
     private func row(_ menuItem: PBSharedFileMenuItemView, for item: PBSessionSharedFileItem) -> some View {

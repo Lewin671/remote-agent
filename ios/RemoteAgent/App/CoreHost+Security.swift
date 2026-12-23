@@ -244,7 +244,9 @@ extension CoreHost {
         initialURL: String = "",
         defaultServer: String = "",
         requestStoragePersist: Bool = false,
-        exitPushUnregisterMode: PBExitPushUnregisterMode = .localOnly
+        exitPushUnregisterMode: PBExitPushUnregisterMode = .localOnly,
+        theme: PBThemePreference = .unspecified,
+        palette: PBPalettePreference = .unspecified
     ) async {
         guard !closed else { return }
         foregrounded = foreground
@@ -276,6 +278,8 @@ extension CoreHost {
                 $0.defaultServer = defaultServer
                 $0.requestStoragePersist = requestStoragePersist
                 $0.exitPushUnregisterMode = exitPushUnregisterMode
+                $0.theme = theme
+                $0.palette = palette
             }
         }
     }

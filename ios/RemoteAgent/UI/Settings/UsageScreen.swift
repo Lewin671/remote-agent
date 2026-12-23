@@ -299,10 +299,10 @@ struct UsageScreenContent: View {
                         .background {
                             if active {
                                 RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                    .fill(DS.raised)
+                                    .fill(DS.segOn)
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                            .strokeBorder(DS.sep, lineWidth: 0.5)
+                                            .strokeBorder(DS.hair, lineWidth: 0.5)
                                     )
                                     .shadow(color: .black.opacity(0.14), radius: 1.5, x: 0, y: 1)
                                     .matchedGeometryEffect(id: "usage-seg", in: rangeNamespace)
@@ -314,7 +314,7 @@ struct UsageScreenContent: View {
         }
         .padding(2)
         .frame(height: height)
-        .background(DS.fill, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .background(DS.soft, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
     }
 
     @ViewBuilder private var customRangeTrigger: some View {
@@ -330,7 +330,7 @@ struct UsageScreenContent: View {
                 Image(systemName: "chevron.down")
                     .font(.system(size: 11, weight: .semibold))
             }
-            .foregroundStyle(DS.blue)
+            .foregroundStyle(DS.link)
             .frame(height: 32)
             .padding(.horizontal, 8)
             .contentShape(Rectangle())
@@ -356,8 +356,8 @@ struct UsageScreenContent: View {
     }
 
     @ViewBuilder private var skeletonCard: some View {
-        RoundedRectangle(cornerRadius: 18, style: .continuous)
-            .fill(DS.gbg)
+        RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
+            .fill(DS.card)
             .frame(height: 260)
             .padding(.top, 16)
             .accessibilityLabel(L10n.commonIosLoading())
@@ -526,7 +526,7 @@ private struct UsageHeroBlock: View {
                 Button(action: onClearSeries) {
                     ZStack {
                         Circle()
-                            .fill(DS.fill2)
+                            .fill(DS.soft)
                             .frame(width: 18, height: 18)
                         Image(systemName: "xmark")
                             .font(.system(size: 9, weight: .bold))
@@ -785,12 +785,12 @@ private struct UsageBarChartCanvas: View {
             var gTop = Path()
             gTop.move(to: CGPoint(x: 0, y: topPad))
             gTop.addLine(to: CGPoint(x: w, y: topPad))
-            ctx.stroke(gTop, with: .color(DS.sep), lineWidth: 1)
+            ctx.stroke(gTop, with: .color(DS.hair), lineWidth: 0.5)
 
             var gMid = Path()
             gMid.move(to: CGPoint(x: 0, y: midY))
             gMid.addLine(to: CGPoint(x: w, y: midY))
-            ctx.stroke(gMid, with: .color(DS.sep), lineWidth: 1)
+            ctx.stroke(gMid, with: .color(DS.hair), lineWidth: 0.5)
 
             let yMax = Double(barChart.yMax)
             if yMax > 0 && n > 0 {
@@ -807,7 +807,7 @@ private struct UsageBarChartCanvas: View {
 
                     if hasSelected {
                         let ghostRect = CGRect(x: x, y: size.height - allH, width: barW, height: allH)
-                        ctx.fill(Path(roundedRect: ghostRect, cornerRadius: 1.5), with: .color(DS.fill2.opacity(alpha)))
+                        ctx.fill(Path(roundedRect: ghostRect, cornerRadius: 1.5), with: .color(DS.ink2.opacity(0.22 * alpha)))
                         let selTok = Double(b.selectedTokens)
                         if selTok > 0 {
                             let selH = min(innerH, max(1.5, CGFloat(selTok / yMax) * innerH))
@@ -834,7 +834,7 @@ private struct UsageBarChartCanvas: View {
     }
 
     private func drawHaloLabel(_ ctx: GraphicsContext, text: String, x: CGFloat, bottomY: CGFloat) {
-        let halo = ctx.resolve(Text(text).font(.system(size: 10.5)).monospacedDigit().foregroundStyle(DS.paper))
+        let halo = ctx.resolve(Text(text).font(.system(size: 10.5)).monospacedDigit().foregroundStyle(DS.base))
         let ink = ctx.resolve(Text(text).font(.system(size: 10.5)).monospacedDigit().foregroundStyle(DS.ink2))
         let anchor = CGPoint(x: x, y: bottomY)
         for r in [1.3, 2.5] as [CGFloat] {
@@ -943,10 +943,10 @@ private struct UsageStripBlock: View {
 
                     let hasSel = !strip.selectedPoints.isEmpty
                     if hasSel {
-                        drawSeries(strip.allPoints, color: DS.faint, width: 1.2, drawDots: false)
+                        drawSeries(strip.allPoints, color: DS.ink2.opacity(0.35), width: 1.2, drawDots: false)
                     }
                     let frontPts = hasSel ? strip.selectedPoints : strip.allPoints
-                    drawSeries(frontPts, color: DS.ink, width: 1.6, drawDots: true)
+                    drawSeries(frontPts, color: DS.data, width: 1.6, drawDots: true)
 
                     let mark = scrubbing
                         ? coord(frontPts, scrubIdx)
@@ -954,11 +954,11 @@ private struct UsageStripBlock: View {
                     if let mark {
                         if scrubbing {
                             let ringRect = CGRect(x: mark.x - 3, y: mark.y - 3, width: 6, height: 6)
-                            ctx.fill(Path(ellipseIn: ringRect), with: .color(DS.paper))
-                            ctx.stroke(Path(ellipseIn: ringRect), with: .color(DS.ink), lineWidth: 1.6)
+                            ctx.fill(Path(ellipseIn: ringRect), with: .color(DS.base))
+                            ctx.stroke(Path(ellipseIn: ringRect), with: .color(DS.data), lineWidth: 1.6)
                         } else {
                             let dotRect = CGRect(x: mark.x - 2.2, y: mark.y - 2.2, width: 4.4, height: 4.4)
-                            ctx.fill(Path(ellipseIn: dotRect), with: .color(DS.ink))
+                            ctx.fill(Path(ellipseIn: dotRect), with: .color(DS.data))
                         }
                     }
                 }
@@ -1026,20 +1026,20 @@ private struct UsageModelTable: View {
             .padding(.horizontal, hPad)
             .padding(.bottom, 7)
 
-            Rectangle().fill(DS.sep).frame(height: 0.5)
+            Rectangle().fill(DS.hair).frame(height: 0.5)
 
             ForEach(Array(vm.rows.enumerated()), id: \.element.seriesKey) { idx, row in
                 let prevSel = idx > 0 && vm.rows[idx - 1].selected
                 if idx > 0 && !row.selected && !prevSel {
                     Rectangle()
-                        .fill(DS.sep)
+                        .fill(DS.hair)
                         .frame(height: 0.5)
                         .padding(.horizontal, hPad)
                 }
                 modelRow(row, hPad: hPad)
             }
 
-            Rectangle().fill(DS.sep).frame(height: 0.5)
+            Rectangle().fill(DS.hair).frame(height: 0.5)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(L10n.usageFooterNote())
@@ -1116,9 +1116,9 @@ private struct UsageModelTable: View {
                     GeometryReader { g in
                         let w = max(2, g.size.width * CGFloat(max(0, min(1, row.shareRatio))))
                         ZStack(alignment: .leading) {
-                            Capsule().fill(DS.fill).frame(height: 3)
+                            Capsule().fill(DS.soft).frame(height: 3)
                             Capsule()
-                                .fill(row.selected ? DS.ink : DS.ink2)
+                                .fill(row.selected ? DS.data : DS.ink2)
                                 .frame(width: w, height: 3)
                         }
                     }
@@ -1141,7 +1141,7 @@ private struct UsageModelTable: View {
             .padding(.horizontal, hPad)
             .padding(.top, 9)
             .padding(.bottom, 10)
-            .background(row.selected ? DS.fill : Color.clear, in: shape)
+            .background(row.selected ? DS.sel : Color.clear, in: shape)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

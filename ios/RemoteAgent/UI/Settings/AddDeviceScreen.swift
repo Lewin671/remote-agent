@@ -185,7 +185,7 @@ struct AddDeviceScreen: View {
                     }
                 )
             )
-            .font(.body).ink(DS.ink).tint(DS.blue)
+            .font(.body).ink(DS.ink).tint(DS.green)
             .padding(.horizontal, 16).padding(.bottom, 12)
             Btn(L10n.securityAllowToJoin(), kind: .primary, enabled: vm.canApprove && !vm.busy) {
                 Task { await context.coreHost.addDeviceAction(.approve) }

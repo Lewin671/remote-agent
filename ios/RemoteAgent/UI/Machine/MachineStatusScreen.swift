@@ -296,10 +296,12 @@ struct MachineStatusScreenContent: View {
     var body: some View {
         let name = vm.machineName.or(vm.machineID)
         ZStack {
-            DS.liftPage.ignoresSafeArea()
+            PageWall(kind: .read)
             content(name: name)
         }
+        .scrollContentBackground(.hidden)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
         .navigationTitle(name)
         .toolbar { ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) } }
         .onAppear {
@@ -499,14 +501,14 @@ struct MachineStatusScreenContent: View {
                 HStack {
                     Text(disk.cleanupActionLabel.rendered())
                         .font(.body)
-                        .foregroundStyle(DS.blue)
+                        .foregroundStyle(DS.link)
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 16).padding(.vertical, 11).frame(minHeight: 48)
                 .contentShape(Rectangle())
             }
             .buttonStyle(RowPressStyle())
-            Rectangle().fill(DS.sep).frame(height: 0.5).padding(.leading, 16)
+            Rectangle().fill(DS.hair).frame(height: 0.5).padding(.leading, 16)
             Button(action: onOpenStorage) {
                 HStack(spacing: 8) {
                     Text(disk.agentUsageLabel.rendered())
@@ -538,7 +540,7 @@ struct MachineStatusScreenContent: View {
         } label: {
             Text(isProcesses ? L10n.machineStatusShowSessions() : L10n.machineStatusShowProcesses())
                 .font(.subheadline)
-                .foregroundStyle(DS.blue)
+                .foregroundStyle(DS.link)
                 .multilineTextAlignment(.leading)
                 .frame(minHeight: DS.minHit)
                 .contentShape(Rectangle())
@@ -664,7 +666,7 @@ struct MachineStatusScreenContent: View {
                             .contentShape(Rectangle())
                             .overlay(alignment: .bottom) {
                                 if idx < preview.rows.count - 1 {
-                                    Rectangle().fill(DS.sep).frame(height: 0.5).padding(.leading, 16)
+                                    Rectangle().fill(DS.hair).frame(height: 0.5).padding(.leading, 16)
                                 }
                             }
                         }
@@ -1107,7 +1109,7 @@ private struct UsageRowView: View {
                 .animation(reduce ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.3), value: bar)
             }
             .padding(.bottom, 12)
-            .overlay(alignment: .bottom) { if !last { Rectangle().fill(DS.sep).frame(height: 0.5) } }
+            .overlay(alignment: .bottom) { if !last { Rectangle().fill(DS.hair).frame(height: 0.5) } }
         }
         .padding(.leading, 16).padding(.trailing, 16).padding(.top, 11)
         .contentShape(Rectangle())
@@ -1128,7 +1130,7 @@ private struct UsageRowView: View {
     @ViewBuilder private var icon: some View {
         let glyph = !row.sessionID.isEmpty && row.agent != .unspecified ? AgentGlyph(row.agent) : nil
         ZStack {
-            RoundedRectangle(cornerRadius: 8, style: .continuous).fill(DS.fill2)
+            RoundedRectangle(cornerRadius: 8, style: .continuous).fill(DS.soft)
             if let glyph {
                 AgentMarkShape(glyph: glyph).fill(dim ? DS.ink3 : DS.ink2).frame(width: 16, height: 16)
             } else {

@@ -1,16 +1,14 @@
-// Glass (design-system §4 「材质」): small pieces that float over the
-// content, never a whole bar or screen. From iOS 26 they are the system's
-// Liquid Glass, which takes care of Reduce Transparency, Increase Contrast
-// and its own motion. Before it they are a system material with the
-// design's thin line and shadow, opaque (`gbg`) when the system asks for
-// less transparency.
+// Glass (`design.md` §1, §2, §10): blur belongs only to small floating pieces
+// (bottom bar capsule, new task pill, round icon buttons).
+// - When Reduce Transparency is enabled, `glass` switches to opaque `DS.pop`
+//   with no blur on all OS versions.
+// - On iOS 26+, system Liquid Glass tinted with `DS.glass`.
+// - Before iOS 26 (or with `-legacyGlass`), `DS.glass` over `.ultraThinMaterial`
+//   with the 0.5 pt directional specular rim and drop shadow.
 //
-// The edges of a page fade as content slides under what floats there: from
-// iOS 26 that is the system's scroll edge effect under a `safeAreaBar`,
-// before it a gradient of the page's colour.
-//
-// `-legacyGlass` (debug builds) draws the pre-26 look on a newer system, so
-// that it can be looked at on the simulators there are.
+// Scrolling content passing behind a floating bar fades out to transparent via
+// an alpha mask (`FloatingEdgeMask`), exposing the gradient `Wall` behind it
+// with zero solid-colour seam.
 import SwiftUI
 
 enum Glass {
@@ -28,19 +26,27 @@ private struct GlassSurface<S: InsettableShape>: ViewModifier {
     let shape: S
     let interactive: Bool
     @Environment(\.accessibilityReduceTransparency) private var opaque
-    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        if #available(iOS 26, *), Glass.system {
-            content.glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
+        let _ = DS.palette
+        if opaque {
+            content
+                .background { shape.fill(DS.pop) }
+                .overlay { shape.strokeBorder(DS.hair, lineWidth: 0.5) }
+                .compositingGroup()
+                .floatShadow()
+        } else if #available(iOS 26, *), Glass.system {
+            let base: SwiftUI.Glass = interactive ? .regular.interactive() : .regular
+            content.glassEffect(base.tint(DS.glass), in: shape)
         } else {
             content
                 .background {
-                    if opaque { shape.fill(DS.gbg) } else { shape.fill(.regularMaterial) }
+                    shape.fill(.ultraThinMaterial)
+                        .overlay { shape.fill(DS.glass) }
                 }
-                .overlay { shape.strokeBorder(scheme == .dark ? Color.white.opacity(0.13) : Color.black.opacity(0.07), lineWidth: 0.5) }
+                .specularRim(shape)
                 .compositingGroup()
-                .shadow(color: .black.opacity(scheme == .dark ? 0.5 : 0.12), radius: 12, y: 6)
+                .floatShadow()
         }
     }
 }
@@ -51,65 +57,79 @@ extension View {
         modifier(GlassSurface(shape: shape, interactive: interactive))
     }
 
-    /// Floats `bar` over the top or bottom edge of the page, with the content sliding under it and fading out there.
-    /// `ground`: the colour the page fades into at that edge: the page's, or the wide sidebar's own.
-    func floatingBar<Bar: View>(_ edge: VerticalEdge, ground: Color = DS.paper, @ViewBuilder bar: () -> Bar) -> some View {
-        modifier(FloatingBar(edge: edge, ground: ground, bar: bar()))
+    /// Floats `bar` over the top or bottom edge of the scrolling content, masking `self` to fade to transparent
+    /// where content passes behind `bar` so the gradient wall underneath shows with no seam.
+    func floatingBar<Bar: View>(_ edge: VerticalEdge, @ViewBuilder bar: () -> Bar) -> some View {
+        modifier(FloatingBar(edge: edge, bar: bar()))
+    }
+
+    /// Alpha-masks the top or bottom edge of a scrolling view where it passes under a safe-area inset bar or dock.
+    func edgeFadeMask(_ edge: VerticalEdge, depth: CGFloat = 28) -> some View {
+        mask { FloatingEdgeMask(edge: edge, depth: depth) }
     }
 }
 
 private struct FloatingBar<Bar: View>: ViewModifier {
     let edge: VerticalEdge
-    let ground: Color
     let bar: Bar
 
     func body(content: Content) -> some View {
-        if #available(iOS 26, *), Glass.system {
-            if edge == .bottom {
-                // The system's blur would show the lines under the bar half read; the bottom of the page is the page's colour (§4 材质), as before iOS 26.
-                content.scrollEdgeEffectHidden(true, for: .bottom)
-                    .safeAreaBar(edge: edge, spacing: 0) { bar.background { EdgeFade(edge: edge, ground: ground) } }
-            } else {
-                content.safeAreaBar(edge: edge, spacing: 0) { bar }
-            }
-        } else {
-            content.safeAreaInset(edge: edge, spacing: 0) {
-                bar.background { EdgeFade(edge: edge, ground: ground) }
-            }
-        }
+        content
+            .edgeFadeMask(edge)
+            .safeAreaInset(edge: edge, spacing: 0) { bar }
     }
 }
 
-/// The page's colour, solid at the screen's edge and gone a little past what floats there.
-struct EdgeFade: View {
+/// Alpha mask aligned to the safe-area boundary created by `.safeAreaInset`:
+/// 100% opaque inside the safe scroll viewport so resting first/last rows stay crisp,
+/// and smoothly fading to 0% over `depth` pt into the bar's inset region.
+struct FloatingEdgeMask: View {
     let edge: VerticalEdge
-    var ground: Color = DS.paper
-    @Environment(\.colorScheme) private var scheme
+    var depth: CGFloat = 28
 
     var body: some View {
-        let top = edge == .top
-        let dark = scheme == .dark
-        let stops: [Gradient.Stop] = if top {
-            [
-                .init(color: ground.opacity(0.76), location: 0),
-                .init(color: ground.opacity(0.36), location: 0.52),
-                .init(color: ground.opacity(0), location: 1),
-            ]
-        } else {
-            [
-                .init(color: ground, location: 0),
-                .init(color: ground, location: 0.32),
-                .init(color: ground.opacity(0.99), location: 0.42),
-                .init(color: ground.opacity(dark ? 0.95 : 0.94), location: 0.54),
-                .init(color: ground.opacity(dark ? 0.72 : 0.68), location: 0.70),
-                .init(color: ground.opacity(0), location: 1),
-            ]
+        GeometryReader { geo in
+            let inset = edge == .top ? geo.safeAreaInsets.top : geo.safeAreaInsets.bottom
+            if inset <= 0 {
+                Color.black.ignoresSafeArea()
+            } else {
+                let fade = min(depth, inset)
+                let clearRun = max(0, inset - fade)
+                if edge == .top {
+                    VStack(spacing: 0) {
+                        if clearRun > 0 {
+                            Color.clear.frame(height: clearRun)
+                        }
+                        LinearGradient(
+                            colors: [.black.opacity(0), .black],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .frame(height: fade)
+                        Color.black
+                    }
+                    .padding(.top, -inset)
+                    .ignoresSafeArea(edges: .bottom)
+                } else {
+                    VStack(spacing: 0) {
+                        Color.black
+                        LinearGradient(
+                            colors: [.black, .black.opacity(0)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .frame(height: fade)
+                        if clearRun > 0 {
+                            Color.clear.frame(height: clearRun)
+                        }
+                    }
+                    .padding(.bottom, -inset)
+                    .ignoresSafeArea(edges: .top)
+                }
+            }
         }
-        LinearGradient(stops: stops, startPoint: top ? .top : .bottom, endPoint: top ? .bottom : .top)
-            .padding(top ? .bottom : .top, -20)
-            .ignoresSafeArea(edges: top ? .top : .bottom)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -117,6 +137,7 @@ struct EdgeFade: View {
 struct GlassGroup<Content: View>: View {
     private let spacing: CGFloat
     private let content: Content
+    @Environment(\.accessibilityReduceTransparency) private var opaque
 
     init(spacing: CGFloat = 8, @ViewBuilder content: () -> Content) {
         self.spacing = spacing
@@ -124,7 +145,7 @@ struct GlassGroup<Content: View>: View {
     }
 
     var body: some View {
-        if #available(iOS 26, *), Glass.system {
+        if !opaque, #available(iOS 26, *), Glass.system {
             GlassEffectContainer(spacing: spacing) { content }
         } else {
             content
@@ -132,7 +153,7 @@ struct GlassGroup<Content: View>: View {
     }
 }
 
-/// A round glass button of 44 with an SF Symbol: back, ⋯, the gear (design-system §4). Its label is what VoiceOver says.
+/// A round 44 pt button (`soft` surface with 0.5 pt specular rim, or system glass on iOS 26): back, ⋯, gear.
 struct GlassIconButton: View {
     private let symbol: String
     private let label: String
@@ -148,9 +169,9 @@ struct GlassIconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.title3)
+                .font(.system(size: 19, weight: .medium))
                 .foregroundStyle(DS.ink)
-                .frame(width: side, height: side)
+                .frame(width: max(DS.minHit, side), height: max(DS.minHit, side))
                 .contentShape(Circle())
         }
         .buttonStyle(GlassPressStyle())
@@ -159,9 +180,14 @@ struct GlassIconButton: View {
     }
 }
 
-/// How a piece of glass answers a touch before iOS 26 (Liquid Glass answers by itself): it dims a little.
+/// Scales to 0.96 on press and springs back (dimming only when Reduce Motion is enabled).
 struct GlassPressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.opacity(configuration.isPressed && !Glass.system ? 0.6 : 1)
+        configuration.label
+            .opacity(configuration.isPressed && (reduceMotion || !Glass.system) ? 0.82 : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? Motion.pressScale : 1)
+            .animation(Motion.enter(Motion.fast), value: configuration.isPressed)
     }
 }

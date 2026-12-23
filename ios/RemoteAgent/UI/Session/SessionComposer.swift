@@ -30,7 +30,7 @@ struct SwarmTogglePill: View {
             }
             .padding(.horizontal, 10)
             .frame(height: 32)
-            .background(isOn ? DS.fill2 : Color.clear, in: Capsule())
+            .background(isOn ? DS.sel : Color.clear, in: Capsule())
             .frame(minHeight: DS.minHit)
             .contentShape(Capsule())
         }
@@ -96,7 +96,7 @@ struct SessionComposeBox<Tray: View, Top: View>: View {
                         .lineLimit(1)
                         .padding(.horizontal, 14)
                         .frame(height: 36)
-                        .background(DS.fill2, in: Capsule())
+                        .background(DS.sel, in: Capsule())
                         .frame(minHeight: DS.minHit)
                         .contentShape(Capsule())
                 }
@@ -309,7 +309,7 @@ struct SessionComposer: View {
             }
             if draft.items.isEmpty && slashWarning(text, allowed: composer.promptSlashCommands) {
                 let warningText = composer.hasSlashWarningText ? composer.slashWarningText.rendered() : L10n.composerSlashNote()
-                Text(warningText).font(.footnote).foregroundStyle(DS.orangeInk)
+                Text(warningText).font(.footnote).foregroundStyle(DS.waitInk)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, DS.Space.xl).padding(.bottom, 6)
             }

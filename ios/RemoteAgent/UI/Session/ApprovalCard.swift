@@ -144,7 +144,7 @@ struct ApprovalDecision: View {
                     .disabled(sendingDeny)
                     .focused($reasonFocus)
                     .padding(.horizontal, 14).padding(.vertical, 13)
-                    .background(DS.fill, in: RoundedRectangle(cornerRadius: DS.Radius.command, style: .continuous))
+                    .background(DS.soft, in: RoundedRectangle(cornerRadius: DS.Radius.command, style: .continuous))
                     .padding(.bottom, 12)
                     .accessibilityLabel(L10n.approvalDenialReason())
                     .onAppear { reasonFocus = true }

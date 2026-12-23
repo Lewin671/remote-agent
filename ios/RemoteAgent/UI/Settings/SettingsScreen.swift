@@ -14,7 +14,7 @@ struct SettingsScreen: View {
 
     var body: some View {
         let vm = context.core.settings
-        Page(gray: true) {
+        Page(wall: .home, gray: true) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     LargeTitle(L10n.commonSettings())
@@ -102,16 +102,16 @@ struct SettingsScreen: View {
                         nav.open(.addDevice())
                     } label: {
                         HStack(spacing: 6) {
-                            SymbolImage("plus", size: 16, color: DS.btnFg)
+                            SymbolImage("plus", size: 16, color: DS.priInk)
                             Text(L10n.settingsAddFirstComputer())
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(DS.btnFg)
+                                .foregroundStyle(DS.priInk)
                         }
                         .padding(.horizontal, 18)
                         .frame(minHeight: wide ? 36 : 44)
                         .background(
-                            DS.btn,
-                            in: RoundedRectangle(cornerRadius: wide ? 8 : DS.Radius.small, style: .continuous)
+                            DS.pri,
+                            in: Capsule()
                         )
                     }
                     .buttonStyle(.plain)
@@ -121,7 +121,7 @@ struct SettingsScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 18)
             .padding(.vertical, 20)
-            .background { CardGround(shape: RoundedRectangle(cornerRadius: wide ? 14 : DS.Radius.card, style: .continuous)) }
+            .background { CardGround(shape: RoundedRectangle(cornerRadius: wide ? DS.Radius.wide : DS.Radius.card, style: .continuous)) }
             .padding(.horizontal, 16)
             .padding(.bottom, 12)
         } else {
@@ -158,14 +158,14 @@ struct SettingsScreen: View {
                     nav.open(.addDevice())
                 } label: {
                     HStack(spacing: 6) {
-                        SymbolImage("plus", size: 17, color: DS.blue)
+                        SymbolImage("plus", size: 17, color: DS.link)
                         Text(L10n.settingsAddDeviceItem())
                             .font(.system(size: wide ? 15 : 17, weight: .semibold))
-                            .foregroundStyle(DS.blue)
+                            .foregroundStyle(DS.link)
                     }
                     .frame(maxWidth: .infinity, minHeight: wide ? 44 : 50)
-                    .background { CardGround(shape: RoundedRectangle(cornerRadius: wide ? 14 : DS.Radius.group, style: .continuous)) }
-                    .contentShape(RoundedRectangle(cornerRadius: wide ? 14 : DS.Radius.group, style: .continuous))
+                    .background { CardGround(shape: RoundedRectangle(cornerRadius: wide ? DS.Radius.wide : DS.Radius.card, style: .continuous)) }
+                    .contentShape(RoundedRectangle(cornerRadius: wide ? DS.Radius.wide : DS.Radius.card, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, 16)
@@ -185,7 +185,7 @@ struct SettingsScreen: View {
                 L10n.settingsNotificationsTitle(),
                 value: notifSummary,
                 chevron: true,
-                valueColor: vm.notifications.summaryWarn ? DS.orangeInk : DS.ink2
+                valueColor: vm.notifications.summaryWarn ? DS.waitInk : DS.ink2
             ) {
                 nav.open(.notifications)
             }
@@ -205,7 +205,7 @@ struct SettingsScreen: View {
                 L10n.settingsClientsTitle(),
                 value: clientsSummary.isEmpty ? nil : clientsSummary,
                 chevron: true,
-                valueColor: vm.clientsSummaryWarn ? DS.orangeInk : DS.ink2
+                valueColor: vm.clientsSummaryWarn ? DS.waitInk : DS.ink2
             ) {
                 nav.open(.devices)
             }
@@ -213,7 +213,7 @@ struct SettingsScreen: View {
                 L10n.settingsAccountSecurityTitle(),
                 value: vm.security.summaryText.rendered(),
                 chevron: true,
-                valueColor: vm.security.recoveryPending ? DS.orangeInk : DS.ink2
+                valueColor: vm.security.recoveryPending ? DS.waitInk : DS.ink2
             ) {
                 nav.open(.accountSecurity)
             }

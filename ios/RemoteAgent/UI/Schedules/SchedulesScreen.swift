@@ -61,10 +61,9 @@ struct SchedulesContent<ConnectionView: View>: View {
     var onOpenTask: (PBScheduleTaskItemView) -> Void = { _ in }
 
     var body: some View {
-        Page {
-            List {
-                Group {
-                    if let sidebarCreate {
+        List {
+            Group {
+                if let sidebarCreate {
                         // The wide sidebar: the page's name and 新定时 on one line, no big title (design-system §6 「宽屏」).
                         HStack {
                             Text(L10n.homeSchedulesTab()).font(.headline).foregroundStyle(DS.ink).accessibilityAddTraits(.isHeader)
@@ -117,13 +116,17 @@ struct SchedulesContent<ConnectionView: View>: View {
                         .accessibilityValue(vm.endedExpanded ? L10n.projectsIosExpanded() : L10n.sessionIosCollapsed())
                         if vm.endedExpanded { rows(vm.ended) }
                     }
-                    Color.clear.frame(height: 24)
-                }
-                .listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.clear)
+                Color.clear.frame(height: 24)
             }
-            .listStyle(.plain).scrollContentBackground(.hidden)
-            .environment(\.defaultMinListRowHeight, 0).readableColumn()
+            .listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.clear)
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .environment(\.defaultMinListRowHeight, 0)
+        .readableColumn()
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background { if sidebarCreate == nil { PageWall(kind: .home) } }
+        .tint(DS.link)
     }
 }
 
@@ -157,7 +160,7 @@ private struct ScheduleHeadlineView: View {
         let marker = "{total}"
         let parts = L10n.scheduleStoppedCount(count: count, total: marker).components(separatedBy: marker)
         guard parts.count >= 2 else { return Text(headline.title.rendered()) }
-        return Text(parts[0]) + Text(String(count)).foregroundStyle(DS.orange) + Text(parts[1])
+        return Text(parts[0]) + Text(String(count)).foregroundStyle(DS.waitB) + Text(parts[1])
     }
 }
 
@@ -179,7 +182,7 @@ private struct ScheduleSectionTitle: View {
 /// The swipe that marks a task's result read.
 private struct MarkReadSwipe: View {
     let action: () -> Void
-    var body: some View { Button(action: action) { Label(L10n.scheduleIosRead(), systemImage: "checkmark") }.tint(DS.blue) }
+    var body: some View { Button(action: action) { Label(L10n.scheduleIosRead(), systemImage: "checkmark") }.tint(DS.link) }
 }
 
 /// A task as a row of the session list. The leading column says what it needs or does; a result is read in ink, three lines of it,
@@ -238,7 +241,7 @@ struct ScheduleListRow: View {
         .accessibilityValue(mark?.spoken ?? "")
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             if item.actions.canMarkRead { MarkReadSwipe(action: onMarkRead) }
-            if item.actions.canMarkUnread { Button(action: onMarkUnread) { Text(L10n.scheduleIosUnread()) }.tint(DS.blue) }
+            if item.actions.canMarkUnread { Button(action: onMarkUnread) { Text(L10n.scheduleIosUnread()) }.tint(DS.link) }
         }
         .accessibilityActions {
             if item.actions.canMarkRead { Button(L10n.scheduleMarkAsRead(), action: onMarkRead) }

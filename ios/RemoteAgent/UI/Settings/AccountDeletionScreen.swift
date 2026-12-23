@@ -15,29 +15,34 @@ struct AccountDeletionScreen: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text(L10n.securityIosPermanentlyDeleteAccount()).font(.title2.bold())
-                    Text(L10n.securityIosThisDeletesTheEntireAccountOnTheCurrentRelay())
+                    Text(L10n.securityIosPermanentlyDeleteAccount()).font(.title2.bold()).ink(DS.ink)
+                    Text(L10n.securityIosThisDeletesTheEntireAccountOnTheCurrentRelay()).ink(DS.ink)
                     Text(L10n.securityIosOriginalCliSessionsAndProjectFilesOnComputersAnd())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DS.ink2)
                     if vm.canDeleteAccount {
-                        TextField(L10n.securityIosEnterDeleteAccountToConfirm(), text: $confirmation)
-                            .textFieldStyle(.roundedBorder)
+                        InputField(text: $confirmation, placeholder: L10n.securityIosEnterDeleteAccountToConfirm())
                             .accessibilityLabel(L10n.securityIosEnterDeleteAccountToConfirm136())
                             .disabled(working)
                         if !failure.isEmpty {
-                            Text(failure).foregroundStyle(.red)
+                            Text(failure).foregroundStyle(DS.red)
                             Text(L10n.securityIosIfTheNetworkDropsAfterTheRequestIsSent())
-                                .font(.footnote).foregroundStyle(.secondary)
+                                .font(.footnote).foregroundStyle(DS.ink2)
                         }
-                        Button(working ? L10n.securityIosDeleting() : L10n.securityIosPermanentlyDeleteAccount(), role: .destructive) { asking = true }
-                            .buttonStyle(.borderedProminent)
-                            .disabled(confirmation != L10n.securityIosDeleteAccount() || working)
+                        Btn(
+                            working ? L10n.securityIosDeleting() : L10n.securityIosPermanentlyDeleteAccount(),
+                            kind: .danger,
+                            enabled: confirmation == L10n.securityIosDeleteAccount() && !working,
+                            busy: working
+                        ) { asking = true }
                     } else {
                         Text(model.isDemo ? L10n.securityIosDemoDataWillNotSendADeletionRequest() : L10n.securityIosDeleteFromTheCurrentAccountSManagingClientIf())
+                            .ink(DS.ink2)
                     }
                 }.padding(20)
             }
             .navigationTitle(L10n.securityIosDeleteAccount())
+            .navigationBarTitleDisplayMode(.inline)
+            .sheetSurface()
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L10n.commonClose()) { dismiss() }.disabled(working) } }
             .interactiveDismissDisabled(working)
             .task {

@@ -37,7 +37,7 @@ struct ScheduleMessageText: View {
                         .background { GeometryReader { p in Color.clear.onAppear { fullHeight = p.size.height }.onChange(of: p.size.height) { _, h in fullHeight = h } } }
                 }
                 .padding(.horizontal, bubble ? 12 : 0).padding(.vertical, bubble ? 8 : 0)
-                .background { if bubble { UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: 18, bottomTrailingRadius: 5, topTrailingRadius: 18).fill(DS.gbg) } }
+                .background { if bubble { UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: 18, bottomTrailingRadius: 5, topTrailingRadius: 18).fill(DS.soft) } }
                 .textSelection(.enabled)
             if expanded || fullHeight > clippedHeight + 1 {
                 Button { expanded.toggle() } label: {
@@ -80,12 +80,14 @@ struct ScheduleMessageEditorContent: View {
                     .onChange(of: text) { _, new in if new != vm.message { onSetMessage(new) } }
                 if vm.messageTooLong && vm.hasMessageError { Hint(vm.messageError.rendered()).padding(.horizontal, 16).padding(.bottom, 16) }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity).background(DS.paper.ignoresSafeArea())
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { Wall(.read) }
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button(L10n.commonCancel()) { if vm.hasUnsavedChanges_p || text != vm.message { discard = true } else { onClose() } }.tint(DS.ink).disabled(busy) }
                 ToolbarItem(placement: .principal) { Text(L10n.scheduleWhatShouldTheAgentDo()).font(.headline).ink(DS.ink) }
-                ToolbarItem(placement: .topBarTrailing) { Button(vm.submitLabel.rendered(), action: onSave).tint(DS.blue).disabled(!vm.canSubmit) }
+                ToolbarItem(placement: .topBarTrailing) { Button(vm.submitLabel.rendered(), action: onSave).tint(DS.link).disabled(!vm.canSubmit) }
             }
             .confirm(isPresented: $discard, title: L10n.scheduleDiscardChanges(), text: L10n.scheduleIosUnsavedChangesWillBeLost(), confirm: L10n.newSessionIosAbandon(), danger: true, onConfirm: onClose)
             .onChange(of: vm.formKey, initial: true) { _, key in

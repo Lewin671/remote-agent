@@ -76,7 +76,7 @@ struct CoreProjectRow<Trailing: View, Accessory: View>: View {
                 .padding(.top, -10)
             }
         }
-        .bottomLine(inGroup ? .clear : DS.sep, startInset: 34)
+        .bottomLine(inGroup ? .clear : DS.hair, startInset: 34)
     }
 }
 
@@ -176,8 +176,8 @@ struct CoreProjectList<First: View, Row: View>: View {
     private var newButton: some View {
         Button(action: onNew) {
             HStack(spacing: 12) {
-                SymbolImage("plus", size: 18, color: DS.blue, relativeTo: .subheadline).frame(width: 22)
-                Text(L10n.projectsNew()).font(.body.weight(.semibold)).ink(DS.blue)
+                SymbolImage("plus", size: 18, color: DS.link, relativeTo: .subheadline).frame(width: 22)
+                Text(L10n.projectsNew()).font(.body.weight(.semibold)).ink(DS.link)
             }
             .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
         }

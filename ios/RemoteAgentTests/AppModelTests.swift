@@ -1388,20 +1388,25 @@ func withHarness<T>(
         }
     }
 
-    @Test func persistClientPrefsWithUnspecifiedThemePreservesCurrentTheme() async throws {
+    @Test func persistClientPrefsWithUnspecifiedFieldsPreservesThemeAndPaletteIndependently() async throws {
+        defer { DS.setPalette(.defaultPalette) }
         try await withHarness { h in
             try await h.activateSyntheticAccount()
-            h.settings.update { $0.theme = .dark }
-            #expect(h.settings.settings.theme == .dark)
+            h.settings.update {
+                $0.theme = .dark
+                $0.palette = .green
+            }
+            #expect(h.settings.settings == LocalSettings(theme: .dark, palette: .green))
 
             await h.model.coreHost.processEffectBatchForTesting([
                 PBCoreEffect.with {
                     $0.storage.persistClientPrefs = .with {
                         $0.theme = .unspecified
+                        $0.palette = .unspecified
                     }
                 },
             ])
-            #expect(h.settings.settings.theme == .dark)
+            #expect(h.settings.settings == LocalSettings(theme: .dark, palette: .green))
 
             await h.model.coreHost.processEffectBatchForTesting([
                 PBCoreEffect.with {
@@ -1410,7 +1415,17 @@ func withHarness<T>(
                     }
                 },
             ])
-            #expect(h.settings.settings.theme == .light)
+            #expect(h.settings.settings == LocalSettings(theme: .light, palette: .green))
+
+            await h.model.coreHost.processEffectBatchForTesting([
+                PBCoreEffect.with {
+                    $0.storage.persistClientPrefs = .with {
+                        $0.palette = .wine
+                    }
+                },
+            ])
+            #expect(h.settings.settings == LocalSettings(theme: .light, palette: .wine))
+            #expect(DS.palette == .wine)
         }
     }
 }

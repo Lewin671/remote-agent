@@ -17,7 +17,7 @@ struct DisambiguatorTag: View {
                 .foregroundStyle(DS.ink2)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
-                .background(DS.fill, in: RoundedRectangle(cornerRadius: DS.Radius.inline, style: .continuous))
+                .background(DS.soft, in: RoundedRectangle(cornerRadius: DS.Radius.inline, style: .continuous))
                 .fixedSize()
                 .accessibilityLabel(spoken)
         }
@@ -95,7 +95,7 @@ struct MachineCard: View {
         let wide = sizeClass == .regular
         let isRemoved = machine.appearance == .removed
         let isDimmed = isRemoved || machine.appearance == .offline || machine.dimmed
-        let radius: CGFloat = wide ? 14 : DS.Radius.card
+        let radius: CGFloat = wide ? DS.Radius.wide : DS.Radius.card
         let useOutline = !wide && isDimmed
 
         Button {
@@ -118,7 +118,7 @@ struct MachineCard: View {
             .overlay {
                 if useOutline {
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .strokeBorder(DS.sep, lineWidth: 1)
+                        .strokeBorder(DS.hair, lineWidth: 0.5)
                 }
             }
             .contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
@@ -199,20 +199,22 @@ struct MachineCard: View {
         ForEach(Array(machine.alerts.enumerated()), id: \.offset) { _, alert in
             let text = alert.text.rendered()
             if !text.isEmpty {
-                HStack(spacing: 6) {
-                    if alert.kind == .diskLow {
-                        SymbolImage("internaldrive", size: 14, color: DS.orangeInk, relativeTo: .footnote)
+                HStack(spacing: 8) {
+                    ZStack {
+                        Circle().fill(DS.waitGradient)
+                        SymbolImage(alert.kind == .diskLow ? "internaldrive" : "exclamationmark", size: 12, color: .white, relativeTo: .footnote)
                     }
+                    .frame(width: 22, height: 22)
                     Text(text)
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(DS.orangeInk)
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(DS.ink)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(.horizontal, wide ? 10 : 12)
                 .padding(.vertical, wide ? 7 : 8)
                 .background(
-                    DS.orangeSoft,
-                    in: RoundedRectangle(cornerRadius: wide ? 8 : DS.Radius.notice, style: .continuous)
+                    DS.soft,
+                    in: RoundedRectangle(cornerRadius: wide ? 10 : DS.Radius.small, style: .continuous)
                 )
                 .padding(.top, 12)
             }
@@ -238,15 +240,15 @@ struct MachineCard: View {
                             Text(item.valueText.rendered())
                                 .font(.footnote.weight(item.warn ? .semibold : .regular))
                                 .monospacedDigit()
-                                .foregroundStyle(item.warn ? DS.orangeInk : DS.ink2)
+                                .foregroundStyle(item.warn ? DS.waitInk : DS.ink2)
                                 .lineLimit(1)
                         }
                         GeometryReader { geo in
                             ZStack(alignment: .leading) {
-                                Capsule().fill(DS.fill2)
+                                Capsule().fill(DS.soft)
                                 if pct > 0 {
                                     Capsule()
-                                        .fill(item.warn ? DS.orange : DS.barFg)
+                                        .fill(item.warn ? DS.waitB : DS.data)
                                         .frame(width: geo.size.width * pct)
                                 }
                             }

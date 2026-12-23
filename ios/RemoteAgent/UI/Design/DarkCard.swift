@@ -17,26 +17,22 @@ struct WaitingCard<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) { content }
-            .padding(12)
+            .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .waitingCardGround(RoundedRectangle(cornerRadius: DS.Radius.darkCard, style: .continuous))
+            .waitingCardGround(RoundedRectangle(cornerRadius: DS.Radius.dock, style: .continuous))
     }
 }
 
 private struct WaitingGround<S: InsettableShape>: ViewModifier {
     let shape: S
-    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        let dark = scheme == .dark
-        // The shadows belong to the card's own shape, not to what is drawn on it: a shadow on the whole view would give the command slot, the buttons and every word a shadow of their own.
         content
             .background {
-                shape.fill(DS.floatCard)
-                    .shadow(color: .black.opacity(dark ? 0.45 : 0.09), radius: 15, y: 10)
-                    .shadow(color: .black.opacity(dark ? 0 : 0.04), radius: 1, y: 1)
+                shape.fill(DS.dock)
+                    .floatShadow()
             }
-            .overlay { shape.strokeBorder(DS.floatCardLine, lineWidth: 0.5) }
+            .specularRim(shape)
     }
 }
 
@@ -61,7 +57,7 @@ struct WaitingCardHead: View {
             StatusMark(.waiting)
             Text(kind).fontWeight(.semibold).foregroundStyle(DS.ink).lineLimit(1)
         }
-        let time = Text(right).foregroundStyle(hot ? DS.orangeInk : DS.ink2)
+        let time = Text(right).foregroundStyle(hot ? DS.waitInk : DS.ink2)
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
                 type
@@ -124,7 +120,7 @@ struct CommandBlock: View {
                 .accessibilityHidden(true)
             }
             .padding(.horizontal, 14).padding(.vertical, 12)
-            .background(DS.cmdSlot, in: RoundedRectangle(cornerRadius: DS.Radius.command, style: .continuous))
+            .background(DS.code, in: RoundedRectangle(cornerRadius: DS.Radius.command, style: .continuous))
     }
 
     private func count() {
@@ -159,34 +155,37 @@ struct OptionGroup<Content: View>: View {
 
     var body: some View {
         VStack(spacing: 0) { content }
-            .background(DS.fill)
+            .background(DS.soft)
             .clipShape(RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous))
     }
 }
 
 /// The hairline above a row of an `OptionGroup` that follows another.
 struct OptionDivider: View {
-    var body: some View { Rectangle().fill(DS.sep).frame(height: 0.5).accessibilityHidden(true) }
+    var body: some View { Rectangle().fill(DS.hair).frame(height: 0.5).accessibilityHidden(true) }
 }
 
-/// The card's buttons: the screen's main button (`btn`) and the second one (`fill2`), as everywhere,
-/// rounded rectangles of radius 12 (concentric with the card's 24), 48 tall; disabled, 40 %.
+/// The card's buttons: primary (`pri`/`priInk`) and secondary (`soft`/`ink`), capsules 50 pt tall (36 pt on wide).
 struct WaitingCardButtonStyle: ButtonStyle {
     var primary = false
     @Environment(\.isEnabled) private var enabled
-
-    private let shape = RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous)
+    @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
+        let wide = width == .regular
+        let shape = Capsule()
         configuration.label
-            .font(.headline)
+            .font(wide ? .subheadline.weight(.semibold) : .body.weight(.semibold))
             .multilineTextAlignment(.center)
-            .foregroundStyle(primary ? DS.btnFg : DS.ink)
-            .padding(.horizontal, 14).padding(.vertical, 6)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(primary ? DS.btn : DS.fill2, in: shape)
+            .foregroundStyle(primary ? DS.priInk : DS.ink)
+            .padding(.horizontal, 16).padding(.vertical, 6)
+            .frame(maxWidth: .infinity, minHeight: wide ? 36 : 50)
+            .background(primary ? DS.pri : DS.soft, in: shape)
             .contentShape(shape)
-            .opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
+            .opacity(enabled ? (configuration.isPressed && reduceMotion ? 0.7 : 1) : 0.4)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? Motion.pressScale : 1)
+            .animation(Motion.enter(Motion.fast), value: configuration.isPressed)
     }
 }
 

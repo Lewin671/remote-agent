@@ -8,7 +8,7 @@ struct RemovedScreen: View {
 
     var body: some View {
         let removed = model.screens.appRoot.removed
-        Page {
+        Page(wall: .home) {
             ScrollView {
                 VStack(spacing: 16) {
                     EmptyState(
@@ -64,7 +64,7 @@ struct RetainedIdentityDeniedScreen: View {
 
     var body: some View {
         let denied = model.screens.appRoot.retainedDenied
-        Page {
+        Page(wall: .home) {
             VStack(spacing: 16) {
                 Spacer()
                 LegacyRepairBanner(show: denied.showLegacyRepairBanner) {

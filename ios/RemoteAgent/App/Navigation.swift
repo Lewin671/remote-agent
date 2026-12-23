@@ -327,24 +327,27 @@ struct MainView: View {
         @Bindable var nav = nav
         Group {
             if width == .regular {
-                // Wide (design-system §6 「宽屏」): the first-level page as a sidebar on the grey window, what it opens beside it.
+                // Wide (`design.md` §2, §5): one `wallWide` drawn across the entire window.
                 NavigationSplitView {
                     FirstLevel(sidebar: true)
-                        // The sidebar column reports a compact width of its own; it is part of the wide window, so its colours are the wide ones.
                         .environment(\.horizontalSizeClass, .regular)
-                        .navigationSplitViewColumnWidth(min: 320, ideal: 360, max: 420)
+                        .navigationSplitViewColumnWidth(min: 292, ideal: 308, max: 320)
                 } detail: {
                     NavigationStack(path: $nav.path) {
                         WideEmpty(tab: nav.tab)
                             .navigationDestination(for: Route.self) { route in
-                                // What the sidebar chose has no way back: the sidebar is beside it.
-                                route.destination.environment(\.page, route)
-                                    .navigationBarBackButtonHidden(nav.path.first == route)
+                                let isRoot = nav.path.first == route
+                                route.destination
+                                    .environment(\.page, route)
+                                    .environment(\.isPushedOverDetailRoot, !isRoot)
+                                    .navigationBarBackButtonHidden(isRoot)
                             }
                     }
                 }
                 .navigationSplitViewStyle(.balanced)
-                .background(DS.sidebar.ignoresSafeArea())
+                .scrollContentBackground(.hidden)
+                .environment(\.hasWindowWall, true)
+                .background { Wall(.wide) }
             } else {
                 NavigationStack(path: $nav.path) {
                     FirstLevel()
@@ -353,7 +356,7 @@ struct MainView: View {
             }
         }
         .onChange(of: width, initial: true) { _, w in nav.wide = w == .regular }
-        .tint(DS.blue)
+        .tint(DS.link)
         // Goes where a tap would, for a script: to the route written to `debug.route` (debug builds).
         .debugSignal("app.open") {
             if let route = Route(path: UserDefaults.standard.string(forKey: "debug.route") ?? "") { nav.open(route) }
@@ -467,7 +470,7 @@ private struct FirstLevel: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Nothing can be started out of reach of the server, nor without a computer to run it.
         .environment(\.sidebarCreate, sidebar ? SidebarCreate(enabled: canCreate) { create(home) } : nil)
-        .floatingBar(.bottom, ground: sidebar ? DS.sidebar : DS.paper) {
+        .floatingBar(.bottom) {
             if sidebar {
                 SidebarFooter(tab: $nav.tab)
             } else {
@@ -478,9 +481,15 @@ private struct FirstLevel: View {
                         .schedules: TabBadge(count: Int(schedules.attentionCount), dot: schedules.hasNewResults_p, unit: .tasks),
                     ],
                     canCreate: canCreate,
-                    quiet: (home.hasTopAttentionCard && !home.topAttentionCard.approvalID.isEmpty)
-                        || (home.hasTopAttentionQuestion && !home.topAttentionQuestion.questionID.isEmpty),
+                    quiet: !(home.attention.isEmpty && home.running.isEmpty && !home.hasTopAttentionCard && !home.hasTopAttentionQuestion),
                     onCreate: { create(home) })
+            }
+        }
+        .background {
+            if sidebar {
+                DS.side.ignoresSafeArea()
+            } else {
+                PageWall(kind: .home)
             }
         }
         // The bar stays at the bottom when a dialog over the page brings the keyboard up.

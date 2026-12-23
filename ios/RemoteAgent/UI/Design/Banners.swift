@@ -1,11 +1,10 @@
-// Notices (docs/design-system.md §6): one grey surface, the text's colour
-// alone telling a warning from an error.
+// Notices (`design.md` §4, §6): `card` ground with radius 22 on pages (`soft` in sheets/strips),
+// leading icon (orange circle only when attention is needed — never an orange background),
+// `ink` text, and at most one trailing `link` text action.
 import SwiftUI
 
 enum BannerTone: Sendable { case plain, warn, error }
 
-/// A notice: `gbg`, radius 18, one sentence, at most one text action at the
-/// right; one that wants you to act (`.warn`) is on `orange-soft`.
 struct Banner: View {
     private let text: String
     private let tone: BannerTone
@@ -24,27 +23,30 @@ struct Banner: View {
     }
 
     var body: some View {
-        let ink: Color = switch tone {
-        case .plain: DS.ink2
-        case .warn: DS.orangeInk
-        case .error: DS.red
-        }
-        HStack(spacing: 8) {
-            if let icon { Mark(icon, color: ink, size: 13, relativeTo: .footnote) }
-            Text(text).font(.subheadline).ink(ink).padding(.vertical, 9).frame(maxWidth: .infinity, alignment: .leading)
+        let ink: Color = tone == .error ? DS.red : DS.ink
+        HStack(spacing: 10) {
+            if tone == .warn {
+                ZStack {
+                    Circle().fill(DS.waitGradient)
+                    Mark(icon ?? "exclamationmark", color: .white, size: 12, relativeTo: .footnote)
+                }
+                .frame(width: 24, height: 24)
+            } else if let icon {
+                Mark(icon, color: tone == .error ? DS.red : DS.ink2, size: 13, relativeTo: .footnote)
+            }
+            Text(text).font(.subheadline).ink(ink).padding(.vertical, 10).frame(maxWidth: .infinity, alignment: .leading)
             if let action, let onAction {
                 Button(action: onAction) {
-                    Text(action).font(.subheadline.weight(.semibold)).ink(actionEnabled ? DS.blue : DS.ink3).lineLimit(1).fixedSize().padding(.horizontal, 8).hitTarget()
+                    Text(action).font(.subheadline.weight(.semibold)).ink(actionEnabled ? DS.link : DS.ink3).lineLimit(1).fixedSize().padding(.horizontal, 8).hitTarget()
                 }
                 .buttonStyle(PressStyle())
                 .disabled(!actionEnabled)
             }
         }
-        .padding(.leading, 12).padding(.trailing, action != nil && onAction != nil ? 4 : 12)
-        .frame(minHeight: 38)
+        .padding(.leading, 14).padding(.trailing, action != nil && onAction != nil ? 6 : 14)
+        .frame(minHeight: 44)
         .background {
-            let shape = RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous)
-            if tone == .warn { shape.fill(DS.orangeSoft) } else { CardGround(shape: shape) }
+            CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous))
         }
     }
 }

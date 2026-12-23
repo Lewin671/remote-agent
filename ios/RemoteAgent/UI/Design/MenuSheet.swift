@@ -72,11 +72,11 @@ private struct MenuSheet<Info: View>: View {
         .sheetSurface()
         .presentationDetents([.medium, .large])
         .interactiveDismissDisabled(busy)
-        .tint(DS.blue)
+        .tint(DS.link)
     }
 
     private func row(_ a: SheetAction) -> some View {
-        let ink = a.value == nil && a.danger ? DS.red : a.value == nil && a.warn ? DS.orangeInk : DS.ink
+        let ink = a.value == nil && a.danger ? DS.red : a.value == nil && a.warn ? DS.waitInk : DS.ink
         return Button {
             if a.danger && a.value == nil { Haptics.destructive() }
             choose(a)
@@ -95,7 +95,7 @@ private struct MenuSheet<Info: View>: View {
                 .layoutPriority(1)
                 Spacer(minLength: 0)
                 if let value = a.value {
-                    Text(value).foregroundStyle(a.danger ? DS.red : a.warn ? DS.orangeInk : DS.ink2).lineLimit(1)
+                    Text(value).foregroundStyle(a.danger ? DS.red : a.warn ? DS.waitInk : DS.ink2).lineLimit(1)
                         .opacity(a.enabled ? 1 : 0.4)
                     Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(DS.ink3)
                 }
@@ -105,22 +105,21 @@ private struct MenuSheet<Info: View>: View {
         }
         .buttonStyle(.plain)
         .disabled(!a.enabled || a.busy)
-        .listRowBackground(DS.raised)
+        .listRowBackground(DS.group)
     }
 }
 
 extension View {
-    /// A bottom sheet's own ground (design-system §6 「弹层与对话框」): opaque
-    /// `gbg`, never the system's glass that lets what is under it show
-    /// through, top corners of 38, the grabber. A `List` in it keeps its
-    /// rows on `DS.raised` and hides its own ground.
+    /// A bottom sheet's own ground (`DS.sheet`, top corners 34, grouped rows on `DS.group`, transparent nav bar).
     func sheetSurface() -> some View {
         scrollContentBackground(.hidden)
+            .toolbarBackground(.hidden, for: .navigationBar)
             .environment(\.groupedSurface, false)
             .environment(\.onSheetSurface, true)
-            .background(DS.gbg)
-            .presentationBackground(DS.gbg)
+            .background(DS.sheet.ignoresSafeArea())
+            .presentationBackground(DS.sheet)
             .presentationCornerRadius(DS.Radius.sheet)
             .presentationDragIndicator(.visible)
+            .tint(DS.link)
     }
 }

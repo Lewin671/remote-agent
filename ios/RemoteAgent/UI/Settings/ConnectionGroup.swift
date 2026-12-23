@@ -32,7 +32,7 @@ struct DirectStatusRow: View {
         case .connecting, .measuring:
             Mark(Mark.progress, color: DS.ink, size: 13, relativeTo: .body)
         default:
-            Dot(tone == .warn ? DS.orange : DS.faint)
+            Dot(tone == .warn ? DS.waitB : DS.faint)
         }
     }
 }

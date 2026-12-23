@@ -192,7 +192,7 @@ struct ChatRowView: View, Equatable {
             ChatBubble(
                 bodyText,
                 caption: caption.isEmpty ? nil : caption,
-                captionColor: u.isError ? DS.red : DS.orangeInk,
+                captionColor: u.isError ? DS.red : DS.waitInk,
                 links: links
             )
 
@@ -333,8 +333,8 @@ struct ChatBubble<Top: View>: View {
             if let text {
                 TrailingFraction(fraction: 0.8, whole: typeSize.isAccessibilitySize) {
                     Text(text).font(.body).foregroundStyle(DS.ink)
-                        .padding(.horizontal, 14).padding(.vertical, 9)
-                        .background(DS.bubble, in: shape)
+                        .padding(.horizontal, 16).padding(.vertical, 8)
+                        .background(DS.soft, in: shape)
                 }
             }
             if caption != nil || !links.isEmpty {
@@ -368,7 +368,7 @@ extension ChatBubble {
     @ViewBuilder fileprivate var actions: some View {
         ForEach(links) { link in
             Button(action: link.action) {
-                Text(link.label).font(.footnote.weight(.semibold)).foregroundStyle(DS.blue).lineLimit(1).fixedSize()
+                Text(link.label).font(.footnote.weight(.semibold)).foregroundStyle(DS.link).lineLimit(1).fixedSize()
                     .padding(.leading, 6).padding(.vertical, 14)
                     .contentShape(Rectangle())
             }
@@ -425,8 +425,8 @@ private struct ForkRow: View {
                         actions.session(item.sourceSessionID)
                     } label: {
                         HStack(spacing: 4) {
-                            Text(label).font(.footnote).foregroundStyle(DS.blue).lineLimit(1)
-                            Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(DS.blue)
+                            Text(label).font(.footnote).foregroundStyle(DS.link).lineLimit(1)
+                            Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(DS.link)
                         }
                         .padding(.vertical, 12).frame(minHeight: DS.minHit).contentShape(Rectangle())
                     }
@@ -547,7 +547,7 @@ private struct ExpandableToolRow<Preview: View>: View {
             .accessibilityValue(expanded ? L10n.projectsIosExpanded() : L10n.sessionIosCollapsed())
             if expanded {
                 ToolSelectableCommand(text: text, onTap: toggle)
-                    .background(DS.gbg, in: RoundedRectangle(cornerRadius: 16))
+                    .background(DS.code, in: RoundedRectangle(cornerRadius: DS.Radius.code, style: .continuous))
                     .overlay(alignment: .topTrailing) { CodeCopyButton(text: text, theme: DS.markdown) }
             }
         }
@@ -596,6 +596,7 @@ private struct ToolSelectableCommand: UIViewRepresentable {
     }
 
     func updateUIView(_ view: UITextView, context: Context) {
+        let _ = DS.palette
         context.coordinator.onTap = onTap
         let font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: .monospacedSystemFont(ofSize: 13, weight: .regular))
         if view.text != text || view.font != font || view.textColor != UIColor(DS.ink2) {
@@ -605,7 +606,7 @@ private struct ToolSelectableCommand: UIViewRepresentable {
             paragraph.maximumLineHeight = font.pointSize * 1.5
             view.attributedText = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: UIColor(DS.ink2), .paragraphStyle: paragraph])
         }
-        view.tintColor = UIColor(DS.blue)
+        view.tintColor = UIColor(DS.link)
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
@@ -628,7 +629,7 @@ private struct TimelineToolRow: View {
             let meta = call.hasRunningMetaText ? call.runningMetaText.rendered() : ""
             ChatToolLine(.running, color: call.runningFrozen ? DS.faint : DS.ink, title: runningTitle, meta: meta)
                 .padding(.horizontal, 12).padding(.vertical, 6)
-                .background(DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous))
+                .background(DS.soft, in: RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous))
         case .background:
             let label = call.hasBackgroundLabel ? call.backgroundLabel.rendered() : ""
             ChatToolLine(.running, color: DS.ink, title: title, meta: label.isEmpty ? L10n.toolsBackground() : label)
@@ -847,7 +848,7 @@ private struct PlanCard: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.code, style: .continuous))
+        .background(DS.card, in: RoundedRectangle(cornerRadius: DS.Radius.code, style: .continuous))
         .padding(.horizontal, chatMargin).padding(.vertical, 8)
     }
 }

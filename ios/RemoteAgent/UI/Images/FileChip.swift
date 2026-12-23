@@ -70,7 +70,7 @@ struct FileChip: View {
                     Text(subtitle).font(.footnote).ink(DS.ink2)
                 }
                 if let progress {
-                    ProgressView(value: progress).tint(DS.blue)
+                    ProgressView(value: progress).tint(DS.link)
                         .accessibilityLabel(L10n.attachmentFileProgress())
                 }
                 if !errorText.isEmpty {
@@ -80,15 +80,15 @@ struct FileChip: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if let pause {
                 Button(L10n.attachmentPauseUpload(), action: pause)
-                    .font(.footnote).ink(DS.blue).frame(minWidth: DS.minHit, minHeight: DS.minHit)
+                    .font(.footnote).ink(DS.link).frame(minWidth: DS.minHit, minHeight: DS.minHit)
             }
             if let resume {
                 Button(L10n.attachmentResumeUpload(), action: resume)
-                    .font(.footnote).ink(DS.blue).frame(minWidth: DS.minHit, minHeight: DS.minHit)
+                    .font(.footnote).ink(DS.link).frame(minWidth: DS.minHit, minHeight: DS.minHit)
             }
             if let retry {
                 Button(L10n.commonRetry(), action: retry)
-                    .font(.footnote).ink(DS.blue).frame(minWidth: DS.minHit, minHeight: DS.minHit)
+                    .font(.footnote).ink(DS.link).frame(minWidth: DS.minHit, minHeight: DS.minHit)
             }
             if let remove {
                 Button(action: remove) { SymbolImage("xmark", size: 16, color: DS.ink2).hitTarget() }
@@ -97,8 +97,8 @@ struct FileChip: View {
         }
         .buttonStyle(PressStyle())
         .padding(.horizontal, 8).padding(.vertical, 4)
-        .background(DS.fill, in: RoundedRectangle(cornerRadius: DS.Radius.small))
-        .overlay { RoundedRectangle(cornerRadius: DS.Radius.small).strokeBorder(DS.sep, lineWidth: 1) }
+        .background(DS.soft, in: RoundedRectangle(cornerRadius: DS.Radius.small))
+        .overlay { RoundedRectangle(cornerRadius: DS.Radius.small).strokeBorder(DS.hair, lineWidth: 0.5) }
         .accessibilityElement(children: .contain)
     }
 }

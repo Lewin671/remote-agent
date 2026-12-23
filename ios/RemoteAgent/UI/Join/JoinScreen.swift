@@ -80,7 +80,7 @@ private struct OnboardingEntryView: View {
     let vm: PBOnboardingViewModel
 
     var body: some View {
-        Page {
+        Page(wall: .home) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     // Centred, the weight of it a third of the way down (design-system §6 「未登录首屏」), not the name in the corner over an empty page.
@@ -111,14 +111,14 @@ private struct OnboardingEntryView: View {
                             ) {
                                 Task { await app.coreHost.onboardingSetMode(.create) }
                             }
-                            Rectangle().fill(DS.sep).frame(height: 0.5).padding(.leading, 18)
+                            Rectangle().fill(DS.hair).frame(height: 0.5).padding(.leading, 18)
                             EntryRow(
                                 title: L10n.securityJoinAnExistingAccount(),
                                 subtitle: L10n.securityJoinWithACodeFromTheManagingClient()
                             ) {
                                 Task { await app.coreHost.onboardingSetMode(.join) }
                             }
-                            Rectangle().fill(DS.sep).frame(height: 0.5).padding(.leading, 18)
+                            Rectangle().fill(DS.hair).frame(height: 0.5).padding(.leading, 18)
                             EntryRow(
                                 title: L10n.securityRecoverManagementWithARecoveryCode(),
                                 subtitle: L10n.securityUseWhenTheManagingClientIsLost()
@@ -126,7 +126,7 @@ private struct OnboardingEntryView: View {
                                 Task { await app.coreHost.onboardingSetMode(.recovery) }
                             }
                         }
-                        .background(DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous))
+                        .background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)) }
                         .padding(.horizontal, 16)
                         Text(L10n.securityEntryE2EeNote())
                             .font(.footnote)

@@ -37,11 +37,11 @@ struct GroupLabel: View {
     var body: some View {
         let trailingText = trailing.flatMap { $0.isEmpty ? nil : $0 }
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(text).font(.subheadline).ink(DS.ink2).accessibilityAddTraits(.isHeader)
+            Text(text).font(.system(size: 14, weight: .semibold)).ink(DS.ink2).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
-            if let trailingText { Text(trailingText).font(.subheadline).ink(DS.ink2) }
+            if let trailingText { Text(trailingText).font(.system(size: 14)).ink(DS.ink2) }
         }
-        .padding(.init(top: 18, leading: 30, bottom: 8, trailing: 30))
+        .padding(.init(top: 22, leading: DS.Space.page, bottom: 6, trailing: DS.Space.page))
     }
 }
 
@@ -68,6 +68,8 @@ enum RowsBuilder {
 struct GroupCard: View {
     private let rows: [AnyView]
     private let separatorLeading: CGFloat
+    @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.onSheetSurface) private var onSheet
 
     init(separatorLeading: CGFloat = 0, @RowsBuilder rows: () -> [AnyView]) {
         self.separatorLeading = separatorLeading
@@ -75,19 +77,21 @@ struct GroupCard: View {
     }
 
     var body: some View {
+        let radius: CGFloat = onSheet ? DS.Radius.group : (width == .regular ? DS.Radius.wide : DS.Radius.card)
+        let inset: CGFloat = separatorLeading > 0 ? separatorLeading : 16
         VStack(spacing: 0) {
             ForEach(rows.indices, id: \.self) { i in
                 if i > 0 {
-                    Rectangle().fill(DS.sep).frame(height: 1)
-                        .padding(.leading, separatorLeading)
+                    Rectangle().fill(DS.hair).frame(height: 0.5)
+                        .padding(.leading, inset)
+                        .padding(.trailing, 16)
                         .accessibilityHidden(true)
                 }
                 rows[i]
             }
         }
-        // The ground is the rounded shape itself (so its hairline is whole at the corners); the rows are cut to the same corners.
-        .background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous)) }
-        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous))
+        .background { CardGround(shape: RoundedRectangle(cornerRadius: radius, style: .continuous)) }
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         .padding(.init(top: 0, leading: 16, bottom: 12, trailing: 16))
     }
 }
@@ -165,6 +169,7 @@ struct GRow: View {
     private var valueLead: AnyView?
     private var trailing: AnyView?
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var width
 
     /// `sub` is a second line under the text, 13 muted: what a client runs on, a computer's quota in short.
     init(
@@ -213,7 +218,7 @@ struct GRow: View {
         return row
     }
 
-    private var ink: Color { danger ? DS.red : isAction ? DS.blue : enabled ? DS.ink : DS.ink2 }
+    private var ink: Color { danger ? DS.red : isAction ? DS.link : enabled ? DS.ink : DS.ink2 }
 
     private var title: some View {
         // At accessibility sizes nothing is cut: the row grows instead (design-system §6).
@@ -281,12 +286,13 @@ struct GRow: View {
                 trailing
                 if chevron && value == nil && !isAction { Arrow(DS.ink2) }
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 16)
         }
     }
 
     var body: some View {
-        let shown = row.frame(maxWidth: .infinity, minHeight: DS.minHit, alignment: .leading).opacity(enabled ? 1 : 0.6)
+        let rowHeight: CGFloat = width == .regular ? 46 : 54
+        let shown = row.frame(maxWidth: .infinity, minHeight: rowHeight, alignment: .leading).opacity(enabled ? 1 : 0.6)
         if let onTap {
             Button(action: onTap) { shown }.buttonStyle(RowPressStyle()).disabled(!enabled)
         } else {
@@ -315,8 +321,8 @@ struct ToggleRow: View {
             }
         }
         .tint(DS.green)
-        .padding(.horizontal, 14).padding(.vertical, 8)
-        .frame(minHeight: DS.minHit)
+        .padding(.horizontal, 16).padding(.vertical, 8)
+        .frame(minHeight: 54)
     }
 }
 
@@ -390,11 +396,11 @@ struct ListItem: View {
             .padding(.vertical, 8)
             Spacer(minLength: 0)
             trailing
-            if checked { SymbolImage("checkmark", size: 16, color: DS.blue) }
+            if checked { SymbolImage("checkmark", size: 16, color: DS.link) }
         }
         .padding(.horizontal, 2)
         .frame(maxWidth: .infinity, minHeight: DS.minHit, alignment: .leading)
-        .bottomLine(last ? .clear : DS.sep)
+        .bottomLine(last ? .clear : DS.hair)
         Group {
             if let onTap {
                 Button(action: onTap) { row }.buttonStyle(RowPressStyle()).disabled(!enabled)
@@ -517,7 +523,7 @@ struct Skeleton: View {
         VStack(alignment: .leading, spacing: 14) {
             ForEach([0.7, 0.9, 0.5], id: \.self) { share in
                 GeometryReader { box in
-                    RoundedRectangle(cornerRadius: DS.Radius.inline, style: .continuous).fill(DS.fill)
+                    RoundedRectangle(cornerRadius: DS.Radius.inline, style: .continuous).fill(DS.soft)
                         .frame(width: box.size.width * share)
                 }
                 .frame(height: 12)

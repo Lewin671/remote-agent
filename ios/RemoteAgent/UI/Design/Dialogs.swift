@@ -46,7 +46,7 @@ private struct OverlayStage<Overlay: View>: View {
 
     var body: some View {
         ZStack(alignment: alignment) {
-            Color.black.opacity(0.35).ignoresSafeArea()
+            DS.scrim.ignoresSafeArea()
                 .opacity(shown ? 1 : 0)
                 .contentShape(Rectangle())
                 .onTapGesture { if canDismiss() { isPresented = false } }
@@ -60,7 +60,7 @@ private struct OverlayStage<Overlay: View>: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) { if canDismiss() { isPresented = false } }
-        .tint(DS.blue)
+        .tint(DS.link)
         .onAppear { withAnimation(.easeOut(duration: 0.18)) { shown = true } }
         .onChange(of: isPresented) { _, still in
             guard !still else { return }
@@ -78,17 +78,20 @@ private struct OverlayStage<Overlay: View>: View {
 /// The card of a dialog: radius 24, at most 320 wide, 30 pt from the sides, with the shadow of what floats; it scrolls when text at a large size outgrows the screen.
 struct DialogCard<Content: View>: View {
     private let content: Content
+    @Environment(\.horizontalSizeClass) private var width
 
     init(@ViewBuilder content: () -> Content) { self.content = content() }
 
     var body: some View {
+        let radius: CGFloat = width == .regular ? 20 : DS.Radius.card
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         let card = VStack(spacing: 0) { content }
-            .padding(.init(top: 18, leading: 16, bottom: 12, trailing: 16))
+            .padding(.init(top: 18, leading: 16, bottom: 14, trailing: 16))
             .frame(maxWidth: 320)
-            .background(DS.raised, in: RoundedRectangle(cornerRadius: DS.Radius.darkCard, style: .continuous))
-            // One shadow for the card; without the group each button and line of text inside would cast its own.
+            .background(DS.pop, in: shape)
+            .specularRim(shape)
             .compositingGroup()
-            .shadow(color: .black.opacity(0.2), radius: 15, y: 10)
+            .floatShadow()
             .padding(.horizontal, 30).padding(.vertical, 20)
         ViewThatFits(in: .vertical) {
             card

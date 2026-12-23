@@ -330,7 +330,7 @@ struct NewSessionContent: View {
             .frame(maxWidth: .infinity)
             .frame(height: min(cliViewport ?? viewport.size.height, viewport.size.height))
             .frame(maxHeight: .infinity, alignment: .top)
-            .background(DS.paper)
+            .background(DS.sheet)
             .overlayPreferenceValue(NewTaskPanelAnchors.self) { anchors in
                 GeometryReader { geometry in
                     if let composer = anchors["composer"], let chip = anchors["model"] {
@@ -409,7 +409,7 @@ struct NewSessionContent: View {
         let message = n.text.rendered()
         if n.hasDraftChoices_p {
             VStack(alignment: .leading, spacing: 0) {
-                Text(n.draftTitle.rendered()).font(.subheadline).ink(DS.orangeInk)
+                Text(n.draftTitle.rendered()).font(.subheadline).ink(DS.waitInk)
                 Text(n.draftSubtitle.rendered()).font(.footnote).ink(DS.ink2)
                 ForEach(n.draftChoices, id: \.machineID) { choice in
                     Button {
@@ -435,7 +435,7 @@ struct NewSessionContent: View {
             }
             .padding(.horizontal, 12).padding(.vertical, 9)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous))
+            .background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous)) }
         } else if n.kind == .readingPrevious {
             EarlierTail(message, retry: false)
                 .padding(.horizontal, 4)
@@ -493,7 +493,7 @@ struct ProjectSummaryChip: View {
             }
             .padding(.horizontal, 12).padding(.vertical, 6)
             .frame(minHeight: 36)
-            .background(DS.fill, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(DS.soft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .padding(.vertical, 6).contentShape(Rectangle()).padding(.vertical, -6)
         }
         .buttonStyle(PressStyle())
@@ -519,23 +519,23 @@ private struct LaunchFailedCard: View {
             .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
-            Rectangle().fill(DS.sep).frame(height: 0.5)
+            Rectangle().fill(DS.hair).frame(height: 0.5)
             HStack(spacing: 0) {
                 button(L10n.machineStatusViewUsage(), weight: .regular, action: onUsage)
                 if let onRetry {
-                    Rectangle().fill(DS.sep).frame(width: 0.5)
+                    Rectangle().fill(DS.hair).frame(width: 0.5)
                     button(L10n.commonRetry(), weight: .semibold, action: onRetry)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
         }
-        .background(DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous))
+        .background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous)) }
         .accessibilityIdentifier("launch-failed-disk-full")
     }
 
     private func button(_ title: String, weight: Font.Weight, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).font(.body.weight(weight)).foregroundStyle(DS.blue).multilineTextAlignment(.center)
+            Text(title).font(.body.weight(weight)).foregroundStyle(DS.link).multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, minHeight: 46).padding(.horizontal, 8).contentShape(Rectangle())
         }
         .buttonStyle(RowPressStyle())

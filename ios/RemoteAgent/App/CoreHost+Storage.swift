@@ -340,9 +340,24 @@ extension CoreHost {
         onPersistClientPrefs = handler
     }
 
-    func reportAppearancePref(_ theme: PBThemePreference) async {
+    func reportAppearancePref(_ theme: PBThemePreference, hydrate: Bool = false) async {
         guard !closed else { return }
-        await dispatch { $0.settings.setAppearancePref.theme = theme }
+        await dispatch {
+            $0.settings.setAppearancePref = .with {
+                $0.theme = theme
+                $0.hydrate = hydrate
+            }
+        }
+    }
+
+    func reportPalettePref(_ palette: PBPalettePreference, hydrate: Bool = false) async {
+        guard !closed else { return }
+        await dispatch {
+            $0.settings.setPalettePref = .with {
+                $0.palette = palette
+                $0.hydrate = hydrate
+            }
+        }
     }
 
     func reportNotificationPref(supported: Bool) async {

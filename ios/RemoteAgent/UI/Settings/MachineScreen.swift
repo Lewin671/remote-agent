@@ -366,7 +366,7 @@ struct MachineScreenContent<Management: View>: View {
                 Text(rem)
                     .font(.subheadline)
                     .fontWeight(warn ? .semibold : .regular)
-                    .ink(warn ? DS.orangeInk : DS.ink2)
+                    .ink(warn ? DS.waitInk : DS.ink2)
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
             }
         } else {
@@ -374,7 +374,7 @@ struct MachineScreenContent<Management: View>: View {
                 sec.agentName,
                 value: rem,
                 chevron: true,
-                valueColor: (!rem.isEmpty && warn) ? DS.orangeInk : DS.ink2,
+                valueColor: (!rem.isEmpty && warn) ? DS.waitInk : DS.ink2,
                 valueLines: 1
             ) {
                 onOpenQuota()
@@ -517,7 +517,7 @@ struct MachineScreenContent<Management: View>: View {
                         L10n.settingsAttachmentStorage(),
                         value: s.summaryText.rendered().or("—"),
                         chevron: true,
-                        valueColor: (s.loaded && s.summaryWarn) ? DS.orangeInk : DS.ink2,
+                        valueColor: (s.loaded && s.summaryWarn) ? DS.waitInk : DS.ink2,
                         valueLines: 1
                     ) {
                         onOpenStorage()
@@ -679,7 +679,7 @@ private struct CliSettingsSheet: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .sheetSurface()
-        .tint(DS.blue)
+        .tint(DS.link)
         .adaptiveModalPresentation(sizeClass: sizeClass)
         .onAppear { onSelectAgent(agent) }
     }
@@ -739,7 +739,7 @@ private struct CliSettingsSheet: View {
                     if !verified {
                         Text(L10n.settingsCliUnverifiedBadge())
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(DS.orangeInk)
+                            .foregroundStyle(DS.waitInk)
                             .padding(.trailing, 2)
                     }
                 }
@@ -1019,7 +1019,7 @@ private struct DirectSettingsSheet: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .sheetSurface()
-        .tint(DS.blue)
+        .tint(DS.link)
         .adaptiveModalPresentation(sizeClass: sizeClass)
         .task(id: machineID) {
             onOpenDiag()

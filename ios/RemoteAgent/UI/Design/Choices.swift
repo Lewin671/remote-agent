@@ -44,14 +44,19 @@ struct SegPick: View {
                         Text(items[i]).lineLimit(1)
                     }
                 }
-                .font(on ? .subheadline.weight(.semibold) : .subheadline).ink(DS.ink)
-                    .padding(.horizontal, 10)
-                    .frame(minWidth: 56, maxWidth: stacked ? .infinity : nil, minHeight: 32, alignment: stacked ? .leading : .center)
+                .font(.subheadline.weight(.semibold)).ink(on ? DS.ink : DS.ink2)
+                    .padding(.horizontal, 12)
+                    .frame(minWidth: 52, maxWidth: stacked ? .infinity : nil, minHeight: 30, alignment: stacked ? .leading : .center)
                     .background {
                         if on {
                             Capsule()
-                                .fill(scheme == .dark ? Color(white: 0.39) : DS.paper)
-                                .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.08), radius: 1.5, y: 1)
+                                .fill(DS.segOn)
+                                .overlay {
+                                    if scheme == .dark {
+                                        Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 0.5)
+                                    }
+                                }
+                                .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.14), radius: 3, y: 1.5)
                         }
                     }
                     // The pill is 36 pt tall; each segment is 44 to the finger.
@@ -66,13 +71,13 @@ struct SegPick: View {
     @ViewBuilder private func pill(stacked: Bool) -> some View {
         if stacked {
             VStack(spacing: 2) { segments(stacked: true) }
-                .padding(.horizontal, 2)
-                .background { RoundedRectangle(cornerRadius: 22, style: .continuous).fill(DS.fill2).padding(.vertical, 4) }
+                .padding(.horizontal, 3)
+                .background { RoundedRectangle(cornerRadius: 22, style: .continuous).fill(DS.soft).padding(.vertical, 4) }
         } else {
             // As wide as its words: beside a label it is never squeezed into dots.
             HStack(spacing: 2) { segments(stacked: false) }
-                .padding(.horizontal, 2)
-                .background { Capsule().fill(DS.fill2).padding(.vertical, 4) }
+                .padding(.horizontal, 3)
+                .background { Capsule().fill(DS.soft).padding(.vertical, 4) }
                 .fixedSize()
         }
     }
@@ -109,9 +114,8 @@ struct ChoiceGrid: View {
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 6)
                         .frame(maxWidth: .infinity, minHeight: DS.minHit)
-                        .background(on ? (scheme == .dark ? Color(white: 0.39) : DS.paper) : DS.fill, in: shape)
-                        // The chosen one is the light slider of a segmented control, no coloured outline (design-system §4).
-                        .shadow(color: .black.opacity(on && scheme != .dark ? 0.08 : 0), radius: 1.5, y: 1)
+                        .background(on ? DS.segOn : DS.soft, in: shape)
+                        .shadow(color: .black.opacity(on && scheme != .dark ? 0.12 : 0), radius: 2, y: 1)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressStyle())
@@ -144,13 +148,13 @@ struct ContextBox: View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
                 // Nearly full is the one case a count turns orange (design-system §1).
-                Text("\(percent)%").font(.title2.bold()).ink(warn ? DS.orangeInk : DS.ink)
+                Text("\(percent)%").font(.title2.bold()).ink(warn ? DS.waitInk : DS.ink)
                 Text(detail).font(.subheadline).ink(DS.ink2)
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: 0)
             if let action {
-                TextAction(action, color: enabled ? DS.blue : DS.ink2, style: .body.weight(.semibold), enabled: enabled, alignment: .center, action: onAction)
+                TextAction(action, color: enabled ? DS.link : DS.ink2, style: .body.weight(.semibold), enabled: enabled, alignment: .center, action: onAction)
             }
         }
         .padding(12)

@@ -56,7 +56,7 @@ struct GroupNote: View {
     var body: some View {
         Text(text).font(.subheadline).ink(color)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 30).padding(.bottom, 12)
+            .padding(.horizontal, DS.Space.page).padding(.bottom, 12)
     }
 }
 
@@ -101,7 +101,7 @@ extension PBMachineStatusDot {
     var color: Color? {
         switch self {
         case .greenLive: DS.green
-        case .orangeStatic: DS.orange
+        case .orangeStatic: DS.waitB
         case .redStatic: DS.red
         case .grayStatic: DS.ink3
         case .unspecified, .UNRECOGNIZED: nil
@@ -146,7 +146,7 @@ struct ClientRow: View {
             sub: sub.isEmpty ? nil : sub,
             value: trailing.isEmpty ? nil : trailing,
             chevron: true,
-            valueColor: client.trailingWarning ? DS.orangeInk : nil
+            valueColor: client.trailingWarning ? DS.waitInk : nil
         ) { nav.open(.client(id: client.deviceID)) }
         .lead {
             SymbolImage(clientIcon(kind: client.iconKind), size: 20, color: DS.ink2)

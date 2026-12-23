@@ -25,12 +25,11 @@ struct SidebarCreateButton: View {
     var body: some View {
         Button(action: create.action) {
             Label(schedules ? L10n.homeNewSchedule() : L10n.homeNewTask(), systemImage: schedules ? "plus" : "square.and.pencil")
-                .font(.subheadline.weight(.semibold))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(DS.ink)
-                .padding(.horizontal, 14)
-                .frame(minHeight: 36)
-                .background(DS.popover, in: Capsule())
-                .overlay { Capsule().strokeBorder(DS.rim, lineWidth: 0.5) }
+                .padding(.leading, 10).padding(.trailing, 12)
+                .frame(minHeight: 32)
+                .background(DS.soft, in: Capsule())
                 .frame(minHeight: DS.minHit)
                 .contentShape(Rectangle())
         }
@@ -69,7 +68,6 @@ struct WideEmpty: View {
         Text(tab == .schedules ? L10n.homeIosChooseTask() : L10n.homeIosChooseSession())
             .font(.subheadline).foregroundStyle(DS.ink2)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(DS.paper.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
     }
 }

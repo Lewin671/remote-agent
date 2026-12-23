@@ -90,7 +90,7 @@ private struct ChatThumb: View {
             data: image.preview
         )
         Button(action: onOpen) {
-            DS.fill
+            DS.soft
                 .overlay {
                     if let preview {
                         Image(uiImage: preview).resizable().scaledToFill()
@@ -148,7 +148,7 @@ struct GeneratedCard: View {
                 Button {
                     onOpen(i)
                 } label: {
-                    DS.fill
+                    DS.soft
                         .aspectRatio(clampedAspect(image), contentMode: .fit)
                         .overlay {
                             if let preview {

@@ -85,7 +85,7 @@ struct ScheduleResultCard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 6) {
                 if card.unreadOnEntry {
-                    Circle().fill(DS.blue).frame(width: 8, height: 8)
+                    Circle().fill(DS.link).frame(width: 7, height: 7)
                         .accessibilityLabel(L10n.scheduleUnreadOnEntry())
                 }
                 Text(card.timeText.rendered()).font(.footnote).ink(DS.ink2)
@@ -110,7 +110,7 @@ struct ScheduleResultCard: View {
                 }
             }
         }
-        .padding(16).background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.group)) }
+        .padding(16).background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.card)) }
         .padding(.horizontal, 16).padding(.top, 16)
     }
 }
@@ -134,8 +134,8 @@ struct ScheduleResultBody: View {
             if folds && (count < blocks.count || clippedFirst) {
                 Button { expanded = true } label: {
                     HStack(spacing: 4) {
-                        Text(L10n.markdownExpand()).font(.subheadline).ink(DS.blue)
-                        Arrow(DS.blue, direction: .down)
+                        Text(L10n.markdownExpand()).font(.subheadline).ink(DS.link)
+                        Arrow(DS.link, direction: .down)
                     }.frame(minHeight: 44)
                 }.buttonStyle(PressStyle())
             }

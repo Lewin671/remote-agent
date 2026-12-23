@@ -192,7 +192,6 @@ struct SessionScreen: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background((term ? TermColors.bg : DS.paper).ignoresSafeArea())
         .markdownTheme(DS.markdown)
         .floatingBar(.top) {
             VStack(spacing: 8) {
@@ -216,7 +215,14 @@ struct SessionScreen: View {
             .frame(maxWidth: DS.column)
             .environment(\.colorScheme, term ? .dark : colorScheme)
         }
-        .tint(DS.blue)
+        .background {
+            if term {
+                DS.term.ignoresSafeArea()
+            } else {
+                PageWall(kind: .read)
+            }
+        }
+        .tint(DS.link)
         .task(id: header.scheduledTaskID) {
             // Going back leads to the task, or to the list when the run was opened there. A wide window
             // keeps the list beside it, so back always leads to the task.
@@ -297,7 +303,7 @@ struct SessionScreen: View {
                     Image(systemName: "ellipsis")
                         .foregroundStyle(DS.ink)
                         .overlay(alignment: .topTrailing) {
-                            if high { Circle().fill(DS.orange).frame(width: 7, height: 7).offset(x: 5, y: -5) }
+                            if high { Circle().fill(DS.waitB).frame(width: 7, height: 7).offset(x: 5, y: -5) }
                         }
                 }
                 .accessibilityLabel(L10n.commonIosMore())
@@ -569,8 +575,8 @@ private struct SessionDirectPopover: View {
                 .foregroundStyle(DS.ink2)
                 .fixedSize(horizontal: false, vertical: true)
             Rectangle()
-                .fill(DS.sep)
-                .frame(height: 1)
+                .fill(DS.hair)
+                .frame(height: 0.5)
                 .accessibilityHidden(true)
             HStack(spacing: 10) {
                 Text(chip.popoverFoot.rendered())
@@ -586,6 +592,7 @@ private struct SessionDirectPopover: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .frame(width: 300)
-        .background(DS.lift)
+        .background(DS.pop)
+        .presentationBackground(DS.pop)
     }
 }

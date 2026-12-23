@@ -136,7 +136,7 @@ struct MachineStorageContent: View {
                     Spacer(minLength: 8)
                     Text(L10n.settingsStorageLimitHeadline(limit: quotaLabel))
                         .font(.subheadline)
-                        .foregroundStyle(s.summaryWarn ? DS.orangeInk : DS.ink2)
+                        .foregroundStyle(s.summaryWarn ? DS.waitInk : DS.ink2)
                 }
 
                 StorageCompositionBar(
@@ -221,7 +221,7 @@ private struct StorageCompositionBar: View {
         GeometryReader { geo in
             let w = geo.size.width
             ZStack(alignment: .leading) {
-                Capsule().fill(DS.fill)
+                Capsule().fill(DS.soft)
                 HStack(spacing: 1) {
                     if u > 0 {
                         Rectangle()

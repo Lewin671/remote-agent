@@ -207,8 +207,8 @@ struct CoreProjectSettingsSheet: View {
                                             .font(.subheadline)
                                             .padding(.horizontal, 12)
                                             .padding(.vertical, 6)
-                                            .foregroundStyle(effort == panel.selectedEffort ? DS.blue : DS.ink)
-                                            .background(effort == panel.selectedEffort ? DS.fill : DS.gbg, in: Capsule())
+                                            .foregroundStyle(effort == panel.selectedEffort ? DS.ink : DS.ink2)
+                                            .background(effort == panel.selectedEffort ? DS.segOn : DS.soft, in: Capsule())
                                     }
                                     .buttonStyle(.plain)
                                 }
@@ -234,8 +234,8 @@ struct CoreProjectSettingsSheet: View {
                                                 .font(.subheadline)
                                                 .padding(.horizontal, 12)
                                                 .padding(.vertical, 6)
-                                                .foregroundStyle(panel.standardContext == std ? DS.blue : DS.ink)
-                                                .background(panel.standardContext == std ? DS.fill : DS.gbg, in: Capsule())
+                                                .foregroundStyle(panel.standardContext == std ? DS.ink : DS.ink2)
+                                                .background(panel.standardContext == std ? DS.segOn : DS.soft, in: Capsule())
                                         }
                                         .buttonStyle(.plain)
                                     }
@@ -334,7 +334,7 @@ struct CoreProjectSettingsSheet: View {
                 Text(title).lineLimit(1).ink(DS.ink)
                 Spacer(minLength: 8)
                 if checked {
-                    Image(systemName: "checkmark").foregroundStyle(DS.blue)
+                    Image(systemName: "checkmark").foregroundStyle(DS.link)
                 } else if !trailingHint.isEmpty {
                     Text(trailingHint).font(.caption).ink(DS.ink2).lineLimit(1).truncationMode(.tail)
                 }

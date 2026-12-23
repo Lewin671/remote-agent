@@ -94,7 +94,7 @@ private struct ScannerNote: View {
 private struct Finder: View {
     var body: some View {
         VStack(spacing: 20) {
-            RoundedRectangle(cornerRadius: DS.Radius.darkCard, style: .continuous)
+            RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
                 .strokeBorder(.white.opacity(0.9), lineWidth: 3)
                 .frame(width: 240, height: 240)
             Text(L10n.securityIosPlaceTheManagingClientSPairingQrCodeIn())

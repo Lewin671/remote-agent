@@ -9,11 +9,6 @@ import RAProto
 import SwiftUI
 import UIKit
 
-/// What the card's colours are made of; the mockup's `fill2`, `bubble` and `lift` are `DS`'s own where it has them.
-private enum CardInk {
-    static let lift = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0x1C / 255, green: 0x1C / 255, blue: 0x1E / 255, alpha: 1) : .white })
-}
-
 // MARK: The row of the chat
 
 /// The files of one `send_file` call: a card each, 8 apart, at the left with the agent's words.
@@ -196,7 +191,7 @@ struct SharedFileCardBody: View {
         }
         .padding(.leading, 10).padding(.trailing, 12).padding(.vertical, 10)
         .frame(maxWidth: stacked ? .infinity : width, alignment: .leading)
-        .background(lifted ? CardInk.lift : DS.bubble, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(lifted ? DS.pop : DS.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
     private var subtitleInk: Color {
@@ -313,7 +308,7 @@ struct SharedFileControlView: View {
     var body: some View {
         ZStack {
             switch item.status {
-            case .available: ArrowCircle(color: DS.blue)
+            case .available: ArrowCircle(color: DS.link)
             case .offline: ArrowCircle(color: DS.ink3)
             case .downloading: ProgressRing(progress: item.progress, paused: false, enabled: item.primaryEnabled)
             case .paused: ProgressRing(progress: item.progress, paused: true, enabled: item.primaryEnabled)
@@ -347,7 +342,7 @@ private struct ArrowCircle: View {
     let color: Color
     var body: some View {
         ZStack {
-            Circle().fill(DS.fill2)
+            Circle().fill(DS.soft)
             // 15 points, drawn at 24 units: a line 1.5 points wide is 2.4 units.
             ArrowShape().stroke(color, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)).frame(width: 15, height: 15)
         }
@@ -362,9 +357,9 @@ private struct ProgressRing: View {
 
     var body: some View {
         let fraction = min(1, max(0, progress))
-        let ink = enabled ? DS.blue : DS.ink3
+        let ink = enabled ? DS.link : DS.ink3
         ZStack {
-            Circle().stroke(DS.fill2, lineWidth: 2.6)
+            Circle().stroke(DS.soft, lineWidth: 2.6)
             Circle().trim(from: 0, to: fraction)
                 .stroke(ink, style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
                 .rotationEffect(.degrees(-90))
@@ -385,9 +380,9 @@ private struct ProgressRing: View {
 private struct Pill: View {
     let text: String
     var body: some View {
-        Text(verbatim: text).font(.subheadline.weight(.semibold)).foregroundStyle(DS.blue)
+        Text(verbatim: text).font(.subheadline.weight(.semibold)).foregroundStyle(DS.link)
             .lineLimit(1).fixedSize()
             .padding(.horizontal, 14).frame(minHeight: 30)
-            .background(DS.fill2, in: Capsule())
+            .background(DS.soft, in: Capsule())
     }
 }

@@ -17,40 +17,45 @@ struct GlassSegmented: View {
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        GlassGroup {
-            HStack(spacing: 0) {
-                ForEach(items.indices, id: \.self) { i in
-                    let on = i == selected
-                    let can = enabled(i)
-                    Button {
-                        guard can, !on else { return }
-                        withAnimation(still ? nil : Motion.enter()) { selected = i }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text(items[i])
-                            if dot == i && !on { StatusMark(.waiting) }
-                        }
-                        .font(.footnote.weight(on ? .semibold : .regular))
-                        .foregroundStyle(can ? DS.ink : DS.ink3)
-                        .padding(.horizontal, 18)
-                        .frame(minWidth: 64, minHeight: 32)
-                        .background {
-                            if on {
-                                Capsule().fill(scheme == .dark ? Color(white: 0.39) : DS.paper)
-                                    .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
-                                    .matchedGeometryEffect(id: "slider", in: slider)
-                            }
-                        }
-                        .contentShape(Capsule())
+        HStack(spacing: 0) {
+            ForEach(items.indices, id: \.self) { i in
+                let on = i == selected
+                let can = enabled(i)
+                Button {
+                    guard can, !on else { return }
+                    withAnimation(still ? nil : Motion.enter()) { selected = i }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(items[i])
+                        if dot == i && !on { Dot(DS.waitB, size: 7) }
                     }
-                    .buttonStyle(.plain)
-                    .disabled(!can)
-                    .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(!can ? DS.ink3 : (on ? DS.ink : DS.ink2))
+                    .padding(.horizontal, 16)
+                    .frame(minWidth: 64, minHeight: 30)
+                    .background {
+                        if on {
+                            Capsule()
+                                .fill(DS.segOn)
+                                .overlay {
+                                    if scheme == .dark {
+                                        Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 0.5)
+                                    }
+                                }
+                                .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.14), radius: 3, y: 1.5)
+                                .matchedGeometryEffect(id: "slider", in: slider)
+                        }
+                    }
+                    .contentShape(Capsule())
                 }
+                .buttonStyle(.plain)
+                .disabled(!can)
+                .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
             }
-            .padding(4)
-            .glass(Capsule(), interactive: false)
         }
+        .padding(3)
+        .frame(minHeight: 36)
+        .background(DS.soft, in: Capsule())
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 }
@@ -93,8 +98,8 @@ struct MachineSegmented: View {
                             .frame(minWidth: max(0, (width - 8) / CGFloat(max(items.count, 1))), minHeight: 32)
                             .background {
                                 if on {
-                                    Capsule().fill(scheme == .dark ? Color(white: 0.39) : DS.paper)
-                                        .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
+                                    Capsule().fill(DS.segOn)
+                                        .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.14), radius: 2, y: 1)
                                         .matchedGeometryEffect(id: "slider", in: slider)
                                 }
                             }
@@ -110,7 +115,7 @@ struct MachineSegmented: View {
                 .padding(4)
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            .glass(Capsule(), interactive: false)
+            .background(DS.soft, in: Capsule())
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
@@ -129,16 +134,23 @@ struct GlassStrip: View {
     var onAction: (() -> Void)?
 
     var body: some View {
-        let ink: Color = switch tone {
-        case .plain: DS.ink2
-        case .error: DS.red
-        case .attention: DS.orangeInk
-        }
+        let ink: Color = tone == .error ? DS.red : DS.ink
         HStack(spacing: 8) {
             if spinning {
-                ProgressView().controlSize(.mini)
+                ProgressView().controlSize(.mini).tint(DS.ink2)
+            } else if tone == .attention {
+                ZStack {
+                    Circle().fill(DS.waitGradient)
+                    Image(systemName: symbol ?? "exclamationmark")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(.white)
+                }
+                .frame(width: 22, height: 22)
+                .accessibilityHidden(true)
             } else if let symbol {
-                Image(systemName: symbol).foregroundStyle(ink).accessibilityHidden(true)
+                Image(systemName: symbol)
+                    .foregroundStyle(tone == .error ? DS.red : DS.ink2)
+                    .accessibilityHidden(true)
             }
             Text(text).foregroundStyle(ink).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
             if let action, let onAction {
@@ -146,12 +158,9 @@ struct GlassStrip: View {
             }
         }
         .font(.footnote)
-        .padding(.leading, 14).padding(.trailing, action == nil ? 14 : 10)
-        .frame(minHeight: 36)
-        .background {
-            if tone == .attention { Capsule().fill(DS.orangeSoft) }
-        }
-        .glass(Capsule(), interactive: false)
+        .padding(.leading, 12).padding(.trailing, action == nil ? 14 : 10)
+        .frame(minHeight: 38)
+        .background(DS.soft, in: Capsule())
         .accessibilityElement(children: .combine)
     }
 }

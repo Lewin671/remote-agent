@@ -14,7 +14,7 @@ extension PBMachineRingTone {
     /// The colour of a figure at this tone: red, orange (its readable ink as text), or `normal`.
     func ink(_ normal: Color, text: Bool = true) -> Color {
         switch self {
-        case .warn: text ? DS.orangeInk : DS.orange
+        case .warn: text ? DS.waitInk : DS.waitB
         case .critical: DS.red
         default: normal
         }
@@ -24,7 +24,7 @@ extension PBMachineRingTone {
 extension PBMachinePressureTone {
     func ink(_ normal: Color, text: Bool = true) -> Color {
         switch self {
-        case .high: text ? DS.orangeInk : DS.orange
+        case .high: text ? DS.waitInk : DS.waitB
         case .critical: DS.red
         default: normal
         }
@@ -34,7 +34,7 @@ extension PBMachinePressureTone {
 extension PBDiskPressureState {
     func ink(_ normal: Color, text: Bool = true) -> Color {
         switch self {
-        case .low: text ? DS.orangeInk : DS.orange
+        case .low: text ? DS.waitInk : DS.waitB
         case .critical: DS.red
         default: normal
         }
@@ -72,25 +72,18 @@ extension View {
 }
 
 private struct StatusCardSurface: ViewModifier {
-    @Environment(\.colorScheme) private var scheme
-
     func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
         content
-            .background(
-                RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous).fill(DS.lift)
-                    .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.07), radius: 10, y: 6)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous))
+            .background { CardGround(shape: shape) }
+            .clipShape(shape)
     }
 }
 
 /// The surface alone, for a card whose content is laid out apart from it (the swap).
 struct StatusCardBackground: View {
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
-        RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous).fill(DS.lift)
-            .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.07), radius: 10, y: 6)
+        CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
     }
 }
 
@@ -135,7 +128,7 @@ struct StatusRing: View {
 
     var body: some View {
         ZStack {
-            Circle().stroke(DS.fill2, lineWidth: 5.5)
+            Circle().stroke(DS.soft, lineWidth: 5.5)
             if let fraction {
                 Circle().trim(from: 0, to: max(fraction, 0.002))
                     .stroke(tone.ink(DS.data, text: false), style: StrokeStyle(lineWidth: 5.5, lineCap: .round))
@@ -174,7 +167,7 @@ struct MachineRingsCard: View {
                         if !statusBadge.isEmpty {
                             Text(statusBadge)
                                 .font(.subheadline)
-                                .foregroundStyle(statusWarn ? DS.orangeInk : DS.ink2)
+                                .foregroundStyle(statusWarn ? DS.waitInk : DS.ink2)
                                 .fontWeight(statusWarn ? .semibold : .regular)
                         }
                         if online {
@@ -184,7 +177,7 @@ struct MachineRingsCard: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
-                Rectangle().fill(DS.sep).frame(height: 1)
+                Rectangle().fill(DS.hair).frame(height: 0.5)
                     .padding(.horizontal, 14)
                     .accessibilityHidden(true)
             }
@@ -225,7 +218,7 @@ struct MachineRingsCard: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous)) }
+        .background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)) }
         .opacity(online ? 1 : 0.55)
         .ringsCardAction(enabled: online, action: onOpen)
         .padding(.init(top: 0, leading: 16, bottom: 12, trailing: 16))
@@ -237,7 +230,7 @@ private extension View {
     @ViewBuilder func ringsCardAction(enabled: Bool, action: @escaping () -> Void) -> some View {
         if enabled {
             self
-                .contentShape(RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
                 .onTapGesture { action() }
                 .accessibilityAction { action() }
         } else {
@@ -262,7 +255,7 @@ struct PressureScale: View {
                         stops: [
                             .init(color: DS.green, location: 0),
                             .init(color: DS.green, location: 0.45),
-                            .init(color: DS.yellow, location: 0.7),
+                            .init(color: DS.warn, location: 0.7),
                             .init(color: DS.red, location: 1),
                         ],
                         startPoint: .leading,
@@ -271,7 +264,7 @@ struct PressureScale: View {
                 )
                 .frame(height: 6)
                 Circle().fill(DS.ink).frame(width: 12, height: 12)
-                    .background(Circle().fill(DS.lift).frame(width: 18, height: 18))
+                    .background(Circle().fill(DS.base).frame(width: 18, height: 18))
                     .position(x: x, y: 6)
             }
             .frame(height: 12)
@@ -290,12 +283,12 @@ struct DiskBar: View {
         let clamped = min(max(usedFraction, 0), 1)
         let fillColor: Color = switch state {
         case .critical: DS.red
-        case .low: DS.orange
+        case .low: DS.waitB
         default: DS.data
         }
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(DS.fill2)
+                Capsule().fill(DS.soft)
                 if clamped > 0.0005 {
                     Capsule().fill(fillColor).frame(width: max(4, geo.size.width * clamped))
                 }

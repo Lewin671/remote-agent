@@ -39,10 +39,10 @@ struct Btn: View {
     var body: some View {
         let shape: AnyShape = radius.map { AnyShape(RoundedRectangle(cornerRadius: $0, style: .continuous)) } ?? AnyShape(Capsule())
         let (back, fore): (Color, Color) = switch kind {
-        case .primary: (DS.btn, DS.btnFg)
-        case .secondary: (DS.fill2, DS.ink)
-        case .negative: (DS.fill2, DS.red)
-        case .danger: (DS.red, Color.white)
+        case .primary: (DS.pri, DS.priInk)
+        case .secondary: (DS.soft, DS.ink)
+        case .negative: (DS.soft, DS.red)
+        case .danger: (DS.redFill, Color.white)
         }
         Button(action: action) {
             // The words may wrap at large text sizes; the button grows with them (design-system §6).
@@ -54,7 +54,7 @@ struct Btn: View {
                     .multilineTextAlignment(.center)
             }
             .padding(.horizontal, 20).padding(.vertical, 10)
-            .frame(maxWidth: fill ? .infinity : nil, minHeight: 48)
+            .frame(maxWidth: fill ? .infinity : nil, minHeight: 50)
             .background(background ?? back, in: shape)
             .contentShape(shape)
         }
@@ -87,7 +87,7 @@ struct TextAction: View {
     private let arrow: Bool
     private let action: () -> Void
 
-    init(_ text: String, color: Color = DS.blue, style: Font = .subheadline.weight(.semibold), enabled: Bool = true, alignment: Alignment = .leading, arrow: Bool = false, action: @escaping () -> Void) {
+    init(_ text: String, color: Color = DS.link, style: Font = .subheadline.weight(.semibold), enabled: Bool = true, alignment: Alignment = .leading, arrow: Bool = false, action: @escaping () -> Void) {
         self.text = text
         self.color = color
         self.style = style

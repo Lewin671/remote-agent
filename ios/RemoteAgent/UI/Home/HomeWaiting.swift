@@ -327,8 +327,8 @@ struct HomeQuestionCard: View {
                 let dimmed = sending && !isPicked
                 let enabled = question.canAnswer && !sending
                 let shape = Rectangle()
-                let ink: Color = isPicked ? DS.btnFg : DS.ink
-                let subInk: Color = isPicked ? DS.btnFg.opacity(0.65) : DS.ink2
+                let ink: Color = isPicked ? DS.priInk : DS.ink
+                let subInk: Color = isPicked ? DS.priInk.opacity(0.65) : DS.ink2
                 Button {
                     SessionHaptics.tap()
                     let host = context.coreHost
@@ -354,21 +354,21 @@ struct HomeQuestionCard: View {
                         if opt.recommended && !recWord.isEmpty {
                             Text(recWord)
                                 .font(.caption.weight(.semibold))
-                                .foregroundStyle(isPicked ? DS.btnFg.opacity(0.7) : DS.ink2)
+                                .foregroundStyle(isPicked ? DS.priInk.opacity(0.7) : DS.ink2)
                                 .padding(.horizontal, 8).padding(.vertical, 2)
-                                .background(isPicked ? DS.btnFg.opacity(0.14) : DS.fill2, in: Capsule())
+                                .background(isPicked ? DS.priInk.opacity(0.14) : DS.sel, in: Capsule())
                         }
                         if sending && isPicked && showSpinner {
                             ProgressView()
                                 .controlSize(.small)
-                                .tint(DS.btnFg)
+                                .tint(DS.priInk)
                         }
                     }
                     .multilineTextAlignment(.leading)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 11)
                     .frame(maxWidth: .infinity, minHeight: DS.minHit, alignment: .leading)
-                    .background(isPicked ? DS.btn : Color.clear, in: shape)
+                    .background(isPicked ? DS.pri : Color.clear, in: shape)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(PressStyle())

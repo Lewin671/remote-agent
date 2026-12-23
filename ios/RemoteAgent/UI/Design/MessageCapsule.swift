@@ -10,18 +10,18 @@ import SwiftUI
 struct InkCircle: View {
     let symbol: String
     var enabled = true
-    /// Steps back to `fill2` and `ink`, still tappable: ■ is always so (§6 输入框), and ↑ is while a card waiting on the person is open above the box (§1 停靠区主动作避让).
     var yielding = false
-    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 36
+    @Environment(\.horizontalSizeClass) private var width
+    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 40
 
     var body: some View {
+        let diameter: CGFloat = width == .regular ? 36 : min(max(side, 40), 48)
         Image(systemName: symbol)
-            .font(.body.weight(.semibold))
-            .foregroundStyle(!enabled ? DS.ink3 : yielding ? DS.ink : DS.btnFg)
-            // ink and grey, and ↑ and ■, change by cross-fading (§4 动效, 快)
+            .font(.system(size: width == .regular ? 15 : 17, weight: .semibold))
+            .foregroundStyle(!enabled ? DS.ink3 : yielding ? DS.ink : DS.priInk)
             .contentTransition(.opacity)
-            .frame(width: side, height: side)
-            .background(enabled && !yielding ? DS.btn : DS.fill2, in: Circle())
+            .frame(width: diameter, height: diameter)
+            .background(enabled && !yielding ? DS.pri : DS.soft, in: Circle())
             .animation(Motion.enter(Motion.fast), value: enabled)
             .animation(Motion.enter(Motion.fast), value: yielding)
             .animation(Motion.enter(Motion.fast), value: symbol)
@@ -32,36 +32,29 @@ struct InkCircle: View {
 
 private struct ComposerGlass<S: InsettableShape>: ViewModifier {
     let shape: S
-    @Environment(\.horizontalSizeClass) private var width
-    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        if width == .regular {
-            // A wide screen: the box is its level's own surface with a 1 pt line, not glass over the page (design-system §2 「宽屏表面」).
-            content.background { shape.fill(scheme == .dark ? DS.gbg : DS.paper) }
-                .overlay { shape.strokeBorder(scheme == .dark ? Color.white.opacity(0.10) : DS.wideBoxLine, lineWidth: 1) }
-        } else {
-            content.glass(shape, interactive: false)
-        }
+        content.background { shape.fill(DS.soft) }
     }
 }
 
 extension View {
-    /// The ground of a message box: glass, and on a wide screen in the light theme white with a thin line.
+    /// The ground of the session input capsule (`DS.soft`).
     func composerGlass<S: InsettableShape>(_ shape: S) -> some View { modifier(ComposerGlass(shape: shape)) }
 }
 
-/// ＋ at the left of the capsule, on a `fill` circle; dimmed when it can only say why nothing can be added now.
+/// ＋ at the left of the input capsule (`40pt` on phone, `36pt` on wide).
 struct PlusCircle: View {
     var dimmed = false
-    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 36
+    @Environment(\.horizontalSizeClass) private var width
+    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 40
 
     var body: some View {
+        let diameter: CGFloat = width == .regular ? 36 : min(max(side, 40), 48)
         Image(systemName: "plus")
-            .font(.body.weight(.medium))
+            .font(.system(size: width == .regular ? 18 : 20, weight: .medium))
             .foregroundStyle(DS.ink)
-            .frame(width: side, height: side)
-            .background(DS.fill, in: Circle())
+            .frame(width: diameter, height: diameter)
             .opacity(dimmed ? 0.4 : 1)
             .frame(minWidth: DS.minHit, minHeight: DS.minHit)
             .contentShape(Rectangle())
@@ -198,24 +191,25 @@ struct MessageCapsule<Tray: View, Top: View, Plus: View, Trailing: View>: View {
             top
             CapsuleInputLayout(twoRows: twoRows) {
                 plus.dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                WrappingPlaceholder(text: placeholder, empty: text.isEmpty, font: .body, color: DS.ink3) { prompt in
+                WrappingPlaceholder(text: placeholder, empty: text.isEmpty, font: .body, color: DS.ink2) { prompt in
                     TextField("", text: $text, prompt: prompt, axis: .vertical).lineLimit(1...6)
                         .focused(focus)
                         .accessibilityLabel(label).accessibilityIdentifier(identifier)
                 }
                 .font(.body)
                 .foregroundStyle(DS.ink)
-                .tint(DS.blue)
+                .tint(DS.link)
                 .padding(.horizontal, twoRows ? 10 : 4)
-                .padding(.top, twoRows ? 8 : 11)
-                .padding(.bottom, twoRows ? 4 : 11)
-                .frame(maxWidth: .infinity, minHeight: DS.minHit, alignment: .leading)
+                .padding(.top, twoRows ? 8 : 13)
+                .padding(.bottom, twoRows ? 4 : 13)
+                .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture { focus.wrappedValue = true }
                 trailing.dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
-            .padding(4)
+            .padding(.horizontal, 6).padding(.vertical, 4)
         }
+        .frame(minHeight: 54)
         .animation(Motion.enter(), value: heightChanges)
         .composerGlass(shape)
         .padding(.horizontal, DS.Space.m)
@@ -270,11 +264,11 @@ struct MessageCard<Below: View, Accessories: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(DS.ink3), axis: .vertical)
+            TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(DS.ink2), axis: .vertical)
                 .lineLimit(1...8)
                 .font(.body)
                 .foregroundStyle(DS.ink)
-                .tint(DS.blue)
+                .tint(DS.link)
                 .focused(focus)
                 .accessibilityLabel(label)
                 .accessibilityIdentifier(identifier)
@@ -289,8 +283,10 @@ struct MessageCard<Below: View, Accessories: View>: View {
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         }
         .animation(Motion.enter(), value: text.isEmpty)
-        .padding(4)
-        .composerGlass(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .padding(6)
+        .background(DS.dock, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .specularRim(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .floatShadow()
         .padding(.horizontal, DS.Space.m)
         .padding(.top, 4).padding(.bottom, 8)
     }

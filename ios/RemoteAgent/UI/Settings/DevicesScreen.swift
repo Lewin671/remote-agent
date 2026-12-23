@@ -180,7 +180,7 @@ struct DevicesScreen: View {
                         nav.open(.addDevice())
                     }
                     .lead {
-                        SymbolImage("plus", size: 17, color: DS.blue)
+                        SymbolImage("plus", size: 17, color: DS.link)
                             .frame(width: 22, alignment: .center)
                     }
                 }
@@ -191,7 +191,7 @@ struct DevicesScreen: View {
                     nav.open(.addDevice())
                 }
                 .lead {
-                    SymbolImage("plus", size: 17, color: DS.blue)
+                    SymbolImage("plus", size: 17, color: DS.link)
                         .frame(width: 22, alignment: .center)
                 }
             }

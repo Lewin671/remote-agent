@@ -12,7 +12,7 @@ struct MessageMenuPreview: View {
             .lineLimit(4)
             .frame(width: 260, alignment: .leading)
             .padding(16)
-            .background(DS.paper)
+            .background(DS.pop)
             .textSelection(.disabled)
     }
 }
@@ -41,7 +41,7 @@ struct MessageTextSelection: View {
         .presentationDetents([.large])
         .presentationContentInteraction(.scrolls)
         .sheetSurface()
-        .tint(DS.blue)
+        .tint(DS.link)
     }
 }
 
@@ -67,8 +67,9 @@ struct MessageSelectableText: UIViewRepresentable {
         if view.text != text { view.text = text }
         let font = UIFont.preferredFont(forTextStyle: .body, compatibleWith: view.traitCollection)
         if view.font != font { view.font = font }
+        let _ = DS.palette
         view.textColor = UIColor(DS.ink)
-        view.tintColor = UIColor(DS.blue)
+        view.tintColor = UIColor(DS.link)
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {

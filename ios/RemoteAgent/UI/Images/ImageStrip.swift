@@ -35,13 +35,13 @@ struct ImageStrip: View {
             }
             if thumbs.isEmpty {
                 if !bannerCanRetry, !bannerText.isEmpty {
-                    line(bannerText, bannerIsError ? DS.red : DS.orangeInk).padding(.horizontal, 2).padding(.vertical, 2)
+                    line(bannerText, bannerIsError ? DS.red : DS.waitInk).padding(.horizontal, 2).padding(.vertical, 2)
                 }
             } else {
                 tray(thumbs)
                 if !draft.images.isEmpty { meta }
                 if !bannerCanRetry, !bannerText.isEmpty {
-                    line(bannerText, bannerIsError ? DS.red : DS.orangeInk)
+                    line(bannerText, bannerIsError ? DS.red : DS.waitInk)
                 }
                 if draft.original, !draft.images.isEmpty, !originalHint.isEmpty {
                     line(originalHint, DS.ink2)
@@ -136,7 +136,7 @@ struct ImageStrip: View {
         } label: {
             HStack(spacing: 5) {
                 Circle()
-                    .strokeBorder(draft.original ? DS.blue : DS.ink2, lineWidth: draft.original ? 4 : 1.5)
+                    .strokeBorder(draft.original ? DS.link : DS.ink2, lineWidth: draft.original ? 4 : 1.5)
                     .frame(width: 14, height: 14)
                 Text(toggleText).font(.footnote).ink(DS.ink2)
             }
@@ -201,7 +201,7 @@ private struct DraftThumb: View {
         let removeLabel = item.hasRemoveA11Y ? item.removeA11Y.rendered() : ""
         ZStack(alignment: .topLeading) {
             Button(action: onOpen) {
-                DS.fill
+                DS.soft
                     .overlay {
                         if let thumb {
                             Image(uiImage: thumb).resizable().scaledToFill()
@@ -269,7 +269,7 @@ private struct DraftThumb: View {
                     Spacer(minLength: 0)
                     Color.black.opacity(0.35).frame(height: 4)
                         .overlay(alignment: .leading) {
-                            DS.blue.frame(width: side * CGFloat(Swift.min(Swift.max(item.progress, 0), 1)), height: 4)
+                            DS.link.frame(width: side * CGFloat(Swift.min(Swift.max(item.progress, 0), 1)), height: 4)
                         }
                 }
             }
@@ -432,7 +432,7 @@ struct OutboxAttachmentPreviews: View {
                     ForEach(images.prefix(4), id: \.itemID) { img in
                         let thumb = center.localImage(for: img.thumbRef)
                         ZStack {
-                            DS.fill
+                            DS.soft
                             if let thumb {
                                 Image(uiImage: thumb).resizable().scaledToFill()
                             } else {

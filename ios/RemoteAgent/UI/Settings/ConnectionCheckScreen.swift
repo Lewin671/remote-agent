@@ -57,7 +57,7 @@ struct ConnectionCheckScreen: View {
             if !isConnected {
                 Btns {
                     Btn(L10n.connectionReconnectNow(), kind: .primary) { model.reconnectNow() }
-                    Btn(L10n.connectionTestAgain(), enabled: !busy, background: DS.lift) { run += 1 }
+                    Btn(L10n.connectionTestAgain(), enabled: !busy) { run += 1 }
                 }
                 .padding(.horizontal, 16)
             } else {
@@ -75,7 +75,7 @@ struct ConnectionCheckScreen: View {
                     }
                 }
                 Btns {
-                    Btn(qualityCopied ? L10n.commonCopied() : L10n.connectionQualityCopy(), background: DS.lift) {
+                    Btn(qualityCopied ? L10n.commonCopied() : L10n.connectionQualityCopy()) {
                         UIPasteboard.general.string = cc.qualityCopyText.rendered()
                         qualityCopied = true
                         qualityCopyTask?.cancel()
@@ -84,7 +84,7 @@ struct ConnectionCheckScreen: View {
                             if !Task.isCancelled { qualityCopied = false }
                         }
                     }
-                    Btn(L10n.connectionQualityClear(), kind: .negative, background: DS.lift) {
+                    Btn(L10n.connectionQualityClear(), kind: .negative) {
                         confirmingClearQuality = true
                     }
                 }
@@ -168,7 +168,7 @@ struct ConnectionCheckScreen: View {
 private func connDotColor(_ dot: PBMachineStatusDot) -> Color? {
     switch dot {
     case .greenLive: DS.green
-    case .orangeStatic: DS.orange
+    case .orangeStatic: DS.waitB
     case .redStatic: DS.red
     case .grayStatic: DS.faint
     case .unspecified, .UNRECOGNIZED: nil

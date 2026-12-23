@@ -54,7 +54,7 @@ struct PendingTrayView: View {
                         }
                     }
                     Rectangle()
-                        .fill(DS.sep)
+                        .fill(DS.hair)
                         .frame(height: 0.5)
                 }
                 .clipped()
@@ -149,7 +149,7 @@ struct PendingTrayView: View {
                             .font(.caption2.weight(.semibold))
                     }
                     .font(.footnote)
-                    .foregroundStyle(DS.blue)
+                    .foregroundStyle(DS.link)
                     .padding(.leading, 40)
                     .padding(.trailing, 14)
                     .padding(.vertical, 7)
@@ -168,7 +168,7 @@ struct PendingTrayView: View {
                             .font(.caption2.weight(.semibold))
                     }
                     .font(.footnote)
-                    .foregroundStyle(DS.blue)
+                    .foregroundStyle(DS.link)
                     .padding(.leading, 40)
                     .padding(.trailing, 14)
                     .padding(.vertical, 7)
@@ -197,7 +197,7 @@ struct PendingTrayView: View {
                 } label: {
                     Text(L10n.queueCancelAll())
                         .font(.caption)
-                        .foregroundStyle(DS.blue)
+                        .foregroundStyle(DS.link)
                         .padding(.vertical, 4)
                         .padding(.horizontal, 4)
                         .contentShape(Rectangle())
@@ -298,7 +298,7 @@ struct PendingTrayView: View {
         .padding(.trailing, 4)
         .padding(.vertical, expanded || !reasonText.isEmpty ? 6 : 2)
         .frame(minHeight: 38)
-        .background(expanded ? DS.fill : Color.clear)
+        .background(expanded ? DS.sel : Color.clear)
         .accessibilityIdentifier("pending-tray-row-\(item.requestID)")
     }
 
@@ -355,7 +355,7 @@ struct PendingTrayView: View {
         Button(action: action) {
             Text(title)
                 .font(.subheadline)
-                .foregroundStyle(DS.blue)
+                .foregroundStyle(DS.link)
                 .padding(.horizontal, hPad)
                 .padding(.vertical, vPad)
                 .contentShape(Rectangle())
@@ -431,7 +431,7 @@ struct PendingTrayView: View {
             } label: {
                 Text(L10n.queueUndo())
                     .font(.footnote)
-                    .foregroundStyle(DS.blue)
+                    .foregroundStyle(DS.link)
                     .padding(.vertical, 4)
                     .contentShape(Rectangle())
             }
@@ -447,7 +447,7 @@ struct PendingTrayView: View {
     private func toneColor(_ tone: PBSessionTrayTone) -> Color {
         switch tone {
         case .red: return DS.red
-        case .orange: return DS.orangeInk
+        case .orange: return DS.waitInk
         case .neutral, .unspecified, .UNRECOGNIZED: return DS.ink2
         }
     }

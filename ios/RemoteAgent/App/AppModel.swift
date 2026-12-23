@@ -332,6 +332,8 @@ final class AppModel {
             let netAvail = observedPath?.available ?? true
             let netSig = observedPath?.signature ?? ""
             let defServer = lastServer
+            let initTheme = settings.settings.theme
+            let initPalette = settings.settings.palette.pbPreference
             host.enqueueLifecycle { host in
                 await host.clientInit(
                     platform: "ios",
@@ -342,7 +344,9 @@ final class AppModel {
                     networkSignature: netSig,
                     defaultServer: defServer,
                     requestStoragePersist: false,
-                    exitPushUnregisterMode: .localOnly
+                    exitPushUnregisterMode: .localOnly,
+                    theme: initTheme,
+                    palette: initPalette
                 )
             }
         } else if foreground && screens.appRoot.stage == .bootstrapError && !screens.appRoot.bootstrapError.canReset {
@@ -639,11 +643,14 @@ final class AppModel {
         }
         await host.setSessionRemovedHandler(cleanup)
         await host.setPersistClientPrefsHandler { [weak self] eff in
-            if eff.theme != .unspecified {
-                self?.settings.update { $0.theme = eff.theme.normalized }
+            guard eff.theme != .unspecified || eff.palette != .unspecified else { return }
+            self?.settings.update {
+                if eff.theme != .unspecified { $0.theme = eff.theme.normalized }
+                if eff.palette != .unspecified { $0.palette = PaletteId(eff.palette) }
             }
         }
-        await host.reportAppearancePref(settings.settings.theme)
+        await host.reportAppearancePref(settings.settings.theme, hydrate: true)
+        await host.reportPalettePref(settings.settings.palette.pbPreference, hydrate: true)
         await host.reportNotificationPref(supported: false)
         await host.setAttachmentHandlers(imageCenter.handlers())
         await host.configureAttachments(persistDrafts: !isDemo, persistOutbox: !isDemo, scanStorage: !isDemo)
@@ -807,12 +814,15 @@ final class AppModel {
             }
             let host = ctx.coreHost
             let initialTheme = settings.settings.theme
+            let initialPalette = settings.settings.palette.pbPreference
             Task { [weak self] in
                 await host.setAttachmentHandlers(imageCenter.handlers())
                 await host.setSharedFileHandlers(sharedCenter.handlers())
                 await host.setPersistClientPrefsHandler { eff in
-                    if eff.theme != .unspecified {
-                        self?.settings.update { $0.theme = eff.theme.normalized }
+                    guard eff.theme != .unspecified || eff.palette != .unspecified else { return }
+                    self?.settings.update {
+                        if eff.theme != .unspecified { $0.theme = eff.theme.normalized }
+                        if eff.palette != .unspecified { $0.palette = PaletteId(eff.palette) }
                     }
                 }
                 await host.configureAttachments(
@@ -827,7 +837,8 @@ final class AppModel {
                     schedules: schedules,
                     scheduleSeen: scheduleSeen
                 )
-                await host.reportAppearancePref(initialTheme)
+                await host.reportAppearancePref(initialTheme, hydrate: true)
+                await host.reportPalettePref(initialPalette, hydrate: true)
                 await host.reportNotificationPref(supported: false)
             }
         }
