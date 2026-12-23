@@ -130,10 +130,9 @@ internal fun HomeWideLayout(
     val reduce = LocalReduceTransparency.current
     WallBox(
         WallKind.WIDE,
-        Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+        Modifier.fillMaxSize(),
         forceOwnWall = true,
+        contentInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
     ) {
         Row(Modifier.fillMaxSize()) {
             CompositionLocalProvider(

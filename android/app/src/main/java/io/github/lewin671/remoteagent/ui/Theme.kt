@@ -8,6 +8,8 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalRippleConfiguration
@@ -206,12 +208,14 @@ private class WallNode(
 /**
  * Draws the page's [WallKind] once edge-to-edge unless an enclosing [WallBox] (such as a wide
  * window's single `wallWide` backdrop or `NavHost`'s route container) already painted it.
+ * [contentInsets] keep the content, not the wall, clear of the system bars and cutouts.
  */
 @Composable
 fun WallBox(
     kind: WallKind,
     modifier: Modifier = Modifier,
     forceOwnWall: Boolean = false,
+    contentInsets: WindowInsets = WindowInsets(0),
     content: @Composable BoxScope.() -> Unit,
 ) {
     val window = LocalView.current
@@ -219,7 +223,7 @@ fun WallBox(
     val p = pal
     val effectiveMod = if (alreadyDrawn) modifier else modifier.wall(p.wallSpec(kind))
     CompositionLocalProvider(LocalWallWindow provides window) {
-        Box(effectiveMod, content = content)
+        Box(effectiveMod.windowInsetsPadding(contentInsets), content = content)
     }
 }
 

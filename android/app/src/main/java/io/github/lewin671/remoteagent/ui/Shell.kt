@@ -110,7 +110,8 @@ fun ShellPage(
 
     WallBox(
         effectiveWall,
-        modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+        modifier,
+        contentInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
     ) {
         if (docked) {
             val topDp = with(density) { measuredTopPx.toDp() }
