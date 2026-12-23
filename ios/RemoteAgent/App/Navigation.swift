@@ -203,6 +203,25 @@ final class Navigator {
     var path: [Route] = []
     /// The window is wide: the first-level page is a sidebar, and what it opens replaces the main area.
     var wide = false
+    /// Incremented when the user explicitly triggers "新任务" (button or `⌘N`) on a wide window so the right-hand composer focuses,
+    /// without stealing focus on ordinary Home opens or tab switches.
+    var wideNewTaskFocusTrigger = 0
+    private(set) var consumedWideNewTaskFocusTrigger = 0
+
+    var unconsumedWideNewTaskFocusTrigger: Int {
+        wideNewTaskFocusTrigger > consumedWideNewTaskFocusTrigger ? wideNewTaskFocusTrigger : 0
+    }
+
+    func requestWideNewTaskFocus() {
+        open(.home)
+        wideNewTaskFocusTrigger += 1
+    }
+
+    func consumeWideNewTaskFocus(_ token: Int) {
+        if token > consumedWideNewTaskFocusTrigger {
+            consumedWideNewTaskFocusTrigger = token
+        }
+    }
 
     /// Goes to a destination from anywhere: a row, a notification, a link.
     /// The first-level pages replace the stack; a session already on top is
@@ -348,27 +367,29 @@ struct MainView: View {
                 // on the wall with no split-view border or divider chrome.
                 let sideShape = RoundedRectangle(cornerRadius: DS.Radius.wide, style: .continuous)
                 HStack(spacing: 0) {
-                    if !sidebarCollapsed {
-                        FirstLevel(sidebar: true)
-                            .environment(\.horizontalSizeClass, .regular)
-                            .frame(width: 292)
-                            .frame(maxHeight: .infinity)
-                            .background {
-                                if reduceTransparency {
-                                    sideShape.fill(DS.pop)
-                                        .overlay { sideShape.strokeBorder(DS.hair, lineWidth: 0.5) }
-                                } else {
-                                    sideShape.fill(DS.side)
-                                        .specularRim(sideShape)
-                                }
+                    FirstLevel(sidebar: true)
+                        .environment(\.horizontalSizeClass, .regular)
+                        .frame(width: 292)
+                        .frame(maxHeight: .infinity)
+                        .background {
+                            if reduceTransparency {
+                                sideShape.fill(DS.pop)
+                                    .overlay { sideShape.strokeBorder(DS.hair, lineWidth: 0.5) }
+                            } else {
+                                sideShape.fill(DS.side)
+                                    .specularRim(sideShape)
                             }
-                            .clipShape(sideShape)
-                            .floatShadow(in: sideShape, outsideOnly: !reduceTransparency)
-                            .padding(.leading, 8)
-                            .padding(.top, 4)
-                            .padding(.bottom, 8)
-                            .transition(.move(edge: .leading).combined(with: .opacity))
-                    }
+                        }
+                        .clipShape(sideShape)
+                        .floatShadow(in: sideShape, outsideOnly: !reduceTransparency)
+                        .padding(.leading, 8)
+                        .padding(.top, 4)
+                        .padding(.bottom, 8)
+                        .offset(x: sidebarCollapsed ? -304 : 0)
+                        .opacity(sidebarCollapsed ? 0 : 1)
+                        .frame(width: sidebarCollapsed ? 0 : 300, alignment: .leading)
+                        .allowsHitTesting(!sidebarCollapsed)
+                        .accessibilityHidden(sidebarCollapsed)
 
                     NavigationStack(path: $nav.path) {
                         WideEmpty(tab: nav.tab)
@@ -378,6 +399,8 @@ struct MainView: View {
                                     .environment(\.page, route)
                                     .environment(\.isPushedOverDetailRoot, !isRoot)
                                     .navigationBarBackButtonHidden(isRoot)
+                                    .navigationBarTitleDisplayMode(.inline)
+                                    .toolbarBackground(.hidden, for: .navigationBar)
                                     .toolbar {
                                         if sidebarCollapsed {
                                             ToolbarItem(placement: .topBarLeading) {
@@ -515,6 +538,7 @@ private struct FirstLevel: View {
         let waiting = Int(home.waitingTotal)
         let schedules = context.core.schedules
         let canCreate = nav.tab == .home ? home.canStart : schedules.canCreate
+        let primaryCreate = nav.tab == .home ? home.newTaskPrimary : schedules.newSchedulePrimary
         let sessionsDot = home.sessionsTabDot
         let schedulesDot = home.schedulesTabDot
         Group {
@@ -525,7 +549,7 @@ private struct FirstLevel: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Nothing can be started out of reach of the server, nor without a computer to run it.
-        .environment(\.sidebarCreate, sidebar ? SidebarCreate(enabled: canCreate) { create(home) } : nil)
+        .environment(\.sidebarCreate, sidebar ? SidebarCreate(enabled: canCreate, primary: primaryCreate) { create(home) } : nil)
         .floatingBar(.bottom, depth: sidebar ? ScrollEdgeFadeCurve.minDepth : ScrollEdgeFadeCurve.mainListBottomDepth) {
             if sidebar {
                 SidebarFooter(
@@ -536,7 +560,6 @@ private struct FirstLevel: View {
                     connection: context.core.connection
                 )
             } else {
-                let primaryCreate = nav.tab == .home ? home.newTaskPrimary : schedules.newSchedulePrimary
                 BottomBar(
                     tab: $nav.tab,
                     badges: [
@@ -551,6 +574,14 @@ private struct FirstLevel: View {
         .background {
             if !sidebar {
                 PageWall(kind: .home)
+            }
+            if sidebar {
+                Button(action: { create(home) }) { EmptyView() }
+                    .keyboardShortcut("n", modifiers: .command)
+                    .disabled(!canCreate)
+                    .frame(width: 0, height: 0)
+                    .opacity(0)
+                    .accessibilityHidden(true)
             }
         }
         // The bar stays at the bottom when a dialog over the page brings the keyboard up.
@@ -599,7 +630,7 @@ private struct FirstLevel: View {
                 || !home.sidebarProjects.pinned.isEmpty
                 || !home.sidebarProjects.others.isEmpty
             if sidebar && hasAnyProject {
-                nav.open(.home)
+                nav.requestWideNewTaskFocus()
             } else if !home.scopeKey.isEmpty {
                 newTask = NewTaskTarget(key: home.scopeKey)
             } else {

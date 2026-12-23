@@ -219,7 +219,7 @@ struct SchedulesContent<ConnectionView: View>: View {
                                     )
                                 }
                             )
-                            .padding(.bottom, 8)
+                            .padding(.vertical, 4)
                             .listRowInsets(EdgeInsets(top: 0, leading: DS.Space.card, bottom: 0, trailing: DS.Space.card))
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
@@ -252,7 +252,7 @@ struct SchedulesContent<ConnectionView: View>: View {
                                     }
                                 )
                             }
-                            .padding(.bottom, 8)
+                            .padding(.vertical, 4)
                             .listRowInsets(EdgeInsets(top: 0, leading: DS.Space.card, bottom: 0, trailing: DS.Space.card))
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
@@ -279,7 +279,7 @@ struct SchedulesContent<ConnectionView: View>: View {
                                     }
                                 )
                             }
-                            .padding(.bottom, 8)
+                            .padding(.vertical, 4)
                             .listRowInsets(EdgeInsets(top: 0, leading: DS.Space.card, bottom: 0, trailing: DS.Space.card))
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
@@ -458,15 +458,17 @@ struct SchedulesContent<ConnectionView: View>: View {
     private func wideSidebarBody(_ create: SidebarCreate) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 2) {
+                HStack(spacing: 0) {
                     Text(L10n.homeSchedulesTab())
                         .scaledFont(19, weight: .bold, relativeTo: .title3)
                         .foregroundStyle(DS.ink)
+                        .lineLimit(1)
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 4)
                     SidebarCreateButton(create: create, schedules: true)
                     if let ctrl = wideSidebarControl, !ctrl.isCollapsed {
                         SidebarToggleButton(isCollapsed: false, action: ctrl.toggle)
+                            .fixedSize()
                     }
                 }
                 .padding(.leading, 10)
@@ -654,7 +656,7 @@ private extension PBScheduleEndedRowView { var endedRowID: String { "\(machineID
 
 // MARK: - Schedule Tile Views
 
-private struct ScheduleTileButton: View {
+struct ScheduleTileButton: View {
     let tile: PBScheduleTileView
     let onOpen: () -> Void
     let onMenuAction: (PBScheduleMenuItemKind) -> Void
@@ -668,7 +670,11 @@ private struct ScheduleTileButton: View {
     }
 
     var body: some View {
-        let spoken = tile.a11YLabel.rendered().or(tile.title)
+        let baseSpoken = tile.a11YLabel.rendered().or(tile.title)
+        let repeatsWord = L10n.scheduleRepeats()
+        let spoken = (tile.repeats && !baseSpoken.contains(repeatsWord))
+            ? [baseSpoken, repeatsWord].joined(separator: L10n.commonIosSpokenSeparator())
+            : baseSpoken
         let running = tile.kind == .running
 
         Button(action: onOpen) {
@@ -785,7 +791,7 @@ private struct ScheduleFullTileSurface: View {
 
 // MARK: - Wide Sidebar Schedule Rows
 
-private struct SidebarScheduleRow: View {
+struct SidebarScheduleRow: View {
     let item: PBScheduleTaskItemView
     let tone: TileCircleTone
     let onOpen: () -> Void
@@ -799,7 +805,12 @@ private struct SidebarScheduleRow: View {
         let meta = item.metadata.rendered()
         let secondLine = [lead, preview.isEmpty ? meta : preview].filter { !$0.isEmpty }.joined(separator: " · ")
         let time = item.timeText.rendered()
-        let spoken = [item.title, secondLine, time].filter { !$0.isEmpty }.joined(separator: L10n.commonIosSpokenSeparator())
+        let spoken = [
+            item.title,
+            item.repeats ? L10n.scheduleRepeats() : "",
+            secondLine,
+            time,
+        ].filter { !$0.isEmpty }.joined(separator: L10n.commonIosSpokenSeparator())
 
         Button(action: onOpen) {
             HStack(alignment: .center, spacing: 11) {
@@ -873,7 +884,7 @@ private struct SidebarScheduleRow: View {
     }
 }
 
-private struct SidebarScheduleEndedRow: View {
+struct SidebarScheduleEndedRow: View {
     let row: PBScheduleEndedRowView
     let onOpen: () -> Void
     let onMenuAction: (PBScheduleMenuItemKind) -> Void
@@ -882,7 +893,11 @@ private struct SidebarScheduleEndedRow: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
         let time = row.timeText.rendered()
-        let spoken = [row.title, time].filter { !$0.isEmpty }.joined(separator: L10n.commonIosSpokenSeparator())
+        let spoken = [
+            row.title,
+            row.repeats ? L10n.scheduleRepeats() : "",
+            time,
+        ].filter { !$0.isEmpty }.joined(separator: L10n.commonIosSpokenSeparator())
 
         Button(action: onOpen) {
             HStack(spacing: 6) {

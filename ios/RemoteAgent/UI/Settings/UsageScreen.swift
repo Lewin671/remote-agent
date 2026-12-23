@@ -963,7 +963,7 @@ private struct UsageAxisView: View {
 
 // MARK: - 2-Line Sortable Model Table
 
-private struct UsageModelTable: View {
+struct UsageModelTable: View {
     let vm: PBCoreUsageViewModel
     let isWide: Bool
     let onSelectSort: (PBCoreUsageSortColumn) -> Void
@@ -1027,6 +1027,7 @@ private struct UsageModelTable: View {
             .padding(.top, 14)
             .padding(.bottom, 6)
         }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     @ViewBuilder private func sortHeader(

@@ -251,8 +251,8 @@ struct MainTabHeader: View {
 
     var body: some View {
         let hasSubtitleRow = !subline.isEmpty || showDetailsAction || trailingActionTitle != nil
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .center, spacing: 12) {
                 if titleInteractive {
                     Button(action: onTapTitle) {
                         HStack(alignment: .center, spacing: 6) {
@@ -282,56 +282,58 @@ struct MainTabHeader: View {
                         .modifier(OptionalAccessibilityIdentifier(id: titleIdentifier))
                 }
 
-                if hasSubtitleRow {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        if showOfflineIcon {
-                            Image(systemName: "icloud.slash")
-                                .scaledFont(13.5, weight: .medium, relativeTo: .subheadline)
-                                .foregroundStyle(DS.ink2)
-                                .accessibilityHidden(true)
-                        }
-                        if !subline.isEmpty {
-                            Text(subline)
-                                .scaledFont(16, relativeTo: .body)
-                                .foregroundStyle(DS.ink.opacity(0.92))
-                                .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-                                .modifier(OptionalAccessibilityIdentifier(id: subtitleIdentifier))
-                        }
-                        if showDetailsAction {
-                            Button(action: onDetails) {
-                                Text(L10n.commonDetails())
-                                    .scaledFont(16, weight: .semibold, relativeTo: .body)
-                                    .foregroundStyle(DS.link)
-                                    .lineLimit(1)
-                                    .fixedSize()
-                                    .frame(minWidth: DS.minHit, minHeight: DS.minHit, alignment: .leading)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(PressStyle())
-                            .padding(.vertical, -11)
-                        }
-                        if let trailingActionTitle {
-                            Spacer(minLength: 4)
-                            Button(action: onTrailingAction) {
-                                Text(trailingActionTitle)
-                                    .scaledFont(15, weight: .semibold, relativeTo: .subheadline)
-                                    .foregroundStyle(DS.link)
-                                    .lineLimit(1)
-                                    .fixedSize()
-                                    .frame(minWidth: DS.minHit, minHeight: DS.minHit, alignment: .trailing)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(PressStyle())
-                            .padding(.vertical, -11)
-                        }
-                    }
-                    .frame(minHeight: 22, alignment: .leading)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+                Spacer(minLength: 8)
 
-            GlassIconButton(symbol: "gearshape", label: L10n.commonSettings(), action: onSettings)
-                .accessibilityIdentifier(settingsIdentifier)
+                GlassIconButton(symbol: "gearshape", label: L10n.commonSettings(), action: onSettings)
+                    .accessibilityIdentifier(settingsIdentifier)
+            }
+
+            if hasSubtitleRow {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    if showOfflineIcon {
+                        Image(systemName: "icloud.slash")
+                            .scaledFont(13.5, weight: .medium, relativeTo: .subheadline)
+                            .foregroundStyle(DS.ink2)
+                            .accessibilityHidden(true)
+                    }
+                    if !subline.isEmpty {
+                        Text(subline)
+                            .scaledFont(16, relativeTo: .body)
+                            .foregroundStyle(DS.ink.opacity(0.92))
+                            .lineLimit(typeSize.isAccessibilitySize ? 3 : 2)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .modifier(OptionalAccessibilityIdentifier(id: subtitleIdentifier))
+                    }
+                    if showDetailsAction {
+                        Button(action: onDetails) {
+                            Text(L10n.commonDetails())
+                                .scaledFont(16, weight: .semibold, relativeTo: .body)
+                                .foregroundStyle(DS.link)
+                                .lineLimit(1)
+                                .fixedSize()
+                                .frame(minWidth: DS.minHit, minHeight: DS.minHit, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(PressStyle())
+                        .padding(.vertical, -11)
+                    }
+                    if let trailingActionTitle {
+                        Spacer(minLength: 8)
+                        Button(action: onTrailingAction) {
+                            Text(trailingActionTitle)
+                                .scaledFont(15, weight: .semibold, relativeTo: .subheadline)
+                                .foregroundStyle(DS.link)
+                                .lineLimit(1)
+                                .fixedSize()
+                                .frame(minWidth: DS.minHit, minHeight: DS.minHit, alignment: .trailing)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(PressStyle())
+                        .padding(.vertical, -11)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
+            }
         }
         .padding(.leading, DS.Space.page)
         .padding(.trailing, DS.Space.card)

@@ -574,23 +574,27 @@ private struct SidebarHomeHeader: View {
 
             Spacer(minLength: 4)
 
-            if canSearch {
-                Button(action: onToggleSearch) {
-                    Image(systemName: searchOpen ? "xmark" : "magnifyingglass")
-                        .scaledFont(16, weight: .medium, relativeTo: .body)
-                        .foregroundStyle(DS.ink)
-                        .frame(minWidth: 34, minHeight: 34)
-                        .background(searchOpen ? DS.sel : Color.clear, in: Circle())
-                        .frame(minWidth: DS.minHit, minHeight: DS.minHit)
-                        .contentShape(Rectangle())
+            HStack(spacing: 0) {
+                if canSearch {
+                    Button(action: onToggleSearch) {
+                        Image(systemName: searchOpen ? "xmark" : "magnifyingglass")
+                            .scaledFont(16, weight: .medium, relativeTo: .body)
+                            .foregroundStyle(DS.ink)
+                            .frame(width: 34, height: 34)
+                            .background(searchOpen ? DS.sel : Color.clear, in: Circle())
+                            .frame(width: DS.minHit, height: DS.minHit)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressScale())
+                    .fixedSize()
+                    .accessibilityLabel(searchOpen ? L10n.homeClearFilter() : L10n.homeFilterTitle())
                 }
-                .buttonStyle(PressScale())
-                .accessibilityLabel(searchOpen ? L10n.homeClearFilter() : L10n.homeFilterTitle())
-            }
 
-            SidebarCreateButton(create: create, schedules: false)
-            if let ctrl = wideSidebarControl, !ctrl.isCollapsed {
-                SidebarToggleButton(isCollapsed: false, action: ctrl.toggle)
+                SidebarCreateButton(create: create, schedules: false)
+                if let ctrl = wideSidebarControl, !ctrl.isCollapsed {
+                    SidebarToggleButton(isCollapsed: false, action: ctrl.toggle)
+                        .fixedSize()
+                }
             }
         }
         .padding(.leading, 18)

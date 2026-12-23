@@ -327,6 +327,117 @@ import UIKit
         }
         render(SchedulesContent(vm: listVM, connectionBar: { EmptyView() }).environment(Navigator()))
     }
+
+    @Test func scheduleRowsSplitVerticalPaddingEvenlyForCenteredSwipeAndSpeakRepeatsInSidebar() async throws {
+        await WindowTestGate.shared.acquire()
+        defer { WindowTestGate.shared.release() }
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+
+        // #154: Repeating tasks in wide sidebar rows & ended rows include `L10n.scheduleRepeats()` in VoiceOver label.
+        let repeatWord = L10n.scheduleRepeats()
+        let sidebarItem = PBScheduleTaskItemView.with {
+            $0.machineID = "mac"
+            $0.taskID = "ci"
+            $0.title = "每天早上看 CI"
+            $0.repeats = true
+            $0.lead = .with { $0.literal = "有新结果" }
+            $0.timeText = .with { $0.literal = "08:00" }
+        }
+        let endedItem = PBScheduleEndedRowView.with {
+            $0.machineID = "mac"
+            $0.taskID = "rel"
+            $0.title = "发布前检查"
+            $0.repeats = true
+            $0.timeText = .with { $0.literal = "昨天" }
+        }
+        let sidebarRowHost = UIHostingController(
+            rootView: VStack {
+                SidebarScheduleRow(item: sidebarItem, tone: .idle, onOpen: {}, onMenuAction: { _ in })
+                SidebarScheduleEndedRow(row: endedItem, onOpen: {}, onMenuAction: { _ in })
+            }
+        )
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        window.rootViewController = sidebarRowHost
+        window.isHidden = false
+        defer {
+            window.rootViewController = nil
+            window.isHidden = true
+        }
+        sidebarRowHost.view.layoutIfNeeded()
+
+        func collectA11yLabels(_ view: UIView) -> [String] {
+            var out: [String] = []
+            if let label = view.accessibilityLabel, !label.isEmpty { out.append(label) }
+            if let elements = view.accessibilityElements {
+                for case let el as NSObject in elements {
+                    if let label = el.accessibilityLabel, !label.isEmpty { out.append(label) }
+                }
+            }
+            for sub in view.subviews { out += collectA11yLabels(sub) }
+            return out
+        }
+
+        let labels = collectA11yLabels(sidebarRowHost.view)
+        #expect(
+            labels.contains { $0.contains("每天早上看 CI") && $0.contains(repeatWord) },
+            "SidebarScheduleRow spoken label must include '\(repeatWord)', got \(labels)"
+        )
+        #expect(
+            labels.contains { $0.contains("发布前检查") && $0.contains(repeatWord) },
+            "SidebarScheduleEndedRow spoken label must include '\(repeatWord)', got \(labels)"
+        )
+        let listVM = PBSchedulesViewModel.with {
+            $0.tiles = [
+                .with {
+                    $0.machineID = "mac"
+                    $0.taskID = "t-sym"
+                    $0.span = .full
+                    $0.kind = .newResult
+                    $0.repeats = true
+                    $0.title = "每天早上看 CI"
+                    $0.statusText = .with { $0.literal = "有新结果" }
+                    $0.bodyText = .with { $0.literal = "2 个失败" }
+                    $0.actions = .with { $0.canMarkRead = true }
+                },
+            ]
+        }
+        let listHost = UIHostingController(
+            rootView: SchedulesContent(vm: listVM, connectionBar: { EmptyView() })
+                .environment(Navigator())
+        )
+        window.rootViewController = listHost
+        func findFirstListCell(_ view: UIView) -> UICollectionViewCell? {
+            if let cell = view as? UICollectionViewCell { return cell }
+            for sub in view.subviews {
+                if let cell = findFirstListCell(sub) { return cell }
+            }
+            return nil
+        }
+        var foundCell: UICollectionViewCell?
+        try await waitForLayout {
+            listHost.view.layoutIfNeeded()
+            foundCell = findFirstListCell(listHost.view)
+            return (foundCell?.bounds.height ?? 0) > 80
+        }
+        let cell = try #require(foundCell)
+        func findButtonFrameInCell(_ view: UIView, cell: UIView) -> CGRect? {
+            let cls = NSStringFromClass(type(of: view))
+            if (view is UIControl || cls.contains("DrawingView") || cls.contains("PlatformView")),
+               view.bounds.width > 200, view.bounds.height > 70, view.bounds.height < cell.bounds.height {
+                return view.convert(view.bounds, to: cell)
+            }
+            for sub in view.subviews {
+                if let rect = findButtonFrameInCell(sub, cell: cell) { return rect }
+            }
+            return nil
+        }
+        if let tileRect = findButtonFrameInCell(cell.contentView, cell: cell) {
+            let topGap = tileRect.minY
+            let bottomGap = cell.bounds.height - tileRect.maxY
+            #expect(abs(topGap - bottomGap) <= 1.0, "Tile vertical margins in List cell must be symmetric (top=\(topGap), bottom=\(bottomGap)) so swipe actions center vertically")
+        }
+    }
 }
 
 @MainActor @Observable private final class ScheduledJumpProbe {

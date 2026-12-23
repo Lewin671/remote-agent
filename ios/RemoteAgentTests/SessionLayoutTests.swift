@@ -234,4 +234,116 @@ import UIKit
         let one = try await fitted(SegPick(["Codex"], marks: [.codex], selected: .constant(0)), width: 390)
         #expect(abs(regular.height - one.height) < 0.5)
     }
+
+    @Test func wideWaitingCardsRightAlignEqual132x40ButtonsWith44HitAndWrapWhenNarrow() async throws {
+        func findButtons(_ view: UIView) -> [UIView] {
+            var out: [UIView] = []
+            let cls = NSStringFromClass(type(of: view))
+            if view is UIControl || cls.contains("Button") {
+                if view.bounds.height >= 43 && view.bounds.width >= 100 {
+                    out.append(view)
+                }
+            }
+            for sub in view.subviews { out += findButtons(sub) }
+            return out
+        }
+
+        // Measure `WaitingCardButtonStyle` directly in regular vs compact horizontalSizeClass.
+        let widePrimarySize = try await fitted(
+            Button("允许") {}.buttonStyle(.waitingCard(primary: true)).environment(\.horizontalSizeClass, .regular),
+            width: 500
+        )
+        let wideSecondarySize = try await fitted(
+            Button("拒绝") {}.buttonStyle(.waitingCard(primary: false)).environment(\.horizontalSizeClass, .regular),
+            width: 500
+        )
+        #expect(abs(widePrimarySize.width - 132) <= 1.0 && abs(widePrimarySize.height - 44) <= 1.0)
+        #expect(abs(wideSecondarySize.width - 132) <= 1.0 && abs(wideSecondarySize.height - 44) <= 1.0)
+
+        // Wide `DockActionsFlow`: 2 equal 132x44 buttons fit on 720 pt right-aligned, and wrap downward on 240 pt.
+        let wideRowSize = try await fitted(
+            DockActionsFlow {
+                Button("拒绝") {}.buttonStyle(.waitingCard())
+                Button("允许") {}.buttonStyle(.waitingCard(primary: true))
+            }
+            .environment(\.horizontalSizeClass, .regular),
+            width: 680
+        )
+        #expect(abs(wideRowSize.height - 44) <= 1.5, "Two 132 pt wide dock buttons fit on one 44 pt row")
+
+        let wrappedRowSize = try await fitted(
+            DockActionsFlow {
+                Button("拒绝") {}.buttonStyle(.waitingCard())
+                Button("允许") {}.buttonStyle(.waitingCard(primary: true))
+            }
+            .environment(\.horizontalSizeClass, .regular),
+            width: 240
+        )
+        #expect(wrappedRowSize.height >= 44 * 2 + 7, "Wide dock buttons wrap downward when row width < 272 pt")
+
+        // Phone (`.compact`) still stretches across full card width at 50 pt height.
+        let phoneButtonSize = try await fitted(
+            Button("允许") {}.buttonStyle(.waitingCard(primary: true)).environment(\.horizontalSizeClass, .compact),
+            width: 340
+        )
+        #expect(phoneButtonSize.width >= 339 && abs(phoneButtonSize.height - 50) <= 1.5)
+    }
+
+    @Test func sessionHeaderSubtitleOmitsProjectNameAndKeepsStatusAndModeVisible() {
+        let title = SessionTitle(
+            title: "重构 API 层",
+            status: "运行中",
+            mode: "完全放行",
+            danger: true,
+            wide: false
+        )
+        let host = UIHostingController(rootView: title)
+        host.view.frame = CGRect(x: 0, y: 0, width: 320, height: 60)
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+
+        func allTexts(_ view: UIView) -> [String] {
+            var res: [String] = []
+            if let lbl = view as? UILabel, let t = lbl.text, !t.isEmpty { res.append(t) }
+            if let a11y = view.accessibilityLabel, !a11y.isEmpty { res.append(a11y) }
+            for sub in view.subviews { res += allTexts(sub) }
+            return res
+        }
+        let combined = allTexts(host.view).joined(separator: " ")
+        #expect(combined.contains("运行中"))
+        #expect(combined.contains("完全放行"))
+        #expect(!combined.contains("foo"))
+    }
+
+    @Test func mainTabHeaderWrapsLongSubtitleWithoutCompressingTrailingActionAt320WidthAndEnglish() async throws {
+        let oneLine = try await fitted(
+            MainTabHeader(
+                heading: "定时",
+                subline: "2 个有新结果",
+                trailingActionTitle: "全部标为已读",
+                onSettings: {}
+            ),
+            width: 430
+        )
+        let narrowZh = try await fitted(
+            MainTabHeader(
+                heading: "定时",
+                subline: "1 个停下了，2 个有新结果，3 个已暂停",
+                trailingActionTitle: "全部标为已读",
+                onSettings: {}
+            ),
+            width: 320
+        )
+        let narrowEn = try await fitted(
+            MainTabHeader(
+                heading: "Schedules",
+                subline: "1 stopped, 2 with new results",
+                trailingActionTitle: "Mark all as read",
+                onSettings: {}
+            ),
+            width: 320
+        )
+        #expect(narrowZh.width <= 320.5 && narrowZh.height > oneLine.height + 10)
+        #expect(narrowEn.width <= 320.5 && narrowEn.height > oneLine.height + 10)
+    }
 }

@@ -25,6 +25,9 @@ struct NewTaskChrome {
 struct NewSessionBox: View {
     let key: String
     let focus: Bool
+    var focusTrigger = 0
+    var unconsumedFocusTrigger = 0
+    var onConsumeFocusTrigger: (Int) -> Void = { _ in }
     var onMachine: () -> Void = {}
     var onModel: () -> Void = {}
     var onMachineSettings: (String) -> Void = { _ in }
@@ -52,6 +55,9 @@ struct NewSessionBox: View {
             vm: vm,
             text: Binding(get: { textSync.text }, set: { updateText(scope: scope, next: $0) }),
             focus: focus,
+            focusTrigger: focusTrigger,
+            unconsumedFocusTrigger: unconsumedFocusTrigger,
+            onConsumeFocusTrigger: onConsumeFocusTrigger,
             images: images,
             onPromptChanged: { prompt in
                 updateText(scope: scope, next: prompt)
@@ -149,6 +155,9 @@ struct NewSessionContent: View {
     let vm: PBCoreNewSessionViewModel
     @Binding var text: String
     var focus = false
+    var focusTrigger = 0
+    var unconsumedFocusTrigger = 0
+    var onConsumeFocusTrigger: (Int) -> Void = { _ in }
     var images: ComposerAttachments? = nil
     var onPromptChanged: (String) -> Void = { _ in }
     var onSelectAgent: (PBAgent) -> Void = { _ in }
@@ -206,8 +215,20 @@ struct NewSessionContent: View {
                 onPromptChanged(prefill)
             }
             #endif
-            guard focus else { return }
+            guard focus else {
+                if unconsumedFocusTrigger > 0 {
+                    onConsumeFocusTrigger(unconsumedFocusTrigger)
+                    try? await Task.sleep(for: .milliseconds(60))
+                    focused = true
+                }
+                return
+            }
             try? await Task.sleep(for: .milliseconds(450))
+            focused = true
+        }
+        .onChange(of: focusTrigger) { _, next in
+            guard next > 0 else { return }
+            onConsumeFocusTrigger(next)
             focused = true
         }
     }
@@ -286,90 +307,111 @@ struct NewSessionContent: View {
         let agents = vm.availableAgents
         let summary = NewTaskModelSummary(vm: vm)
         let wideInline = sheet.wideInline
+        let hasAttachmentStrip: Bool = {
+            guard let draft = images?.draft else { return false }
+            let banner = draft.hasBannerText ? draft.bannerText.rendered() : ""
+            return !draft.thumbs.isEmpty || !draft.fileChips.isEmpty || draft.fileCount > 0 || !banner.isEmpty
+        }()
         return GeometryReader { viewport in
-            VStack(spacing: 0) {
+            Group {
                 if wideInline {
-                    Spacer(minLength: max(48, viewport.size.height * 0.24))
-                    VStack(alignment: .leading, spacing: 0) {
-                        WideNewTaskSentence(
-                            vm: vm,
-                            onMachine: {
-                                sheet.modelOpen = false
-                                sheet.onMachine()
-                            },
-                            onProject: {
-                                sheet.modelOpen = false
-                                sheet.onProject()
-                            },
-                            onSelectAgent: { agent in
-                                sheet.modelOpen = false
-                                onSelectAgent(agent)
-                            }
-                        )
-                        .padding(.leading, 16)
-                        .padding(.trailing, 12)
-                        .padding(.bottom, 14)
+                ScrollViewReader { scrollProxy in
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            Spacer(minLength: 24)
+                            VStack(alignment: .leading, spacing: 0) {
+                                WideNewTaskSentence(
+                                    vm: vm,
+                                    onMachine: {
+                                        sheet.modelOpen = false
+                                        sheet.onMachine()
+                                    },
+                                    onProject: {
+                                        sheet.modelOpen = false
+                                        sheet.onProject()
+                                    },
+                                    onSelectAgent: { agent in
+                                        sheet.modelOpen = false
+                                        onSelectAgent(agent)
+                                    }
+                                )
+                                .padding(.leading, 16)
+                                .padding(.trailing, 12)
+                                .padding(.bottom, 10)
 
-                        if !vm.notices.isEmpty {
-                            VStack(spacing: 6) {
-                                ForEach(Array(vm.notices.enumerated()), id: \.offset) { _, n in
-                                    noticeView(n, canSend: canSend)
+                                if !vm.notices.isEmpty {
+                                    VStack(spacing: 6) {
+                                        ForEach(Array(vm.notices.enumerated()), id: \.offset) { _, n in
+                                            noticeView(n, canSend: canSend)
+                                        }
+                                    }
+                                    .padding(.horizontal, DS.Space.m)
+                                    .padding(.bottom, 8)
                                 }
-                            }
-                            .padding(.horizontal, DS.Space.m)
-                            .padding(.bottom, 8)
-                        }
 
-                        let taskPlaceholder = vm.hasPromptPlaceholder ? vm.promptPlaceholder.rendered() : L10n.newSessionPrompt()
-                        MessageCard(
-                            text: $text,
-                            placeholder: taskPlaceholder,
-                            label: L10n.newSessionIosPromptLabel(),
-                            identifier: newSessionFieldID,
-                            minTextHeight: 52,
-                            focus: $focused,
-                            onReturnSubmit: {
-                                if canSend {
-                                    focused = false
-                                    onSubmit()
-                                }
-                            }
-                        ) {
-                            if let images { images.strip(focus: $focused) }
-                        } accessories: {
-                            if let images { AttachMenu(images: images) }
-                            NewTaskModel(summary: summary, active: modelOpen, plain: wideInline) {
-                                sheet.modelOpen.toggle()
-                            }
-                            .anchorPreference(key: NewTaskPanelAnchors.self, value: .bounds) { [modelAnchorName: $0] }
-                            .layoutPriority(1)
-                            if vm.supportsSwarm {
-                                SwarmTogglePill(
-                                    isOn: vm.swarmEnabled,
-                                    label: vm.hasSwarmLabel ? vm.swarmLabel.rendered() : L10n.composerSwarmLabel(),
-                                    a11yLabel: vm.hasSwarmA11YLabel ? vm.swarmA11YLabel.rendered() : L10n.composerSwarmA11Y(),
-                                    enabled: !vm.busy
+                                let taskPlaceholder = vm.hasPromptPlaceholder ? vm.promptPlaceholder.rendered() : L10n.newSessionPrompt()
+                                MessageCard(
+                                    text: $text,
+                                    placeholder: taskPlaceholder,
+                                    label: L10n.newSessionIosPromptLabel(),
+                                    identifier: newSessionFieldID,
+                                    minTextHeight: hasAttachmentStrip ? 0 : 52,
+                                    focus: $focused
                                 ) {
-                                    onSetSwarm(!vm.swarmEnabled)
+                                    if let images { images.strip(focus: $focused) }
+                                } accessories: {
+                                    if let images { AttachMenu(images: images) }
+                                    NewTaskModel(summary: summary, active: modelOpen, plain: wideInline) {
+                                        sheet.modelOpen.toggle()
+                                    }
+                                    .anchorPreference(key: NewTaskPanelAnchors.self, value: .bounds) { [modelAnchorName: $0] }
+                                    .layoutPriority(1)
+                                    if vm.supportsSwarm {
+                                        SwarmTogglePill(
+                                            isOn: vm.swarmEnabled,
+                                            label: vm.hasSwarmLabel ? vm.swarmLabel.rendered() : L10n.composerSwarmLabel(),
+                                            a11yLabel: vm.hasSwarmA11YLabel ? vm.swarmA11YLabel.rendered() : L10n.composerSwarmA11Y(),
+                                            enabled: !vm.busy
+                                        ) {
+                                            onSetSwarm(!vm.swarmEnabled)
+                                        }
+                                        .accessibilityIdentifier(newSessionSwarmID)
+                                    }
+                                    Spacer(minLength: 0)
+                                    Button {
+                                        focused = false
+                                        onSubmit()
+                                    } label: { InkCircle(symbol: "arrow.up", enabled: canSend) }
+                                        .buttonStyle(.plain)
+                                        .disabled(!canSend)
+                                        .accessibilityLabel(L10n.newSessionIosStart())
+                                        .accessibilityIdentifier(newSessionStartID)
                                 }
-                                .accessibilityIdentifier(newSessionSwarmID)
+                                .id("wide-new-task-composer")
+                                .transformAnchorPreference(key: NewTaskPanelAnchors.self, value: .bounds) { $0[composerAnchorName] = $1 }
                             }
-                            Spacer(minLength: 0)
-                            Button {
-                                focused = false
-                                onSubmit()
-                            } label: { InkCircle(symbol: "arrow.up", enabled: canSend) }
-                                .buttonStyle(.plain)
-                                .disabled(!canSend)
-                                .accessibilityLabel(L10n.newSessionIosStart())
-                                .accessibilityIdentifier(newSessionStartID)
+                            .frame(maxWidth: 704)
+                            .padding(.horizontal, 24)
+                            Spacer(minLength: 24)
                         }
-                        .transformAnchorPreference(key: NewTaskPanelAnchors.self, value: .bounds) { $0[composerAnchorName] = $1 }
+                        .frame(maxWidth: .infinity, minHeight: max(1, viewport.size.height))
                     }
-                    .frame(maxWidth: 704)
-                    .padding(.horizontal, 24)
-                    Spacer(minLength: 48)
-                } else {
+                    .scrollBounceBehavior(.basedOnSize)
+                    .scrollDismissesKeyboard(.interactively)
+                    .onChange(of: text) { _, _ in
+                        guard focused else { return }
+                        scrollProxy.scrollTo("wide-new-task-composer", anchor: .bottom)
+                    }
+                    .onChange(of: focused) { _, isFocused in
+                        guard isFocused else { return }
+                        Task { @MainActor in
+                            try? await Task.sleep(for: .milliseconds(80))
+                            scrollProxy.scrollTo("wide-new-task-composer", anchor: .bottom)
+                        }
+                    }
+                }
+            } else {
+                VStack(spacing: 0) {
                     ScrollView {
                         VStack(spacing: 6) {
                             ForEach(Array(vm.notices.enumerated()), id: \.offset) { _, n in
@@ -385,13 +427,7 @@ struct NewSessionContent: View {
                         placeholder: taskPlaceholder,
                         label: L10n.newSessionIosPromptLabel(),
                         identifier: "new-session-text",
-                        focus: $focused,
-                        onReturnSubmit: {
-                            if canSend {
-                                focused = false
-                                onSubmit()
-                            }
-                        }
+                        focus: $focused
                     ) {
                         if let images { images.strip(focus: $focused) }
                     } accessories: {
@@ -433,6 +469,7 @@ struct NewSessionContent: View {
                     .readableColumn()
                     .transformAnchorPreference(key: NewTaskPanelAnchors.self, value: .bounds) { $0["composer"] = $1 }
                 }
+            }
             }
             .frame(maxWidth: .infinity)
             .frame(height: min(cliViewport ?? viewport.size.height, viewport.size.height))
@@ -651,14 +688,40 @@ private struct LaunchFailedCard: View {
     }
 }
 
+/// Measured text baseline coordinate for a token inside `WideNewTaskSentence`, used by layout regression tests.
+struct WideSentenceTokenMetric: Equatable, Sendable {
+    let id: Int
+    let label: String
+    let selectable: Bool
+    let frameInSentence: CGRect
+    let baselineY: CGFloat
+}
+
+private struct WideSentenceTokenMetricsKey: PreferenceKey {
+    static let defaultValue: [WideSentenceTokenMetric] = []
+    static func reduce(value: inout [WideSentenceTokenMetric], nextValue: () -> [WideSentenceTokenMetric]) {
+        value.append(contentsOf: nextValue())
+    }
+}
+
+private let wideSentenceCoordinateSpace = "wide-new-task-sentence"
+
 /// Wide empty-home header sentence:
 /// `在 <MacBook ⌄> 的 <foo ⌄> 用 <Codex ⌄>` (`28 pt semibold`, localized via `L10n.newSessionLocation*`),
-/// wrapping cleanly across lines with baseline alignment on narrow windows, long names, and 200% Dynamic Type.
+/// wrapping cleanly across lines with true `firstTextBaseline` alignment (`<= 0.5 pt`) across selectable
+/// and non-selectable tokens, narrow windows, long names, and 200% Dynamic Type.
 struct WideNewTaskSentence: View {
     let vm: PBCoreNewSessionViewModel
+    var projectSelectable = true
     let onMachine: () -> Void
     let onProject: () -> Void
     let onSelectAgent: (PBAgent) -> Void
+    var onMeasuredTokens: (([WideSentenceTokenMetric]) -> Void)? = nil
+
+    @ScaledMetric(relativeTo: .title) private var fontSize: CGFloat = 28
+    @ScaledMetric(relativeTo: .subheadline) private var chevronSize: CGFloat = 15
+
+    private static let verticalHitPad: CGFloat = 6
 
     private enum Piece: Identifiable {
         case text(Int, String)
@@ -674,8 +737,8 @@ struct WideNewTaskSentence: View {
     }
 
     private var pieces: [Piece] {
-        let hasMachine = vm.machineSelectable && !vm.machineName.isEmpty
-        let hasCLI = vm.availableAgents.count > 1
+        let hasMachine = !vm.machineName.isEmpty
+        let hasCLI = !vm.availableAgents.isEmpty || vm.config.agent != .unspecified
         let mTok: Character = "\u{E000}"
         let pTok: Character = "\u{E001}"
         let cTok: Character = "\u{E002}"
@@ -723,70 +786,136 @@ struct WideNewTaskSentence: View {
         return result
     }
 
+    private var uiFont: UIFont {
+        UIFont.systemFont(ofSize: max(1, fontSize), weight: .semibold)
+    }
+
     var body: some View {
         let projLabel = vm.projectName.rendered().or(projectName(vm.projectKey))
         let agents = vm.availableAgents.map(\.agent)
         let currentAgent = vm.config.agent
+        let cliLabel = vm.agentName.isEmpty ? agentName(currentAgent) : vm.agentName
+        let cliSelectable = agents.count > 1
+        let baselineOffset = Self.verticalHitPad + uiFont.ascender
 
         FlowRowLayout(spacing: 9, lineSpacing: 4, baselineAligned: true) {
             ForEach(pieces) { piece in
                 switch piece {
-                case .text(_, let word):
-                    Text(word)
-                        .scaledFont(28, weight: .semibold, relativeTo: .title)
-                        .foregroundStyle(DS.ink2)
-                case .machine:
-                    Button(action: onMachine) {
-                        pickerToken(vm.machineName)
-                    }
-                    .buttonStyle(PressScale())
-                    .accessibilityLabel(L10n.newSessionIosComputerLabel(name: vm.machineName))
-                    .accessibilityHint(L10n.newSessionIosChangeComputer())
-                    .accessibilityIdentifier(newTaskMachineID)
-                case .project:
-                    Button(action: onProject) {
-                        pickerToken(projLabel)
-                    }
-                    .buttonStyle(PressScale())
-                    .accessibilityLabel(L10n.newSessionProjectLabel(name: projLabel))
-                    .accessibilityHint(L10n.newSessionIosChangeProject())
-                    .accessibilityIdentifier(newTaskProjectID)
-                case .cli:
-                    Menu {
-                        ForEach(agents, id: \.self) { a in
-                            Button {
-                                Haptics.selection()
-                                onSelectAgent(a)
-                            } label: {
-                                if a == currentAgent {
-                                    Label(agentName(a), systemImage: "checkmark")
-                                } else {
-                                    Text(agentName(a))
-                                }
-                            }
+                case .text(let id, let word):
+                    plainWord(id: id, word, color: DS.ink2, selectable: false)
+                        .alignmentGuide(.firstTextBaseline) { _ in baselineOffset }
+                case .machine(let id):
+                    if vm.machineSelectable {
+                        Button(action: onMachine) {
+                            pickerToken(id: id, vm.machineName, selectable: true)
                         }
-                    } label: {
-                        pickerToken(agentName(currentAgent))
+                        .buttonStyle(PressScale())
+                        .alignmentGuide(.firstTextBaseline) { _ in baselineOffset }
+                        .accessibilityLabel(L10n.newSessionIosComputerLabel(name: vm.machineName))
+                        .accessibilityHint(L10n.newSessionIosChangeComputer())
+                        .accessibilityIdentifier(newTaskMachineID)
+                    } else {
+                        plainWord(id: id, vm.machineName, color: DS.ink, selectable: false)
+                            .alignmentGuide(.firstTextBaseline) { _ in baselineOffset }
+                            .accessibilityIdentifier(newTaskMachineID)
                     }
-                    .accessibilityLabel(L10n.newSessionIosCliNamed(name: agentName(currentAgent)))
-                    .accessibilityIdentifier(newTaskCliID)
+                case .project(let id):
+                    if projectSelectable {
+                        Button(action: onProject) {
+                            pickerToken(id: id, projLabel, selectable: true)
+                        }
+                        .buttonStyle(PressScale())
+                        .alignmentGuide(.firstTextBaseline) { _ in baselineOffset }
+                        .accessibilityLabel(L10n.newSessionProjectLabel(name: projLabel))
+                        .accessibilityHint(L10n.newSessionIosChangeProject())
+                        .accessibilityIdentifier(newTaskProjectID)
+                    } else {
+                        plainWord(id: id, projLabel, color: DS.ink, selectable: false)
+                            .alignmentGuide(.firstTextBaseline) { _ in baselineOffset }
+                            .accessibilityIdentifier(newTaskProjectID)
+                    }
+                case .cli(let id):
+                    if cliSelectable {
+                        pickerToken(id: id, cliLabel, selectable: true)
+                            .overlay {
+                                Menu {
+                                    ForEach(agents, id: \.self) { a in
+                                        Button {
+                                            Haptics.selection()
+                                            onSelectAgent(a)
+                                        } label: {
+                                            if a == currentAgent {
+                                                Label(agentName(a), systemImage: "checkmark")
+                                            } else {
+                                                Text(agentName(a))
+                                            }
+                                        }
+                                    }
+                                } label: {
+                                    Color.clear
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .contentShape(Rectangle())
+                                }
+                                .accessibilityLabel(L10n.newSessionIosCliNamed(name: cliLabel))
+                                .accessibilityIdentifier(newTaskCliID)
+                            }
+                            .alignmentGuide(.firstTextBaseline) { _ in baselineOffset }
+                    } else {
+                        plainWord(id: id, cliLabel, color: DS.ink, selectable: false)
+                            .alignmentGuide(.firstTextBaseline) { _ in baselineOffset }
+                            .accessibilityIdentifier(newTaskCliID)
+                    }
                 }
             }
+        }
+        .coordinateSpace(name: wideSentenceCoordinateSpace)
+        .onPreferenceChange(WideSentenceTokenMetricsKey.self) { metrics in
+            onMeasuredTokens?(metrics.sorted { $0.id < $1.id })
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func pickerToken(_ label: String) -> some View {
-        HStack(alignment: .center, spacing: 5) {
-            Text(label)
-                .scaledFont(28, weight: .semibold, relativeTo: .title)
-                .foregroundStyle(DS.ink)
-                .lineLimit(1)
+    private func measuredSentenceText(id: Int, label: String, color: Color, selectable: Bool) -> some View {
+        let ascender = uiFont.ascender
+        return Text(label)
+            .font(.system(size: max(1, fontSize), weight: .semibold))
+            .foregroundStyle(color)
+            .lineLimit(1)
+            .background {
+                GeometryReader { geo in
+                    let frame = geo.frame(in: .named(wideSentenceCoordinateSpace))
+                    Color.clear.preference(
+                        key: WideSentenceTokenMetricsKey.self,
+                        value: [
+                            WideSentenceTokenMetric(
+                                id: id,
+                                label: label,
+                                selectable: selectable,
+                                frameInSentence: frame,
+                                baselineY: frame.minY + ascender
+                            ),
+                        ]
+                    )
+                }
+            }
+    }
+
+    private func plainWord(id: Int, _ label: String, color: Color, selectable: Bool) -> some View {
+        measuredSentenceText(id: id, label: label, color: color, selectable: selectable)
+            .padding(.vertical, Self.verticalHitPad)
+    }
+
+    private func pickerToken(id: Int, _ label: String, selectable: Bool) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            measuredSentenceText(id: id, label: label, color: DS.ink, selectable: selectable)
             Image(systemName: "chevron.down")
-                .scaledFont(15, weight: .bold, relativeTo: .subheadline)
+                .font(.system(size: max(1, chevronSize), weight: .bold))
                 .foregroundStyle(DS.ink.opacity(0.7))
+                .alignmentGuide(.firstTextBaseline) { d in
+                    d[VerticalAlignment.center] + fontSize * 0.22
+                }
         }
-        .frame(minHeight: DS.minHit)
+        .padding(.vertical, Self.verticalHitPad)
         .contentShape(Rectangle())
     }
 }

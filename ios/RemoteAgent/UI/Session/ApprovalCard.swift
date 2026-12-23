@@ -98,15 +98,17 @@ struct ApprovalDecision: View {
     /// The debug signals that press 允许 and 不允许 here.
     var signals = ("session.allow", "session.deny")
     @Environment(AccountContext.self) private var context
+    @Environment(\.horizontalSizeClass) private var width
     @FocusState private var reasonFocus: Bool
 
     var body: some View {
+        let wide = width == .regular
         let actions = target.actions
         let denying = actions.showDenyForm || forceDenying
         let locked = target.locked
         let sendingDeny = denying && target.isRunning
         let failedDeny = denying && target.isFailed
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: wide ? .trailing : .leading, spacing: 0) {
             if denying {
                 TextField(target.denyPlaceholder, text: reason, axis: .vertical)
                     .lineLimit(1...4)
@@ -120,27 +122,25 @@ struct ApprovalDecision: View {
                     .accessibilityLabel(L10n.approvalDenialReason())
                     .onAppear { reasonFocus = true }
             }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { row(actions: actions, denying: denying, locked: locked, sendingDeny: sendingDeny, failedDeny: failedDeny) }
-                VStack(spacing: 8) { row(actions: actions, denying: denying, locked: locked, sendingDeny: sendingDeny, failedDeny: failedDeny) }
+            DockActionsFlow {
+                row(actions: actions, denying: denying, locked: locked, sendingDeny: sendingDeny, failedDeny: failedDeny)
             }
             if failedDeny && !target.resultText.isEmpty {
                 Text(target.resultText)
                     .font(.footnote)
                     .foregroundStyle(DS.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 10)
                     .cardText()
             }
             if actions.showAlwaysAllow && !denying && !target.alwaysLabel.isEmpty {
                 LinkButton(target.alwaysLabel) { decide(true, always: true) }
                     .font(.subheadline)
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, alignment: wide ? .trailing : .center)
                     .padding(.bottom, -8)
             }
         }
-        // On a wide screen the row does not stretch past 480 (design-system §6 「终端卡」).
-        .frame(maxWidth: 480, alignment: .leading)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: wide ? .trailing : .leading)
         .debugSignal(signals.0) { decide(true) }
         .debugSignal(signals.1) { decide(false, message: SessionDebug.text.trimmingCharacters(in: .whitespacesAndNewlines)) }
     }

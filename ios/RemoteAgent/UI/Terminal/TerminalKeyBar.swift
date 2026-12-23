@@ -13,13 +13,22 @@ struct TerminalKeyBar: View {
     /// The terminal takes input; the keyboard key works either way.
     let enabled: Bool
     var keyboardUp = false
+    var bottomPadding: CGFloat = 8
     let onKey: (TerminalKey) -> Void
     let onKeyboard: () -> Void
 
-    /// Two rows of keys, the space between them and around them; the same at any text size.
-    static let height: CGFloat = 2 * DS.minHit + 4 + 2 * 6 + 10
+    /// Visual height of the two-row glass block plus `6 pt` top breathing room (excluding bottom padding).
+    static let blockHeight: CGFloat = 2 * DS.minHit + 4 + 2 * 6 + 6
+
+    /// Total layout height including `bottomPadding`.
+    static func height(bottomPadding: CGFloat = 8) -> CGFloat {
+        blockHeight + max(0, bottomPadding)
+    }
+
+    static let height: CGFloat = height(bottomPadding: 8)
 
     var body: some View {
+        let bp = max(0, bottomPadding)
         let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
         VStack(spacing: 4) {
             HStack(spacing: 4) {
@@ -44,9 +53,11 @@ struct TerminalKeyBar: View {
         .padding(6)
         .glass(shape, interactive: false)
         .environment(\.colorScheme, .dark)
-        .padding(.horizontal, 12).padding(.bottom, 8)
+        .padding(.horizontal, 12)
+        .padding(.top, 6)
+        .padding(.bottom, bp)
         .frame(maxWidth: .infinity)
-        .frame(height: Self.height)
+        .frame(height: Self.height(bottomPadding: bp))
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L10n.terminalIosKeys())

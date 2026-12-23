@@ -680,14 +680,30 @@ struct QuestionBody: View {
     @ViewBuilder private var actions: some View {
         let picked = qDock.draftedOptionNums
         if cur.multiSelect && !(cmd.failed && cmd.frozen) {
-            primaryActionButton(qDock.submitButtonLabel.rendered(), enabled: qDock.canSubmitMulti) { submitMulti(picked) }
+            if full {
+                primaryActionButton(qDock.submitButtonLabel.rendered(), enabled: qDock.canSubmitMulti) { submitMulti(picked) }
+                    .padding(.top, 6)
+            } else {
+                DockActionsFlow {
+                    primaryActionButton(qDock.submitButtonLabel.rendered(), enabled: qDock.canSubmitMulti) { submitMulti(picked) }
+                }
                 .padding(.top, 6)
+            }
         }
         if cmd.failed && cmd.canRetry && !cmd.slotKey.isEmpty {
-            primaryActionButton(L10n.commonRetry()) {
-                Task { await context.coreHost.retrySessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
+            if full {
+                primaryActionButton(L10n.commonRetry()) {
+                    Task { await context.coreHost.retrySessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
+                }
+                .padding(.top, 6)
+            } else {
+                DockActionsFlow {
+                    primaryActionButton(L10n.commonRetry()) {
+                        Task { await context.coreHost.retrySessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
+                    }
+                }
+                .padding(.top, 6)
             }
-            .padding(.top, 6)
         }
         DockFoot(
             cur.multiSelect ? (picked.isEmpty ? "" : L10n.dockSelected(count: picked.count)) : L10n.dockNoneFit(),
@@ -831,7 +847,7 @@ struct PlanButtons: View {
         VStack(alignment: .leading, spacing: 0) {
             choices
         }
-        .frame(maxWidth: actionsWidth, alignment: .leading)
+        .frame(maxWidth: full ? actionsWidth : .infinity, alignment: .leading)
         .frame(maxWidth: .infinity, alignment: .leading)
         .onAppear {
             if initialSucceededSeq == nil { initialSucceededSeq = cmd.succeededSeq }
@@ -855,9 +871,8 @@ struct PlanButtons: View {
                 }
             }
         } else {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { darkChoices(mainChoices, locked: locked) }
-                VStack(spacing: 8) { darkChoices(mainChoices, locked: locked) }
+            DockActionsFlow {
+                darkChoices(mainChoices, locked: locked)
             }
         }
         if plan.hasNote {
@@ -897,26 +912,30 @@ struct PlanButtons: View {
             if !msg.isEmpty {
                 Banner(msg, tone: .error).padding(.top, 8)
             }
-            HStack(spacing: 8) {
-                if plan.showAbandon {
-                    if full {
+            if full {
+                HStack(spacing: 8) {
+                    if plan.showAbandon {
                         Btn(L10n.newSessionIosAbandon(), enabled: plan.abandonEnabled) {
                             Task { await context.coreHost.abandonSessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
                         }
-                    } else {
+                    }
+                    if plan.showRetry {
+                        Btn(L10n.commonRetry(), kind: .primary, enabled: plan.retryEnabled) {
+                            Task { await context.coreHost.retrySessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
+                        }
+                    }
+                }
+                .padding(.top, 8)
+            } else {
+                DockActionsFlow {
+                    if plan.showAbandon {
                         Button(L10n.newSessionIosAbandon()) {
                             Task { await context.coreHost.abandonSessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
                         }
                         .buttonStyle(.waitingCard())
                         .disabled(!plan.abandonEnabled)
                     }
-                }
-                if plan.showRetry {
-                    if full {
-                        Btn(L10n.commonRetry(), kind: .primary, enabled: plan.retryEnabled) {
-                            Task { await context.coreHost.retrySessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
-                        }
-                    } else {
+                    if plan.showRetry {
                         Button(L10n.commonRetry()) {
                             Task { await context.coreHost.retrySessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
                         }
@@ -924,8 +943,8 @@ struct PlanButtons: View {
                         .disabled(!plan.retryEnabled)
                     }
                 }
+                .padding(.top, 8)
             }
-            .padding(.top, 8)
         default:
             EmptyView()
         }
@@ -963,9 +982,11 @@ struct PopupDock: View {
             let ht = popup.hasHint ? popup.hint.rendered() : ""
             if !ht.isEmpty { Text(ht).font(.footnote).foregroundStyle(DS.ink2).cardText() }
         } actions: {
-            Button(L10n.dockHandleTerminal(), action: onTerminal)
-                .buttonStyle(.waitingCard(primary: true))
-                .disabled(!popup.canGoTerminal)
+            DockActionsFlow {
+                Button(L10n.dockHandleTerminal(), action: onTerminal)
+                    .buttonStyle(.waitingCard(primary: true))
+                    .disabled(!popup.canGoTerminal)
+            }
         }
     }
 }

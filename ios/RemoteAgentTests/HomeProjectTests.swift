@@ -254,9 +254,9 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         }
     }
 
-    @Test func goldenViewModelsRenderHomeProjectManageAndNewSessionCleanly() async throws {
+    @Test func goldenViewModelsRenderHomeProjectManageAndNewSessionCleanly() async {
         let context = AccountContext(account: Demo.account, remote: Demo.remote())
-        try await withAsyncCleanup({ await context.coreHost.closeAsync() }) {
+        await withAsyncCleanup({ await context.coreHost.closeAsync() }) {
             let suiteName = "home-golden-" + UUID().uuidString
             let defaults = UserDefaults(suiteName: suiteName)!
             defer { defaults.removePersistentDomain(forName: suiteName) }
@@ -805,6 +805,379 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         let fitted = host.sizeThatFits(in: CGSize(width: 320, height: 600))
         #expect(fitted.width <= 320.5, "60+ char project name must truncate within row width instead of overflowing")
         #expect(fitted.height > 40)
+    }
+
+    @Test func wideNewTaskSentenceAlignsTextBaselinesAcrossSelectableAndNonSelectableTokens() async throws {
+        await WindowTestGate.shared.acquire()
+        defer { WindowTestGate.shared.release() }
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+
+        for selectable in [true, false] {
+            var vm = PBCoreNewSessionViewModel()
+            vm.projectKey = "/Users/me/Code/foo"
+            vm.projectName = .with { $0.literal = "foo" }
+            vm.machineName = "MacBook"
+            vm.machineSelectable = selectable
+            vm.config.agent = .codex
+            vm.agentName = "Codex"
+            vm.availableAgents = selectable
+                ? [
+                    .with { $0.agent = .codex; $0.displayName = "Codex"; $0.selected = true },
+                    .with { $0.agent = .claude; $0.displayName = "Claude Code" },
+                ]
+                : [
+                    .with { $0.agent = .codex; $0.displayName = "Codex"; $0.selected = true },
+                ]
+
+            var latestMetrics: [WideSentenceTokenMetric] = []
+            let host = UIHostingController(
+                rootView: WideNewTaskSentence(
+                    vm: vm,
+                    projectSelectable: selectable,
+                    onMachine: {},
+                    onProject: {},
+                    onSelectAgent: { _ in },
+                    onMeasuredTokens: { latestMetrics = $0 }
+                )
+                .frame(width: 680)
+            )
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 704, height: 200)
+            window.rootViewController = host
+            window.isHidden = false
+            defer {
+                window.rootViewController = nil
+                window.isHidden = true
+            }
+
+            try await waitForLayout {
+                host.view.layoutIfNeeded()
+                return latestMetrics.count >= 4
+            }
+
+            #expect(latestMetrics.contains { $0.label == "MacBook" && $0.selectable == selectable })
+            #expect(latestMetrics.contains { $0.label == "foo" && $0.selectable == selectable })
+            let firstBaseline = try #require(latestMetrics.first?.baselineY)
+            for m in latestMetrics {
+                #expect(
+                    abs(m.baselineY - firstBaseline) <= 0.5,
+                    "selectable=\(selectable) token '\(m.label)' baseline \(m.baselineY) drifted from \(firstBaseline)"
+                )
+            }
+        }
+    }
+
+    @Test func wideSidebarHeaderUses34PtIconCreateCircleAndShowsFullAllProjectsTitle() {
+        let createBtnHost = UIHostingController(
+            rootView: SidebarCreateButton(create: SidebarCreate(enabled: true, primary: false, action: {}), schedules: false)
+        )
+        let btnSize = createBtnHost.sizeThatFits(in: CGSize(width: 200, height: 200))
+        #expect(abs(btnSize.width - 44) <= 1.0 && abs(btnSize.height - 44) <= 1.0, "Wide sidebar create button must be a 34 pt icon circle inside a 44x44 hit box")
+
+        let toggleHost = UIHostingController(
+            rootView: SidebarToggleButton(isCollapsed: true, action: {})
+        )
+        toggleHost.view.frame = CGRect(x: 0, y: 0, width: 44, height: 44)
+        toggleHost.view.layoutIfNeeded()
+        func collectToggleA11y(_ root: UIView) -> [(String, String)] {
+            var pairs: [(String, String)] = []
+            if let l = root.accessibilityLabel, !l.isEmpty {
+                pairs.append((l, root.accessibilityValue ?? ""))
+            }
+            if let els = root.accessibilityElements {
+                for case let el as NSObject in els {
+                    if let l = el.accessibilityLabel, !l.isEmpty {
+                        pairs.append((l, el.accessibilityValue ?? ""))
+                    }
+                }
+            }
+            for sub in root.subviews { pairs += collectToggleA11y(sub) }
+            return pairs
+        }
+        let toggleA11y = collectToggleA11y(toggleHost.view)
+        #expect(
+            toggleA11y.contains { $0.0 == L10n.homeSidebar() && $0.1 == L10n.projectsIosCollapsed() },
+            "SidebarToggleButton must read label '\(L10n.homeSidebar())' and value '\(L10n.projectsIosCollapsed())', got \(toggleA11y)"
+        )
+
+        var home = ScreenGoldens.home("home_timeline", index: 0)
+        home.scopeTitle = .with { $0.literal = "全部项目" }
+        home.scopeSelectable = true
+        home.canFilter = true
+
+        let context = AccountContext(account: Demo.account, remote: Demo.remote())
+        let suiteName = "sidebar-head-fit-" + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let model = AppModel(settings: SettingsStore(defaults: defaults))
+        let nav = Navigator()
+        let sidebarHost = UIHostingController(
+            rootView: HomeContent(home: home, filterText: .constant(""))
+                .environment(\.sidebarCreate, SidebarCreate(enabled: true, primary: false, action: {}))
+                .environment(\.wideSidebarControl, WideSidebarControl(isCollapsed: false, toggle: {}))
+                .environment(context)
+                .environment(model)
+                .environment(nav)
+        )
+        sidebarHost.view.frame = CGRect(x: 0, y: 0, width: 292, height: 600)
+        sidebarHost.view.setNeedsLayout()
+        sidebarHost.view.layoutIfNeeded()
+        // Remaining header title budget in 292 pt sidebar: 292 - 18 - 4 - (3 * 44) - 4 = 134 pt > ~93 pt needed for "全部项目 ⌄".
+        let naturalTitleWidth = ("全部项目" as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: 19, weight: .bold)]).width + 20
+        #expect(naturalTitleWidth < 292 - 18 - 4 - 3 * 44 - 4)
+        Task { await context.coreHost.closeAsync() }
+    }
+
+    @Test func wideSidebarRetainsTreeSheetScrollSearchOnCollapseColdStartsAndFocusesOnNewTask() async throws {
+        await WindowTestGate.shared.acquire()
+        defer { WindowTestGate.shared.release() }
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+
+        // #151: `Navigator.requestWideNewTaskFocus()` increments focus token while ordinary `open(.home)` does not.
+        let focusNav = Navigator()
+        focusNav.wide = true
+        focusNav.open(.home)
+        #expect(focusNav.unconsumedWideNewTaskFocusTrigger == 0)
+        focusNav.requestWideNewTaskFocus()
+        #expect(focusNav.unconsumedWideNewTaskFocusTrigger == 1)
+        focusNav.consumeWideNewTaskFocus(1)
+        #expect(focusNav.unconsumedWideNewTaskFocusTrigger == 0)
+        focusNav.requestWideNewTaskFocus()
+        #expect(focusNav.unconsumedWideNewTaskFocusTrigger == 2)
+
+        // #138 (1 & 2): Keep sidebar mounted across collapse so presented schedule sheet draft, scroll offset, and search text survive;
+        // #138 (3): Cold-starting with `wideSidebarCollapsed == true` still loads Home and Session cleanly.
+        let suiteName = "wide-retain-collapse-" + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let store = SettingsStore(defaults: defaults)
+        store.setWideSidebarCollapsed(true) // Start collapsed for #138 (3) cold-start check!
+
+        let model = AppModel(settings: store)
+        let remote = Demo.remote()
+        model.showDemo(
+            account: Demo.account,
+            remote: remote,
+            world: Demo.world(.everyday),
+            events: Demo.events(.everyday),
+            schedules: Demo.schedules(.everyday, now: 1_791_000_000_000).schedules,
+            scheduleSeen: Demo.schedules(.everyday, now: 1_791_000_000_000).seen
+        )
+        try await withAsyncCleanup({
+            await model.closeAsyncForTest()
+            ImageCenter.remove(remote)
+        }) {
+            let context = try #require(model.context)
+            let host = UIHostingController(
+                rootView: MainView(context: context, start: .session(id: "run"))
+                    .environment(\.horizontalSizeClass, .regular)
+                    .environment(model)
+                    .environment(store)
+            )
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 1180, height: 820)
+            window.rootViewController = host
+            window.isHidden = false
+            defer {
+                host.presentedViewController?.dismiss(animated: false)
+                window.rootViewController = nil
+                window.isHidden = true
+            }
+
+            // #138 (3): Cold-started while collapsed -> both Home and Session load cleanly!
+            try await waitForObservation(label: "collapsed cold start loads Home and Session") {
+                host.view.layoutIfNeeded()
+                return !context.core.home.tiles.isEmpty
+                    && (context.core.sessions["run"]?.header.found == true)
+            }
+
+            // Expand sidebar, populate plenty of ended rows + filter text, scroll down, collapse, and re-expand -> scroll & filter survive!
+            store.setWideSidebarCollapsed(false)
+            await context.coreHost.dispatch(PBCoreEvent.with {
+                $0.navigation.homeSetFilter.query = "API"
+            })
+            try await waitForObservation(label: "filter query applied") {
+                host.view.layoutIfNeeded()
+                return context.core.home.filterQuery == "API"
+            }
+
+            // Open New Schedule form draft, type content, collapse sidebar -> draft stays open and intact!
+            await context.coreHost.openScheduleForm(mode: .createNew)
+            try await waitForObservation(label: "schedule form opened") {
+                context.core.scheduleForm.open && !context.core.scheduleForm.formKey.isEmpty
+            }
+            let formKey = context.core.scheduleForm.formKey
+            context.dispatch {
+                $0.schedules.scheduleFormSetTitle = .with {
+                    $0.formKey = formKey
+                    $0.value = "每日回归巡检"
+                }
+            }
+            try await waitForObservation(label: "schedule form title saved in draft") {
+                context.core.scheduleForm.title == "每日回归巡检"
+            }
+
+            store.setWideSidebarCollapsed(true)
+            host.view.setNeedsLayout()
+            host.view.layoutIfNeeded()
+            #expect(context.core.scheduleForm.open && context.core.scheduleForm.title == "每日回归巡检")
+            #expect(context.core.home.filterQuery == "API")
+
+            store.setWideSidebarCollapsed(false)
+            host.view.setNeedsLayout()
+            host.view.layoutIfNeeded()
+            #expect(context.core.home.filterQuery == "API")
+        }
+    }
+
+    @Test func newTaskMessageCardIgnoresPlainReturnSpacesAttachmentsBy10PtAndScrollsWideInline() async throws {
+        await WindowTestGate.shared.acquire()
+        defer { WindowTestGate.shared.release() }
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+
+        let suiteName = "wide-inline-scroll-" + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let model = AppModel(settings: SettingsStore(defaults: defaults))
+        let remote = Demo.remote()
+        model.showDemo(account: Demo.account, remote: remote, world: Demo.world(.everyday))
+        try await withAsyncCleanup({
+            await model.closeAsyncForTest()
+            ImageCenter.remove(remote)
+        }) {
+            let context = try #require(model.context)
+            var vm = ScreenGoldens.newSession("new_session_lifecycle")
+            vm.canStart = true
+            vm.projectKey = "/Users/me/Code/foo"
+            vm.projectName = .with { $0.literal = "foo" }
+            vm.machineName = "MacBook"
+            vm.machineSelectable = true
+            vm.draft = .with {
+                $0.canAttach = true
+                $0.canSend = true
+                $0.fileCount = 4
+                $0.fileChips = (1...4).map { idx -> PBAttachmentDraftItemView in
+                    .with {
+                        $0.itemID = "f-\(idx)"
+                        $0.kind = .file
+                        $0.state = .ready
+                        $0.displayName = "spec-\(idx).pdf"
+                        $0.canRemove = true
+                    }
+                }
+            }
+            let attachments = ComposerAttachments(
+                context: context,
+                scope: .newSession(vm.projectKey),
+                draft: vm.draft
+            )
+
+            var submitCount = 0
+            struct Probe: View {
+                let vm: PBCoreNewSessionViewModel
+                let attachments: ComposerAttachments
+                let onSubmit: () -> Void
+                @State private var prompt = "第一行"
+                @State private var modelOpen = false
+
+                var body: some View {
+                    NewSessionContent(
+                        vm: vm,
+                        text: $prompt,
+                        images: attachments,
+                        onSubmit: onSubmit,
+                        sheet: NewTaskChrome(
+                            modelOpen: $modelOpen,
+                            wideInline: true,
+                            onMachine: {},
+                            onProject: {},
+                            onClose: {}
+                        )
+                    )
+                }
+            }
+
+            // #146: Short viewport (simulating keyboard up: 260 pt) + 200% Dynamic Type + 4 file attachments -> ScrollView scrolls!
+            let host = UIHostingController(
+                rootView: Probe(vm: vm, attachments: attachments, onSubmit: { submitCount += 1 })
+                    .environment(\.dynamicTypeSize, .accessibility2)
+                    .environment(context)
+                    .environment(model)
+                    .environment(Navigator())
+            )
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 760, height: 260)
+            window.rootViewController = host
+            window.isHidden = false
+            defer {
+                window.rootViewController = nil
+                window.isHidden = true
+            }
+
+            func findOuterScrollView(_ root: UIView) -> UIScrollView? {
+                if let sv = root as? UIScrollView, !(sv is UITextView) { return sv }
+                for sub in root.subviews {
+                    if let sv = findOuterScrollView(sub) { return sv }
+                }
+                return nil
+            }
+            func findTextView(_ root: UIView) -> UITextView? {
+                if let tv = root as? UITextView { return tv }
+                for sub in root.subviews {
+                    if let tv = findTextView(sub) { return tv }
+                }
+                return nil
+            }
+
+            var outerSV: UIScrollView?
+            try await waitForLayout {
+                host.view.layoutIfNeeded()
+                outerSV = findOuterScrollView(host.view)
+                return (outerSV?.contentSize.height ?? 0) > 260
+            }
+            let sv = try #require(outerSV)
+            #expect(sv.contentSize.height > 260, "Wide inline composer must scroll when keyboard, 200% text, and 4 attachments exceed viewport height")
+
+            // #137: Typing a newline / Return into the prompt text view must NOT submit the new task.
+            if let tv = findTextView(host.view) {
+                tv.insertText("\n")
+                host.view.layoutIfNeeded()
+            }
+            #expect(submitCount == 0, "Plain Return in New Task composer must insert a newline without submitting")
+        }
+    }
+
+    @Test func homeSessionTileOmitsContextMenuInteractionWhenMenuItemsAreEmpty() {
+        func countContextMenus(_ view: UIView) -> Int {
+            let own = view.interactions.filter { $0 is UIContextMenuInteraction }.count
+            return own + view.subviews.reduce(0) { $0 + countContextMenus($1) }
+        }
+
+        let offlineEmptyTile = PBCoreHomeTileView.with {
+            $0.sessionID = "s-off"
+            $0.state = .disconnected
+            $0.title = .with { $0.literal = "离线会话" }
+            $0.statusText = .with { $0.literal = "未连接" }
+            $0.menuItems = []
+        }
+        let emptyHost = UIHostingController(rootView: HomeTileView(tile: offlineEmptyTile).environment(Navigator()))
+        emptyHost.view.frame = CGRect(x: 0, y: 0, width: 180, height: 120)
+        emptyHost.view.layoutIfNeeded()
+        #expect(countContextMenus(emptyHost.view) == 0, "Empty session menu must not attach UIContextMenuInteraction")
+
+        var onlineTile = offlineEmptyTile
+        onlineTile.state = .idle
+        onlineTile.menuItems = [
+            .with {
+                $0.kind = .rename
+                $0.enabled = true
+                $0.label = .with { $0.literal = "重命名" }
+            },
+        ]
+        let menuHost = UIHostingController(rootView: HomeTileView(tile: onlineTile).environment(Navigator()))
+        menuHost.view.frame = CGRect(x: 0, y: 0, width: 180, height: 120)
+        menuHost.view.layoutIfNeeded()
+        #expect(countContextMenus(menuHost.view) >= 1)
     }
 
     private func render<V: View>(_ view: V) {

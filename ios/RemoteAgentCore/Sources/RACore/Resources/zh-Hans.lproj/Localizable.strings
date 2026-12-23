@@ -349,6 +349,7 @@
 "home_sessions_or_schedules" = "会话或定时";
 "home_sessions_tab" = "会话";
 "home_sessions_unavailable" = "暂时读不到会话";
+"home_sidebar" = "侧栏";
 "home_start_first" = "开始第一个会话";
 "home_status_no_computers_online" = "电脑都不在线";
 "home_tile_a11y" = "%2$@，%1$@";

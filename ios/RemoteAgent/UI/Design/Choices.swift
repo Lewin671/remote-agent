@@ -209,8 +209,9 @@ struct CheckRow<Content: View>: View {
         }
         .buttonStyle(PressStyle())
         .focusEffectDisabled(false)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityRepresentation {
+            Toggle(isOn: $isOn) { content }
+        }
     }
 }
 

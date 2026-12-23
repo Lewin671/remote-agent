@@ -6,6 +6,7 @@ import SwiftUI
 /// 新任务 or 新定时 at the top of the sidebar, in place of the phone's floating button.
 struct SidebarCreate {
     var enabled: Bool
+    var primary = false
     var action: () -> Void
 }
 
@@ -23,51 +24,78 @@ extension EnvironmentValues {
 }
 
 /// 44 × 44 pt `sidebar.left` button: top-right of the floating sidebar when expanded,
-/// top-left of the detail pane header when collapsed.
+/// top-left of the detail navigation bar (`44 pt` glass circle) when collapsed.
 struct SidebarToggleButton: View {
     let isCollapsed: Bool
     let action: () -> Void
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Button(action: action) {
             Image(systemName: "sidebar.left")
-                .scaledFont(16.5, weight: .medium, relativeTo: .body)
+                .scaledFont(17, weight: .medium, relativeTo: .body)
                 .foregroundStyle(DS.ink)
                 .frame(width: DS.minHit, height: DS.minHit)
+                .modifier(CollapsedToggleFallbackSurface(active: isCollapsed && !Glass.system, opaque: opaque, dark: scheme == .dark))
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressScale())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L10n.homeSidebar())
         .accessibilityValue(isCollapsed ? L10n.projectsIosCollapsed() : L10n.projectsIosExpanded())
+        .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("sidebar-toggle")
     }
 }
 
-/// The 32 pt `DS.soft` capsule button at the top-right of the wide sidebar.
+private struct CollapsedToggleFallbackSurface: ViewModifier {
+    let active: Bool
+    let opaque: Bool
+    let dark: Bool
+
+    func body(content: Content) -> some View {
+        if !active {
+            content
+        } else if opaque {
+            content
+                .background(DS.pop, in: Circle())
+                .overlay { Circle().strokeBorder(DS.hair, lineWidth: 0.5) }
+        } else {
+            content
+                .background(dark ? DS.soft : DS.glass, in: Circle())
+                .specularRim(Circle())
+        }
+    }
+}
+
+/// The 34 pt icon circle button (`44 × 44` hit target) at the top-right of the wide sidebar:
+/// `DS.soft` ground normally, `DS.pri` solid highlight when there are no sessions/tasks yet.
 struct SidebarCreateButton: View {
     let create: SidebarCreate
     let schedules: Bool
 
     var body: some View {
+        let label = schedules ? L10n.homeNewSchedule() : L10n.homeNewTask()
+        let symbol = schedules ? "plus" : "square.and.pencil"
+        let fg = create.primary ? DS.priInk : DS.ink
+        let bg = create.primary ? DS.pri : DS.soft
         Button(action: create.action) {
-            HStack(spacing: 6) {
-                Image(systemName: schedules ? "plus" : "square.and.pencil")
-                    .scaledFont(14, weight: .semibold, relativeTo: .subheadline)
-                Text(schedules ? L10n.homeNewSchedule() : L10n.homeNewTask())
-                    .scaledFont(13, weight: .semibold, relativeTo: .footnote)
-                    .lineLimit(1)
-            }
-            .foregroundStyle(DS.ink)
-            .padding(.leading, 10)
-            .padding(.trailing, 12)
-            .padding(.vertical, 6)
-            .frame(minHeight: 32)
-            .background(DS.soft, in: Capsule())
-            .frame(minHeight: DS.minHit)
-            .contentShape(Rectangle())
+            Image(systemName: symbol)
+                .scaledFont(15.5, weight: .semibold, relativeTo: .subheadline)
+                .foregroundStyle(fg)
+                .frame(width: 34, height: 34)
+                .background(bg, in: Circle())
+                .frame(width: DS.minHit, height: DS.minHit)
+                .contentShape(Rectangle())
         }
         .buttonStyle(PressScale())
+        .fixedSize()
         .disabled(!create.enabled)
         .opacity(create.enabled ? 1 : 0.4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("new-button")
     }
 }
@@ -243,6 +271,9 @@ struct WideEmpty: View {
                 NewSessionBox(
                     key: resolvedKey,
                     focus: false,
+                    focusTrigger: nav.wideNewTaskFocusTrigger,
+                    unconsumedFocusTrigger: nav.unconsumedWideNewTaskFocusTrigger,
+                    onConsumeFocusTrigger: { nav.consumeWideNewTaskFocus($0) },
                     onMachine: { settings = ProjectSettingsRequest(page: .machine) },
                     onMachineSettings: { id in nav.open(.machine(id: id)) },
                     onEnableAgent: { id, agent in
@@ -270,15 +301,17 @@ struct WideEmpty: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(alignment: .topLeading) {
+        .background { ClearNavigationBackground() }
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar {
             if let ctrl = wideSidebarControl, ctrl.isCollapsed {
-                SidebarToggleButton(isCollapsed: true, action: ctrl.toggle)
-                    .padding(.leading, 12)
-                    .padding(.top, 6)
+                ToolbarItem(placement: .topBarLeading) {
+                    SidebarToggleButton(isCollapsed: true, action: ctrl.toggle)
+                }
             }
         }
-        .background { ClearNavigationBackground() }
-        .toolbar(.hidden, for: .navigationBar)
         .onChange(of: home.scopeKey) { _, next in
             if !next.isEmpty {
                 selectedKey = next

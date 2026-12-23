@@ -66,7 +66,9 @@ struct ImageStrip: View {
                         Text(countText).font(.footnote).ink(DS.ink2)
                     }
                 }
-                .padding(.horizontal, 6).padding(.vertical, 6)
+                .padding(.horizontal, 6)
+                .padding(.top, thumbs.isEmpty ? 0 : 4)
+                .padding(.bottom, 6)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

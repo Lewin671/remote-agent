@@ -178,7 +178,9 @@ struct OptionDivider: View {
     var body: some View { Rectangle().fill(DS.hair).frame(height: 0.5).accessibilityHidden(true) }
 }
 
-/// The card's buttons: primary (`pri`/`priInk`) and secondary (`soft`/`ink`), capsules 50 pt tall (36 pt on wide).
+/// The card's buttons: primary (`pri`/`priInk`) and secondary (`soft`/`ink`).
+/// - Phone: full-width equal capsules, 50 pt tall.
+/// - Wide (`horizontalSizeClass == .regular`): fixed 132 × 40 pt equal capsules with 132 × 44 pt hit target, right-aligned.
 struct WaitingCardButtonStyle: ButtonStyle {
     var primary = false
     @Environment(\.isEnabled) private var enabled
@@ -188,18 +190,66 @@ struct WaitingCardButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let wide = width == .regular
         let shape = Capsule()
-        configuration.label
-            .scaledFont(wide ? 14 : 17, weight: .semibold, relativeTo: .body)
-            .multilineTextAlignment(.center)
-            .foregroundStyle(primary ? DS.priInk : DS.ink)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
-            .frame(minWidth: wide ? 112 : nil, maxWidth: .infinity, minHeight: wide ? 36 : 50)
-            .background(primary ? DS.pri : DS.soft, in: shape)
-            .contentShape(shape)
-            .opacity(enabled ? (configuration.isPressed && reduceMotion ? 0.7 : 1) : 0.4)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? Motion.pressScale : 1)
-            .animation(Motion.enter(Motion.fast), value: configuration.isPressed)
+        Group {
+            if wide {
+                configuration.label
+                    .scaledFont(14, weight: .semibold, relativeTo: .body)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(primary ? DS.priInk : DS.ink)
+                    .padding(.horizontal, 12)
+                    .frame(width: 132, height: 40)
+                    .background(primary ? DS.pri : DS.soft, in: shape)
+                    .frame(width: 132, height: DS.minHit)
+                    .contentShape(Rectangle())
+            } else {
+                configuration.label
+                    .scaledFont(17, weight: .semibold, relativeTo: .body)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(primary ? DS.priInk : DS.ink)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 6)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(primary ? DS.pri : DS.soft, in: shape)
+                    .contentShape(shape)
+            }
+        }
+        .opacity(enabled ? (configuration.isPressed && reduceMotion ? 0.7 : 1) : 0.4)
+        .scaleEffect(configuration.isPressed && !reduceMotion ? Motion.pressScale : 1)
+        .animation(Motion.enter(Motion.fast), value: configuration.isPressed)
+    }
+}
+
+/// Lays out docked waiting-card action buttons:
+/// - Phone: stretches across the card width, falling back to a full-width stack when labels exceed one line.
+/// - Wide: right-aligned equal-width buttons (`132 × 40`, `44 pt` hit height) with primary rightmost, wrapping downward when needed.
+struct DockActionsFlow<Content: View>: View {
+    private let content: Content
+    @Environment(\.horizontalSizeClass) private var width
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        if width == .regular {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    Spacer(minLength: 0)
+                    content
+                }
+                VStack(alignment: .trailing, spacing: 8) {
+                    content
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { content }
+                VStack(spacing: 8) { content }
+            }
+        }
     }
 }
 

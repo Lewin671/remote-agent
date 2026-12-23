@@ -4,38 +4,118 @@
 import RACore
 import RAProto
 import SwiftUI
+import UIKit
+
+/// Reads `UIWindow.safeAreaInsets.bottom` (the device's physical container bottom safe area, excluding keyboard)
+/// so the phone terminal key bar rests at `max(16, containerBottom)` when the keyboard is down and `8 pt` above
+/// the software keyboard when the keyboard is up.
+private struct ContainerBottomSafeAreaReader: UIViewRepresentable {
+    @Binding var bottomInset: CGFloat
+
+    func makeUIView(context: Context) -> ProbeView {
+        let view = ProbeView()
+        view.onChange = { next in
+            if abs(bottomInset - next) > 0.5 {
+                bottomInset = next
+            }
+        }
+        return view
+    }
+
+    func updateUIView(_ uiView: ProbeView, context: Context) {
+        uiView.report()
+    }
+
+    final class ProbeView: UIView {
+        var onChange: ((CGFloat) -> Void)?
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isHidden = true
+            isUserInteractionEnabled = false
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) {
+            fatalError()
+        }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            report()
+        }
+
+        override func safeAreaInsetsDidChange() {
+            super.safeAreaInsetsDidChange()
+            report()
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            report()
+        }
+
+        func report() {
+            guard let window else { return }
+            let next = window.safeAreaInsets.bottom
+            DispatchQueue.main.async { [weak self] in
+                self?.onChange?(next)
+            }
+        }
+    }
+}
 
 struct TerminalPane: View {
     let sessionId: String
+    var phoneFlushBottom = false
 
     @Environment(AppModel.self) private var model
     @Environment(AccountContext.self) private var context
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var terminal = RemoteTerminal()
     @State private var coreQueue = SerialMainQueue()
     @State private var font = TerminalFont.preferred
     @State private var draftCopied = false
+    @State private var containerBottomInset: CGFloat = 0
 
     private var ui: TerminalUiState { terminal.ui }
     private static let offlineSymbol = "icloud.slash"
     private static let failedSymbol = "terminal"
 
+    /// Key bar bottom margin:
+    /// - Phone with keyboard down: `max(0, 16 - containerBottomInset)` so total distance to screen bottom is `max(16, containerBottomInset)`.
+    /// - Phone with keyboard up (or wide rounded card): `8 pt`.
+    static func keyBarBottomPadding(phoneFlushBottom: Bool, keyboardUp: Bool, containerBottomInset: CGFloat) -> CGFloat {
+        guard phoneFlushBottom else { return 8 }
+        return keyboardUp ? 8 : max(0, 16 - containerBottomInset)
+    }
+
     var body: some View {
         let ui = terminal.ui
         let history = terminal.history
+        let compactTyping = verticalSizeClass == .compact && terminal.keyboard
+        let keyBottom = Self.keyBarBottomPadding(
+            phoneFlushBottom: phoneFlushBottom,
+            keyboardUp: terminal.keyboard,
+            containerBottomInset: containerBottomInset
+        )
+        let keyBarTotalHeight = TerminalKeyBar.height(bottomPadding: keyBottom)
         VStack(spacing: 0) {
             let barText = renderCoreText(ui.toolbarText)
             let fitLabel = renderCoreText(ui.fitButtonLabel)
-            if !barText.isEmpty || !fitLabel.isEmpty {
-                toolbar(ui, barText: barText, fitLabel: fitLabel)
-                fontRow
-            } else if !history.reading {
-                statusStrip(ui)
+            if !compactTyping {
+                if !barText.isEmpty || !fitLabel.isEmpty {
+                    toolbar(ui, barText: barText, fitLabel: fitLabel)
+                    fontRow
+                } else if !history.reading {
+                    statusStrip(ui)
+                }
             }
             if let notice = ui.unsentDraftNotice, !ui.unsentDraftText.isEmpty {
                 unsentDraftBanner(notice)
             }
             ZStack(alignment: .top) {
-                TerminalScreen(terminal: terminal)
+                TerminalScreen(terminal: terminal, belowHeight: keyBarTotalHeight)
                     .overlay {
                         if ui.phase != .live && ui.phase != .paused && !history.reading {
                             statusOverlay(ui)
@@ -53,21 +133,21 @@ struct TerminalPane: View {
                         leave: { terminal.leaveReading() }
                     )
                     .overlay(alignment: .bottom) {
-                        pill.padding(.bottom, TerminalKeyBar.height + 4)
+                        pill.padding(.bottom, 12)
                     }
                 } else if history.opening {
                     openingLine(statusText: history.statusText, canRetry: history.canRetry)
                 }
             }
-            .overlay(alignment: .bottom) {
-                TerminalKeyBar(
-                    enabled: ui.phase == .live,
-                    keyboardUp: terminal.keyboard,
-                    onKey: { terminal.send($0) },
-                    onKeyboard: keyboard
-                )
-            }
+            TerminalKeyBar(
+                enabled: ui.phase == .live,
+                keyboardUp: terminal.keyboard,
+                bottomPadding: keyBottom,
+                onKey: { terminal.send($0) },
+                onKeyboard: keyboard
+            )
         }
+        .background { ContainerBottomSafeAreaReader(bottomInset: $containerBottomInset) }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(TermColors.bg)
         .environment(\.colorScheme, .dark)

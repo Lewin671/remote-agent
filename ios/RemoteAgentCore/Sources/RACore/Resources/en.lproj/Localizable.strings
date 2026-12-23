@@ -349,6 +349,7 @@
 "home_sessions_or_schedules" = "Sessions or schedules";
 "home_sessions_tab" = "Sessions";
 "home_sessions_unavailable" = "Sessions are unavailable";
+"home_sidebar" = "Sidebar";
 "home_start_first" = "Start your first session";
 "home_status_no_computers_online" = "No computers online";
 "home_tile_a11y" = "%2$@, %1$@";

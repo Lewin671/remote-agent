@@ -1448,6 +1448,20 @@
     }
   },
   {
+    "key": "home.sidebar",
+    "zh-CN": "侧栏",
+    "en": "Sidebar",
+    "notes": "宽屏侧栏展开/收起按钮的无障碍标签。无变量。",
+    "params": {},
+    "platforms": [
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
     "key": "home.status_no_computers_online",
     "zh-CN": "电脑都不在线",
     "en": "No computers online",

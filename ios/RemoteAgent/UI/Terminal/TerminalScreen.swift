@@ -5,13 +5,16 @@ import SwiftUI
 
 struct TerminalScreen: UIViewRepresentable {
     let terminal: RemoteTerminal
+    var belowHeight: CGFloat = TerminalKeyBar.height
 
     func makeUIView(context: Context) -> TerminalHostView {
-        terminal.host.below = TerminalKeyBar.height
+        terminal.host.below = belowHeight
         return terminal.host
     }
 
-    func updateUIView(_ view: TerminalHostView, context: Context) {}
+    func updateUIView(_ view: TerminalHostView, context: Context) {
+        view.below = belowHeight
+    }
 
     static func dismantleUIView(_ view: TerminalHostView, coordinator: ()) {
         view.hideKeyboard()

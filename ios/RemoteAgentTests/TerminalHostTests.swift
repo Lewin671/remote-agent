@@ -1,6 +1,7 @@
 import Foundation
 import RACore
 import SwiftTerm
+import SwiftUI
 import Testing
 import UIKit
 
@@ -412,4 +413,68 @@ import UIKit
             #expect(UIImage(systemName: name) != nil, "\(key.label)")
         }
     }
+
+    #if DEBUG
+    @Test func terminalPanePlacesKeyBarBelowScreenInVStackAndComputesSafeBottomSpacing() async throws {
+        // #144: phone bottom margin is `max(0, 16 - containerBottom)` when keyboard is down, and `8 pt` when keyboard is up.
+        #expect(TerminalPane.keyBarBottomPadding(phoneFlushBottom: true, keyboardUp: false, containerBottomInset: 34) == 0)
+        #expect(TerminalPane.keyBarBottomPadding(phoneFlushBottom: true, keyboardUp: false, containerBottomInset: 21) == 0)
+        #expect(TerminalPane.keyBarBottomPadding(phoneFlushBottom: true, keyboardUp: false, containerBottomInset: 0) == 16)
+        #expect(TerminalPane.keyBarBottomPadding(phoneFlushBottom: true, keyboardUp: true, containerBottomInset: 34) == 8)
+        #expect(TerminalPane.keyBarBottomPadding(phoneFlushBottom: false, keyboardUp: false, containerBottomInset: 34) == 8)
+
+        // #143: `TerminalKeyBar` occupies its own VStack row below `TerminalHostView` rather than overlaying and covering bottom rows.
+        await WindowTestGate.shared.acquire()
+        defer { WindowTestGate.shared.release() }
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+
+        let suiteName = "term-pane-layout-" + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let model = AppModel(settings: SettingsStore(defaults: defaults))
+        let remote = Demo.remote()
+        model.showDemo(account: Demo.account, remote: remote, world: Demo.world(.everyday))
+        try await withAsyncCleanup({
+            await model.closeAsyncForTest()
+            ImageCenter.remove(remote)
+        }) {
+            let context = try #require(model.context)
+            let host = UIHostingController(
+                rootView: TerminalPane(sessionId: "run", phoneFlushBottom: true)
+                    .environment(model)
+                    .environment(context)
+            )
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            window.rootViewController = host
+            window.isHidden = false
+            defer {
+                window.rootViewController = nil
+                window.isHidden = true
+            }
+
+            func findTerminalHost(_ root: UIView) -> TerminalHostView? {
+                if let th = root as? TerminalHostView { return th }
+                for sub in root.subviews {
+                    if let th = findTerminalHost(sub) { return th }
+                }
+                return nil
+            }
+
+            var termView: TerminalHostView?
+            try await waitForLayout {
+                host.view.layoutIfNeeded()
+                termView = findTerminalHost(host.view)
+                return (termView?.bounds.height ?? 0) > 100
+            }
+            let th = try #require(termView)
+            let thFrameInHost = th.convert(th.bounds, to: host.view)
+            let expectedBottomSpace = TerminalKeyBar.blockHeight
+            #expect(
+                thFrameInHost.maxY <= host.view.bounds.height - expectedBottomSpace + 2,
+                "TerminalHostView bottom (\(thFrameInHost.maxY)) must stop above TerminalKeyBar rather than extending behind it to \(host.view.bounds.height)"
+            )
+        }
+    }
+    #endif
 }

@@ -403,5 +403,86 @@ import UIKit
             )
         }
     }
+
+    @Test func checkRowExposesToggleRepresentationAndUsageModelTableCapsAccessibilityScaling() async throws {
+        await WindowTestGate.shared.acquire()
+        defer { WindowTestGate.shared.release() }
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+
+        // #166: Unchecked and checked `CheckRow` expose `Toggle` (`UISwitch` / `0` or `1` accessibilityValue / `.toggleButton`) accessibility representation.
+        let toggleBit = UIAccessibilityTraits(rawValue: 0x0000_0000_0020_0000) // UIAccessibilityTraitToggleButton / switchButton
+        for checked in [false, true] {
+            let expectedVal = checked ? "1" : "0"
+            let host = UIHostingController(rootView: CheckRow("已离线保存恢复码", isOn: .constant(checked)))
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 120)
+            window.rootViewController = host
+            window.isHidden = false
+            defer {
+                window.rootViewController = nil
+                window.isHidden = true
+            }
+            host.view.layoutIfNeeded()
+
+            func hasToggleTraitOrSwitchValue(_ root: UIView) -> Bool {
+                if root is UISwitch { return true }
+                if !root.accessibilityTraits.intersection(toggleBit).isEmpty { return true }
+                if root.accessibilityValue == expectedVal { return true }
+                if let els = root.accessibilityElements {
+                    for case let obj as NSObject in els {
+                        if !obj.accessibilityTraits.intersection(toggleBit).isEmpty || obj.accessibilityValue == expectedVal {
+                            return true
+                        }
+                    }
+                }
+                return root.subviews.contains(where: hasToggleTraitOrSwitchValue)
+            }
+            #expect(hasToggleTraitOrSwitchValue(host.view), "CheckRow(checked: \(checked)) must expose Toggle accessibility semantics")
+        }
+
+        // #167: `UsageModelTable` caps Dynamic Type at `.xxxLarge` so 200% (`.accessibility2`) does not blow up and truncate numeric columns.
+        var usageVM = PBCoreUsageViewModel()
+        usageVM.found = true
+        usageVM.supported = true
+        usageVM.hasAnyUsage_p = true
+        usageVM.sortBy = .tokens
+        usageVM.sortHeaderTexts = [
+            .with { $0.literal = "用量" },
+            .with { $0.literal = "命中" },
+            .with { $0.literal = "速度" },
+            .with { $0.literal = "首字" },
+        ]
+        usageVM.rows = [
+            .with {
+                $0.agent = .codex
+                $0.agentName = "Codex"
+                $0.model = "gpt-6-astra"
+                $0.seriesKey = "1:gpt-6-astra"
+                $0.shareRatio = 1
+                $0.totalTokens = 380_000_000
+                $0.totalTokensText = .with { $0.literal = "3.8亿" }
+                $0.hasCacheHit_p = true
+                $0.cacheHitRate = 0.96
+                $0.cacheHitText = .with { $0.literal = "96%" }
+                $0.hasSpeed_p = true
+                $0.speedP50 = 118
+                $0.speedText = .with { $0.literal = "118" }
+                $0.hasTtft_p = true
+                $0.ttftP50Ms = 400
+                $0.ttftText = .with { $0.literal = "0.4s" }
+            },
+        ]
+        let cappedTable = UIHostingController(
+            rootView: UsageModelTable(vm: usageVM, isWide: false, onSelectSort: { _ in }, onSelectRow: { _ in })
+                .environment(\.dynamicTypeSize, .xxxLarge)
+        )
+        let a11yTable = UIHostingController(
+            rootView: UsageModelTable(vm: usageVM, isWide: false, onSelectSort: { _ in }, onSelectRow: { _ in })
+                .environment(\.dynamicTypeSize, .accessibility2)
+        )
+        let h1 = cappedTable.sizeThatFits(in: CGSize(width: 390, height: 2400)).height
+        let h2 = a11yTable.sizeThatFits(in: CGSize(width: 390, height: 2400)).height
+        #expect(h1 > 40 && abs(h2 - h1) <= 1.0, "UsageModelTable must clamp Dynamic Type at .xxxLarge (h1=\(h1), h2=\(h2))")
+    }
 }
 #endif

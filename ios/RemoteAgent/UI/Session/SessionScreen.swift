@@ -208,13 +208,19 @@ struct SessionScreen: View {
                     .padding(.horizontal, 8)
                     .padding(.bottom, 8)
             } else if term {
-                TerminalPane(sessionId: id)
+                TerminalPane(sessionId: id, phoneFlushBottom: true)
                     .clipShape(phoneTermShape)
-                    .overlay {
-                        phoneTermShape.strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5).allowsHitTesting(false)
+                    .background {
+                        phoneTermShape
+                            .fill(TermColors.bg)
+                            .overlay {
+                                phoneTermShape
+                                    .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5)
+                                    .allowsHitTesting(false)
+                            }
+                            .floatShadow(in: phoneTermShape)
+                            .ignoresSafeArea(.container, edges: .bottom)
                     }
-                    .floatShadow(in: phoneTermShape)
-                    .ignoresSafeArea(edges: .bottom)
             } else {
                 chatPane(vm: vm)
             }
@@ -284,11 +290,9 @@ struct SessionScreen: View {
                 let chip = demoChip ?? (header.hasDirectChip ? header.directChip : nil)
                 let showDirectChip = !term && (chip?.visible == true || directPopoverOpen)
                 let chipLabel = chip?.hasLabelText == true ? chip!.labelText.rendered() : ""
-                let projectText = header.hasProjectName ? header.projectName.rendered() : projectName(header.projectKey)
                 let titleView = SessionTitle(
                     title: titleText,
                     status: statusText,
-                    project: projectText,
                     mode: modeText,
                     danger: modeDanger,
                     wide: wide,
@@ -551,10 +555,9 @@ private struct SessionAbsent: View {
 
 private let directChipSymbol = "bolt.horizontal"
 
-private struct SessionTitle: View {
+struct SessionTitle: View {
     let title: String
     let status: String
-    var project: String = ""
     let mode: String
     let danger: Bool
     var wide: Bool = false
@@ -562,9 +565,8 @@ private struct SessionTitle: View {
     var directLabel: String = ""
 
     var body: some View {
-        let projectSuffix = (!project.isEmpty && !status.isEmpty) ? (" · " + project) : project
-        let modePrefix = (!status.isEmpty || !project.isEmpty) && !mode.isEmpty ? " · " : ""
-        let composedSub = Text(status + projectSuffix).foregroundStyle(DS.ink2)
+        let modePrefix = !status.isEmpty && !mode.isEmpty ? " · " : ""
+        let composedSub = Text(status).foregroundStyle(DS.ink2)
             + Text(modePrefix).foregroundStyle(DS.ink2)
             + Text(mode).foregroundStyle(danger ? DS.red : DS.ink2)
         let subLine = HStack(spacing: 4) {

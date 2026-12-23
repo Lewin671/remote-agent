@@ -115,14 +115,12 @@ struct HomeTileView: View {
             )
         }
         .buttonStyle(PressScale())
-        .contextMenu {
-            sessionContextMenuItems(
-                sessionID: tile.sessionID,
-                title: title,
-                menuItems: tile.menuItems,
-                actions: actions
-            )
-        }
+        .modifier(OptionalSessionContextMenu(
+            sessionID: tile.sessionID,
+            title: title,
+            menuItems: tile.menuItems,
+            actions: actions
+        ))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
         .accessibilityAddTraits(.isButton)
@@ -194,18 +192,40 @@ struct SidebarSessionRow: View {
             .contentShape(shape)
         }
         .buttonStyle(RowPressStyle())
-        .contextMenu {
-            sessionContextMenuItems(
-                sessionID: sessionID,
-                title: title,
-                menuItems: menuItems,
-                actions: actions
-            )
-        }
+        .modifier(OptionalSessionContextMenu(
+            sessionID: sessionID,
+            title: title,
+            menuItems: menuItems,
+            actions: actions
+        ))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier(sidebarSessionIDPrefix + sessionID)
+    }
+}
+
+/// Attaches a native context menu only when Core provides at least one menu item,
+/// preventing offline sessions with zero items from lifting the tile on long-press.
+private struct OptionalSessionContextMenu: ViewModifier {
+    let sessionID: String
+    let title: String
+    let menuItems: [PBCoreSessionMenuItemView]
+    let actions: HomeSessionContextActions
+
+    func body(content: Content) -> some View {
+        if menuItems.isEmpty {
+            content
+        } else {
+            content.contextMenu {
+                sessionContextMenuItems(
+                    sessionID: sessionID,
+                    title: title,
+                    menuItems: menuItems,
+                    actions: actions
+                )
+            }
+        }
     }
 }
 
