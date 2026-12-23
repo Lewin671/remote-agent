@@ -444,6 +444,7 @@ export function SessionScreenView({
               directBtnRef={directBtnRef}
               onToggleDirect={toggleDirect}
               seg={renderSeg()}
+              menuOpen={menu}
               onBack={onBack}
               onOpenMenu={() => setMenu(true)}
             />

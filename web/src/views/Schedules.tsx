@@ -21,7 +21,7 @@ import { renderText as textOf } from "../core/text";
 import { Markdown } from "../markdown";
 import { type Remote } from "../remote";
 import { Alert, Banner, Exp, GlassButton, NavBar, Segmented, Sheet, Switch, useDialogFocus, useEscape, useOverlayExit } from "../ui";
-import { AlertIcon, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Ellipsis, LoaderCircle, Repeat, Settings as SettingsIcon, X } from "../icons";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Ellipsis, ExclamationMark, LoaderCircle, Repeat, Settings as SettingsIcon, X } from "../icons";
 import { ConnCheck } from "./ConnCheck";
 import { OrchestratorControls, OrchestratorRoleEditor, type ModelSelectionPatch, type OrchestratorRole } from "./NewTaskModels";
 import { DirPickerSheet, ProjectItem, ProjectList } from "./Projects";
@@ -386,7 +386,7 @@ function ScheduleTileCard({ tile, selected = false, actions }: {
         ) : (
           <span className="tile-title">
             {tile.title}
-            {tile.repeats && <i className="sched-rep inline" role="img" aria-label={t("schedule.repeats")}> <Repeat /></i>}
+            {tile.repeats && <i className="sched-rep inline" role="img" aria-label={t("schedule.repeats")}><Repeat /></i>}
           </span>
         )}
       </button>
@@ -576,7 +576,7 @@ export function SchedulesListView({ vm, sidebar = false, selected, actions, onOp
   }
 
   const tiles = 0 < vm.tiles.length ? vm.tiles : fallbackTilesFromLegacyLists(vm);
-  const subVal = str(vm.subtitle) || str(vm.headline?.sub);
+  const subVal = str(vm.subtitle);
   const hasEndedGroups = 0 < vm.endedGroups.length;
   const hasAnyItems = 0 < tiles.length || hasEndedGroups || 0 < vm.ended.length;
   const hasBanners = 0 < vm.machineErrors.length || (!vm.anyMachineSupported && Boolean(unsupportedStr)) || Boolean(offlineStr);
@@ -1115,18 +1115,34 @@ function ScheduleProjectSheet({ host, vm, onPickProject, onClose }: {
 function TargetFields({ vm, showMachine = false, onOpenProject, onSelectAgent, onOpenConfig }: {
   vm: ScheduleFormViewModel; showMachine?: boolean; onOpenProject: () => void; onSelectAgent?: (a: Agent) => void; onOpenConfig: () => void;
 }) {
-  const head = [showMachine ? vm.machineName : "", renderText(vm.modelLabel), vm.orchestratorSummary || vm.effortLabel].filter(Boolean).join(" · ");
-  const modeLabel = renderText(vm.approvalModeLabel);
+  const segs = [showMachine ? vm.machineName : "", str(vm.modelLabel), vm.orchestratorSummary || vm.effortLabel].filter(Boolean);
+  const modeLabel = str(vm.approvalModeLabel);
+  const cfgLabel = showMachine ? t("schedule.computer_and_model") : t("schedule.model_and_permissions");
   return (
     <>
-      <Field name={t("schedule.project")} value={renderText(vm.projectName)} onClick={onOpenProject} />
+      <Field name={t("schedule.project")} value={str(vm.projectName)} onClick={onOpenProject} />
       {vm.hasProject && (
         <>
-          <Field name="CLI" value={vm.availableAgents.length > 1 && onSelectAgent
-            ? <Segmented label="CLI" value={String(vm.agent)} onChange={(v) => onSelectAgent(Number(v) as Agent)} options={vm.availableAgents.map((a) => ({ value: String(a.agent), label: a.displayName }))} />
+          <Field name="CLI" value={1 < vm.availableAgents.length && onSelectAgent
+            ? <Segmented label="CLI" value={String(vm.agent)} onChange={(v) => { onSelectAgent(Number(v) as Agent); }} options={vm.availableAgents.map((a) => { return { value: String(a.agent), label: a.displayName }; })} />
             : vm.agentName} />
-          <Field name={showMachine ? t("schedule.computer_and_model") : t("schedule.model_and_permissions")}
-            value={<>{head}{head && modeLabel ? " · " : ""}{modeLabel && <span className={vm.approvalModeIsDanger ? "red" : ""}>{modeLabel}</span>}</>} onClick={onOpenConfig} />
+          <Field
+            name={cfgLabel}
+            onClick={onOpenConfig}
+            value={
+              <span className="sched-cfg-val">
+                {segs.map((s, i) => {
+                  return <span key={i}>{0 < i ? " · " : ""}<span className="sched-cfg-seg">{s}</span></span>;
+                })}
+                {modeLabel && (
+                  <span>
+                    {0 < segs.length ? " · " : ""}
+                    <span className={vm.approvalModeIsDanger ? ["sched-cfg-seg", "red"].join(" ") : "sched-cfg-seg"}>{modeLabel}</span>
+                  </span>
+                )}
+              </span>
+            }
+          />
         </>
       )}
     </>
@@ -1310,6 +1326,7 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
   const targetValStr = str(vm.targetValue);
   const permValStr = str(vm.permissionsText);
   const creationFootStr = str(vm.creationFooter);
+  const sepIdx = creationFootStr.lastIndexOf(" · ");
   const takeoverStr = str(takeover?.label);
   const menuSubStr = str(vm.menuSubtitle);
   const canEditDef = !!vm.actions?.canEditDefinition;
@@ -1318,11 +1335,12 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
   const showEmptyHistory = vm.emptyHistory || (!vm.activeRun?.hasActive && vm.earlierGroups.length === 0);
   const showEnableCli = !!vm.attention?.showEnableCliAction && !!actions.onOpenMachineSettings;
   const showRecover = !!vm.attention?.showPrimaryAction;
+  const moreCls = menuOpen ? ["more", "open"].join(" ") : "more";
 
   return (
     <div className="page schedules-page schedule-detail">
       <NavBar title={vm.title} sub={headerSub} onBack={actions.onBack}
-        right={<button ref={moreRef} className="more" aria-label={t("common.ios_more")} onClick={() => setMenuOpen(true)}><Ellipsis /></button>} />
+        right={<button ref={moreRef} className={moreCls} aria-expanded={menuOpen} onClick={() => { setMenuOpen(true); }} aria-label={t("common.ios_more")}><Ellipsis /></button>} />
       <div className="body schedule-body schedule-detail-body">
         <div className="schedule-detail-content">
           {vm.readOnly && readOnlyStr && <Banner>{readOnlyStr}</Banner>}
@@ -1332,7 +1350,7 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
             <div className="schedule-attention" role="status">
               <span className="schedule-attention-msg">
                 <span className="ban-ic is-wt" aria-hidden="true">
-                  <AlertIcon />
+                  <ExclamationMark />
                 </span>
                 <span>{attnMsgStr}</span>
               </span>
@@ -1426,7 +1444,16 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
             </div>
           </section>
 
-          {creationFootStr && <p className="foot">{creationFootStr}</p>}
+          {creationFootStr && (
+            <p className="foot">
+              {0 <= sepIdx ? (
+                <>
+                  {creationFootStr.slice(0, sepIdx + 3)}
+                  <span className="nowrap">{creationFootStr.slice(sepIdx + 3)}</span>
+                </>
+              ) : creationFootStr}
+            </p>
+          )}
           {!vm.machineOnline && !vm.readOnly && readOnlyStr && <p className="foot">{readOnlyStr}</p>}
           {takeover?.hasTakeover && (
             <p className="foot">{takeover.sessionId ? <button className="link" onClick={() => actions.onOpenSession(takeover.sessionId)}>{takeoverStr}</button> : takeoverStr}</p>

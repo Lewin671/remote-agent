@@ -94,6 +94,7 @@ export function SessionHeader({
   directBtnRef,
   onToggleDirect,
   seg,
+  menuOpen = false,
   onBack,
   onOpenMenu,
 }: {
@@ -107,6 +108,7 @@ export function SessionHeader({
   directBtnRef: RefObject<HTMLButtonElement | null>;
   onToggleDirect: () => void;
   seg: ReactNode;
+  menuOpen?: boolean;
   onBack: () => void;
   onOpenMenu: () => void;
 }) {
@@ -174,9 +176,10 @@ export function SessionHeader({
         <span className="sp" />
         {seg}
         <button
-          className={"ib mr" + (high ? " context-high" : "")}
+          className={"ib mr" + (high ? " context-high" : "") + (menuOpen ? " open" : "")}
           onClick={onOpenMenu}
           disabled={pending}
+          aria-expanded={menuOpen}
           aria-label={moreLabel}
         >
           <Ellipsis />
@@ -192,9 +195,10 @@ export function SessionHeader({
       sub={sub}
       right={
         <button
-          className={"more" + (high ? " context-high" : "")}
+          className={"more" + (high ? " context-high" : "") + (menuOpen ? " open" : "")}
           onClick={onOpenMenu}
           disabled={pending}
+          aria-expanded={menuOpen}
           aria-label={moreLabel}
         >
           <Ellipsis />

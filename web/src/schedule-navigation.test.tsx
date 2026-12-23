@@ -179,7 +179,7 @@ it("draws a 7px attention dot without numbers on the unselected tab while keepin
   expect(host.querySelector(".tabs button:nth-child(1) .tab-dot")).toBeNull();
   const dot = host.querySelector(".tabs button:nth-child(2) .tab-dot.wait")!;
   expect(dot.textContent).toBe("");
-  expect(dot.getAttribute("aria-label")).toBe("106 件需要处理");
+  expect(dot.getAttribute("aria-label")).toBe("106 件等你");
 });
 
 it("clears the wide selection when marking the open detail unread", async () => {

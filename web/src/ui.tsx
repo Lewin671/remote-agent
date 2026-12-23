@@ -7,7 +7,7 @@ import { renderText } from "./core/text";
 import { useExit, useKnob, useMarkSwap } from "./motion";
 import type { Tone } from "./model";
 import type { Remote } from "./remote";
-import { AlertIcon, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, CloudOff, LoaderCircle, WifiOff, X } from "./icons";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, CloudOff, ExclamationMark, LoaderCircle, WifiOff, X } from "./icons";
 
 const NOOP_SUB = () => () => {};
 const NOOP_SNAP = () => 0;
@@ -503,7 +503,7 @@ export function Banner({ kind = "", clockIcon, children, action, onAction }: { k
     <div className={"banner" + (kind ? " " + kind : "")}>
       {showWarnCircle && (
         <span className="ban-ic is-wt" aria-hidden="true">
-          {clockIcon ? <Clock /> : <AlertIcon />}
+          {clockIcon ? <Clock /> : <ExclamationMark />}
         </span>
       )}
       <span>{children}</span>

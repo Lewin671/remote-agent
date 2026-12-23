@@ -480,7 +480,7 @@ export function ImageViewer({
     const emptyText = renderText(viewer?.emptyText) || i18n.t("image.viewer_empty");
     return (
       <div
-        className={wide ? "lightbox" : "viewer"}
+        className={wide ? "lightbox on-dark" : "viewer on-dark"}
         role="dialog"
         aria-modal="true"
         aria-label={i18n.t("image.view")}
@@ -677,7 +677,7 @@ export function ImageViewer({
   if (wide)
     return (
       <div
-        className="lightbox"
+        className="lightbox on-dark"
         role="dialog"
         aria-modal="true"
         aria-label={i18n.t("image.view")}
@@ -725,7 +725,7 @@ export function ImageViewer({
     );
   return (
     <div
-      className="viewer"
+      className="viewer on-dark"
       role="dialog"
       aria-modal="true"
       aria-label={i18n.t("image.view")}

@@ -829,7 +829,7 @@ export function SharedFilePreviewOverlay({
 
   if (wide) {
     return (
-      <div className="lightbox" ref={boxRef} {...dialogProps}>
+      <div className="lightbox on-dark" ref={boxRef} {...dialogProps}>
         <div className="lb-top">
           <span>{safeName}</span>
           <GlassButton label={i18n.t("shared_file.preview_close")} onClick={onClose}>
@@ -853,7 +853,7 @@ export function SharedFilePreviewOverlay({
   }
 
   return (
-    <div className="viewer" ref={boxRef} {...dialogProps}>
+    <div className="viewer on-dark" ref={boxRef} {...dialogProps}>
       <div className="vbar">
         <GlassButton label={i18n.t("shared_file.preview_close")} onClick={onClose}>
           <X />

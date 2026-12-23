@@ -134,7 +134,27 @@ export const Zap = icon(LZap);
 export const TerminalIcon = icon(LTerminal);
 /** Fork session action. */
 export const GitForkIcon = icon(LGitFork);
-/** Warning / attention circle indicator. */
+/** Warning / attention circle indicator (for inline non-circle text contexts). */
 export const AlertIcon = icon(LCircleAlert);
+/** Pure exclamation mark (no outer circle) for use inside filled .ban-ic circles. */
+export function ExclamationMark(p: import("react").SVGProps<SVGSVGElement>) {
+  const { className, ...rest } = p;
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className ? `ic ${className}` : "ic"}
+      {...rest}
+    >
+      <path d="M12 6.5v6.5" />
+      <path d="M12 17.5h.01" />
+    </svg>
+  );
+}
 /** Virtual keyboard toggle in the terminal key strip. */
 export const KeyboardIcon = icon(LKeyboard);

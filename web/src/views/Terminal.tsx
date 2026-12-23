@@ -1,4 +1,5 @@
 import * as i18n from "../i18n";
+import { XTERM_THEME } from "../ansi";
 import { wheelAxis } from "../wheel";
 import {
   applyTerminalHistoryUpdate,
@@ -177,7 +178,7 @@ export function TerminalView({
       // No background of its own: the view's terminal surface shows through,
       // so no seam shows around the screen and nothing here follows the theme.
       allowTransparency: true,
-      theme: { background: "rgba(0,0,0,0)", foreground: "#c9d1d9", cursor: "#c9d1d9" },
+      theme: XTERM_THEME,
       allowProposedApi: false,
     });
     term.current = t;
@@ -619,7 +620,7 @@ export function TerminalView({
   );
   const showTopFailedBar = !reading && phase === TerminalUiPhase.FAILED && frameReceived;
   return (
-    <div className={"termview" + (compact ? " compact" : "")}>
+    <div className={"termview on-dark" + (compact ? " compact" : "")}>
       {/* Top toolbar strip outside the terminal viewport: LIVE/history size bar, or non-blocking status capsule / failed bar. */}
       {(toolbarText || fitLabel) && (
         <div className="ttool">

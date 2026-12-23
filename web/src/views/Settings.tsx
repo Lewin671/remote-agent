@@ -490,7 +490,7 @@ export function SettingsScreenView({
         {hasUpdate ? (
           <button type="button" className="row" onClick={onApplyUpdate}>
             <span className="row-name">
-              <b>{l10n.t("settings.version_label")}</b>
+              <span>{l10n.t("settings.version_label")}</span>
               <small>{l10n.t("home.update_ready")}</small>
             </span>
             <span className="v act-txt">{l10n.t("common.reload")}</span>
@@ -505,7 +505,7 @@ export function SettingsScreenView({
             onClick={onCheckForUpdates}
           >
             <span className="row-name">
-              <b>{l10n.t("settings.version_label")}</b>
+              <span>{l10n.t("settings.version_label")}</span>
               {(checking || updateError || updateStatus) && (
                 <small>
                   {checking ? (
