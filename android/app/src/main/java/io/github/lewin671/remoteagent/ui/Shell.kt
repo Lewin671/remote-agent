@@ -55,7 +55,7 @@ import io.github.lewin671.remoteagent.core.UiMessage
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.TabDotKind
 
-/** The two tabs at the bottom (`home.html` `.bar`). */
+/** The two tabs at the bottom. */
 enum class ShellTab(val route: String, val copy: UiMessage) {
     SESSIONS("home", UiMessages.homeSessionsTab()),
     SCHEDULES("schedules", UiMessages.homeSchedulesTab()),
@@ -67,7 +67,7 @@ val BottomBarSpace = 112.dp
 /** Space below the status bar for the top header / glass row. */
 val TopBarSpace = 58.dp
 
-/** Measured content padding provided by [ShellPage] so 200% font scale never overlaps top or bottom chrome (`answers.md` #14). */
+/** Measured content padding provided by [ShellPage] so 200% font scale never overlaps top or bottom chrome. */
 internal val LocalShellMeasuredPadding = compositionLocalOf<PaddingValues?> { null }
 
 @Composable
@@ -87,7 +87,7 @@ fun shellPadding(top: Boolean = true, topSpace: androidx.compose.ui.unit.Dp = To
 /**
  * First-level shell (`wallHome` on phones, `wallWide` on wide windows — drawn once via [WallBox]).
  * Measures the actual rendered heights of [top] and [bottom] so both content padding and the top/bottom
- * alpha fade masks adapt dynamically at large font scales up to 200% (`answers.md` #14).
+ * alpha fade masks adapt dynamically at large font scales up to 200%.
  */
 @Composable
 fun ShellPage(
@@ -97,6 +97,7 @@ fun ShellPage(
     wall: WallKind = WallKind.HOME,
     topClear: androidx.compose.ui.unit.Dp? = null,
     topFade: androidx.compose.ui.unit.Dp = 18.dp,
+    topTouchOverhang: androidx.compose.ui.unit.Dp = 0.dp,
     topAlignment: Alignment.Vertical = Alignment.CenterVertically,
     bottom: @Composable () -> Unit,
     content: @Composable BoxScope.() -> Unit,
@@ -125,7 +126,8 @@ fun ShellPage(
                 Box(Modifier.fillMaxWidth()) { bottom() }
             }
         } else {
-            val topDp = with(density) { measuredTopPx.toDp() }
+            val rawTopDp = with(density) { measuredTopPx.toDp() }
+            val topDp = if (rawTopDp > topTouchOverhang) rawTopDp - topTouchOverhang else rawTopDp
             val bottomDp = with(density) { measuredBottomPx.toDp() }
             val statusInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -192,7 +194,7 @@ private fun BoxScope.ShellTop(
 )
 
 /**
- * Bottom floating bar (`design.md` §3, §4):
+ * Bottom floating bar:
  * - Left: 60dp glass capsule with two 78dp tabs (`会话`, `定时`), radius 30dp (inner selected pill
  *   radius 26dp on `sel`), no numeric badges! Only the **unselected** tab shows a 7dp dot at the
  *   icon's top-right when something awaits (`waitB` for waiting/stopped, `link` for new results).
@@ -325,21 +327,11 @@ fun ShellBottom(
     icon: ImageVector,
     enabled: Boolean,
     primaryAction: Boolean = false,
-    homeOverride: io.github.lewin671.remoteagent.core.proto.HomeViewModel? = null,
-    schedulesOverride: io.github.lewin671.remoteagent.core.proto.SchedulesViewModel? = null,
+    home: io.github.lewin671.remoteagent.core.proto.HomeViewModel,
+    schedules: io.github.lewin671.remoteagent.core.proto.SchedulesViewModel,
     onAction: () -> Unit,
 ) {
-    val remote = LocalRemote.current
     val nav = LocalNav.current
-    val liveHome by remote.homeView.collectAsState()
-    val liveSchedules by remote.schedulesView.collectAsState()
-    val home = homeOverride ?: liveHome
-    val schedules = schedulesOverride ?: liveSchedules
-    val effectiveSchedulesDot = if (schedules.schedulesTabDot != TabDotKind.TAB_DOT_KIND_NONE) {
-        schedules.schedulesTabDot
-    } else {
-        home.schedulesTabDot
-    }
     BottomBar(
         active = active,
         waiting = home.waitingTotal,
@@ -352,6 +344,6 @@ fun ShellBottom(
         actionEnabled = enabled,
         primaryAction = primaryAction,
         sessionsDot = home.sessionsTabDot,
-        schedulesDot = effectiveSchedulesDot,
+        schedulesDot = home.schedulesTabDot,
     )
 }

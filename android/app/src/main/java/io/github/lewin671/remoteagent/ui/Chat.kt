@@ -62,7 +62,7 @@ import io.github.lewin671.remoteagent.core.proto.SessionNotifyReceiptItem
 import io.github.lewin671.remoteagent.core.proto.SessionTimelineItem
 import io.github.lewin671.remoteagent.core.proto.SessionToolStatus
 
-/** Side gutter of rows inside a chat (`home.html` `.msg{inset:178px 20px auto}`). */
+/** Side gutter of rows inside a chat (`20dp`). */
 val ChatSide = 20.dp
 
 @Composable

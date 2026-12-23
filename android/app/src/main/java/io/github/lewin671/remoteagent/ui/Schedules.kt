@@ -107,37 +107,27 @@ private fun groupScheduleTileSlots(tiles: List<ScheduleTileView>, singleColumn: 
     return out
 }
 
-/** 定时 (`design.md` §8 & `more.html` `?view=sched`): renders Core's [SchedulesViewModel] directly. */
+/** 定时: renders Core's [SchedulesViewModel] directly. */
 @Composable
 fun SchedulesScreen() {
     val remote = LocalRemote.current
     val nav = LocalNav.current
     val connView by remote.coreHost.connectionView.collectAsState()
+    val homeVm by remote.homeView.collectAsState()
     val vm by remote.schedulesView.collectAsState()
-    val prefs = LocalContext.current.let {
-        remember(it) { it.getSharedPreferences("schedule-display", Context.MODE_PRIVATE) }
-    }
     var serverDetailsOpen by remember { mutableStateOf(false) }
-    LaunchedEffect(remote) {
-        if (prefs.contains("ended-open")) {
-            val saved = prefs.getBoolean("ended-open", false)
-            if (saved != vm.endedExpanded) remote.coreHost.sendSchedules {
-                setScheduleToggleEnded(ScheduleBoolAction.newBuilder().setValue(saved))
-            }
-        }
-    }
     LifecycleStartEffect(remote) {
         remote.coreHost.openScheduleList(true)
         onStopOrDispose { remote.coreHost.openScheduleList(false) }
     }
     val dispatchEvent: (ScheduleEvent.Builder.() -> Unit) -> Unit = { block ->
         val ev = ScheduleEvent.newBuilder().apply(block).build()
-        if (ev.hasScheduleToggleEnded()) prefs.edit().putBoolean("ended-open", ev.scheduleToggleEnded.value).apply()
         remote.coreHost.dispatch(CoreEvent.newBuilder().setSchedules(ev).build())
     }
     if (wideWindow()) {
         SchedulesWideLayout(
             vm = vm,
+            homeVm = homeVm,
             connView = connView,
             onEvent = dispatchEvent,
             onDetails = { serverDetailsOpen = true },
@@ -152,7 +142,8 @@ fun SchedulesScreen() {
                     icon = Lucide.Plus,
                     enabled = vm.canCreate,
                     primaryAction = vm.newSchedulePrimary,
-                    schedulesOverride = vm,
+                    home = homeVm,
+                    schedules = vm,
                 ) {
                     nav.newTask("")
                 }
@@ -180,30 +171,20 @@ fun SchedulesScreen() {
 @Composable
 internal fun SchedulesWideLayout(
     vm: SchedulesViewModel,
+    homeVm: HomeViewModel = HomeViewModel.getDefaultInstance(),
     connView: ConnectionViewModel = ConnectionViewModel.getDefaultInstance(),
     onEvent: (ScheduleEvent.Builder.() -> Unit) -> Unit = {},
     onDetails: () -> Unit = {},
-    detailOverride: ScheduleDetailViewModel? = null,
 ) {
     val p = pal
     val copy = uiText()
     val nav = LocalNav.current
     val remote = LocalRemote.current
     val reduce = LocalReduceTransparency.current
-    var searchOpen by rememberSaveable { mutableStateOf(false) }
-    var filterText by rememberSaveable { mutableStateOf("") }
     var mainRoute by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val defaultTaskRef: Pair<String, String>? = remember(vm) {
-        val fromTile = vm.tilesList.firstOrNull { it.selected } ?: vm.tilesList.firstOrNull()
-        val fromEnded = vm.endedGroupsList.asSequence().flatMap { it.itemsList.asSequence() }.firstOrNull()
-        when {
-            fromTile != null -> fromTile.machineId to fromTile.taskId
-            fromEnded != null -> fromEnded.machineId to fromEnded.taskId
-            else -> null
-        }
-    }
-    val activeRoute = mainRoute ?: defaultTaskRef?.let { "t:${it.first}:${it.second}" }
+    // Selecting a task marks its results read; a wide window starts with none selected.
+    val activeRoute = mainRoute
     val selectedKey = activeRoute?.takeIf { it.startsWith("t:") }?.removePrefix("t:")
 
     val hereNav = nav.copy(
@@ -235,14 +216,12 @@ internal fun SchedulesWideLayout(
                         .background(if (reduce) p.pop else p.side)
                         .rim(p.dark, Radii.R16),
                 ) {
-                    val q = filterText.trim()
-                    fun matchesFilter(title: String): Boolean = q.isEmpty() || title.contains(q, ignoreCase = true)
-                    val att = vm.attention14List.filter { matchesFilter(it.title) }
-                    val run = vm.runningList.filter { matchesFilter(it.title) }
-                    val fresh = vm.freshList.filter { matchesFilter(it.title) }
-                    val upcoming = vm.upcomingList.filter { matchesFilter(it.title) }
+                    val att = vm.attention14List
+                    val run = vm.runningList
+                    val fresh = vm.freshList
+                    val upcoming = vm.upcomingList
                     val endedGroups = vm.endedGroupsList.mapNotNull { grp ->
-                        val rows = grp.itemsList.filter { matchesFilter(it.title) }
+                        val rows = grp.itemsList
                         if (rows.isEmpty()) null else grp to rows
                     }
 
@@ -251,45 +230,30 @@ internal fun SchedulesWideLayout(
                         docked = true,
                         topClear = 52.dp,
                         top = {
-                            if (searchOpen || filterText.isNotEmpty()) {
-                                FilterField(
-                                    value = filterText,
-                                    onChange = { next ->
-                                        filterText = next
-                                        if (next.isEmpty()) searchOpen = false
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                )
-                            } else {
-                                Text(
-                                    copy(UiMessages.homeSchedulesTab()),
-                                    style = ts(19.sp, FontWeight.Bold, 1.25f),
-                                    color = p.ink,
-                                    maxLines = 1,
-                                    modifier = Modifier.weight(1f).padding(start = 10.dp),
-                                )
-                                SidebarIconButton(
-                                    icon = Lucide.Search,
-                                    label = copy(UiMessages.homeFilterTitle()),
-                                    onClick = { searchOpen = true },
-                                )
-                                SidebarNewTaskButton(
-                                    text = copy(UiMessages.homeNewSchedule()),
-                                    icon = Lucide.Plus,
-                                    enabled = vm.canCreate,
-                                    onClick = { mainRoute = "new" },
-                                )
-                            }
+                            Text(
+                                copy(UiMessages.homeSchedulesTab()),
+                                style = ts(19.sp, FontWeight.Bold, 1.25f),
+                                color = p.ink,
+                                maxLines = 1,
+                                modifier = Modifier.weight(1f).padding(start = 10.dp),
+                            )
+                            SidebarNewTaskButton(
+                                text = copy(UiMessages.homeNewSchedule()),
+                                icon = Lucide.Plus,
+                                enabled = vm.canCreate,
+                                onClick = { mainRoute = "new" },
+                            )
                         },
                         bottom = {
                             SidebarBottomBar(
                                 active = ShellTab.SCHEDULES,
                                 connView = connView,
+                                home = homeVm,
+                                schedules = vm,
                                 line = false,
                                 onSelect = { tab -> if (tab == ShellTab.SESSIONS) nav.home() },
                                 onSettings = { mainRoute = "settings" },
                                 onDetails = onDetails,
-                                schedulesOverride = vm,
                             )
                         },
                     ) {
@@ -419,10 +383,6 @@ internal fun SchedulesWideLayout(
                     when {
                         activeRoute == "settings" -> SettingsScreen()
                         activeRoute == "new" -> NewScheduleScreen("")
-                        detailOverride != null -> ScheduleDetailScreenContent(
-                            vm = detailOverride,
-                            onEvent = onEvent,
-                        )
                         activeRoute != null && activeRoute.startsWith("t:") -> {
                             val rest = activeRoute.removePrefix("t:")
                             val sep = rest.indexOf(':')
@@ -432,7 +392,7 @@ internal fun SchedulesWideLayout(
                                 ScheduleDetailScreen(m, tid)
                             }
                         }
-                        else -> ScheduleEmptyCenter(vm)
+                        else -> WideTasksEmpty(vm, onNewSchedule = { mainRoute = "new" })
                     }
                 }
             }
@@ -514,12 +474,62 @@ private fun ScheduleSidebarRow(
 }
 
 @Composable
+private fun WideTasksEmpty(vm: SchedulesViewModel, onNewSchedule: () -> Unit) {
+    val copy = uiText()
+    val p = pal
+    if (vm.showEmptyHint) {
+        val body = uiText(vm.emptyHint)
+        Box(Modifier.fillMaxSize().padding(horizontal = 32.dp), contentAlignment = Alignment.Center) {
+            Column(Modifier.widthIn(max = 360.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    copy(UiMessages.scheduleNoScheduledTasksYet()),
+                    style = ts(24.sp, FontWeight.SemiBold, 1.3f),
+                    color = p.ink,
+                    textAlign = TextAlign.Center,
+                )
+                if (body.isNotEmpty()) {
+                    Text(
+                        body,
+                        style = T.s16.copy(lineHeight = 25.sp, lineBreak = LineBreak.Heading),
+                        color = p.ink2,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+                PillButton(
+                    copy(UiMessages.homeNewSchedule()),
+                    onNewSchedule,
+                    Modifier.padding(top = 20.dp),
+                    kind = ButtonKind.INK,
+                    small = true,
+                    icon = Lucide.Plus,
+                    enabled = vm.canCreate,
+                )
+            }
+        }
+        return
+    }
+    Box(Modifier.fillMaxSize().padding(horizontal = 32.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(copy(UiMessages.homeIosChooseTask()), style = T.s15, color = p.ink2, textAlign = TextAlign.Center)
+            PillButton(
+                copy(UiMessages.homeNewSchedule()),
+                onNewSchedule,
+                kind = ButtonKind.SECONDARY,
+                small = true,
+                enabled = vm.canCreate,
+            )
+        }
+    }
+}
+
+@Composable
 private fun ScheduleEmptyCenter(vm: SchedulesViewModel, modifier: Modifier = Modifier) {
     val copy = uiText()
     val p = pal
-    val body = uiText(vm.emptyHint).ifEmpty { copy(UiMessages.scheduleDescribeTheScheduledWorkAndAskTheAgentTo()) }
-    Box(modifier.fillMaxSize().padding(horizontal = 44.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    val body = uiText(vm.emptyHint)
+    Box(modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
+        Column(Modifier.widthIn(max = 320.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 copy(UiMessages.scheduleNoScheduledTasksYet()),
                 style = ts(24.sp, FontWeight.SemiBold, 1.3f),
@@ -557,7 +567,7 @@ internal fun SchedulesScreenContent(
     val tiles = vm.tilesList
     val tileSlots = remember(tiles, singleColumn) { groupScheduleTileSlots(tiles, singleColumn) }
     val endedGroups = vm.endedGroupsList
-    val isEmptyState = tiles.isEmpty() && endedGroups.isEmpty() && (vm.showEmptyHint || vm.headline.kind == ScheduleHeadlineKind.SCHEDULE_HEADLINE_KIND_EMPTY)
+    val isEmptyState = tiles.isEmpty() && endedGroups.isEmpty() && vm.showEmptyHint
 
     var pressedTile by remember { mutableStateOf<ScheduleTileView?>(null) }
     var deletingTile by remember { mutableStateOf<ScheduleTileView?>(null) }
@@ -593,56 +603,29 @@ internal fun SchedulesScreenContent(
         )
     }
 
+    val hasSubtitleLine = subtitleText.isNotEmpty() || vm.subtitleIsConnecting || vm.subtitleDetailsAction || vm.canMarkAllRead
     ShellPage(
         Modifier.fillMaxSize(),
-        topClear = 94.dp,
+        docked = false,
+        wall = WallKind.HOME,
+        topClear = 76.dp,
+        topFade = 18.dp,
+        topTouchOverhang = if (hasSubtitleLine) 12.dp else 0.dp,
+        topAlignment = Alignment.Top,
         top = {
-            Column(
-                Modifier
-                    .weight(1f)
-                    .padding(start = 8.dp, top = 4.dp),
-            ) {
-                Text(
-                    copy(UiMessages.homeSchedulesTab()),
-                    style = T.title,
-                    color = p.ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (subtitleText.isNotEmpty() || vm.subtitleIsConnecting || vm.subtitleDetailsAction) {
-                    Row(
-                        Modifier.padding(top = 1.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        if (vm.subtitleIsConnecting) {
-                            Spinner(p.ink2, size = 12.dp)
-                        }
-                        if (subtitleText.isNotEmpty()) {
-                            Text(
-                                subtitleText,
-                                style = T.s16,
-                                color = p.ink.copy(alpha = 0.92f),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
-                        }
-                        if (vm.subtitleDetailsAction) {
-                            TextLink(
-                                copy(UiMessages.commonDetails()),
-                                onClick = onSubtitleDetails,
-                                style = T.s15b,
-                            )
-                        }
-                    }
-                }
-            }
-            GlassButton(
-                icon = Lucide.Settings,
-                label = copy(UiMessages.commonSettings()),
-                onClick = onSettings,
-                modifier = Modifier.padding(top = 2.dp),
+            FirstLevelTopBar(
+                title = copy(UiMessages.homeSchedulesTab()),
+                selectable = false,
+                subtitle = subtitleText,
+                keepSubtitleSlot = false,
+                isConnecting = vm.subtitleIsConnecting,
+                detailsAction = vm.subtitleDetailsAction,
+                trailingActionLabel = if (vm.canMarkAllRead) copy(UiMessages.scheduleMarkAllAsRead()) else null,
+                onDetails = onSubtitleDetails,
+                onTrailingAction = if (vm.canMarkAllRead) ({
+                    onEvent { setScheduleMarkRead(ScheduleMarkReadAction.newBuilder().setAllFresh(true)) }
+                }) else null,
+                onSettings = onSettings,
             )
         },
         bottom = bottom,
@@ -692,18 +675,26 @@ internal fun SchedulesScreenContent(
                     val bottomGap = if (idx == tileSlots.lastIndex) 0.dp else 10.dp
                     when (val slot = tileSlots[idx]) {
                         is ScheduleGridSlot.Full -> {
-                            ScheduleFullTile(
-                                tile = slot.tile,
-                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = bottomGap),
-                                onClick = { openTile(slot.tile) },
-                                onLongClick = if (slot.tile.actions.menuItemsCount > 0) ({ pressedTile = slot.tile }) else null,
-                                onToggleRead = when {
-                                    slot.tile.actions.canMarkRead -> ({ markRead(slot.tile.machineId, slot.tile.taskId) })
-                                    slot.tile.actions.canMarkUnread -> ({ markUnread(slot.tile.machineId, slot.tile.taskId) })
-                                    else -> null
-                                },
-                                markAsRead = slot.tile.actions.canMarkRead,
-                            )
+                            val canSwipeMarkRead = slot.tile.span != ScheduleTileSpan.SCHEDULE_TILE_SPAN_HALF &&
+                                slot.tile.actions.canMarkRead
+                            SwipeToMarkTile(
+                                canMarkRead = canSwipeMarkRead,
+                                onMarkRead = { markRead(slot.tile.machineId, slot.tile.taskId) },
+                                modifier = Modifier.padding(bottom = bottomGap),
+                            ) { swipeOpen, closeSwipe ->
+                                ScheduleFullTile(
+                                    tile = slot.tile,
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    onClick = { if (swipeOpen) closeSwipe() else openTile(slot.tile) },
+                                    onLongClick = if (slot.tile.actions.menuItemsCount > 0) ({ pressedTile = slot.tile }) else null,
+                                    onToggleRead = when {
+                                        slot.tile.actions.canMarkRead -> ({ markRead(slot.tile.machineId, slot.tile.taskId) })
+                                        slot.tile.actions.canMarkUnread -> ({ markUnread(slot.tile.machineId, slot.tile.taskId) })
+                                        else -> null
+                                    },
+                                    markAsRead = slot.tile.actions.canMarkRead,
+                                )
+                            }
                         }
                         is ScheduleGridSlot.PairRow -> {
                             Row(
@@ -876,7 +867,7 @@ internal fun ScheduleFullTile(
 
     val surfaceMod = if (isRunning) {
         Modifier
-            .floating(p, Radii.R26)
+            .liftShadow(p, Radii.R26)
             .clip(Radii.R26)
             .background(p.tileOn)
     } else {
@@ -1144,6 +1135,97 @@ private fun ScheduleTileContextMenuDialog(
     }
 }
 
+/**
+ * Left-swipe mark-as-read wrapper for full-width schedule tiles with new results.
+ * Because schedule tiles are translucent (`tile`), the `"已读"` block is never drawn underneath the
+ * tile: it sits outside to the right of the sliding tile (`8dp` gap, matching height, radius `22dp`,
+ * `link` fill) and triggers [onMarkRead] directly on a full swipe.
+ */
+@Composable
+private fun SwipeToMarkTile(
+    canMarkRead: Boolean,
+    onMarkRead: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable (swipeOpen: Boolean, closeSwipe: () -> Unit) -> Unit,
+) {
+    val copy = uiText()
+    val p = pal
+    val density = LocalDensity.current
+    var offset by remember(canMarkRead) { mutableFloatStateOf(0f) }
+    var rowWidth by remember { mutableIntStateOf(1) }
+    val sidePadPx = with(density) { 16.dp.toPx() }
+    val gapPx = with(density) { 8.dp.toPx() }
+    val pillBaseWidthDp = 76.dp
+    val revealPx = with(density) { (pillBaseWidthDp + 8.dp).toPx() }
+    val tileWidthPx = (rowWidth - 2f * sidePadPx).coerceAtLeast(1f)
+
+    Box(modifier.fillMaxWidth().onSizeChanged { rowWidth = it.width }) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .offset { IntOffset(offset.roundToInt(), 0) }
+                .then(
+                    if (!canMarkRead) {
+                        Modifier
+                    } else {
+                        Modifier.draggable(
+                            rememberDraggableState { delta ->
+                                offset = (offset + delta).coerceIn(-tileWidthPx, 0f)
+                            },
+                            Orientation.Horizontal,
+                            onDragStopped = {
+                                if (-offset >= tileWidthPx * 0.55f) {
+                                    offset = 0f
+                                    onMarkRead()
+                                } else {
+                                    offset = if (-offset >= revealPx * 0.5f) -revealPx else 0f
+                                }
+                            },
+                        )
+                    },
+                ),
+        ) {
+            content(offset != 0f) { offset = 0f }
+        }
+        if (canMarkRead && -offset > gapPx) {
+            val pillWidthDp = with(density) { (-offset - gapPx).toDp() }
+            Box(Modifier.matchParentSize()) {
+                Box(
+                    Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 16.dp)
+                        .width(pillWidthDp)
+                        .fillMaxHeight()
+                        .clip(Radii.R22)
+                        .background(p.link)
+                        .clickable(role = Role.Button, onClickLabel = copy(UiMessages.scheduleMarkAsRead())) {
+                            offset = 0f
+                            onMarkRead()
+                        }
+                        .testTag("schedule-swipe-mark-read"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(
+                        Modifier.requiredWidth(pillBaseWidthDp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Ic(Lucide.Check, 16.dp, p.priInk)
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            copy(UiMessages.scheduleAndroidRead()),
+                            style = T.s15b,
+                            color = p.priInk,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun SwipeToMark(
     canMark: Boolean,
@@ -1165,8 +1247,8 @@ private fun SwipeToMark(
                     Modifier.width(72.dp).fillMaxHeight().clickable { offset = 0f; onMark() },
                     Arrangement.Center, Alignment.CenterVertically,
                 ) {
-                    if (markAsRead) { Ic(Lucide.Check, 16.dp, Color.White); Spacer(Modifier.width(4.dp)) }
-                    Text(if (markAsRead) copy(UiMessages.scheduleAndroidRead()) else copy(UiMessages.scheduleAndroidUnread()), style = T.s15b, color = Color.White)
+                    if (markAsRead) { Ic(Lucide.Check, 16.dp, pal.priInk); Spacer(Modifier.width(4.dp)) }
+                    Text(if (markAsRead) copy(UiMessages.scheduleAndroidRead()) else copy(UiMessages.scheduleAndroidUnread()), style = T.s15b, color = pal.priInk)
                 }
             }
         }
@@ -1516,12 +1598,12 @@ internal fun ScheduleDetailScreenContent(
                 }
             }
             if (vm.resultCard.hasResult) {
-                SectionLabel(copy(UiMessages.scheduleNewResultsSchedules()))
+                SectionLabel(copy(UiMessages.scheduleLatestResult()))
                 ScheduleLatestResult(vm.resultCard) { onOpenSession(vm.resultCard.sessionId, vm.resultCard.firstSeq) }
             }
             if (vm.earlierGroupsList.isNotEmpty()) {
                 SectionLabel(copy(UiMessages.scheduleEarlier()), trailing = uiText(vm.earlierCountText))
-                // Plain-text rows directly on the wall (NO card on either phone or wide, `answers.md` #5).
+                // Plain-text rows directly on the wall without a card wrapper on either phone or wide.
                 Column(Modifier.fillMaxWidth().padding(horizontal = proseInset)) {
                     vm.earlierGroupsList.forEach { group ->
                         ScheduleRunGroup(
@@ -1541,7 +1623,12 @@ internal fun ScheduleDetailScreenContent(
             } else if (vm.emptyHistory && vm.emptyHistoryText.isCoreTextNotEmpty()) {
                 Hint(uiText(vm.emptyHistoryText), inset = proseInset)
             }
-            SectionLabel(copy(UiMessages.scheduleWhatShouldTheAgentDo()))
+            SectionLabel(
+                copy(UiMessages.scheduleWhatShouldTheAgentDo()),
+                actionLabel = copy(UiMessages.toolsAndroidEdit()),
+                actionEnabled = vm.actions.canEditDefinition,
+                onAction = { onOpenEdit(ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_MESSAGE) },
+            )
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -1552,15 +1639,6 @@ internal fun ScheduleDetailScreenContent(
                     .padding(horizontal = 16.dp, vertical = 14.dp),
             ) {
                 ScheduleDescription(vm.message)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextAction(
-                        copy(UiMessages.toolsAndroidEdit()),
-                        { onOpenEdit(ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_MESSAGE) },
-                        enabled = vm.actions.canEditDefinition,
-                        style = T.s13b,
-                        alignment = Alignment.CenterEnd,
-                    )
-                }
             }
             SectionLabel(copy(UiMessages.commonSettings()))
             val settingRows = buildList<@Composable () -> Unit> {
@@ -1786,7 +1864,7 @@ internal fun ScheduleLatestResult(card: ScheduleResultCardView, open: () -> Unit
 }
 
 /**
- * Stopped task card (`more.html` `.stop-card`): `card` surface, leading `28dp` orange `wait` circle,
+ * Stopped task card: `card` surface, leading `28dp` orange `wait` circle,
  * `ink` explanation, and full-width primary action button on phones (compact trailing pill on wide).
  */
 @Composable

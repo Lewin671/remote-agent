@@ -2,13 +2,17 @@ package io.github.lewin671.remoteagent.ui
 
 import android.app.Application
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import io.github.lewin671.remoteagent.core.proto.Text as CoreText
 import io.github.lewin671.remoteagent.core.proto.TextArg
@@ -25,27 +29,45 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class HomeHeadlineLayoutTest {
-    @get:Rule val ui = createComposeRule()
+    @get:Rule(order = 0) val resources = SessionMessageContextRule()
+    @get:Rule(order = 1) val ui = createComposeRule()
 
-    @Test fun subtitleSpaceStaysWhenConnectingChangesToAnEmptyThenIdleSubtitle() {
+    @Test fun subtitleSpaceStaysWhenConnectingChangesToEmptyIdleOrDetailsSubtitle() {
         val subtitle = mutableStateOf("正在连接…")
+        val showDetails = mutableStateOf(false)
         ui.setContent {
             RaTheme(ThemeMode.DARK) {
-                Column {
-                    HomeHeaderBlock(
-                        scopeTitle = "全部项目",
-                        scopeSelectable = true,
-                        subtitle = subtitle.value,
-                    )
-                    Text("anchor")
+                CompositionLocalProvider(LocalMessageLocale provides "zh-CN") {
+                    Column {
+                        Row {
+                            FirstLevelTopBar(
+                                title = "全部项目",
+                                selectable = true,
+                                subtitle = subtitle.value,
+                                keepSubtitleSlot = true,
+                                detailsAction = showDetails.value,
+                                onSettings = {},
+                            )
+                        }
+                        Text("anchor")
+                    }
                 }
             }
         }
         val top = ui.onNodeWithText("anchor").getUnclippedBoundsInRoot().top
+        val subTop = ui.onNodeWithText("正在连接…").getUnclippedBoundsInRoot().top
         ui.runOnIdle { subtitle.value = "" }
         assertEquals(top, ui.onNodeWithText("anchor").getUnclippedBoundsInRoot().top)
         ui.runOnIdle { subtitle.value = "1 个空闲" }
         assertEquals(top, ui.onNodeWithText("anchor").getUnclippedBoundsInRoot().top)
+        assertEquals(subTop, ui.onNodeWithText("1 个空闲").getUnclippedBoundsInRoot().top)
+        ui.runOnIdle {
+            subtitle.value = "连不上服务器"
+            showDetails.value = true
+        }
+        assertEquals(top, ui.onNodeWithText("anchor").getUnclippedBoundsInRoot().top)
+        assertEquals(subTop, ui.onNodeWithText("连不上服务器").getUnclippedBoundsInRoot().top)
+        ui.onNodeWithText("详情").assertHeightIsAtLeast(48.dp)
     }
 
     @Test fun highlightsStructuredWaitingCountInZhAndEnWithoutStringSearch() {

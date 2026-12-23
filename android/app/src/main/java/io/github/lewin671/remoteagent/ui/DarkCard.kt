@@ -72,10 +72,10 @@ object CardInk {
     val prompt: Color @Composable get() = pal.ink3
 }
 
-/** The words on the card sit 2 further in than its blocks (`home.html` `.dock`: padding 14dp, `.hd`/`p`: 0 2dp). */
+/** The words on the card sit 2dp further in than its blocks (padding 14dp on the card, 2dp horizontal on prose). */
 fun Modifier.cardText(): Modifier = padding(horizontal = 2.dp)
 
-/** The docked card's own opaque surface (`dock`), highlight rim and outer drop shadow (`home.html` `.dock.g`). */
+/** The docked card's own opaque surface (`dock`), highlight rim and outer drop shadow. */
 @Composable
 internal fun Modifier.cardSurface(shape: Shape): Modifier {
     val p = pal
@@ -97,7 +97,7 @@ fun DarkCard(modifier: Modifier = Modifier, float: Boolean = false, content: @Co
 }
 
 /**
- * The card's head (`home.html` `.dock .hd`): a `26dp` orange `wait` CLI circle, what kind of thing
+ * The card's head: a `26dp` orange `wait` CLI circle, what kind of thing
  * waits (`16 / 600` on phone, `15 / 600` on wide), and at the right [right] (`14` on phone, `13` on
  * wide), `waitInk` when [hot].
  */
@@ -187,22 +187,29 @@ fun CommandBlock(text: String, modifier: Modifier = Modifier, maxLines: Int = In
     }
 }
 
-/** A pill button on the dock card (`home.html` `.bt span`): `50dp` tall on phones (`36dp` on wide), `pri` or `soft`. */
+/** A pill button on the dock card: `50dp` tall on phones (`36dp` visual height inside a `>= 48dp` touch target on wide), `pri` or `soft`. */
 @Composable
 fun CardButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false, enabled: Boolean = true) {
     val wide = wideWindow()
-    val minH = if (wide) 36.dp else 50.dp
+    val visualH = if (wide) 36.dp else 50.dp
+    val touchH = if (wide) 48.dp else 50.dp
     Box(
         modifier
-            .heightIn(min = minH)
             .disabledAlpha(enabled)
-            .scaleClickable(enabled = enabled, shape = Radii.Pill, minTouchSize = minH, onClick = onClick)
-            .clip(Radii.Pill)
-            .background(if (primary) CardInk.primary else CardInk.secondary)
-            .padding(horizontal = 18.dp, vertical = 6.dp),
+            .scaleClickable(enabled = enabled, shape = Radii.Pill, minTouchSize = touchH, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = if (wide) T.s14b else T.s17b, color = if (primary) CardInk.onPrimary else CardInk.text, textAlign = TextAlign.Center, maxLines = 2)
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = visualH)
+                .clip(Radii.Pill)
+                .background(if (primary) CardInk.primary else CardInk.secondary)
+                .padding(horizontal = 18.dp, vertical = 6.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text, style = if (wide) T.s14b else T.s17b, color = if (primary) CardInk.onPrimary else CardInk.text, textAlign = TextAlign.Center, maxLines = 2)
+        }
     }
 }
 
@@ -387,7 +394,6 @@ fun ApprovalButtons(
     Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         CardButton(copy(UiMessages.approvalDeny()), { onDenying(true) }, Modifier.weight(1f), enabled = !locked)
         when {
-            actions.showFullCommand -> CardButton(copy(UiMessages.approvalFullCommand()), onFull, Modifier.weight(1f), primary = true)
             actions.needScrollToView -> CardButton(copy(UiMessages.approvalScrollToView()), onScrollToBottom, Modifier.weight(1f), primary = true, enabled = !locked)
             else -> CardButton(copy(UiMessages.approvalAllow()), { if (actions.allowEnabled) d.resolve(true) }, Modifier.weight(1f), primary = true, enabled = actions.allowEnabled)
         }

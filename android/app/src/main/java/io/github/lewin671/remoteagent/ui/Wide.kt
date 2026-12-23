@@ -66,16 +66,16 @@ import io.github.lewin671.remoteagent.core.proto.NoticeActionKind
 /** The session shown beside the home list in a wide window, which its sidebar row highlights with `sel`. */
 val LocalSelectedSession = compositionLocalOf<String?> { null }
 
-/** Whether the window is wide enough for the floating sidebar and main area (`design.md` §5): `840dp`. */
+/** Whether the window is wide enough for the floating sidebar and main area (`840dp`). */
 @Composable
 fun wideWindow(): Boolean = LocalConfiguration.current.screenWidthDp.dp >= WIDE_WINDOW_MIN_WIDTH
 
-/** `design.md` §3: wide sidebar is inset `8dp` on all sides, `292dp` wide, radius `16dp`. */
+/** Wide sidebar is inset `8dp` on all sides, `292dp` wide, radius `16dp`. */
 internal val SidebarWidth = 292.dp
 internal val SidebarInset = 8.dp
 
 /**
- * Wide layout (`>= 840dp`, `design.md` §3 & §5, `home.html` `wHome` / `wSes`):
+ * Wide layout (`>= 840dp`):
  * - `wallWide` is painted **once** across the entire window.
  * - Left sidebar floats on `side` glass (`8dp` inset, `292dp` wide, radius `16dp`).
  * - Main area sits directly on `wallWide` without a panel border; when no session is open, it
@@ -120,7 +120,6 @@ internal fun HomeWideLayout(
     main: String?,
     onMainChange: (String?) -> Unit,
     hereNav: Nav = LocalNav.current,
-    wideComposerOverride: NewSessionViewModel? = null,
 ) {
     val p = pal
     val reduce = LocalReduceTransparency.current
@@ -146,7 +145,7 @@ internal fun HomeWideLayout(
                         )
                         .width(SidebarWidth)
                         .fillMaxHeight()
-                        .shadow(16.dp, Radii.R16, clip = false, ambientColor = p.dropShadow, spotColor = p.dropShadow)
+                        .floating(p, Radii.R16)
                         .clip(Radii.R16)
                         .background(if (reduce) p.pop else p.side)
                         .rim(p.dark, Radii.R16),
@@ -164,13 +163,11 @@ internal fun HomeWideLayout(
                             'n' -> WideNewSessionLanding(
                                 homeVm = homeVm,
                                 requestedProjectKey = arg,
-                                viewOverride = wideComposerOverride,
                                 onPickProject = { nextKey -> onMainChange("n$nextKey") },
                             )
                             else -> WideNewSessionLanding(
                                 homeVm = homeVm,
                                 requestedProjectKey = "",
-                                viewOverride = wideComposerOverride,
                                 onPickProject = { nextKey -> onMainChange("n$nextKey") },
                             )
                         }
@@ -186,7 +183,6 @@ internal fun HomeWideLayout(
 internal fun WideNewSessionLanding(
     homeVm: HomeViewModel,
     requestedProjectKey: String,
-    viewOverride: NewSessionViewModel? = null,
     onPickProject: (String) -> Unit,
 ) {
     val remote = LocalRemote.current
@@ -199,7 +195,7 @@ internal fun WideNewSessionLanding(
         ?: ""
     val effectiveKey = requestedProjectKey.ifEmpty { homeVm.scopeKey.ifEmpty { firstListedProjectKey } }
 
-    if (viewOverride == null && effectiveKey.isEmpty() && !homeVm.canStart) {
+    if (effectiveKey.isEmpty() && !homeVm.canStart) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             if (homeVm.hasEmpty() && (homeVm.empty.message.isCoreTextNotEmpty() || homeVm.empty.canAddDevice || homeVm.empty.canRetry)) {
                 EmptyHomeView(
@@ -215,21 +211,17 @@ internal fun WideNewSessionLanding(
         return
     }
 
-    val liveView = if (viewOverride != null) {
-        viewOverride
-    } else {
-        val initialView = remember(remote, effectiveKey) { remote.coreHost.snapshotNewSessionView(effectiveKey) }
-        LaunchedEffect(effectiveKey) {
-            if (effectiveKey.isNotEmpty()) remote.coreHost.openNewSession(effectiveKey)
-        }
-        DisposableEffect(remote, effectiveKey) {
-            onDispose {
-                if (effectiveKey.isNotEmpty()) remote.coreHost.closeNewSession(effectiveKey)
-            }
-        }
-        val rawView by remote.newSessionView.collectAsState()
-        if (effectiveKey.isEmpty() || rawView.projectKey == effectiveKey) rawView else initialView
+    val initialView = remember(remote, effectiveKey) { remote.coreHost.snapshotNewSessionView(effectiveKey) }
+    LaunchedEffect(effectiveKey) {
+        if (effectiveKey.isNotEmpty()) remote.coreHost.openNewSession(effectiveKey)
     }
+    DisposableEffect(remote, effectiveKey) {
+        onDispose {
+            if (effectiveKey.isNotEmpty()) remote.coreHost.closeNewSession(effectiveKey)
+        }
+    }
+    val rawView by remote.newSessionView.collectAsState()
+    val liveView = if (effectiveKey.isEmpty() || rawView.projectKey == effectiveKey) rawView else initialView
 
     val key = liveView.projectKey.ifEmpty { effectiveKey }
     val cfg = liveView.config
@@ -237,14 +229,12 @@ internal fun WideNewSessionLanding(
     val scopeKey = remember(scope) { draftScopeStorageKey(scope) }
     val draft = if (liveView.hasDraft()) liveView.draft else AttachmentDraftView.getDefaultInstance()
 
-    if (viewOverride == null) {
-        LaunchedEffect(remote, key, cfg.machineId) {
-            if (key.isNotEmpty()) remote.openDraft(scope, cfg.machineId)
-        }
+    LaunchedEffect(remote, key, cfg.machineId) {
+        if (key.isNotEmpty()) remote.openDraft(scope, cfg.machineId)
     }
 
     val (text, onText) = rememberDraftTextState(scopeKey, draft.text, draft.textRevision) { next ->
-        if (viewOverride == null && key.isNotEmpty()) remote.setDraftText(scope, next)
+        if (key.isNotEmpty()) remote.setDraftText(scope, next)
     }
     val pickImage = rememberImagePicker(draft, scope, remote)
     val docPicker = rememberDocumentPicker(draft, scope, remote, supportsFiles = liveView.supportsFiles)
@@ -292,7 +282,7 @@ internal fun WideNewSessionLanding(
                     .fillMaxWidth()
                     .floating(p, Radii.R22)
                     .clip(Radii.R22)
-                    .background(p.card)
+                    .background(p.dock)
                     .rim(p.dark, Radii.R22)
                     .padding(start = 19.dp, end = 10.dp, top = 16.dp, bottom = 10.dp)
                     .testTag("wide-new-composer"),

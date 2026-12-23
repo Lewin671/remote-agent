@@ -73,7 +73,7 @@ class AdmissionFlowMeasurementTest {
             val dock = remote.coreHost.currentSessionView(sid)?.dock
             val ver = if (dock != null && dock.hasApproval()) dock.approval.dockActions.bodyVersion else ""
             if (ver.isNotEmpty()) {
-                remote.coreHost.reportApprovalLayout(sid, approvalId, isHome = false, isPage = false, bodyVersion = ver, measured = true, overflows = false, atBottom = true)
+                remote.coreHost.reportApprovalLayout(sid, approvalId, isPage = false, bodyVersion = ver, measured = true, overflows = false, atBottom = true)
             }
             remote.coreHost.resolveApproval(sid, approvalId, allow = true)
             withTimeout(timeoutMs) {

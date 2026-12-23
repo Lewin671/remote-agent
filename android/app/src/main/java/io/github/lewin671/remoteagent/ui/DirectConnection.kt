@@ -143,7 +143,7 @@ internal fun DirectConnectionSheet(
                         val detail = uiText(c.detailText)
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 50.dp)
-                                .then(if (idx > 0) Modifier.topLine(p.hair, 34.dp) else Modifier)
+                                .then(if (idx > 0) Modifier.topLine(p.hair, start = 34.dp, end = 16.dp) else Modifier)
                                 .padding(horizontal = 16.dp, vertical = 10.dp)
                                 .semantics(mergeDescendants = true) {},
                             verticalAlignment = Alignment.CenterVertically,

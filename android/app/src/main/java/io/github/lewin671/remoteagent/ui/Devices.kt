@@ -187,7 +187,7 @@ internal fun ClientsAlignedCard(rows: List<@Composable () -> Unit>) {
             .rim(p.dark, shape),
     ) {
         rows.forEachIndexed { i, r ->
-            Box(if (i > 0) Modifier.topLine(p.hair, 46.dp) else Modifier) { r() }
+            Box(if (i > 0) Modifier.topLine(p.hair, start = 46.dp, end = 16.dp) else Modifier) { r() }
         }
     }
 }

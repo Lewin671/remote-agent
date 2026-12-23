@@ -77,7 +77,7 @@ enum class ButtonKind {
 }
 
 /**
- * Pill button (`design.md` §2, §3): `17 / 600`, `50dp` tall (or `15` and `38dp` when [small]),
+ * Pill button: `17 / 600`, `50dp` tall (or `15` and `38dp` when [small]),
  * `0.96f` press scale, greyed to 40% when disabled.
  */
 @Composable
@@ -115,7 +115,7 @@ fun PillButton(
 }
 
 /**
- * Bottom-right floating action capsule (`home.html` `.new`): `60dp` tall, glass by default and
+ * Bottom-right floating action capsule: `60dp` tall, glass by default and
  * primary (`pri` / `priInk`) when [primary] is true (e.g. zero open sessions on Home).
  */
 @Composable
@@ -137,7 +137,7 @@ fun InkFab(
             .scaleClickable(enabled = enabled, shape = Radii.Pill, minTouchSize = 60.dp, onClick = onClick)
             .then(
                 if (primary) {
-                    Modifier.floating(p, Radii.Pill, enabled).clip(Radii.Pill).background(p.pri)
+                    Modifier.liftShadow(p, Radii.Pill, enabled).clip(Radii.Pill).background(p.pri)
                 } else {
                     Modifier.glass(p, Radii.Pill, reduceTransparency = reduce)
                 },
@@ -182,7 +182,7 @@ fun TextLink(
 enum class NoticeTone { PLAIN, ERROR, WARN }
 
 /**
- * Page notice banner (`design.md` §4): `card` ground, radius 22, leading icon, `ink` text (or `red`
+ * Page notice banner: `card` ground, radius 22, leading icon, `ink` text (or `red`
  * on error), at most one text action. Items needing user attention (`WARN`) ONLY change the leading
  * icon to an orange `wait` circle — the card background never turns orange.
  */
@@ -238,7 +238,7 @@ fun Notice(
 }
 
 /**
- * Group header on a list page (`design.md` §3): ended date groups are `14 / 600` in `ink2` at the
+ * Group header on a list page: ended date groups are `14 / 600` in `ink2` at the
  * `24dp` prose left edge (`18dp` inside the `292dp` wide sidebar).
  */
 @Composable
@@ -264,9 +264,10 @@ fun GroupTitle(text: String, modifier: Modifier = Modifier, date: Boolean = fals
 @Composable
 fun ProjectAvatar(name: String, size: Int = 28, all: Boolean = false) {
     val p = pal
-    Box(Modifier.clearAndSetSemantics {}.size(size.dp).clip(CircleShape).background(p.sel), contentAlignment = Alignment.Center) {
+    val shape = RoundedCornerShape((size * 8 / 28).coerceAtLeast(6).dp)
+    Box(Modifier.clearAndSetSemantics {}.size(size.dp).clip(shape).background(p.sel), contentAlignment = Alignment.Center) {
         Text(
-            if (all) uiText(UiMessages.commonAllProjectsAvatar()) else name.take(1).lowercase(),
+            if (all) uiText(UiMessages.commonAllProjectsAvatar()) else name.take(1).uppercase(),
             style = ts(with(LocalDensity.current) { (size / 2).dp.toSp() }, FontWeight.Bold, 1.2f),
             color = p.ink,
         )
@@ -274,7 +275,7 @@ fun ProjectAvatar(name: String, size: Int = 28, all: Boolean = false) {
 }
 
 /**
- * Title filter capsule (`design.md` §4): `soft` ground, `40dp` visual height (`>= 48dp` clear touch target).
+ * Title filter capsule: `soft` ground, `40dp` visual height (`>= 48dp` clear touch target).
  */
 @Composable
 fun FilterField(
@@ -293,26 +294,34 @@ fun FilterField(
         textStyle = T.s16.copy(color = p.ink),
         cursorBrush = SolidColor(p.link),
         decorationBox = { inner ->
-            Row(
+            Box(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 40.dp)
-                    .clip(Radii.Pill)
-                    .background(p.soft)
-                    .padding(start = 14.dp, end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .heightIn(min = 48.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Ic(Lucide.Search, 18.dp, p.ink2)
-                Box(Modifier.weight(1f)) {
-                    if (value.isEmpty()) Text(placeholder, style = T.s16, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    inner()
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 40.dp)
+                        .clip(Radii.Pill)
+                        .background(p.soft)
+                        .padding(start = 14.dp, end = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Ic(Lucide.Search, 18.dp, p.ink2)
+                    Box(Modifier.weight(1f)) {
+                        if (value.isEmpty()) Text(placeholder, style = T.s16, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        inner()
+                    }
                 }
                 if (value.isNotEmpty()) {
                     Box(
                         Modifier
-                            .size(40.dp)
-                            .scaleClickable(shape = CircleShape, minTouchSize = 40.dp) { onChange("") }
+                            .align(Alignment.CenterEnd)
+                            .size(48.dp)
+                            .scaleClickable(shape = CircleShape, minTouchSize = 48.dp) { onChange("") }
                             .semantics { contentDescription = clearLabel },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -325,7 +334,7 @@ fun FilterField(
 }
 
 /**
- * Segmented control (`home.html` `.sg`): `36dp` tall on `soft` track, `3dp` padding, chosen thumb
+ * Segmented control: `36dp` tall on `soft` track, `3dp` padding, chosen thumb
  * on `segOn` (translucent with 0.5dp inner rim in dark mode, crisp white with light shadow in light mode).
  */
 @Composable
@@ -470,7 +479,13 @@ internal fun SegmentThumb(
                     .fillMaxHeight()
                     .then(
                         if (elevation > 0.dp) {
-                            Modifier.shadow(elevation, shape, clip = false, ambientColor = p.dropShadow, spotColor = p.dropShadow)
+                            Modifier.outerShadow(
+                                color = p.dropShadow.copy(alpha = 0.28f),
+                                blurRadius = 4.dp,
+                                offsetY = 3.dp,
+                                inset = 3.dp,
+                                shape = shape,
+                            )
                         } else {
                             Modifier
                         },
@@ -533,7 +548,7 @@ fun MachineSegmented(
 }
 
 /**
- * Session strip (`design.md` §6): a `soft` capsule under the segmented control. Items requiring
+ * Session strip: a `soft` capsule under the segmented control. Items requiring
  * attention ([warn]) put an orange `wait` circle on the leading icon without tinting the capsule.
  */
 @Composable

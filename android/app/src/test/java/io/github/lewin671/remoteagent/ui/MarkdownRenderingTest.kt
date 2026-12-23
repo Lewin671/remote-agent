@@ -49,33 +49,4 @@ class MarkdownRenderingTest {
             assertNull(formula.item.fontFamily)
         }
     }
-
-    @Test fun monochromeCodeHighlightingUsesOnlyPaletteLinkAndInk2() {
-        for (palette in listOf(PalettesGenerated.blueDark, PalettesGenerated.wineLight)) {
-            val lines = listOf(
-                "// internal/handler/handler.go",
-                "func New(url string) *Handler {",
-                "    return &Handler{base: \"https://example.com/api\"}",
-                "}",
-            )
-            val rendered = codeText(
-                lines,
-                diff = false,
-                added = palette.greenInk,
-                removed = palette.red,
-                comment = palette.ink2,
-                keyword = palette.link,
-                lang = "go",
-            )
-            val spans = rendered.spanStyles.map { rendered.text.substring(it.start, it.end) to it.item.color }
-            assertEquals(
-                listOf(
-                    "// internal/handler/handler.go" to palette.ink2,
-                    "func" to palette.link,
-                    "return" to palette.link,
-                ),
-                spans,
-            )
-        }
-    }
 }

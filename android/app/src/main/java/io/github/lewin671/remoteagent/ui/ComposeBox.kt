@@ -650,7 +650,7 @@ private fun SendButton(
 }
 
 /**
- * ＋ (`home.html` `.inp span`): `40dp` on phone / `36dp` on wide. Opens the media picker directly,
+ * ＋: `40dp` on phone / `36dp` on wide. Opens the media picker directly,
  * or, when the computer accepts files ([onFile]), a `pop` menu above it.
  */
 @Composable

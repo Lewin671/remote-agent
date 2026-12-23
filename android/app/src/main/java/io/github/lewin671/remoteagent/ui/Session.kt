@@ -816,7 +816,7 @@ internal fun ChatPane(
                     )
                 }
                 CompositionLocalProvider(LocalChat provides chatCtx) {
-                    // On wide windows (`home.html` `.col{width:720px}`), account for each row's
+                    // On wide windows (720dp reading column), account for each row's
                     // `ChatSide` (`20dp`) padding so inner messages and bubbles span `720dp`, flush
                     // with the `720dp` dock and composer underneath.
                     val column = remember(density) { ColumnPadding(ChatMax + ChatSide * 2, density, top = 12.dp) }

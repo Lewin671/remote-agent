@@ -204,6 +204,9 @@ internal fun SharedFileCard(
     shadowAlpha: Float = 1f,
 ) {
     val p = pal
+    val wide = wideWindow()
+    val cardRadius = SharedFileSpec.cardRadius(wide)
+    val tileRadius = SharedFileSpec.tileRadius(wide)
     val displayName = item.displayName
     val cardDesc = if (item.hasA11YLabel()) uiText(item.a11YLabel) else displayName
 
@@ -212,13 +215,13 @@ internal fun SharedFileCard(
     val floatShadowMod =
         if (lifted) {
             Modifier
-                .sharedFloatingShadow(SharedFileSpec.CardRadius, p.dark, shadowAlpha)
+                .sharedFloatingShadow(cardRadius, p.dark, shadowAlpha, p)
                 .then(
                     if (hairlineColor != null) {
                         Modifier.border(
                             width = 0.5.dp,
                             color = hairlineColor.copy(alpha = hairlineColor.alpha * shadowAlpha),
-                            shape = RoundedCornerShape(SharedFileSpec.CardRadius),
+                            shape = RoundedCornerShape(cardRadius),
                         )
                     } else {
                         Modifier
@@ -233,7 +236,7 @@ internal fun SharedFileCard(
             .widthIn(max = SharedFileSpec.CardWidth)
             .fillMaxWidth()
             .then(floatShadowMod)
-            .clip(RoundedCornerShape(SharedFileSpec.CardRadius))
+            .clip(RoundedCornerShape(cardRadius))
             .background(bg)
             .combinedClickable(
                 onClick = onClick,
@@ -251,6 +254,7 @@ internal fun SharedFileCard(
             kind = item.kind,
             status = item.status,
             thumbnail = thumbnail,
+            radius = tileRadius,
         )
 
         Column(modifier = Modifier.weight(1f)) {
@@ -290,7 +294,7 @@ internal fun SharedFileCard(
     }
 }
 
-/** The audio tile of the card at the size the player shows it: same gradient and note, scaled. */
+/** The audio tile of the card at the size the player shows it: neutral `sel` ground and `ink` note, scaled. */
 @Composable
 internal fun SharedFileAudioArtwork(modifier: Modifier = Modifier) {
     SharedFileTile(
@@ -315,16 +319,6 @@ private fun SharedFileTile(
     val p = pal
     val muted = status == SharedFileCardStatus.SHARED_FILE_CARD_STATUS_OFFLINE ||
         status == SharedFileCardStatus.SHARED_FILE_CARD_STATUS_CLEANED
-    val (rawStart, rawEnd) = when (kind) {
-        SharedFileKind.SHARED_FILE_KIND_VIDEO -> p.link to p.data
-        SharedFileKind.SHARED_FILE_KIND_IMAGE -> p.data.copy(alpha = 0.85f) to p.data
-        SharedFileKind.SHARED_FILE_KIND_AUDIO -> p.waitA to p.waitB
-        SharedFileKind.SHARED_FILE_KIND_PDF,
-        SharedFileKind.SHARED_FILE_KIND_DOC -> p.red.copy(alpha = 0.85f) to p.redFill
-        else -> p.ink2 to p.ink3
-    }
-    val startColor = if (muted) toGrayscale(rawStart) else rawStart
-    val endColor = if (muted) toGrayscale(rawEnd) else rawEnd
 
     val showThumb = status == SharedFileCardStatus.SHARED_FILE_CARD_STATUS_DOWNLOADED && thumbnail != null
     val thumbAlpha by animateFloatAsState(
@@ -337,15 +331,7 @@ private fun SharedFileTile(
             .size(size)
             .clip(RoundedCornerShape(radius))
             .alpha(if (muted) 0.55f else 1f)
-            .drawBehind {
-                drawRect(
-                    Brush.linearGradient(
-                        colors = listOf(startColor, endColor),
-                        start = Offset(0.33f * this.size.width, 0f),
-                        end = Offset(0.67f * this.size.width, this.size.height),
-                    ),
-                )
-            },
+            .background(p.sel),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -357,7 +343,7 @@ private fun SharedFileTile(
                 else -> SharedFileIcons.Doc
             },
             contentDescription = null,
-            tint = Color.White,
+            tint = p.ink,
             modifier = Modifier.size(size * (22f / 44f)),
         )
 
@@ -387,11 +373,6 @@ private fun SharedFileTile(
             }
         }
     }
-}
-
-private fun toGrayscale(color: Color): Color {
-    val l = (0.299f * color.red + 0.587f * color.green + 0.114f * color.blue).coerceIn(0f, 1f)
-    return Color(red = l, green = l, blue = l, alpha = color.alpha)
 }
 
 /** Large system fonts give the name a second line: one line up to this scale. */

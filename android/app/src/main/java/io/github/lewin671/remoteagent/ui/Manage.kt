@@ -94,11 +94,11 @@ fun CoreProjectList(
         Column(
             Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(shape).background(card).padding(start = 16.dp, end = 4.dp),
         ) {
-            rows.forEachIndexed { i, r -> Box(if (i > 0) Modifier.topLine(p.hair) else Modifier) { r() } }
+            rows.forEachIndexed { i, r -> Box(if (i > 0) Modifier.topLine(p.hair, start = 0.dp, end = 12.dp) else Modifier) { r() } }
         }
     }
     @Composable
-    fun Title(text: String) = Text(text, style = T.s13, color = p.ink2, modifier = Modifier.padding(start = 12.dp, top = 2.dp, bottom = 6.dp))
+    fun Title(text: String) = Text(text, style = T.s13, color = p.ink2, modifier = Modifier.padding(start = 8.dp, top = 2.dp, bottom = 6.dp))
 
     if (listing.canSearch) FilterField(search, { search = it; onSearch(it) }, Modifier.padding(bottom = 12.dp), placeholder = uiText(UiMessages.projectsSearch()))
     if (!listing.searching && first != null) Card(listOf(first))
@@ -204,7 +204,7 @@ internal fun ManageProjectsScreenContent(
             if (filterLabel != null) {
                 item(key = "machine-filter") {
                     Row(
-                        Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, bottom = 8.dp),
+                        Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -262,7 +262,7 @@ internal fun ManageProjectsScreenContent(
                 }
             }
             item(key = "remove-note") {
-                Hint(uiText(UiMessages.projectsRemoveNote()), Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+                Hint(uiText(UiMessages.projectsRemoveNote()), Modifier.padding(vertical = 4.dp), inset = 8.dp)
             }
         }
     }

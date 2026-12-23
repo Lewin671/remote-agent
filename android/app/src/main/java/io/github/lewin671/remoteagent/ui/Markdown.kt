@@ -414,105 +414,12 @@ fun RichText(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modif
     )
 }
 
-private val MonochromeKeywords = setOf(
-    "as", "async", "await", "break", "case", "catch", "chan", "class", "const", "continue",
-    "def", "default", "defer", "elif", "else", "enum", "export", "false", "finally", "fn",
-    "for", "from", "fun", "func", "function", "go", "if", "impl", "import", "in", "interface",
-    "internal", "is", "let", "loop", "map", "match", "mut", "nil", "null", "object", "override",
-    "package", "private", "protected", "pub", "raise", "return", "select", "struct", "suspend",
-    "switch", "throw", "throws", "trait", "true", "try", "type", "val", "var", "when", "while",
-)
-
-private fun Char.isIdentStart(): Boolean = this in 'a'..'z' || this in 'A'..'Z' || this == '_'
-private fun Char.isIdentPart(): Boolean = isIdentStart() || this in '0'..'9'
-
-private fun AnnotatedString.Builder.appendMonochromeLine(
-    line: String,
-    inBlockCommentInit: Boolean,
-    comment: Color?,
-    keyword: Color?,
-    hashComments: Boolean,
-): Boolean {
-    var inBlock = inBlockCommentInit
-    var i = 0
-    val n = line.length
-    while (i < n) {
-        if (inBlock) {
-            val close = line.indexOf("*/", i)
-            if (close < 0) {
-                if (comment != null) withStyle(SpanStyle(color = comment)) { append(line, i, n) }
-                else append(line, i, n)
-                return true
-            }
-            val end = close + 2
-            if (comment != null) withStyle(SpanStyle(color = comment)) { append(line, i, end) }
-            else append(line, i, end)
-            inBlock = false
-            i = end
-            continue
-        }
-        val ch = line[i]
-        if (ch == '/' && i + 1 < n && line[i + 1] == '/') {
-            if (comment != null) withStyle(SpanStyle(color = comment)) { append(line, i, n) }
-            else append(line, i, n)
-            return false
-        }
-        if (ch == '/' && i + 1 < n && line[i + 1] == '*') {
-            inBlock = true
-            continue
-        }
-        if (hashComments && ch == '#' && (i == 0 || line[i - 1].isWhitespace()) && !(i + 1 < n && line[i + 1] == '[')) {
-            if (comment != null) withStyle(SpanStyle(color = comment)) { append(line, i, n) }
-            else append(line, i, n)
-            return false
-        }
-        if (ch == '"' || ch == '\'' || ch == '`') {
-            var j = i + 1
-            while (j < n) {
-                if (line[j] == '\\' && ch != '`') {
-                    j += 2
-                    continue
-                }
-                if (line[j] == ch) {
-                    j++
-                    break
-                }
-                j++
-            }
-            append(line, i, j.coerceAtMost(n))
-            i = j.coerceAtMost(n)
-            continue
-        }
-        if (ch.isIdentStart()) {
-            var j = i + 1
-            while (j < n && line[j].isIdentPart()) j++
-            val word = line.substring(i, j)
-            if (keyword != null && word in MonochromeKeywords) {
-                withStyle(SpanStyle(color = keyword)) { append(word) }
-            } else {
-                append(word)
-            }
-            i = j
-            continue
-        }
-        append(ch)
-        i++
-    }
-    return inBlock
-}
-
 internal fun codeText(
     lines: List<String>,
     diff: Boolean,
     added: Color,
     removed: Color,
-    comment: Color? = null,
-    keyword: Color? = null,
-    lang: String = "",
 ): AnnotatedString = buildAnnotatedString {
-    val highlight = !diff && (comment != null || keyword != null)
-    val hashComments = lang.lowercase() !in setOf("c", "cpp", "c++", "cc", "cxx", "h", "hpp", "cs", "csharp", "css", "html", "markdown", "md")
-    var inBlockComment = false
     lines.forEachIndexed { i, l ->
         if (i > 0) append('\n')
         if (diff) {
@@ -522,8 +429,6 @@ internal fun codeText(
                 else -> null
             }
             if (color != null) withStyle(SpanStyle(color = color)) { append(l) } else append(l)
-        } else if (highlight) {
-            inBlockComment = appendMonochromeLine(l, inBlockComment, comment, keyword, hashComments)
         } else {
             append(l)
         }
@@ -538,15 +443,12 @@ private fun ReplyCode(b: MarkdownCodeBlock) {
     val long = lines.size > FOLD_OVER
     var open by rememberSaveable { mutableStateOf(false) }
     val diff = b.lang == "diff" || b.lang == "patch"
-    val shown = remember(lines, open, diff, b.lang, p) {
+    val shown = remember(lines, open, diff, p) {
         codeText(
             if (long && !open) lines.take(FOLD_SHOWN) else lines,
             diff,
             p.greenInk,
             p.red,
-            comment = p.ink2,
-            keyword = p.link,
-            lang = b.lang,
         )
     }
     Box(Modifier.fillMaxWidth().clip(Radii.R14).background(p.code)) {

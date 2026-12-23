@@ -798,8 +798,8 @@ private fun UsageChartsStack(
                             val x = i * bw + gap / 2f
                             val allH = max(minH, ((allTok / yMax) * innerH).toFloat()).coerceAtMost(innerH)
                             val activeScrub = scrubbing && scrubIdx == i
-                            // Strictly single uniform `p.data` for bars (never dual-opacity `data`,
-                            // `answers.md` #11); active scrubbed bar steps up to `p.ink`.
+                            // Strictly single uniform `p.data` for bars (never dual-opacity `data`);
+                            // active scrubbed bar steps up to `p.ink`.
                             if (hasSelected) {
                                 drawRoundRect(
                                     color = p.soft,
@@ -844,7 +844,7 @@ private fun UsageChartsStack(
                     drawLine(p.faint, Offset(0f, baseY), Offset(w, baseY), strokeWidth = 1.dp.toPx())
                 }
 
-                // Strip 1: Cache Hit (`ink2`, `answers.md` #27)
+                // Strip 1: Cache Hit (`ink2`)
                 UsageMetricStrip(
                     label = copy(UiMessages.usageStripCacheHit()),
                     unit = null,

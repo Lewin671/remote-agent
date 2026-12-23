@@ -122,10 +122,7 @@ fun SettingsScreen() {
         onPair = { nav.pair() },
         onPhoneStorage = nav.phoneStorage,
         onTheme = { remote.coreHost.setAppearancePref(it) },
-        onPalette = { pref ->
-            remote.coreHost.setPalettePref(pref)
-            scope.launch { app.prefs.setPalette(pref.toPaletteId()) }
-        },
+        onPalette = { remote.coreHost.setPalettePref(it) },
         onRunningSend = { remote.coreHost.setRunningSendPref(it) },
         onOpenUpdate = { updating = true },
         onLicenses = nav.licenses,
@@ -381,7 +378,7 @@ private data class SwatchChoice(
 )
 
 /**
- * Five-palette swatch row (`design.md` §7, `home.html` `.sw` / `.ws .sw`):
+ * Five-palette swatch row:
  * ordered `深海蓝` (`BLUE`), `青蓝` (`TEAL`), `松绿` (`GREEN`), `石墨` (`GRAY`), `酒红` (`WINE`).
  * Visual dot `28dp` on phones (`22dp` on wide), `>= 48dp` touch target, `2dp` outer `ink` ring
  * separated by `2.5dp` when selected, TalkBack announces localized palette name, and tapping
@@ -392,42 +389,19 @@ internal fun PaletteSwatchesRow(
     appearance: AppearanceView,
     onPalette: (PalettePreference) -> Unit,
 ) {
-    val copy = uiText()
+    if (appearance.paletteChoicesCount == 0) return
     val p = pal
     val wide = wideWindow()
     val titleStyle = if (wide) T.s15 else T.s17
     val rowHeight = if (wide) 46.dp else 54.dp
-    val rowTitle = if (appearance.hasPaletteRowLabel()) uiText(appearance.paletteRowLabel) else copy(UiMessages.settingsPalette())
-    val activeId = if (appearance.palette != PalettePreference.PALETTE_PREFERENCE_UNSPECIFIED) {
-        appearance.palette.toPaletteId()
-    } else {
-        p.id
-    }
-    val choices = if (appearance.paletteChoicesCount > 0) {
-        appearance.paletteChoicesList.map { c ->
-            val id = c.palette.toPaletteId()
-            SwatchChoice(
-                id = id,
-                pref = c.palette,
-                label = uiText(c.label),
-                selected = c.selected || (appearance.palette == PalettePreference.PALETTE_PREFERENCE_UNSPECIFIED && id == activeId),
-            )
-        }
-    } else {
-        listOf(
-            PaletteId.BLUE to copy(UiMessages.settingsPaletteBlue()),
-            PaletteId.TEAL to copy(UiMessages.settingsPaletteTeal()),
-            PaletteId.GREEN to copy(UiMessages.settingsPaletteGreen()),
-            PaletteId.GRAY to copy(UiMessages.settingsPaletteGray()),
-            PaletteId.WINE to copy(UiMessages.settingsPaletteWine()),
-        ).map { (id, label) ->
-            SwatchChoice(
-                id = id,
-                pref = toPalettePreference(id),
-                label = label,
-                selected = id == activeId,
-            )
-        }
+    val rowTitle = uiText(appearance.paletteRowLabel)
+    val choices = appearance.paletteChoicesList.map { c ->
+        SwatchChoice(
+            id = c.palette.toPaletteId(),
+            pref = c.palette,
+            label = uiText(c.label),
+            selected = c.selected,
+        )
     }
 
     val dotSize = if (wide) 22.dp else 28.dp

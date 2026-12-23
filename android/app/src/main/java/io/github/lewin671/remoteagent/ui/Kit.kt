@@ -72,16 +72,20 @@ import androidx.compose.ui.window.DialogProperties
  */
 
 /** 0.5dp hairline at the bottom of the element, as a CSS border-bottom. */
-fun Modifier.bottomLine(color: Color, startInset: Dp = 0.dp): Modifier = drawBehind {
+fun Modifier.bottomLine(color: Color, startInset: Dp = 0.dp, endInset: Dp = startInset): Modifier = drawBehind {
     val stroke = 0.5.dp.toPx()
     val y = size.height - stroke * 0.5f
-    drawLine(color, Offset(startInset.toPx(), y), Offset(size.width, y), stroke)
+    val x0 = startInset.toPx()
+    val x1 = (size.width - endInset.toPx()).coerceAtLeast(x0)
+    drawLine(color, Offset(x0, y), Offset(x1, y), stroke)
 }
 
-/** 0.5dp hairline at the top, as a CSS border-top, from [start] in. */
-fun Modifier.topLine(color: Color, start: Dp = 0.dp): Modifier = drawBehind {
+/** 0.5dp hairline at the top, inset by [start] and [end]. */
+fun Modifier.topLine(color: Color, start: Dp = 0.dp, end: Dp = start): Modifier = drawBehind {
     val stroke = 0.5.dp.toPx()
-    drawLine(color, Offset(start.toPx(), stroke * 0.5f), Offset(size.width, stroke * 0.5f), stroke)
+    val x0 = start.toPx()
+    val x1 = (size.width - end.toPx()).coerceAtLeast(x0)
+    drawLine(color, Offset(x0, stroke * 0.5f), Offset(x1, stroke * 0.5f), stroke)
 }
 
 /**
@@ -207,7 +211,7 @@ fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     }
 }
 
-/** A grouped list (`design.md` §3: radius 26 on pages, 22 inside sheets, 0.5dp hairlines between rows). */
+/** A grouped list (radius 26 on pages, 22 inside sheets, 0.5dp hairlines between rows). */
 @Composable
 fun Group(modifier: Modifier = Modifier, rows: List<@Composable () -> Unit>) {
     val p = pal
@@ -338,7 +342,7 @@ fun GRowSeg(text: String, items: List<String>, icon: ImageVector? = null, enable
     }
 }
 
-/** A small title above a group, 14 / 600 ink2 aligned to the 24 dp prose left edge (`design.md` §3). */
+/** A small title above a group, 14 / 600 ink2 aligned to the 24 dp prose left edge. */
 @Composable
 fun GLabel(text: String) {
     Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -347,12 +351,19 @@ fun GLabel(text: String) {
 }
 
 /**
- * Section header above grouped cards (`design.md` §3 & `home.html` `.gt` / `.ws .gt`):
+ * Section header above grouped cards:
  * aligned to the `24dp` prose left edge on phones (`14 / 600` `ink2`) and `32dp` (`16dp` outer
  * card margin + `16dp` inner card padding, `13 / 600` `ink2`) on centered `640dp` wide columns.
  */
 @Composable
-internal fun SectionLabel(text: String, trailing: String = "", modifier: Modifier = Modifier) {
+internal fun SectionLabel(
+    text: String,
+    trailing: String = "",
+    actionLabel: String? = null,
+    actionEnabled: Boolean = true,
+    onAction: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
     val p = pal
     val wide = wideWindow()
     val side = if (wide) 32.dp else 24.dp
@@ -362,7 +373,20 @@ internal fun SectionLabel(text: String, trailing: String = "", modifier: Modifie
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, style = style, color = p.ink2, modifier = Modifier.weight(1f))
-        if (trailing.isNotEmpty()) Text(trailing, style = style.digits(), color = p.ink2)
+        if (actionLabel != null && onAction != null) {
+            Text(
+                actionLabel,
+                style = style,
+                color = if (actionEnabled) p.link else p.ink3,
+                maxLines = 1,
+                modifier = Modifier
+                    .clip(Radii.R8)
+                    .clickable(enabled = actionEnabled, role = Role.Button, onClick = onAction)
+                    .padding(vertical = 2.dp),
+            )
+        } else if (trailing.isNotEmpty()) {
+            Text(trailing, style = style.digits(), color = p.ink2)
+        }
     }
 }
 
@@ -390,7 +414,7 @@ private fun Grab() {
     }
 }
 
-/** A bottom sheet (`design.md` §8): `sheet` ground, top corners 34dp, same-hue scrim, groups inside on `group` (radius 22dp). */
+/** A bottom sheet: `sheet` ground, top corners 34dp, same-hue scrim, groups inside on `group` (radius 22dp). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Sheet(onClose: () -> Unit, scroll: Boolean = true, canDismiss: Boolean = true, dirty: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
@@ -496,7 +520,7 @@ fun ListItem(title: String, desc: String? = null, checked: Boolean = false, onCl
     }
 }
 
-/** The rounded list [ListItem]s sit in (`design.md` §8): `group` (radius 22) inside a sheet, `card` (radius 26) on a page. */
+/** The rounded list [ListItem]s sit in: `group` (radius 22) inside a sheet, `card` (radius 26) on a page. */
 @Composable
 fun SheetList(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val p = pal
@@ -504,7 +528,7 @@ fun SheetList(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
     Column(modifier.fillMaxWidth().clip(shape).background(p.groupSurface()), content = content)
 }
 
-/** A confirmation dialog (`design.md` §8): `pop` ground, radius 26 (phone) / 20 (wide), `redFill` destructive button. */
+/** A confirmation dialog: `pop` ground, radius 26 (phone) / 20 (wide), `redFill` destructive button. */
 @Composable
 fun Alert(
     title: String,
@@ -725,7 +749,7 @@ internal fun StatusDotView(
                 label = "pulse",
             ).value
     } else 1f
-    Box(modifier.size(size).clip(CircleShape).background(color.copy(alpha = pulse)))
+    Box(modifier.size(size).clip(CircleShape).background(color.copy(alpha = color.alpha * pulse)))
 }
 
 /**

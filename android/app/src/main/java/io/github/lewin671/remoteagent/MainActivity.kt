@@ -119,50 +119,30 @@ class MainActivity : ComponentActivity() {
                     val cacheReady = if (r != null) r.bootstrapped.collectAsState().value else false
                     when (appRoot.stage) {
                         io.github.lewin671.remoteagent.core.proto.AppRootStage.APP_ROOT_STAGE_BOOTSTRAP_ERROR ->
-                            io.github.lewin671.remoteagent.ui.WallBox(
-                                if (io.github.lewin671.remoteagent.ui.wideWindow()) io.github.lewin671.remoteagent.ui.WallKind.WIDE else io.github.lewin671.remoteagent.ui.WallKind.HOME,
-                                Modifier.fillMaxSize(),
-                            ) {
-                                io.github.lewin671.remoteagent.ui.AppSafeArea {
-                                    io.github.lewin671.remoteagent.ui.AccountLoadFailure(
-                                        error = appRoot.bootstrapError,
-                                        coreHost = coreHost,
-                                    )
-                                }
+                            PageWall {
+                                io.github.lewin671.remoteagent.ui.AccountLoadFailure(
+                                    error = appRoot.bootstrapError,
+                                    coreHost = coreHost,
+                                )
                             }
                         io.github.lewin671.remoteagent.core.proto.AppRootStage.APP_ROOT_STAGE_RETAINED_DENIED ->
-                            io.github.lewin671.remoteagent.ui.WallBox(
-                                if (io.github.lewin671.remoteagent.ui.wideWindow()) io.github.lewin671.remoteagent.ui.WallKind.WIDE else io.github.lewin671.remoteagent.ui.WallKind.HOME,
-                                Modifier.fillMaxSize(),
-                            ) {
-                                io.github.lewin671.remoteagent.ui.AppSafeArea {
-                                    io.github.lewin671.remoteagent.ui.RetainedDeniedScreen(
-                                        view = appRoot.retainedDenied,
-                                        coreHost = coreHost,
-                                    )
-                                }
+                            PageWall {
+                                io.github.lewin671.remoteagent.ui.RetainedDeniedScreen(
+                                    view = appRoot.retainedDenied,
+                                    coreHost = coreHost,
+                                )
                             }
                         io.github.lewin671.remoteagent.core.proto.AppRootStage.APP_ROOT_STAGE_ONBOARDING ->
-                            io.github.lewin671.remoteagent.ui.WallBox(
-                                if (io.github.lewin671.remoteagent.ui.wideWindow()) io.github.lewin671.remoteagent.ui.WallKind.WIDE else io.github.lewin671.remoteagent.ui.WallKind.HOME,
-                                Modifier.fillMaxSize(),
-                            ) {
-                                io.github.lewin671.remoteagent.ui.AppSafeArea {
-                                    io.github.lewin671.remoteagent.ui.JoinScreen(app, coreHost)
-                                }
+                            PageWall {
+                                io.github.lewin671.remoteagent.ui.JoinScreen(app, coreHost)
                             }
                         io.github.lewin671.remoteagent.core.proto.AppRootStage.APP_ROOT_STAGE_REMOVED ->
-                            io.github.lewin671.remoteagent.ui.WallBox(
-                                if (io.github.lewin671.remoteagent.ui.wideWindow()) io.github.lewin671.remoteagent.ui.WallKind.WIDE else io.github.lewin671.remoteagent.ui.WallKind.HOME,
-                                Modifier.fillMaxSize(),
-                            ) {
-                                io.github.lewin671.remoteagent.ui.AppSafeArea {
-                                    io.github.lewin671.remoteagent.ui.RemovedScreen(
-                                        view = appRoot.removed,
-                                        coreHost = coreHost,
-                                        remote = r,
-                                    )
-                                }
+                            PageWall {
+                                io.github.lewin671.remoteagent.ui.RemovedScreen(
+                                    view = appRoot.removed,
+                                    coreHost = coreHost,
+                                    remote = r,
+                                )
                             }
                         io.github.lewin671.remoteagent.core.proto.AppRootStage.APP_ROOT_STAGE_READY -> {
                             if (r == null || !cacheReady) {
@@ -346,11 +326,7 @@ class MainActivity : ComponentActivity() {
                 page("settings", wall = io.github.lewin671.remoteagent.ui.WallKind.HOME) { SettingsScreen() }
                 page("notifications") { io.github.lewin671.remoteagent.ui.NotificationsScreen() }
                 composable("session/{id}") {
-                    io.github.lewin671.remoteagent.ui.WallBox(
-                        if (io.github.lewin671.remoteagent.ui.wideWindow()) io.github.lewin671.remoteagent.ui.WallKind.WIDE else io.github.lewin671.remoteagent.ui.WallKind.READ,
-                        Modifier.fillMaxSize(),
-                        forceOwnWall = true,
-                    ) {
+                    PageWall(wall = io.github.lewin671.remoteagent.ui.WallKind.READ, safeArea = false, forceOwnWall = true) {
                         SessionScreen(it.arguments?.getString("id").orEmpty())
                     }
                 }
@@ -649,6 +625,26 @@ private val tabRoutes = setOf("home", "schedules")
 private fun tabSwitch(from: NavBackStackEntry, to: NavBackStackEntry) =
     from.destination.route in tabRoutes && to.destination.route in tabRoutes
 
+@Composable
+private fun PageWall(
+    wall: io.github.lewin671.remoteagent.ui.WallKind = io.github.lewin671.remoteagent.ui.WallKind.HOME,
+    safeArea: Boolean = true,
+    forceOwnWall: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    io.github.lewin671.remoteagent.ui.WallBox(
+        if (io.github.lewin671.remoteagent.ui.wideWindow()) io.github.lewin671.remoteagent.ui.WallKind.WIDE else wall,
+        Modifier.fillMaxSize(),
+        forceOwnWall = forceOwnWall,
+    ) {
+        if (safeArea) {
+            io.github.lewin671.remoteagent.ui.AppSafeArea { content() }
+        } else {
+            content()
+        }
+    }
+}
+
 /**
  * Every page paints its own opaque wall edge-to-edge (`wallHome` for Settings, `wallRead` for
  * second-level pages, `wallWide` on wide windows), so two pages never show through each other
@@ -659,13 +655,7 @@ private fun NavGraphBuilder.page(
     wall: io.github.lewin671.remoteagent.ui.WallKind = io.github.lewin671.remoteagent.ui.WallKind.READ,
     content: @Composable (NavBackStackEntry) -> Unit,
 ) = composable(route) {
-    io.github.lewin671.remoteagent.ui.WallBox(
-        if (io.github.lewin671.remoteagent.ui.wideWindow()) io.github.lewin671.remoteagent.ui.WallKind.WIDE else wall,
-        Modifier.fillMaxSize(),
-        forceOwnWall = true,
-    ) {
-        io.github.lewin671.remoteagent.ui.AppSafeArea { content(it) }
-    }
+    PageWall(wall = wall, safeArea = true, forceOwnWall = true) { content(it) }
 }
 
 private fun viewer(e: NavBackStackEntry) = e.destination.route?.startsWith("image/") == true

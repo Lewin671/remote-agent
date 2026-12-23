@@ -488,13 +488,13 @@ fun ApprovalPage(sid: String, aid: String) {
             if (scrollMeasured && bodyVersion.isNotEmpty() && !dock.isSkeleton) {
                 val overflows = scrollState.maxValue > 0
                 val atBottom = !overflows || scrollState.value >= scrollState.maxValue - 4
-                remote.reportApprovalLayout(sid, a.approvalId, isHome = false, isPage = true, bodyVersion = bodyVersion, measured = true, overflows = overflows, atBottom = atBottom)
+                remote.reportApprovalLayout(sid, a.approvalId, isPage = true, bodyVersion = bodyVersion, measured = true, overflows = overflows, atBottom = atBottom)
             }
         }
         DisposableEffect(sid, a.approvalId, bodyVersion) {
             onDispose {
                 if (bodyVersion.isNotEmpty()) {
-                    remote.reportApprovalLayout(sid, a.approvalId, isHome = false, isPage = true, bodyVersion = bodyVersion, measured = false, overflows = false, atBottom = false)
+                    remote.reportApprovalLayout(sid, a.approvalId, isPage = true, bodyVersion = bodyVersion, measured = false, overflows = false, atBottom = false)
                 }
             }
         }

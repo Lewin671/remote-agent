@@ -186,7 +186,7 @@ object Lucide {
     /** Attention / warning alert icon with circle. */
     val CircleAlert = lucide("circle-alert", circle(12, 12, 10), "M12 8v4", "M12 16h.01")
 
-    /** Bare exclamation mark inside an orange `wait` circle (no inner circle, `answers.md` #20). */
+    /** Bare exclamation mark inside an orange `wait` circle (no inner circle). */
     val Exclamation = lucide("exclamation", "M12 6.5v6", "M12 17h.01")
 
     /** Fork session action in context menus. */

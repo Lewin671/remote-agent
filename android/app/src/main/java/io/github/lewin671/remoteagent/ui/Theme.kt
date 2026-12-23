@@ -100,10 +100,7 @@ fun PaletteTokens.wallSpec(kind: WallKind): WallSpec = when (kind) {
  * Built once on first draw (64 KB) so pages never regenerate noise pixels per frame or per screen.
  */
 internal object NoiseLayer {
-    val buildCount = AtomicInteger(0)
-
     val bitmap: Bitmap by lazy {
-        buildCount.incrementAndGet()
         Bitmap.createBitmap(
             PaletteNoise.argbPixels(),
             PaletteNoise.SIZE,
@@ -123,27 +120,24 @@ internal object NoiseLayer {
  * [CacheDrawModifierNode] so parent/child recompositions never allocate lambdas or invalidate the
  * cached [Brush] shaders — brushes rebuild strictly when `(size, density, spec)` changes.
  */
-fun Modifier.wall(spec: WallSpec, cacheBuildsCounter: AtomicInteger? = null): Modifier =
-    this then WallElement(spec, cacheBuildsCounter)
+fun Modifier.wall(spec: WallSpec): Modifier =
+    this then WallElement(spec)
 
 private data class WallElement(
     val spec: WallSpec,
-    val cacheBuildsCounter: AtomicInteger?,
 ) : ModifierNodeElement<WallNode>() {
-    override fun create(): WallNode = WallNode(spec, cacheBuildsCounter)
+    override fun create(): WallNode = WallNode(spec)
 
     override fun update(node: WallNode) {
-        node.update(spec, cacheBuildsCounter)
+        node.update(spec)
     }
 }
 
 private class WallNode(
     private var spec: WallSpec,
-    private var cacheBuildsCounter: AtomicInteger?,
 ) : DelegatingNode() {
     private val cacheNode = delegate(
         CacheDrawModifierNode {
-            cacheBuildsCounter?.incrementAndGet()
             val cur = spec
             val w = size.width
             val h = size.height
@@ -196,8 +190,7 @@ private class WallNode(
         },
     )
 
-    fun update(newSpec: WallSpec, newCounter: AtomicInteger?) {
-        cacheBuildsCounter = newCounter
+    fun update(newSpec: WallSpec) {
         if (spec != newSpec) {
             spec = newSpec
             cacheNode.invalidateDrawCache()
@@ -224,7 +217,7 @@ fun WallBox(
     }
 }
 
-/** Corner radii aligned 1:1 with the deep-blue design rules (`design.md` §3 & §8). */
+/** Corner radii used across tiles, grouped cards, sheets, dialogs, and controls. */
 object Radii {
     val R6 = RoundedCornerShape(6.dp)
     val R8 = RoundedCornerShape(8.dp)
@@ -276,7 +269,7 @@ private fun mono(size: TextUnit, lineHeight: Float = 1.55f): TextStyle =
     TextStyle(fontFamily = MonoFamily, fontSize = size, lineHeight = (size.value * lineHeight).sp, lineHeightStyle = centered)
 
 object T {
-    /** Scope / first-level page title: 33 / 700, line-height 42 (`home.html` `h1`). */
+    /** Scope / first-level page title: 33 / 700, line-height 42. */
     val title = ts(33.sp, FontWeight.Bold, 42f / 33f).copy(letterSpacing = 0.16.sp)
     /** Empty state title (`24 / 600`) and single big numbers. */
     val h24 = ts(24.sp, FontWeight.SemiBold, 1.3f)

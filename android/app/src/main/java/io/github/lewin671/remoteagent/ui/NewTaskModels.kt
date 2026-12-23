@@ -429,17 +429,17 @@ internal fun ColumnScope.NewTaskModelPanel(
     val orch = if (panel.hasOrchestrator()) panel.orchestrator else null
     val activePage = if (page == "orch" && orch?.mode != OrchestratorPanelMode.ORCHESTRATOR_PANEL_MODE_DUAL_ROLE) "main" else page
 
-    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         when (activePage) {
             "all" -> Row(
-                Modifier.weight(1f).heightIn(min = 44.dp).clickable(role = Role.Button) { page = "main" }.testTag("new-model-back"),
+                Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button) { page = "main" }.testTag("new-model-back"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Ic(Lucide.ChevronLeft, 20.dp, pal.link)
                 Text(uiText(UiMessages.modelsAll()), style = T.s17b, color = pal.ink)
             }
             "orch" -> Row(
-                Modifier.weight(1f).heightIn(min = 44.dp).clickable(role = Role.Button) { page = "main" }.testTag("new-model-back"),
+                Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button) { page = "main" }.testTag("new-model-back"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Ic(Lucide.ChevronLeft, 20.dp, pal.link)
@@ -447,7 +447,7 @@ internal fun ColumnScope.NewTaskModelPanel(
             }
             else -> Text(uiText(UiMessages.modelsTitle()), style = T.s17b, color = pal.ink, modifier = Modifier.weight(1f))
         }
-        Box(Modifier.size(44.dp).clickable(role = Role.Button, onClick = onClose), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp).clickable(role = Role.Button, onClick = onClose), contentAlignment = Alignment.Center) {
             Text(uiText(UiMessages.commonDone()), style = T.s15, color = pal.link)
         }
     }

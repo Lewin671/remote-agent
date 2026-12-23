@@ -40,8 +40,7 @@ import io.github.lewin671.remoteagent.core.proto.SessionRowView
 import io.github.lewin671.remoteagent.proto.Agent
 
 /*
- * Plain-text ended rows on phone Home and compact CLI-badged rows inside the 292dp wide sidebar
- * (`design.md` §3–§5, `home.html` `.li`, `.sr`, `.ed`).
+ * Plain-text ended rows on phone Home and compact CLI-badged rows inside the 292dp wide sidebar.
  */
 
 internal fun statusMarkKind(status: SessionDisplayStatus, offlineAsIdle: Boolean = true): MarkKind? = when (status) {
@@ -57,7 +56,7 @@ internal fun statusMarkKind(status: SessionDisplayStatus, offlineAsIdle: Boolean
     else -> null
 }
 
-/** Whether a list row is rendered inside the wide window's 292dp floating sidebar (`design.md` §5). */
+/** Whether a list row is rendered inside the wide window's 292dp floating sidebar. */
 val LocalSidebar = compositionLocalOf { false }
 
 private val SidebarRowInset = 8.dp
@@ -119,7 +118,7 @@ internal fun CliCircleBadge(
 }
 
 /**
- * Wide sidebar live/running/idle session row (`home.html` / `more.html` `.sr`):
+ * Wide sidebar live/running/idle session row:
  * `minHeight = 52dp`, radius `10dp`, `28dp` CLI circle, `15sp / 600` title, `13sp` second line, `12sp` right time.
  */
 @Composable
@@ -207,8 +206,9 @@ fun SessionRow(
 }
 
 /**
- * Wide sidebar waiting/attention row (`home.html` / `more.html` `.sr.wt`):
- * `28dp` orange `wait` CLI circle, `15sp / 600` title, `13sp` `secondLine` (or `kindText · detail`), `12sp` time.
+ * Wide sidebar waiting/attention row:
+ * `28dp` orange `wait` CLI circle (or muted `soft` circle while disconnected), `15sp / 600` title,
+ * `13sp` `secondLine` (or `kindText · detail`), `12sp` time.
  */
 @Composable
 fun PendingRow(
@@ -256,7 +256,8 @@ fun PendingRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(11.dp),
     ) {
-        CliCircleBadge(r.cli, CliBadgeTone.WAITING, size = 28.dp, iconSize = 15.dp)
+        val badgeTone = if (r.disconnected) CliBadgeTone.IDLE else CliBadgeTone.WAITING
+        CliCircleBadge(r.cli, badgeTone, size = 28.dp, iconSize = 15.dp, muted = r.disconnected)
         Column(Modifier.weight(1f)) {
             Text(title, style = T.s15b, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (second.isNotEmpty()) {
@@ -290,7 +291,7 @@ fun PendingRow(
 }
 
 /**
- * Plain-text ended session row (`design.md` §3–§5):
+ * Plain-text ended session row:
  * - On Phone Home (`!LocalSidebar.current`): sits directly on `wallHome` with **no card and no dividers**,
  *   `24dp` left/right padding, `45dp` visual height (`>= 48dp` touch target), `16.5sp` title + `14.5sp` time.
  * - In Wide Sidebar (`LocalSidebar.current`): `34dp` compact row (`.ed`) with `sel` highlight when selected,

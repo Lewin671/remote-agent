@@ -397,7 +397,6 @@ sealed interface CoreHostMediaOps {
     fun reportApprovalLayout(
         sessionId: String,
         approvalId: String,
-        isHome: Boolean,
         isPage: Boolean,
         bodyVersion: String,
         measured: Boolean,

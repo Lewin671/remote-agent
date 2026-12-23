@@ -29,6 +29,7 @@ class SchedulesGoldenUiTest {
         val list3 = ScreenGoldenLoader.schedulesView("schedules_inbox_detail", "schedules_3")
 
         var markedAll = 0
+        val markedTasks = mutableListOf<String>()
         var openedTasks = 0
         var currentList by mutableStateOf(list1)
         ui.setContent {
@@ -38,7 +39,10 @@ class SchedulesGoldenUiTest {
                         vm = currentList,
                         onEvent = { block ->
                             val ev = ScheduleEvent.newBuilder().apply(block).build()
-                            if (ev.hasScheduleMarkRead() && ev.scheduleMarkRead.allFresh) markedAll++
+                            if (ev.hasScheduleMarkRead()) {
+                                if (ev.scheduleMarkRead.allFresh) markedAll++
+                                ev.scheduleMarkRead.tasksList.forEach { markedTasks += it.taskId }
+                            }
                         },
                         onOpenTask = { openedTasks++ },
                     )
@@ -46,14 +50,24 @@ class SchedulesGoldenUiTest {
             }
         }
         ui.onNodeWithText("1 个停下了", substring = true).assertExists()
-        ui.onNodeWithText("Daily summary", substring = true).assertExists()
+        ui.onNodeWithText("全部标为已读").assertDoesNotExist()
+
+        ui.onNodeWithText("Daily summary", substring = true)
+            .assertExists()
+            .performTouchInput { swipeLeft() }
+        assertTrue("Expected left swipe on fresh full tile to mark task read", markedTasks.isNotEmpty())
+
+        ui.runOnIdle { currentList = list1.toBuilder().setCanMarkAllRead(true).build() }
+        ui.onNodeWithText("全部标为已读").assertExists().performClick()
+        assertEquals(1, markedAll)
+
         ui.onNodeWithText("One-shot deploy check", substring = true).performClick()
         assertEquals(1, openedTasks)
 
         ui.runOnIdle { currentList = list3 }
         ui.onNodeWithText("全部标为已读").assertDoesNotExist()
         ui.onNodeWithText("1 个停下了", substring = true).assertExists()
-        assertEquals(0, markedAll)
+        assertEquals(1, markedAll)
     }
 
     @Test fun detailGoldenRendersFinalAnswerAndDispatchesActions() {

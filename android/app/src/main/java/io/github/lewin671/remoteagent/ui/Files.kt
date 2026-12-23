@@ -167,7 +167,7 @@ internal fun FileChip(
             val a11y = removeContentDescription.ifEmpty { copy(UiMessages.attachmentRemoveFile(name = name)) }
             Box(
                 Modifier
-                    .size(44.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .clickable(role = Role.Button, onClick = onRemove)
                     .semantics { contentDescription = a11y },

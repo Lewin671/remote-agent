@@ -443,7 +443,6 @@ class DirectTransportE2ETest {
                     remote.coreHost.reportApprovalLayout(
                         sessionId,
                         approvalId,
-                        isHome = false,
                         isPage = false,
                         bodyVersion = bodyVersion,
                         measured = true,

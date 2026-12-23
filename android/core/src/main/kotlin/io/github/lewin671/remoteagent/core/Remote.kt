@@ -394,7 +394,6 @@ class Remote(
     fun reportApprovalLayout(
         sid: String,
         approvalId: String,
-        isHome: Boolean,
         isPage: Boolean,
         bodyVersion: String,
         measured: Boolean,
@@ -402,7 +401,7 @@ class Remote(
         atBottom: Boolean,
         setExpanded: Boolean = false,
         expanded: Boolean = false,
-    ) = coreHost.reportApprovalLayout(sid, approvalId, isHome, isPage, bodyVersion, measured, overflows, atBottom, setExpanded, expanded)
+    ) = coreHost.reportApprovalLayout(sid, approvalId, isPage, bodyVersion, measured, overflows, atBottom, setExpanded, expanded)
     fun setSessionDockFold(sid: String, foldKey: String, folded: Boolean) = coreHost.setSessionDockFold(sid, foldKey, folded)
     fun resolveApproval(sid: String, approvalId: String, allow: Boolean, always: Boolean = false, denyReason: String = "", observedEventSeq: Long = 0L, fromPage: Boolean = false, fromNotification: Boolean = false) = coreHost.resolveApproval(sid, approvalId, allow, always, denyReason, observedEventSeq, fromPage, fromNotification)
     fun toggleQuestionOption(sid: String, questionId: String, optionNum: Int) = coreHost.toggleQuestionOption(sid, questionId, optionNum)

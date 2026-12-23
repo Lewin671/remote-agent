@@ -197,7 +197,6 @@ class ApprovalLatencyE2ETest {
                     remote.coreHost.reportApprovalLayout(
                         sessionId,
                         id,
-                        isHome = false,
                         isPage = false,
                         bodyVersion = bodyVersion,
                         measured = true,

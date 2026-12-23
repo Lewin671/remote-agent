@@ -73,9 +73,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import io.github.lewin671.remoteagent.ui.CardButton
 import io.github.lewin671.remoteagent.ui.OnDarkPaletteScope
 import io.github.lewin671.remoteagent.ui.Spinner
+import io.github.lewin671.remoteagent.ui.bottomLine
 import io.github.lewin671.remoteagent.ui.disabledAlpha
 import io.github.lewin671.remoteagent.ui.glass
 import io.github.lewin671.remoteagent.ui.scaleClickable
+import io.github.lewin671.remoteagent.ui.wideWindow
 import kotlinx.coroutines.launch
 import kotlin.math.max
 
@@ -254,38 +256,80 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
         // Shown only when LIVE or reading history (never repeats disconnected status).
         val toolbarText = ui.toolbarText?.let { uiText(it) } ?: ""
         val fitLabel = ui.fitButtonLabel?.let { uiText(it) } ?: ""
-        if (!compact && (toolbarText.isNotEmpty() || fitLabel.isNotEmpty())) Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                Modifier.weight(1f).heightIn(min = 38.dp).glass(p, Radii.Pill, dark = true).padding(start = 14.dp, end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(toolbarText, style = T.s13, color = dp.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                if (fitLabel.isNotEmpty()) Box(Modifier.heightIn(min = 44.dp).clickable(role = Role.Button) { term.toggleFit() }.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
-                    if (ui.fitted || ui.resizedElsewhere) Text(fitLabel, style = T.s13, color = dp.link)
-                    else IconText(Lucide.Maximize2, fitLabel, dp.link, T.s13)
-                }
-            }
-            Row(Modifier.heightIn(min = 38.dp).glass(p, Radii.Pill, dark = true).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        val wide = wideWindow()
+        if (!compact && (toolbarText.isNotEmpty() || fitLabel.isNotEmpty())) {
+            val fontControls: @Composable () -> Unit = {
                 if (history.entered) {
                     Box(
                         Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(if (readerSearchOpen) dp.sel else Color.Transparent)
-                            .scaleClickable(shape = CircleShape, minTouchSize = 44.dp) { readerSearchOpen = !readerSearchOpen }
+                            .scaleClickable(shape = CircleShape, minTouchSize = 48.dp) { readerSearchOpen = !readerSearchOpen }
                             .semantics { contentDescription = copy(UiMessages.projectsSearch()) },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Ic(Lucide.Search, 16.dp, dp.ink)
+                        Box(
+                            Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(if (readerSearchOpen) dp.sel else Color.Transparent),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Ic(Lucide.Search, 16.dp, dp.ink)
+                        }
                     }
                 }
                 FontButton("A−", copy(UiMessages.terminalAndroidFontSmaller()), fontDp > FONT_MIN_DP) { changeFont(-1) }
                 Text("$fontDp", style = T.s13, color = dp.ink2, modifier = Modifier.semantics { contentDescription = copy(UiMessages.terminalAndroidFontSize(size = fontDp.toString())) })
                 FontButton("A+", copy(UiMessages.terminalAndroidFontLarger()), fontDp < FONT_MAX_DP) { changeFont(1) }
+            }
+            if (!wide) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .bottomLine(dp.hair, 0.dp)
+                        .padding(start = 16.dp, end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        toolbarText,
+                        style = T.s13,
+                        color = dp.ink2,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).padding(vertical = 10.dp),
+                    )
+                    if (fitLabel.isNotEmpty()) {
+                        Box(
+                            Modifier
+                                .heightIn(min = 48.dp)
+                                .clickable(role = Role.Button) { term.toggleFit() }
+                                .padding(horizontal = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (ui.fitted || ui.resizedElsewhere) Text(fitLabel, style = T.s13b, color = dp.link)
+                            else IconText(Lucide.Maximize2, fitLabel, dp.link, T.s13b)
+                        }
+                    }
+                    fontControls()
+                }
+            } else {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(
+                        Modifier.weight(1f).heightIn(min = 38.dp).glass(p, Radii.Pill, dark = true).padding(start = 14.dp, end = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(toolbarText, style = T.s13, color = dp.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        if (fitLabel.isNotEmpty()) Box(Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) { term.toggleFit() }.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+                            if (ui.fitted || ui.resizedElsewhere) Text(fitLabel, style = T.s13, color = dp.link)
+                            else IconText(Lucide.Maximize2, fitLabel, dp.link, T.s13)
+                        }
+                    }
+                    Row(Modifier.heightIn(min = 38.dp).glass(p, Radii.Pill, dark = true).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) { fontControls() }
+                }
             }
         } else if (!history.visible) {
             TerminalStatusStrip(
@@ -768,7 +812,7 @@ private fun FontButton(label: String, said: String, enabled: Boolean, onClick: (
 }
 
 /**
- * Floating dark-glass key bar (`more.html` `.kbar`, `answers.md` #1): Esc, arrows and Enter on row 1;
+ * Floating dark-glass key bar: Esc, arrows and Enter on row 1;
  * Tab, Ctrl+C and the `soft`-filled (`sel` while [imeVisible]) `"键盘"` toggle on row 2 — never bright
  * white `pri`, leaving white exclusively for the terminal cursor.
  */

@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -50,13 +51,18 @@ import kotlinx.coroutines.withContext
 
 internal object SharedFileSpec {
     val CardWidth = 296.dp
-    val CardRadius = 20.dp
+    val CardRadius = 22.dp
+    val WideCardRadius = 16.dp
     val TileSize = 44.dp
-    val TileRadius = 11.dp
+    val TileRadius = 12.dp
+    val WideTileRadius = 6.dp
     val PillRadius = 15.dp
     val MenuWidth = 250.dp
     val MenuRadius = 14.dp
     val OverlayGap = 10.dp
+
+    fun cardRadius(wide: Boolean): Dp = if (wide) WideCardRadius else CardRadius
+    fun tileRadius(wide: Boolean): Dp = if (wide) WideTileRadius else TileRadius
 
     val LiftScale = 1.02f
     val MenuRiseDp = 8.dp
@@ -80,7 +86,7 @@ internal object SharedFileSpec {
     fun menuSurface(dark: Boolean, p: PaletteTokens = defaultPalette(dark)): Color = p.pop
     fun menuDestructiveGap(dark: Boolean, p: PaletteTokens = defaultPalette(dark)): Color = p.hair
     fun darkHairline(dark: Boolean, p: PaletteTokens = defaultPalette(dark)): Color? = if (dark) p.hair else null
-    fun floatShadowColor(dark: Boolean, p: PaletteTokens = defaultPalette(dark)): Color = p.liftShadow.copy(alpha = if (dark) 0.60f else 0.22f)
+    fun floatShadowColor(dark: Boolean, p: PaletteTokens = defaultPalette(dark)): Color = p.dropShadow.copy(alpha = if (dark) 0.55f else 0.42f)
 }
 
 internal const val SharedFileCardTag = "shared-file-card"
@@ -92,25 +98,16 @@ internal fun Modifier.sharedFloatingShadow(
     cornerRadius: Dp,
     dark: Boolean,
     alpha: Float = 1f,
-): Modifier = drawBehind {
-    val radiusPx = cornerRadius.toPx()
-    val blurPx = 28.dp.toPx()
-    val offsetYPx = 14.dp.toPx()
-    val base = SharedFileSpec.floatShadowColor(dark)
-    val shadowColor = base.copy(alpha = base.alpha * alpha).toArgb()
-    drawIntoCanvas { canvas ->
-        val paint = Paint().apply {
-            isAntiAlias = true
-            color = shadowColor
-            maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
-        }
-        canvas.nativeCanvas.drawRoundRect(
-            RectF(0f, offsetYPx, size.width, size.height + offsetYPx),
-            radiusPx,
-            radiusPx,
-            paint,
-        )
-    }
+    p: PaletteTokens = if (dark) PalettesGenerated.blueDark else PalettesGenerated.blueLight,
+): Modifier {
+    val base = SharedFileSpec.floatShadowColor(dark, p)
+    return outerShadow(
+        color = base.copy(alpha = base.alpha * alpha),
+        blurRadius = 20.dp,
+        offsetY = 18.dp,
+        inset = if (dark) 18.dp else 20.dp,
+        shape = RoundedCornerShape(cornerRadius),
+    )
 }
 
 internal data class SharedFileMenuRequest(
