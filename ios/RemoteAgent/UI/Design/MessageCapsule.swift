@@ -145,6 +145,7 @@ struct MessageCapsule<Tray: View, Top: View, Plus: View, Trailing: View>: View {
     @ViewBuilder let top: Top
     @ViewBuilder let plus: Plus
     @ViewBuilder let trailing: Trailing
+    @Environment(\.horizontalSizeClass) private var width
 
     init(
         text: Binding<String>,
@@ -175,7 +176,9 @@ struct MessageCapsule<Tray: View, Top: View, Plus: View, Trailing: View>: View {
     }
 
     var body: some View {
-        let radius: CGFloat = (hasTray || twoRows) ? DS.Radius.card : 26
+        let wide = width == .regular
+        let minBarHeight: CGFloat = wide ? 48 : 54
+        let radius: CGFloat = (hasTray || twoRows) ? (wide ? 20 : DS.Radius.card) : (wide ? 24 : 27)
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         VStack(spacing: 0) {
             tray
@@ -191,25 +194,25 @@ struct MessageCapsule<Tray: View, Top: View, Plus: View, Trailing: View>: View {
             top
             CapsuleInputLayout(twoRows: twoRows) {
                 plus.dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                WrappingPlaceholder(text: placeholder, empty: text.isEmpty, font: .body, color: DS.ink2) { prompt in
+                WrappingPlaceholder(text: placeholder, empty: text.isEmpty, font: wide ? .subheadline : .body, color: DS.ink2) { prompt in
                     TextField("", text: $text, prompt: prompt, axis: .vertical).lineLimit(1...6)
                         .focused(focus)
                         .accessibilityLabel(label).accessibilityIdentifier(identifier)
                 }
-                .font(.body)
+                .font(wide ? .subheadline : .body)
                 .foregroundStyle(DS.ink)
                 .tint(DS.link)
                 .padding(.horizontal, twoRows ? 10 : 4)
-                .padding(.top, twoRows ? 8 : 13)
-                .padding(.bottom, twoRows ? 4 : 13)
-                .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+                .padding(.top, twoRows ? 8 : (wide ? 10 : 13))
+                .padding(.bottom, twoRows ? 4 : (wide ? 10 : 13))
+                .frame(maxWidth: .infinity, minHeight: wide ? 40 : 46, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture { focus.wrappedValue = true }
                 trailing.dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
             .padding(.horizontal, 6).padding(.vertical, 4)
         }
-        .frame(minHeight: 54)
+        .frame(minHeight: minBarHeight)
         .animation(Motion.enter(), value: heightChanges)
         .composerGlass(shape)
         .padding(.horizontal, DS.Space.m)

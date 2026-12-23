@@ -238,7 +238,7 @@ struct HomeContent: View {
                         tailSection
                     }
                 }
-                .padding(.bottom, 24)
+                .padding(.bottom, 40)
                 .frame(maxWidth: DS.column)
                 .frame(maxWidth: .infinity)
                 .animation(reduceMotion ? nil : Motion.enter(Motion.base), value: timelineAnimationIDs)

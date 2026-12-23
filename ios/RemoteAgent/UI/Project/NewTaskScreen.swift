@@ -191,9 +191,12 @@ struct NewTaskCli: View {
 struct NewTaskModel: View {
     let summary: NewTaskModelSummary
     let active: Bool
+    var plain = false
     let action: () -> Void
 
     var body: some View {
+        let primaryInk: Color = active ? DS.link : (plain ? DS.ink2 : DS.ink)
+        let secondaryInk: Color = active ? DS.link : DS.ink2
         Button(action: action) {
             HStack(spacing: 4) {
                 // `Model · Effort` and `Model · Orchestrators` are one drawing: the model, then what goes with it in the second ink.
@@ -201,41 +204,61 @@ struct NewTaskModel: View {
                     if !summary.orchestratorSummary.isEmpty {
                         Text(summary.prefix + summary.model)
                             .font(.footnote)
-                            .ink(active ? DS.link : DS.ink)
+                            .ink(primaryInk)
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
                         Text(" · " + summary.orchestratorSummary)
                             .font(.footnote)
-                            .ink(active ? DS.link : DS.ink2)
+                            .ink(secondaryInk)
                             .lineLimit(1)
                             .truncationMode(.tail)
                     } else {
                         Text(summary.prefix + summary.model)
                             .font(.footnote)
-                            .ink(active ? DS.link : DS.ink)
+                            .ink(primaryInk)
                             .lineLimit(1)
                         if !summary.effort.isEmpty {
                             Text(" · " + summary.effort)
                                 .font(.footnote)
-                                .ink(active ? DS.link : DS.ink2)
+                                .ink(secondaryInk)
                                 .lineLimit(1)
                                 .fixedSize()
                         }
                     }
                 }
-                Arrow(active ? DS.link : DS.ink3, style: .caption2, direction: active ? .up : .down)
+                Arrow(active ? DS.link : (plain ? DS.ink2 : DS.ink3), style: .caption2, direction: active ? .up : .down)
             }
             .padding(.horizontal, 10)
             .frame(minHeight: 34)
-            .background(active ? DS.sel : DS.soft, in: Capsule())
+            .background(active ? DS.sel : (plain ? Color.clear : DS.soft), in: Capsule())
             .overlay { if active { Capsule().strokeBorder(DS.link.opacity(0.35), lineWidth: 1) } }
-            .contentShape(Rectangle())
+            .contentShape(Capsule())
         }
-        .buttonStyle(PressStyle())
+        .buttonStyle(plain ? AnyButtonStyle(PlainModelPressStyle()) : AnyButtonStyle(PressStyle()))
         .accessibilityLabel(summary.accessibilityLabel)
         .accessibilityHint(L10n.modelsIosChooseHint())
         .accessibilityAddTraits(active ? .isSelected : [])
         .accessibilityIdentifier("new-task-model")
+    }
+}
+
+private struct PlainModelPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(configuration.isPressed ? DS.sel : Color.clear, in: Capsule())
+            .animation(Motion.enter(Motion.fast), value: configuration.isPressed)
+    }
+}
+
+private struct AnyButtonStyle: ButtonStyle {
+    private let build: (Configuration) -> AnyView
+
+    init<S: ButtonStyle>(_ style: S) {
+        self.build = { AnyView(style.makeBody(configuration: $0)) }
+    }
+
+    func makeBody(configuration: Configuration) -> some View {
+        build(configuration)
     }
 }
 

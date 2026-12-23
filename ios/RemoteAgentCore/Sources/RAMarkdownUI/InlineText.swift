@@ -30,7 +30,7 @@ struct ChipRenderer: TextRenderer {
             func close() {
                 guard let r = open?.rect else { return }
                 let chip = CGRect(x: r.minX - 4, y: r.midY - half, width: r.width + 8, height: half * 2)
-                context.fill(Path(roundedRect: chip, cornerRadius: 4), with: .color(color))
+                context.fill(Path(roundedRect: chip, cornerRadius: 6), with: .color(color))
             }
             for run in line {
                 guard let chip = run[CodeChip.self] else {
@@ -128,6 +128,7 @@ struct RichBuilder {
                 append(c.spans, inner)
             case .link(let l)?:
                 var a = run(l.text, font(spec.size, style), style, color: theme.link)
+                a.swiftUI.underlineStyle = Text.LineStyle(pattern: .solid, color: theme.link.opacity(0.45))
                 if let url = URL(string: l.href), isWebLink(url) { a.link = url }
                 plain(a)
             case .ref(let r)?:

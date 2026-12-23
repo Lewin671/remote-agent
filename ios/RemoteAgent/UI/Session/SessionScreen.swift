@@ -192,7 +192,7 @@ struct SessionScreen: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .markdownTheme(DS.markdown)
+        .markdownTheme(DS.markdown(wide: wide))
         .floatingBar(.top) {
             VStack(spacing: 8) {
                 if !wide {
@@ -261,12 +261,14 @@ struct SessionScreen: View {
                 let chip = demoChip ?? (header.hasDirectChip ? header.directChip : nil)
                 let showDirectChip = !term && (chip?.visible == true || directPopoverOpen)
                 let chipLabel = chip?.hasLabelText == true ? chip!.labelText.rendered() : ""
+                let projectText = header.hasProjectName ? header.projectName.rendered() : projectName(header.projectKey)
                 let titleView = SessionTitle(
                     title: titleText,
-                    mark: StatusKind(header),
                     status: statusText,
+                    project: projectText,
                     mode: modeText,
                     danger: modeDanger,
+                    wide: wide,
                     showDirect: showDirectChip,
                     directLabel: chipLabel
                 )
@@ -525,32 +527,55 @@ private let directChipSymbol = "bolt.horizontal"
 
 private struct SessionTitle: View {
     let title: String
-    let mark: StatusKind?
     let status: String
+    var project: String = ""
     let mode: String
     let danger: Bool
+    var wide: Bool = false
     var showDirect: Bool = false
     var directLabel: String = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(title).font(.headline).foregroundStyle(DS.ink).lineLimit(1)
-            HStack(spacing: 5) {
-                if let mark { StatusMark(mark).scaleEffect(0.8) }
-                Text("\(Text(status).foregroundStyle(DS.ink2))\(Text(mode.isEmpty ? "" : " · ").foregroundStyle(DS.ink2))\(Text(mode).foregroundStyle(danger ? DS.red : DS.ink2))")
-                    .font(.caption).lineLimit(1)
-                if showDirect {
-                    HStack(spacing: 3) {
-                        Text("·").foregroundStyle(DS.ink2)
-                        SymbolImage(directChipSymbol, style: .caption2, color: DS.ink2)
-                        Text(directLabel).foregroundStyle(DS.ink2)
-                    }
-                    .font(.caption)
-                    .lineLimit(1)
+        let projectSuffix = (!project.isEmpty && !status.isEmpty) ? (" · " + project) : project
+        let modePrefix = (!status.isEmpty || !project.isEmpty) && !mode.isEmpty ? " · " : ""
+        let composedSub = Text(status + projectSuffix).foregroundStyle(DS.ink2)
+            + Text(modePrefix).foregroundStyle(DS.ink2)
+            + Text(mode).foregroundStyle(danger ? DS.red : DS.ink2)
+        let subLine = HStack(spacing: 4) {
+            composedSub
+                .font(.system(size: 13))
+                .lineLimit(1)
+            if showDirect {
+                HStack(spacing: 3) {
+                    Text("·").foregroundStyle(DS.ink2)
+                    SymbolImage(directChipSymbol, style: .caption2, color: DS.ink2)
+                    Text(directLabel).foregroundStyle(DS.ink2)
+                }
+                .font(.system(size: 12))
+                .lineLimit(1)
+            }
+        }
+
+        Group {
+            if wide {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(title)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(DS.ink)
+                        .lineLimit(1)
+                    subLine
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                VStack(alignment: .center, spacing: 1) {
+                    Text(title)
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(DS.ink)
+                        .lineLimit(1)
+                    subLine
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)

@@ -208,6 +208,10 @@ enum DS {
     // MARK: Markdown theme (same-hue code highlighting: ink / ink2 / link)
 
     static var markdown: MarkdownTheme {
+        markdown(wide: false)
+    }
+
+    static func markdown(wide: Bool) -> MarkdownTheme {
         var t = MarkdownTheme(
             text: DS.ink,
             secondary: DS.ink2,
@@ -220,12 +224,14 @@ enum DS {
             added: DS.greenInk,
             removed: DS.red
         )
-        t.bodySize = 17
-        t.bodyLineHeight = 1.55
-        t.headingSizes = [20, 17, 15]
-        t.inlineCodeSize = 15
-        t.largeCodeSize = 17
-        t.codeSize = 13
+        t.bodySize = wide ? 15 : 17
+        t.bodyLineHeight = wide ? 1.62 : 1.55
+        t.headingSizes = wide ? [18, 16, 14] : [20, 17, 15]
+        t.inlineCodeSize = wide ? 13.5 : 15
+        t.largeCodeSize = wide ? 15 : 17
+        t.codeSize = wide ? 13 : 13.5
+        t.codeLineHeight = wide ? 1.65 : 1.6
+        t.codeRadius = DS.Radius.code
         t.tableHeadSize = 13
         t.tableCellSize = 13
         return t

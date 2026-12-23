@@ -328,7 +328,7 @@ struct NewSessionContent: View {
                             if let images { images.strip(focus: $focused) }
                         } accessories: {
                             if let images { AttachMenu(images: images) }
-                            NewTaskModel(summary: summary, active: modelOpen) {
+                            NewTaskModel(summary: summary, active: modelOpen, plain: wideInline) {
                                 sheet.modelOpen.toggle()
                             }
                             .anchorPreference(key: NewTaskPanelAnchors.self, value: .bounds) { [modelAnchorName: $0] }
@@ -387,7 +387,7 @@ struct NewSessionContent: View {
                                 }
                                 .anchorPreference(key: NewTaskPanelAnchors.self, value: .bounds) { ["cli": $0] }
                             }
-                            NewTaskModel(summary: summary, active: modelOpen) {
+                            NewTaskModel(summary: summary, active: modelOpen, plain: wideInline) {
                                 sheet.modelOpen.toggle()
                             }
                             .anchorPreference(key: NewTaskPanelAnchors.self, value: .bounds) { ["model": $0] }

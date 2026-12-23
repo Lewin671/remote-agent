@@ -102,7 +102,9 @@ struct PendingDock<Content: View, Actions: View>: View {
     @Environment(\.chatHeight) private var chatHeight
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.verticalSizeClass) private var vertical
+    @Environment(\.horizontalSizeClass) private var width
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.sessionAgent) private var sessionAgent
 
     init(
         label: String, brief: String, more: Int, note: DockNote = DockNote(),
@@ -146,20 +148,25 @@ struct PendingDock<Content: View, Actions: View>: View {
     }
 
     private func head(withToggle: Bool = true) -> some View {
-        let dot = StatusMark(.waiting)
-        let label = Text(summaryLabel).font(.footnote.weight(.semibold)).foregroundStyle(DS.ink)
+        let wide = width == .regular
+        let circleSize: CGFloat = open ? 26 : 22
+        let glyphSize: CGFloat = open ? 15 : 13
+        let badge = TileCliCircle(agent: sessionAgent, tone: .waiting, size: circleSize, glyphSize: glyphSize)
+        let label = Text(summaryLabel)
+            .font(.system(size: open ? (wide ? 15 : 16) : 14, weight: .semibold))
+            .foregroundStyle(DS.ink)
         let toggle = Group { if withToggle { toggleText } }
         return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) {
-                dot
+            HStack(spacing: 9) {
+                badge
                 label.lineLimit(1).fixedSize()
-                rest.fixedSize(horizontal: open, vertical: false)
                 if open { Spacer(minLength: 0) }
+                rest.fixedSize(horizontal: open, vertical: false)
                 toggle
             }
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 6) {
-                    dot
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 9) {
+                    badge
                     label.lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
                 ViewThatFits(in: .horizontal) {
@@ -173,7 +180,7 @@ struct PendingDock<Content: View, Actions: View>: View {
                     }
                 }
             }
-            .padding(.vertical, 8)
+            .padding(.vertical, 6)
         }
     }
 
@@ -381,11 +388,12 @@ struct DockFoot: View {
 /// Brief confirmation line when a docked item was handled in the terminal or on another device.
 struct ExternalResolutionLine: View {
     let text: String
+    @Environment(\.sessionAgent) private var sessionAgent
 
     var body: some View {
         WaitingCard {
-            HStack(spacing: 8) {
-                StatusMark(.waiting)
+            HStack(spacing: 9) {
+                TileCliCircle(agent: sessionAgent, tone: .waiting, size: 22, glyphSize: 13)
                 Text(text)
                     .font(.footnote)
                     .foregroundStyle(DS.ink2)

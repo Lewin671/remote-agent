@@ -481,6 +481,7 @@ struct ChatPane: View {
             ChatDiagnosticRing.shared.record(.paneHeight, Double($0)); paneHeight = $0
         }
         .environment(\.chatHeight, paneHeight)
+        .environment(\.sessionAgent, env.agent)
         .environment(\.planDockOpen, dock.map { $0.hasItem_p && $0.kind == .plan && isDockOpen($0) } ?? false)
         .environment(open)
         .environment(
@@ -569,7 +570,7 @@ struct ChatPane: View {
         if tl.hasBottomBanner {
             items.append(ChatCollectionItem("chat-fetch-error") { errorStrip(tl.bottomBanner) })
         }
-        items.append(ChatCollectionItem("chat-end") { Color.clear.frame(height: 8) })
+        items.append(ChatCollectionItem("chat-end") { Color.clear.frame(height: 28) })
         return items
     }
 
@@ -740,8 +741,11 @@ struct ChatPane: View {
 struct SessionEndCard: View {
     let card: PBSessionBottomCardView
     let onResume: () -> Void
+    @Environment(\.horizontalSizeClass) private var width
 
     var body: some View {
+        let wide = width == .regular
+        let radius: CGFloat = wide ? DS.Radius.wide : DS.Radius.card
         let bodyText = card.hasBody ? card.body.rendered() : ""
         let errText = card.hasErrorText ? card.errorText.rendered() : ""
         VStack(alignment: .leading, spacing: 0) {
@@ -758,7 +762,7 @@ struct SessionEndCard: View {
             if card.showResumeAction || !errText.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
                     if card.showResumeAction {
-                        Btn(card.resumeLabel.rendered(), kind: card.resumePrimary ? .primary : .secondary, radius: DS.Radius.small, action: onResume)
+                        Btn(card.resumeLabel.rendered(), kind: card.resumePrimary ? .primary : .secondary, action: onResume)
                     }
                     if !errText.isEmpty {
                         Text(errText).font(.footnote).foregroundStyle(DS.red).padding(.top, 8)
@@ -769,7 +773,7 @@ struct SessionEndCard: View {
             }
         }
         .padding(.horizontal, DS.Space.l).padding(.vertical, DS.Space.l)
-        .glass(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous), interactive: false)
+        .background { CardGround(shape: RoundedRectangle(cornerRadius: radius, style: .continuous)) }
         .padding(.horizontal, DS.Space.m).padding(.top, 4).padding(.bottom, 8)
     }
 }

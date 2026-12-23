@@ -20,62 +20,191 @@ import AppKit
     #endif
 }
 
-/// A code block in a reply: soft, no line around it, radius 6, mono 12,
-/// never wrapped: a line too long scrolls sideways inside the block. A long
-/// block shows its first lines until it is opened in place.
+private let syntaxKeywords: Set<String> = [
+    "as", "async", "await", "break", "case", "catch", "class", "const", "continue",
+    "def", "default", "defer", "do", "else", "enum", "export", "extension", "false",
+    "final", "fn", "for", "from", "fun", "func", "go", "guard", "if", "impl", "import",
+    "in", "init", "interface", "internal", "let", "match", "mut", "mutating", "new",
+    "nil", "null", "object", "override", "package", "private", "protocol", "pub",
+    "public", "range", "return", "select", "self", "Self", "some", "static", "struct",
+    "switch", "throw", "throws", "trait", "true", "try", "type", "typealias", "use",
+    "val", "var", "where", "while", "when",
+]
+
+/// A code block in a reply (`design.md` §6; `home.html` `.col pre`):
+/// `DS.code` ground, radius 14, no border, same-hue syntax highlighting
+/// (`ink` for code, `ink2` for comments, `link` for keywords; `greenInk`/`red` for diff lines).
 struct CodeBlockView: View, Equatable {
     let lang: String
     let text: String
     let look: Look
 
-
     private var theme: MarkdownTheme { look.theme }
     private var scale: CGFloat { look.scale }
-    // Kept with the view, which is identified by the block's place in the reply: a block stays open while the reply grows.
     @State private var open = false
 
     nonisolated static func == (a: CodeBlockView, b: CodeBlockView) -> Bool {
         a.lang == b.lang && a.text == b.text && a.look == b.look
     }
 
-    /// Lines of code as one text; in a diff the added and removed lines are colored, the file headers are not.
     private func code(_ lines: ArraySlice<Substring>) -> Text {
-        // Only a diff is colored: added and removed lines mean something.
-        guard lang == "diff" || lang == "patch" else { return Text(verbatim: lines.joined(separator: "\n")) }
-        var out = AttributedString()
-        for (i, l) in lines.enumerated() {
-            var a = AttributedString((i > 0 ? "\n" : "") + l)
-            switch Markdown.diffLine(String(l)) {
-            case .added: a.swiftUI.foregroundColor = theme.added
-            case .removed: a.swiftUI.foregroundColor = theme.removed
-            case .context: break
+        if lang == "diff" || lang == "patch" {
+            var out = AttributedString()
+            for (i, l) in lines.enumerated() {
+                var a = AttributedString((i > 0 ? "\n" : "") + l)
+                switch Markdown.diffLine(String(l)) {
+                case .added: a.swiftUI.foregroundColor = theme.added
+                case .removed: a.swiftUI.foregroundColor = theme.removed
+                case .context: a.swiftUI.foregroundColor = theme.text
+                }
+                out += a
             }
-            out += a
+            return Text(out)
         }
-        return Text(out)
+        return Text(highlightSameHue(lines))
+    }
+
+    /// Lightweight same-hue highlighter (`theme.text`, `theme.secondary` for comments, `theme.link` for keywords).
+    func highlightSameHue(_ lines: ArraySlice<Substring>) -> AttributedString {
+        let lowerLang = lang.lowercased()
+        let plainText = lowerLang == "text" || lowerLang == "txt" || lowerLang == "plain"
+        if plainText {
+            var plain = AttributedString(lines.joined(separator: "\n"))
+            plain.swiftUI.foregroundColor = theme.text
+            return plain
+        }
+        let hashComments = ["sh", "bash", "zsh", "shell", "py", "python", "rb", "ruby", "yaml", "yml", "toml", "dockerfile", "make", "makefile", ""].contains(lowerLang)
+        let sqlComments = ["sql", "lua", "haskell", "hs"].contains(lowerLang)
+
+        var out = AttributedString()
+        var inBlockComment = false
+
+        func appendSpan(_ str: String, _ color: Color) {
+            guard !str.isEmpty else { return }
+            var attr = AttributedString(str)
+            attr.swiftUI.foregroundColor = color
+            out += attr
+        }
+
+        for (lineIdx, rawSub) in lines.enumerated() {
+            if lineIdx > 0 {
+                appendSpan("\n", theme.text)
+            }
+            let chars = Array(rawSub)
+            var i = 0
+            var normalBuf = ""
+
+            func flushNormal() {
+                if !normalBuf.isEmpty {
+                    appendSpan(normalBuf, theme.text)
+                    normalBuf.removeAll(keepingCapacity: true)
+                }
+            }
+
+            while i < chars.count {
+                if inBlockComment {
+                    let start = i
+                    while i < chars.count {
+                        if i + 1 < chars.count && chars[i] == "*" && chars[i + 1] == "/" {
+                            i += 2
+                            inBlockComment = false
+                            break
+                        }
+                        i += 1
+                    }
+                    appendSpan(String(chars[start..<i]), theme.secondary)
+                    continue
+                }
+
+                let c = chars[i]
+                // Block comment `/* ... */`
+                if i + 1 < chars.count && c == "/" && chars[i + 1] == "*" {
+                    flushNormal()
+                    let start = i
+                    i += 2
+                    inBlockComment = true
+                    while i < chars.count {
+                        if i + 1 < chars.count && chars[i] == "*" && chars[i + 1] == "/" {
+                            i += 2
+                            inBlockComment = false
+                            break
+                        }
+                        i += 1
+                    }
+                    appendSpan(String(chars[start..<i]), theme.secondary)
+                    continue
+                }
+                // Line comments `//`, `#`, `--`
+                if (i + 1 < chars.count && c == "/" && chars[i + 1] == "/")
+                    || (hashComments && c == "#" && (i == 0 || chars[i - 1].isWhitespace))
+                    || (sqlComments && i + 1 < chars.count && c == "-" && chars[i + 1] == "-") {
+                    flushNormal()
+                    appendSpan(String(chars[i..<chars.count]), theme.secondary)
+                    break
+                }
+                // String literal: keep in `theme.text` without highlighting keywords inside quotes.
+                if c == "\"" || c == "'" || c == "`" {
+                    let quote = c
+                    normalBuf.append(c)
+                    i += 1
+                    while i < chars.count {
+                        let qc = chars[i]
+                        normalBuf.append(qc)
+                        i += 1
+                        if qc == "\\" && i < chars.count {
+                            normalBuf.append(chars[i])
+                            i += 1
+                        } else if qc == quote {
+                            break
+                        }
+                    }
+                    continue
+                }
+                // Identifier / keyword
+                if c.isLetter || c == "_" {
+                    let prevIsIdent = i > 0 && (chars[i - 1].isLetter || chars[i - 1].isNumber || chars[i - 1] == "_" || chars[i - 1] == ".")
+                    let start = i
+                    i += 1
+                    while i < chars.count && (chars[i].isLetter || chars[i].isNumber || chars[i] == "_") {
+                        i += 1
+                    }
+                    let word = String(chars[start..<i])
+                    if !prevIsIdent && syntaxKeywords.contains(word) {
+                        flushNormal()
+                        appendSpan(word, theme.link)
+                    } else {
+                        normalBuf.append(contentsOf: word)
+                    }
+                    continue
+                }
+
+                normalBuf.append(c)
+                i += 1
+            }
+            flushNormal()
+        }
+        return out
     }
 
     var body: some View {
         let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
         let long = lines.count > Markdown.foldOver
+        let radius = theme.codeRadius
         VStack(alignment: .leading, spacing: 0) {
             ScrollView(.horizontal, showsIndicators: false) {
                 code(long && !open ? lines.prefix(Markdown.foldShown) : lines[...])
                     .font(.system(size: theme.codeSize * scale, design: .monospaced))
-                    .foregroundStyle(theme.secondary)
+                    .foregroundStyle(theme.text)
                     .lineBox(height: theme.codeSize * theme.codeLineHeight * scale, fontSize: theme.codeSize * scale)
-                    // Its own width, however long a line is: the block scrolls, the code does not wrap.
                     .fixedSize()
-                    // Room at the end for the copy button: scrolled all the way, no code is left under it.
-                    .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 44))
+                    .padding(EdgeInsets(top: 11, leading: 14, bottom: 11, trailing: 44))
             }
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             if long { fold(lines.count) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(theme.soft)
-        .clipShape(RoundedRectangle(cornerRadius: 6))
-        // Over the corner without adding to the block's height: one line of code is lower than the button.
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         .overlay(alignment: .topTrailing) { CodeCopyButton(text: text, theme: theme) }
     }
 
@@ -94,13 +223,12 @@ struct CodeBlockView: View, Equatable {
                     .foregroundStyle(theme.muted)
                     .lineLimit(1)
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 14)
             .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
-
 }
 
 /// The same copy control for reply code and expanded tool commands.
@@ -120,13 +248,16 @@ public struct CodeCopyButton: View {
             copied = copyToClipboard(text) ? .ok : .failed
         } label: {
             IconView(icon: copied == .ok ? .check : copied == .failed ? .x : .copy, size: 16, color: theme.muted)
-                .padding(EdgeInsets(top: 9, leading: 0, bottom: 0, trailing: 12))
+                .padding(EdgeInsets(top: 10, leading: 0, bottom: 0, trailing: 12))
                 .frame(width: 44, height: 44, alignment: .topTrailing)
-                // Code that runs under the icon fades out before it.
                 .background(alignment: .top) {
-                    LinearGradient(stops: [.init(color: theme.soft.opacity(0), location: 0), .init(color: theme.soft, location: 0.4)], startPoint: .leading, endPoint: .trailing)
-                        .frame(height: 34)
-                        .clipShape(UnevenRoundedRectangle(topTrailingRadius: 6))
+                    LinearGradient(
+                        stops: [.init(color: theme.soft.opacity(0), location: 0), .init(color: theme.soft, location: 0.4)],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                    .frame(height: 36)
+                    .clipShape(UnevenRoundedRectangle(topTrailingRadius: theme.codeRadius, style: .continuous))
                 }
                 .contentShape(Rectangle())
         }

@@ -314,6 +314,7 @@ struct ChatBubble<Top: View>: View {
     private let links: [ChatLink]
     private let top: Top
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var width
 
     init(
         _ text: String?, caption: String? = nil, captionColor: Color = DS.ink2, links: [ChatLink] = [],
@@ -327,13 +328,17 @@ struct ChatBubble<Top: View>: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        let wide = width == .regular
+        let shape = RoundedRectangle(cornerRadius: wide ? 18 : 21, style: .continuous)
         VStack(alignment: .trailing, spacing: 0) {
             top
             if let text {
                 TrailingFraction(fraction: 0.8, whole: typeSize.isAccessibilitySize) {
-                    Text(text).font(.body).foregroundStyle(DS.ink)
-                        .padding(.horizontal, 16).padding(.vertical, 8)
+                    Text(text)
+                        .font(.system(size: wide ? 15 : 17))
+                        .foregroundStyle(DS.ink)
+                        .padding(.horizontal, wide ? 15 : 16)
+                        .padding(.vertical, wide ? 7 : 8)
                         .background(DS.soft, in: shape)
                 }
             }

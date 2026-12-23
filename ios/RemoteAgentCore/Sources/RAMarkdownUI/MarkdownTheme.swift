@@ -35,8 +35,9 @@ public struct MarkdownTheme: Equatable, Sendable {
     /// Inline code and refs; in the two large headings code is `largeCodeSize`.
     public var inlineCodeSize: CGFloat = 13
     public var largeCodeSize: CGFloat = 15
-    public var codeSize: CGFloat = 12
-    public var codeLineHeight: CGFloat = 1.5
+    public var codeSize: CGFloat = 13
+    public var codeLineHeight: CGFloat = 1.6
+    public var codeRadius: CGFloat = 14
     public var tableHeadSize: CGFloat = 12
     public var tableCellSize: CGFloat = 13
     public var tableLineHeight: CGFloat = 1.45

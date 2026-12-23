@@ -141,18 +141,21 @@ struct FloatingEdgeMask: View {
                     .frame(width: geo.size.width, height: totalH)
                     .offset(y: -topInset)
                 } else {
+                    let fadeAbove = min(depth, max(0, geo.size.height))
+                    let solidH = max(0, topInset + geo.size.height - fadeAbove)
                     VStack(spacing: 0) {
                         Color.black
-                            .frame(height: max(0, topInset + geo.size.height))
-                        LinearGradient(
-                            colors: [.black, .black.opacity(0)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                        .frame(height: fade)
-                        if clearRun > 0 {
-                            Color.clear.frame(height: clearRun)
+                            .frame(height: solidH)
+                        if fadeAbove > 0 {
+                            LinearGradient(
+                                colors: [.black, .black.opacity(0)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                            .frame(height: fadeAbove)
                         }
+                        Color.clear
+                            .frame(height: bottomInset)
                     }
                     .frame(width: geo.size.width, height: totalH)
                     .offset(y: -topInset)

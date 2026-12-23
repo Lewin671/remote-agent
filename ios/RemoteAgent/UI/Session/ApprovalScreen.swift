@@ -88,6 +88,7 @@ struct ApprovalScreen: View {
                 }
             }
         }
+        .environment(\.sessionAgent, header.flatMap { $0.agent != .unspecified ? $0.agent : nil } ?? defaultAgent)
         .navBar(
             L10n.approvalDetails(),
             subtitle: subtitle,

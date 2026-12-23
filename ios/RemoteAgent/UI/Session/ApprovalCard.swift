@@ -223,13 +223,14 @@ struct ApprovalDecision: View {
 struct ApprovalSubmitted: View {
     let target: ApprovalTarget
     @Environment(AccountContext.self) private var context
+    @Environment(\.sessionAgent) private var sessionAgent
 
     var body: some View {
         let st = target.commandState
         let failed = target.isFailed
         WaitingCard {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                StatusMark(.waiting)
+            HStack(alignment: .center, spacing: 9) {
+                TileCliCircle(agent: sessionAgent, tone: .waiting, size: 22, glyphSize: 13)
                 Text(target.head).fontWeight(.semibold).foregroundStyle(DS.ink).lineLimit(1).layoutPriority(1)
                 Text(target.resultText)
                     .foregroundStyle(failed ? DS.red : DS.ink2)
@@ -270,12 +271,19 @@ struct ApprovalContent: View {
             if isSkeleton {
                 Text(L10n.sessionSkeleton()).font(.subheadline).foregroundStyle(DS.ink2).cardText()
             } else {
-                CommandBlock(approval.body).accessibilityLabel(L10n.listStateIosCommandLabel(command: approval.body))
+                CommandBlock(approval.body)
+                    .padding(.top, 6)
+                    .accessibilityLabel(L10n.listStateIosCommandLabel(command: approval.body))
                 if approval.bodyTruncated {
                     Text(L10n.approvalTruncated()).font(.footnote).foregroundStyle(DS.red).padding(.top, 8).cardText()
                 }
                 if !denying && !approval.description_p.isEmpty {
-                    Text(approval.description_p).font(.subheadline).foregroundStyle(DS.ink2).padding(.top, 12).cardText()
+                    Text(approval.description_p)
+                        .font(.system(size: 15))
+                        .lineSpacing(2)
+                        .foregroundStyle(DS.ink2)
+                        .padding(.top, 11)
+                        .cardText()
                 }
             }
         }

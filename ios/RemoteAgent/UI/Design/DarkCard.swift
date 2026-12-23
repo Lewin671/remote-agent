@@ -1,25 +1,31 @@
-// The card of what waits for you (design-system §6 「终端卡」): the one thing
-// on a page that floats, white in the light theme and a raised grey in the
-// dark, never dark by itself. Its parts are here so that every place that
-// shows an approval (the home page, the session's dock, the approval page)
-// draws the same card: the shell, the head, the command block and the card's
-// buttons. What a card says and does is its user's.
+// The dock card of what waits for you (`design.md` §6; `home.html` `.dock`):
+// `DS.dock` ground, radius 28 on phone (22 on wide), 0.5 pt specular rim and float shadow,
+// 26 pt orange CLI icon circle in the header, `DS.code` command slot (radius 14 / 10, no `❯`),
+// and 50 pt (36 pt wide) `DS.soft` / `DS.pri` capsule buttons.
+import RACore
+import RAProto
 import SwiftUI
 
-/// The card's shell: `floatCard`, a radius of 24, a 0.5 line, its own soft shadow. Blocks (the command, option rows,
-/// buttons, a field) are 12 from its edge, which is concentric with the 24 corner; its words (`.cardText()`) are 4 further in.
+extension EnvironmentValues {
+    /// Active session's CLI agent, used by dock headers (`26 pt` `DS.waitGradient` CLI circle).
+    @Entry var sessionAgent: PBAgent = defaultAgent
+}
+
 struct WaitingCard<Content: View>: View {
     private let content: Content
+    @Environment(\.horizontalSizeClass) private var width
 
     init(@ViewBuilder content: () -> Content) {
         self.content = content()
     }
 
     var body: some View {
+        let wide = width == .regular
+        let radius: CGFloat = wide ? 22 : DS.Radius.dock
         VStack(alignment: .leading, spacing: 0) { content }
-            .padding(14)
+            .padding(wide ? 12 : 14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .waitingCardGround(RoundedRectangle(cornerRadius: DS.Radius.dock, style: .continuous))
+            .waitingCardGround(RoundedRectangle(cornerRadius: radius, style: .continuous))
     }
 }
 
@@ -37,50 +43,53 @@ private struct WaitingGround<S: InsettableShape>: ViewModifier {
 }
 
 extension View {
-    /// The ground of the card that waits for you: its colour, line and shadow, in any shape (the card, its single-line capsule).
+    /// The ground of the card that waits for you: `DS.dock`, 0.5 pt specular rim, and drop shadow.
     func waitingCardGround<S: InsettableShape>(_ shape: S) -> some View { modifier(WaitingGround(shape: shape)) }
 
-    /// A card's words (head, title, note, question) sit 4 further in than its blocks.
-    func cardText() -> some View { padding(.horizontal, 4) }
+    /// A card's words (head, note, question) sit 2 pt further in than its inner blocks.
+    func cardText() -> some View { padding(.horizontal, 2) }
 }
 
-/// The card's head: the orange dot, the type word in ink, and at the right the
-/// time left, `ink2`, orange only in its last minute (`hot`). The two go one
-/// under the other when they do not fit side by side.
+/// The card's head: 26 pt orange CLI circle, 16 pt (15 pt wide) semibold kind title, and trailing remaining time.
 struct WaitingCardHead: View {
     let kind: String
     var right = ""
     var hot = false
+    @Environment(\.sessionAgent) private var sessionAgent
+    @Environment(\.horizontalSizeClass) private var width
 
     var body: some View {
-        let type = HStack(spacing: 6) {
-            StatusMark(.waiting)
-            Text(kind).fontWeight(.semibold).foregroundStyle(DS.ink).lineLimit(1)
+        let wide = width == .regular
+        let type = HStack(spacing: 9) {
+            TileCliCircle(agent: sessionAgent, tone: .waiting, size: 26, glyphSize: 15)
+            Text(kind)
+                .font(.system(size: wide ? 15 : 16, weight: .semibold))
+                .foregroundStyle(DS.ink)
+                .lineLimit(1)
         }
-        let time = Text(right).foregroundStyle(hot ? DS.waitInk : DS.ink2)
+        let time = Text(right)
+            .font(.system(size: wide ? 13 : 14))
+            .foregroundStyle(hot ? DS.waitInk : DS.ink2)
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
                 type
                 Spacer(minLength: 0)
-                time.lineLimit(1)
+                if !right.isEmpty {
+                    time.lineLimit(1)
+                }
             }
             VStack(alignment: .leading, spacing: 2) {
                 type
-                time
+                if !right.isEmpty { time }
             }
         }
-        .font(.footnote)
         .cardText()
         .accessibilityElement(children: .combine)
     }
 }
 
-/// What would run: `cmdSlot`, a radius of 12, mono 13, an orange ❯ before
-/// the first line; it breaks anywhere and never widens the card. `lines`
-/// holds it to that many whole lines as laid out; `total` is told how many
-/// lines it takes and `more` how many of them are past `lines`, both
-/// counted on the screen: one long command is one line to count and
-/// several to draw. Both stay 0 until it is laid out.
+/// Command block inside an approval dock (`home.html` `.dock .cmd`):
+/// `DS.code` ground, radius 14 on phone (`10` on wide), mono `14 pt` (`13 pt` wide), no `❯` prefix.
 struct CommandBlock: View {
     private let text: String
     private let lines: Int?
@@ -90,6 +99,7 @@ struct CommandBlock: View {
     @State private var whole: CGFloat = 0
     @State private var one: CGFloat = 0
     @State private var two: CGFloat = 0
+    @Environment(\.horizontalSizeClass) private var width
 
     init(_ text: String, lines: Int? = nil, more: Binding<Int> = .constant(0), total: Binding<Int> = .constant(0)) {
         self.text = text
@@ -99,42 +109,45 @@ struct CommandBlock: View {
     }
 
     var body: some View {
-        // Held by height to whole lines, never cut in the middle of one with an ellipsis.
+        let wide = width == .regular
+        let radius: CGFloat = wide ? 10 : DS.Radius.command
         let held = lines.flatMap { n in one > 0 && two > one ? one + (two - one) * CGFloat(n - 1) : nil }
-        line(text)
+        line(text, wide: wide)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxHeight: held, alignment: .top)
             .clipped()
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { shown = $0; count() }
             .background {
-                // The whole text, one line and two, at the same width: measured, not drawn.
                 ZStack {
-                    line(text).fixedSize(horizontal: false, vertical: true)
+                    line(text, wide: wide).fixedSize(horizontal: false, vertical: true)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { whole = $0; count() }
-                    line("x").fixedSize(horizontal: false, vertical: true)
+                    line("x", wide: wide).fixedSize(horizontal: false, vertical: true)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { one = $0; count() }
-                    line("x\nx").fixedSize(horizontal: false, vertical: true)
+                    line("x\nx", wide: wide).fixedSize(horizontal: false, vertical: true)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { two = $0; count() }
                 }
                 .hidden()
                 .accessibilityHidden(true)
             }
-            .padding(.horizontal, 14).padding(.vertical, 12)
-            .background(DS.code, in: RoundedRectangle(cornerRadius: DS.Radius.command, style: .continuous))
+            .padding(.horizontal, 14)
+            .padding(.vertical, wide ? 10 : 11)
+            .background(DS.code, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
     }
 
     private func count() {
         guard one > 0, two > one, whole > 0 else { return }
-        // One line is past none of them.
         let all = max(1, linesPast(0, whole: whole, one: one, two: two))
         let past = whole > shown + 0.5 ? max(0, all - (lines ?? all)) : 0
         if all != total { total = all }
         if past != more { more = past }
     }
 
-    private func line(_ text: String) -> some View {
-        (Text("❯ ").foregroundStyle(DS.ink3) + Text(text).foregroundStyle(DS.ink))
-            .font(.footnote.monospaced())
+    private func line(_ value: String, wide: Bool) -> some View {
+        let size: CGFloat = wide ? 13 : 14
+        return Text(value)
+            .font(.system(size: size, design: .monospaced))
+            .lineSpacing(wide ? 3 : 4)
+            .foregroundStyle(DS.ink)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -147,7 +160,7 @@ func linesPast(_ lines: Int, whole: CGFloat, one: CGFloat, two: CGFloat) -> Int 
     return max(0, Int(((whole - one) / step).rounded()) + 1 - lines)
 }
 
-/// A question's options on the card: one list of `fill`, radius 12, a hairline between rows, not loose blocks.
+/// A question's options on the card: one list of `DS.soft`, radius 14, a hairline between rows.
 struct OptionGroup<Content: View>: View {
     private let content: Content
 
@@ -176,11 +189,12 @@ struct WaitingCardButtonStyle: ButtonStyle {
         let wide = width == .regular
         let shape = Capsule()
         configuration.label
-            .font(wide ? .subheadline.weight(.semibold) : .body.weight(.semibold))
+            .font(.system(size: wide ? 14 : 17, weight: .semibold))
             .multilineTextAlignment(.center)
             .foregroundStyle(primary ? DS.priInk : DS.ink)
-            .padding(.horizontal, 16).padding(.vertical, 6)
-            .frame(maxWidth: .infinity, minHeight: wide ? 36 : 50)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+            .frame(minWidth: wide ? 112 : nil, maxWidth: .infinity, minHeight: wide ? 36 : 50)
             .background(primary ? DS.pri : DS.soft, in: shape)
             .contentShape(shape)
             .opacity(enabled ? (configuration.isPressed && reduceMotion ? 0.7 : 1) : 0.4)

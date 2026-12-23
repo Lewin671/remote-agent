@@ -64,4 +64,44 @@ import Testing
             #expect(formulas.map { String(rendered[$0.range].characters) } == ["x₁ + y²"])
         }
     }
+
+    @Test func sameHueCodeHighlightAndLinkUnderline() {
+        for scheme in [ColorScheme.light, .dark] {
+            let theme = MarkdownTheme.standard(for: scheme)
+            let look = Look(theme: theme, scale: 1)
+
+            // Links carry `theme.link` foreground and a 0.45-alpha underline.
+            let linkDoc = Markdown.parse("See [docs](https://example.com) now")
+            let built = InlineText(lines: linkDoc.blocks[0].paragraph.lines, spec: theme.body(.primary), look: look).build(chips: true)
+            var rendered = AttributedString()
+            for piece in built.pieces {
+                if case .plain(let a) = piece { rendered += a }
+            }
+            let linkRun = rendered.runs.first { $0.link != nil }
+            #expect(linkRun != nil)
+            #expect(linkRun?.swiftUI.foregroundColor == theme.link)
+            #expect(linkRun?.swiftUI.underlineStyle != nil)
+
+            // Same-hue code highlighting: keywords -> theme.link, comments -> theme.secondary, strings/code -> theme.text.
+            let src = "func greet() -> String {\n    // comment with return\n    return \"if not keyword\"\n}"
+            let block = CodeBlockView(lang: "swift", text: src, look: look)
+            let lines = src.split(separator: "\n", omittingEmptySubsequences: false)[...]
+            let highlighted = block.highlightSameHue(lines)
+            var runColors: [String: Color?] = [:]
+            for run in highlighted.runs {
+                let slice = String(highlighted[run.range].characters)
+                if slice == "func" || slice == "return" {
+                    runColors[slice] = run.swiftUI.foregroundColor
+                } else if slice.contains("// comment") {
+                    runColors["comment"] = run.swiftUI.foregroundColor
+                } else if slice.contains("\"if not keyword\"") {
+                    runColors["string"] = run.swiftUI.foregroundColor
+                }
+            }
+            #expect(runColors["func"] == theme.link)
+            #expect(runColors["return"] == theme.link)
+            #expect(runColors["comment"] == theme.secondary)
+            #expect(runColors["string"] == theme.text)
+        }
+    }
 }
