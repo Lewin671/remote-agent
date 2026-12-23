@@ -31,7 +31,7 @@ internal fun AppSafeArea(
  */
 @Composable
 internal fun Modifier.pageWall(kind: WallKind = WallKind.READ): Modifier {
-    if (LocalWallDrawn.current) return this
+    if (LocalWallWindow.current === LocalView.current) return this
     val effective = if (wideWindow()) WallKind.WIDE else kind
     return this.wall(pal.wallSpec(effective))
 }

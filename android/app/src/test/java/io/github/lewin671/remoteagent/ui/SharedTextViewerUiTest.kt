@@ -4,6 +4,9 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
@@ -33,6 +36,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class, qualifiers = "w390dp-h844dp-mdpi")
@@ -57,8 +61,10 @@ class SharedTextViewerUiTest {
     private fun mountHost() {
         ui.setContent {
             RaTheme(PalettesGenerated.blueLight) {
-                SharedFileHost("text", manager = manager) {
-                    host = LocalSharedFileHost.current!!
+                WallBox(WallKind.READ) {
+                    SharedFileHost("text", manager = manager) {
+                        host = LocalSharedFileHost.current!!
+                    }
                 }
             }
         }
@@ -86,6 +92,13 @@ class SharedTextViewerUiTest {
             ui.onAllNodesWithText("Preview").fetchSemanticsNodes().isNotEmpty()
         }
         ui.onNodeWithText("Preview").assertIsDisplayed()
+        ui.runOnIdle {
+            // The viewer is a window over the chat, so it paints its own ground even though the page has one.
+            val window = ShadowDialog.getLatestDialog().window!!.decorView
+            val pixels = Bitmap.createBitmap(window.width, window.height, Bitmap.Config.ARGB_8888)
+            window.draw(Canvas(pixels))
+            assertEquals(255, Color.alpha(pixels.getPixel(4, window.height - 4)))
+        }
         assertEquals("# Preview\n\nReadable **Markdown**", host.textPreview?.text)
         assertNull(shadowOf(context).nextStartedActivity)
     }

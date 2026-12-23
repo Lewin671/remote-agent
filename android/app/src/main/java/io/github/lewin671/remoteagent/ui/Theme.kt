@@ -3,6 +3,7 @@ package io.github.lewin671.remoteagent.ui
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Shader
+import android.view.View
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -29,6 +30,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -54,8 +56,11 @@ val LocalOnSheet = staticCompositionLocalOf { false }
 /** Accessibility reduce-transparency toggle; defaults to [Motion.reduceTransparency] and can be overridden in tests. */
 val LocalReduceTransparency = compositionLocalOf { Motion.reduceTransparency }
 
-/** True when an ancestor [WallBox] has already drawn the window or page wall behind this subtree. */
-val LocalWallDrawn = compositionLocalOf { false }
+/**
+ * The window an ancestor [WallBox] has already drawn a wall in, by its [LocalView]. A dialog inherits
+ * this value but is a window of its own, so a page shown in one still draws its wall.
+ */
+val LocalWallWindow = compositionLocalOf<View?> { null }
 
 /** Always-dark tokens for the active palette hue (used by terminal and full-screen media overlays). */
 val PaletteTokens.darkTokens: PaletteTokens
@@ -209,10 +214,11 @@ fun WallBox(
     forceOwnWall: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val alreadyDrawn = LocalWallDrawn.current && !forceOwnWall
+    val window = LocalView.current
+    val alreadyDrawn = LocalWallWindow.current === window && !forceOwnWall
     val p = pal
     val effectiveMod = if (alreadyDrawn) modifier else modifier.wall(p.wallSpec(kind))
-    CompositionLocalProvider(LocalWallDrawn provides true) {
+    CompositionLocalProvider(LocalWallWindow provides window) {
         Box(effectiveMod, content = content)
     }
 }
