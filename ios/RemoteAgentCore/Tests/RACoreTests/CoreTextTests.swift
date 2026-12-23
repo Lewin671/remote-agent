@@ -81,8 +81,8 @@ struct CoreTextTests {
             $0.unixMs = unixMs
             $0.style = .weekday
         }
-        #expect(renderCoreText(weekdayText, locale: "en", timeZone: zone) == "Monday")
-        #expect(renderCoreText(weekdayText, locale: "zh-CN", timeZone: zone) == "星期一")
+        #expect(renderCoreText(weekdayText, locale: "en", timeZone: zone) == "Mon")
+        #expect(renderCoreText(weekdayText, locale: "zh-CN", timeZone: zone) == "周一")
 
         var dayClock = PBCoreText()
         dayClock.key = "time.day_clock"
@@ -102,7 +102,7 @@ struct CoreTextTests {
                 }
             }
         ]
-        #expect(renderCoreText(dayClock, locale: "en", timeZone: zone) == "Monday \(enTime)")
-        #expect(renderCoreText(dayClock, locale: "zh-CN", timeZone: zone) == "星期一 \(zhTime)")
+        #expect(renderCoreText(dayClock, locale: "en", timeZone: zone) == "Mon \(enTime)")
+        #expect(renderCoreText(dayClock, locale: "zh-CN", timeZone: zone) == "周一 \(zhTime)")
     }
 }

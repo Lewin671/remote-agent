@@ -154,7 +154,7 @@ enum Demo {
                 meta.home = home
                 meta.os = "darwin"
                 meta.protocolVersion = peerProtocolVersion
-                meta.capabilities = .with { $0.approvalAlways = true; $0.scheduledTasks = true; $0.machineStatus = true }
+                meta.capabilities = .with { $0.approvalAlways = true; $0.scheduledTasks = true; $0.machineStatus = true; $0.usageStats = true }
                 meta.diskStatus = .with { $0.totalBytes = 460_000_000_000; $0.availableBytes = 42_000_000_000; $0.pressure = .normal }
                 // The project a cleanup session starts in: the one used last.
                 meta.projects = [.with { $0.path = foo; $0.latestCreatedMs = now - 3_600_000 }]

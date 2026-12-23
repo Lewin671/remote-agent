@@ -711,7 +711,7 @@ struct WideNewTaskSentence: View {
         let agents = vm.availableAgents.map(\.agent)
         let currentAgent = vm.config.agent
 
-        HStack(alignment: .firstTextBaseline, spacing: 9) {
+        HStack(alignment: .center, spacing: 9) {
             ForEach(pieces) { piece in
                 switch piece {
                 case .text(_, let word):
@@ -760,7 +760,7 @@ struct WideNewTaskSentence: View {
     }
 
     private func pickerToken(_ label: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 5) {
+        HStack(alignment: .center, spacing: 5) {
             Text(label)
                 .font(.system(size: 28, weight: .semibold))
                 .foregroundStyle(DS.ink)

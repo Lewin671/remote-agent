@@ -596,7 +596,7 @@ private struct ScheduleFullTileSurface: View {
                         .fixedSize()
                 }
             }
-            HStack(alignment: .firstTextBaseline, spacing: 5) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(tile.title)
                     .font(.system(size: titleSize, weight: .semibold))
                     .foregroundStyle(titleColor)

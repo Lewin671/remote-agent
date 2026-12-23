@@ -5,16 +5,18 @@ import SwiftUI
 import UIKit
 
 enum TermColors {
-    static var bg: Color { PalettesGenerated.resolve(DS.palette, dark: true).term }
-    static var bar: Color { PalettesGenerated.resolve(DS.palette, dark: true).sheet }
-    static var key: Color { PalettesGenerated.resolve(DS.palette, dark: true).soft }
-    static let fg = rgb(0xE6EDF3)
-    static let text = rgb(0xE6EDF3)
-    static let dim = rgb(0x9DA7B3)
-    static let tool = rgb(0x9DA7B3)
-    static var link: Color { PalettesGenerated.resolve(DS.palette, dark: true).link }
-    static var line: Color { PalettesGenerated.resolve(DS.palette, dark: true).hair }
-    static var rule: Color { PalettesGenerated.resolve(DS.palette, dark: true).hair }
+    private static var dark: PaletteTokens { PalettesGenerated.resolve(DS.palette, dark: true) }
+    static var bg: Color { dark.term }
+    static var bar: Color { dark.sheet }
+    static var key: Color { dark.soft }
+    static var fg: Color { dark.ink }
+    /// Default terminal foreground & cursor (`#d3dbe6`, `answers.md` #19).
+    static let text = rgb(0xD3DBE6)
+    static var dim: Color { dark.ink2 }
+    static var tool: Color { dark.ink2 }
+    static var link: Color { dark.link }
+    static var line: Color { dark.hair }
+    static var rule: Color { dark.hair }
 
     private static func rgb(_ hex: UInt32) -> Color {
         Color(red: Double(hex >> 16 & 0xff) / 255, green: Double(hex >> 8 & 0xff) / 255, blue: Double(hex & 0xff) / 255)

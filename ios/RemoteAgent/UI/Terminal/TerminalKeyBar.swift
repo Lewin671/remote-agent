@@ -22,22 +22,21 @@ struct TerminalKeyBar: View {
     static let height: CGFloat = 2 * DS.minHit + 4 + 2 * 6 + 10
 
     var body: some View {
-        let darkTokens = PalettesGenerated.resolve(DS.palette, dark: true)
         let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
         VStack(spacing: 4) {
             HStack(spacing: 4) {
                 ForEach(terminalKeyRows[0], id: \.label) { key in
-                    KeyButton(label: key.label, icon: icon(key), fill: Color.white.opacity(0.08), enabled: enabled) { onKey(key) }
+                    KeyButton(label: key.label, icon: icon(key), fill: DS.soft.opacity(0.75), enabled: enabled) { onKey(key) }
                 }
             }
             HStack(spacing: 4) {
                 ForEach(terminalKeyRows[1], id: \.label) { key in
-                    KeyButton(label: key.label, icon: icon(key), fill: Color.white.opacity(0.08), enabled: enabled) { onKey(key) }
+                    KeyButton(label: key.label, icon: icon(key), fill: DS.soft.opacity(0.75), enabled: enabled) { onKey(key) }
                 }
                 KeyButton(
                     label: L10n.terminalKeyboard(),
                     icon: keyboardKeySymbol,
-                    fill: keyboardUp ? darkTokens.sel : darkTokens.soft,
+                    fill: keyboardUp ? DS.sel : DS.soft,
                     enabled: true,
                     hint: L10n.terminalIosKeyboardHint(),
                     action: onKeyboard

@@ -17,7 +17,7 @@ struct PagedImageViewer<Picture: View, Info: View>: View {
         let fade = 1 - min(drag / 300, 1)
         let page = min(max(selection, 0), max(count - 1, 0))
         ZStack {
-            Color.black.opacity(0.4 + 0.6 * fade).ignoresSafeArea()
+            DS.term.opacity(0.4 + 0.6 * fade).ignoresSafeArea()
             if count > 0 {
                 TabView(selection: $selection) {
                     ForEach(0..<count, id: \.self) { i in
@@ -48,6 +48,7 @@ struct PagedImageViewer<Picture: View, Info: View>: View {
             .dynamicTypeSize(...DynamicTypeSize.accessibility1).frame(height: DS.minHit).padding(.horizontal, 4).opacity(fade)
         }
         .overlay(alignment: .bottom) { if count > 0 { info(page).opacity(fade) } }
+        .environment(\.colorScheme, .dark)
         .toolbar(.hidden, for: .navigationBar).statusBarHidden()
         .accessibilityAction(.escape, onClose)
         .onChange(of: count) { _, _ in if selection >= count { selection = max(count - 1, 0) } }

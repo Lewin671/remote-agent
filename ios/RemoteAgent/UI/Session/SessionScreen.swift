@@ -229,7 +229,7 @@ struct SessionScreen: View {
                 }
                 ConnectionStrip()
                 if header.protocolMismatch {
-                    GlassStrip(text: header.protocolMismatchText.rendered(), symbol: "exclamationmark.triangle", tone: .attention)
+                    GlassStrip(text: header.protocolMismatchText.rendered(), symbol: nil, tone: .attention)
                 }
                 if !actionError.isEmpty { GlassStrip(text: actionError, symbol: "xmark", tone: .error) }
                 if let notice = SharedFileCenter.of(context).notice {
@@ -421,7 +421,9 @@ struct SessionScreen: View {
             rename = false
             projectSettings = nil
         }
-        .task {
+        .task(id: id) {
+            guard SessionDebug.shown != nil else { return }
+            try? await Task.sleep(for: .milliseconds(220))
             switch SessionDebug.shown {
             case "menu": menu = true
             case "mode", "confirmFull": sheet = .mode

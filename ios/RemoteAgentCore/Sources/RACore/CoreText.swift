@@ -68,7 +68,7 @@ public func formatCoreTimestamp(
         formatter.dateStyle = .none
         formatter.timeStyle = .short
     case .weekday:
-        formatter.setLocalizedDateFormatFromTemplate("EEEE")
+        formatter.setLocalizedDateFormatFromTemplate("EEE")
     case .monthDay:
         formatter.setLocalizedDateFormatFromTemplate("MMMd")
     case .monthDayTime:

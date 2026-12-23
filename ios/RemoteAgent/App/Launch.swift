@@ -170,6 +170,11 @@ enum LaunchDriver {
 
     /// Called once, before the first frame: puts the model in sample mode when asked to.
     static func prepare(_ model: AppModel) {
+        if args.contains("-noAnimations") {
+            UIView.setAnimationsEnabled(false)
+        }
+        let readyURL = URL.temporaryDirectory.appendingPathComponent("ra-demo-ready")
+        try? FileManager.default.removeItem(at: readyURL)
         if let demo {
             let remote = Demo.remote()
             var world = Demo.world(demo)
@@ -222,6 +227,15 @@ enum LaunchDriver {
                 schedules: sampleSchedules.schedules,
                 scheduleSeen: sampleSchedules.seen
             )
+            if let host = model.context?.coreHost {
+                Task { @MainActor in
+                    for _ in 0..<200 where !(await host.isDemoSeeded()) {
+                        try? await Task.sleep(for: .milliseconds(25))
+                    }
+                    try? await Task.sleep(for: .milliseconds(350))
+                    try? Data("ok".utf8).write(to: readyURL, options: .atomic)
+                }
+            }
         }
         DebugSignals.on("app.logout") { Task { await model.logout() } }
     }
@@ -243,6 +257,9 @@ enum LaunchDriver {
             await model.coreHost.onboardingSetMode(.join)
             await model.coreHost.onboardingJoinSubmit(serverInput: server, codeInput: digits)
         }
+        let readyURL = URL.temporaryDirectory.appendingPathComponent("ra-demo-ready")
+        try? await Task.sleep(for: .milliseconds(200))
+        try? Data("ok".utf8).write(to: readyURL, options: .atomic)
     }
 }
 

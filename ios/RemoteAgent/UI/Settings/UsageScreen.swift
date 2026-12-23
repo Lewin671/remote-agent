@@ -678,7 +678,7 @@ private struct UsageChartsStack: View {
                         scrubbing: scrubbing,
                         scrubIdx: scrubIdx,
                         height: stripH,
-                        lineColor: DS.data
+                        lineColor: DS.ink2
                     )
 
                     UsageStripBlock(

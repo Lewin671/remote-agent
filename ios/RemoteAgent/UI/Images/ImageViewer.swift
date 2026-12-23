@@ -15,14 +15,14 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// The viewer's colors: it is black in both appearances, as a photo viewer is.
+/// The viewer's colours: always dark-scoped to the active palette (`answers.md` #18).
 enum ViewerInk {
-    static let text = Color.white
-    static let path = Color(red: 0xD5 / 255, green: 0xDA / 255, blue: 0xDE / 255)
-    static let meta = Color(red: 0xB9 / 255, green: 0xBF / 255, blue: 0xC6 / 255)
-    static let action = Color(red: 0x9E / 255, green: 0xC1 / 255, blue: 0xFF / 255)
-    static let panel = Color.black.opacity(0.67)
-    static let chip = Color.black.opacity(0.8)
+    static var text: Color { DS.ink }
+    static var path: Color { DS.ink.opacity(0.88) }
+    static var meta: Color { DS.ink2 }
+    static var action: Color { DS.link }
+    static var panel: Color { DS.sheet }
+    static var chip: Color { DS.pop }
 }
 
 /// Where a display copy stands while the viewer shows an image.

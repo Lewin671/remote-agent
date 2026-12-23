@@ -254,7 +254,14 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                     HStack {
                         Text(L10n.scheduleWhatShouldTheAgentDo()).font(.subheadline.weight(.semibold)).ink(DS.ink); Spacer()
                         TextAction(L10n.toolsIosEdit(), enabled: a.canEditDefinition, action: onEditMessage)
-                    }.padding(.horizontal, 16)
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 46)
+                    Rectangle()
+                        .fill(DS.hair)
+                        .frame(height: 0.5)
+                        .padding(.horizontal, 16)
+                        .accessibilityHidden(true)
                     ScheduleMessageText(text: vm.message).padding(16)
                 }
             }.padding(.top, 16).padding(.bottom, 16)
@@ -271,8 +278,8 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                      valueColor: vm.permissionsIsDanger ? DS.red : nil, onTap: vm.canEditPermissions ? onEditMode : nil)
                 GRow(L10n.scheduleTaskName(), value: vm.taskName, chevron: a.canRename, valueLines: 1, onTap: a.canRename ? onRename : nil)
             }
-            if vm.hasCreationFooter { Hint(vm.creationFooter.rendered()).padding(.horizontal, DS.Space.page).padding(.bottom, 8) }
-            if vm.hasRunOnceFooter { Hint(vm.runOnceFooter.rendered()).padding(.horizontal, DS.Space.page).padding(.bottom, vm.takeover.hasTakeover_p ? 8 : 16) }
+            if vm.hasCreationFooter { Hint(keepDateAndTimeTogether(vm.creationFooter.rendered())).padding(.horizontal, DS.Space.page).padding(.bottom, 8) }
+            if vm.hasRunOnceFooter { Hint(keepDateAndTimeTogether(vm.runOnceFooter.rendered())).padding(.horizontal, DS.Space.page).padding(.bottom, vm.takeover.hasTakeover_p ? 8 : 16) }
             if vm.takeover.hasTakeover_p {
                 let label = vm.takeover.label.rendered()
                 if !vm.takeover.sessionID.isEmpty {
@@ -424,6 +431,13 @@ private struct ScheduleRenameDialog: ViewModifier {
     }
 }
 
+/// Prevents line breaks inside `date HH:MM` segments in schedule creation footers (`answers.md` #23).
+private func keepDateAndTimeTogether(_ text: String) -> String {
+    guard let regex = try? NSRegularExpression(pattern: #"(\S)\s+(\d{1,2}:\d{2})"#) else { return text }
+    let range = NSRange(text.startIndex..<text.endIndex, in: text)
+    return regex.stringByReplacingMatches(in: text, options: [], range: range, withTemplate: "$1\u{00A0}$2")
+}
+
 struct ScheduleRecoveryNotice: View {
     let text: String
     let recovery: String?
@@ -431,32 +445,79 @@ struct ScheduleRecoveryNotice: View {
     let action: () -> Void
     var enableCli: String? = nil
     var onEnableCli: () -> Void = {}
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
     var body: some View {
+        let wide = sizeClass == .regular
+        let shape = RoundedRectangle(cornerRadius: wide ? DS.Radius.wide : DS.Radius.notice, style: .continuous)
         VStack(alignment: .leading, spacing: 12) {
-            // The reason and a small ink 恢复 beside it, as the web draws it, not a full-width button under it.
-            HStack(alignment: .center, spacing: 12) {
-                ZStack {
-                    Circle().fill(DS.waitGradient)
-                    Image(systemName: "exclamationmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
-                }
-                .frame(width: 24, height: 24)
-                .accessibilityHidden(true)
-                Text(text).font(.subheadline).ink(DS.ink).frame(maxWidth: .infinity, alignment: .leading)
-                if let recovery {
-                    Button(action: action) {
-                        Text(recovery).font(.subheadline.weight(.semibold)).foregroundStyle(DS.priInk).lineLimit(1)
-                            .padding(.horizontal, 16).frame(minHeight: 36)
-                            .background(DS.pri, in: Capsule())
-                            .frame(minHeight: DS.minHit).contentShape(Rectangle())
+            if wide {
+                HStack(alignment: .center, spacing: 14) {
+                    ZStack {
+                        Circle().fill(DS.waitGradient)
+                        Image(systemName: "exclamationmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
                     }
-                    .buttonStyle(PressStyle())
-                    .disabled(!enabled)
-                    .opacity(enabled ? 1 : 0.4)
+                    .frame(width: 28, height: 28)
+                    .accessibilityHidden(true)
+                    Text(text).font(.system(size: 14.5)).ink(DS.ink).frame(maxWidth: .infinity, alignment: .leading)
+                    if let recovery {
+                        Button(action: action) {
+                            Text(recovery)
+                                .font(.system(size: 13.5, weight: .semibold))
+                                .foregroundStyle(DS.priInk)
+                                .lineLimit(1)
+                                .padding(.horizontal, 16)
+                                .frame(height: 34)
+                                .background(DS.pri, in: Capsule())
+                                .frame(minHeight: DS.minHit)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(PressScale())
+                        .disabled(!enabled)
+                        .opacity(enabled ? 1 : 0.4)
+                    }
                 }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .background { CardGround(shape: shape) }
+            } else {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .top, spacing: 11) {
+                        ZStack {
+                            Circle().fill(DS.waitGradient)
+                            Image(systemName: "exclamationmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                        }
+                        .frame(width: 28, height: 28)
+                        .padding(.top, 1)
+                        .accessibilityHidden(true)
+                        Text(text)
+                            .font(.system(size: 14.5))
+                            .lineSpacing(2)
+                            .ink(DS.ink)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    if let recovery {
+                        Button(action: action) {
+                            Text(recovery)
+                                .font(.system(size: 15.5, weight: .semibold))
+                                .foregroundStyle(DS.priInk)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .background(DS.pri, in: Capsule())
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(PressScale())
+                        .disabled(!enabled)
+                        .opacity(enabled ? 1 : 0.4)
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+                .background { CardGround(shape: shape) }
             }
-            .padding(.leading, 14).padding(.trailing, recovery == nil ? 16 : 8).padding(.vertical, recovery == nil ? 14 : 10)
-            .background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous)) }
             if let enableCli { Btn(enableCli, kind: recovery == nil ? .primary : .secondary, action: onEnableCli) }
-        }.padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 12)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
+        .padding(.bottom, 10)
     }
 }

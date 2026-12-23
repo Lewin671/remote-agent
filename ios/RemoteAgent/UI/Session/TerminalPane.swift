@@ -70,6 +70,7 @@ struct TerminalPane: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(TermColors.bg)
+        .environment(\.colorScheme, .dark)
         .onAppear { start() }
         .onDisappear { terminal.dispose() }
         .onChange(of: model.foreground) { _, fg in
@@ -268,10 +269,10 @@ struct TerminalPane: View {
             } label: {
                 Text(draftCopied ? L10n.commonCopied() : L10n.commonCopy())
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.black)
+                    .foregroundStyle(DS.priInk)
                     .padding(.horizontal, 10)
                     .frame(minHeight: 32)
-                    .background(TermColors.fg, in: Capsule())
+                    .background(DS.pri, in: Capsule())
             }
             .buttonStyle(PressStyle())
             .accessibilityIdentifier("terminal.unsentDraft.copy")
@@ -319,7 +320,7 @@ struct TerminalPane: View {
 
     // MARK: Not live
 
-    private var capsuleBg: Color { PalettesGenerated.resolve(DS.palette, dark: true).pop.opacity(0.88) }
+    private var capsuleBg: Color { DS.pop }
 
     /// Non-blocking status strip rendered in the top toolbar slot ABOVE `TerminalScreen`
     /// so row 1 and the bottom input line of the terminal are never covered.
@@ -366,10 +367,10 @@ struct TerminalPane: View {
                     } label: {
                         Text(L10n.commonRetry())
                             .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.black)
+                            .foregroundStyle(DS.priInk)
                             .padding(.horizontal, 12)
                             .frame(minHeight: 30)
-                            .background(TermColors.fg.opacity(ui.actionEnabled ? 0.92 : 0.35), in: Capsule())
+                            .background(DS.pri.opacity(ui.actionEnabled ? 1 : 0.4), in: Capsule())
                     }
                     .buttonStyle(PressStyle())
                     .disabled(!ui.actionEnabled)
@@ -382,7 +383,7 @@ struct TerminalPane: View {
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 12).padding(.vertical, 8)
-                        .background(Color.black.opacity(0.22))
+                        .background(DS.code)
                 }
             }
             .background(TermColors.bar)
@@ -397,7 +398,7 @@ struct TerminalPane: View {
         )
         ZStack {
             if dimmed {
-                Color.black.opacity(0.26).ignoresSafeArea()
+                DS.scrim.ignoresSafeArea()
             }
             switch ui.phase {
             case .connecting:
@@ -467,10 +468,10 @@ struct TerminalPane: View {
                         } label: {
                             Text(L10n.commonRetry())
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.black)
+                                .foregroundStyle(DS.priInk)
                                 .padding(.horizontal, 22)
                                 .frame(minWidth: 104, minHeight: 38)
-                                .background(TermColors.fg.opacity(ui.actionEnabled ? 0.92 : 0.35), in: Capsule())
+                                .background(DS.pri.opacity(ui.actionEnabled ? 1 : 0.4), in: Capsule())
                         }
                         .buttonStyle(PressStyle())
                         .disabled(!ui.actionEnabled)
@@ -495,8 +496,8 @@ struct TerminalPane: View {
                                     .textSelection(.enabled)
                                     .frame(maxWidth: 320, alignment: .leading)
                                     .padding(.horizontal, 12).padding(.vertical, 8)
-                                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 0.5))
+                                    .background(DS.code, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(DS.hair, lineWidth: 0.5))
                             }
                         }
                     }
@@ -524,7 +525,7 @@ struct TerminalPane: View {
         }
         .padding(.horizontal, 12).padding(.vertical, 6)
         .background(capsuleBg, in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5))
+        .overlay(Capsule().strokeBorder(DS.hair, lineWidth: 0.5))
         .shadow(color: .black.opacity(0.35), radius: 10, y: 3)
         .padding(.horizontal, 12)
     }

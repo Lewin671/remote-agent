@@ -522,7 +522,7 @@ private struct HomePhoneHeader: View {
             VStack(alignment: .leading, spacing: 1) {
                 if home.scopeSelectable {
                     Button(action: onScope) {
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        HStack(alignment: .center, spacing: 6) {
                             Text(scopeName)
                                 .font(.system(size: titleSize, weight: .bold))
                                 .foregroundStyle(DS.ink)

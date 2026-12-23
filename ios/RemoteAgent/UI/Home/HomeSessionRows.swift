@@ -60,7 +60,7 @@ struct HomeTileCardSurface: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             Spacer(minLength: 8)
-            HStack(alignment: .firstTextBaseline, spacing: 5) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(titleText)
                     .font(.system(size: titleSize, weight: .semibold))
                     .lineSpacing(2)
