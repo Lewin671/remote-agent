@@ -487,7 +487,7 @@ export function HomeView(p: {
   const fresh = useFresh(shownRunning.map((r) => r.sessionId), vm.headline?.kind !== HeadlineKind.UNSPECIFIED);
 
   return (
-    <div className="page">
+    <div className="page home-page">
       <div className="body under-bar">
         <div className="tbar">
           {vm.scopeSelectable ? (

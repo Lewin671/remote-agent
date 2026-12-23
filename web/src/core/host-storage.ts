@@ -6,7 +6,7 @@ import {
   pushPrefs, pushState, pushSupported,
   restorePushPrefs, setPushPrefs, unregisterPushOnExit, type PushPrefs,
 } from "../push";
-import { getTheme, setTheme, type Theme } from "../theme";
+import { getPalette, getTheme, setPalette, setTheme, type Palette, type Theme } from "../theme";
 import { checkUpdate } from "../update";
 import { requestAuthorityPersistence, SecurityClient } from "./security-client";
 import { dispatchSecurityEffect, WebSecurityExecutor } from "./security-executor";
@@ -45,9 +45,9 @@ import {
 } from "../gen/remoteagent/core/v1/schedules_view_pb";
 import {
   ConnectionQualityLoadedEventSchema,
-  NotificationPermissionState, PushPrefsAppliedEventSchema, PushRegistrationState,
+  NotificationPermissionState, PalettePreference, PushPrefsAppliedEventSchema, PushRegistrationState,
   RunningSendPreference, SetAppearancePrefEventSchema, SetNotificationPrefEventSchema,
-  SetRunningSendPrefEventSchema, ThemePreference,
+  SetPalettePrefEventSchema, SetRunningSendPrefEventSchema, ThemePreference,
 } from "../gen/remoteagent/core/v1/settings_view_pb";
 import {
   UsageCacheLoadedEventSchema, UsageCacheWrittenEventSchema, UsageSortColumn,
@@ -103,7 +103,7 @@ function writeStoredScope(scopeToken: string): void {
   } catch { /* Private storage may be unavailable. */ }
 }
 
-function toCoreTheme(t: Theme): ThemePreference {
+export function toCoreTheme(t: Theme): ThemePreference {
   if (t === "light") return ThemePreference.LIGHT;
   if (t === "dark") return ThemePreference.DARK;
   return ThemePreference.AUTO;
@@ -113,6 +113,26 @@ function fromCoreTheme(t: ThemePreference): Theme {
   if (t === ThemePreference.LIGHT) return "light";
   if (t === ThemePreference.DARK) return "dark";
   return "auto";
+}
+
+export function toCorePalette(p: Palette): PalettePreference {
+  switch (p) {
+    case "teal": return PalettePreference.TEAL;
+    case "green": return PalettePreference.GREEN;
+    case "gray": return PalettePreference.GRAY;
+    case "wine": return PalettePreference.WINE;
+    default: return PalettePreference.BLUE;
+  }
+}
+
+function fromCorePalette(p: PalettePreference): Palette {
+  switch (p) {
+    case PalettePreference.TEAL: return "teal";
+    case PalettePreference.GREEN: return "green";
+    case PalettePreference.GRAY: return "gray";
+    case PalettePreference.WINE: return "wine";
+    default: return "blue";
+  }
 }
 
 function readStoredRunningSend(): RunningSendPreference {
@@ -463,7 +483,8 @@ export class HostStorageBridge {
         errorDetail: "",
       }),
     });
-    this.host.dispatchSettings({ case: "setAppearancePref", value: create(SetAppearancePrefEventSchema, { theme: toCoreTheme(getTheme()) }) });
+    this.host.dispatchSettings({ case: "setAppearancePref", value: create(SetAppearancePrefEventSchema, { theme: toCoreTheme(getTheme()), hydrate: true }) });
+    this.host.dispatchSettings({ case: "setPalettePref", value: create(SetPalettePrefEventSchema, { palette: toCorePalette(getPalette()), hydrate: true }) });
     this.host.dispatchSettings({ case: "setRunningSendPref", value: create(SetRunningSendPrefEventSchema, { mode: readStoredRunningSend(), hydrate: true }) });
   }
 
@@ -700,6 +721,10 @@ export class HostStorageBridge {
         if (eff.theme !== ThemePreference.UNSPECIFIED) {
           const nextTheme = fromCoreTheme(eff.theme);
           if (getTheme() !== nextTheme) setTheme(nextTheme);
+        }
+        if (eff.palette !== PalettePreference.UNSPECIFIED) {
+          const nextPalette = fromCorePalette(eff.palette);
+          if (getPalette() !== nextPalette) setPalette(nextPalette);
         }
         if (eff.runningSendMode !== RunningSendPreference.UNSPECIFIED) {
           writeStoredRunningSend(eff.runningSendMode);

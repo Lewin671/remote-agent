@@ -1,13 +1,18 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chunkMissing, fetchAhead, watchChunks } from "./chunks";
-import { getTheme, setTheme, shiftedWeights } from "./theme";
+import { applyPalette, applyTheme, getPalette, getTheme, PALETTES, setPalette, setTheme, shiftedWeights } from "./theme";
 import { getView, setView } from "./view";
 
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  localStorage.clear();
+  document.head.innerHTML = "";
+  delete document.documentElement.dataset.theme;
+  delete document.documentElement.dataset.palette;
+  delete document.documentElement.dataset.themeSwitch;
 });
 
 describe("shiftedWeights", () => {
@@ -21,15 +26,63 @@ describe("shiftedWeights", () => {
   });
 });
 
+describe("palette and theme-color synchronization", () => {
+  it("defaults to blue, persists ra-palette, and updates theme-color without transition", () => {
+    document.head.innerHTML = [
+      '<meta name="theme-color" content="#000000" media="(prefers-color-scheme: light)">',
+      '<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">',
+    ].join("");
+    const metas = () => [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((m) => m.content);
+
+    expect(PALETTES).toEqual(["blue", "teal", "green", "gray", "wine"]);
+    expect(getPalette()).toBe("blue");
+    applyTheme();
+    expect(document.documentElement.dataset.palette).toBe("blue");
+    expect(metas()).toEqual(["#e0f0fe", "#0a2758"]);
+
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+      frames.push(cb);
+      return frames.length;
+    });
+
+    setPalette("wine");
+    expect(localStorage.getItem("ra-palette")).toBe("wine");
+    expect(document.documentElement.dataset.palette).toBe("wine");
+    expect(document.documentElement.dataset.themeSwitch).toBe("");
+    expect(metas()).toEqual(["#fce9ea", "#44192a"]);
+
+    // Flush the double rAF guard.
+    frames.shift()?.(0);
+    expect(document.documentElement.dataset.themeSwitch).toBe("");
+    frames.shift()?.(16);
+    expect(document.documentElement.dataset.themeSwitch).toBeUndefined();
+
+    setTheme("dark");
+    expect(metas()).toEqual(["#44192a", "#44192a"]);
+    setPalette("teal");
+    expect(metas()).toEqual(["#00313f", "#00313f"]);
+    setTheme("light");
+    expect(metas()).toEqual(["#def3f4", "#def3f4"]);
+
+    localStorage.setItem("ra-palette", "unknown");
+    expect(getPalette()).toBe("blue");
+    applyPalette();
+    expect(document.documentElement.dataset.palette).toBe("blue");
+  });
+});
+
 describe("restricted Web Storage guards and scoped fetchAhead", () => {
-  it("tolerates throwing localStorage/sessionStorage in theme, view, and chunks", async () => {
+  it("tolerates throwing localStorage/sessionStorage in theme, palette, view, and chunks", async () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("SecurityError"); });
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("SecurityError"); });
     vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => { throw new Error("SecurityError"); });
     const reloadSpy = vi.spyOn(location, "reload").mockImplementation(() => undefined);
 
     expect(getTheme()).toBe("auto");
+    expect(getPalette()).toBe("blue");
     expect(() => setTheme("dark")).not.toThrow();
+    expect(() => setPalette("green")).not.toThrow();
     expect(getView()).toBe("chat");
     expect(() => setView("split")).not.toThrow();
     await expect(chunkMissing(true)).resolves.toBe(true);

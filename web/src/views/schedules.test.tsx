@@ -49,7 +49,7 @@ const fsModule = "node:fs";
 const { readFileSync } = (await import(/* @vite-ignore */ fsModule)) as {
   readFileSync(path: string, encoding: string): string;
 };
-const styles = readFileSync("src/styles.css", "utf8");
+const styles = readFileSync("src/palettes.generated.css", "utf8") + "\n" + readFileSync("src/styles.css", "utf8");
 const inboxGolden = fromBinary(
   ScreenGoldenFileSchema,
   new Uint8Array(
@@ -1159,7 +1159,7 @@ it.each(["light", "dark"])("aligns the inline attention callout, compact recover
   expect(recoverStyle.borderRadius).toBe("8px");
   expect(alertStyle.backgroundColor).not.toBe(getComputedStyle(column.parentElement!).backgroundColor);
   expect(alertStyle.fontSize).toBe("13px");
-  expect(alertStyle.color).toBe(getComputedStyle(document.documentElement).getPropertyValue("--orange-ink").trim());
+  expect(alertStyle.color).toBe(getComputedStyle(document.documentElement).getPropertyValue("--wait-ink").trim());
   delete document.documentElement.dataset.theme;
 });
 

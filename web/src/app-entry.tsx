@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { ensureCore } from "./core/runtime";
+import "./palettes.generated.css";
 import "./styles.css";
 import { registerWorker } from "./push";
 import { watchUpdates } from "./update";

@@ -116,8 +116,8 @@ import {
   ConnectionQualityResetActionSchema, DeleteMachineRecordsActionSchema, DirectDiagnosticsScreenRequestSchema,
   MachineSettingsOpenEventSchema, MachineSettingsScreenRequestSchema,
   RemoveDeviceActionSchema, RunningSendPreference, SetAppearancePrefEventSchema,
-  SetNotificationPrefEventSchema, SetRunningSendPrefEventSchema,
-  ThemePreference, ToggleMachineAgentEventSchema, UpdateClientNameEventSchema,
+  SetNotificationPrefEventSchema, SetPalettePrefEventSchema, SetRunningSendPrefEventSchema,
+  PalettePreference, ThemePreference, ToggleMachineAgentEventSchema, UpdateClientNameEventSchema,
   UpdateMachineAgentDefaultsEventSchema, UpdateMachineDaemonSettingsEventSchema,
   type ClientDetailViewModel, type ClientUpdateStateEvent, type DevicesViewModel,
   type DirectDiagnosticsViewModel, type MachineSettingsViewModel,
@@ -142,6 +142,8 @@ import {
 } from "../gen/remoteagent/core/v1/usage_view_pb";
 import type { ApprovalMode, SendMode, Agent } from "../gen/remoteagent/v1/event_pb";
 import { UsageRangePreset, type PlanChoice } from "../gen/remoteagent/v1/local_pb";
+import { getPalette, getTheme } from "../theme";
+import { toCorePalette, toCoreTheme } from "./host-storage";
 
 export * from "./host-routes";
 export * from "./host-storage";
@@ -537,6 +539,7 @@ export class CoreHost {
     foreground?: boolean; networkAvailable?: boolean; networkSignature?: string;
     initialUrl?: string; defaultServer?: string; requestStoragePersist?: boolean;
     exitPushUnregisterMode?: ExitPushUnregisterMode;
+    theme?: ThemePreference; palette?: PalettePreference;
   }): void {
     this.dispatchSecurity({
       case: "clientInit",
@@ -552,6 +555,8 @@ export class CoreHost {
         defaultServer: params.defaultServer ?? "",
         requestStoragePersist: params.requestStoragePersist ?? true,
         exitPushUnregisterMode: params.exitPushUnregisterMode ?? ExitPushUnregisterMode.WEB_PUSH,
+        theme: params.theme ?? toCoreTheme(getTheme()),
+        palette: params.palette ?? toCorePalette(getPalette()),
       }),
     });
   }
@@ -683,6 +688,9 @@ export class CoreHost {
   }
   setAppearancePref(theme: ThemePreference): void {
     if (!this.closed) this.dispatchSettings({ case: "setAppearancePref", value: create(SetAppearancePrefEventSchema, { theme }) });
+  }
+  setPalettePref(palette: PalettePreference): void {
+    if (!this.closed) this.dispatchSettings({ case: "setPalettePref", value: create(SetPalettePrefEventSchema, { palette }) });
   }
   setRunningSendPref(mode: RunningSendPreference): void {
     if (!this.closed) this.dispatchSettings({ case: "setRunningSendPref", value: create(SetRunningSendPrefEventSchema, { mode }) });

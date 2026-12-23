@@ -15,26 +15,41 @@ const { readFileSync } = (await import(/* @vite-ignore */ fs)) as { readFileSync
 
 beforeAll(() => {
   const style = document.createElement("style");
-  style.textContent = readFileSync("src/styles.css", "utf8");
+  style.textContent = readFileSync("src/palettes.generated.css", "utf8") + "\n" + readFileSync("src/styles.css", "utf8");
   document.head.append(style);
 });
-afterEach(() => { document.body.innerHTML = ""; delete document.documentElement.dataset.theme; });
+afterEach(() => {
+  document.body.innerHTML = "";
+  delete document.documentElement.dataset.theme;
+  delete document.documentElement.dataset.palette;
+});
 
 const bg = (sel: string) => getComputedStyle(document.querySelector(sel)!).backgroundColor;
+const bgImg = (sel: string) => getComputedStyle(document.querySelector(sel)!).backgroundImage;
+const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 it.each([
-  ["dark", ["#111113", "#19191c", "#222226", "#2b2b30"]],
-  ["light", ["#f2f2f5", "#ffffff", "#f5f5f7", "#ffffff"]],
-])("draws the wide window in four surfaces, %s", (theme, [s0, s1, s2, s3]) => {
+  ["dark", "blue"],
+  ["light", "blue"],
+  ["dark", "wine"],
+  ["light", "teal"],
+] as const)("draws the wide window with a single wall-wide backdrop and unified palette tokens (%s / %s)", (theme, palette) => {
   document.documentElement.dataset.theme = theme;
-  document.body.innerHTML = `<div class="desk"><aside class="side"></aside><main class="dm"><div class="grp"></div><div class="me"><div>hi</div></div></main><div class="overlay"><div class="sheet"></div></div></div><div class="phone"><div class="page"></div></div>`;
-  expect(bg(".desk")).toBe(s0);
-  expect(bg(".dm")).toBe(s1);
-  expect(bg(".dm .grp")).toBe(s2);
-  expect(bg(".dm .me > div")).toBe(s2);
-  expect(bg(".sheet")).toBe(s3);
-  // A phone keeps its own page: black in the dark theme, white in the light.
-  expect(bg(".page")).toBe(theme === "dark" ? "#0c0c0e" : "#ffffff");
+  document.documentElement.dataset.palette = palette;
+  document.body.innerHTML = `<div class="desk"><aside class="side"></aside><main class="dm"><div class="page"><div class="grp"></div><div class="me"><div>hi</div></div></div></main><div class="overlay"><div class="sheet"></div></div></div><div class="phone"><div class="page home-page"></div><div class="page"></div></div>`;
+  // Wide draws wall-wide once on .desk; .dm and inner .page stay transparent without a panel frame.
+  expect(bgImg(".desk")).toContain("gradient");
+  expect(bg(".dm")).toBe("transparent");
+  expect(bg(".desk .page")).toBe("transparent");
+  expect(bg(".side")).toBe(token("--side"));
+  expect(bg(".dm .grp")).toBe(token("--card"));
+  expect(bg(".dm .me > div")).toBe(token("--soft"));
+  expect(bg(".desk .sheet")).toBe(token("--pop"));
+  // Phone pages carry their own opaque base + wall-home or wall-read backdrop.
+  expect(bg(".phone .page.home-page")).toBe(token("--base"));
+  expect(bgImg(".phone .page.home-page")).toContain("gradient");
+  expect(bg(".phone .page:not(.home-page)")).toBe(token("--base"));
+  expect(bgImg(".phone .page:not(.home-page)")).toContain("gradient");
 });
 
 it("cuts a path in the middle: its start and its last piece stay", () => {

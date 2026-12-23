@@ -192,7 +192,7 @@ function Curve({ chart, tone, stale, reduced, moving, onScrub, onClearScrub, onS
     raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf);
   }, [draw, pts, width, max, windowMs, gapMs, moving, reduced, chart.hasScrub, chart.scrubIndex]);
 
-  const fill = tone === "crit" ? "var(--red)" : tone === "warn" ? "var(--orange)" : "var(--ink)";
+  const fill = tone === "crit" ? "var(--red)" : tone === "warn" ? "var(--wait-b)" : "var(--ink)";
   const lineColour = stale ? "var(--ink3)" : fill;
   const onPointer = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.type === "pointerdown") return;
@@ -219,8 +219,8 @@ function Curve({ chart, tone, stale, reduced, moving, onScrub, onClearScrub, onS
         <path ref={areaRef} fill={`url(#${gid})`} />
         <path ref={lineRef} fill="none" stroke={lineColour} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
         <line ref={ruleRef} className="ms-ch" y1="0" y2={HEIGHT} visibility="hidden" />
-        <circle ref={dotRef} r="4" fill={lineColour} stroke="var(--gbg)" strokeWidth="2.5" visibility="hidden" />
-        <circle ref={spotRef} r="5" fill={lineColour} stroke="var(--gbg)" strokeWidth="2.5" visibility="hidden" />
+        <circle ref={dotRef} r="4" fill={lineColour} stroke="var(--base)" strokeWidth="2.5" visibility="hidden" />
+        <circle ref={spotRef} r="5" fill={lineColour} stroke="var(--base)" strokeWidth="2.5" visibility="hidden" />
       </svg>
       <button type="button" className="ms-sr" disabled={!chart.canStepPrev} onClick={() => onStepScrub(-1)}>{t("machine_status.a11y_prev_sample")}</button>
       <button type="button" className="ms-sr" disabled={!chart.canStepNext} onClick={() => onStepScrub(1)}>{t("machine_status.a11y_next_sample")}</button>

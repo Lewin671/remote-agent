@@ -11,7 +11,7 @@ const { readFileSync } = (await import(/* @vite-ignore */ fs)) as { readFileSync
 
 beforeAll(() => {
   const style = document.createElement("style");
-  style.textContent = readFileSync("src/styles.css", "utf8");
+  style.textContent = readFileSync("src/palettes.generated.css", "utf8") + "\n" + readFileSync("src/styles.css", "utf8");
   document.head.append(style);
 });
 
@@ -82,7 +82,7 @@ it("cuts a dark card's command to whole lines with no scroll of its own, and non
 it("draws glass opaque when the system asks for less transparency", () => {
   const css = readFileSync("src/styles.css", "utf8");
   const reduced = css.split("\n").find((l) => l.startsWith("@media (prefers-reduced-transparency: reduce) { .glass {")) ?? "";
-  expect(reduced).toContain("background: var(--gbg);");
+  expect(reduced).toContain("background: var(--pop);");
   expect(reduced).toContain("backdrop-filter: none;");
 });
 
