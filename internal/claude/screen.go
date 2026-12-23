@@ -188,7 +188,7 @@ func clippedAt(lines []string) int {
 // along with the rows this dialog adds.
 func askDialog(lines []string) []string {
 	for i := len(lines) - 1; i >= 0; i-- {
-		if askHeader.MatchString(lines[i]) && (i == 0 || isRule(lines[i-1])) {
+		if askHeader.MatchString(lines[i]) && opensDialog(lines, i) {
 			return lines[i:]
 		}
 	}
@@ -207,6 +207,24 @@ func askDialog(lines []string) []string {
 		return lines
 	}
 	return nil
+}
+
+// opensDialog reports whether line i is the first of a dialog: it is right
+// under the dialog's rule, or, while planning, under the plan's file, which
+// wraps in a narrow window and has an empty line below it.
+func opensDialog(lines []string, i int) bool {
+	if i == 0 || isRule(lines[i-1]) {
+		return true
+	}
+	if strings.TrimSpace(lines[i-1]) != "" {
+		return false
+	}
+	for j := i - 2; j >= 0 && strings.TrimSpace(lines[j]) != "" && !isRule(lines[j]); j-- {
+		if strings.HasPrefix(lines[j], "  Planning: ") {
+			return j == 0 || isRule(lines[j-1])
+		}
+	}
+	return false
 }
 
 // ShowsClippedQuestion implements agent.ClippedQuestionSource: every option

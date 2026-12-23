@@ -29,17 +29,18 @@ func TestAnalyzeDialogs2_1_354(t *testing.T) {
 	question := agent.Screen{Popup: "question", QuestionOpen: true}
 	plan := agent.Screen{Popup: "plan", PlanOpen: true}
 	for name, want := range map[string]agent.Screen{
-		"tabs-57x24":   question,
-		"four-40x16":   question, // the tabs wrap
-		"single-57x14": question, // the header is cut off
-		"single-30x12": question, // and so are the hints
-		"multi-30x12":  question,
-		"review-57x24": question,
-		"draft-57x24":  question, // behind a draft in the input box
-		"plan-57x24":   plan,
-		"plan-30x12":   plan, // the title is cut off
-		"plan-draft":   plan,
-		"theme-menu":   {Popup: "menu"}, // "enter to select" as well
+		"tabs-57x24":     question,
+		"four-40x16":     question, // the tabs wrap
+		"single-57x14":   question, // the header is cut off
+		"single-30x12":   question, // and so are the hints
+		"multi-30x12":    question,
+		"review-57x24":   question,
+		"draft-57x24":    question, // behind a draft in the input box
+		"planning-57x24": question, // under the plan's file
+		"plan-57x24":     plan,
+		"plan-30x12":     plan, // the title is cut off
+		"plan-draft":     plan,
+		"theme-menu":     {Popup: "menu"}, // "enter to select" as well
 	} {
 		if got := AnalyzeScreen(askScreen(t, name)); got != want {
 			t.Errorf("%s: %+v, want %+v", name, got, want)

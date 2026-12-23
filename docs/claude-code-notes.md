@@ -156,6 +156,7 @@
   - **阻塞 `PreToolUse` hook，由 hook 返回答案**：hook 返回 `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","updatedInput":{…原 tool_input,"answers":{"<问题原文>":"<label>"}}}}` 后，界面不弹选择框，直接显示 `User answered Claude's questions: · <问题> → <答案>`，模型按这个答案继续（manual 模式下实测，之后也没有再弹权限框）。但是 **hook 阻塞期间终端里只有 `(running PreToolUse hook · 8s …)`，看不到问题**，本地没法回答，只能按 Esc 中断
 - **2.1.354 换了样子**（2026-12-22 实测，屏幕见 `internal/claude/testdata/ask/`）：
   - 横线下第一行是标题：只有一题时 `Ask · 主题`，多题时是标签 `Ask  水果 ✔   尺寸   Submit`（窄窗口里折行）。自填行改叫 `Type something else`，没有 `Chat about this` 了
+  - **Plan 模式下标题上面多一行计划文件**：横线、`  Planning: <计划文件路径>`（窄窗口里折行）、空行，然后才是标题（2026-12-23 实测）
   - 底部提示随光标所在的行变：选项上是 `enter to select`（单选）或 `space to toggle`（多选），自填行上是 `enter to submit` 或 `enter to confirm`，按钮上是 `enter to confirm`
   - 提交页没有 `Ready to submit your answers?`，只列 `水果:  Apple`，没答的写 `Not answered`，下面是 `1. Submit answers` / `2. Cancel`
   - **只有一道多选题时没有提交页**：→ 把光标移到 `Submit` 按钮，要再按回车
