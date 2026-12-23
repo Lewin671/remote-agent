@@ -84,6 +84,14 @@ object Push {
     fun permitted(context: Context): Boolean =
         Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
+    /**
+     * Whether to show the system's permission prompt now. Since Android 13 a fresh install starts
+     * without the permission, so an app that never asks never registers. Phones where push cannot
+     * work anyway are left alone.
+     */
+    internal fun shouldAsk(context: Context): Boolean =
+        !permitted(context) && available(context) && gmsProblem(context) == null
+
     internal fun permissionState(context: Context, supported: Boolean): NotificationPermissionState {
         if (!supported) return NotificationPermissionState.NOTIFICATION_PERMISSION_STATE_UNSUPPORTED
         return if (permitted(context)) {

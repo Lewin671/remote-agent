@@ -293,6 +293,14 @@ class MainActivity : ComponentActivity() {
                     remote.coreHost.openScheduleList(true)
                 }
             }
+            io.github.lewin671.remoteagent.push.AskForNotifications(
+                account = remote,
+                takeAsk = {
+                    val app = RaApp.instance
+                    io.github.lewin671.remoteagent.push.Push.shouldAsk(app) && app.prefs.takeNotificationAsk()
+                },
+                onGranted = { remote.coreHost.reportNotificationPrefs(applyPush = true) },
+            )
             VisiblePushSession(
                 RaApp.instance,
                 entry?.takeIf { route == "session/{id}" }?.arguments?.getString("id"),

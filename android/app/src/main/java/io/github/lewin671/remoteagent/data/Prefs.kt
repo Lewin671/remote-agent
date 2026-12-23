@@ -49,6 +49,13 @@ class Prefs(private val context: Context) {
         syncPrefs.getString("theme", null)?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
             ?: ThemeMode.SYSTEM
 
+    /** True the first time only, for this account on this phone: the system's notification prompt is not shown again. */
+    fun takeNotificationAsk(): Boolean {
+        if (syncPrefs.getBoolean("notify_asked", false)) return false
+        syncPrefs.edit().putBoolean("notify_asked", true).apply()
+        return true
+    }
+
     private fun Preferences.toSettings(): Settings = Settings(
         theme = this[theme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
         runningSendMode = this[runningSend]?.let { runCatching { RunningSendMode.valueOf(it) }.getOrNull() } ?: RunningSendMode.STEER,

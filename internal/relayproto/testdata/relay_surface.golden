@@ -1,6 +1,7 @@
 # Relay-visible wire surface fingerprint.
 # Regenerate with: go test ./internal/relayproto -update [-additive "<reason>"]
 relay_version: 18
+additive: NotifyResponse.push_devices is optional; servers without it leave it absent and daemons ignore unknown fields
 
 enum remoteagent.v1.Compression.0=COMPRESSION_NONE
 enum remoteagent.v1.Compression.1=COMPRESSION_DEFLATE
@@ -265,6 +266,7 @@ field remoteagent.v1.NotifyRequest.1:string
 field remoteagent.v1.NotifyRequest.2:enum(remoteagent.v1.NotifyKind)
 field remoteagent.v1.NotifyRequest.3:message(remoteagent.v1.Envelope)
 field remoteagent.v1.NotifyRequest.4:string
+field remoteagent.v1.NotifyResponse.1:optional uint32
 field remoteagent.v1.PairApproval.1:string
 field remoteagent.v1.PairApproval.2:string
 field remoteagent.v1.PairApproval.3:string

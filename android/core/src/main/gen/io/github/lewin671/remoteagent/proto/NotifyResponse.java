@@ -16,6 +16,65 @@ public  final class NotifyResponse extends
     NotifyResponseOrBuilder {
   private NotifyResponse() {
   }
+  private int bitField0_;
+  public static final int PUSH_DEVICES_FIELD_NUMBER = 1;
+  private int pushDevices_;
+  /**
+   * <pre>
+   * How many of the account's client devices are registered for push,
+   * whatever kinds each of them asked for. Zero means nobody can get this
+   * notification, or any other, until a device registers.
+   * </pre>
+   *
+   * <code>optional uint32 push_devices = 1 [json_name = "pushDevices"];</code>
+   * @return Whether the pushDevices field is set.
+   */
+  @java.lang.Override
+  public boolean hasPushDevices() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <pre>
+   * How many of the account's client devices are registered for push,
+   * whatever kinds each of them asked for. Zero means nobody can get this
+   * notification, or any other, until a device registers.
+   * </pre>
+   *
+   * <code>optional uint32 push_devices = 1 [json_name = "pushDevices"];</code>
+   * @return The pushDevices.
+   */
+  @java.lang.Override
+  public int getPushDevices() {
+    return pushDevices_;
+  }
+  /**
+   * <pre>
+   * How many of the account's client devices are registered for push,
+   * whatever kinds each of them asked for. Zero means nobody can get this
+   * notification, or any other, until a device registers.
+   * </pre>
+   *
+   * <code>optional uint32 push_devices = 1 [json_name = "pushDevices"];</code>
+   * @param value The pushDevices to set.
+   */
+  private void setPushDevices(int value) {
+    bitField0_ |= 0x00000001;
+    pushDevices_ = value;
+  }
+  /**
+   * <pre>
+   * How many of the account's client devices are registered for push,
+   * whatever kinds each of them asked for. Zero means nobody can get this
+   * notification, or any other, until a device registers.
+   * </pre>
+   *
+   * <code>optional uint32 push_devices = 1 [json_name = "pushDevices"];</code>
+   */
+  private void clearPushDevices() {
+    bitField0_ = (bitField0_ & ~0x00000001);
+    pushDevices_ = 0;
+  }
+
   public static io.github.lewin671.remoteagent.proto.NotifyResponse parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -113,6 +172,66 @@ public  final class NotifyResponse extends
     }
 
 
+    /**
+     * <pre>
+     * How many of the account's client devices are registered for push,
+     * whatever kinds each of them asked for. Zero means nobody can get this
+     * notification, or any other, until a device registers.
+     * </pre>
+     *
+     * <code>optional uint32 push_devices = 1 [json_name = "pushDevices"];</code>
+     * @return Whether the pushDevices field is set.
+     */
+    @java.lang.Override
+    public boolean hasPushDevices() {
+      return instance.hasPushDevices();
+    }
+    /**
+     * <pre>
+     * How many of the account's client devices are registered for push,
+     * whatever kinds each of them asked for. Zero means nobody can get this
+     * notification, or any other, until a device registers.
+     * </pre>
+     *
+     * <code>optional uint32 push_devices = 1 [json_name = "pushDevices"];</code>
+     * @return The pushDevices.
+     */
+    @java.lang.Override
+    public int getPushDevices() {
+      return instance.getPushDevices();
+    }
+    /**
+     * <pre>
+     * How many of the account's client devices are registered for push,
+     * whatever kinds each of them asked for. Zero means nobody can get this
+     * notification, or any other, until a device registers.
+     * </pre>
+     *
+     * <code>optional uint32 push_devices = 1 [json_name = "pushDevices"];</code>
+     * @param value The pushDevices to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPushDevices(int value) {
+      copyOnWrite();
+      instance.setPushDevices(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * How many of the account's client devices are registered for push,
+     * whatever kinds each of them asked for. Zero means nobody can get this
+     * notification, or any other, until a device registers.
+     * </pre>
+     *
+     * <code>optional uint32 push_devices = 1 [json_name = "pushDevices"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPushDevices() {
+      copyOnWrite();
+      instance.clearPushDevices();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.NotifyResponse)
   }
   @java.lang.Override
@@ -128,9 +247,12 @@ public  final class NotifyResponse extends
         return new Builder();
       }
       case BUILD_MESSAGE_INFO: {
-          java.lang.Object[] objects = null;
+          java.lang.Object[] objects = new java.lang.Object[] {
+            "bitField0_",
+            "pushDevices_",
+          };
           java.lang.String info =
-              "\u0000\u0000";
+              "\u0000\u0001\u0000\u0001\u0001\u0001\u0001\u0000\u0000\u0000\u0001\u100b\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

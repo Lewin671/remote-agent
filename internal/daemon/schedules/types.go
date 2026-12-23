@@ -3,7 +3,9 @@ package schedules
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -137,6 +139,10 @@ type Manager struct {
 	// its message was reported UNCONFIRMED and that a late record may still
 	// confirm. It does not outlive the daemon.
 	lateRuns map[string]string
+
+	// noPushDevices is set while the server says no device of the account is
+	// registered for push. It starts unset: not known is not a problem.
+	noPushDevices atomic.Bool
 }
 
 // New constructs a scheduled task manager wired to sessions.
@@ -154,6 +160,14 @@ var (
 	errClass         = fsutil.ErrClass
 	newID            = fsutil.NewID
 )
+
+// SetPushDevices records how many devices the server can push to, as of the
+// last notification it took.
+func (m *Manager) SetPushDevices(n uint32) {
+	if none := n == 0; m.noPushDevices.Swap(none) != none && none {
+		slog.Warn("no device is registered for push notifications; allow notifications in the app on at least one device")
+	}
+}
 
 func isAgentDisabled(err error) bool {
 	var ad interface{ AgentDisabled() bool }

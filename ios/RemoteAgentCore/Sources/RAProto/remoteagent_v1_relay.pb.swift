@@ -2242,9 +2242,23 @@ public struct PBNotifyResponse: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// How many of the account's client devices are registered for push,
+  /// whatever kinds each of them asked for. Zero means nobody can get this
+  /// notification, or any other, until a device registers.
+  public var pushDevices: UInt32 {
+    get {return _pushDevices ?? 0}
+    set {_pushDevices = newValue}
+  }
+  /// Returns true if `pushDevices` has been explicitly set.
+  public var hasPushDevices: Bool {return self._pushDevices != nil}
+  /// Clears the value of `pushDevices`. Subsequent reads from it will return its default value.
+  public mutating func clearPushDevices() {self._pushDevices = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _pushDevices: UInt32? = nil
 }
 
 public struct PBGetImageRequest: Sendable {
@@ -6206,18 +6220,33 @@ extension PBSetPushTargetResponse: SwiftProtobuf.Message, SwiftProtobuf._Message
 
 extension PBNotifyResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".NotifyResponse"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}push_devices\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    // Load everything into unknown fields
-    while try decoder.nextFieldNumber() != nil {}
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt32Field(value: &self._pushDevices) }()
+      default: break
+      }
+    }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._pushDevices {
+      try visitor.visitSingularUInt32Field(value: v, fieldNumber: 1)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBNotifyResponse, rhs: PBNotifyResponse) -> Bool {
+    if lhs._pushDevices != rhs._pushDevices {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

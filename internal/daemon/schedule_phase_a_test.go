@@ -32,6 +32,34 @@ func notifyTest(t *testing.T, h *harness, text string) error {
 	_, err := h.d.scheduleCommandScoped(&pb.ScheduleRequest{Operation: "notify_user", SessionId: h.s.meta.ID, SpecJson: b}, originLocal, h.s.meta.ID)
 	return err
 }
+
+// Without a device to push to, the agent must not claim the user was told.
+func TestNotifyUserWarnsWithoutPushDevices(t *testing.T) {
+	h := scheduleHarness(t)
+	defer func() { h.s.log.Close() }()
+	startScheduledTurn(t, h)
+	for _, tc := range []struct {
+		report func()
+		warns  bool
+	}{
+		{func() {}, false},
+		{func() { h.d.SetPushDevices(0) }, true},
+		{func() { h.d.SetPushDevices(1) }, false},
+	} {
+		tc.report()
+		res, err := h.d.scheduleCommandScoped(&pb.ScheduleRequest{Operation: "notify_user", SessionId: h.s.meta.ID, SpecJson: []byte(`{"text":"done"}`)}, originLocal, h.s.meta.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out struct {
+			Notified bool
+			Warning  string
+		}
+		if err := json.Unmarshal(res, &out); err != nil || !out.Notified || (out.Warning != "") != tc.warns {
+			t.Fatalf("result %s, want a warning: %v (%v)", res, tc.warns, err)
+		}
+	}
+}
 func endTimed(t *testing.T, h *harness, outcome pb.TurnOutcome) {
 	t.Helper()
 	if err := h.s.emit(&pb.Event{TurnId: "timed", Kind: &pb.Event_TurnEnded{TurnEnded: &pb.TurnEnded{Outcome: outcome}}}); err != nil {

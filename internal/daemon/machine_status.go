@@ -244,6 +244,9 @@ func (d *Daemon) AckMachineDiskAlert(at int64, p pb.ResourcePressure) {
 	}
 }
 
+// SetPushDevices takes the number of devices the server can push to.
+func (d *Daemon) SetPushDevices(n uint32) { d.schedules.SetPushDevices(n) }
+
 // Log raw local failures at most once per category per minute. Never log status.
 func (d *Daemon) logStorageFailure(code string, err error) {
 	d.diskLogMu.Lock()

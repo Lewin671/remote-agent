@@ -530,7 +530,10 @@ func (c *conn) sendNotifications(ctx context.Context, id string, info *pb.Sessio
 				owed = append(owed, pending[i:]...)
 				return boundedOwed(owed), localSyncError("encryption", err)
 			}
-			if _, err := c.machine.Notify(ctx, connect.NewRequest(req)); err != nil {
+			res, err := c.machine.Notify(ctx, connect.NewRequest(req))
+			if err == nil {
+				c.r.reportPushDevices(res.Msg)
+			} else {
 				failure := rpcSyncError("notify", err)
 				var se *syncError
 				if errors.As(failure, &se) && se.connection {
@@ -545,6 +548,14 @@ func (c *conn) sendNotifications(ctx context.Context, id string, info *pb.Sessio
 		}
 	}
 	return boundedOwed(owed), nil
+}
+
+// reportPushDevices tells the daemon how many devices the server can push to,
+// when the server says.
+func (r *Relay) reportPushDevices(res *pb.NotifyResponse) {
+	if b, ok := r.backend.(interface{ SetPushDevices(uint32) }); ok && res.PushDevices != nil {
+		b.SetPushDevices(res.GetPushDevices())
+	}
 }
 
 // lastSentMeta returns the metadata last sent for a session. A republish may

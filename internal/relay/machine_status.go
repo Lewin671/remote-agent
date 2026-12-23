@@ -38,9 +38,11 @@ func (c *conn) syncDiskAlerts(ctx context.Context) (retErr error) {
 		if e != nil {
 			return e
 		}
-		if _, e = c.machine.Notify(ctx, connect.NewRequest(&pb.NotifyRequest{Kind: content.Kind, Content: env, DedupeKey: c.acct.DeviceID + ":" + id})); e != nil {
+		res, e := c.machine.Notify(ctx, connect.NewRequest(&pb.NotifyRequest{Kind: content.Kind, Content: env, DedupeKey: c.acct.DeviceID + ":" + id}))
+		if e != nil {
 			return e
 		}
+		c.r.reportPushDevices(res.Msg)
 		b.AckMachineDiskAlert(s.ObservedMs, s.Pressure)
 	}
 	return nil

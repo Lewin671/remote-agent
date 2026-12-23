@@ -19,6 +19,8 @@ type prefixBackend struct {
 	events  []*pb.Event
 	reads   int
 	readErr error
+
+	pushDevices uint32
 }
 
 func (b *prefixBackend) SessionDir(string) string { return b.dir }
@@ -93,8 +95,11 @@ func (m *prefixMachine) Notify(context.Context, *connect.Request[pb.NotifyReques
 	if m.fail == "notify" {
 		return nil, m.cause
 	}
-	return connect.NewResponse(&pb.NotifyResponse{}), nil
+	devices := uint32(2)
+	return connect.NewResponse(&pb.NotifyResponse{PushDevices: &devices}), nil
 }
+
+func (b *prefixBackend) SetPushDevices(n uint32) { b.pushDevices = n }
 
 func TestSkeletonUploadAndPrefixFailure(t *testing.T) {
 	for _, tc := range []struct {
@@ -151,6 +156,9 @@ func TestSkeletonUploadAndPrefixFailure(t *testing.T) {
 			}
 			if (tc.stage == "" || tc.stage == "read") && m.notifies != 2 {
 				t.Fatalf("notifications=%d, want 2", m.notifies)
+			}
+			if m.notifies > 0 && tc.stage != "notify" && b.pushDevices != 2 {
+				t.Fatalf("daemon heard of %d push devices, want 2", b.pushDevices)
 			}
 			if tc.stage == "put_session" || tc.stage == "notify" {
 				if !r.hasOwedNotify("session") {

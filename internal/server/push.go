@@ -786,6 +786,16 @@ func (p *pusher) send(st *tstore, deviceID, sub string, payload []byte) {
 	}
 }
 
+// registeredDevices counts the account's devices that push can reach. FCM
+// registrations count only while this server can send to them.
+func (p *pusher) registeredDevices(ctx context.Context, st *tstore) (uint32, error) {
+	var n uint32
+	err := st.reader.QueryRowContext(ctx, `SELECT COUNT(*) FROM (
+		SELECT device_id FROM push_subs WHERE account_id = ?1
+		UNION SELECT device_id FROM fcm_targets WHERE account_id = ?1 AND ?2)`, st.acct, p.fcm != nil).Scan(&n)
+	return n, err
+}
+
 func (p *pusher) sendFCM(st *tstore, deviceID, token string, data map[string]string) {
 	ctx, cancel := context.WithTimeout(p.s.ctx, 2*time.Minute)
 	defer cancel()
@@ -887,5 +897,11 @@ func (m *machineService) Notify(ctx context.Context, req *connect.Request[pb.Not
 		}
 		return nil, internal(err)
 	}
-	return connect.NewResponse(&pb.NotifyResponse{}), nil
+	devices, err := m.s.push.registeredDevices(ctx, t.store)
+	if err != nil {
+		// The notification itself is on its way.
+		slog.Warn("count push devices", "err", err)
+		return connect.NewResponse(&pb.NotifyResponse{}), nil
+	}
+	return connect.NewResponse(&pb.NotifyResponse{PushDevices: &devices}), nil
 }

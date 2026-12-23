@@ -785,7 +785,12 @@ message SetPushTargetResponse {
   bool enabled = 1;
 }
 
-message NotifyResponse {}
+message NotifyResponse {
+  // How many of the account's client devices are registered for push,
+  // whatever kinds each of them asked for. Zero means nobody can get this
+  // notification, or any other, until a device registers.
+  optional uint32 push_devices = 1;
+}
 
 message GetImageRequest {
   string session_id = 1;

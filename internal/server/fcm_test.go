@@ -175,12 +175,20 @@ func TestFCMPush(t *testing.T) {
 	content, _ := opaqueMessage(&pb.Header{Version: devicesec.Version,
 		Kind: pb.PayloadKind_PAYLOAD_KIND_NOTIFY, MachineId: mid, SessionId: "s", RequestId: "appr-1", Sender: mid,
 	}, &pb.NotifyContent{SessionId: "s", Approval: &pb.NotifyApproval{ApprovalId: "appr-1", Command: "go test ./..."}})
+	var devices *uint32
 	notify := func(key string, env *pb.Envelope) error {
-		_, err := m.Notify(ctx, connect.NewRequest(&pb.NotifyRequest{SessionId: "s", Kind: pb.NotifyKind_NOTIFY_KIND_ATTENTION, Content: env, DedupeKey: key}))
+		devices = nil
+		res, err := m.Notify(ctx, connect.NewRequest(&pb.NotifyRequest{SessionId: "s", Kind: pb.NotifyKind_NOTIFY_KIND_ATTENTION, Content: env, DedupeKey: key}))
+		if err == nil {
+			devices = res.Msg.PushDevices
+		}
 		return err
 	}
 	if err := notify("appr-1", content); err != nil {
 		t.Fatal(err)
+	}
+	if devices == nil || *devices != 1 {
+		t.Fatalf("push devices with one registered phone: %v", devices)
 	}
 	waitFor(t, "an FCM message", func() bool { return fake.count() == 1 })
 	got := fake.sent[0]
@@ -231,6 +239,13 @@ func TestFCMPush(t *testing.T) {
 		s.store.db.QueryRow(`SELECT COUNT(*) FROM fcm_targets`).Scan(&n)
 		return n == 0
 	})
+	// The daemon hears that nobody is left to notify, on a repeat too.
+	if err := notify("appr-4", nil); err != nil {
+		t.Fatal(err)
+	}
+	if devices == nil || *devices != 0 {
+		t.Fatalf("push devices after the last target is gone: %v", devices)
+	}
 }
 
 func TestFCMOff(t *testing.T) {

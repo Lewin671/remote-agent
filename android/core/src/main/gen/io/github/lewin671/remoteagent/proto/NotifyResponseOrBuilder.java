@@ -9,4 +9,27 @@ package io.github.lewin671.remoteagent.proto;
 public interface NotifyResponseOrBuilder extends
     // @@protoc_insertion_point(interface_extends:remoteagent.v1.NotifyResponse)
     com.google.protobuf.MessageLiteOrBuilder {
+
+  /**
+   * <pre>
+   * How many of the account's client devices are registered for push,
+   * whatever kinds each of them asked for. Zero means nobody can get this
+   * notification, or any other, until a device registers.
+   * </pre>
+   *
+   * <code>optional uint32 push_devices = 1 [json_name = "pushDevices"];</code>
+   * @return Whether the pushDevices field is set.
+   */
+  boolean hasPushDevices();
+  /**
+   * <pre>
+   * How many of the account's client devices are registered for push,
+   * whatever kinds each of them asked for. Zero means nobody can get this
+   * notification, or any other, until a device registers.
+   * </pre>
+   *
+   * <code>optional uint32 push_devices = 1 [json_name = "pushDevices"];</code>
+   * @return The pushDevices.
+   */
+  int getPushDevices();
 }

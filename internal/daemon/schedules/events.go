@@ -23,6 +23,11 @@ var (
 	ErrNotifyNoTargetType      = errors.New("scheduled execution has no recorded target type for the notification title")
 )
 
+// notifiedWithoutDevices is the notify_user result while no device can get
+// it, so the agent does not tell the user they were notified. The relay
+// counts devices when it takes a notification, so this is one behind.
+const notifiedWithoutDevices = `{"notified":true,"warning":"Recorded, but at the last notification none of the user's devices was registered for push, so most likely nothing pops up and they will see it only when they open the app. Say so in your final message, and that notifications can be turned on in the app under Settings > Notifications."}`
+
 func (m *Manager) sessionHasScheduledRunLocked(snap *SessionSnapshot) bool {
 	if snap == nil {
 		return false
@@ -89,6 +94,9 @@ func (m *Manager) notifyScheduled(q *pb.ScheduleRequest, scope string) ([]byte, 
 		if !retry {
 			if err != nil {
 				return nil, err
+			}
+			if m.noPushDevices.Load() {
+				return []byte(notifiedWithoutDevices), nil
 			}
 			return []byte(`{"notified":true}`), nil
 		}

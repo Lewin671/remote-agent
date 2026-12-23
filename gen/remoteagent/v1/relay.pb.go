@@ -5483,7 +5483,11 @@ func (x *SetPushTargetResponse) GetEnabled() bool {
 }
 
 type NotifyResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// How many of the account's client devices are registered for push,
+	// whatever kinds each of them asked for. Zero means nobody can get this
+	// notification, or any other, until a device registers.
+	PushDevices   *uint32 `protobuf:"varint,1,opt,name=push_devices,json=pushDevices,proto3,oneof" json:"push_devices,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5516,6 +5520,13 @@ func (x *NotifyResponse) ProtoReflect() protoreflect.Message {
 // Deprecated: Use NotifyResponse.ProtoReflect.Descriptor instead.
 func (*NotifyResponse) Descriptor() ([]byte, []int) {
 	return file_remoteagent_v1_relay_proto_rawDescGZIP(), []int{81}
+}
+
+func (x *NotifyResponse) GetPushDevices() uint32 {
+	if x != nil && x.PushDevices != nil {
+		return *x.PushDevices
+	}
+	return 0
 }
 
 type GetImageRequest struct {
@@ -7264,8 +7275,10 @@ const file_remoteagent_v1_relay_proto_rawDesc = "" +
 	"\x06target\x18\x02 \x01(\tR\x06target\x120\n" +
 	"\x05kinds\x18\x03 \x03(\x0e2\x1a.remoteagent.v1.NotifyKindR\x05kinds\"1\n" +
 	"\x15SetPushTargetResponse\x12\x18\n" +
-	"\aenabled\x18\x01 \x01(\bR\aenabled\"\x10\n" +
-	"\x0eNotifyResponse\"K\n" +
+	"\aenabled\x18\x01 \x01(\bR\aenabled\"I\n" +
+	"\x0eNotifyResponse\x12&\n" +
+	"\fpush_devices\x18\x01 \x01(\rH\x00R\vpushDevices\x88\x01\x01B\x0f\n" +
+	"\r_push_devices\"K\n" +
 	"\x0fGetImageRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x19\n" +
@@ -7779,6 +7792,7 @@ func file_remoteagent_v1_relay_proto_init() {
 		(*ServerFrame_DeviceRemoved)(nil),
 		(*ServerFrame_ForwardCall)(nil),
 	}
+	file_remoteagent_v1_relay_proto_msgTypes[81].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
