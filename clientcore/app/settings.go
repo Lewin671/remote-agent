@@ -1309,9 +1309,31 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		if a.SetAppearancePref == nil {
 			return nil, true
 		}
-		extra.Theme = a.SetAppearancePref.Theme
-		c.m.settingsDirty.Settings = true
-		effects = append(effects, c.emitPersistPrefs(0))
+		if extra.Theme != a.SetAppearancePref.Theme {
+			extra.Theme = a.SetAppearancePref.Theme
+			c.m.settingsDirty.Settings = true
+		}
+		if !a.SetAppearancePref.Hydrate {
+			c.m.settingsDirty.Settings = true
+			effects = append(effects, c.emitPersistPrefs(0))
+		}
+
+	case *corev1.SettingsEvent_SetPalettePref:
+		if a.SetPalettePref == nil {
+			return nil, true
+		}
+		pal := a.SetPalettePref.Palette
+		if !a.SetPalettePref.Hydrate || pal != corev1.PalettePreference_PALETTE_PREFERENCE_UNSPECIFIED {
+			resolved := screens.NormalizePalettePreference(pal)
+			if extra.Palette != resolved {
+				extra.Palette = resolved
+				c.m.settingsDirty.Settings = true
+			}
+		}
+		if !a.SetPalettePref.Hydrate {
+			c.m.settingsDirty.Settings = true
+			effects = append(effects, c.emitPersistPrefs(0))
+		}
 
 	case *corev1.SettingsEvent_SetRunningSendPref:
 		if a.SetRunningSendPref == nil {
@@ -1546,6 +1568,7 @@ func (c *Core) emitPersistPrefs(pushApplyOpID uint64) *corev1.Effect {
 			Theme:           extra.Theme,
 			PushApplyOpId:   pushApplyOpID,
 			RunningSendMode: extra.RunningSendMode,
+			Palette:         extra.Palette,
 		},
 	}})
 

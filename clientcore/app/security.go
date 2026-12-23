@@ -577,6 +577,20 @@ func (c *Core) handleClientInit(ctx *sync.StepContext, ev *corev1.ClientInitEven
 		ev.NetworkAvailable,
 		ev.NetworkSignature,
 	)
+	if ev.Theme != corev1.ThemePreference_THEME_PREFERENCE_UNSPECIFIED || ev.Palette != corev1.PalettePreference_PALETTE_PREFERENCE_UNSPECIFIED {
+		extra := c.m.ensureSettings()
+		if ev.Theme != corev1.ThemePreference_THEME_PREFERENCE_UNSPECIFIED && extra.Theme != ev.Theme {
+			extra.Theme = ev.Theme
+			c.m.settingsDirty.Settings = true
+		}
+		if ev.Palette != corev1.PalettePreference_PALETTE_PREFERENCE_UNSPECIFIED {
+			resolved := screens.NormalizePalettePreference(ev.Palette)
+			if extra.Palette != resolved {
+				extra.Palette = resolved
+				c.m.settingsDirty.Settings = true
+			}
+		}
+	}
 
 	sc := c.m.ensureSec()
 	defSrv := c.clientCfg.defaultServer

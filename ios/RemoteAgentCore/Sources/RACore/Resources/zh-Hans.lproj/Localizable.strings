@@ -1514,6 +1514,12 @@
 "settings_on_iphone_add_to_home_screen_and_open_from" = "iPhone 要先「添加到主屏幕」，从主屏幕打开才能收推送";
 "settings_open_source_licenses" = "开源许可";
 "settings_paired_client" = "已配对的客户端";
+"settings_palette" = "配色";
+"settings_palette_blue" = "深海蓝";
+"settings_palette_gray" = "石墨";
+"settings_palette_green" = "松绿";
+"settings_palette_teal" = "青蓝";
+"settings_palette_wine" = "酒红";
 "settings_preview_cache" = "预览缓存";
 "settings_project_count_value" = "%1$lld 个";
 "settings_projects_row" = "项目";

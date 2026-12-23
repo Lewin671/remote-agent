@@ -1856,6 +1856,12 @@
     <string name="settings_on_iphone_add_to_home_screen_and_open_from" formatted="false">"On iPhone, add to Home Screen and open from there to receive push notifications"</string>
     <string name="settings_open_source_licenses" formatted="false">"Open-source licenses"</string>
     <string name="settings_paired_client" formatted="false">"Paired client"</string>
+    <string name="settings_palette" formatted="false">"Color"</string>
+    <string name="settings_palette_blue" formatted="false">"Deep Blue"</string>
+    <string name="settings_palette_gray" formatted="false">"Graphite"</string>
+    <string name="settings_palette_green" formatted="false">"Pine"</string>
+    <string name="settings_palette_teal" formatted="false">"Teal"</string>
+    <string name="settings_palette_wine" formatted="false">"Wine"</string>
     <string name="settings_preview_cache" formatted="false">"Preview cache"</string>
     <string name="settings_project_count_value">"%1$d"</string>
     <string name="settings_projects_row" formatted="false">"Projects"</string>

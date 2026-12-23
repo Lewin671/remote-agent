@@ -1648,6 +1648,12 @@ public enum L10n {
     public static func settingsOnIphoneAddToHomeScreenAndOpenFrom(locale: String = MessageLocale.current) -> String { f("settings_on_iphone_add_to_home_screen_and_open_from", locale) }
     public static func settingsOpenSourceLicenses(locale: String = MessageLocale.current) -> String { f("settings_open_source_licenses", locale) }
     public static func settingsPairedClient(locale: String = MessageLocale.current) -> String { f("settings_paired_client", locale) }
+    public static func settingsPalette(locale: String = MessageLocale.current) -> String { f("settings_palette", locale) }
+    public static func settingsPaletteBlue(locale: String = MessageLocale.current) -> String { f("settings_palette_blue", locale) }
+    public static func settingsPaletteGray(locale: String = MessageLocale.current) -> String { f("settings_palette_gray", locale) }
+    public static func settingsPaletteGreen(locale: String = MessageLocale.current) -> String { f("settings_palette_green", locale) }
+    public static func settingsPaletteTeal(locale: String = MessageLocale.current) -> String { f("settings_palette_teal", locale) }
+    public static func settingsPaletteWine(locale: String = MessageLocale.current) -> String { f("settings_palette_wine", locale) }
     public static func settingsPreviewCache(locale: String = MessageLocale.current) -> String { f("settings_preview_cache", locale) }
     public static func settingsProjectCountValue(count: Int, locale: String = MessageLocale.current) -> String { f("settings_project_count_value", locale, [Int64(count)]) }
     public static func settingsProjectsRow(locale: String = MessageLocale.current) -> String { f("settings_projects_row", locale) }
@@ -3753,6 +3759,12 @@ public enum L10nMessage {
     public static func settingsOnIphoneAddToHomeScreenAndOpenFrom() -> LocalizedMessage { .init(key: "settings_on_iphone_add_to_home_screen_and_open_from") }
     public static func settingsOpenSourceLicenses() -> LocalizedMessage { .init(key: "settings_open_source_licenses") }
     public static func settingsPairedClient() -> LocalizedMessage { .init(key: "settings_paired_client") }
+    public static func settingsPalette() -> LocalizedMessage { .init(key: "settings_palette") }
+    public static func settingsPaletteBlue() -> LocalizedMessage { .init(key: "settings_palette_blue") }
+    public static func settingsPaletteGray() -> LocalizedMessage { .init(key: "settings_palette_gray") }
+    public static func settingsPaletteGreen() -> LocalizedMessage { .init(key: "settings_palette_green") }
+    public static func settingsPaletteTeal() -> LocalizedMessage { .init(key: "settings_palette_teal") }
+    public static func settingsPaletteWine() -> LocalizedMessage { .init(key: "settings_palette_wine") }
     public static func settingsPreviewCache() -> LocalizedMessage { .init(key: "settings_preview_cache") }
     public static func settingsProjectCountValue(count: Int) -> LocalizedMessage { .init(key: "settings_project_count_value", arguments: [.integer(Int64(count))]) }
     public static func settingsProjectsRow() -> LocalizedMessage { .init(key: "settings_projects_row") }
@@ -4775,12 +4787,14 @@ settings.notifications_show_content_title,settings.notifications_subtitle,settin
 settings.notifications_summary_on,settings.notifications_summary_pending_only,settings.notifications_summary_unreachable
 settings.notifications_title,settings.notifications_when_a_turn_ends_desc,settings.notifications_when_i_need_to_act_desc
 settings.now,settings.offline,settings.on_iphone_add_to_home_screen_and_open_from,settings.open_source_licenses
-settings.paired_client,settings.preview_cache,settings.projects_row,settings.recovery_waiting_banner
-settings.rejoin_account,settings.remove_computer_ellipsis,settings.restore_default_name,settings.running_send
-settings.running_send_queue,settings.running_send_steer,settings.runs_on,settings.scheduled_task_results
-settings.section_account_and_devices,settings.section_coding_clis,settings.section_computers,settings.section_management
-settings.section_quota_and_usage,settings.section_runtime_and_storage,settings.section_this_device
-settings.security_notifications,settings.server_and_connection,settings.session_alerts_are_off_you_will_not_be_notified
+settings.paired_client,settings.palette,settings.palette_blue,settings.palette_gray,settings.palette_green
+settings.palette_teal,settings.palette_wine,settings.preview_cache,settings.projects_row
+settings.recovery_waiting_banner,settings.rejoin_account,settings.remove_computer_ellipsis,settings.restore_default_name
+settings.running_send,settings.running_send_queue,settings.running_send_steer,settings.runs_on
+settings.scheduled_task_results,settings.section_account_and_devices,settings.section_coding_clis
+settings.section_computers,settings.section_management,settings.section_quota_and_usage
+settings.section_runtime_and_storage,settings.section_this_device,settings.security_notifications
+settings.server_and_connection,settings.session_alerts_are_off_you_will_not_be_notified
 settings.sessions_end_automatically_after_this_much_inactivity_not_running
 settings.set_the_name_and_notification_preferences_on_that_device
 settings.signed_account_state_confirms_this_device_was_removed_sessions,settings.status_card_disk_tight

@@ -66,6 +66,15 @@ enum ThemePreference {
   THEME_PREFERENCE_DARK = 3;
 }
 
+enum PalettePreference {
+  PALETTE_PREFERENCE_UNSPECIFIED = 0;
+  PALETTE_PREFERENCE_BLUE = 1;
+  PALETTE_PREFERENCE_TEAL = 2;
+  PALETTE_PREFERENCE_GREEN = 3;
+  PALETTE_PREFERENCE_GRAY = 4;
+  PALETTE_PREFERENCE_WINE = 5;
+}
+
 enum RunningSendPreference {
   RUNNING_SEND_PREFERENCE_UNSPECIFIED = 0;
   RUNNING_SEND_PREFERENCE_STEER = 1;
@@ -248,9 +257,20 @@ message NotificationsView {
   bool switches_enabled = 14;
 }
 
+message PaletteChoiceView {
+  PalettePreference palette = 1;
+  string id = 2;
+  Text label = 3;
+  bool selected = 4;
+}
+
 message AppearanceView {
   ThemePreference theme = 1;
   Text label = 2;
+  PalettePreference palette = 3;
+  Text palette_label = 4;
+  repeated PaletteChoiceView palette_choices = 5;
+  Text palette_row_label = 6;
 }
 
 message ClientUpdateView {
@@ -816,6 +836,12 @@ message PushPrefsAppliedEvent {
 
 message SetAppearancePrefEvent {
   ThemePreference theme = 1;
+  bool hydrate = 2;
+}
+
+message SetPalettePrefEvent {
+  PalettePreference palette = 1;
+  bool hydrate = 2;
 }
 
 message SetRunningSendPrefEvent {
@@ -866,6 +892,7 @@ message PersistClientPrefsEffect {
   // push service and reply via PushPrefsAppliedEvent(op_id = push_apply_op_id).
   uint64 push_apply_op_id = 6;
   RunningSendPreference running_send_mode = 7;
+  PalettePreference palette = 8;
 }
 
 // op: 1 = load, 2 = save, 3 = delete.

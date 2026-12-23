@@ -406,5 +406,16 @@ public interface SettingsEventOrBuilder extends
    */
   io.github.lewin671.remoteagent.core.proto.SetRunningSendPrefEvent getSetRunningSendPref();
 
+  /**
+   * <code>.remoteagent.core.v1.SetPalettePrefEvent set_palette_pref = 38 [json_name = "setPalettePref"];</code>
+   * @return Whether the setPalettePref field is set.
+   */
+  boolean hasSetPalettePref();
+  /**
+   * <code>.remoteagent.core.v1.SetPalettePrefEvent set_palette_pref = 38 [json_name = "setPalettePref"];</code>
+   * @return The setPalettePref.
+   */
+  io.github.lewin671.remoteagent.core.proto.SetPalettePrefEvent getSetPalettePref();
+
   public io.github.lewin671.remoteagent.core.proto.SettingsEvent.EventCase getEventCase();
 }

@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package remoteagent.core.v1;
 
+import "remoteagent/core/v1/settings_view.proto";
 import "remoteagent/core/v1/text.proto";
 import "remoteagent/v1/relay.proto";
 
@@ -408,6 +409,8 @@ message ClientInitEvent {
   string default_server = 9;
   bool request_storage_persist = 10;
   ExitPushUnregisterMode exit_push_unregister_mode = 11;
+  ThemePreference theme = 12;
+  PalettePreference palette = 13;
 }
 
 message StoragePersistResultEvent {

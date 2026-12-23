@@ -15,6 +15,7 @@ public  final class AppearanceView extends
     // @@protoc_insertion_point(message_implements:remoteagent.core.v1.AppearanceView)
     AppearanceViewOrBuilder {
   private AppearanceView() {
+    paletteChoices_ = emptyProtobufList();
   }
   private int bitField0_;
   public static final int THEME_FIELD_NUMBER = 1;
@@ -105,6 +106,241 @@ public  final class AppearanceView extends
   private void clearLabel() {
     label_ = null;
     bitField0_ = (bitField0_ & ~0x00000001);
+  }
+
+  public static final int PALETTE_FIELD_NUMBER = 3;
+  private int palette_;
+  /**
+   * <code>.remoteagent.core.v1.PalettePreference palette = 3 [json_name = "palette"];</code>
+   * @return The enum numeric value on the wire for palette.
+   */
+  @java.lang.Override
+  public int getPaletteValue() {
+    return palette_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.PalettePreference palette = 3 [json_name = "palette"];</code>
+   * @return The palette.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.PalettePreference getPalette() {
+    io.github.lewin671.remoteagent.core.proto.PalettePreference result = io.github.lewin671.remoteagent.core.proto.PalettePreference.forNumber(palette_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.PalettePreference.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.PalettePreference palette = 3 [json_name = "palette"];</code>
+   * @param value The enum numeric value on the wire for palette to set.
+   */
+  private void setPaletteValue(int value) {
+      palette_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.PalettePreference palette = 3 [json_name = "palette"];</code>
+   * @param value The palette to set.
+   */
+  private void setPalette(io.github.lewin671.remoteagent.core.proto.PalettePreference value) {
+    palette_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.PalettePreference palette = 3 [json_name = "palette"];</code>
+   */
+  private void clearPalette() {
+
+    palette_ = 0;
+  }
+
+  public static final int PALETTE_LABEL_FIELD_NUMBER = 4;
+  private io.github.lewin671.remoteagent.core.proto.Text paletteLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasPaletteLabel() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getPaletteLabel() {
+    return paletteLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : paletteLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setPaletteLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    paletteLabel_ = value;
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergePaletteLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (paletteLabel_ != null &&
+        paletteLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      paletteLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(paletteLabel_).mergeFrom(value).buildPartial();
+    } else {
+      paletteLabel_ = value;
+    }
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
+   */
+  private void clearPaletteLabel() {
+    paletteLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000002);
+  }
+
+  public static final int PALETTE_CHOICES_FIELD_NUMBER = 5;
+  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.PaletteChoiceView> paletteChoices_;
+  /**
+   * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<io.github.lewin671.remoteagent.core.proto.PaletteChoiceView> getPaletteChoicesList() {
+    return paletteChoices_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+   */
+  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.PaletteChoiceViewOrBuilder> 
+      getPaletteChoicesOrBuilderList() {
+    return paletteChoices_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+   */
+  @java.lang.Override
+  public int getPaletteChoicesCount() {
+    return paletteChoices_.size();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.PaletteChoiceView getPaletteChoices(int index) {
+    return paletteChoices_.get(index);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+   */
+  public io.github.lewin671.remoteagent.core.proto.PaletteChoiceViewOrBuilder getPaletteChoicesOrBuilder(
+      int index) {
+    return paletteChoices_.get(index);
+  }
+  private void ensurePaletteChoicesIsMutable() {
+    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.PaletteChoiceView> tmp = paletteChoices_;
+    if (!tmp.isModifiable()) {
+      paletteChoices_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+
+  /**
+   * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setPaletteChoices(
+      int index, io.github.lewin671.remoteagent.core.proto.PaletteChoiceView value) {
+    value.getClass();  // minimal bytecode null check
+    ensurePaletteChoicesIsMutable();
+    paletteChoices_.set(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addPaletteChoices(io.github.lewin671.remoteagent.core.proto.PaletteChoiceView value) {
+    value.getClass();  // minimal bytecode null check
+    ensurePaletteChoicesIsMutable();
+    paletteChoices_.add(value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addPaletteChoices(
+      int index, io.github.lewin671.remoteagent.core.proto.PaletteChoiceView value) {
+    value.getClass();  // minimal bytecode null check
+    ensurePaletteChoicesIsMutable();
+    paletteChoices_.add(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+   */
+  private void addAllPaletteChoices(
+      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.PaletteChoiceView> values) {
+    ensurePaletteChoicesIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, paletteChoices_);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+   */
+  private void clearPaletteChoices() {
+    paletteChoices_ = emptyProtobufList();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+   */
+  private void removePaletteChoices(int index) {
+    ensurePaletteChoicesIsMutable();
+    paletteChoices_.remove(index);
+  }
+
+  public static final int PALETTE_ROW_LABEL_FIELD_NUMBER = 6;
+  private io.github.lewin671.remoteagent.core.proto.Text paletteRowLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text palette_row_label = 6 [json_name = "paletteRowLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasPaletteRowLabel() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text palette_row_label = 6 [json_name = "paletteRowLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getPaletteRowLabel() {
+    return paletteRowLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : paletteRowLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text palette_row_label = 6 [json_name = "paletteRowLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setPaletteRowLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    paletteRowLabel_ = value;
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text palette_row_label = 6 [json_name = "paletteRowLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergePaletteRowLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (paletteRowLabel_ != null &&
+        paletteRowLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      paletteRowLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(paletteRowLabel_).mergeFrom(value).buildPartial();
+    } else {
+      paletteRowLabel_ = value;
+    }
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text palette_row_label = 6 [json_name = "paletteRowLabel"];</code>
+   */
+  private void clearPaletteRowLabel() {
+    paletteRowLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.AppearanceView parseFrom(
@@ -297,6 +533,248 @@ public  final class AppearanceView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.PalettePreference palette = 3 [json_name = "palette"];</code>
+     * @return The enum numeric value on the wire for palette.
+     */
+    @java.lang.Override
+    public int getPaletteValue() {
+      return instance.getPaletteValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.PalettePreference palette = 3 [json_name = "palette"];</code>
+     * @param value The palette to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPaletteValue(int value) {
+      copyOnWrite();
+      instance.setPaletteValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.PalettePreference palette = 3 [json_name = "palette"];</code>
+     * @return The palette.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.PalettePreference getPalette() {
+      return instance.getPalette();
+    }
+    /**
+     * <code>.remoteagent.core.v1.PalettePreference palette = 3 [json_name = "palette"];</code>
+     * @param value The enum numeric value on the wire for palette to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPalette(io.github.lewin671.remoteagent.core.proto.PalettePreference value) {
+      copyOnWrite();
+      instance.setPalette(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.PalettePreference palette = 3 [json_name = "palette"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPalette() {
+      copyOnWrite();
+      instance.clearPalette();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasPaletteLabel() {
+      return instance.hasPaletteLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getPaletteLabel() {
+      return instance.getPaletteLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
+     */
+    public Builder setPaletteLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setPaletteLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
+     */
+    public Builder setPaletteLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setPaletteLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
+     */
+    public Builder mergePaletteLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergePaletteLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
+     */
+    public Builder clearPaletteLabel() {  copyOnWrite();
+      instance.clearPaletteLabel();
+      return this;
+    }
+
+    /**
+     * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<io.github.lewin671.remoteagent.core.proto.PaletteChoiceView> getPaletteChoicesList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getPaletteChoicesList());
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+     */
+    @java.lang.Override
+    public int getPaletteChoicesCount() {
+      return instance.getPaletteChoicesCount();
+    }/**
+     * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.PaletteChoiceView getPaletteChoices(int index) {
+      return instance.getPaletteChoices(index);
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+     */
+    public Builder setPaletteChoices(
+        int index, io.github.lewin671.remoteagent.core.proto.PaletteChoiceView value) {
+      copyOnWrite();
+      instance.setPaletteChoices(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+     */
+    public Builder setPaletteChoices(
+        int index, io.github.lewin671.remoteagent.core.proto.PaletteChoiceView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setPaletteChoices(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+     */
+    public Builder addPaletteChoices(io.github.lewin671.remoteagent.core.proto.PaletteChoiceView value) {
+      copyOnWrite();
+      instance.addPaletteChoices(value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+     */
+    public Builder addPaletteChoices(
+        int index, io.github.lewin671.remoteagent.core.proto.PaletteChoiceView value) {
+      copyOnWrite();
+      instance.addPaletteChoices(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+     */
+    public Builder addPaletteChoices(
+        io.github.lewin671.remoteagent.core.proto.PaletteChoiceView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addPaletteChoices(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+     */
+    public Builder addPaletteChoices(
+        int index, io.github.lewin671.remoteagent.core.proto.PaletteChoiceView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addPaletteChoices(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+     */
+    public Builder addAllPaletteChoices(
+        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.PaletteChoiceView> values) {
+      copyOnWrite();
+      instance.addAllPaletteChoices(values);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+     */
+    public Builder clearPaletteChoices() {
+      copyOnWrite();
+      instance.clearPaletteChoices();
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+     */
+    public Builder removePaletteChoices(int index) {
+      copyOnWrite();
+      instance.removePaletteChoices(index);
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text palette_row_label = 6 [json_name = "paletteRowLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasPaletteRowLabel() {
+      return instance.hasPaletteRowLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text palette_row_label = 6 [json_name = "paletteRowLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getPaletteRowLabel() {
+      return instance.getPaletteRowLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text palette_row_label = 6 [json_name = "paletteRowLabel"];</code>
+     */
+    public Builder setPaletteRowLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setPaletteRowLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text palette_row_label = 6 [json_name = "paletteRowLabel"];</code>
+     */
+    public Builder setPaletteRowLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setPaletteRowLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text palette_row_label = 6 [json_name = "paletteRowLabel"];</code>
+     */
+    public Builder mergePaletteRowLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergePaletteRowLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text palette_row_label = 6 [json_name = "paletteRowLabel"];</code>
+     */
+    public Builder clearPaletteRowLabel() {  copyOnWrite();
+      instance.clearPaletteRowLabel();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.AppearanceView)
   }
   @java.lang.Override
@@ -316,10 +794,15 @@ public  final class AppearanceView extends
             "bitField0_",
             "theme_",
             "label_",
+            "palette_",
+            "paletteLabel_",
+            "paletteChoices_",
+            io.github.lewin671.remoteagent.core.proto.PaletteChoiceView.class,
+            "paletteRowLabel_",
           };
           java.lang.String info =
-              "\u0000\u0002\u0000\u0001\u0001\u0002\u0002\u0000\u0000\u0000\u0001\f\u0002\u1009" +
-              "\u0000";
+              "\u0000\u0006\u0000\u0001\u0001\u0006\u0006\u0000\u0001\u0000\u0001\f\u0002\u1009" +
+              "\u0000\u0003\f\u0004\u1009\u0001\u0005\u001b\u0006\u1009\u0002";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

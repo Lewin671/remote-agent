@@ -2315,3 +2315,122 @@ func TestLocalStorageViewProjection(t *testing.T) {
 		t.Fatalf("error state: %+v", errLS)
 	}
 }
+
+func TestAppearanceAndPalettePrefsIndependentAndHydratable(t *testing.T) {
+	c := New()
+	g := newRenderCompletenessGuard(c)
+	findPersist := func(b *corev1.EffectBatch) *corev1.PersistClientPrefsEffect {
+		for _, eff := range b.GetEffects() {
+			if p := eff.GetStorage().GetPersistClientPrefs(); p != nil {
+				return p
+			}
+		}
+		return nil
+	}
+	viewAppearance := func() *corev1.AppearanceView {
+		vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Settings{Settings: &corev1.SettingsScreenRequest{}}})
+		if err != nil {
+			t.Fatalf("View Settings: %v", err)
+		}
+		return vm.GetSettings().GetAppearance()
+	}
+
+	// 1. Default appearance resolves unspecified palette to Deep Blue with 5 ordered choices.
+	initApp := viewAppearance()
+	if initApp.GetTheme() != corev1.ThemePreference_THEME_PREFERENCE_AUTO ||
+		initApp.GetPalette() != corev1.PalettePreference_PALETTE_PREFERENCE_BLUE ||
+		initApp.GetPaletteLabel().GetKey() != "settings.palette_blue" ||
+		initApp.GetPaletteRowLabel().GetKey() != "settings.palette" ||
+		len(initApp.GetPaletteChoices()) != 5 {
+		t.Fatalf("unexpected default AppearanceView: %+v", initApp)
+	}
+	wantIDs := []string{"blue", "teal", "green", "gray", "wine"}
+	for i, ch := range initApp.GetPaletteChoices() {
+		if ch.GetId() != wantIDs[i] || ch.GetSelected() != (i == 0) {
+			t.Fatalf("choice[%d] = %+v, want id=%q selected=%v", i, ch, wantIDs[i], i == 0)
+		}
+	}
+
+	// 2. ClientInit hydrates theme and palette without emitting PersistClientPrefsEffect.
+	bInit := g.Dispatch(t, "ClientInit(with theme+palette)", &corev1.Event{
+		NowMs: 1_000,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ClientInit{
+			ClientInit: &corev1.ClientInitEvent{
+				Platform:         "web",
+				Foreground:       true,
+				NetworkAvailable: true,
+				Theme:            corev1.ThemePreference_THEME_PREFERENCE_DARK,
+				Palette:          corev1.PalettePreference_PALETTE_PREFERENCE_TEAL,
+			},
+		}}},
+	})
+	if p := findPersist(bInit); p != nil {
+		t.Fatalf("ClientInit must not emit PersistClientPrefsEffect, got %+v", p)
+	}
+	afterInit := viewAppearance()
+	if afterInit.GetTheme() != corev1.ThemePreference_THEME_PREFERENCE_DARK ||
+		afterInit.GetPalette() != corev1.PalettePreference_PALETTE_PREFERENCE_TEAL ||
+		afterInit.GetPaletteLabel().GetKey() != "settings.palette_teal" {
+		t.Fatalf("expected hydrated DARK + TEAL, got %+v", afterInit)
+	}
+
+	// 3. Changing palette preserves theme and emits PersistClientPrefsEffect with both.
+	bPal := g.Dispatch(t, "SetPalettePref(WINE)", &corev1.Event{
+		NowMs: 1_100,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetPalettePref{
+			SetPalettePref: &corev1.SetPalettePrefEvent{
+				Palette: corev1.PalettePreference_PALETTE_PREFERENCE_WINE,
+			},
+		}}},
+	})
+	pPal := findPersist(bPal)
+	if pPal == nil ||
+		pPal.GetTheme() != corev1.ThemePreference_THEME_PREFERENCE_DARK ||
+		pPal.GetPalette() != corev1.PalettePreference_PALETTE_PREFERENCE_WINE {
+		t.Fatalf("SetPalettePref must preserve DARK theme and persist WINE palette, got %+v", pPal)
+	}
+	afterPal := viewAppearance()
+	if afterPal.GetTheme() != corev1.ThemePreference_THEME_PREFERENCE_DARK ||
+		afterPal.GetPalette() != corev1.PalettePreference_PALETTE_PREFERENCE_WINE ||
+		!afterPal.GetPaletteChoices()[4].GetSelected() {
+		t.Fatalf("expected DARK + WINE selected, got %+v", afterPal)
+	}
+
+	// 4. Changing theme preserves palette and emits PersistClientPrefsEffect with both.
+	bTheme := g.Dispatch(t, "SetAppearancePref(LIGHT)", &corev1.Event{
+		NowMs: 1_200,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetAppearancePref{
+			SetAppearancePref: &corev1.SetAppearancePrefEvent{
+				Theme: corev1.ThemePreference_THEME_PREFERENCE_LIGHT,
+			},
+		}}},
+	})
+	pTheme := findPersist(bTheme)
+	if pTheme == nil ||
+		pTheme.GetTheme() != corev1.ThemePreference_THEME_PREFERENCE_LIGHT ||
+		pTheme.GetPalette() != corev1.PalettePreference_PALETTE_PREFERENCE_WINE {
+		t.Fatalf("SetAppearancePref must preserve WINE palette and persist LIGHT theme, got %+v", pTheme)
+	}
+	afterTheme := viewAppearance()
+	if afterTheme.GetTheme() != corev1.ThemePreference_THEME_PREFERENCE_LIGHT ||
+		afterTheme.GetPalette() != corev1.PalettePreference_PALETTE_PREFERENCE_WINE {
+		t.Fatalf("expected LIGHT + WINE, got %+v", afterTheme)
+	}
+
+	// 5. Hydrating palette updates state without emitting PersistClientPrefsEffect.
+	bHydratePal := g.Dispatch(t, "SetPalettePref(GREEN, hydrate)", &corev1.Event{
+		NowMs: 1_300,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetPalettePref{
+			SetPalettePref: &corev1.SetPalettePrefEvent{
+				Palette: corev1.PalettePreference_PALETTE_PREFERENCE_GREEN,
+				Hydrate: true,
+			},
+		}}},
+	})
+	if p := findPersist(bHydratePal); p != nil {
+		t.Fatalf("hydrate SetPalettePref must not emit PersistClientPrefsEffect, got %+v", p)
+	}
+	if got := viewAppearance().GetPalette(); got != corev1.PalettePreference_PALETTE_PREFERENCE_GREEN {
+		t.Fatalf("expected hydrated GREEN, got %v", got)
+	}
+}

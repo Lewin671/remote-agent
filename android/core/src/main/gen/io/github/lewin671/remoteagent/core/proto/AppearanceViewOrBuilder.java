@@ -31,4 +31,51 @@ public interface AppearanceViewOrBuilder extends
    * @return The label.
    */
   io.github.lewin671.remoteagent.core.proto.Text getLabel();
+
+  /**
+   * <code>.remoteagent.core.v1.PalettePreference palette = 3 [json_name = "palette"];</code>
+   * @return The enum numeric value on the wire for palette.
+   */
+  int getPaletteValue();
+  /**
+   * <code>.remoteagent.core.v1.PalettePreference palette = 3 [json_name = "palette"];</code>
+   * @return The palette.
+   */
+  io.github.lewin671.remoteagent.core.proto.PalettePreference getPalette();
+
+  /**
+   * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
+   * @return Whether the paletteLabel field is set.
+   */
+  boolean hasPaletteLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
+   * @return The paletteLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getPaletteLabel();
+
+  /**
+   * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+   */
+  java.util.List<io.github.lewin671.remoteagent.core.proto.PaletteChoiceView> 
+      getPaletteChoicesList();
+  /**
+   * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+   */
+  io.github.lewin671.remoteagent.core.proto.PaletteChoiceView getPaletteChoices(int index);
+  /**
+   * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
+   */
+  int getPaletteChoicesCount();
+
+  /**
+   * <code>.remoteagent.core.v1.Text palette_row_label = 6 [json_name = "paletteRowLabel"];</code>
+   * @return Whether the paletteRowLabel field is set.
+   */
+  boolean hasPaletteRowLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text palette_row_label = 6 [json_name = "paletteRowLabel"];</code>
+   * @return The paletteRowLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getPaletteRowLabel();
 }

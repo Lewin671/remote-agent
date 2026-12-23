@@ -588,6 +588,7 @@ message SettingsEvent {
     ReportLocalStorageEvent report_local_storage = 35;
     UsageScreenCloseEvent usage_screen_close = 36;
     SetRunningSendPrefEvent set_running_send_pref = 37;
+    SetPalettePrefEvent set_palette_pref = 38;
   }
 }
 

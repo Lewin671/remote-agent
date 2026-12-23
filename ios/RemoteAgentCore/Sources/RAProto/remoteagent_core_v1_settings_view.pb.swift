@@ -325,6 +325,56 @@ public enum PBThemePreference: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
+public enum PBPalettePreference: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case blue // = 1
+  case teal // = 2
+  case green // = 3
+  case gray // = 4
+  case wine // = 5
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .blue
+    case 2: self = .teal
+    case 3: self = .green
+    case 4: self = .gray
+    case 5: self = .wine
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .blue: return 1
+    case .teal: return 2
+    case .green: return 3
+    case .gray: return 4
+    case .wine: return 5
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [PBPalettePreference] = [
+    .unspecified,
+    .blue,
+    .teal,
+    .green,
+    .gray,
+    .wine,
+  ]
+
+}
+
 public enum PBRunningSendPreference: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -1299,12 +1349,14 @@ public struct PBNotificationsView: Sendable {
   fileprivate var _summaryText: PBCoreText? = nil
 }
 
-public struct PBAppearanceView: Sendable {
+public struct PBPaletteChoiceView: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var theme: PBThemePreference = .unspecified
+  public var palette: PBPalettePreference = .unspecified
+
+  public var id: String = String()
 
   public var label: PBCoreText {
     get {return _label ?? PBCoreText()}
@@ -1315,11 +1367,67 @@ public struct PBAppearanceView: Sendable {
   /// Clears the value of `label`. Subsequent reads from it will return its default value.
   public mutating func clearLabel() {self._label = nil}
 
+  public var selected: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _label: PBCoreText? = nil
+}
+
+public struct PBAppearanceView: @unchecked Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var theme: PBThemePreference {
+    get {return _storage._theme}
+    set {_uniqueStorage()._theme = newValue}
+  }
+
+  public var label: PBCoreText {
+    get {return _storage._label ?? PBCoreText()}
+    set {_uniqueStorage()._label = newValue}
+  }
+  /// Returns true if `label` has been explicitly set.
+  public var hasLabel: Bool {return _storage._label != nil}
+  /// Clears the value of `label`. Subsequent reads from it will return its default value.
+  public mutating func clearLabel() {_uniqueStorage()._label = nil}
+
+  public var palette: PBPalettePreference {
+    get {return _storage._palette}
+    set {_uniqueStorage()._palette = newValue}
+  }
+
+  public var paletteLabel: PBCoreText {
+    get {return _storage._paletteLabel ?? PBCoreText()}
+    set {_uniqueStorage()._paletteLabel = newValue}
+  }
+  /// Returns true if `paletteLabel` has been explicitly set.
+  public var hasPaletteLabel: Bool {return _storage._paletteLabel != nil}
+  /// Clears the value of `paletteLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearPaletteLabel() {_uniqueStorage()._paletteLabel = nil}
+
+  public var paletteChoices: [PBPaletteChoiceView] {
+    get {return _storage._paletteChoices}
+    set {_uniqueStorage()._paletteChoices = newValue}
+  }
+
+  public var paletteRowLabel: PBCoreText {
+    get {return _storage._paletteRowLabel ?? PBCoreText()}
+    set {_uniqueStorage()._paletteRowLabel = newValue}
+  }
+  /// Returns true if `paletteRowLabel` has been explicitly set.
+  public var hasPaletteRowLabel: Bool {return _storage._paletteRowLabel != nil}
+  /// Clears the value of `paletteRowLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearPaletteRowLabel() {_uniqueStorage()._paletteRowLabel = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 public struct PBClientUpdateView: @unchecked Sendable {
@@ -4132,6 +4240,22 @@ public struct PBSetAppearancePrefEvent: Sendable {
 
   public var theme: PBThemePreference = .unspecified
 
+  public var hydrate: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public struct PBSetPalettePrefEvent: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var palette: PBPalettePreference = .unspecified
+
+  public var hydrate: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -4266,6 +4390,8 @@ public struct PBPersistClientPrefsEffect: Sendable {
 
   public var runningSendMode: PBRunningSendPreference = .unspecified
 
+  public var palette: PBPalettePreference = .unspecified
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -4360,6 +4486,10 @@ extension PBConnectionGroupTone: SwiftProtobuf._ProtoNameProviding {
 
 extension PBThemePreference: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0THEME_PREFERENCE_UNSPECIFIED\0\u{1}THEME_PREFERENCE_AUTO\0\u{1}THEME_PREFERENCE_LIGHT\0\u{1}THEME_PREFERENCE_DARK\0")
+}
+
+extension PBPalettePreference: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PALETTE_PREFERENCE_UNSPECIFIED\0\u{1}PALETTE_PREFERENCE_BLUE\0\u{1}PALETTE_PREFERENCE_TEAL\0\u{1}PALETTE_PREFERENCE_GREEN\0\u{1}PALETTE_PREFERENCE_GRAY\0\u{1}PALETTE_PREFERENCE_WINE\0")
 }
 
 extension PBRunningSendPreference: SwiftProtobuf._ProtoNameProviding {
@@ -5344,9 +5474,9 @@ extension PBNotificationsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
   }
 }
 
-extension PBAppearanceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".AppearanceView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}theme\0\u{1}label\0")
+extension PBPaletteChoiceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".PaletteChoiceView"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}palette\0\u{1}id\0\u{1}label\0\u{1}selected\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -5354,8 +5484,10 @@ extension PBAppearanceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularEnumField(value: &self.theme) }()
-      case 2: try { try decoder.decodeSingularMessageField(value: &self._label) }()
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.palette) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.id) }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._label) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.selected) }()
       default: break
       }
     }
@@ -5366,18 +5498,131 @@ extension PBAppearanceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
     // https://github.com/apple/swift-protobuf/issues/1182
-    if self.theme != .unspecified {
-      try visitor.visitSingularEnumField(value: self.theme, fieldNumber: 1)
+    if self.palette != .unspecified {
+      try visitor.visitSingularEnumField(value: self.palette, fieldNumber: 1)
+    }
+    if !self.id.isEmpty {
+      try visitor.visitSingularStringField(value: self.id, fieldNumber: 2)
     }
     try { if let v = self._label {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
     } }()
+    if self.selected != false {
+      try visitor.visitSingularBoolField(value: self.selected, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBPaletteChoiceView, rhs: PBPaletteChoiceView) -> Bool {
+    if lhs.palette != rhs.palette {return false}
+    if lhs.id != rhs.id {return false}
+    if lhs._label != rhs._label {return false}
+    if lhs.selected != rhs.selected {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBAppearanceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".AppearanceView"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}theme\0\u{1}label\0\u{1}palette\0\u{3}palette_label\0\u{3}palette_choices\0\u{3}palette_row_label\0")
+
+  fileprivate class _StorageClass {
+    var _theme: PBThemePreference = .unspecified
+    var _label: PBCoreText? = nil
+    var _palette: PBPalettePreference = .unspecified
+    var _paletteLabel: PBCoreText? = nil
+    var _paletteChoices: [PBPaletteChoiceView] = []
+    var _paletteRowLabel: PBCoreText? = nil
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _theme = source._theme
+      _label = source._label
+      _palette = source._palette
+      _paletteLabel = source._paletteLabel
+      _paletteChoices = source._paletteChoices
+      _paletteRowLabel = source._paletteRowLabel
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularEnumField(value: &_storage._theme) }()
+        case 2: try { try decoder.decodeSingularMessageField(value: &_storage._label) }()
+        case 3: try { try decoder.decodeSingularEnumField(value: &_storage._palette) }()
+        case 4: try { try decoder.decodeSingularMessageField(value: &_storage._paletteLabel) }()
+        case 5: try { try decoder.decodeRepeatedMessageField(value: &_storage._paletteChoices) }()
+        case 6: try { try decoder.decodeSingularMessageField(value: &_storage._paletteRowLabel) }()
+        default: break
+        }
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if _storage._theme != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._theme, fieldNumber: 1)
+      }
+      try { if let v = _storage._label {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+      } }()
+      if _storage._palette != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._palette, fieldNumber: 3)
+      }
+      try { if let v = _storage._paletteLabel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+      } }()
+      if !_storage._paletteChoices.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._paletteChoices, fieldNumber: 5)
+      }
+      try { if let v = _storage._paletteRowLabel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+      } }()
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBAppearanceView, rhs: PBAppearanceView) -> Bool {
-    if lhs.theme != rhs.theme {return false}
-    if lhs._label != rhs._label {return false}
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._theme != rhs_storage._theme {return false}
+        if _storage._label != rhs_storage._label {return false}
+        if _storage._palette != rhs_storage._palette {return false}
+        if _storage._paletteLabel != rhs_storage._paletteLabel {return false}
+        if _storage._paletteChoices != rhs_storage._paletteChoices {return false}
+        if _storage._paletteRowLabel != rhs_storage._paletteRowLabel {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -9588,7 +9833,7 @@ extension PBPushPrefsAppliedEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
 
 extension PBSetAppearancePrefEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SetAppearancePrefEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}theme\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}theme\0\u{1}hydrate\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -9597,6 +9842,7 @@ extension PBSetAppearancePrefEvent: SwiftProtobuf.Message, SwiftProtobuf._Messag
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularEnumField(value: &self.theme) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.hydrate) }()
       default: break
       }
     }
@@ -9606,11 +9852,50 @@ extension PBSetAppearancePrefEvent: SwiftProtobuf.Message, SwiftProtobuf._Messag
     if self.theme != .unspecified {
       try visitor.visitSingularEnumField(value: self.theme, fieldNumber: 1)
     }
+    if self.hydrate != false {
+      try visitor.visitSingularBoolField(value: self.hydrate, fieldNumber: 2)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBSetAppearancePrefEvent, rhs: PBSetAppearancePrefEvent) -> Bool {
     if lhs.theme != rhs.theme {return false}
+    if lhs.hydrate != rhs.hydrate {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBSetPalettePrefEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SetPalettePrefEvent"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}palette\0\u{1}hydrate\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.palette) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.hydrate) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.palette != .unspecified {
+      try visitor.visitSingularEnumField(value: self.palette, fieldNumber: 1)
+    }
+    if self.hydrate != false {
+      try visitor.visitSingularBoolField(value: self.hydrate, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSetPalettePrefEvent, rhs: PBSetPalettePrefEvent) -> Bool {
+    if lhs.palette != rhs.palette {return false}
+    if lhs.hydrate != rhs.hydrate {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -9864,7 +10149,7 @@ extension PBCheckUpdatesEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension PBPersistClientPrefsEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".PersistClientPrefsEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}notify_attention\0\u{3}notify_turn_ended\0\u{3}notify_scheduled\0\u{3}show_content\0\u{1}theme\0\u{3}push_apply_op_id\0\u{3}running_send_mode\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}notify_attention\0\u{3}notify_turn_ended\0\u{3}notify_scheduled\0\u{3}show_content\0\u{1}theme\0\u{3}push_apply_op_id\0\u{3}running_send_mode\0\u{1}palette\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -9879,6 +10164,7 @@ extension PBPersistClientPrefsEffect: SwiftProtobuf.Message, SwiftProtobuf._Mess
       case 5: try { try decoder.decodeSingularEnumField(value: &self.theme) }()
       case 6: try { try decoder.decodeSingularUInt64Field(value: &self.pushApplyOpID) }()
       case 7: try { try decoder.decodeSingularEnumField(value: &self.runningSendMode) }()
+      case 8: try { try decoder.decodeSingularEnumField(value: &self.palette) }()
       default: break
       }
     }
@@ -9906,6 +10192,9 @@ extension PBPersistClientPrefsEffect: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if self.runningSendMode != .unspecified {
       try visitor.visitSingularEnumField(value: self.runningSendMode, fieldNumber: 7)
     }
+    if self.palette != .unspecified {
+      try visitor.visitSingularEnumField(value: self.palette, fieldNumber: 8)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -9917,6 +10206,7 @@ extension PBPersistClientPrefsEffect: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if lhs.theme != rhs.theme {return false}
     if lhs.pushApplyOpID != rhs.pushApplyOpID {return false}
     if lhs.runningSendMode != rhs.runningSendMode {return false}
+    if lhs.palette != rhs.palette {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

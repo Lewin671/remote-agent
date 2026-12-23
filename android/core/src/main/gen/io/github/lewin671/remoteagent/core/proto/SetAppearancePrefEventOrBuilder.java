@@ -20,4 +20,10 @@ public interface SetAppearancePrefEventOrBuilder extends
    * @return The theme.
    */
   io.github.lewin671.remoteagent.core.proto.ThemePreference getTheme();
+
+  /**
+   * <code>bool hydrate = 2 [json_name = "hydrate"];</code>
+   * @return The hydrate.
+   */
+  boolean getHydrate();
 }

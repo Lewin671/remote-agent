@@ -1514,6 +1514,12 @@
 "settings_on_iphone_add_to_home_screen_and_open_from" = "On iPhone, add to Home Screen and open from there to receive push notifications";
 "settings_open_source_licenses" = "Open-source licenses";
 "settings_paired_client" = "Paired client";
+"settings_palette" = "Color";
+"settings_palette_blue" = "Deep Blue";
+"settings_palette_gray" = "Graphite";
+"settings_palette_green" = "Pine";
+"settings_palette_teal" = "Teal";
+"settings_palette_wine" = "Wine";
 "settings_preview_cache" = "Preview cache";
 "settings_project_count_value" = "%1$lld";
 "settings_projects_row" = "Projects";

@@ -58,6 +58,32 @@ public  final class SetAppearancePrefEvent extends
     theme_ = 0;
   }
 
+  public static final int HYDRATE_FIELD_NUMBER = 2;
+  private boolean hydrate_;
+  /**
+   * <code>bool hydrate = 2 [json_name = "hydrate"];</code>
+   * @return The hydrate.
+   */
+  @java.lang.Override
+  public boolean getHydrate() {
+    return hydrate_;
+  }
+  /**
+   * <code>bool hydrate = 2 [json_name = "hydrate"];</code>
+   * @param value The hydrate to set.
+   */
+  private void setHydrate(boolean value) {
+    
+    hydrate_ = value;
+  }
+  /**
+   * <code>bool hydrate = 2 [json_name = "hydrate"];</code>
+   */
+  private void clearHydrate() {
+
+    hydrate_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SetAppearancePrefEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -201,6 +227,34 @@ public  final class SetAppearancePrefEvent extends
       return this;
     }
 
+    /**
+     * <code>bool hydrate = 2 [json_name = "hydrate"];</code>
+     * @return The hydrate.
+     */
+    @java.lang.Override
+    public boolean getHydrate() {
+      return instance.getHydrate();
+    }
+    /**
+     * <code>bool hydrate = 2 [json_name = "hydrate"];</code>
+     * @param value The hydrate to set.
+     * @return This builder for chaining.
+     */
+    public Builder setHydrate(boolean value) {
+      copyOnWrite();
+      instance.setHydrate(value);
+      return this;
+    }
+    /**
+     * <code>bool hydrate = 2 [json_name = "hydrate"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearHydrate() {
+      copyOnWrite();
+      instance.clearHydrate();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SetAppearancePrefEvent)
   }
   @java.lang.Override
@@ -218,9 +272,11 @@ public  final class SetAppearancePrefEvent extends
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
             "theme_",
+            "hydrate_",
           };
           java.lang.String info =
-              "\u0000\u0001\u0000\u0000\u0001\u0001\u0001\u0000\u0000\u0000\u0001\f";
+              "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0000\u0000\u0001\f\u0002\u0007" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

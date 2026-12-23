@@ -79,7 +79,7 @@ private class UiMessageSpec(
 )
 
 private val plainUiMessages: HashMap<String, Int> by lazy {
-    HashMap<String, Int>(2142).apply {
+    HashMap<String, Int>(2150).apply {
         registerPlainUiMessages0(this)
         registerPlainUiMessages1(this)
         registerPlainUiMessages2(this)
@@ -1352,6 +1352,12 @@ private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
     m["settings.on_iphone_add_to_home_screen_and_open_from"] = R.string.settings_on_iphone_add_to_home_screen_and_open_from
     m["settings.open_source_licenses"] = R.string.settings_open_source_licenses
     m["settings.paired_client"] = R.string.settings_paired_client
+    m["settings.palette"] = R.string.settings_palette
+    m["settings.palette_blue"] = R.string.settings_palette_blue
+    m["settings.palette_gray"] = R.string.settings_palette_gray
+    m["settings.palette_green"] = R.string.settings_palette_green
+    m["settings.palette_teal"] = R.string.settings_palette_teal
+    m["settings.palette_wine"] = R.string.settings_palette_wine
     m["settings.preview_cache"] = R.string.settings_preview_cache
     m["settings.projects_row"] = R.string.settings_projects_row
     m["settings.recovery_waiting_banner"] = R.string.settings_recovery_waiting_banner
@@ -1472,15 +1478,15 @@ private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
     m["terminal.details"] = R.string.terminal_details
     m["terminal.down"] = R.string.terminal_down
     m["terminal.earlier"] = R.string.terminal_earlier
+}
+
+private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["terminal.enter"] = R.string.terminal_enter
     m["terminal.failed_retries_exhausted"] = R.string.terminal_failed_retries_exhausted
     m["terminal.failed_title"] = R.string.terminal_failed_title
     m["terminal.fit"] = R.string.terminal_fit
     m["terminal.fit_short"] = R.string.terminal_fit_short
     m["terminal.fresh"] = R.string.terminal_fresh
-}
-
-private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["terminal.fresh_live"] = R.string.terminal_fresh_live
     m["terminal.history"] = R.string.terminal_history
     m["terminal.history_closed"] = R.string.terminal_history_closed
@@ -1625,15 +1631,15 @@ private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["transport.diag_status_not_started"] = R.string.transport_diag_status_not_started
     m["transport.diag_status_ok"] = R.string.transport_diag_status_ok
     m["transport.diag_status_peer_old"] = R.string.transport_diag_status_peer_old
+}
+
+private fun registerPlainUiMessages10(m: HashMap<String, Int>) {
     m["transport.diag_status_wait_update"] = R.string.transport_diag_status_wait_update
     m["transport.diag_stun_errors"] = R.string.transport_diag_stun_errors
     m["transport.diag_title_generic"] = R.string.transport_diag_title_generic
     m["transport.diag_title_local_network_denied"] = R.string.transport_diag_title_local_network_denied
     m["transport.diag_title_lost"] = R.string.transport_diag_title_lost
     m["transport.diag_title_no_reply"] = R.string.transport_diag_title_no_reply
-}
-
-private fun registerPlainUiMessages10(m: HashMap<String, Int>) {
     m["transport.diag_title_probe_blocked"] = R.string.transport_diag_title_probe_blocked
     m["transport.diag_type_host"] = R.string.transport_diag_type_host
     m["transport.diag_type_other"] = R.string.transport_diag_type_other

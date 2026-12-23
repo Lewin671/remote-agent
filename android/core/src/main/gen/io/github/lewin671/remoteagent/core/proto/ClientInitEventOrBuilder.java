@@ -116,4 +116,26 @@ public interface ClientInitEventOrBuilder extends
    * @return The exitPushUnregisterMode.
    */
   io.github.lewin671.remoteagent.core.proto.ExitPushUnregisterMode getExitPushUnregisterMode();
+
+  /**
+   * <code>.remoteagent.core.v1.ThemePreference theme = 12 [json_name = "theme"];</code>
+   * @return The enum numeric value on the wire for theme.
+   */
+  int getThemeValue();
+  /**
+   * <code>.remoteagent.core.v1.ThemePreference theme = 12 [json_name = "theme"];</code>
+   * @return The theme.
+   */
+  io.github.lewin671.remoteagent.core.proto.ThemePreference getTheme();
+
+  /**
+   * <code>.remoteagent.core.v1.PalettePreference palette = 13 [json_name = "palette"];</code>
+   * @return The enum numeric value on the wire for palette.
+   */
+  int getPaletteValue();
+  /**
+   * <code>.remoteagent.core.v1.PalettePreference palette = 13 [json_name = "palette"];</code>
+   * @return The palette.
+   */
+  io.github.lewin671.remoteagent.core.proto.PalettePreference getPalette();
 }

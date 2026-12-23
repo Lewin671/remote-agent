@@ -4962,5 +4962,101 @@
       "zh-CN": "source",
       "en": "draft"
     }
+  },
+  {
+    "key": "settings.palette",
+    "zh-CN": "配色",
+    "en": "Color",
+    "notes": "设置页「本机」分组里的配色行标题，位于「外观」下方。短标签，无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "settings.palette_blue",
+    "zh-CN": "深海蓝",
+    "en": "Deep Blue",
+    "notes": "设置页配色第 1 个圆点（默认配色）的名称与读屏标签。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "settings.palette_teal",
+    "zh-CN": "青蓝",
+    "en": "Teal",
+    "notes": "设置页配色第 2 个圆点的名称与读屏标签。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "settings.palette_green",
+    "zh-CN": "松绿",
+    "en": "Pine",
+    "notes": "设置页配色第 3 个圆点的名称与读屏标签。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "settings.palette_gray",
+    "zh-CN": "石墨",
+    "en": "Graphite",
+    "notes": "设置页配色第 4 个圆点的名称与读屏标签。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "settings.palette_wine",
+    "zh-CN": "酒红",
+    "en": "Wine",
+    "notes": "设置页配色第 5 个圆点的名称与读屏标签。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
   }
 ]

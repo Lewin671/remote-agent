@@ -456,6 +456,90 @@ public  final class ClientInitEvent extends
     exitPushUnregisterMode_ = 0;
   }
 
+  public static final int THEME_FIELD_NUMBER = 12;
+  private int theme_;
+  /**
+   * <code>.remoteagent.core.v1.ThemePreference theme = 12 [json_name = "theme"];</code>
+   * @return The enum numeric value on the wire for theme.
+   */
+  @java.lang.Override
+  public int getThemeValue() {
+    return theme_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ThemePreference theme = 12 [json_name = "theme"];</code>
+   * @return The theme.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.ThemePreference getTheme() {
+    io.github.lewin671.remoteagent.core.proto.ThemePreference result = io.github.lewin671.remoteagent.core.proto.ThemePreference.forNumber(theme_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.ThemePreference.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ThemePreference theme = 12 [json_name = "theme"];</code>
+   * @param value The enum numeric value on the wire for theme to set.
+   */
+  private void setThemeValue(int value) {
+      theme_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ThemePreference theme = 12 [json_name = "theme"];</code>
+   * @param value The theme to set.
+   */
+  private void setTheme(io.github.lewin671.remoteagent.core.proto.ThemePreference value) {
+    theme_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.ThemePreference theme = 12 [json_name = "theme"];</code>
+   */
+  private void clearTheme() {
+
+    theme_ = 0;
+  }
+
+  public static final int PALETTE_FIELD_NUMBER = 13;
+  private int palette_;
+  /**
+   * <code>.remoteagent.core.v1.PalettePreference palette = 13 [json_name = "palette"];</code>
+   * @return The enum numeric value on the wire for palette.
+   */
+  @java.lang.Override
+  public int getPaletteValue() {
+    return palette_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.PalettePreference palette = 13 [json_name = "palette"];</code>
+   * @return The palette.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.PalettePreference getPalette() {
+    io.github.lewin671.remoteagent.core.proto.PalettePreference result = io.github.lewin671.remoteagent.core.proto.PalettePreference.forNumber(palette_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.PalettePreference.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.PalettePreference palette = 13 [json_name = "palette"];</code>
+   * @param value The enum numeric value on the wire for palette to set.
+   */
+  private void setPaletteValue(int value) {
+      palette_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.PalettePreference palette = 13 [json_name = "palette"];</code>
+   * @param value The palette to set.
+   */
+  private void setPalette(io.github.lewin671.remoteagent.core.proto.PalettePreference value) {
+    palette_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.PalettePreference palette = 13 [json_name = "palette"];</code>
+   */
+  private void clearPalette() {
+
+    palette_ = 0;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.ClientInitEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1005,6 +1089,98 @@ public  final class ClientInitEvent extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.ThemePreference theme = 12 [json_name = "theme"];</code>
+     * @return The enum numeric value on the wire for theme.
+     */
+    @java.lang.Override
+    public int getThemeValue() {
+      return instance.getThemeValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.ThemePreference theme = 12 [json_name = "theme"];</code>
+     * @param value The theme to set.
+     * @return This builder for chaining.
+     */
+    public Builder setThemeValue(int value) {
+      copyOnWrite();
+      instance.setThemeValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ThemePreference theme = 12 [json_name = "theme"];</code>
+     * @return The theme.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.ThemePreference getTheme() {
+      return instance.getTheme();
+    }
+    /**
+     * <code>.remoteagent.core.v1.ThemePreference theme = 12 [json_name = "theme"];</code>
+     * @param value The enum numeric value on the wire for theme to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTheme(io.github.lewin671.remoteagent.core.proto.ThemePreference value) {
+      copyOnWrite();
+      instance.setTheme(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ThemePreference theme = 12 [json_name = "theme"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearTheme() {
+      copyOnWrite();
+      instance.clearTheme();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.PalettePreference palette = 13 [json_name = "palette"];</code>
+     * @return The enum numeric value on the wire for palette.
+     */
+    @java.lang.Override
+    public int getPaletteValue() {
+      return instance.getPaletteValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.PalettePreference palette = 13 [json_name = "palette"];</code>
+     * @param value The palette to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPaletteValue(int value) {
+      copyOnWrite();
+      instance.setPaletteValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.PalettePreference palette = 13 [json_name = "palette"];</code>
+     * @return The palette.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.PalettePreference getPalette() {
+      return instance.getPalette();
+    }
+    /**
+     * <code>.remoteagent.core.v1.PalettePreference palette = 13 [json_name = "palette"];</code>
+     * @param value The enum numeric value on the wire for palette to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPalette(io.github.lewin671.remoteagent.core.proto.PalettePreference value) {
+      copyOnWrite();
+      instance.setPalette(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.PalettePreference palette = 13 [json_name = "palette"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPalette() {
+      copyOnWrite();
+      instance.clearPalette();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ClientInitEvent)
   }
   @java.lang.Override
@@ -1032,11 +1208,13 @@ public  final class ClientInitEvent extends
             "defaultServer_",
             "requestStoragePersist_",
             "exitPushUnregisterMode_",
+            "theme_",
+            "palette_",
           };
           java.lang.String info =
-              "\u0000\u000b\u0000\u0000\u0001\u000b\u000b\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u0208\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0208\b\u0208\t\u0208\n\u0007" +
-              "\u000b\f";
+              "\u0000\r\u0000\u0000\u0001\r\r\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003\u0208" +
+              "\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0208\b\u0208\t\u0208\n\u0007\u000b\f" +
+              "\f\f\r\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -212,6 +212,7 @@ type SettingsExtra struct {
 	PushRetryBackoffMs      int64
 	PushRetryScheduled      bool
 	Theme                   corev1.ThemePreference
+	Palette                 corev1.PalettePreference
 	RunningSendMode         corev1.RunningSendPreference
 	ConnCheck               ConnCheckState
 	ConnQuality             *connquality.Store
@@ -801,7 +802,29 @@ func buildLocalStorageView(s LocalStorageState) *corev1.LocalStorageView {
 	return v
 }
 
-func buildAppearanceView(theme corev1.ThemePreference) *corev1.AppearanceView {
+var paletteSpecs = [...]struct {
+	pref corev1.PalettePreference
+	id   string
+	key  string
+}{
+	{corev1.PalettePreference_PALETTE_PREFERENCE_BLUE, "blue", text.KeySettingsPaletteBlue},
+	{corev1.PalettePreference_PALETTE_PREFERENCE_TEAL, "teal", text.KeySettingsPaletteTeal},
+	{corev1.PalettePreference_PALETTE_PREFERENCE_GREEN, "green", text.KeySettingsPaletteGreen},
+	{corev1.PalettePreference_PALETTE_PREFERENCE_GRAY, "gray", text.KeySettingsPaletteGray},
+	{corev1.PalettePreference_PALETTE_PREFERENCE_WINE, "wine", text.KeySettingsPaletteWine},
+}
+
+// NormalizePalettePreference resolves unspecified or unknown values to Deep Blue.
+func NormalizePalettePreference(p corev1.PalettePreference) corev1.PalettePreference {
+	for _, spec := range paletteSpecs {
+		if spec.pref == p {
+			return p
+		}
+	}
+	return corev1.PalettePreference_PALETTE_PREFERENCE_BLUE
+}
+
+func buildAppearanceView(theme corev1.ThemePreference, palette corev1.PalettePreference) *corev1.AppearanceView {
 	if theme == corev1.ThemePreference_THEME_PREFERENCE_UNSPECIFIED {
 		theme = corev1.ThemePreference_THEME_PREFERENCE_AUTO
 	}
@@ -814,9 +837,29 @@ func buildAppearanceView(theme corev1.ThemePreference) *corev1.AppearanceView {
 	default:
 		lbl = text.Msg(text.KeySettingsThemeAuto)
 	}
+	resolvedPalette := NormalizePalettePreference(palette)
+	choices := make([]*corev1.PaletteChoiceView, 0, len(paletteSpecs))
+	var palLabel *corev1.Text
+	for _, spec := range paletteSpecs {
+		choiceLbl := text.Msg(spec.key)
+		sel := spec.pref == resolvedPalette
+		if sel {
+			palLabel = choiceLbl
+		}
+		choices = append(choices, &corev1.PaletteChoiceView{
+			Palette:  spec.pref,
+			Id:       spec.id,
+			Label:    choiceLbl,
+			Selected: sel,
+		})
+	}
 	return &corev1.AppearanceView{
-		Theme: theme,
-		Label: lbl,
+		Theme:           theme,
+		Label:           lbl,
+		Palette:         resolvedPalette,
+		PaletteLabel:    palLabel,
+		PaletteChoices:  choices,
+		PaletteRowLabel: text.Msg(text.KeySettingsPalette),
 	}
 }
 
@@ -1125,7 +1168,7 @@ func BuildSettings(st *State, syncView *world.SyncState, extra *SettingsExtra) *
 		Machines:        machineCards,
 		CanAddDevice:    isMgr && !unlinked,
 		Notifications:   buildNotificationsView(extra.Notifications, isNativeAppPlatform(st)),
-		Appearance:      buildAppearanceView(extra.Theme),
+		Appearance:      buildAppearanceView(extra.Theme, extra.Palette),
 		Update:          buildClientUpdateView(extra.Update, st.World.ClientVersion, isNativeAppPlatform(st)),
 		ConnCheck:       buildConnCheckSummary(st, syncView, extra.ConnCheck, extra.ConnQuality, machineCards, hasUnsupportedDirect),
 		DiskReminders:   machine.BuildDiskReminders(st.World.Machines),

@@ -245,6 +245,48 @@ public  final class PersistClientPrefsEffect extends
     runningSendMode_ = 0;
   }
 
+  public static final int PALETTE_FIELD_NUMBER = 8;
+  private int palette_;
+  /**
+   * <code>.remoteagent.core.v1.PalettePreference palette = 8 [json_name = "palette"];</code>
+   * @return The enum numeric value on the wire for palette.
+   */
+  @java.lang.Override
+  public int getPaletteValue() {
+    return palette_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.PalettePreference palette = 8 [json_name = "palette"];</code>
+   * @return The palette.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.PalettePreference getPalette() {
+    io.github.lewin671.remoteagent.core.proto.PalettePreference result = io.github.lewin671.remoteagent.core.proto.PalettePreference.forNumber(palette_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.PalettePreference.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.PalettePreference palette = 8 [json_name = "palette"];</code>
+   * @param value The enum numeric value on the wire for palette to set.
+   */
+  private void setPaletteValue(int value) {
+      palette_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.PalettePreference palette = 8 [json_name = "palette"];</code>
+   * @param value The palette to set.
+   */
+  private void setPalette(io.github.lewin671.remoteagent.core.proto.PalettePreference value) {
+    palette_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.PalettePreference palette = 8 [json_name = "palette"];</code>
+   */
+  private void clearPalette() {
+
+    palette_ = 0;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.PersistClientPrefsEffect parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -589,6 +631,52 @@ public  final class PersistClientPrefsEffect extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.PalettePreference palette = 8 [json_name = "palette"];</code>
+     * @return The enum numeric value on the wire for palette.
+     */
+    @java.lang.Override
+    public int getPaletteValue() {
+      return instance.getPaletteValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.PalettePreference palette = 8 [json_name = "palette"];</code>
+     * @param value The palette to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPaletteValue(int value) {
+      copyOnWrite();
+      instance.setPaletteValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.PalettePreference palette = 8 [json_name = "palette"];</code>
+     * @return The palette.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.PalettePreference getPalette() {
+      return instance.getPalette();
+    }
+    /**
+     * <code>.remoteagent.core.v1.PalettePreference palette = 8 [json_name = "palette"];</code>
+     * @param value The enum numeric value on the wire for palette to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPalette(io.github.lewin671.remoteagent.core.proto.PalettePreference value) {
+      copyOnWrite();
+      instance.setPalette(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.PalettePreference palette = 8 [json_name = "palette"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPalette() {
+      copyOnWrite();
+      instance.clearPalette();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.PersistClientPrefsEffect)
   }
   @java.lang.Override
@@ -612,10 +700,11 @@ public  final class PersistClientPrefsEffect extends
             "theme_",
             "pushApplyOpId_",
             "runningSendMode_",
+            "palette_",
           };
           java.lang.String info =
-              "\u0000\u0007\u0000\u0000\u0001\u0007\u0007\u0000\u0000\u0000\u0001\u0007\u0002\u0007" +
-              "\u0003\u0007\u0004\u0007\u0005\f\u0006\u0003\u0007\f";
+              "\u0000\b\u0000\u0000\u0001\b\b\u0000\u0000\u0000\u0001\u0007\u0002\u0007\u0003\u0007" +
+              "\u0004\u0007\u0005\f\u0006\u0003\u0007\f\b\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

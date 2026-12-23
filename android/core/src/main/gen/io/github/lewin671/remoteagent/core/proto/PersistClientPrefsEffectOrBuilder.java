@@ -66,4 +66,15 @@ public interface PersistClientPrefsEffectOrBuilder extends
    * @return The runningSendMode.
    */
   io.github.lewin671.remoteagent.core.proto.RunningSendPreference getRunningSendMode();
+
+  /**
+   * <code>.remoteagent.core.v1.PalettePreference palette = 8 [json_name = "palette"];</code>
+   * @return The enum numeric value on the wire for palette.
+   */
+  int getPaletteValue();
+  /**
+   * <code>.remoteagent.core.v1.PalettePreference palette = 8 [json_name = "palette"];</code>
+   * @return The palette.
+   */
+  io.github.lewin671.remoteagent.core.proto.PalettePreference getPalette();
 }

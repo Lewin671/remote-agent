@@ -2233,6 +2233,10 @@ public struct PBClientInitEvent: Sendable {
 
   public var exitPushUnregisterMode: PBExitPushUnregisterMode = .unspecified
 
+  public var theme: PBThemePreference = .unspecified
+
+  public var palette: PBPalettePreference = .unspecified
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -4939,7 +4943,7 @@ extension PBExitConfirmView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
 
 extension PBClientInitEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ClientInitEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}ui_locale\0\u{1}platform\0\u{3}device_description\0\u{3}inline_crypto\0\u{1}foreground\0\u{3}network_available\0\u{3}network_signature\0\u{3}initial_url\0\u{3}default_server\0\u{3}request_storage_persist\0\u{3}exit_push_unregister_mode\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}ui_locale\0\u{1}platform\0\u{3}device_description\0\u{3}inline_crypto\0\u{1}foreground\0\u{3}network_available\0\u{3}network_signature\0\u{3}initial_url\0\u{3}default_server\0\u{3}request_storage_persist\0\u{3}exit_push_unregister_mode\0\u{1}theme\0\u{1}palette\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4958,6 +4962,8 @@ extension PBClientInitEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
       case 9: try { try decoder.decodeSingularStringField(value: &self.defaultServer) }()
       case 10: try { try decoder.decodeSingularBoolField(value: &self.requestStoragePersist) }()
       case 11: try { try decoder.decodeSingularEnumField(value: &self.exitPushUnregisterMode) }()
+      case 12: try { try decoder.decodeSingularEnumField(value: &self.theme) }()
+      case 13: try { try decoder.decodeSingularEnumField(value: &self.palette) }()
       default: break
       }
     }
@@ -4997,6 +5003,12 @@ extension PBClientInitEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
     if self.exitPushUnregisterMode != .unspecified {
       try visitor.visitSingularEnumField(value: self.exitPushUnregisterMode, fieldNumber: 11)
     }
+    if self.theme != .unspecified {
+      try visitor.visitSingularEnumField(value: self.theme, fieldNumber: 12)
+    }
+    if self.palette != .unspecified {
+      try visitor.visitSingularEnumField(value: self.palette, fieldNumber: 13)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -5012,6 +5024,8 @@ extension PBClientInitEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
     if lhs.defaultServer != rhs.defaultServer {return false}
     if lhs.requestStoragePersist != rhs.requestStoragePersist {return false}
     if lhs.exitPushUnregisterMode != rhs.exitPushUnregisterMode {return false}
+    if lhs.theme != rhs.theme {return false}
+    if lhs.palette != rhs.palette {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

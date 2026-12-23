@@ -3337,6 +3337,8 @@ type ClientInitEvent struct {
 	DefaultServer          string                 `protobuf:"bytes,9,opt,name=default_server,json=defaultServer,proto3" json:"default_server,omitempty"`
 	RequestStoragePersist  bool                   `protobuf:"varint,10,opt,name=request_storage_persist,json=requestStoragePersist,proto3" json:"request_storage_persist,omitempty"`
 	ExitPushUnregisterMode ExitPushUnregisterMode `protobuf:"varint,11,opt,name=exit_push_unregister_mode,json=exitPushUnregisterMode,proto3,enum=remoteagent.core.v1.ExitPushUnregisterMode" json:"exit_push_unregister_mode,omitempty"`
+	Theme                  ThemePreference        `protobuf:"varint,12,opt,name=theme,proto3,enum=remoteagent.core.v1.ThemePreference" json:"theme,omitempty"`
+	Palette                PalettePreference      `protobuf:"varint,13,opt,name=palette,proto3,enum=remoteagent.core.v1.PalettePreference" json:"palette,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -3446,6 +3448,20 @@ func (x *ClientInitEvent) GetExitPushUnregisterMode() ExitPushUnregisterMode {
 		return x.ExitPushUnregisterMode
 	}
 	return ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_UNSPECIFIED
+}
+
+func (x *ClientInitEvent) GetTheme() ThemePreference {
+	if x != nil {
+		return x.Theme
+	}
+	return ThemePreference_THEME_PREFERENCE_UNSPECIFIED
+}
+
+func (x *ClientInitEvent) GetPalette() PalettePreference {
+	if x != nil {
+		return x.Palette
+	}
+	return PalettePreference_PALETTE_PREFERENCE_UNSPECIFIED
 }
 
 type StoragePersistResultEvent struct {
@@ -5132,7 +5148,7 @@ var File_remoteagent_core_v1_security_view_proto protoreflect.FileDescriptor
 
 const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\n" +
-	"'remoteagent/core/v1/security_view.proto\x12\x13remoteagent.core.v1\x1a\x1eremoteagent/core/v1/text.proto\x1a\x1aremoteagent/v1/relay.proto\"\x16\n" +
+	"'remoteagent/core/v1/security_view.proto\x12\x13remoteagent.core.v1\x1a'remoteagent/core/v1/settings_view.proto\x1a\x1eremoteagent/core/v1/text.proto\x1a\x1aremoteagent/v1/relay.proto\"\x16\n" +
 	"\x14AppRootScreenRequest\"\x19\n" +
 	"\x17OnboardingScreenRequest\"\x18\n" +
 	"\x16AddDeviceScreenRequest\"\x1e\n" +
@@ -5360,7 +5376,7 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x05title\x18\r \x01(\v2\x19.remoteagent.core.v1.TextR\x05title\x12>\n" +
 	"\rconfirm_label\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\fconfirmLabelJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"R\n" +
-	"error_textR\x1eshow_rejoin_deletes_cache_note\"\x80\x04\n" +
+	"error_textR\x1eshow_rejoin_deletes_cache_note\"\xfe\x04\n" +
 	"\x0fClientInitEvent\x12\x1b\n" +
 	"\tui_locale\x18\x01 \x01(\tR\buiLocale\x12\x1a\n" +
 	"\bplatform\x18\x02 \x01(\tR\bplatform\x12-\n" +
@@ -5376,7 +5392,9 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x0edefault_server\x18\t \x01(\tR\rdefaultServer\x126\n" +
 	"\x17request_storage_persist\x18\n" +
 	" \x01(\bR\x15requestStoragePersist\x12f\n" +
-	"\x19exit_push_unregister_mode\x18\v \x01(\x0e2+.remoteagent.core.v1.ExitPushUnregisterModeR\x16exitPushUnregisterMode\"N\n" +
+	"\x19exit_push_unregister_mode\x18\v \x01(\x0e2+.remoteagent.core.v1.ExitPushUnregisterModeR\x16exitPushUnregisterMode\x12:\n" +
+	"\x05theme\x18\f \x01(\x0e2$.remoteagent.core.v1.ThemePreferenceR\x05theme\x12@\n" +
+	"\apalette\x18\r \x01(\x0e2&.remoteagent.core.v1.PalettePreferenceR\apalette\"N\n" +
 	"\x19StoragePersistResultEvent\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12\x1c\n" +
 	"\tpersisted\x18\x02 \x01(\bR\tpersisted\",\n" +
@@ -5699,6 +5717,8 @@ var file_remoteagent_core_v1_security_view_proto_goTypes = []any{
 	(*PersistLastServerEffect)(nil),           // 75: remoteagent.core.v1.PersistLastServerEffect
 	(*Text)(nil),                              // 76: remoteagent.core.v1.Text
 	(v1.DeviceKind)(0),                        // 77: remoteagent.v1.DeviceKind
+	(ThemePreference)(0),                      // 78: remoteagent.core.v1.ThemePreference
+	(PalettePreference)(0),                    // 79: remoteagent.core.v1.PalettePreference
 }
 var file_remoteagent_core_v1_security_view_proto_depIdxs = []int32{
 	0,  // 0: remoteagent.core.v1.SecurityBannerView.tone:type_name -> remoteagent.core.v1.SecurityBannerTone
@@ -5777,19 +5797,21 @@ var file_remoteagent_core_v1_security_view_proto_depIdxs = []int32{
 	76, // 73: remoteagent.core.v1.ExitConfirmView.title:type_name -> remoteagent.core.v1.Text
 	76, // 74: remoteagent.core.v1.ExitConfirmView.confirm_label:type_name -> remoteagent.core.v1.Text
 	13, // 75: remoteagent.core.v1.ClientInitEvent.exit_push_unregister_mode:type_name -> remoteagent.core.v1.ExitPushUnregisterMode
-	3,  // 76: remoteagent.core.v1.OnboardingSetModeAction.mode:type_name -> remoteagent.core.v1.OnboardingMode
-	14, // 77: remoteagent.core.v1.OnboardingRecoveryAction.kind:type_name -> remoteagent.core.v1.OnboardingRecoveryActionKind
-	15, // 78: remoteagent.core.v1.AddDeviceAction.kind:type_name -> remoteagent.core.v1.AddDeviceActionKind
-	8,  // 79: remoteagent.core.v1.AccountSecurityOpenAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
-	16, // 80: remoteagent.core.v1.AccountSecurityAction.kind:type_name -> remoteagent.core.v1.AccountSecurityActionKind
-	8,  // 81: remoteagent.core.v1.AccountSecurityAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
-	17, // 82: remoteagent.core.v1.HandoffAction.kind:type_name -> remoteagent.core.v1.HandoffActionKind
-	11, // 83: remoteagent.core.v1.ExitRequestAction.intent:type_name -> remoteagent.core.v1.ExitIntentKind
-	84, // [84:84] is the sub-list for method output_type
-	84, // [84:84] is the sub-list for method input_type
-	84, // [84:84] is the sub-list for extension type_name
-	84, // [84:84] is the sub-list for extension extendee
-	0,  // [0:84] is the sub-list for field type_name
+	78, // 76: remoteagent.core.v1.ClientInitEvent.theme:type_name -> remoteagent.core.v1.ThemePreference
+	79, // 77: remoteagent.core.v1.ClientInitEvent.palette:type_name -> remoteagent.core.v1.PalettePreference
+	3,  // 78: remoteagent.core.v1.OnboardingSetModeAction.mode:type_name -> remoteagent.core.v1.OnboardingMode
+	14, // 79: remoteagent.core.v1.OnboardingRecoveryAction.kind:type_name -> remoteagent.core.v1.OnboardingRecoveryActionKind
+	15, // 80: remoteagent.core.v1.AddDeviceAction.kind:type_name -> remoteagent.core.v1.AddDeviceActionKind
+	8,  // 81: remoteagent.core.v1.AccountSecurityOpenAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
+	16, // 82: remoteagent.core.v1.AccountSecurityAction.kind:type_name -> remoteagent.core.v1.AccountSecurityActionKind
+	8,  // 83: remoteagent.core.v1.AccountSecurityAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
+	17, // 84: remoteagent.core.v1.HandoffAction.kind:type_name -> remoteagent.core.v1.HandoffActionKind
+	11, // 85: remoteagent.core.v1.ExitRequestAction.intent:type_name -> remoteagent.core.v1.ExitIntentKind
+	86, // [86:86] is the sub-list for method output_type
+	86, // [86:86] is the sub-list for method input_type
+	86, // [86:86] is the sub-list for extension type_name
+	86, // [86:86] is the sub-list for extension extendee
+	0,  // [0:86] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_security_view_proto_init() }
@@ -5797,6 +5819,7 @@ func file_remoteagent_core_v1_security_view_proto_init() {
 	if File_remoteagent_core_v1_security_view_proto != nil {
 		return
 	}
+	file_remoteagent_core_v1_settings_view_proto_init()
 	file_remoteagent_core_v1_text_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
