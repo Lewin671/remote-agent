@@ -19,7 +19,6 @@ public  final class SchedulesViewModel extends
     attention14_ = emptyProtobufList();
     fresh_ = emptyProtobufList();
     upcoming_ = emptyProtobufList();
-    ended_ = emptyProtobufList();
     running_ = emptyProtobufList();
     tiles_ = emptyProtobufList();
     endedGroups_ = emptyProtobufList();
@@ -153,54 +152,6 @@ public  final class SchedulesViewModel extends
     bitField0_ = (bitField0_ & ~0x00000001);
   }
 
-  public static final int HEADLINE_FIELD_NUMBER = 6;
-  private io.github.lewin671.remoteagent.core.proto.ScheduleHeadlineView headline_;
-  /**
-   * <code>.remoteagent.core.v1.ScheduleHeadlineView headline = 6 [json_name = "headline"];</code>
-   */
-  @java.lang.Override
-  public boolean hasHeadline() {
-    return ((bitField0_ & 0x00000002) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleHeadlineView headline = 6 [json_name = "headline"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.ScheduleHeadlineView getHeadline() {
-    return headline_ == null ? io.github.lewin671.remoteagent.core.proto.ScheduleHeadlineView.getDefaultInstance() : headline_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleHeadlineView headline = 6 [json_name = "headline"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setHeadline(io.github.lewin671.remoteagent.core.proto.ScheduleHeadlineView value) {
-    value.getClass();  // minimal bytecode null check
-    headline_ = value;
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleHeadlineView headline = 6 [json_name = "headline"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeHeadline(io.github.lewin671.remoteagent.core.proto.ScheduleHeadlineView value) {
-    value.getClass();  // minimal bytecode null check
-    if (headline_ != null &&
-        headline_ != io.github.lewin671.remoteagent.core.proto.ScheduleHeadlineView.getDefaultInstance()) {
-      headline_ =
-        io.github.lewin671.remoteagent.core.proto.ScheduleHeadlineView.newBuilder(headline_).mergeFrom(value).buildPartial();
-    } else {
-      headline_ = value;
-    }
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleHeadlineView headline = 6 [json_name = "headline"];</code>
-   */
-  private void clearHeadline() {
-    headline_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
-  }
-
   public static final int ANY_MACHINE_SUPPORTED_FIELD_NUMBER = 7;
   private boolean anyMachineSupported_;
   /**
@@ -234,7 +185,7 @@ public  final class SchedulesViewModel extends
    */
   @java.lang.Override
   public boolean hasUnsupportedNotice() {
-    return ((bitField0_ & 0x00000004) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text unsupported_notice = 8 [json_name = "unsupportedNotice"];</code>
@@ -250,7 +201,7 @@ public  final class SchedulesViewModel extends
   private void setUnsupportedNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     unsupportedNotice_ = value;
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text unsupported_notice = 8 [json_name = "unsupportedNotice"];</code>
@@ -265,14 +216,14 @@ public  final class SchedulesViewModel extends
     } else {
       unsupportedNotice_ = value;
     }
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text unsupported_notice = 8 [json_name = "unsupportedNotice"];</code>
    */
   private void clearUnsupportedNotice() {
     unsupportedNotice_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
+    bitField0_ = (bitField0_ & ~0x00000002);
   }
 
   public static final int OFFLINE_NOTICE_FIELD_NUMBER = 9;
@@ -282,7 +233,7 @@ public  final class SchedulesViewModel extends
    */
   @java.lang.Override
   public boolean hasOfflineNotice() {
-    return ((bitField0_ & 0x00000008) != 0);
+    return ((bitField0_ & 0x00000004) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text offline_notice = 9 [json_name = "offlineNotice"];</code>
@@ -298,7 +249,7 @@ public  final class SchedulesViewModel extends
   private void setOfflineNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     offlineNotice_ = value;
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text offline_notice = 9 [json_name = "offlineNotice"];</code>
@@ -313,14 +264,14 @@ public  final class SchedulesViewModel extends
     } else {
       offlineNotice_ = value;
     }
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text offline_notice = 9 [json_name = "offlineNotice"];</code>
    */
   private void clearOfflineNotice() {
     offlineNotice_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
+    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
   public static final int MACHINE_ERRORS_FIELD_NUMBER = 10;
@@ -479,7 +430,7 @@ public  final class SchedulesViewModel extends
    */
   @java.lang.Override
   public boolean hasEmptyHint() {
-    return ((bitField0_ & 0x00000010) != 0);
+    return ((bitField0_ & 0x00000008) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text empty_hint = 13 [json_name = "emptyHint"];</code>
@@ -495,7 +446,7 @@ public  final class SchedulesViewModel extends
   private void setEmptyHint(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     emptyHint_ = value;
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.Text empty_hint = 13 [json_name = "emptyHint"];</code>
@@ -510,14 +461,14 @@ public  final class SchedulesViewModel extends
     } else {
       emptyHint_ = value;
     }
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.Text empty_hint = 13 [json_name = "emptyHint"];</code>
    */
   private void clearEmptyHint() {
     emptyHint_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
+    bitField0_ = (bitField0_ & ~0x00000008);
   }
 
   public static final int ATTENTION_FIELD_NUMBER = 14;
@@ -857,203 +808,6 @@ public  final class SchedulesViewModel extends
     upcoming_.remove(index);
   }
 
-  public static final int ENDED_FIELD_NUMBER = 17;
-  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> ended_;
-  /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-   */
-  @java.lang.Override
-  public java.util.List<io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> getEndedList() {
-    return ended_;
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-   */
-  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemViewOrBuilder> 
-      getEndedOrBuilderList() {
-    return ended_;
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-   */
-  @java.lang.Override
-  public int getEndedCount() {
-    return ended_.size();
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView getEnded(int index) {
-    return ended_.get(index);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-   */
-  public io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemViewOrBuilder getEndedOrBuilder(
-      int index) {
-    return ended_.get(index);
-  }
-  private void ensureEndedIsMutable() {
-    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> tmp = ended_;
-    if (!tmp.isModifiable()) {
-      ended_ =
-          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
-     }
-  }
-
-  /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setEnded(
-      int index, io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView value) {
-    value.getClass();  // minimal bytecode null check
-    ensureEndedIsMutable();
-    ended_.set(index, value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addEnded(io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView value) {
-    value.getClass();  // minimal bytecode null check
-    ensureEndedIsMutable();
-    ended_.add(value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addEnded(
-      int index, io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView value) {
-    value.getClass();  // minimal bytecode null check
-    ensureEndedIsMutable();
-    ended_.add(index, value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-   */
-  private void addAllEnded(
-      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> values) {
-    ensureEndedIsMutable();
-    com.google.protobuf.AbstractMessageLite.addAll(
-        values, ended_);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-   */
-  private void clearEnded() {
-    ended_ = emptyProtobufList();
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-   */
-  private void removeEnded(int index) {
-    ensureEndedIsMutable();
-    ended_.remove(index);
-  }
-
-  public static final int TOTAL_ENDED_FIELD_NUMBER = 18;
-  private int totalEnded_;
-  /**
-   * <code>int32 total_ended = 18 [json_name = "totalEnded"];</code>
-   * @return The totalEnded.
-   */
-  @java.lang.Override
-  public int getTotalEnded() {
-    return totalEnded_;
-  }
-  /**
-   * <code>int32 total_ended = 18 [json_name = "totalEnded"];</code>
-   * @param value The totalEnded to set.
-   */
-  private void setTotalEnded(int value) {
-    
-    totalEnded_ = value;
-  }
-  /**
-   * <code>int32 total_ended = 18 [json_name = "totalEnded"];</code>
-   */
-  private void clearTotalEnded() {
-
-    totalEnded_ = 0;
-  }
-
-  public static final int ENDED_EXPANDED_FIELD_NUMBER = 20;
-  private boolean endedExpanded_;
-  /**
-   * <code>bool ended_expanded = 20 [json_name = "endedExpanded"];</code>
-   * @return The endedExpanded.
-   */
-  @java.lang.Override
-  public boolean getEndedExpanded() {
-    return endedExpanded_;
-  }
-  /**
-   * <code>bool ended_expanded = 20 [json_name = "endedExpanded"];</code>
-   * @param value The endedExpanded to set.
-   */
-  private void setEndedExpanded(boolean value) {
-    
-    endedExpanded_ = value;
-  }
-  /**
-   * <code>bool ended_expanded = 20 [json_name = "endedExpanded"];</code>
-   */
-  private void clearEndedExpanded() {
-
-    endedExpanded_ = false;
-  }
-
-  public static final int ENDED_LABEL_FIELD_NUMBER = 21;
-  private io.github.lewin671.remoteagent.core.proto.Text endedLabel_;
-  /**
-   * <code>.remoteagent.core.v1.Text ended_label = 21 [json_name = "endedLabel"];</code>
-   */
-  @java.lang.Override
-  public boolean hasEndedLabel() {
-    return ((bitField0_ & 0x00000020) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text ended_label = 21 [json_name = "endedLabel"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getEndedLabel() {
-    return endedLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : endedLabel_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text ended_label = 21 [json_name = "endedLabel"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setEndedLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    endedLabel_ = value;
-    bitField0_ |= 0x00000020;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text ended_label = 21 [json_name = "endedLabel"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeEndedLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (endedLabel_ != null &&
-        endedLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      endedLabel_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(endedLabel_).mergeFrom(value).buildPartial();
-    } else {
-      endedLabel_ = value;
-    }
-    bitField0_ |= 0x00000020;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text ended_label = 21 [json_name = "endedLabel"];</code>
-   */
-  private void clearEndedLabel() {
-    endedLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000020);
-  }
-
   public static final int CAN_MARK_ALL_READ_FIELD_NUMBER = 23;
   private boolean canMarkAllRead_;
   /**
@@ -1351,7 +1105,7 @@ public  final class SchedulesViewModel extends
    */
   @java.lang.Override
   public boolean hasSubtitle() {
-    return ((bitField0_ & 0x00000040) != 0);
+    return ((bitField0_ & 0x00000010) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text subtitle = 31 [json_name = "subtitle"];</code>
@@ -1367,7 +1121,7 @@ public  final class SchedulesViewModel extends
   private void setSubtitle(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     subtitle_ = value;
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.Text subtitle = 31 [json_name = "subtitle"];</code>
@@ -1382,14 +1136,14 @@ public  final class SchedulesViewModel extends
     } else {
       subtitle_ = value;
     }
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.Text subtitle = 31 [json_name = "subtitle"];</code>
    */
   private void clearSubtitle() {
     subtitle_ = null;
-    bitField0_ = (bitField0_ & ~0x00000040);
+    bitField0_ = (bitField0_ & ~0x00000010);
   }
 
   public static final int SUBTITLE_DETAILS_ACTION_FIELD_NUMBER = 32;
@@ -1792,53 +1546,6 @@ public  final class SchedulesViewModel extends
      */
     public Builder clearConnection() {  copyOnWrite();
       instance.clearConnection();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.ScheduleHeadlineView headline = 6 [json_name = "headline"];</code>
-     */
-    @java.lang.Override
-    public boolean hasHeadline() {
-      return instance.hasHeadline();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleHeadlineView headline = 6 [json_name = "headline"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.ScheduleHeadlineView getHeadline() {
-      return instance.getHeadline();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleHeadlineView headline = 6 [json_name = "headline"];</code>
-     */
-    public Builder setHeadline(io.github.lewin671.remoteagent.core.proto.ScheduleHeadlineView value) {
-      copyOnWrite();
-      instance.setHeadline(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleHeadlineView headline = 6 [json_name = "headline"];</code>
-     */
-    public Builder setHeadline(
-        io.github.lewin671.remoteagent.core.proto.ScheduleHeadlineView.Builder builderForValue) {
-      copyOnWrite();
-      instance.setHeadline(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleHeadlineView headline = 6 [json_name = "headline"];</code>
-     */
-    public Builder mergeHeadline(io.github.lewin671.remoteagent.core.proto.ScheduleHeadlineView value) {
-      copyOnWrite();
-      instance.mergeHeadline(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleHeadlineView headline = 6 [json_name = "headline"];</code>
-     */
-    public Builder clearHeadline() {  copyOnWrite();
-      instance.clearHeadline();
       return this;
     }
 
@@ -2524,211 +2231,6 @@ public  final class SchedulesViewModel extends
     }
 
     /**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-     */
-    @java.lang.Override
-    public java.util.List<io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> getEndedList() {
-      return java.util.Collections.unmodifiableList(
-          instance.getEndedList());
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-     */
-    @java.lang.Override
-    public int getEndedCount() {
-      return instance.getEndedCount();
-    }/**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView getEnded(int index) {
-      return instance.getEnded(index);
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-     */
-    public Builder setEnded(
-        int index, io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView value) {
-      copyOnWrite();
-      instance.setEnded(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-     */
-    public Builder setEnded(
-        int index, io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView.Builder builderForValue) {
-      copyOnWrite();
-      instance.setEnded(index,
-          builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-     */
-    public Builder addEnded(io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView value) {
-      copyOnWrite();
-      instance.addEnded(value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-     */
-    public Builder addEnded(
-        int index, io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView value) {
-      copyOnWrite();
-      instance.addEnded(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-     */
-    public Builder addEnded(
-        io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView.Builder builderForValue) {
-      copyOnWrite();
-      instance.addEnded(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-     */
-    public Builder addEnded(
-        int index, io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView.Builder builderForValue) {
-      copyOnWrite();
-      instance.addEnded(index,
-          builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-     */
-    public Builder addAllEnded(
-        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> values) {
-      copyOnWrite();
-      instance.addAllEnded(values);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-     */
-    public Builder clearEnded() {
-      copyOnWrite();
-      instance.clearEnded();
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-     */
-    public Builder removeEnded(int index) {
-      copyOnWrite();
-      instance.removeEnded(index);
-      return this;
-    }
-
-    /**
-     * <code>int32 total_ended = 18 [json_name = "totalEnded"];</code>
-     * @return The totalEnded.
-     */
-    @java.lang.Override
-    public int getTotalEnded() {
-      return instance.getTotalEnded();
-    }
-    /**
-     * <code>int32 total_ended = 18 [json_name = "totalEnded"];</code>
-     * @param value The totalEnded to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTotalEnded(int value) {
-      copyOnWrite();
-      instance.setTotalEnded(value);
-      return this;
-    }
-    /**
-     * <code>int32 total_ended = 18 [json_name = "totalEnded"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTotalEnded() {
-      copyOnWrite();
-      instance.clearTotalEnded();
-      return this;
-    }
-
-    /**
-     * <code>bool ended_expanded = 20 [json_name = "endedExpanded"];</code>
-     * @return The endedExpanded.
-     */
-    @java.lang.Override
-    public boolean getEndedExpanded() {
-      return instance.getEndedExpanded();
-    }
-    /**
-     * <code>bool ended_expanded = 20 [json_name = "endedExpanded"];</code>
-     * @param value The endedExpanded to set.
-     * @return This builder for chaining.
-     */
-    public Builder setEndedExpanded(boolean value) {
-      copyOnWrite();
-      instance.setEndedExpanded(value);
-      return this;
-    }
-    /**
-     * <code>bool ended_expanded = 20 [json_name = "endedExpanded"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearEndedExpanded() {
-      copyOnWrite();
-      instance.clearEndedExpanded();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text ended_label = 21 [json_name = "endedLabel"];</code>
-     */
-    @java.lang.Override
-    public boolean hasEndedLabel() {
-      return instance.hasEndedLabel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text ended_label = 21 [json_name = "endedLabel"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getEndedLabel() {
-      return instance.getEndedLabel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text ended_label = 21 [json_name = "endedLabel"];</code>
-     */
-    public Builder setEndedLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setEndedLabel(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text ended_label = 21 [json_name = "endedLabel"];</code>
-     */
-    public Builder setEndedLabel(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setEndedLabel(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text ended_label = 21 [json_name = "endedLabel"];</code>
-     */
-    public Builder mergeEndedLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeEndedLabel(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text ended_label = 21 [json_name = "endedLabel"];</code>
-     */
-    public Builder clearEndedLabel() {  copyOnWrite();
-      instance.clearEndedLabel();
-      return this;
-    }
-
-    /**
      * <code>bool can_mark_all_read = 23 [json_name = "canMarkAllRead"];</code>
      * @return The canMarkAllRead.
      */
@@ -3290,7 +2792,6 @@ public  final class SchedulesViewModel extends
             "hasNewResults_",
             "canCreate_",
             "connection_",
-            "headline_",
             "anyMachineSupported_",
             "unsupportedNotice_",
             "offlineNotice_",
@@ -3305,11 +2806,6 @@ public  final class SchedulesViewModel extends
             io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView.class,
             "upcoming_",
             io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView.class,
-            "ended_",
-            io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView.class,
-            "totalEnded_",
-            "endedExpanded_",
-            "endedLabel_",
             "canMarkAllRead_",
             "initialLoaded_",
             "running_",
@@ -3324,11 +2820,10 @@ public  final class SchedulesViewModel extends
             io.github.lewin671.remoteagent.core.proto.ScheduleEndedGroupView.class,
           };
           java.lang.String info =
-              "\u0000\u001c\u0000\u0001\u0001#\u001c\u0000\b\u0000\u0001\u0004\u0002\u0007\u0004" +
-              "\u0007\u0005\u1009\u0000\u0006\u1009\u0001\u0007\u0007\b\u1009\u0002\t\u1009\u0003" +
-              "\n\u001b\u000b\u0007\f\u0007\r\u1009\u0004\u000e\u001b\u000f\u001b\u0010\u001b\u0011" +
-              "\u001b\u0012\u0004\u0014\u0007\u0015\u1009\u0005\u0017\u0007\u001a\u0007\u001b\u001b" +
-              "\u001e\u001b\u001f\u1009\u0006 \u0007!\u0007\"\u0007#\u001b";
+              "\u0000\u0017\u0000\u0001\u0001#\u0017\u0000\u0007\u0000\u0001\u0004\u0002\u0007\u0004" +
+              "\u0007\u0005\u1009\u0000\u0007\u0007\b\u1009\u0001\t\u1009\u0002\n\u001b\u000b\u0007" +
+              "\f\u0007\r\u1009\u0003\u000e\u001b\u000f\u001b\u0010\u001b\u0017\u0007\u001a\u0007" +
+              "\u001b\u001b\u001e\u001b\u001f\u1009\u0004 \u0007!\u0007\"\u0007#\u001b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

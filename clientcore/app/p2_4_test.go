@@ -1698,7 +1698,7 @@ func TestPreSecurityScheduleCacheEvictedWhenMachineUntrusted(t *testing.T) {
 		if vm == nil {
 			return 0
 		}
-		return len(vm.Attention) + len(vm.Running) + len(vm.Fresh) + len(vm.Upcoming) + len(vm.Ended)
+		return len(vm.Attention) + len(vm.Running) + len(vm.Fresh) + len(vm.Upcoming) + len(vm.EndedGroups)
 	}
 	if totalTasks(vmBefore.GetSchedules()) == 0 {
 		t.Fatal("expected pre-security cached schedule task visible in SchedulesViewModel")

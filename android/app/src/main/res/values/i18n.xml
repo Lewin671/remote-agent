@@ -16,7 +16,6 @@
     <string name="approval_deny" formatted="false">"拒绝"</string>
     <string name="approval_denying" formatted="false">"正在拒绝…"</string>
     <string name="approval_details" formatted="false">"审批详情"</string>
-    <string name="approval_full_command" formatted="false">"看完整命令"</string>
     <string name="approval_handled" formatted="false">"已处理"</string>
     <string name="approval_handled_in_terminal" formatted="false">"已在终端处理"</string>
     <string name="approval_handled_other_device" formatted="false">"已在另一端处理"</string>
@@ -1045,9 +1044,6 @@
     <string name="schedule_end_date" formatted="false">"截止日期"</string>
     <string name="schedule_end_time" formatted="false">"截止时间"</string>
     <string name="schedule_ended_cannot_run" formatted="false">"已结束的任务不能运行"</string>
-    <plurals name="schedule_ended_count">
-        <item quantity="other">"已结束 %1$d"</item>
-    </plurals>
     <string name="schedule_every" formatted="false">"每隔"</string>
     <plurals name="schedule_every_days">
         <item quantity="other">"每 %1$d 天"</item>
@@ -1111,18 +1107,11 @@
     <string name="schedule_missing_target_run">"%2$s 的运行失败，任务已停下：%1$s。这个任务只发到原来的对话，恢复后还会失败。"</string>
     <string name="schedule_model_and_permissions" formatted="false">"模型和权限"</string>
     <string name="schedule_mon" formatted="false">"一"</string>
-    <plurals name="schedule_more_new_results">
-        <item quantity="other">"另有 %1$d 个新结果"</item>
-    </plurals>
     <string name="schedule_needs_your_attention" formatted="false">"需要你处理"</string>
     <string name="schedule_never" formatted="false">"不结束"</string>
-    <plurals name="schedule_new_results">
-        <item quantity="other">"%1$d 个新结果"</item>
-    </plurals>
     <string name="schedule_new_results_schedules" formatted="false">"新结果"</string>
     <string name="schedule_new_york_time" formatted="false">"纽约时间"</string>
     <string name="schedule_next">"下次 %1$s"</string>
-    <string name="schedule_next_one_at">"下一个在%1$s"</string>
     <string name="schedule_next_run_pending" formatted="false">"下次待定"</string>
     <string name="schedule_no_approval_is_required_for_any_operation_whenever_this" formatted="false">"任务每次运行时，所有操作都不审批。"</string>
     <string name="schedule_no_approval_will_be_required_for_future_runs_existing" formatted="false">"以后每次运行都不审批。已开出的对话不变。"</string>
@@ -1213,9 +1202,6 @@
     </plurals>
     <string name="schedule_stopped" formatted="false">"已停下"</string>
     <string name="schedule_stopped_cannot_run" formatted="false">"任务已停下，请先恢复或重排"</string>
-    <plurals name="schedule_stopped_count">
-        <item quantity="other">"%2$s 个任务停下了"</item>
-    </plurals>
     <string name="schedule_stops_automatic_runs_existing_conversations_remain" formatted="false">"不再自动运行，已开出的对话保留。"</string>
     <plurals name="schedule_strip_count">
         <item quantity="other">"%1$d 个定时 · %2$s"</item>

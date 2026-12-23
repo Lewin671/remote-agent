@@ -40,17 +40,6 @@ public interface SchedulesViewModelOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.ConnectionStatusView getConnection();
 
   /**
-   * <code>.remoteagent.core.v1.ScheduleHeadlineView headline = 6 [json_name = "headline"];</code>
-   * @return Whether the headline field is set.
-   */
-  boolean hasHeadline();
-  /**
-   * <code>.remoteagent.core.v1.ScheduleHeadlineView headline = 6 [json_name = "headline"];</code>
-   * @return The headline.
-   */
-  io.github.lewin671.remoteagent.core.proto.ScheduleHeadlineView getHeadline();
-
-  /**
    * <code>bool any_machine_supported = 7 [json_name = "anyMachineSupported"];</code>
    * @return The anyMachineSupported.
    */
@@ -168,43 +157,6 @@ public interface SchedulesViewModelOrBuilder extends
    * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView upcoming = 16 [json_name = "upcoming"];</code>
    */
   int getUpcomingCount();
-
-  /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-   */
-  java.util.List<io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> 
-      getEndedList();
-  /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-   */
-  io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView getEnded(int index);
-  /**
-   * <code>repeated .remoteagent.core.v1.ScheduleTaskItemView ended = 17 [json_name = "ended"];</code>
-   */
-  int getEndedCount();
-
-  /**
-   * <code>int32 total_ended = 18 [json_name = "totalEnded"];</code>
-   * @return The totalEnded.
-   */
-  int getTotalEnded();
-
-  /**
-   * <code>bool ended_expanded = 20 [json_name = "endedExpanded"];</code>
-   * @return The endedExpanded.
-   */
-  boolean getEndedExpanded();
-
-  /**
-   * <code>.remoteagent.core.v1.Text ended_label = 21 [json_name = "endedLabel"];</code>
-   * @return Whether the endedLabel field is set.
-   */
-  boolean hasEndedLabel();
-  /**
-   * <code>.remoteagent.core.v1.Text ended_label = 21 [json_name = "endedLabel"];</code>
-   * @return The endedLabel.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getEndedLabel();
 
   /**
    * <code>bool can_mark_all_read = 23 [json_name = "canMarkAllRead"];</code>

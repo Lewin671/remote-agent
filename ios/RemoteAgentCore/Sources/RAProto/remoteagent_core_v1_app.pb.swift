@@ -2652,14 +2652,6 @@ public struct PBCoreScheduleEvent: Sendable {
     set {event = .scheduleSelectTask(newValue)}
   }
 
-  public var scheduleToggleEnded: PBScheduleBoolAction {
-    get {
-      if case .scheduleToggleEnded(let v)? = event {return v}
-      return PBScheduleBoolAction()
-    }
-    set {event = .scheduleToggleEnded(newValue)}
-  }
-
   public var scheduleMarkRead: PBScheduleMarkReadAction {
     get {
       if case .scheduleMarkRead(let v)? = event {return v}
@@ -2870,7 +2862,6 @@ public struct PBCoreScheduleEvent: Sendable {
     case scheduleRefresh(PBScheduleStringAction)
     case scheduleListOpen(PBScheduleBoolAction)
     case scheduleSelectTask(PBScheduleTaskRef)
-    case scheduleToggleEnded(PBScheduleBoolAction)
     case scheduleMarkRead(PBScheduleMarkReadAction)
     case scheduleMarkUnread(PBScheduleTaskBoolAction)
     case scheduleDetailOpen(PBScheduleTaskRef)
@@ -9581,7 +9572,7 @@ extension PBCoreMediaEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
 
 extension PBCoreScheduleEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}schedule_cache_loaded\0\u{3}schedule_cache_written\0\u{3}schedule_seen_loaded\0\u{3}schedule_local_context\0\u{3}schedule_refresh\0\u{4}\u{2}schedule_list_open\0\u{3}schedule_select_task\0\u{3}schedule_toggle_ended\0\u{3}schedule_mark_read\0\u{3}schedule_mark_unread\0\u{3}schedule_detail_open\0\u{3}schedule_detail_hide\0\u{3}schedule_detail_close\0\u{3}schedule_detail_show_latest_result\0\u{3}schedule_detail_toggle_quiet_group\0\u{3}schedule_detail_show_all_runs\0\u{3}schedule_detail_open_run\0\u{3}schedule_operate\0\u{4}\u{2}schedule_set_notify\0\u{4}\u{2}schedule_abandon_mutation\0\u{3}schedule_retry_mutation\0\u{3}schedule_form_open\0\u{3}schedule_form_close\0\u{3}schedule_form_set_message\0\u{3}schedule_form_set_title\0\u{3}schedule_form_set_notify\0\u{3}schedule_form_select_project\0\u{3}schedule_form_select_machine\0\u{3}schedule_form_select_agent\0\u{3}schedule_form_select_model\0\u{3}schedule_form_update_timing\0\u{3}schedule_form_submit\0\u{3}schedule_form_retry_models\0\u{b}schedule_set_visible_session\0\u{b}schedule_rename\0\u{b}schedule_update_message\0\u{c}\u{6}\u{1}\u{c}\u{14}\u{1}\u{c}\u{16}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}schedule_cache_loaded\0\u{3}schedule_cache_written\0\u{3}schedule_seen_loaded\0\u{3}schedule_local_context\0\u{3}schedule_refresh\0\u{4}\u{2}schedule_list_open\0\u{3}schedule_select_task\0\u{4}\u{2}schedule_mark_read\0\u{3}schedule_mark_unread\0\u{3}schedule_detail_open\0\u{3}schedule_detail_hide\0\u{3}schedule_detail_close\0\u{3}schedule_detail_show_latest_result\0\u{3}schedule_detail_toggle_quiet_group\0\u{3}schedule_detail_show_all_runs\0\u{3}schedule_detail_open_run\0\u{3}schedule_operate\0\u{4}\u{2}schedule_set_notify\0\u{4}\u{2}schedule_abandon_mutation\0\u{3}schedule_retry_mutation\0\u{3}schedule_form_open\0\u{3}schedule_form_close\0\u{3}schedule_form_set_message\0\u{3}schedule_form_set_title\0\u{3}schedule_form_set_notify\0\u{3}schedule_form_select_project\0\u{3}schedule_form_select_machine\0\u{3}schedule_form_select_agent\0\u{3}schedule_form_select_model\0\u{3}schedule_form_update_timing\0\u{3}schedule_form_submit\0\u{3}schedule_form_retry_models\0\u{b}schedule_set_visible_session\0\u{b}schedule_toggle_ended\0\u{b}schedule_rename\0\u{b}schedule_update_message\0\u{c}\u{6}\u{1}\u{c}\u{9}\u{1}\u{c}\u{14}\u{1}\u{c}\u{16}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -9678,19 +9669,6 @@ extension PBCoreScheduleEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.event = .scheduleSelectTask(v)
-        }
-      }()
-      case 9: try {
-        var v: PBScheduleBoolAction?
-        var hadOneofValue = false
-        if let current = self.event {
-          hadOneofValue = true
-          if case .scheduleToggleEnded(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.event = .scheduleToggleEnded(v)
         }
       }()
       case 10: try {
@@ -10056,10 +10034,6 @@ extension PBCoreScheduleEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     case .scheduleSelectTask?: try {
       guard case .scheduleSelectTask(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
-    }()
-    case .scheduleToggleEnded?: try {
-      guard case .scheduleToggleEnded(let v)? = self.event else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
     }()
     case .scheduleMarkRead?: try {
       guard case .scheduleMarkRead(let v)? = self.event else { preconditionFailure() }

@@ -88,7 +88,7 @@ func TestScheduleListRows(t *testing.T) {
 
 	vm := BuildSchedules(st, 0)
 	var got []string
-	for _, group := range [][]*corev1.ScheduleTaskItemView{vm.Attention, vm.Running, vm.Fresh, vm.Upcoming, vm.Ended} {
+	for _, group := range [][]*corev1.ScheduleTaskItemView{vm.Attention, vm.Running, vm.Fresh, vm.Upcoming} {
 		for _, it := range group {
 			got = append(got, strings.Join([]string{it.TaskId, flatText(it.TimeText), flatText(it.Lead), flatText(it.Preview), flatText(it.Metadata)}, " / "))
 		}
@@ -103,10 +103,12 @@ func TestScheduleListRows(t *testing.T) {
 		"sat / time.day_clock|WEEKDAY|TIME / last_run_unfinished / background_timeout_compact / ",
 		"far / MONTH_DAY_TIME /  / opens_new_conversation / ",
 		"paused / queue.paused /  / opens_new_conversation / ",
-		"over / MONTH_DAY /  /  / ",
 	}
 	if g, w := strings.Join(got, "\n"), strings.Join(want, "\n"); g != w {
 		t.Fatalf("rows:\n%s\nwant:\n%s", g, w)
+	}
+	if len(vm.EndedGroups) != 1 || len(vm.EndedGroups[0].Items) != 1 || vm.EndedGroups[0].Items[0].TaskId != "over" {
+		t.Fatalf("ended groups = %+v", vm.EndedGroups)
 	}
 	if vm.Attention[0].Paused || !vm.Upcoming[3].Paused {
 		t.Fatal("only a paused task under what is next is drawn muted")
@@ -116,9 +118,6 @@ func TestScheduleListRows(t *testing.T) {
 	}
 	if r := vm.Running[0].ActiveRun; !r.CanOpenSession || r.SessionId != "s-run" || r.RunId != "a1" || r.FirstSeq != 5 {
 		t.Fatalf("running row opens %+v", r)
-	}
-	if sub := flatText(vm.Headline.Sub); sub != "more_new_results" {
-		t.Fatalf("headline sub = %q", sub)
 	}
 	// The settings of a task whose run has its own conversation are reached from there.
 	if strip := BuildScheduleSessionStrip(st, "s-run"); !strip.Visible || len(strip.Tasks) != 1 || strip.Tasks[0].TaskId != "run" {

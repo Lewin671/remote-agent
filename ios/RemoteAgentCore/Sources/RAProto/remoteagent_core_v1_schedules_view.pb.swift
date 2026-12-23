@@ -329,52 +329,6 @@ public enum PBScheduleMenuItemKind: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
-public enum PBScheduleHeadlineKind: SwiftProtobuf.Enum, Swift.CaseIterable {
-  public typealias RawValue = Int
-  case unspecified // = 0
-  case empty // = 1
-  case stopped // = 2
-  case newResults // = 3
-  case noNewResults // = 4
-  case UNRECOGNIZED(Int)
-
-  public init() {
-    self = .unspecified
-  }
-
-  public init?(rawValue: Int) {
-    switch rawValue {
-    case 0: self = .unspecified
-    case 1: self = .empty
-    case 2: self = .stopped
-    case 3: self = .newResults
-    case 4: self = .noNewResults
-    default: self = .UNRECOGNIZED(rawValue)
-    }
-  }
-
-  public var rawValue: Int {
-    switch self {
-    case .unspecified: return 0
-    case .empty: return 1
-    case .stopped: return 2
-    case .newResults: return 3
-    case .noNewResults: return 4
-    case .UNRECOGNIZED(let i): return i
-    }
-  }
-
-  // The compiler won't synthesize support with the UNRECOGNIZED case.
-  public static let allCases: [PBScheduleHeadlineKind] = [
-    .unspecified,
-    .empty,
-    .stopped,
-    .newResults,
-    .noNewResults,
-  ]
-
-}
-
 public enum PBScheduleOperationKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -1081,46 +1035,6 @@ public struct PBScheduleMutationView: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-public struct PBScheduleHeadlineView: @unchecked Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var kind: PBScheduleHeadlineKind {
-    get {return _storage._kind}
-    set {_uniqueStorage()._kind = newValue}
-  }
-
-  public var highlightCount: Int32 {
-    get {return _storage._highlightCount}
-    set {_uniqueStorage()._highlightCount = newValue}
-  }
-
-  public var title: PBCoreText {
-    get {return _storage._title ?? PBCoreText()}
-    set {_uniqueStorage()._title = newValue}
-  }
-  /// Returns true if `title` has been explicitly set.
-  public var hasTitle: Bool {return _storage._title != nil}
-  /// Clears the value of `title`. Subsequent reads from it will return its default value.
-  public mutating func clearTitle() {_uniqueStorage()._title = nil}
-
-  public var sub: PBCoreText {
-    get {return _storage._sub ?? PBCoreText()}
-    set {_uniqueStorage()._sub = newValue}
-  }
-  /// Returns true if `sub` has been explicitly set.
-  public var hasSub: Bool {return _storage._sub != nil}
-  /// Clears the value of `sub`. Subsequent reads from it will return its default value.
-  public mutating func clearSub() {_uniqueStorage()._sub = nil}
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-
-  fileprivate var _storage = _StorageClass.defaultInstance
-}
-
 public struct PBScheduleMachineErrorView: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1523,15 +1437,6 @@ public struct PBSchedulesViewModel: @unchecked Sendable {
   /// Clears the value of `connection`. Subsequent reads from it will return its default value.
   public mutating func clearConnection() {_uniqueStorage()._connection = nil}
 
-  public var headline: PBScheduleHeadlineView {
-    get {return _storage._headline ?? PBScheduleHeadlineView()}
-    set {_uniqueStorage()._headline = newValue}
-  }
-  /// Returns true if `headline` has been explicitly set.
-  public var hasHeadline: Bool {return _storage._headline != nil}
-  /// Clears the value of `headline`. Subsequent reads from it will return its default value.
-  public mutating func clearHeadline() {_uniqueStorage()._headline = nil}
-
   public var anyMachineSupported: Bool {
     get {return _storage._anyMachineSupported}
     set {_uniqueStorage()._anyMachineSupported = newValue}
@@ -1594,30 +1499,6 @@ public struct PBSchedulesViewModel: @unchecked Sendable {
     get {return _storage._upcoming}
     set {_uniqueStorage()._upcoming = newValue}
   }
-
-  public var ended: [PBScheduleTaskItemView] {
-    get {return _storage._ended}
-    set {_uniqueStorage()._ended = newValue}
-  }
-
-  public var totalEnded: Int32 {
-    get {return _storage._totalEnded}
-    set {_uniqueStorage()._totalEnded = newValue}
-  }
-
-  public var endedExpanded: Bool {
-    get {return _storage._endedExpanded}
-    set {_uniqueStorage()._endedExpanded = newValue}
-  }
-
-  public var endedLabel: PBCoreText {
-    get {return _storage._endedLabel ?? PBCoreText()}
-    set {_uniqueStorage()._endedLabel = newValue}
-  }
-  /// Returns true if `endedLabel` has been explicitly set.
-  public var hasEndedLabel: Bool {return _storage._endedLabel != nil}
-  /// Clears the value of `endedLabel`. Subsequent reads from it will return its default value.
-  public mutating func clearEndedLabel() {_uniqueStorage()._endedLabel = nil}
 
   public var canMarkAllRead: Bool {
     get {return _storage._canMarkAllRead}
@@ -3893,10 +3774,6 @@ extension PBScheduleMenuItemKind: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SCHEDULE_MENU_ITEM_KIND_UNSPECIFIED\0\u{1}SCHEDULE_MENU_ITEM_KIND_RUN_NOW\0\u{1}SCHEDULE_MENU_ITEM_KIND_MARK_READ\0\u{1}SCHEDULE_MENU_ITEM_KIND_MARK_UNREAD\0\u{1}SCHEDULE_MENU_ITEM_KIND_PAUSE\0\u{1}SCHEDULE_MENU_ITEM_KIND_RESUME\0\u{1}SCHEDULE_MENU_ITEM_KIND_DELETE\0")
 }
 
-extension PBScheduleHeadlineKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SCHEDULE_HEADLINE_KIND_UNSPECIFIED\0\u{1}SCHEDULE_HEADLINE_KIND_EMPTY\0\u{1}SCHEDULE_HEADLINE_KIND_STOPPED\0\u{1}SCHEDULE_HEADLINE_KIND_NEW_RESULTS\0\u{1}SCHEDULE_HEADLINE_KIND_NO_NEW_RESULTS\0")
-}
-
 extension PBScheduleOperationKind: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SCHEDULE_OPERATION_KIND_UNSPECIFIED\0\u{1}SCHEDULE_OPERATION_KIND_PAUSE\0\u{1}SCHEDULE_OPERATION_KIND_RESUME\0\u{1}SCHEDULE_OPERATION_KIND_RUN\0\u{1}SCHEDULE_OPERATION_KIND_CANCEL\0\u{1}SCHEDULE_OPERATION_KIND_RECOVER\0")
 }
@@ -4388,97 +4265,6 @@ extension PBScheduleMutationView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         if _storage._frozenHint != rhs_storage._frozenHint {return false}
         if _storage._retryLabel != rhs_storage._retryLabel {return false}
         if _storage._abandonLabel != rhs_storage._abandonLabel {return false}
-        return true
-      }
-      if !storagesAreEqual {return false}
-    }
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension PBScheduleHeadlineView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".ScheduleHeadlineView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{3}highlight_count\0\u{1}title\0\u{1}sub\0")
-
-  fileprivate class _StorageClass {
-    var _kind: PBScheduleHeadlineKind = .unspecified
-    var _highlightCount: Int32 = 0
-    var _title: PBCoreText? = nil
-    var _sub: PBCoreText? = nil
-
-      // This property is used as the initial default value for new instances of the type.
-      // The type itself is protecting the reference to its storage via CoW semantics.
-      // This will force a copy to be made of this reference when the first mutation occurs;
-      // hence, it is safe to mark this as `nonisolated(unsafe)`.
-      static nonisolated(unsafe) let defaultInstance = _StorageClass()
-
-    private init() {}
-
-    init(copying source: _StorageClass) {
-      _kind = source._kind
-      _highlightCount = source._highlightCount
-      _title = source._title
-      _sub = source._sub
-    }
-  }
-
-  fileprivate mutating func _uniqueStorage() -> _StorageClass {
-    if !isKnownUniquelyReferenced(&_storage) {
-      _storage = _StorageClass(copying: _storage)
-    }
-    return _storage
-  }
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    _ = _uniqueStorage()
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      while let fieldNumber = try decoder.nextFieldNumber() {
-        // The use of inline closures is to circumvent an issue where the compiler
-        // allocates stack space for every case branch when no optimizations are
-        // enabled. https://github.com/apple/swift-protobuf/issues/1034
-        switch fieldNumber {
-        case 1: try { try decoder.decodeSingularEnumField(value: &_storage._kind) }()
-        case 2: try { try decoder.decodeSingularInt32Field(value: &_storage._highlightCount) }()
-        case 3: try { try decoder.decodeSingularMessageField(value: &_storage._title) }()
-        case 4: try { try decoder.decodeSingularMessageField(value: &_storage._sub) }()
-        default: break
-        }
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every if/case branch local when no optimizations
-      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-      // https://github.com/apple/swift-protobuf/issues/1182
-      if _storage._kind != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._kind, fieldNumber: 1)
-      }
-      if _storage._highlightCount != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._highlightCount, fieldNumber: 2)
-      }
-      try { if let v = _storage._title {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
-      } }()
-      try { if let v = _storage._sub {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
-      } }()
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBScheduleHeadlineView, rhs: PBScheduleHeadlineView) -> Bool {
-    if lhs._storage !== rhs._storage {
-      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
-        let _storage = _args.0
-        let rhs_storage = _args.1
-        if _storage._kind != rhs_storage._kind {return false}
-        if _storage._highlightCount != rhs_storage._highlightCount {return false}
-        if _storage._title != rhs_storage._title {return false}
-        if _storage._sub != rhs_storage._sub {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -5066,14 +4852,13 @@ extension PBScheduleEndedGroupView: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SchedulesViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}attention_count\0\u{3}has_new_results\0\u{4}\u{2}can_create\0\u{1}connection\0\u{1}headline\0\u{3}any_machine_supported\0\u{3}unsupported_notice\0\u{3}offline_notice\0\u{3}machine_errors\0\u{1}loading\0\u{3}show_empty_hint\0\u{3}empty_hint\0\u{1}attention\0\u{1}fresh\0\u{1}upcoming\0\u{1}ended\0\u{3}total_ended\0\u{4}\u{2}ended_expanded\0\u{3}ended_label\0\u{4}\u{2}can_mark_all_read\0\u{4}\u{3}initial_loaded\0\u{1}running\0\u{2}\u{3}tiles\0\u{1}subtitle\0\u{3}subtitle_details_action\0\u{3}subtitle_is_connecting\0\u{3}new_schedule_primary\0\u{3}ended_groups\0\u{b}attention_badge_text\0\u{b}has_more_ended\0\u{b}others_section_title\0\u{b}selected_machine_id\0\u{b}selected_task_id\0\u{b}sessions_tab_dot\0\u{b}schedules_tab_dot\0\u{c}\u{3}\u{1}\u{c}\u{13}\u{1}\u{c}\u{16}\u{1}\u{c}\u{18}\u{1}\u{c}\u{19}\u{1}\u{c}\u{1c}\u{1}\u{c}\u{1d}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}attention_count\0\u{3}has_new_results\0\u{4}\u{2}can_create\0\u{1}connection\0\u{4}\u{2}any_machine_supported\0\u{3}unsupported_notice\0\u{3}offline_notice\0\u{3}machine_errors\0\u{1}loading\0\u{3}show_empty_hint\0\u{3}empty_hint\0\u{1}attention\0\u{1}fresh\0\u{1}upcoming\0\u{4}\u{7}can_mark_all_read\0\u{4}\u{3}initial_loaded\0\u{1}running\0\u{2}\u{3}tiles\0\u{1}subtitle\0\u{3}subtitle_details_action\0\u{3}subtitle_is_connecting\0\u{3}new_schedule_primary\0\u{3}ended_groups\0\u{b}attention_badge_text\0\u{b}headline\0\u{b}ended\0\u{b}total_ended\0\u{b}has_more_ended\0\u{b}ended_expanded\0\u{b}ended_label\0\u{b}others_section_title\0\u{b}selected_machine_id\0\u{b}selected_task_id\0\u{b}sessions_tab_dot\0\u{b}schedules_tab_dot\0\u{c}\u{3}\u{1}\u{c}\u{6}\u{1}\u{c}\u{11}\u{1}\u{c}\u{12}\u{1}\u{c}\u{13}\u{1}\u{c}\u{14}\u{1}\u{c}\u{15}\u{1}\u{c}\u{16}\u{1}\u{c}\u{18}\u{1}\u{c}\u{19}\u{1}\u{c}\u{1c}\u{1}\u{c}\u{1d}\u{1}")
 
   fileprivate class _StorageClass {
     var _attentionCount: Int32 = 0
     var _hasNewResults_p: Bool = false
     var _canCreate: Bool = false
     var _connection: PBCoreConnectionStatusView? = nil
-    var _headline: PBScheduleHeadlineView? = nil
     var _anyMachineSupported: Bool = false
     var _unsupportedNotice: PBCoreText? = nil
     var _offlineNotice: PBCoreText? = nil
@@ -5084,10 +4869,6 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     var _attention: [PBScheduleTaskItemView] = []
     var _fresh: [PBScheduleTaskItemView] = []
     var _upcoming: [PBScheduleTaskItemView] = []
-    var _ended: [PBScheduleTaskItemView] = []
-    var _totalEnded: Int32 = 0
-    var _endedExpanded: Bool = false
-    var _endedLabel: PBCoreText? = nil
     var _canMarkAllRead: Bool = false
     var _initialLoaded: Bool = false
     var _running: [PBScheduleTaskItemView] = []
@@ -5111,7 +4892,6 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       _hasNewResults_p = source._hasNewResults_p
       _canCreate = source._canCreate
       _connection = source._connection
-      _headline = source._headline
       _anyMachineSupported = source._anyMachineSupported
       _unsupportedNotice = source._unsupportedNotice
       _offlineNotice = source._offlineNotice
@@ -5122,10 +4902,6 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       _attention = source._attention
       _fresh = source._fresh
       _upcoming = source._upcoming
-      _ended = source._ended
-      _totalEnded = source._totalEnded
-      _endedExpanded = source._endedExpanded
-      _endedLabel = source._endedLabel
       _canMarkAllRead = source._canMarkAllRead
       _initialLoaded = source._initialLoaded
       _running = source._running
@@ -5157,7 +4933,6 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         case 2: try { try decoder.decodeSingularBoolField(value: &_storage._hasNewResults_p) }()
         case 4: try { try decoder.decodeSingularBoolField(value: &_storage._canCreate) }()
         case 5: try { try decoder.decodeSingularMessageField(value: &_storage._connection) }()
-        case 6: try { try decoder.decodeSingularMessageField(value: &_storage._headline) }()
         case 7: try { try decoder.decodeSingularBoolField(value: &_storage._anyMachineSupported) }()
         case 8: try { try decoder.decodeSingularMessageField(value: &_storage._unsupportedNotice) }()
         case 9: try { try decoder.decodeSingularMessageField(value: &_storage._offlineNotice) }()
@@ -5168,10 +4943,6 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         case 14: try { try decoder.decodeRepeatedMessageField(value: &_storage._attention) }()
         case 15: try { try decoder.decodeRepeatedMessageField(value: &_storage._fresh) }()
         case 16: try { try decoder.decodeRepeatedMessageField(value: &_storage._upcoming) }()
-        case 17: try { try decoder.decodeRepeatedMessageField(value: &_storage._ended) }()
-        case 18: try { try decoder.decodeSingularInt32Field(value: &_storage._totalEnded) }()
-        case 20: try { try decoder.decodeSingularBoolField(value: &_storage._endedExpanded) }()
-        case 21: try { try decoder.decodeSingularMessageField(value: &_storage._endedLabel) }()
         case 23: try { try decoder.decodeSingularBoolField(value: &_storage._canMarkAllRead) }()
         case 26: try { try decoder.decodeSingularBoolField(value: &_storage._initialLoaded) }()
         case 27: try { try decoder.decodeRepeatedMessageField(value: &_storage._running) }()
@@ -5205,9 +4976,6 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       try { if let v = _storage._connection {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
       } }()
-      try { if let v = _storage._headline {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
-      } }()
       if _storage._anyMachineSupported != false {
         try visitor.visitSingularBoolField(value: _storage._anyMachineSupported, fieldNumber: 7)
       }
@@ -5238,18 +5006,6 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       if !_storage._upcoming.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._upcoming, fieldNumber: 16)
       }
-      if !_storage._ended.isEmpty {
-        try visitor.visitRepeatedMessageField(value: _storage._ended, fieldNumber: 17)
-      }
-      if _storage._totalEnded != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._totalEnded, fieldNumber: 18)
-      }
-      if _storage._endedExpanded != false {
-        try visitor.visitSingularBoolField(value: _storage._endedExpanded, fieldNumber: 20)
-      }
-      try { if let v = _storage._endedLabel {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
-      } }()
       if _storage._canMarkAllRead != false {
         try visitor.visitSingularBoolField(value: _storage._canMarkAllRead, fieldNumber: 23)
       }
@@ -5290,7 +5046,6 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         if _storage._hasNewResults_p != rhs_storage._hasNewResults_p {return false}
         if _storage._canCreate != rhs_storage._canCreate {return false}
         if _storage._connection != rhs_storage._connection {return false}
-        if _storage._headline != rhs_storage._headline {return false}
         if _storage._anyMachineSupported != rhs_storage._anyMachineSupported {return false}
         if _storage._unsupportedNotice != rhs_storage._unsupportedNotice {return false}
         if _storage._offlineNotice != rhs_storage._offlineNotice {return false}
@@ -5301,10 +5056,6 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         if _storage._attention != rhs_storage._attention {return false}
         if _storage._fresh != rhs_storage._fresh {return false}
         if _storage._upcoming != rhs_storage._upcoming {return false}
-        if _storage._ended != rhs_storage._ended {return false}
-        if _storage._totalEnded != rhs_storage._totalEnded {return false}
-        if _storage._endedExpanded != rhs_storage._endedExpanded {return false}
-        if _storage._endedLabel != rhs_storage._endedLabel {return false}
         if _storage._canMarkAllRead != rhs_storage._canMarkAllRead {return false}
         if _storage._initialLoaded != rhs_storage._initialLoaded {return false}
         if _storage._running != rhs_storage._running {return false}

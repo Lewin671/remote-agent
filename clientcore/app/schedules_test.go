@@ -363,8 +363,8 @@ func TestScheduleInboxDetailPinnedResultAndFinalAnswer(t *testing.T) {
 	settleScheduleCommand(t, c, listCmds[0], 1791633600050, listJSON, "", "")
 
 	vm := viewSchedulesVM(t, c)
-	if len(vm.Attention) != 1 || len(vm.Fresh) != 1 || len(vm.Ended) != 1 {
-		t.Fatalf("inbox groups = attention:%d fresh:%d ended:%d", len(vm.Attention), len(vm.Fresh), len(vm.Ended))
+	if len(vm.Attention) != 1 || len(vm.Fresh) != 1 || len(vm.EndedGroups) != 1 || len(vm.EndedGroups[0].Items) != 1 {
+		t.Fatalf("inbox groups = attention:%d fresh:%d endedGroups:%d", len(vm.Attention), len(vm.Fresh), len(vm.EndedGroups))
 	}
 	att := vm.Attention[0]
 	dict := map[string]string{
@@ -806,9 +806,6 @@ func TestScheduleInitialLoadingBeforeListsAndCache(t *testing.T) {
 	svm := viewSchedulesVM(t, c)
 	if !svm.Loading || svm.ShowEmptyHint {
 		t.Fatalf("expected initial schedules Loading=true ShowEmptyHint=false before MachinesListed, got loading=%v showEmptyHint=%v", svm.Loading, svm.ShowEmptyHint)
-	}
-	if svm.Headline == nil || svm.Headline.Title == nil || svm.Headline.Title.Key != text.KeyScheduleReadingTasks {
-		t.Fatalf("expected reading_tasks headline before MachinesListed, got %+v", svm.Headline)
 	}
 	dvm := viewDetailVM(t, c, "m-1", "t1")
 	if !dvm.Loading || dvm.Found || dvm.NotFoundText == nil || dvm.NotFoundText.Key != text.KeyScheduleReadingTasks {

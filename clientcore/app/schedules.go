@@ -1261,17 +1261,6 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.ScheduleEve
 		}
 		return nil, true
 
-	case *corev1.ScheduleEvent_ScheduleToggleEnded:
-		if k.ScheduleToggleEnded != nil {
-			if k.ScheduleToggleEnded.Value != nil {
-				ss.EndedExpanded = *k.ScheduleToggleEnded.Value
-			} else {
-				ss.EndedExpanded = !ss.EndedExpanded
-			}
-			c.m.markScheduleDirty(corev1.ScreenTarget_SCREEN_TARGET_SCHEDULES)
-		}
-		return nil, true
-
 	case *corev1.ScheduleEvent_ScheduleMarkRead:
 		if k.ScheduleMarkRead != nil {
 			if k.ScheduleMarkRead.AllFresh {

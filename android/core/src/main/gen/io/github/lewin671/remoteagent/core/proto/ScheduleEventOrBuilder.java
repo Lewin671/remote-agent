@@ -88,17 +88,6 @@ public interface ScheduleEventOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.ScheduleTaskRef getScheduleSelectTask();
 
   /**
-   * <code>.remoteagent.core.v1.ScheduleBoolAction schedule_toggle_ended = 9 [json_name = "scheduleToggleEnded"];</code>
-   * @return Whether the scheduleToggleEnded field is set.
-   */
-  boolean hasScheduleToggleEnded();
-  /**
-   * <code>.remoteagent.core.v1.ScheduleBoolAction schedule_toggle_ended = 9 [json_name = "scheduleToggleEnded"];</code>
-   * @return The scheduleToggleEnded.
-   */
-  io.github.lewin671.remoteagent.core.proto.ScheduleBoolAction getScheduleToggleEnded();
-
-  /**
    * <code>.remoteagent.core.v1.ScheduleMarkReadAction schedule_mark_read = 10 [json_name = "scheduleMarkRead"];</code>
    * @return Whether the scheduleMarkRead field is set.
    */

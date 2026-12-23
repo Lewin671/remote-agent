@@ -16,7 +16,6 @@
     <string name="approval_deny" formatted="false">"Deny"</string>
     <string name="approval_denying" formatted="false">"Denying…"</string>
     <string name="approval_details" formatted="false">"Approval details"</string>
-    <string name="approval_full_command" formatted="false">"View full command"</string>
     <string name="approval_handled" formatted="false">"Handled"</string>
     <string name="approval_handled_in_terminal" formatted="false">"Handled in terminal"</string>
     <string name="approval_handled_other_device" formatted="false">"Handled on another device"</string>
@@ -1110,10 +1109,6 @@
     <string name="schedule_end_date" formatted="false">"End date"</string>
     <string name="schedule_end_time" formatted="false">"End time"</string>
     <string name="schedule_ended_cannot_run" formatted="false">"Ended tasks cannot run"</string>
-    <plurals name="schedule_ended_count">
-        <item quantity="one">"Ended %1$d"</item>
-        <item quantity="other">"Ended %1$d"</item>
-    </plurals>
     <string name="schedule_every" formatted="false">"Every"</string>
     <plurals name="schedule_every_days">
         <item quantity="one">"Every %1$d day"</item>
@@ -1183,20 +1178,11 @@
     <string name="schedule_missing_target_run">"The run at %2$s failed. Task stopped: %1$s. This task only sends to the original conversation and will fail again if resumed."</string>
     <string name="schedule_model_and_permissions" formatted="false">"Model and permissions"</string>
     <string name="schedule_mon" formatted="false">"Mon"</string>
-    <plurals name="schedule_more_new_results">
-        <item quantity="one">"%1$d more new result"</item>
-        <item quantity="other">"%1$d more new results"</item>
-    </plurals>
     <string name="schedule_needs_your_attention" formatted="false">"Needs your attention"</string>
     <string name="schedule_never" formatted="false">"Never"</string>
-    <plurals name="schedule_new_results">
-        <item quantity="one">"%1$d new result"</item>
-        <item quantity="other">"%1$d new results"</item>
-    </plurals>
     <string name="schedule_new_results_schedules" formatted="false">"New results"</string>
     <string name="schedule_new_york_time" formatted="false">"New York time"</string>
     <string name="schedule_next">"Next %1$s"</string>
-    <string name="schedule_next_one_at">"Next one: %1$s"</string>
     <string name="schedule_next_run_pending" formatted="false">"Next run pending"</string>
     <string name="schedule_no_approval_is_required_for_any_operation_whenever_this" formatted="false">"No approval is required for any operation whenever this task runs."</string>
     <string name="schedule_no_approval_will_be_required_for_future_runs_existing" formatted="false">"No approval will be required for future runs. Existing conversations stay unchanged."</string>
@@ -1297,10 +1283,6 @@
     </plurals>
     <string name="schedule_stopped" formatted="false">"Stopped"</string>
     <string name="schedule_stopped_cannot_run" formatted="false">"Task stopped; resume or reschedule first"</string>
-    <plurals name="schedule_stopped_count">
-        <item quantity="one">"%2$s task stopped"</item>
-        <item quantity="other">"%2$s tasks stopped"</item>
-    </plurals>
     <string name="schedule_stops_automatic_runs_existing_conversations_remain" formatted="false">"Stops automatic runs. Existing conversations remain."</string>
     <plurals name="schedule_strip_count">
         <item quantity="one">"%1$d schedule · %2$s"</item>

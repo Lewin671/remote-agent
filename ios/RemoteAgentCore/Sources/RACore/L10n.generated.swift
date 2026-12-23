@@ -59,7 +59,6 @@ public enum L10n {
     public static func approvalDeny(locale: String = MessageLocale.current) -> String { f("approval_deny", locale) }
     public static func approvalDenying(locale: String = MessageLocale.current) -> String { f("approval_denying", locale) }
     public static func approvalDetails(locale: String = MessageLocale.current) -> String { f("approval_details", locale) }
-    public static func approvalFullCommand(locale: String = MessageLocale.current) -> String { f("approval_full_command", locale) }
     public static func approvalHandled(locale: String = MessageLocale.current) -> String { f("approval_handled", locale) }
     public static func approvalHandledInTerminal(locale: String = MessageLocale.current) -> String { f("approval_handled_in_terminal", locale) }
     public static func approvalHandledOtherDevice(locale: String = MessageLocale.current) -> String { f("approval_handled_other_device", locale) }
@@ -937,7 +936,6 @@ public enum L10n {
     public static func scheduleEnableCli(locale: String = MessageLocale.current) -> String { f("schedule_enable_cli", locale) }
     public static func scheduleEndDate(locale: String = MessageLocale.current) -> String { f("schedule_end_date", locale) }
     public static func scheduleEndedCannotRun(locale: String = MessageLocale.current) -> String { f("schedule_ended_cannot_run", locale) }
-    public static func scheduleEndedCount(count: Int, locale: String = MessageLocale.current) -> String { f("schedule_ended_count", locale, [Int64(count)]) }
     public static func scheduleEvery(locale: String = MessageLocale.current) -> String { f("schedule_every", locale) }
     public static func scheduleEveryDays(count: Int, locale: String = MessageLocale.current) -> String { f("schedule_every_days", locale, [Int64(count)]) }
     public static func scheduleEveryHr(count: Int, locale: String = MessageLocale.current) -> String { f("schedule_every_hr", locale, [Int64(count)]) }
@@ -1001,13 +999,10 @@ public enum L10n {
     public static func scheduleMissingTarget(reason: String, locale: String = MessageLocale.current) -> String { f("schedule_missing_target", locale, [reason]) }
     public static func scheduleMissingTargetRun(reason: String, time: String, locale: String = MessageLocale.current) -> String { f("schedule_missing_target_run", locale, [reason, time]) }
     public static func scheduleMon(locale: String = MessageLocale.current) -> String { f("schedule_mon", locale) }
-    public static func scheduleMoreNewResults(count: Int, locale: String = MessageLocale.current) -> String { f("schedule_more_new_results", locale, [Int64(count)]) }
     public static func scheduleNever(locale: String = MessageLocale.current) -> String { f("schedule_never", locale) }
-    public static func scheduleNewResults(count: Int, locale: String = MessageLocale.current) -> String { f("schedule_new_results", locale, [Int64(count)]) }
     public static func scheduleNewResultsSchedules(locale: String = MessageLocale.current) -> String { f("schedule_new_results_schedules", locale) }
     public static func scheduleNewYorkTime(locale: String = MessageLocale.current) -> String { f("schedule_new_york_time", locale) }
     public static func scheduleNext(value: String, locale: String = MessageLocale.current) -> String { f("schedule_next", locale, [value]) }
-    public static func scheduleNextOneAt(time: String, locale: String = MessageLocale.current) -> String { f("schedule_next_one_at", locale, [time]) }
     public static func scheduleNextRunPending(locale: String = MessageLocale.current) -> String { f("schedule_next_run_pending", locale) }
     public static func scheduleNoApprovalIsRequiredForAnyOperationWheneverThis(locale: String = MessageLocale.current) -> String { f("schedule_no_approval_is_required_for_any_operation_whenever_this", locale) }
     public static func scheduleNoApprovalWillBeRequiredForFutureRunsExisting(locale: String = MessageLocale.current) -> String { f("schedule_no_approval_will_be_required_for_future_runs_existing", locale) }
@@ -1075,7 +1070,6 @@ public enum L10n {
     public static func scheduleStatusStoppedAndRunning(count: Int, running: Int, locale: String = MessageLocale.current) -> String { f("schedule_status_stopped_and_running", locale, [Int64(count), Int64(running)]) }
     public static func scheduleStopped(locale: String = MessageLocale.current) -> String { f("schedule_stopped", locale) }
     public static func scheduleStoppedCannotRun(locale: String = MessageLocale.current) -> String { f("schedule_stopped_cannot_run", locale) }
-    public static func scheduleStoppedCount(count: Int, total: String, locale: String = MessageLocale.current) -> String { f("schedule_stopped_count", locale, [Int64(count), total]) }
     public static func scheduleStripCount(count: Int, state: String, locale: String = MessageLocale.current) -> String { f("schedule_strip_count", locale, [Int64(count), state]) }
     public static func scheduleStripSingle(frequency: String, state: String, locale: String = MessageLocale.current) -> String { f("schedule_strip_single", locale, [frequency, state]) }
     public static func scheduleSun(locale: String = MessageLocale.current) -> String { f("schedule_sun", locale) }
@@ -2186,7 +2180,6 @@ public enum L10nMessage {
     public static func approvalDeny() -> LocalizedMessage { .init(key: "approval_deny") }
     public static func approvalDenying() -> LocalizedMessage { .init(key: "approval_denying") }
     public static func approvalDetails() -> LocalizedMessage { .init(key: "approval_details") }
-    public static func approvalFullCommand() -> LocalizedMessage { .init(key: "approval_full_command") }
     public static func approvalHandled() -> LocalizedMessage { .init(key: "approval_handled") }
     public static func approvalHandledInTerminal() -> LocalizedMessage { .init(key: "approval_handled_in_terminal") }
     public static func approvalHandledOtherDevice() -> LocalizedMessage { .init(key: "approval_handled_other_device") }
@@ -3064,7 +3057,6 @@ public enum L10nMessage {
     public static func scheduleEnableCli() -> LocalizedMessage { .init(key: "schedule_enable_cli") }
     public static func scheduleEndDate() -> LocalizedMessage { .init(key: "schedule_end_date") }
     public static func scheduleEndedCannotRun() -> LocalizedMessage { .init(key: "schedule_ended_cannot_run") }
-    public static func scheduleEndedCount(count: Int) -> LocalizedMessage { .init(key: "schedule_ended_count", arguments: [.integer(Int64(count))]) }
     public static func scheduleEvery() -> LocalizedMessage { .init(key: "schedule_every") }
     public static func scheduleEveryDays(count: Int) -> LocalizedMessage { .init(key: "schedule_every_days", arguments: [.integer(Int64(count))]) }
     public static func scheduleEveryHr(count: Int) -> LocalizedMessage { .init(key: "schedule_every_hr", arguments: [.integer(Int64(count))]) }
@@ -3128,13 +3120,10 @@ public enum L10nMessage {
     public static func scheduleMissingTarget(reason: String) -> LocalizedMessage { .init(key: "schedule_missing_target", arguments: [.string(reason)]) }
     public static func scheduleMissingTargetRun(reason: String, time: String) -> LocalizedMessage { .init(key: "schedule_missing_target_run", arguments: [.string(reason), .string(time)]) }
     public static func scheduleMon() -> LocalizedMessage { .init(key: "schedule_mon") }
-    public static func scheduleMoreNewResults(count: Int) -> LocalizedMessage { .init(key: "schedule_more_new_results", arguments: [.integer(Int64(count))]) }
     public static func scheduleNever() -> LocalizedMessage { .init(key: "schedule_never") }
-    public static func scheduleNewResults(count: Int) -> LocalizedMessage { .init(key: "schedule_new_results", arguments: [.integer(Int64(count))]) }
     public static func scheduleNewResultsSchedules() -> LocalizedMessage { .init(key: "schedule_new_results_schedules") }
     public static func scheduleNewYorkTime() -> LocalizedMessage { .init(key: "schedule_new_york_time") }
     public static func scheduleNext(value: String) -> LocalizedMessage { .init(key: "schedule_next", arguments: [.string(value)]) }
-    public static func scheduleNextOneAt(time: String) -> LocalizedMessage { .init(key: "schedule_next_one_at", arguments: [.string(time)]) }
     public static func scheduleNextRunPending() -> LocalizedMessage { .init(key: "schedule_next_run_pending") }
     public static func scheduleNoApprovalIsRequiredForAnyOperationWheneverThis() -> LocalizedMessage { .init(key: "schedule_no_approval_is_required_for_any_operation_whenever_this") }
     public static func scheduleNoApprovalWillBeRequiredForFutureRunsExisting() -> LocalizedMessage { .init(key: "schedule_no_approval_will_be_required_for_future_runs_existing") }
@@ -3202,7 +3191,6 @@ public enum L10nMessage {
     public static func scheduleStatusStoppedAndRunning(count: Int, running: Int) -> LocalizedMessage { .init(key: "schedule_status_stopped_and_running", arguments: [.integer(Int64(count)), .integer(Int64(running))]) }
     public static func scheduleStopped() -> LocalizedMessage { .init(key: "schedule_stopped") }
     public static func scheduleStoppedCannotRun() -> LocalizedMessage { .init(key: "schedule_stopped_cannot_run") }
-    public static func scheduleStoppedCount(count: Int, total: String) -> LocalizedMessage { .init(key: "schedule_stopped_count", arguments: [.integer(Int64(count)), .string(total)]) }
     public static func scheduleStripCount(count: Int, state: String) -> LocalizedMessage { .init(key: "schedule_strip_count", arguments: [.integer(Int64(count)), .string(state)]) }
     public static func scheduleStripSingle(frequency: String, state: String) -> LocalizedMessage { .init(key: "schedule_strip_single", arguments: [.string(frequency), .string(state)]) }
     public static func scheduleSun() -> LocalizedMessage { .init(key: "schedule_sun") }
@@ -4425,27 +4413,26 @@ public enum L10nText {
     }
     private static let zeroParamKeysRaw = """
 approval.allow,approval.allowed,approval.always_allow,approval.always_allowed,approval.android_unknown_result
-approval.denial_reason,approval.denied,approval.deny,approval.denying,approval.details,approval.full_command
-approval.handled,approval.handled_in_terminal,approval.handled_other_device,approval.reason_placeholder
-approval.retry_deny,approval.scroll_to_view,approval.timed_out,approval.title,approval.truncated
-attachment.choose_computer,attachment.disconnected,attachment.disconnected_files,attachment.failed,attachment.file
-attachment.file_changed,attachment.file_missing,attachment.file_progress,attachment.file_storage_full
-attachment.file_upload_unauthorized,attachment.file_verify_failed,attachment.filename_limit,attachment.ios_choose_photos
-attachment.ios_clipboard_empty,attachment.ios_paste_clipboard,attachment.ios_paste_image,attachment.ios_photos
-attachment.local_storage_full,attachment.metadata,attachment.other_tab_owns_storage
-attachment.outbox_restarted_unconfirmed,attachment.pause_upload,attachment.photos_videos,attachment.preparing
-attachment.read_failed,attachment.release_to_add,attachment.restore_wait,attachment.resume_upload
-attachment.size_unreadable,attachment.update_required,attachment.upload_failed,attachment.upload_incomplete
-attachment.upload_paused,attachment.upload_progress_invalid,attachment.upload_waiting_reconnect,attachment.uploading
-attachment.zip_folder,common.all_projects_avatar,common.android_this_app_version_is_old_update_and_retry,common.back
-common.cancel,common.cannot_find_this_session,common.clear_search,common.close,common.copied,common.copy,common.details
-common.done,common.got_it,common.ios_attention,common.ios_list_separator,common.ios_loading,common.ios_more
-common.ios_offline,common.ios_online,common.ios_saving,common.ios_spoken_separator,common.list_separator,common.loading
-common.machine,common.note_separator,common.offline,common.online,common.reload,common.remove,common.retry,common.save
-common.saving,common.settings,common.unknown_computer,composer.alt_queue,composer.alt_steer
-composer.android_unknown_reason,composer.answer_first_placeholder,composer.computer_restarted
-composer.images_wait_idle_note,composer.input_unconfirmed,composer.ios_connect_send,composer.message
-composer.message_fallback,composer.message_unconfirmed,composer.not_written,composer.plan_placeholder
+approval.denial_reason,approval.denied,approval.deny,approval.denying,approval.details,approval.handled
+approval.handled_in_terminal,approval.handled_other_device,approval.reason_placeholder,approval.retry_deny
+approval.scroll_to_view,approval.timed_out,approval.title,approval.truncated,attachment.choose_computer
+attachment.disconnected,attachment.disconnected_files,attachment.failed,attachment.file,attachment.file_changed
+attachment.file_missing,attachment.file_progress,attachment.file_storage_full,attachment.file_upload_unauthorized
+attachment.file_verify_failed,attachment.filename_limit,attachment.ios_choose_photos,attachment.ios_clipboard_empty
+attachment.ios_paste_clipboard,attachment.ios_paste_image,attachment.ios_photos,attachment.local_storage_full
+attachment.metadata,attachment.other_tab_owns_storage,attachment.outbox_restarted_unconfirmed,attachment.pause_upload
+attachment.photos_videos,attachment.preparing,attachment.read_failed,attachment.release_to_add,attachment.restore_wait
+attachment.resume_upload,attachment.size_unreadable,attachment.update_required,attachment.upload_failed
+attachment.upload_incomplete,attachment.upload_paused,attachment.upload_progress_invalid
+attachment.upload_waiting_reconnect,attachment.uploading,attachment.zip_folder,common.all_projects_avatar
+common.android_this_app_version_is_old_update_and_retry,common.back,common.cancel,common.cannot_find_this_session
+common.clear_search,common.close,common.copied,common.copy,common.details,common.done,common.got_it,common.ios_attention
+common.ios_list_separator,common.ios_loading,common.ios_more,common.ios_offline,common.ios_online,common.ios_saving
+common.ios_spoken_separator,common.list_separator,common.loading,common.machine,common.note_separator,common.offline
+common.online,common.reload,common.remove,common.retry,common.save,common.saving,common.settings,common.unknown_computer
+composer.alt_queue,composer.alt_steer,composer.android_unknown_reason,composer.answer_first_placeholder
+composer.computer_restarted,composer.images_wait_idle_note,composer.input_unconfirmed,composer.ios_connect_send
+composer.message,composer.message_fallback,composer.message_unconfirmed,composer.not_written,composer.plan_placeholder
 composer.ready_timeout,composer.restore,composer.running_placeholder,composer.running_queue_placeholder,composer.send
 composer.send_after,composer.slash_note,composer.slash_title,composer.swarm_a11y,composer.swarm_label
 composer.swarm_placeholder,composer.unconfirmed,composer.write_failed,connection.checking,connection.connected
@@ -5196,7 +5183,6 @@ schedule.attention_uncertain=s:reason
 schedule.creation_summary=s:kind,s:owner
 schedule.creation_summary_at=s:kind,s:owner,s:time
 schedule.daily_at=s:time
-schedule.ended_count=i:count
 schedule.every_days=i:count
 schedule.every_hr=i:count
 schedule.every_min=i:count
@@ -5213,10 +5199,7 @@ schedule.limits_both=i:count,s:time
 schedule.list_failed=s:name,s:reason
 schedule.missing_target=s:reason
 schedule.missing_target_run=s:reason,s:time
-schedule.more_new_results=i:count
-schedule.new_results=i:count
 schedule.next=s:value
-schedule.next_one_at=s:time
 schedule.offline_machines_notice=s:machines
 schedule.once_at=s:time
 schedule.quiet_runs=i:count,s:day
@@ -5236,7 +5219,6 @@ schedule.status_running_and_new=i:count,i:running
 schedule.status_stopped=i:count
 schedule.status_stopped_and_new=i:count,i:stopped
 schedule.status_stopped_and_running=i:count,i:running
-schedule.stopped_count=i:count,s:total
 schedule.strip_count=i:count,s:state
 schedule.strip_single=s:frequency,s:state
 schedule.until=s:value

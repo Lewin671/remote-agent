@@ -242,22 +242,6 @@
     "zh-CN": "审批详情"
   },
   {
-    "en": "View full command",
-    "key": "approval.full_command",
-    "notes": "审批卡及详情页的操作/状态文字。按钮/菜单项，描述该操作。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "看完整命令"
-  },
-  {
     "en": "Suggest what to do instead (optional)",
     "key": "approval.reason_placeholder",
     "notes": "审批卡及详情页的操作/状态文字。说明/反馈正文，允许多行。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",

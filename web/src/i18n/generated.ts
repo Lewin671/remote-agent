@@ -51,7 +51,6 @@ export interface MessageArgs {
   "approval.deny": { [name: string]: never };
   "approval.denying": { [name: string]: never };
   "approval.details": { [name: string]: never };
-  "approval.full_command": { [name: string]: never };
   "approval.handled": { [name: string]: never };
   "approval.handled_in_terminal": { [name: string]: never };
   "approval.handled_other_device": { [name: string]: never };
@@ -870,7 +869,6 @@ export interface MessageArgs {
   "schedule.end_date": { [name: string]: never };
   "schedule.end_time": { [name: string]: never };
   "schedule.ended_cannot_run": { [name: string]: never };
-  "schedule.ended_count": { count: number };
   "schedule.every": { [name: string]: never };
   "schedule.every_days": { count: number };
   "schedule.every_hr": { count: number };
@@ -921,14 +919,11 @@ export interface MessageArgs {
   "schedule.missing_target_run": { reason: string; time: string };
   "schedule.model_and_permissions": { [name: string]: never };
   "schedule.mon": { [name: string]: never };
-  "schedule.more_new_results": { count: number };
   "schedule.needs_your_attention": { [name: string]: never };
   "schedule.never": { [name: string]: never };
-  "schedule.new_results": { count: number };
   "schedule.new_results_schedules": { [name: string]: never };
   "schedule.new_york_time": { [name: string]: never };
   "schedule.next": { value: string };
-  "schedule.next_one_at": { time: string };
   "schedule.next_run_pending": { [name: string]: never };
   "schedule.no_approval_is_required_for_any_operation_whenever_this": { [name: string]: never };
   "schedule.no_approval_will_be_required_for_future_runs_existing": { [name: string]: never };
@@ -999,7 +994,6 @@ export interface MessageArgs {
   "schedule.status_stopped_and_running": { count: number; running: number };
   "schedule.stopped": { [name: string]: never };
   "schedule.stopped_cannot_run": { [name: string]: never };
-  "schedule.stopped_count": { count: number; total: string };
   "schedule.stops_automatic_runs_existing_conversations_remain": { [name: string]: never };
   "schedule.strip_count": { count: number; state: string };
   "schedule.strip_single": { frequency: string; state: string };
@@ -1989,7 +1983,6 @@ export const defaultMessages = {
   "approval.deny": "拒绝",
   "approval.denying": "正在拒绝…",
   "approval.details": "审批详情",
-  "approval.full_command": "看完整命令",
   "approval.handled": "已处理",
   "approval.handled_in_terminal": "已在终端处理",
   "approval.handled_other_device": "已在另一端处理",
@@ -3128,12 +3121,6 @@ export const defaultMessages = {
   "schedule.end_date": "截止日期",
   "schedule.end_time": "截止时间",
   "schedule.ended_cannot_run": "已结束的任务不能运行",
-  "schedule.ended_count": {
-    "forms": {
-      "other": "已结束 {count}"
-    },
-    "plural": "count"
-  },
   "schedule.every": "每隔",
   "schedule.every_days": {
     "forms": {
@@ -3214,24 +3201,11 @@ export const defaultMessages = {
   "schedule.missing_target_run": "{time} 的运行失败，任务已停下：{reason}。这个任务只发到原来的对话，恢复后还会失败。",
   "schedule.model_and_permissions": "模型和权限",
   "schedule.mon": "一",
-  "schedule.more_new_results": {
-    "forms": {
-      "other": "另有 {count} 个新结果"
-    },
-    "plural": "count"
-  },
   "schedule.needs_your_attention": "需要你处理",
   "schedule.never": "不结束",
-  "schedule.new_results": {
-    "forms": {
-      "other": "{count} 个新结果"
-    },
-    "plural": "count"
-  },
   "schedule.new_results_schedules": "新结果",
   "schedule.new_york_time": "纽约时间",
   "schedule.next": "下次 {value}",
-  "schedule.next_one_at": "下一个在{time}",
   "schedule.next_run_pending": "下次待定",
   "schedule.no_approval_is_required_for_any_operation_whenever_this": "任务每次运行时，所有操作都不审批。",
   "schedule.no_approval_will_be_required_for_future_runs_existing": "以后每次运行都不审批。已开出的对话不变。",
@@ -3352,12 +3326,6 @@ export const defaultMessages = {
   },
   "schedule.stopped": "已停下",
   "schedule.stopped_cannot_run": "任务已停下，请先恢复或重排",
-  "schedule.stopped_count": {
-    "forms": {
-      "other": "{total} 个任务停下了"
-    },
-    "plural": "count"
-  },
   "schedule.stops_automatic_runs_existing_conversations_remain": "不再自动运行，已开出的对话保留。",
   "schedule.strip_count": {
     "forms": {

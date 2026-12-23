@@ -13,7 +13,6 @@
 "approval_deny" = "Deny";
 "approval_denying" = "Denying…";
 "approval_details" = "Approval details";
-"approval_full_command" = "View full command";
 "approval_handled" = "Handled";
 "approval_handled_in_terminal" = "Handled in terminal";
 "approval_handled_other_device" = "Handled on another device";
@@ -882,7 +881,6 @@
 "schedule_new_results_schedules" = "New results";
 "schedule_new_york_time" = "New York time";
 "schedule_next" = "Next %1$@";
-"schedule_next_one_at" = "Next one: %1$@";
 "schedule_next_run_pending" = "Next run pending";
 "schedule_no_approval_is_required_for_any_operation_whenever_this" = "No approval is required for any operation whenever this task runs.";
 "schedule_no_approval_will_be_required_for_future_runs_existing" = "No approval will be required for future runs. Existing conversations stay unchanged.";

@@ -2180,75 +2180,11 @@
     }
   },
   {
-    "key": "schedule.new_results",
-    "zh-CN": {
-      "plural": "count",
-      "forms": {
-        "other": "{count} 个新结果"
-      }
-    },
-    "en": {
-      "plural": "count",
-      "forms": {
-        "one": "{count} new result",
-        "other": "{count} new results"
-      }
-    },
-    "notes": "Schedules 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。变量来源：count = fresh.length；名称、日期和诊断原文不翻译。",
-    "params": {
-      "count": {
-        "type": "integer",
-        "example": 2
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "schedule.no_new_results",
     "zh-CN": "没有新结果",
     "en": "No new results",
     "notes": "Schedules 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
     "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.more_new_results",
-    "zh-CN": {
-      "plural": "count",
-      "forms": {
-        "other": "另有 {count} 个新结果"
-      }
-    },
-    "en": {
-      "plural": "count",
-      "forms": {
-        "one": "{count} more new result",
-        "other": "{count} more new results"
-      }
-    },
-    "notes": "Schedules 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。变量来源：count = fresh.length；名称、日期和诊断原文不翻译。",
-    "params": {
-      "count": {
-        "type": "integer",
-        "example": 2
-      }
-    },
     "platforms": [
       "web",
       "android",
@@ -3344,42 +3280,6 @@
     }
   },
   {
-    "key": "schedule.stopped_count",
-    "zh-CN": {
-      "plural": "count",
-      "forms": {
-        "other": "{total} 个任务停下了"
-      }
-    },
-    "en": {
-      "plural": "count",
-      "forms": {
-        "one": "{total} task stopped",
-        "other": "{total} tasks stopped"
-      }
-    },
-    "params": {
-      "count": {
-        "type": "integer",
-        "example": 2
-      },
-      "total": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "notes": "定时列表主标题；count 是任务数量用于复数，total 是同一数量的加粗槽位，调用端保留 em。紧凑大标题。",
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "schedule.runs_count",
     "zh-CN": {
       "plural": "count",
@@ -4078,38 +3978,6 @@
     }
   },
   {
-    "key": "schedule.ended_count",
-    "zh-CN": {
-      "plural": "count",
-      "forms": {
-        "other": "已结束 {count}"
-      }
-    },
-    "en": {
-      "plural": "count",
-      "forms": {
-        "one": "Ended {count}",
-        "other": "Ended {count}"
-      }
-    },
-    "notes": "定时任务列表折叠区标题，显示已结束任务数量。",
-    "params": {
-      "count": {
-        "type": "integer",
-        "example": 3
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "schedule.offline_machines_notice",
     "zh-CN": "{machines} 未连接，显示上次状态",
     "en": "{machines} not connected; showing previous state",
@@ -4780,27 +4648,6 @@
     "en": "Repeats",
     "notes": "定时列表里任务名后面循环图标的读屏名称：这个任务会重复运行，不是只运行一次。短语。",
     "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.next_one_at",
-    "zh-CN": "下一个在{time}",
-    "en": "Next one: {time}",
-    "notes": "定时列表大标题下面的副标题，说下一次运行是什么时候。time 是本地化的日期时间，如“今天 23:00”。",
-    "params": {
-      "time": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
     "platforms": [
       "web",
       "android",

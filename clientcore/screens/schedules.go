@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"math"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
@@ -104,7 +103,6 @@ type ScheduleState struct {
 	Seen              *schedule.SeenTracker
 	SelectedMachineID string
 	SelectedTaskID    string
-	EndedExpanded     bool
 	Detail            *ScheduleDetailState
 	Mutations         map[string]*ScheduleMutationState
 	ActiveFormKey     string
@@ -930,24 +928,19 @@ func buildTaskItemView(
 		} else if view.Lead, view.Preview = schedule.LastResultText(t, bounds); text.IsEmpty(view.Preview) {
 			view.Preview = taskDestinationText(st, t)
 		}
-	case schedule.InboxEnded:
-		view.Group = corev1.ScheduleDisplayGroup_SCHEDULE_DISPLAY_GROUP_ENDED
-		view.TimeText = schedule.RowTimeText(schedule.LastActivityMs(t), bounds)
 	}
 
-	if inbox != schedule.InboxEnded {
-		var meta []*corev1.Text
-		if run != nil && inbox != schedule.InboxRunning {
-			meta = append(meta, text.Msg(text.KeyScheduleRunning))
-		}
-		if manyMachines {
-			meta = append(meta, text.Plain(machineName))
-			if !schedule.Writable(&st.World, e.MachineID) {
-				meta = append(meta, text.Msg(text.KeyListStateUnlinked))
-			}
-		}
-		view.Metadata = text.JoinLiteral(" · ", meta...)
+	var meta []*corev1.Text
+	if run != nil && inbox != schedule.InboxRunning {
+		meta = append(meta, text.Msg(text.KeyScheduleRunning))
 	}
+	if manyMachines {
+		meta = append(meta, text.Plain(machineName))
+		if !schedule.Writable(&st.World, e.MachineID) {
+			meta = append(meta, text.Msg(text.KeyListStateUnlinked))
+		}
+	}
+	view.Metadata = text.JoinLiteral(" · ", meta...)
 	return view
 }
 
@@ -1070,36 +1063,6 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 	}
 
 	visibleTotal := len(stopped) + len(running) + len(fresh) + len(upcoming) + len(endedAll)
-	headline := &corev1.ScheduleHeadlineView{}
-	switch {
-	case visibleTotal == 0:
-		headline.Kind = corev1.ScheduleHeadlineKind_SCHEDULE_HEADLINE_KIND_EMPTY
-		if loading {
-			headline.Title = text.Msg(text.KeyScheduleReadingTasks)
-		} else {
-			headline.Title = text.Msg(text.KeyScheduleNoScheduledTasksYet)
-		}
-	case len(stopped) > 0:
-		headline.Kind = corev1.ScheduleHeadlineKind_SCHEDULE_HEADLINE_KIND_STOPPED
-		headline.HighlightCount = int32(len(stopped))
-		headline.Title = text.Msg(text.KeyScheduleStoppedCount,
-			text.Int("count", int64(len(stopped))),
-			text.Str("total", strconv.Itoa(len(stopped))),
-		)
-		if len(fresh) > 0 {
-			headline.Sub = text.Msg(text.KeyScheduleMoreNewResults, text.Int("count", int64(len(fresh))))
-		}
-	case len(fresh) > 0:
-		headline.Kind = corev1.ScheduleHeadlineKind_SCHEDULE_HEADLINE_KIND_NEW_RESULTS
-		headline.Title = text.Msg(text.KeyScheduleNewResults, text.Int("count", int64(len(fresh))))
-	default:
-		headline.Kind = corev1.ScheduleHeadlineKind_SCHEDULE_HEADLINE_KIND_NO_NEW_RESULTS
-		headline.Title = text.Msg(text.KeyScheduleNoNewResults)
-	}
-	if visibleTotal > 0 && len(stopped) == 0 && nextMs > 0 {
-		headline.Sub = text.Msg(text.KeyScheduleNextOneAt, text.ArgText("time", schedule.NextTimeText(nextMs, bounds)))
-	}
-
 	views := func(group schedule.InboxGroup, list []schedule.TaskEntry) []*corev1.ScheduleTaskItemView {
 		out := make([]*corev1.ScheduleTaskItemView, 0, len(list))
 		for _, e := range list {
@@ -1112,11 +1075,6 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 	showEmptyHint := visibleTotal == 0 && !loading
 	if showEmptyHint {
 		emptyHint = text.Msg(text.KeyScheduleTellTheAgentInAConversationCheckForMe)
-	}
-
-	var endedLabel *corev1.Text
-	if len(endedAll) > 0 {
-		endedLabel = text.Msg(text.KeyScheduleEndedCount, text.Int("count", int64(len(endedAll))))
 	}
 
 	dw := displayWorld(st)
@@ -1164,7 +1122,6 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 		HasNewResults:         hasAnyNew,
 		CanCreate:             canCreate,
 		Connection:            buildConnectionStatus(st),
-		Headline:              headline,
 		AnyMachineSupported:   anySupported,
 		UnsupportedNotice:     unsupportedNotice,
 		OfflineNotice:         offlineNotice,
@@ -1176,10 +1133,6 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 		Running:               views(schedule.InboxRunning, running),
 		Fresh:                 views(schedule.InboxFresh, fresh),
 		Upcoming:              views(schedule.InboxUpcoming, upcoming),
-		Ended:                 views(schedule.InboxEnded, endedShown),
-		TotalEnded:            int32(len(endedAll)),
-		EndedExpanded:         ss.EndedExpanded,
-		EndedLabel:            endedLabel,
 		CanMarkAllRead:        len(fresh) > 1,
 		InitialLoaded:         st.World.MachinesListed || st.World.SessionsListed || st.World.PrefsLoaded,
 		Tiles:                 tiles,

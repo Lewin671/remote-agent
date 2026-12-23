@@ -982,20 +982,6 @@
 			<string>共 %2$@ 次</string>
 		</dict>
 	</dict>
-	<key>schedule_ended_count</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>other</key>
-			<string>已结束 %1$lld</string>
-		</dict>
-	</dict>
 	<key>schedule_every_days</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1078,34 +1064,6 @@
 			<string>lld</string>
 			<key>other</key>
 			<string>共 %1$lld 次，或到 %2$@</string>
-		</dict>
-	</dict>
-	<key>schedule_more_new_results</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>other</key>
-			<string>另有 %1$lld 个新结果</string>
-		</dict>
-	</dict>
-	<key>schedule_new_results</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>other</key>
-			<string>%1$lld 个新结果</string>
 		</dict>
 	</dict>
 	<key>schedule_quiet_runs</key>
@@ -1246,20 +1204,6 @@
 			<string>lld</string>
 			<key>other</key>
 			<string>%1$lld 个停下了，%2$lld 个在跑</string>
-		</dict>
-	</dict>
-	<key>schedule_stopped_count</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>other</key>
-			<string>%2$@ 个任务停下了</string>
 		</dict>
 	</dict>
 	<key>schedule_strip_count</key>

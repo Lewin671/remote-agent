@@ -26,7 +26,6 @@ public  final class ScheduleEvent extends
     SCHEDULE_REFRESH(5),
     SCHEDULE_LIST_OPEN(7),
     SCHEDULE_SELECT_TASK(8),
-    SCHEDULE_TOGGLE_ENDED(9),
     SCHEDULE_MARK_READ(10),
     SCHEDULE_MARK_UNREAD(11),
     SCHEDULE_DETAIL_OPEN(12),
@@ -74,7 +73,6 @@ public  final class ScheduleEvent extends
         case 5: return SCHEDULE_REFRESH;
         case 7: return SCHEDULE_LIST_OPEN;
         case 8: return SCHEDULE_SELECT_TASK;
-        case 9: return SCHEDULE_TOGGLE_ENDED;
         case 10: return SCHEDULE_MARK_READ;
         case 11: return SCHEDULE_MARK_UNREAD;
         case 12: return SCHEDULE_DETAIL_OPEN;
@@ -480,58 +478,6 @@ public  final class ScheduleEvent extends
    */
   private void clearScheduleSelectTask() {
     if (eventCase_ == 8) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
-  public static final int SCHEDULE_TOGGLE_ENDED_FIELD_NUMBER = 9;
-  /**
-   * <code>.remoteagent.core.v1.ScheduleBoolAction schedule_toggle_ended = 9 [json_name = "scheduleToggleEnded"];</code>
-   */
-  @java.lang.Override
-  public boolean hasScheduleToggleEnded() {
-    return eventCase_ == 9;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleBoolAction schedule_toggle_ended = 9 [json_name = "scheduleToggleEnded"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.ScheduleBoolAction getScheduleToggleEnded() {
-    if (eventCase_ == 9) {
-       return (io.github.lewin671.remoteagent.core.proto.ScheduleBoolAction) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.ScheduleBoolAction.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleBoolAction schedule_toggle_ended = 9 [json_name = "scheduleToggleEnded"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setScheduleToggleEnded(io.github.lewin671.remoteagent.core.proto.ScheduleBoolAction value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 9;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleBoolAction schedule_toggle_ended = 9 [json_name = "scheduleToggleEnded"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeScheduleToggleEnded(io.github.lewin671.remoteagent.core.proto.ScheduleBoolAction value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 9 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.ScheduleBoolAction.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.ScheduleBoolAction.newBuilder((io.github.lewin671.remoteagent.core.proto.ScheduleBoolAction) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 9;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleBoolAction schedule_toggle_ended = 9 [json_name = "scheduleToggleEnded"];</code>
-   */
-  private void clearScheduleToggleEnded() {
-    if (eventCase_ == 9) {
       eventCase_ = 0;
       event_ = null;
     }
@@ -2283,54 +2229,6 @@ public  final class ScheduleEvent extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.ScheduleBoolAction schedule_toggle_ended = 9 [json_name = "scheduleToggleEnded"];</code>
-     */
-    @java.lang.Override
-    public boolean hasScheduleToggleEnded() {
-      return instance.hasScheduleToggleEnded();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleBoolAction schedule_toggle_ended = 9 [json_name = "scheduleToggleEnded"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.ScheduleBoolAction getScheduleToggleEnded() {
-      return instance.getScheduleToggleEnded();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleBoolAction schedule_toggle_ended = 9 [json_name = "scheduleToggleEnded"];</code>
-     */
-    public Builder setScheduleToggleEnded(io.github.lewin671.remoteagent.core.proto.ScheduleBoolAction value) {
-      copyOnWrite();
-      instance.setScheduleToggleEnded(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleBoolAction schedule_toggle_ended = 9 [json_name = "scheduleToggleEnded"];</code>
-     */
-    public Builder setScheduleToggleEnded(
-        io.github.lewin671.remoteagent.core.proto.ScheduleBoolAction.Builder builderForValue) {
-      copyOnWrite();
-      instance.setScheduleToggleEnded(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleBoolAction schedule_toggle_ended = 9 [json_name = "scheduleToggleEnded"];</code>
-     */
-    public Builder mergeScheduleToggleEnded(io.github.lewin671.remoteagent.core.proto.ScheduleBoolAction value) {
-      copyOnWrite();
-      instance.mergeScheduleToggleEnded(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleBoolAction schedule_toggle_ended = 9 [json_name = "scheduleToggleEnded"];</code>
-     */
-    public Builder clearScheduleToggleEnded() {
-      copyOnWrite();
-      instance.clearScheduleToggleEnded();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.ScheduleMarkReadAction schedule_mark_read = 10 [json_name = "scheduleMarkRead"];</code>
      */
     @java.lang.Override
@@ -3555,7 +3453,6 @@ public  final class ScheduleEvent extends
             io.github.lewin671.remoteagent.core.proto.ScheduleStringAction.class,
             io.github.lewin671.remoteagent.core.proto.ScheduleBoolAction.class,
             io.github.lewin671.remoteagent.core.proto.ScheduleTaskRef.class,
-            io.github.lewin671.remoteagent.core.proto.ScheduleBoolAction.class,
             io.github.lewin671.remoteagent.core.proto.ScheduleMarkReadAction.class,
             io.github.lewin671.remoteagent.core.proto.ScheduleTaskBoolAction.class,
             io.github.lewin671.remoteagent.core.proto.ScheduleTaskRef.class,
@@ -3583,12 +3480,12 @@ public  final class ScheduleEvent extends
             io.github.lewin671.remoteagent.core.proto.ScheduleFormStringAction.class,
           };
           java.lang.String info =
-              "\u0000!\u0001\u0000\u0001$!\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
-              "\u0004<\u0000\u0005<\u0000\u0007<\u0000\b<\u0000\t<\u0000\n<\u0000\u000b<\u0000\f" +
-              "<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012<\u0000" +
-              "\u0013<\u0000\u0015<\u0000\u0017<\u0000\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b" +
-              "<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f<\u0000 <\u0000!<\u0000\"<\u0000" +
-              "#<\u0000$<\u0000";
+              "\u0000 \u0001\u0000\u0001$ \u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
+              "\u0004<\u0000\u0005<\u0000\u0007<\u0000\b<\u0000\n<\u0000\u000b<\u0000\f<\u0000\r" +
+              "<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012<\u0000\u0013<\u0000" +
+              "\u0015<\u0000\u0017<\u0000\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c" +
+              "<\u0000\u001d<\u0000\u001e<\u0000\u001f<\u0000 <\u0000!<\u0000\"<\u0000#<\u0000$" +
+              "<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

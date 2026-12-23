@@ -14,7 +14,6 @@ export const messages = {
   "approval.deny": "Deny",
   "approval.denying": "Denying…",
   "approval.details": "Approval details",
-  "approval.full_command": "View full command",
   "approval.handled": "Handled",
   "approval.handled_in_terminal": "Handled in terminal",
   "approval.handled_other_device": "Handled on another device",
@@ -1217,13 +1216,6 @@ export const messages = {
   "schedule.end_date": "End date",
   "schedule.end_time": "End time",
   "schedule.ended_cannot_run": "Ended tasks cannot run",
-  "schedule.ended_count": {
-    "forms": {
-      "one": "Ended {count}",
-      "other": "Ended {count}"
-    },
-    "plural": "count"
-  },
   "schedule.every": "Every",
   "schedule.every_days": {
     "forms": {
@@ -1310,26 +1302,11 @@ export const messages = {
   "schedule.missing_target_run": "The run at {time} failed. Task stopped: {reason}. This task only sends to the original conversation and will fail again if resumed.",
   "schedule.model_and_permissions": "Model and permissions",
   "schedule.mon": "Mon",
-  "schedule.more_new_results": {
-    "forms": {
-      "one": "{count} more new result",
-      "other": "{count} more new results"
-    },
-    "plural": "count"
-  },
   "schedule.needs_your_attention": "Needs your attention",
   "schedule.never": "Never",
-  "schedule.new_results": {
-    "forms": {
-      "one": "{count} new result",
-      "other": "{count} new results"
-    },
-    "plural": "count"
-  },
   "schedule.new_results_schedules": "New results",
   "schedule.new_york_time": "New York time",
   "schedule.next": "Next {value}",
-  "schedule.next_one_at": "Next one: {time}",
   "schedule.next_run_pending": "Next run pending",
   "schedule.no_approval_is_required_for_any_operation_whenever_this": "No approval is required for any operation whenever this task runs.",
   "schedule.no_approval_will_be_required_for_future_runs_existing": "No approval will be required for future runs. Existing conversations stay unchanged.",
@@ -1460,13 +1437,6 @@ export const messages = {
   },
   "schedule.stopped": "Stopped",
   "schedule.stopped_cannot_run": "Task stopped; resume or reschedule first",
-  "schedule.stopped_count": {
-    "forms": {
-      "one": "{total} task stopped",
-      "other": "{total} tasks stopped"
-    },
-    "plural": "count"
-  },
   "schedule.stops_automatic_runs_existing_conversations_remain": "Stops automatic runs. Existing conversations remain.",
   "schedule.strip_count": {
     "forms": {
