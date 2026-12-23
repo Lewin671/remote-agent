@@ -412,7 +412,10 @@ fun SheetHead(title: String, action: String? = null, onAction: (() -> Unit)? = n
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (onBack != null) Box(Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp).tap { onBack() }, contentAlignment = Alignment.CenterStart) { Ic(Lucide.ChevronLeft, 22.dp, p.link, contentDescription = uiText(UiMessages.commonBack())) }
+        // The arrow takes 28 dp of the row, so the title stands next to it; its 48 dp touch area reaches over the start of the title.
+        if (onBack != null) Box(Modifier.width(28.dp)) {
+            Box(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).size(48.dp).tap { onBack() }, contentAlignment = Alignment.CenterStart) { Ic(Lucide.ChevronLeft, 22.dp, p.link, contentDescription = uiText(UiMessages.commonBack())) }
+        }
         // Leave 24 dp between a potentially long title and its action.
         Text(title, style = T.s17b, color = p.ink, modifier = Modifier.weight(1f).padding(end = if (action != null) 14.dp else 0.dp))
         // As wide as its words: 完成 and 取消 fit in 48 dp, 以后再说 does not.
