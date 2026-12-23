@@ -31,7 +31,7 @@ import {
 } from "../gen/remoteagent/core/v1/home_view_pb";
 import { SessionSimpleCommandKind } from "../gen/remoteagent/core/v1/session_view_pb";
 import { t } from "../i18n";
-import { Check, ChevronDown, ChevronRight, Clock, CloudOff, GitForkIcon, MessageCircle, Plus, Search, Settings, Square, SquarePen, TerminalIcon, TrashIcon, X } from "../icons";
+import { Box, Check, ChevronDown, ChevronRight, Clock, CloudOff, GitForkIcon, MessageCircle, Plus, Search, Settings, SquarePen, TerminalIcon, TrashIcon, X } from "../icons";
 import { useFresh } from "../motion";
 import { type Remote } from "../remote";
 import { RenameDialog } from "../sheets";
@@ -351,7 +351,7 @@ function listMenuItemIcon(kind: SessionMenuItemKind): ReactNode {
     case SessionMenuItemKind.ABANDON_FORK:
       return <X />;
     case SessionMenuItemKind.INTERRUPT:
-      return <Square />;
+      return <Box />;
     case SessionMenuItemKind.END_SESSION:
       return <TrashIcon />;
     default:

@@ -970,7 +970,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .list.conn-check .mi.pc .conn-lg + .conn-nt { margin-top: 4px; }
 .sheet > .set-banners { margin: 0 0 12px; }
 .sheet > .gf { padding: 0 12px; margin: 8px 0 0; }
-.banner > span > .ic { width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; }
+.banner > span:not(.ban-ic) > .ic { width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; }
 .conn-again { margin-top: 12px; }
 .conn-quality-section { margin-top: 18px; }
 .list.conn-check.conn-quality .mi { align-items: flex-start; gap: 12px; min-height: 44px; padding: 10px 16px 10px 18px; }
@@ -1046,6 +1046,7 @@ h1, h2, h3 { font-weight: var(--w7); }
    a 28px leading orange circle (--wait), keeping --ink text and --link action. */
 .banner { position: relative; background: var(--card); border-radius: 22px; padding: 12px 16px; font-size: 14.5px; line-height: 1.4; color: var(--ink); display: flex; gap: 11px; align-items: center; min-height: 52px; }
 .ban-ic { width: 28px; height: 28px; border-radius: 50%; background: var(--soft); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; flex: none; font-size: 16px; }
+.ban-ic > .ic, .ms-alert .blk > .ic { width: 16px; height: 16px; margin: 0; display: block; }
 .ban-ic.is-wt { background: var(--wait); color: #fff; }
 .banner > span:not(.ban-ic) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .banner button { margin-left: auto; color: var(--link); font-weight: var(--w6); font-size: 14.5px; white-space: nowrap; min-height: 28px; padding: 0 2px; flex: none; }
@@ -1943,11 +1944,13 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .page > .navbar + .body,
 .desk .page > .navbar + .body.set { padding-top: 22px; }
 .desk .page > .navbar + .body > :is(.rings-card, .grp, .list, .banner, .set-banners, .plist):first-child,
-.desk .page > .navbar + .body > .plist:first-child > :is(.fl, .grp):first-child,
-.desk .manage .plist > .fl:first-child,
+.desk .page > .navbar + .body > .plist:first-child > .grp:first-child,
 .desk .page > .navbar + .schedule-detail-body > .schedule-detail-content > :not(.sd-head):first-of-type,
-.desk .page > .navbar + .schedule-detail-body > .schedule-detail-content > .sd-head + * { margin-top: 0; padding-top: 0; }
-.desk .page > .navbar + .body > .label:first-child { padding-top: 0; margin-top: 0; }
+.desk .page > .navbar + .schedule-detail-body > .schedule-detail-content > .sd-head + :not(.label) { margin-top: 0; }
+.desk .page > .navbar + .body > .label:first-child,
+.desk .page > .navbar + .body > .plist:first-child > .fl:first-child,
+.desk .manage .plist > .fl:first-child,
+.desk .page > .navbar + .schedule-detail-body > .schedule-detail-content > .sd-head + .label { margin-top: 0; padding-top: 0; }
 .desk .set-banners { margin: 8px 16px 0; }
 .desk .banner { border-radius: 16px; padding: 4px 8px 4px 16px; min-height: 40px; }
 .desk .grp, .desk .list { border-radius: 16px; }
@@ -2611,7 +2614,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
   max-width: 1120px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: minmax(420px, 600px) minmax(260px, 1fr);
+  grid-template-columns: minmax(0, 600px) minmax(316px, 1fr);
   column-gap: 48px;
   align-items: start;
 }
@@ -2904,7 +2907,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
   border-bottom: 0;
 }
 .u-two .u-thead { padding: 0 14px 6px; }
-.u-thead .u-th-model { text-align: left; }
+.u-thead .u-th-model { text-align: left; white-space: nowrap; }
 .u-thead button {
   text-align: right;
   white-space: nowrap;

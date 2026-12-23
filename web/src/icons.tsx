@@ -136,23 +136,23 @@ export const TerminalIcon = icon(LTerminal);
 export const GitForkIcon = icon(LGitFork);
 /** Warning / attention circle indicator (for inline non-circle text contexts). */
 export const AlertIcon = icon(LCircleAlert);
-/** Pure exclamation mark (no outer circle) for use inside filled .ban-ic circles. */
+/** Pure exclamation mark (no outer circle) centered inside 28px .ban-ic circles (~13px glyph height, 2.4 stroke). */
 export function ExclamationMark(p: import("react").SVGProps<SVGSVGElement>) {
   const { className, ...rest } = p;
   return (
     <svg
-      viewBox="0 0 24 24"
+      viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
-      strokeWidth={2.5}
+      strokeWidth={2.4}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
       className={className ? `ic ${className}` : "ic"}
       {...rest}
     >
-      <path d="M12 6.5v6.5" />
-      <path d="M12 17.5h.01" />
+      <path d="M8 2.7v6.1" />
+      <circle cx="8" cy="13.2" r="1.3" fill="currentColor" stroke="none" />
     </svg>
   );
 }
