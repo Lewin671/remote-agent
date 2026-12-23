@@ -810,7 +810,7 @@ struct PlanDock: View {
                 open: $open,
                 onOpen: onOpen,
                 onPage: onFull,
-                extra: AnyView(TextAction(L10n.markdownExpand(), style: .subheadline, alignment: .trailing, arrow: true, action: onFull))
+                extra: AnyView(TextAction(L10n.markdownExpand(), style: .footnote, alignment: .trailing, arrow: true, action: onFull))
             ) {
                 Text(plan.plainPreview).font(.subheadline).lineSpacing(3).foregroundStyle(DS.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
