@@ -24,6 +24,51 @@ class PaletteTests(unittest.TestCase):
             css = root / "web/src/palettes.generated.css"
             css.write_text(css.read_text(encoding="utf-8") + "/* drift */\n", encoding="utf-8")
             self.assertEqual(palette.generate(root, check_only=True), 1)
+            self.assertEqual(palette.generate(root, check_only=False), 0)
+
+            for rel in (
+                "android/app/src/main/res/values/palettes_launch_generated.xml",
+                "android/app/src/main/res/values-night/palettes_launch_generated.xml",
+                "ios/RemoteAgent/Assets.xcassets/LaunchBackground.colorset/Contents.json",
+            ):
+                p = root / rel
+                p.write_text(p.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+                self.assertEqual(palette.generate(root, check_only=True), 1, rel)
+                self.assertEqual(palette.generate(root, check_only=False), 0, rel)
+                self.assertEqual(palette.generate(root, check_only=True), 0, rel)
+
+    def test_launch_background_resources_match_resolved_palette_bases(self):
+        resolved = palette.resolved_data()
+        light_xml = palette.render_android_launch_xml(False)
+        dark_xml = palette.render_android_launch_xml(True)
+        for pid in ("blue", "teal", "green", "gray", "wine"):
+            self.assertIn(
+                f'<color name="ra_launch_base_{pid}">{resolved[pid]["light"]["base"]}</color>',
+                light_xml,
+            )
+            self.assertIn(
+                f'<color name="ra_launch_base_{pid}">{resolved[pid]["dark"]["base"]}</color>',
+                dark_xml,
+            )
+        self.assertIn('<color name="ra_launch_base_blue">#e0f0fe</color>', light_xml)
+        self.assertIn('<color name="ra_launch_base_blue">#0a2758</color>', dark_xml)
+
+        import json
+        colorset = json.loads(palette.render_ios_launch_colorset())
+        self.assertEqual(len(colorset["colors"]), 2)
+        any_col, dark_col = colorset["colors"]
+        self.assertNotIn("appearances", any_col)
+        self.assertEqual(any_col["color"]["color-space"], "srgb")
+        self.assertEqual(
+            any_col["color"]["components"],
+            {"alpha": "1.000", "blue": "0xFE", "green": "0xF0", "red": "0xE0"},
+        )
+        self.assertEqual(dark_col["appearances"], [{"appearance": "luminosity", "value": "dark"}])
+        self.assertEqual(dark_col["color"]["color-space"], "srgb")
+        self.assertEqual(
+            dark_col["color"]["components"],
+            {"alpha": "1.000", "blue": "0x58", "green": "0x27", "red": "0x0A"},
+        )
 
     def test_all_spec_tokens_are_emitted_for_web_android_and_ios(self):
         css = palette.render_css()

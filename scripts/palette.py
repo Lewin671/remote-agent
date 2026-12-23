@@ -1222,12 +1222,75 @@ def render_swift():
     return "\n".join(lines)
 
 
+def render_android_launch_xml(dark):
+    lines = [
+        '<?xml version="1.0" encoding="utf-8"?>',
+        f"<!-- {HEADER} -->",
+        "<resources>",
+    ]
+    for pid in PAL:
+        base_hex = hx(*P(pid, dark).tok()["base"])
+        lines.append(f'    <color name="ra_launch_base_{pid}">{base_hex}</color>')
+    lines.extend([
+        "</resources>",
+        "",
+    ])
+    return "\n".join(lines)
+
+
+def render_ios_launch_colorset():
+    lt_r, lt_g, lt_b, _ = rgba8(*P("blue", False).tok()["base"])
+    dk_r, dk_g, dk_b, _ = rgba8(*P("blue", True).tok()["base"])
+    data = {
+        "colors": [
+            {
+                "color": {
+                    "color-space": "srgb",
+                    "components": {
+                        "alpha": "1.000",
+                        "blue": f"0x{lt_b:02X}",
+                        "green": f"0x{lt_g:02X}",
+                        "red": f"0x{lt_r:02X}",
+                    },
+                },
+                "idiom": "universal",
+            },
+            {
+                "appearances": [
+                    {
+                        "appearance": "luminosity",
+                        "value": "dark",
+                    }
+                ],
+                "color": {
+                    "color-space": "srgb",
+                    "components": {
+                        "alpha": "1.000",
+                        "blue": f"0x{dk_b:02X}",
+                        "green": f"0x{dk_g:02X}",
+                        "red": f"0x{dk_r:02X}",
+                    },
+                },
+                "idiom": "universal",
+            },
+        ],
+        "info": {
+            "author": "xcode",
+            "version": 1,
+        },
+    }
+    return json.dumps(data, indent=2) + "\n"
+
+
 GENERATED_OUTPUTS = (
     ("web/src/palettes.generated.css", render_css),
     ("web/src/palettes.generated.ts", render_web_ts),
     ("scripts/i18n_templates/web-shell.html", render_web_shell),
     ("android/app/src/main/java/io/github/lewin671/remoteagent/ui/PalettesGenerated.kt", render_kotlin),
+    ("android/app/src/main/res/values/palettes_launch_generated.xml", lambda: render_android_launch_xml(False)),
+    ("android/app/src/main/res/values-night/palettes_launch_generated.xml", lambda: render_android_launch_xml(True)),
     ("ios/RemoteAgent/UI/Design/PalettesGenerated.swift", render_swift),
+    ("ios/RemoteAgent/Assets.xcassets/LaunchBackground.colorset/Contents.json", render_ios_launch_colorset),
 )
 
 
