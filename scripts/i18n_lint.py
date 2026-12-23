@@ -15,6 +15,10 @@ from i18n import load, method, read
 SUFFIXES = {'.ts','.tsx','.js','.kt','.java','.swift','.go','.sh','.html','.xml','.plist','.webmanifest'}
 STRINGS = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|`(?:\\.|[^`\\])*`', re.S)
 CJK = re.compile('[\u3400-\u9fff]')
+# In .tsx a `>` can also end `=>`, `a > b` or `useRef<T>`; what follows is then code, not visible text.
+TSX_CODE = re.compile(r';|=|&&|\|\||\?\.')
+# SF Symbol names, plain or picked by a ternary: `systemName: "xmark"`, `systemImage: open ? "a" : "b"`.
+SYMBOL_NAME = re.compile(r'\b(?:systemName|systemImage|symbol):(?:[^,()\n"]*\?\s*(?:"[\w.]+"\s*:\s*)?|\s*)$')
 SINK = re.compile(r'(?:Text|Button|Btn|PillButton|TextLink|TextAction|LinkButton|GlassButton|Banner|Hint|PageNote|accessibilityLabel|accessibilityHint|contentDescription|setTitle|setText|Error|error|New|Errorf|Printf|Println|Sprintf|Fatalf|Fprintf|Label|NSLocalizedString)\s*\([\s\S]{0,100}$|(?:label|title|placeholder|message|text|description|note|action|aria-label|alt)\s*[:=]\s*[\s\S]{0,60}$|\b(?:echo|printf)\s+(?:-[a-z]+\s+)?$')
 
 
@@ -48,6 +52,7 @@ def findings(root):
             if not literal.strip(): continue
             prefix=text[max(0,match.start()-160):match.start()]
             if re.search(r'(?:\bt|\btext\.(?:Str|Int|Num|ArgText))\(\s*$', prefix): continue  # key or param name, checked by references()
+            if path.suffix == '.swift' and SYMBOL_NAME.search(prefix): continue
             if CJK.search(literal) or (SINK.search(prefix) and re.search('[A-Za-z]{2,}',literal)):
                 digest=hashlib.sha256(literal.encode()).hexdigest()[:20]
                 result[name+'#'+digest]+=1
@@ -56,6 +61,7 @@ def findings(root):
             for match in re.finditer(r'>([^<>{}]+)<',text):
                 literal=' '.join(match[1].split())
                 if not re.search('[A-Za-z\u3400-\u9fff]',literal):continue
+                if path.suffix=='.tsx' and not CJK.search(literal) and TSX_CODE.search(literal):continue
                 digest=hashlib.sha256(literal.encode()).hexdigest()[:20]
                 result[name+'#'+digest]+=1
         if path.suffix == '.webmanifest':
