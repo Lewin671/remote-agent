@@ -805,17 +805,17 @@
     box-shadow: 0 32px 64px -24px rgba(12,18,40,.38); }
   .phone.wh, .phone:has(> .bbar), .phone:has(> .entry) { background: var(--noise), var(--wall-home); }
   .scroll { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; padding: 110px 0 124px; scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 44px, #000 94px, #000 100%);
-    mask-image: linear-gradient(180deg, transparent 0, transparent 44px, #000 94px, #000 100%); }
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 44px, rgba(0,0,0,.1) 54px, rgba(0,0,0,.35) 64px, rgba(0,0,0,.65) 74px, rgba(0,0,0,.9) 84px, #000 94px, #000 100%);
+    mask-image: linear-gradient(180deg, transparent 0, transparent 44px, rgba(0,0,0,.1) 54px, rgba(0,0,0,.35) 64px, rgba(0,0,0,.65) 74px, rgba(0,0,0,.9) 84px, #000 94px, #000 100%); }
   .phone:has(> .vseg) > .scroll {
-    -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 88px, #000 148px, #000 100%);
-    mask-image: linear-gradient(180deg, transparent 0, transparent 88px, #000 148px, #000 100%); }
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 88px, rgba(0,0,0,.1) 100px, rgba(0,0,0,.35) 112px, rgba(0,0,0,.65) 124px, rgba(0,0,0,.9) 136px, #000 148px, #000 100%);
+    mask-image: linear-gradient(180deg, transparent 0, transparent 88px, rgba(0,0,0,.1) 100px, rgba(0,0,0,.35) 112px, rgba(0,0,0,.65) 124px, rgba(0,0,0,.9) 136px, #000 148px, #000 100%); }
   .phone:has(> :is(.bbar, .cbar, .cdock)) > .scroll {
-    -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 44px, #000 94px, #000 calc(100% - 118px), transparent calc(100% - 58px));
-    mask-image: linear-gradient(180deg, transparent 0, transparent 44px, #000 94px, #000 calc(100% - 118px), transparent calc(100% - 58px)); }
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 44px, rgba(0,0,0,.1) 54px, rgba(0,0,0,.35) 64px, rgba(0,0,0,.65) 74px, rgba(0,0,0,.9) 84px, #000 94px, #000 calc(100% - 146px), rgba(0,0,0,.9) calc(100% - 134.8px), rgba(0,0,0,.65) calc(100% - 123.6px), rgba(0,0,0,.35) calc(100% - 112.4px), rgba(0,0,0,.1) calc(100% - 101.2px), transparent calc(100% - 90px));
+    mask-image: linear-gradient(180deg, transparent 0, transparent 44px, rgba(0,0,0,.1) 54px, rgba(0,0,0,.35) 64px, rgba(0,0,0,.65) 74px, rgba(0,0,0,.9) 84px, #000 94px, #000 calc(100% - 146px), rgba(0,0,0,.9) calc(100% - 134.8px), rgba(0,0,0,.65) calc(100% - 123.6px), rgba(0,0,0,.35) calc(100% - 112.4px), rgba(0,0,0,.1) calc(100% - 101.2px), transparent calc(100% - 90px)); }
   .phone:has(> .vseg):has(> :is(.bbar, .cbar, .cdock)) > .scroll {
-    -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 88px, #000 148px, #000 calc(100% - 112px), transparent calc(100% - 52px));
-    mask-image: linear-gradient(180deg, transparent 0, transparent 88px, #000 148px, #000 calc(100% - 112px), transparent calc(100% - 52px)); }
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 88px, rgba(0,0,0,.1) 100px, rgba(0,0,0,.35) 112px, rgba(0,0,0,.65) 124px, rgba(0,0,0,.9) 136px, #000 148px, #000 calc(100% - 140px), rgba(0,0,0,.9) calc(100% - 128.8px), rgba(0,0,0,.65) calc(100% - 117.6px), rgba(0,0,0,.35) calc(100% - 106.4px), rgba(0,0,0,.1) calc(100% - 95.2px), transparent calc(100% - 84px));
+    mask-image: linear-gradient(180deg, transparent 0, transparent 88px, rgba(0,0,0,.1) 100px, rgba(0,0,0,.35) 112px, rgba(0,0,0,.65) 124px, rgba(0,0,0,.9) 136px, #000 148px, #000 calc(100% - 140px), rgba(0,0,0,.9) calc(100% - 128.8px), rgba(0,0,0,.65) calc(100% - 117.6px), rgba(0,0,0,.35) calc(100% - 106.4px), rgba(0,0,0,.1) calc(100% - 95.2px), transparent calc(100% - 84px)); }
   .scroll::-webkit-scrollbar { display: none; }
   .sb { position: absolute; top: 0; left: 0; right: 0; height: 50px; padding: 16px 32px 0; display: flex; justify-content: space-between; align-items: center; font-size: 16px; font-weight: 600; z-index: 9; }
   .sb i { width: 26px; height: 12px; border-radius: 4px; border: 1px solid var(--ink3); position: relative; }
@@ -1047,15 +1047,10 @@
   .t-meta { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 7px; font-size: 12px; color: var(--t-dim); border-bottom: .5px solid var(--t-hair); }
   .t-meta a { color: var(--t-cyn); font-weight: 500; }
   .t-meta .ro { display: inline-flex; align-items: center; gap: 5px; color: #fff; font-weight: 600; background: rgba(255,255,255,.1); padding: 2px 9px; border-radius: 10px; }
-  .t-find { margin: 10px 12px 4px; height: 36px; border-radius: 18px; background: rgba(255,255,255,.09); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.16); display: flex; align-items: center; gap: 8px; padding: 0 10px 0 12px; font-size: 13.5px; color: var(--t-ink); }
-  .t-find em { margin-left: auto; font-style: normal; font-size: 12px; color: var(--t-dim); }
-  .t-find u { text-decoration: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: var(--t-dim); background: rgba(255,255,255,.08); font-size: 12px; }
   .t-code { padding: 11px 13px 96px; font: 12.2px/1.58 ui-monospace, "SF Mono", Menlo, monospace; white-space: pre-wrap; overflow: hidden; color: var(--t-ink); }
   .t-code .dm { color: var(--t-dim); } .t-code .ok { color: var(--t-grn); } .t-code .cy { color: var(--t-cyn); } .t-code .am { color: var(--t-amb); } .t-code .er { color: var(--t-red); }
   .t-cur { display: inline-block; width: 7.5px; height: 14.5px; vertical-align: -2.5px; background: #eef4ff; border-radius: 1.5px; box-shadow: 0 0 8px rgba(140,200,255,.42); }
   .t-sel { position: relative; background: rgba(110,185,255,.28); border-radius: 3px; padding: 1px 2px; }
-  .t-hit { background: rgba(126,200,255,.24); border-radius: 3px; padding: 0 2px; }
-  .t-hit.cur { background: rgba(140,210,255,.48); box-shadow: 0 0 0 1px #8fd0ff; color: #fff; }
   .t-sb { position: absolute; right: 4px; top: 54px; width: 3.5px; height: 108px; border-radius: 2px; background: rgba(255,255,255,.28); }
   .kbar { position: absolute; left: 12px; right: 12px; bottom: 24px; height: 48px; border-radius: 24px; padding: 5px; display: flex; align-items: center; gap: 3px;
     background: rgba(22,34,62,.62); -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%);
@@ -4895,11 +4890,10 @@ go test ./internal/... -count=1 \
     <div class="split">
       <div class="tpanel term-pane" style="border-radius:16px">
         <div class="t-meta"><span>已适配 132×42 · ~/Code/foo</span><a>还原</a></div>
-        <div class="t-find" style="max-width:340px;margin-left:auto"><svg class="ic" width="14" height="14"><use href="#lu-search"/></svg><span>timeout</span><em>2 / 5</em><u>↑</u><u>↓</u><u>✕</u></div>
         <div class="t-code"><span class="dm">~/Code/foo</span> <span class="ok">❯</span> go test ./auth/... -race
 <span class="dm">• Edited</span> auth/login.go (+14 -6)
-  with <span class="t-hit cur">timeout</span> = 2s on pool.GetContext(ctx)
-  verified <span class="t-hit">timeout</span> fallback in login_test.go
+  with timeout = 2s on pool.GetContext(ctx)
+  verified timeout fallback in login_test.go
   <span class="ok">ok</span>  foo/auth  1.82s
 
 › <span class="t-cur"></span></div>
@@ -5433,7 +5427,7 @@ go test ./internal/... -count=1 \
 .sx-terminal-history .hscr i { display: block; width: 38%; height: 100%; border-radius: 2px; background: rgba(255,255,255,.52); }
 </style>
 <section id="terminal-history" class="sx-terminal-history">
-<h2>终端 · 面板、搜索与往上滑回看</h2>
+<h2>终端 · 贴边深色面板与往上滑回看</h2>
 <div class="note">手机终端顶栏与分段控件同会话页（铺在 <code>wall-read</code> 上）；下方是一整块 <code>term</code> 色的深色面板，<b>左右贴边</b>（不因留白少掉列数），只有上面两个角是 <code>26</code> 圆角，一直铺到屏幕底；<b>亮色模式下面板仍是深色 <code>term</code></b>。底部按键条是浮在键盘上方的玻璃胶囊，「键盘」键用 <code>soft</code> 底加键盘图标（键盘弹出时用 <code>sel</code>，绝不用刺眼的白底）。宽屏终端面板圆角 <code>16</code>，和侧栏一样离窗口边 <code>8</code>、上沿接 <code>58</code> 高顶栏。实时画面往上滑即进入只读回看，无单独「历史」页。</div>
 <div class="screens">
   <div>
@@ -5443,23 +5437,22 @@ go test ./internal/... -count=1 \
       <div class="vseg"><span>聊天</span><span class="on">终端</span></div>
       <div class="tpanel">
         <div class="t-meta"><span>已适配 48×30</span><a>还原 120×40</a></div>
-        <div class="t-find"><svg class="ic" width="14" height="14"><use href="#lu-search"/></svg><span>pool.Get</span><em>2 / 4</em><u>↑</u><u>↓</u><u>✕</u></div>
         <div class="t-code"><span class="dm">• Ran</span> go test ./auth/...
   <span class="dm">└</span> <span class="ok">ok</span>  foo/auth  1.82s
 
 • 连接池改造已完成：
-  <span class="t-hit cur">pool.Get</span>Context(ctx) 替代每次 Dial
-  并在测试里覆盖 <span class="t-hit">pool.Get</span> 超时退避。
+  pool.GetContext(ctx) 替代每次 Dial
+  并在测试里覆盖 pool.Get 超时退避。
 
 <span class="cy">◦ Working (12s • esc to interrupt)</span>
 
 › <span class="t-cur"></span></div>
-        <div class="t-sb" style="top:102px;bottom:auto;height:132px"></div>
+        <div class="t-sb" style="top:64px;bottom:auto;height:132px"></div>
         <div class="kbar"><span>Esc</span><span>Tab</span><span>^C</span><span>←</span><span>↓</span><span>↑</span><span>→</span><span class="kb-btn" aria-label="键盘"><svg class="ic" width="18" height="18"><use href="#lu-keyboard"/></svg></span></div>
       </div>
       <div class="homebar" style="background:#fff;opacity:.32"></div>
     </div>
-    <p class="cap"><b>实时终端与页内搜索</b>：左右贴边、上两角 <code>26</code> 圆角的 <code>term</code> 面板，细高光顶边；搜索条在面板内展开并高亮命中项，右侧细滚动条指示位置，光标清晰发光。</p>
+    <p class="cap"><b>实时终端与浮动按键条</b>：左右贴边、上两角 <code>26</code> 圆角的 <code>term</code> 面板，细高光顶边，顶部尺寸行直接写在面板上下接 <code>0.5px</code> 细线，右侧细滚动条指示位置，光标清晰发光。</p>
   </div>
 
   <div>

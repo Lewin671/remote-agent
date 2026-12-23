@@ -148,7 +148,7 @@
 
 - **细高光边与克制阴影**：玻璃胶囊、圆钮、磁贴（除白底 `tile-on` 外）、分组卡、停靠卡、宽屏侧栏和浮层沿边缘带一条 `0.5px` 细高光边（`165deg` 渐变：左上亮、右下收淡）；`drop` 阴影只给真正浮在内容上的小块玻璃、停靠卡、宽屏侧栏、底部弹层、弹出菜单和对话框。贴在墙面上的普通分组列表和提示条不加外投影
 - **磨砂只给有内容从背后滚过的小块浮层**：实时背景模糊（`blur(24px) saturate(150%)`）只用在底栏标签胶囊、「新任务 / 新定时」、亮色圆钮和终端浮动按键条这些背后有滚动内容的浮层上；**宽屏侧栏 `side` 背后只有静止的 `wall-wide` 底色，不加 `backdrop-filter`（避免 `saturate` 让侧栏偏艳失真），靠 `side` 半透明同色相底色加 `0.5px` 细高光边与 `drop` 阴影成形**（系统开启「降低透明度」时同样退回不透明 `pop`）
-- **内容滚入浮层后方时用遮罩渐隐到透明**：底色 `wall` 本身是渐变，**禁止再用一块实色页面渐变（如旧 `.edge`）盖在滚动区上下缘**（盖上去会在渐变底色上看出明显接缝）；滚动容器统一用透明遮罩（网页 CSS `mask-image`、iOS `.mask`、Android `graphicsLayer` `CompositingStrategy.Offscreen` + `BlendMode.DstIn`）让滚到顶栏、停靠卡、输入条和底栏后面的内容平滑渐隐到透明，自然露出下方的 `wall` 底色
+- **内容滚入浮层后方时用五段缓动遮罩渐隐到透明**：底色 `wall` 本身是渐变，**禁止再用一块实色页面渐变（如旧 `.edge`）盖在滚动区上下缘**（盖上去会在渐变底色上看出明显接缝）；滚动容器统一收在一处共用定义（网页共用 CSS 变量、iOS `ScrollEdgeFades`、Android `EdgeAlphaMaskNode`）做透明遮罩（网页 `mask-image`、iOS `.mask`、Android `graphicsLayer` `CompositingStrategy.Offscreen` + `BlendMode.DstIn`），让滚到顶栏、停靠卡、输入条和底栏后面的内容平滑渐隐到透明，自然露出下方的 `wall` 底色。**渐隐统一采用五段缓入缓出曲线**（离起点 `0% / 20% / 40% / 60% / 80% / 100%` 处不透明度依次为 `1 / 0.90 / 0.65 / 0.35 / 0.10 / 0`，消除线性渐变起点的生硬横线）：主页与定时列表底部渐隐段高 `56`，在底栏胶囊上沿往上 `4` 处到达全透明 `0`；会话页顶部、输入条/停靠卡上方与弹层内纵向滚动边缘复用同一条曲线（各自高度均不短于 `24`；代码块右上角与横向表格的短渐隐除外）
 - **降低透明度与大字号无障碍**：
   - 系统要求降低透明度时（iOS / macOS「降低透明度」、网页 `@media (prefers-reduced-transparency: reduce)`）或平台无法绘制实时模糊时，`glass` 统一换成不透明的 `pop` 表面并去掉磨砂模糊（对比画面见 [client-v69 · 降低透明度](design/client-v69.html#startup-reduced-transparency)）
   - 磁贴在读屏上合成单个按钮，依次读「标题，状态」，「等你」的再加「需要处理」；系统字号放大到 `150%` 以上时两列磁贴自动改为单列、高度随内容增长，`200%` 字号下不裁字
@@ -205,14 +205,14 @@
 | `repeat` | `repeat` | 会重复运行的定时任务 | 定时任务名后面（手机 `14`、宽屏 `12`、`ink2`），读屏「重复运行」 |
 | `message-circle` / `clock` | `message` / `clock` | 会话 / 定时 | 底栏胶囊两个标签；`clock` 也用在会话定时提示条 |
 | `arrow-up` | `arrow.up` | 发送 | 输入框右侧圆钮 |
-| `square`（实心、圆角） | `stop.fill` | 中断这一轮 | 运行中输入框空着时占发送钮位置 |
+| `square`（实心圆角 / 描边空心） | `stop.fill` / `square` | 中断这一轮 | 运行中输入框空着时占发送钮位置用实心圆角方块；会话 `⋯` 与长按菜单里的「中断本轮」用描边空心方块（普通 `ink` 字，仅「结束会话」标红） |
 | `arrow-down` | `arrow.down` | 回到最新消息 / 终端回到实时 | 「N 条新消息」或「有新输出」胶囊 |
 | `check` / `x` / `loader-circle` | `checkmark` / `xmark` / 系统进度圈 | 完成 / 失败 / 进行中 | 工具行行首、选中项勾、关闭与清空 |
 | `image` / `file` | `photo` / `doc` | 图片 / 上传文件 | 「＋」菜单及附件芯片 |
 | `copy` | `doc.on.doc` | 复制代码、会话或诊断 | 代码块右上角、长按菜单、直连排障单 |
 | `square` / `square-check` | `square` / `checkmark.square` | 任务列表未完成 / 已完成 | 回复 Markdown 任务列表行首 |
 | `minus` | `minus` | 已取消 | 工具行行首 |
-| `search` | `magnifyingglass` | 筛选与终端页内搜索 | 主页筛选胶囊、宽屏侧栏搜索图标按钮、终端搜索框 |
+| `search` | `magnifyingglass` | 列表与项目筛选 | 主页筛选胶囊、宽屏侧栏搜索图标按钮、项目列表搜索框 |
 | `laptop` / `globe` / `smartphone` / `tablet` | `laptopcomputer` / `globe` / `iphone` / `ipad` | 电脑 / 浏览器 / 手机 / 平板 | 空态与客户端列表行首 |
 | `lock` / `bell` / `moon` / `info` | `lock` / `bell` / `moon` / `info.circle` | 安全 / 通知 / 外观 / 信息 | 提示条图标圆、通知回执 |
 | `wifi-off` / `cloud-off` | `wifi.slash` / `icloud.slash` | 本机没网 / 连不上服务器 | 断线提示条行首 |
