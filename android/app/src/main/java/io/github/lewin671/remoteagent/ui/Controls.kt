@@ -210,12 +210,12 @@ fun Notice(
         if (tone == NoticeTone.WARN) {
             Box(
                 Modifier
-                    .size(26.dp)
+                    .size(28.dp)
                     .clip(CircleShape)
                     .background(Brush.verticalGradient(listOf(p.waitA, p.waitB))),
                 contentAlignment = Alignment.Center,
             ) {
-                Ic(icon ?: Lucide.Exclamation, 15.dp, Color.White)
+                Ic(icon ?: Lucide.Exclamation, if (icon == null) 24.dp else 15.dp, Color.White)
             }
         } else if (icon != null) {
             Ic(icon, 18.dp, if (tone == NoticeTone.ERROR) p.red else p.ink2)
@@ -582,7 +582,7 @@ fun Strip(
                     .background(Brush.verticalGradient(listOf(p.waitA, p.waitB))),
                 contentAlignment = Alignment.Center,
             ) {
-                if (spin) Spinner(Color.White, size = 12.dp) else Ic(icon, 13.dp, Color.White)
+                if (spin) Spinner(Color.White, size = 12.dp) else Ic(icon, if (icon === Lucide.Exclamation) 19.dp else 13.dp, Color.White)
             }
             spin -> Spinner(iconColor, size = 14.dp)
             else -> Ic(icon, 15.dp, iconColor)

@@ -985,7 +985,7 @@ private fun TileContextMenuPopupCard(
                 SessionMenuItemKind.SESSION_MENU_ITEM_KIND_RENAME -> Lucide.Pencil
                 SessionMenuItemKind.SESSION_MENU_ITEM_KIND_FORK,
                 SessionMenuItemKind.SESSION_MENU_ITEM_KIND_ABANDON_FORK -> Lucide.GitFork
-                SessionMenuItemKind.SESSION_MENU_ITEM_KIND_INTERRUPT -> Lucide.Square
+                SessionMenuItemKind.SESSION_MENU_ITEM_KIND_INTERRUPT -> Lucide.Box
                 else -> Lucide.Ellipsis
             }
             TileContextMenuItem(

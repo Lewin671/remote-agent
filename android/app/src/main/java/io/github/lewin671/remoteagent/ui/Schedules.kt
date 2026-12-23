@@ -1898,7 +1898,7 @@ internal fun ScheduleAttentionBanner(
                     .background(Brush.verticalGradient(listOf(p.waitA, p.waitB))),
                 contentAlignment = Alignment.Center,
             ) {
-                Ic(Lucide.Exclamation, 16.dp, Color.White)
+                Ic(Lucide.Exclamation, 24.dp, Color.White)
             }
             Text(text, style = T.s14, color = p.ink, modifier = Modifier.weight(1f))
             if (action != null) PillButton(action, { onAction?.invoke() }, kind = ButtonKind.INK, small = true, enabled = actionEnabled)
@@ -1927,7 +1927,7 @@ internal fun ScheduleAttentionBanner(
                         .background(Brush.verticalGradient(listOf(p.waitA, p.waitB))),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Ic(Lucide.Exclamation, 16.dp, Color.White)
+                    Ic(Lucide.Exclamation, 24.dp, Color.White)
                 }
                 Text(text, style = ts(14.5.sp, FontWeight.Normal, 1.45f), color = p.ink, modifier = Modifier.weight(1f))
             }
