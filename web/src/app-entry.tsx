@@ -8,6 +8,7 @@ import { registerWorker } from "./push";
 import { watchUpdates } from "./update";
 import { fetchAhead, watchChunks } from "./chunks";
 import { pagesAhead } from "./views/pages";
+import { watchThemeColorViewport } from "./theme";
 import { watchViewport } from "./viewport";
 
 // Start downloading and streaming-compiling core.wasm immediately instead of
@@ -15,7 +16,13 @@ import { watchViewport } from "./viewport";
 void ensureCore().catch(() => undefined);
 
 const stopViewport = watchViewport();
-if (import.meta.hot) import.meta.hot.dispose(stopViewport);
+const stopThemeViewport = watchThemeColorViewport();
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    stopViewport();
+    stopThemeViewport();
+  });
+}
 
 registerWorker();
 watchUpdates();

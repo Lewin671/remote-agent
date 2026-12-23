@@ -114,3 +114,16 @@ it("sizes shared controls to the Deep Blue spec (26/54 groups, 50 buttons, 60 bo
   const dot = getComputedStyle(document.querySelector(".tab-dot.wait")!);
   expect([dot.width, dot.height]).toEqual(["7px", "7px"]);
 });
+
+it("defines every CSS custom property referenced without a fallback", () => {
+  const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "");
+  const pal = strip(readFileSync("src/palettes.generated.css", "utf8"));
+  const main = strip(readFileSync("src/styles.css", "utf8"));
+  const defined = new Set<string>();
+  for (const m of (pal + "\n" + main).matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g)) defined.add(m[1]);
+  const missing = new Set<string>();
+  for (const m of main.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)\s*\)/g)) {
+    if (!defined.has(m[1])) missing.add(m[1]);
+  }
+  expect([...missing].sort()).toEqual([]);
+});

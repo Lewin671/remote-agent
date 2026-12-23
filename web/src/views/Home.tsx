@@ -430,9 +430,7 @@ function TileMenuPopover({
   const renameItem = items.find((m) => { return m.kind === SessionMenuItemKind.RENAME; });
   const forkItem = items.find((m) => { return m.kind === SessionMenuItemKind.FORK; });
   const endItem = items.find((m) => { return m.kind === SessionMenuItemKind.END_SESSION; });
-  const canRename = remote ? (renameItem ? renameItem.enabled && !renameItem.busy : true) : false;
-  const canFork = Boolean(remote && forkItem && forkItem.enabled && !forkItem.busy);
-  const canEnd = remote ? (endItem ? endItem.enabled && !endItem.busy : true) : false;
+  const showTerminal = !sessionVm?.header?.exited;
 
   return (
     <div ref={rootRef} className="overlay tile-menu-overlay">
@@ -444,22 +442,24 @@ function TileMenuPopover({
         role="dialog"
         aria-modal="true"
       >
-        <button
-          type="button"
-          className="tile-pop-mi"
-          onClick={() => {
-            onClose();
-            onOpenTerminal(active.tile.sessionId);
-          }}
-        >
-          <span>{t("session.go_terminal")}</span>
-          <TerminalIcon />
-        </button>
-        {remote && (
+        {showTerminal && (
           <button
             type="button"
             className="tile-pop-mi"
-            disabled={!canRename}
+            onClick={() => {
+              onClose();
+              onOpenTerminal(active.tile.sessionId);
+            }}
+          >
+            <span>{t("session.go_terminal")}</span>
+            <TerminalIcon />
+          </button>
+        )}
+        {renameItem && (
+          <button
+            type="button"
+            className="tile-pop-mi"
+            disabled={!renameItem.enabled || renameItem.busy}
             onClick={() => {
               onClose();
               onRequestRename(active.tile.sessionId);
@@ -469,10 +469,11 @@ function TileMenuPopover({
             <SquarePen />
           </button>
         )}
-        {canFork && (
+        {forkItem && (
           <button
             type="button"
             className="tile-pop-mi"
+            disabled={!forkItem.enabled || forkItem.busy}
             onClick={() => {
               onClose();
               host?.sessionSimpleCommand(active.tile.sessionId, SessionSimpleCommandKind.FORK);
@@ -482,13 +483,13 @@ function TileMenuPopover({
             <GitForkIcon />
           </button>
         )}
-        {remote && (
+        {endItem && (
           <>
             <div className="tile-pop-sep" />
             <button
               type="button"
               className="tile-pop-mi danger"
-              disabled={!canEnd}
+              disabled={!endItem.enabled || endItem.busy}
               onClick={() => {
                 onClose();
                 onRequestEnd(active.tile.sessionId);
@@ -529,8 +530,8 @@ export function HomeView(p: {
   const [endingSid, setEndingSid] = useState("");
 
   const scopeTitle = textOf(vm.scopeTitle) || t("home.all_projects");
-  const subVal = textOf(vm.subtitle) || textOf(vm.headline?.sub);
-  const showDetails = vm.subtitle ? vm.subtitleDetailsAction : Boolean(vm.headline?.detailsAction);
+  const subVal = textOf(vm.subtitle);
+  const showDetails = vm.subtitleDetailsAction;
   const isOfflineSub = Boolean(vm.connection && vm.connection.state !== ConnState.CONNECTED && !vm.subtitleIsConnecting);
   const hasTiles = Boolean(vm.tiles.length);
   const showEmpty = !hasTiles && vm.endedGroups.length === 0;
@@ -747,21 +748,9 @@ export function SidebarView(p: {
   const canShowSearchBtn = Boolean(vm.canFilter || vm.attention.length || vm.running.length || vm.endedGroups.length);
   const canStartTask = vm.canStart && (!vm.connection || vm.connection.state === ConnState.CONNECTED);
 
-  const sessionsDot =
-    vm.sessionsTabDot !== TabDotKind.NONE
-      ? vm.sessionsTabDot
-      : vm.waitingTotal || vm.attention.length
-        ? TabDotKind.WAIT
-        : TabDotKind.NONE;
-  const schedulesDot =
-    vm.schedulesTabDot !== TabDotKind.NONE
-      ? vm.schedulesTabDot
-      : p.scheduleAttention
-        ? TabDotKind.WAIT
-        : p.scheduleNew
-          ? TabDotKind.LINK
-          : TabDotKind.NONE;
-  const waitingHeading = textOf(vm.waitingSectionTitle) || t("home.status_waiting", { count: vm.attention.length });
+  const sessionsDot = vm.sessionsTabDot;
+  const schedulesDot = vm.schedulesTabDot;
+  const waitingHeading = textOf(vm.waitingSectionTitle);
 
   let topContent: ReactNode;
   if (tasks) {
@@ -992,22 +981,9 @@ export function BottomBar(p: { remote: Remote; active: "sessions" | "tasks"; act
   const schedVm = useSchedulesView(host, 1);
   const waiting = p.waiting ?? vm.waitingTotal;
   const canStart = p.canStart ?? (vm.canStart && vm.connection?.state === ConnState.CONNECTED);
-  const sessionsDot =
-    vm.sessionsTabDot !== TabDotKind.NONE
-      ? vm.sessionsTabDot
-      : waiting
-        ? TabDotKind.WAIT
-        : TabDotKind.NONE;
-  const schedulesDot =
-    vm.schedulesTabDot !== TabDotKind.NONE
-      ? vm.schedulesTabDot
-      : schedVm.attentionCount
-        ? TabDotKind.WAIT
-        : schedVm.hasNewResults
-          ? TabDotKind.LINK
-          : TabDotKind.NONE;
-  const hasOpenSessions = Boolean(vm.tiles.length || vm.attention.length || vm.running.length);
-  const isPrimary = p.primary ?? (p.active === "sessions" && (vm.newTaskPrimary || !hasOpenSessions));
+  const sessionsDot = vm.sessionsTabDot;
+  const schedulesDot = vm.schedulesTabDot;
+  const isPrimary = p.primary ?? (p.active === "sessions" ? vm.newTaskPrimary : schedVm.newSchedulePrimary);
   const fabClass = isPrimary ? "fab pri" : "fab glass";
 
   return (

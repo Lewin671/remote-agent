@@ -131,7 +131,6 @@ export function NewBoxView(p: {
     });
   };
   const keys = sendKeys(usePointerFine());
-
   const movedNotice = vm.notices.find((n) => { return n.kind === NoticeKind.ATTACHMENTS_MOVED; });
   const trayView = (activeDraft || movedNotice) && (
     <TrayView
@@ -242,7 +241,8 @@ export function NewBoxView(p: {
   };
 
   const banners = (p.notice || inlineNotices.length > 0) && <div className="nt-banners">{p.notice}{inlineNotices.map(renderNotice)}</div>;
-  const send = <button className={"snd" + (disabled ? " off" : "")} disabled={disabled} onClick={submit} aria-label={t("new_session.start")}><ArrowUp /></button>;
+  const sendTip = !phone && keys ? t("new_session.start_shortcut", { keys }) : undefined;
+  const send = <button className={"snd" + (disabled ? " off" : "")} disabled={disabled} onClick={submit} aria-label={t("new_session.start")} title={sendTip}><ArrowUp /></button>;
   const many = vm.availableAgents.length > 1;
   const cli = many && (
     <button
@@ -322,7 +322,7 @@ export function NewBoxView(p: {
   ) : (
     <div className={"wstart" + (drop.over ? " drop" : "")} {...drop.props} role="group" aria-label={t("new_session.project_session_label", { name: projectName })}>
       {banners}{sentence}
-      <div className="wbox">{field}{trayView}<div className="acc">{attach}{summary}{vm.supportsSwarm ? renderSwarmToggle(vm, phone, p.onSetSwarm) : null}{keys && <span className="kh">{t("new_session.start_shortcut", { keys })}</span>}{send}</div></div>
+      <div className="wbox">{field}{trayView}<div className="acc">{attach}{summary}{vm.supportsSwarm ? renderSwarmToggle(vm, phone, p.onSetSwarm) : null}{send}</div></div>
       {busyNote}
     </div>
   );

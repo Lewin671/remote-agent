@@ -18,6 +18,7 @@ import { Remote, errorText } from "./remote";
 import { bindNetworkChanges, type NetworkConnection } from "./transport/network";
 import { watchAccountLogout } from "./core/security-store-v4";
 import { guardUpdateInput } from "./update";
+import { setWallKind } from "./theme";
 import { page, preloadRoute, RemovedScreen } from "./views/pages";
 
 // Authenticated views are fetched only after a local identity has loaded.
@@ -105,6 +106,10 @@ function CoreDrivenApp({
   }, [host]);
 
   useEffect(() => watchAccountLogout(() => host.externalLogout()), [host]);
+
+  useEffect(() => {
+    if (!activeRemote) setWallKind("home");
+  }, [activeRemote]);
 
   useEffect(() => {
     if (!activeRemote) return;

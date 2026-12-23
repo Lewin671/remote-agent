@@ -65,6 +65,7 @@ import {
   BlobWriteStatusSchema,
   DaemonSettingsSchema,
   ListModelsResponseSchema,
+  SessionPreviewKind,
   SessionSchema,
   UsageRangePreset,
   UsageStatsResponseSchema,
@@ -393,7 +394,8 @@ function fixtures(now = Date.now()): Record<string, Fixture> {
         ...ctxAuto,
         contextTokens: 87_000n,
         contextWindow: 760_000n,
-        preview: "正在执行 go test ./auth/...",
+        preview: "go test ./auth/...",
+        previewKind: SessionPreviewKind.TOOL_RUNNING,
       },
       events: [
         {
@@ -2037,8 +2039,33 @@ export class DemoRemote extends Remote {
       const sMulti = r.demoSessions.get("s-multi")?.info;
       const sAgy = r.demoSessions.get("s-agy")?.info;
       if (sRun) sRun.createdAt = timestampFromMs(nowTs - 12 * min);
-      if (sMulti) sMulti.createdAt = timestampFromMs(nowTs - 25 * min);
+      if (sMulti) {
+        sMulti.createdAt = timestampFromMs(nowTs - 25 * min);
+        sMulti.preview = "README.md";
+        sMulti.previewKind = SessionPreviewKind.TOOL_RUNNING;
+      }
       if (sAgy) sAgy.createdAt = timestampFromMs(nowTs - 60 * min);
+      const today1 = new Date(nowTs);
+      today1.setHours(13, 40, 0, 0);
+      const today2 = new Date(nowTs);
+      today2.setHours(11, 2, 0, 0);
+      const yest = new Date(nowTs - 86_400_000);
+      yest.setHours(22, 30, 0, 0);
+      const e1 = r.demoSessions.get("s-ended");
+      const e2 = r.demoSessions.get("s-ended2");
+      const e3 = r.demoSessions.get("s-ended3");
+      if (e1) {
+        e1.endedMs = BigInt(Math.min(nowTs - 60_000, today1.getTime()));
+        e1.updatedMs = e1.endedMs;
+      }
+      if (e2) {
+        e2.endedMs = BigInt(Math.min(nowTs - 120_000, today2.getTime()));
+        e2.updatedMs = e2.endedMs;
+      }
+      if (e3) {
+        e3.endedMs = BigInt(yest.getTime());
+        e3.updatedMs = e3.endedMs;
+      }
     }
     if (host) host.attachRemote(r);
     seedDirect(r, q, [...r.demoMachines.keys()]);

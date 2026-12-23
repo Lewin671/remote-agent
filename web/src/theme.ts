@@ -1,21 +1,13 @@
 // Light, dark or following the system, paired with a per-device color palette.
 
-export type Theme = "auto" | "light" | "dark";
-export type Palette = "blue" | "teal" | "green" | "gray" | "wine";
+import { PALETTE_CHROME, PALETTES, type Palette } from "./palettes.generated";
 
-export const PALETTES: readonly Palette[] = ["blue", "teal", "green", "gray", "wine"];
+export type Theme = "auto" | "light" | "dark";
+export type WallKind = "home" | "read";
+export { PALETTES, type Palette };
 
 const THEME_KEY = "ra-theme";
 const PALETTE_KEY = "ra-palette";
-
-/** The opaque page color (--base in palettes.generated.css) for browser chrome. */
-const BASE: Record<Palette, { light: string; dark: string }> = {
-  blue: { light: "#e0f0fe", dark: "#0a2758" },
-  teal: { light: "#def3f4", dark: "#00313f" },
-  green: { light: "#e2f3e9", dark: "#013326" },
-  gray: { light: "#eceef1", dark: "#272a30" },
-  wine: { light: "#fce9ea", dark: "#44192a" },
-};
 
 export function isPalette(v: unknown): v is Palette {
   return v === "blue" || v === "teal" || v === "green" || v === "gray" || v === "wine";
@@ -39,8 +31,27 @@ export function getPalette(): Palette {
   }
 }
 
-function syncThemeColor(t: Theme, p: Palette) {
-  const pair = BASE[p];
+function activeTheme(): Theme {
+  const ds = document.documentElement.dataset.theme;
+  return ds === "light" || ds === "dark" ? ds : getTheme();
+}
+
+function activePalette(): Palette {
+  const ds = document.documentElement.dataset.palette;
+  return isPalette(ds) ? ds : getPalette();
+}
+
+function currentWall(): WallKind {
+  return document.documentElement.dataset.wall === "read" ? "read" : "home";
+}
+
+function isWideViewport(): boolean {
+  return typeof matchMedia === "function" && matchMedia("(min-width: 900px)").matches;
+}
+
+export function syncThemeColor(t: Theme = activeTheme(), p: Palette = activePalette(), wall: WallKind = currentWall()) {
+  const colors = PALETTE_CHROME[p];
+  const wide = isWideViewport();
   for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
     const media = meta.getAttribute("media") ?? "";
     const scheme =
@@ -53,8 +64,24 @@ function syncThemeColor(t: Theme, p: Palette) {
             : typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches
               ? "dark"
               : "light";
-    meta.content = pair[scheme];
+    const c = colors[scheme];
+    meta.content = wide ? c.base : wall === "read" ? c.topRead : c.topHome;
   }
+}
+
+/** Updates the active phone wall kind ("home" vs "read") and refreshes <meta name="theme-color">. */
+export function setWallKind(wall: WallKind) {
+  document.documentElement.dataset.wall = wall;
+  syncThemeColor(activeTheme(), activePalette(), wall);
+}
+
+/** Keeps <meta name="theme-color"> synced when the viewport crosses the 900px wide breakpoint. */
+export function watchThemeColorViewport(): () => void {
+  if (typeof matchMedia !== "function") return () => {};
+  const mq = matchMedia("(min-width: 900px)");
+  const onChange = () => syncThemeColor();
+  mq.addEventListener?.("change", onChange);
+  return () => mq.removeEventListener?.("change", onChange);
 }
 
 function withoutTransition(fn: () => void) {
@@ -70,15 +97,14 @@ export function applyTheme(t: Theme = getTheme(), p: Palette = getPalette()) {
   if (t === "auto") delete root.dataset.theme;
   else root.dataset.theme = t;
   root.dataset.palette = p;
-  syncThemeColor(t, p);
+  syncThemeColor(t, p, currentWall());
 }
 
 /** Applies a palette while keeping the current theme. */
 export function applyPalette(p: Palette = getPalette()) {
   const root = document.documentElement;
   root.dataset.palette = p;
-  const activeTheme: Theme = root.dataset.theme === "light" || root.dataset.theme === "dark" ? root.dataset.theme : getTheme();
-  syncThemeColor(activeTheme, p);
+  syncThemeColor(activeTheme(), p, currentWall());
 }
 
 export function setTheme(t: Theme) {
@@ -88,8 +114,7 @@ export function setTheme(t: Theme) {
   } catch {
     /* ignore restricted storage */
   }
-  const p = isPalette(document.documentElement.dataset.palette) ? document.documentElement.dataset.palette : getPalette();
-  withoutTransition(() => applyTheme(t, p));
+  withoutTransition(() => applyTheme(t, activePalette()));
 }
 
 export function setPalette(p: Palette) {

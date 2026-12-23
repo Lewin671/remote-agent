@@ -12,6 +12,7 @@ import {
 import { useConnectionView, useCoreHost, useSchedulesView, type CoreHost } from "./core/host";
 import { renderText } from "./core/text";
 import { Plus } from "./icons";
+import { setWallKind, type WallKind } from "./theme";
 import { NavBar, useWide } from "./ui";
 
 const str = renderText;
@@ -139,6 +140,10 @@ export default function Workspace({ remote }: { remote: Remote }) {
   const activeSessionMeta = kind === "s" && sessionRouteMeta?.sessionId === arg ? sessionRouteMeta : null;
   const scheduleSession = activeSessionMeta?.found ? activeSessionMeta.scheduleRoute : undefined;
   const selectedSessionId = activeSessionMeta?.found ? arg : undefined;
+  const wallKind: WallKind = !kind || (kind === "tasks" && !rest[0]) || (kind === "settings" && !arg) ? "home" : "read";
+  useEffect(() => {
+    setWallKind(wallKind);
+  }, [wallKind]);
   useEffect(() => {
     host.syncBrowserPrefs();
   }, [host]);

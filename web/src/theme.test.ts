@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chunkMissing, fetchAhead, watchChunks } from "./chunks";
-import { applyPalette, applyTheme, getPalette, getTheme, PALETTES, setPalette, setTheme, shiftedWeights } from "./theme";
+import { applyPalette, applyTheme, getPalette, getTheme, PALETTES, setPalette, setTheme, setWallKind, shiftedWeights, watchThemeColorViewport } from "./theme";
 import { getView, setView } from "./view";
 
 afterEach(() => {
@@ -13,6 +13,7 @@ afterEach(() => {
   delete document.documentElement.dataset.theme;
   delete document.documentElement.dataset.palette;
   delete document.documentElement.dataset.themeSwitch;
+  delete document.documentElement.dataset.wall;
 });
 
 describe("shiftedWeights", () => {
@@ -69,6 +70,45 @@ describe("palette and theme-color synchronization", () => {
     expect(getPalette()).toBe("blue");
     applyPalette();
     expect(document.documentElement.dataset.palette).toBe("blue");
+  });
+
+  it("uses topHome and topRead on narrow screens and switches back to base when crossing 900px", () => {
+    document.head.innerHTML = [
+      '<meta name="theme-color" content="#000000" media="(prefers-color-scheme: light)">',
+      '<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">',
+    ].join("");
+    const metas = () => [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((m) => m.content);
+
+    let wide = false;
+    const listeners = new Set<() => void>();
+    vi.stubGlobal("matchMedia", (q: string) => ({
+      matches: q.includes("min-width: 900px") ? wide : false,
+      media: q,
+      addEventListener: (_: string, cb: () => void) => listeners.add(cb),
+      removeEventListener: (_: string, cb: () => void) => listeners.delete(cb),
+    }));
+
+    const stop = watchThemeColorViewport();
+    try {
+      applyTheme("auto", "blue");
+      expect(metas()).toEqual(["#a8ddfd", "#2787c1"]);
+
+      setWallKind("read");
+      expect(metas()).toEqual(["#c2e3fb", "#0a5488"]);
+
+      wide = true;
+      for (const cb of listeners) cb();
+      expect(metas()).toEqual(["#e0f0fe", "#0a2758"]);
+
+      wide = false;
+      for (const cb of listeners) cb();
+      expect(metas()).toEqual(["#c2e3fb", "#0a5488"]);
+
+      setWallKind("home");
+      expect(metas()).toEqual(["#a8ddfd", "#2787c1"]);
+    } finally {
+      stop();
+    }
   });
 });
 
