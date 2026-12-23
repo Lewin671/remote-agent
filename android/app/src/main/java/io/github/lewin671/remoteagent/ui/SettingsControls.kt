@@ -101,7 +101,8 @@ fun Sw(on: Boolean) {
 @Composable
 fun ToggleRow(title: String, sub: String, value: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     val p = pal
-    val rowHeight = if (wideWindow()) 46.dp else 54.dp
+    val wide = wideWindow()
+    val rowHeight = if (wide) 46.dp else 54.dp
     Row(
         Modifier.fillMaxWidth()
             .heightIn(min = rowHeight)
@@ -111,9 +112,8 @@ fun ToggleRow(title: String, sub: String, value: Boolean, enabled: Boolean = tru
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        // The same row as GRow (design-system §6 列表行): 17 over 13, 18 in from the card's edge.
         Column(Modifier.weight(1f)) {
-            Text(title, style = T.s17, color = p.ink)
+            Text(title, style = if (wide) T.s15 else T.s17, color = p.ink)
             if (sub.isNotEmpty()) Text(sub, style = T.s13, color = p.ink2)
         }
         Sw(value)
@@ -148,12 +148,11 @@ internal fun DisambiguatorTag(code: String, a11y: String = "", modifier: Modifie
  */
 @Composable
 fun SegPick(items: List<String>, selected: Int, enabled: Boolean = true, onSelect: (Int) -> Unit) {
-    run {
-        val width = segmentsWidth(items)
-        BoxWithConstraints(Modifier.alpha(if (enabled) 1f else .45f)) {
-            if (width <= maxWidth) Segmented(items, selected, onSelect, enabled = { enabled }, equalWidth = false)
-            else SegmentStack(items, selected, onSelect, enabled = enabled)
-        }
+    val wide = wideWindow()
+    val width = segmentsWidth(items)
+    BoxWithConstraints(Modifier.alpha(if (enabled) 1f else .45f)) {
+        if (width <= maxWidth) Segmented(items, selected, onSelect, enabled = { enabled }, equalWidth = false, compact = wide)
+        else SegmentStack(items, selected, onSelect, enabled = enabled)
     }
 }
 

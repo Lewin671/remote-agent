@@ -50,6 +50,7 @@ internal fun MachinesGroup(
     val copy = uiText()
     val p = pal
     val wide = wideWindow()
+    val cardShape = if (wide) Radii.R16 else Radii.R26
     SectionLabel(copy(UiMessages.settingsSectionComputers()), trailing = uiText(vm.machineCountText))
     if (vm.machinesList.isEmpty()) {
         val emptyTitle = uiText(vm.emptyMachinesText)
@@ -57,8 +58,9 @@ internal fun MachinesGroup(
         Column(
             Modifier.fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
-                .clip(if (wide) RoundedCornerShape(14.dp) else Radii.R24)
-                .background(p.card)
+                .clip(cardShape)
+                .background(p.groupSurface())
+                .rim(p.dark, cardShape)
                 .padding(horizontal = 18.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -77,23 +79,14 @@ internal fun MachinesGroup(
                 }
             }
             if (!vm.machinesLoading && vm.canAddDevice) {
-                Row(
-                    Modifier.padding(top = 8.dp)
-                        .heightIn(min = if (wide) 36.dp else 44.dp)
-                        .clip(if (wide) RoundedCornerShape(8.dp) else Radii.R12)
-                        .background(p.pri)
-                        .clickable(role = Role.Button, onClick = onPair)
-                        .padding(horizontal = 18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Ic(Lucide.Plus, 17.dp, p.priInk)
-                    Text(
-                        copy(UiMessages.settingsAddFirstComputer()),
-                        style = T.s15b,
-                        color = p.priInk,
-                    )
-                }
+                PillButton(
+                    text = copy(UiMessages.settingsAddFirstComputer()),
+                    onClick = onPair,
+                    modifier = Modifier.padding(top = 8.dp),
+                    kind = ButtonKind.INK,
+                    small = wide,
+                    icon = Lucide.Plus,
+                )
             }
         }
         return
@@ -102,12 +95,12 @@ internal fun MachinesGroup(
     if (wide && vm.machinesList.size >= 2) {
         Column(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             for (pair in vm.machinesList.chunked(2)) {
                 Row(
                     Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     MachineCard(
                         m = pair[0],
@@ -140,13 +133,15 @@ internal fun MachinesGroup(
     }
 
     if (vm.canAddDevice) {
+        val addH = if (wide) 46.dp else 54.dp
         Row(
             Modifier.fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
-                .heightIn(min = if (wide) 44.dp else 50.dp)
-                .clip(if (wide) RoundedCornerShape(14.dp) else Radii.R18)
-                .background(p.card)
-                .clickable(role = Role.Button, onClick = onPair)
+                .heightIn(min = addH)
+                .clip(cardShape)
+                .background(p.groupSurface())
+                .rim(p.dark, cardShape)
+                .rowClickable(role = Role.Button, minHeight = addH, onClick = onPair)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
@@ -161,7 +156,7 @@ internal fun MachinesGroup(
         }
     } else {
         val addHint = uiText(vm.addDeviceHint)
-        if (addHint.isNotEmpty()) Hint(addHint, Modifier.padding(bottom = 8.dp), inset = 32.dp)
+        if (addHint.isNotEmpty()) Hint(addHint, Modifier.padding(bottom = 8.dp), inset = if (wide) 32.dp else 24.dp)
     }
 }
 
@@ -176,15 +171,13 @@ private fun MachineCard(
     val p = pal
     val isRemoved = m.appearance == MachineCardAppearance.MACHINE_CARD_APPEARANCE_REMOVED
     val isDimmed = isRemoved || m.appearance == MachineCardAppearance.MACHINE_CARD_APPEARANCE_OFFLINE || m.dimmed
-    val shape = if (wide) RoundedCornerShape(14.dp) else Radii.R24
-    val useOutline = !wide && isDimmed
+    val shape = if (wide) Radii.R16 else Radii.R26
     val tagA11y = if (m.hasDisambiguatorA11Y()) uiText(m.disambiguatorA11Y) else ""
     val segments = m.metaSegmentsList.mapNotNull { seg ->
         val txt = uiText(seg.text)
         if (txt.isEmpty()) null else seg.icon to txt
     }
     val nameStyle = when {
-        wide && isDimmed -> T.s15b
         wide -> T.s17b
         isDimmed -> T.s17b
         else -> T.h20
@@ -192,14 +185,12 @@ private fun MachineCard(
     val cardMod = modifier
         .fillMaxWidth()
         .clip(shape)
-        .then(
-            if (useOutline) Modifier.border(1.dp, p.hair, shape)
-            else Modifier.background(p.card),
-        )
-        .clickable(onClick = onClick)
+        .background(p.groupSurface())
+        .rim(p.dark, shape)
+        .rowClickable(minHeight = 48.dp, onClick = onClick)
         .padding(
-            horizontal = if (wide) 16.dp else 18.dp,
-            vertical = if (wide || isDimmed) 14.dp else 16.dp,
+            horizontal = 16.dp,
+            vertical = if (wide) 13.dp else 15.dp,
         )
 
     Column(cardMod) {
@@ -284,11 +275,11 @@ private fun MachineCard(
                 Modifier.fillMaxWidth().padding(top = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(11.dp),
             ) {
-                val barNormal = p.ink.copy(alpha = if (p.dark) 0.32f else 0.30f)
                 val cliStyle = if (wide) ts(13.sp, FontWeight.Medium, 1.3f) else ts(14.sp, FontWeight.Medium, 1.3f)
                 for (q in m.quotaItemsList) {
                     val valStr = uiText(q.valueText)
                     val frac = q.remainingPercent.coerceIn(0, 100) / 100f
+                    val low = q.warn || q.remainingPercent <= 20
                     Column(Modifier.fillMaxWidth()) {
                         Row(
                             Modifier.fillMaxWidth(),
@@ -311,8 +302,8 @@ private fun MachineCard(
                             }
                             Text(
                                 valStr,
-                                style = if (q.warn) T.s13b else T.s13,
-                                color = if (q.warn) p.waitInk else p.ink2,
+                                style = if (low) T.s13b else T.s13,
+                                color = if (low) p.waitInk else p.ink2,
                                 maxLines = 1,
                             )
                         }
@@ -328,7 +319,7 @@ private fun MachineCard(
                                     Modifier.fillMaxWidth(frac)
                                         .fillMaxHeight()
                                         .clip(RoundedCornerShape(2.dp))
-                                        .background(if (q.warn) p.waitB else barNormal),
+                                        .background(if (low) p.waitB else p.data),
                                 )
                             }
                         }

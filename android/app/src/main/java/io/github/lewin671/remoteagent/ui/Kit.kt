@@ -246,18 +246,21 @@ fun GRow(
     singleLineValue: Boolean = false,
 ) {
     val p = pal
-    val rowHeight = if (wideWindow()) 46.dp else 54.dp
+    val wide = wideWindow()
+    val rowHeight = if (wide) 46.dp else 54.dp
+    val titleStyle = if (wide) T.s15 else T.s17
+    val valStyle = if (wide) T.s15 else T.s16
     val ink = if (danger) p.red else if (action) p.link else if (enabled) p.ink else p.ink2
     if (value != null && !singleLineValue && androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.8f) {
         Column(Modifier.fillMaxWidth().heightIn(min = rowHeight).then(if (onClick != null) Modifier.rowClickable(enabled = enabled, minHeight = rowHeight, onClick = onClick) else Modifier)
             .alpha(if (enabled) 1f else .6f).padding(start = 16.dp, end = 16.dp, top = 11.dp, bottom = 11.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (lead != null) { lead(); Spacer(Modifier.width(10.dp)) }
-                Text(text, style = T.s17, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(text, style = titleStyle, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 trailing?.invoke()
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)) {
-                Text(value, style = T.s16, color = valueColor ?: p.ink2, textAlign = TextAlign.End, modifier = Modifier.weight(1f, fill = false))
+                Text(value, style = valStyle, color = valueColor ?: p.ink2, textAlign = TextAlign.End, modifier = Modifier.weight(1f, fill = false))
                 if (chevron) Arrow(p.ink3, T.s15)
             }
         }
@@ -269,19 +272,19 @@ fun GRow(
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         lead?.invoke()
-        Row(Modifier.weight(1f).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).padding(vertical = if (wide) 10.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) {
-                Ic(icon, iconSize(T.s17), ink)
+                Ic(icon, iconSize(titleStyle), ink)
                 Spacer(Modifier.width(6.dp))
             }
-            Text(text, style = T.s17, color = ink, maxLines = if (singleLineValue) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(text, style = titleStyle, color = ink, maxLines = if (singleLineValue) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (chevron && action) {
                 Spacer(Modifier.width(4.dp))
-                Arrow(ink, T.s17)
+                Arrow(ink, titleStyle)
             }
         }
         if (value != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(value, style = T.s16, color = valueColor ?: p.ink2, textAlign = TextAlign.End, maxLines = if (singleLineValue) 1 else 2, overflow = if (singleLineValue) TextOverflow.Ellipsis else TextOverflow.Clip, modifier = Modifier.widthIn(max = 220.dp))
+            Text(value, style = valStyle, color = valueColor ?: p.ink2, textAlign = TextAlign.End, maxLines = if (singleLineValue) 1 else 2, overflow = if (singleLineValue) TextOverflow.Ellipsis else TextOverflow.Clip, modifier = Modifier.widthIn(max = 220.dp))
             if (chevron) Arrow(p.ink3, T.s15)
         }
         trailing?.invoke()
@@ -297,22 +300,24 @@ fun GRow(
 @Composable
 fun GRowSeg(text: String, items: List<String>, icon: ImageVector? = null, enabled: Boolean = true, segmented: @Composable () -> Unit) {
     val p = pal
+    val wide = wideWindow()
+    val titleStyle = if (wide) T.s15 else T.s17
     val ink = if (enabled) p.ink else p.ink2
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val iconWidth = if (icon != null) iconSize(T.s17) + 6.dp else 0.dp
+    val iconWidth = if (icon != null) iconSize(titleStyle) + 6.dp else 0.dp
     val gap = 10.dp
-    val needed = remember(text, density) { with(density) { measurer.measure(text, T.s17).size.width.toDp() } + 1.dp } + iconWidth + gap + segmentsWidth(items)
+    val needed = remember(text, density, wide) { with(density) { measurer.measure(text, titleStyle).size.width.toDp() } + 1.dp } + iconWidth + gap + segmentsWidth(items)
     val label = @Composable {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) {
-                Ic(icon, iconSize(T.s17), ink)
+                Ic(icon, iconSize(titleStyle), ink)
                 Spacer(Modifier.width(6.dp))
             }
-            Text(text, style = T.s17, color = ink)
+            Text(text, style = titleStyle, color = ink)
         }
     }
-    val rowHeight = if (wideWindow()) 46.dp else 54.dp
+    val rowHeight = if (wide) 46.dp else 54.dp
     BoxWithConstraints(Modifier.fillMaxWidth().alpha(if (enabled) 1f else .6f).padding(start = 16.dp, end = 16.dp)) {
         if (needed <= maxWidth) {
             Row(Modifier.fillMaxWidth().heightIn(min = rowHeight), verticalAlignment = Alignment.CenterVertically) {
@@ -338,19 +343,29 @@ fun GLabel(text: String) {
     }
 }
 
-/** Section header aligned with 32 dp inset (matching 16 dp card outer + 16 dp inner icon start), with optional trailing count/label. */
+/**
+ * Section header above grouped cards (`design.md` §3 & `home.html` `.gt` / `.ws .gt`):
+ * aligned to the `24dp` prose left edge on phones (`14 / 600` `ink2`) and `32dp` (`16dp` outer
+ * card margin + `16dp` inner card padding, `13 / 600` `ink2`) on centered `640dp` wide columns.
+ */
 @Composable
 internal fun SectionLabel(text: String, trailing: String = "", modifier: Modifier = Modifier) {
     val p = pal
-    Row(modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = T.s13, color = p.ink2, modifier = Modifier.weight(1f))
-        if (trailing.isNotEmpty()) Text(trailing, style = T.s13.digits(), color = p.ink2)
+    val wide = wideWindow()
+    val side = if (wide) 32.dp else 24.dp
+    val style = if (wide) T.s13b else T.s14b
+    Row(
+        modifier.fillMaxWidth().padding(start = side, end = side, top = if (wide) 22.dp else 18.dp, bottom = if (wide) 8.dp else 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, style = style, color = p.ink2, modifier = Modifier.weight(1f))
+        if (trailing.isNotEmpty()) Text(trailing, style = style.digits(), color = p.ink2)
     }
 }
 
-/** Constrains Settings / Computer screens to a centered 640 dp column on wide/tablet displays. */
+/** Constrains Settings / Computer screens to a centered 640 dp card column (`672dp` including `16dp` outer side padding) on wide/tablet displays. */
 internal fun Modifier.settingsReadableColumn(): Modifier =
-    this.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 640.dp)
+    this.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 672.dp)
 
 /** The grab handle and title row of a bottom sheet. */
 @Composable

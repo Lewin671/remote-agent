@@ -104,6 +104,7 @@ fun HomeOrWide(onProjectRoute: (((String) -> Unit)?) -> Unit = {}) {
         sessionTerminal = { OpenTerminal.requested[it] = true; main = "s$it" },
         project = { main = "n$it" },
         projectNew = { main = "n$it" },
+        settings = { main = "g" },
     )
     HomeWideLayout(
         homeVm = homeVm,
@@ -159,6 +160,7 @@ internal fun HomeWideLayout(
                         val arg = main?.drop(1).orEmpty()
                         when (main?.firstOrNull()) {
                             's' -> SessionScreen(arg)
+                            'g' -> SettingsScreen()
                             'n' -> WideNewSessionLanding(
                                 homeVm = homeVm,
                                 requestedProjectKey = arg,

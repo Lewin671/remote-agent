@@ -22,6 +22,7 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import io.github.lewin671.remoteagent.data.Prefs
@@ -43,7 +44,8 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], qualifiers = "w393dp-h852dp-xxhdpi", application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DeepBlueFoundationTest {
-    @get:Rule val ui = createComposeRule()
+    @get:Rule(order = 0) val resources = SessionMessageContextRule()
+    @get:Rule(order = 1) val ui = createComposeRule()
 
     @Test
     fun palettePreferencePersistsIndependentlyOfThemeAndLoadsSynchronously() = runBlocking {
@@ -164,6 +166,64 @@ class DeepBlueFoundationTest {
             val proto = toPalettePreference(id)
             assertEquals(id, proto.toPaletteId())
         }
+    }
+
+    @Test
+    fun settingsFivePaletteSwatchesMeet48DpTouchTargetsAndSwitchImmediately() {
+        var activePalette by mutableStateOf(PaletteId.BLUE)
+        val picked = mutableListOf<PaletteId>()
+        ui.setContent {
+            RaTheme(ThemeMode.DARK, palette = activePalette) {
+                CompositionLocalProvider(LocalChartFrozen provides true) {
+                    io.github.lewin671.remoteagent.ui.SettingsScreenContent(
+                        vm = io.github.lewin671.remoteagent.core.proto.SettingsViewModel.newBuilder()
+                            .setAppearance(
+                                io.github.lewin671.remoteagent.core.proto.AppearanceView.newBuilder()
+                                    .setPalette(toPalettePreference(activePalette)),
+                            )
+                            .build(),
+                        onPalette = { pref ->
+                            val next = pref.toPaletteId()
+                            picked += next
+                            activePalette = next
+                        },
+                    )
+                }
+            }
+        }
+        val expectedOrder = listOf(
+            "blue" to "深海蓝",
+            "teal" to "青蓝",
+            "green" to "松绿",
+            "gray" to "石墨",
+            "wine" to "酒红",
+        )
+        var prevLeft = -1f
+        for ((id, label) in expectedOrder) {
+            val node = ui.onNodeWithTag("palette-swatch-$id")
+            node.assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+            assertEquals(
+                label,
+                node.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription].single(),
+            )
+            val left = node.fetchSemanticsNode().boundsInRoot.left
+            assertTrue("Expected swatch $id after $prevLeft, got $left", left > prevLeft)
+            prevLeft = left
+        }
+        assertTrue(
+            ui.onNodeWithTag("palette-swatch-blue")
+                .fetchSemanticsNode()
+                .config[androidx.compose.ui.semantics.SemanticsProperties.Selected],
+        )
+        ui.onNodeWithContentDescription("酒红").performClick()
+        ui.waitForIdle()
+        assertEquals(listOf(PaletteId.WINE), picked)
+        assertEquals(PaletteId.WINE, activePalette)
+        assertTrue(
+            ui.onNodeWithTag("palette-swatch-wine")
+                .fetchSemanticsNode()
+                .config[androidx.compose.ui.semantics.SemanticsProperties.Selected],
+        )
     }
 
     companion object {
