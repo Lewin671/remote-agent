@@ -37,12 +37,55 @@ let nextTerminalStreamId = 0;
 
 const enc = new TextEncoder();
 
-/** Width of a monospace character as a fraction of the font size. */
-function charRatio(): number {
-  const ctx = document.createElement("canvas").getContext("2d");
-  if (!ctx) return 0.6;
-  ctx.font = `100px ${TERM_FONT}`;
-  return ctx.measureText("M").width / 100;
+const CHAR_MEASURE_SAMPLE = "W".repeat(80);
+
+/** Character cell width (in CSS px) measured at the actual target fontSize over
+ *  an 80-char sample and snapped up to device-pixel precision so macOS SF Mono
+ *  12px optical tracking never overflows .tpan across 70–160 columns. */
+export function measureCanvasCharWidth(
+  fontSize: number,
+  measure?: (fontCss: string, sample: string) => number,
+  dpr = typeof window !== "undefined" && window.devicePixelRatio > 0 ? window.devicePixelRatio : 1,
+): number {
+  const targetFs = fontSize > 0 ? fontSize : 12;
+  const fontSpec = `${targetFs}px ${TERM_FONT}`;
+  const fn =
+    measure ??
+    ((fontCss: string, sample: string) => {
+      const ctx = document.createElement("canvas").getContext("2d");
+      if (!ctx) return 0;
+      ctx.font = fontCss;
+      return ctx.measureText(sample).width;
+    });
+  const total = fn(fontSpec, CHAR_MEASURE_SAMPLE);
+  if (!(total > 0)) return targetFs * 0.6;
+  const raw = total / CHAR_MEASURE_SAMPLE.length;
+  return dpr > 0 ? Math.ceil(raw * dpr) / dpr : raw;
+}
+
+/** Effective character cell width at `fontSize`, taking the conservative maximum
+ *  of xterm's live `.xterm-screen` rendered cell width and actual-size canvas measurement. */
+export function measureTerminalCellWidth(
+  fontSize: number,
+  t?: Pick<XTerm, "element" | "cols" | "options"> | null,
+  measure?: (fontCss: string, sample: string) => number,
+  dpr?: number,
+): number {
+  const targetFs = fontSize > 0 ? fontSize : 12;
+  const canvasWidth = measureCanvasCharWidth(targetFs, measure, dpr);
+  const screen = t?.element?.querySelector<HTMLElement>(".xterm-screen");
+  const screenW = screen ? screen.getBoundingClientRect().width || screen.offsetWidth || screen.clientWidth : 0;
+  const curFs = t?.options.fontSize ?? targetFs;
+  if (screenW > 0 && t && t.cols > 0 && curFs > 0) {
+    const liveCell = (screenW / t.cols) * (targetFs / curFs);
+    return Math.max(canvasWidth, liveCell);
+  }
+  return canvasWidth;
+}
+
+function effectiveCharRatio(fontSize: number, t?: Pick<XTerm, "element" | "cols" | "options"> | null): number {
+  const targetFs = fontSize > 0 ? fontSize : 12;
+  return measureTerminalCellWidth(targetFs, t) / targetFs;
 }
 
 /** The height of one terminal row, as the live terminal lays it out. */
@@ -175,8 +218,15 @@ export function TerminalView({
     const paneEl = pan.current;
     if (!t || !paneEl) return;
     const width = paneEl.clientWidth || viewport.current?.width || 0;
-    const fs = scaleTerminalFontSize(width, size.current.cols, charRatio(), !!historyRef.current.ui?.fitted);
+    const curFs = t.options.fontSize ?? 12;
+    let fs = scaleTerminalFontSize(width, size.current.cols, effectiveCharRatio(curFs, t), !!historyRef.current.ui?.fitted);
     if (t.options.fontSize !== fs) t.options.fontSize = fs;
+    const screen = t.element?.querySelector<HTMLElement>(".xterm-screen");
+    const screenW = screen ? screen.getBoundingClientRect().width || screen.offsetWidth : 0;
+    if (width > 0 && screenW > width && fs > 6) {
+      fs = Math.max(6, Math.floor((10 * fs * width) / screenW) / 10);
+      if (t.options.fontSize !== fs) t.options.fontSize = fs;
+    }
   };
 
   useEffect(() => {
@@ -584,7 +634,7 @@ export function TerminalView({
     const rowH = Math.max(fs * 1.2, measured);
     const w = paneEl.clientWidth || viewport.current?.width || 0;
     const h = el.clientHeight || viewport.current?.height || 0;
-    const cols = fitTerminalCols(w, fs * charRatio());
+    const cols = fitTerminalCols(w, measureTerminalCellWidth(fs, t));
     const rows = Math.floor((h - 12) / rowH);
     if (cols < 20 || rows < 5) return;
     if (cols === size.current.cols && rows === size.current.rows && historyRef.current.ui?.fitted) return;

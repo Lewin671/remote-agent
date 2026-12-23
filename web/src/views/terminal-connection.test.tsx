@@ -7,7 +7,7 @@ import { DemoRemote } from "../dev/demo";
 import { getCoreHost, TerminalStateReason } from "../core/host";
 import { TimerKind } from "../gen/remoteagent/core/v1/app_pb";
 import { TermConfirmKind, TerminalOpenError, type Remote } from "../remote";
-import { fitTerminalCols, scaleTerminalFontSize, TerminalView } from "./Terminal";
+import { fitTerminalCols, measureCanvasCharWidth, measureTerminalCellWidth, scaleTerminalFontSize, TerminalView } from "./Terminal";
 
 const terminal = vi.hoisted(() => ({ writes: vi.fn(), resize: vi.fn(), appCursor: false, dataHandler: undefined as ((s: string) => void) | undefined }));
 vi.mock("@xterm/xterm", () => ({ Terminal: class {
@@ -758,4 +758,38 @@ it("prevents pointerdown/mousedown focus loss on the key bar so Android Chrome k
   await tapWithBrowserFocusRules(kbBtn);
   expect(document.activeElement).not.toBe(xtermInput);
   expect(kbBtn.getAttribute("aria-pressed")).toBe("false");
+});
+
+it("measures character width at actual 12px font size and honors live .xterm-screen width so 76-col split view never clips", () => {
+  // Reproduce macOS SF Mono optical tracking: 100px advance is 0.6025em (7.23px at 12px),
+  // whereas 12px advance is 7.43px/char (594.4px over 80 chars).
+  const sfMonoOpticalMeasure = (fontCss: string, sample: string) => {
+    const px = parseFloat(fontCss);
+    const perChar = px >= 50 ? px * 0.6025 : px * (7.43 / 12);
+    return perChar * sample.length;
+  };
+  const paneWidth = 550; // 1440x900 wide split-pane .tpan visible width
+  const cellAt12 = measureCanvasCharWidth(12, sfMonoOpticalMeasure, 2);
+  expect(cellAt12).toBe(7.5); // DPR=2 ceil(7.43 * 2) / 2 = 7.5px
+  const cols = fitTerminalCols(paneWidth, cellAt12);
+  expect(cols).toBe(73);
+  // Actual rendered width at 7.43px/char (and 7.5px DPR cell) stays strictly inside 550px .tpan!
+  // (Old 100px code picked 76 cols -> 76 * 7.43 = 564.68px > 550px, clipping 1.5 columns!)
+  expect(cols * 7.43).toBeLessThanOrEqual(paneWidth);
+  expect(cols * cellAt12).toBeLessThanOrEqual(paneWidth);
+
+  // Also honors live xterm .xterm-screen rendered cell width when wider than canvas estimate.
+  const wrap = document.createElement("div");
+  const screen = document.createElement("div");
+  screen.className = "xterm-screen";
+  vi.spyOn(screen, "getBoundingClientRect").mockReturnValue({ width: 570, height: 600 } as DOMRect);
+  wrap.appendChild(screen);
+  const liveCell = measureTerminalCellWidth(
+    12,
+    { element: wrap, cols: 76, options: { fontSize: 12 } },
+    () => 7.2 * 80,
+    2,
+  );
+  expect(liveCell).toBeCloseTo(570 / 76, 5);
+  expect(fitTerminalCols(paneWidth, liveCell) * (570 / 76)).toBeLessThanOrEqual(paneWidth);
 });
