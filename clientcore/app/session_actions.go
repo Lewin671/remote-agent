@@ -678,6 +678,7 @@ func (c *Core) handleSessionRename(ctx *sync.StepContext, store *sessionStore, a
 		ui.SlotSucceededSeq[slotKey]++
 		delete(ui.Commands, slotKey)
 		store.deleteSlotMeta(slotKey)
+		ctx.Dirty.Add(true, true, false)
 		store.pendingDirty = true
 		return nil
 	}

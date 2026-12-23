@@ -777,6 +777,32 @@ public  final class ScheduleTaskItemView extends
     cli_ = 0;
   }
 
+  public static final int DISCONNECTED_FIELD_NUMBER = 32;
+  private boolean disconnected_;
+  /**
+   * <code>bool disconnected = 32 [json_name = "disconnected"];</code>
+   * @return The disconnected.
+   */
+  @java.lang.Override
+  public boolean getDisconnected() {
+    return disconnected_;
+  }
+  /**
+   * <code>bool disconnected = 32 [json_name = "disconnected"];</code>
+   * @param value The disconnected to set.
+   */
+  private void setDisconnected(boolean value) {
+    
+    disconnected_ = value;
+  }
+  /**
+   * <code>bool disconnected = 32 [json_name = "disconnected"];</code>
+   */
+  private void clearDisconnected() {
+
+    disconnected_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1655,6 +1681,34 @@ public  final class ScheduleTaskItemView extends
       return this;
     }
 
+    /**
+     * <code>bool disconnected = 32 [json_name = "disconnected"];</code>
+     * @return The disconnected.
+     */
+    @java.lang.Override
+    public boolean getDisconnected() {
+      return instance.getDisconnected();
+    }
+    /**
+     * <code>bool disconnected = 32 [json_name = "disconnected"];</code>
+     * @param value The disconnected to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDisconnected(boolean value) {
+      copyOnWrite();
+      instance.setDisconnected(value);
+      return this;
+    }
+    /**
+     * <code>bool disconnected = 32 [json_name = "disconnected"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearDisconnected() {
+      copyOnWrite();
+      instance.clearDisconnected();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ScheduleTaskItemView)
   }
   @java.lang.Override
@@ -1688,12 +1742,13 @@ public  final class ScheduleTaskItemView extends
             "activeRun_",
             "repeats_",
             "cli_",
+            "disconnected_",
           };
           java.lang.String info =
-              "\u0000\u0010\u0000\u0001\u0001\u001f\u0010\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u0208\u0004\f\u0007\u0007\t\u0007\u000b\u0007\f\u1009\u0000\u000f\u1009\u0002" +
-              "\u0011\u1009\u0003\u001a\u1009\u0004\u001b\u1009\u0005\u001c\u1009\u0001\u001d\u1009" +
-              "\u0006\u001e\u0007\u001f\f";
+              "\u0000\u0011\u0000\u0001\u0001 \u0011\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003" +
+              "\u0208\u0004\f\u0007\u0007\t\u0007\u000b\u0007\f\u1009\u0000\u000f\u1009\u0002\u0011" +
+              "\u1009\u0003\u001a\u1009\u0004\u001b\u1009\u0005\u001c\u1009\u0001\u001d\u1009\u0006" +
+              "\u001e\u0007\u001f\f \u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

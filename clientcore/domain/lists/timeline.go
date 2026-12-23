@@ -418,30 +418,98 @@ func MonthFor(ms int64, cal Calendar) (year, month int32, ok bool) {
 	return int32(yr), int32(mo), true
 }
 
+func searchDayStartIdx(dayStarts []int64, ms int64) int {
+	lo, hi := 0, len(dayStarts)
+	for lo < hi {
+		mid := int(uint(lo+hi) >> 1)
+		if dayStarts[mid] <= ms {
+			lo = mid + 1
+		} else {
+			hi = mid
+		}
+	}
+	if lo == 0 {
+		return 0
+	}
+	return lo - 1
+}
+
 // EndedGroupFor computes the local calendar group (Today, Yesterday, Week, Month) for endedMs.
 func EndedGroupFor(endedMs int64, cal Calendar) EndedGroup {
 	todayStart := cal.TodayStartMs
 	yesterdayStart := cal.YesterdayStartMs
 	weekStart := cal.WeekStartMs
 	offsetMin := cal.UTCOffsetMinutes
-	if todayStart == 0 || yesterdayStart == 0 || weekStart == 0 {
-		localSec := cal.NowMs/1000 + int64(offsetMin)*60
-		days := localSec / 86400
-		if localSec%86400 < 0 {
-			days--
+
+	var civYear, civMonth, civDay, weekdayMon0 int
+	if ds := cal.DayStartsMs; len(ds) > 0 {
+		n := len(ds)
+		var todayIdx int
+		switch {
+		case todayStart > 0:
+			todayIdx = searchDayStartIdx(ds, todayStart)
+		case cal.NowMs > 0:
+			todayIdx = searchDayStartIdx(ds, cal.NowMs)
+		default:
+			todayIdx = max(0, n-2)
 		}
 		if todayStart == 0 {
-			todayStart = midnightMsFromDays(days, offsetMin)
+			todayStart = ds[todayIdx]
 		}
 		if yesterdayStart == 0 {
-			yesterdayStart = todayStart - 86_400_000
+			if todayIdx-1 >= 0 {
+				yesterdayStart = ds[todayIdx-1]
+			} else {
+				yesterdayStart = todayStart - 86_400_000
+			}
 		}
 		if weekStart == 0 {
-			weekStart = todayStart - 6*86_400_000
+			if todayIdx-6 >= 0 {
+				weekStart = ds[todayIdx-6]
+			} else {
+				weekStart = ds[0] - int64(6-todayIdx)*86_400_000
+			}
 		}
+		todayNoonSec := (todayStart+12*3600_000)/1000 + int64(offsetMin)*60
+		todayDays := todayNoonSec / 86400
+		if todayNoonSec%86400 < 0 {
+			todayDays--
+		}
+		var dayOff int
+		switch {
+		case endedMs < ds[0]:
+			diff := endedMs - ds[0]
+			d := diff / 86_400_000
+			if diff%86_400_000 < 0 {
+				d--
+			}
+			dayOff = int(d) - todayIdx
+		case endedMs >= ds[n-1]:
+			dayOff = (n - 1 - todayIdx) + int((endedMs-ds[n-1])/86_400_000)
+		default:
+			dayOff = searchDayStartIdx(ds, endedMs) - todayIdx
+		}
+		civYear, civMonth, civDay, weekdayMon0, _, _ = CivilFromUnixMs((todayDays+int64(dayOff))*86_400_000, 0)
+	} else {
+		if todayStart == 0 || yesterdayStart == 0 || weekStart == 0 {
+			localSec := cal.NowMs/1000 + int64(offsetMin)*60
+			days := localSec / 86400
+			if localSec%86400 < 0 {
+				days--
+			}
+			if todayStart == 0 {
+				todayStart = midnightMsFromDays(days, offsetMin)
+			}
+			if yesterdayStart == 0 {
+				yesterdayStart = todayStart - 86_400_000
+			}
+			if weekStart == 0 {
+				weekStart = todayStart - 6*86_400_000
+			}
+		}
+		civYear, civMonth, civDay, weekdayMon0, _, _ = CivilFromUnixMs(endedMs, offsetMin)
 	}
 
-	civYear, civMonth, civDay, weekdayMon0, _, _ := CivilFromUnixMs(endedMs, offsetMin)
 	year, month, ok := MonthFor(endedMs, cal)
 	if !ok {
 		year = int32(civYear)

@@ -368,32 +368,6 @@ public  final class ScheduleTileView extends
     paused_ = false;
   }
 
-  public static final int DISCONNECTED_FIELD_NUMBER = 10;
-  private boolean disconnected_;
-  /**
-   * <code>bool disconnected = 10 [json_name = "disconnected"];</code>
-   * @return The disconnected.
-   */
-  @java.lang.Override
-  public boolean getDisconnected() {
-    return disconnected_;
-  }
-  /**
-   * <code>bool disconnected = 10 [json_name = "disconnected"];</code>
-   * @param value The disconnected to set.
-   */
-  private void setDisconnected(boolean value) {
-    
-    disconnected_ = value;
-  }
-  /**
-   * <code>bool disconnected = 10 [json_name = "disconnected"];</code>
-   */
-  private void clearDisconnected() {
-
-    disconnected_ = false;
-  }
-
   public static final int SELECTED_FIELD_NUMBER = 11;
   private boolean selected_;
   /**
@@ -1223,34 +1197,6 @@ public  final class ScheduleTileView extends
     }
 
     /**
-     * <code>bool disconnected = 10 [json_name = "disconnected"];</code>
-     * @return The disconnected.
-     */
-    @java.lang.Override
-    public boolean getDisconnected() {
-      return instance.getDisconnected();
-    }
-    /**
-     * <code>bool disconnected = 10 [json_name = "disconnected"];</code>
-     * @param value The disconnected to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDisconnected(boolean value) {
-      copyOnWrite();
-      instance.setDisconnected(value);
-      return this;
-    }
-    /**
-     * <code>bool disconnected = 10 [json_name = "disconnected"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearDisconnected() {
-      copyOnWrite();
-      instance.clearDisconnected();
-      return this;
-    }
-
-    /**
      * <code>bool selected = 11 [json_name = "selected"];</code>
      * @return The selected.
      */
@@ -1633,7 +1579,6 @@ public  final class ScheduleTileView extends
             "repeats_",
             "showUnreadDot_",
             "paused_",
-            "disconnected_",
             "selected_",
             "statusText_",
             "timeText_",
@@ -1644,10 +1589,10 @@ public  final class ScheduleTileView extends
             "a11YLabel_",
           };
           java.lang.String info =
-              "\u0000\u0012\u0000\u0001\u0001\u0012\u0012\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u0208\u0004\f\u0005\f\u0006\f\u0007\u0007\b\u0007\t\u0007\n\u0007\u000b\u0007" +
-              "\f\u1009\u0000\r\u1009\u0001\u000e\u1009\u0002\u000f\u1009\u0003\u0010\u1009\u0004" +
-              "\u0011\u1009\u0005\u0012\u1009\u0006";
+              "\u0000\u0011\u0000\u0001\u0001\u0012\u0011\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0003\u0208\u0004\f\u0005\f\u0006\f\u0007\u0007\b\u0007\t\u0007\u000b\u0007\f\u1009" +
+              "\u0000\r\u1009\u0001\u000e\u1009\u0002\u000f\u1009\u0003\u0010\u1009\u0004\u0011" +
+              "\u1009\u0005\u0012\u1009\u0006";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

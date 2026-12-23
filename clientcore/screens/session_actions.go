@@ -610,7 +610,7 @@ func appendSharedSessionActionMenuItems(
 	unlinked := g.computerUnlinked && !g.reachabilityUnknown
 	inactive := g.exited || unlinked || (g.found && !g.computerOnline && !g.reachabilityUnknown)
 
-	if includeGoTerminal && g.terminalAvailable {
+	if includeGoTerminal && g.terminalAvailable && !inactive {
 		items = append(items, &corev1.SessionMenuItemView{
 			Kind:    corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_GO_TERMINAL,
 			Group:   1,

@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/outcome"
@@ -887,5 +888,82 @@ func TestStripMarkdownLinksLinear(t *testing.T) {
 		if got := stripMarkdownLinks(tc.in); got != tc.want {
 			t.Fatalf("stripMarkdownLinks(len=%d): got len=%d, want len=%d", len(tc.in), len(got), len(tc.want))
 		}
+	}
+}
+
+func TestEndedGroupForDSTTransitionWeeksLosAngeles(t *testing.T) {
+	loc, err := time.LoadLocation("America/Los_Angeles")
+	if err != nil {
+		t.Fatalf("LoadLocation: %v", err)
+	}
+	makeCal := func(nowLocal time.Time, withDayStarts bool) Calendar {
+		y, m, d := nowLocal.Date()
+		today := time.Date(y, m, d, 0, 0, 0, 0, loc)
+		yesterday := today.AddDate(0, 0, -1)
+		weekStart := today.AddDate(0, 0, -6)
+		_, offSec := nowLocal.Zone()
+		var dayStarts []int64
+		if withDayStarts {
+			for off := -14; off <= 1; off++ {
+				dayStarts = append(dayStarts, today.AddDate(0, 0, off).UnixMilli())
+			}
+		}
+		return Calendar{
+			NowMs:            nowLocal.UnixMilli(),
+			TodayStartMs:     today.UnixMilli(),
+			YesterdayStartMs: yesterday.UnixMilli(),
+			WeekStartMs:      weekStart.UnixMilli(),
+			NowYear:          int32(y),
+			Timezone:         "America/Los_Angeles",
+			UTCOffsetMinutes: int32(offSec / 60),
+			HasUTCOffset:     true,
+			DayStartsMs:      dayStarts,
+		}
+	}
+
+	// 1. November DST fall-back week (Sun Nov 1, 2026 02:00 PDT -> 01:00 PST), viewed Tue Nov 3, 2026 12:00 PST.
+	novCal := makeCal(time.Date(2026, time.November, 3, 12, 0, 0, 0, loc), true)
+	fri2300Nov := time.Date(2026, time.October, 30, 23, 0, 0, 0, loc).UnixMilli()
+	sat0030Nov := time.Date(2026, time.October, 31, 0, 30, 0, 0, loc).UnixMilli()
+	sat1200Nov := time.Date(2026, time.October, 31, 12, 0, 0, 0, loc).UnixMilli()
+
+	gFriNov := EndedGroupFor(fri2300Nov, novCal)
+	gSatEarlyNov := EndedGroupFor(sat0030Nov, novCal)
+	gSatNoonNov := EndedGroupFor(sat1200Nov, novCal)
+
+	if gFriNov.Kind != GroupWeek || gFriNov.Key != "week:2026-10-30" || gFriNov.WeekdayIndex != 4 {
+		t.Fatalf("Nov Fri 23:00 PDT group = %+v, want GroupWeek key=week:2026-10-30 weekday=4", gFriNov)
+	}
+	if gSatEarlyNov.Kind != GroupWeek || gSatEarlyNov.Key != "week:2026-10-31" || gSatEarlyNov.WeekdayIndex != 5 {
+		t.Fatalf("Nov Sat 00:30 PDT group = %+v, want GroupWeek key=week:2026-10-31 weekday=5", gSatEarlyNov)
+	}
+	if gSatNoonNov.Key != gSatEarlyNov.Key || gSatNoonNov.WeekdayIndex != 5 {
+		t.Fatalf("Nov Sat 12:00 PDT group = %+v, want same group as Sat 00:30 PDT (%+v)", gSatNoonNov, gSatEarlyNov)
+	}
+
+	// 2. March DST spring-forward week (Sun Mar 8, 2026 02:00 PST -> 03:00 PDT), viewed Tue Mar 10, 2026 12:00 PDT.
+	marCal := makeCal(time.Date(2026, time.March, 10, 12, 0, 0, 0, loc), true)
+	fri1200Mar := time.Date(2026, time.March, 6, 12, 0, 0, 0, loc).UnixMilli()
+	fri2330Mar := time.Date(2026, time.March, 6, 23, 30, 0, 0, loc).UnixMilli()
+	sat1200Mar := time.Date(2026, time.March, 7, 12, 0, 0, 0, loc).UnixMilli()
+
+	gFriNoonMar := EndedGroupFor(fri1200Mar, marCal)
+	gFriLateMar := EndedGroupFor(fri2330Mar, marCal)
+	gSatNoonMar := EndedGroupFor(sat1200Mar, marCal)
+
+	if gFriNoonMar.Kind != GroupWeek || gFriNoonMar.Key != "week:2026-3-6" || gFriNoonMar.WeekdayIndex != 4 {
+		t.Fatalf("Mar Fri 12:00 PST group = %+v, want GroupWeek key=week:2026-3-6 weekday=4", gFriNoonMar)
+	}
+	if gFriLateMar.Kind != GroupWeek || gFriLateMar.Key != "week:2026-3-6" || gFriLateMar.WeekdayIndex != 4 {
+		t.Fatalf("Mar Fri 23:30 PST group = %+v, want GroupWeek key=week:2026-3-6 weekday=4", gFriLateMar)
+	}
+	if gSatNoonMar.Kind != GroupWeek || gSatNoonMar.Key != "week:2026-3-7" || gSatNoonMar.WeekdayIndex != 5 {
+		t.Fatalf("Mar Sat 12:00 PST group = %+v, want GroupWeek key=week:2026-3-7 weekday=5", gSatNoonMar)
+	}
+
+	// 3. Fallback when DayStartsMs is absent preserves fixed-offset calculation.
+	noDayStartsCal := makeCal(time.Date(2026, time.November, 3, 12, 0, 0, 0, loc), false)
+	if gFallback := EndedGroupFor(sat0030Nov, noDayStartsCal); gFallback.Key != "week:2026-10-30" {
+		t.Fatalf("fallback without DayStartsMs got key=%q, want week:2026-10-30", gFallback.Key)
 	}
 }

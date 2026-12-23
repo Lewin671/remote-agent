@@ -70,11 +70,14 @@ func (e *Engine) SessionMenuInputs(sessionID string) world.SessionMenuInputs {
 	if s == nil {
 		return out
 	}
+	if s.Info != nil && s.Info.Status == v1.SessionStatus_SESSION_STATUS_RUNNING {
+		out.RunningTurn = true
+	}
 	if liveSnap := s.Checkpoint; liveSnap != nil {
 		if len(liveSnap.Actions) == 0 {
-			out.RunningTurn = liveSnap.Running
+			out.RunningTurn = out.RunningTurn || liveSnap.Running
 		} else if proj := projection.CurrentActions(nil, liveSnap, nil); proj != nil {
-			out.RunningTurn = proj.Running
+			out.RunningTurn = out.RunningTurn || proj.Running
 			out.HasPendingInputs = len(proj.PendingInputs) > 0
 		}
 	}

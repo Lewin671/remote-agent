@@ -35,6 +35,10 @@ public enum ScheduleTileKind
    * <code>SCHEDULE_TILE_KIND_UPCOMING = 5;</code>
    */
   SCHEDULE_TILE_KIND_UPCOMING(5),
+  /**
+   * <code>SCHEDULE_TILE_KIND_DISCONNECTED = 6;</code>
+   */
+  SCHEDULE_TILE_KIND_DISCONNECTED(6),
   UNRECOGNIZED(-1),
   ;
 
@@ -62,6 +66,10 @@ public enum ScheduleTileKind
    * <code>SCHEDULE_TILE_KIND_UPCOMING = 5;</code>
    */
   public static final int SCHEDULE_TILE_KIND_UPCOMING_VALUE = 5;
+  /**
+   * <code>SCHEDULE_TILE_KIND_DISCONNECTED = 6;</code>
+   */
+  public static final int SCHEDULE_TILE_KIND_DISCONNECTED_VALUE = 6;
 
 
   @java.lang.Override
@@ -91,6 +99,7 @@ public enum ScheduleTileKind
       case 3: return SCHEDULE_TILE_KIND_NEW_RESULT;
       case 4: return SCHEDULE_TILE_KIND_LAST_UNFINISHED;
       case 5: return SCHEDULE_TILE_KIND_UPCOMING;
+      case 6: return SCHEDULE_TILE_KIND_DISCONNECTED;
       default: return null;
     }
   }

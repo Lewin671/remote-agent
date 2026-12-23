@@ -200,4 +200,10 @@ public interface ScheduleTaskItemViewOrBuilder extends
    * @return The cli.
    */
   io.github.lewin671.remoteagent.proto.Agent getCli();
+
+  /**
+   * <code>bool disconnected = 32 [json_name = "disconnected"];</code>
+   * @return The disconnected.
+   */
+  boolean getDisconnected();
 }

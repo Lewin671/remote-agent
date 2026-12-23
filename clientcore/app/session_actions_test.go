@@ -2460,3 +2460,61 @@ func TestSessionComposerGatingAndInterruptError(t *testing.T) {
 		t.Fatalf("expected CanInterrupt=false while retrying")
 	}
 }
+
+func TestSessionRenameUnchangedMarksHomeAndProjectDirtyAndMissingCheckpointMenu(t *testing.T) {
+	sess := testrelay.DemoSession("s-ren", "m-on", 1, 1_791_078_060_000, 0, &v1.Session{
+		Id:     "s-ren",
+		Cwd:    "/Users/me/proj",
+		Title:  "Keep This Name",
+		Agent:  v1.Agent_AGENT_CLAUDE,
+		Status: v1.SessionStatus_SESSION_STATUS_RUNNING,
+	}, nil) // nil checkpoint: simulates relay omitting oversized checkpoint (#171)
+	c := makeSemanticTestCore(t, sess, nil)
+
+	// #171: On Home tile menu, a RUNNING session without a checkpoint must disable Fork and enable Interrupt.
+	homeResp, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Home{Home: &corev1.HomeScreenRequest{}}})
+	if err != nil {
+		t.Fatalf("View(Home): %v", err)
+	}
+	tiles := homeResp.GetHome().GetTiles()
+	if len(tiles) != 1 {
+		t.Fatalf("expected 1 home tile, got %d", len(tiles))
+	}
+	var sawForkDisabled, sawInterruptEnabled bool
+	for _, mi := range tiles[0].GetMenuItems() {
+		switch mi.GetKind() {
+		case corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_FORK:
+			sawForkDisabled = !mi.GetEnabled()
+		case corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_INTERRUPT:
+			sawInterruptEnabled = mi.GetEnabled()
+		}
+	}
+	if !sawForkDisabled || !sawInterruptEnabled {
+		t.Fatalf("running session without checkpoint tile menu = %+v, want fork disabled (%v) and interrupt enabled (%v)",
+			tiles[0].GetMenuItems(), sawForkDisabled, sawInterruptEnabled)
+	}
+
+	// #177: Saving an unchanged title from a tile/sidebar rename dialog must emit RenderEffect for HOME and PROJECT as well as SESSION.
+	batch := c.Dispatch(&corev1.Event{
+		NowMs: 1_791_078_061_000,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRename{
+			SessionRename: &corev1.SessionRenameAction{
+				SessionId: "s-ren",
+				Title:     "Keep This Name",
+			},
+		}}},
+	})
+	renderTargets := collectRenderTargets(batch)
+	for _, want := range []corev1.ScreenTarget{
+		corev1.ScreenTarget_SCREEN_TARGET_HOME,
+		corev1.ScreenTarget_SCREEN_TARGET_PROJECT,
+		corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+	} {
+		if !slices.Contains(renderTargets, want) {
+			t.Fatalf("unchanged rename RenderEffect targets = %v, missing %v", renderTargets, want)
+		}
+	}
+	if got := c.m.sessions.uiBySession["s-ren"].SlotSucceededSeq["rename:s-ren"]; got != 1 {
+		t.Fatalf("expected rename succeeded_seq=1, got %d", got)
+	}
+}

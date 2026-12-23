@@ -767,6 +767,7 @@ public enum PBScheduleTileKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   case newResult // = 3
   case lastUnfinished // = 4
   case upcoming // = 5
+  case disconnected // = 6
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -781,6 +782,7 @@ public enum PBScheduleTileKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     case 3: self = .newResult
     case 4: self = .lastUnfinished
     case 5: self = .upcoming
+    case 6: self = .disconnected
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -793,6 +795,7 @@ public enum PBScheduleTileKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     case .newResult: return 3
     case .lastUnfinished: return 4
     case .upcoming: return 5
+    case .disconnected: return 6
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -805,6 +808,7 @@ public enum PBScheduleTileKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     .newResult,
     .lastUnfinished,
     .upcoming,
+    .disconnected,
   ]
 
 }
@@ -1182,6 +1186,11 @@ public struct PBScheduleTaskItemView: @unchecked Sendable {
     set {_uniqueStorage()._cli = newValue}
   }
 
+  public var disconnected: Bool {
+    get {return _storage._disconnected}
+    set {_uniqueStorage()._disconnected = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1237,11 +1246,6 @@ public struct PBScheduleTileView: @unchecked Sendable {
   public var paused: Bool {
     get {return _storage._paused}
     set {_uniqueStorage()._paused = newValue}
-  }
-
-  public var disconnected: Bool {
-    get {return _storage._disconnected}
-    set {_uniqueStorage()._disconnected = newValue}
   }
 
   public var selected: Bool {
@@ -3811,7 +3815,7 @@ extension PBScheduleTileSpan: SwiftProtobuf._ProtoNameProviding {
 }
 
 extension PBScheduleTileKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SCHEDULE_TILE_KIND_UNSPECIFIED\0\u{1}SCHEDULE_TILE_KIND_STOPPED\0\u{1}SCHEDULE_TILE_KIND_RUNNING\0\u{1}SCHEDULE_TILE_KIND_NEW_RESULT\0\u{1}SCHEDULE_TILE_KIND_LAST_UNFINISHED\0\u{1}SCHEDULE_TILE_KIND_UPCOMING\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SCHEDULE_TILE_KIND_UNSPECIFIED\0\u{1}SCHEDULE_TILE_KIND_STOPPED\0\u{1}SCHEDULE_TILE_KIND_RUNNING\0\u{1}SCHEDULE_TILE_KIND_NEW_RESULT\0\u{1}SCHEDULE_TILE_KIND_LAST_UNFINISHED\0\u{1}SCHEDULE_TILE_KIND_UPCOMING\0\u{1}SCHEDULE_TILE_KIND_DISCONNECTED\0")
 }
 
 extension PBSchedulesScreenRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
@@ -4325,7 +4329,7 @@ extension PBScheduleMachineErrorView: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBScheduleTaskItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleTaskItemView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{3}task_id\0\u{1}title\0\u{1}group\0\u{4}\u{3}has_unread\0\u{2}\u{2}paused\0\u{2}\u{2}selected\0\u{3}time_text\0\u{2}\u{3}preview\0\u{2}\u{2}metadata\0\u{2}\u{9}actions\0\u{3}menu_subtitle\0\u{1}lead\0\u{3}active_run\0\u{1}repeats\0\u{1}cli\0\u{b}status\0\u{b}tone\0\u{b}in_progress\0\u{b}machine_offline\0\u{b}attention_lead\0\u{b}attention_reason\0\u{b}preview_is_placeholder\0\u{b}timing_text\0\u{b}next_run_text\0\u{b}next_run_ms\0\u{b}has_notification\0\u{b}is_agent_created\0\u{b}takeover\0\u{b}read_only\0\u{b}read_only_reason\0\u{c}\u{5}\u{1}\u{c}\u{6}\u{1}\u{c}\u{8}\u{1}\u{c}\u{a}\u{1}\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}\u{c}\u{10}\u{1}\u{c}\u{12}\u{1}\u{c}\u{13}\u{1}\u{c}\u{14}\u{1}\u{c}\u{15}\u{1}\u{c}\u{16}\u{1}\u{c}\u{17}\u{1}\u{c}\u{18}\u{1}\u{c}\u{19}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{3}task_id\0\u{1}title\0\u{1}group\0\u{4}\u{3}has_unread\0\u{2}\u{2}paused\0\u{2}\u{2}selected\0\u{3}time_text\0\u{2}\u{3}preview\0\u{2}\u{2}metadata\0\u{2}\u{9}actions\0\u{3}menu_subtitle\0\u{1}lead\0\u{3}active_run\0\u{1}repeats\0\u{1}cli\0\u{1}disconnected\0\u{b}status\0\u{b}tone\0\u{b}in_progress\0\u{b}machine_offline\0\u{b}attention_lead\0\u{b}attention_reason\0\u{b}preview_is_placeholder\0\u{b}timing_text\0\u{b}next_run_text\0\u{b}next_run_ms\0\u{b}has_notification\0\u{b}is_agent_created\0\u{b}takeover\0\u{b}read_only\0\u{b}read_only_reason\0\u{c}\u{5}\u{1}\u{c}\u{6}\u{1}\u{c}\u{8}\u{1}\u{c}\u{a}\u{1}\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}\u{c}\u{10}\u{1}\u{c}\u{12}\u{1}\u{c}\u{13}\u{1}\u{c}\u{14}\u{1}\u{c}\u{15}\u{1}\u{c}\u{16}\u{1}\u{c}\u{17}\u{1}\u{c}\u{18}\u{1}\u{c}\u{19}\u{1}")
 
   fileprivate class _StorageClass {
     var _machineID: String = String()
@@ -4344,6 +4348,7 @@ extension PBScheduleTaskItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     var _activeRun: PBScheduleActiveRunView? = nil
     var _repeats: Bool = false
     var _cli: PBAgent = .unspecified
+    var _disconnected: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -4370,6 +4375,7 @@ extension PBScheduleTaskItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       _activeRun = source._activeRun
       _repeats = source._repeats
       _cli = source._cli
+      _disconnected = source._disconnected
     }
   }
 
@@ -4404,6 +4410,7 @@ extension PBScheduleTaskItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         case 29: try { try decoder.decodeSingularMessageField(value: &_storage._activeRun) }()
         case 30: try { try decoder.decodeSingularBoolField(value: &_storage._repeats) }()
         case 31: try { try decoder.decodeSingularEnumField(value: &_storage._cli) }()
+        case 32: try { try decoder.decodeSingularBoolField(value: &_storage._disconnected) }()
         default: break
         }
       }
@@ -4464,6 +4471,9 @@ extension PBScheduleTaskItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       if _storage._cli != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._cli, fieldNumber: 31)
       }
+      if _storage._disconnected != false {
+        try visitor.visitSingularBoolField(value: _storage._disconnected, fieldNumber: 32)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -4489,6 +4499,7 @@ extension PBScheduleTaskItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         if _storage._activeRun != rhs_storage._activeRun {return false}
         if _storage._repeats != rhs_storage._repeats {return false}
         if _storage._cli != rhs_storage._cli {return false}
+        if _storage._disconnected != rhs_storage._disconnected {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -4500,7 +4511,7 @@ extension PBScheduleTaskItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBScheduleTileView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleTileView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{3}task_id\0\u{1}title\0\u{1}span\0\u{1}kind\0\u{1}cli\0\u{1}repeats\0\u{3}show_unread_dot\0\u{1}paused\0\u{1}disconnected\0\u{1}selected\0\u{3}status_text\0\u{3}time_text\0\u{3}body_text\0\u{3}active_run\0\u{1}actions\0\u{3}menu_subtitle\0\u{3}a11y_label\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{3}task_id\0\u{1}title\0\u{1}span\0\u{1}kind\0\u{1}cli\0\u{1}repeats\0\u{3}show_unread_dot\0\u{1}paused\0\u{2}\u{2}selected\0\u{3}status_text\0\u{3}time_text\0\u{3}body_text\0\u{3}active_run\0\u{1}actions\0\u{3}menu_subtitle\0\u{3}a11y_label\0\u{b}disconnected\0\u{c}\u{a}\u{1}")
 
   fileprivate class _StorageClass {
     var _machineID: String = String()
@@ -4512,7 +4523,6 @@ extension PBScheduleTileView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
     var _repeats: Bool = false
     var _showUnreadDot: Bool = false
     var _paused: Bool = false
-    var _disconnected: Bool = false
     var _selected: Bool = false
     var _statusText: PBCoreText? = nil
     var _timeText: PBCoreText? = nil
@@ -4540,7 +4550,6 @@ extension PBScheduleTileView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       _repeats = source._repeats
       _showUnreadDot = source._showUnreadDot
       _paused = source._paused
-      _disconnected = source._disconnected
       _selected = source._selected
       _statusText = source._statusText
       _timeText = source._timeText
@@ -4576,7 +4585,6 @@ extension PBScheduleTileView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         case 7: try { try decoder.decodeSingularBoolField(value: &_storage._repeats) }()
         case 8: try { try decoder.decodeSingularBoolField(value: &_storage._showUnreadDot) }()
         case 9: try { try decoder.decodeSingularBoolField(value: &_storage._paused) }()
-        case 10: try { try decoder.decodeSingularBoolField(value: &_storage._disconnected) }()
         case 11: try { try decoder.decodeSingularBoolField(value: &_storage._selected) }()
         case 12: try { try decoder.decodeSingularMessageField(value: &_storage._statusText) }()
         case 13: try { try decoder.decodeSingularMessageField(value: &_storage._timeText) }()
@@ -4624,9 +4632,6 @@ extension PBScheduleTileView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       if _storage._paused != false {
         try visitor.visitSingularBoolField(value: _storage._paused, fieldNumber: 9)
       }
-      if _storage._disconnected != false {
-        try visitor.visitSingularBoolField(value: _storage._disconnected, fieldNumber: 10)
-      }
       if _storage._selected != false {
         try visitor.visitSingularBoolField(value: _storage._selected, fieldNumber: 11)
       }
@@ -4669,7 +4674,6 @@ extension PBScheduleTileView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         if _storage._repeats != rhs_storage._repeats {return false}
         if _storage._showUnreadDot != rhs_storage._showUnreadDot {return false}
         if _storage._paused != rhs_storage._paused {return false}
-        if _storage._disconnected != rhs_storage._disconnected {return false}
         if _storage._selected != rhs_storage._selected {return false}
         if _storage._statusText != rhs_storage._statusText {return false}
         if _storage._timeText != rhs_storage._timeText {return false}

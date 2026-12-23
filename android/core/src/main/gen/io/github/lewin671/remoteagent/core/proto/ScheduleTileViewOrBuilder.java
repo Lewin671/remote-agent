@@ -98,12 +98,6 @@ public interface ScheduleTileViewOrBuilder extends
   boolean getPaused();
 
   /**
-   * <code>bool disconnected = 10 [json_name = "disconnected"];</code>
-   * @return The disconnected.
-   */
-  boolean getDisconnected();
-
-  /**
    * <code>bool selected = 11 [json_name = "selected"];</code>
    * @return The selected.
    */

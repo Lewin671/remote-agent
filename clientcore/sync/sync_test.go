@@ -4183,3 +4183,52 @@ func TestDevicesListedLifecycleOnBatchRefreshAndReconnect(t *testing.T) {
 		t.Fatalf("fresh engine after account reset: SyncState=(listed=%v, failed=%v), want (false, false)", sv.DevicesListed, sv.DevicesLoadFailed)
 	}
 }
+
+func TestSessionMenuInputsRunningStatusWithoutCheckpoint(t *testing.T) {
+	e := NewEngine()
+	startAndConnect(t, e, 1_000)
+	e.machines["m-1"] = &MachineEntry{Machine: lists.Machine{ID: "m-1", Online: true}}
+
+	// Missing checkpoint (e.g. oversized checkpoint omitted by relay) while session status is RUNNING must report RunningTurn=true.
+	e.sessions["s-run-no-cp"] = &SessionEntry{
+		Session: lists.Session{
+			ID:        "s-run-no-cp",
+			MachineID: "m-1",
+			Info:      &v1.Session{Id: "s-run-no-cp", Status: v1.SessionStatus_SESSION_STATUS_RUNNING},
+		},
+	}
+	if mi := e.SessionMenuInputs("s-run-no-cp"); !mi.Found || !mi.RunningTurn {
+		t.Fatalf("SessionMenuInputs(s-run-no-cp) = %+v, want Found=true RunningTurn=true", mi)
+	}
+
+	// Retained previous idle checkpoint when latest oversized checkpoint was omitted must still report RunningTurn=true when Status is RUNNING.
+	e.sessions["s-run-stale-cp"] = &SessionEntry{
+		Session: lists.Session{
+			ID:        "s-run-stale-cp",
+			MachineID: "m-1",
+			Info:      &v1.Session{Id: "s-run-stale-cp", Status: v1.SessionStatus_SESSION_STATUS_RUNNING},
+		},
+		Checkpoint: &v1.LiveSnapshot{Running: false},
+	}
+	if mi := e.SessionMenuInputs("s-run-stale-cp"); !mi.RunningTurn {
+		t.Fatalf("SessionMenuInputs(s-run-stale-cp) = %+v, want RunningTurn=true", mi)
+	}
+
+	// Non-running statuses without a running checkpoint report RunningTurn=false.
+	for _, st := range []v1.SessionStatus{
+		v1.SessionStatus_SESSION_STATUS_IDLE,
+		v1.SessionStatus_SESSION_STATUS_STARTING,
+	} {
+		sid := "s-" + st.String()
+		e.sessions[sid] = &SessionEntry{
+			Session: lists.Session{
+				ID:        sid,
+				MachineID: "m-1",
+				Info:      &v1.Session{Id: sid, Status: st},
+			},
+		}
+		if mi := e.SessionMenuInputs(sid); mi.RunningTurn {
+			t.Fatalf("SessionMenuInputs(%s) = %+v, want RunningTurn=false", sid, mi)
+		}
+	}
+}

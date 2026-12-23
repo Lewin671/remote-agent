@@ -664,6 +664,14 @@ func runTileStatusText(st *State, r *schedule.Run) *corev1.Text {
 	return text.Msg(text.KeyListStateRunning)
 }
 
+func scheduleMachineDisconnected(dw *lists.World, machineID string) bool {
+	dwMac := findMachineInWorld(dw, machineID)
+	if dwMac != nil && dwMac.ReachabilityUnknown {
+		return false
+	}
+	return !lists.MachineReachable(dwMac) || lists.MachineUnlinked(dwMac, dw) || !schedule.Writable(dw, machineID)
+}
+
 func buildScheduleTileView(
 	st *State,
 	dw *lists.World,
@@ -675,8 +683,7 @@ func buildScheduleTileView(
 	t := e.Task
 	hasUnread := ss.Seen.HasNewResult(e.MachineID, t)
 	machineName := lists.MachineName(findMachine(st, e.MachineID), e.MachineID)
-	dwMac := findMachineInWorld(dw, e.MachineID)
-	disconnected := !lists.MachineReachable(dwMac) || !schedule.Writable(dw, e.MachineID)
+	disconnected := scheduleMachineDisconnected(dw, e.MachineID)
 
 	var disabledNote *corev1.Text
 	if name := disabledNewSessionAgentName(st, e); name != "" {
@@ -689,7 +696,6 @@ func buildScheduleTileView(
 		Title:        t.Spec.Title,
 		Cli:          taskEffectiveCLI(st, e),
 		Repeats:      !schedule.OneShot(t),
-		Disconnected: disconnected,
 		Selected:     ss.SelectedMachineID == e.MachineID && ss.SelectedTaskID == t.ID,
 		Actions:      buildTaskActions(st, e.MachineID, t, hasUnread, ss.Mutations["op:"+e.MachineID+"/"+t.ID], true),
 		MenuSubtitle: taskMenuSubtitle(st, e, bounds),
@@ -709,8 +715,13 @@ func buildScheduleTileView(
 	case schedule.InboxRunning:
 		run := schedule.ActiveRun(t)
 		tile.Span = corev1.ScheduleTileSpan_SCHEDULE_TILE_SPAN_FULL
-		tile.Kind = corev1.ScheduleTileKind_SCHEDULE_TILE_KIND_RUNNING
-		tile.StatusText = runTileStatusText(st, run)
+		if disconnected {
+			tile.Kind = corev1.ScheduleTileKind_SCHEDULE_TILE_KIND_DISCONNECTED
+			tile.StatusText = text.Msg(text.KeyListStateUnlinked)
+		} else {
+			tile.Kind = corev1.ScheduleTileKind_SCHEDULE_TILE_KIND_RUNNING
+			tile.StatusText = runTileStatusText(st, run)
+		}
 		tile.TimeText = schedule.StartedRowText(run, bounds)
 		tile.ActiveRun = activeRunView(run)
 	case schedule.InboxFresh:
@@ -719,7 +730,11 @@ func buildScheduleTileView(
 		tile.Kind = corev1.ScheduleTileKind_SCHEDULE_TILE_KIND_NEW_RESULT
 		tile.ShowUnreadDot = true
 		tile.StatusText = text.Msg(text.KeyScheduleHasNewResult)
-		tile.TimeText = schedule.RowTimeText(schedule.NotificationTimeMs(ln), bounds)
+		if schedule.ActiveRun(t) != nil {
+			tile.TimeText = text.Msg(text.KeyScheduleRunning)
+		} else {
+			tile.TimeText = schedule.RowTimeText(schedule.NotificationTimeMs(ln), bounds)
+		}
 		tile.BodyText = schedule.RunHistoryRowText(ln)
 	case schedule.InboxUpcoming:
 		tile.Paused = mapTaskStatus(t.Status) == corev1.ScheduleTaskStatus_SCHEDULE_TASK_STATUS_PAUSED
@@ -869,6 +884,7 @@ func buildSchedulesStatusSubtitle(
 
 func buildTaskItemView(
 	st *State,
+	dw *lists.World,
 	e schedule.TaskEntry,
 	inbox schedule.InboxGroup,
 	manyMachines bool,
@@ -878,6 +894,7 @@ func buildTaskItemView(
 	t := e.Task
 	hasUnread := ss.Seen.HasNewResult(e.MachineID, t)
 	machineName := lists.MachineName(findMachine(st, e.MachineID), e.MachineID)
+	disconnected := scheduleMachineDisconnected(dw, e.MachineID)
 	run := schedule.ActiveRun(t)
 	view := &corev1.ScheduleTaskItemView{
 		MachineId:    e.MachineID,
@@ -908,12 +925,21 @@ func buildTaskItemView(
 	case schedule.InboxRunning:
 		view.Group = corev1.ScheduleDisplayGroup_SCHEDULE_DISPLAY_GROUP_RUNNING
 		view.TimeText = schedule.StartedRowText(run, bounds)
-		view.Preview = runActivityText(st, run)
+		if disconnected {
+			view.Disconnected = true
+			view.Preview = text.Msg(text.KeyListStateUnlinked)
+		} else {
+			view.Preview = runActivityText(st, run)
+		}
 		view.ActiveRun = activeRunView(run)
 	case schedule.InboxFresh:
 		view.Group = corev1.ScheduleDisplayGroup_SCHEDULE_DISPLAY_GROUP_FRESH
 		ln := schedule.LatestNotification(t)
-		view.TimeText = schedule.RowTimeText(schedule.NotificationTimeMs(ln), bounds)
+		if run != nil {
+			view.TimeText = text.Msg(text.KeyScheduleRunning)
+		} else {
+			view.TimeText = schedule.RowTimeText(schedule.NotificationTimeMs(ln), bounds)
+		}
 		if ln != nil && schedule.IsStoppedRun(ln.Status) {
 			view.Lead, view.Preview = schedule.StoppedRunText(ln)
 		} else {
@@ -1062,11 +1088,12 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 		}
 	}
 
+	dw := displayWorld(st)
 	visibleTotal := len(stopped) + len(running) + len(fresh) + len(upcoming) + len(endedAll)
 	views := func(group schedule.InboxGroup, list []schedule.TaskEntry) []*corev1.ScheduleTaskItemView {
 		out := make([]*corev1.ScheduleTaskItemView, 0, len(list))
 		for _, e := range list {
-			out = append(out, buildTaskItemView(st, e, group, len(entryMachines) > 1, bounds))
+			out = append(out, buildTaskItemView(st, &dw, e, group, len(entryMachines) > 1, bounds))
 		}
 		return out
 	}
@@ -1077,7 +1104,6 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 		emptyHint = text.Msg(text.KeyScheduleTellTheAgentInAConversationCheckForMe)
 	}
 
-	dw := displayWorld(st)
 	tiles := make([]*corev1.ScheduleTileView, 0, len(stopped)+len(running)+len(fresh)+len(upcoming))
 	for _, e := range stopped {
 		tiles = append(tiles, buildScheduleTileView(st, &dw, e, schedule.InboxAttention, bounds))

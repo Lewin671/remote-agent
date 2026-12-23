@@ -98,7 +98,7 @@ func TestScheduleListRows(t *testing.T) {
 		"run / started_at|TIME /  / Reading the feed / ",
 		"queued /  /  / waiting_for_the_current_turn_to_end / ",
 		"ask /  /  / list_state.popup / ",
-		"new / TIME /  / All good / running",
+		"new / running /  / All good / running",
 		"tonight / time.day_clock|time.today|TIME /  / sends_to_conversation|Release notes / ",
 		"sat / time.day_clock|WEEKDAY|TIME / last_run_unfinished / background_timeout_compact / ",
 		"far / MONTH_DAY_TIME /  / opens_new_conversation / ",
@@ -243,5 +243,86 @@ func TestScheduleTilesOrderSpanPurePreviewAndSubtitles(t *testing.T) {
 	if discEmptyVM.NewSchedulePrimary || flatText(discEmptyVM.Subtitle) != "connection.reconnecting" || !discEmptyVM.SubtitleIsConnecting {
 		t.Fatalf("reconnecting empty schedules: primary=%v subtitle=%q connecting=%v",
 			discEmptyVM.NewSchedulePrimary, flatText(discEmptyVM.Subtitle), discEmptyVM.SubtitleIsConnecting)
+	}
+}
+
+func TestScheduleDisconnectedRunningAndFreshActiveRun(t *testing.T) {
+	const daily = `"revision":1,"source":"local","created_at":"2026-10-01T00:00:00Z","updated_at":"2026-10-01T00:00:00Z"`
+	const claudeSpec = `"message":"M","trigger":{"type":"calendar","time":"08:00","timezone":"UTC"},"target":{"type":"new_session","cwd":"/w/app","agent":"claude"}`
+	run := func(id, status, rest string) string {
+		return `{"id":"` + id + `","scheduled_at":"2026-10-14T08:00:00Z","started_at":"2026-10-14T08:00:00Z","status":"` + status + `"` + rest + `}`
+	}
+	st := scheduleListState(t, strings.Join([]string{
+		`{"id":"stopped",` + daily + `,"status":"paused","reason":"execution_failed","spec":{"title":"X",` + claudeSpec + `},"runs":[` + run("x1", "failed", `,"ended_at":"2026-10-13T08:05:00Z"`) + `]}`,
+		`{"id":"run",` + daily + `,"status":"scheduled","next_run_at":"2026-10-14T18:00:00Z","spec":{"title":"R",` + claudeSpec + `},"active_run":` + run("a1", "running", `,"session_id":"s-run","after_seq":4`) + `}`,
+		`{"id":"fresh-active",` + daily + `,"status":"scheduled","next_run_at":"2026-10-15T08:00:00Z","spec":{"title":"FA",` + claudeSpec + `},"active_run":` + run("a2", "running", "") + `,"runs":[` + run("n1", "completed", `,"notified":true,"ended_at":"2026-10-14T08:05:00Z","final_summary":"Summary while running"`) + `]}`,
+		`{"id":"fresh-idle",` + daily + `,"status":"scheduled","next_run_at":"2026-10-15T08:00:00Z","spec":{"title":"FI",` + claudeSpec + `},"runs":[` + run("n2", "completed", `,"notified":true,"ended_at":"2026-10-14T07:05:00Z","final_summary":"Summary idle"`) + `]}`,
+		`{"id":"upcoming",` + daily + `,"status":"scheduled","next_run_at":"2026-10-21T08:30:00Z","spec":{"title":"U",` + claudeSpec + `}}`,
+	}, ","))
+	st.World.Connection = lists.ConnConnected
+
+	// Online (#169): fresh task with ActiveRun replaces top-right time_text with schedule.running on both tile and sidebar row.
+	onlineVM := BuildSchedules(st, 0)
+	tileByID := make(map[string]*corev1.ScheduleTileView)
+	for _, tv := range onlineVM.Tiles {
+		tileByID[tv.TaskId] = tv
+	}
+	if got := flatText(tileByID["fresh-active"].GetTimeText()); got != "running" {
+		t.Fatalf("online fresh-active tile TimeText = %q, want running", got)
+	}
+	if got := flatText(tileByID["fresh-idle"].GetTimeText()); got != "TIME" {
+		t.Fatalf("online fresh-idle tile TimeText = %q, want TIME", got)
+	}
+	if got := flatText(onlineVM.Fresh[0].GetTimeText()); got != "running" {
+		t.Fatalf("online fresh-active row TimeText = %q, want running", got)
+	}
+	if got := flatText(onlineVM.Fresh[1].GetTimeText()); got != "TIME" {
+		t.Fatalf("online fresh-idle row TimeText = %q, want TIME", got)
+	}
+	if tileByID["run"].GetKind() != corev1.ScheduleTileKind_SCHEDULE_TILE_KIND_RUNNING || onlineVM.Running[0].GetDisconnected() {
+		t.Fatalf("online running task should be RUNNING / disconnected=false, got tile=%v row.disconnected=%v",
+			tileByID["run"].GetKind(), onlineVM.Running[0].GetDisconnected())
+	}
+
+	// Offline machine (#168): running task becomes SCHEDULE_TILE_KIND_DISCONNECTED with list_state.unlinked,
+	// preserves started_at|TIME and includes unlinked in A11YLabel; wide sidebar row sets Disconnected=true
+	// and second-line Preview=list_state.unlinked; other groups (stopped, fresh, upcoming) do not change kind or disconnected.
+	st.World.Machines[0].Online = false
+	offVM := BuildSchedules(st, 0)
+	offTileByID := make(map[string]*corev1.ScheduleTileView)
+	for _, tv := range offVM.Tiles {
+		offTileByID[tv.TaskId] = tv
+	}
+	runTile := offTileByID["run"]
+	if runTile.GetKind() != corev1.ScheduleTileKind_SCHEDULE_TILE_KIND_DISCONNECTED {
+		t.Fatalf("offline running tile kind = %v, want SCHEDULE_TILE_KIND_DISCONNECTED", runTile.GetKind())
+	}
+	if got := flatText(runTile.GetStatusText()); got != "list_state.unlinked" {
+		t.Fatalf("offline running tile StatusText = %q, want list_state.unlinked", got)
+	}
+	if got := flatText(runTile.GetTimeText()); got != "started_at|TIME" {
+		t.Fatalf("offline running tile TimeText = %q, want started_at|TIME", got)
+	}
+	if got := flatText(runTile.GetA11YLabel()); got != "home.tile_a11y|R|list_state.unlinked · started_at|TIME" {
+		t.Fatalf("offline running tile A11YLabel = %q, want home.tile_a11y|R|list_state.unlinked · started_at|TIME", got)
+	}
+	if len(offVM.Running) != 1 || !offVM.Running[0].GetDisconnected() ||
+		flatText(offVM.Running[0].GetPreview()) != "list_state.unlinked" ||
+		flatText(offVM.Running[0].GetTimeText()) != "started_at|TIME" {
+		t.Fatalf("offline running sidebar row = %+v (preview=%q time=%q)",
+			offVM.Running[0], flatText(offVM.Running[0].GetPreview()), flatText(offVM.Running[0].GetTimeText()))
+	}
+
+	if offTileByID["stopped"].GetKind() != corev1.ScheduleTileKind_SCHEDULE_TILE_KIND_STOPPED || offVM.Attention[0].GetDisconnected() {
+		t.Fatalf("offline stopped task must keep STOPPED and disconnected=false, got tile=%v row.disconnected=%v",
+			offTileByID["stopped"].GetKind(), offVM.Attention[0].GetDisconnected())
+	}
+	if offTileByID["fresh-active"].GetKind() != corev1.ScheduleTileKind_SCHEDULE_TILE_KIND_NEW_RESULT || offVM.Fresh[0].GetDisconnected() {
+		t.Fatalf("offline fresh task must keep NEW_RESULT and disconnected=false, got tile=%v row.disconnected=%v",
+			offTileByID["fresh-active"].GetKind(), offVM.Fresh[0].GetDisconnected())
+	}
+	if offTileByID["upcoming"].GetKind() != corev1.ScheduleTileKind_SCHEDULE_TILE_KIND_UPCOMING || offVM.Upcoming[0].GetDisconnected() {
+		t.Fatalf("offline upcoming task must keep UPCOMING and disconnected=false, got tile=%v row.disconnected=%v",
+			offTileByID["upcoming"].GetKind(), offVM.Upcoming[0].GetDisconnected())
 	}
 }

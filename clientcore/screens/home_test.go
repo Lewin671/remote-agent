@@ -1696,16 +1696,12 @@ func TestBuildHomeTileAndSidebarMenuItemsAndDisconnectedWaiting(t *testing.T) {
 			},
 		},
 		{
-			id: "s-off",
-			want: []string{
-				"SESSION_MENU_ITEM_KIND_GO_TERMINAL:on",
-			},
+			id:   "s-off",
+			want: []string{},
 		},
 		{
-			id: "s-wait-off",
-			want: []string{
-				"SESSION_MENU_ITEM_KIND_GO_TERMINAL:on",
-			},
+			id:   "s-wait-off",
+			want: []string{},
 		},
 	}
 
@@ -1720,5 +1716,14 @@ func TestBuildHomeTileAndSidebarMenuItemsAndDisconnectedWaiting(t *testing.T) {
 				t.Fatalf("sidebar row[%s] menu = %v, want %v", tc.id, gotRow, tc.want)
 			}
 		})
+	}
+
+	// Relay unlinked (ConnOffline) also suppresses Go to terminal so disconnected tiles carry empty menus.
+	st.World.Connection = lists.ConnOffline
+	unlinkedVM := BuildHome(st, 0)
+	for _, tl := range unlinkedVM.GetTiles() {
+		if len(tl.GetMenuItems()) != 0 {
+			t.Fatalf("unlinked tile[%s] menu = %v, want empty", tl.GetSessionId(), summarizeMenu(tl.GetMenuItems()))
+		}
 	}
 }

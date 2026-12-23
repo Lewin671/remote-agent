@@ -892,6 +892,7 @@ const (
 	ScheduleTileKind_SCHEDULE_TILE_KIND_NEW_RESULT      ScheduleTileKind = 3
 	ScheduleTileKind_SCHEDULE_TILE_KIND_LAST_UNFINISHED ScheduleTileKind = 4
 	ScheduleTileKind_SCHEDULE_TILE_KIND_UPCOMING        ScheduleTileKind = 5
+	ScheduleTileKind_SCHEDULE_TILE_KIND_DISCONNECTED    ScheduleTileKind = 6
 )
 
 // Enum value maps for ScheduleTileKind.
@@ -903,6 +904,7 @@ var (
 		3: "SCHEDULE_TILE_KIND_NEW_RESULT",
 		4: "SCHEDULE_TILE_KIND_LAST_UNFINISHED",
 		5: "SCHEDULE_TILE_KIND_UPCOMING",
+		6: "SCHEDULE_TILE_KIND_DISCONNECTED",
 	}
 	ScheduleTileKind_value = map[string]int32{
 		"SCHEDULE_TILE_KIND_UNSPECIFIED":     0,
@@ -911,6 +913,7 @@ var (
 		"SCHEDULE_TILE_KIND_NEW_RESULT":      3,
 		"SCHEDULE_TILE_KIND_LAST_UNFINISHED": 4,
 		"SCHEDULE_TILE_KIND_UPCOMING":        5,
+		"SCHEDULE_TILE_KIND_DISCONNECTED":    6,
 	}
 )
 
@@ -1562,6 +1565,7 @@ type ScheduleTaskItemView struct {
 	// Runs on a schedule rather than once: a repeat icon follows the title.
 	Repeats       bool     `protobuf:"varint,30,opt,name=repeats,proto3" json:"repeats,omitempty"`
 	Cli           v1.Agent `protobuf:"varint,31,opt,name=cli,proto3,enum=remoteagent.v1.Agent" json:"cli,omitempty"`
+	Disconnected  bool     `protobuf:"varint,32,opt,name=disconnected,proto3" json:"disconnected,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1708,6 +1712,13 @@ func (x *ScheduleTaskItemView) GetCli() v1.Agent {
 	return v1.Agent(0)
 }
 
+func (x *ScheduleTaskItemView) GetDisconnected() bool {
+	if x != nil {
+		return x.Disconnected
+	}
+	return false
+}
+
 type ScheduleTileView struct {
 	state         protoimpl.MessageState   `protogen:"open.v1"`
 	MachineId     string                   `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
@@ -1719,7 +1730,6 @@ type ScheduleTileView struct {
 	Repeats       bool                     `protobuf:"varint,7,opt,name=repeats,proto3" json:"repeats,omitempty"`
 	ShowUnreadDot bool                     `protobuf:"varint,8,opt,name=show_unread_dot,json=showUnreadDot,proto3" json:"show_unread_dot,omitempty"`
 	Paused        bool                     `protobuf:"varint,9,opt,name=paused,proto3" json:"paused,omitempty"`
-	Disconnected  bool                     `protobuf:"varint,10,opt,name=disconnected,proto3" json:"disconnected,omitempty"`
 	Selected      bool                     `protobuf:"varint,11,opt,name=selected,proto3" json:"selected,omitempty"`
 	StatusText    *Text                    `protobuf:"bytes,12,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
 	TimeText      *Text                    `protobuf:"bytes,13,opt,name=time_text,json=timeText,proto3" json:"time_text,omitempty"`
@@ -1821,13 +1831,6 @@ func (x *ScheduleTileView) GetShowUnreadDot() bool {
 func (x *ScheduleTileView) GetPaused() bool {
 	if x != nil {
 		return x.Paused
-	}
-	return false
-}
-
-func (x *ScheduleTileView) GetDisconnected() bool {
-	if x != nil {
-		return x.Disconnected
 	}
 	return false
 }
@@ -6486,7 +6489,7 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12!\n" +
 	"\fmachine_name\x18\x02 \x01(\tR\vmachineName\x12/\n" +
 	"\x05error\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\x05error\x12\x1b\n" +
-	"\tcan_retry\x18\x04 \x01(\bR\bcanRetry\"\x95\b\n" +
+	"\tcan_retry\x18\x04 \x01(\bR\bcanRetry\"\xb9\b\n" +
 	"\x14ScheduleTaskItemView\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x17\n" +
@@ -6506,8 +6509,9 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"\n" +
 	"active_run\x18\x1d \x01(\v2*.remoteagent.core.v1.ScheduleActiveRunViewR\tactiveRun\x12\x18\n" +
 	"\arepeats\x18\x1e \x01(\bR\arepeats\x12'\n" +
-	"\x03cli\x18\x1f \x01(\x0e2\x15.remoteagent.v1.AgentR\x03cliJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\b\x10\tJ\x04\b\n" +
-	"\x10\vJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x10\x10\x11J\x04\b\x12\x10\x13J\x04\b\x13\x10\x14J\x04\b\x14\x10\x15J\x04\b\x15\x10\x16J\x04\b\x16\x10\x17J\x04\b\x17\x10\x18J\x04\b\x18\x10\x19J\x04\b\x19\x10\x1aR\x06statusR\x04toneR\vin_progressR\x0fmachine_offlineR\x0eattention_leadR\x10attention_reasonR\x16preview_is_placeholderR\vtiming_textR\rnext_run_textR\vnext_run_msR\x10has_notificationR\x10is_agent_createdR\btakeoverR\tread_onlyR\x10read_only_reason\"\xd2\x06\n" +
+	"\x03cli\x18\x1f \x01(\x0e2\x15.remoteagent.v1.AgentR\x03cli\x12\"\n" +
+	"\fdisconnected\x18  \x01(\bR\fdisconnectedJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\b\x10\tJ\x04\b\n" +
+	"\x10\vJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x10\x10\x11J\x04\b\x12\x10\x13J\x04\b\x13\x10\x14J\x04\b\x14\x10\x15J\x04\b\x15\x10\x16J\x04\b\x16\x10\x17J\x04\b\x17\x10\x18J\x04\b\x18\x10\x19J\x04\b\x19\x10\x1aR\x06statusR\x04toneR\vin_progressR\x0fmachine_offlineR\x0eattention_leadR\x10attention_reasonR\x16preview_is_placeholderR\vtiming_textR\rnext_run_textR\vnext_run_msR\x10has_notificationR\x10is_agent_createdR\btakeoverR\tread_onlyR\x10read_only_reason\"\xc2\x06\n" +
 	"\x10ScheduleTileView\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x17\n" +
@@ -6518,9 +6522,7 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"\x03cli\x18\x06 \x01(\x0e2\x15.remoteagent.v1.AgentR\x03cli\x12\x18\n" +
 	"\arepeats\x18\a \x01(\bR\arepeats\x12&\n" +
 	"\x0fshow_unread_dot\x18\b \x01(\bR\rshowUnreadDot\x12\x16\n" +
-	"\x06paused\x18\t \x01(\bR\x06paused\x12\"\n" +
-	"\fdisconnected\x18\n" +
-	" \x01(\bR\fdisconnected\x12\x1a\n" +
+	"\x06paused\x18\t \x01(\bR\x06paused\x12\x1a\n" +
 	"\bselected\x18\v \x01(\bR\bselected\x12:\n" +
 	"\vstatus_text\x18\f \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
 	"statusText\x126\n" +
@@ -6531,7 +6533,8 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"\aactions\x18\x10 \x01(\v2,.remoteagent.core.v1.ScheduleTaskActionsViewR\aactions\x12>\n" +
 	"\rmenu_subtitle\x18\x11 \x01(\v2\x19.remoteagent.core.v1.TextR\fmenuSubtitle\x128\n" +
 	"\n" +
-	"a11y_label\x18\x12 \x01(\v2\x19.remoteagent.core.v1.TextR\ta11yLabel\"\xda\x02\n" +
+	"a11y_label\x18\x12 \x01(\v2\x19.remoteagent.core.v1.TextR\ta11yLabelJ\x04\b\n" +
+	"\x10\vR\fdisconnected\"\xda\x02\n" +
 	"\x14ScheduleEndedRowView\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x17\n" +
@@ -7141,14 +7144,15 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"\x10ScheduleTileSpan\x12\"\n" +
 	"\x1eSCHEDULE_TILE_SPAN_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17SCHEDULE_TILE_SPAN_FULL\x10\x01\x12\x1b\n" +
-	"\x17SCHEDULE_TILE_SPAN_HALF\x10\x02*\xe2\x01\n" +
+	"\x17SCHEDULE_TILE_SPAN_HALF\x10\x02*\x87\x02\n" +
 	"\x10ScheduleTileKind\x12\"\n" +
 	"\x1eSCHEDULE_TILE_KIND_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aSCHEDULE_TILE_KIND_STOPPED\x10\x01\x12\x1e\n" +
 	"\x1aSCHEDULE_TILE_KIND_RUNNING\x10\x02\x12!\n" +
 	"\x1dSCHEDULE_TILE_KIND_NEW_RESULT\x10\x03\x12&\n" +
 	"\"SCHEDULE_TILE_KIND_LAST_UNFINISHED\x10\x04\x12\x1f\n" +
-	"\x1bSCHEDULE_TILE_KIND_UPCOMING\x10\x05B\xdc\x01\n" +
+	"\x1bSCHEDULE_TILE_KIND_UPCOMING\x10\x05\x12#\n" +
+	"\x1fSCHEDULE_TILE_KIND_DISCONNECTED\x10\x06B\xdc\x01\n" +
 	"\x17com.remoteagent.core.v1B\x12SchedulesViewProtoP\x01Z?github.com/Lewin671/remote-agent/gen/remoteagent/core/v1;corev1\xa2\x02\x03RCX\xaa\x02\x13Remoteagent.Core.V1\xca\x02\x13Remoteagent\\Core\\V1\xe2\x02\x1fRemoteagent\\Core\\V1\\GPBMetadata\xea\x02\x15Remoteagent::Core::V1b\x06proto3"
 
 var (

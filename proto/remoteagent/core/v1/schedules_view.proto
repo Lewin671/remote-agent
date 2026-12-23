@@ -153,6 +153,7 @@ enum ScheduleTileKind {
   SCHEDULE_TILE_KIND_NEW_RESULT = 3;
   SCHEDULE_TILE_KIND_LAST_UNFINISHED = 4;
   SCHEDULE_TILE_KIND_UPCOMING = 5;
+  SCHEDULE_TILE_KIND_DISCONNECTED = 6;
 }
 
 // --- Screen Requests ---
@@ -258,9 +259,12 @@ message ScheduleTaskItemView {
   // Runs on a schedule rather than once: a repeat icon follows the title.
   bool repeats = 30;
   remoteagent.v1.Agent cli = 31;
+  bool disconnected = 32;
 }
 
 message ScheduleTileView {
+  reserved 10;
+  reserved "disconnected";
   string machine_id = 1;
   string task_id = 2;
   string title = 3;
@@ -270,7 +274,6 @@ message ScheduleTileView {
   bool repeats = 7;
   bool show_unread_dot = 8;
   bool paused = 9;
-  bool disconnected = 10;
   bool selected = 11;
   Text status_text = 12;
   Text time_text = 13;
