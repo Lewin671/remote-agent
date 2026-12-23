@@ -889,6 +889,113 @@ func (ScheduleNavigateRoute) EnumDescriptor() ([]byte, []int) {
 	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{14}
 }
 
+type ScheduleTileSpan int32
+
+const (
+	ScheduleTileSpan_SCHEDULE_TILE_SPAN_UNSPECIFIED ScheduleTileSpan = 0
+	ScheduleTileSpan_SCHEDULE_TILE_SPAN_FULL        ScheduleTileSpan = 1
+	ScheduleTileSpan_SCHEDULE_TILE_SPAN_HALF        ScheduleTileSpan = 2
+)
+
+// Enum value maps for ScheduleTileSpan.
+var (
+	ScheduleTileSpan_name = map[int32]string{
+		0: "SCHEDULE_TILE_SPAN_UNSPECIFIED",
+		1: "SCHEDULE_TILE_SPAN_FULL",
+		2: "SCHEDULE_TILE_SPAN_HALF",
+	}
+	ScheduleTileSpan_value = map[string]int32{
+		"SCHEDULE_TILE_SPAN_UNSPECIFIED": 0,
+		"SCHEDULE_TILE_SPAN_FULL":        1,
+		"SCHEDULE_TILE_SPAN_HALF":        2,
+	}
+)
+
+func (x ScheduleTileSpan) Enum() *ScheduleTileSpan {
+	p := new(ScheduleTileSpan)
+	*p = x
+	return p
+}
+
+func (x ScheduleTileSpan) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ScheduleTileSpan) Descriptor() protoreflect.EnumDescriptor {
+	return file_remoteagent_core_v1_schedules_view_proto_enumTypes[15].Descriptor()
+}
+
+func (ScheduleTileSpan) Type() protoreflect.EnumType {
+	return &file_remoteagent_core_v1_schedules_view_proto_enumTypes[15]
+}
+
+func (x ScheduleTileSpan) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ScheduleTileSpan.Descriptor instead.
+func (ScheduleTileSpan) EnumDescriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{15}
+}
+
+type ScheduleTileKind int32
+
+const (
+	ScheduleTileKind_SCHEDULE_TILE_KIND_UNSPECIFIED     ScheduleTileKind = 0
+	ScheduleTileKind_SCHEDULE_TILE_KIND_STOPPED         ScheduleTileKind = 1
+	ScheduleTileKind_SCHEDULE_TILE_KIND_RUNNING         ScheduleTileKind = 2
+	ScheduleTileKind_SCHEDULE_TILE_KIND_NEW_RESULT      ScheduleTileKind = 3
+	ScheduleTileKind_SCHEDULE_TILE_KIND_LAST_UNFINISHED ScheduleTileKind = 4
+	ScheduleTileKind_SCHEDULE_TILE_KIND_UPCOMING        ScheduleTileKind = 5
+)
+
+// Enum value maps for ScheduleTileKind.
+var (
+	ScheduleTileKind_name = map[int32]string{
+		0: "SCHEDULE_TILE_KIND_UNSPECIFIED",
+		1: "SCHEDULE_TILE_KIND_STOPPED",
+		2: "SCHEDULE_TILE_KIND_RUNNING",
+		3: "SCHEDULE_TILE_KIND_NEW_RESULT",
+		4: "SCHEDULE_TILE_KIND_LAST_UNFINISHED",
+		5: "SCHEDULE_TILE_KIND_UPCOMING",
+	}
+	ScheduleTileKind_value = map[string]int32{
+		"SCHEDULE_TILE_KIND_UNSPECIFIED":     0,
+		"SCHEDULE_TILE_KIND_STOPPED":         1,
+		"SCHEDULE_TILE_KIND_RUNNING":         2,
+		"SCHEDULE_TILE_KIND_NEW_RESULT":      3,
+		"SCHEDULE_TILE_KIND_LAST_UNFINISHED": 4,
+		"SCHEDULE_TILE_KIND_UPCOMING":        5,
+	}
+)
+
+func (x ScheduleTileKind) Enum() *ScheduleTileKind {
+	p := new(ScheduleTileKind)
+	*p = x
+	return p
+}
+
+func (x ScheduleTileKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ScheduleTileKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_remoteagent_core_v1_schedules_view_proto_enumTypes[16].Descriptor()
+}
+
+func (ScheduleTileKind) Type() protoreflect.EnumType {
+	return &file_remoteagent_core_v1_schedules_view_proto_enumTypes[16]
+}
+
+func (x ScheduleTileKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ScheduleTileKind.Descriptor instead.
+func (ScheduleTileKind) EnumDescriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{16}
+}
+
 type SchedulesScreenRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	EndedLimit    int32                  `protobuf:"varint,1,opt,name=ended_limit,json=endedLimit,proto3" json:"ended_limit,omitempty"`
@@ -1576,7 +1683,8 @@ type ScheduleTaskItemView struct {
 	// The run a running row opens. Only set in the running group.
 	ActiveRun *ScheduleActiveRunView `protobuf:"bytes,29,opt,name=active_run,json=activeRun,proto3" json:"active_run,omitempty"`
 	// Runs on a schedule rather than once: a repeat icon follows the title.
-	Repeats       bool `protobuf:"varint,30,opt,name=repeats,proto3" json:"repeats,omitempty"`
+	Repeats       bool     `protobuf:"varint,30,opt,name=repeats,proto3" json:"repeats,omitempty"`
+	Cli           v1.Agent `protobuf:"varint,31,opt,name=cli,proto3,enum=remoteagent.v1.Agent" json:"cli,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1716,6 +1824,353 @@ func (x *ScheduleTaskItemView) GetRepeats() bool {
 	return false
 }
 
+func (x *ScheduleTaskItemView) GetCli() v1.Agent {
+	if x != nil {
+		return x.Cli
+	}
+	return v1.Agent(0)
+}
+
+type ScheduleTileView struct {
+	state         protoimpl.MessageState   `protogen:"open.v1"`
+	MachineId     string                   `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
+	TaskId        string                   `protobuf:"bytes,2,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	Title         string                   `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	Span          ScheduleTileSpan         `protobuf:"varint,4,opt,name=span,proto3,enum=remoteagent.core.v1.ScheduleTileSpan" json:"span,omitempty"`
+	Kind          ScheduleTileKind         `protobuf:"varint,5,opt,name=kind,proto3,enum=remoteagent.core.v1.ScheduleTileKind" json:"kind,omitempty"`
+	Cli           v1.Agent                 `protobuf:"varint,6,opt,name=cli,proto3,enum=remoteagent.v1.Agent" json:"cli,omitempty"`
+	Repeats       bool                     `protobuf:"varint,7,opt,name=repeats,proto3" json:"repeats,omitempty"`
+	ShowUnreadDot bool                     `protobuf:"varint,8,opt,name=show_unread_dot,json=showUnreadDot,proto3" json:"show_unread_dot,omitempty"`
+	Paused        bool                     `protobuf:"varint,9,opt,name=paused,proto3" json:"paused,omitempty"`
+	Disconnected  bool                     `protobuf:"varint,10,opt,name=disconnected,proto3" json:"disconnected,omitempty"`
+	Selected      bool                     `protobuf:"varint,11,opt,name=selected,proto3" json:"selected,omitempty"`
+	StatusText    *Text                    `protobuf:"bytes,12,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
+	TimeText      *Text                    `protobuf:"bytes,13,opt,name=time_text,json=timeText,proto3" json:"time_text,omitempty"`
+	BodyText      *Text                    `protobuf:"bytes,14,opt,name=body_text,json=bodyText,proto3" json:"body_text,omitempty"`
+	ActiveRun     *ScheduleActiveRunView   `protobuf:"bytes,15,opt,name=active_run,json=activeRun,proto3" json:"active_run,omitempty"`
+	Actions       *ScheduleTaskActionsView `protobuf:"bytes,16,opt,name=actions,proto3" json:"actions,omitempty"`
+	MenuSubtitle  *Text                    `protobuf:"bytes,17,opt,name=menu_subtitle,json=menuSubtitle,proto3" json:"menu_subtitle,omitempty"`
+	A11YLabel     *Text                    `protobuf:"bytes,18,opt,name=a11y_label,json=a11yLabel,proto3" json:"a11y_label,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ScheduleTileView) Reset() {
+	*x = ScheduleTileView{}
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ScheduleTileView) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ScheduleTileView) ProtoMessage() {}
+
+func (x *ScheduleTileView) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ScheduleTileView.ProtoReflect.Descriptor instead.
+func (*ScheduleTileView) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *ScheduleTileView) GetMachineId() string {
+	if x != nil {
+		return x.MachineId
+	}
+	return ""
+}
+
+func (x *ScheduleTileView) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *ScheduleTileView) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *ScheduleTileView) GetSpan() ScheduleTileSpan {
+	if x != nil {
+		return x.Span
+	}
+	return ScheduleTileSpan_SCHEDULE_TILE_SPAN_UNSPECIFIED
+}
+
+func (x *ScheduleTileView) GetKind() ScheduleTileKind {
+	if x != nil {
+		return x.Kind
+	}
+	return ScheduleTileKind_SCHEDULE_TILE_KIND_UNSPECIFIED
+}
+
+func (x *ScheduleTileView) GetCli() v1.Agent {
+	if x != nil {
+		return x.Cli
+	}
+	return v1.Agent(0)
+}
+
+func (x *ScheduleTileView) GetRepeats() bool {
+	if x != nil {
+		return x.Repeats
+	}
+	return false
+}
+
+func (x *ScheduleTileView) GetShowUnreadDot() bool {
+	if x != nil {
+		return x.ShowUnreadDot
+	}
+	return false
+}
+
+func (x *ScheduleTileView) GetPaused() bool {
+	if x != nil {
+		return x.Paused
+	}
+	return false
+}
+
+func (x *ScheduleTileView) GetDisconnected() bool {
+	if x != nil {
+		return x.Disconnected
+	}
+	return false
+}
+
+func (x *ScheduleTileView) GetSelected() bool {
+	if x != nil {
+		return x.Selected
+	}
+	return false
+}
+
+func (x *ScheduleTileView) GetStatusText() *Text {
+	if x != nil {
+		return x.StatusText
+	}
+	return nil
+}
+
+func (x *ScheduleTileView) GetTimeText() *Text {
+	if x != nil {
+		return x.TimeText
+	}
+	return nil
+}
+
+func (x *ScheduleTileView) GetBodyText() *Text {
+	if x != nil {
+		return x.BodyText
+	}
+	return nil
+}
+
+func (x *ScheduleTileView) GetActiveRun() *ScheduleActiveRunView {
+	if x != nil {
+		return x.ActiveRun
+	}
+	return nil
+}
+
+func (x *ScheduleTileView) GetActions() *ScheduleTaskActionsView {
+	if x != nil {
+		return x.Actions
+	}
+	return nil
+}
+
+func (x *ScheduleTileView) GetMenuSubtitle() *Text {
+	if x != nil {
+		return x.MenuSubtitle
+	}
+	return nil
+}
+
+func (x *ScheduleTileView) GetA11YLabel() *Text {
+	if x != nil {
+		return x.A11YLabel
+	}
+	return nil
+}
+
+type ScheduleEndedRowView struct {
+	state         protoimpl.MessageState   `protogen:"open.v1"`
+	MachineId     string                   `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
+	TaskId        string                   `protobuf:"bytes,2,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	Title         string                   `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	TimeText      *Text                    `protobuf:"bytes,4,opt,name=time_text,json=timeText,proto3" json:"time_text,omitempty"`
+	Selected      bool                     `protobuf:"varint,5,opt,name=selected,proto3" json:"selected,omitempty"`
+	Repeats       bool                     `protobuf:"varint,6,opt,name=repeats,proto3" json:"repeats,omitempty"`
+	Actions       *ScheduleTaskActionsView `protobuf:"bytes,7,opt,name=actions,proto3" json:"actions,omitempty"`
+	MenuSubtitle  *Text                    `protobuf:"bytes,8,opt,name=menu_subtitle,json=menuSubtitle,proto3" json:"menu_subtitle,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ScheduleEndedRowView) Reset() {
+	*x = ScheduleEndedRowView{}
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ScheduleEndedRowView) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ScheduleEndedRowView) ProtoMessage() {}
+
+func (x *ScheduleEndedRowView) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ScheduleEndedRowView.ProtoReflect.Descriptor instead.
+func (*ScheduleEndedRowView) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ScheduleEndedRowView) GetMachineId() string {
+	if x != nil {
+		return x.MachineId
+	}
+	return ""
+}
+
+func (x *ScheduleEndedRowView) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *ScheduleEndedRowView) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *ScheduleEndedRowView) GetTimeText() *Text {
+	if x != nil {
+		return x.TimeText
+	}
+	return nil
+}
+
+func (x *ScheduleEndedRowView) GetSelected() bool {
+	if x != nil {
+		return x.Selected
+	}
+	return false
+}
+
+func (x *ScheduleEndedRowView) GetRepeats() bool {
+	if x != nil {
+		return x.Repeats
+	}
+	return false
+}
+
+func (x *ScheduleEndedRowView) GetActions() *ScheduleTaskActionsView {
+	if x != nil {
+		return x.Actions
+	}
+	return nil
+}
+
+func (x *ScheduleEndedRowView) GetMenuSubtitle() *Text {
+	if x != nil {
+		return x.MenuSubtitle
+	}
+	return nil
+}
+
+type ScheduleEndedGroupView struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	GroupKey      string                  `protobuf:"bytes,1,opt,name=group_key,json=groupKey,proto3" json:"group_key,omitempty"`
+	Label         *Text                   `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	Items         []*ScheduleEndedRowView `protobuf:"bytes,3,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ScheduleEndedGroupView) Reset() {
+	*x = ScheduleEndedGroupView{}
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ScheduleEndedGroupView) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ScheduleEndedGroupView) ProtoMessage() {}
+
+func (x *ScheduleEndedGroupView) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ScheduleEndedGroupView.ProtoReflect.Descriptor instead.
+func (*ScheduleEndedGroupView) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ScheduleEndedGroupView) GetGroupKey() string {
+	if x != nil {
+		return x.GroupKey
+	}
+	return ""
+}
+
+func (x *ScheduleEndedGroupView) GetLabel() *Text {
+	if x != nil {
+		return x.Label
+	}
+	return nil
+}
+
+func (x *ScheduleEndedGroupView) GetItems() []*ScheduleEndedRowView {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
 type SchedulesViewModel struct {
 	state               protoimpl.MessageState      `protogen:"open.v1"`
 	AttentionCount      int32                       `protobuf:"varint,1,opt,name=attention_count,json=attentionCount,proto3" json:"attention_count,omitempty"`
@@ -1741,16 +2196,22 @@ type SchedulesViewModel struct {
 	CanMarkAllRead bool                    `protobuf:"varint,23,opt,name=can_mark_all_read,json=canMarkAllRead,proto3" json:"can_mark_all_read,omitempty"`
 	InitialLoaded  bool                    `protobuf:"varint,26,opt,name=initial_loaded,json=initialLoaded,proto3" json:"initial_loaded,omitempty"`
 	// Shown after attention, without a section title.
-	Running         []*ScheduleTaskItemView `protobuf:"bytes,27,rep,name=running,proto3" json:"running,omitempty"`
-	SessionsTabDot  TabDotKind              `protobuf:"varint,28,opt,name=sessions_tab_dot,json=sessionsTabDot,proto3,enum=remoteagent.core.v1.TabDotKind" json:"sessions_tab_dot,omitempty"`
-	SchedulesTabDot TabDotKind              `protobuf:"varint,29,opt,name=schedules_tab_dot,json=schedulesTabDot,proto3,enum=remoteagent.core.v1.TabDotKind" json:"schedules_tab_dot,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	Running               []*ScheduleTaskItemView   `protobuf:"bytes,27,rep,name=running,proto3" json:"running,omitempty"`
+	SessionsTabDot        TabDotKind                `protobuf:"varint,28,opt,name=sessions_tab_dot,json=sessionsTabDot,proto3,enum=remoteagent.core.v1.TabDotKind" json:"sessions_tab_dot,omitempty"`
+	SchedulesTabDot       TabDotKind                `protobuf:"varint,29,opt,name=schedules_tab_dot,json=schedulesTabDot,proto3,enum=remoteagent.core.v1.TabDotKind" json:"schedules_tab_dot,omitempty"`
+	Tiles                 []*ScheduleTileView       `protobuf:"bytes,30,rep,name=tiles,proto3" json:"tiles,omitempty"`
+	Subtitle              *Text                     `protobuf:"bytes,31,opt,name=subtitle,proto3" json:"subtitle,omitempty"`
+	SubtitleDetailsAction bool                      `protobuf:"varint,32,opt,name=subtitle_details_action,json=subtitleDetailsAction,proto3" json:"subtitle_details_action,omitempty"`
+	SubtitleIsConnecting  bool                      `protobuf:"varint,33,opt,name=subtitle_is_connecting,json=subtitleIsConnecting,proto3" json:"subtitle_is_connecting,omitempty"`
+	NewSchedulePrimary    bool                      `protobuf:"varint,34,opt,name=new_schedule_primary,json=newSchedulePrimary,proto3" json:"new_schedule_primary,omitempty"`
+	EndedGroups           []*ScheduleEndedGroupView `protobuf:"bytes,35,rep,name=ended_groups,json=endedGroups,proto3" json:"ended_groups,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *SchedulesViewModel) Reset() {
 	*x = SchedulesViewModel{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[11]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1762,7 +2223,7 @@ func (x *SchedulesViewModel) String() string {
 func (*SchedulesViewModel) ProtoMessage() {}
 
 func (x *SchedulesViewModel) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[11]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1775,7 +2236,7 @@ func (x *SchedulesViewModel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SchedulesViewModel.ProtoReflect.Descriptor instead.
 func (*SchedulesViewModel) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{11}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *SchedulesViewModel) GetAttentionCount() int32 {
@@ -1946,6 +2407,48 @@ func (x *SchedulesViewModel) GetSchedulesTabDot() TabDotKind {
 	return TabDotKind_TAB_DOT_KIND_NONE
 }
 
+func (x *SchedulesViewModel) GetTiles() []*ScheduleTileView {
+	if x != nil {
+		return x.Tiles
+	}
+	return nil
+}
+
+func (x *SchedulesViewModel) GetSubtitle() *Text {
+	if x != nil {
+		return x.Subtitle
+	}
+	return nil
+}
+
+func (x *SchedulesViewModel) GetSubtitleDetailsAction() bool {
+	if x != nil {
+		return x.SubtitleDetailsAction
+	}
+	return false
+}
+
+func (x *SchedulesViewModel) GetSubtitleIsConnecting() bool {
+	if x != nil {
+		return x.SubtitleIsConnecting
+	}
+	return false
+}
+
+func (x *SchedulesViewModel) GetNewSchedulePrimary() bool {
+	if x != nil {
+		return x.NewSchedulePrimary
+	}
+	return false
+}
+
+func (x *SchedulesViewModel) GetEndedGroups() []*ScheduleEndedGroupView {
+	if x != nil {
+		return x.EndedGroups
+	}
+	return nil
+}
+
 type ScheduleAttentionView struct {
 	state                protoimpl.MessageState `protogen:"open.v1"`
 	Show                 bool                   `protobuf:"varint,1,opt,name=show,proto3" json:"show,omitempty"`
@@ -1961,7 +2464,7 @@ type ScheduleAttentionView struct {
 
 func (x *ScheduleAttentionView) Reset() {
 	*x = ScheduleAttentionView{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[12]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1973,7 +2476,7 @@ func (x *ScheduleAttentionView) String() string {
 func (*ScheduleAttentionView) ProtoMessage() {}
 
 func (x *ScheduleAttentionView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[12]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1986,7 +2489,7 @@ func (x *ScheduleAttentionView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleAttentionView.ProtoReflect.Descriptor instead.
 func (*ScheduleAttentionView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{12}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ScheduleAttentionView) GetShow() bool {
@@ -2053,7 +2556,7 @@ type ScheduleActiveRunView struct {
 
 func (x *ScheduleActiveRunView) Reset() {
 	*x = ScheduleActiveRunView{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[13]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2065,7 +2568,7 @@ func (x *ScheduleActiveRunView) String() string {
 func (*ScheduleActiveRunView) ProtoMessage() {}
 
 func (x *ScheduleActiveRunView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[13]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2078,7 +2581,7 @@ func (x *ScheduleActiveRunView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleActiveRunView.ProtoReflect.Descriptor instead.
 func (*ScheduleActiveRunView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{13}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ScheduleActiveRunView) GetHasActive() bool {
@@ -2151,7 +2654,7 @@ type ScheduleResultCardView struct {
 
 func (x *ScheduleResultCardView) Reset() {
 	*x = ScheduleResultCardView{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[14]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2163,7 +2666,7 @@ func (x *ScheduleResultCardView) String() string {
 func (*ScheduleResultCardView) ProtoMessage() {}
 
 func (x *ScheduleResultCardView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[14]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2176,7 +2679,7 @@ func (x *ScheduleResultCardView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleResultCardView.ProtoReflect.Descriptor instead.
 func (*ScheduleResultCardView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{14}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ScheduleResultCardView) GetHasResult() bool {
@@ -2289,7 +2792,7 @@ type ScheduleRunRowView struct {
 
 func (x *ScheduleRunRowView) Reset() {
 	*x = ScheduleRunRowView{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[15]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2301,7 +2804,7 @@ func (x *ScheduleRunRowView) String() string {
 func (*ScheduleRunRowView) ProtoMessage() {}
 
 func (x *ScheduleRunRowView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[15]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2314,7 +2817,7 @@ func (x *ScheduleRunRowView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleRunRowView.ProtoReflect.Descriptor instead.
 func (*ScheduleRunRowView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{15}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ScheduleRunRowView) GetRunId() string {
@@ -2408,7 +2911,7 @@ type ScheduleHistoryGroupView struct {
 
 func (x *ScheduleHistoryGroupView) Reset() {
 	*x = ScheduleHistoryGroupView{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[16]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2420,7 +2923,7 @@ func (x *ScheduleHistoryGroupView) String() string {
 func (*ScheduleHistoryGroupView) ProtoMessage() {}
 
 func (x *ScheduleHistoryGroupView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[16]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2433,7 +2936,7 @@ func (x *ScheduleHistoryGroupView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleHistoryGroupView.ProtoReflect.Descriptor instead.
 func (*ScheduleHistoryGroupView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{16}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ScheduleHistoryGroupView) GetGroupKey() string {
@@ -2526,13 +3029,18 @@ type ScheduleDetailViewModel struct {
 	Actions              *ScheduleTaskActionsView    `protobuf:"bytes,48,opt,name=actions,proto3" json:"actions,omitempty"`
 	MenuSubtitle         *Text                       `protobuf:"bytes,49,opt,name=menu_subtitle,json=menuSubtitle,proto3" json:"menu_subtitle,omitempty"`
 	InitialLoaded        bool                        `protobuf:"varint,50,opt,name=initial_loaded,json=initialLoaded,proto3" json:"initial_loaded,omitempty"`
+	Repeats              bool                        `protobuf:"varint,51,opt,name=repeats,proto3" json:"repeats,omitempty"`
+	Stopped              bool                        `protobuf:"varint,52,opt,name=stopped,proto3" json:"stopped,omitempty"`
+	StoppedLead          *Text                       `protobuf:"bytes,53,opt,name=stopped_lead,json=stoppedLead,proto3" json:"stopped_lead,omitempty"`
+	DetailSubtitleRest   *Text                       `protobuf:"bytes,54,opt,name=detail_subtitle_rest,json=detailSubtitleRest,proto3" json:"detail_subtitle_rest,omitempty"`
+	Cli                  v1.Agent                    `protobuf:"varint,55,opt,name=cli,proto3,enum=remoteagent.v1.Agent" json:"cli,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
 
 func (x *ScheduleDetailViewModel) Reset() {
 	*x = ScheduleDetailViewModel{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[17]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2544,7 +3052,7 @@ func (x *ScheduleDetailViewModel) String() string {
 func (*ScheduleDetailViewModel) ProtoMessage() {}
 
 func (x *ScheduleDetailViewModel) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[17]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2557,7 +3065,7 @@ func (x *ScheduleDetailViewModel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleDetailViewModel.ProtoReflect.Descriptor instead.
 func (*ScheduleDetailViewModel) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{17}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ScheduleDetailViewModel) GetFound() bool {
@@ -2882,6 +3390,41 @@ func (x *ScheduleDetailViewModel) GetInitialLoaded() bool {
 	return false
 }
 
+func (x *ScheduleDetailViewModel) GetRepeats() bool {
+	if x != nil {
+		return x.Repeats
+	}
+	return false
+}
+
+func (x *ScheduleDetailViewModel) GetStopped() bool {
+	if x != nil {
+		return x.Stopped
+	}
+	return false
+}
+
+func (x *ScheduleDetailViewModel) GetStoppedLead() *Text {
+	if x != nil {
+		return x.StoppedLead
+	}
+	return nil
+}
+
+func (x *ScheduleDetailViewModel) GetDetailSubtitleRest() *Text {
+	if x != nil {
+		return x.DetailSubtitleRest
+	}
+	return nil
+}
+
+func (x *ScheduleDetailViewModel) GetCli() v1.Agent {
+	if x != nil {
+		return x.Cli
+	}
+	return v1.Agent(0)
+}
+
 type ScheduleJitterOptionView struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Minutes       int64                  `protobuf:"varint,1,opt,name=minutes,proto3" json:"minutes,omitempty"`
@@ -2893,7 +3436,7 @@ type ScheduleJitterOptionView struct {
 
 func (x *ScheduleJitterOptionView) Reset() {
 	*x = ScheduleJitterOptionView{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[18]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2905,7 +3448,7 @@ func (x *ScheduleJitterOptionView) String() string {
 func (*ScheduleJitterOptionView) ProtoMessage() {}
 
 func (x *ScheduleJitterOptionView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[18]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2918,7 +3461,7 @@ func (x *ScheduleJitterOptionView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleJitterOptionView.ProtoReflect.Descriptor instead.
 func (*ScheduleJitterOptionView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{18}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ScheduleJitterOptionView) GetMinutes() int64 {
@@ -2979,7 +3522,7 @@ type ScheduleTimingDraftView struct {
 
 func (x *ScheduleTimingDraftView) Reset() {
 	*x = ScheduleTimingDraftView{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[19]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2991,7 +3534,7 @@ func (x *ScheduleTimingDraftView) String() string {
 func (*ScheduleTimingDraftView) ProtoMessage() {}
 
 func (x *ScheduleTimingDraftView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[19]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3004,7 +3547,7 @@ func (x *ScheduleTimingDraftView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleTimingDraftView.ProtoReflect.Descriptor instead.
 func (*ScheduleTimingDraftView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{19}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ScheduleTimingDraftView) GetKind() ScheduleTimingKind {
@@ -3222,7 +3765,7 @@ type ScheduleProjectOptionView struct {
 
 func (x *ScheduleProjectOptionView) Reset() {
 	*x = ScheduleProjectOptionView{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[20]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3234,7 +3777,7 @@ func (x *ScheduleProjectOptionView) String() string {
 func (*ScheduleProjectOptionView) ProtoMessage() {}
 
 func (x *ScheduleProjectOptionView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[20]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3247,7 +3790,7 @@ func (x *ScheduleProjectOptionView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleProjectOptionView.ProtoReflect.Descriptor instead.
 func (*ScheduleProjectOptionView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{20}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ScheduleProjectOptionView) GetProjectKey() string {
@@ -3292,7 +3835,7 @@ type ScheduleMachineOptionView struct {
 
 func (x *ScheduleMachineOptionView) Reset() {
 	*x = ScheduleMachineOptionView{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[21]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3304,7 +3847,7 @@ func (x *ScheduleMachineOptionView) String() string {
 func (*ScheduleMachineOptionView) ProtoMessage() {}
 
 func (x *ScheduleMachineOptionView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[21]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3317,7 +3860,7 @@ func (x *ScheduleMachineOptionView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleMachineOptionView.ProtoReflect.Descriptor instead.
 func (*ScheduleMachineOptionView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{21}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ScheduleMachineOptionView) GetMachineId() string {
@@ -3376,7 +3919,7 @@ type ScheduleModeOptionView struct {
 
 func (x *ScheduleModeOptionView) Reset() {
 	*x = ScheduleModeOptionView{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[22]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3388,7 +3931,7 @@ func (x *ScheduleModeOptionView) String() string {
 func (*ScheduleModeOptionView) ProtoMessage() {}
 
 func (x *ScheduleModeOptionView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[22]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3401,7 +3944,7 @@ func (x *ScheduleModeOptionView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleModeOptionView.ProtoReflect.Descriptor instead.
 func (*ScheduleModeOptionView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{22}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ScheduleModeOptionView) GetMode() v1.ApprovalMode {
@@ -3466,7 +4009,7 @@ type ScheduleModelPanelView struct {
 
 func (x *ScheduleModelPanelView) Reset() {
 	*x = ScheduleModelPanelView{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[23]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3478,7 +4021,7 @@ func (x *ScheduleModelPanelView) String() string {
 func (*ScheduleModelPanelView) ProtoMessage() {}
 
 func (x *ScheduleModelPanelView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[23]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3491,7 +4034,7 @@ func (x *ScheduleModelPanelView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleModelPanelView.ProtoReflect.Descriptor instead.
 func (*ScheduleModelPanelView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{23}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ScheduleModelPanelView) GetModelsError() *Text {
@@ -3589,7 +4132,7 @@ type ScheduleFormNoticeView struct {
 
 func (x *ScheduleFormNoticeView) Reset() {
 	*x = ScheduleFormNoticeView{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[24]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3601,7 +4144,7 @@ func (x *ScheduleFormNoticeView) String() string {
 func (*ScheduleFormNoticeView) ProtoMessage() {}
 
 func (x *ScheduleFormNoticeView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[24]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3614,7 +4157,7 @@ func (x *ScheduleFormNoticeView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleFormNoticeView.ProtoReflect.Descriptor instead.
 func (*ScheduleFormNoticeView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{24}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ScheduleFormNoticeView) GetKind() ScheduleFormNoticeKind {
@@ -3694,7 +4237,7 @@ type ScheduleFormViewModel struct {
 
 func (x *ScheduleFormViewModel) Reset() {
 	*x = ScheduleFormViewModel{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[25]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3706,7 +4249,7 @@ func (x *ScheduleFormViewModel) String() string {
 func (*ScheduleFormViewModel) ProtoMessage() {}
 
 func (x *ScheduleFormViewModel) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[25]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3719,7 +4262,7 @@ func (x *ScheduleFormViewModel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleFormViewModel.ProtoReflect.Descriptor instead.
 func (*ScheduleFormViewModel) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{25}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ScheduleFormViewModel) GetFormKey() string {
@@ -4073,7 +4616,7 @@ type ScheduleSessionStripTaskView struct {
 
 func (x *ScheduleSessionStripTaskView) Reset() {
 	*x = ScheduleSessionStripTaskView{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[26]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4085,7 +4628,7 @@ func (x *ScheduleSessionStripTaskView) String() string {
 func (*ScheduleSessionStripTaskView) ProtoMessage() {}
 
 func (x *ScheduleSessionStripTaskView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[26]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4098,7 +4641,7 @@ func (x *ScheduleSessionStripTaskView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleSessionStripTaskView.ProtoReflect.Descriptor instead.
 func (*ScheduleSessionStripTaskView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{26}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ScheduleSessionStripTaskView) GetMachineId() string {
@@ -4164,7 +4707,7 @@ type ScheduleSessionStripViewModel struct {
 
 func (x *ScheduleSessionStripViewModel) Reset() {
 	*x = ScheduleSessionStripViewModel{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[27]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4176,7 +4719,7 @@ func (x *ScheduleSessionStripViewModel) String() string {
 func (*ScheduleSessionStripViewModel) ProtoMessage() {}
 
 func (x *ScheduleSessionStripViewModel) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[27]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4189,7 +4732,7 @@ func (x *ScheduleSessionStripViewModel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleSessionStripViewModel.ProtoReflect.Descriptor instead.
 func (*ScheduleSessionStripViewModel) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{27}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ScheduleSessionStripViewModel) GetSessionId() string {
@@ -4244,7 +4787,7 @@ type ScheduleReadCacheEffect struct {
 
 func (x *ScheduleReadCacheEffect) Reset() {
 	*x = ScheduleReadCacheEffect{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[28]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4256,7 +4799,7 @@ func (x *ScheduleReadCacheEffect) String() string {
 func (*ScheduleReadCacheEffect) ProtoMessage() {}
 
 func (x *ScheduleReadCacheEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[28]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4269,7 +4812,7 @@ func (x *ScheduleReadCacheEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleReadCacheEffect.ProtoReflect.Descriptor instead.
 func (*ScheduleReadCacheEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{28}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ScheduleReadCacheEffect) GetOpId() uint64 {
@@ -4295,7 +4838,7 @@ type ScheduleDeleteCacheEffect struct {
 
 func (x *ScheduleDeleteCacheEffect) Reset() {
 	*x = ScheduleDeleteCacheEffect{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[29]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4307,7 +4850,7 @@ func (x *ScheduleDeleteCacheEffect) String() string {
 func (*ScheduleDeleteCacheEffect) ProtoMessage() {}
 
 func (x *ScheduleDeleteCacheEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[29]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4320,7 +4863,7 @@ func (x *ScheduleDeleteCacheEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleDeleteCacheEffect.ProtoReflect.Descriptor instead.
 func (*ScheduleDeleteCacheEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{29}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ScheduleDeleteCacheEffect) GetMachineId() string {
@@ -4340,7 +4883,7 @@ type ScheduleSeenToken struct {
 
 func (x *ScheduleSeenToken) Reset() {
 	*x = ScheduleSeenToken{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[30]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4352,7 +4895,7 @@ func (x *ScheduleSeenToken) String() string {
 func (*ScheduleSeenToken) ProtoMessage() {}
 
 func (x *ScheduleSeenToken) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[30]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4365,7 +4908,7 @@ func (x *ScheduleSeenToken) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleSeenToken.ProtoReflect.Descriptor instead.
 func (*ScheduleSeenToken) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{30}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ScheduleSeenToken) GetTaskId() string {
@@ -4392,7 +4935,7 @@ type ScheduleLoadSeenEffect struct {
 
 func (x *ScheduleLoadSeenEffect) Reset() {
 	*x = ScheduleLoadSeenEffect{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[31]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4404,7 +4947,7 @@ func (x *ScheduleLoadSeenEffect) String() string {
 func (*ScheduleLoadSeenEffect) ProtoMessage() {}
 
 func (x *ScheduleLoadSeenEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[31]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4417,7 +4960,7 @@ func (x *ScheduleLoadSeenEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleLoadSeenEffect.ProtoReflect.Descriptor instead.
 func (*ScheduleLoadSeenEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{31}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ScheduleLoadSeenEffect) GetMachineId() string {
@@ -4444,7 +4987,7 @@ type ScheduleSaveSeenEffect struct {
 
 func (x *ScheduleSaveSeenEffect) Reset() {
 	*x = ScheduleSaveSeenEffect{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[32]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4456,7 +4999,7 @@ func (x *ScheduleSaveSeenEffect) String() string {
 func (*ScheduleSaveSeenEffect) ProtoMessage() {}
 
 func (x *ScheduleSaveSeenEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[32]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4469,7 +5012,7 @@ func (x *ScheduleSaveSeenEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleSaveSeenEffect.ProtoReflect.Descriptor instead.
 func (*ScheduleSaveSeenEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{32}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ScheduleSaveSeenEffect) GetMachineId() string {
@@ -4499,7 +5042,7 @@ type ScheduleNotificationRef struct {
 
 func (x *ScheduleNotificationRef) Reset() {
 	*x = ScheduleNotificationRef{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[33]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4511,7 +5054,7 @@ func (x *ScheduleNotificationRef) String() string {
 func (*ScheduleNotificationRef) ProtoMessage() {}
 
 func (x *ScheduleNotificationRef) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[33]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4524,7 +5067,7 @@ func (x *ScheduleNotificationRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleNotificationRef.ProtoReflect.Descriptor instead.
 func (*ScheduleNotificationRef) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{33}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ScheduleNotificationRef) GetMachineId() string {
@@ -4571,7 +5114,7 @@ type ScheduleDismissNotificationsEffect struct {
 
 func (x *ScheduleDismissNotificationsEffect) Reset() {
 	*x = ScheduleDismissNotificationsEffect{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[34]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4583,7 +5126,7 @@ func (x *ScheduleDismissNotificationsEffect) String() string {
 func (*ScheduleDismissNotificationsEffect) ProtoMessage() {}
 
 func (x *ScheduleDismissNotificationsEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[34]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4596,7 +5139,7 @@ func (x *ScheduleDismissNotificationsEffect) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use ScheduleDismissNotificationsEffect.ProtoReflect.Descriptor instead.
 func (*ScheduleDismissNotificationsEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{34}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ScheduleDismissNotificationsEffect) GetRuns() []*ScheduleNotificationRef {
@@ -4621,7 +5164,7 @@ type ScheduleNavigateEffect struct {
 
 func (x *ScheduleNavigateEffect) Reset() {
 	*x = ScheduleNavigateEffect{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[35]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4633,7 +5176,7 @@ func (x *ScheduleNavigateEffect) String() string {
 func (*ScheduleNavigateEffect) ProtoMessage() {}
 
 func (x *ScheduleNavigateEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[35]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4646,7 +5189,7 @@ func (x *ScheduleNavigateEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleNavigateEffect.ProtoReflect.Descriptor instead.
 func (*ScheduleNavigateEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{35}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *ScheduleNavigateEffect) GetRoute() ScheduleNavigateRoute {
@@ -4712,7 +5255,7 @@ type ScheduleCacheLoadedEvent struct {
 
 func (x *ScheduleCacheLoadedEvent) Reset() {
 	*x = ScheduleCacheLoadedEvent{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[36]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4724,7 +5267,7 @@ func (x *ScheduleCacheLoadedEvent) String() string {
 func (*ScheduleCacheLoadedEvent) ProtoMessage() {}
 
 func (x *ScheduleCacheLoadedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[36]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4737,7 +5280,7 @@ func (x *ScheduleCacheLoadedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleCacheLoadedEvent.ProtoReflect.Descriptor instead.
 func (*ScheduleCacheLoadedEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{36}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *ScheduleCacheLoadedEvent) GetOpId() uint64 {
@@ -4788,7 +5331,7 @@ type ScheduleSeenLoadedEvent struct {
 
 func (x *ScheduleSeenLoadedEvent) Reset() {
 	*x = ScheduleSeenLoadedEvent{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[37]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4800,7 +5343,7 @@ func (x *ScheduleSeenLoadedEvent) String() string {
 func (*ScheduleSeenLoadedEvent) ProtoMessage() {}
 
 func (x *ScheduleSeenLoadedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[37]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4813,7 +5356,7 @@ func (x *ScheduleSeenLoadedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleSeenLoadedEvent.ProtoReflect.Descriptor instead.
 func (*ScheduleSeenLoadedEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{37}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *ScheduleSeenLoadedEvent) GetMachineId() string {
@@ -4862,7 +5405,7 @@ type ScheduleLocalContextEvent struct {
 
 func (x *ScheduleLocalContextEvent) Reset() {
 	*x = ScheduleLocalContextEvent{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[38]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4874,7 +5417,7 @@ func (x *ScheduleLocalContextEvent) String() string {
 func (*ScheduleLocalContextEvent) ProtoMessage() {}
 
 func (x *ScheduleLocalContextEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[38]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4887,7 +5430,7 @@ func (x *ScheduleLocalContextEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleLocalContextEvent.ProtoReflect.Descriptor instead.
 func (*ScheduleLocalContextEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{38}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ScheduleLocalContextEvent) GetLocalTimezone() string {
@@ -4920,7 +5463,7 @@ type ScheduleStringAction struct {
 
 func (x *ScheduleStringAction) Reset() {
 	*x = ScheduleStringAction{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[39]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4932,7 +5475,7 @@ func (x *ScheduleStringAction) String() string {
 func (*ScheduleStringAction) ProtoMessage() {}
 
 func (x *ScheduleStringAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[39]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4945,7 +5488,7 @@ func (x *ScheduleStringAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleStringAction.ProtoReflect.Descriptor instead.
 func (*ScheduleStringAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{39}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *ScheduleStringAction) GetValue() string {
@@ -4964,7 +5507,7 @@ type ScheduleBoolAction struct {
 
 func (x *ScheduleBoolAction) Reset() {
 	*x = ScheduleBoolAction{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[40]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4976,7 +5519,7 @@ func (x *ScheduleBoolAction) String() string {
 func (*ScheduleBoolAction) ProtoMessage() {}
 
 func (x *ScheduleBoolAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[40]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4989,7 +5532,7 @@ func (x *ScheduleBoolAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleBoolAction.ProtoReflect.Descriptor instead.
 func (*ScheduleBoolAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{40}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ScheduleBoolAction) GetValue() bool {
@@ -5009,7 +5552,7 @@ type ScheduleTaskRef struct {
 
 func (x *ScheduleTaskRef) Reset() {
 	*x = ScheduleTaskRef{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[41]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5021,7 +5564,7 @@ func (x *ScheduleTaskRef) String() string {
 func (*ScheduleTaskRef) ProtoMessage() {}
 
 func (x *ScheduleTaskRef) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[41]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5034,7 +5577,7 @@ func (x *ScheduleTaskRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleTaskRef.ProtoReflect.Descriptor instead.
 func (*ScheduleTaskRef) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{41}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *ScheduleTaskRef) GetMachineId() string {
@@ -5062,7 +5605,7 @@ type ScheduleTaskStringAction struct {
 
 func (x *ScheduleTaskStringAction) Reset() {
 	*x = ScheduleTaskStringAction{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[42]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5074,7 +5617,7 @@ func (x *ScheduleTaskStringAction) String() string {
 func (*ScheduleTaskStringAction) ProtoMessage() {}
 
 func (x *ScheduleTaskStringAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[42]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5087,7 +5630,7 @@ func (x *ScheduleTaskStringAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleTaskStringAction.ProtoReflect.Descriptor instead.
 func (*ScheduleTaskStringAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{42}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *ScheduleTaskStringAction) GetMachineId() string {
@@ -5122,7 +5665,7 @@ type ScheduleTaskBoolAction struct {
 
 func (x *ScheduleTaskBoolAction) Reset() {
 	*x = ScheduleTaskBoolAction{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[43]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5134,7 +5677,7 @@ func (x *ScheduleTaskBoolAction) String() string {
 func (*ScheduleTaskBoolAction) ProtoMessage() {}
 
 func (x *ScheduleTaskBoolAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[43]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5147,7 +5690,7 @@ func (x *ScheduleTaskBoolAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleTaskBoolAction.ProtoReflect.Descriptor instead.
 func (*ScheduleTaskBoolAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{43}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *ScheduleTaskBoolAction) GetMachineId() string {
@@ -5182,7 +5725,7 @@ type ScheduleMutationRef struct {
 
 func (x *ScheduleMutationRef) Reset() {
 	*x = ScheduleMutationRef{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[44]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5194,7 +5737,7 @@ func (x *ScheduleMutationRef) String() string {
 func (*ScheduleMutationRef) ProtoMessage() {}
 
 func (x *ScheduleMutationRef) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[44]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5207,7 +5750,7 @@ func (x *ScheduleMutationRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleMutationRef.ProtoReflect.Descriptor instead.
 func (*ScheduleMutationRef) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{44}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *ScheduleMutationRef) GetMachineId() string {
@@ -5241,7 +5784,7 @@ type ScheduleMarkReadAction struct {
 
 func (x *ScheduleMarkReadAction) Reset() {
 	*x = ScheduleMarkReadAction{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[45]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5253,7 +5796,7 @@ func (x *ScheduleMarkReadAction) String() string {
 func (*ScheduleMarkReadAction) ProtoMessage() {}
 
 func (x *ScheduleMarkReadAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[45]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5266,7 +5809,7 @@ func (x *ScheduleMarkReadAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleMarkReadAction.ProtoReflect.Descriptor instead.
 func (*ScheduleMarkReadAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{45}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *ScheduleMarkReadAction) GetTasks() []*ScheduleTaskRef {
@@ -5294,7 +5837,7 @@ type ScheduleOperateAction struct {
 
 func (x *ScheduleOperateAction) Reset() {
 	*x = ScheduleOperateAction{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[46]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5306,7 +5849,7 @@ func (x *ScheduleOperateAction) String() string {
 func (*ScheduleOperateAction) ProtoMessage() {}
 
 func (x *ScheduleOperateAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[46]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5319,7 +5862,7 @@ func (x *ScheduleOperateAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleOperateAction.ProtoReflect.Descriptor instead.
 func (*ScheduleOperateAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{46}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *ScheduleOperateAction) GetMachineId() string {
@@ -5357,7 +5900,7 @@ type ScheduleFormOpenAction struct {
 
 func (x *ScheduleFormOpenAction) Reset() {
 	*x = ScheduleFormOpenAction{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[47]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5369,7 +5912,7 @@ func (x *ScheduleFormOpenAction) String() string {
 func (*ScheduleFormOpenAction) ProtoMessage() {}
 
 func (x *ScheduleFormOpenAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[47]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5382,7 +5925,7 @@ func (x *ScheduleFormOpenAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleFormOpenAction.ProtoReflect.Descriptor instead.
 func (*ScheduleFormOpenAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{47}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *ScheduleFormOpenAction) GetMode() ScheduleFormMode {
@@ -5437,7 +5980,7 @@ type ScheduleFormStringAction struct {
 
 func (x *ScheduleFormStringAction) Reset() {
 	*x = ScheduleFormStringAction{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[48]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5449,7 +5992,7 @@ func (x *ScheduleFormStringAction) String() string {
 func (*ScheduleFormStringAction) ProtoMessage() {}
 
 func (x *ScheduleFormStringAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[48]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5462,7 +6005,7 @@ func (x *ScheduleFormStringAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleFormStringAction.ProtoReflect.Descriptor instead.
 func (*ScheduleFormStringAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{48}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *ScheduleFormStringAction) GetFormKey() string {
@@ -5489,7 +6032,7 @@ type ScheduleFormBoolAction struct {
 
 func (x *ScheduleFormBoolAction) Reset() {
 	*x = ScheduleFormBoolAction{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[49]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5501,7 +6044,7 @@ func (x *ScheduleFormBoolAction) String() string {
 func (*ScheduleFormBoolAction) ProtoMessage() {}
 
 func (x *ScheduleFormBoolAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[49]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5514,7 +6057,7 @@ func (x *ScheduleFormBoolAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleFormBoolAction.ProtoReflect.Descriptor instead.
 func (*ScheduleFormBoolAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{49}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *ScheduleFormBoolAction) GetFormKey() string {
@@ -5542,7 +6085,7 @@ type ScheduleFormSelectProjectAction struct {
 
 func (x *ScheduleFormSelectProjectAction) Reset() {
 	*x = ScheduleFormSelectProjectAction{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[50]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5554,7 +6097,7 @@ func (x *ScheduleFormSelectProjectAction) String() string {
 func (*ScheduleFormSelectProjectAction) ProtoMessage() {}
 
 func (x *ScheduleFormSelectProjectAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[50]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5567,7 +6110,7 @@ func (x *ScheduleFormSelectProjectAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleFormSelectProjectAction.ProtoReflect.Descriptor instead.
 func (*ScheduleFormSelectProjectAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{50}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *ScheduleFormSelectProjectAction) GetFormKey() string {
@@ -5601,7 +6144,7 @@ type ScheduleFormSelectAgentAction struct {
 
 func (x *ScheduleFormSelectAgentAction) Reset() {
 	*x = ScheduleFormSelectAgentAction{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[51]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5613,7 +6156,7 @@ func (x *ScheduleFormSelectAgentAction) String() string {
 func (*ScheduleFormSelectAgentAction) ProtoMessage() {}
 
 func (x *ScheduleFormSelectAgentAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[51]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5626,7 +6169,7 @@ func (x *ScheduleFormSelectAgentAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleFormSelectAgentAction.ProtoReflect.Descriptor instead.
 func (*ScheduleFormSelectAgentAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{51}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *ScheduleFormSelectAgentAction) GetFormKey() string {
@@ -5659,7 +6202,7 @@ type ScheduleFormSelectModelAction struct {
 
 func (x *ScheduleFormSelectModelAction) Reset() {
 	*x = ScheduleFormSelectModelAction{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[52]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5671,7 +6214,7 @@ func (x *ScheduleFormSelectModelAction) String() string {
 func (*ScheduleFormSelectModelAction) ProtoMessage() {}
 
 func (x *ScheduleFormSelectModelAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[52]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5684,7 +6227,7 @@ func (x *ScheduleFormSelectModelAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleFormSelectModelAction.ProtoReflect.Descriptor instead.
 func (*ScheduleFormSelectModelAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{52}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *ScheduleFormSelectModelAction) GetFormKey() string {
@@ -5773,7 +6316,7 @@ type ScheduleFormUpdateTimingAction struct {
 
 func (x *ScheduleFormUpdateTimingAction) Reset() {
 	*x = ScheduleFormUpdateTimingAction{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[53]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5785,7 +6328,7 @@ func (x *ScheduleFormUpdateTimingAction) String() string {
 func (*ScheduleFormUpdateTimingAction) ProtoMessage() {}
 
 func (x *ScheduleFormUpdateTimingAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[53]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5798,7 +6341,7 @@ func (x *ScheduleFormUpdateTimingAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleFormUpdateTimingAction.ProtoReflect.Descriptor instead.
 func (*ScheduleFormUpdateTimingAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{53}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *ScheduleFormUpdateTimingAction) GetFormKey() string {
@@ -5966,7 +6509,7 @@ type ScheduleWriteCacheEffect struct {
 
 func (x *ScheduleWriteCacheEffect) Reset() {
 	*x = ScheduleWriteCacheEffect{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[54]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5978,7 +6521,7 @@ func (x *ScheduleWriteCacheEffect) String() string {
 func (*ScheduleWriteCacheEffect) ProtoMessage() {}
 
 func (x *ScheduleWriteCacheEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[54]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5991,7 +6534,7 @@ func (x *ScheduleWriteCacheEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleWriteCacheEffect.ProtoReflect.Descriptor instead.
 func (*ScheduleWriteCacheEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{54}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *ScheduleWriteCacheEffect) GetMachineId() string {
@@ -6017,7 +6560,7 @@ type ScheduleCacheWrittenEvent struct {
 
 func (x *ScheduleCacheWrittenEvent) Reset() {
 	*x = ScheduleCacheWrittenEvent{}
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[55]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6029,7 +6572,7 @@ func (x *ScheduleCacheWrittenEvent) String() string {
 func (*ScheduleCacheWrittenEvent) ProtoMessage() {}
 
 func (x *ScheduleCacheWrittenEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[55]
+	mi := &file_remoteagent_core_v1_schedules_view_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6042,7 +6585,7 @@ func (x *ScheduleCacheWrittenEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleCacheWrittenEvent.ProtoReflect.Descriptor instead.
 func (*ScheduleCacheWrittenEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{55}
+	return file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *ScheduleCacheWrittenEvent) GetMachineId() string {
@@ -6119,7 +6662,7 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12!\n" +
 	"\fmachine_name\x18\x02 \x01(\tR\vmachineName\x12/\n" +
 	"\x05error\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\x05error\x12\x1b\n" +
-	"\tcan_retry\x18\x04 \x01(\bR\bcanRetry\"\xec\a\n" +
+	"\tcan_retry\x18\x04 \x01(\bR\bcanRetry\"\x95\b\n" +
 	"\x14ScheduleTaskItemView\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x17\n" +
@@ -6138,8 +6681,47 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"\rmenu_subtitle\x18\x1b \x01(\v2\x19.remoteagent.core.v1.TextR\fmenuSubtitle\x12I\n" +
 	"\n" +
 	"active_run\x18\x1d \x01(\v2*.remoteagent.core.v1.ScheduleActiveRunViewR\tactiveRun\x12\x18\n" +
-	"\arepeats\x18\x1e \x01(\bR\arepeatsJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\b\x10\tJ\x04\b\n" +
-	"\x10\vJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x10\x10\x11J\x04\b\x12\x10\x13J\x04\b\x13\x10\x14J\x04\b\x14\x10\x15J\x04\b\x15\x10\x16J\x04\b\x16\x10\x17J\x04\b\x17\x10\x18J\x04\b\x18\x10\x19J\x04\b\x19\x10\x1aR\x06statusR\x04toneR\vin_progressR\x0fmachine_offlineR\x0eattention_leadR\x10attention_reasonR\x16preview_is_placeholderR\vtiming_textR\rnext_run_textR\vnext_run_msR\x10has_notificationR\x10is_agent_createdR\btakeoverR\tread_onlyR\x10read_only_reason\"\xee\v\n" +
+	"\arepeats\x18\x1e \x01(\bR\arepeats\x12'\n" +
+	"\x03cli\x18\x1f \x01(\x0e2\x15.remoteagent.v1.AgentR\x03cliJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\b\x10\tJ\x04\b\n" +
+	"\x10\vJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x10\x10\x11J\x04\b\x12\x10\x13J\x04\b\x13\x10\x14J\x04\b\x14\x10\x15J\x04\b\x15\x10\x16J\x04\b\x16\x10\x17J\x04\b\x17\x10\x18J\x04\b\x18\x10\x19J\x04\b\x19\x10\x1aR\x06statusR\x04toneR\vin_progressR\x0fmachine_offlineR\x0eattention_leadR\x10attention_reasonR\x16preview_is_placeholderR\vtiming_textR\rnext_run_textR\vnext_run_msR\x10has_notificationR\x10is_agent_createdR\btakeoverR\tread_onlyR\x10read_only_reason\"\xd2\x06\n" +
+	"\x10ScheduleTileView\x12\x1d\n" +
+	"\n" +
+	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x17\n" +
+	"\atask_id\x18\x02 \x01(\tR\x06taskId\x12\x14\n" +
+	"\x05title\x18\x03 \x01(\tR\x05title\x129\n" +
+	"\x04span\x18\x04 \x01(\x0e2%.remoteagent.core.v1.ScheduleTileSpanR\x04span\x129\n" +
+	"\x04kind\x18\x05 \x01(\x0e2%.remoteagent.core.v1.ScheduleTileKindR\x04kind\x12'\n" +
+	"\x03cli\x18\x06 \x01(\x0e2\x15.remoteagent.v1.AgentR\x03cli\x12\x18\n" +
+	"\arepeats\x18\a \x01(\bR\arepeats\x12&\n" +
+	"\x0fshow_unread_dot\x18\b \x01(\bR\rshowUnreadDot\x12\x16\n" +
+	"\x06paused\x18\t \x01(\bR\x06paused\x12\"\n" +
+	"\fdisconnected\x18\n" +
+	" \x01(\bR\fdisconnected\x12\x1a\n" +
+	"\bselected\x18\v \x01(\bR\bselected\x12:\n" +
+	"\vstatus_text\x18\f \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
+	"statusText\x126\n" +
+	"\ttime_text\x18\r \x01(\v2\x19.remoteagent.core.v1.TextR\btimeText\x126\n" +
+	"\tbody_text\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\bbodyText\x12I\n" +
+	"\n" +
+	"active_run\x18\x0f \x01(\v2*.remoteagent.core.v1.ScheduleActiveRunViewR\tactiveRun\x12F\n" +
+	"\aactions\x18\x10 \x01(\v2,.remoteagent.core.v1.ScheduleTaskActionsViewR\aactions\x12>\n" +
+	"\rmenu_subtitle\x18\x11 \x01(\v2\x19.remoteagent.core.v1.TextR\fmenuSubtitle\x128\n" +
+	"\n" +
+	"a11y_label\x18\x12 \x01(\v2\x19.remoteagent.core.v1.TextR\ta11yLabel\"\xda\x02\n" +
+	"\x14ScheduleEndedRowView\x12\x1d\n" +
+	"\n" +
+	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x17\n" +
+	"\atask_id\x18\x02 \x01(\tR\x06taskId\x12\x14\n" +
+	"\x05title\x18\x03 \x01(\tR\x05title\x126\n" +
+	"\ttime_text\x18\x04 \x01(\v2\x19.remoteagent.core.v1.TextR\btimeText\x12\x1a\n" +
+	"\bselected\x18\x05 \x01(\bR\bselected\x12\x18\n" +
+	"\arepeats\x18\x06 \x01(\bR\arepeats\x12F\n" +
+	"\aactions\x18\a \x01(\v2,.remoteagent.core.v1.ScheduleTaskActionsViewR\aactions\x12>\n" +
+	"\rmenu_subtitle\x18\b \x01(\v2\x19.remoteagent.core.v1.TextR\fmenuSubtitle\"\xa7\x01\n" +
+	"\x16ScheduleEndedGroupView\x12\x1b\n" +
+	"\tgroup_key\x18\x01 \x01(\tR\bgroupKey\x12/\n" +
+	"\x05label\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x05label\x12?\n" +
+	"\x05items\x18\x03 \x03(\v2).remoteagent.core.v1.ScheduleEndedRowViewR\x05items\"\xd2\x0e\n" +
 	"\x12SchedulesViewModel\x12'\n" +
 	"\x0fattention_count\x18\x01 \x01(\x05R\x0eattentionCount\x12&\n" +
 	"\x0fhas_new_results\x18\x02 \x01(\bR\rhasNewResults\x12\x1d\n" +
@@ -6171,7 +6753,13 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"\x0einitial_loaded\x18\x1a \x01(\bR\rinitialLoaded\x12C\n" +
 	"\arunning\x18\x1b \x03(\v2).remoteagent.core.v1.ScheduleTaskItemViewR\arunning\x12I\n" +
 	"\x10sessions_tab_dot\x18\x1c \x01(\x0e2\x1f.remoteagent.core.v1.TabDotKindR\x0esessionsTabDot\x12K\n" +
-	"\x11schedules_tab_dot\x18\x1d \x01(\x0e2\x1f.remoteagent.core.v1.TabDotKindR\x0fschedulesTabDotJ\x04\b\x03\x10\x04J\x04\b\x13\x10\x14J\x04\b\x16\x10\x17J\x04\b\x18\x10\x19J\x04\b\x19\x10\x1aR\x14attention_badge_textR\x0ehas_more_endedR\x14others_section_titleR\x13selected_machine_idR\x10selected_task_id\"\xc7\x03\n" +
+	"\x11schedules_tab_dot\x18\x1d \x01(\x0e2\x1f.remoteagent.core.v1.TabDotKindR\x0fschedulesTabDot\x12;\n" +
+	"\x05tiles\x18\x1e \x03(\v2%.remoteagent.core.v1.ScheduleTileViewR\x05tiles\x125\n" +
+	"\bsubtitle\x18\x1f \x01(\v2\x19.remoteagent.core.v1.TextR\bsubtitle\x126\n" +
+	"\x17subtitle_details_action\x18  \x01(\bR\x15subtitleDetailsAction\x124\n" +
+	"\x16subtitle_is_connecting\x18! \x01(\bR\x14subtitleIsConnecting\x120\n" +
+	"\x14new_schedule_primary\x18\" \x01(\bR\x12newSchedulePrimary\x12N\n" +
+	"\fended_groups\x18# \x03(\v2+.remoteagent.core.v1.ScheduleEndedGroupViewR\vendedGroupsJ\x04\b\x03\x10\x04J\x04\b\x13\x10\x14J\x04\b\x16\x10\x17J\x04\b\x18\x10\x19J\x04\b\x19\x10\x1aR\x14attention_badge_textR\x0ehas_more_endedR\x14others_section_titleR\x13selected_machine_idR\x10selected_task_id\"\xc7\x03\n" +
 	"\x15ScheduleAttentionView\x12\x12\n" +
 	"\x04show\x18\x01 \x01(\bR\x04show\x123\n" +
 	"\amessage\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\amessage\x12.\n" +
@@ -6228,7 +6816,7 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"\bexpanded\x18\x03 \x01(\bR\bexpanded\x12<\n" +
 	"\ffolded_title\x18\x04 \x01(\v2\x19.remoteagent.core.v1.TextR\vfoldedTitle\x12@\n" +
 	"\x0efolded_summary\x18\x05 \x01(\v2\x19.remoteagent.core.v1.TextR\rfoldedSummary\x12;\n" +
-	"\x04runs\x18\x06 \x03(\v2'.remoteagent.core.v1.ScheduleRunRowViewR\x04runs\"\x8c\x14\n" +
+	"\x04runs\x18\x06 \x03(\v2'.remoteagent.core.v1.ScheduleRunRowViewR\x04runs\"\xf4\x15\n" +
 	"\x17ScheduleDetailViewModel\x12\x14\n" +
 	"\x05found\x18\x01 \x01(\bR\x05found\x12\x18\n" +
 	"\aloading\x18\x02 \x01(\bR\aloading\x12?\n" +
@@ -6285,7 +6873,12 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"\btakeover\x18- \x01(\v2).remoteagent.core.v1.ScheduleTakeoverViewR\btakeover\x12F\n" +
 	"\aactions\x180 \x01(\v2,.remoteagent.core.v1.ScheduleTaskActionsViewR\aactions\x12>\n" +
 	"\rmenu_subtitle\x181 \x01(\v2\x19.remoteagent.core.v1.TextR\fmenuSubtitle\x12%\n" +
-	"\x0einitial_loaded\x182 \x01(\bR\rinitialLoadedJ\x04\b\v\x10\fJ\x04\b,\x10-J\x04\b.\x10/J\x04\b/\x100R\x11machine_supportedR\x06sourceR\x11scoped_session_idR\vscoped_mode\"\x81\x01\n" +
+	"\x0einitial_loaded\x182 \x01(\bR\rinitialLoaded\x12\x18\n" +
+	"\arepeats\x183 \x01(\bR\arepeats\x12\x18\n" +
+	"\astopped\x184 \x01(\bR\astopped\x12<\n" +
+	"\fstopped_lead\x185 \x01(\v2\x19.remoteagent.core.v1.TextR\vstoppedLead\x12K\n" +
+	"\x14detail_subtitle_rest\x186 \x01(\v2\x19.remoteagent.core.v1.TextR\x12detailSubtitleRest\x12'\n" +
+	"\x03cli\x187 \x01(\x0e2\x15.remoteagent.v1.AgentR\x03cliJ\x04\b\v\x10\fJ\x04\b,\x10-J\x04\b.\x10/J\x04\b/\x100R\x11machine_supportedR\x06sourceR\x11scoped_session_idR\vscoped_mode\"\x81\x01\n" +
 	"\x18ScheduleJitterOptionView\x12\x18\n" +
 	"\aminutes\x18\x01 \x01(\x03R\aminutes\x12/\n" +
 	"\x05label\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x05label\x12\x1a\n" +
@@ -6734,7 +7327,18 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"\x1eSCHEDULE_NAVIGATE_ROUTE_DETAIL\x10\x02\x12#\n" +
 	"\x1fSCHEDULE_NAVIGATE_ROUTE_SESSION\x10\x03\x12'\n" +
 	"#SCHEDULE_NAVIGATE_ROUTE_FORM_TIMING\x10\x04\x12&\n" +
-	"\"SCHEDULE_NAVIGATE_ROUTE_CLOSE_FORM\x10\x05B\xdc\x01\n" +
+	"\"SCHEDULE_NAVIGATE_ROUTE_CLOSE_FORM\x10\x05*p\n" +
+	"\x10ScheduleTileSpan\x12\"\n" +
+	"\x1eSCHEDULE_TILE_SPAN_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17SCHEDULE_TILE_SPAN_FULL\x10\x01\x12\x1b\n" +
+	"\x17SCHEDULE_TILE_SPAN_HALF\x10\x02*\xe2\x01\n" +
+	"\x10ScheduleTileKind\x12\"\n" +
+	"\x1eSCHEDULE_TILE_KIND_UNSPECIFIED\x10\x00\x12\x1e\n" +
+	"\x1aSCHEDULE_TILE_KIND_STOPPED\x10\x01\x12\x1e\n" +
+	"\x1aSCHEDULE_TILE_KIND_RUNNING\x10\x02\x12!\n" +
+	"\x1dSCHEDULE_TILE_KIND_NEW_RESULT\x10\x03\x12&\n" +
+	"\"SCHEDULE_TILE_KIND_LAST_UNFINISHED\x10\x04\x12\x1f\n" +
+	"\x1bSCHEDULE_TILE_KIND_UPCOMING\x10\x05B\xdc\x01\n" +
 	"\x17com.remoteagent.core.v1B\x12SchedulesViewProtoP\x01Z?github.com/Lewin671/remote-agent/gen/remoteagent/core/v1;corev1\xa2\x02\x03RCX\xaa\x02\x13Remoteagent.Core.V1\xca\x02\x13Remoteagent\\Core\\V1\xe2\x02\x1fRemoteagent\\Core\\V1\\GPBMetadata\xea\x02\x15Remoteagent::Core::V1b\x06proto3"
 
 var (
@@ -6749,8 +7353,8 @@ func file_remoteagent_core_v1_schedules_view_proto_rawDescGZIP() []byte {
 	return file_remoteagent_core_v1_schedules_view_proto_rawDescData
 }
 
-var file_remoteagent_core_v1_schedules_view_proto_enumTypes = make([]protoimpl.EnumInfo, 15)
-var file_remoteagent_core_v1_schedules_view_proto_msgTypes = make([]protoimpl.MessageInfo, 56)
+var file_remoteagent_core_v1_schedules_view_proto_enumTypes = make([]protoimpl.EnumInfo, 17)
+var file_remoteagent_core_v1_schedules_view_proto_msgTypes = make([]protoimpl.MessageInfo, 59)
 var file_remoteagent_core_v1_schedules_view_proto_goTypes = []any{
 	(ScheduleDisplayGroup)(0),                  // 0: remoteagent.core.v1.ScheduleDisplayGroup
 	(ScheduleTaskStatus)(0),                    // 1: remoteagent.core.v1.ScheduleTaskStatus
@@ -6767,219 +7371,246 @@ var file_remoteagent_core_v1_schedules_view_proto_goTypes = []any{
 	(ScheduleFormNoticeSeverity)(0),            // 12: remoteagent.core.v1.ScheduleFormNoticeSeverity
 	(ScheduleFormNoticeKind)(0),                // 13: remoteagent.core.v1.ScheduleFormNoticeKind
 	(ScheduleNavigateRoute)(0),                 // 14: remoteagent.core.v1.ScheduleNavigateRoute
-	(*SchedulesScreenRequest)(nil),             // 15: remoteagent.core.v1.SchedulesScreenRequest
-	(*ScheduleDetailScreenRequest)(nil),        // 16: remoteagent.core.v1.ScheduleDetailScreenRequest
-	(*ScheduleFormScreenRequest)(nil),          // 17: remoteagent.core.v1.ScheduleFormScreenRequest
-	(*ScheduleSessionStripScreenRequest)(nil),  // 18: remoteagent.core.v1.ScheduleSessionStripScreenRequest
-	(*ScheduleTakeoverView)(nil),               // 19: remoteagent.core.v1.ScheduleTakeoverView
-	(*ScheduleMenuItemView)(nil),               // 20: remoteagent.core.v1.ScheduleMenuItemView
-	(*ScheduleTaskActionsView)(nil),            // 21: remoteagent.core.v1.ScheduleTaskActionsView
-	(*ScheduleMutationView)(nil),               // 22: remoteagent.core.v1.ScheduleMutationView
-	(*ScheduleHeadlineView)(nil),               // 23: remoteagent.core.v1.ScheduleHeadlineView
-	(*ScheduleMachineErrorView)(nil),           // 24: remoteagent.core.v1.ScheduleMachineErrorView
-	(*ScheduleTaskItemView)(nil),               // 25: remoteagent.core.v1.ScheduleTaskItemView
-	(*SchedulesViewModel)(nil),                 // 26: remoteagent.core.v1.SchedulesViewModel
-	(*ScheduleAttentionView)(nil),              // 27: remoteagent.core.v1.ScheduleAttentionView
-	(*ScheduleActiveRunView)(nil),              // 28: remoteagent.core.v1.ScheduleActiveRunView
-	(*ScheduleResultCardView)(nil),             // 29: remoteagent.core.v1.ScheduleResultCardView
-	(*ScheduleRunRowView)(nil),                 // 30: remoteagent.core.v1.ScheduleRunRowView
-	(*ScheduleHistoryGroupView)(nil),           // 31: remoteagent.core.v1.ScheduleHistoryGroupView
-	(*ScheduleDetailViewModel)(nil),            // 32: remoteagent.core.v1.ScheduleDetailViewModel
-	(*ScheduleJitterOptionView)(nil),           // 33: remoteagent.core.v1.ScheduleJitterOptionView
-	(*ScheduleTimingDraftView)(nil),            // 34: remoteagent.core.v1.ScheduleTimingDraftView
-	(*ScheduleProjectOptionView)(nil),          // 35: remoteagent.core.v1.ScheduleProjectOptionView
-	(*ScheduleMachineOptionView)(nil),          // 36: remoteagent.core.v1.ScheduleMachineOptionView
-	(*ScheduleModeOptionView)(nil),             // 37: remoteagent.core.v1.ScheduleModeOptionView
-	(*ScheduleModelPanelView)(nil),             // 38: remoteagent.core.v1.ScheduleModelPanelView
-	(*ScheduleFormNoticeView)(nil),             // 39: remoteagent.core.v1.ScheduleFormNoticeView
-	(*ScheduleFormViewModel)(nil),              // 40: remoteagent.core.v1.ScheduleFormViewModel
-	(*ScheduleSessionStripTaskView)(nil),       // 41: remoteagent.core.v1.ScheduleSessionStripTaskView
-	(*ScheduleSessionStripViewModel)(nil),      // 42: remoteagent.core.v1.ScheduleSessionStripViewModel
-	(*ScheduleReadCacheEffect)(nil),            // 43: remoteagent.core.v1.ScheduleReadCacheEffect
-	(*ScheduleDeleteCacheEffect)(nil),          // 44: remoteagent.core.v1.ScheduleDeleteCacheEffect
-	(*ScheduleSeenToken)(nil),                  // 45: remoteagent.core.v1.ScheduleSeenToken
-	(*ScheduleLoadSeenEffect)(nil),             // 46: remoteagent.core.v1.ScheduleLoadSeenEffect
-	(*ScheduleSaveSeenEffect)(nil),             // 47: remoteagent.core.v1.ScheduleSaveSeenEffect
-	(*ScheduleNotificationRef)(nil),            // 48: remoteagent.core.v1.ScheduleNotificationRef
-	(*ScheduleDismissNotificationsEffect)(nil), // 49: remoteagent.core.v1.ScheduleDismissNotificationsEffect
-	(*ScheduleNavigateEffect)(nil),             // 50: remoteagent.core.v1.ScheduleNavigateEffect
-	(*ScheduleCacheLoadedEvent)(nil),           // 51: remoteagent.core.v1.ScheduleCacheLoadedEvent
-	(*ScheduleSeenLoadedEvent)(nil),            // 52: remoteagent.core.v1.ScheduleSeenLoadedEvent
-	(*ScheduleLocalContextEvent)(nil),          // 53: remoteagent.core.v1.ScheduleLocalContextEvent
-	(*ScheduleStringAction)(nil),               // 54: remoteagent.core.v1.ScheduleStringAction
-	(*ScheduleBoolAction)(nil),                 // 55: remoteagent.core.v1.ScheduleBoolAction
-	(*ScheduleTaskRef)(nil),                    // 56: remoteagent.core.v1.ScheduleTaskRef
-	(*ScheduleTaskStringAction)(nil),           // 57: remoteagent.core.v1.ScheduleTaskStringAction
-	(*ScheduleTaskBoolAction)(nil),             // 58: remoteagent.core.v1.ScheduleTaskBoolAction
-	(*ScheduleMutationRef)(nil),                // 59: remoteagent.core.v1.ScheduleMutationRef
-	(*ScheduleMarkReadAction)(nil),             // 60: remoteagent.core.v1.ScheduleMarkReadAction
-	(*ScheduleOperateAction)(nil),              // 61: remoteagent.core.v1.ScheduleOperateAction
-	(*ScheduleFormOpenAction)(nil),             // 62: remoteagent.core.v1.ScheduleFormOpenAction
-	(*ScheduleFormStringAction)(nil),           // 63: remoteagent.core.v1.ScheduleFormStringAction
-	(*ScheduleFormBoolAction)(nil),             // 64: remoteagent.core.v1.ScheduleFormBoolAction
-	(*ScheduleFormSelectProjectAction)(nil),    // 65: remoteagent.core.v1.ScheduleFormSelectProjectAction
-	(*ScheduleFormSelectAgentAction)(nil),      // 66: remoteagent.core.v1.ScheduleFormSelectAgentAction
-	(*ScheduleFormSelectModelAction)(nil),      // 67: remoteagent.core.v1.ScheduleFormSelectModelAction
-	(*ScheduleFormUpdateTimingAction)(nil),     // 68: remoteagent.core.v1.ScheduleFormUpdateTimingAction
-	(*ScheduleWriteCacheEffect)(nil),           // 69: remoteagent.core.v1.ScheduleWriteCacheEffect
-	(*ScheduleCacheWrittenEvent)(nil),          // 70: remoteagent.core.v1.ScheduleCacheWrittenEvent
-	(*Text)(nil),                               // 71: remoteagent.core.v1.Text
-	(*ConnectionStatusView)(nil),               // 72: remoteagent.core.v1.ConnectionStatusView
-	(TabDotKind)(0),                            // 73: remoteagent.core.v1.TabDotKind
-	(v1.Agent)(0),                              // 74: remoteagent.v1.Agent
-	(*MarkdownDocument)(nil),                   // 75: remoteagent.core.v1.MarkdownDocument
-	(v1.ApprovalMode)(0),                       // 76: remoteagent.v1.ApprovalMode
-	(*ModelOptionView)(nil),                    // 77: remoteagent.core.v1.ModelOptionView
-	(NewSessionModelPanelState)(0),             // 78: remoteagent.core.v1.NewSessionModelPanelState
-	(*OrchestratorPanelView)(nil),              // 79: remoteagent.core.v1.OrchestratorPanelView
-	(*AgentOptionView)(nil),                    // 80: remoteagent.core.v1.AgentOptionView
+	(ScheduleTileSpan)(0),                      // 15: remoteagent.core.v1.ScheduleTileSpan
+	(ScheduleTileKind)(0),                      // 16: remoteagent.core.v1.ScheduleTileKind
+	(*SchedulesScreenRequest)(nil),             // 17: remoteagent.core.v1.SchedulesScreenRequest
+	(*ScheduleDetailScreenRequest)(nil),        // 18: remoteagent.core.v1.ScheduleDetailScreenRequest
+	(*ScheduleFormScreenRequest)(nil),          // 19: remoteagent.core.v1.ScheduleFormScreenRequest
+	(*ScheduleSessionStripScreenRequest)(nil),  // 20: remoteagent.core.v1.ScheduleSessionStripScreenRequest
+	(*ScheduleTakeoverView)(nil),               // 21: remoteagent.core.v1.ScheduleTakeoverView
+	(*ScheduleMenuItemView)(nil),               // 22: remoteagent.core.v1.ScheduleMenuItemView
+	(*ScheduleTaskActionsView)(nil),            // 23: remoteagent.core.v1.ScheduleTaskActionsView
+	(*ScheduleMutationView)(nil),               // 24: remoteagent.core.v1.ScheduleMutationView
+	(*ScheduleHeadlineView)(nil),               // 25: remoteagent.core.v1.ScheduleHeadlineView
+	(*ScheduleMachineErrorView)(nil),           // 26: remoteagent.core.v1.ScheduleMachineErrorView
+	(*ScheduleTaskItemView)(nil),               // 27: remoteagent.core.v1.ScheduleTaskItemView
+	(*ScheduleTileView)(nil),                   // 28: remoteagent.core.v1.ScheduleTileView
+	(*ScheduleEndedRowView)(nil),               // 29: remoteagent.core.v1.ScheduleEndedRowView
+	(*ScheduleEndedGroupView)(nil),             // 30: remoteagent.core.v1.ScheduleEndedGroupView
+	(*SchedulesViewModel)(nil),                 // 31: remoteagent.core.v1.SchedulesViewModel
+	(*ScheduleAttentionView)(nil),              // 32: remoteagent.core.v1.ScheduleAttentionView
+	(*ScheduleActiveRunView)(nil),              // 33: remoteagent.core.v1.ScheduleActiveRunView
+	(*ScheduleResultCardView)(nil),             // 34: remoteagent.core.v1.ScheduleResultCardView
+	(*ScheduleRunRowView)(nil),                 // 35: remoteagent.core.v1.ScheduleRunRowView
+	(*ScheduleHistoryGroupView)(nil),           // 36: remoteagent.core.v1.ScheduleHistoryGroupView
+	(*ScheduleDetailViewModel)(nil),            // 37: remoteagent.core.v1.ScheduleDetailViewModel
+	(*ScheduleJitterOptionView)(nil),           // 38: remoteagent.core.v1.ScheduleJitterOptionView
+	(*ScheduleTimingDraftView)(nil),            // 39: remoteagent.core.v1.ScheduleTimingDraftView
+	(*ScheduleProjectOptionView)(nil),          // 40: remoteagent.core.v1.ScheduleProjectOptionView
+	(*ScheduleMachineOptionView)(nil),          // 41: remoteagent.core.v1.ScheduleMachineOptionView
+	(*ScheduleModeOptionView)(nil),             // 42: remoteagent.core.v1.ScheduleModeOptionView
+	(*ScheduleModelPanelView)(nil),             // 43: remoteagent.core.v1.ScheduleModelPanelView
+	(*ScheduleFormNoticeView)(nil),             // 44: remoteagent.core.v1.ScheduleFormNoticeView
+	(*ScheduleFormViewModel)(nil),              // 45: remoteagent.core.v1.ScheduleFormViewModel
+	(*ScheduleSessionStripTaskView)(nil),       // 46: remoteagent.core.v1.ScheduleSessionStripTaskView
+	(*ScheduleSessionStripViewModel)(nil),      // 47: remoteagent.core.v1.ScheduleSessionStripViewModel
+	(*ScheduleReadCacheEffect)(nil),            // 48: remoteagent.core.v1.ScheduleReadCacheEffect
+	(*ScheduleDeleteCacheEffect)(nil),          // 49: remoteagent.core.v1.ScheduleDeleteCacheEffect
+	(*ScheduleSeenToken)(nil),                  // 50: remoteagent.core.v1.ScheduleSeenToken
+	(*ScheduleLoadSeenEffect)(nil),             // 51: remoteagent.core.v1.ScheduleLoadSeenEffect
+	(*ScheduleSaveSeenEffect)(nil),             // 52: remoteagent.core.v1.ScheduleSaveSeenEffect
+	(*ScheduleNotificationRef)(nil),            // 53: remoteagent.core.v1.ScheduleNotificationRef
+	(*ScheduleDismissNotificationsEffect)(nil), // 54: remoteagent.core.v1.ScheduleDismissNotificationsEffect
+	(*ScheduleNavigateEffect)(nil),             // 55: remoteagent.core.v1.ScheduleNavigateEffect
+	(*ScheduleCacheLoadedEvent)(nil),           // 56: remoteagent.core.v1.ScheduleCacheLoadedEvent
+	(*ScheduleSeenLoadedEvent)(nil),            // 57: remoteagent.core.v1.ScheduleSeenLoadedEvent
+	(*ScheduleLocalContextEvent)(nil),          // 58: remoteagent.core.v1.ScheduleLocalContextEvent
+	(*ScheduleStringAction)(nil),               // 59: remoteagent.core.v1.ScheduleStringAction
+	(*ScheduleBoolAction)(nil),                 // 60: remoteagent.core.v1.ScheduleBoolAction
+	(*ScheduleTaskRef)(nil),                    // 61: remoteagent.core.v1.ScheduleTaskRef
+	(*ScheduleTaskStringAction)(nil),           // 62: remoteagent.core.v1.ScheduleTaskStringAction
+	(*ScheduleTaskBoolAction)(nil),             // 63: remoteagent.core.v1.ScheduleTaskBoolAction
+	(*ScheduleMutationRef)(nil),                // 64: remoteagent.core.v1.ScheduleMutationRef
+	(*ScheduleMarkReadAction)(nil),             // 65: remoteagent.core.v1.ScheduleMarkReadAction
+	(*ScheduleOperateAction)(nil),              // 66: remoteagent.core.v1.ScheduleOperateAction
+	(*ScheduleFormOpenAction)(nil),             // 67: remoteagent.core.v1.ScheduleFormOpenAction
+	(*ScheduleFormStringAction)(nil),           // 68: remoteagent.core.v1.ScheduleFormStringAction
+	(*ScheduleFormBoolAction)(nil),             // 69: remoteagent.core.v1.ScheduleFormBoolAction
+	(*ScheduleFormSelectProjectAction)(nil),    // 70: remoteagent.core.v1.ScheduleFormSelectProjectAction
+	(*ScheduleFormSelectAgentAction)(nil),      // 71: remoteagent.core.v1.ScheduleFormSelectAgentAction
+	(*ScheduleFormSelectModelAction)(nil),      // 72: remoteagent.core.v1.ScheduleFormSelectModelAction
+	(*ScheduleFormUpdateTimingAction)(nil),     // 73: remoteagent.core.v1.ScheduleFormUpdateTimingAction
+	(*ScheduleWriteCacheEffect)(nil),           // 74: remoteagent.core.v1.ScheduleWriteCacheEffect
+	(*ScheduleCacheWrittenEvent)(nil),          // 75: remoteagent.core.v1.ScheduleCacheWrittenEvent
+	(*Text)(nil),                               // 76: remoteagent.core.v1.Text
+	(v1.Agent)(0),                              // 77: remoteagent.v1.Agent
+	(*ConnectionStatusView)(nil),               // 78: remoteagent.core.v1.ConnectionStatusView
+	(TabDotKind)(0),                            // 79: remoteagent.core.v1.TabDotKind
+	(*MarkdownDocument)(nil),                   // 80: remoteagent.core.v1.MarkdownDocument
+	(v1.ApprovalMode)(0),                       // 81: remoteagent.v1.ApprovalMode
+	(*ModelOptionView)(nil),                    // 82: remoteagent.core.v1.ModelOptionView
+	(NewSessionModelPanelState)(0),             // 83: remoteagent.core.v1.NewSessionModelPanelState
+	(*OrchestratorPanelView)(nil),              // 84: remoteagent.core.v1.OrchestratorPanelView
+	(*AgentOptionView)(nil),                    // 85: remoteagent.core.v1.AgentOptionView
 }
 var file_remoteagent_core_v1_schedules_view_proto_depIdxs = []int32{
-	71,  // 0: remoteagent.core.v1.ScheduleTakeoverView.label:type_name -> remoteagent.core.v1.Text
+	76,  // 0: remoteagent.core.v1.ScheduleTakeoverView.label:type_name -> remoteagent.core.v1.Text
 	5,   // 1: remoteagent.core.v1.ScheduleMenuItemView.kind:type_name -> remoteagent.core.v1.ScheduleMenuItemKind
-	71,  // 2: remoteagent.core.v1.ScheduleMenuItemView.label:type_name -> remoteagent.core.v1.Text
-	71,  // 3: remoteagent.core.v1.ScheduleMenuItemView.note_text:type_name -> remoteagent.core.v1.Text
-	20,  // 4: remoteagent.core.v1.ScheduleTaskActionsView.menu_items:type_name -> remoteagent.core.v1.ScheduleMenuItemView
-	71,  // 5: remoteagent.core.v1.ScheduleMutationView.error:type_name -> remoteagent.core.v1.Text
-	71,  // 6: remoteagent.core.v1.ScheduleMutationView.notice:type_name -> remoteagent.core.v1.Text
-	71,  // 7: remoteagent.core.v1.ScheduleMutationView.frozen_hint:type_name -> remoteagent.core.v1.Text
-	71,  // 8: remoteagent.core.v1.ScheduleMutationView.retry_label:type_name -> remoteagent.core.v1.Text
-	71,  // 9: remoteagent.core.v1.ScheduleMutationView.abandon_label:type_name -> remoteagent.core.v1.Text
+	76,  // 2: remoteagent.core.v1.ScheduleMenuItemView.label:type_name -> remoteagent.core.v1.Text
+	76,  // 3: remoteagent.core.v1.ScheduleMenuItemView.note_text:type_name -> remoteagent.core.v1.Text
+	22,  // 4: remoteagent.core.v1.ScheduleTaskActionsView.menu_items:type_name -> remoteagent.core.v1.ScheduleMenuItemView
+	76,  // 5: remoteagent.core.v1.ScheduleMutationView.error:type_name -> remoteagent.core.v1.Text
+	76,  // 6: remoteagent.core.v1.ScheduleMutationView.notice:type_name -> remoteagent.core.v1.Text
+	76,  // 7: remoteagent.core.v1.ScheduleMutationView.frozen_hint:type_name -> remoteagent.core.v1.Text
+	76,  // 8: remoteagent.core.v1.ScheduleMutationView.retry_label:type_name -> remoteagent.core.v1.Text
+	76,  // 9: remoteagent.core.v1.ScheduleMutationView.abandon_label:type_name -> remoteagent.core.v1.Text
 	6,   // 10: remoteagent.core.v1.ScheduleHeadlineView.kind:type_name -> remoteagent.core.v1.ScheduleHeadlineKind
-	71,  // 11: remoteagent.core.v1.ScheduleHeadlineView.title:type_name -> remoteagent.core.v1.Text
-	71,  // 12: remoteagent.core.v1.ScheduleHeadlineView.sub:type_name -> remoteagent.core.v1.Text
-	71,  // 13: remoteagent.core.v1.ScheduleMachineErrorView.error:type_name -> remoteagent.core.v1.Text
+	76,  // 11: remoteagent.core.v1.ScheduleHeadlineView.title:type_name -> remoteagent.core.v1.Text
+	76,  // 12: remoteagent.core.v1.ScheduleHeadlineView.sub:type_name -> remoteagent.core.v1.Text
+	76,  // 13: remoteagent.core.v1.ScheduleMachineErrorView.error:type_name -> remoteagent.core.v1.Text
 	0,   // 14: remoteagent.core.v1.ScheduleTaskItemView.group:type_name -> remoteagent.core.v1.ScheduleDisplayGroup
-	71,  // 15: remoteagent.core.v1.ScheduleTaskItemView.time_text:type_name -> remoteagent.core.v1.Text
-	71,  // 16: remoteagent.core.v1.ScheduleTaskItemView.lead:type_name -> remoteagent.core.v1.Text
-	71,  // 17: remoteagent.core.v1.ScheduleTaskItemView.preview:type_name -> remoteagent.core.v1.Text
-	71,  // 18: remoteagent.core.v1.ScheduleTaskItemView.metadata:type_name -> remoteagent.core.v1.Text
-	21,  // 19: remoteagent.core.v1.ScheduleTaskItemView.actions:type_name -> remoteagent.core.v1.ScheduleTaskActionsView
-	71,  // 20: remoteagent.core.v1.ScheduleTaskItemView.menu_subtitle:type_name -> remoteagent.core.v1.Text
-	28,  // 21: remoteagent.core.v1.ScheduleTaskItemView.active_run:type_name -> remoteagent.core.v1.ScheduleActiveRunView
-	72,  // 22: remoteagent.core.v1.SchedulesViewModel.connection:type_name -> remoteagent.core.v1.ConnectionStatusView
-	23,  // 23: remoteagent.core.v1.SchedulesViewModel.headline:type_name -> remoteagent.core.v1.ScheduleHeadlineView
-	71,  // 24: remoteagent.core.v1.SchedulesViewModel.unsupported_notice:type_name -> remoteagent.core.v1.Text
-	71,  // 25: remoteagent.core.v1.SchedulesViewModel.offline_notice:type_name -> remoteagent.core.v1.Text
-	24,  // 26: remoteagent.core.v1.SchedulesViewModel.machine_errors:type_name -> remoteagent.core.v1.ScheduleMachineErrorView
-	71,  // 27: remoteagent.core.v1.SchedulesViewModel.empty_hint:type_name -> remoteagent.core.v1.Text
-	25,  // 28: remoteagent.core.v1.SchedulesViewModel.attention:type_name -> remoteagent.core.v1.ScheduleTaskItemView
-	25,  // 29: remoteagent.core.v1.SchedulesViewModel.fresh:type_name -> remoteagent.core.v1.ScheduleTaskItemView
-	25,  // 30: remoteagent.core.v1.SchedulesViewModel.upcoming:type_name -> remoteagent.core.v1.ScheduleTaskItemView
-	25,  // 31: remoteagent.core.v1.SchedulesViewModel.ended:type_name -> remoteagent.core.v1.ScheduleTaskItemView
-	71,  // 32: remoteagent.core.v1.SchedulesViewModel.ended_label:type_name -> remoteagent.core.v1.Text
-	25,  // 33: remoteagent.core.v1.SchedulesViewModel.running:type_name -> remoteagent.core.v1.ScheduleTaskItemView
-	73,  // 34: remoteagent.core.v1.SchedulesViewModel.sessions_tab_dot:type_name -> remoteagent.core.v1.TabDotKind
-	73,  // 35: remoteagent.core.v1.SchedulesViewModel.schedules_tab_dot:type_name -> remoteagent.core.v1.TabDotKind
-	71,  // 36: remoteagent.core.v1.ScheduleAttentionView.message:type_name -> remoteagent.core.v1.Text
-	71,  // 37: remoteagent.core.v1.ScheduleAttentionView.primary_action_label:type_name -> remoteagent.core.v1.Text
-	74,  // 38: remoteagent.core.v1.ScheduleAttentionView.disabled_agent:type_name -> remoteagent.v1.Agent
-	3,   // 39: remoteagent.core.v1.ScheduleActiveRunView.status:type_name -> remoteagent.core.v1.ScheduleRunStatus
-	71,  // 40: remoteagent.core.v1.ScheduleActiveRunView.status_text:type_name -> remoteagent.core.v1.Text
-	71,  // 41: remoteagent.core.v1.ScheduleResultCardView.time_text:type_name -> remoteagent.core.v1.Text
-	71,  // 42: remoteagent.core.v1.ScheduleResultCardView.fallback_reason_text:type_name -> remoteagent.core.v1.Text
-	75,  // 43: remoteagent.core.v1.ScheduleResultCardView.markdown_document:type_name -> remoteagent.core.v1.MarkdownDocument
-	3,   // 44: remoteagent.core.v1.ScheduleRunRowView.status:type_name -> remoteagent.core.v1.ScheduleRunStatus
-	71,  // 45: remoteagent.core.v1.ScheduleRunRowView.notification_source_text:type_name -> remoteagent.core.v1.Text
-	71,  // 46: remoteagent.core.v1.ScheduleRunRowView.time_text:type_name -> remoteagent.core.v1.Text
-	71,  // 47: remoteagent.core.v1.ScheduleRunRowView.summary_text:type_name -> remoteagent.core.v1.Text
-	71,  // 48: remoteagent.core.v1.ScheduleHistoryGroupView.folded_title:type_name -> remoteagent.core.v1.Text
-	71,  // 49: remoteagent.core.v1.ScheduleHistoryGroupView.folded_summary:type_name -> remoteagent.core.v1.Text
-	30,  // 50: remoteagent.core.v1.ScheduleHistoryGroupView.runs:type_name -> remoteagent.core.v1.ScheduleRunRowView
-	71,  // 51: remoteagent.core.v1.ScheduleDetailViewModel.not_found_text:type_name -> remoteagent.core.v1.Text
-	71,  // 52: remoteagent.core.v1.ScheduleDetailViewModel.subtitle:type_name -> remoteagent.core.v1.Text
-	72,  // 53: remoteagent.core.v1.ScheduleDetailViewModel.connection:type_name -> remoteagent.core.v1.ConnectionStatusView
-	71,  // 54: remoteagent.core.v1.ScheduleDetailViewModel.read_only_notice:type_name -> remoteagent.core.v1.Text
-	71,  // 55: remoteagent.core.v1.ScheduleDetailViewModel.machine_error:type_name -> remoteagent.core.v1.Text
-	22,  // 56: remoteagent.core.v1.ScheduleDetailViewModel.mutation:type_name -> remoteagent.core.v1.ScheduleMutationView
-	27,  // 57: remoteagent.core.v1.ScheduleDetailViewModel.attention:type_name -> remoteagent.core.v1.ScheduleAttentionView
-	28,  // 58: remoteagent.core.v1.ScheduleDetailViewModel.active_run:type_name -> remoteagent.core.v1.ScheduleActiveRunView
-	29,  // 59: remoteagent.core.v1.ScheduleDetailViewModel.result_card:type_name -> remoteagent.core.v1.ScheduleResultCardView
-	31,  // 60: remoteagent.core.v1.ScheduleDetailViewModel.earlier_groups:type_name -> remoteagent.core.v1.ScheduleHistoryGroupView
-	71,  // 61: remoteagent.core.v1.ScheduleDetailViewModel.earlier_count_text:type_name -> remoteagent.core.v1.Text
-	71,  // 62: remoteagent.core.v1.ScheduleDetailViewModel.view_all_text:type_name -> remoteagent.core.v1.Text
-	71,  // 63: remoteagent.core.v1.ScheduleDetailViewModel.empty_history_text:type_name -> remoteagent.core.v1.Text
-	71,  // 64: remoteagent.core.v1.ScheduleDetailViewModel.timing_text:type_name -> remoteagent.core.v1.Text
-	71,  // 65: remoteagent.core.v1.ScheduleDetailViewModel.limits_text:type_name -> remoteagent.core.v1.Text
-	4,   // 66: remoteagent.core.v1.ScheduleDetailViewModel.target_type:type_name -> remoteagent.core.v1.ScheduleTargetType
-	71,  // 67: remoteagent.core.v1.ScheduleDetailViewModel.target_label:type_name -> remoteagent.core.v1.Text
-	71,  // 68: remoteagent.core.v1.ScheduleDetailViewModel.target_value:type_name -> remoteagent.core.v1.Text
-	71,  // 69: remoteagent.core.v1.ScheduleDetailViewModel.permissions_text:type_name -> remoteagent.core.v1.Text
-	71,  // 70: remoteagent.core.v1.ScheduleDetailViewModel.creation_footer:type_name -> remoteagent.core.v1.Text
-	71,  // 71: remoteagent.core.v1.ScheduleDetailViewModel.run_once_footer:type_name -> remoteagent.core.v1.Text
-	19,  // 72: remoteagent.core.v1.ScheduleDetailViewModel.takeover:type_name -> remoteagent.core.v1.ScheduleTakeoverView
-	21,  // 73: remoteagent.core.v1.ScheduleDetailViewModel.actions:type_name -> remoteagent.core.v1.ScheduleTaskActionsView
-	71,  // 74: remoteagent.core.v1.ScheduleDetailViewModel.menu_subtitle:type_name -> remoteagent.core.v1.Text
-	71,  // 75: remoteagent.core.v1.ScheduleJitterOptionView.label:type_name -> remoteagent.core.v1.Text
-	8,   // 76: remoteagent.core.v1.ScheduleTimingDraftView.kind:type_name -> remoteagent.core.v1.ScheduleTimingKind
-	9,   // 77: remoteagent.core.v1.ScheduleTimingDraftView.unit:type_name -> remoteagent.core.v1.ScheduleIntervalUnit
-	10,  // 78: remoteagent.core.v1.ScheduleTimingDraftView.end:type_name -> remoteagent.core.v1.ScheduleTimingEnd
-	71,  // 79: remoteagent.core.v1.ScheduleTimingDraftView.interval_hint:type_name -> remoteagent.core.v1.Text
-	71,  // 80: remoteagent.core.v1.ScheduleTimingDraftView.timing_error:type_name -> remoteagent.core.v1.Text
-	33,  // 81: remoteagent.core.v1.ScheduleTimingDraftView.jitter_options:type_name -> remoteagent.core.v1.ScheduleJitterOptionView
-	71,  // 82: remoteagent.core.v1.ScheduleTimingDraftView.jitter_label:type_name -> remoteagent.core.v1.Text
-	71,  // 83: remoteagent.core.v1.ScheduleTimingDraftView.jitter_hint:type_name -> remoteagent.core.v1.Text
-	71,  // 84: remoteagent.core.v1.ScheduleTimingDraftView.done_label:type_name -> remoteagent.core.v1.Text
-	71,  // 85: remoteagent.core.v1.ScheduleProjectOptionView.name:type_name -> remoteagent.core.v1.Text
-	71,  // 86: remoteagent.core.v1.ScheduleMachineOptionView.note:type_name -> remoteagent.core.v1.Text
-	76,  // 87: remoteagent.core.v1.ScheduleModeOptionView.mode:type_name -> remoteagent.v1.ApprovalMode
-	71,  // 88: remoteagent.core.v1.ScheduleModeOptionView.label:type_name -> remoteagent.core.v1.Text
-	71,  // 89: remoteagent.core.v1.ScheduleModeOptionView.disabled_reason:type_name -> remoteagent.core.v1.Text
-	71,  // 90: remoteagent.core.v1.ScheduleModelPanelView.models_error:type_name -> remoteagent.core.v1.Text
-	71,  // 91: remoteagent.core.v1.ScheduleModelPanelView.default_model_label:type_name -> remoteagent.core.v1.Text
-	77,  // 92: remoteagent.core.v1.ScheduleModelPanelView.models:type_name -> remoteagent.core.v1.ModelOptionView
-	78,  // 93: remoteagent.core.v1.ScheduleModelPanelView.panel_state:type_name -> remoteagent.core.v1.NewSessionModelPanelState
-	71,  // 94: remoteagent.core.v1.ScheduleModelPanelView.loading_text:type_name -> remoteagent.core.v1.Text
-	71,  // 95: remoteagent.core.v1.ScheduleModelPanelView.effort_note:type_name -> remoteagent.core.v1.Text
-	79,  // 96: remoteagent.core.v1.ScheduleModelPanelView.orchestrator:type_name -> remoteagent.core.v1.OrchestratorPanelView
-	13,  // 97: remoteagent.core.v1.ScheduleFormNoticeView.kind:type_name -> remoteagent.core.v1.ScheduleFormNoticeKind
-	12,  // 98: remoteagent.core.v1.ScheduleFormNoticeView.severity:type_name -> remoteagent.core.v1.ScheduleFormNoticeSeverity
-	71,  // 99: remoteagent.core.v1.ScheduleFormNoticeView.text:type_name -> remoteagent.core.v1.Text
-	11,  // 100: remoteagent.core.v1.ScheduleFormViewModel.mode:type_name -> remoteagent.core.v1.ScheduleFormMode
-	71,  // 101: remoteagent.core.v1.ScheduleFormViewModel.message_error:type_name -> remoteagent.core.v1.Text
-	71,  // 102: remoteagent.core.v1.ScheduleFormViewModel.title_placeholder:type_name -> remoteagent.core.v1.Text
-	71,  // 103: remoteagent.core.v1.ScheduleFormViewModel.timing_summary:type_name -> remoteagent.core.v1.Text
-	34,  // 104: remoteagent.core.v1.ScheduleFormViewModel.timing:type_name -> remoteagent.core.v1.ScheduleTimingDraftView
-	71,  // 105: remoteagent.core.v1.ScheduleFormViewModel.project_name:type_name -> remoteagent.core.v1.Text
-	35,  // 106: remoteagent.core.v1.ScheduleFormViewModel.project_choices:type_name -> remoteagent.core.v1.ScheduleProjectOptionView
-	36,  // 107: remoteagent.core.v1.ScheduleFormViewModel.machine_choices:type_name -> remoteagent.core.v1.ScheduleMachineOptionView
-	74,  // 108: remoteagent.core.v1.ScheduleFormViewModel.agent:type_name -> remoteagent.v1.Agent
-	80,  // 109: remoteagent.core.v1.ScheduleFormViewModel.available_agents:type_name -> remoteagent.core.v1.AgentOptionView
-	71,  // 110: remoteagent.core.v1.ScheduleFormViewModel.model_label:type_name -> remoteagent.core.v1.Text
-	38,  // 111: remoteagent.core.v1.ScheduleFormViewModel.model_panel:type_name -> remoteagent.core.v1.ScheduleModelPanelView
-	76,  // 112: remoteagent.core.v1.ScheduleFormViewModel.approval_mode:type_name -> remoteagent.v1.ApprovalMode
-	71,  // 113: remoteagent.core.v1.ScheduleFormViewModel.approval_mode_label:type_name -> remoteagent.core.v1.Text
-	37,  // 114: remoteagent.core.v1.ScheduleFormViewModel.mode_choices:type_name -> remoteagent.core.v1.ScheduleModeOptionView
-	71,  // 115: remoteagent.core.v1.ScheduleFormViewModel.location_text:type_name -> remoteagent.core.v1.Text
-	71,  // 116: remoteagent.core.v1.ScheduleFormViewModel.submit_label:type_name -> remoteagent.core.v1.Text
-	71,  // 117: remoteagent.core.v1.ScheduleFormViewModel.submit_disabled_reason:type_name -> remoteagent.core.v1.Text
-	39,  // 118: remoteagent.core.v1.ScheduleFormViewModel.notices:type_name -> remoteagent.core.v1.ScheduleFormNoticeView
-	22,  // 119: remoteagent.core.v1.ScheduleFormViewModel.mutation:type_name -> remoteagent.core.v1.ScheduleMutationView
-	71,  // 120: remoteagent.core.v1.ScheduleFormViewModel.full_access_confirm_title:type_name -> remoteagent.core.v1.Text
-	71,  // 121: remoteagent.core.v1.ScheduleFormViewModel.full_access_confirm_body:type_name -> remoteagent.core.v1.Text
-	71,  // 122: remoteagent.core.v1.ScheduleFormViewModel.full_access_confirm_action:type_name -> remoteagent.core.v1.Text
-	71,  // 123: remoteagent.core.v1.ScheduleSessionStripTaskView.timing_text:type_name -> remoteagent.core.v1.Text
-	71,  // 124: remoteagent.core.v1.ScheduleSessionStripTaskView.next_run_text:type_name -> remoteagent.core.v1.Text
-	1,   // 125: remoteagent.core.v1.ScheduleSessionStripTaskView.status:type_name -> remoteagent.core.v1.ScheduleTaskStatus
-	71,  // 126: remoteagent.core.v1.ScheduleSessionStripViewModel.summary_text:type_name -> remoteagent.core.v1.Text
-	41,  // 127: remoteagent.core.v1.ScheduleSessionStripViewModel.tasks:type_name -> remoteagent.core.v1.ScheduleSessionStripTaskView
-	45,  // 128: remoteagent.core.v1.ScheduleSaveSeenEffect.tokens:type_name -> remoteagent.core.v1.ScheduleSeenToken
-	48,  // 129: remoteagent.core.v1.ScheduleDismissNotificationsEffect.runs:type_name -> remoteagent.core.v1.ScheduleNotificationRef
-	14,  // 130: remoteagent.core.v1.ScheduleNavigateEffect.route:type_name -> remoteagent.core.v1.ScheduleNavigateRoute
-	45,  // 131: remoteagent.core.v1.ScheduleSeenLoadedEvent.tokens:type_name -> remoteagent.core.v1.ScheduleSeenToken
-	56,  // 132: remoteagent.core.v1.ScheduleMarkReadAction.tasks:type_name -> remoteagent.core.v1.ScheduleTaskRef
-	7,   // 133: remoteagent.core.v1.ScheduleOperateAction.operation:type_name -> remoteagent.core.v1.ScheduleOperationKind
-	11,  // 134: remoteagent.core.v1.ScheduleFormOpenAction.mode:type_name -> remoteagent.core.v1.ScheduleFormMode
-	74,  // 135: remoteagent.core.v1.ScheduleFormSelectAgentAction.agent:type_name -> remoteagent.v1.Agent
-	76,  // 136: remoteagent.core.v1.ScheduleFormSelectModelAction.mode:type_name -> remoteagent.v1.ApprovalMode
-	8,   // 137: remoteagent.core.v1.ScheduleFormUpdateTimingAction.kind:type_name -> remoteagent.core.v1.ScheduleTimingKind
-	9,   // 138: remoteagent.core.v1.ScheduleFormUpdateTimingAction.unit:type_name -> remoteagent.core.v1.ScheduleIntervalUnit
-	10,  // 139: remoteagent.core.v1.ScheduleFormUpdateTimingAction.end:type_name -> remoteagent.core.v1.ScheduleTimingEnd
-	140, // [140:140] is the sub-list for method output_type
-	140, // [140:140] is the sub-list for method input_type
-	140, // [140:140] is the sub-list for extension type_name
-	140, // [140:140] is the sub-list for extension extendee
-	0,   // [0:140] is the sub-list for field type_name
+	76,  // 15: remoteagent.core.v1.ScheduleTaskItemView.time_text:type_name -> remoteagent.core.v1.Text
+	76,  // 16: remoteagent.core.v1.ScheduleTaskItemView.lead:type_name -> remoteagent.core.v1.Text
+	76,  // 17: remoteagent.core.v1.ScheduleTaskItemView.preview:type_name -> remoteagent.core.v1.Text
+	76,  // 18: remoteagent.core.v1.ScheduleTaskItemView.metadata:type_name -> remoteagent.core.v1.Text
+	23,  // 19: remoteagent.core.v1.ScheduleTaskItemView.actions:type_name -> remoteagent.core.v1.ScheduleTaskActionsView
+	76,  // 20: remoteagent.core.v1.ScheduleTaskItemView.menu_subtitle:type_name -> remoteagent.core.v1.Text
+	33,  // 21: remoteagent.core.v1.ScheduleTaskItemView.active_run:type_name -> remoteagent.core.v1.ScheduleActiveRunView
+	77,  // 22: remoteagent.core.v1.ScheduleTaskItemView.cli:type_name -> remoteagent.v1.Agent
+	15,  // 23: remoteagent.core.v1.ScheduleTileView.span:type_name -> remoteagent.core.v1.ScheduleTileSpan
+	16,  // 24: remoteagent.core.v1.ScheduleTileView.kind:type_name -> remoteagent.core.v1.ScheduleTileKind
+	77,  // 25: remoteagent.core.v1.ScheduleTileView.cli:type_name -> remoteagent.v1.Agent
+	76,  // 26: remoteagent.core.v1.ScheduleTileView.status_text:type_name -> remoteagent.core.v1.Text
+	76,  // 27: remoteagent.core.v1.ScheduleTileView.time_text:type_name -> remoteagent.core.v1.Text
+	76,  // 28: remoteagent.core.v1.ScheduleTileView.body_text:type_name -> remoteagent.core.v1.Text
+	33,  // 29: remoteagent.core.v1.ScheduleTileView.active_run:type_name -> remoteagent.core.v1.ScheduleActiveRunView
+	23,  // 30: remoteagent.core.v1.ScheduleTileView.actions:type_name -> remoteagent.core.v1.ScheduleTaskActionsView
+	76,  // 31: remoteagent.core.v1.ScheduleTileView.menu_subtitle:type_name -> remoteagent.core.v1.Text
+	76,  // 32: remoteagent.core.v1.ScheduleTileView.a11y_label:type_name -> remoteagent.core.v1.Text
+	76,  // 33: remoteagent.core.v1.ScheduleEndedRowView.time_text:type_name -> remoteagent.core.v1.Text
+	23,  // 34: remoteagent.core.v1.ScheduleEndedRowView.actions:type_name -> remoteagent.core.v1.ScheduleTaskActionsView
+	76,  // 35: remoteagent.core.v1.ScheduleEndedRowView.menu_subtitle:type_name -> remoteagent.core.v1.Text
+	76,  // 36: remoteagent.core.v1.ScheduleEndedGroupView.label:type_name -> remoteagent.core.v1.Text
+	29,  // 37: remoteagent.core.v1.ScheduleEndedGroupView.items:type_name -> remoteagent.core.v1.ScheduleEndedRowView
+	78,  // 38: remoteagent.core.v1.SchedulesViewModel.connection:type_name -> remoteagent.core.v1.ConnectionStatusView
+	25,  // 39: remoteagent.core.v1.SchedulesViewModel.headline:type_name -> remoteagent.core.v1.ScheduleHeadlineView
+	76,  // 40: remoteagent.core.v1.SchedulesViewModel.unsupported_notice:type_name -> remoteagent.core.v1.Text
+	76,  // 41: remoteagent.core.v1.SchedulesViewModel.offline_notice:type_name -> remoteagent.core.v1.Text
+	26,  // 42: remoteagent.core.v1.SchedulesViewModel.machine_errors:type_name -> remoteagent.core.v1.ScheduleMachineErrorView
+	76,  // 43: remoteagent.core.v1.SchedulesViewModel.empty_hint:type_name -> remoteagent.core.v1.Text
+	27,  // 44: remoteagent.core.v1.SchedulesViewModel.attention:type_name -> remoteagent.core.v1.ScheduleTaskItemView
+	27,  // 45: remoteagent.core.v1.SchedulesViewModel.fresh:type_name -> remoteagent.core.v1.ScheduleTaskItemView
+	27,  // 46: remoteagent.core.v1.SchedulesViewModel.upcoming:type_name -> remoteagent.core.v1.ScheduleTaskItemView
+	27,  // 47: remoteagent.core.v1.SchedulesViewModel.ended:type_name -> remoteagent.core.v1.ScheduleTaskItemView
+	76,  // 48: remoteagent.core.v1.SchedulesViewModel.ended_label:type_name -> remoteagent.core.v1.Text
+	27,  // 49: remoteagent.core.v1.SchedulesViewModel.running:type_name -> remoteagent.core.v1.ScheduleTaskItemView
+	79,  // 50: remoteagent.core.v1.SchedulesViewModel.sessions_tab_dot:type_name -> remoteagent.core.v1.TabDotKind
+	79,  // 51: remoteagent.core.v1.SchedulesViewModel.schedules_tab_dot:type_name -> remoteagent.core.v1.TabDotKind
+	28,  // 52: remoteagent.core.v1.SchedulesViewModel.tiles:type_name -> remoteagent.core.v1.ScheduleTileView
+	76,  // 53: remoteagent.core.v1.SchedulesViewModel.subtitle:type_name -> remoteagent.core.v1.Text
+	30,  // 54: remoteagent.core.v1.SchedulesViewModel.ended_groups:type_name -> remoteagent.core.v1.ScheduleEndedGroupView
+	76,  // 55: remoteagent.core.v1.ScheduleAttentionView.message:type_name -> remoteagent.core.v1.Text
+	76,  // 56: remoteagent.core.v1.ScheduleAttentionView.primary_action_label:type_name -> remoteagent.core.v1.Text
+	77,  // 57: remoteagent.core.v1.ScheduleAttentionView.disabled_agent:type_name -> remoteagent.v1.Agent
+	3,   // 58: remoteagent.core.v1.ScheduleActiveRunView.status:type_name -> remoteagent.core.v1.ScheduleRunStatus
+	76,  // 59: remoteagent.core.v1.ScheduleActiveRunView.status_text:type_name -> remoteagent.core.v1.Text
+	76,  // 60: remoteagent.core.v1.ScheduleResultCardView.time_text:type_name -> remoteagent.core.v1.Text
+	76,  // 61: remoteagent.core.v1.ScheduleResultCardView.fallback_reason_text:type_name -> remoteagent.core.v1.Text
+	80,  // 62: remoteagent.core.v1.ScheduleResultCardView.markdown_document:type_name -> remoteagent.core.v1.MarkdownDocument
+	3,   // 63: remoteagent.core.v1.ScheduleRunRowView.status:type_name -> remoteagent.core.v1.ScheduleRunStatus
+	76,  // 64: remoteagent.core.v1.ScheduleRunRowView.notification_source_text:type_name -> remoteagent.core.v1.Text
+	76,  // 65: remoteagent.core.v1.ScheduleRunRowView.time_text:type_name -> remoteagent.core.v1.Text
+	76,  // 66: remoteagent.core.v1.ScheduleRunRowView.summary_text:type_name -> remoteagent.core.v1.Text
+	76,  // 67: remoteagent.core.v1.ScheduleHistoryGroupView.folded_title:type_name -> remoteagent.core.v1.Text
+	76,  // 68: remoteagent.core.v1.ScheduleHistoryGroupView.folded_summary:type_name -> remoteagent.core.v1.Text
+	35,  // 69: remoteagent.core.v1.ScheduleHistoryGroupView.runs:type_name -> remoteagent.core.v1.ScheduleRunRowView
+	76,  // 70: remoteagent.core.v1.ScheduleDetailViewModel.not_found_text:type_name -> remoteagent.core.v1.Text
+	76,  // 71: remoteagent.core.v1.ScheduleDetailViewModel.subtitle:type_name -> remoteagent.core.v1.Text
+	78,  // 72: remoteagent.core.v1.ScheduleDetailViewModel.connection:type_name -> remoteagent.core.v1.ConnectionStatusView
+	76,  // 73: remoteagent.core.v1.ScheduleDetailViewModel.read_only_notice:type_name -> remoteagent.core.v1.Text
+	76,  // 74: remoteagent.core.v1.ScheduleDetailViewModel.machine_error:type_name -> remoteagent.core.v1.Text
+	24,  // 75: remoteagent.core.v1.ScheduleDetailViewModel.mutation:type_name -> remoteagent.core.v1.ScheduleMutationView
+	32,  // 76: remoteagent.core.v1.ScheduleDetailViewModel.attention:type_name -> remoteagent.core.v1.ScheduleAttentionView
+	33,  // 77: remoteagent.core.v1.ScheduleDetailViewModel.active_run:type_name -> remoteagent.core.v1.ScheduleActiveRunView
+	34,  // 78: remoteagent.core.v1.ScheduleDetailViewModel.result_card:type_name -> remoteagent.core.v1.ScheduleResultCardView
+	36,  // 79: remoteagent.core.v1.ScheduleDetailViewModel.earlier_groups:type_name -> remoteagent.core.v1.ScheduleHistoryGroupView
+	76,  // 80: remoteagent.core.v1.ScheduleDetailViewModel.earlier_count_text:type_name -> remoteagent.core.v1.Text
+	76,  // 81: remoteagent.core.v1.ScheduleDetailViewModel.view_all_text:type_name -> remoteagent.core.v1.Text
+	76,  // 82: remoteagent.core.v1.ScheduleDetailViewModel.empty_history_text:type_name -> remoteagent.core.v1.Text
+	76,  // 83: remoteagent.core.v1.ScheduleDetailViewModel.timing_text:type_name -> remoteagent.core.v1.Text
+	76,  // 84: remoteagent.core.v1.ScheduleDetailViewModel.limits_text:type_name -> remoteagent.core.v1.Text
+	4,   // 85: remoteagent.core.v1.ScheduleDetailViewModel.target_type:type_name -> remoteagent.core.v1.ScheduleTargetType
+	76,  // 86: remoteagent.core.v1.ScheduleDetailViewModel.target_label:type_name -> remoteagent.core.v1.Text
+	76,  // 87: remoteagent.core.v1.ScheduleDetailViewModel.target_value:type_name -> remoteagent.core.v1.Text
+	76,  // 88: remoteagent.core.v1.ScheduleDetailViewModel.permissions_text:type_name -> remoteagent.core.v1.Text
+	76,  // 89: remoteagent.core.v1.ScheduleDetailViewModel.creation_footer:type_name -> remoteagent.core.v1.Text
+	76,  // 90: remoteagent.core.v1.ScheduleDetailViewModel.run_once_footer:type_name -> remoteagent.core.v1.Text
+	21,  // 91: remoteagent.core.v1.ScheduleDetailViewModel.takeover:type_name -> remoteagent.core.v1.ScheduleTakeoverView
+	23,  // 92: remoteagent.core.v1.ScheduleDetailViewModel.actions:type_name -> remoteagent.core.v1.ScheduleTaskActionsView
+	76,  // 93: remoteagent.core.v1.ScheduleDetailViewModel.menu_subtitle:type_name -> remoteagent.core.v1.Text
+	76,  // 94: remoteagent.core.v1.ScheduleDetailViewModel.stopped_lead:type_name -> remoteagent.core.v1.Text
+	76,  // 95: remoteagent.core.v1.ScheduleDetailViewModel.detail_subtitle_rest:type_name -> remoteagent.core.v1.Text
+	77,  // 96: remoteagent.core.v1.ScheduleDetailViewModel.cli:type_name -> remoteagent.v1.Agent
+	76,  // 97: remoteagent.core.v1.ScheduleJitterOptionView.label:type_name -> remoteagent.core.v1.Text
+	8,   // 98: remoteagent.core.v1.ScheduleTimingDraftView.kind:type_name -> remoteagent.core.v1.ScheduleTimingKind
+	9,   // 99: remoteagent.core.v1.ScheduleTimingDraftView.unit:type_name -> remoteagent.core.v1.ScheduleIntervalUnit
+	10,  // 100: remoteagent.core.v1.ScheduleTimingDraftView.end:type_name -> remoteagent.core.v1.ScheduleTimingEnd
+	76,  // 101: remoteagent.core.v1.ScheduleTimingDraftView.interval_hint:type_name -> remoteagent.core.v1.Text
+	76,  // 102: remoteagent.core.v1.ScheduleTimingDraftView.timing_error:type_name -> remoteagent.core.v1.Text
+	38,  // 103: remoteagent.core.v1.ScheduleTimingDraftView.jitter_options:type_name -> remoteagent.core.v1.ScheduleJitterOptionView
+	76,  // 104: remoteagent.core.v1.ScheduleTimingDraftView.jitter_label:type_name -> remoteagent.core.v1.Text
+	76,  // 105: remoteagent.core.v1.ScheduleTimingDraftView.jitter_hint:type_name -> remoteagent.core.v1.Text
+	76,  // 106: remoteagent.core.v1.ScheduleTimingDraftView.done_label:type_name -> remoteagent.core.v1.Text
+	76,  // 107: remoteagent.core.v1.ScheduleProjectOptionView.name:type_name -> remoteagent.core.v1.Text
+	76,  // 108: remoteagent.core.v1.ScheduleMachineOptionView.note:type_name -> remoteagent.core.v1.Text
+	81,  // 109: remoteagent.core.v1.ScheduleModeOptionView.mode:type_name -> remoteagent.v1.ApprovalMode
+	76,  // 110: remoteagent.core.v1.ScheduleModeOptionView.label:type_name -> remoteagent.core.v1.Text
+	76,  // 111: remoteagent.core.v1.ScheduleModeOptionView.disabled_reason:type_name -> remoteagent.core.v1.Text
+	76,  // 112: remoteagent.core.v1.ScheduleModelPanelView.models_error:type_name -> remoteagent.core.v1.Text
+	76,  // 113: remoteagent.core.v1.ScheduleModelPanelView.default_model_label:type_name -> remoteagent.core.v1.Text
+	82,  // 114: remoteagent.core.v1.ScheduleModelPanelView.models:type_name -> remoteagent.core.v1.ModelOptionView
+	83,  // 115: remoteagent.core.v1.ScheduleModelPanelView.panel_state:type_name -> remoteagent.core.v1.NewSessionModelPanelState
+	76,  // 116: remoteagent.core.v1.ScheduleModelPanelView.loading_text:type_name -> remoteagent.core.v1.Text
+	76,  // 117: remoteagent.core.v1.ScheduleModelPanelView.effort_note:type_name -> remoteagent.core.v1.Text
+	84,  // 118: remoteagent.core.v1.ScheduleModelPanelView.orchestrator:type_name -> remoteagent.core.v1.OrchestratorPanelView
+	13,  // 119: remoteagent.core.v1.ScheduleFormNoticeView.kind:type_name -> remoteagent.core.v1.ScheduleFormNoticeKind
+	12,  // 120: remoteagent.core.v1.ScheduleFormNoticeView.severity:type_name -> remoteagent.core.v1.ScheduleFormNoticeSeverity
+	76,  // 121: remoteagent.core.v1.ScheduleFormNoticeView.text:type_name -> remoteagent.core.v1.Text
+	11,  // 122: remoteagent.core.v1.ScheduleFormViewModel.mode:type_name -> remoteagent.core.v1.ScheduleFormMode
+	76,  // 123: remoteagent.core.v1.ScheduleFormViewModel.message_error:type_name -> remoteagent.core.v1.Text
+	76,  // 124: remoteagent.core.v1.ScheduleFormViewModel.title_placeholder:type_name -> remoteagent.core.v1.Text
+	76,  // 125: remoteagent.core.v1.ScheduleFormViewModel.timing_summary:type_name -> remoteagent.core.v1.Text
+	39,  // 126: remoteagent.core.v1.ScheduleFormViewModel.timing:type_name -> remoteagent.core.v1.ScheduleTimingDraftView
+	76,  // 127: remoteagent.core.v1.ScheduleFormViewModel.project_name:type_name -> remoteagent.core.v1.Text
+	40,  // 128: remoteagent.core.v1.ScheduleFormViewModel.project_choices:type_name -> remoteagent.core.v1.ScheduleProjectOptionView
+	41,  // 129: remoteagent.core.v1.ScheduleFormViewModel.machine_choices:type_name -> remoteagent.core.v1.ScheduleMachineOptionView
+	77,  // 130: remoteagent.core.v1.ScheduleFormViewModel.agent:type_name -> remoteagent.v1.Agent
+	85,  // 131: remoteagent.core.v1.ScheduleFormViewModel.available_agents:type_name -> remoteagent.core.v1.AgentOptionView
+	76,  // 132: remoteagent.core.v1.ScheduleFormViewModel.model_label:type_name -> remoteagent.core.v1.Text
+	43,  // 133: remoteagent.core.v1.ScheduleFormViewModel.model_panel:type_name -> remoteagent.core.v1.ScheduleModelPanelView
+	81,  // 134: remoteagent.core.v1.ScheduleFormViewModel.approval_mode:type_name -> remoteagent.v1.ApprovalMode
+	76,  // 135: remoteagent.core.v1.ScheduleFormViewModel.approval_mode_label:type_name -> remoteagent.core.v1.Text
+	42,  // 136: remoteagent.core.v1.ScheduleFormViewModel.mode_choices:type_name -> remoteagent.core.v1.ScheduleModeOptionView
+	76,  // 137: remoteagent.core.v1.ScheduleFormViewModel.location_text:type_name -> remoteagent.core.v1.Text
+	76,  // 138: remoteagent.core.v1.ScheduleFormViewModel.submit_label:type_name -> remoteagent.core.v1.Text
+	76,  // 139: remoteagent.core.v1.ScheduleFormViewModel.submit_disabled_reason:type_name -> remoteagent.core.v1.Text
+	44,  // 140: remoteagent.core.v1.ScheduleFormViewModel.notices:type_name -> remoteagent.core.v1.ScheduleFormNoticeView
+	24,  // 141: remoteagent.core.v1.ScheduleFormViewModel.mutation:type_name -> remoteagent.core.v1.ScheduleMutationView
+	76,  // 142: remoteagent.core.v1.ScheduleFormViewModel.full_access_confirm_title:type_name -> remoteagent.core.v1.Text
+	76,  // 143: remoteagent.core.v1.ScheduleFormViewModel.full_access_confirm_body:type_name -> remoteagent.core.v1.Text
+	76,  // 144: remoteagent.core.v1.ScheduleFormViewModel.full_access_confirm_action:type_name -> remoteagent.core.v1.Text
+	76,  // 145: remoteagent.core.v1.ScheduleSessionStripTaskView.timing_text:type_name -> remoteagent.core.v1.Text
+	76,  // 146: remoteagent.core.v1.ScheduleSessionStripTaskView.next_run_text:type_name -> remoteagent.core.v1.Text
+	1,   // 147: remoteagent.core.v1.ScheduleSessionStripTaskView.status:type_name -> remoteagent.core.v1.ScheduleTaskStatus
+	76,  // 148: remoteagent.core.v1.ScheduleSessionStripViewModel.summary_text:type_name -> remoteagent.core.v1.Text
+	46,  // 149: remoteagent.core.v1.ScheduleSessionStripViewModel.tasks:type_name -> remoteagent.core.v1.ScheduleSessionStripTaskView
+	50,  // 150: remoteagent.core.v1.ScheduleSaveSeenEffect.tokens:type_name -> remoteagent.core.v1.ScheduleSeenToken
+	53,  // 151: remoteagent.core.v1.ScheduleDismissNotificationsEffect.runs:type_name -> remoteagent.core.v1.ScheduleNotificationRef
+	14,  // 152: remoteagent.core.v1.ScheduleNavigateEffect.route:type_name -> remoteagent.core.v1.ScheduleNavigateRoute
+	50,  // 153: remoteagent.core.v1.ScheduleSeenLoadedEvent.tokens:type_name -> remoteagent.core.v1.ScheduleSeenToken
+	61,  // 154: remoteagent.core.v1.ScheduleMarkReadAction.tasks:type_name -> remoteagent.core.v1.ScheduleTaskRef
+	7,   // 155: remoteagent.core.v1.ScheduleOperateAction.operation:type_name -> remoteagent.core.v1.ScheduleOperationKind
+	11,  // 156: remoteagent.core.v1.ScheduleFormOpenAction.mode:type_name -> remoteagent.core.v1.ScheduleFormMode
+	77,  // 157: remoteagent.core.v1.ScheduleFormSelectAgentAction.agent:type_name -> remoteagent.v1.Agent
+	81,  // 158: remoteagent.core.v1.ScheduleFormSelectModelAction.mode:type_name -> remoteagent.v1.ApprovalMode
+	8,   // 159: remoteagent.core.v1.ScheduleFormUpdateTimingAction.kind:type_name -> remoteagent.core.v1.ScheduleTimingKind
+	9,   // 160: remoteagent.core.v1.ScheduleFormUpdateTimingAction.unit:type_name -> remoteagent.core.v1.ScheduleIntervalUnit
+	10,  // 161: remoteagent.core.v1.ScheduleFormUpdateTimingAction.end:type_name -> remoteagent.core.v1.ScheduleTimingEnd
+	162, // [162:162] is the sub-list for method output_type
+	162, // [162:162] is the sub-list for method input_type
+	162, // [162:162] is the sub-list for extension type_name
+	162, // [162:162] is the sub-list for extension extendee
+	0,   // [0:162] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_schedules_view_proto_init() }
@@ -6991,16 +7622,16 @@ func file_remoteagent_core_v1_schedules_view_proto_init() {
 	file_remoteagent_core_v1_markdown_proto_init()
 	file_remoteagent_core_v1_new_session_view_proto_init()
 	file_remoteagent_core_v1_text_proto_init()
-	file_remoteagent_core_v1_schedules_view_proto_msgTypes[40].OneofWrappers = []any{}
-	file_remoteagent_core_v1_schedules_view_proto_msgTypes[52].OneofWrappers = []any{}
-	file_remoteagent_core_v1_schedules_view_proto_msgTypes[53].OneofWrappers = []any{}
+	file_remoteagent_core_v1_schedules_view_proto_msgTypes[43].OneofWrappers = []any{}
+	file_remoteagent_core_v1_schedules_view_proto_msgTypes[55].OneofWrappers = []any{}
+	file_remoteagent_core_v1_schedules_view_proto_msgTypes[56].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_schedules_view_proto_rawDesc), len(file_remoteagent_core_v1_schedules_view_proto_rawDesc)),
-			NumEnums:      15,
-			NumMessages:   56,
+			NumEnums:      17,
+			NumMessages:   59,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

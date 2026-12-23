@@ -189,4 +189,15 @@ public interface ScheduleTaskItemViewOrBuilder extends
    * @return The repeats.
    */
   boolean getRepeats();
+
+  /**
+   * <code>.remoteagent.v1.Agent cli = 31 [json_name = "cli"];</code>
+   * @return The enum numeric value on the wire for cli.
+   */
+  int getCliValue();
+  /**
+   * <code>.remoteagent.v1.Agent cli = 31 [json_name = "cli"];</code>
+   * @return The cli.
+   */
+  io.github.lewin671.remoteagent.proto.Agent getCli();
 }

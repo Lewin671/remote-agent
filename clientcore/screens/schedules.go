@@ -19,6 +19,8 @@ const (
 	defaultSchedulesEndedLimit = 30
 	defaultEarlierRunsLimit    = 5
 	paramTime                  = "time"
+	paramStopped               = "stopped"
+	paramRunning               = "running"
 )
 
 // ScheduleMachineSnapshot holds cached or authoritative tasks and fetch state for one machine.
@@ -192,6 +194,23 @@ func agentByIDString(id string) v1.Agent {
 
 func agentIDString(a v1.Agent) string {
 	return lists.AgentInfo(a).ID
+}
+
+func taskEffectiveCLI(st *State, e schedule.TaskEntry) v1.Agent {
+	_, ag, _ := taskCwdAndAgent(st, e)
+	return lists.EffectiveAgent(ag)
+}
+
+func findMachineInWorld(w *lists.World, machineID string) *lists.Machine {
+	if w == nil || machineID == "" {
+		return nil
+	}
+	for _, m := range w.Machines {
+		if m != nil && m.ID == machineID {
+			return m
+		}
+	}
+	return nil
 }
 
 func approvalModeFromString(s string) v1.ApprovalMode {
@@ -620,6 +639,253 @@ func runActivityText(st *State, r *schedule.Run) *corev1.Text {
 	return text.Msg(text.KeyScheduleRunning)
 }
 
+// runTileStatusText formats a running schedule tile's first-row status without
+// prepending "Running " to tool previews.
+func runTileStatusText(st *State, r *schedule.Run) *corev1.Text {
+	if r == nil {
+		return text.Msg(text.KeyListStateRunning)
+	}
+	running := mapRunStatus(r.Status) == corev1.ScheduleRunStatus_SCHEDULE_RUN_STATUS_RUNNING
+	if item := lists.ItemOf(&st.World, findSessionEntry(st, r.SessionID), st.Cal); item != nil {
+		if item.NeedsAttention {
+			return buildSessionRow(item, lists.RowMeta{}, st.Cal, false).SecondLine
+		}
+		if item.ShownStatus == lists.StatusStarting {
+			return text.Msg(text.KeyListStateStartingShort)
+		}
+		if running && item.PlainPreview != "" {
+			return text.Plain(item.PlainPreview)
+		}
+	}
+	if !running && r.TargetType != "new_session" {
+		return schedule.RunResultText(r)
+	}
+	if mapRunStatus(r.Status) == corev1.ScheduleRunStatus_SCHEDULE_RUN_STATUS_DISPATCHING {
+		return text.Msg(text.KeyListStateStartingShort)
+	}
+	return text.Msg(text.KeyListStateRunning)
+}
+
+func buildScheduleTileView(
+	st *State,
+	dw *lists.World,
+	e schedule.TaskEntry,
+	inbox schedule.InboxGroup,
+	bounds schedule.CalendarBounds,
+) *corev1.ScheduleTileView {
+	ss := st.Schedules
+	t := e.Task
+	hasUnread := ss.Seen.HasNewResult(e.MachineID, t)
+	machineName := lists.MachineName(findMachine(st, e.MachineID), e.MachineID)
+	dwMac := findMachineInWorld(dw, e.MachineID)
+	disconnected := !lists.MachineReachable(dwMac) || !schedule.Writable(dw, e.MachineID)
+
+	var disabledNote *corev1.Text
+	if name := disabledNewSessionAgentName(st, e); name != "" {
+		disabledNote = text.Msg(text.KeyScheduleAgentDisabledListNote, text.Str("machine", machineName), text.Str("agent", name))
+	}
+
+	tile := &corev1.ScheduleTileView{
+		MachineId:    e.MachineID,
+		TaskId:       t.ID,
+		Title:        t.Spec.Title,
+		Cli:          taskEffectiveCLI(st, e),
+		Repeats:      !schedule.OneShot(t),
+		Disconnected: disconnected,
+		Selected:     ss.SelectedMachineID == e.MachineID && ss.SelectedTaskID == t.ID,
+		Actions:      buildTaskActions(st, e.MachineID, t, hasUnread, ss.Mutations["op:"+e.MachineID+"/"+t.ID], true),
+		MenuSubtitle: taskMenuSubtitle(st, e, bounds),
+	}
+
+	switch inbox {
+	case schedule.InboxAttention:
+		tile.Span = corev1.ScheduleTileSpan_SCHEDULE_TILE_SPAN_FULL
+		tile.Kind = corev1.ScheduleTileKind_SCHEDULE_TILE_KIND_STOPPED
+		tile.StatusText = schedule.AttentionLeadText(t)
+		tile.TimeText = schedule.RowTimeText(schedule.LastActivityMs(t), bounds)
+		if disabledNote != nil && strings.HasPrefix(t.Reason, "agent_disabled:") {
+			tile.BodyText = disabledNote
+		} else {
+			tile.BodyText = schedule.ReasonText(t.Reason, true)
+		}
+	case schedule.InboxRunning:
+		run := schedule.ActiveRun(t)
+		tile.Span = corev1.ScheduleTileSpan_SCHEDULE_TILE_SPAN_FULL
+		tile.Kind = corev1.ScheduleTileKind_SCHEDULE_TILE_KIND_RUNNING
+		tile.StatusText = runTileStatusText(st, run)
+		tile.TimeText = schedule.StartedRowText(run, bounds)
+		tile.ActiveRun = activeRunView(run)
+	case schedule.InboxFresh:
+		ln := schedule.LatestNotification(t)
+		tile.Span = corev1.ScheduleTileSpan_SCHEDULE_TILE_SPAN_FULL
+		tile.Kind = corev1.ScheduleTileKind_SCHEDULE_TILE_KIND_NEW_RESULT
+		tile.ShowUnreadDot = true
+		tile.StatusText = text.Msg(text.KeyScheduleHasNewResult)
+		tile.TimeText = schedule.RowTimeText(schedule.NotificationTimeMs(ln), bounds)
+		tile.BodyText = schedule.RunHistoryRowText(ln)
+	case schedule.InboxUpcoming:
+		tile.Paused = mapTaskStatus(t.Status) == corev1.ScheduleTaskStatus_SCHEDULE_TASK_STATUS_PAUSED
+		tile.StatusText = schedule.NextRowText(t, bounds)
+		lead, preview := schedule.LastResultText(t, bounds)
+		switch {
+		case disabledNote != nil:
+			tile.Span = corev1.ScheduleTileSpan_SCHEDULE_TILE_SPAN_FULL
+			tile.Kind = corev1.ScheduleTileKind_SCHEDULE_TILE_KIND_LAST_UNFINISHED
+			tile.TimeText = lead
+			tile.BodyText = disabledNote
+		case !text.IsEmpty(lead):
+			tile.Span = corev1.ScheduleTileSpan_SCHEDULE_TILE_SPAN_FULL
+			tile.Kind = corev1.ScheduleTileKind_SCHEDULE_TILE_KIND_LAST_UNFINISHED
+			tile.TimeText = lead
+			tile.BodyText = preview
+		default:
+			tile.Span = corev1.ScheduleTileSpan_SCHEDULE_TILE_SPAN_HALF
+			tile.Kind = corev1.ScheduleTileKind_SCHEDULE_TILE_KIND_UPCOMING
+		}
+	}
+
+	var a11yParts []*corev1.Text
+	if !text.IsEmpty(tile.StatusText) {
+		a11yParts = append(a11yParts, tile.StatusText)
+	}
+	if !text.IsEmpty(tile.TimeText) {
+		a11yParts = append(a11yParts, tile.TimeText)
+	}
+	if !text.IsEmpty(tile.BodyText) {
+		a11yParts = append(a11yParts, tile.BodyText)
+	}
+	a11yStatus := text.JoinLiteral(" · ", a11yParts...)
+	titleTxt := text.Plain(t.Spec.Title)
+	if tile.Kind == corev1.ScheduleTileKind_SCHEDULE_TILE_KIND_STOPPED {
+		tile.A11YLabel = text.Msg(text.KeyHomeTileA11YWaiting, text.ArgText("title", titleTxt), text.ArgText("status", a11yStatus))
+	} else {
+		tile.A11YLabel = text.Msg(text.KeyHomeTileA11Y, text.ArgText("title", titleTxt), text.ArgText("status", a11yStatus))
+	}
+	return tile
+}
+
+func formatScheduleEndedGroupTime(ms int64, g *lists.EndedGroup, cal lists.Calendar) *corev1.Text {
+	if ms <= 0 {
+		return nil
+	}
+	if g != nil {
+		switch g.Kind {
+		case lists.GroupToday, lists.GroupYesterday, lists.GroupWeek:
+			return text.Time(ms, corev1.TimestampStyle_TIMESTAMP_STYLE_TIME)
+		}
+	}
+	year, _, ok := lists.MonthFor(ms, cal)
+	if ok && (cal.NowYear == 0 || year == cal.NowYear) {
+		return text.Time(ms, corev1.TimestampStyle_TIMESTAMP_STYLE_MONTH_DAY)
+	}
+	return text.Time(ms, corev1.TimestampStyle_TIMESTAMP_STYLE_DATE)
+}
+
+func buildScheduleEndedGroups(st *State, endedShown []schedule.TaskEntry, bounds schedule.CalendarBounds) []*corev1.ScheduleEndedGroupView {
+	if len(endedShown) == 0 {
+		return nil
+	}
+	ss := st.Schedules
+	var groups []*corev1.ScheduleEndedGroupView
+	byKey := make(map[string]*corev1.ScheduleEndedGroupView)
+	for _, e := range endedShown {
+		t := e.Task
+		ms := schedule.LastActivityMs(t)
+		g := lists.EndedGroupFor(ms, st.Cal)
+		grp := byKey[g.Key]
+		if grp == nil {
+			grp = &corev1.ScheduleEndedGroupView{
+				GroupKey: g.Key,
+				Label:    endedGroupLabel(&g, st.Cal),
+			}
+			byKey[g.Key] = grp
+			groups = append(groups, grp)
+		}
+		hasUnread := ss.Seen.HasNewResult(e.MachineID, t)
+		grp.Items = append(grp.Items, &corev1.ScheduleEndedRowView{
+			MachineId:    e.MachineID,
+			TaskId:       t.ID,
+			Title:        t.Spec.Title,
+			TimeText:     formatScheduleEndedGroupTime(ms, &g, st.Cal),
+			Selected:     ss.SelectedMachineID == e.MachineID && ss.SelectedTaskID == t.ID,
+			Repeats:      !schedule.OneShot(t),
+			Actions:      buildTaskActions(st, e.MachineID, t, hasUnread, ss.Mutations["op:"+e.MachineID+"/"+t.ID], true),
+			MenuSubtitle: taskMenuSubtitle(st, e, bounds),
+		})
+	}
+	return groups
+}
+
+func buildSchedulesStatusSubtitle(
+	dw *lists.World,
+	liveLoaded, loading bool,
+	stoppedCount, runningCount, freshCount, pausedCount, visibleTotal int,
+	nextMs int64,
+	bounds schedule.CalendarBounds,
+) (sub *corev1.Text, details bool, connecting bool) {
+	kept := visibleTotal > 0
+	switch dw.Connection {
+	case lists.ConnNoNetwork:
+		if kept {
+			return text.Msg(text.KeyConnectionNoNetworkBelow), false, false
+		}
+		return text.Msg(text.KeyConnectionNoNetwork), false, false
+	case lists.ConnConnecting:
+		if kept {
+			return text.Msg(text.KeyConnectionConnectingPrevious), false, true
+		}
+		return text.Msg(text.KeyConnectionConnecting), false, true
+	case lists.ConnReconnecting:
+		if kept {
+			return text.Msg(text.KeyConnectionReconnectingPrevious), false, true
+		}
+		if liveLoaded {
+			return text.Msg(text.KeyConnectionReconnecting), false, true
+		}
+		return text.Msg(text.KeyConnectionConnecting), false, true
+	case lists.ConnOffline:
+		if kept {
+			return text.Msg(text.KeyConnectionNoServerPrevious), true, false
+		}
+		return text.Msg(text.KeyConnectionNoServer), true, false
+	}
+	if visibleTotal == 0 {
+		if loading {
+			return text.Msg(text.KeyScheduleReadingTasks), false, false
+		}
+		return text.Msg(text.KeyScheduleNoScheduledTasksYet), false, false
+	}
+	switch {
+	case stoppedCount > 0 && freshCount > 0:
+		return text.Msg(text.KeyScheduleStatusStoppedAndNew,
+			text.Int(paramStopped, int64(stoppedCount)),
+			text.Int("count", int64(freshCount)),
+		), false, false
+	case stoppedCount > 0 && runningCount > 0:
+		return text.Msg(text.KeyScheduleStatusStoppedAndRunning,
+			text.Int("count", int64(stoppedCount)),
+			text.Int(paramRunning, int64(runningCount)),
+		), false, false
+	case stoppedCount > 0:
+		return text.Msg(text.KeyScheduleStatusStopped, text.Int("count", int64(stoppedCount))), false, false
+	case runningCount > 0 && freshCount > 0:
+		return text.Msg(text.KeyScheduleStatusRunningAndNew,
+			text.Int(paramRunning, int64(runningCount)),
+			text.Int("count", int64(freshCount)),
+		), false, false
+	case freshCount > 0:
+		return text.Msg(text.KeyScheduleStatusNewResults, text.Int("count", int64(freshCount))), false, false
+	case runningCount > 0:
+		return text.Msg(text.KeyHomeStatusRunning, text.Int("count", int64(runningCount))), false, false
+	case nextMs > 0:
+		return text.Msg(text.KeyScheduleStatusNextAt, text.ArgText("time", schedule.NextTimeText(nextMs, bounds))), false, false
+	case pausedCount > 0:
+		return text.Msg(text.KeyScheduleStatusPaused, text.Int("count", int64(pausedCount))), false, false
+	default:
+		return text.Msg(text.KeyScheduleNoNewResults), false, false
+	}
+}
+
 func buildTaskItemView(
 	st *State,
 	e schedule.TaskEntry,
@@ -638,6 +904,7 @@ func buildTaskItemView(
 		Title:        t.Spec.Title,
 		HasUnread:    hasUnread,
 		Repeats:      !schedule.OneShot(t),
+		Cli:          taskEffectiveCLI(st, e),
 		Selected:     ss.SelectedMachineID == e.MachineID && ss.SelectedTaskID == t.ID,
 		Actions:      buildTaskActions(st, e.MachineID, t, hasUnread, ss.Mutations["op:"+e.MachineID+"/"+t.ID], true),
 		MenuSubtitle: taskMenuSubtitle(st, e, bounds),
@@ -889,31 +1156,77 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 		schedDot = corev1.TabDotKind_TAB_DOT_KIND_LINK
 	}
 
+	dw := displayWorld(st)
+	tiles := make([]*corev1.ScheduleTileView, 0, len(stopped)+len(running)+len(fresh)+len(upcoming))
+	for _, e := range stopped {
+		tiles = append(tiles, buildScheduleTileView(st, &dw, e, schedule.InboxAttention, bounds))
+	}
+	for _, e := range running {
+		tiles = append(tiles, buildScheduleTileView(st, &dw, e, schedule.InboxRunning, bounds))
+	}
+	for _, e := range fresh {
+		tiles = append(tiles, buildScheduleTileView(st, &dw, e, schedule.InboxFresh, bounds))
+	}
+	var upcomingHalf []*corev1.ScheduleTileView
+	var pausedCount int
+	for _, e := range upcoming {
+		if e.Task != nil && mapTaskStatus(e.Task.Status) == corev1.ScheduleTaskStatus_SCHEDULE_TASK_STATUS_PAUSED {
+			pausedCount++
+		}
+		tv := buildScheduleTileView(st, &dw, e, schedule.InboxUpcoming, bounds)
+		if tv.Span == corev1.ScheduleTileSpan_SCHEDULE_TILE_SPAN_FULL {
+			tiles = append(tiles, tv)
+		} else {
+			upcomingHalf = append(upcomingHalf, tv)
+		}
+	}
+	tiles = append(tiles, upcomingHalf...)
+
+	subtitle, subDetails, subConnecting := buildSchedulesStatusSubtitle(
+		&dw,
+		st.World.LiveLoaded,
+		loading,
+		len(stopped),
+		len(running),
+		len(fresh),
+		pausedCount,
+		visibleTotal,
+		nextMs,
+		bounds,
+	)
+	newSchedulePrimary := dw.Connection == lists.ConnConnected && canCreate && anySupported && !loading && len(tiles) == 0
+
 	return &corev1.SchedulesViewModel{
-		AttentionCount:      int32(len(stopped)),
-		HasNewResults:       hasAnyNew,
-		CanCreate:           canCreate,
-		Connection:          buildConnectionStatus(st),
-		Headline:            headline,
-		AnyMachineSupported: anySupported,
-		UnsupportedNotice:   unsupportedNotice,
-		OfflineNotice:       offlineNotice,
-		MachineErrors:       machineErrors,
-		Loading:             loading,
-		ShowEmptyHint:       showEmptyHint,
-		EmptyHint:           emptyHint,
-		Attention:           views(schedule.InboxAttention, stopped),
-		Running:             views(schedule.InboxRunning, running),
-		Fresh:               views(schedule.InboxFresh, fresh),
-		Upcoming:            views(schedule.InboxUpcoming, upcoming),
-		Ended:               views(schedule.InboxEnded, endedShown),
-		TotalEnded:          int32(len(endedAll)),
-		EndedExpanded:       ss.EndedExpanded,
-		EndedLabel:          endedLabel,
-		CanMarkAllRead:      len(fresh) > 1,
-		InitialLoaded:       st.World.MachinesListed || st.World.SessionsListed || st.World.PrefsLoaded,
-		SessionsTabDot:      sessionsTabDot(st),
-		SchedulesTabDot:     schedDot,
+		AttentionCount:        int32(len(stopped)),
+		HasNewResults:         hasAnyNew,
+		CanCreate:             canCreate,
+		Connection:            buildConnectionStatus(st),
+		Headline:              headline,
+		AnyMachineSupported:   anySupported,
+		UnsupportedNotice:     unsupportedNotice,
+		OfflineNotice:         offlineNotice,
+		MachineErrors:         machineErrors,
+		Loading:               loading,
+		ShowEmptyHint:         showEmptyHint,
+		EmptyHint:             emptyHint,
+		Attention:             views(schedule.InboxAttention, stopped),
+		Running:               views(schedule.InboxRunning, running),
+		Fresh:                 views(schedule.InboxFresh, fresh),
+		Upcoming:              views(schedule.InboxUpcoming, upcoming),
+		Ended:                 views(schedule.InboxEnded, endedShown),
+		TotalEnded:            int32(len(endedAll)),
+		EndedExpanded:         ss.EndedExpanded,
+		EndedLabel:            endedLabel,
+		CanMarkAllRead:        len(fresh) > 1,
+		InitialLoaded:         st.World.MachinesListed || st.World.SessionsListed || st.World.PrefsLoaded,
+		SessionsTabDot:        sessionsTabDot(st),
+		SchedulesTabDot:       schedDot,
+		Tiles:                 tiles,
+		Subtitle:              subtitle,
+		SubtitleDetailsAction: subDetails,
+		SubtitleIsConnecting:  subConnecting,
+		NewSchedulePrimary:    newSchedulePrimary,
+		EndedGroups:           buildScheduleEndedGroups(st, endedShown, bounds),
 	}
 }
 
@@ -984,9 +1297,16 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 
 	tg := schedule.GroupOf(task)
 	timingTxt := schedule.TimingText(task.Spec.Trigger, bounds)
-	var subtitle *corev1.Text
-	if tg == schedule.GroupAttention {
+	var subtitle, stoppedLead, detailSubtitleRest *corev1.Text
+	isStopped := tg == schedule.GroupAttention
+	if isStopped {
 		subtitle = text.Msg(text.KeyScheduleStopped)
+		stoppedLead = schedule.AttentionLeadText(task)
+		restParts := []*corev1.Text{timingTxt}
+		if mName := lists.MachineName(mac, machineID); mName != "" {
+			restParts = append(restParts, text.Plain(mName))
+		}
+		detailSubtitleRest = text.JoinLiteral(" · ", restParts...)
 	} else if task.Spec.Target.Type == "resume_session" {
 		subtitle = text.Msg(text.KeyScheduleSendTo,
 			text.ArgText("detail", sessionDisplayTitle(st, task.Spec.Target.Session)),
@@ -1293,6 +1613,11 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 		Actions:              actions,
 		MenuSubtitle:         taskMenuSubtitle(st, entry, bounds),
 		InitialLoaded:        st.World.MachinesListed || st.World.SessionsListed || st.World.PrefsLoaded,
+		Repeats:              !schedule.OneShot(task),
+		Stopped:              isStopped,
+		StoppedLead:          stoppedLead,
+		DetailSubtitleRest:   detailSubtitleRest,
+		Cli:                  taskEffectiveCLI(st, entry),
 	}
 }
 

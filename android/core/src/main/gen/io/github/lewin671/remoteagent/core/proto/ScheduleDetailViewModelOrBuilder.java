@@ -444,4 +444,49 @@ public interface ScheduleDetailViewModelOrBuilder extends
    * @return The initialLoaded.
    */
   boolean getInitialLoaded();
+
+  /**
+   * <code>bool repeats = 51 [json_name = "repeats"];</code>
+   * @return The repeats.
+   */
+  boolean getRepeats();
+
+  /**
+   * <code>bool stopped = 52 [json_name = "stopped"];</code>
+   * @return The stopped.
+   */
+  boolean getStopped();
+
+  /**
+   * <code>.remoteagent.core.v1.Text stopped_lead = 53 [json_name = "stoppedLead"];</code>
+   * @return Whether the stoppedLead field is set.
+   */
+  boolean hasStoppedLead();
+  /**
+   * <code>.remoteagent.core.v1.Text stopped_lead = 53 [json_name = "stoppedLead"];</code>
+   * @return The stoppedLead.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getStoppedLead();
+
+  /**
+   * <code>.remoteagent.core.v1.Text detail_subtitle_rest = 54 [json_name = "detailSubtitleRest"];</code>
+   * @return Whether the detailSubtitleRest field is set.
+   */
+  boolean hasDetailSubtitleRest();
+  /**
+   * <code>.remoteagent.core.v1.Text detail_subtitle_rest = 54 [json_name = "detailSubtitleRest"];</code>
+   * @return The detailSubtitleRest.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getDetailSubtitleRest();
+
+  /**
+   * <code>.remoteagent.v1.Agent cli = 55 [json_name = "cli"];</code>
+   * @return The enum numeric value on the wire for cli.
+   */
+  int getCliValue();
+  /**
+   * <code>.remoteagent.v1.Agent cli = 55 [json_name = "cli"];</code>
+   * @return The cli.
+   */
+  io.github.lewin671.remoteagent.proto.Agent getCli();
 }

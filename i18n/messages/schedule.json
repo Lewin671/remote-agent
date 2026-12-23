@@ -4916,5 +4916,246 @@
       "zh-CN": "source",
       "en": "draft"
     }
+  },
+  {
+    "key": "schedule.has_new_result",
+    "zh-CN": "有新结果",
+    "en": "New result",
+    "notes": "定时磁贴第一行状态短语：该任务有未读的新运行结果，前面带蓝色圆点。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.status_stopped_and_new",
+    "zh-CN": {
+      "plural": "count",
+      "forms": {
+        "other": "{stopped} 个停下了，{count} 个有新结果"
+      }
+    },
+    "en": {
+      "plural": "count",
+      "forms": {
+        "one": "{stopped} stopped, {count} new result",
+        "other": "{stopped} stopped, {count} new results"
+      }
+    },
+    "notes": "定时列表顶栏一句话现状副标题：同时有停下待处理的任务和未读新结果。stopped 为停下任务数，count 为新结果任务数。",
+    "params": {
+      "stopped": {
+        "type": "integer",
+        "example": 1
+      },
+      "count": {
+        "type": "integer",
+        "example": 2
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.status_stopped_and_running",
+    "zh-CN": {
+      "plural": "count",
+      "forms": {
+        "other": "{count} 个停下了，{running} 个在跑"
+      }
+    },
+    "en": {
+      "plural": "count",
+      "forms": {
+        "one": "{count} stopped, {running} running",
+        "other": "{count} stopped, {running} running"
+      }
+    },
+    "notes": "定时列表顶栏一句话现状副标题：有停下待处理的任务且另有正在运行的任务。count 为停下任务数，running 为在跑任务数。",
+    "params": {
+      "count": {
+        "type": "integer",
+        "example": 1
+      },
+      "running": {
+        "type": "integer",
+        "example": 2
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.status_stopped",
+    "zh-CN": {
+      "plural": "count",
+      "forms": {
+        "other": "{count} 个停下了"
+      }
+    },
+    "en": {
+      "plural": "count",
+      "forms": {
+        "one": "{count} stopped",
+        "other": "{count} stopped"
+      }
+    },
+    "notes": "定时列表顶栏一句话现状副标题：有停下待处理的任务。count 为停下任务数。",
+    "params": {
+      "count": {
+        "type": "integer",
+        "example": 1
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.status_running_and_new",
+    "zh-CN": {
+      "plural": "count",
+      "forms": {
+        "other": "{running} 个在跑，{count} 个有新结果"
+      }
+    },
+    "en": {
+      "plural": "count",
+      "forms": {
+        "one": "{running} running, {count} new result",
+        "other": "{running} running, {count} new results"
+      }
+    },
+    "notes": "定时列表顶栏一句话现状副标题：同时有正在运行的任务和未读新结果。running 为在跑任务数，count 为新结果任务数。",
+    "params": {
+      "running": {
+        "type": "integer",
+        "example": 1
+      },
+      "count": {
+        "type": "integer",
+        "example": 2
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.status_new_results",
+    "zh-CN": {
+      "plural": "count",
+      "forms": {
+        "other": "{count} 个有新结果"
+      }
+    },
+    "en": {
+      "plural": "count",
+      "forms": {
+        "one": "{count} new result",
+        "other": "{count} new results"
+      }
+    },
+    "notes": "定时列表顶栏一句话现状副标题：有未读新结果。count 为有新结果的任务数。",
+    "params": {
+      "count": {
+        "type": "integer",
+        "example": 2
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.status_next_at",
+    "zh-CN": "下一个在 {time}",
+    "en": "Next at {time}",
+    "notes": "定时列表顶栏一句话现状副标题：没有待处理、运行中或未读结果时，显示最近一次计划运行时间。time 为本地化时间。",
+    "params": {
+      "time": {
+        "type": "string",
+        "example": "Tomorrow 09:00"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.status_paused",
+    "zh-CN": {
+      "plural": "count",
+      "forms": {
+        "other": "{count} 个已暂停"
+      }
+    },
+    "en": {
+      "plural": "count",
+      "forms": {
+        "one": "{count} paused",
+        "other": "{count} paused"
+      }
+    },
+    "notes": "定时列表顶栏一句话现状副标题：所有未结束的定时任务都处于暂停状态。count 为已暂停任务数。",
+    "params": {
+      "count": {
+        "type": "integer",
+        "example": 2
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
   }
 ]

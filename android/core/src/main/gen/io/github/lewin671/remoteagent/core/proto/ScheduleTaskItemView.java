@@ -735,6 +735,48 @@ public  final class ScheduleTaskItemView extends
     repeats_ = false;
   }
 
+  public static final int CLI_FIELD_NUMBER = 31;
+  private int cli_;
+  /**
+   * <code>.remoteagent.v1.Agent cli = 31 [json_name = "cli"];</code>
+   * @return The enum numeric value on the wire for cli.
+   */
+  @java.lang.Override
+  public int getCliValue() {
+    return cli_;
+  }
+  /**
+   * <code>.remoteagent.v1.Agent cli = 31 [json_name = "cli"];</code>
+   * @return The cli.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.proto.Agent getCli() {
+    io.github.lewin671.remoteagent.proto.Agent result = io.github.lewin671.remoteagent.proto.Agent.forNumber(cli_);
+    return result == null ? io.github.lewin671.remoteagent.proto.Agent.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.v1.Agent cli = 31 [json_name = "cli"];</code>
+   * @param value The enum numeric value on the wire for cli to set.
+   */
+  private void setCliValue(int value) {
+      cli_ = value;
+  }
+  /**
+   * <code>.remoteagent.v1.Agent cli = 31 [json_name = "cli"];</code>
+   * @param value The cli to set.
+   */
+  private void setCli(io.github.lewin671.remoteagent.proto.Agent value) {
+    cli_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.v1.Agent cli = 31 [json_name = "cli"];</code>
+   */
+  private void clearCli() {
+
+    cli_ = 0;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1567,6 +1609,52 @@ public  final class ScheduleTaskItemView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.v1.Agent cli = 31 [json_name = "cli"];</code>
+     * @return The enum numeric value on the wire for cli.
+     */
+    @java.lang.Override
+    public int getCliValue() {
+      return instance.getCliValue();
+    }
+    /**
+     * <code>.remoteagent.v1.Agent cli = 31 [json_name = "cli"];</code>
+     * @param value The cli to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCliValue(int value) {
+      copyOnWrite();
+      instance.setCliValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.Agent cli = 31 [json_name = "cli"];</code>
+     * @return The cli.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.proto.Agent getCli() {
+      return instance.getCli();
+    }
+    /**
+     * <code>.remoteagent.v1.Agent cli = 31 [json_name = "cli"];</code>
+     * @param value The enum numeric value on the wire for cli to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCli(io.github.lewin671.remoteagent.proto.Agent value) {
+      copyOnWrite();
+      instance.setCli(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.Agent cli = 31 [json_name = "cli"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCli() {
+      copyOnWrite();
+      instance.clearCli();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ScheduleTaskItemView)
   }
   @java.lang.Override
@@ -1599,12 +1687,13 @@ public  final class ScheduleTaskItemView extends
             "lead_",
             "activeRun_",
             "repeats_",
+            "cli_",
           };
           java.lang.String info =
-              "\u0000\u000f\u0000\u0001\u0001\u001e\u000f\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0000\u0010\u0000\u0001\u0001\u001f\u0010\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
               "\u0003\u0208\u0004\f\u0007\u0007\t\u0007\u000b\u0007\f\u1009\u0000\u000f\u1009\u0002" +
               "\u0011\u1009\u0003\u001a\u1009\u0004\u001b\u1009\u0005\u001c\u1009\u0001\u001d\u1009" +
-              "\u0006\u001e\u0007";
+              "\u0006\u001e\u0007\u001f\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

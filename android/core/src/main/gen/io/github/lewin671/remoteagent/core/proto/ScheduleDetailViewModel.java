@@ -1923,6 +1923,196 @@ public  final class ScheduleDetailViewModel extends
     initialLoaded_ = false;
   }
 
+  public static final int REPEATS_FIELD_NUMBER = 51;
+  private boolean repeats_;
+  /**
+   * <code>bool repeats = 51 [json_name = "repeats"];</code>
+   * @return The repeats.
+   */
+  @java.lang.Override
+  public boolean getRepeats() {
+    return repeats_;
+  }
+  /**
+   * <code>bool repeats = 51 [json_name = "repeats"];</code>
+   * @param value The repeats to set.
+   */
+  private void setRepeats(boolean value) {
+    
+    repeats_ = value;
+  }
+  /**
+   * <code>bool repeats = 51 [json_name = "repeats"];</code>
+   */
+  private void clearRepeats() {
+
+    repeats_ = false;
+  }
+
+  public static final int STOPPED_FIELD_NUMBER = 52;
+  private boolean stopped_;
+  /**
+   * <code>bool stopped = 52 [json_name = "stopped"];</code>
+   * @return The stopped.
+   */
+  @java.lang.Override
+  public boolean getStopped() {
+    return stopped_;
+  }
+  /**
+   * <code>bool stopped = 52 [json_name = "stopped"];</code>
+   * @param value The stopped to set.
+   */
+  private void setStopped(boolean value) {
+    
+    stopped_ = value;
+  }
+  /**
+   * <code>bool stopped = 52 [json_name = "stopped"];</code>
+   */
+  private void clearStopped() {
+
+    stopped_ = false;
+  }
+
+  public static final int STOPPED_LEAD_FIELD_NUMBER = 53;
+  private io.github.lewin671.remoteagent.core.proto.Text stoppedLead_;
+  /**
+   * <code>.remoteagent.core.v1.Text stopped_lead = 53 [json_name = "stoppedLead"];</code>
+   */
+  @java.lang.Override
+  public boolean hasStoppedLead() {
+    return ((bitField0_ & 0x00400000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text stopped_lead = 53 [json_name = "stoppedLead"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getStoppedLead() {
+    return stoppedLead_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : stoppedLead_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text stopped_lead = 53 [json_name = "stoppedLead"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setStoppedLead(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    stoppedLead_ = value;
+    bitField0_ |= 0x00400000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text stopped_lead = 53 [json_name = "stoppedLead"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeStoppedLead(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (stoppedLead_ != null &&
+        stoppedLead_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      stoppedLead_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(stoppedLead_).mergeFrom(value).buildPartial();
+    } else {
+      stoppedLead_ = value;
+    }
+    bitField0_ |= 0x00400000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text stopped_lead = 53 [json_name = "stoppedLead"];</code>
+   */
+  private void clearStoppedLead() {
+    stoppedLead_ = null;
+    bitField0_ = (bitField0_ & ~0x00400000);
+  }
+
+  public static final int DETAIL_SUBTITLE_REST_FIELD_NUMBER = 54;
+  private io.github.lewin671.remoteagent.core.proto.Text detailSubtitleRest_;
+  /**
+   * <code>.remoteagent.core.v1.Text detail_subtitle_rest = 54 [json_name = "detailSubtitleRest"];</code>
+   */
+  @java.lang.Override
+  public boolean hasDetailSubtitleRest() {
+    return ((bitField0_ & 0x00800000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text detail_subtitle_rest = 54 [json_name = "detailSubtitleRest"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getDetailSubtitleRest() {
+    return detailSubtitleRest_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : detailSubtitleRest_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text detail_subtitle_rest = 54 [json_name = "detailSubtitleRest"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDetailSubtitleRest(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    detailSubtitleRest_ = value;
+    bitField0_ |= 0x00800000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text detail_subtitle_rest = 54 [json_name = "detailSubtitleRest"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeDetailSubtitleRest(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (detailSubtitleRest_ != null &&
+        detailSubtitleRest_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      detailSubtitleRest_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(detailSubtitleRest_).mergeFrom(value).buildPartial();
+    } else {
+      detailSubtitleRest_ = value;
+    }
+    bitField0_ |= 0x00800000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text detail_subtitle_rest = 54 [json_name = "detailSubtitleRest"];</code>
+   */
+  private void clearDetailSubtitleRest() {
+    detailSubtitleRest_ = null;
+    bitField0_ = (bitField0_ & ~0x00800000);
+  }
+
+  public static final int CLI_FIELD_NUMBER = 55;
+  private int cli_;
+  /**
+   * <code>.remoteagent.v1.Agent cli = 55 [json_name = "cli"];</code>
+   * @return The enum numeric value on the wire for cli.
+   */
+  @java.lang.Override
+  public int getCliValue() {
+    return cli_;
+  }
+  /**
+   * <code>.remoteagent.v1.Agent cli = 55 [json_name = "cli"];</code>
+   * @return The cli.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.proto.Agent getCli() {
+    io.github.lewin671.remoteagent.proto.Agent result = io.github.lewin671.remoteagent.proto.Agent.forNumber(cli_);
+    return result == null ? io.github.lewin671.remoteagent.proto.Agent.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.v1.Agent cli = 55 [json_name = "cli"];</code>
+   * @param value The enum numeric value on the wire for cli to set.
+   */
+  private void setCliValue(int value) {
+      cli_ = value;
+  }
+  /**
+   * <code>.remoteagent.v1.Agent cli = 55 [json_name = "cli"];</code>
+   * @param value The cli to set.
+   */
+  private void setCli(io.github.lewin671.remoteagent.proto.Agent value) {
+    cli_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.v1.Agent cli = 55 [json_name = "cli"];</code>
+   */
+  private void clearCli() {
+
+    cli_ = 0;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.ScheduleDetailViewModel parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -3944,6 +4134,202 @@ public  final class ScheduleDetailViewModel extends
       return this;
     }
 
+    /**
+     * <code>bool repeats = 51 [json_name = "repeats"];</code>
+     * @return The repeats.
+     */
+    @java.lang.Override
+    public boolean getRepeats() {
+      return instance.getRepeats();
+    }
+    /**
+     * <code>bool repeats = 51 [json_name = "repeats"];</code>
+     * @param value The repeats to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRepeats(boolean value) {
+      copyOnWrite();
+      instance.setRepeats(value);
+      return this;
+    }
+    /**
+     * <code>bool repeats = 51 [json_name = "repeats"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRepeats() {
+      copyOnWrite();
+      instance.clearRepeats();
+      return this;
+    }
+
+    /**
+     * <code>bool stopped = 52 [json_name = "stopped"];</code>
+     * @return The stopped.
+     */
+    @java.lang.Override
+    public boolean getStopped() {
+      return instance.getStopped();
+    }
+    /**
+     * <code>bool stopped = 52 [json_name = "stopped"];</code>
+     * @param value The stopped to set.
+     * @return This builder for chaining.
+     */
+    public Builder setStopped(boolean value) {
+      copyOnWrite();
+      instance.setStopped(value);
+      return this;
+    }
+    /**
+     * <code>bool stopped = 52 [json_name = "stopped"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearStopped() {
+      copyOnWrite();
+      instance.clearStopped();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text stopped_lead = 53 [json_name = "stoppedLead"];</code>
+     */
+    @java.lang.Override
+    public boolean hasStoppedLead() {
+      return instance.hasStoppedLead();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text stopped_lead = 53 [json_name = "stoppedLead"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getStoppedLead() {
+      return instance.getStoppedLead();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text stopped_lead = 53 [json_name = "stoppedLead"];</code>
+     */
+    public Builder setStoppedLead(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setStoppedLead(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text stopped_lead = 53 [json_name = "stoppedLead"];</code>
+     */
+    public Builder setStoppedLead(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setStoppedLead(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text stopped_lead = 53 [json_name = "stoppedLead"];</code>
+     */
+    public Builder mergeStoppedLead(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeStoppedLead(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text stopped_lead = 53 [json_name = "stoppedLead"];</code>
+     */
+    public Builder clearStoppedLead() {  copyOnWrite();
+      instance.clearStoppedLead();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text detail_subtitle_rest = 54 [json_name = "detailSubtitleRest"];</code>
+     */
+    @java.lang.Override
+    public boolean hasDetailSubtitleRest() {
+      return instance.hasDetailSubtitleRest();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text detail_subtitle_rest = 54 [json_name = "detailSubtitleRest"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getDetailSubtitleRest() {
+      return instance.getDetailSubtitleRest();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text detail_subtitle_rest = 54 [json_name = "detailSubtitleRest"];</code>
+     */
+    public Builder setDetailSubtitleRest(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setDetailSubtitleRest(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text detail_subtitle_rest = 54 [json_name = "detailSubtitleRest"];</code>
+     */
+    public Builder setDetailSubtitleRest(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setDetailSubtitleRest(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text detail_subtitle_rest = 54 [json_name = "detailSubtitleRest"];</code>
+     */
+    public Builder mergeDetailSubtitleRest(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeDetailSubtitleRest(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text detail_subtitle_rest = 54 [json_name = "detailSubtitleRest"];</code>
+     */
+    public Builder clearDetailSubtitleRest() {  copyOnWrite();
+      instance.clearDetailSubtitleRest();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.v1.Agent cli = 55 [json_name = "cli"];</code>
+     * @return The enum numeric value on the wire for cli.
+     */
+    @java.lang.Override
+    public int getCliValue() {
+      return instance.getCliValue();
+    }
+    /**
+     * <code>.remoteagent.v1.Agent cli = 55 [json_name = "cli"];</code>
+     * @param value The cli to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCliValue(int value) {
+      copyOnWrite();
+      instance.setCliValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.Agent cli = 55 [json_name = "cli"];</code>
+     * @return The cli.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.proto.Agent getCli() {
+      return instance.getCli();
+    }
+    /**
+     * <code>.remoteagent.v1.Agent cli = 55 [json_name = "cli"];</code>
+     * @param value The enum numeric value on the wire for cli to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCli(io.github.lewin671.remoteagent.proto.Agent value) {
+      copyOnWrite();
+      instance.setCli(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.Agent cli = 55 [json_name = "cli"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCli() {
+      copyOnWrite();
+      instance.clearCli();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ScheduleDetailViewModel)
   }
   @java.lang.Override
@@ -4008,16 +4394,21 @@ public  final class ScheduleDetailViewModel extends
             "actions_",
             "menuSubtitle_",
             "initialLoaded_",
+            "repeats_",
+            "stopped_",
+            "stoppedLead_",
+            "detailSubtitleRest_",
+            "cli_",
           };
           java.lang.String info =
-              "\u0000.\u0000\u0001\u00012.\u0000\u0001\u0000\u0001\u0007\u0002\u0007\u0003\u1009" +
+              "\u00003\u0000\u0001\u000173\u0000\u0001\u0000\u0001\u0007\u0002\u0007\u0003\u1009" +
               "\u0000\u0004\u0208\u0005\u0208\u0006\u0003\u0007\u0208\b\u1009\u0001\t\u1009\u0002" +
               "\n\u0007\f\u0007\r\u1009\u0003\u000e\u1009\u0004\u000f\u0007\u0010\u1009\u0005\u0011" +
               "\u1009\u0006\u0012\u1009\u0007\u0013\u1009\b\u0014\u001b\u0015\u0004\u0016\u0007" +
               "\u0017\u0007\u0018\u1009\t\u0019\u1009\n\u001a\u0007\u001b\u1009\u000b\u001c\u0208" +
               "\u001d\u1009\f\u001e\u0007\u001f\u0007 \u1009\r!\f\"\u0208#\u1009\u000e$\u1009\u000f" +
               "%\u0007&\u1009\u0010\'\u0007(\u0007)\u0208*\u1009\u0011+\u1009\u0012-\u1009\u0013" +
-              "0\u1009\u00141\u1009\u00152\u0007";
+              "0\u1009\u00141\u1009\u00152\u00073\u00074\u00075\u1009\u00166\u1009\u00177\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

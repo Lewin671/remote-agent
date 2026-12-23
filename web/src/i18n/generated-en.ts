@@ -1280,6 +1280,7 @@ export const messages = {
   "schedule.frequency": "Frequency",
   "schedule.frequency_in_zone": "{frequency} ({zone})",
   "schedule.fri": "Fri",
+  "schedule.has_new_result": "New result",
   "schedule.has_not_run_yet": "Has not run yet",
   "schedule.hong_kong_time": "Hong Kong time",
   "schedule.hourly": "Hourly",
@@ -1432,6 +1433,49 @@ export const messages = {
   "schedule.skipped": "Skipped",
   "schedule.started_at": "Started {time}",
   "schedule.starting": "Starting",
+  "schedule.status_new_results": {
+    "forms": {
+      "one": "{count} new result",
+      "other": "{count} new results"
+    },
+    "plural": "count"
+  },
+  "schedule.status_next_at": "Next at {time}",
+  "schedule.status_paused": {
+    "forms": {
+      "one": "{count} paused",
+      "other": "{count} paused"
+    },
+    "plural": "count"
+  },
+  "schedule.status_running_and_new": {
+    "forms": {
+      "one": "{running} running, {count} new result",
+      "other": "{running} running, {count} new results"
+    },
+    "plural": "count"
+  },
+  "schedule.status_stopped": {
+    "forms": {
+      "one": "{count} stopped",
+      "other": "{count} stopped"
+    },
+    "plural": "count"
+  },
+  "schedule.status_stopped_and_new": {
+    "forms": {
+      "one": "{stopped} stopped, {count} new result",
+      "other": "{stopped} stopped, {count} new results"
+    },
+    "plural": "count"
+  },
+  "schedule.status_stopped_and_running": {
+    "forms": {
+      "one": "{count} stopped, {running} running",
+      "other": "{count} stopped, {running} running"
+    },
+    "plural": "count"
+  },
   "schedule.stopped": "Stopped",
   "schedule.stopped_cannot_run": "Task stopped; resume or reschedule first",
   "schedule.stopped_count": {

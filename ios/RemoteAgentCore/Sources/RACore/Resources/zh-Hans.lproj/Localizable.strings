@@ -836,6 +836,7 @@
 "schedule_frequency" = "频率";
 "schedule_frequency_in_zone" = "%1$@（%2$@）";
 "schedule_fri" = "五";
+"schedule_has_new_result" = "有新结果";
 "schedule_has_not_run_yet" = "还没有运行";
 "schedule_hong_kong_time" = "香港时间";
 "schedule_hourly" = "每小时";
@@ -941,6 +942,7 @@
 "schedule_skipped" = "跳过";
 "schedule_started_at" = "%1$@ 开始";
 "schedule_starting" = "正在启动";
+"schedule_status_next_at" = "下一个在 %1$@";
 "schedule_stopped" = "已停下";
 "schedule_stopped_cannot_run" = "任务已停下，请先恢复或重排";
 "schedule_strip_single" = "定时 · %1$@，%2$@";

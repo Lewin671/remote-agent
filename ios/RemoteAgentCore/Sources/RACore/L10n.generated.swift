@@ -959,6 +959,7 @@ public enum L10n {
     public static func scheduleFrequency(locale: String = MessageLocale.current) -> String { f("schedule_frequency", locale) }
     public static func scheduleFrequencyInZone(frequency: String, zone: String, locale: String = MessageLocale.current) -> String { f("schedule_frequency_in_zone", locale, [frequency, zone]) }
     public static func scheduleFri(locale: String = MessageLocale.current) -> String { f("schedule_fri", locale) }
+    public static func scheduleHasNewResult(locale: String = MessageLocale.current) -> String { f("schedule_has_new_result", locale) }
     public static func scheduleHasNotRunYet(locale: String = MessageLocale.current) -> String { f("schedule_has_not_run_yet", locale) }
     public static func scheduleHongKongTime(locale: String = MessageLocale.current) -> String { f("schedule_hong_kong_time", locale) }
     public static func scheduleHourly(locale: String = MessageLocale.current) -> String { f("schedule_hourly", locale) }
@@ -1072,6 +1073,13 @@ public enum L10n {
     public static func scheduleSkipped(locale: String = MessageLocale.current) -> String { f("schedule_skipped", locale) }
     public static func scheduleStartedAt(time: String, locale: String = MessageLocale.current) -> String { f("schedule_started_at", locale, [time]) }
     public static func scheduleStarting(locale: String = MessageLocale.current) -> String { f("schedule_starting", locale) }
+    public static func scheduleStatusNewResults(count: Int, locale: String = MessageLocale.current) -> String { f("schedule_status_new_results", locale, [Int64(count)]) }
+    public static func scheduleStatusNextAt(time: String, locale: String = MessageLocale.current) -> String { f("schedule_status_next_at", locale, [time]) }
+    public static func scheduleStatusPaused(count: Int, locale: String = MessageLocale.current) -> String { f("schedule_status_paused", locale, [Int64(count)]) }
+    public static func scheduleStatusRunningAndNew(count: Int, running: Int, locale: String = MessageLocale.current) -> String { f("schedule_status_running_and_new", locale, [Int64(count), Int64(running)]) }
+    public static func scheduleStatusStopped(count: Int, locale: String = MessageLocale.current) -> String { f("schedule_status_stopped", locale, [Int64(count)]) }
+    public static func scheduleStatusStoppedAndNew(count: Int, stopped: Int, locale: String = MessageLocale.current) -> String { f("schedule_status_stopped_and_new", locale, [Int64(count), Int64(stopped)]) }
+    public static func scheduleStatusStoppedAndRunning(count: Int, running: Int, locale: String = MessageLocale.current) -> String { f("schedule_status_stopped_and_running", locale, [Int64(count), Int64(running)]) }
     public static func scheduleStopped(locale: String = MessageLocale.current) -> String { f("schedule_stopped", locale) }
     public static func scheduleStoppedCannotRun(locale: String = MessageLocale.current) -> String { f("schedule_stopped_cannot_run", locale) }
     public static func scheduleStoppedCount(count: Int, total: String, locale: String = MessageLocale.current) -> String { f("schedule_stopped_count", locale, [Int64(count), total]) }
@@ -3085,6 +3093,7 @@ public enum L10nMessage {
     public static func scheduleFrequency() -> LocalizedMessage { .init(key: "schedule_frequency") }
     public static func scheduleFrequencyInZone(frequency: String, zone: String) -> LocalizedMessage { .init(key: "schedule_frequency_in_zone", arguments: [.string(frequency), .string(zone)]) }
     public static func scheduleFri() -> LocalizedMessage { .init(key: "schedule_fri") }
+    public static func scheduleHasNewResult() -> LocalizedMessage { .init(key: "schedule_has_new_result") }
     public static func scheduleHasNotRunYet() -> LocalizedMessage { .init(key: "schedule_has_not_run_yet") }
     public static func scheduleHongKongTime() -> LocalizedMessage { .init(key: "schedule_hong_kong_time") }
     public static func scheduleHourly() -> LocalizedMessage { .init(key: "schedule_hourly") }
@@ -3198,6 +3207,13 @@ public enum L10nMessage {
     public static func scheduleSkipped() -> LocalizedMessage { .init(key: "schedule_skipped") }
     public static func scheduleStartedAt(time: String) -> LocalizedMessage { .init(key: "schedule_started_at", arguments: [.string(time)]) }
     public static func scheduleStarting() -> LocalizedMessage { .init(key: "schedule_starting") }
+    public static func scheduleStatusNewResults(count: Int) -> LocalizedMessage { .init(key: "schedule_status_new_results", arguments: [.integer(Int64(count))]) }
+    public static func scheduleStatusNextAt(time: String) -> LocalizedMessage { .init(key: "schedule_status_next_at", arguments: [.string(time)]) }
+    public static func scheduleStatusPaused(count: Int) -> LocalizedMessage { .init(key: "schedule_status_paused", arguments: [.integer(Int64(count))]) }
+    public static func scheduleStatusRunningAndNew(count: Int, running: Int) -> LocalizedMessage { .init(key: "schedule_status_running_and_new", arguments: [.integer(Int64(count)), .integer(Int64(running))]) }
+    public static func scheduleStatusStopped(count: Int) -> LocalizedMessage { .init(key: "schedule_status_stopped", arguments: [.integer(Int64(count))]) }
+    public static func scheduleStatusStoppedAndNew(count: Int, stopped: Int) -> LocalizedMessage { .init(key: "schedule_status_stopped_and_new", arguments: [.integer(Int64(count)), .integer(Int64(stopped))]) }
+    public static func scheduleStatusStoppedAndRunning(count: Int, running: Int) -> LocalizedMessage { .init(key: "schedule_status_stopped_and_running", arguments: [.integer(Int64(count)), .integer(Int64(running))]) }
     public static func scheduleStopped() -> LocalizedMessage { .init(key: "schedule_stopped") }
     public static func scheduleStoppedCannotRun() -> LocalizedMessage { .init(key: "schedule_stopped_cannot_run") }
     public static func scheduleStoppedCount(count: Int, total: String) -> LocalizedMessage { .init(key: "schedule_stopped_count", arguments: [.integer(Int64(count)), .string(total)]) }
@@ -4591,8 +4607,8 @@ schedule.each_run_opens_a_new_conversation_grouped_under_this_schedules,schedule
 schedule.end_date,schedule.ended_cannot_run,schedule.every,schedule.execution_failed
 schedule.execution_failed_the_task_stopped,schedule.execution_interrupted
 schedule.execution_interrupted_the_task_stopped,schedule.execution_outcome_is_unconfirmed,schedule.frequency
-schedule.fri,schedule.has_not_run_yet,schedule.hong_kong_time,schedule.hourly,schedule.in_conversation
-schedule.ios_choose_a_valid_iana_time_zone,schedule.ios_days,schedule.ios_delete_this_task
+schedule.fri,schedule.has_new_result,schedule.has_not_run_yet,schedule.hong_kong_time,schedule.hourly
+schedule.in_conversation,schedule.ios_choose_a_valid_iana_time_zone,schedule.ios_days,schedule.ios_delete_this_task
 schedule.ios_enter_a_valid_interval,schedule.ios_hours,schedule.ios_loading_tasks,schedule.ios_manage_scheduled_task
 schedule.ios_minutes,schedule.ios_needs_attention,schedule.ios_read,schedule.ios_seconds
 schedule.ios_stops_future_automatic_runs_messages_already_sent_and_conversations,schedule.ios_task_details
@@ -5232,6 +5248,13 @@ schedule.runs_total=i:count
 schedule.send_to=s:detail,s:value
 schedule.sends_to_conversation=s:title
 schedule.started_at=s:time
+schedule.status_new_results=i:count
+schedule.status_next_at=s:time
+schedule.status_paused=i:count
+schedule.status_running_and_new=i:count,i:running
+schedule.status_stopped=i:count
+schedule.status_stopped_and_new=i:count,i:stopped
+schedule.status_stopped_and_running=i:count,i:running
 schedule.stopped_count=i:count,s:total
 schedule.strip_count=i:count,s:state
 schedule.strip_single=s:frequency,s:state

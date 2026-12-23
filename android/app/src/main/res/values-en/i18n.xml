@@ -1152,6 +1152,7 @@
     <string name="schedule_frequency" formatted="false">"Frequency"</string>
     <string name="schedule_frequency_in_zone">"%1$s (%2$s)"</string>
     <string name="schedule_fri" formatted="false">"Fri"</string>
+    <string name="schedule_has_new_result" formatted="false">"New result"</string>
     <string name="schedule_has_not_run_yet" formatted="false">"Has not run yet"</string>
     <string name="schedule_hong_kong_time" formatted="false">"Hong Kong time"</string>
     <string name="schedule_hourly" formatted="false">"Hourly"</string>
@@ -1281,6 +1282,31 @@
     <string name="schedule_skipped" formatted="false">"Skipped"</string>
     <string name="schedule_started_at">"Started %1$s"</string>
     <string name="schedule_starting" formatted="false">"Starting"</string>
+    <plurals name="schedule_status_new_results">
+        <item quantity="one">"%1$d new result"</item>
+        <item quantity="other">"%1$d new results"</item>
+    </plurals>
+    <string name="schedule_status_next_at">"Next at %1$s"</string>
+    <plurals name="schedule_status_paused">
+        <item quantity="one">"%1$d paused"</item>
+        <item quantity="other">"%1$d paused"</item>
+    </plurals>
+    <plurals name="schedule_status_running_and_new">
+        <item quantity="one">"%2$d running, %1$d new result"</item>
+        <item quantity="other">"%2$d running, %1$d new results"</item>
+    </plurals>
+    <plurals name="schedule_status_stopped">
+        <item quantity="one">"%1$d stopped"</item>
+        <item quantity="other">"%1$d stopped"</item>
+    </plurals>
+    <plurals name="schedule_status_stopped_and_new">
+        <item quantity="one">"%2$d stopped, %1$d new result"</item>
+        <item quantity="other">"%2$d stopped, %1$d new results"</item>
+    </plurals>
+    <plurals name="schedule_status_stopped_and_running">
+        <item quantity="one">"%1$d stopped, %2$d running"</item>
+        <item quantity="other">"%1$d stopped, %2$d running"</item>
+    </plurals>
     <string name="schedule_stopped" formatted="false">"Stopped"</string>
     <string name="schedule_stopped_cannot_run" formatted="false">"Task stopped; resume or reschedule first"</string>
     <plurals name="schedule_stopped_count">

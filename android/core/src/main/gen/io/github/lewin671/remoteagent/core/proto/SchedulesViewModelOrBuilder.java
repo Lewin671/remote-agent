@@ -265,4 +265,61 @@ public interface SchedulesViewModelOrBuilder extends
    * @return The schedulesTabDot.
    */
   io.github.lewin671.remoteagent.core.proto.TabDotKind getSchedulesTabDot();
+
+  /**
+   * <code>repeated .remoteagent.core.v1.ScheduleTileView tiles = 30 [json_name = "tiles"];</code>
+   */
+  java.util.List<io.github.lewin671.remoteagent.core.proto.ScheduleTileView> 
+      getTilesList();
+  /**
+   * <code>repeated .remoteagent.core.v1.ScheduleTileView tiles = 30 [json_name = "tiles"];</code>
+   */
+  io.github.lewin671.remoteagent.core.proto.ScheduleTileView getTiles(int index);
+  /**
+   * <code>repeated .remoteagent.core.v1.ScheduleTileView tiles = 30 [json_name = "tiles"];</code>
+   */
+  int getTilesCount();
+
+  /**
+   * <code>.remoteagent.core.v1.Text subtitle = 31 [json_name = "subtitle"];</code>
+   * @return Whether the subtitle field is set.
+   */
+  boolean hasSubtitle();
+  /**
+   * <code>.remoteagent.core.v1.Text subtitle = 31 [json_name = "subtitle"];</code>
+   * @return The subtitle.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getSubtitle();
+
+  /**
+   * <code>bool subtitle_details_action = 32 [json_name = "subtitleDetailsAction"];</code>
+   * @return The subtitleDetailsAction.
+   */
+  boolean getSubtitleDetailsAction();
+
+  /**
+   * <code>bool subtitle_is_connecting = 33 [json_name = "subtitleIsConnecting"];</code>
+   * @return The subtitleIsConnecting.
+   */
+  boolean getSubtitleIsConnecting();
+
+  /**
+   * <code>bool new_schedule_primary = 34 [json_name = "newSchedulePrimary"];</code>
+   * @return The newSchedulePrimary.
+   */
+  boolean getNewSchedulePrimary();
+
+  /**
+   * <code>repeated .remoteagent.core.v1.ScheduleEndedGroupView ended_groups = 35 [json_name = "endedGroups"];</code>
+   */
+  java.util.List<io.github.lewin671.remoteagent.core.proto.ScheduleEndedGroupView> 
+      getEndedGroupsList();
+  /**
+   * <code>repeated .remoteagent.core.v1.ScheduleEndedGroupView ended_groups = 35 [json_name = "endedGroups"];</code>
+   */
+  io.github.lewin671.remoteagent.core.proto.ScheduleEndedGroupView getEndedGroups(int index);
+  /**
+   * <code>repeated .remoteagent.core.v1.ScheduleEndedGroupView ended_groups = 35 [json_name = "endedGroups"];</code>
+   */
+  int getEndedGroupsCount();
 }

@@ -1362,6 +1362,102 @@
 			<string>%1$lld runs total</string>
 		</dict>
 	</dict>
+	<key>schedule_status_new_results</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld new result</string>
+			<key>other</key>
+			<string>%1$lld new results</string>
+		</dict>
+	</dict>
+	<key>schedule_status_paused</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld paused</string>
+			<key>other</key>
+			<string>%1$lld paused</string>
+		</dict>
+	</dict>
+	<key>schedule_status_running_and_new</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%2$lld running, %1$lld new result</string>
+			<key>other</key>
+			<string>%2$lld running, %1$lld new results</string>
+		</dict>
+	</dict>
+	<key>schedule_status_stopped</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld stopped</string>
+			<key>other</key>
+			<string>%1$lld stopped</string>
+		</dict>
+	</dict>
+	<key>schedule_status_stopped_and_new</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%2$lld stopped, %1$lld new result</string>
+			<key>other</key>
+			<string>%2$lld stopped, %1$lld new results</string>
+		</dict>
+	</dict>
+	<key>schedule_status_stopped_and_running</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld stopped, %2$lld running</string>
+			<key>other</key>
+			<string>%1$lld stopped, %2$lld running</string>
+		</dict>
+	</dict>
 	<key>schedule_stopped_count</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

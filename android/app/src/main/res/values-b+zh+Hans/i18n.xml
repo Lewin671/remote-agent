@@ -1080,6 +1080,7 @@
     <string name="schedule_frequency" formatted="false">"频率"</string>
     <string name="schedule_frequency_in_zone">"%1$s（%2$s）"</string>
     <string name="schedule_fri" formatted="false">"五"</string>
+    <string name="schedule_has_new_result" formatted="false">"有新结果"</string>
     <string name="schedule_has_not_run_yet" formatted="false">"还没有运行"</string>
     <string name="schedule_hong_kong_time" formatted="false">"香港时间"</string>
     <string name="schedule_hourly" formatted="false">"每小时"</string>
@@ -1201,6 +1202,25 @@
     <string name="schedule_skipped" formatted="false">"跳过"</string>
     <string name="schedule_started_at">"%1$s 开始"</string>
     <string name="schedule_starting" formatted="false">"正在启动"</string>
+    <plurals name="schedule_status_new_results">
+        <item quantity="other">"%1$d 个有新结果"</item>
+    </plurals>
+    <string name="schedule_status_next_at">"下一个在 %1$s"</string>
+    <plurals name="schedule_status_paused">
+        <item quantity="other">"%1$d 个已暂停"</item>
+    </plurals>
+    <plurals name="schedule_status_running_and_new">
+        <item quantity="other">"%2$d 个在跑，%1$d 个有新结果"</item>
+    </plurals>
+    <plurals name="schedule_status_stopped">
+        <item quantity="other">"%1$d 个停下了"</item>
+    </plurals>
+    <plurals name="schedule_status_stopped_and_new">
+        <item quantity="other">"%2$d 个停下了，%1$d 个有新结果"</item>
+    </plurals>
+    <plurals name="schedule_status_stopped_and_running">
+        <item quantity="other">"%1$d 个停下了，%2$d 个在跑"</item>
+    </plurals>
     <string name="schedule_stopped" formatted="false">"已停下"</string>
     <string name="schedule_stopped_cannot_run" formatted="false">"任务已停下，请先恢复或重排"</string>
     <plurals name="schedule_stopped_count">

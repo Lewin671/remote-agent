@@ -891,6 +891,7 @@ export interface MessageArgs {
   "schedule.frequency": { [name: string]: never };
   "schedule.frequency_in_zone": { frequency: string; zone: string };
   "schedule.fri": { [name: string]: never };
+  "schedule.has_new_result": { [name: string]: never };
   "schedule.has_not_run_yet": { [name: string]: never };
   "schedule.hong_kong_time": { [name: string]: never };
   "schedule.hourly": { [name: string]: never };
@@ -995,6 +996,13 @@ export interface MessageArgs {
   "schedule.skipped": { [name: string]: never };
   "schedule.started_at": { time: string };
   "schedule.starting": { [name: string]: never };
+  "schedule.status_new_results": { count: number };
+  "schedule.status_next_at": { time: string };
+  "schedule.status_paused": { count: number };
+  "schedule.status_running_and_new": { count: number; running: number };
+  "schedule.status_stopped": { count: number };
+  "schedule.status_stopped_and_new": { count: number; stopped: number };
+  "schedule.status_stopped_and_running": { count: number; running: number };
   "schedule.stopped": { [name: string]: never };
   "schedule.stopped_cannot_run": { [name: string]: never };
   "schedule.stopped_count": { count: number; total: string };
@@ -3182,6 +3190,7 @@ export const defaultMessages = {
   "schedule.frequency": "频率",
   "schedule.frequency_in_zone": "{frequency}（{zone}）",
   "schedule.fri": "五",
+  "schedule.has_new_result": "有新结果",
   "schedule.has_not_run_yet": "还没有运行",
   "schedule.hong_kong_time": "香港时间",
   "schedule.hourly": "每小时",
@@ -3326,6 +3335,43 @@ export const defaultMessages = {
   "schedule.skipped": "跳过",
   "schedule.started_at": "{time} 开始",
   "schedule.starting": "正在启动",
+  "schedule.status_new_results": {
+    "forms": {
+      "other": "{count} 个有新结果"
+    },
+    "plural": "count"
+  },
+  "schedule.status_next_at": "下一个在 {time}",
+  "schedule.status_paused": {
+    "forms": {
+      "other": "{count} 个已暂停"
+    },
+    "plural": "count"
+  },
+  "schedule.status_running_and_new": {
+    "forms": {
+      "other": "{running} 个在跑，{count} 个有新结果"
+    },
+    "plural": "count"
+  },
+  "schedule.status_stopped": {
+    "forms": {
+      "other": "{count} 个停下了"
+    },
+    "plural": "count"
+  },
+  "schedule.status_stopped_and_new": {
+    "forms": {
+      "other": "{stopped} 个停下了，{count} 个有新结果"
+    },
+    "plural": "count"
+  },
+  "schedule.status_stopped_and_running": {
+    "forms": {
+      "other": "{count} 个停下了，{running} 个在跑"
+    },
+    "plural": "count"
+  },
   "schedule.stopped": "已停下",
   "schedule.stopped_cannot_run": "任务已停下，请先恢复或重排",
   "schedule.stopped_count": {
