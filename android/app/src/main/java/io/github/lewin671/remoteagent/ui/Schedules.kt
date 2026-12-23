@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -21,6 +22,7 @@ import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,6 +43,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
@@ -107,9 +110,28 @@ private fun groupScheduleTileSlots(tiles: List<ScheduleTileView>, singleColumn: 
     return out
 }
 
+private data class PressedScheduleRef(
+    val machineId: String,
+    val taskId: String,
+)
+
+internal fun routeScheduleTask(
+    remote: io.github.lewin671.remoteagent.core.Remote,
+    targetNav: Nav,
+    item: ScheduleTaskItemView,
+) {
+    remote.coreHost.selectScheduleTask(item.machineId, item.taskId)
+    val run = item.activeRun
+    when {
+        !run.canOpenSession -> targetNav.task(item.machineId, item.taskId)
+        run.firstSeq > 0L -> targetNav.scheduledSession(run.sessionId, run.firstSeq)
+        else -> targetNav.session(run.sessionId)
+    }
+}
+
 /** 定时: renders Core's [SchedulesViewModel] directly. */
 @Composable
-fun SchedulesScreen() {
+fun SchedulesScreen(onScheduleRoute: (((String?) -> Unit)?) -> Unit = {}) {
     val remote = LocalRemote.current
     val nav = LocalNav.current
     val connView by remote.coreHost.connectionView.collectAsState()
@@ -131,8 +153,13 @@ fun SchedulesScreen() {
             connView = connView,
             onEvent = dispatchEvent,
             onDetails = { serverDetailsOpen = true },
+            onScheduleRoute = onScheduleRoute,
         )
     } else {
+        DisposableEffect(onScheduleRoute) {
+            onScheduleRoute(null)
+            onDispose {}
+        }
         SchedulesScreenContent(
             vm = vm,
             bottom = {
@@ -152,15 +179,7 @@ fun SchedulesScreen() {
             onSettings = nav.settings,
             onSubtitleDetails = { serverDetailsOpen = true },
             onEvent = dispatchEvent,
-            onOpenTask = { item ->
-                remote.coreHost.selectScheduleTask(item.machineId, item.taskId)
-                val run = item.activeRun
-                when {
-                    !run.canOpenSession -> nav.task(item.machineId, item.taskId)
-                    run.firstSeq > 0L -> nav.scheduledSession(run.sessionId, run.firstSeq)
-                    else -> nav.session(run.sessionId)
-                }
-            },
+            onOpenTask = { item -> routeScheduleTask(remote, nav, item) },
         )
     }
     if (serverDetailsOpen) {
@@ -175,6 +194,7 @@ internal fun SchedulesWideLayout(
     connView: ConnectionViewModel = ConnectionViewModel.getDefaultInstance(),
     onEvent: (ScheduleEvent.Builder.() -> Unit) -> Unit = {},
     onDetails: () -> Unit = {},
+    onScheduleRoute: (((String?) -> Unit)?) -> Unit = {},
 ) {
     val p = pal
     val copy = uiText()
@@ -182,6 +202,17 @@ internal fun SchedulesWideLayout(
     val remote = LocalRemote.current
     val reduce = LocalReduceTransparency.current
     var mainRoute by rememberSaveable { mutableStateOf<String?>(null) }
+    var pressedRef by remember { mutableStateOf<PressedScheduleRef?>(null) }
+    var deletingRef by remember { mutableStateOf<PressedScheduleRef?>(null) }
+
+    DisposableEffect(onScheduleRoute) {
+        onScheduleRoute { next -> mainRoute = next }
+        onDispose { onScheduleRoute(null) }
+    }
+
+    BackHandler(enabled = mainRoute != null) {
+        mainRoute = null
+    }
 
     // Selecting a task marks its results read; a wide window starts with none selected.
     val activeRoute = mainRoute
@@ -193,6 +224,26 @@ internal fun SchedulesWideLayout(
         newTask = { sid -> if (sid.isEmpty()) mainRoute = "new" else nav.newTask(sid) },
         settings = { mainRoute = "settings" },
     )
+
+    fun markRead(machineId: String, taskId: String) = onEvent {
+        setScheduleMarkRead(
+            ScheduleMarkReadAction.newBuilder().addTasks(
+                ScheduleTaskRef.newBuilder().setMachineId(machineId).setTaskId(taskId),
+            ),
+        )
+    }
+
+    fun markUnread(machineId: String, taskId: String) = onEvent {
+        setScheduleMarkUnread(
+            ScheduleTaskBoolAction.newBuilder().setMachineId(machineId).setTaskId(taskId).setValue(true),
+        )
+    }
+
+    fun operate(machineId: String, taskId: String, op: ScheduleOperationKind) = onEvent {
+        setScheduleOperate(
+            ScheduleOperateAction.newBuilder().setMachineId(machineId).setTaskId(taskId).setOperation(op),
+        )
+    }
 
     WallBox(
         WallKind.WIDE,
@@ -208,9 +259,15 @@ internal fun SchedulesWideLayout(
             ) {
                 Box(
                     Modifier
+                        .windowInsetsPadding(
+                            WindowInsets.systemBars
+                                .union(WindowInsets.displayCutout)
+                                .only(WindowInsetsSides.Vertical),
+                        )
                         .padding(start = SidebarInset, top = SidebarInset, bottom = SidebarInset)
                         .width(SidebarWidth)
                         .fillMaxHeight()
+                        .testTag("wide-schedules-sidebar")
                         .floating(p, Radii.R16)
                         .clip(Radii.R16)
                         .background(if (reduce) p.pop else p.side)
@@ -287,30 +344,33 @@ internal fun SchedulesWideLayout(
                                     }
                                 }
                             }
+                            @Composable
+                            fun RenderSidebarRow(item: ScheduleTaskItemView) {
+                                ScheduleSidebarRow(
+                                    item = item,
+                                    selected = selectedKey == "${item.machineId}:${item.taskId}",
+                                    onClick = { routeScheduleTask(remote, hereNav, item) },
+                                    onLongClick = if (item.actions.menuItemsCount > 0) ({
+                                        pressedRef = PressedScheduleRef(item.machineId, item.taskId)
+                                    }) else null,
+                                    onToggleRead = when {
+                                        item.actions.canMarkRead -> ({ markRead(item.machineId, item.taskId) })
+                                        item.actions.canMarkUnread -> ({ markUnread(item.machineId, item.taskId) })
+                                        else -> null
+                                    },
+                                    markAsRead = item.actions.canMarkRead,
+                                )
+                            }
                             if (att.isNotEmpty()) {
                                 item("sb-att-hd") { GroupTitle(copy(UiMessages.scheduleNeedsYourAttention())) }
                                 items(att, key = { schedItemKey("sb-att", it) }) { item ->
-                                    ScheduleSidebarRow(
-                                        item = item,
-                                        selected = selectedKey == "${item.machineId}:${item.taskId}",
-                                        onClick = {
-                                            remote.coreHost.selectScheduleTask(item.machineId, item.taskId)
-                                            mainRoute = "t:${item.machineId}:${item.taskId}"
-                                        },
-                                    )
+                                    RenderSidebarRow(item)
                                 }
                             }
                             if (run.isNotEmpty()) {
                                 item("sb-run-hd") { GroupTitle(copy(UiMessages.scheduleRunning())) }
                                 items(run, key = { schedItemKey("sb-run", it) }) { item ->
-                                    ScheduleSidebarRow(
-                                        item = item,
-                                        selected = selectedKey == "${item.machineId}:${item.taskId}",
-                                        onClick = {
-                                            remote.coreHost.selectScheduleTask(item.machineId, item.taskId)
-                                            mainRoute = "t:${item.machineId}:${item.taskId}"
-                                        },
-                                    )
+                                    RenderSidebarRow(item)
                                 }
                             }
                             if (fresh.isNotEmpty()) {
@@ -336,27 +396,13 @@ internal fun SchedulesWideLayout(
                                     }
                                 }
                                 items(fresh, key = { schedItemKey("sb-fresh", it) }) { item ->
-                                    ScheduleSidebarRow(
-                                        item = item,
-                                        selected = selectedKey == "${item.machineId}:${item.taskId}",
-                                        onClick = {
-                                            remote.coreHost.selectScheduleTask(item.machineId, item.taskId)
-                                            mainRoute = "t:${item.machineId}:${item.taskId}"
-                                        },
-                                    )
+                                    RenderSidebarRow(item)
                                 }
                             }
                             if (upcoming.isNotEmpty()) {
                                 item("sb-up-hd") { GroupTitle(copy(UiMessages.scheduleUpNext())) }
                                 items(upcoming, key = { schedItemKey("sb-up", it) }) { item ->
-                                    ScheduleSidebarRow(
-                                        item = item,
-                                        selected = selectedKey == "${item.machineId}:${item.taskId}",
-                                        onClick = {
-                                            remote.coreHost.selectScheduleTask(item.machineId, item.taskId)
-                                            mainRoute = "t:${item.machineId}:${item.taskId}"
-                                        },
-                                    )
+                                    RenderSidebarRow(item)
                                 }
                             }
                             endedGroups.forEachIndexed { grpIdx, (grp, rows) ->
@@ -406,7 +452,7 @@ internal fun SchedulesWideLayout(
                 CompositionLocalProvider(LocalNav provides hereNav.copy(back = { mainRoute = null })) {
                     when {
                         activeRoute == "settings" -> SettingsScreen(embedded = true)
-                        activeRoute == "new" -> NewScheduleScreen("")
+                        activeRoute == "new" -> NewScheduleScreen("", embedded = true)
                         activeRoute != null && activeRoute.startsWith("t:") -> {
                             val rest = activeRoute.removePrefix("t:")
                             val sep = rest.indexOf(':')
@@ -422,6 +468,54 @@ internal fun SchedulesWideLayout(
             }
         }
     }
+
+    pressedRef?.let { ref ->
+        val allRows = vm.attention14List + vm.runningList + vm.freshList + vm.upcomingList
+        val liveRow = allRows.firstOrNull { it.machineId == ref.machineId && it.taskId == ref.taskId }
+        val liveMenuItems = liveRow?.actions?.menuItemsList
+            ?: vm.tilesList.firstOrNull { it.machineId == ref.machineId && it.taskId == ref.taskId }?.actions?.menuItemsList
+            ?: emptyList()
+        LaunchedEffect(liveMenuItems.isEmpty()) {
+            if (liveMenuItems.isEmpty()) pressedRef = null
+        }
+        if (liveMenuItems.isNotEmpty()) {
+            ScheduleTileContextMenuDialog(
+                menuItems = liveMenuItems,
+                onDismiss = { pressedRef = null },
+                onSelect = { kind ->
+                    pressedRef = null
+                    when (kind) {
+                        ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_RUN_NOW ->
+                            operate(ref.machineId, ref.taskId, ScheduleOperationKind.SCHEDULE_OPERATION_KIND_RUN)
+                        ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_MARK_READ ->
+                            markRead(ref.machineId, ref.taskId)
+                        ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_MARK_UNREAD ->
+                            markUnread(ref.machineId, ref.taskId)
+                        ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_PAUSE ->
+                            operate(ref.machineId, ref.taskId, ScheduleOperationKind.SCHEDULE_OPERATION_KIND_PAUSE)
+                        ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_RESUME ->
+                            operate(ref.machineId, ref.taskId, ScheduleOperationKind.SCHEDULE_OPERATION_KIND_RECOVER)
+                        ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_DELETE ->
+                            deletingRef = ref
+                        else -> {}
+                    }
+                },
+            )
+        }
+    }
+
+    deletingRef?.let { target ->
+        Alert(
+            copy(UiMessages.scheduleAndroidDeleteThisTask()),
+            copy(UiMessages.scheduleAndroidStopFutureSchedulingSentMessagesAndOpenedConversationsAreKept()),
+            copy(UiMessages.scheduleDelete()),
+            danger = true,
+            onDismiss = { deletingRef = null },
+        ) {
+            deletingRef = null
+            operate(target.machineId, target.taskId, ScheduleOperationKind.SCHEDULE_OPERATION_KIND_CANCEL)
+        }
+    }
 }
 
 @Composable
@@ -429,7 +523,11 @@ private fun ScheduleSidebarRow(
     item: ScheduleTaskItemView,
     selected: Boolean,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    onToggleRead: (() -> Unit)? = null,
+    markAsRead: Boolean = true,
 ) {
+    val copy = uiText()
     val p = pal
     val isWaiting = item.group == ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_ATTENTION
     val isRunning = item.group == ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_RUNNING
@@ -443,6 +541,7 @@ private fun ScheduleSidebarRow(
     val preview = uiText(item.preview)
     val second = listOf(lead, preview).filter { it.isNotEmpty() }.joinToString(" · ")
         .ifEmpty { uiText(item.metadata) }
+    val customMarkLabel = if (markAsRead) copy(UiMessages.scheduleMarkAsRead()) else copy(UiMessages.scheduleMarkAsUnread())
     Row(
         Modifier
             .fillMaxWidth()
@@ -450,11 +549,18 @@ private fun ScheduleSidebarRow(
             .heightIn(min = 52.dp)
             .clip(Radii.R10)
             .background(if (selected) p.sel else Color.Transparent)
-            .selectable(
-                selected = selected,
+            .rowCombinedClickable(
+                minHeight = 52.dp,
                 role = Role.Button,
+                onLongClick = onLongClick,
                 onClick = onClick,
             )
+            .semantics(mergeDescendants = true) {
+                this.selected = selected
+                if (onToggleRead != null) {
+                    customActions = listOf(CustomAccessibilityAction(customMarkLabel) { onToggleRead(); true })
+                }
+            }
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(11.dp),
@@ -593,8 +699,8 @@ internal fun SchedulesScreenContent(
     val endedGroups = vm.endedGroupsList
     val isEmptyState = tiles.isEmpty() && endedGroups.isEmpty() && vm.showEmptyHint
 
-    var pressedTile by remember { mutableStateOf<ScheduleTileView?>(null) }
-    var deletingTile by remember { mutableStateOf<ScheduleTileView?>(null) }
+    var pressedRef by remember { mutableStateOf<PressedScheduleRef?>(null) }
+    var deletingRef by remember { mutableStateOf<PressedScheduleRef?>(null) }
 
     fun markRead(machineId: String, taskId: String) = onEvent {
         setScheduleMarkRead(
@@ -710,7 +816,9 @@ internal fun SchedulesScreenContent(
                                     tile = slot.tile,
                                     modifier = Modifier.padding(horizontal = 16.dp),
                                     onClick = { if (swipeOpen) closeSwipe() else openTile(slot.tile) },
-                                    onLongClick = if (slot.tile.actions.menuItemsCount > 0) ({ pressedTile = slot.tile }) else null,
+                                    onLongClick = if (slot.tile.actions.menuItemsCount > 0) ({
+                                        pressedRef = PressedScheduleRef(slot.tile.machineId, slot.tile.taskId)
+                                    }) else null,
                                     onToggleRead = when {
                                         slot.tile.actions.canMarkRead -> ({ markRead(slot.tile.machineId, slot.tile.taskId) })
                                         slot.tile.actions.canMarkUnread -> ({ markUnread(slot.tile.machineId, slot.tile.taskId) })
@@ -733,7 +841,9 @@ internal fun SchedulesScreenContent(
                                     singleColumn = false,
                                     modifier = Modifier.weight(1f).fillMaxHeight(),
                                     onClick = { openTile(slot.left) },
-                                    onLongClick = if (slot.left.actions.menuItemsCount > 0) ({ pressedTile = slot.left }) else null,
+                                    onLongClick = if (slot.left.actions.menuItemsCount > 0) ({
+                                        pressedRef = PressedScheduleRef(slot.left.machineId, slot.left.taskId)
+                                    }) else null,
                                 )
                                 if (slot.right != null) {
                                     ScheduleHalfTile(
@@ -741,7 +851,9 @@ internal fun SchedulesScreenContent(
                                         singleColumn = false,
                                         modifier = Modifier.weight(1f).fillMaxHeight(),
                                         onClick = { openTile(slot.right) },
-                                        onLongClick = if (slot.right.actions.menuItemsCount > 0) ({ pressedTile = slot.right }) else null,
+                                        onLongClick = if (slot.right.actions.menuItemsCount > 0) ({
+                                            pressedRef = PressedScheduleRef(slot.right.machineId, slot.right.taskId)
+                                        }) else null,
                                     )
                                 } else {
                                     Spacer(Modifier.weight(1f))
@@ -802,43 +914,49 @@ internal fun SchedulesScreenContent(
         }
     }
 
-    val activeMenuTile = pressedTile
-    if (activeMenuTile != null) {
-        ScheduleTileContextMenuDialog(
-            tile = activeMenuTile,
-            onDismiss = { pressedTile = null },
-            onSelect = { kind ->
-                pressedTile = null
-                when (kind) {
-                    ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_RUN_NOW ->
-                        operate(activeMenuTile.machineId, activeMenuTile.taskId, ScheduleOperationKind.SCHEDULE_OPERATION_KIND_RUN)
-                    ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_MARK_READ ->
-                        markRead(activeMenuTile.machineId, activeMenuTile.taskId)
-                    ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_MARK_UNREAD ->
-                        markUnread(activeMenuTile.machineId, activeMenuTile.taskId)
-                    ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_PAUSE ->
-                        operate(activeMenuTile.machineId, activeMenuTile.taskId, ScheduleOperationKind.SCHEDULE_OPERATION_KIND_PAUSE)
-                    ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_RESUME ->
-                        operate(activeMenuTile.machineId, activeMenuTile.taskId, ScheduleOperationKind.SCHEDULE_OPERATION_KIND_RECOVER)
-                    ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_DELETE ->
-                        deletingTile = activeMenuTile
-                    else -> {}
-                }
-            },
-        )
+    pressedRef?.let { ref ->
+        val liveTile = vm.tilesList.firstOrNull { it.machineId == ref.machineId && it.taskId == ref.taskId }
+        val liveItems = liveTile?.actions?.menuItemsList.orEmpty()
+        LaunchedEffect(liveItems.isEmpty()) {
+            if (liveItems.isEmpty()) pressedRef = null
+        }
+        if (liveItems.isNotEmpty()) {
+            ScheduleTileContextMenuDialog(
+                menuItems = liveItems,
+                onDismiss = { pressedRef = null },
+                onSelect = { kind ->
+                    pressedRef = null
+                    when (kind) {
+                        ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_RUN_NOW ->
+                            operate(ref.machineId, ref.taskId, ScheduleOperationKind.SCHEDULE_OPERATION_KIND_RUN)
+                        ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_MARK_READ ->
+                            markRead(ref.machineId, ref.taskId)
+                        ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_MARK_UNREAD ->
+                            markUnread(ref.machineId, ref.taskId)
+                        ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_PAUSE ->
+                            operate(ref.machineId, ref.taskId, ScheduleOperationKind.SCHEDULE_OPERATION_KIND_PAUSE)
+                        ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_RESUME ->
+                            operate(ref.machineId, ref.taskId, ScheduleOperationKind.SCHEDULE_OPERATION_KIND_RECOVER)
+                        ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_DELETE ->
+                            deletingRef = ref
+                        else -> {}
+                    }
+                },
+            )
+        }
     }
 
-    val confirmDelete = deletingTile
+    val confirmDelete = deletingRef
     if (confirmDelete != null) {
         Alert(
             copy(UiMessages.scheduleAndroidDeleteThisTask()),
             copy(UiMessages.scheduleAndroidStopFutureSchedulingSentMessagesAndOpenedConversationsAreKept()),
             copy(UiMessages.scheduleDelete()),
             danger = true,
-            onDismiss = { deletingTile = null },
+            onDismiss = { deletingRef = null },
         ) {
             val target = confirmDelete
-            deletingTile = null
+            deletingRef = null
             operate(target.machineId, target.taskId, ScheduleOperationKind.SCHEDULE_OPERATION_KIND_CANCEL)
         }
     }
@@ -1062,7 +1180,7 @@ internal fun ScheduleHalfTile(
 
 @Composable
 private fun ScheduleTileContextMenuDialog(
-    tile: ScheduleTileView,
+    menuItems: List<ScheduleMenuItemView>,
     onDismiss: () -> Unit,
     onSelect: (ScheduleMenuItemKind) -> Unit,
 ) {
@@ -1070,9 +1188,10 @@ private fun ScheduleTileContextMenuDialog(
     val wide = wideWindow()
     val popShape = if (wide) Radii.R14 else Radii.R26
     val itemShape = if (wide) Radii.R10 else Radii.R20
+    val sysInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).asPaddingValues()
     val groups = buildList<MutableList<ScheduleMenuItemView>> {
         var lastGroup: Int? = null
-        tile.actions.menuItemsList.forEach { item ->
+        menuItems.forEach { item ->
             if (lastGroup != item.group) {
                 add(mutableListOf())
                 lastGroup = item.group
@@ -1085,7 +1204,7 @@ private fun ScheduleTileContextMenuDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         ClearDialogBars(ownScrim = true)
-        Box(
+        BoxWithConstraints(
             Modifier
                 .fillMaxSize()
                 .background(p.scrim)
@@ -1093,15 +1212,20 @@ private fun ScheduleTileContextMenuDialog(
                 .padding(horizontal = 24.dp),
             contentAlignment = Alignment.Center,
         ) {
+            val maxMenuHeight = (maxHeight - sysInsets.calculateTopPadding() - sysInsets.calculateBottomPadding() - 32.dp)
+                .coerceAtLeast(96.dp)
             Column(
                 Modifier
                     .widthIn(max = 264.dp)
                     .fillMaxWidth()
+                    .heightIn(max = maxMenuHeight)
+                    .testTag("schedule-context-menu")
                     .floating(p, popShape)
                     .clip(popShape)
                     .background(p.pop)
                     .rim(p.dark, popShape)
                     .clickable(enabled = false) {}
+                    .verticalScroll(rememberScrollState())
                     .padding(6.dp),
             ) {
                 groups.forEachIndexed { gi, items ->
@@ -2114,7 +2238,7 @@ private fun keepCreationDateTimeTogether(text: String): String {
 private const val SCHEDULE_FORM_PICKER_KEY = "schedule-form"
 
 @Composable
-fun NewScheduleScreen(session: String) {
+fun NewScheduleScreen(session: String, embedded: Boolean = false) {
     val remote = LocalRemote.current
     val nav = LocalNav.current
     val connView by remote.coreHost.connectionView.collectAsState()
@@ -2134,9 +2258,10 @@ fun NewScheduleScreen(session: String) {
             { remote.coreHost.openDirPicker(SCHEDULE_FORM_PICKER_KEY, forNewTask = false) }, { remote.coreHost.closeDirPicker(SCHEDULE_FORM_PICKER_KEY) }, remote.coreHost::sendSchedules,
             onSearchProjects = { remote.coreHost.setProjectSearch(it) },
             current = session.isNotEmpty(),
+            embedded = embedded,
         )
     }
-    if (session.isEmpty()) content() else Sheet(::close, scroll = false) { Box(Modifier.fillMaxHeight(.9f)) { content() } }
+    if (session.isEmpty()) content() else Sheet(::close, scroll = false, dirty = vm.hasUnsavedChanges) { Box(Modifier.fillMaxHeight(.9f)) { content() } }
 }
 
 @Composable
@@ -2152,6 +2277,7 @@ internal fun ScheduleEditorContent(
     onSearchProjects: (String) -> Unit = {},
     // Said by who shows it: the form's own mode arrives a moment later.
     current: Boolean = vm.mode == ScheduleFormMode.SCHEDULE_FORM_MODE_CREATE_FOR_SESSION,
+    embedded: Boolean = false,
 ) {
     val copy = uiText()
     var message by remember(vm.formKey) { mutableStateOf(vm.message) }
@@ -2161,6 +2287,17 @@ internal fun ScheduleEditorContent(
     var settingsFocus by remember { mutableStateOf<ScheduleConfigFocus?>(null) }
     var timeOpen by remember { mutableStateOf(false) }
     var confirmFullAccess by remember { mutableStateOf(false) }
+    var confirmDiscard by remember(vm.formKey) { mutableStateOf(false) }
+    val hasDirtyDraft = vm.hasUnsavedChanges || message != vm.message || title != vm.title
+
+    fun requestClose() {
+        if (vm.mutation.busy) return
+        if (hasDirtyDraft) confirmDiscard = true else onClose()
+    }
+
+    if (!current) {
+        BackHandler(enabled = !vm.mutation.busy) { requestClose() }
+    }
 
     fun submit() {
         if (!vm.canSubmit) return
@@ -2172,10 +2309,22 @@ internal fun ScheduleEditorContent(
     // A standalone "新定时" page paints its own full-page ground; a session's own sheet already has
     // one (its containerColor), so painting a second, full-size `paper` here would both double the
     // fill and, in the dark theme, mismatch it (GroupedSurface leaves `paper` alone there).
-    Column(Modifier.fillMaxSize().then(if (current) Modifier else Modifier.pageWall(WallKind.READ))) {
+    val applyEmbeddedInsets = !current && embedded
+    Column(
+        Modifier
+            .fillMaxSize()
+            .then(if (current) Modifier else Modifier.pageWall(WallKind.READ))
+            .then(
+                if (applyEmbeddedInsets) {
+                    Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))
+                } else {
+                    Modifier
+                },
+            ),
+    ) {
         if (current) {
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextAction(copy(UiMessages.commonCancel()), onClose, style = T.s15)
+                TextAction(copy(UiMessages.commonCancel()), ::requestClose, style = T.s15)
                 Text(
                     copy(UiMessages.scheduleScheduleMessagesToThisConversation()), style = T.s17b, color = pal.ink,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 8.dp), textAlign = TextAlign.Center,
@@ -2184,11 +2333,14 @@ internal fun ScheduleEditorContent(
             }
         } else {
             Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .testTag("new-schedule-top-bar")
+                    .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                GlassButton(Lucide.X, copy(UiMessages.commonClose()), onClose)
+                GlassButton(Lucide.X, copy(UiMessages.commonClose()), ::requestClose)
                 Text(
                     copy(UiMessages.homeNewSchedule()),
                     style = T.s17b,
@@ -2202,7 +2354,12 @@ internal fun ScheduleEditorContent(
             }
         }
         connBanner()
-        val formModifier = Modifier.weight(1f).fillMaxWidth().readableColumn().imePadding().verticalScrollFaded()
+        val formModifier = Modifier
+            .weight(1f)
+            .fillMaxWidth()
+            .readableColumn()
+            .then(if (applyEmbeddedInsets) Modifier else Modifier.imePadding())
+            .verticalScrollFaded()
         // FormColumn's own 16dp margin is for a standalone page (!current, PageBar above); inside the
         // sheet a session schedules itself in, that margin is already the sheet's own, so a second
         // 16dp here would double it and FormColumn's dark `pal.paper` fill would paint a second,
@@ -2293,6 +2450,18 @@ internal fun ScheduleEditorContent(
         if (current) Column(formModifier, content = formContent) else FormColumn(formModifier, content = formContent)
     }
 
+    if (confirmDiscard) {
+        Alert(
+            copy(UiMessages.scheduleDiscardChanges()),
+            copy(UiMessages.scheduleAndroidChangesHaveNotBeenSaved()),
+            copy(UiMessages.newSessionAndroidAbandon()),
+            danger = true,
+            onDismiss = { confirmDiscard = false },
+        ) {
+            confirmDiscard = false
+            onClose()
+        }
+    }
     if (confirmFullAccess) FullAccessConfirmAlert(vm, onEvent) { confirmFullAccess = false }
     if (timeOpen) ScheduleTimeSheet(vm.timing, formKey = vm.formKey, enabled = vm.editable, onEvent = onEvent,
         onApplied = { timeOpen = false },

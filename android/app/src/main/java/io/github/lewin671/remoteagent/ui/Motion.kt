@@ -196,10 +196,10 @@ private class NoIndicationNode(
     }
 
     override fun ContentDrawScope.draw() {
+        drawContent()
         if (focused && currentValueOf(LocalInputModeManager).inputMode == InputMode.Keyboard) {
             drawRect(currentValueOf(LocalPalette).sel)
         }
-        drawContent()
     }
 }
 
@@ -240,8 +240,8 @@ private class RowSelIndicationNode(
 
     override fun ContentDrawScope.draw() {
         val keyboardFocused = focused && currentValueOf(LocalInputModeManager).inputMode == InputMode.Keyboard
-        if (pressed || keyboardFocused) drawRect(color)
         drawContent()
+        if (pressed || keyboardFocused) drawRect(color)
     }
 }
 
@@ -343,17 +343,14 @@ private class PressScaleNode(
         val s = if (Motion.reduced) 1f else scaleAnim.value
         if (s != 1f) {
             scale(s, s) {
+                this@draw.drawContent()
                 if (keyboardFocused) {
                     drawOutline(shape.createOutline(size, layoutDirection, this), selColor)
                 }
-                this@draw.drawContent()
             }
         } else {
-            if (keyboardFocused) {
-                drawOutline(shape.createOutline(size, layoutDirection, this), selColor)
-            }
             drawContent()
-            if (pressed && Motion.reduced) {
+            if ((pressed && Motion.reduced) || keyboardFocused) {
                 val outline = shape.createOutline(size, layoutDirection, this)
                 drawOutline(outline, selColor)
             }
@@ -435,6 +432,34 @@ fun Modifier.rowClickable(
             enabled = enabled,
             onClickLabel = onClickLabel,
             role = role,
+            onClick = onClick,
+        )
+}
+
+/** Row combined clickable (tap + long press): fills the row with `pal.sel` while pressed or keyboard-focused, no ripple. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun Modifier.rowCombinedClickable(
+    enabled: Boolean = true,
+    minHeight: Dp = 48.dp,
+    onClickLabel: String? = null,
+    onLongClickLabel: String? = null,
+    role: Role? = Role.Button,
+    onLongClick: (() -> Unit)? = null,
+    onClick: () -> Unit,
+): Modifier {
+    val interactionSource = remember { MutableInteractionSource() }
+    val sel = pal.sel
+    return this
+        .then(if (minHeight > 0.dp) Modifier.defaultMinSize(minWidth = 48.dp, minHeight = minHeight) else Modifier)
+        .combinedClickable(
+            interactionSource = interactionSource,
+            indication = RowSelIndication(sel),
+            enabled = enabled,
+            onClickLabel = onClickLabel,
+            onLongClickLabel = onLongClickLabel,
+            role = role,
+            onLongClick = onLongClick,
             onClick = onClick,
         )
 }

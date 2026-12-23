@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -566,8 +567,8 @@ fun DialogCard(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Uni
                 .fillMaxSize()
                 .background(p.scrim)
                 .pointerInput(onDismiss) { detectTapGestures(onTap = { onDismiss() }) }
-                .padding(horizontal = 28.dp)
-                .imePadding(),
+                .safeDrawingPadding()
+                .padding(horizontal = 28.dp),
             contentAlignment = Alignment.Center,
         ) {
             Column(
@@ -788,8 +789,8 @@ fun AdaptiveSheet(
                 .fillMaxSize()
                 .background(p.scrim)
                 .pointerInput(dismissFromScrim) { detectTapGestures(onTap = { dismissFromScrim() }) }
-                .padding(horizontal = 24.dp, vertical = 20.dp)
-                .imePadding(),
+                .safeDrawingPadding()
+                .padding(horizontal = 24.dp, vertical = 20.dp),
             contentAlignment = Alignment.Center,
         ) {
             androidx.compose.runtime.CompositionLocalProvider(LocalOnSheet provides true, LocalHintInset provides 8.dp) {

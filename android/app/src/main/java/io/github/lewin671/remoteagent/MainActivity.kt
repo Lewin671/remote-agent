@@ -185,6 +185,8 @@ class MainActivity : ComponentActivity() {
         val actions = remember(nav, remote, leave)
         val wideProjectHandler = remember { mutableStateOf<((String) -> Unit)?>(null) }
         val setWideProjectHandler: (((String) -> Unit)?) -> Unit = remember { { wideProjectHandler.value = it } }
+        val wideScheduleHandler = remember { mutableStateOf<((String?) -> Unit)?>(null) }
+        val setWideScheduleHandler: (((String?) -> Unit)?) -> Unit = remember { { wideScheduleHandler.value = it } }
         val target by openSession
         // A scheduled tap's approval opens only after the core has routed the tap
         // (resolved or timed out), so the approval page lands on top of it.
@@ -241,21 +243,38 @@ class MainActivity : ComponentActivity() {
                 }
                 launch {
                     remote.scheduleNavigationEvents.collect { eff ->
+                        val curRoute = nav.currentBackStackEntry?.destination?.route
                         when (eff.route) {
-                            io.github.lewin671.remoteagent.core.proto.ScheduleNavigateRoute.SCHEDULE_NAVIGATE_ROUTE_LIST ->
-                                actions.schedules()
-                            io.github.lewin671.remoteagent.core.proto.ScheduleNavigateRoute.SCHEDULE_NAVIGATE_ROUTE_DETAIL -> {
-                                if (nav.currentBackStackEntry?.destination?.route?.startsWith("newtask") == true) {
-                                    nav.popBackStack()
+                            io.github.lewin671.remoteagent.core.proto.ScheduleNavigateRoute.SCHEDULE_NAVIGATE_ROUTE_LIST -> {
+                                val wideSchedule = wideScheduleHandler.value
+                                if (curRoute == "schedules" && wideSchedule != null) {
+                                    leave()
+                                    wideSchedule(null)
+                                } else {
+                                    actions.schedules()
                                 }
-                                actions.task(eff.machineId, eff.taskId)
+                            }
+                            io.github.lewin671.remoteagent.core.proto.ScheduleNavigateRoute.SCHEDULE_NAVIGATE_ROUTE_DETAIL -> {
+                                routeScheduleDetailNavigation(
+                                    currentRoute = curRoute,
+                                    machineId = eff.machineId,
+                                    taskId = eff.taskId,
+                                    wideOpenSchedule = wideScheduleHandler.value,
+                                    leave = leave,
+                                    popNewTask = { nav.popBackStack() },
+                                    openFullDetail = { m, id -> actions.task(m, id) },
+                                )
                             }
                             io.github.lewin671.remoteagent.core.proto.ScheduleNavigateRoute.SCHEDULE_NAVIGATE_ROUTE_SESSION -> {
                                 if (eff.firstSeq > 0L) actions.scheduledSession(eff.sessionId, eff.firstSeq.toLong())
                                 else actions.session(eff.sessionId)
                             }
                             io.github.lewin671.remoteagent.core.proto.ScheduleNavigateRoute.SCHEDULE_NAVIGATE_ROUTE_CLOSE_FORM -> {
-                                if (nav.currentBackStackEntry?.destination?.route?.startsWith("newtask") == true) {
+                                val wideSchedule = wideScheduleHandler.value
+                                if (curRoute == "schedules" && wideSchedule != null) {
+                                    leave()
+                                    wideSchedule(null)
+                                } else if (curRoute?.startsWith("newtask") == true) {
                                     nav.popBackStack()
                                 }
                                 return@collect
@@ -320,7 +339,7 @@ class MainActivity : ComponentActivity() {
                 composable("home") {
                     io.github.lewin671.remoteagent.ui.HomeOrWide(onProjectRoute = setWideProjectHandler)
                 }
-                composable("schedules") { io.github.lewin671.remoteagent.ui.SchedulesScreen() }
+                composable("schedules") { io.github.lewin671.remoteagent.ui.SchedulesScreen(onScheduleRoute = setWideScheduleHandler) }
                 page("task/{machine}/{id}") { io.github.lewin671.remoteagent.ui.ScheduleDetailScreen(it.arguments?.getString("machine").orEmpty(), it.arguments?.getString("id").orEmpty()) }
                 page("newtask?session={session}") { io.github.lewin671.remoteagent.ui.NewScheduleScreen(it.arguments?.getString("session").orEmpty()) }
                 page("settings", wall = io.github.lewin671.remoteagent.ui.WallKind.HOME) { SettingsScreen() }
@@ -708,6 +727,26 @@ private fun pagePopExit(from: NavBackStackEntry, to: NavBackStackEntry): ExitTra
         Motion.reduced -> fadeOut(Motion.fadeOutSpec(Motion.SLOW))
         else -> slideOutHorizontally(slideOut()) { it }
     }
+
+internal fun routeScheduleDetailNavigation(
+    currentRoute: String?,
+    machineId: String,
+    taskId: String,
+    wideOpenSchedule: ((String?) -> Unit)?,
+    leave: () -> Unit,
+    popNewTask: () -> Unit,
+    openFullDetail: (String, String) -> Unit,
+) {
+    if (currentRoute == "schedules" && wideOpenSchedule != null) {
+        leave()
+        wideOpenSchedule("t:$machineId:$taskId")
+        return
+    }
+    if (currentRoute?.startsWith("newtask") == true) {
+        popNewTask()
+    }
+    openFullDetail(machineId, taskId)
+}
 
 internal fun androidDeviceDescription(context: android.content.Context): String {
     val phone = runCatching {

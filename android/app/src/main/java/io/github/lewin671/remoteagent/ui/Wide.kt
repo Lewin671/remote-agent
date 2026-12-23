@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +21,8 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -138,6 +141,11 @@ internal fun HomeWideLayout(
             ) {
                 Box(
                     Modifier
+                        .windowInsetsPadding(
+                            WindowInsets.systemBars
+                                .union(WindowInsets.displayCutout)
+                                .only(WindowInsetsSides.Vertical),
+                        )
                         .padding(
                             start = SidebarInset,
                             top = SidebarInset,
@@ -145,6 +153,7 @@ internal fun HomeWideLayout(
                         )
                         .width(SidebarWidth)
                         .fillMaxHeight()
+                        .testTag("wide-home-sidebar")
                         .floating(p, Radii.R16)
                         .clip(Radii.R16)
                         .background(if (reduce) p.pop else p.side)

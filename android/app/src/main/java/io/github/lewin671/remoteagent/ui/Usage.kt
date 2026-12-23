@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -1052,17 +1053,23 @@ private fun UsageAxisRow(ticks: List<UsageAxisTickView>) {
 }
 
 @Composable
-private fun UsageModelTable(
+internal fun UsageModelTable(
     vm: UsageViewModel,
     isWide: Boolean,
-    copy: MessageResolver,
-    onSelectSort: (UsageSortColumn) -> Unit,
-    onSelectSeries: (String, Boolean) -> Unit,
+    copy: MessageResolver = uiText(),
+    onSelectSort: (UsageSortColumn) -> Unit = {},
+    onSelectSeries: (String, Boolean) -> Unit = { _, _ -> },
 ) {
     val p = pal
     val sortBy = vm.sortBy
     val hPad = if (isWide) 12.dp else 16.dp
     val noSampleA11y = copy(UiMessages.usageNoSampleA11Y())
+    val currentDensity = LocalDensity.current
+    val tableDensity = if (currentDensity.fontScale > 1.3f) {
+        androidx.compose.ui.unit.Density(currentDensity.density, fontScale = 1.3f)
+    } else {
+        currentDensity
+    }
     val sortCols = listOf(
         UsageSortColumn.USAGE_SORT_COLUMN_TOKENS to 62.dp,
         UsageSortColumn.USAGE_SORT_COLUMN_CACHE_HIT to 42.dp,
@@ -1070,12 +1077,13 @@ private fun UsageModelTable(
         UsageSortColumn.USAGE_SORT_COLUMN_TTFT to 44.dp,
     )
 
-    Column(Modifier.fillMaxWidth()) {
-        // Table Header
+    CompositionLocalProvider(LocalDensity provides tableDensity) {
+    Column(Modifier.fillMaxWidth().testTag("usage-model-table")) {
+        // Table Header (#164: 32dp on phone = 16 + 6 + 10; 16dp on wide = 6 + 10)
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(start = if (isWide) 12.dp else 24.dp, end = if (isWide) 12.dp else 24.dp, bottom = 7.dp),
+                .padding(start = if (isWide) 16.dp else 32.dp, end = if (isWide) 16.dp else 32.dp, bottom = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -1208,6 +1216,7 @@ private fun UsageModelTable(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -1236,6 +1245,8 @@ private fun SortHeaderCell(
             color = if (active) p.ink else p.ink2,
             textAlign = TextAlign.End,
             maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }

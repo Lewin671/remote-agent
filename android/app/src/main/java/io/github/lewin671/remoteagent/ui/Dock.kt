@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -412,13 +413,21 @@ internal fun QuestionBody(
                         .clipRow(groupRowShape(index, count))
                         .background(bg)
                         .then(if (index > 0) Modifier.topLine(pal.hair, 14.dp) else Modifier)
-                        .clickable(enabled = !dock.locked, role = if (cur.multiSelect) Role.Checkbox else Role.Button) {
+                        .then(
                             if (cur.multiSelect) {
-                                remote.toggleQuestionOption(sid, q.questionId, o.optionNum)
+                                Modifier.toggleable(
+                                    value = sel,
+                                    enabled = !dock.locked,
+                                    role = Role.Checkbox,
+                                ) {
+                                    remote.toggleQuestionOption(sid, q.questionId, o.optionNum)
+                                }
                             } else {
-                                remote.answerQuestion(sid, q.questionId, optionNum = o.optionNum)
-                            }
-                        }
+                                Modifier.clickable(enabled = !dock.locked, role = Role.Button) {
+                                    remote.answerQuestion(sid, q.questionId, optionNum = o.optionNum)
+                                }
+                            },
+                        )
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),

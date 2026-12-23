@@ -28,7 +28,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -332,13 +335,26 @@ internal fun AttachmentDraftStrip(
                         Modifier
                             .heightIn(min = 44.dp)
                             .alpha(if (toggleEnabled) 1f else 0.45f)
-                            .clickable(role = Role.Checkbox) {
+                            .then(
                                 if (toggleEnabled) {
-                                    remote.setDraftOriginal(scope, !draft.original)
-                                } else if (disabledReason.isNotEmpty()) {
-                                    remote.showDraftNotice(scope, disabledReason)
-                                }
-                            },
+                                    Modifier.toggleable(
+                                        value = draft.original,
+                                        role = Role.Checkbox,
+                                    ) {
+                                        remote.setDraftOriginal(scope, !draft.original)
+                                    }
+                                } else {
+                                    Modifier
+                                        .clickable(role = Role.Checkbox) {
+                                            if (disabledReason.isNotEmpty()) {
+                                                remote.showDraftNotice(scope, disabledReason)
+                                            }
+                                        }
+                                        .semantics {
+                                            toggleableState = if (draft.original) ToggleableState.On else ToggleableState.Off
+                                        }
+                                },
+                            ),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(

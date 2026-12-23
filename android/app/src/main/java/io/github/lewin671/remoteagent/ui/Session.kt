@@ -43,6 +43,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.layout.Layout
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -204,7 +205,8 @@ fun SessionScreen(sid: String, embedded: Boolean = false) {
     val both = tab == 2 && wide && hasTerminal
     BackHandler { if (term) tab = 0 else nav.back() }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val compactTerminal = term && !wide && landscape && WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val imeOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val compactTerminal = term && landscape && imeOpen
     val selectTab: (Int) -> Unit = { next ->
         tab = next
         viewPrefs.edit().putInt("tab", next).apply()
@@ -291,7 +293,12 @@ fun SessionScreen(sid: String, embedded: Boolean = false) {
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
+                    .padding(
+                        start = 8.dp,
+                        end = 8.dp,
+                        top = if (compactTerminal) 4.dp else 0.dp,
+                        bottom = if (compactTerminal) 0.dp else 8.dp,
+                    )
                     .clip(Radii.R16)
                     .background(p.term)
             } else {
@@ -342,6 +349,126 @@ fun SessionScreen(sid: String, embedded: Boolean = false) {
                         .padding(end = 8.dp, bottom = 8.dp)
                         .clip(Radii.R16)
                         .background(p.term),
+                    compact = landscape && imeOpen,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WideSessionTitleStatusRow(
+    title: String,
+    status: String,
+    mode: String,
+    modeIsDanger: Boolean,
+    showDirectBadge: Boolean,
+    directLabel: String,
+    directA11y: String,
+    onToggleDirect: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val p = pal
+    val sub = p.ink2
+    val hasStatus = status.isNotEmpty()
+    val hasSuffix = mode.isNotEmpty() || showDirectBadge
+
+    Layout(
+        modifier = modifier
+            .testTag("wide-session-title-status-row")
+            .then(
+                if (showDirectBadge) {
+                Modifier
+                    .clickable(role = Role.Button, onClickLabel = directA11y, onClick = onToggleDirect)
+                    .semantics { contentDescription = directA11y }
+            } else {
+                Modifier
+            },
+        ),
+        content = {
+            Text(
+                title,
+                style = T.s16b,
+                color = p.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("wide-session-title"),
+            )
+            Box {
+                if (hasStatus) {
+                    Text(
+                        status,
+                        style = T.s13,
+                        color = sub,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("wide-session-status"),
+                    )
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (hasStatus && hasSuffix) {
+                    Text(" · ", style = T.s13, color = sub, maxLines = 1)
+                }
+                if (mode.isNotEmpty()) {
+                    Text(
+                        mode,
+                        style = T.s13,
+                        color = if (modeIsDanger) p.red else sub,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Clip,
+                        modifier = Modifier.testTag("wide-session-mode"),
+                    )
+                }
+                if (showDirectBadge) {
+                    if (mode.isNotEmpty()) Text(" · ", style = T.s13, color = sub, maxLines = 1)
+                    Ic(Lucide.Zap, 13.dp, sub)
+                    Spacer(Modifier.width(3.dp))
+                    Text(directLabel, style = T.s13, color = sub, maxLines = 1)
+                }
+            }
+        },
+    ) { measurables, constraints ->
+        val totalW = if (constraints.hasBoundedWidth) constraints.maxWidth else 10_000
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val gapPx = 10.dp.roundToPx()
+        val halfW = totalW / 2
+
+        val naturalTitleW = measurables[0].maxIntrinsicWidth(constraints.maxHeight).coerceAtMost(totalW)
+        val minReservedTitleW = minOf(naturalTitleW, halfW)
+        val rightBudget = if (hasStatus || hasSuffix) {
+            (totalW - minReservedTitleW - gapPx).coerceAtLeast(0)
+        } else {
+            0
+        }
+
+        val suffixPlaceable = measurables[2].measure(loose.copy(maxWidth = rightBudget))
+        val statusBudget = (rightBudget - suffixPlaceable.width).coerceAtLeast(0)
+        val statusPlaceable = measurables[1].measure(loose.copy(maxWidth = statusBudget))
+        val actualRightW = statusPlaceable.width + suffixPlaceable.width
+
+        val titleMaxW = if (actualRightW > 0) {
+            (totalW - actualRightW - gapPx).coerceAtLeast(minReservedTitleW)
+        } else {
+            totalW
+        }
+        val titlePlaceable = measurables[0].measure(loose.copy(maxWidth = titleMaxW))
+
+        val rowHeight = maxOf(
+            constraints.minHeight,
+            titlePlaceable.height,
+            statusPlaceable.height,
+            suffixPlaceable.height,
+        )
+        layout(totalW, rowHeight) {
+            titlePlaceable.placeRelative(0, (rowHeight - titlePlaceable.height) / 2)
+            if (actualRightW > 0) {
+                val statusX = titlePlaceable.width + gapPx
+                statusPlaceable.placeRelative(statusX, (rowHeight - statusPlaceable.height) / 2)
+                suffixPlaceable.placeRelative(
+                    statusX + statusPlaceable.width,
+                    (rowHeight - suffixPlaceable.height) / 2,
                 )
             }
         }
@@ -415,48 +542,17 @@ internal fun SessionTopBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Row(
-                    Modifier
-                        .weight(1f)
-                        .heightIn(min = 44.dp)
-                        .then(
-                            if (showDirectBadge) {
-                                Modifier
-                                    .clickable(role = Role.Button, onClickLabel = copy(UiMessages.transportPopoverA11Y())) {
-                                        directOpen = !directOpen
-                                    }
-                                    .semantics { contentDescription = copy(UiMessages.transportPopoverA11Y()) }
-                            } else Modifier,
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Text(
-                        uiText(header.title),
-                        style = T.s16b,
-                        color = p.ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        val sub = p.ink2
-                        if (rich != null) Text(rich, style = T.s13, color = sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        else Text(subtitleText, style = T.s13, color = sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        AnimatedVisibility(
-                            visible = showDirectBadge,
-                            enter = fadeIn(tween(200)),
-                            exit = fadeOut(tween(160)),
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(" · ", style = T.s13, color = sub)
-                                Ic(Lucide.Zap, 13.dp, sub)
-                                Spacer(Modifier.width(3.dp))
-                                Text(chip?.let { uiText(it.labelText) }.orEmpty(), style = T.s13, color = sub, maxLines = 1)
-                            }
-                        }
-                    }
-                }
+                WideSessionTitleStatusRow(
+                    title = uiText(header.title),
+                    status = statusStr,
+                    mode = modeStr,
+                    modeIsDanger = !header.exited && header.approvalMode == ApprovalMode.APPROVAL_MODE_FULL_ACCESS,
+                    showDirectBadge = showDirectBadge,
+                    directLabel = chip?.let { uiText(it.labelText) }.orEmpty(),
+                    directA11y = copy(UiMessages.transportPopoverA11Y()),
+                    onToggleDirect = { directOpen = !directOpen },
+                    modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                )
                 Segmented(
                     listOf(copy(UiMessages.sessionChat()), copy(UiMessages.sessionSplit()), copy(UiMessages.sessionTerminal())),
                     wideTab,

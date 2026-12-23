@@ -216,27 +216,38 @@ fun NewSessionBox(
 
     ComposerPickerBack(picker)
     if (wideLanding) {
-        Box(
+        val landingScroll = rememberScrollState()
+        BoxWithConstraints(
             Modifier
                 .fillMaxSize()
-                .composerPickerEvents(picker)
-                .padding(horizontal = 32.dp),
-            contentAlignment = Alignment.Center,
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))
+                .composerPickerEvents(picker),
         ) {
-            Column(Modifier.widthIn(max = 680.dp).fillMaxWidth()) {
-                WidePromptHeading(
-                    machineName = view.machineName,
-                    machineSelectable = view.machineSelectable,
-                    projectName = projectTitle,
-                    cliName = cliLabel,
-                    onPickMachine = { afterKeyboard { machineSheetOpen = true } },
-                    onPickProject = { if (onProject != null) afterKeyboard(onProject) },
-                    onPickCli = { picker.toggle("agent") },
-                    cliModifier = Modifier.onGloballyPositioned { picker.agent = it.boundsInWindow() },
-                )
-                Spacer(Modifier.height(14.dp))
-                noticesContent(Modifier.padding(bottom = 10.dp))
-                composerContent(true)
+            val minViewportHeight = maxHeight
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .testTag("wide-new-landing-scroll")
+                    .verticalScroll(landingScroll)
+                    .heightIn(min = minViewportHeight)
+                    .padding(horizontal = 32.dp, vertical = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(Modifier.widthIn(max = 680.dp).fillMaxWidth()) {
+                    WidePromptHeading(
+                        machineName = view.machineName,
+                        machineSelectable = view.machineSelectable,
+                        projectName = projectTitle,
+                        cliName = cliLabel,
+                        onPickMachine = { afterKeyboard { machineSheetOpen = true } },
+                        onPickProject = { if (onProject != null) afterKeyboard(onProject) },
+                        onPickCli = { picker.toggle("agent") },
+                        cliModifier = Modifier.onGloballyPositioned { picker.agent = it.boundsInWindow() },
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    noticesContent(Modifier.padding(bottom = 10.dp))
+                    composerContent(true)
+                }
             }
         }
     } else {

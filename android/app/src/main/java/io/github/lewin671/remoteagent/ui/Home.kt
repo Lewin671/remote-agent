@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,14 +24,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -481,20 +488,27 @@ internal fun HomeScreenContent(
             }
 
             if (showCenteredEmpty) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .padding(top = 120.dp, bottom = 100.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    EmptyHomeView(
-                        empty = vm.empty,
-                        scopedProject = vm.scopeKey.isNotEmpty(),
-                        newTaskPrimary = vm.newTaskPrimary,
-                        onPair = nav.pair,
-                        onStartFirst = startFirst,
-                        onRetry = { remote.coreHost.retryHomeLoad() },
-                    )
+                val emptyScroll = rememberScrollState()
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val minViewportHeight = maxHeight
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .testTag("home-empty-scroll")
+                            .verticalScroll(emptyScroll)
+                            .heightIn(min = minViewportHeight)
+                            .padding(top = 120.dp, bottom = 100.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        EmptyHomeView(
+                            empty = vm.empty,
+                            scopedProject = vm.scopeKey.isNotEmpty(),
+                            newTaskPrimary = vm.newTaskPrimary,
+                            onPair = nav.pair,
+                            onStartFirst = startFirst,
+                            onRetry = { remote.coreHost.retryHomeLoad() },
+                        )
+                    }
                 }
             }
         }
@@ -934,20 +948,38 @@ private fun HomeTileContextMenuOverlay(
         ) {
             val winW = constraints.maxWidth.toFloat()
             val winH = constraints.maxHeight.toFloat()
+            val sysInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).asPaddingValues()
             val marginPx = with(density) { 16.dp.toPx() }
+            val topBoundPx = with(density) { (sysInsets.calculateTopPadding() + 16.dp).toPx() }
+            val bottomBoundPx = (winH - with(density) { (sysInsets.calculateBottomPadding() + 16.dp).toPx() })
+                .coerceAtLeast(topBoundPx + with(density) { 96.dp.toPx() })
+            val fullMaxMenuHeightPx = (bottomBoundPx - topBoundPx).coerceAtLeast(with(density) { 96.dp.toPx() })
+            val fullMaxMenuHeightDp = with(density) { fullMaxMenuHeightPx.toDp() }
             val menuWidthDp = 214.dp
             val menuWidthPx = with(density) { menuWidthDp.toPx() }
             val rowCount = coreItems.size
             val estMenuHeightPx = with(density) { ((rowCount.coerceAtLeast(1) * 50) + 20).dp.toPx() }
+            val clampedEstHeightPx = minOf(estMenuHeightPx, fullMaxMenuHeightPx)
             val gapPx = with(density) { 12.dp.toPx() }
 
             val hasBounds = boundsInWindow.width > 1f && boundsInWindow.height > 1f
             if (hasBounds && !wide && liftedTile != null) {
                 val b = boundsInWindow
-                val neededBottom = b.bottom + gapPx + estMenuHeightPx + marginPx
-                val shiftUp = (neededBottom - winH).coerceAtLeast(0f)
-                val tileTop = (b.top - shiftUp).coerceAtLeast(marginPx)
-                val menuTop = tileTop + b.height + gapPx
+                val neededBottom = b.bottom + gapPx + clampedEstHeightPx
+                val shiftUp = (neededBottom - bottomBoundPx).coerceAtLeast(0f)
+                val tileTop = (b.top - shiftUp).coerceAtLeast(topBoundPx)
+                val candidateMenuTop = tileTop + b.height + gapPx
+                val belowPx = bottomBoundPx - candidateMenuTop
+                val minBelowPx = minOf(clampedEstHeightPx, with(density) { 168.dp.toPx() }, fullMaxMenuHeightPx)
+                val menuTop: Float
+                val menuMaxHeightDp: androidx.compose.ui.unit.Dp
+                if (belowPx >= minBelowPx) {
+                    menuTop = candidateMenuTop
+                    menuMaxHeightDp = with(density) { belowPx.toDp() }
+                } else {
+                    menuTop = (bottomBoundPx - clampedEstHeightPx).coerceAtLeast(topBoundPx)
+                    menuMaxHeightDp = fullMaxMenuHeightDp
+                }
                 val menuLeft = b.left.coerceIn(marginPx, (winW - menuWidthPx - marginPx).coerceAtLeast(marginPx))
 
                 HomeTileCard(
@@ -967,6 +999,7 @@ private fun HomeTileContextMenuOverlay(
                 )
                 TileContextMenuPopupCard(
                     menuShape = menuShape,
+                    maxHeight = menuMaxHeightDp,
                     modifier = Modifier
                         .offset { IntOffset(menuLeft.roundToInt(), menuTop.roundToInt()) }
                         .width(menuWidthDp),
@@ -976,6 +1009,7 @@ private fun HomeTileContextMenuOverlay(
             } else {
                 TileContextMenuPopupCard(
                     menuShape = menuShape,
+                    maxHeight = fullMaxMenuHeightDp,
                     modifier = Modifier
                         .align(Alignment.Center)
                         .width(menuWidthDp),
@@ -990,6 +1024,7 @@ private fun HomeTileContextMenuOverlay(
 @Composable
 private fun TileContextMenuPopupCard(
     menuShape: androidx.compose.ui.graphics.Shape,
+    maxHeight: androidx.compose.ui.unit.Dp,
     modifier: Modifier,
     coreItems: List<SessionMenuItemView>,
     onMenuAction: (SessionMenuItemView) -> Unit,
@@ -999,11 +1034,14 @@ private fun TileContextMenuPopupCard(
     val endItems = coreItems.filter { it.kind == SessionMenuItemKind.SESSION_MENU_ITEM_KIND_END_SESSION }
     Column(
         modifier
+            .heightIn(max = maxHeight)
+            .testTag("home-tile-context-menu")
             .floating(p, menuShape)
             .clip(menuShape)
             .background(p.pop)
             .rim(p.dark, menuShape)
             .pointerInput(Unit) { detectTapGestures(onTap = {}) }
+            .verticalScroll(rememberScrollState())
             .padding(6.dp),
     ) {
         for (item in regularItems) {
