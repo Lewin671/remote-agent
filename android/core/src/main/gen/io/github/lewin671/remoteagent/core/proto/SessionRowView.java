@@ -17,6 +17,7 @@ public  final class SessionRowView extends
   private SessionRowView() {
     sessionId_ = "";
     machineId_ = "";
+    menuItems_ = emptyProtobufList();
   }
   private int bitField0_;
   public static final int SESSION_ID_FIELD_NUMBER = 1;
@@ -605,6 +606,103 @@ public  final class SessionRowView extends
   private void clearPendingAction() {
 
     pendingAction_ = false;
+  }
+
+  public static final int MENU_ITEMS_FIELD_NUMBER = 15;
+  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.SessionMenuItemView> menuItems_;
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<io.github.lewin671.remoteagent.core.proto.SessionMenuItemView> getMenuItemsList() {
+    return menuItems_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+   */
+  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.SessionMenuItemViewOrBuilder> 
+      getMenuItemsOrBuilderList() {
+    return menuItems_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+   */
+  @java.lang.Override
+  public int getMenuItemsCount() {
+    return menuItems_.size();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.SessionMenuItemView getMenuItems(int index) {
+    return menuItems_.get(index);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+   */
+  public io.github.lewin671.remoteagent.core.proto.SessionMenuItemViewOrBuilder getMenuItemsOrBuilder(
+      int index) {
+    return menuItems_.get(index);
+  }
+  private void ensureMenuItemsIsMutable() {
+    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.SessionMenuItemView> tmp = menuItems_;
+    if (!tmp.isModifiable()) {
+      menuItems_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setMenuItems(
+      int index, io.github.lewin671.remoteagent.core.proto.SessionMenuItemView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureMenuItemsIsMutable();
+    menuItems_.set(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addMenuItems(io.github.lewin671.remoteagent.core.proto.SessionMenuItemView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureMenuItemsIsMutable();
+    menuItems_.add(value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addMenuItems(
+      int index, io.github.lewin671.remoteagent.core.proto.SessionMenuItemView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureMenuItemsIsMutable();
+    menuItems_.add(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+   */
+  private void addAllMenuItems(
+      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.SessionMenuItemView> values) {
+    ensureMenuItemsIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, menuItems_);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+   */
+  private void clearMenuItems() {
+    menuItems_ = emptyProtobufList();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+   */
+  private void removeMenuItems(int index) {
+    ensureMenuItemsIsMutable();
+    menuItems_.remove(index);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionRowView parseFrom(
@@ -1306,6 +1404,108 @@ public  final class SessionRowView extends
       return this;
     }
 
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<io.github.lewin671.remoteagent.core.proto.SessionMenuItemView> getMenuItemsList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getMenuItemsList());
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+     */
+    @java.lang.Override
+    public int getMenuItemsCount() {
+      return instance.getMenuItemsCount();
+    }/**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.SessionMenuItemView getMenuItems(int index) {
+      return instance.getMenuItems(index);
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+     */
+    public Builder setMenuItems(
+        int index, io.github.lewin671.remoteagent.core.proto.SessionMenuItemView value) {
+      copyOnWrite();
+      instance.setMenuItems(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+     */
+    public Builder setMenuItems(
+        int index, io.github.lewin671.remoteagent.core.proto.SessionMenuItemView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setMenuItems(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+     */
+    public Builder addMenuItems(io.github.lewin671.remoteagent.core.proto.SessionMenuItemView value) {
+      copyOnWrite();
+      instance.addMenuItems(value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+     */
+    public Builder addMenuItems(
+        int index, io.github.lewin671.remoteagent.core.proto.SessionMenuItemView value) {
+      copyOnWrite();
+      instance.addMenuItems(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+     */
+    public Builder addMenuItems(
+        io.github.lewin671.remoteagent.core.proto.SessionMenuItemView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addMenuItems(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+     */
+    public Builder addMenuItems(
+        int index, io.github.lewin671.remoteagent.core.proto.SessionMenuItemView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addMenuItems(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+     */
+    public Builder addAllMenuItems(
+        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.SessionMenuItemView> values) {
+      copyOnWrite();
+      instance.addAllMenuItems(values);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+     */
+    public Builder clearMenuItems() {
+      copyOnWrite();
+      instance.clearMenuItems();
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+     */
+    public Builder removeMenuItems(int index) {
+      copyOnWrite();
+      instance.removeMenuItems(index);
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionRowView)
   }
   @java.lang.Override
@@ -1337,11 +1537,13 @@ public  final class SessionRowView extends
             "metaLine_",
             "selected_",
             "pendingAction_",
+            "menuItems_",
+            io.github.lewin671.remoteagent.core.proto.SessionMenuItemView.class,
           };
           java.lang.String info =
-              "\u0000\u000e\u0000\u0001\u0001\u000e\u000e\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0000\u000f\u0000\u0001\u0001\u000f\u000f\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
               "\u0003\u1009\u0000\u0004\u1009\u0001\u0005\f\u0006\f\u0007\u1009\u0002\b\u1009\u0003" +
-              "\t\u1009\u0004\n\f\u000b\u0007\f\u1009\u0005\r\u0007\u000e\u0007";
+              "\t\u1009\u0004\n\f\u000b\u0007\f\u1009\u0005\r\u0007\u000e\u0007\u000f\u001b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -1562,3 +1562,141 @@ func TestBuildHomeEndedRowsShowTimeOnlyWithoutProjectMachineOrDayPrefix(t *testi
 		t.Fatalf("project weekday ended Right should be KeyTimeDayClock without project/machine prefix, got %+v", monRight)
 	}
 }
+
+func TestBuildHomeTileAndSidebarMenuItemsAndDisconnectedWaiting(t *testing.T) {
+	ts := func(sec int64) *timestamppb.Timestamp {
+		return timestamppb.New(time.Unix(sec, 0))
+	}
+	st := NewState(nil)
+	st.World.Connection = lists.ConnConnected
+	st.World.LiveLoaded = true
+	st.World.MachinesListed = true
+	st.World.SessionsListed = true
+	st.World.Machines = []*lists.Machine{
+		{ID: "m-on", Online: true, Meta: &v1.MachineMeta{Hostname: "MacBook"}},
+		{ID: "m-off", Online: false, Meta: &v1.MachineMeta{Hostname: "Studio"}},
+	}
+	st.World.Sessions = []*lists.Session{
+		{
+			ID: "s-run", MachineID: "m-on",
+			Info: &v1.Session{Id: "s-run", Cwd: "/work/foo", Title: "Running", Status: v1.SessionStatus_SESSION_STATUS_RUNNING, Agent: v1.Agent_AGENT_CLAUDE, CreatedAt: ts(400)},
+		},
+		{
+			ID: "s-wait", MachineID: "m-on",
+			Info:    &v1.Session{Id: "s-wait", Cwd: "/work/foo", Title: "Waiting", Status: v1.SessionStatus_SESSION_STATUS_RUNNING, PendingApprovals: 1, Agent: v1.Agent_AGENT_CLAUDE, CreatedAt: ts(300), AttentionSince: ts(30)},
+			Pending: lists.PendingAction{HasApproval: true, ApprovalID: "a1", ApprovalCommand: "git push"},
+		},
+		{
+			ID: "s-wait-off", MachineID: "m-off",
+			Info:    &v1.Session{Id: "s-wait-off", Cwd: "/work/foo", Title: "Waiting offline", Status: v1.SessionStatus_SESSION_STATUS_RUNNING, PendingApprovals: 1, Agent: v1.Agent_AGENT_CLAUDE, CreatedAt: ts(250), AttentionSince: ts(20)},
+			Pending: lists.PendingAction{HasApproval: true, ApprovalID: "a2", ApprovalCommand: "ls"},
+		},
+		{
+			ID: "s-idle", MachineID: "m-on",
+			Info: &v1.Session{Id: "s-idle", Cwd: "/work/foo", Title: "Idle", Status: v1.SessionStatus_SESSION_STATUS_IDLE, Agent: v1.Agent_AGENT_CODEX, CreatedAt: ts(200)},
+		},
+		{
+			ID: "s-off", MachineID: "m-off",
+			Info: &v1.Session{Id: "s-off", Cwd: "/work/foo", Title: "Offline", Status: v1.SessionStatus_SESSION_STATUS_IDLE, Agent: v1.Agent_AGENT_CLAUDE, CreatedAt: ts(100)},
+		},
+	}
+
+	vm := BuildHome(st, 0)
+
+	// Two attention rows exist (one online, one on an offline machine):
+	// - WaitingSectionTitle counts only active waiting sessions (1, matching subtitle ActiveWaitingCount),
+	// - offline attention row marks Disconnected=true (Status=UNLINKED/OFFLINE) so wide sidebar omits orange.
+	if len(vm.GetAttention()) != 2 {
+		t.Fatalf("attention len = %d, want 2", len(vm.GetAttention()))
+	}
+	if vm.GetAttention()[0].GetDisconnected() == vm.GetAttention()[1].GetDisconnected() {
+		t.Fatalf("expected exactly one disconnected attention row, got %+v", vm.GetAttention())
+	}
+	if got := vm.GetWaitingSectionTitle().GetArgs(); len(got) != 1 || got[0].GetIntValue() != 1 {
+		t.Fatalf("WaitingSectionTitle should report count=1 (ActiveWaitingCount), got %+v", vm.GetWaitingSectionTitle())
+	}
+
+	summarizeMenu := func(items []*corev1.SessionMenuItemView) []string {
+		out := make([]string, 0, len(items))
+		for _, it := range items {
+			state := "off"
+			if it.GetEnabled() {
+				state = "on"
+			}
+			out = append(out, it.GetKind().String()+":"+state)
+		}
+		return out
+	}
+
+	tileByID := make(map[string]*corev1.HomeTileView)
+	for _, tl := range vm.GetTiles() {
+		tileByID[tl.GetSessionId()] = tl
+	}
+	rowMenuByID := make(map[string][]*corev1.SessionMenuItemView)
+	for _, r := range vm.GetAttention() {
+		rowMenuByID[r.GetSessionId()] = r.GetMenuItems()
+	}
+	for _, r := range vm.GetRunning() {
+		rowMenuByID[r.GetSessionId()] = r.GetMenuItems()
+	}
+
+	cases := []struct {
+		id   string
+		want []string
+	}{
+		{
+			id: "s-run",
+			want: []string{
+				"SESSION_MENU_ITEM_KIND_GO_TERMINAL:on",
+				"SESSION_MENU_ITEM_KIND_RENAME:on",
+				"SESSION_MENU_ITEM_KIND_FORK:off",
+				"SESSION_MENU_ITEM_KIND_INTERRUPT:on",
+				"SESSION_MENU_ITEM_KIND_END_SESSION:on",
+			},
+		},
+		{
+			id: "s-wait",
+			want: []string{
+				"SESSION_MENU_ITEM_KIND_GO_TERMINAL:on",
+				"SESSION_MENU_ITEM_KIND_RENAME:on",
+				"SESSION_MENU_ITEM_KIND_FORK:off",
+				"SESSION_MENU_ITEM_KIND_INTERRUPT:on",
+				"SESSION_MENU_ITEM_KIND_END_SESSION:on",
+			},
+		},
+		{
+			id: "s-idle",
+			want: []string{
+				"SESSION_MENU_ITEM_KIND_GO_TERMINAL:on",
+				"SESSION_MENU_ITEM_KIND_RENAME:on",
+				"SESSION_MENU_ITEM_KIND_FORK:on",
+				"SESSION_MENU_ITEM_KIND_END_SESSION:on",
+			},
+		},
+		{
+			id: "s-off",
+			want: []string{
+				"SESSION_MENU_ITEM_KIND_GO_TERMINAL:on",
+			},
+		},
+		{
+			id: "s-wait-off",
+			want: []string{
+				"SESSION_MENU_ITEM_KIND_GO_TERMINAL:on",
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.id, func(t *testing.T) {
+			gotTile := summarizeMenu(tileByID[tc.id].GetMenuItems())
+			if !slices.Equal(gotTile, tc.want) {
+				t.Fatalf("tile[%s] menu = %v, want %v", tc.id, gotTile, tc.want)
+			}
+			gotRow := summarizeMenu(rowMenuByID[tc.id])
+			if !slices.Equal(gotRow, tc.want) {
+				t.Fatalf("sidebar row[%s] menu = %v, want %v", tc.id, gotRow, tc.want)
+			}
+		})
+	}
+}

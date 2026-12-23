@@ -243,7 +243,7 @@ func formatSessionPreview(plain string, kind v1.SessionPreviewKind) *corev1.Text
 	}
 }
 
-func buildSessionRow(item *lists.SessionItem, meta lists.RowMeta, cal lists.Calendar, selected bool) *corev1.SessionRowView {
+func buildSessionRow(item *lists.SessionItem, meta lists.RowMeta, cal lists.Calendar, selected bool, menuItems []*corev1.SessionMenuItemView) *corev1.SessionRowView {
 	title := sessionTitleText(item)
 	stText := statusText(item.ShownStatus)
 	var timeText *corev1.Text
@@ -340,6 +340,7 @@ func buildSessionRow(item *lists.SessionItem, meta lists.RowMeta, cal lists.Cale
 		MetaLine:       metaLine,
 		Selected:       selected,
 		PendingAction:  item.NeedsAttention,
+		MenuItems:      menuItems,
 	}
 }
 

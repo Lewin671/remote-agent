@@ -861,6 +861,7 @@
 "schedule_last_result" = "%2$@ %1$@";
 "schedule_last_run_skipped" = "上次没运行";
 "schedule_last_run_unfinished" = "上次没跑完";
+"schedule_latest_result" = "最新结果";
 "schedule_latest_summary" = "最近一次 %2$@：%1$@";
 "schedule_leave_blank_to_use_the_message_s_first_sentence" = "留空就用消息的第一句";
 "schedule_list_failed" = "%1$@ 的任务没能读取：%2$@";

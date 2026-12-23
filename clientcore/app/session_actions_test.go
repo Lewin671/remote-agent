@@ -1060,7 +1060,7 @@ func TestSessionTrackingMapsStayBounded(t *testing.T) {
 
 		now += 10
 		_, apView := sessionApprovalView(t, c, "s-bnd")
-		reportApprovalLayoutSeq(c, now, "s-bnd", aid, testSurfaceDock, apView.GetDockActions().GetBodyVersion(), true, false, true, nil, seq)
+		reportApprovalLayoutSeq(c, now, "s-bnd", aid, testSurfaceDock, apView.GetDockActions().GetBodyVersion(), true, false, true, seq)
 		now += 10
 		b := c.Dispatch(&corev1.Event{
 			NowMs: now,

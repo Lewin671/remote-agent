@@ -52,6 +52,36 @@ func (e *Engine) SessionSnapshotCalls() int {
 	return e.snapshotCalls
 }
 
+// SessionMenuInputs returns lightweight directory/checkpoint sync facts for building
+// session context menu items on list tiles and sidebar rows without reading event buffers
+// (so streaming EventsAppended never dirties Home/Project) or bumping snapshotCalls.
+func (e *Engine) SessionMenuInputs(sessionID string) world.SessionMenuInputs {
+	s := e.sessions[sessionID]
+	directReady := s != nil && s.MachineID != "" && e.directReady[s.MachineID]
+	out := world.SessionMenuInputs{
+		Found:               s != nil,
+		Conn:                e.w.World.Connection,
+		Unlinked:            !directReady && e.worldUnlinked(),
+		ReachabilityUnknown: !directReady && e.coldStartGraceActive(),
+		Removed:             e.removed,
+		AccountControlLost:  e.accountControlLost(),
+		ProtocolVersion:     PeerVersion,
+	}
+	if s == nil {
+		return out
+	}
+	if liveSnap := s.Checkpoint; liveSnap != nil {
+		out.HasProjection = true
+		if len(liveSnap.Actions) == 0 {
+			out.RunningTurn = liveSnap.Running
+		} else if proj := projection.CurrentActions(nil, liveSnap, nil); proj != nil {
+			out.RunningTurn = proj.Running
+			out.HasPendingInputs = len(proj.PendingInputs) > 0
+		}
+	}
+	return out
+}
+
 // SessionHasRunningTool reports cheaply whether sessionID currently has any running tool candidate
 // without constructing a full SessionSnapshot (no DeviceNames map or shown-event copy).
 func (e *Engine) SessionHasRunningTool(sessionID string) bool {

@@ -170,16 +170,16 @@ type HomeShown struct {
 
 // HomeData is the domain projection for the Home screen.
 type HomeData struct {
-	ResolvedScope  Scope
-	Headline       *HomeHeadlineInfo
-	Empty          *HomeEmptyInfo
-	Items          []*HomeRowData
-	Meta           RowMeta
-	ShowFilter     bool
-	WantAll        bool
-	WantPage       bool
-	Grows          bool
-	HasMoreEnded   bool
+	ResolvedScope       Scope
+	Headline            *HomeHeadlineInfo
+	Empty               *HomeEmptyInfo
+	Items               []*HomeRowData
+	Meta                RowMeta
+	ShowFilter          bool
+	WantAll             bool
+	WantPage            bool
+	Grows               bool
+	HasMoreEnded        bool
 	EndedHeld           int32
 	AttentionTotal      int32
 	RunningTotal        int32
@@ -424,13 +424,6 @@ func EndedGroupFor(endedMs int64, cal Calendar) EndedGroup {
 	yesterdayStart := cal.YesterdayStartMs
 	weekStart := cal.WeekStartMs
 	offsetMin := cal.UTCOffsetMinutes
-	if offsetMin == 0 && todayStart > 0 {
-		rem := ((todayStart/1000)%86400 + 86400) % 86400
-		if rem > 43200 {
-			rem -= 86400
-		}
-		offsetMin = int32(-rem / 60)
-	}
 	if todayStart == 0 || yesterdayStart == 0 || weekStart == 0 {
 		localSec := cal.NowMs/1000 + int64(offsetMin)*60
 		days := localSec / 86400

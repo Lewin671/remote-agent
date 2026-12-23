@@ -469,6 +469,7 @@ message ScheduleDetailViewModel {
   Text stopped_lead = 53;
   Text detail_subtitle_rest = 54;
   remoteagent.v1.Agent cli = 55;
+  Text latest_result_title = 56;
 }
 
 // --- Form Screen ViewModel ---

@@ -624,7 +624,7 @@ func activeRunView(r *schedule.Run) *corev1.ScheduleActiveRunView {
 func runActivityText(st *State, r *schedule.Run) *corev1.Text {
 	running := mapRunStatus(r.Status) == corev1.ScheduleRunStatus_SCHEDULE_RUN_STATUS_RUNNING
 	if item := lists.ItemOf(&st.World, findSessionEntry(st, r.SessionID), st.Cal); item != nil {
-		row := buildSessionRow(item, lists.RowMeta{}, st.Cal, false)
+		row := buildSessionRow(item, lists.RowMeta{}, st.Cal, false, nil)
 		if item.NeedsAttention {
 			return row.SecondLine
 		}
@@ -648,7 +648,7 @@ func runTileStatusText(st *State, r *schedule.Run) *corev1.Text {
 	running := mapRunStatus(r.Status) == corev1.ScheduleRunStatus_SCHEDULE_RUN_STATUS_RUNNING
 	if item := lists.ItemOf(&st.World, findSessionEntry(st, r.SessionID), st.Cal); item != nil {
 		if item.NeedsAttention {
-			return buildSessionRow(item, lists.RowMeta{}, st.Cal, false).SecondLine
+			return buildSessionRow(item, lists.RowMeta{}, st.Cal, false, nil).SecondLine
 		}
 		if item.ShownStatus == lists.StatusStarting {
 			return text.Msg(text.KeyListStateStartingShort)
@@ -1601,6 +1601,7 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 		StoppedLead:          stoppedLead,
 		DetailSubtitleRest:   detailSubtitleRest,
 		Cli:                  taskEffectiveCLI(st, entry),
+		LatestResultTitle:    text.Msg(text.KeyScheduleLatestResult),
 	}
 }
 

@@ -375,6 +375,7 @@
     <plurals name="home_ios_approval_remaining">
         <item quantity="other">"剩 %1$d 分钟"</item>
     </plurals>
+    <string name="home_ios_choose_task" formatted="false">"选一个任务查看结果"</string>
     <string name="home_lease_ended">"远程控制已到期，电脑暂停更新。打开一次管理端（%1$s）就会恢复。"</string>
     <string name="home_lease_ending">"远程控制 %2$s 到期。打开一次管理端（%1$s）就会续期。"</string>
     <string name="home_list_failed">"没能读取会话列表：%1$s"</string>
@@ -1089,6 +1090,7 @@
     <string name="schedule_last_result">"%2$s %1$s"</string>
     <string name="schedule_last_run_skipped" formatted="false">"上次没运行"</string>
     <string name="schedule_last_run_unfinished" formatted="false">"上次没跑完"</string>
+    <string name="schedule_latest_result" formatted="false">"最新结果"</string>
     <string name="schedule_latest_summary">"最近一次 %2$s：%1$s"</string>
     <string name="schedule_leave_blank_to_use_the_message_s_first_sentence" formatted="false">"留空就用消息的第一句"</string>
     <plurals name="schedule_limits_both">

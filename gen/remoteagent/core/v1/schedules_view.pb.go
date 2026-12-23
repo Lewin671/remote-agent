@@ -3034,6 +3034,7 @@ type ScheduleDetailViewModel struct {
 	StoppedLead          *Text                       `protobuf:"bytes,53,opt,name=stopped_lead,json=stoppedLead,proto3" json:"stopped_lead,omitempty"`
 	DetailSubtitleRest   *Text                       `protobuf:"bytes,54,opt,name=detail_subtitle_rest,json=detailSubtitleRest,proto3" json:"detail_subtitle_rest,omitempty"`
 	Cli                  v1.Agent                    `protobuf:"varint,55,opt,name=cli,proto3,enum=remoteagent.v1.Agent" json:"cli,omitempty"`
+	LatestResultTitle    *Text                       `protobuf:"bytes,56,opt,name=latest_result_title,json=latestResultTitle,proto3" json:"latest_result_title,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -3423,6 +3424,13 @@ func (x *ScheduleDetailViewModel) GetCli() v1.Agent {
 		return x.Cli
 	}
 	return v1.Agent(0)
+}
+
+func (x *ScheduleDetailViewModel) GetLatestResultTitle() *Text {
+	if x != nil {
+		return x.LatestResultTitle
+	}
+	return nil
 }
 
 type ScheduleJitterOptionView struct {
@@ -6816,7 +6824,7 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"\bexpanded\x18\x03 \x01(\bR\bexpanded\x12<\n" +
 	"\ffolded_title\x18\x04 \x01(\v2\x19.remoteagent.core.v1.TextR\vfoldedTitle\x12@\n" +
 	"\x0efolded_summary\x18\x05 \x01(\v2\x19.remoteagent.core.v1.TextR\rfoldedSummary\x12;\n" +
-	"\x04runs\x18\x06 \x03(\v2'.remoteagent.core.v1.ScheduleRunRowViewR\x04runs\"\xf4\x15\n" +
+	"\x04runs\x18\x06 \x03(\v2'.remoteagent.core.v1.ScheduleRunRowViewR\x04runs\"\xbf\x16\n" +
 	"\x17ScheduleDetailViewModel\x12\x14\n" +
 	"\x05found\x18\x01 \x01(\bR\x05found\x12\x18\n" +
 	"\aloading\x18\x02 \x01(\bR\aloading\x12?\n" +
@@ -6878,7 +6886,8 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"\astopped\x184 \x01(\bR\astopped\x12<\n" +
 	"\fstopped_lead\x185 \x01(\v2\x19.remoteagent.core.v1.TextR\vstoppedLead\x12K\n" +
 	"\x14detail_subtitle_rest\x186 \x01(\v2\x19.remoteagent.core.v1.TextR\x12detailSubtitleRest\x12'\n" +
-	"\x03cli\x187 \x01(\x0e2\x15.remoteagent.v1.AgentR\x03cliJ\x04\b\v\x10\fJ\x04\b,\x10-J\x04\b.\x10/J\x04\b/\x100R\x11machine_supportedR\x06sourceR\x11scoped_session_idR\vscoped_mode\"\x81\x01\n" +
+	"\x03cli\x187 \x01(\x0e2\x15.remoteagent.v1.AgentR\x03cli\x12I\n" +
+	"\x13latest_result_title\x188 \x01(\v2\x19.remoteagent.core.v1.TextR\x11latestResultTitleJ\x04\b\v\x10\fJ\x04\b,\x10-J\x04\b.\x10/J\x04\b/\x100R\x11machine_supportedR\x06sourceR\x11scoped_session_idR\vscoped_mode\"\x81\x01\n" +
 	"\x18ScheduleJitterOptionView\x12\x18\n" +
 	"\aminutes\x18\x01 \x01(\x03R\aminutes\x12/\n" +
 	"\x05label\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x05label\x12\x1a\n" +
@@ -7541,76 +7550,77 @@ var file_remoteagent_core_v1_schedules_view_proto_depIdxs = []int32{
 	76,  // 94: remoteagent.core.v1.ScheduleDetailViewModel.stopped_lead:type_name -> remoteagent.core.v1.Text
 	76,  // 95: remoteagent.core.v1.ScheduleDetailViewModel.detail_subtitle_rest:type_name -> remoteagent.core.v1.Text
 	77,  // 96: remoteagent.core.v1.ScheduleDetailViewModel.cli:type_name -> remoteagent.v1.Agent
-	76,  // 97: remoteagent.core.v1.ScheduleJitterOptionView.label:type_name -> remoteagent.core.v1.Text
-	8,   // 98: remoteagent.core.v1.ScheduleTimingDraftView.kind:type_name -> remoteagent.core.v1.ScheduleTimingKind
-	9,   // 99: remoteagent.core.v1.ScheduleTimingDraftView.unit:type_name -> remoteagent.core.v1.ScheduleIntervalUnit
-	10,  // 100: remoteagent.core.v1.ScheduleTimingDraftView.end:type_name -> remoteagent.core.v1.ScheduleTimingEnd
-	76,  // 101: remoteagent.core.v1.ScheduleTimingDraftView.interval_hint:type_name -> remoteagent.core.v1.Text
-	76,  // 102: remoteagent.core.v1.ScheduleTimingDraftView.timing_error:type_name -> remoteagent.core.v1.Text
-	38,  // 103: remoteagent.core.v1.ScheduleTimingDraftView.jitter_options:type_name -> remoteagent.core.v1.ScheduleJitterOptionView
-	76,  // 104: remoteagent.core.v1.ScheduleTimingDraftView.jitter_label:type_name -> remoteagent.core.v1.Text
-	76,  // 105: remoteagent.core.v1.ScheduleTimingDraftView.jitter_hint:type_name -> remoteagent.core.v1.Text
-	76,  // 106: remoteagent.core.v1.ScheduleTimingDraftView.done_label:type_name -> remoteagent.core.v1.Text
-	76,  // 107: remoteagent.core.v1.ScheduleProjectOptionView.name:type_name -> remoteagent.core.v1.Text
-	76,  // 108: remoteagent.core.v1.ScheduleMachineOptionView.note:type_name -> remoteagent.core.v1.Text
-	81,  // 109: remoteagent.core.v1.ScheduleModeOptionView.mode:type_name -> remoteagent.v1.ApprovalMode
-	76,  // 110: remoteagent.core.v1.ScheduleModeOptionView.label:type_name -> remoteagent.core.v1.Text
-	76,  // 111: remoteagent.core.v1.ScheduleModeOptionView.disabled_reason:type_name -> remoteagent.core.v1.Text
-	76,  // 112: remoteagent.core.v1.ScheduleModelPanelView.models_error:type_name -> remoteagent.core.v1.Text
-	76,  // 113: remoteagent.core.v1.ScheduleModelPanelView.default_model_label:type_name -> remoteagent.core.v1.Text
-	82,  // 114: remoteagent.core.v1.ScheduleModelPanelView.models:type_name -> remoteagent.core.v1.ModelOptionView
-	83,  // 115: remoteagent.core.v1.ScheduleModelPanelView.panel_state:type_name -> remoteagent.core.v1.NewSessionModelPanelState
-	76,  // 116: remoteagent.core.v1.ScheduleModelPanelView.loading_text:type_name -> remoteagent.core.v1.Text
-	76,  // 117: remoteagent.core.v1.ScheduleModelPanelView.effort_note:type_name -> remoteagent.core.v1.Text
-	84,  // 118: remoteagent.core.v1.ScheduleModelPanelView.orchestrator:type_name -> remoteagent.core.v1.OrchestratorPanelView
-	13,  // 119: remoteagent.core.v1.ScheduleFormNoticeView.kind:type_name -> remoteagent.core.v1.ScheduleFormNoticeKind
-	12,  // 120: remoteagent.core.v1.ScheduleFormNoticeView.severity:type_name -> remoteagent.core.v1.ScheduleFormNoticeSeverity
-	76,  // 121: remoteagent.core.v1.ScheduleFormNoticeView.text:type_name -> remoteagent.core.v1.Text
-	11,  // 122: remoteagent.core.v1.ScheduleFormViewModel.mode:type_name -> remoteagent.core.v1.ScheduleFormMode
-	76,  // 123: remoteagent.core.v1.ScheduleFormViewModel.message_error:type_name -> remoteagent.core.v1.Text
-	76,  // 124: remoteagent.core.v1.ScheduleFormViewModel.title_placeholder:type_name -> remoteagent.core.v1.Text
-	76,  // 125: remoteagent.core.v1.ScheduleFormViewModel.timing_summary:type_name -> remoteagent.core.v1.Text
-	39,  // 126: remoteagent.core.v1.ScheduleFormViewModel.timing:type_name -> remoteagent.core.v1.ScheduleTimingDraftView
-	76,  // 127: remoteagent.core.v1.ScheduleFormViewModel.project_name:type_name -> remoteagent.core.v1.Text
-	40,  // 128: remoteagent.core.v1.ScheduleFormViewModel.project_choices:type_name -> remoteagent.core.v1.ScheduleProjectOptionView
-	41,  // 129: remoteagent.core.v1.ScheduleFormViewModel.machine_choices:type_name -> remoteagent.core.v1.ScheduleMachineOptionView
-	77,  // 130: remoteagent.core.v1.ScheduleFormViewModel.agent:type_name -> remoteagent.v1.Agent
-	85,  // 131: remoteagent.core.v1.ScheduleFormViewModel.available_agents:type_name -> remoteagent.core.v1.AgentOptionView
-	76,  // 132: remoteagent.core.v1.ScheduleFormViewModel.model_label:type_name -> remoteagent.core.v1.Text
-	43,  // 133: remoteagent.core.v1.ScheduleFormViewModel.model_panel:type_name -> remoteagent.core.v1.ScheduleModelPanelView
-	81,  // 134: remoteagent.core.v1.ScheduleFormViewModel.approval_mode:type_name -> remoteagent.v1.ApprovalMode
-	76,  // 135: remoteagent.core.v1.ScheduleFormViewModel.approval_mode_label:type_name -> remoteagent.core.v1.Text
-	42,  // 136: remoteagent.core.v1.ScheduleFormViewModel.mode_choices:type_name -> remoteagent.core.v1.ScheduleModeOptionView
-	76,  // 137: remoteagent.core.v1.ScheduleFormViewModel.location_text:type_name -> remoteagent.core.v1.Text
-	76,  // 138: remoteagent.core.v1.ScheduleFormViewModel.submit_label:type_name -> remoteagent.core.v1.Text
-	76,  // 139: remoteagent.core.v1.ScheduleFormViewModel.submit_disabled_reason:type_name -> remoteagent.core.v1.Text
-	44,  // 140: remoteagent.core.v1.ScheduleFormViewModel.notices:type_name -> remoteagent.core.v1.ScheduleFormNoticeView
-	24,  // 141: remoteagent.core.v1.ScheduleFormViewModel.mutation:type_name -> remoteagent.core.v1.ScheduleMutationView
-	76,  // 142: remoteagent.core.v1.ScheduleFormViewModel.full_access_confirm_title:type_name -> remoteagent.core.v1.Text
-	76,  // 143: remoteagent.core.v1.ScheduleFormViewModel.full_access_confirm_body:type_name -> remoteagent.core.v1.Text
-	76,  // 144: remoteagent.core.v1.ScheduleFormViewModel.full_access_confirm_action:type_name -> remoteagent.core.v1.Text
-	76,  // 145: remoteagent.core.v1.ScheduleSessionStripTaskView.timing_text:type_name -> remoteagent.core.v1.Text
-	76,  // 146: remoteagent.core.v1.ScheduleSessionStripTaskView.next_run_text:type_name -> remoteagent.core.v1.Text
-	1,   // 147: remoteagent.core.v1.ScheduleSessionStripTaskView.status:type_name -> remoteagent.core.v1.ScheduleTaskStatus
-	76,  // 148: remoteagent.core.v1.ScheduleSessionStripViewModel.summary_text:type_name -> remoteagent.core.v1.Text
-	46,  // 149: remoteagent.core.v1.ScheduleSessionStripViewModel.tasks:type_name -> remoteagent.core.v1.ScheduleSessionStripTaskView
-	50,  // 150: remoteagent.core.v1.ScheduleSaveSeenEffect.tokens:type_name -> remoteagent.core.v1.ScheduleSeenToken
-	53,  // 151: remoteagent.core.v1.ScheduleDismissNotificationsEffect.runs:type_name -> remoteagent.core.v1.ScheduleNotificationRef
-	14,  // 152: remoteagent.core.v1.ScheduleNavigateEffect.route:type_name -> remoteagent.core.v1.ScheduleNavigateRoute
-	50,  // 153: remoteagent.core.v1.ScheduleSeenLoadedEvent.tokens:type_name -> remoteagent.core.v1.ScheduleSeenToken
-	61,  // 154: remoteagent.core.v1.ScheduleMarkReadAction.tasks:type_name -> remoteagent.core.v1.ScheduleTaskRef
-	7,   // 155: remoteagent.core.v1.ScheduleOperateAction.operation:type_name -> remoteagent.core.v1.ScheduleOperationKind
-	11,  // 156: remoteagent.core.v1.ScheduleFormOpenAction.mode:type_name -> remoteagent.core.v1.ScheduleFormMode
-	77,  // 157: remoteagent.core.v1.ScheduleFormSelectAgentAction.agent:type_name -> remoteagent.v1.Agent
-	81,  // 158: remoteagent.core.v1.ScheduleFormSelectModelAction.mode:type_name -> remoteagent.v1.ApprovalMode
-	8,   // 159: remoteagent.core.v1.ScheduleFormUpdateTimingAction.kind:type_name -> remoteagent.core.v1.ScheduleTimingKind
-	9,   // 160: remoteagent.core.v1.ScheduleFormUpdateTimingAction.unit:type_name -> remoteagent.core.v1.ScheduleIntervalUnit
-	10,  // 161: remoteagent.core.v1.ScheduleFormUpdateTimingAction.end:type_name -> remoteagent.core.v1.ScheduleTimingEnd
-	162, // [162:162] is the sub-list for method output_type
-	162, // [162:162] is the sub-list for method input_type
-	162, // [162:162] is the sub-list for extension type_name
-	162, // [162:162] is the sub-list for extension extendee
-	0,   // [0:162] is the sub-list for field type_name
+	76,  // 97: remoteagent.core.v1.ScheduleDetailViewModel.latest_result_title:type_name -> remoteagent.core.v1.Text
+	76,  // 98: remoteagent.core.v1.ScheduleJitterOptionView.label:type_name -> remoteagent.core.v1.Text
+	8,   // 99: remoteagent.core.v1.ScheduleTimingDraftView.kind:type_name -> remoteagent.core.v1.ScheduleTimingKind
+	9,   // 100: remoteagent.core.v1.ScheduleTimingDraftView.unit:type_name -> remoteagent.core.v1.ScheduleIntervalUnit
+	10,  // 101: remoteagent.core.v1.ScheduleTimingDraftView.end:type_name -> remoteagent.core.v1.ScheduleTimingEnd
+	76,  // 102: remoteagent.core.v1.ScheduleTimingDraftView.interval_hint:type_name -> remoteagent.core.v1.Text
+	76,  // 103: remoteagent.core.v1.ScheduleTimingDraftView.timing_error:type_name -> remoteagent.core.v1.Text
+	38,  // 104: remoteagent.core.v1.ScheduleTimingDraftView.jitter_options:type_name -> remoteagent.core.v1.ScheduleJitterOptionView
+	76,  // 105: remoteagent.core.v1.ScheduleTimingDraftView.jitter_label:type_name -> remoteagent.core.v1.Text
+	76,  // 106: remoteagent.core.v1.ScheduleTimingDraftView.jitter_hint:type_name -> remoteagent.core.v1.Text
+	76,  // 107: remoteagent.core.v1.ScheduleTimingDraftView.done_label:type_name -> remoteagent.core.v1.Text
+	76,  // 108: remoteagent.core.v1.ScheduleProjectOptionView.name:type_name -> remoteagent.core.v1.Text
+	76,  // 109: remoteagent.core.v1.ScheduleMachineOptionView.note:type_name -> remoteagent.core.v1.Text
+	81,  // 110: remoteagent.core.v1.ScheduleModeOptionView.mode:type_name -> remoteagent.v1.ApprovalMode
+	76,  // 111: remoteagent.core.v1.ScheduleModeOptionView.label:type_name -> remoteagent.core.v1.Text
+	76,  // 112: remoteagent.core.v1.ScheduleModeOptionView.disabled_reason:type_name -> remoteagent.core.v1.Text
+	76,  // 113: remoteagent.core.v1.ScheduleModelPanelView.models_error:type_name -> remoteagent.core.v1.Text
+	76,  // 114: remoteagent.core.v1.ScheduleModelPanelView.default_model_label:type_name -> remoteagent.core.v1.Text
+	82,  // 115: remoteagent.core.v1.ScheduleModelPanelView.models:type_name -> remoteagent.core.v1.ModelOptionView
+	83,  // 116: remoteagent.core.v1.ScheduleModelPanelView.panel_state:type_name -> remoteagent.core.v1.NewSessionModelPanelState
+	76,  // 117: remoteagent.core.v1.ScheduleModelPanelView.loading_text:type_name -> remoteagent.core.v1.Text
+	76,  // 118: remoteagent.core.v1.ScheduleModelPanelView.effort_note:type_name -> remoteagent.core.v1.Text
+	84,  // 119: remoteagent.core.v1.ScheduleModelPanelView.orchestrator:type_name -> remoteagent.core.v1.OrchestratorPanelView
+	13,  // 120: remoteagent.core.v1.ScheduleFormNoticeView.kind:type_name -> remoteagent.core.v1.ScheduleFormNoticeKind
+	12,  // 121: remoteagent.core.v1.ScheduleFormNoticeView.severity:type_name -> remoteagent.core.v1.ScheduleFormNoticeSeverity
+	76,  // 122: remoteagent.core.v1.ScheduleFormNoticeView.text:type_name -> remoteagent.core.v1.Text
+	11,  // 123: remoteagent.core.v1.ScheduleFormViewModel.mode:type_name -> remoteagent.core.v1.ScheduleFormMode
+	76,  // 124: remoteagent.core.v1.ScheduleFormViewModel.message_error:type_name -> remoteagent.core.v1.Text
+	76,  // 125: remoteagent.core.v1.ScheduleFormViewModel.title_placeholder:type_name -> remoteagent.core.v1.Text
+	76,  // 126: remoteagent.core.v1.ScheduleFormViewModel.timing_summary:type_name -> remoteagent.core.v1.Text
+	39,  // 127: remoteagent.core.v1.ScheduleFormViewModel.timing:type_name -> remoteagent.core.v1.ScheduleTimingDraftView
+	76,  // 128: remoteagent.core.v1.ScheduleFormViewModel.project_name:type_name -> remoteagent.core.v1.Text
+	40,  // 129: remoteagent.core.v1.ScheduleFormViewModel.project_choices:type_name -> remoteagent.core.v1.ScheduleProjectOptionView
+	41,  // 130: remoteagent.core.v1.ScheduleFormViewModel.machine_choices:type_name -> remoteagent.core.v1.ScheduleMachineOptionView
+	77,  // 131: remoteagent.core.v1.ScheduleFormViewModel.agent:type_name -> remoteagent.v1.Agent
+	85,  // 132: remoteagent.core.v1.ScheduleFormViewModel.available_agents:type_name -> remoteagent.core.v1.AgentOptionView
+	76,  // 133: remoteagent.core.v1.ScheduleFormViewModel.model_label:type_name -> remoteagent.core.v1.Text
+	43,  // 134: remoteagent.core.v1.ScheduleFormViewModel.model_panel:type_name -> remoteagent.core.v1.ScheduleModelPanelView
+	81,  // 135: remoteagent.core.v1.ScheduleFormViewModel.approval_mode:type_name -> remoteagent.v1.ApprovalMode
+	76,  // 136: remoteagent.core.v1.ScheduleFormViewModel.approval_mode_label:type_name -> remoteagent.core.v1.Text
+	42,  // 137: remoteagent.core.v1.ScheduleFormViewModel.mode_choices:type_name -> remoteagent.core.v1.ScheduleModeOptionView
+	76,  // 138: remoteagent.core.v1.ScheduleFormViewModel.location_text:type_name -> remoteagent.core.v1.Text
+	76,  // 139: remoteagent.core.v1.ScheduleFormViewModel.submit_label:type_name -> remoteagent.core.v1.Text
+	76,  // 140: remoteagent.core.v1.ScheduleFormViewModel.submit_disabled_reason:type_name -> remoteagent.core.v1.Text
+	44,  // 141: remoteagent.core.v1.ScheduleFormViewModel.notices:type_name -> remoteagent.core.v1.ScheduleFormNoticeView
+	24,  // 142: remoteagent.core.v1.ScheduleFormViewModel.mutation:type_name -> remoteagent.core.v1.ScheduleMutationView
+	76,  // 143: remoteagent.core.v1.ScheduleFormViewModel.full_access_confirm_title:type_name -> remoteagent.core.v1.Text
+	76,  // 144: remoteagent.core.v1.ScheduleFormViewModel.full_access_confirm_body:type_name -> remoteagent.core.v1.Text
+	76,  // 145: remoteagent.core.v1.ScheduleFormViewModel.full_access_confirm_action:type_name -> remoteagent.core.v1.Text
+	76,  // 146: remoteagent.core.v1.ScheduleSessionStripTaskView.timing_text:type_name -> remoteagent.core.v1.Text
+	76,  // 147: remoteagent.core.v1.ScheduleSessionStripTaskView.next_run_text:type_name -> remoteagent.core.v1.Text
+	1,   // 148: remoteagent.core.v1.ScheduleSessionStripTaskView.status:type_name -> remoteagent.core.v1.ScheduleTaskStatus
+	76,  // 149: remoteagent.core.v1.ScheduleSessionStripViewModel.summary_text:type_name -> remoteagent.core.v1.Text
+	46,  // 150: remoteagent.core.v1.ScheduleSessionStripViewModel.tasks:type_name -> remoteagent.core.v1.ScheduleSessionStripTaskView
+	50,  // 151: remoteagent.core.v1.ScheduleSaveSeenEffect.tokens:type_name -> remoteagent.core.v1.ScheduleSeenToken
+	53,  // 152: remoteagent.core.v1.ScheduleDismissNotificationsEffect.runs:type_name -> remoteagent.core.v1.ScheduleNotificationRef
+	14,  // 153: remoteagent.core.v1.ScheduleNavigateEffect.route:type_name -> remoteagent.core.v1.ScheduleNavigateRoute
+	50,  // 154: remoteagent.core.v1.ScheduleSeenLoadedEvent.tokens:type_name -> remoteagent.core.v1.ScheduleSeenToken
+	61,  // 155: remoteagent.core.v1.ScheduleMarkReadAction.tasks:type_name -> remoteagent.core.v1.ScheduleTaskRef
+	7,   // 156: remoteagent.core.v1.ScheduleOperateAction.operation:type_name -> remoteagent.core.v1.ScheduleOperationKind
+	11,  // 157: remoteagent.core.v1.ScheduleFormOpenAction.mode:type_name -> remoteagent.core.v1.ScheduleFormMode
+	77,  // 158: remoteagent.core.v1.ScheduleFormSelectAgentAction.agent:type_name -> remoteagent.v1.Agent
+	81,  // 159: remoteagent.core.v1.ScheduleFormSelectModelAction.mode:type_name -> remoteagent.v1.ApprovalMode
+	8,   // 160: remoteagent.core.v1.ScheduleFormUpdateTimingAction.kind:type_name -> remoteagent.core.v1.ScheduleTimingKind
+	9,   // 161: remoteagent.core.v1.ScheduleFormUpdateTimingAction.unit:type_name -> remoteagent.core.v1.ScheduleIntervalUnit
+	10,  // 162: remoteagent.core.v1.ScheduleFormUpdateTimingAction.end:type_name -> remoteagent.core.v1.ScheduleTimingEnd
+	163, // [163:163] is the sub-list for method output_type
+	163, // [163:163] is the sub-list for method input_type
+	163, // [163:163] is the sub-list for extension type_name
+	163, // [163:163] is the sub-list for extension extendee
+	0,   // [0:163] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_schedules_view_proto_init() }

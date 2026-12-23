@@ -159,76 +159,6 @@ public enum PBSessionModelSheetState: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
-public enum PBSessionMenuItemKind: SwiftProtobuf.Enum, Swift.CaseIterable {
-  public typealias RawValue = Int
-  case unspecified // = 0
-  case mode // = 1
-  case model // = 2
-  case context // = 3
-  case projectSettings // = 4
-  case schedule // = 5
-  case rename // = 6
-  case fork // = 7
-  case abandonFork // = 8
-  case interrupt // = 9
-  case endSession // = 10
-  case UNRECOGNIZED(Int)
-
-  public init() {
-    self = .unspecified
-  }
-
-  public init?(rawValue: Int) {
-    switch rawValue {
-    case 0: self = .unspecified
-    case 1: self = .mode
-    case 2: self = .model
-    case 3: self = .context
-    case 4: self = .projectSettings
-    case 5: self = .schedule
-    case 6: self = .rename
-    case 7: self = .fork
-    case 8: self = .abandonFork
-    case 9: self = .interrupt
-    case 10: self = .endSession
-    default: self = .UNRECOGNIZED(rawValue)
-    }
-  }
-
-  public var rawValue: Int {
-    switch self {
-    case .unspecified: return 0
-    case .mode: return 1
-    case .model: return 2
-    case .context: return 3
-    case .projectSettings: return 4
-    case .schedule: return 5
-    case .rename: return 6
-    case .fork: return 7
-    case .abandonFork: return 8
-    case .interrupt: return 9
-    case .endSession: return 10
-    case .UNRECOGNIZED(let i): return i
-    }
-  }
-
-  // The compiler won't synthesize support with the UNRECOGNIZED case.
-  public static let allCases: [PBSessionMenuItemKind] = [
-    .unspecified,
-    .mode,
-    .model,
-    .context,
-    .projectSettings,
-    .schedule,
-    .rename,
-    .fork,
-    .abandonFork,
-    .interrupt,
-    .endSession,
-  ]
-
-}
-
 public enum PBSessionDockKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -1990,85 +1920,6 @@ public struct PBSessionUsageEntryView: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-public struct PBSessionMenuItemView: @unchecked Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var kind: PBSessionMenuItemKind {
-    get {return _storage._kind}
-    set {_uniqueStorage()._kind = newValue}
-  }
-
-  public var group: Int32 {
-    get {return _storage._group}
-    set {_uniqueStorage()._group = newValue}
-  }
-
-  public var label: PBCoreText {
-    get {return _storage._label ?? PBCoreText()}
-    set {_uniqueStorage()._label = newValue}
-  }
-  /// Returns true if `label` has been explicitly set.
-  public var hasLabel: Bool {return _storage._label != nil}
-  /// Clears the value of `label`. Subsequent reads from it will return its default value.
-  public mutating func clearLabel() {_uniqueStorage()._label = nil}
-
-  public var valueText: PBCoreText {
-    get {return _storage._valueText ?? PBCoreText()}
-    set {_uniqueStorage()._valueText = newValue}
-  }
-  /// Returns true if `valueText` has been explicitly set.
-  public var hasValueText: Bool {return _storage._valueText != nil}
-  /// Clears the value of `valueText`. Subsequent reads from it will return its default value.
-  public mutating func clearValueText() {_uniqueStorage()._valueText = nil}
-
-  public var noteText: PBCoreText {
-    get {return _storage._noteText ?? PBCoreText()}
-    set {_uniqueStorage()._noteText = newValue}
-  }
-  /// Returns true if `noteText` has been explicitly set.
-  public var hasNoteText: Bool {return _storage._noteText != nil}
-  /// Clears the value of `noteText`. Subsequent reads from it will return its default value.
-  public mutating func clearNoteText() {_uniqueStorage()._noteText = nil}
-
-  public var enabled: Bool {
-    get {return _storage._enabled}
-    set {_uniqueStorage()._enabled = newValue}
-  }
-
-  public var busy: Bool {
-    get {return _storage._busy}
-    set {_uniqueStorage()._busy = newValue}
-  }
-
-  public var danger: Bool {
-    get {return _storage._danger}
-    set {_uniqueStorage()._danger = newValue}
-  }
-
-  public var warn: Bool {
-    get {return _storage._warn}
-    set {_uniqueStorage()._warn = newValue}
-  }
-
-  public var noteError: Bool {
-    get {return _storage._noteError}
-    set {_uniqueStorage()._noteError = newValue}
-  }
-
-  public var keepMenuOpen: Bool {
-    get {return _storage._keepMenuOpen}
-    set {_uniqueStorage()._keepMenuOpen = newValue}
-  }
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-
-  fileprivate var _storage = _StorageClass.defaultInstance
-}
-
 public struct PBSessionActionsView: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -2208,7 +2059,7 @@ public struct PBSessionActionsView: @unchecked Sendable {
   /// Clears the value of `modePermissionNotice`. Subsequent reads from it will return its default value.
   public mutating func clearModePermissionNotice() {_uniqueStorage()._modePermissionNotice = nil}
 
-  public var menuItems: [PBSessionMenuItemView] {
+  public var menuItems: [PBCoreSessionMenuItemView] {
     get {return _storage._menuItems}
     set {_uniqueStorage()._menuItems = newValue}
   }
@@ -5396,10 +5247,6 @@ extension PBSessionModelSheetState: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SESSION_MODEL_SHEET_STATE_UNSPECIFIED\0\u{1}SESSION_MODEL_SHEET_STATE_LOCKED\0\u{1}SESSION_MODEL_SHEET_STATE_LOADING\0\u{1}SESSION_MODEL_SHEET_STATE_ERROR\0\u{1}SESSION_MODEL_SHEET_STATE_READY\0")
 }
 
-extension PBSessionMenuItemKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SESSION_MENU_ITEM_KIND_UNSPECIFIED\0\u{1}SESSION_MENU_ITEM_KIND_MODE\0\u{1}SESSION_MENU_ITEM_KIND_MODEL\0\u{1}SESSION_MENU_ITEM_KIND_CONTEXT\0\u{1}SESSION_MENU_ITEM_KIND_PROJECT_SETTINGS\0\u{1}SESSION_MENU_ITEM_KIND_SCHEDULE\0\u{1}SESSION_MENU_ITEM_KIND_RENAME\0\u{1}SESSION_MENU_ITEM_KIND_FORK\0\u{1}SESSION_MENU_ITEM_KIND_ABANDON_FORK\0\u{1}SESSION_MENU_ITEM_KIND_INTERRUPT\0\u{1}SESSION_MENU_ITEM_KIND_END_SESSION\0")
-}
-
 extension PBSessionDockKind: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SESSION_DOCK_KIND_UNSPECIFIED\0\u{1}SESSION_DOCK_KIND_APPROVAL\0\u{1}SESSION_DOCK_KIND_QUESTION\0\u{1}SESSION_DOCK_KIND_PLAN\0\u{1}SESSION_DOCK_KIND_TERMINAL_POPUP\0")
 }
@@ -6887,146 +6734,6 @@ extension PBSessionUsageEntryView: SwiftProtobuf.Message, SwiftProtobuf._Message
   }
 }
 
-extension PBSessionMenuItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".SessionMenuItemView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}group\0\u{1}label\0\u{3}value_text\0\u{3}note_text\0\u{1}enabled\0\u{1}busy\0\u{1}danger\0\u{1}warn\0\u{3}note_error\0\u{3}keep_menu_open\0")
-
-  fileprivate class _StorageClass {
-    var _kind: PBSessionMenuItemKind = .unspecified
-    var _group: Int32 = 0
-    var _label: PBCoreText? = nil
-    var _valueText: PBCoreText? = nil
-    var _noteText: PBCoreText? = nil
-    var _enabled: Bool = false
-    var _busy: Bool = false
-    var _danger: Bool = false
-    var _warn: Bool = false
-    var _noteError: Bool = false
-    var _keepMenuOpen: Bool = false
-
-      // This property is used as the initial default value for new instances of the type.
-      // The type itself is protecting the reference to its storage via CoW semantics.
-      // This will force a copy to be made of this reference when the first mutation occurs;
-      // hence, it is safe to mark this as `nonisolated(unsafe)`.
-      static nonisolated(unsafe) let defaultInstance = _StorageClass()
-
-    private init() {}
-
-    init(copying source: _StorageClass) {
-      _kind = source._kind
-      _group = source._group
-      _label = source._label
-      _valueText = source._valueText
-      _noteText = source._noteText
-      _enabled = source._enabled
-      _busy = source._busy
-      _danger = source._danger
-      _warn = source._warn
-      _noteError = source._noteError
-      _keepMenuOpen = source._keepMenuOpen
-    }
-  }
-
-  fileprivate mutating func _uniqueStorage() -> _StorageClass {
-    if !isKnownUniquelyReferenced(&_storage) {
-      _storage = _StorageClass(copying: _storage)
-    }
-    return _storage
-  }
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    _ = _uniqueStorage()
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      while let fieldNumber = try decoder.nextFieldNumber() {
-        // The use of inline closures is to circumvent an issue where the compiler
-        // allocates stack space for every case branch when no optimizations are
-        // enabled. https://github.com/apple/swift-protobuf/issues/1034
-        switch fieldNumber {
-        case 1: try { try decoder.decodeSingularEnumField(value: &_storage._kind) }()
-        case 2: try { try decoder.decodeSingularInt32Field(value: &_storage._group) }()
-        case 3: try { try decoder.decodeSingularMessageField(value: &_storage._label) }()
-        case 4: try { try decoder.decodeSingularMessageField(value: &_storage._valueText) }()
-        case 5: try { try decoder.decodeSingularMessageField(value: &_storage._noteText) }()
-        case 6: try { try decoder.decodeSingularBoolField(value: &_storage._enabled) }()
-        case 7: try { try decoder.decodeSingularBoolField(value: &_storage._busy) }()
-        case 8: try { try decoder.decodeSingularBoolField(value: &_storage._danger) }()
-        case 9: try { try decoder.decodeSingularBoolField(value: &_storage._warn) }()
-        case 10: try { try decoder.decodeSingularBoolField(value: &_storage._noteError) }()
-        case 11: try { try decoder.decodeSingularBoolField(value: &_storage._keepMenuOpen) }()
-        default: break
-        }
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every if/case branch local when no optimizations
-      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-      // https://github.com/apple/swift-protobuf/issues/1182
-      if _storage._kind != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._kind, fieldNumber: 1)
-      }
-      if _storage._group != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._group, fieldNumber: 2)
-      }
-      try { if let v = _storage._label {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
-      } }()
-      try { if let v = _storage._valueText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
-      } }()
-      try { if let v = _storage._noteText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
-      } }()
-      if _storage._enabled != false {
-        try visitor.visitSingularBoolField(value: _storage._enabled, fieldNumber: 6)
-      }
-      if _storage._busy != false {
-        try visitor.visitSingularBoolField(value: _storage._busy, fieldNumber: 7)
-      }
-      if _storage._danger != false {
-        try visitor.visitSingularBoolField(value: _storage._danger, fieldNumber: 8)
-      }
-      if _storage._warn != false {
-        try visitor.visitSingularBoolField(value: _storage._warn, fieldNumber: 9)
-      }
-      if _storage._noteError != false {
-        try visitor.visitSingularBoolField(value: _storage._noteError, fieldNumber: 10)
-      }
-      if _storage._keepMenuOpen != false {
-        try visitor.visitSingularBoolField(value: _storage._keepMenuOpen, fieldNumber: 11)
-      }
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBSessionMenuItemView, rhs: PBSessionMenuItemView) -> Bool {
-    if lhs._storage !== rhs._storage {
-      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
-        let _storage = _args.0
-        let rhs_storage = _args.1
-        if _storage._kind != rhs_storage._kind {return false}
-        if _storage._group != rhs_storage._group {return false}
-        if _storage._label != rhs_storage._label {return false}
-        if _storage._valueText != rhs_storage._valueText {return false}
-        if _storage._noteText != rhs_storage._noteText {return false}
-        if _storage._enabled != rhs_storage._enabled {return false}
-        if _storage._busy != rhs_storage._busy {return false}
-        if _storage._danger != rhs_storage._danger {return false}
-        if _storage._warn != rhs_storage._warn {return false}
-        if _storage._noteError != rhs_storage._noteError {return false}
-        if _storage._keepMenuOpen != rhs_storage._keepMenuOpen {return false}
-        return true
-      }
-      if !storagesAreEqual {return false}
-    }
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
 extension PBSessionActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionActionsView"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}can_interrupt\0\u{1}interrupt\0\u{2}\u{2}end\0\u{3}end_confirm_note\0\u{4}\u{4}can_rename\0\u{1}rename\0\u{2}\u{3}fork\0\u{3}can_compact\0\u{2}\u{2}compact\0\u{3}can_switch_model\0\u{4}\u{2}set_model\0\u{4}\u{3}models_error\0\u{3}model_choices\0\u{3}effort_choices\0\u{4}\u{3}set_mode\0\u{3}mode_choices\0\u{3}usage_entry\0\u{4}\u{3}mode_permission_notice\0\u{3}menu_items\0\u{3}folded_model_choices\0\u{3}has_more_models\0\u{3}mode_terminal_notice\0\u{3}mode_footer_text\0\u{3}mode_error_text\0\u{3}model_sheet_state\0\u{3}locked_model_label\0\u{3}locked_effort_label\0\u{3}effort_note\0\u{3}model_footer_text\0\u{3}model_switching_text\0\u{3}model_error_text\0\u{3}compact_error_text\0\u{3}compact_note_text\0\u{3}rename_max_code_points\0\u{3}rename_error_text\0\u{3}locked_orchestrator_planner\0\u{3}locked_orchestrator_executor\0\u{3}has_locked_orchestrator\0\u{b}can_end\0\u{b}can_resume\0\u{b}resume\0\u{b}resume_note\0\u{b}can_fork\0\u{b}fork_blocked_reason\0\u{b}compact_blocked_reason\0\u{b}model_switch_blocked_reason\0\u{b}models_loading\0\u{b}models_loaded\0\u{b}can_switch_mode\0\u{b}mode_switch_blocked_reason\0\u{b}fork_action\0\u{b}mode_locked\0\u{c}\u{3}\u{1}\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}\u{c}\u{f}\u{1}\u{c}\u{12}\u{1}\u{c}\u{14}\u{1}\u{c}\u{15}\u{1}\u{c}\u{19}\u{1}\u{c}\u{1a}\u{1}\u{c}\u{1e}\u{1}\u{c}\u{1f}\u{1}")
@@ -7050,7 +6757,7 @@ extension PBSessionActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     var _modeChoices: [PBSessionModeChoiceView] = []
     var _usageEntry: PBSessionUsageEntryView? = nil
     var _modePermissionNotice: PBCoreText? = nil
-    var _menuItems: [PBSessionMenuItemView] = []
+    var _menuItems: [PBCoreSessionMenuItemView] = []
     var _foldedModelChoices: [PBSessionModelChoiceView] = []
     var _hasMoreModels_p: Bool = false
     var _modeTerminalNotice: PBCoreText? = nil

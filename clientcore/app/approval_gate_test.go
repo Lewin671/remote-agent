@@ -31,7 +31,6 @@ func reportApprovalLayoutSeq(
 	surface testApprovalSurface,
 	bodyVersion string,
 	measured, overflows, atBottom bool,
-	_ *bool,
 	seq uint64,
 ) *corev1.EffectBatch {
 	req := &corev1.SessionApprovalUiAction{
@@ -59,9 +58,8 @@ func reportApprovalLayout(
 	surface testApprovalSurface,
 	bodyVersion string,
 	measured, overflows, atBottom bool,
-	expanded *bool,
 ) *corev1.EffectBatch {
-	return reportApprovalLayoutSeq(c, nowMs, sid, aid, surface, bodyVersion, measured, overflows, atBottom, expanded, 0)
+	return reportApprovalLayoutSeq(c, nowMs, sid, aid, surface, bodyVersion, measured, overflows, atBottom, 0)
 }
 
 func sessionApprovalView(t *testing.T, c *Core, sid string) (*corev1.SessionDockView, *corev1.SessionApprovalDockView) {
@@ -138,12 +136,10 @@ func TestApprovalActionStateMachine(t *testing.T) {
 	type wantActions struct {
 		showSubmitted     bool
 		showDenyForm      bool
-		showFullCommand   bool
 		needScroll        bool
 		allowEnabled      bool
 		showAlwaysAllow   bool
 		showExpand        bool
-		showCollapse      bool
 		denySubmitEnabled bool
 	}
 
@@ -153,10 +149,10 @@ func TestApprovalActionStateMachine(t *testing.T) {
 			t.Fatalf("%s: got nil ApprovalActionsView", label)
 		}
 		if got.ShowSubmitted != want.showSubmitted || got.ShowDenyForm != want.showDenyForm ||
-			got.ShowFullCommand != want.showFullCommand || got.NeedScrollToView != want.needScroll {
-			t.Fatalf("%s: flags=(sub=%v deny=%v full=%v scroll=%v), want (%v %v %v %v) (full=%+v)",
-				label, got.ShowSubmitted, got.ShowDenyForm, got.ShowFullCommand, got.NeedScrollToView,
-				want.showSubmitted, want.showDenyForm, want.showFullCommand, want.needScroll, got)
+			got.NeedScrollToView != want.needScroll {
+			t.Fatalf("%s: flags=(sub=%v deny=%v scroll=%v), want (%v %v %v) (full=%+v)",
+				label, got.ShowSubmitted, got.ShowDenyForm, got.NeedScrollToView,
+				want.showSubmitted, want.showDenyForm, want.needScroll, got)
 		}
 		if got.AllowEnabled != want.allowEnabled {
 			t.Fatalf("%s: allow_enabled=%v, want %v", label, got.AllowEnabled, want.allowEnabled)
@@ -166,9 +162,6 @@ func TestApprovalActionStateMachine(t *testing.T) {
 		}
 		if got.ShowExpand != want.showExpand {
 			t.Fatalf("%s: show_expand=%v, want %v", label, got.ShowExpand, want.showExpand)
-		}
-		if got.ShowCollapse != want.showCollapse {
-			t.Fatalf("%s: show_collapse=%v, want %v", label, got.ShowCollapse, want.showCollapse)
 		}
 		if got.DenySubmitEnabled != want.denySubmitEnabled {
 			t.Fatalf("%s: deny_submit_enabled=%v, want %v", label, got.DenySubmitEnabled, want.denySubmitEnabled)
@@ -205,7 +198,7 @@ func TestApprovalActionStateMachine(t *testing.T) {
 		ver := ap.GetDockActions().GetBodyVersion()
 
 		// 1. Short fit -> Allow enabled, show_always_allow=true, does NOT latch seen_bottom.
-		b1 := reportApprovalLayout(c, baseNow+10, "s-dock", "ap-d", testSurfaceDock, ver, true, false, true, nil)
+		b1 := reportApprovalLayout(c, baseNow+10, "s-dock", "ap-d", testSurfaceDock, ver, true, false, true)
 		if !hasRenderTarget(b1, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
 			t.Fatalf("expected SCREEN_TARGET_SESSION render on dock layout update")
 		}
@@ -217,7 +210,7 @@ func TestApprovalActionStateMachine(t *testing.T) {
 		})
 
 		// 2. Rotation/shrink -> overflows=true, at_bottom=false -> scroll gate re-engages!
-		reportApprovalLayout(c, baseNow+20, "s-dock", "ap-d", testSurfaceDock, ver, true, true, false, nil)
+		reportApprovalLayout(c, baseNow+20, "s-dock", "ap-d", testSurfaceDock, ver, true, true, false)
 		_, ap = sessionApprovalView(t, c, "s-dock")
 		assertActions(t, "dock-rotated-overflow", ap.GetDockActions(), wantActions{
 			needScroll:        true,
@@ -228,7 +221,7 @@ func TestApprovalActionStateMachine(t *testing.T) {
 		})
 
 		// 3. Scroll to bottom -> latches seen_bottom, Allow & AlwaysAllow enabled!
-		reportApprovalLayout(c, baseNow+30, "s-dock", "ap-d", testSurfaceDock, ver, true, true, true, nil)
+		reportApprovalLayout(c, baseNow+30, "s-dock", "ap-d", testSurfaceDock, ver, true, true, true)
 		_, ap = sessionApprovalView(t, c, "s-dock")
 		assertActions(t, "dock-at-bottom", ap.GetDockActions(), wantActions{
 			allowEnabled:      true,
@@ -238,7 +231,7 @@ func TestApprovalActionStateMachine(t *testing.T) {
 		})
 
 		// 4. Scroll back up -> latch holds Allow enabled!
-		reportApprovalLayout(c, baseNow+40, "s-dock", "ap-d", testSurfaceDock, ver, true, true, false, nil)
+		reportApprovalLayout(c, baseNow+40, "s-dock", "ap-d", testSurfaceDock, ver, true, true, false)
 		_, ap = sessionApprovalView(t, c, "s-dock")
 		assertActions(t, "dock-scrolled-up-latched", ap.GetDockActions(), wantActions{
 			allowEnabled:      true,
@@ -255,7 +248,7 @@ func TestApprovalActionStateMachine(t *testing.T) {
 		foldKey := dock.GetFoldKey()
 
 		// Initially overflowing, NOT seen bottom.
-		reportApprovalLayout(c, baseNow+10, "s-fold", "ap-f", testSurfaceDock, ver, true, true, false, nil)
+		reportApprovalLayout(c, baseNow+10, "s-fold", "ap-f", testSurfaceDock, ver, true, true, false)
 
 		// Fold dock -> clears Dock.Measured.
 		c.Dispatch(&corev1.Event{
@@ -280,7 +273,7 @@ func TestApprovalActionStateMachine(t *testing.T) {
 
 		// Scroll to bottom to latch seen_bottom, then fold & reopen -> first frame still fail-closed,
 		// then measuring overflowing immediately unlocks without re-scrolling.
-		reportApprovalLayout(c, baseNow+40, "s-fold", "ap-f", testSurfaceDock, ver, true, true, true, nil)
+		reportApprovalLayout(c, baseNow+40, "s-fold", "ap-f", testSurfaceDock, ver, true, true, true)
 		c.Dispatch(&corev1.Event{
 			NowMs: baseNow + 50,
 			Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSetDockFold{
@@ -297,7 +290,7 @@ func TestApprovalActionStateMachine(t *testing.T) {
 		if ap.GetDockActions().GetAllowEnabled() {
 			t.Fatalf("expected unmeasured reopened dock to remain fail-closed until measured")
 		}
-		reportApprovalLayout(c, baseNow+70, "s-fold", "ap-f", testSurfaceDock, ver, true, true, false, nil)
+		reportApprovalLayout(c, baseNow+70, "s-fold", "ap-f", testSurfaceDock, ver, true, true, false)
 		_, ap = sessionApprovalView(t, c, "s-fold")
 		assertActions(t, "reopen-measured-after-latch", ap.GetDockActions(), wantActions{
 			allowEnabled:      true,
@@ -312,7 +305,7 @@ func TestApprovalActionStateMachine(t *testing.T) {
 		ver := ap.GetDockActions().GetBodyVersion()
 
 		// 1. Dock overflows, NOT seen bottom -> Page is unmeasured (fail-closed).
-		reportApprovalLayout(c, baseNow+10, "s-sw", "ap-sw", testSurfaceDock, ver, true, true, false, nil)
+		reportApprovalLayout(c, baseNow+10, "s-sw", "ap-sw", testSurfaceDock, ver, true, true, false)
 		_, ap = sessionApprovalView(t, c, "s-sw")
 		if ap.GetPageActions().GetAllowEnabled() {
 			t.Fatalf("unmeasured Page must be fail-closed")
@@ -320,7 +313,7 @@ func TestApprovalActionStateMachine(t *testing.T) {
 
 		// 2. Page measures as fitting (overflows=false) -> Page allows, but does NOT latch seen_bottom!
 		//    Returning to Dock (which overflows) must keep Dock gated at need_scroll_to_view.
-		reportApprovalLayout(c, baseNow+20, "s-sw", "ap-sw", testSurfacePage, ver, true, false, true, nil)
+		reportApprovalLayout(c, baseNow+20, "s-sw", "ap-sw", testSurfacePage, ver, true, false, true)
 		_, ap = sessionApprovalView(t, c, "s-sw")
 		if !ap.GetPageActions().GetAllowEnabled() {
 			t.Fatalf("Page fitting short/medium command should allow")
@@ -331,13 +324,13 @@ func TestApprovalActionStateMachine(t *testing.T) {
 
 		// 3. Now user scrolls to bottom in Dock (overflows=true, at_bottom=true) -> latches seen_bottom!
 		//    Switching to Page (which starts unmeasured -> fail-closed; once measured overflowing at top -> unlocked!).
-		reportApprovalLayout(c, baseNow+30, "s-sw", "ap-sw", testSurfacePage, ver, false, false, false, nil)
-		reportApprovalLayout(c, baseNow+35, "s-sw", "ap-sw", testSurfaceDock, ver, true, true, true, nil)
+		reportApprovalLayout(c, baseNow+30, "s-sw", "ap-sw", testSurfacePage, ver, false, false, false)
+		reportApprovalLayout(c, baseNow+35, "s-sw", "ap-sw", testSurfaceDock, ver, true, true, true)
 		_, ap = sessionApprovalView(t, c, "s-sw")
 		if ap.GetPageActions().GetAllowEnabled() {
 			t.Fatalf("unmeasured Page must remain fail-closed even after Dock latch")
 		}
-		reportApprovalLayout(c, baseNow+40, "s-sw", "ap-sw", testSurfacePage, ver, true, true, false, nil)
+		reportApprovalLayout(c, baseNow+40, "s-sw", "ap-sw", testSurfacePage, ver, true, true, false)
 		_, ap = sessionApprovalView(t, c, "s-sw")
 		assertActions(t, "page-inherits-dock-latch-once-measured", ap.GetPageActions(), wantActions{
 			allowEnabled:      true,
@@ -369,7 +362,7 @@ func TestApprovalActionStateMachine(t *testing.T) {
 		c.Dispatch(&corev1.Event{NowMs: baseNow, Domain: testrelay.DemoEventsEvent("s-ver", evSkel)})
 		_, apSkel := sessionApprovalView(t, c, "s-ver")
 		skelVer := apSkel.GetDockActions().GetBodyVersion()
-		reportApprovalLayout(c, baseNow+10, "s-ver", "ap-v", testSurfaceDock, skelVer, true, true, true, nil)
+		reportApprovalLayout(c, baseNow+10, "s-ver", "ap-v", testSurfaceDock, skelVer, true, true, true)
 		_, apSkel = sessionApprovalView(t, c, "s-ver")
 		if apSkel.GetDockActions().GetAllowEnabled() {
 			t.Fatalf("skeleton approval must never allow")
@@ -395,7 +388,7 @@ func TestApprovalActionStateMachine(t *testing.T) {
 		if apV1.GetDockActions().GetAllowEnabled() {
 			t.Fatalf("skeleton measurement must not unlock real v1 body")
 		}
-		reportApprovalLayout(c, baseNow+30, "s-ver", "ap-v", testSurfaceDock, v1Ver, true, true, true, nil)
+		reportApprovalLayout(c, baseNow+30, "s-ver", "ap-v", testSurfaceDock, v1Ver, true, true, true)
 		_, apV1 = sessionApprovalView(t, c, "s-ver")
 		if !apV1.GetDockActions().GetAllowEnabled() {
 			t.Fatalf("expected v1 unlocked after scrolling to bottom")
@@ -423,14 +416,14 @@ func TestApprovalActionStateMachine(t *testing.T) {
 		}
 
 		// Stale layout report carrying old v1Ver must be ignored!
-		reportApprovalLayout(c, baseNow+50, "s-ver", "ap-v", testSurfaceDock, v1Ver, true, false, true, nil)
+		reportApprovalLayout(c, baseNow+50, "s-ver", "ap-v", testSurfaceDock, v1Ver, true, false, true)
 		_, apV2 = sessionApprovalView(t, c, "s-ver")
 		if apV2.GetDockActions().GetAllowEnabled() {
 			t.Fatalf("stale body_version measurement must be rejected")
 		}
 
 		// Fresh measurement for v2Ver overflowing at top -> need_scroll_to_view.
-		reportApprovalLayout(c, baseNow+60, "s-ver", "ap-v", testSurfaceDock, v2Ver, true, true, false, nil)
+		reportApprovalLayout(c, baseNow+60, "s-ver", "ap-v", testSurfaceDock, v2Ver, true, true, false)
 		_, apV2 = sessionApprovalView(t, c, "s-ver")
 		assertActions(t, "v2-gated", apV2.GetDockActions(), wantActions{
 			needScroll:        true,
@@ -444,7 +437,7 @@ func TestApprovalActionStateMachine(t *testing.T) {
 		c := seedApprovalSession(t, "s-tr", "ap-t", "echo truncated", "desc", true, false)
 		_, ap := sessionApprovalView(t, c, "s-tr")
 		ver := ap.GetDockActions().GetBodyVersion()
-		reportApprovalLayout(c, baseNow+10, "s-tr", "ap-t", testSurfaceDock, ver, true, true, false, nil)
+		reportApprovalLayout(c, baseNow+10, "s-tr", "ap-t", testSurfaceDock, ver, true, true, false)
 		_, ap = sessionApprovalView(t, c, "s-tr")
 		// Truncated never offers SCROLL_TO_VIEW or ALLOW or AlwaysAllow, but still permits Deny.
 		assertActions(t, "truncated", ap.GetDockActions(), wantActions{
@@ -563,7 +556,7 @@ func TestApprovalActionStateMachine(t *testing.T) {
 				surface: testSurfaceDock,
 				setup: func(t *testing.T, c *Core, sid, aid string) {
 					_, ap := sessionApprovalView(t, c, sid)
-					reportApprovalLayoutSeq(c, baseNow+10, sid, aid, testSurfaceDock, ap.GetDockActions().GetBodyVersion(), true, true, false, nil, 1)
+					reportApprovalLayoutSeq(c, baseNow+10, sid, aid, testSurfaceDock, ap.GetDockActions().GetBodyVersion(), true, true, false, 1)
 				},
 				resolveAid: "ap-g",
 				allow:      true,
@@ -576,8 +569,8 @@ func TestApprovalActionStateMachine(t *testing.T) {
 				setup: func(t *testing.T, c *Core, sid, aid string) {
 					_, ap := sessionApprovalView(t, c, sid)
 					ver := ap.GetDockActions().GetBodyVersion()
-					reportApprovalLayoutSeq(c, baseNow+10, sid, aid, testSurfaceDock, ver, true, true, true, nil, 1)
-					reportApprovalLayoutSeq(c, baseNow+20, sid, aid, testSurfaceDock, ver, true, true, false, nil, 2)
+					reportApprovalLayoutSeq(c, baseNow+10, sid, aid, testSurfaceDock, ver, true, true, true, 1)
+					reportApprovalLayoutSeq(c, baseNow+20, sid, aid, testSurfaceDock, ver, true, true, false, 2)
 				},
 				resolveAid: "ap-g",
 				allow:      true,
@@ -589,7 +582,7 @@ func TestApprovalActionStateMachine(t *testing.T) {
 				setup: func(t *testing.T, c *Core, sid, aid string) {
 					_, ap := sessionApprovalView(t, c, sid)
 					ver := ap.GetPageActions().GetBodyVersion()
-					reportApprovalLayoutSeq(c, baseNow+10, sid, aid, testSurfacePage, ver, true, false, true, nil, 1)
+					reportApprovalLayoutSeq(c, baseNow+10, sid, aid, testSurfacePage, ver, true, false, true, 1)
 				},
 				resolveAid: "ap-g",
 				allow:      true,
@@ -602,7 +595,7 @@ func TestApprovalActionStateMachine(t *testing.T) {
 				setup: func(t *testing.T, c *Core, sid, aid string) {
 					_, ap := sessionApprovalView(t, c, sid)
 					ver := ap.GetPageActions().GetBodyVersion()
-					reportApprovalLayoutSeq(c, baseNow+10, sid, aid, testSurfacePage, ver, true, false, true, nil, 1)
+					reportApprovalLayoutSeq(c, baseNow+10, sid, aid, testSurfacePage, ver, true, false, true, 1)
 				},
 				resolveAid: "ap-g",
 				allow:      true,
@@ -614,7 +607,7 @@ func TestApprovalActionStateMachine(t *testing.T) {
 				setup: func(t *testing.T, c *Core, sid, aid string) {
 					_, ap := sessionApprovalView(t, c, sid)
 					ver1 := ap.GetDockActions().GetBodyVersion()
-					reportApprovalLayoutSeq(c, baseNow+10, sid, aid, testSurfaceDock, ver1, true, true, true, nil, 1)
+					reportApprovalLayoutSeq(c, baseNow+10, sid, aid, testSurfaceDock, ver1, true, true, true, 1)
 					// Body grows -> new body_version.
 					evGrown := &v1.Event{Seq: 2, Kind: &v1.Event_ApprovalRequested{ApprovalRequested: &v1.ApprovalRequested{
 						ApprovalId: aid, ToolName: "Bash", Command: "echo hi && rm -rf /tmp/x", Description: "desc", InputDigest: "d2",
@@ -644,7 +637,7 @@ func TestApprovalActionStateMachine(t *testing.T) {
 				surface: testSurfaceDock,
 				setup: func(t *testing.T, c *Core, sid, aid string) {
 					_, ap := sessionApprovalView(t, c, sid)
-					reportApprovalLayoutSeq(c, baseNow+10, sid, aid, testSurfaceDock, ap.GetDockActions().GetBodyVersion(), true, false, true, nil, 1)
+					reportApprovalLayoutSeq(c, baseNow+10, sid, aid, testSurfaceDock, ap.GetDockActions().GetBodyVersion(), true, false, true, 1)
 				},
 				resolveAid: "ap-stale-other",
 				allow:      true,
@@ -726,7 +719,7 @@ func TestApprovalActionStateMachine(t *testing.T) {
 				_, ap := sessionApprovalView(t, c, "s-clean")
 				ver := ap.GetDockActions().GetBodyVersion()
 				// Latch seen_bottom while pending.
-				reportApprovalLayoutSeq(c, baseNow+10, "s-clean", "ap-clean", testSurfaceDock, ver, true, true, true, nil, 1)
+				reportApprovalLayoutSeq(c, baseNow+10, "s-clean", "ap-clean", testSurfaceDock, ver, true, true, true, 1)
 				ui := c.m.sessions.uiBySession["s-clean"]
 				if len(ui.ApprovalGate) == 0 {
 					t.Fatal("expected ApprovalGate entry while pending")
@@ -746,7 +739,7 @@ func TestApprovalActionStateMachine(t *testing.T) {
 				}
 
 				// Late layout report arriving AFTER settlement must NOT rebuild ApprovalGate.
-				reportApprovalLayoutSeq(c, baseNow+30, "s-clean", "ap-clean", testSurfaceDock, ver, true, true, true, nil, 2)
+				reportApprovalLayoutSeq(c, baseNow+30, "s-clean", "ap-clean", testSurfaceDock, ver, true, true, true, 2)
 				if len(ui.ApprovalGate) != 0 {
 					t.Fatalf("late layout report must not recreate ApprovalGate, got %d entries", len(ui.ApprovalGate))
 				}
@@ -767,7 +760,7 @@ func TestApprovalActionStateMachine(t *testing.T) {
 					denySubmitEnabled: true,
 				})
 				// Even after measuring overflowing=true atBottom=false, must stay gated (old latch was pruned!).
-				reportApprovalLayoutSeq(c, baseNow+50, "s-clean", "ap-clean", testSurfaceDock, ver, true, true, false, nil, 3)
+				reportApprovalLayoutSeq(c, baseNow+50, "s-clean", "ap-clean", testSurfaceDock, ver, true, true, false, 3)
 				_, ap2 = sessionApprovalView(t, c, "s-clean")
 				assertActions(t, "reappeared-overflow-gated", ap2.GetDockActions(), wantActions{
 					needScroll:        true,
@@ -848,8 +841,8 @@ func TestApprovalActionStateMachine(t *testing.T) {
 				c := seedApprovalSession(t, "s-seq", "ap-seq", "echo seq", "desc", false, false)
 				_, ap := sessionApprovalView(t, c, "s-seq")
 				ver := ap.GetDockActions().GetBodyVersion()
-				reportApprovalLayoutSeq(c, baseNow+10, "s-seq", "ap-seq", testSurfaceDock, ver, tc.first.measured, tc.first.overflows, tc.first.atBottom, nil, tc.first.seq)
-				reportApprovalLayoutSeq(c, baseNow+20, "s-seq", "ap-seq", testSurfaceDock, ver, tc.second.measured, tc.second.overflows, tc.second.atBottom, nil, tc.second.seq)
+				reportApprovalLayoutSeq(c, baseNow+10, "s-seq", "ap-seq", testSurfaceDock, ver, tc.first.measured, tc.first.overflows, tc.first.atBottom, tc.first.seq)
+				reportApprovalLayoutSeq(c, baseNow+20, "s-seq", "ap-seq", testSurfaceDock, ver, tc.second.measured, tc.second.overflows, tc.second.atBottom, tc.second.seq)
 				_, ap = sessionApprovalView(t, c, "s-seq")
 				assertActions(t, tc.name, ap.GetDockActions(), tc.want)
 			})
@@ -878,7 +871,7 @@ func TestApprovalActionStateMachine(t *testing.T) {
 				c := seedApprovalSession(t, "s-rune", "ap-r", tc.cmd, "", false, false)
 				_, ap := sessionApprovalView(t, c, "s-rune")
 				ver := ap.GetDockActions().GetBodyVersion()
-				reportApprovalLayoutSeq(c, baseNow+10, "s-rune", "ap-r", testSurfaceDock, ver, true, false, true, nil, 1)
+				reportApprovalLayoutSeq(c, baseNow+10, "s-rune", "ap-r", testSurfaceDock, ver, true, false, true, 1)
 				_, ap = sessionApprovalView(t, c, "s-rune")
 				assertActions(t, tc.name, ap.GetDockActions(), wantActions{
 					allowEnabled:      true,
@@ -1122,7 +1115,7 @@ func TestApprovalAlwaysAllowNeedsCapability(t *testing.T) {
 			}, []*corev1.DemoSession{sess})
 			c.Dispatch(&corev1.Event{NowMs: baseNow + 110, Domain: testrelay.DemoEventsEvent("s-cap", ev)})
 			_, ap := sessionApprovalView(t, c, "s-cap")
-			reportApprovalLayoutSeq(c, baseNow+120, "s-cap", "ap-c", testSurfaceDock, ap.GetDockActions().GetBodyVersion(), true, false, true, nil, 1)
+			reportApprovalLayoutSeq(c, baseNow+120, "s-cap", "ap-c", testSurfaceDock, ap.GetDockActions().GetBodyVersion(), true, false, true, 1)
 			_, ap = sessionApprovalView(t, c, "s-cap")
 			if !ap.GetDockActions().GetAllowEnabled() || ap.GetDockActions().GetShowAlwaysAllow() {
 				t.Fatalf("fixture: want allow enabled without always, got %+v", ap.GetDockActions())

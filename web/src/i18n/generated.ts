@@ -902,6 +902,7 @@ export interface MessageArgs {
   "schedule.last_result": { result: string; time: string };
   "schedule.last_run_skipped": { [name: string]: never };
   "schedule.last_run_unfinished": { [name: string]: never };
+  "schedule.latest_result": { [name: string]: never };
   "schedule.latest_summary": { summary: string; time: string };
   "schedule.leave_blank_to_use_the_message_s_first_sentence": { [name: string]: never };
   "schedule.limits_both": { count: number; time: string };
@@ -3189,6 +3190,7 @@ export const defaultMessages = {
   "schedule.last_result": "{time} {result}",
   "schedule.last_run_skipped": "上次没运行",
   "schedule.last_run_unfinished": "上次没跑完",
+  "schedule.latest_result": "最新结果",
   "schedule.latest_summary": "最近一次 {time}：{summary}",
   "schedule.leave_blank_to_use_the_message_s_first_sentence": "留空就用消息的第一句",
   "schedule.limits_both": {

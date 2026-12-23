@@ -195,7 +195,6 @@ func TestSharedListsVectors(t *testing.T) {
 				HeadlineRunningCount int32    `json:"headlineRunningCount"`
 				HeadlineIdleCount    int32    `json:"headlineIdleCount"`
 				WeekWeekdayIndex     int32    `json:"weekWeekdayIndex"`
-				AttentionCardCount   *int     `json:"attentionCardCount"`
 				ApprovalRawStatus    int32    `json:"approvalRawStatus"`
 				ApprovalOutsideScope bool     `json:"approvalOutsideScope"`
 			} `json:"expected"`

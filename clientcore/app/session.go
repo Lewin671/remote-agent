@@ -564,6 +564,13 @@ func reconcileSessionSnapshot(snap world.SessionSnapshot, ui *screens.SessionUIS
 	}
 }
 
+func isListMenuSlot(slotKey string) bool {
+	return strings.HasPrefix(slotKey, "rename:") ||
+		strings.HasPrefix(slotKey, "fork:") ||
+		strings.HasPrefix(slotKey, "stop:") ||
+		strings.HasPrefix(slotKey, "interrupt:")
+}
+
 func tracksSlotSucceededSeq(slotKey string) bool {
 	return strings.HasPrefix(slotKey, "rename:") ||
 		strings.HasPrefix(slotKey, "set_mode:") ||
@@ -873,6 +880,9 @@ func (c *Core) processSessionSettled(
 	if meta.kind == slotKindCancelInput && meta.outgoingReqID != "" {
 		c.settleCancelInput(store, ui, meta, sc, effects, dirty)
 	}
+	if isListMenuSlot(slotKey) {
+		dirty.Add(true, true, false)
+	}
 	store.pendingDirty = true
 }
 
@@ -947,6 +957,9 @@ func (c *Core) submitSessionCommandDirect(
 			og.ErrorText = nil
 		}
 		c.maybeStartCodexSteerGrace(ctx, ui, og, sid)
+	}
+	if isListMenuSlot(slotKey) {
+		ctx.Dirty.Add(true, true, false)
 	}
 	store.pendingDirty = true
 }
@@ -1300,6 +1313,9 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 			store.deleteSlotMeta(act.SlotKey)
 		} else {
 			store.deleteSlotMeta(act.SlotKey)
+		}
+		if isListMenuSlot(act.SlotKey) {
+			ctx.Dirty.Add(true, true, false)
 		}
 		store.pendingDirty = true
 		return nil

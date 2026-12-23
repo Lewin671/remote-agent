@@ -861,6 +861,7 @@
 "schedule_last_result" = "%2$@ %1$@";
 "schedule_last_run_skipped" = "Last run was skipped";
 "schedule_last_run_unfinished" = "Last run didn't finish";
+"schedule_latest_result" = "Latest result";
 "schedule_latest_summary" = "Latest %2$@: %1$@";
 "schedule_leave_blank_to_use_the_message_s_first_sentence" = "Leave blank to use the message’s first sentence";
 "schedule_list_failed" = "Could not read tasks on %1$@: %2$@";

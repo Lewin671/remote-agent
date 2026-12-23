@@ -227,34 +227,6 @@ message SessionUsageEntryView {
   Text footnote = 17;
 }
 
-enum SessionMenuItemKind {
-  SESSION_MENU_ITEM_KIND_UNSPECIFIED = 0;
-  SESSION_MENU_ITEM_KIND_MODE = 1;
-  SESSION_MENU_ITEM_KIND_MODEL = 2;
-  SESSION_MENU_ITEM_KIND_CONTEXT = 3;
-  SESSION_MENU_ITEM_KIND_PROJECT_SETTINGS = 4;
-  SESSION_MENU_ITEM_KIND_SCHEDULE = 5;
-  SESSION_MENU_ITEM_KIND_RENAME = 6;
-  SESSION_MENU_ITEM_KIND_FORK = 7;
-  SESSION_MENU_ITEM_KIND_ABANDON_FORK = 8;
-  SESSION_MENU_ITEM_KIND_INTERRUPT = 9;
-  SESSION_MENU_ITEM_KIND_END_SESSION = 10;
-}
-
-message SessionMenuItemView {
-  SessionMenuItemKind kind = 1;
-  int32 group = 2;
-  Text label = 3;
-  Text value_text = 4;
-  Text note_text = 5;
-  bool enabled = 6;
-  bool busy = 7;
-  bool danger = 8;
-  bool warn = 9;
-  bool note_error = 10;
-  bool keep_menu_open = 11;
-}
-
 message SessionActionsView {
   reserved 3, 6, 7, 8, 11, 12, 15, 18, 20, 21, 25, 26, 30, 31;
   reserved "can_end", "can_resume", "resume", "resume_note", "can_fork", "fork_blocked_reason", "compact_blocked_reason", "model_switch_blocked_reason", "models_loading", "models_loaded", "can_switch_mode", "mode_switch_blocked_reason", "fork_action", "mode_locked";

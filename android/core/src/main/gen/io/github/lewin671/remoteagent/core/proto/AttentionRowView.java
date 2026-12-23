@@ -17,6 +17,7 @@ public  final class AttentionRowView extends
   private AttentionRowView() {
     sessionId_ = "";
     machineId_ = "";
+    menuItems_ = emptyProtobufList();
   }
   private int bitField0_;
   public static final int SESSION_ID_FIELD_NUMBER = 1;
@@ -495,6 +496,171 @@ public  final class AttentionRowView extends
   private void clearSecondLine() {
     secondLine_ = null;
     bitField0_ = (bitField0_ & ~0x00000020);
+  }
+
+  public static final int MENU_ITEMS_FIELD_NUMBER = 13;
+  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.SessionMenuItemView> menuItems_;
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<io.github.lewin671.remoteagent.core.proto.SessionMenuItemView> getMenuItemsList() {
+    return menuItems_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+   */
+  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.SessionMenuItemViewOrBuilder> 
+      getMenuItemsOrBuilderList() {
+    return menuItems_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+   */
+  @java.lang.Override
+  public int getMenuItemsCount() {
+    return menuItems_.size();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.SessionMenuItemView getMenuItems(int index) {
+    return menuItems_.get(index);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+   */
+  public io.github.lewin671.remoteagent.core.proto.SessionMenuItemViewOrBuilder getMenuItemsOrBuilder(
+      int index) {
+    return menuItems_.get(index);
+  }
+  private void ensureMenuItemsIsMutable() {
+    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.SessionMenuItemView> tmp = menuItems_;
+    if (!tmp.isModifiable()) {
+      menuItems_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setMenuItems(
+      int index, io.github.lewin671.remoteagent.core.proto.SessionMenuItemView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureMenuItemsIsMutable();
+    menuItems_.set(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addMenuItems(io.github.lewin671.remoteagent.core.proto.SessionMenuItemView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureMenuItemsIsMutable();
+    menuItems_.add(value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addMenuItems(
+      int index, io.github.lewin671.remoteagent.core.proto.SessionMenuItemView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureMenuItemsIsMutable();
+    menuItems_.add(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+   */
+  private void addAllMenuItems(
+      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.SessionMenuItemView> values) {
+    ensureMenuItemsIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, menuItems_);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+   */
+  private void clearMenuItems() {
+    menuItems_ = emptyProtobufList();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+   */
+  private void removeMenuItems(int index) {
+    ensureMenuItemsIsMutable();
+    menuItems_.remove(index);
+  }
+
+  public static final int DISCONNECTED_FIELD_NUMBER = 14;
+  private boolean disconnected_;
+  /**
+   * <code>bool disconnected = 14 [json_name = "disconnected"];</code>
+   * @return The disconnected.
+   */
+  @java.lang.Override
+  public boolean getDisconnected() {
+    return disconnected_;
+  }
+  /**
+   * <code>bool disconnected = 14 [json_name = "disconnected"];</code>
+   * @param value The disconnected to set.
+   */
+  private void setDisconnected(boolean value) {
+    
+    disconnected_ = value;
+  }
+  /**
+   * <code>bool disconnected = 14 [json_name = "disconnected"];</code>
+   */
+  private void clearDisconnected() {
+
+    disconnected_ = false;
+  }
+
+  public static final int STATUS_FIELD_NUMBER = 15;
+  private int status_;
+  /**
+   * <code>.remoteagent.core.v1.SessionDisplayStatus status = 15 [json_name = "status"];</code>
+   * @return The enum numeric value on the wire for status.
+   */
+  @java.lang.Override
+  public int getStatusValue() {
+    return status_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionDisplayStatus status = 15 [json_name = "status"];</code>
+   * @return The status.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.SessionDisplayStatus getStatus() {
+    io.github.lewin671.remoteagent.core.proto.SessionDisplayStatus result = io.github.lewin671.remoteagent.core.proto.SessionDisplayStatus.forNumber(status_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.SessionDisplayStatus.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionDisplayStatus status = 15 [json_name = "status"];</code>
+   * @param value The enum numeric value on the wire for status to set.
+   */
+  private void setStatusValue(int value) {
+      status_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionDisplayStatus status = 15 [json_name = "status"];</code>
+   * @param value The status to set.
+   */
+  private void setStatus(io.github.lewin671.remoteagent.core.proto.SessionDisplayStatus value) {
+    status_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionDisplayStatus status = 15 [json_name = "status"];</code>
+   */
+  private void clearStatus() {
+
+    status_ = 0;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.AttentionRowView parseFrom(
@@ -1076,6 +1242,182 @@ public  final class AttentionRowView extends
       return this;
     }
 
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<io.github.lewin671.remoteagent.core.proto.SessionMenuItemView> getMenuItemsList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getMenuItemsList());
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+     */
+    @java.lang.Override
+    public int getMenuItemsCount() {
+      return instance.getMenuItemsCount();
+    }/**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.SessionMenuItemView getMenuItems(int index) {
+      return instance.getMenuItems(index);
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+     */
+    public Builder setMenuItems(
+        int index, io.github.lewin671.remoteagent.core.proto.SessionMenuItemView value) {
+      copyOnWrite();
+      instance.setMenuItems(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+     */
+    public Builder setMenuItems(
+        int index, io.github.lewin671.remoteagent.core.proto.SessionMenuItemView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setMenuItems(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+     */
+    public Builder addMenuItems(io.github.lewin671.remoteagent.core.proto.SessionMenuItemView value) {
+      copyOnWrite();
+      instance.addMenuItems(value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+     */
+    public Builder addMenuItems(
+        int index, io.github.lewin671.remoteagent.core.proto.SessionMenuItemView value) {
+      copyOnWrite();
+      instance.addMenuItems(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+     */
+    public Builder addMenuItems(
+        io.github.lewin671.remoteagent.core.proto.SessionMenuItemView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addMenuItems(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+     */
+    public Builder addMenuItems(
+        int index, io.github.lewin671.remoteagent.core.proto.SessionMenuItemView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addMenuItems(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+     */
+    public Builder addAllMenuItems(
+        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.SessionMenuItemView> values) {
+      copyOnWrite();
+      instance.addAllMenuItems(values);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+     */
+    public Builder clearMenuItems() {
+      copyOnWrite();
+      instance.clearMenuItems();
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+     */
+    public Builder removeMenuItems(int index) {
+      copyOnWrite();
+      instance.removeMenuItems(index);
+      return this;
+    }
+
+    /**
+     * <code>bool disconnected = 14 [json_name = "disconnected"];</code>
+     * @return The disconnected.
+     */
+    @java.lang.Override
+    public boolean getDisconnected() {
+      return instance.getDisconnected();
+    }
+    /**
+     * <code>bool disconnected = 14 [json_name = "disconnected"];</code>
+     * @param value The disconnected to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDisconnected(boolean value) {
+      copyOnWrite();
+      instance.setDisconnected(value);
+      return this;
+    }
+    /**
+     * <code>bool disconnected = 14 [json_name = "disconnected"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearDisconnected() {
+      copyOnWrite();
+      instance.clearDisconnected();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.SessionDisplayStatus status = 15 [json_name = "status"];</code>
+     * @return The enum numeric value on the wire for status.
+     */
+    @java.lang.Override
+    public int getStatusValue() {
+      return instance.getStatusValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionDisplayStatus status = 15 [json_name = "status"];</code>
+     * @param value The status to set.
+     * @return This builder for chaining.
+     */
+    public Builder setStatusValue(int value) {
+      copyOnWrite();
+      instance.setStatusValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionDisplayStatus status = 15 [json_name = "status"];</code>
+     * @return The status.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.SessionDisplayStatus getStatus() {
+      return instance.getStatus();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionDisplayStatus status = 15 [json_name = "status"];</code>
+     * @param value The enum numeric value on the wire for status to set.
+     * @return This builder for chaining.
+     */
+    public Builder setStatus(io.github.lewin671.remoteagent.core.proto.SessionDisplayStatus value) {
+      copyOnWrite();
+      instance.setStatus(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionDisplayStatus status = 15 [json_name = "status"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearStatus() {
+      copyOnWrite();
+      instance.clearStatus();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.AttentionRowView)
   }
   @java.lang.Override
@@ -1104,11 +1446,15 @@ public  final class AttentionRowView extends
             "selected_",
             "time_",
             "secondLine_",
+            "menuItems_",
+            io.github.lewin671.remoteagent.core.proto.SessionMenuItemView.class,
+            "disconnected_",
+            "status_",
           };
           java.lang.String info =
-              "\u0000\u000b\u0000\u0001\u0001\f\u000b\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0000\u000e\u0000\u0001\u0001\u000f\u000e\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
               "\u0003\u1009\u0000\u0004\u1009\u0001\u0005\u1009\u0002\u0006\u0007\u0007\u1009\u0003" +
-              "\t\f\n\u0007\u000b\u1009\u0004\f\u1009\u0005";
+              "\t\f\n\u0007\u000b\u1009\u0004\f\u1009\u0005\r\u001b\u000e\u0007\u000f\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

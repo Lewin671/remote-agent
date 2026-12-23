@@ -49,9 +49,7 @@ func buildSessionActions(
 	hasPendingInputs := in.Projection != nil && len(in.Projection.PendingInputs) > 0
 	exited := header.Exited
 
-	slotBlocked := func(s *corev1.SessionCommandState) bool {
-		return s != nil && (s.Expired || (s.Frozen && !s.CanAbandon))
-	}
+	slotBlocked := isSlotBlocked
 	slotBlockedReason := func(s *corev1.SessionCommandState) *corev1.Text {
 		if s == nil {
 			return nil
@@ -62,31 +60,41 @@ func buildSessionActions(
 		return s.ErrorText
 	}
 
-	interruptBusy := isCommandBusy(out.Interrupt)
-	out.CanInterrupt = onlineReady && !exited && runningTurn && !slotBlocked(out.Interrupt) && !interruptBusy
-	canEnd := onlineReady && !exited && !slotBlocked(out.End)
+	gate := computeSessionActionMenuGate(
+		in.Found,
+		in.Conn,
+		st.DisplayGrace,
+		header.ComputerOnline,
+		header.ComputerUnlinked,
+		header.ComputerReachability == corev1.ComputerReachability_COMPUTER_REACHABILITY_UNKNOWN,
+		header.ProtocolMismatch,
+		in.AccountControlLost,
+		in.Removed,
+		exited,
+		header.Capabilities != nil && header.Capabilities.TerminalAvailable,
+		runningTurn,
+		hasPendingInputs,
+		header.Status,
+		caps.Forks,
+		out.Rename,
+		out.Fork,
+		out.Interrupt,
+		out.End,
+	)
+
+	out.CanInterrupt = gate.canInterrupt
+	canEnd := gate.canEnd
 	machineDisplay := lists.MachineName(lm, "")
 	if machineDisplay != "" {
 		out.EndConfirmNote = text.Msg(text.KeySessionEndNote, text.Str("agent", caps.Name), text.Str("name", machineDisplay))
 	}
-	out.CanRename = onlineReady && !slotBlocked(out.Rename)
+	out.CanRename = gate.canRename
 	if reason := commandFailedReason(out.Rename); reason != nil {
 		out.RenameErrorText = text.Msg(text.KeyCommonSaveFailed, text.ArgText("reason", reason))
 	}
 
-	// Fork rules: Claude/Codex only, idle, no pending inputs, online.
-	canFork := caps.Forks && onlineReady && !runningTurn && !hasPendingInputs
-	var forkBlockedReason *corev1.Text
-	if caps.Forks {
-		switch {
-		case !onlineReady:
-			forkBlockedReason = text.Msg(text.KeySessionAndroidForkConnected)
-		case runningTurn:
-			forkBlockedReason = text.Msg(text.KeySessionForkAfterTurn)
-		case hasPendingInputs:
-			forkBlockedReason = text.Msg(text.KeySessionForkAfterPending)
-		}
-	}
+	canFork := gate.canFork
+	forkBlockedReason := gate.forkBlockedReason
 
 	compactBusy := isCommandBusy(out.Compact)
 	out.CanCompact = header.Capabilities.SupportsCompact && onlineReady && !exited && !runningTurn && !slotBlocked(out.Compact) && !compactBusy
@@ -467,6 +475,247 @@ func SessionSimpleCommandAllowed(
 	}
 }
 
+type sessionActionMenuGate struct {
+	found               bool
+	exited              bool
+	terminalAvailable   bool
+	computerOnline      bool
+	computerUnlinked    bool
+	reachabilityUnknown bool
+	displayStatus       corev1.SessionDisplayStatus
+	canRename           bool
+	supportsFork        bool
+	canFork             bool
+	forking             bool
+	forkBlockedReason   *corev1.Text
+	forkCmd             *corev1.SessionCommandState
+	canInterrupt        bool
+	interruptCmd        *corev1.SessionCommandState
+	canEnd              bool
+}
+
+func isSlotBlocked(s *corev1.SessionCommandState) bool {
+	return s != nil && (s.Expired || (s.Frozen && !s.CanAbandon))
+}
+
+func computeSessionActionMenuGate(
+	found bool,
+	conn lists.ConnectionKind,
+	displayGrace bool,
+	computerOnline, computerUnlinked, reachabilityUnknown, protocolMismatch, accountControlLost, removed bool,
+	exited, terminalAvailable, runningTurn, hasPendingInputs bool,
+	displayStatus corev1.SessionDisplayStatus,
+	supportsFork bool,
+	renameCmd, forkCmd, interruptCmd, endCmd *corev1.SessionCommandState,
+) sessionActionMenuGate {
+	onlineReady := machineOnlineReady(conn, displayGrace, computerOnline, computerUnlinked, protocolMismatch, accountControlLost, removed)
+	interruptBusy := isCommandBusy(interruptCmd)
+	canFork := supportsFork && onlineReady && !runningTurn && !hasPendingInputs
+	var forkBlockedReason *corev1.Text
+	if supportsFork {
+		switch {
+		case !onlineReady:
+			forkBlockedReason = text.Msg(text.KeySessionAndroidForkConnected)
+		case runningTurn:
+			forkBlockedReason = text.Msg(text.KeySessionForkAfterTurn)
+		case hasPendingInputs:
+			forkBlockedReason = text.Msg(text.KeySessionForkAfterPending)
+		}
+	}
+	return sessionActionMenuGate{
+		found:               found,
+		exited:              exited,
+		terminalAvailable:   terminalAvailable,
+		computerOnline:      computerOnline,
+		computerUnlinked:    computerUnlinked,
+		reachabilityUnknown: reachabilityUnknown,
+		displayStatus:       displayStatus,
+		canRename:           onlineReady && !isSlotBlocked(renameCmd),
+		supportsFork:        supportsFork,
+		canFork:             canFork,
+		forking:             forkCmd != nil && forkCmd.Busy,
+		forkBlockedReason:   forkBlockedReason,
+		forkCmd:             forkCmd,
+		canInterrupt:        onlineReady && !exited && runningTurn && !isSlotBlocked(interruptCmd) && !interruptBusy,
+		interruptCmd:        interruptCmd,
+		canEnd:              onlineReady && !exited && !isSlotBlocked(endCmd),
+	}
+}
+
+func buildListSessionMenuItems(st *State, item *lists.SessionItem) []*corev1.SessionMenuItemView {
+	if item == nil || item.Session == nil {
+		return nil
+	}
+	ls := item.Session
+	sid := item.ID
+	if sid == "" {
+		sid = ls.ID
+	}
+	var lm *lists.Machine
+	var ui *SessionUIState
+	var displayGrace, stReachUnknown, stRemoved bool
+	conn := lists.ConnConnected
+	if st != nil {
+		lm = findMachine(st, item.MachineID)
+		displayGrace = st.DisplayGrace
+		stReachUnknown = st.ReachabilityUnknown
+		stRemoved = st.Removed
+		conn = st.World.Connection
+		if st.SessionUIForFn != nil {
+			ui = st.SessionUIForFn(sid)
+		}
+	}
+
+	var mi world.SessionMenuInputs
+	var hasInputs bool
+	if st != nil && st.SessionMenuInputsFn != nil && sid != "" {
+		mi = st.SessionMenuInputsFn(sid)
+		hasInputs = true
+	}
+	found := true
+	if hasInputs {
+		found = mi.Found || ls != nil
+		conn = mi.Conn
+	}
+	removed := stRemoved || mi.Removed
+	accountControlLost := mi.AccountControlLost
+	reachabilityUnknown := (mi.ReachabilityUnknown || stReachUnknown || (lm != nil && lm.ReachabilityUnknown)) && !removed && !accountControlLost
+	displayLm := lm
+	if displayGrace && lm != nil && lm.Online && !lists.MachineReachable(lm) {
+		mc := *lm
+		reachable := true
+		mc.Reachable = &reachable
+		displayLm = &mc
+	} else if !displayGrace && reachabilityUnknown && lm != nil && !lists.MachineReachable(lm) && !lm.ReachabilityUnknown {
+		mc := *lm
+		mc.ReachabilityUnknown = true
+		displayLm = &mc
+	}
+	var worldPtr *lists.World
+	if st != nil {
+		worldPtr = &st.World
+	}
+	unlinked := !displayGrace && !reachabilityUnknown && (mi.Unlinked || lists.MachineUnlinked(displayLm, worldPtr))
+	computerOnline := lm != nil && (lists.MachineReachable(lm) || (displayGrace && lm.Online))
+	protocolMismatch := lists.ProtocolMismatchDirection(lm, mi.ProtocolVersion) != 0
+	displayStatus := mapStatus(lists.ShownStatus(ls, displayLm, unlinked))
+	exited := lists.Exited(ls)
+	terminalAvailable := ls.Info != nil && ls.Info.Status != v1.SessionStatus_SESSION_STATUS_EXITED
+
+	runningTurn := mi.RunningTurn
+	if !mi.HasProjection && ls.Info != nil {
+		runningTurn = ls.Info.Status == v1.SessionStatus_SESSION_STATUS_RUNNING ||
+			ls.Info.Status == v1.SessionStatus_SESSION_STATUS_STARTING
+	}
+
+	caps := lists.AgentInfo(lists.SessionAgent(ls))
+	gate := computeSessionActionMenuGate(
+		found,
+		conn,
+		displayGrace,
+		computerOnline,
+		unlinked,
+		reachabilityUnknown,
+		protocolMismatch,
+		accountControlLost,
+		removed,
+		exited,
+		terminalAvailable,
+		runningTurn,
+		mi.HasPendingInputs,
+		displayStatus,
+		caps.Forks,
+		commandSlotState(ui, "rename:"+sid, nil, nil),
+		commandSlotState(ui, "fork:"+sid, text.Msg(text.KeySessionForkExpired), text.Msg(text.KeySessionForkUnknown)),
+		commandSlotState(ui, "interrupt:"+sid, nil, nil),
+		commandSlotState(ui, "stop:"+sid, nil, nil),
+	)
+	return appendSharedSessionActionMenuItems(nil, gate, true, false, false)
+}
+
+func appendSharedSessionActionMenuItems(
+	items []*corev1.SessionMenuItemView,
+	g sessionActionMenuGate,
+	includeGoTerminal bool,
+	includeSchedule bool,
+	supportsSchedule bool,
+) []*corev1.SessionMenuItemView {
+	unlinked := g.computerUnlinked && !g.reachabilityUnknown
+	inactive := g.exited || unlinked || (g.found && !g.computerOnline && !g.reachabilityUnknown)
+
+	if includeGoTerminal && g.terminalAvailable {
+		items = append(items, &corev1.SessionMenuItemView{
+			Kind:    corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_GO_TERMINAL,
+			Group:   1,
+			Label:   text.Msg(text.KeySessionGoTerminal),
+			Enabled: !g.forking,
+		})
+	}
+	if g.canRename {
+		items = append(items, &corev1.SessionMenuItemView{
+			Kind:    corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_RENAME,
+			Group:   1,
+			Label:   text.Msg(text.KeySessionRename),
+			Enabled: !g.forking,
+		})
+	}
+	if g.supportsFork && g.computerOnline && !g.computerUnlinked {
+		items = append(items, buildForkMenuItems(g.canFork, g.forking, g.forkBlockedReason, g.forkCmd)...)
+	}
+	if includeSchedule {
+		var schedNote *corev1.Text
+		if !supportsSchedule {
+			schedNote = text.Msg(text.KeySessionUpdateComputer)
+		}
+		items = append(items, &corev1.SessionMenuItemView{
+			Kind:     corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_SCHEDULE,
+			Group:    1,
+			Label:    text.Msg(text.KeySessionScheduleSend),
+			NoteText: schedNote,
+			Enabled:  !g.forking && supportsSchedule && g.computerOnline && !g.computerUnlinked,
+		})
+	}
+	if !inactive {
+		if g.canInterrupt {
+			items = append(items, &corev1.SessionMenuItemView{
+				Kind:    corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_INTERRUPT,
+				Group:   1,
+				Label:   text.Msg(text.KeySessionInterruptTurn),
+				Enabled: !g.forking,
+				Danger:  true,
+			})
+		} else if isCommandBusy(g.interruptCmd) {
+			items = append(items, &corev1.SessionMenuItemView{
+				Kind:    corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_INTERRUPT,
+				Group:   1,
+				Label:   text.Msg(text.KeySessionInterruptTurn),
+				Enabled: false,
+				Busy:    true,
+				Danger:  true,
+			})
+		} else if g.displayStatus != corev1.SessionDisplayStatus_SESSION_DISPLAY_STATUS_IDLE {
+			// Nothing to interrupt in an idle session. While its state is still
+			// being read, or it cannot be reached yet, the item stays, disabled.
+			items = append(items, &corev1.SessionMenuItemView{
+				Kind:    corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_INTERRUPT,
+				Group:   1,
+				Label:   text.Msg(text.KeySessionInterruptTurn),
+				Enabled: false,
+			})
+		}
+	}
+	if g.canEnd {
+		items = append(items, &corev1.SessionMenuItemView{
+			Kind:    corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_END_SESSION,
+			Group:   2,
+			Label:   text.Msg(text.KeySessionEndAction),
+			Enabled: !g.forking,
+			Danger:  true,
+		})
+	}
+	return items
+}
+
 func buildSessionMenuItems(
 	found bool,
 	header *corev1.SessionHeaderView,
@@ -481,8 +730,6 @@ func buildSessionMenuItems(
 	forking := actions.Fork != nil && actions.Fork.Busy
 	exited := header.Exited
 	reachabilityUnknown := header.ComputerReachability == corev1.ComputerReachability_COMPUTER_REACHABILITY_UNKNOWN
-	unlinked := header.ComputerUnlinked && !reachabilityUnknown
-	inactive := exited || unlinked || (found && !header.ComputerOnline && !reachabilityUnknown)
 	items := make([]*corev1.SessionMenuItemView, 0, 10)
 
 	// Group 0: Mode, Model/Settings, Context.
@@ -535,7 +782,7 @@ func buildSessionMenuItems(
 		})
 	}
 
-	// Group 1: Project settings, Rename, Fork / Abandon fork, Schedule, Interrupt.
+	// Group 1 & 2: Project settings + shared action items (Rename, Fork / Abandon fork, Schedule, Interrupt, End session).
 	if header.ProjectKey != "" {
 		items = append(items, &corev1.SessionMenuItemView{
 			Kind:    corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_PROJECT_SETTINGS,
@@ -544,109 +791,69 @@ func buildSessionMenuItems(
 			Enabled: !forking,
 		})
 	}
-	if actions.CanRename {
-		items = append(items, &corev1.SessionMenuItemView{
-			Kind:    corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_RENAME,
-			Group:   1,
-			Label:   text.Msg(text.KeySessionRename),
-			Enabled: !forking,
-		})
+	gate := sessionActionMenuGate{
+		found:               found,
+		exited:              exited,
+		terminalAvailable:   header.Capabilities != nil && header.Capabilities.TerminalAvailable,
+		computerOnline:      header.ComputerOnline,
+		computerUnlinked:    header.ComputerUnlinked,
+		reachabilityUnknown: reachabilityUnknown,
+		displayStatus:       header.Status,
+		canRename:           actions.CanRename,
+		supportsFork:        supportsFork,
+		canFork:             canFork,
+		forking:             forking,
+		forkBlockedReason:   forkBlockedReason,
+		forkCmd:             actions.Fork,
+		canInterrupt:        actions.CanInterrupt,
+		interruptCmd:        actions.Interrupt,
+		canEnd:              canEnd,
 	}
-	if supportsFork && header.ComputerOnline && !header.ComputerUnlinked {
-		items = append(items, buildForkMenuItems(canFork, forking, forkBlockedReason, actions.Fork)...)
-	}
-	if header.Capabilities != nil {
-		supportsSched := header.Capabilities.SupportsSchedule
-		var schedNote *corev1.Text
-		if !supportsSched {
-			schedNote = text.Msg(text.KeySessionUpdateComputer)
-		}
-		items = append(items, &corev1.SessionMenuItemView{
-			Kind:     corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_SCHEDULE,
-			Group:    1,
-			Label:    text.Msg(text.KeySessionScheduleSend),
-			NoteText: schedNote,
-			Enabled:  !forking && supportsSched && header.ComputerOnline && !header.ComputerUnlinked,
-		})
-	}
-	if !inactive {
-		if actions.CanInterrupt {
-			items = append(items, &corev1.SessionMenuItemView{
-				Kind:    corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_INTERRUPT,
-				Group:   1,
-				Label:   text.Msg(text.KeySessionInterruptTurn),
-				Enabled: !forking,
-				Danger:  true,
-			})
-		} else if isCommandBusy(actions.Interrupt) {
-			items = append(items, &corev1.SessionMenuItemView{
-				Kind:    corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_INTERRUPT,
-				Group:   1,
-				Label:   text.Msg(text.KeySessionInterruptTurn),
-				Enabled: false,
-				Busy:    true,
-				Danger:  true,
-			})
-		} else if header.Status != corev1.SessionDisplayStatus_SESSION_DISPLAY_STATUS_IDLE {
-			// Nothing to interrupt in an idle session. While its state is still
-			// being read, or it cannot be reached yet, the item stays, disabled.
-			items = append(items, &corev1.SessionMenuItemView{
-				Kind:    corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_INTERRUPT,
-				Group:   1,
-				Label:   text.Msg(text.KeySessionInterruptTurn),
-				Enabled: false,
-			})
-		}
-	}
-
-	// Group 2: End session.
-	if canEnd {
-		items = append(items, &corev1.SessionMenuItemView{
-			Kind:    corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_END_SESSION,
-			Group:   2,
-			Label:   text.Msg(text.KeySessionEndAction),
-			Enabled: !forking,
-			Danger:  true,
-		})
-	}
-	return items
+	return appendSharedSessionActionMenuItems(
+		items,
+		gate,
+		false,
+		header.Capabilities != nil,
+		header.Capabilities != nil && header.Capabilities.SupportsSchedule,
+	)
 }
 
 func buildForkMenuItems(canFork, forking bool, blockedReason *corev1.Text, cmd *corev1.SessionCommandState) []*corev1.SessionMenuItemView {
+	slotKey := cmd.GetSlotKey()
 	switch {
 	case cmd != nil && cmd.Busy:
 		return []*corev1.SessionMenuItemView{{
 			Kind: corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_FORK, Group: 1,
-			Label: text.Msg(text.KeySessionForking), Busy: true, KeepMenuOpen: true,
+			Label: text.Msg(text.KeySessionForking), Busy: true, KeepMenuOpen: true, SlotKey: slotKey,
 		}}
 	case !canFork && blockedReason != nil:
 		return []*corev1.SessionMenuItemView{{
 			Kind: corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_FORK, Group: 1,
-			Label: text.Msg(text.KeySessionFork), NoteText: blockedReason,
+			Label: text.Msg(text.KeySessionFork), NoteText: blockedReason, SlotKey: slotKey,
 		}}
 	case cmd != nil && cmd.Expired:
 		return []*corev1.SessionMenuItemView{{
 			Kind: corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_ABANDON_FORK, Group: 1,
 			Label: text.Msg(text.KeySessionAbandonFork), NoteText: text.Msg(text.KeySessionForkExpired),
-			NoteError: true, Enabled: !forking, KeepMenuOpen: true,
+			NoteError: true, Enabled: !forking, KeepMenuOpen: true, SlotKey: slotKey,
 		}}
 	case cmd != nil && (cmd.Frozen || cmd.Status == corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN):
 		out := []*corev1.SessionMenuItemView{{
 			Kind: corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_FORK, Group: 1,
 			Label: text.Msg(text.KeySessionFork), NoteText: text.Msg(text.KeySessionForkUnknown),
-			NoteError: true, Enabled: canFork && !forking, KeepMenuOpen: canFork,
+			NoteError: true, Enabled: canFork && !forking, KeepMenuOpen: canFork, SlotKey: slotKey,
 		}}
 		if cmd.CanAbandon {
 			out = append(out, &corev1.SessionMenuItemView{
 				Kind: corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_ABANDON_FORK, Group: 1,
-				Label: text.Msg(text.KeySessionAbandonFork), Enabled: !forking, KeepMenuOpen: true,
+				Label: text.Msg(text.KeySessionAbandonFork), Enabled: !forking, KeepMenuOpen: true, SlotKey: slotKey,
 			})
 		}
 		return out
 	default:
 		item := &corev1.SessionMenuItemView{
 			Kind: corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_FORK, Group: 1,
-			Label: text.Msg(text.KeySessionFork), Enabled: canFork && !forking, KeepMenuOpen: canFork,
+			Label: text.Msg(text.KeySessionFork), Enabled: canFork && !forking, KeepMenuOpen: canFork, SlotKey: slotKey,
 		}
 		if cmd != nil && cmd.ErrorText != nil {
 			item.NoteError = true

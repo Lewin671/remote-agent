@@ -108,6 +108,21 @@ type SessionSnapshot struct {
 	Events               []*v1.Event
 }
 
+// SessionMenuInputs carries lightweight sync facts for session action menu eligibility
+// without copying timeline events or touching SessionSnapshot call counters.
+type SessionMenuInputs struct {
+	Found               bool
+	HasProjection       bool
+	RunningTurn         bool
+	HasPendingInputs    bool
+	Conn                lists.ConnectionKind
+	Unlinked            bool
+	ReachabilityUnknown bool
+	Removed             bool
+	AccountControlLost  bool
+	ProtocolVersion     uint32
+}
+
 // SyncDevice is a read-only device directory snapshot shared by sync, domain/machine, and screens.
 type SyncDevice struct {
 	DeviceID   string

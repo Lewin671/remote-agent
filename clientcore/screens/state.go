@@ -151,6 +151,9 @@ type State struct {
 
 	// SessionUIForFn returns the SessionUIState for sessionID when tracked by Core (nil when absent).
 	SessionUIForFn func(sessionID string) *SessionUIState
+
+	// SessionMenuInputsFn returns lightweight sync facts for session menu eligibility on tiles and rows.
+	SessionMenuInputsFn func(sessionID string) world.SessionMenuInputs
 }
 
 // NewState constructs a State over w with empty UI lookup maps. A nil w gets a

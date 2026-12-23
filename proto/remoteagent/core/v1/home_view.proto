@@ -155,16 +155,46 @@ enum ResolutionOutcome {
 }
 
 message ApprovalActionsView {
+  reserved 4, 9;
+  reserved "show_full_command", "show_collapse";
   string body_version = 1;
   bool show_submitted = 2;
   bool show_deny_form = 3;
-  bool show_full_command = 4;
   bool need_scroll_to_view = 5;
   bool allow_enabled = 6;
   bool show_always_allow = 7;
   bool show_expand = 8;
-  bool show_collapse = 9;
   bool deny_submit_enabled = 10;
+}
+
+enum SessionMenuItemKind {
+  SESSION_MENU_ITEM_KIND_UNSPECIFIED = 0;
+  SESSION_MENU_ITEM_KIND_MODE = 1;
+  SESSION_MENU_ITEM_KIND_MODEL = 2;
+  SESSION_MENU_ITEM_KIND_CONTEXT = 3;
+  SESSION_MENU_ITEM_KIND_PROJECT_SETTINGS = 4;
+  SESSION_MENU_ITEM_KIND_SCHEDULE = 5;
+  SESSION_MENU_ITEM_KIND_RENAME = 6;
+  SESSION_MENU_ITEM_KIND_FORK = 7;
+  SESSION_MENU_ITEM_KIND_ABANDON_FORK = 8;
+  SESSION_MENU_ITEM_KIND_INTERRUPT = 9;
+  SESSION_MENU_ITEM_KIND_END_SESSION = 10;
+  SESSION_MENU_ITEM_KIND_GO_TERMINAL = 11;
+}
+
+message SessionMenuItemView {
+  SessionMenuItemKind kind = 1;
+  int32 group = 2;
+  Text label = 3;
+  Text value_text = 4;
+  Text note_text = 5;
+  bool enabled = 6;
+  bool busy = 7;
+  bool danger = 8;
+  bool warn = 9;
+  bool note_error = 10;
+  bool keep_menu_open = 11;
+  string slot_key = 12;
 }
 
 message HomeTileView {
@@ -178,6 +208,7 @@ message HomeTileView {
   bool outside_scope = 8;
   bool selected = 9;
   Text a11y_label = 10;
+  repeated SessionMenuItemView menu_items = 11;
 }
 
 message AttentionRowView {
@@ -194,6 +225,9 @@ message AttentionRowView {
   bool selected = 10;
   Text time = 11;
   Text second_line = 12;
+  repeated SessionMenuItemView menu_items = 13;
+  bool disconnected = 14;
+  SessionDisplayStatus status = 15;
 }
 
 message SessionRowView {
@@ -211,6 +245,7 @@ message SessionRowView {
   Text meta_line = 12;
   bool selected = 13;
   bool pending_action = 14;
+  repeated SessionMenuItemView menu_items = 15;
 }
 
 message EndedRowView {

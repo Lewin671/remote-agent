@@ -111,4 +111,18 @@ public interface HomeTileViewOrBuilder extends
    * @return The a11yLabel.
    */
   io.github.lewin671.remoteagent.core.proto.Text getA11YLabel();
+
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 11 [json_name = "menuItems"];</code>
+   */
+  java.util.List<io.github.lewin671.remoteagent.core.proto.SessionMenuItemView> 
+      getMenuItemsList();
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 11 [json_name = "menuItems"];</code>
+   */
+  io.github.lewin671.remoteagent.core.proto.SessionMenuItemView getMenuItems(int index);
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 11 [json_name = "menuItems"];</code>
+   */
+  int getMenuItemsCount();
 }

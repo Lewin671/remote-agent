@@ -489,4 +489,15 @@ public interface ScheduleDetailViewModelOrBuilder extends
    * @return The cli.
    */
   io.github.lewin671.remoteagent.proto.Agent getCli();
+
+  /**
+   * <code>.remoteagent.core.v1.Text latest_result_title = 56 [json_name = "latestResultTitle"];</code>
+   * @return Whether the latestResultTitle field is set.
+   */
+  boolean hasLatestResultTitle();
+  /**
+   * <code>.remoteagent.core.v1.Text latest_result_title = 56 [json_name = "latestResultTitle"];</code>
+   * @return The latestResultTitle.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getLatestResultTitle();
 }

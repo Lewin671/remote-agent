@@ -60,7 +60,7 @@ func buildProjectDetailView(st *State, key string, endedLimit int) *corev1.Proje
 
 	activeRows := make([]*corev1.SessionRowView, 0, len(page.Active))
 	for _, item := range page.Active {
-		activeRows = append(activeRows, buildSessionRow(item, page.Meta, st.Cal, st.HomeSelectedSessionID == item.ID))
+		activeRows = append(activeRows, buildSessionRow(item, page.Meta, st.Cal, st.HomeSelectedSessionID == item.ID, buildListSessionMenuItems(st, item)))
 	}
 
 	endedRows := make([]*corev1.EndedRowView, 0, len(page.Ended))

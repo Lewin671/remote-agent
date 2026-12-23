@@ -35,12 +35,6 @@ public interface ApprovalActionsViewOrBuilder extends
   boolean getShowDenyForm();
 
   /**
-   * <code>bool show_full_command = 4 [json_name = "showFullCommand"];</code>
-   * @return The showFullCommand.
-   */
-  boolean getShowFullCommand();
-
-  /**
    * <code>bool need_scroll_to_view = 5 [json_name = "needScrollToView"];</code>
    * @return The needScrollToView.
    */
@@ -63,12 +57,6 @@ public interface ApprovalActionsViewOrBuilder extends
    * @return The showExpand.
    */
   boolean getShowExpand();
-
-  /**
-   * <code>bool show_collapse = 9 [json_name = "showCollapse"];</code>
-   * @return The showCollapse.
-   */
-  boolean getShowCollapse();
 
   /**
    * <code>bool deny_submit_enabled = 10 [json_name = "denySubmitEnabled"];</code>

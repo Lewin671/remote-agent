@@ -983,6 +983,7 @@ public enum L10n {
     public static func scheduleLastResult(result: String, time: String, locale: String = MessageLocale.current) -> String { f("schedule_last_result", locale, [result, time]) }
     public static func scheduleLastRunSkipped(locale: String = MessageLocale.current) -> String { f("schedule_last_run_skipped", locale) }
     public static func scheduleLastRunUnfinished(locale: String = MessageLocale.current) -> String { f("schedule_last_run_unfinished", locale) }
+    public static func scheduleLatestResult(locale: String = MessageLocale.current) -> String { f("schedule_latest_result", locale) }
     public static func scheduleLatestSummary(summary: String, time: String, locale: String = MessageLocale.current) -> String { f("schedule_latest_summary", locale, [summary, time]) }
     public static func scheduleLeaveBlankToUseTheMessageSFirstSentence(locale: String = MessageLocale.current) -> String { f("schedule_leave_blank_to_use_the_message_s_first_sentence", locale) }
     public static func scheduleLimitsBoth(count: Int, time: String, locale: String = MessageLocale.current) -> String { f("schedule_limits_both", locale, [Int64(count), time]) }
@@ -3109,6 +3110,7 @@ public enum L10nMessage {
     public static func scheduleLastResult(result: String, time: String) -> LocalizedMessage { .init(key: "schedule_last_result", arguments: [.string(result), .string(time)]) }
     public static func scheduleLastRunSkipped() -> LocalizedMessage { .init(key: "schedule_last_run_skipped") }
     public static func scheduleLastRunUnfinished() -> LocalizedMessage { .init(key: "schedule_last_run_unfinished") }
+    public static func scheduleLatestResult() -> LocalizedMessage { .init(key: "schedule_latest_result") }
     public static func scheduleLatestSummary(summary: String, time: String) -> LocalizedMessage { .init(key: "schedule_latest_summary", arguments: [.string(summary), .string(time)]) }
     public static func scheduleLeaveBlankToUseTheMessageSFirstSentence() -> LocalizedMessage { .init(key: "schedule_leave_blank_to_use_the_message_s_first_sentence") }
     public static func scheduleLimitsBoth(count: Int, time: String) -> LocalizedMessage { .init(key: "schedule_limits_both", arguments: [.integer(Int64(count)), .string(time)]) }
@@ -4597,7 +4599,7 @@ schedule.ios_enter_a_valid_interval,schedule.ios_hours,schedule.ios_loading_task
 schedule.ios_minutes,schedule.ios_needs_attention,schedule.ios_read,schedule.ios_seconds
 schedule.ios_stops_future_automatic_runs_messages_already_sent_and_conversations,schedule.ios_task_details
 schedule.ios_task_not_found,schedule.ios_unread,schedule.ios_unsaved_changes_will_be_lost,schedule.jitter_hint
-schedule.jitter_label,schedule.jitter_none,schedule.last_run_skipped,schedule.last_run_unfinished
+schedule.jitter_label,schedule.jitter_none,schedule.last_run_skipped,schedule.last_run_unfinished,schedule.latest_result
 schedule.leave_blank_to_use_the_message_s_first_sentence,schedule.london_time,schedule.los_angeles_time,schedule.manage
 schedule.mark_all_as_read,schedule.mark_as_read,schedule.mark_as_unread,schedule.message_required
 schedule.message_submission_unconfirmed,schedule.messages_go_to_the_current_conversation_and_wait_for

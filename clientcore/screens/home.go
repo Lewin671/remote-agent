@@ -114,16 +114,23 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 	filtering := st.HomeFilterQuery != ""
 	var curGroup *corev1.EndedGroupView
 	var endedShown int
+	var activeWaiting int64
 	for _, row := range homeData.Items {
 		switch row.Kind {
 		case lists.HomeRowAttention:
-			vm.Attention = append(vm.Attention, buildAttentionRowView(row.Item, homeData.Meta, st.Cal, st.HomeSelectedSessionID == row.Item.ID))
-			if tile := buildHomeTileView(row.Item, st.HomeSelectedSessionID == row.Item.ID); tile != nil {
+			menus := buildListSessionMenuItems(st, row.Item)
+			attRow := buildAttentionRowView(row.Item, homeData.Meta, st.Cal, st.HomeSelectedSessionID == row.Item.ID, menus)
+			vm.Attention = append(vm.Attention, attRow)
+			if attRow != nil && !attRow.Disconnected {
+				activeWaiting++
+			}
+			if tile := buildHomeTileView(row.Item, st.HomeSelectedSessionID == row.Item.ID, menus); tile != nil {
 				vm.Tiles = append(vm.Tiles, tile)
 			}
 		case lists.HomeRowRunning:
-			vm.Running = append(vm.Running, buildSessionRow(row.Item, homeData.Meta, st.Cal, st.HomeSelectedSessionID == row.Item.ID))
-			if tile := buildHomeTileView(row.Item, st.HomeSelectedSessionID == row.Item.ID); tile != nil {
+			menus := buildListSessionMenuItems(st, row.Item)
+			vm.Running = append(vm.Running, buildSessionRow(row.Item, homeData.Meta, st.Cal, st.HomeSelectedSessionID == row.Item.ID, menus))
+			if tile := buildHomeTileView(row.Item, st.HomeSelectedSessionID == row.Item.ID, menus); tile != nil {
 				vm.Tiles = append(vm.Tiles, tile)
 			}
 		case lists.HomeRowSectionLabel:
@@ -158,8 +165,8 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 			}
 		}
 	}
-	if len(vm.Attention) > 0 {
-		vm.WaitingSectionTitle = text.Msg(text.KeyHomeStatusWaiting, text.Int("count", int64(len(vm.Attention))))
+	if activeWaiting > 0 {
+		vm.WaitingSectionTitle = text.Msg(text.KeyHomeStatusWaiting, text.Int("count", activeWaiting))
 	}
 	vm.NewTaskPrimary = canStart && homeData.UnfilteredOpenTotal == 0 && !emptyView.GetCanAddDevice() && !emptyView.GetCanRetry()
 
@@ -300,7 +307,7 @@ func buildHomeStatusSubtitle(h *lists.HomeHeadlineInfo, liveLoaded bool, errText
 	}
 }
 
-func buildHomeTileView(item *lists.SessionItem, selected bool) *corev1.HomeTileView {
+func buildHomeTileView(item *lists.SessionItem, selected bool, menuItems []*corev1.SessionMenuItemView) *corev1.HomeTileView {
 	if item == nil {
 		return nil
 	}
@@ -368,6 +375,7 @@ func buildHomeTileView(item *lists.SessionItem, selected bool) *corev1.HomeTileV
 		OutsideScope: item.OutsideScope,
 		Selected:     selected,
 		A11YLabel:    a11y,
+		MenuItems:    menuItems,
 	}
 }
 
@@ -501,7 +509,7 @@ func buildHomeEmptyView(e *lists.HomeEmptyInfo, st *State) *corev1.HomeEmptyView
 	return v
 }
 
-func buildAttentionRowView(item *lists.SessionItem, meta lists.RowMeta, cal lists.Calendar, selected bool) *corev1.AttentionRowView {
+func buildAttentionRowView(item *lists.SessionItem, meta lists.RowMeta, cal lists.Calendar, selected bool, menuItems []*corev1.SessionMenuItemView) *corev1.AttentionRowView {
 	if item == nil {
 		return nil
 	}
@@ -594,6 +602,9 @@ func buildAttentionRowView(item *lists.SessionItem, meta lists.RowMeta, cal list
 		Selected:     selected,
 		Time:         timeText,
 		SecondLine:   secondLine,
+		MenuItems:    menuItems,
+		Disconnected: item.Tone != lists.ToneWait,
+		Status:       mapStatus(item.ShownStatus),
 	}
 }
 

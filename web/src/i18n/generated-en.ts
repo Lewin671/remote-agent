@@ -1285,6 +1285,7 @@ export const messages = {
   "schedule.last_result": "{time} {result}",
   "schedule.last_run_skipped": "Last run was skipped",
   "schedule.last_run_unfinished": "Last run didn't finish",
+  "schedule.latest_result": "Latest result",
   "schedule.latest_summary": "Latest {time}: {summary}",
   "schedule.leave_blank_to_use_the_message_s_first_sentence": "Leave blank to use the message’s first sentence",
   "schedule.limits_both": {

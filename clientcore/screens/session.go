@@ -146,7 +146,6 @@ type SessionReconcileKey struct {
 	SteerVisibleLen  int
 }
 
-// ApprovalSurfaceMeasurement holds the latest discrete layout/scroll measurement
 // ApprovalSurfaceMeasurement records the latest discrete layout/scroll facts
 // reported by one approval surface (Dock or Page).
 type ApprovalSurfaceMeasurement struct {

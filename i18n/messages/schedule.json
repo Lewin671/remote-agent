@@ -5157,5 +5157,21 @@
       "zh-CN": "source",
       "en": "draft"
     }
+  },
+  {
+    "key": "schedule.latest_result",
+    "zh-CN": "最新结果",
+    "en": "Latest result",
+    "notes": "定时任务详情页最新一次运行结果卡片上方的分组标题。短标签保持紧凑。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
   }
 ]

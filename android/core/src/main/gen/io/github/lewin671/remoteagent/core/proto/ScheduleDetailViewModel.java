@@ -2113,6 +2113,54 @@ public  final class ScheduleDetailViewModel extends
     cli_ = 0;
   }
 
+  public static final int LATEST_RESULT_TITLE_FIELD_NUMBER = 56;
+  private io.github.lewin671.remoteagent.core.proto.Text latestResultTitle_;
+  /**
+   * <code>.remoteagent.core.v1.Text latest_result_title = 56 [json_name = "latestResultTitle"];</code>
+   */
+  @java.lang.Override
+  public boolean hasLatestResultTitle() {
+    return ((bitField0_ & 0x01000000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text latest_result_title = 56 [json_name = "latestResultTitle"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getLatestResultTitle() {
+    return latestResultTitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : latestResultTitle_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text latest_result_title = 56 [json_name = "latestResultTitle"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setLatestResultTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    latestResultTitle_ = value;
+    bitField0_ |= 0x01000000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text latest_result_title = 56 [json_name = "latestResultTitle"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeLatestResultTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (latestResultTitle_ != null &&
+        latestResultTitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      latestResultTitle_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(latestResultTitle_).mergeFrom(value).buildPartial();
+    } else {
+      latestResultTitle_ = value;
+    }
+    bitField0_ |= 0x01000000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text latest_result_title = 56 [json_name = "latestResultTitle"];</code>
+   */
+  private void clearLatestResultTitle() {
+    latestResultTitle_ = null;
+    bitField0_ = (bitField0_ & ~0x01000000);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.ScheduleDetailViewModel parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -4330,6 +4378,53 @@ public  final class ScheduleDetailViewModel extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text latest_result_title = 56 [json_name = "latestResultTitle"];</code>
+     */
+    @java.lang.Override
+    public boolean hasLatestResultTitle() {
+      return instance.hasLatestResultTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text latest_result_title = 56 [json_name = "latestResultTitle"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getLatestResultTitle() {
+      return instance.getLatestResultTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text latest_result_title = 56 [json_name = "latestResultTitle"];</code>
+     */
+    public Builder setLatestResultTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setLatestResultTitle(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text latest_result_title = 56 [json_name = "latestResultTitle"];</code>
+     */
+    public Builder setLatestResultTitle(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setLatestResultTitle(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text latest_result_title = 56 [json_name = "latestResultTitle"];</code>
+     */
+    public Builder mergeLatestResultTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeLatestResultTitle(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text latest_result_title = 56 [json_name = "latestResultTitle"];</code>
+     */
+    public Builder clearLatestResultTitle() {  copyOnWrite();
+      instance.clearLatestResultTitle();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ScheduleDetailViewModel)
   }
   @java.lang.Override
@@ -4399,16 +4494,18 @@ public  final class ScheduleDetailViewModel extends
             "stoppedLead_",
             "detailSubtitleRest_",
             "cli_",
+            "latestResultTitle_",
           };
           java.lang.String info =
-              "\u00003\u0000\u0001\u000173\u0000\u0001\u0000\u0001\u0007\u0002\u0007\u0003\u1009" +
+              "\u00004\u0000\u0001\u000184\u0000\u0001\u0000\u0001\u0007\u0002\u0007\u0003\u1009" +
               "\u0000\u0004\u0208\u0005\u0208\u0006\u0003\u0007\u0208\b\u1009\u0001\t\u1009\u0002" +
               "\n\u0007\f\u0007\r\u1009\u0003\u000e\u1009\u0004\u000f\u0007\u0010\u1009\u0005\u0011" +
               "\u1009\u0006\u0012\u1009\u0007\u0013\u1009\b\u0014\u001b\u0015\u0004\u0016\u0007" +
               "\u0017\u0007\u0018\u1009\t\u0019\u1009\n\u001a\u0007\u001b\u1009\u000b\u001c\u0208" +
               "\u001d\u1009\f\u001e\u0007\u001f\u0007 \u1009\r!\f\"\u0208#\u1009\u000e$\u1009\u000f" +
               "%\u0007&\u1009\u0010\'\u0007(\u0007)\u0208*\u1009\u0011+\u1009\u0012-\u1009\u0013" +
-              "0\u1009\u00141\u1009\u00152\u00073\u00074\u00075\u1009\u00166\u1009\u00177\f";
+              "0\u1009\u00141\u1009\u00152\u00073\u00074\u00075\u1009\u00166\u1009\u00177\f8\u1009" +
+              "\u0018";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

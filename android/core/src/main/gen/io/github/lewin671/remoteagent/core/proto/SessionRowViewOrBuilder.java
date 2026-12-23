@@ -150,4 +150,18 @@ public interface SessionRowViewOrBuilder extends
    * @return The pendingAction.
    */
   boolean getPendingAction();
+
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+   */
+  java.util.List<io.github.lewin671.remoteagent.core.proto.SessionMenuItemView> 
+      getMenuItemsList();
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+   */
+  io.github.lewin671.remoteagent.core.proto.SessionMenuItemView getMenuItems(int index);
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>
+   */
+  int getMenuItemsCount();
 }

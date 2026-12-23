@@ -2348,6 +2348,15 @@ public struct PBScheduleDetailViewModel: @unchecked Sendable {
     set {_uniqueStorage()._cli = newValue}
   }
 
+  public var latestResultTitle: PBCoreText {
+    get {return _storage._latestResultTitle ?? PBCoreText()}
+    set {_uniqueStorage()._latestResultTitle = newValue}
+  }
+  /// Returns true if `latestResultTitle` has been explicitly set.
+  public var hasLatestResultTitle: Bool {return _storage._latestResultTitle != nil}
+  /// Clears the value of `latestResultTitle`. Subsequent reads from it will return its default value.
+  public mutating func clearLatestResultTitle() {_uniqueStorage()._latestResultTitle = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -5915,7 +5924,7 @@ extension PBScheduleHistoryGroupView: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBScheduleDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleDetailViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}found\0\u{1}loading\0\u{3}not_found_text\0\u{3}machine_id\0\u{3}task_id\0\u{1}revision\0\u{1}title\0\u{1}subtitle\0\u{1}connection\0\u{3}machine_online\0\u{4}\u{2}read_only\0\u{3}read_only_notice\0\u{3}machine_error\0\u{3}can_retry_machine_list\0\u{1}mutation\0\u{1}attention\0\u{3}active_run\0\u{3}result_card\0\u{3}earlier_groups\0\u{3}total_earlier_runs\0\u{3}has_more_earlier_runs\0\u{3}show_all_runs\0\u{3}earlier_count_text\0\u{3}view_all_text\0\u{3}empty_history\0\u{3}empty_history_text\0\u{1}message\0\u{3}timing_text\0\u{3}notify_on_finish\0\u{3}has_limits\0\u{3}limits_text\0\u{3}target_type\0\u{3}target_session_id\0\u{3}target_label\0\u{3}target_value\0\u{3}can_open_target_session\0\u{3}permissions_text\0\u{3}permissions_is_danger\0\u{3}can_edit_permissions\0\u{3}task_name\0\u{3}creation_footer\0\u{3}run_once_footer\0\u{2}\u{2}takeover\0\u{2}\u{3}actions\0\u{3}menu_subtitle\0\u{3}initial_loaded\0\u{1}repeats\0\u{1}stopped\0\u{3}stopped_lead\0\u{3}detail_subtitle_rest\0\u{1}cli\0\u{b}machine_supported\0\u{b}source\0\u{b}scoped_session_id\0\u{b}scoped_mode\0\u{c}\u{b}\u{1}\u{c},\u{1}\u{c}.\u{1}\u{c}/\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}found\0\u{1}loading\0\u{3}not_found_text\0\u{3}machine_id\0\u{3}task_id\0\u{1}revision\0\u{1}title\0\u{1}subtitle\0\u{1}connection\0\u{3}machine_online\0\u{4}\u{2}read_only\0\u{3}read_only_notice\0\u{3}machine_error\0\u{3}can_retry_machine_list\0\u{1}mutation\0\u{1}attention\0\u{3}active_run\0\u{3}result_card\0\u{3}earlier_groups\0\u{3}total_earlier_runs\0\u{3}has_more_earlier_runs\0\u{3}show_all_runs\0\u{3}earlier_count_text\0\u{3}view_all_text\0\u{3}empty_history\0\u{3}empty_history_text\0\u{1}message\0\u{3}timing_text\0\u{3}notify_on_finish\0\u{3}has_limits\0\u{3}limits_text\0\u{3}target_type\0\u{3}target_session_id\0\u{3}target_label\0\u{3}target_value\0\u{3}can_open_target_session\0\u{3}permissions_text\0\u{3}permissions_is_danger\0\u{3}can_edit_permissions\0\u{3}task_name\0\u{3}creation_footer\0\u{3}run_once_footer\0\u{2}\u{2}takeover\0\u{2}\u{3}actions\0\u{3}menu_subtitle\0\u{3}initial_loaded\0\u{1}repeats\0\u{1}stopped\0\u{3}stopped_lead\0\u{3}detail_subtitle_rest\0\u{1}cli\0\u{3}latest_result_title\0\u{b}machine_supported\0\u{b}source\0\u{b}scoped_session_id\0\u{b}scoped_mode\0\u{c}\u{b}\u{1}\u{c},\u{1}\u{c}.\u{1}\u{c}/\u{1}")
 
   fileprivate class _StorageClass {
     var _found: Bool = false
@@ -5969,6 +5978,7 @@ extension PBScheduleDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
     var _stoppedLead: PBCoreText? = nil
     var _detailSubtitleRest: PBCoreText? = nil
     var _cli: PBAgent = .unspecified
+    var _latestResultTitle: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -6030,6 +6040,7 @@ extension PBScheduleDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
       _stoppedLead = source._stoppedLead
       _detailSubtitleRest = source._detailSubtitleRest
       _cli = source._cli
+      _latestResultTitle = source._latestResultTitle
     }
   }
 
@@ -6099,6 +6110,7 @@ extension PBScheduleDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
         case 53: try { try decoder.decodeSingularMessageField(value: &_storage._stoppedLead) }()
         case 54: try { try decoder.decodeSingularMessageField(value: &_storage._detailSubtitleRest) }()
         case 55: try { try decoder.decodeSingularEnumField(value: &_storage._cli) }()
+        case 56: try { try decoder.decodeSingularMessageField(value: &_storage._latestResultTitle) }()
         default: break
         }
       }
@@ -6264,6 +6276,9 @@ extension PBScheduleDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
       if _storage._cli != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._cli, fieldNumber: 55)
       }
+      try { if let v = _storage._latestResultTitle {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 56)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -6324,6 +6339,7 @@ extension PBScheduleDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
         if _storage._stoppedLead != rhs_storage._stoppedLead {return false}
         if _storage._detailSubtitleRest != rhs_storage._detailSubtitleRest {return false}
         if _storage._cli != rhs_storage._cli {return false}
+        if _storage._latestResultTitle != rhs_storage._latestResultTitle {return false}
         return true
       }
       if !storagesAreEqual {return false}

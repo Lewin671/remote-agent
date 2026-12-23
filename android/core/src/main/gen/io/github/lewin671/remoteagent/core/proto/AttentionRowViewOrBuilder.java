@@ -122,4 +122,35 @@ public interface AttentionRowViewOrBuilder extends
    * @return The secondLine.
    */
   io.github.lewin671.remoteagent.core.proto.Text getSecondLine();
+
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+   */
+  java.util.List<io.github.lewin671.remoteagent.core.proto.SessionMenuItemView> 
+      getMenuItemsList();
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+   */
+  io.github.lewin671.remoteagent.core.proto.SessionMenuItemView getMenuItems(int index);
+  /**
+   * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 13 [json_name = "menuItems"];</code>
+   */
+  int getMenuItemsCount();
+
+  /**
+   * <code>bool disconnected = 14 [json_name = "disconnected"];</code>
+   * @return The disconnected.
+   */
+  boolean getDisconnected();
+
+  /**
+   * <code>.remoteagent.core.v1.SessionDisplayStatus status = 15 [json_name = "status"];</code>
+   * @return The enum numeric value on the wire for status.
+   */
+  int getStatusValue();
+  /**
+   * <code>.remoteagent.core.v1.SessionDisplayStatus status = 15 [json_name = "status"];</code>
+   * @return The status.
+   */
+  io.github.lewin671.remoteagent.core.proto.SessionDisplayStatus getStatus();
 }

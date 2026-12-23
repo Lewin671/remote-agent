@@ -117,32 +117,6 @@ public  final class ApprovalActionsView extends
     showDenyForm_ = false;
   }
 
-  public static final int SHOW_FULL_COMMAND_FIELD_NUMBER = 4;
-  private boolean showFullCommand_;
-  /**
-   * <code>bool show_full_command = 4 [json_name = "showFullCommand"];</code>
-   * @return The showFullCommand.
-   */
-  @java.lang.Override
-  public boolean getShowFullCommand() {
-    return showFullCommand_;
-  }
-  /**
-   * <code>bool show_full_command = 4 [json_name = "showFullCommand"];</code>
-   * @param value The showFullCommand to set.
-   */
-  private void setShowFullCommand(boolean value) {
-    
-    showFullCommand_ = value;
-  }
-  /**
-   * <code>bool show_full_command = 4 [json_name = "showFullCommand"];</code>
-   */
-  private void clearShowFullCommand() {
-
-    showFullCommand_ = false;
-  }
-
   public static final int NEED_SCROLL_TO_VIEW_FIELD_NUMBER = 5;
   private boolean needScrollToView_;
   /**
@@ -245,32 +219,6 @@ public  final class ApprovalActionsView extends
   private void clearShowExpand() {
 
     showExpand_ = false;
-  }
-
-  public static final int SHOW_COLLAPSE_FIELD_NUMBER = 9;
-  private boolean showCollapse_;
-  /**
-   * <code>bool show_collapse = 9 [json_name = "showCollapse"];</code>
-   * @return The showCollapse.
-   */
-  @java.lang.Override
-  public boolean getShowCollapse() {
-    return showCollapse_;
-  }
-  /**
-   * <code>bool show_collapse = 9 [json_name = "showCollapse"];</code>
-   * @param value The showCollapse to set.
-   */
-  private void setShowCollapse(boolean value) {
-    
-    showCollapse_ = value;
-  }
-  /**
-   * <code>bool show_collapse = 9 [json_name = "showCollapse"];</code>
-   */
-  private void clearShowCollapse() {
-
-    showCollapse_ = false;
   }
 
   public static final int DENY_SUBMIT_ENABLED_FIELD_NUMBER = 10;
@@ -502,34 +450,6 @@ public  final class ApprovalActionsView extends
     }
 
     /**
-     * <code>bool show_full_command = 4 [json_name = "showFullCommand"];</code>
-     * @return The showFullCommand.
-     */
-    @java.lang.Override
-    public boolean getShowFullCommand() {
-      return instance.getShowFullCommand();
-    }
-    /**
-     * <code>bool show_full_command = 4 [json_name = "showFullCommand"];</code>
-     * @param value The showFullCommand to set.
-     * @return This builder for chaining.
-     */
-    public Builder setShowFullCommand(boolean value) {
-      copyOnWrite();
-      instance.setShowFullCommand(value);
-      return this;
-    }
-    /**
-     * <code>bool show_full_command = 4 [json_name = "showFullCommand"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearShowFullCommand() {
-      copyOnWrite();
-      instance.clearShowFullCommand();
-      return this;
-    }
-
-    /**
      * <code>bool need_scroll_to_view = 5 [json_name = "needScrollToView"];</code>
      * @return The needScrollToView.
      */
@@ -642,34 +562,6 @@ public  final class ApprovalActionsView extends
     }
 
     /**
-     * <code>bool show_collapse = 9 [json_name = "showCollapse"];</code>
-     * @return The showCollapse.
-     */
-    @java.lang.Override
-    public boolean getShowCollapse() {
-      return instance.getShowCollapse();
-    }
-    /**
-     * <code>bool show_collapse = 9 [json_name = "showCollapse"];</code>
-     * @param value The showCollapse to set.
-     * @return This builder for chaining.
-     */
-    public Builder setShowCollapse(boolean value) {
-      copyOnWrite();
-      instance.setShowCollapse(value);
-      return this;
-    }
-    /**
-     * <code>bool show_collapse = 9 [json_name = "showCollapse"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearShowCollapse() {
-      copyOnWrite();
-      instance.clearShowCollapse();
-      return this;
-    }
-
-    /**
      * <code>bool deny_submit_enabled = 10 [json_name = "denySubmitEnabled"];</code>
      * @return The denySubmitEnabled.
      */
@@ -716,17 +608,15 @@ public  final class ApprovalActionsView extends
             "bodyVersion_",
             "showSubmitted_",
             "showDenyForm_",
-            "showFullCommand_",
             "needScrollToView_",
             "allowEnabled_",
             "showAlwaysAllow_",
             "showExpand_",
-            "showCollapse_",
             "denySubmitEnabled_",
           };
           java.lang.String info =
-              "\u0000\n\u0000\u0000\u0001\n\n\u0000\u0000\u0000\u0001\u0208\u0002\u0007\u0003\u0007" +
-              "\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u0007\t\u0007\n\u0007";
+              "\u0000\b\u0000\u0000\u0001\n\b\u0000\u0000\u0000\u0001\u0208\u0002\u0007\u0003\u0007" +
+              "\u0005\u0007\u0006\u0007\u0007\u0007\b\u0007\n\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {
