@@ -136,10 +136,11 @@ internal fun DevicesScreenContent(
             if (pairedRows.isNotEmpty()) {
                 ClientsAlignedCard(rows = pairedRows)
             }
+            val noteInset = if (wideWindow()) 32.dp else 24.dp
             if (!vm.canAddDevice) {
                 val addHint = uiText(vm.addDeviceHint)
                 if (addHint.isNotEmpty()) {
-                    Hint(addHint, Modifier.padding(bottom = 8.dp), inset = 32.dp)
+                    Hint(addHint, Modifier.padding(bottom = 8.dp), inset = noteInset)
                 }
             }
 
@@ -153,7 +154,7 @@ internal fun DevicesScreenContent(
                 Hint(
                     uiText(vm.unfinishedGroupHint),
                     Modifier.padding(bottom = 8.dp),
-                    inset = 32.dp,
+                    inset = noteInset,
                 )
             }
 
@@ -165,10 +166,10 @@ internal fun DevicesScreenContent(
                     } else {
                         copy(UiMessages.securityAndroidReadingMembershipState())
                     },
-                    inset = 32.dp,
+                    inset = noteInset,
                 )
             }
-            Hint(copy(UiMessages.settingsClientsFooterRedesign()), Modifier.padding(bottom = 8.dp), inset = 32.dp)
+            Hint(copy(UiMessages.settingsClientsFooterRedesign()), Modifier.padding(bottom = 8.dp), inset = noteInset)
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -177,12 +178,13 @@ internal fun DevicesScreenContent(
 @Composable
 internal fun ClientsAlignedCard(rows: List<@Composable () -> Unit>) {
     val p = pal
+    val shape = if (wideWindow()) Radii.R16 else Radii.R26
     Column(
         Modifier.fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
-            .clip(Radii.R26)
+            .clip(shape)
             .background(p.groupSurface())
-            .rim(p.dark, Radii.R26),
+            .rim(p.dark, shape),
     ) {
         rows.forEachIndexed { i, r ->
             Box(if (i > 0) Modifier.topLine(p.hair, 46.dp) else Modifier) { r() }

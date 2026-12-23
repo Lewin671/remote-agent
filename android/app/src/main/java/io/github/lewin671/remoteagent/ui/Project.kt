@@ -147,21 +147,20 @@ fun NewSessionBox(
                         .then(if (onProject != null) Modifier.clickable(role = Role.Button, onClickLabel = uiText(UiMessages.newSessionAndroidChangeProject()), onClick = { afterKeyboard(onProject) }) else Modifier)
                         .padding(horizontal = 6.dp).testTag("new-project"),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    ProjectAvatar(projectTitle, 22)
                     Text(projectTitle, style = T.s17b, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    if (onProject != null) Arrow(p.ink3, T.s13, down = true)
+                    if (onProject != null) Arrow(p.ink2, T.s13, down = true)
                 }
                 if (view.machineSelectable && view.machineName.isNotEmpty()) Row(
                     Modifier.heightIn(min = 24.dp).clip(Radii.Pill)
                         .clickable(role = Role.Button, onClickLabel = uiText(UiMessages.newSessionAndroidChangeComputer()), onClick = { afterKeyboard { machineSheetOpen = true } })
                         .padding(horizontal = 6.dp).testTag("new-machine"),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
-                    Text(view.machineName, style = T.s12, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    Arrow(p.ink3, T.s12, down = true)
+                    Text(view.machineName, style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Arrow(p.ink2, T.s13, down = true)
                 }
             }
             Spacer(Modifier.size(44.dp))

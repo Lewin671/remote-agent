@@ -16,16 +16,20 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.view.ViewConfiguration
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,10 +37,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,20 +51,22 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -69,6 +76,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.SpanStyle
@@ -88,9 +97,12 @@ import com.termux.terminal.TextStyle as TermStyle
 import com.termux.view.WheelAxis
 import io.github.lewin671.remoteagent.ui.Ic
 import io.github.lewin671.remoteagent.ui.Lucide
+import io.github.lewin671.remoteagent.ui.Radii
 import io.github.lewin671.remoteagent.ui.T
 import io.github.lewin671.remoteagent.ui.darkTokens
+import io.github.lewin671.remoteagent.ui.glass
 import io.github.lewin671.remoteagent.ui.pal
+import io.github.lewin671.remoteagent.ui.scaleClickable
 import io.github.lewin671.remoteagent.ui.ts
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -277,6 +289,9 @@ internal fun TerminalHistoryReader(
     onRetry: () -> Unit,
     onLeave: () -> Unit,
     modifier: Modifier = Modifier,
+    searchOpen: Boolean = false,
+    initialSearchQuery: String = "",
+    onCloseSearch: () -> Unit = {},
 ) {
     val density = LocalDensity.current
     // The pixels one wheel or trackpad notch moves: the platform's own factor, the same amount
@@ -334,9 +349,62 @@ internal fun TerminalHistoryReader(
     val panning = remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val p = pal
-    Box(modifier.background(p.term).nestedScroll(leaveAtBottom(list, lineHeightPx, panning, onLeave))) {
-        Box(
-            Modifier.fillMaxSize().clipToBounds()
+    val dp = p.darkTokens
+    var searchQuery by remember(initialSearchQuery) { mutableStateOf(initialSearchQuery) }
+    var activeMatchIdx by remember { mutableIntStateOf(0) }
+    val matches = remember(items, searchQuery) {
+        if (searchQuery.isEmpty()) emptyList()
+        else {
+            val out = mutableListOf<Triple<Int, Int, Int>>() // (itemIdx, charStart, charEnd)
+            items.forEachIndexed { itemIdx, (_, runs) ->
+                val raw = buildString { runs.forEach { append(it.text) } }
+                var from = 0
+                while (from < raw.length) {
+                    val found = raw.indexOf(searchQuery, from, ignoreCase = true)
+                    if (found < 0) break
+                    out += Triple(itemIdx, found, found + searchQuery.length)
+                    from = found + searchQuery.length.coerceAtLeast(1)
+                }
+            }
+            out
+        }
+    }
+    val clampedMatchIdx = if (matches.isEmpty()) -1 else activeMatchIdx.coerceIn(0, matches.lastIndex)
+    LaunchedEffect(clampedMatchIdx, matches.size) {
+        if (clampedMatchIdx >= 0) {
+            list.scrollToItem(matches[clampedMatchIdx].first)
+        }
+    }
+
+    Column(modifier.background(p.term)) {
+        if (searchOpen || searchQuery.isNotEmpty()) {
+            TerminalHistorySearchBar(
+                query = searchQuery,
+                onQueryChange = {
+                    searchQuery = it
+                    activeMatchIdx = 0
+                },
+                currentMatch = if (matches.isEmpty()) 0 else clampedMatchIdx + 1,
+                totalMatches = matches.size,
+                onPrev = {
+                    if (matches.isNotEmpty()) {
+                        activeMatchIdx = if (clampedMatchIdx <= 0) matches.lastIndex else clampedMatchIdx - 1
+                    }
+                },
+                onNext = {
+                    if (matches.isNotEmpty()) {
+                        activeMatchIdx = (clampedMatchIdx + 1) % matches.size
+                    }
+                },
+                onClose = {
+                    searchQuery = ""
+                    onCloseSearch()
+                },
+            )
+        }
+        Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(leaveAtBottom(list, lineHeightPx, panning, onLeave))) {
+            Box(
+                Modifier.fillMaxSize().clipToBounds()
                 // A wheel or trackpad scroll sideways pans the reader like a drag, by the pan's
                 // own bounds. It is taken whole, so it reaches neither the list (the pull out of
                 // reading) nor the live screen behind it; a vertical scroll is left to the list,
@@ -421,10 +489,23 @@ internal fun TerminalHistoryReader(
                     .width(width)
                     .fillMaxHeight(),
             ) {
+                val activeTriple = matches.getOrNull(clampedMatchIdx)
                 LazyColumn(Modifier.fillMaxSize(), state = list, reverseLayout = true) {
-                    items(items, key = { it.first }) { (_, line) ->
+                    itemsIndexed(items, key = { _, pair -> pair.first }) { idx, (_, line) ->
+                        val lineMatches = if (searchQuery.isEmpty()) emptyList() else {
+                            matches.filter { it.first == idx }
+                        }
                         Text(
-                            sgrText(line, paint, cellWidth, fontPx, palette),
+                            sgrText(
+                                line = line,
+                                paint = paint,
+                                cellWidth = cellWidth,
+                                fontPx = fontPx,
+                                palette = palette,
+                                hitRanges = lineMatches.map { (it.second until it.third) to (it == activeTriple) },
+                                hitBg = dp.link.copy(alpha = 0.28f),
+                                activeHitBg = dp.link.copy(alpha = 0.54f),
+                            ),
                             style = text,
                             softWrap = false,
                             maxLines = 1,
@@ -435,10 +516,94 @@ internal fun TerminalHistoryReader(
                 }
             }
         }
-        // The capture is wider than the viewport: the reader's own thin sideways bar sits at the
-        // foot, in the platform's colours, showing how far along the pan is.
-        if (extentPx > viewportWidthPx) {
-            ReaderScrollbar({ offset.floatValue }, viewportWidthPx, extentPx, Modifier.align(Alignment.BottomStart))
+            // The capture is wider than the viewport: the reader's own thin sideways bar sits at the
+            // foot, in the platform's colours, showing how far along the pan is.
+            if (extentPx > viewportWidthPx) {
+                ReaderScrollbar({ offset.floatValue }, viewportWidthPx, extentPx, Modifier.align(Alignment.BottomStart))
+            }
+        }
+    }
+}
+
+@Composable
+private fun TerminalHistorySearchBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    currentMatch: Int,
+    totalMatches: Int,
+    onPrev: () -> Unit,
+    onNext: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val copy = uiText()
+    val dp = pal.darkTokens
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 4.dp)
+            .heightIn(min = 38.dp)
+            .clip(Radii.Pill)
+            .background(dp.soft)
+            .border(0.5.dp, dp.hair, Radii.Pill)
+            .padding(start = 12.dp, end = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Ic(Lucide.Search, 15.dp, dp.ink2)
+        BasicTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            singleLine = true,
+            textStyle = T.s13.copy(color = dp.ink),
+            cursorBrush = SolidColor(dp.link),
+            modifier = Modifier.weight(1f),
+            decorationBox = { inner ->
+                Box {
+                    if (query.isEmpty()) Text(copy(UiMessages.projectsSearch()), style = T.s13, color = dp.ink2, maxLines = 1)
+                    inner()
+                }
+            },
+        )
+        if (query.isNotEmpty()) {
+            Text(
+                copy(UiMessages.sharedFilePdfPagePosition(currentMatch, totalMatches)),
+                style = T.s12,
+                color = dp.ink2,
+                maxLines = 1,
+            )
+            Box(
+                Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(dp.soft)
+                    .scaleClickable(shape = CircleShape, minTouchSize = 36.dp, onClick = onPrev)
+                    .semantics { contentDescription = copy(UiMessages.terminalUp()) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Ic(Lucide.ArrowUp, 14.dp, dp.ink2)
+            }
+            Box(
+                Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(dp.soft)
+                    .scaleClickable(shape = CircleShape, minTouchSize = 36.dp, onClick = onNext)
+                    .semantics { contentDescription = copy(UiMessages.terminalDown()) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Ic(Lucide.ArrowDown, 14.dp, dp.ink2)
+            }
+        }
+        Box(
+            Modifier
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(dp.soft)
+                .scaleClickable(shape = CircleShape, minTouchSize = 36.dp, onClick = onClose)
+                .semantics { contentDescription = copy(UiMessages.commonClose()) },
+            contentAlignment = Alignment.Center,
+        ) {
+            Ic(Lucide.X, 14.dp, dp.ink2)
         }
     }
 }
@@ -523,18 +688,21 @@ internal fun HistoryStatusLine(
 @Composable
 internal fun HistoryPill(newOutput: Boolean, onLeave: () -> Unit, modifier: Modifier = Modifier) {
     val copy = uiText()
-    val dp = pal.darkTokens
-    val shape = RoundedCornerShape(999.dp)
+    val p = pal
+    val dp = p.darkTokens
     Row(
-        modifier.shadow(4.dp, shape).clip(shape).background(dp.pop).clickable(onClick = onLeave).padding(horizontal = 14.dp, vertical = 9.dp),
+        modifier
+            .glass(p, Radii.Pill, dark = true)
+            .scaleClickable(shape = Radii.Pill, minTouchSize = 44.dp, onClick = onLeave)
+            .padding(horizontal = 15.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (newOutput) {
             Box(Modifier.size(7.dp).clip(CircleShape).background(dp.link))
             Spacer(Modifier.width(6.dp))
-            Text(copy(UiMessages.terminalFresh()), style = pillText, color = dp.ink, maxLines = 1)
-            Spacer(Modifier.width(6.dp))
             Ic(Lucide.ArrowDown, 15.dp, dp.ink)
+            Spacer(Modifier.width(5.dp))
+            Text(copy(UiMessages.terminalFresh()), style = pillText, color = dp.ink, maxLines = 1)
         } else {
             Ic(Lucide.ArrowDown, 15.dp, dp.ink)
             Spacer(Modifier.width(6.dp))
@@ -577,12 +745,18 @@ private class Past {
 }
 
 /** A line as styled runs using clientcore's unified cell widths (no shell width table). */
-private fun sgrText(line: List<TerminalHistoryRun>, paint: Paint, cellWidth: Float, fontPx: Int, palette: IntArray): AnnotatedString =
+private fun sgrText(
+    line: List<TerminalHistoryRun>,
+    paint: Paint,
+    cellWidth: Float,
+    fontPx: Int,
+    palette: IntArray,
+    hitRanges: List<Pair<IntRange, Boolean>> = emptyList(),
+    hitBg: Color = Color.Unspecified,
+    activeHitBg: Color = Color.Unspecified,
+): AnnotatedString =
     buildAnnotatedString {
         fun appendAdjusted(piece: String, targetCells: Int) {
-            // A glyph the font draws narrower or wider than its cells (a Chinese glyph or emoji
-            // from a fallback font beside a 0.6 em Latin cell) gets the difference after it, so
-            // the columns after it stay where the live terminal draws them.
             val extra = targetCells * cellWidth - paint.measureText(piece)
             if (fontPx > 0 && cellWidth > 0f && abs(extra) > HALF_PIXEL) {
                 withStyle(SpanStyle(letterSpacing = (extra / fontPx).em)) { append(piece) }
@@ -616,6 +790,20 @@ private fun sgrText(line: List<TerminalHistoryRun>, paint: Paint, cellWidth: Flo
                         }
                     }
                 }
+            }
+        }
+        for ((range, isActive) in hitRanges) {
+            val s = range.first.coerceIn(0, length)
+            val e = (range.last + 1).coerceIn(s, length)
+            if (e > s) {
+                addStyle(
+                    SpanStyle(
+                        background = if (isActive) activeHitBg else hitBg,
+                        color = if (isActive) Color.White else Color.Unspecified,
+                    ),
+                    s,
+                    e,
+                )
             }
         }
     }

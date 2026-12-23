@@ -399,18 +399,12 @@ private fun WideUsageToolbar(
     val backLabel = uiText(UiMessages.commonBack())
     Column(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 20.dp),
+            Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(
-                Modifier.size(28.dp).clip(CircleShape).background(p.soft)
-                    .clickable(role = Role.Button, onClickLabel = backLabel, onClick = onBack),
-                contentAlignment = Alignment.Center,
-            ) {
-                Ic(Lucide.ChevronLeft, 18.dp, p.ink)
-            }
-            Text(title, style = T.s15b, color = p.ink, maxLines = 1)
+            GlassButton(Lucide.ChevronLeft, backLabel, onBack, compact = true)
+            Text(title, style = T.s16b, color = p.ink, maxLines = 1)
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (subtitle.isNotEmpty()) {
                     Text(subtitle, style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -803,10 +797,12 @@ private fun UsageChartsStack(
                             if (allTok <= 0.0) return@forEachIndexed
                             val x = i * bw + gap / 2f
                             val allH = max(minH, ((allTok / yMax) * innerH).toFloat()).coerceAtMost(innerH)
-                            val alpha = if (scrubbing && scrubIdx != i) 0.28f else 1f
+                            val activeScrub = scrubbing && scrubIdx == i
+                            // Strictly single uniform `p.data` for bars (never dual-opacity `data`,
+                            // `answers.md` #11); active scrubbed bar steps up to `p.ink`.
                             if (hasSelected) {
                                 drawRoundRect(
-                                    color = p.soft.copy(alpha = p.soft.alpha * alpha),
+                                    color = p.soft,
                                     topLeft = Offset(x, h - allH),
                                     size = Size(barW, allH),
                                     cornerRadius = rx,
@@ -815,7 +811,7 @@ private fun UsageChartsStack(
                                 if (selTok > 0.0) {
                                     val selH = max(minH, ((selTok / yMax) * innerH).toFloat()).coerceAtMost(innerH)
                                     drawRoundRect(
-                                        color = p.ink.copy(alpha = alpha),
+                                        color = if (activeScrub) p.ink else p.data,
                                         topLeft = Offset(x, h - selH),
                                         size = Size(barW, selH),
                                         cornerRadius = rx,
@@ -823,7 +819,7 @@ private fun UsageChartsStack(
                                 }
                             } else {
                                 drawRoundRect(
-                                    color = p.ink.copy(alpha = alpha),
+                                    color = if (activeScrub) p.ink else p.data,
                                     topLeft = Offset(x, h - allH),
                                     size = Size(barW, allH),
                                     cornerRadius = rx,
@@ -848,7 +844,7 @@ private fun UsageChartsStack(
                     drawLine(p.faint, Offset(0f, baseY), Offset(w, baseY), strokeWidth = 1.dp.toPx())
                 }
 
-                // Strip 1: Cache Hit
+                // Strip 1: Cache Hit (primary `data`)
                 UsageMetricStrip(
                     label = copy(UiMessages.usageStripCacheHit()),
                     unit = null,
@@ -857,9 +853,10 @@ private fun UsageChartsStack(
                     scrubIdx = scrubIdx,
                     stripHeight = stripH,
                     noSampleA11y = copy(UiMessages.usageNoSampleA11Y()),
+                    primarySeries = true,
                 )
 
-                // Strip 2: Output Speed
+                // Strip 2: Output Speed (`ink2`)
                 UsageMetricStrip(
                     label = copy(UiMessages.usageStripSpeed()),
                     unit = copy(UiMessages.usageKpiUnitToks()),
@@ -868,9 +865,10 @@ private fun UsageChartsStack(
                     scrubIdx = scrubIdx,
                     stripHeight = stripH,
                     noSampleA11y = copy(UiMessages.usageNoSampleA11Y()),
+                    primarySeries = false,
                 )
 
-                // Strip 3: TTFT
+                // Strip 3: TTFT (`ink2`)
                 UsageMetricStrip(
                     label = copy(UiMessages.usageStripTtft()),
                     unit = null,
@@ -879,6 +877,7 @@ private fun UsageChartsStack(
                     scrubIdx = scrubIdx,
                     stripHeight = stripH,
                     noSampleA11y = copy(UiMessages.usageNoSampleA11Y()),
+                    primarySeries = false,
                 )
             }
 
@@ -904,6 +903,7 @@ private fun UsageMetricStrip(
     scrubIdx: Int,
     stripHeight: androidx.compose.ui.unit.Dp,
     noSampleA11y: String,
+    primarySeries: Boolean = false,
 ) {
     val p = pal
     Spacer(Modifier.height(12.dp))
@@ -993,11 +993,12 @@ private fun UsageMetricStrip(
         }
 
         val hasSel = strip.selectedPointsList.isNotEmpty()
+        val seriesColor = if (primarySeries || hasSel) p.data else p.ink2
         if (hasSel) {
             drawSeries(strip.allPointsList, p.faint, 1.2.dp.toPx(), drawDots = false)
         }
         val frontPts = if (hasSel) strip.selectedPointsList else strip.allPointsList
-        drawSeries(frontPts, p.ink, 1.6.dp.toPx(), drawDots = true)
+        drawSeries(frontPts, seriesColor, 1.6.dp.toPx(), drawDots = true)
 
         val markOffset = if (scrubbing) {
             pointCoord(frontPts, scrubIdx)
@@ -1008,13 +1009,13 @@ private fun UsageMetricStrip(
             if (scrubbing) {
                 drawCircle(color = p.base, radius = 3.dp.toPx(), center = markOffset)
                 drawCircle(
-                    color = p.ink,
+                    color = seriesColor,
                     radius = 3.dp.toPx(),
                     center = markOffset,
                     style = Stroke(width = 1.6.dp.toPx()),
                 )
             } else {
-                drawCircle(color = p.ink, radius = 2.2.dp.toPx(), center = markOffset)
+                drawCircle(color = seriesColor, radius = 2.2.dp.toPx(), center = markOffset)
             }
         }
     }
@@ -1074,7 +1075,7 @@ private fun UsageModelTable(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(start = hPad, end = hPad, bottom = 7.dp),
+                .padding(start = if (isWide) 12.dp else 24.dp, end = if (isWide) 12.dp else 24.dp, bottom = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -1090,105 +1091,112 @@ private fun UsageModelTable(
                 SortHeaderCell(headerText, col, sortBy, w, onSelectSort)
             }
         }
-        Box(Modifier.fillMaxWidth().height(0.5.dp).background(p.hair))
 
-        // Rows
-        vm.rowsList.forEachIndexed { idx, row ->
-            val prevSel = idx > 0 && vm.rowsList[idx - 1].selected
-            if (idx > 0 && !row.selected && !prevSel) {
-                Box(Modifier.fillMaxWidth().padding(horizontal = hPad).height(0.5.dp).background(p.hair))
-            }
-            val rowShape = if (isWide) RoundedCornerShape(10.dp) else RoundedCornerShape(0.dp)
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(rowShape)
-                    .background(if (row.selected) p.sel else Color.Transparent)
-                    .clickable(role = Role.Button) {
-                        onSelectSeries(row.seriesKey, !row.selected)
-                    }
-                    .padding(start = hPad, end = hPad, top = 9.dp, bottom = 10.dp),
-            ) {
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    AgentMark(row.agent, size = 13.dp, tint = p.ink2, named = false)
-                    Text(
-                        row.model,
-                        style = T.s13.copy(fontSize = 13.5.sp, fontWeight = platformWeight(FontWeight.Medium)),
-                        color = p.ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.MiddleEllipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    val deltaStr = uiText(row.deltaText)
-                    if (deltaStr.isNotEmpty()) {
-                        Text(deltaStr, style = T.s12.copy(fontSize = 11.5.sp).digits(), color = p.ink2, maxLines = 1)
-                    }
+        val cardShape = if (isWide) Radii.R16 else Radii.R26
+        val rowShape = if (isWide) Radii.R12 else Radii.R20
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = if (isWide) 0.dp else 16.dp)
+                .clip(cardShape)
+                .background(p.groupSurface())
+                .rim(p.dark, cardShape)
+                .padding(6.dp),
+        ) {
+            vm.rowsList.forEachIndexed { idx, row ->
+                val prevSel = idx > 0 && vm.rowsList[idx - 1].selected
+                if (idx > 0 && !row.selected && !prevSel) {
+                    Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(0.5.dp).background(p.hair))
                 }
-
-                Spacer(Modifier.height(4.dp))
-
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 17.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(rowShape)
+                        .background(if (row.selected) p.sel else Color.Transparent)
+                        .rowClickable(role = Role.Button, minHeight = 48.dp) {
+                            onSelectSeries(row.seriesKey, !row.selected)
+                        }
+                        .padding(start = 10.dp, end = 10.dp, top = 9.dp, bottom = 10.dp),
                 ) {
-                    // Share bar always proportional to tokens
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .height(3.dp)
-                            .clip(RoundedCornerShape(1.5.dp))
-                            .background(p.soft),
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        val frac = row.shareRatio.toFloat().coerceIn(0f, 1f)
+                        AgentMark(row.agent, size = 13.dp, tint = p.ink2, named = false)
+                        Text(
+                            row.model,
+                            style = T.s13.copy(fontSize = 14.sp, fontWeight = platformWeight(FontWeight.SemiBold)),
+                            color = p.ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.MiddleEllipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        val deltaStr = uiText(row.deltaText)
+                        if (deltaStr.isNotEmpty()) {
+                            Text(deltaStr, style = T.s12.copy(fontSize = 11.5.sp).digits(), color = p.ink2, maxLines = 1)
+                        }
+                    }
+
+                    Spacer(Modifier.height(5.dp))
+
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 17.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         Box(
                             Modifier
-                                .fillMaxHeight()
-                                .fillMaxWidth(frac)
-                                .widthIn(min = 2.dp)
+                                .weight(1f)
+                                .height(3.dp)
                                 .clip(RoundedCornerShape(1.5.dp))
-                                .background(if (row.selected) p.ink else p.ink2),
+                                .background(p.soft),
+                        ) {
+                            val frac = row.shareRatio.toFloat().coerceIn(0f, 1f)
+                            Box(
+                                Modifier
+                                    .fillMaxHeight()
+                                    .fillMaxWidth(frac)
+                                    .widthIn(min = 2.dp)
+                                    .clip(RoundedCornerShape(1.5.dp))
+                                    .background(p.data),
+                            )
+                        }
+
+                        Text(
+                            uiText(row.totalTokensText),
+                            style = T.s13b.digits(),
+                            color = p.ink,
+                            textAlign = TextAlign.End,
+                            maxLines = 1,
+                            modifier = Modifier.width(62.dp),
+                        )
+                        MetricCell(
+                            text = if (row.hasCacheHit) uiText(row.cacheHitText).ifEmpty { EN_DASH } else EN_DASH,
+                            hasValue = row.hasCacheHit,
+                            width = 42.dp,
+                            noSampleA11y = noSampleA11y,
+                        )
+                        MetricCell(
+                            text = if (row.hasSpeed) uiText(row.speedText).ifEmpty { EN_DASH } else EN_DASH,
+                            hasValue = row.hasSpeed,
+                            width = 46.dp,
+                            noSampleA11y = noSampleA11y,
+                        )
+                        MetricCell(
+                            text = if (row.hasTtft) uiText(row.ttftText).ifEmpty { EN_DASH } else EN_DASH,
+                            hasValue = row.hasTtft,
+                            width = 44.dp,
+                            noSampleA11y = noSampleA11y,
                         )
                     }
-
-                    Text(
-                        uiText(row.totalTokensText),
-                        style = T.s13b.digits(),
-                        color = p.ink,
-                        textAlign = TextAlign.End,
-                        maxLines = 1,
-                        modifier = Modifier.width(62.dp),
-                    )
-                    MetricCell(
-                        text = if (row.hasCacheHit) uiText(row.cacheHitText).ifEmpty { EN_DASH } else EN_DASH,
-                        hasValue = row.hasCacheHit,
-                        width = 42.dp,
-                        noSampleA11y = noSampleA11y,
-                    )
-                    MetricCell(
-                        text = if (row.hasSpeed) uiText(row.speedText).ifEmpty { EN_DASH } else EN_DASH,
-                        hasValue = row.hasSpeed,
-                        width = 46.dp,
-                        noSampleA11y = noSampleA11y,
-                    )
-                    MetricCell(
-                        text = if (row.hasTtft) uiText(row.ttftText).ifEmpty { EN_DASH } else EN_DASH,
-                        hasValue = row.hasTtft,
-                        width = 44.dp,
-                        noSampleA11y = noSampleA11y,
-                    )
                 }
             }
         }
 
         // Footer
-        Box(Modifier.fillMaxWidth().height(0.5.dp).background(p.hair))
         Column(
-            Modifier.fillMaxWidth().padding(start = hPad, end = hPad, top = 14.dp, bottom = 6.dp),
+            Modifier.fillMaxWidth().padding(start = if (isWide) 12.dp else 24.dp, end = if (isWide) 12.dp else 24.dp, top = 14.dp, bottom = 6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(copy(UiMessages.usageFooterNote()), style = T.s12.copy(fontSize = 11.5.sp, lineHeight = 17.sp), color = p.ink2)

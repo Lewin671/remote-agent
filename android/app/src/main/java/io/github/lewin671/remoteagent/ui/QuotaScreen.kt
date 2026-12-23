@@ -31,16 +31,17 @@ private fun QuotaRowItem(r: QuotaRowView) {
     val label = uiText(r.label)
     val left = uiText(r.remainingText)
     val meta = uiText(r.metaText)
-    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
+    val low = r.tone == QuotaTone.QUOTA_TONE_WARN || (r.hasPercent && r.remainingPercent <= 20)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = T.s15, color = p.ink, modifier = Modifier.weight(1f))
             Text(
                 left,
-                style = T.s13,
-                color = when (r.tone) {
-                    QuotaTone.QUOTA_TONE_FULL -> p.red
-                    QuotaTone.QUOTA_TONE_WARN -> p.waitInk
-                    QuotaTone.QUOTA_TONE_STALE -> p.faint
+                style = if (low || r.tone == QuotaTone.QUOTA_TONE_FULL) T.s13b else T.s13,
+                color = when {
+                    r.tone == QuotaTone.QUOTA_TONE_FULL -> p.red
+                    low -> p.waitInk
+                    r.tone == QuotaTone.QUOTA_TONE_STALE -> p.faint
                     else -> p.ink2
                 },
             )
@@ -48,27 +49,27 @@ private fun QuotaRowItem(r: QuotaRowView) {
         if (r.hasPercent) {
             val fill = (r.remainingPercent / 100f).coerceIn(0f, 1f)
             Box(
-                Modifier.padding(top = 6.dp)
+                Modifier.padding(top = 7.dp)
                     .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp))
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
                     .background(p.soft),
             ) {
-                Box(
-                    Modifier.fillMaxWidth(fill)
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(
-                            when (r.tone) {
-                                QuotaTone.QUOTA_TONE_STALE -> p.faint
-                                // The web's --bar-fg: ink at a quarter to a third, not the data-ink
-                                // that rings, bars and the top of a ranking use.
-                                QuotaTone.QUOTA_TONE_NORMAL -> p.ink.copy(alpha = if (p.dark) .32f else .30f)
-                                QuotaTone.QUOTA_TONE_FULL -> p.red
-                                else -> p.waitB
-                            },
-                        ),
-                )
+                if (fill > 0f) {
+                    Box(
+                        Modifier.fillMaxWidth(fill)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(
+                                when {
+                                    r.tone == QuotaTone.QUOTA_TONE_STALE -> p.faint
+                                    r.tone == QuotaTone.QUOTA_TONE_FULL -> p.red
+                                    low -> p.waitB
+                                    else -> p.data
+                                },
+                            ),
+                    )
+                }
             }
         }
         if (meta.isNotEmpty()) {
@@ -104,6 +105,7 @@ internal fun QuotaScreenContent(view: QuotaViewModel) {
             PageNote(uiText(view.emptyText))
             return@PageScaffold
         }
+        val notePad = if (wideWindow()) 32.dp else 24.dp
         Column(Modifier.verticalScrollFaded()) {
             val offlineNotice = uiText(view.offlineNotice)
             if (offlineNotice.isNotEmpty()) {
@@ -111,7 +113,7 @@ internal fun QuotaScreenContent(view: QuotaViewModel) {
                     offlineNotice,
                     style = T.s13,
                     color = p.waitInk,
-                    modifier = Modifier.padding(start = 30.dp, end = 30.dp, bottom = 6.dp),
+                    modifier = Modifier.padding(start = notePad, end = notePad, bottom = 6.dp),
                 )
             }
             if (view.hasBanner()) {
@@ -122,7 +124,7 @@ internal fun QuotaScreenContent(view: QuotaViewModel) {
                         bannerText,
                         style = T.s13,
                         color = color,
-                        modifier = Modifier.padding(start = 30.dp, end = 30.dp, bottom = 10.dp),
+                        modifier = Modifier.padding(start = notePad, end = notePad, bottom = 10.dp),
                     )
                 }
             }
@@ -159,7 +161,7 @@ internal fun QuotaScreenContent(view: QuotaViewModel) {
                                     acctErr,
                                     style = T.s13,
                                     color = p.red,
-                                    modifier = Modifier.padding(start = 30.dp, end = 30.dp, bottom = 6.dp),
+                                    modifier = Modifier.padding(start = notePad, end = notePad, bottom = 6.dp),
                                 )
                             }
                             if (wg.rowsList.isNotEmpty()) {
@@ -169,11 +171,11 @@ internal fun QuotaScreenContent(view: QuotaViewModel) {
                     }
                     val freshnessLine = uiText(acct.freshnessText)
                     if (freshnessLine.isNotEmpty()) {
-                        Text(freshnessLine, style = T.s12, color = p.ink2, modifier = Modifier.padding(start = 30.dp, end = 30.dp, bottom = 6.dp))
+                        Text(freshnessLine, style = T.s12, color = p.ink2, modifier = Modifier.padding(start = notePad, end = notePad, bottom = 6.dp))
                     }
                     val statusLine = uiText(acct.statusText)
                     if (statusLine.isNotEmpty()) {
-                        Text(statusLine, style = T.s12, color = p.ink2, modifier = Modifier.padding(start = 30.dp, end = 30.dp, bottom = 10.dp))
+                        Text(statusLine, style = T.s12, color = p.ink2, modifier = Modifier.padding(start = notePad, end = notePad, bottom = 10.dp))
                     }
                 }
             }
@@ -183,7 +185,7 @@ internal fun QuotaScreenContent(view: QuotaViewModel) {
                     footer,
                     style = T.s13,
                     color = p.ink2,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    modifier = Modifier.padding(horizontal = notePad, vertical = 4.dp),
                 )
             }
         }

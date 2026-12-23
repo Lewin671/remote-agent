@@ -385,13 +385,12 @@ sealed interface CoreHostMediaOps {
         setSession(SessionEvent.newBuilder().setSessionLoadEarlier(SessionLoadEarlierAction.newBuilder().setSessionId(sessionId).setAuto(auto).setWindowFirstSeq(windowFirstSeq)))
     }
 
-    fun editApprovalDeny(sessionId: String, approvalId: String, denyingOpen: Boolean, fromHome: Boolean = false) = host.send {
+    fun editApprovalDeny(sessionId: String, approvalId: String, denyingOpen: Boolean) = host.send {
         setSession(SessionEvent.newBuilder().setSessionApprovalUi(
             SessionApprovalUiAction.newBuilder()
                 .setSessionId(sessionId)
                 .setApprovalId(approvalId)
-                .setDenyingOpen(denyingOpen)
-                .setFromHome(fromHome),
+                .setDenyingOpen(denyingOpen),
         ))
     }
 
@@ -412,7 +411,6 @@ sealed interface CoreHostMediaOps {
             val b = SessionApprovalUiAction.newBuilder()
                 .setSessionId(sessionId)
                 .setApprovalId(approvalId)
-                .setFromHome(isHome)
                 .setIsPage(isPage)
                 .setBodyVersion(bodyVersion)
                 .setMeasured(measured)

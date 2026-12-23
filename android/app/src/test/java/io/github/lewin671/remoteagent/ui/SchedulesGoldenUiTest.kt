@@ -45,14 +45,14 @@ class SchedulesGoldenUiTest {
                 }
             }
         }
-        ui.onNodeWithText("1 个任务停下", substring = true).assertExists()
+        ui.onNodeWithText("1 个停下了", substring = true).assertExists()
         ui.onNodeWithText("Daily summary", substring = true).assertExists()
         ui.onNodeWithText("One-shot deploy check", substring = true).performClick()
         assertEquals(1, openedTasks)
 
         ui.runOnIdle { currentList = list3 }
         ui.onNodeWithText("全部标为已读").assertDoesNotExist()
-        ui.onNodeWithText("1 个任务停下", substring = true).assertExists()
+        ui.onNodeWithText("1 个停下了", substring = true).assertExists()
         assertEquals(0, markedAll)
     }
 

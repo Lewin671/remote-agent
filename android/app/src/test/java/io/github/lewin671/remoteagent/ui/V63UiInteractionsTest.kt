@@ -47,9 +47,6 @@ import io.github.lewin671.remoteagent.core.Link
 import io.github.lewin671.remoteagent.core.MachineView
 import io.github.lewin671.remoteagent.core.Remote
 import io.github.lewin671.remoteagent.core.RemoteState
-import io.github.lewin671.remoteagent.core.proto.HomeFocusPhase
-import io.github.lewin671.remoteagent.core.proto.HomeQuestionCardView
-import io.github.lewin671.remoteagent.core.proto.HomeQuestionOptionView
 import io.github.lewin671.remoteagent.core.proto.SessionActionsView
 import io.github.lewin671.remoteagent.core.proto.SessionApprovalDockView
 import io.github.lewin671.remoteagent.core.proto.SessionCommandState
@@ -86,152 +83,9 @@ class V63UiInteractionsTest {
 
     private fun coreLit(s: String) = CoreText.newBuilder().setLiteral(s).build()
 
-    private fun sampleQuestion(canAnswer: Boolean = true, offlineNote: String = "") =
-        HomeQuestionCardView.newBuilder()
-            .setSessionId("s-q1")
-            .setMachineId("m1")
-            .setQuestionId("q1")
-            .setObservedEventSeq(42L)
-            .setBadgeText(coreLit("需要选择"))
-            .setTimeText(coreLit("刚刚"))
-            .setTitle(coreLit("确认方案"))
-            .setWhere(coreLit("Mac Studio · api"))
-            .setHeader("实现方式")
-            .setQuestionText("选择缓存失效策略？")
-            .addOptions(
-                HomeQuestionOptionView.newBuilder()
-                    .setOptionNum(1)
-                    .setLabel("LRU")
-                    .setDescription("默认推荐")
-                    .setRecommended(true),
-            )
-            .addOptions(
-                HomeQuestionOptionView.newBuilder()
-                    .setOptionNum(2)
-                    .setLabel("FIFO")
-                    .setDescription("按写入顺序"),
-            )
-            .setCanAnswer(canAnswer)
-            .apply { if (offlineNote.isNotEmpty()) setOfflineNote(coreLit(offlineNote)) }
-            .build()
-
     @After
     fun cleanDrafts() {
         Drafts.clear()
-    }
-
-    @Test
-    fun homeQuestionSlotHandlesTerminalOfflineFailureRetryAndElsewhereExit() {
-        val remote = Remote(Account("http://127.0.0.1:1", "test"), Api.defaultHttp())
-        var terminalOpened = ""
-        val cardState = mutableStateOf<HomeQuestionCardView?>(sampleQuestion(canAnswer = false, offlineNote = "Mac Studio 离线，无法作答"))
-        val baseState = RemoteState(conn = ConnState.ONLINE, link = Link.ONLINE, loaded = true, synced = true)
-        try {
-            remote.showForTest(baseState)
-            ui.setContent {
-                RaTheme(ThemeMode.LIGHT) {
-                    CompositionLocalProvider(LocalRemote provides remote) {
-                        Column(Modifier.verticalScroll(rememberScrollState())) {
-                            HomeQuestionSlot(
-                                question = cardState.value,
-                                onOpenSession = {},
-                                onOpenTerminal = { terminalOpened = it },
-                            )
-                        }
-                    }
-                }
-            }
-            ui.waitForIdle()
-            ui.onNodeWithText("选择缓存失效策略？").assertIsDisplayed()
-            ui.onNodeWithText("LRU · 推荐").assertIsDisplayed()
-            ui.onNodeWithText("Mac Studio 离线，无法作答").performScrollTo().assertIsDisplayed()
-
-            // Offline option cannot submit; terminal fallback link works.
-            ui.onNodeWithText("去终端回答").performScrollTo().performClick()
-            ui.waitForIdle()
-            assertEquals("s-q1", terminalOpened)
-
-            // Submitting state from Core shows picked option + delayed spinner after 150ms.
-            ui.mainClock.autoAdvance = false
-            ui.runOnIdle {
-                cardState.value = sampleQuestion(canAnswer = true).toBuilder()
-                    .setPhase(HomeFocusPhase.HOME_FOCUS_PHASE_SUBMITTING)
-                    .setPickedOptionNum(1)
-                    .setHighlightedOptionNum(1)
-                    .build()
-            }
-            ui.mainClock.advanceTimeBy(160)
-            ui.waitForIdle()
-
-            // Failed state from Core renders error text + Retry action.
-            ui.mainClock.autoAdvance = true
-            ui.runOnIdle {
-                cardState.value = sampleQuestion(canAnswer = true).toBuilder()
-                    .setPhase(HomeFocusPhase.HOME_FOCUS_PHASE_FAILED)
-                    .setPickedOptionNum(1)
-                    .setHighlightedOptionNum(1)
-                    .setCanRetry(true)
-                    .setErrorText(coreLit("网络超时"))
-                    .build()
-            }
-            ui.waitForIdle()
-            ui.onNodeWithText("网络超时", substring = true).performScrollTo().assertIsDisplayed()
-            ui.onNodeWithText("重试").performScrollTo().assertIsDisplayed()
-
-            // Core-driven external resolution renders the resolution notice, and disappears when Core clears it.
-            ui.runOnIdle {
-                cardState.value = sampleQuestion(canAnswer = true).toBuilder()
-                    .setPhase(HomeFocusPhase.HOME_FOCUS_PHASE_RESOLVED_ELSEWHERE)
-                    .setResolutionText(coreLit("已在另一端回答"))
-                    .build()
-            }
-            ui.waitForIdle()
-            ui.onNodeWithText("已在另一端回答").assertExists()
-
-            ui.runOnIdle { cardState.value = null }
-            ui.waitForIdle()
-            ui.onAllNodesWithText("已在另一端回答").assertCountEquals(0)
-        } finally {
-            remote.close()
-        }
-    }
-
-    @Test
-    fun homeQuestionSlotShowsDeliveredLineWhenAnsweredLocally() {
-        val remote = Remote(Account("http://127.0.0.1:1", "test"), Api.defaultHttp())
-        val cardState = mutableStateOf<HomeQuestionCardView?>(sampleQuestion(canAnswer = true))
-        val baseState = RemoteState(conn = ConnState.ONLINE, link = Link.ONLINE, loaded = true, synced = true)
-        try {
-            remote.showForTest(baseState)
-            ui.setContent {
-                RaTheme(ThemeMode.LIGHT) {
-                    CompositionLocalProvider(LocalRemote provides remote) {
-                        Column(Modifier.verticalScroll(rememberScrollState())) {
-                            HomeQuestionSlot(
-                                question = cardState.value,
-                                onOpenSession = {},
-                                onOpenTerminal = {},
-                            )
-                        }
-                    }
-                }
-            }
-            ui.waitForIdle()
-            ui.runOnIdle {
-                cardState.value = sampleQuestion(canAnswer = true).toBuilder()
-                    .setPhase(HomeFocusPhase.HOME_FOCUS_PHASE_RESOLVED_THIS_CLIENT)
-                    .setResolutionText(coreLit("已回答 · FIFO"))
-                    .build()
-            }
-            ui.waitForIdle()
-            ui.onNodeWithText("已回答 · FIFO").assertIsDisplayed()
-
-            ui.runOnIdle { cardState.value = null }
-            ui.waitForIdle()
-            ui.onAllNodesWithText("已回答 · FIFO").assertCountEquals(0)
-        } finally {
-            remote.close()
-        }
     }
 
     @Test

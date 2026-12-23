@@ -288,7 +288,7 @@ internal fun ApprovalDock(
     if (dock.isSkeleton) return DockSkeleton()
     val actions = a.dockActions
     val bodyVersion = actions.bodyVersion
-    val d = rememberApprovalReply(sid, a.approvalId, dock.command, isHome = false)
+    val d = rememberApprovalReply(sid, a.approvalId, dock.command)
     val denying = actions.showDenyForm
     var commandLines by remember(a.approvalId, bodyVersion) { mutableIntStateOf(0) }
     var dockOpen by remember { mutableStateOf(!dock.folded) }

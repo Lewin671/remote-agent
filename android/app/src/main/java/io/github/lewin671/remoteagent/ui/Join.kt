@@ -28,8 +28,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -186,12 +188,20 @@ internal fun OnboardingContent(
                     .padding(vertical = 24.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 28.dp)) {
-                    AppMarkBadge(size = 56.dp, corner = 14.dp)
-                    Spacer(Modifier.height(18.dp))
-                    Text("remote-agent", style = T.title, color = p.ink)
+                Column(
+                    Modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = 64.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    AppMarkBadge(size = 58.dp, corner = 16.dp)
+                    Spacer(Modifier.height(16.dp))
+                    Text("remote-agent", style = ts(28.sp, FontWeight.Bold, 1.2f), color = p.ink, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(8.dp))
-                    Text(copy(UiMessages.securityControlAiCodingClisOnYourComputerFromAny()), style = T.s17, color = p.ink2)
+                    Text(
+                        copy(UiMessages.securityControlAiCodingClisOnYourComputerFromAny()),
+                        style = T.s16.copy(lineHeight = 24.sp, lineBreak = LineBreak.Heading),
+                        color = p.ink2,
+                        textAlign = TextAlign.Center,
+                    )
                 }
                 LegacyRepairBanner(vm.showLegacyRepairBanner, coreHost::appRootDismissUpgradeNotice)
                 Column(Modifier.fillMaxWidth().padding(top = 28.dp)) {
@@ -614,8 +624,8 @@ internal fun SecurityField(
 private fun EntryRow(title: String, subtitle: String, onClick: () -> Unit) {
     val p = pal
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 50.dp).clickable(onClick = onClick)
-            .padding(start = 18.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+        Modifier.fillMaxWidth().heightIn(min = 54.dp).rowClickable(minHeight = 54.dp, onClick = onClick)
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

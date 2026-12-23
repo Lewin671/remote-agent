@@ -1191,11 +1191,13 @@ internal fun SidebarBottomBar(
     onSettings: () -> Unit,
     onDetails: (() -> Unit)? = null,
     homeOverride: HomeViewModel? = null,
+    schedulesOverride: io.github.lewin671.remoteagent.core.proto.SchedulesViewModel? = null,
 ) {
     val remote = LocalRemote.current
     val liveHome by remote.homeView.collectAsState()
     val home = homeOverride ?: liveHome
-    val schedules by remote.schedulesView.collectAsState()
+    val liveSchedules by remote.schedulesView.collectAsState()
+    val schedules = schedulesOverride ?: liveSchedules
     val p = pal
     val copy = uiText()
     val effectiveSchedulesDot = if (schedules.schedulesTabDot != TabDotKind.TAB_DOT_KIND_NONE) {

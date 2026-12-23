@@ -255,58 +255,6 @@ sealed interface CoreHostStorageOps {
     fun selectHomeSession(sessionId: String) =
         host.send { setNavigation(NavigationEvent.newBuilder().setHomeSelectSession(HomeSelectSessionAction.newBuilder().setSessionId(sessionId))) }
 
-    fun homeResolveApproval(
-        sessionId: String,
-        approvalId: String,
-        allow: Boolean,
-        always: Boolean = false,
-        denyReason: String = "",
-    ) = host.send {
-        setNavigation(NavigationEvent.newBuilder().setHomeResolveApproval(
-            HomeResolveApprovalAction.newBuilder()
-                .setSessionId(sessionId)
-                .setApprovalId(approvalId)
-                .setAllow(allow)
-                .setAlways(always)
-                .setDenyReason(denyReason),
-        ))
-    }
-
-    fun homeEditApprovalDeny(sessionId: String, approvalId: String, denyingOpen: Boolean) = host.send {
-        setSession(SessionEvent.newBuilder().setSessionApprovalUi(
-            SessionApprovalUiAction.newBuilder()
-                .setSessionId(sessionId)
-                .setApprovalId(approvalId)
-                .setDenyingOpen(denyingOpen)
-                .setFromHome(true),
-        ))
-    }
-
-    fun homeAnswerQuestion(sessionId: String, questionId: String, optionNum: Int) = host.send {
-        setNavigation(NavigationEvent.newBuilder().setHomeAnswerQuestion(
-            HomeAnswerQuestionAction.newBuilder()
-                .setSessionId(sessionId)
-                .setQuestionId(questionId)
-                .setOptionNum(optionNum),
-        ))
-    }
-
-    fun homeRetryAttention(sessionId: String, itemId: String) = host.send {
-        setNavigation(NavigationEvent.newBuilder().setHomeRetryAttention(
-            HomeRetryAttentionAction.newBuilder()
-                .setSessionId(sessionId)
-                .setItemId(itemId),
-        ))
-    }
-
-    fun homeAbandonAttention(sessionId: String, itemId: String) = host.send {
-        setNavigation(NavigationEvent.newBuilder().setHomeAbandonAttention(
-            HomeAbandonAttentionAction.newBuilder()
-                .setSessionId(sessionId)
-                .setItemId(itemId),
-        ))
-    }
-
     fun openManageProjects(machineId: String = "") = host.dispatchAction {
         host.projectMachineId = machineId
         host.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_PROJECT)

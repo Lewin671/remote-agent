@@ -135,7 +135,7 @@ internal fun ComposerPopover(picker: ComposerPicker, title: String, panel: Boole
     val available = with(density) { (anchor.top - picker.top - gap * 2).coerceAtLeast(0f).toDp() }
     if (available <= 0.dp) return
     val width = with(density) { (picker.composer.width - gap * 3).coerceAtLeast(0f).toDp() }.coerceAtMost(if (panel) 420.dp else 240.dp)
-    val shape = RoundedCornerShape(14.dp)
+    val shape = if (wideWindow()) Radii.R14 else Radii.R26
     val position = object : PopupPositionProvider {
         override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
             val left = if (panel) picker.composer.left + gap * 1.5f else anchor.left
@@ -147,12 +147,11 @@ internal fun ComposerPopover(picker: ComposerPicker, title: String, panel: Boole
         CompositionLocalProvider(LocalHintInset provides 12.dp, LocalOnSheet provides false) {
             Column(Modifier.width(width)
                 .heightIn(max = available.coerceAtMost(if (panel) 600.dp else available))
-                .shadow(16.dp, shape, ambientColor = p.dropShadow, spotColor = p.dropShadow)
+                .floating(p, shape)
                 .clip(shape).background(p.pop).rim(p.dark, shape)
-                .border(.5.dp, if (p.dark) Color.White.copy(alpha = .10f) else Color.Black.copy(alpha = .08f), shape)
                 .semantics { paneTitle = title }.testTag(if (panel) "new-model-popover" else "new-agent-menu")
                 .then(if (panel) Modifier else Modifier.verticalScroll(rememberScrollState()))
-                .padding(if (panel) 12.dp else 4.dp), content = content)
+                .padding(if (panel) 14.dp else 6.dp), content = content)
         }
     }
 }

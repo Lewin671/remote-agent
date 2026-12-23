@@ -347,7 +347,6 @@ internal fun DeviceScreenContent(
                         val rowSub = uiText(conn.rowSubtitleText)
                         AlignedNavRow(
                             onClick = { showDirectSheet = true },
-                            startPadding = 18.dp,
                             trailing = {
                                 when {
                                     conn.rowSpinning -> Spinner(p.ink2, size = 12.dp)
@@ -440,7 +439,7 @@ internal fun DeviceScreenContent(
             }
             val expHint = uiText(mgmt.explanationText)
             if (expHint.isNotEmpty()) {
-                Hint(expHint, Modifier.padding(bottom = 8.dp), inset = 32.dp)
+                Hint(expHint, Modifier.padding(bottom = 8.dp), inset = if (wideWindow()) 32.dp else 24.dp)
             }
             if (actionError.isNotEmpty()) {
                 Notice(actionError, Modifier.padding(16.dp), NoticeTone.ERROR)

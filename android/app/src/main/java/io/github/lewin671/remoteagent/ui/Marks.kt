@@ -101,16 +101,17 @@ fun Spinner(color: Color, modifier: Modifier = Modifier, size: Dp = 14.dp, strok
 
 /** Monochrome `>_` badge drawn on gbg with a 0.5dp sep rim (client-v63 #appmark). */
 @Composable
-fun AppMarkBadge(size: Dp = 56.dp, corner: Dp = 14.dp, modifier: Modifier = Modifier) {
+fun AppMarkBadge(size: Dp = 58.dp, corner: Dp = 16.dp, modifier: Modifier = Modifier) {
     val p = pal
     val iconSize = if (size <= 48.dp) 24.dp else 26.dp
     val shape = RoundedCornerShape(corner)
     Box(
         modifier
             .size(size)
+            .floating(p, shape)
             .clip(shape)
             .background(p.card)
-            .border(0.5.dp, p.hair, shape)
+            .rim(p.dark, shape)
             .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {

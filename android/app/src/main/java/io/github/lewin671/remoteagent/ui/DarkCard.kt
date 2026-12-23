@@ -34,12 +34,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import io.github.lewin671.remoteagent.core.proto.ApprovalActionsView
-import io.github.lewin671.remoteagent.core.proto.AttentionCardView
-import io.github.lewin671.remoteagent.core.proto.HomeFocusPhase
-import io.github.lewin671.remoteagent.core.proto.HomeQuestionCardView
 import io.github.lewin671.remoteagent.core.proto.SessionCommandState
 import io.github.lewin671.remoteagent.proto.Agent
-import kotlinx.coroutines.delay
 
 /*
  * The dark card (design-system §6 终端卡): what waits for the user, dark in
@@ -309,28 +305,18 @@ fun rememberApprovalReply(
     sessionId: String,
     approvalId: String,
     cmdState: SessionCommandState?,
-    isHome: Boolean = false,
     fromPage: Boolean = false,
 ): ApprovalReply {
     val remote = LocalRemote.current
     val view = androidx.compose.ui.platform.LocalView.current
     val slotKey = cmdState?.slotKey.orEmpty()
-    val retry: (() -> Unit)? = when {
-        isHome -> ({ remote.homeRetryAttention(sessionId, approvalId) })
-        slotKey.isNotEmpty() -> ({ remote.retrySessionCommand(sessionId, slotKey) })
-        else -> null
-    }
-    val abandon: (() -> Unit)? = when {
-        isHome -> ({ remote.homeAbandonAttention(sessionId, approvalId) })
-        slotKey.isNotEmpty() -> ({ remote.abandonSessionCommand(sessionId, slotKey) })
-        else -> null
-    }
+    val retry: (() -> Unit)? = if (slotKey.isNotEmpty()) ({ remote.retrySessionCommand(sessionId, slotKey) }) else null
+    val abandon: (() -> Unit)? = if (slotKey.isNotEmpty()) ({ remote.abandonSessionCommand(sessionId, slotKey) }) else null
     return ApprovalReply(
         cmdState = cmdState,
         send = { allow, message, always ->
             Motion.tap(view)
-            if (isHome) remote.homeResolveApproval(sessionId, approvalId, allow, always, message)
-            else remote.resolveApproval(sessionId, approvalId, allow, always, message, fromPage = fromPage)
+            remote.resolveApproval(sessionId, approvalId, allow, always, message, fromPage = fromPage)
         },
         retryAction = retry,
         abandonAction = abandon,
@@ -414,261 +400,6 @@ fun ApprovalButtons(
     ) { Text(alwaysLabel, style = T.s15, color = CardInk.link) }
 }
 
-@Composable
-private fun HomeResolvedLine(text: String, checked: Boolean, modifier: Modifier = Modifier) {
-    Row(
-        modifier.fillMaxWidth().cardSurface(Radii.R24).heightIn(min = 48.dp)
-            .padding(horizontal = 16.dp, vertical = 10.dp).semantics(mergeDescendants = true) {
-                liveRegion = LiveRegionMode.Polite
-            },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (checked) Ic(Lucide.Check, 15.dp, pal.waitInk)
-        Text(text, style = T.s13, color = pal.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-/**
- * The home page's dark card for the most urgent approval (design-system §6 终端卡), rendered purely from
- * Core's [AttentionCardView] without any hidden session subscription.
- */
-@Composable
-fun ApprovalCard(
-    card: AttentionCardView,
-    onOpen: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val copy = uiText()
-    val remote = LocalRemote.current
-    if (card.phase == HomeFocusPhase.HOME_FOCUS_PHASE_RESOLVED_THIS_CLIENT ||
-        card.phase == HomeFocusPhase.HOME_FOCUS_PHASE_RESOLVED_ELSEWHERE
-    ) {
-        HomeResolvedLine(
-            text = uiText(card.resolutionText),
-            checked = card.phase == HomeFocusPhase.HOME_FOCUS_PHASE_RESOLVED_THIS_CLIENT,
-            modifier = modifier,
-        )
-        return
-    }
-    val kind = uiText(card.kindText)
-    if (card.isSkeleton) {
-        DarkCard(modifier) {
-            DarkCardHead(kind)
-            Text(copy(UiMessages.sessionSkeleton()), style = T.s15, color = CardInk.text2, modifier = Modifier.cardText().padding(top = 12.dp))
-        }
-        return
-    }
-    val time = uiText(card.time)
-    val cmdState = if (card.hasCommand()) card.command else null
-    val d = rememberApprovalReply(card.sessionId, card.approvalId, cmdState, isHome = true)
-    val actions = card.actions
-    if (actions.showSubmitted) return ApprovalSubmitted(kind, d, modifier)
-    val command = card.body.trim()
-    val bodyVersion = actions.bodyVersion
-    var lines by remember(card.approvalId, bodyVersion) { mutableIntStateOf(0) }
-    LaunchedEffect(card.sessionId, card.approvalId, bodyVersion, lines) {
-        if (command.isNotEmpty() && lines > 0 && bodyVersion.isNotEmpty()) {
-            val overflows = lines > CARD_LINES
-            remote.reportApprovalLayout(
-                sid = card.sessionId,
-                approvalId = card.approvalId,
-                isHome = true,
-                isPage = false,
-                bodyVersion = bodyVersion,
-                measured = true,
-                overflows = overflows,
-                atBottom = !overflows,
-            )
-        }
-    }
-    DisposableEffect(card.sessionId, card.approvalId, bodyVersion) {
-        onDispose {
-            if (bodyVersion.isNotEmpty()) {
-                remote.reportApprovalLayout(card.sessionId, card.approvalId, isHome = true, isPage = false, bodyVersion = bodyVersion, measured = false, overflows = false, atBottom = false)
-            }
-        }
-    }
-    val clamped = actions.showExpand
-    val more = (lines - CARD_LINES).coerceAtLeast(0)
-    DarkCard(modifier.semantics(mergeDescendants = false) {}) {
-        DarkCardHead(kind, time, card.hot)
-        DarkCardSessionTitle(uiText(card.title), onOpen)
-        Text(uiText(card.where), style = T.s13, color = CardInk.text2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.cardText().padding(top = 2.dp))
-        if (command.isNotEmpty()) CommandBlock(
-            command, Modifier.padding(top = 14.dp),
-            maxLines = if (actions.showCollapse) Int.MAX_VALUE else CARD_LINES,
-            onLines = { lines = it },
-        )
-        if (clamped && more > 0) Text(copy(UiMessages.markdownIosHiddenLines(count = more)), style = T.s13, color = CardInk.text2, modifier = Modifier.cardText().padding(top = 8.dp))
-        else if (actions.showCollapse && lines > 0) Row(Modifier.cardText(), verticalAlignment = Alignment.CenterVertically) {
-            Text(copy(UiMessages.markdownLineCount(count = lines)), style = T.s13, color = CardInk.text2)
-            Box(
-                Modifier.heightIn(min = 36.dp).clickable(role = Role.Button) {
-                    remote.reportApprovalLayout(card.sessionId, card.approvalId, isHome = true, isPage = false, bodyVersion = bodyVersion, measured = true, overflows = true, atBottom = false, setExpanded = true, expanded = false)
-                }.padding(horizontal = 6.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(copy(UiMessages.markdownCollapse()), style = T.s13, color = CardInk.link)
-            }
-        }
-        if (card.truncated) Text(copy(UiMessages.approvalTruncated()), style = T.s13, color = CardInk.red, modifier = Modifier.cardText().padding(top = 8.dp))
-        if (!actions.showDenyForm && card.description.isNotEmpty()) {
-            Text(card.description.trim(), style = T.s15, color = CardInk.text2, modifier = Modifier.cardText().padding(top = 12.dp))
-        }
-        ApprovalButtons(
-            approvalId = card.approvalId,
-            d = d,
-            actions = actions,
-            onDenying = { remote.homeEditApprovalDeny(card.sessionId, card.approvalId, it) },
-            locked = card.locked,
-            alwaysLabel = uiText(card.alwaysLabel),
-            denyPlaceholder = uiText(card.denyReasonPlaceholder),
-            onFull = {
-                remote.reportApprovalLayout(card.sessionId, card.approvalId, isHome = true, isPage = false, bodyVersion = bodyVersion, measured = true, overflows = true, atBottom = false, setExpanded = true, expanded = true)
-            },
-        )
-    }
-}
-
-@Composable
-private fun DarkCardSessionTitle(title: String, onOpen: () -> Unit) {
-    Row(
-        Modifier.cardText().padding(top = 12.dp).heightIn(min = 32.dp)
-            .clickable(onClickLabel = uiText(UiMessages.homeIosOpenSession()), role = Role.Button, onClick = onOpen)
-            .semantics { heading() },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(title, style = T.h20, color = CardInk.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-        Spacer(Modifier.width(2.dp))
-        Ic(Lucide.ChevronRight, 20.dp, pal.ink3)
-    }
-}
-
-/**
- * Renders Home's inline single-select question dark focus card purely from Core's [HomeQuestionCardView].
- * Keeps only a 150ms pure visual spinner delay while SUBMITTING.
- */
-@Composable
-fun HomeQuestionSlot(
-    question: HomeQuestionCardView?,
-    onOpenSession: (String) -> Unit,
-    onOpenTerminal: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val active = question ?: return
-    val copy = uiText()
-    val remote = LocalRemote.current
-    val view = androidx.compose.ui.platform.LocalView.current
-    val phase = active.phase
-
-    if (phase == HomeFocusPhase.HOME_FOCUS_PHASE_RESOLVED_THIS_CLIENT ||
-        phase == HomeFocusPhase.HOME_FOCUS_PHASE_RESOLVED_ELSEWHERE
-    ) {
-        HomeResolvedLine(
-            text = uiText(active.resolutionText),
-            checked = phase == HomeFocusPhase.HOME_FOCUS_PHASE_RESOLVED_THIS_CLIENT,
-            modifier = modifier,
-        )
-        return
-    }
-
-    val sending = phase == HomeFocusPhase.HOME_FOCUS_PHASE_SUBMITTING
-    var showSpinner by remember(active.sessionId, active.questionId, active.pickedOptionNum) { mutableStateOf(false) }
-    LaunchedEffect(sending, active.sessionId, active.questionId, active.pickedOptionNum) {
-        if (sending) {
-            showSpinner = false
-            delay(150)
-            showSpinner = true
-        } else {
-            showSpinner = false
-        }
-    }
-
-    val errMsg = uiText(active.errorText)
-
-    DarkCard(modifier.semantics(mergeDescendants = false) {}) {
-        DarkCardHead(uiText(active.badgeText), uiText(active.timeText))
-        DarkCardSessionTitle(uiText(active.title)) { onOpenSession(active.sessionId) }
-        val where = uiText(active.where)
-        if (where.isNotEmpty()) {
-            Text(where, style = T.s13, color = CardInk.text2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.cardText().padding(top = 2.dp))
-        }
-        if (active.header.isNotEmpty()) {
-            Text(active.header, style = T.s12b, color = CardInk.text2, modifier = Modifier.cardText().padding(top = 12.dp))
-        }
-        Text(
-            active.questionText,
-            style = T.s17,
-            color = CardInk.text,
-            modifier = Modifier.cardText().padding(top = if (active.header.isNotEmpty()) 4.dp else 12.dp),
-        )
-        Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
-            val recWord = copy(UiMessages.dockRecommended())
-            val count = active.optionsCount
-            active.optionsList.forEachIndexed { index, opt ->
-                val isPicked = active.highlightedOptionNum == opt.optionNum
-                val dimmed = sending && !isPicked
-                val enabled = active.canAnswer && !sending
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 44.dp)
-                        .disabledAlpha(!dimmed)
-                        .clipRow(groupRowShape(index, count))
-                        .background(if (isPicked) CardInk.primary else CardInk.field)
-                        .then(if (index > 0) Modifier.topLine(pal.hair, 14.dp) else Modifier)
-                        .clickable(enabled = enabled, role = Role.Button) {
-                            Motion.tap(view)
-                            remote.homeAnswerQuestion(active.sessionId, active.questionId, opt.optionNum)
-                        }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        val title = buildAnnotatedString {
-                            append(opt.label)
-                            if (opt.recommended && recWord.isNotEmpty()) {
-                                withStyle(SpanStyle(color = if (isPicked) CardInk.onPrimary.copy(alpha = .62f) else CardInk.text2, fontWeight = T.s13.fontWeight)) {
-                                    append(" · $recWord")
-                                }
-                            }
-                        }
-                        Text(title, style = T.s15b, color = if (isPicked) CardInk.onPrimary else CardInk.text)
-                        if (opt.description.isNotEmpty()) {
-                            Text(
-                                opt.description,
-                                style = T.s13,
-                                color = if (isPicked) CardInk.onPrimary.copy(alpha = .62f) else CardInk.text2,
-                                modifier = Modifier.padding(top = 2.dp),
-                            )
-                        }
-                    }
-                    if (sending && isPicked && showSpinner) {
-                        Spinner(CardInk.onPrimary, size = 16.dp)
-                    }
-                }
-            }
-        }
-        if (errMsg.isNotEmpty()) {
-            CardNote(
-                errMsg,
-                action = if (active.canRetry) copy(UiMessages.commonRetry()) else null,
-                onAction = {
-                    Motion.tap(view)
-                    remote.homeRetryAttention(active.sessionId, active.questionId)
-                },
-            )
-        }
-        if (!active.canAnswer && active.hasOfflineNote()) {
-            Text(uiText(active.offlineNote), style = T.s13, color = CardInk.text2, modifier = Modifier.cardText().padding(top = 8.dp))
-        }
-        Row(
-            Modifier.fillMaxWidth().cardText().padding(top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(copy(UiMessages.dockNoneFit()), style = T.s13, color = CardInk.text2)
-            CardLink(copy(UiMessages.homeQuestionAnswerInTerminal()), { onOpenTerminal(active.sessionId) })
-        }
-    }
-}
+// Temporary Stage C i18n bridge until core deletes obsolete Home focus-card keys from ui.json.
+@Suppress("unused")
+private fun stageCHomeFocusKeyBridge() = listOf(UiMessages.homeIosOpenSession(), UiMessages.homeQuestionAnswerInTerminal())

@@ -74,6 +74,7 @@ import io.github.lewin671.remoteagent.ui.CardButton
 import io.github.lewin671.remoteagent.ui.Spinner
 import io.github.lewin671.remoteagent.ui.disabledAlpha
 import io.github.lewin671.remoteagent.ui.glass
+import io.github.lewin671.remoteagent.ui.scaleClickable
 import kotlinx.coroutines.launch
 import kotlin.math.max
 
@@ -215,6 +216,7 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
     // The live screen keeps running behind the reader, which never follows it.
     val pull = remember(term) { ReadingPull() }
     var newOutput by remember(term) { mutableStateOf(false) }
+    var readerSearchOpen by remember(term) { mutableStateOf(false) }
     val gestures = remember { ScrollInbox() }
     gestures.onRows = { rowsDown ->
         if (pull.onScroll(term.history.value, rowsDown)) {
@@ -225,6 +227,7 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
     fun leaveReading(onClosed: (() -> Unit)? = null) {
         pull.reset()
         newOutput = false
+        readerSearchOpen = false
         term.closeHistory(onClosed)
     }
     // A capture that came back empty, or failed, starts the pull over: asking again takes a fresh
@@ -261,6 +264,19 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
                 }
             }
             Row(Modifier.heightIn(min = 38.dp).glass(p, Radii.Pill, dark = true).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (history.entered) {
+                    Box(
+                        Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(if (readerSearchOpen) dp.sel else Color.Transparent)
+                            .scaleClickable(shape = CircleShape, minTouchSize = 44.dp) { readerSearchOpen = !readerSearchOpen }
+                            .semantics { contentDescription = copy(UiMessages.projectsSearch()) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Ic(Lucide.Search, 16.dp, dp.ink)
+                    }
+                }
                 FontButton("A−", copy(UiMessages.terminalAndroidFontSmaller()), fontDp > FONT_MIN_DP) { changeFont(-1) }
                 Text("$fontDp", style = T.s13, color = dp.ink2, modifier = Modifier.semantics { contentDescription = copy(UiMessages.terminalAndroidFontSize(size = fontDp.toString())) })
                 FontButton("A+", copy(UiMessages.terminalAndroidFontLarger()), fontDp < FONT_MAX_DP) { changeFont(1) }
@@ -383,8 +399,10 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
                     viewportWidthPx = widthPx, liveGridWidthPx = liveGridWidthPx, entryX = term.view?.panOffset ?: 0,
                     entryRows = pull.rows, onLoadOlder = { term.loadEarlierHistory() }, onRetry = { term.retryHistory() },
                     onLeave = { leaveReading() }, modifier = Modifier.fillMaxSize(),
+                    searchOpen = readerSearchOpen,
+                    onCloseSearch = { readerSearchOpen = false },
                 )
-                HistoryPill(newOutput, { leaveReading() }, Modifier.align(Alignment.BottomEnd).padding(12.dp))
+                HistoryPill(newOutput, { leaveReading() }, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
             }
             if (!history.visible && ui.phase != TerminalUiPhase.TERMINAL_UI_PHASE_LIVE && ui.phase != TerminalUiPhase.TERMINAL_UI_PHASE_PAUSED) {
                 TerminalStatusOverlay(
@@ -400,6 +418,7 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
         KeyBar(
             compact = compact,
             enabled = ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_LIVE,
+            imeVisible = imeVisible,
             onKey = { key ->
                 val seq = keySequence(key, term.session.emulator?.isCursorKeysApplicationMode == true)
                 if (term.history.value.visible) leaveReading { term.sendText(seq) }
@@ -745,12 +764,18 @@ private fun FontButton(label: String, said: String, enabled: Boolean, onClick: (
 }
 
 /**
- * The keys a phone keyboard lacks, on a dark glass bar (client-v58): Esc,
- * the arrows and Enter on the first row; Tab, Ctrl+C and the white 键盘 on
- * the second. With the landscape IME open they share one row. Every key is at least 44 × 44.
+ * Floating dark-glass key bar (`more.html` `.kbar`, `answers.md` #1): Esc, arrows and Enter on row 1;
+ * Tab, Ctrl+C and the `soft`-filled (`sel` while [imeVisible]) `"键盘"` toggle on row 2 — never bright
+ * white `pri`, leaving white exclusively for the terminal cursor.
  */
 @Composable
-internal fun KeyBar(enabled: Boolean, onKey: (Key) -> Unit, onKeyboard: () -> Unit, compact: Boolean = false) {
+internal fun KeyBar(
+    enabled: Boolean,
+    onKey: (Key) -> Unit,
+    onKeyboard: () -> Unit,
+    compact: Boolean = false,
+    imeVisible: Boolean = false,
+) {
     val copy = uiText()
     val p = pal
     Column(
@@ -760,25 +785,41 @@ internal fun KeyBar(enabled: Boolean, onKey: (Key) -> Unit, onKeyboard: () -> Un
     ) {
         Row(Modifier.fillMaxWidth().disabledAlpha(enabled), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for (k in if (compact) keyRows.flatten() else keyRows[0]) KeyButton(uiText(k.label), enabled, Modifier.weight(1f), k.icon) { onKey(k) }
-            if (compact) KeyButton(copy(UiMessages.terminalKeyboard()), true, Modifier.weight(1f), Lucide.Keyboard, white = true, onClick = onKeyboard)
+            if (compact) KeyButton(copy(UiMessages.terminalKeyboard()), true, Modifier.weight(1f), Lucide.Keyboard, keyboardToggle = true, keyboardActive = imeVisible, onClick = onKeyboard)
         }
         if (!compact) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for (k in keyRows[1]) KeyButton(uiText(k.label), enabled, Modifier.weight(1f).disabledAlpha(enabled), k.icon) { onKey(k) }
-            KeyButton(copy(UiMessages.terminalKeyboard()), true, Modifier.weight(1.5f), Lucide.Keyboard, named = true, white = true, onClick = onKeyboard)
+            KeyButton(copy(UiMessages.terminalKeyboard()), true, Modifier.weight(1.5f), Lucide.Keyboard, named = true, keyboardToggle = true, keyboardActive = imeVisible, onClick = onKeyboard)
         }
     }
 }
 
 @Composable
-private fun KeyButton(label: String, enabled: Boolean, modifier: Modifier, icon: ImageVector? = null, named: Boolean = false, white: Boolean = false, onClick: () -> Unit) {
+private fun KeyButton(
+    label: String,
+    enabled: Boolean,
+    modifier: Modifier,
+    icon: ImageVector? = null,
+    named: Boolean = false,
+    keyboardToggle: Boolean = false,
+    keyboardActive: Boolean = false,
+    onClick: () -> Unit,
+) {
     val dp = pal.darkTokens
+    val bg = when {
+        keyboardToggle && keyboardActive -> dp.sel
+        keyboardToggle -> dp.soft
+        else -> Color.Transparent
+    }
     Box(
-        modifier.height(44.dp).clip(Radii.Pill).then(if (white) Modifier.background(dp.pri) else Modifier)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        modifier
+            .height(44.dp)
+            .clip(Radii.Pill)
+            .background(bg)
+            .scaleClickable(enabled = enabled, shape = Radii.Pill, minTouchSize = 44.dp, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        val color = if (white) dp.priInk else dp.ink
-        // An icon stands for the key by itself, or with [named] goes before its label.
+        val color = dp.ink
         if (icon == null) Text(label, style = T.mono13, color = color, maxLines = 1)
         else if (named) IconText(icon, label, color, T.s15b)
         else Ic(icon, 20.dp, color, contentDescription = label)

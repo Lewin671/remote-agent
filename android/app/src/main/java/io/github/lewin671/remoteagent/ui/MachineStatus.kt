@@ -110,6 +110,8 @@ fun MachineRingsCard(
     warn: Boolean = false,
 ) {
     val p = pal
+    val wide = wideWindow()
+    val shape = if (wide) Radii.R16 else Radii.R26
     val copy = uiText()
     val open = copy(UiMessages.machineStatusTitle())
     val badgeLabel = badge.ifEmpty { if (online) copy(UiMessages.machineStatusLive()) else copy(UiMessages.settingsOffline()) }
@@ -118,9 +120,10 @@ fun MachineRingsCard(
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .padding(bottom = 14.dp)
-            .clip(Radii.R22)
-            .background(p.card)
-            .let { if (online) it.clickable(onClickLabel = open, role = Role.Button, onClick = onOpen) else it }
+            .clip(shape)
+            .background(p.groupSurface())
+            .rim(p.dark, shape)
+            .let { if (online) it.rowClickable(onClickLabel = open, role = Role.Button, minHeight = 48.dp, onClick = onOpen) else it }
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

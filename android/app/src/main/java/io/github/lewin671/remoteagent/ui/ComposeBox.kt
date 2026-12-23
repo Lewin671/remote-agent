@@ -276,12 +276,15 @@ fun ComposeBox(
             val maxDraftRatio = if (imeOpen) 0.40f else 0.45f
 
             if (tools != null) {
+                val ntShape = if (wide) Radii.R22 else Radii.R26
                 Box(
                     Modifier.fillMaxWidth()
-                        .clip(Radii.R22)
-                        .background(p.soft)
+                        .floating(p, ntShape)
+                        .clip(ntShape)
+                        .background(p.dock)
+                        .rim(p.dark, ntShape)
                         .animateContentSize(Motion.enter(Motion.BASE), Alignment.BottomCenter)
-                        .padding(start = 7.dp, end = 7.dp, top = 10.dp, bottom = 7.dp),
+                        .padding(start = 10.dp, end = 10.dp, top = 12.dp, bottom = 9.dp),
                 ) {
                     NewSessionComposerLayout(
                         maxTopHeight = maxDraftHeight,
