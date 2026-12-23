@@ -453,12 +453,38 @@ private fun ReplyCode(b: MarkdownCodeBlock) {
     }
     Box(Modifier.fillMaxWidth().clip(Radii.R14).background(p.code)) {
         Column {
-            Text(
-                shown, style = T.mono13.copy(lineHeight = 20.5.sp), color = p.ink, softWrap = false,
-                modifier = Modifier.horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 46.dp, top = 12.dp, bottom = 12.dp),
-            )
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        val fadeW = 44.dp.toPx()
+                        val fadeH = 40.dp.toPx()
+                        val startX = (size.width - fadeW).coerceAtLeast(0f)
+                        if (size.width > startX && size.height > 0f) {
+                            drawRect(
+                                brush = Brush.horizontalGradient(
+                                    0f to Color.Transparent,
+                                    0.45f to Color.Black,
+                                    1f to Color.Black,
+                                    startX = startX,
+                                    endX = size.width,
+                                ),
+                                topLeft = Offset(startX, 0f),
+                                size = Size(size.width - startX, fadeH.coerceAtMost(size.height)),
+                                blendMode = BlendMode.DstOut,
+                            )
+                        }
+                    },
+            ) {
+                Text(
+                    shown, style = T.mono13.copy(lineHeight = 20.5.sp), color = p.ink, softWrap = false,
+                    modifier = Modifier.horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 46.dp, top = 12.dp, bottom = 12.dp),
+                )
+            }
             if (long) Row(
-                Modifier.fillMaxWidth().heightIn(min = 44.dp).tap { open = !open }.padding(horizontal = 14.dp),
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).tap { open = !open }.padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ArrowText(if (open) copy(UiMessages.markdownCollapse()) else copy(UiMessages.markdownExpand()), p.link, T.s13b, down = !open, up = open)
@@ -491,11 +517,10 @@ internal fun CopyButton(text: String) {
             state = Copied.NO
         }
     }
-    Box(Modifier.size(44.dp).tap { state = if (copyText(context, text)) Copied.OK else Copied.FAILED }, contentAlignment = Alignment.TopEnd) {
-        Box(Modifier.fillMaxWidth().height(34.dp).background(Brush.horizontalGradient(0f to p.code.copy(alpha = 0f), 0.4f to p.code)))
+    Box(Modifier.size(48.dp).tap { state = if (copyText(context, text)) Copied.OK else Copied.FAILED }, contentAlignment = Alignment.TopEnd) {
         Ic(
             when (state) { Copied.OK -> Lucide.Check; Copied.FAILED -> Lucide.X; Copied.NO -> Lucide.Copy }, 16.dp, p.ink2,
-            Modifier.padding(top = 9.dp, end = 12.dp),
+            Modifier.padding(top = 12.dp, end = 12.dp),
             contentDescription = when (state) { Copied.OK -> uiText(UiMessages.commonCopied()); Copied.FAILED -> copy(UiMessages.markdownCopyFailed()); Copied.NO -> copy(UiMessages.markdownCopyCode()) },
         )
     }

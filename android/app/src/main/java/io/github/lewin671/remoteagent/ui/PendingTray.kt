@@ -214,11 +214,6 @@ private fun PendingStreamItem(
     val showStatusDot = statusLine.isNotEmpty() &&
         !(item.group == SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_QUEUE && item.imagesWaitIdle)
 
-    val borderColor = when (item.tone) {
-        SessionTrayTone.SESSION_TRAY_TONE_RED -> p.red.copy(alpha = 0.35f)
-        SessionTrayTone.SESSION_TRAY_TONE_ORANGE -> p.waitInk.copy(alpha = 0.35f)
-        else -> p.hair
-    }
     val statusColor = when (item.tone) {
         SessionTrayTone.SESSION_TRAY_TONE_RED -> p.red
         SessionTrayTone.SESSION_TRAY_TONE_ORANGE -> p.waitInk
@@ -241,7 +236,7 @@ private fun PendingStreamItem(
                 Modifier
                     .clip(Radii.R22)
                     .background(p.soft)
-                    .border(0.5.dp, borderColor, Radii.R22)
+                    .border(0.5.dp, p.hair, Radii.R22)
                     .padding(horizontal = 15.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {

@@ -4,15 +4,17 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -25,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -278,15 +281,20 @@ internal fun PairScreenContent(
                                     val detail = uiText(cand.subtitle)
                                     Row(
                                         Modifier.fillMaxWidth()
-                                            .clickable { onToggleRemoveCandidate(cand.deviceId, !cand.selected) }
-                                            .padding(vertical = 2.dp),
+                                            .heightIn(min = 48.dp)
+                                            .clip(Radii.R10)
+                                            .toggleable(
+                                                value = cand.selected,
+                                                enabled = !sending,
+                                                role = Role.Checkbox,
+                                                onValueChange = { onToggleRemoveCandidate(cand.deviceId, it) },
+                                            )
+                                            .padding(horizontal = 8.dp, vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     ) {
-                                        Checkbox(
-                                            checked = cand.selected,
-                                            onCheckedChange = { onToggleRemoveCandidate(cand.deviceId, it) },
-                                        )
-                                        Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                                        CircleCheck(checked = cand.selected, enabled = !sending)
+                                        Column(Modifier.weight(1f)) {
                                             Text(cand.title, style = T.s13b, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             if (detail.isNotEmpty()) {
                                                 Text(detail, style = T.s13, color = p.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)

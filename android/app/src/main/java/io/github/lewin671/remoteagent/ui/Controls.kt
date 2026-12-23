@@ -41,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -618,4 +617,34 @@ fun InputField(
             }
         },
     )
+}
+
+/**
+ * Shared 22dp circular checkbox: unchecked `1.5dp` `ink3` ring, checked `pri` fill with `priInk`
+ * check mark. Paired with a full-row `Role.Checkbox` toggleable container.
+ */
+@Composable
+fun CircleCheck(
+    checked: Boolean,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val p = pal
+    Box(
+        modifier
+            .size(22.dp)
+            .disabledAlpha(enabled)
+            .then(
+                if (checked) {
+                    Modifier.clip(CircleShape).background(p.pri)
+                } else {
+                    Modifier.border(1.5.dp, p.ink3, CircleShape)
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (checked) {
+            Ic(Lucide.Check, 14.dp, p.priInk)
+        }
+    }
 }

@@ -542,8 +542,8 @@ fun Alert(
     onConfirm: () -> Unit,
 ) {
     DialogCard({ if (dismissEnabled) onDismiss() }) {
-        Text(title, style = T.s17b, color = pal.ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = if (text.isEmpty()) 18.dp else 6.dp))
-        if (text.isNotEmpty()) Text(text, style = T.s15, color = pal.ink2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp))
+        Text(title, style = T.s17b, color = pal.ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = if (text.isEmpty()) 20.dp else 6.dp))
+        if (text.isNotEmpty()) Text(text, style = T.s15, color = pal.ink2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp))
         Btns {
             PillButton(cancel, { if (dismissEnabled) onDismiss() }, Modifier.weight(1f), enabled = dismissEnabled)
             PillButton(confirm, { if (confirmEnabled) onConfirm() }, Modifier.weight(1f), if (danger) ButtonKind.DANGER else ButtonKind.INK, enabled = confirmEnabled)

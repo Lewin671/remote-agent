@@ -424,13 +424,7 @@ internal fun QuestionBody(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     if (cur.multiSelect) {
-                        Box(
-                            Modifier.size(20.dp).clip(RoundedCornerShape(5.dp))
-                                .then(if (sel) Modifier.background(CardInk.primary) else Modifier.border(1.5.dp, pal.ink3, RoundedCornerShape(5.dp))),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (sel) Mark(Lucide.Check, CardInk.onPrimary, 14.dp)
-                        }
+                        CircleCheck(checked = sel, enabled = !dock.locked)
                     }
                     Column(Modifier.weight(1f)) {
                         Text(o.label, style = T.s17.copy(lineHeight = 23.sp), color = ink)

@@ -293,7 +293,7 @@ fun RecoverScreen(
                 .imePadding(),
         ) {
             if (rec.newRecoveryCode.isNotEmpty()) {
-                GLabel(copy(UiMessages.securityNewRecoveryCodeShownOnlyOnce()))
+                FieldLabel(copy(UiMessages.securityNewRecoveryCodeShownOnlyOnce()))
                 RecoveryCodeFigure(rec.newRecoveryCode)
             }
             if (rec.canConfirmCodeSaved) {
@@ -378,12 +378,7 @@ fun CreateAccountScreen(
                 .imePadding(),
         ) {
             if (inForm) {
-                Text(
-                    copy(UiMessages.securityAndroidThisPhoneWillBecomeTheManagingClientTheAccountRoot()),
-                    style = T.s13,
-                    color = p.ink2,
-                    modifier = Modifier.padding(vertical = 10.dp),
-                )
+                Hint(copy(UiMessages.securityAndroidThisPhoneWillBecomeTheManagingClientTheAccountRoot()), Modifier.padding(bottom = 10.dp))
                 if (err.isNotEmpty()) Notice(err, Modifier.padding(bottom = 10.dp), bannerTone(cv.banner.tone))
                 SecurityField(
                     copy(UiMessages.securityServer()),
@@ -402,7 +397,7 @@ fun CreateAccountScreen(
                 )
             } else {
                 if (cv.recoveryCode.isNotEmpty()) {
-                    GLabel(copy(UiMessages.securityAndroidRecoveryCodeShownOnlyOnce()))
+                    FieldLabel(copy(UiMessages.securityAndroidRecoveryCodeShownOnlyOnce()))
                     RecoveryCodeFigure(cv.recoveryCode)
                     Hint(copy(UiMessages.securityAndroidUseThisToRecoverManagementIfTheManagingClientIs()), Modifier)
                 } else {
@@ -468,12 +463,7 @@ internal fun RotateRecoveryContent(
                 Notice(success, Modifier.padding(vertical = 8.dp), NoticeTone.PLAIN)
             }
             if (vm.preparedCode.isEmpty()) {
-                Text(
-                    copy(UiMessages.securityReplacingTheRecoveryCodeImmediatelyInvalidatesTheOldCode()),
-                    style = T.s13,
-                    color = p.ink2,
-                    modifier = Modifier.padding(vertical = 10.dp),
-                )
+                Hint(copy(UiMessages.securityReplacingTheRecoveryCodeImmediatelyInvalidatesTheOldCode()), Modifier.padding(bottom = 10.dp))
                 if (err.isNotEmpty()) Notice(err, Modifier.padding(vertical = 8.dp), bannerTone(vm.errorBanner.tone))
                 PillButton(
                     if (vm.busy) copy(UiMessages.securityAndroidGenerating()) else copy(UiMessages.securityGenerateNewRecoveryCode()),
@@ -483,7 +473,7 @@ internal fun RotateRecoveryContent(
                     enabled = vm.canPrepareRotation && !vm.busy,
                 )
             } else {
-                GLabel(copy(UiMessages.securityNewRecoveryCodeShownOnlyOnce()))
+                FieldLabel(copy(UiMessages.securityNewRecoveryCodeShownOnlyOnce()))
                 RecoveryCodeFigure(vm.preparedCode)
                 Hint(copy(UiMessages.securityAndroidWriteItDownOrPhotographItBeforePublishingPublishingImmediately()), Modifier)
                 if (err.isNotEmpty()) Notice(err, Modifier.padding(vertical = 8.dp), bannerTone(vm.errorBanner.tone))
