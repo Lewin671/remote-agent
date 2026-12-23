@@ -2034,10 +2034,10 @@ go test ./internal/... -count=1 \
 .sx-reply .md.cm { color: var(--ink2); }
 /* 代码块：灰底、圆角 12、不描边，不加顶栏 */
 .sx-reply .code { position: relative; background: var(--code); border-radius: 12px; }
-.sx-reply .code pre { margin: 0; padding: 10px 44px 10px 14px; font: 13px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); overflow-x: auto; white-space: pre; scrollbar-width: none; }
+.sx-reply .code pre { margin: 0; padding: 10px 44px 10px 14px; font: 13px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); overflow-x: auto; white-space: pre; scrollbar-width: none; -webkit-mask-image: linear-gradient(to bottom, transparent 40px, #000 40px), linear-gradient(to right, #000 calc(100% - 48px), transparent calc(100% - 34px)); mask-image: linear-gradient(to bottom, transparent 40px, #000 40px), linear-gradient(to right, #000 calc(100% - 48px), transparent calc(100% - 34px)); }
 .sx-reply .code pre::after { content: ""; display: inline-block; width: 12px; }
 .sx-reply .code .add { color: var(--green-ink); } .sx-reply .code .del { color: var(--red); }
-.sx-reply .code .cp { position: absolute; top: 0; right: 0; width: 48px; height: 40px; display: flex; align-items: center; justify-content: flex-end; padding-right: 12px; color: var(--ink3); border-radius: 0 12px 0 0; background: linear-gradient(to right, transparent, var(--code) 42%); }
+.sx-reply .code .cp { position: absolute; top: 0; right: 0; width: 44px; height: 40px; display: flex; align-items: center; justify-content: center; color: var(--ink3); }
 .sx-reply .code .cmore { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 14px; font-size: 13px; font-weight: 600; color: var(--blue); }
 .sx-reply .code .cmore span { display: inline-flex; align-items: center; gap: 2px; }
 .sx-reply .code .cmore i { font-style: normal; font-weight: 400; color: var(--ink2); }
