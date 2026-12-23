@@ -1,4 +1,5 @@
 import copy
+import hashlib
 import json
 import os
 import plistlib
@@ -268,5 +269,36 @@ class CompilerTest(unittest.TestCase):
         pilot.write_text('package screens\nvar _ = text.KeyCommonBack\nvar bad = "新硬编码"\n')
         with self.assertRaisesRegex(ValueError, 'new hardcoded'):
             i18n_lint.lint(self.root)
+
+    def test_xml_color_tags_are_skipped_without_hiding_other_tags(self):
+        xml = self.root / 'android/app/src/main/res/values/colors.xml'
+        xml.parent.mkdir(parents=True, exist_ok=True)
+        xml.write_text(
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<resources>\n'
+            '    <color name="ra_launch_base_blue">#e0f0fe</color>\n'
+            '    <color\n'
+            '        name="ra_launch_base_teal">\n'
+            '        #def3f4\n'
+            '    </color>\n'
+            '    <color>#fce9ea</color>\n'
+            '    <color name="ra_alias">@color/ra_launch_base_blue</color>\n'
+            '</resources>\n'
+        )
+        self.assertEqual(i18n_lint.findings(self.root), {})
+        xml.write_text(
+            '<resources>\n'
+            '    <color name="empty" />\n'
+            '    <color name="ra_launch_base_blue">#e0f0fe</color>\n'
+            '    <string name="leaked">Hardcoded English</string>\n'
+            '    <colorful>Also scanned</colorful>\n'
+            '</resources>\n'
+        )
+        rel = 'android/app/src/main/res/values/colors.xml'
+        expected = {
+            f'{rel}#{hashlib.sha256(s.encode()).hexdigest()[:20]}': 1
+            for s in ('Hardcoded English', 'Also scanned')
+        }
+        self.assertEqual(dict(i18n_lint.findings(self.root)), expected)
 
 if __name__=='__main__':unittest.main()

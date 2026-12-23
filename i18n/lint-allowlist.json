@@ -5908,50 +5908,5 @@
     "path": "internal/claude/control.go",
     "literal": "timed out waiting for the permission mode",
     "reason": "Internal command failure detail, as before in settledMode; clients show their localized failure text."
-  },
-  {
-    "path": "android/app/src/main/res/values/palettes_launch_generated.xml",
-    "literal": "#e0f0fe",
-    "reason": "Generated Android XML splash base color hex value from scripts/palette.py, not user-facing text."
-  },
-  {
-    "path": "android/app/src/main/res/values/palettes_launch_generated.xml",
-    "literal": "#def3f4",
-    "reason": "Generated Android XML splash base color hex value from scripts/palette.py, not user-facing text."
-  },
-  {
-    "path": "android/app/src/main/res/values/palettes_launch_generated.xml",
-    "literal": "#e2f3e9",
-    "reason": "Generated Android XML splash base color hex value from scripts/palette.py, not user-facing text."
-  },
-  {
-    "path": "android/app/src/main/res/values/palettes_launch_generated.xml",
-    "literal": "#eceef1",
-    "reason": "Generated Android XML splash base color hex value from scripts/palette.py, not user-facing text."
-  },
-  {
-    "path": "android/app/src/main/res/values/palettes_launch_generated.xml",
-    "literal": "#fce9ea",
-    "reason": "Generated Android XML splash base color hex value from scripts/palette.py, not user-facing text."
-  },
-  {
-    "path": "android/app/src/main/res/values-night/palettes_launch_generated.xml",
-    "literal": "#0a2758",
-    "reason": "Generated Android XML dark splash base color hex value from scripts/palette.py, not user-facing text."
-  },
-  {
-    "path": "android/app/src/main/res/values-night/palettes_launch_generated.xml",
-    "literal": "#00313f",
-    "reason": "Generated Android XML dark splash base color hex value from scripts/palette.py, not user-facing text."
-  },
-  {
-    "path": "android/app/src/main/res/values-night/palettes_launch_generated.xml",
-    "literal": "#272a30",
-    "reason": "Generated Android XML dark splash base color hex value from scripts/palette.py, not user-facing text."
-  },
-  {
-    "path": "android/app/src/main/res/values-night/palettes_launch_generated.xml",
-    "literal": "#44192a",
-    "reason": "Generated Android XML dark splash base color hex value from scripts/palette.py, not user-facing text."
   }
 ]

@@ -19,6 +19,7 @@ CJK = re.compile('[\u3400-\u9fff]')
 TSX_CODE = re.compile(r';|=|&&|\|\||\?\.')
 # SF Symbol names, plain or picked by a ternary: `systemName: "xmark"`, `systemImage: open ? "a" : "b"`.
 SYMBOL_NAME = re.compile(r'\b(?:systemName|systemImage|symbol):(?:[^,()\n"]*\?\s*(?:"[\w.]+"\s*:\s*)?|\s*)$')
+XML_COLOR = re.compile(r'(<color(?:\s(?:(?:"[^"]*"|\'[^\']*\'|[^>"\'/]|/(?!>))*))?>)([^<]*)(</color\s*>)')
 SINK = re.compile(r'(?:Text|Button|Btn|PillButton|TextLink|TextAction|LinkButton|GlassButton|Banner|Hint|PageNote|accessibilityLabel|accessibilityHint|contentDescription|setTitle|setText|Error|error|New|Errorf|Printf|Println|Sprintf|Fatalf|Fprintf|Label|NSLocalizedString)\s*\([\s\S]{0,100}$|(?:label|title|placeholder|message|text|description|note|action|aria-label|alt)\s*[:=]\s*[\s\S]{0,60}$|\b(?:echo|printf)\s+(?:-[a-z]+\s+)?$')
 
 
@@ -47,6 +48,8 @@ def findings(root):
     for name,path in sources(root):
         if name in generated: continue
         text=strip_comments(path.read_text())
+        if path.suffix == '.xml':
+            text=XML_COLOR.sub(lambda m: m[1]+' '*len(m[2])+m[3], text)
         for match in STRINGS.finditer(text):
             literal=match[0][1:-1]
             if not literal.strip(): continue
