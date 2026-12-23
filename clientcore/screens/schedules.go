@@ -629,7 +629,7 @@ func runActivityText(st *State, r *schedule.Run) *corev1.Text {
 			return row.SecondLine
 		}
 		if running && item.PlainPreview != "" {
-			return row.Preview
+			return text.Plain(item.PlainPreview)
 		}
 	}
 	// A new conversation has no turn to wait for, it is still starting.
@@ -764,23 +764,6 @@ func buildScheduleTileView(
 	return tile
 }
 
-func formatScheduleEndedGroupTime(ms int64, g *lists.EndedGroup, cal lists.Calendar) *corev1.Text {
-	if ms <= 0 {
-		return nil
-	}
-	if g != nil {
-		switch g.Kind {
-		case lists.GroupToday, lists.GroupYesterday, lists.GroupWeek:
-			return text.Time(ms, corev1.TimestampStyle_TIMESTAMP_STYLE_TIME)
-		}
-	}
-	year, _, ok := lists.MonthFor(ms, cal)
-	if ok && (cal.NowYear == 0 || year == cal.NowYear) {
-		return text.Time(ms, corev1.TimestampStyle_TIMESTAMP_STYLE_MONTH_DAY)
-	}
-	return text.Time(ms, corev1.TimestampStyle_TIMESTAMP_STYLE_DATE)
-}
-
 func buildScheduleEndedGroups(st *State, endedShown []schedule.TaskEntry, bounds schedule.CalendarBounds) []*corev1.ScheduleEndedGroupView {
 	if len(endedShown) == 0 {
 		return nil
@@ -806,7 +789,7 @@ func buildScheduleEndedGroups(st *State, endedShown []schedule.TaskEntry, bounds
 			MachineId:    e.MachineID,
 			TaskId:       t.ID,
 			Title:        t.Spec.Title,
-			TimeText:     formatScheduleEndedGroupTime(ms, &g, st.Cal),
+			TimeText:     formatEndedGroupTime(ms, &g, st.Cal),
 			Selected:     ss.SelectedMachineID == e.MachineID && ss.SelectedTaskID == t.ID,
 			Repeats:      !schedule.OneShot(t),
 			Actions:      buildTaskActions(st, e.MachineID, t, hasUnread, ss.Mutations["op:"+e.MachineID+"/"+t.ID], true),

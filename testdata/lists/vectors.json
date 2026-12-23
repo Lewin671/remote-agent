@@ -135,6 +135,7 @@
             { "id": "run-1", "machineId": "m", "updatedMs": "1791078000000", "info": { "cwd": "/p/foo", "title": "run-1", "status": 3, "createdAt": "2026-10-04T01:40:00Z" } },
             { "id": "e-today", "machineId": "m", "updatedMs": "1791069000000", "info": { "cwd": "/p/foo", "title": "e-today", "status": 5, "createdAt": "2026-10-03T23:00:00Z", "endedAt": "2026-10-03T23:10:00Z" } },
             { "id": "e-yest", "machineId": "m", "updatedMs": "1791043140000", "info": { "cwd": "/p/foo", "title": "e-yest", "status": 5, "createdAt": "2026-10-03T15:00:00Z", "endedAt": "2026-10-03T15:59:00Z" } },
+            { "id": "e-week-tue", "machineId": "m", "updatedMs": "1790654400000", "info": { "cwd": "/p/foo", "title": "e-week-tue", "status": 5, "createdAt": "2026-09-29T03:00:00Z", "endedAt": "2026-09-29T04:00:00Z" } },
             { "id": "e-week", "machineId": "m", "updatedMs": "1790524800000", "info": { "cwd": "/p/foo", "title": "e-week", "status": 5, "createdAt": "2026-09-27T15:00:00Z", "endedAt": "2026-09-27T16:00:00Z" } },
             { "id": "e-month", "machineId": "m", "updatedMs": "1790524740000", "info": { "cwd": "/p/foo", "title": "e-month", "status": 5, "createdAt": "2026-09-27T15:00:00Z", "endedAt": "2026-09-27T15:59:00Z" } },
             { "id": "e-year", "machineId": "m", "updatedMs": "1767153600000", "info": { "cwd": "/p/foo", "title": "e-year", "status": 5, "createdAt": "2025-12-31T04:00:00Z", "endedAt": "2025-12-31T04:00:00Z" } }
@@ -154,7 +155,9 @@
           "s:e-today",
           "h:yesterday",
           "s:e-yest",
-          "h:week",
+          "h:week:2026-9-29",
+          "s:e-week-tue",
+          "h:week:2026-9-28",
           "s:e-week",
           "h:month:2026-9",
           "s:e-month",

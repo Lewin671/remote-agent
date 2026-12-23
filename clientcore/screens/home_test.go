@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
@@ -1463,8 +1464,8 @@ func TestBuildHomeTilesOrderingShortStatusAndSidebarRows(t *testing.T) {
 		t.Fatalf("popup tile status = %+v", tilesByID["w-popup"].GetStatusText())
 	}
 
-	// Running tile with TOOL_RUNNING preview displays pure command text without "正在执行 " prefix;
-	// meanwhile wide sidebar SessionRowView.SecondLine uses localized KeyListStateToolRunning.
+	// Running tile AND wide sidebar SessionRowView.SecondLine display pure command text without "正在执行 " prefix,
+	// while SessionRowView.Preview preserves localized KeyListStateToolRunning.
 	if tilesByID["s-run-cmd"].GetState() != corev1.HomeTileState_HOME_TILE_STATE_RUNNING ||
 		tilesByID["s-run-cmd"].GetStatusText().GetLiteral() != "go test ./..." ||
 		tilesByID["s-run-cmd"].GetA11YLabel().GetKey() != text.KeyHomeTileA11Y {
@@ -1486,12 +1487,13 @@ func TestBuildHomeTilesOrderingShortStatusAndSidebarRows(t *testing.T) {
 		t.Fatalf("idle tile = %+v", tilesByID["s-idle-old"])
 	}
 
-	// Wide sidebar checks: AttentionRowView carries Cli, and idle SessionRowView.SecondLine is "空闲 · foo".
+	// Wide sidebar checks: AttentionRowView carries Cli, running SecondLine has no "Running " prefix, and idle SecondLine is "空闲 · foo".
 	if vm.GetAttention()[0].GetCli() != v1.Agent_AGENT_CLAUDE || vm.GetAttention()[3].GetCli() != v1.Agent_AGENT_ANTIGRAVITY {
 		t.Fatalf("attention row CLIs missing: %+v", vm.GetAttention())
 	}
-	if vm.GetRunning()[0].GetSecondLine().GetKey() != text.KeyListStateToolRunning {
-		t.Fatalf("running sidebar second_line = %+v", vm.GetRunning()[0].GetSecondLine())
+	if vm.GetRunning()[0].GetSecondLine().GetLiteral() != "go test ./..." ||
+		vm.GetRunning()[0].GetPreview().GetKey() != text.KeyListStateToolRunning {
+		t.Fatalf("running sidebar second_line=%+v preview=%+v", vm.GetRunning()[0].GetSecondLine(), vm.GetRunning()[0].GetPreview())
 	}
 	idleRow := vm.GetRunning()[len(vm.GetRunning())-1]
 	if len(idleRow.GetSecondLine().GetJoin()) != 2 ||
@@ -1643,5 +1645,88 @@ func TestBuildHomeStatusSubtitlesAndTabDots(t *testing.T) {
 	stWait.World.LiveLoaded = true
 	if got := BuildHome(stWait, 0).GetSchedulesTabDot(); got != corev1.TabDotKind_TAB_DOT_KIND_WAIT {
 		t.Fatalf("expected Home SchedulesTabDot=WAIT, got %v", got)
+	}
+}
+
+func TestBuildHomeEndedRowsShowTimeOnlyWithoutProjectMachineOrDayPrefix(t *testing.T) {
+	today := time.Date(2026, 10, 14, 0, 0, 0, 0, time.UTC).UnixMilli() // Wednesday
+	yesterday := today - 86_400_000
+	weekStart := today - 6*86_400_000
+	st := NewState(nil)
+	st.World.Connection = lists.ConnConnected
+	st.World.LiveLoaded = true
+	st.World.MachinesListed = true
+	st.World.SessionsListed = true
+	st.Cal = lists.Calendar{
+		NowMs:            today + 15*3600_000,
+		TodayStartMs:     today,
+		YesterdayStartMs: yesterday,
+		WeekStartMs:      weekStart,
+		NowYear:          2026,
+	}
+	reach := true
+	st.World.Machines = []*lists.Machine{
+		{ID: "m1", Online: true, Reachable: &reach, Meta: &v1.MachineMeta{Hostname: "MacBook"}},
+		{ID: "m2", Online: true, Reachable: &reach, Meta: &v1.MachineMeta{Hostname: "Studio"}},
+	}
+	mkEnded := func(id, mid, cwd string, endedMs int64) *lists.Session {
+		return &lists.Session{
+			ID:        id,
+			MachineID: mid,
+			Info: &v1.Session{
+				Id:      id,
+				Title:   id,
+				Cwd:     cwd,
+				Status:  v1.SessionStatus_SESSION_STATUS_EXITED,
+				EndedAt: timestamppb.New(time.UnixMilli(endedMs)),
+			},
+		}
+	}
+	st.World.Sessions = []*lists.Session{
+		mkEnded("e-today", "m1", "/work/foo", today+9*3600_000+15*60_000),
+		mkEnded("e-yest", "m2", "/work/bar", yesterday+22*3600_000+30*60_000),
+		mkEnded("e-mon", "m1", "/work/foo", today-2*86_400_000+18*3600_000),
+		mkEnded("e-sun", "m2", "/work/foo", today-3*86_400_000+20*3600_000),
+		mkEnded("e-sep", "m2", "/work/bar", time.Date(2026, 9, 18, 10, 0, 0, 0, time.UTC).UnixMilli()),
+		mkEnded("e-2025", "m1", "/work/foo", time.Date(2025, 12, 12, 10, 0, 0, 0, time.UTC).UnixMilli()),
+	}
+
+	vm := BuildHome(st, 0)
+	if len(vm.EndedGroups) != 6 {
+		t.Fatalf("EndedGroups len = %d, want 6 (Monday and Sunday split into distinct day groups): %+v", len(vm.EndedGroups), vm.EndedGroups)
+	}
+	if vm.EndedGroups[2].GetGroupKey() == vm.EndedGroups[3].GetGroupKey() {
+		t.Fatalf("distinct weekdays collided on group_key %q", vm.EndedGroups[2].GetGroupKey())
+	}
+	wantStyles := []corev1.TimestampStyle{
+		corev1.TimestampStyle_TIMESTAMP_STYLE_TIME,
+		corev1.TimestampStyle_TIMESTAMP_STYLE_TIME,
+		corev1.TimestampStyle_TIMESTAMP_STYLE_TIME,
+		corev1.TimestampStyle_TIMESTAMP_STYLE_TIME,
+		corev1.TimestampStyle_TIMESTAMP_STYLE_MONTH_DAY,
+		corev1.TimestampStyle_TIMESTAMP_STYLE_DATE,
+	}
+	for i, grp := range vm.EndedGroups {
+		if len(grp.Items) != 1 {
+			t.Fatalf("group[%d] items = %d, want 1", i, len(grp.Items))
+		}
+		right := grp.Items[0].GetRight()
+		if len(right.GetJoin()) != 0 || right.GetKey() != "" || right.GetTimestamp() == nil {
+			t.Fatalf("group[%d] Right must be a bare timestamp without project/machine/day prefix, got %+v", i, right)
+		}
+		if got := right.GetTimestamp().GetStyle(); got != wantStyles[i] {
+			t.Fatalf("group[%d] style = %v, want %v", i, got, wantStyles[i])
+		}
+	}
+
+	// Ungrouped Project detail ended rows keep "Weekday HH:MM" ("周一 18:00") while omitting project/machine names.
+	projVM := BuildProject(st, "/work/foo", false, 0)
+	endedProj := projVM.GetDetail().GetEnded()
+	if len(endedProj) != 4 {
+		t.Fatalf("project ended len = %d, want 4", len(endedProj))
+	}
+	monRight := endedProj[1].GetRight()
+	if len(monRight.GetJoin()) != 0 || monRight.GetKey() != text.KeyTimeDayClock {
+		t.Fatalf("project weekday ended Right should be KeyTimeDayClock without project/machine prefix, got %+v", monRight)
 	}
 }

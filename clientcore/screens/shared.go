@@ -295,13 +295,13 @@ func buildSessionRow(item *lists.SessionItem, meta lists.RowMeta, cal lists.Cale
 	switch item.ShownStatus {
 	case lists.StatusRunning:
 		if item.PlainPreview != "" {
-			secondLine = preview
+			secondLine = text.Plain(item.PlainPreview)
 		} else {
 			secondLine = stText
 		}
 	case lists.StatusStarting:
 		if item.PlainPreview != "" {
-			secondLine = preview
+			secondLine = text.Plain(item.PlainPreview)
 		} else {
 			secondLine = text.Msg(text.KeyListStateStartingShort)
 		}
@@ -342,24 +342,38 @@ func buildSessionRow(item *lists.SessionItem, meta lists.RowMeta, cal lists.Cale
 	}
 }
 
-func buildEndedRow(item *lists.SessionItem, meta lists.RowMeta, cal lists.Calendar, selected bool) *corev1.EndedRowView {
-	title := sessionTitleText(item)
-	endedTime := formatEndedTime(item.EndedMs, item.EndedGroup, cal)
-	var rightParts []*corev1.Text
-	if meta.ShowProject && item.ProjectName != "" {
-		rightParts = append(rightParts, text.Plain(item.ProjectName))
+func formatEndedGroupTime(ms int64, g *lists.EndedGroup, cal lists.Calendar) *corev1.Text {
+	if ms <= 0 {
+		return nil
 	}
-	if meta.ShowMachine && item.MachineName != "" {
-		rightParts = append(rightParts, text.Plain(item.MachineName))
+	if g == nil {
+		eg := lists.EndedGroupFor(ms, cal)
+		g = &eg
 	}
-	if !text.IsEmpty(endedTime) {
-		rightParts = append(rightParts, endedTime)
+	switch g.Kind {
+	case lists.GroupToday, lists.GroupYesterday, lists.GroupWeek:
+		return text.Time(ms, corev1.TimestampStyle_TIMESTAMP_STYLE_TIME)
+	default:
+		year, _, ok := lists.MonthFor(ms, cal)
+		if ok && (cal.NowYear == 0 || year == cal.NowYear) {
+			return text.Time(ms, corev1.TimestampStyle_TIMESTAMP_STYLE_MONTH_DAY)
+		}
+		return text.Time(ms, corev1.TimestampStyle_TIMESTAMP_STYLE_DATE)
+	}
+}
+
+func buildEndedRow(item *lists.SessionItem, grouped bool, cal lists.Calendar, selected bool) *corev1.EndedRowView {
+	var right *corev1.Text
+	if grouped {
+		right = formatEndedGroupTime(item.EndedMs, item.EndedGroup, cal)
+	} else {
+		right = formatEndedTime(item.EndedMs, item.EndedGroup, cal)
 	}
 	return &corev1.EndedRowView{
 		SessionId: item.ID,
 		MachineId: item.MachineID,
-		Title:     title,
-		Right:     text.JoinLiteral(" · ", rightParts...),
+		Title:     sessionTitleText(item),
+		Right:     right,
 		Selected:  selected,
 	}
 }

@@ -481,7 +481,7 @@ func TestSharedListsVectors(t *testing.T) {
 				if item.RowID == "s:approval" {
 					approvalItem = item
 				}
-				if item.RowID == "h:week" {
+				if item.RowID == "h:week:2026-9-28" {
 					weekLabel = item
 				}
 			}

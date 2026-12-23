@@ -65,7 +65,7 @@ func buildProjectDetailView(st *State, key string, endedLimit int) *corev1.Proje
 
 	endedRows := make([]*corev1.EndedRowView, 0, len(page.Ended))
 	for _, item := range page.Ended {
-		endedRows = append(endedRows, buildEndedRow(item, page.Meta, st.Cal, st.HomeSelectedSessionID == item.ID))
+		endedRows = append(endedRows, buildEndedRow(item, false, st.Cal, st.HomeSelectedSessionID == item.ID))
 	}
 
 	effectiveEnded := endedLimit

@@ -433,23 +433,36 @@ func EndedGroupFor(endedMs int64, cal Calendar) EndedGroup {
 	todayStart := cal.TodayStartMs
 	yesterdayStart := cal.YesterdayStartMs
 	weekStart := cal.WeekStartMs
+	offsetMin := cal.UTCOffsetMinutes
+	if offsetMin == 0 && todayStart > 0 {
+		rem := ((todayStart/1000)%86400 + 86400) % 86400
+		if rem > 43200 {
+			rem -= 86400
+		}
+		offsetMin = int32(-rem / 60)
+	}
 	if todayStart == 0 || yesterdayStart == 0 || weekStart == 0 {
-		localSec := cal.NowMs/1000 + int64(cal.UTCOffsetMinutes)*60
+		localSec := cal.NowMs/1000 + int64(offsetMin)*60
 		days := localSec / 86400
 		if localSec%86400 < 0 {
 			days--
 		}
-		todayStart = midnightMsFromDays(days, cal.UTCOffsetMinutes)
-		yesterdayStart = midnightMsFromDays(days-1, cal.UTCOffsetMinutes)
-		weekStart = midnightMsFromDays(days-6, cal.UTCOffsetMinutes)
+		if todayStart == 0 {
+			todayStart = midnightMsFromDays(days, offsetMin)
+		}
+		if yesterdayStart == 0 {
+			yesterdayStart = todayStart - 86_400_000
+		}
+		if weekStart == 0 {
+			weekStart = todayStart - 6*86_400_000
+		}
 	}
 
-	_, _, _, weekdayMon0, _, _ := CivilFromUnixMs(endedMs, cal.UTCOffsetMinutes)
+	civYear, civMonth, civDay, weekdayMon0, _, _ := CivilFromUnixMs(endedMs, offsetMin)
 	year, month, ok := MonthFor(endedMs, cal)
 	if !ok {
-		yr, mo, _, _, _, _ := CivilFromUnixMs(endedMs, cal.UTCOffsetMinutes)
-		year = int32(yr)
-		month = int32(mo)
+		year = int32(civYear)
+		month = int32(civMonth)
 	}
 
 	g := EndedGroup{
@@ -467,7 +480,7 @@ func EndedGroupFor(endedMs int64, cal Calendar) EndedGroup {
 		g.Key = "yesterday"
 	case endedMs >= weekStart:
 		g.Kind = GroupWeek
-		g.Key = "week"
+		g.Key = "week:" + strconv.Itoa(civYear) + "-" + strconv.Itoa(civMonth) + "-" + strconv.Itoa(civDay)
 	default:
 		g.Kind = GroupMonth
 		g.Key = "month:" + strconv.Itoa(int(year)) + "-" + strconv.Itoa(int(month))

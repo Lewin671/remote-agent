@@ -185,7 +185,7 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 			}
 		case lists.HomeRowEnded:
 			if curGroup != nil {
-				curGroup.Items = append(curGroup.Items, buildEndedRow(row.Item, homeData.Meta, st.Cal, st.HomeSelectedSessionID == row.Item.ID))
+				curGroup.Items = append(curGroup.Items, buildEndedRow(row.Item, true, st.Cal, st.HomeSelectedSessionID == row.Item.ID))
 				endedShown++
 			}
 		case lists.HomeRowTail:
