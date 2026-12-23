@@ -60,6 +60,20 @@
     }
   },
   {
+    "key": "notifications.android_autostart_is_off",
+    "zh-CN": "手机系统没有允许 remote-agent 自启动，App 在后台时可能收不到通知",
+    "en": "Autostart is off for remote-agent on this phone, so notifications may not arrive while the app is in the background",
+    "notes": "通知设置页的提示，只在小米手机上、系统「自启动」（Autostart）开关关着时出现；旁边的「开启」按钮跳到系统的应用信息页。「自启动」「Autostart」与小米系统设置里的名称一致，不要改译。无变量。",
+    "params": {},
+    "platforms": [
+      "android"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
     "key": "notifications.android_background_push_is_disabled_in_this_build",
     "zh-CN": "本版本未启用后台推送",
     "en": "Background push is disabled in this build",

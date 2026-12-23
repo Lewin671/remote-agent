@@ -673,6 +673,7 @@ object UiMessages {
     fun notificationsAndroidASessionNeedsYourAttention(): UiMessage = UiMessage("notifications.android_a_session_needs_your_attention")
     fun notificationsAndroidAllowing(): UiMessage = UiMessage("notifications.android_allowing")
     fun notificationsAndroidApprovalsQuestionsPlansAndTerminalPrompts(): UiMessage = UiMessage("notifications.android_approvals_questions_plans_and_terminal_prompts")
+    fun notificationsAndroidAutostartIsOff(): UiMessage = UiMessage("notifications.android_autostart_is_off")
     fun notificationsAndroidBackgroundPushIsDisabledInThisBuild(): UiMessage = UiMessage("notifications.android_background_push_is_disabled_in_this_build")
     fun notificationsAndroidCannotReachGooglePushServicesRetryingAutomaticallyCheckYourNetwork(): UiMessage = UiMessage("notifications.android_cannot_reach_google_push_services_retrying_automatically_check_your_network")
     fun notificationsAndroidCouldNotReadTheAccountOpenTheAppToContinue(): UiMessage = UiMessage("notifications.android_could_not_read_the_account_open_the_app_to_continue")

@@ -748,6 +748,7 @@
     <string name="notifications_android_a_session_needs_your_attention" formatted="false">"有会话在等你处理"</string>
     <string name="notifications_android_allowing" formatted="false">"允许中…"</string>
     <string name="notifications_android_approvals_questions_plans_and_terminal_prompts" formatted="false">"审批、提问、计划和终端弹窗"</string>
+    <string name="notifications_android_autostart_is_off" formatted="false">"手机系统没有允许 remote-agent 自启动，App 在后台时可能收不到通知"</string>
     <string name="notifications_android_background_push_is_disabled_in_this_build" formatted="false">"本版本未启用后台推送"</string>
     <string name="notifications_android_cannot_reach_google_push_services_retrying_automatically_check_your_network" formatted="false">"暂时连不上 Google 推送服务，正在自动重试。请检查网络和 Google Play 服务"</string>
     <string name="notifications_android_could_not_read_the_account_open_the_app_to_continue" formatted="false">"没能读取账户，请打开 App 处理"</string>

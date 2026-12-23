@@ -57,6 +57,7 @@ import io.github.lewin671.remoteagent.core.proto.BannerView
 import io.github.lewin671.remoteagent.core.proto.NotificationsView
 import io.github.lewin671.remoteagent.core.proto.ProjectListingView
 import io.github.lewin671.remoteagent.core.proto.ProjectRowView
+import io.github.lewin671.remoteagent.core.proto.PushRegistrationState
 import io.github.lewin671.remoteagent.core.proto.QuotaCliSection
 import io.github.lewin671.remoteagent.core.proto.QuotaSizeChoiceView
 import io.github.lewin671.remoteagent.core.proto.SecuritySummaryView
@@ -368,6 +369,30 @@ class SettingsRedesignTest {
         ui.onNodeWithText("通知中显示内容并直接审批").performScrollTo().assertIsOff().performClick()
         assertEquals(true, showContent)
         ui.onNodeWithText("安全通知", substring = true).performScrollTo().assertIsDisplayed()
+    }
+
+    /** The notice is about push that is set up and still blocked; before that, push's own banner says what to do. */
+    @Test
+    fun autostartNoticeShowsOnlyWhilePushIsActive() {
+        var opened = 0
+        var state by mutableStateOf(PushRegistrationState.PUSH_REGISTRATION_STATE_ACTIVE)
+        val nav = Nav({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {})
+        ui.setContent {
+            RaTheme(ThemeMode.LIGHT) {
+                CompositionLocalProvider(LocalNav provides nav) {
+                    NotificationsScreenContent(
+                        notifications = NotificationsView.newBuilder().setPushState(state).setNotifyAttention(true).build(),
+                        autostartOff = true,
+                        onOpenAutostart = { opened++ },
+                    )
+                }
+            }
+        }
+        ui.onNodeWithText("自启动", substring = true).assertIsDisplayed()
+        ui.onNodeWithText("开启").performClick()
+        assertEquals(1, opened)
+        state = PushRegistrationState.PUSH_REGISTRATION_STATE_FAILED
+        ui.onNodeWithText("自启动", substring = true).assertDoesNotExist()
     }
 
     @Test
