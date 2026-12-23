@@ -199,7 +199,7 @@ struct StartupShell: View {
 
     var body: some View {
         ZStack {
-            DS.base.ignoresSafeArea()
+            Wall(.home).ignoresSafeArea()
             VStack(spacing: 14) {
                 AppMark.badge(size: 48, radius: 12)
                 if let status, !status.isEmpty {

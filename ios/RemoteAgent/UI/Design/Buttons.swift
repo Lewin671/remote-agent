@@ -58,7 +58,7 @@ struct Btn: View {
             .background(background ?? back, in: shape)
             .contentShape(shape)
         }
-        .buttonStyle(PressStyle())
+        .buttonStyle(PressScale())
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.4)
     }

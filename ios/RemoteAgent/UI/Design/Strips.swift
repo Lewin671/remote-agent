@@ -47,15 +47,17 @@ struct GlassSegmented: View {
                         }
                     }
                     .contentShape(Capsule())
+                    .frame(minHeight: DS.minHit)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressScale())
                 .disabled(!can)
                 .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
             }
         }
-        .padding(3)
-        .frame(minHeight: 36)
-        .background(DS.soft, in: Capsule())
+        .padding(.horizontal, 3)
+        .background {
+            Capsule().fill(DS.soft).frame(height: 36)
+        }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 }

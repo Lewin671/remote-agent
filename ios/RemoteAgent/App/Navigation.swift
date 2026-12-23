@@ -474,14 +474,20 @@ private struct FirstLevel: View {
             if sidebar {
                 SidebarFooter(tab: $nav.tab)
             } else {
+                let sessionsDot = home.sessionsTabDot != .none ? home.sessionsTabDot : schedules.sessionsTabDot
+                let schedulesDot = schedules.schedulesTabDot != .none ? schedules.schedulesTabDot : home.schedulesTabDot
+                let schedulesEmpty = schedules.attention.isEmpty && schedules.running.isEmpty && schedules.fresh.isEmpty && schedules.upcoming.isEmpty
+                let primaryCreate = nav.tab == .home
+                    ? (home.newTaskPrimary || (home.tiles.isEmpty && home.attention.isEmpty && home.running.isEmpty))
+                    : schedulesEmpty
                 BottomBar(
                     tab: $nav.tab,
                     badges: [
-                        .home: TabBadge(count: waiting),
-                        .schedules: TabBadge(count: Int(schedules.attentionCount), dot: schedules.hasNewResults_p, unit: .tasks),
+                        .home: TabBadge(count: waiting, dotKind: sessionsDot, unit: .sessions),
+                        .schedules: TabBadge(count: Int(schedules.attentionCount), dot: schedules.hasNewResults_p, dotKind: schedulesDot, unit: .tasks),
                     ],
                     canCreate: canCreate,
-                    quiet: !(home.attention.isEmpty && home.running.isEmpty && !home.hasTopAttentionCard && !home.hasTopAttentionQuestion),
+                    primaryCreate: primaryCreate,
                     onCreate: { create(home) })
             }
         }

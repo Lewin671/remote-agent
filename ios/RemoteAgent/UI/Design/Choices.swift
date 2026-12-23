@@ -63,7 +63,7 @@ struct SegPick: View {
                     .frame(minHeight: DS.minHit)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressScale())
             .accessibilityAddTraits(on ? .isSelected : [])
         }
     }
@@ -118,7 +118,7 @@ struct ChoiceGrid: View {
                         .shadow(color: .black.opacity(on && scheme != .dark ? 0.12 : 0), radius: 2, y: 1)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(PressStyle())
+                .buttonStyle(PressScale())
                 .disabled(!enabled)
                 .accessibilityAddTraits(on ? .isSelected : [])
             }

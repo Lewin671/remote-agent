@@ -91,6 +91,21 @@ private extension RGBA {
         #expect(abs(tBottomRight - 1) < 1e-5)
         #expect(WallNoiseCache.patternColor != nil)
     }
+
+    @Test func glassFallsBackToOpaquePopWhenReduceTransparencyIsOn() {
+        defer { DS.setPalette(.defaultPalette) }
+        for id in PaletteId.allCases {
+            DS.setPalette(id)
+            var env = EnvironmentValues()
+            env.colorScheme = .dark
+            let opaque = Glass.surfaceColor(reduceTransparency: true).resolve(in: env)
+            let pop = DS.pop.resolve(in: env)
+            let translucent = Glass.surfaceColor(reduceTransparency: false).resolve(in: env)
+            #expect(opaque == pop)
+            #expect(opaque.opacity == 1)
+            #expect(translucent.opacity < 1)
+        }
+    }
 }
 
 @Suite struct AfterDismissTests {

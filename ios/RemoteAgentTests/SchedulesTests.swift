@@ -156,15 +156,16 @@ import UIKit
         #expect(a.loadScheduleSeen(machineID: "m1") == nil)
     }
 
-    @Test func tabBadgeCapsCountsAndWholeBlocksFitWithoutClipping() {
-        // Both tabs write 99+ past 99 (design-system §6 「底部」); VoiceOver hears the whole count.
-        let conversation = TabBadge(count: 100)
-        let schedules = TabBadge(count: 100, unit: .tasks)
-        let newResult = TabBadge(dot: true, unit: .tasks)
-        #expect(conversation.text == "99+" && conversation.spoken == L10n.homeIosBadgeSessions(count: 100))
-        #expect(schedules.text == "99+" && schedules.spoken == L10n.homeIosBadgeTasks(count: 100))
-        #expect(newResult.spoken == L10n.homeIosNewResults() && TabBadge().spoken.isEmpty)
-        #expect(TabBadge(count: 99).text == "99")
+    @Test func tabBadgeResolvesUnselectedDotKindsAndWholeBlocksFitWithoutClipping() {
+        let conversation = TabBadge(count: 100, dotKind: .wait)
+        let schedules = TabBadge(count: 3, dotKind: .wait, unit: .tasks)
+        let newResult = TabBadge(dot: true, dotKind: .link, unit: .tasks)
+        let coreLinkOnly = TabBadge(dotKind: .link, unit: .tasks)
+        #expect(conversation.resolvedDot == .wait && conversation.spoken == L10n.homeIosBadgeSessions(count: 100))
+        #expect(schedules.resolvedDot == .wait && schedules.spoken == L10n.homeIosBadgeTasks(count: 3))
+        #expect(newResult.resolvedDot == .link && newResult.spoken == L10n.homeIosNewResults())
+        #expect(coreLinkOnly.resolvedDot == .link && coreLinkOnly.spoken == L10n.homeIosNewResults())
+        #expect(TabBadge().resolvedDot == .none && TabBadge().spoken.isEmpty)
         #expect(scheduleResultBlockCount([24, 48, 96], budget: 192) == 2)
         #expect(scheduleResultBlockCount([240], budget: 192) == 1)
         #expect(scheduleResultBlockCount([193, 193], budget: 192) == 1) // Still show the first block before measurement.

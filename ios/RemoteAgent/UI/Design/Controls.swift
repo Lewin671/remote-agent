@@ -101,7 +101,7 @@ struct LinkButton: View {
             .frame(minHeight: DS.minHit)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
     }
 }
 
@@ -176,7 +176,7 @@ struct Notice: View {
     }
 }
 
-/// The title filter (design-system §6 「筛选框」): a capsule on `fill`, ⌕ at the left, ✕ at the right once something is typed.
+/// The title filter (`design.md` §4 + `answers.md` #8): `soft` capsule 40 pt tall, `ink2` icon and placeholder ("按标题筛选").
 struct FilterField: View {
     @Binding var text: String
     var prompt: String? = nil
@@ -185,26 +185,34 @@ struct FilterField: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").foregroundStyle(DS.ink3).accessibilityHidden(true)
-            TextField(resolvedPrompt, text: $text)
+            Image(systemName: "magnifyingglass").foregroundStyle(DS.ink2).accessibilityHidden(true)
+            TextField("", text: $text, prompt: Text(resolvedPrompt).foregroundStyle(DS.ink2))
                 .focused($focused)
                 .submitLabel(.search)
+                .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .foregroundStyle(DS.ink)
+                .tint(DS.link)
+                .accessibilityLabel(resolvedPrompt)
             if !text.isEmpty {
                 Button {
                     text = ""
                 } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(DS.ink3).frame(minWidth: 28, minHeight: 40)
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(DS.ink2)
+                        .frame(minWidth: DS.minHit, minHeight: 40)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressScale())
+                .padding(.trailing, -8)
                 .accessibilityLabel(L10n.homeClearFilter())
             }
         }
-        .font(.body)
+        .font(.subheadline)
         .padding(.horizontal, 14)
         .frame(minHeight: 40)
         .background(DS.soft, in: Capsule())
+        .frame(minHeight: DS.minHit)
         .contentShape(Capsule())
         .onTapGesture { focused = true }
     }

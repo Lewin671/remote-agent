@@ -1,14 +1,12 @@
-// Motion (design-system §4 动效): three durations and one curve, used wherever something comes, goes or
-// changes size; nothing else is animated.
+// Motion (`design.md` §9): three durations and one curve, used wherever something comes, goes or
+// changes size; nothing else is animated. Switching palette or light/dark never animates.
 //
-// - `fast` 120 ms: press feedback, colour and icon changes, a tool row or a line fading in
-// - `base` 200 ms: an element appearing or going, a height change
-// - `slow` 280 ms: a whole screen coming or going (sheet, page); those are the system's here
+// - `fast` 120 ms: press feedback (scale to 0.96), colour and icon changes
+// - `base` 200 ms: an element appearing or going, tile state colour transition, a height change
+// - `slow` 280 ms: a whole screen coming or going (sheet, page)
 //
-// Coming and changing use the deceleration curve cubic-bezier(.2, .8, .2, 1); going takes 0.8 of the
-// same duration and ease-in, so it leaves quicker than it came. No bounce, no overshoot, nothing moves
-// more than 12 points, and nothing scales below 0.96. With 减少动态效果 every move, scale and height
-// change is dropped and only fades of at most `fast` are left.
+// With Reduce Motion enabled, scale and move animations are dropped and controls answer presses
+// with a quick opacity/colour change only.
 import SwiftUI
 import UIKit
 
@@ -19,11 +17,16 @@ enum Motion {
     /// How far a new bubble or 回到最新 rises while it fades in, and the dock.
     static let bubbleRise: CGFloat = 8
     static let dockRise: CGFloat = 12
-    /// The smallest scale a pressed button shrinks to.
+    /// The smallest scale a pressed tile, round button, or capsule shrinks to (`design.md` §9).
     static let pressScale: CGFloat = 0.96
 
     /// 减少动态效果 is on.
-    static var reduced: Bool { UIAccessibility.isReduceMotionEnabled }
+    static var reduced: Bool {
+        if Thread.isMainThread {
+            return MainActor.assumeIsolated { UIAccessibility.isReduceMotionEnabled }
+        }
+        return false
+    }
 
     /// Coming or changing: the one curve. With motion reduced, a fade of at most `fast`.
     static func enter(_ duration: Double = base) -> Animation {
@@ -42,6 +45,7 @@ enum Motion {
     }
 
     /// The same curve for UIKit: coming and changing.
+    @MainActor
     static func curve(_ duration: Double = base) -> UIViewPropertyAnimator {
         UIViewPropertyAnimator(duration: duration, controlPoint1: CGPoint(x: 0.2, y: 0.8), controlPoint2: CGPoint(x: 0.2, y: 1))
     }
@@ -75,7 +79,6 @@ private struct SqueezeModifier: ViewModifier, @preconcurrency Animatable {
     }
 
     func body(content: Content) -> some View {
-        // Clipped only while it opens or closes: at rest the card's shadow is its own to draw.
         if fraction < 1 {
             Squeeze(fraction: fraction) { content }.clipped()
         } else {
@@ -94,11 +97,15 @@ extension Motion {
     }
 }
 
-/// A button that shrinks to 0.96 while pressed and comes back (120 ms); nothing else changes.
+/// Tiles, round buttons, and capsules: shrinks to 0.96 while pressed and springs back (120 ms).
+/// When Reduce Motion is enabled, dims without scaling (`design.md` §9).
 struct PressScale: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed && !Motion.reduced ? Motion.pressScale : 1)
+            .opacity(configuration.isPressed && reduceMotion ? 0.72 : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? Motion.pressScale : 1)
             .animation(Motion.enter(Motion.fast), value: configuration.isPressed)
     }
 }

@@ -1,8 +1,8 @@
 // Glass (`design.md` §1, §2, §10): blur belongs only to small floating pieces
-// (bottom bar capsule, new task pill, round icon buttons).
+// (bottom bar capsule, new task pill, round icon buttons, floating terminal keybar).
 // - When Reduce Transparency is enabled, `glass` switches to opaque `DS.pop`
 //   with no blur on all OS versions.
-// - On iOS 26+, system Liquid Glass tinted with `DS.glass`.
+// - On iOS 26+, system Liquid Glass tinted to match the active palette's `glass` surface.
 // - Before iOS 26 (or with `-legacyGlass`), `DS.glass` over `.ultraThinMaterial`
 //   with the 0.5 pt directional specular rim and drop shadow.
 //
@@ -20,12 +20,27 @@ enum Glass {
         if #available(iOS 26, *) { return true }
         return false
     }
+
+    /// Resolves the solid fallback colour when Reduce Transparency is active (`DS.pop`),
+    /// or the palette's translucent `DS.glass` otherwise.
+    static func surfaceColor(reduceTransparency: Bool) -> Color {
+        reduceTransparency ? DS.pop : DS.glass
+    }
+
+    /// Opaque-hue tint fed to iOS 26 Liquid Glass so the system material carries the
+    /// active palette's hue and lightness rather than neutral system grey.
+    static func systemTint(dark: Bool) -> Color {
+        let tok = DS.tokens(dark: dark)
+        return dark ? tok.dock.opacity(0.76) : Color.white.opacity(0.72)
+    }
 }
 
 private struct GlassSurface<S: InsettableShape>: ViewModifier {
     let shape: S
     let interactive: Bool
+    let shadowed: Bool
     @Environment(\.accessibilityReduceTransparency) private var opaque
+    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
         let _ = DS.palette
@@ -34,10 +49,11 @@ private struct GlassSurface<S: InsettableShape>: ViewModifier {
                 .background { shape.fill(DS.pop) }
                 .overlay { shape.strokeBorder(DS.hair, lineWidth: 0.5) }
                 .compositingGroup()
-                .floatShadow()
+                .modifier(OptionalFloatShadow(on: shadowed))
         } else if #available(iOS 26, *), Glass.system {
-            let base: SwiftUI.Glass = interactive ? .regular.interactive() : .regular
-            content.glassEffect(base.tint(DS.glass), in: shape)
+            let tint = Glass.systemTint(dark: scheme == .dark)
+            let base: SwiftUI.Glass = interactive ? .regular.tint(tint).interactive() : .regular.tint(tint)
+            content.glassEffect(base, in: shape)
         } else {
             content
                 .background {
@@ -46,15 +62,22 @@ private struct GlassSurface<S: InsettableShape>: ViewModifier {
                 }
                 .specularRim(shape)
                 .compositingGroup()
-                .floatShadow()
+                .modifier(OptionalFloatShadow(on: shadowed))
         }
+    }
+}
+
+private struct OptionalFloatShadow: ViewModifier {
+    let on: Bool
+    func body(content: Content) -> some View {
+        if on { content.floatShadow() } else { content }
     }
 }
 
 extension View {
     /// Puts the view on a small piece of glass of `shape`. `interactive`: it answers a touch, as a button.
-    func glass<S: InsettableShape>(_ shape: S, interactive: Bool = true) -> some View {
-        modifier(GlassSurface(shape: shape, interactive: interactive))
+    func glass<S: InsettableShape>(_ shape: S, interactive: Bool = true, shadowed: Bool = true) -> some View {
+        modifier(GlassSurface(shape: shape, interactive: interactive, shadowed: shadowed))
     }
 
     /// Floats `bar` over the top or bottom edge of the scrolling content, masking `self` to fade to transparent
@@ -153,40 +176,69 @@ struct GlassGroup<Content: View>: View {
     }
 }
 
-/// A round 44 pt button (`soft` surface with 0.5 pt specular rim, or system glass on iOS 26): back, ⋯, gear.
+/// Round 44 pt icon button (`.rb` in `home.html`: back, ⋯, gear; 34 pt visual / ≥44 pt hit target when `compact: true` on wide bars).
+/// Uses palette-tinted system Liquid Glass on iOS 26, `DS.soft` (dark) / `DS.glass` (light) + 0.5 pt specular rim before iOS 26,
+/// and opaque `DS.pop` when Reduce Transparency is enabled.
 struct GlassIconButton: View {
     private let symbol: String
     private let label: String
+    private let small: Bool
     private let action: () -> Void
     @ScaledMetric(relativeTo: .title3) private var side: CGFloat = DS.minHit
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+    @Environment(\.colorScheme) private var scheme
 
-    init(_ symbol: String, label: String, action: @escaping () -> Void) {
+    init(_ symbol: String, label: String, small: Bool = false, action: @escaping () -> Void) {
         self.symbol = symbol
         self.label = label
+        self.small = small
         self.action = action
     }
 
     var body: some View {
+        let _ = DS.palette
+        let visualSide: CGFloat = small ? 34 : max(DS.minHit, side)
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 19, weight: .medium))
+                .font(.system(size: small ? 17 : 19, weight: .medium))
                 .foregroundStyle(DS.ink)
-                .frame(width: max(DS.minHit, side), height: max(DS.minHit, side))
-                .contentShape(Circle())
+                .frame(width: visualSide, height: visualSide)
+                .modifier(RoundButtonSurface(opaque: opaque, dark: scheme == .dark))
+                .frame(minWidth: DS.minHit, minHeight: DS.minHit)
+                .contentShape(Rectangle())
         }
         .buttonStyle(GlassPressStyle())
-        .glass(Circle())
         .accessibilityLabel(label)
     }
 }
 
-/// Scales to 0.96 on press and springs back (dimming only when Reduce Motion is enabled).
+private struct RoundButtonSurface: ViewModifier {
+    let opaque: Bool
+    let dark: Bool
+
+    func body(content: Content) -> some View {
+        if opaque {
+            content
+                .background(DS.pop, in: Circle())
+                .overlay { Circle().strokeBorder(DS.hair, lineWidth: 0.5) }
+        } else if #available(iOS 26, *), Glass.system {
+            let tint = dark ? DS.tokens(dark: true).dock.opacity(0.68) : Color.white.opacity(0.68)
+            content.glassEffect(.regular.tint(tint).interactive(), in: Circle())
+        } else {
+            content
+                .background(dark ? DS.soft : DS.glass, in: Circle())
+                .specularRim(Circle())
+        }
+    }
+}
+
+/// Scales to 0.96 on press and springs back (dimming without scaling when Reduce Motion is enabled).
 struct GlassPressStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .opacity(configuration.isPressed && (reduceMotion || !Glass.system) ? 0.82 : 1)
+            .opacity(configuration.isPressed && (reduceMotion || !Glass.system) ? 0.78 : 1)
             .scaleEffect(configuration.isPressed && !reduceMotion ? Motion.pressScale : 1)
             .animation(Motion.enter(Motion.fast), value: configuration.isPressed)
     }
