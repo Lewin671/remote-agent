@@ -1297,7 +1297,8 @@ func TestBuildHomeTilesOrderingShortStatusAndSidebarRows(t *testing.T) {
 		t.Fatalf("idle tile = %+v", tilesByID["s-idle-old"])
 	}
 
-	// Wide sidebar checks: AttentionRowView carries Cli, running SecondLine has no "Running " prefix, and idle SecondLine is "空闲 · foo".
+	// Wide sidebar checks: AttentionRowView carries Cli, running SecondLine has no "Running " prefix,
+	// single-project scope omits redundant project name on idle/disconnected rows, and AllProjects appends " · foo".
 	if vm.GetAttention()[0].GetCli() != v1.Agent_AGENT_CLAUDE || vm.GetAttention()[3].GetCli() != v1.Agent_AGENT_ANTIGRAVITY {
 		t.Fatalf("attention row CLIs missing: %+v", vm.GetAttention())
 	}
@@ -1306,11 +1307,21 @@ func TestBuildHomeTilesOrderingShortStatusAndSidebarRows(t *testing.T) {
 		t.Fatalf("running sidebar second_line=%+v preview=%+v", vm.GetRunning()[0].GetSecondLine(), vm.GetRunning()[0].GetPreview())
 	}
 	idleRow := vm.GetRunning()[len(vm.GetRunning())-1]
-	if len(idleRow.GetSecondLine().GetJoin()) != 2 ||
-		idleRow.GetSecondLine().GetJoin()[0].GetKey() != text.KeyListStateIdle ||
-		idleRow.GetSecondLine().GetJoin()[1].GetLiteral() != "foo" {
-		t.Fatalf("expected idle sidebar second_line 'Idle · foo', got %+v", idleRow.GetSecondLine())
+	if idleRow.GetSecondLine().GetKey() != text.KeyListStateIdle || len(idleRow.GetSecondLine().GetJoin()) != 0 {
+		t.Fatalf("expected single-project idle sidebar second_line 'Idle', got %+v", idleRow.GetSecondLine())
 	}
+	allScope := lists.Scope{AllProjects: true}
+	st.RememberedScope = &allScope
+	st.Scope = &allScope
+	vmAll := BuildHome(st, 0)
+	idleAll := vmAll.GetRunning()[len(vmAll.GetRunning())-1]
+	if len(idleAll.GetSecondLine().GetJoin()) != 2 ||
+		idleAll.GetSecondLine().GetJoin()[0].GetKey() != text.KeyListStateIdle ||
+		idleAll.GetSecondLine().GetJoin()[1].GetLiteral() != "foo" {
+		t.Fatalf("expected multi-project idle sidebar second_line 'Idle · foo', got %+v", idleAll.GetSecondLine())
+	}
+	st.RememberedScope = &scopeFoo
+	st.Scope = &scopeFoo
 
 	// Changing s-run-cmd from RUNNING to IDLE updates tile state in-place without changing tile order.
 	st.World.Sessions[1].Info.Status = v1.SessionStatus_SESSION_STATUS_IDLE
@@ -1348,6 +1359,7 @@ func TestBuildHomeStatusSubtitlesAndTabDots(t *testing.T) {
 		conn           lists.ConnectionKind
 		machines       []*lists.Machine
 		sessions       []*lists.Session
+		filterQuery    string
 		wantSubKey     string
 		wantNewPrimary bool
 		wantDetails    bool
@@ -1358,6 +1370,15 @@ func TestBuildHomeStatusSubtitlesAndTabDots(t *testing.T) {
 			machines:   []*lists.Machine{mkMachine("m1", true)},
 			sessions:   []*lists.Session{mkSess("s1", v1.SessionStatus_SESSION_STATUS_RUNNING, true), mkSess("s2", v1.SessionStatus_SESSION_STATUS_RUNNING, false), mkSess("s3", v1.SessionStatus_SESSION_STATUS_STARTING, false)},
 			wantSubKey: text.KeyHomeStatusWaitingAndRunning,
+		},
+		{
+			name:           "filter_zero_matches_keeps_new_task_secondary",
+			conn:           lists.ConnConnected,
+			machines:       []*lists.Machine{mkMachine("m1", true)},
+			sessions:       []*lists.Session{mkSess("s1", v1.SessionStatus_SESSION_STATUS_IDLE, false)},
+			filterQuery:    "no-such-session",
+			wantSubKey:     text.KeyHomeStatusIdle,
+			wantNewPrimary: false,
 		},
 		{
 			name:       "waiting_only",
@@ -1423,6 +1444,7 @@ func TestBuildHomeStatusSubtitlesAndTabDots(t *testing.T) {
 			st.World.SessionsListed = true
 			st.World.Machines = tc.machines
 			st.World.Sessions = tc.sessions
+			st.HomeFilterQuery = tc.filterQuery
 
 			vm := BuildHome(st, 0)
 			if vm.GetSubtitle().GetKey() != tc.wantSubKey {

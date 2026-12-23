@@ -215,12 +215,12 @@ func TestScheduleTilesOrderSpanPurePreviewAndSubtitles(t *testing.T) {
 			detail.Repeats, detail.Stopped, flatText(detail.StoppedLead), flatText(detail.DetailSubtitleRest), detail.Cli)
 	}
 
-	// Subtitle ladder & empty state primary button.
+	// Subtitle ladder & empty state primary button (empty connected schedules omit duplicate subtitle).
 	emptySt := scheduleListState(t, "")
 	emptySt.World.Connection = lists.ConnConnected
 	emptyVM := BuildSchedules(emptySt, 0)
-	if !emptyVM.NewSchedulePrimary || flatText(emptyVM.Subtitle) != "no_scheduled_tasks_yet" {
-		t.Fatalf("empty schedules: primary=%v subtitle=%q", emptyVM.NewSchedulePrimary, flatText(emptyVM.Subtitle))
+	if !emptyVM.NewSchedulePrimary || emptyVM.Subtitle != nil {
+		t.Fatalf("empty schedules: primary=%v subtitle=%v", emptyVM.NewSchedulePrimary, emptyVM.Subtitle)
 	}
 
 	nextOnlySt := scheduleListState(t, `{"id":"far",`+daily+`,"status":"scheduled","next_run_at":"2026-10-15T09:00:00Z","spec":{"title":"F",`+claudeSpec+`}}`)

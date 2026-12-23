@@ -836,7 +836,7 @@ func buildSchedulesStatusSubtitle(
 		if loading {
 			return text.Msg(text.KeyScheduleReadingTasks), false, false
 		}
-		return text.Msg(text.KeyScheduleNoScheduledTasksYet), false, false
+		return nil, false, false
 	}
 	switch {
 	case stoppedCount > 0 && freshCount > 0:

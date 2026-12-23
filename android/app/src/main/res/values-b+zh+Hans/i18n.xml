@@ -354,7 +354,7 @@
     <string name="home_android_current_scope" formatted="false">"当前范围"</string>
     <string name="home_android_schedules_new" formatted="false">"定时，有新结果"</string>
     <plurals name="home_android_schedules_pending">
-        <item quantity="other">"定时，%1$d 件需要处理"</item>
+        <item quantity="other">"定时，%1$d 件等你"</item>
     </plurals>
     <string name="home_android_select_session" formatted="false">"选一个会话"</string>
     <plurals name="home_android_sessions_pending">
@@ -829,10 +829,10 @@
     <string name="projects_others" formatted="false">"其他"</string>
     <string name="projects_parent_directory" formatted="false">"上一级"</string>
     <plurals name="projects_pending_and_live">
-        <item quantity="other">"%1$d 个待处理 · %2$d 个进行中"</item>
+        <item quantity="other">"%1$d 件等你 · %2$d 个进行中"</item>
     </plurals>
     <plurals name="projects_pending_count">
-        <item quantity="other">"%1$d 个待处理"</item>
+        <item quantity="other">"%1$d 件等你"</item>
     </plurals>
     <string name="projects_pin" formatted="false">"设为常用"</string>
     <string name="projects_pinned" formatted="false">"常用"</string>

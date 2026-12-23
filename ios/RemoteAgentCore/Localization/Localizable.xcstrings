@@ -6653,13 +6653,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "needs_review",
-                      "value": "%1$lld session needs attention"
+                      "value": "%1$lld waiting"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "needs_review",
-                      "value": "%1$lld sessions need attention"
+                      "value": "%1$lld waiting"
                     }
                   }
                 }
@@ -6681,7 +6681,7 @@
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%1$lld 个需要处理"
+                      "value": "%1$lld 件等你"
                     }
                   }
                 }
@@ -6709,13 +6709,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "needs_review",
-                      "value": "%1$lld task needs attention"
+                      "value": "%1$lld waiting"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "needs_review",
-                      "value": "%1$lld tasks need attention"
+                      "value": "%1$lld waiting"
                     }
                   }
                 }
@@ -6737,7 +6737,7 @@
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%1$lld 件需要处理"
+                      "value": "%1$lld 件等你"
                     }
                   }
                 }
@@ -15273,13 +15273,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "needs_review",
-                      "value": "%1$lld pending · %2$lld in progress"
+                      "value": "%1$lld waiting · %2$lld in progress"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "needs_review",
-                      "value": "%1$lld pending · %2$lld in progress"
+                      "value": "%1$lld waiting · %2$lld in progress"
                     }
                   }
                 }
@@ -15301,7 +15301,7 @@
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%1$lld 个待处理 · %2$lld 个进行中"
+                      "value": "%1$lld 件等你 · %2$lld 个进行中"
                     }
                   }
                 }
@@ -15329,13 +15329,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "needs_review",
-                      "value": "%1$lld pending"
+                      "value": "%1$lld waiting"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "needs_review",
-                      "value": "%1$lld pending"
+                      "value": "%1$lld waiting"
                     }
                   }
                 }
@@ -15357,7 +15357,7 @@
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%1$lld 个待处理"
+                      "value": "%1$lld 件等你"
                     }
                   }
                 }

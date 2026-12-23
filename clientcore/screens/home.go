@@ -161,7 +161,7 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 	if len(vm.Attention) > 0 {
 		vm.WaitingSectionTitle = text.Msg(text.KeyHomeStatusWaiting, text.Int("count", int64(len(vm.Attention))))
 	}
-	vm.NewTaskPrimary = canStart && len(vm.Tiles) == 0 && !emptyView.GetCanAddDevice() && !emptyView.GetCanRetry()
+	vm.NewTaskPrimary = canStart && homeData.UnfilteredOpenTotal == 0 && !emptyView.GetCanAddDevice() && !emptyView.GetCanRetry()
 
 	vm.ScopeMenu = make([]*corev1.ScopeRowView, 0, len(projRes.ScopeRows))
 	for _, sr := range projRes.ScopeRows {

@@ -99,14 +99,14 @@
     "zh-CN": {
       "plural": "count",
       "forms": {
-        "other": "定时，{count} 件需要处理"
+        "other": "定时，{count} 件等你"
       }
     },
     "en": {
       "plural": "count",
       "forms": {
-        "one": "Schedules, {count} item needs attention",
-        "other": "Schedules, {count} items need attention"
+        "one": "Schedules, {count} waiting",
+        "other": "Schedules, {count} waiting"
       }
     },
     "notes": " Android 批次 A，保留当前中文原句。短标签保持紧凑，说明可换行；变量为当前界面的名称、数量或原始诊断，不翻译用户/CLI 原文。",
@@ -338,14 +338,14 @@
     "zh-CN": {
       "plural": "count",
       "forms": {
-        "other": "{count} 个需要处理"
+        "other": "{count} 件等你"
       }
     },
     "en": {
       "plural": "count",
       "forms": {
-        "one": "{count} session needs attention",
-        "other": "{count} sessions need attention"
+        "one": "{count} waiting",
+        "other": "{count} waiting"
       }
     },
     "notes": "底栏会话数量读屏值。 iOS 现有原句；保持标点与空格。参数为显示内容，CLI/用户原文不翻译。",
@@ -368,14 +368,14 @@
     "zh-CN": {
       "plural": "count",
       "forms": {
-        "other": "{count} 件需要处理"
+        "other": "{count} 件等你"
       }
     },
     "en": {
       "plural": "count",
       "forms": {
-        "one": "{count} task needs attention",
-        "other": "{count} tasks need attention"
+        "one": "{count} waiting",
+        "other": "{count} waiting"
       }
     },
     "notes": "底栏任务数量读屏值。 iOS 现有原句；保持标点与空格。参数为显示内容，CLI/用户原文不翻译。",

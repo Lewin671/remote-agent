@@ -2375,7 +2375,7 @@ export const defaultMessages = {
   },
   "home.ios_badge_tasks": {
     "forms": {
-      "other": "{count} 件需要处理"
+      "other": "{count} 件等你"
     },
     "plural": "count"
   },
@@ -2864,13 +2864,13 @@ export const defaultMessages = {
   "projects.parent_directory": "上一级",
   "projects.pending_and_live": {
     "forms": {
-      "other": "{count} 个待处理 · {live} 个进行中"
+      "other": "{count} 件等你 · {live} 个进行中"
     },
     "plural": "count"
   },
   "projects.pending_count": {
     "forms": {
-      "other": "{count} 个待处理"
+      "other": "{count} 件等你"
     },
     "plural": "count"
   },

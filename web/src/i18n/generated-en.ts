@@ -415,8 +415,8 @@ export const messages = {
   },
   "home.ios_badge_tasks": {
     "forms": {
-      "one": "{count} task needs attention",
-      "other": "{count} tasks need attention"
+      "one": "{count} waiting",
+      "other": "{count} waiting"
     },
     "plural": "count"
   },
@@ -933,15 +933,15 @@ export const messages = {
   "projects.parent_directory": "Parent folder",
   "projects.pending_and_live": {
     "forms": {
-      "one": "{count} pending · {live} in progress",
-      "other": "{count} pending · {live} in progress"
+      "one": "{count} waiting · {live} in progress",
+      "other": "{count} waiting · {live} in progress"
     },
     "plural": "count"
   },
   "projects.pending_count": {
     "forms": {
-      "one": "{count} pending",
-      "other": "{count} pending"
+      "one": "{count} waiting",
+      "other": "{count} waiting"
     },
     "plural": "count"
   },

@@ -291,6 +291,7 @@ func buildSessionRow(item *lists.SessionItem, meta lists.RowMeta, cal lists.Cale
 	}
 	metaLine := text.JoinLiteral(" · ", metaParts...)
 
+	showProj := (meta.ShowProject || item.OutsideScope) && item.ProjectName != ""
 	var secondLine *corev1.Text
 	switch item.ShownStatus {
 	case lists.StatusRunning:
@@ -308,14 +309,14 @@ func buildSessionRow(item *lists.SessionItem, meta lists.RowMeta, cal lists.Cale
 	case lists.StatusPopup:
 		secondLine = preview
 	case lists.StatusIdle:
-		if item.ProjectName != "" {
+		if showProj {
 			secondLine = text.JoinLiteral(" · ", stText, text.Plain(item.ProjectName))
 		} else {
 			secondLine = stText
 		}
 	case lists.StatusOffline, lists.StatusUnlinked:
 		disc := text.Msg(text.KeyListStateUnlinked)
-		if item.ProjectName != "" {
+		if showProj {
 			secondLine = text.JoinLiteral(" · ", disc, text.Plain(item.ProjectName))
 		} else {
 			secondLine = disc

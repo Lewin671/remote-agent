@@ -209,7 +209,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>other</key>
-			<string>%1$lld 个需要处理</string>
+			<string>%1$lld 件等你</string>
 		</dict>
 	</dict>
 	<key>home_ios_badge_tasks</key>
@@ -223,7 +223,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>other</key>
-			<string>%1$lld 件需要处理</string>
+			<string>%1$lld 件等你</string>
 		</dict>
 	</dict>
 	<key>home_matches</key>
@@ -699,7 +699,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>other</key>
-			<string>%1$lld 个待处理 · %2$lld 个进行中</string>
+			<string>%1$lld 件等你 · %2$lld 个进行中</string>
 		</dict>
 	</dict>
 	<key>projects_pending_count</key>
@@ -713,7 +713,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>other</key>
-			<string>%1$lld 个待处理</string>
+			<string>%1$lld 件等你</string>
 		</dict>
 	</dict>
 	<key>queue_attachments_a11y</key>

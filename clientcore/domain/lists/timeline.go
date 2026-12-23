@@ -180,13 +180,14 @@ type HomeData struct {
 	WantPage       bool
 	Grows          bool
 	HasMoreEnded   bool
-	EndedHeld      int32
-	AttentionTotal int32
-	RunningTotal   int32
-	TimelineTotal  int32
-	EndedTotal     int32
-	MatchedSize    int32
-	WaitingTotal   int32
+	EndedHeld           int32
+	AttentionTotal      int32
+	RunningTotal        int32
+	UnfilteredOpenTotal int32
+	TimelineTotal       int32
+	EndedTotal          int32
+	MatchedSize         int32
+	WaitingTotal        int32
 }
 
 // ProjectPageData is the domain projection for one Project detail page.
@@ -1119,6 +1120,7 @@ func buildHomeWithAgg(
 	data.EndedHeld = int32(len(tl.ended))
 	data.AttentionTotal = int32(len(tl.attention))
 	data.RunningTotal = int32(len(tl.running))
+	data.UnfilteredOpenTotal = int32(len(headlineTL.attention) + len(headlineTL.running))
 	data.TimelineTotal = tl.total
 	data.EndedTotal = tl.endedTotal
 	data.MatchedSize = tl.size

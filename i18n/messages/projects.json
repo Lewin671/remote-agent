@@ -605,14 +605,14 @@
     "zh-CN": {
       "plural": "count",
       "forms": {
-        "other": "{count} 个待处理 · {live} 个进行中"
+        "other": "{count} 件等你 · {live} 个进行中"
       }
     },
     "en": {
       "plural": "count",
       "forms": {
-        "one": "{count} pending · {live} in progress",
-        "other": "{count} pending · {live} in progress"
+        "one": "{count} waiting · {live} in progress",
+        "other": "{count} waiting · {live} in progress"
       }
     },
     "notes": "项目行第二行与范围菜单的会话数量摘要 空间：短标签/列表行保持紧凑，正文可多行。 变量：count, live，来自当前界面数据；示例只供翻译。",
@@ -641,14 +641,14 @@
     "zh-CN": {
       "plural": "count",
       "forms": {
-        "other": "{count} 个待处理"
+        "other": "{count} 件等你"
       }
     },
     "en": {
       "plural": "count",
       "forms": {
-        "one": "{count} pending",
-        "other": "{count} pending"
+        "one": "{count} waiting",
+        "other": "{count} waiting"
       }
     },
     "notes": "项目行和范围菜单待处理会话数 空间：短标签/列表行保持紧凑，正文可多行。 变量：count，来自当前界面数据；示例只供翻译。",

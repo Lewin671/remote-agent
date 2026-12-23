@@ -366,8 +366,8 @@
     <string name="home_android_current_scope" formatted="false">"Current scope"</string>
     <string name="home_android_schedules_new" formatted="false">"Schedules, new results"</string>
     <plurals name="home_android_schedules_pending">
-        <item quantity="one">"Schedules, %1$d item needs attention"</item>
-        <item quantity="other">"Schedules, %1$d items need attention"</item>
+        <item quantity="one">"Schedules, %1$d waiting"</item>
+        <item quantity="other">"Schedules, %1$d waiting"</item>
     </plurals>
     <string name="home_android_select_session" formatted="false">"Select a session to view it here"</string>
     <plurals name="home_android_sessions_pending">
@@ -873,12 +873,12 @@
     <string name="projects_others" formatted="false">"Other"</string>
     <string name="projects_parent_directory" formatted="false">"Parent folder"</string>
     <plurals name="projects_pending_and_live">
-        <item quantity="one">"%1$d pending · %2$d in progress"</item>
-        <item quantity="other">"%1$d pending · %2$d in progress"</item>
+        <item quantity="one">"%1$d waiting · %2$d in progress"</item>
+        <item quantity="other">"%1$d waiting · %2$d in progress"</item>
     </plurals>
     <plurals name="projects_pending_count">
-        <item quantity="one">"%1$d pending"</item>
-        <item quantity="other">"%1$d pending"</item>
+        <item quantity="one">"%1$d waiting"</item>
+        <item quantity="other">"%1$d waiting"</item>
     </plurals>
     <string name="projects_pin" formatted="false">"Pin"</string>
     <string name="projects_pinned" formatted="false">"Pinned"</string>
