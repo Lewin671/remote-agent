@@ -2033,11 +2033,11 @@ go test ./internal/... -count=1 \
 .sx-reply .md li.task.done { color: var(--ink2); }
 .sx-reply .md.cm { color: var(--ink2); }
 /* 代码块：灰底、圆角 12、不描边，不加顶栏 */
-.sx-reply .code { position: relative; background: var(--gbg); border-radius: 12px; }
-.sx-reply .code pre { margin: 0; padding: 10px 44px 10px 14px; font: 13px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink2); overflow-x: auto; white-space: pre; scrollbar-width: none; }
+.sx-reply .code { position: relative; background: var(--code); border-radius: 12px; }
+.sx-reply .code pre { margin: 0; padding: 10px 44px 10px 14px; font: 13px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); overflow-x: auto; white-space: pre; scrollbar-width: none; }
 .sx-reply .code pre::after { content: ""; display: inline-block; width: 12px; }
-.sx-reply .code .add { color: var(--green); } .sx-reply .code .del { color: var(--red); }
-.sx-reply .code .cp { position: absolute; top: 0; right: 0; width: 48px; height: 40px; display: flex; align-items: center; justify-content: flex-end; padding-right: 12px; color: var(--ink3); border-radius: 0 12px 0 0; background: linear-gradient(to right, transparent, var(--gbg) 42%); }
+.sx-reply .code .add { color: var(--green-ink); } .sx-reply .code .del { color: var(--red); }
+.sx-reply .code .cp { position: absolute; top: 0; right: 0; width: 48px; height: 40px; display: flex; align-items: center; justify-content: flex-end; padding-right: 12px; color: var(--ink3); border-radius: 0 12px 0 0; background: linear-gradient(to right, transparent, var(--code) 42%); }
 .sx-reply .code .cmore { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 14px; font-size: 13px; font-weight: 600; color: var(--blue); }
 .sx-reply .code .cmore span { display: inline-flex; align-items: center; gap: 2px; }
 .sx-reply .code .cmore i { font-style: normal; font-weight: 400; color: var(--ink2); }
@@ -5557,14 +5557,9 @@ go test ./internal/... -count=1 \
 .sx-shared-files .sf-tool code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; overflow-wrap: anywhere; }
 .sx-shared-files .sf-state { font-size: 12px; color: var(--ink3); margin: 0 0 -8px 2px; }
 .sx-shared-files .sf-files { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-.sx-shared-files .sf-fc { display: flex; align-items: center; gap: 12px; width: 296px; padding: 10px 12px 10px 10px; border-radius: 18px; background: var(--bubble); }
-.sx-shared-files .sf-tile { width: 44px; height: 44px; border-radius: 8px; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; position: relative; overflow: hidden; }
+.sx-shared-files .sf-fc { display: flex; align-items: center; gap: 12px; width: 296px; padding: 10px 12px 10px 10px; border-radius: 22px; background: var(--soft); }
+.sx-shared-files .sf-tile { width: 44px; height: 44px; border-radius: 12px; flex: none; display: flex; align-items: center; justify-content: center; background: var(--sel); color: var(--ink); position: relative; overflow: hidden; }
 .sx-shared-files .sf-tile svg.i { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-.sx-shared-files .sf-tile.v { background: linear-gradient(160deg, #7d7aff, #5856d6); }
-.sx-shared-files .sf-tile.p { background: linear-gradient(160deg, #5ac8fa, #2f9bf0); }
-.sx-shared-files .sf-tile.z { background: linear-gradient(160deg, #b0b0b8, #8e8e93); }
-.sx-shared-files .sf-tile.d { background: linear-gradient(160deg, #ff8a80, #ff453a); }
-.sx-shared-files .sf-tile.a { background: linear-gradient(160deg, #ffb45e, #ff9500); }
 .sx-shared-files .sf-tile.thumb { background: linear-gradient(135deg, #27405c 0%, #5d7f9c 38%, #e7c08a 62%, #b9703f 100%); }
 .sx-shared-files .sf-tile.thumb::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(0,0,0,.28), transparent 60%); }
 .sx-shared-files .sf-tile.thumb svg.i { position: relative; z-index: 1; width: 16px; height: 16px; fill: #fff; stroke: none; }
@@ -5587,7 +5582,7 @@ go test ./internal/... -count=1 \
 .sx-shared-files .sf-pill { flex: none; font-size: 15px; font-weight: 600; color: var(--blue); background: var(--fill2); border-radius: 15px; padding: 5px 14px; line-height: 20px; }
 .sx-shared-files .sf-fc.fail .sf-fs { color: var(--red); }
 .sx-shared-files .sf-fc.off .sf-fn, .sx-shared-files .sf-fc.gone .sf-fn { color: var(--ink2); }
-.sx-shared-files .sf-fc.off .sf-tile, .sx-shared-files .sf-fc.gone .sf-tile { filter: grayscale(1); opacity: .55; }
+.sx-shared-files .sf-fc.off .sf-tile, .sx-shared-files .sf-fc.gone .sf-tile { opacity: .55; }
 .sx-shared-files .sf-fc.off .sf-act { color: var(--ink3); }
 .sx-shared-files .sf-fc.gone .sf-fs, .sx-shared-files .sf-fc.gone .sf-fn { color: var(--ink3); }
 /* 长按菜单 */
@@ -5618,7 +5613,7 @@ go test ./internal/... -count=1 \
 <symbol id="v2-trash" viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6.5v-2h5v2M6.5 6.5l.9 12.6a1.5 1.5 0 0 0 1.5 1.4h6.2a1.5 1.5 0 0 0 1.5-1.4l.9-12.6"/></symbol>
 </defs></svg>
 <h2>Agent 发来的文件</h2>
-<p class="hint">Agent 调用 <code>send_file</code> 时，工具调用原位换成靠左的文件卡（<code>bubble</code> 底、圆角 18、宽 296；网页宽屏收为圆角 14，内嵌色块圆角 8 = 18 − 10 同心），左边是类型色块（已下载图片/视频换成缩略图），右边只有一个主操作控件。不点不下载；音频在原生端用橙色渐变、网页沿用红色；已暂停进度环内网页是播放三角、原生端是向下箭头。状态与下载约束见 <a href="../session-files.md#文件卡与下载状态">session-files · 文件卡与下载状态</a>，视觉取值见 <a href="../design-system.md#文件交付与电脑状态">design-system · 文件交付与电脑状态</a>。</p>
+<p class="hint">Agent 调用 <code>send_file</code> 时，工具调用原位换成靠左的文件卡（<code>soft</code> 底、手机圆角 22、宽 296；宽屏收为圆角 16），左边是 <code>44×44</code> 类型块（<code>sel</code> 底、<code>ink</code> 线形图标 22，手机圆角 12 = 22 − 10、宽屏圆角 6 = 16 − 10 同心；已下载图片/视频换成真实彩色缩略图），右边只有一个主操作控件。不点不下载；已暂停进度环内网页是播放三角、原生端是向下箭头。状态与下载约束见 <a href="../session-files.md#文件卡与下载状态">session-files · 文件卡与下载状态</a>，视觉取值见 <a href="../design-components.md#文件交付与电脑状态">design-components · 文件交付与电脑状态</a>。</p>
 <div class="screens">
   <div><div class="phone"><div class="sb"><span>9:41</span><i></i></div><div class="edge t"></div><div class="edge b"></div><div class="tbar"><div class="gbtn glass"><svg class="ic" width="24" height="24"><use href="#lu-chevron-left"/></svg></div><div class="ttl"><b>稻城剪辑</b><span>MacBook Pro · 询问</span></div><div class="gbtn glass"><svg class="ic" width="22" height="22"><use href="#lu-ellipsis"/></svg></div></div><div class="sf-chat">
     <div class="sf-me">把剪好的成片发我手机上看看</div>
@@ -5635,7 +5630,7 @@ go test ./internal/... -count=1 \
     <div class="sf-fc"><span class="sf-tile v"><svg class="i"><use href="#v2-video"/></svg></span><div class="sf-fi"><div class="sf-fn"><span>daocheng-fin</span><span>al.mp4</span></div><div class="sf-fs">8.1 / 24.3 MB · 约 12 秒</div></div><span class="sf-ring"><svg viewBox="0 0 30 30"><circle class="t" cx="15" cy="15" r="13"/><circle class="p" cx="15" cy="15" r="13" stroke-dasharray="27 82"/></svg><i></i></span></div>
     <div class="sf-state">已暂停 · 原生用向下箭头，网页用播放三角</div>
     <div class="sf-fc"><span class="sf-tile v"><svg class="i"><use href="#v2-video"/></svg></span><div class="sf-fi"><div class="sf-fn"><span>daocheng-fin</span><span>al.mp4</span></div><div class="sf-fs">已暂停 · 8.1 / 24.3 MB</div></div><span class="sf-ring"><svg viewBox="0 0 30 30"><circle class="t" cx="15" cy="15" r="13"/><circle class="p" cx="15" cy="15" r="13" stroke-dasharray="27 82"/></svg><span class="rs"><svg class="i"><use href="#v2-down"/></svg></span></span></div>
-    <div class="sf-state">已下载 · 色块换成缩略图</div>
+    <div class="sf-state">已下载 · 类型块换成彩色缩略图</div>
     <div class="sf-fc"><span class="sf-tile thumb"><svg class="i"><use href="#v2-play"/></svg></span><div class="sf-fi"><div class="sf-fn"><span>daocheng-fin</span><span>al.mp4</span></div><div class="sf-fs">1:42 · 24.3 MB</div></div><span class="sf-pill">打开</span></div>
     <div class="sf-state">失败</div>
     <div class="sf-fc fail"><span class="sf-tile v"><svg class="i"><use href="#v2-video"/></svg></span><div class="sf-fi"><div class="sf-fn"><span>daocheng-fin</span><span>al.mp4</span></div><div class="sf-fs">没下载下来，连接断了</div></div><span class="sf-pill">重试</span></div>
@@ -5643,7 +5638,7 @@ go test ./internal/... -count=1 \
     <div class="sf-fc off"><span class="sf-tile v"><svg class="i"><use href="#v2-video"/></svg></span><div class="sf-fi"><div class="sf-fn"><span>daocheng-fin</span><span>al.mp4</span></div><div class="sf-fs">电脑不在线</div></div><span class="sf-act"><svg class="i"><use href="#v2-down"/></svg></span></div>
     <div class="sf-state">已清理</div>
     <div class="sf-fc gone"><span class="sf-tile v"><svg class="i"><use href="#v2-video"/></svg></span><div class="sf-fi"><div class="sf-fn"><span>daocheng-fin</span><span>al.mp4</span></div><div class="sf-fs">会话已结束，文件已清理</div></div></div>
-  </div></div><div class="homebar"></div></div><p class="cap"><b>七种状态。</b>（灰字是状态名，界面里没有。）已暂停时进度环与已下载字节保留；离线与已清理对色块去色并降至 55% 不透明度</p></div>
+  </div></div><div class="homebar"></div></div><p class="cap"><b>七种状态。</b>（灰字是状态名，界面里没有。）已暂停时进度环与已下载字节保留；离线与已清理对类型块（或缩略图）降至 55% 不透明度，不再去色</p></div>
 
   <div><div class="phone"><div class="sb"><span>9:41</span><i></i></div><div class="edge t low"></div><div class="edge b"></div><div class="sf-chat" style="padding-top:68px">
     <div class="sf-me">封面、成片、采访录音和文档都给我</div>
@@ -5655,7 +5650,7 @@ go test ./internal/... -count=1 \
       <div class="sf-fc"><span class="sf-tile z"><svg class="i"><use href="#v2-zip"/></svg></span><div class="sf-fi"><div class="sf-fn"><span>project</span><span>.zip</span></div><div class="sf-fs">压缩包 · 88.4 MB</div></div><span class="sf-act"><svg class="i"><use href="#v2-down"/></svg></span></div>
     </div>
     <div class="sf-ag">五个文件都放这儿了。</div>
-  </div><div class="homebar"></div></div><p class="cap"><b>多个文件与类型色块。</b>间距 8，长文件名中间省略、保留扩展名。原生端音频用橙色渐变（网页音频和其他文件沿用红色渐变，原生端其他文件用灰色）</p></div>
+  </div><div class="homebar"></div></div><p class="cap"><b>多个文件与单色类型块。</b>间距 8，长文件名中间省略、保留扩展名；类型块统一用 <code>sel</code> 底与 <code>ink</code> 线形图标 22，真实图片与视频缩略图保持彩色</p></div>
 
   <div><div class="phone fit" style="height:560px"><div class="sb"><span>9:41</span><i></i></div><div class="sf-chat" style="padding-top:62px">
     <div class="sf-me">把剪好的成片发我手机上看看</div><div class="sf-ag">成片导出好了，时长 1 分 42 秒，1080p。</div><div class="sf-ag" style="margin-top:86px">需要我再出一版竖屏的吗？</div>
@@ -5939,9 +5934,9 @@ go test ./internal/... -count=1 \
 .sx-usage .u-strip .h b { font-size: 13.5px; font-weight: 600; color: var(--ink); }
 .sx-usage .u-strip .h b.na { color: var(--ink3); }
 .sx-usage .u-strip .h em { margin-left: auto; font-style: normal; font-size: 11px; color: var(--ink2); }
-.sx-usage .u-ln { fill: none; stroke: var(--data); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sx-usage .u-ln { fill: none; stroke: var(--ink2); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .sx-usage .u-ln.back { stroke: var(--faint); stroke-width: 1.2; }
-.sx-usage .u-dot { fill: var(--data); }
+.sx-usage .u-dot { fill: var(--ink2); }
 .sx-usage .u-ring { fill: var(--base); stroke: var(--ink); stroke-width: 1.6; }
 .sx-usage .u-cursor { position: absolute; top: 0; bottom: 20px; width: 1px; background: var(--ink2); }
 .sx-usage .u-axis { position: relative; height: 20px; margin-top: 4px; font-size: 10.5px; color: var(--ink2); }
