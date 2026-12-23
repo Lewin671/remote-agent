@@ -194,7 +194,8 @@ internal val WideDockButtonTouchHeight = 44.dp
 
 /**
  * Shared dock action row:
- * - Phones (`!wideWindow()`): buttons stretch evenly across the full card width (`Modifier.weight(1f)`).
+ * - Phones (`!wideWindow()`): one or two buttons share the card's width evenly while each label fits on one line;
+ *   otherwise they stack, each as wide as the card.
  * - Wide (`wideWindow()`): right-aligned, minimum `132dp` width growing with text (`40dp` visual / `44dp` touch),
  *   primary button on the far right; when all buttons do not fit on one row, stacks vertically while remaining right-aligned.
  */
