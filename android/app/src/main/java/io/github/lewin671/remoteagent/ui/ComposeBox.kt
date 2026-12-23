@@ -35,7 +35,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,8 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -222,39 +219,15 @@ fun ComposeBox(
         contentAlignment = Alignment.TopCenter,
     ) {
         Box(Modifier.widthIn(max = maxWidth).fillMaxWidth()) {
-            var tfvState by remember {
-                mutableStateOf(TextFieldValue(text = text, selection = TextRange(text.length)))
-            }
-            val tfv = if (tfvState.text != text) {
-                TextFieldValue(text = text, selection = TextRange(text.length))
-            } else {
-                tfvState
-            }
-            SideEffect {
-                if (tfv != tfvState) {
-                    tfvState = tfv
-                }
-            }
-            var lastText by remember(text) { mutableStateOf(text) }
-            val isComposing = tfv.composition != null
-
             val field: @Composable (Modifier, Int) -> Unit = { m, lines ->
                 BasicTextField(
-                    value = tfv,
-                    onValueChange = { nextValue ->
-                        tfvState = nextValue
-                        val textChanged = lastText != nextValue.text
-                        lastText = nextValue.text
-                        if (textChanged) {
-                            onText(nextValue.text)
-                        }
-                    },
+                    value = text,
+                    onValueChange = onText,
                     modifier = m.then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                         .onFocusChanged { onFocus(it.isFocused) }
                         .onPreviewKeyEvent { ev ->
                             if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                             val isEnter = ev.key == Key.Enter || ev.key == Key.NumPadEnter
-                            if (isComposing && isEnter) return@onPreviewKeyEvent false
                             when {
                                 isEnter && ev.isAltPressed && !ev.isCtrlPressed && !ev.isMetaPressed && onAlternateSend != null -> {
                                     if (canSend) {
@@ -270,7 +243,7 @@ fun ComposeBox(
                                     }
                                     true
                                 }
-                                ev.key == Key.DirectionUp && !hasDraft && !isComposing && !ev.isAltPressed && !ev.isCtrlPressed && !ev.isMetaPressed && !ev.isShiftPressed && onEditLatest != null -> {
+                                ev.key == Key.DirectionUp && !hasDraft && !ev.isAltPressed && !ev.isCtrlPressed && !ev.isMetaPressed && !ev.isShiftPressed && onEditLatest != null -> {
                                     onEditLatest()
                                     true
                                 }

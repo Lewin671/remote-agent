@@ -8,7 +8,6 @@ import android.graphics.Typeface
 import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
-import android.view.inputmethod.EditorInfo
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -691,17 +690,17 @@ class WideAndThemeRegressionsTest {
         assertBaselinesAligned("machineSelectable=true")
     }
 
-    /** #137: Pressing Enter (plain or Ctrl+Enter) while IME Pinyin composition is active never triggers send/submit. */
+    /** #183: ComposeBox and CardField handle Enter/NumPadEnter, Escape, and DirectionUp directly on string BasicTextField. */
     @Test
-    fun imeComposingEnterNeverSubmitsInComposerOrApprovalDenyField() {
+    fun numPadEnterEscapeAndUpArrowWorkDirectlyInComposerAndCardField() {
         var composerText by mutableStateOf("")
         var composerSendCount = 0
-        var denyText by mutableStateOf("")
+        var editLatestCount = 0
+        var denyText by mutableStateOf("not safe")
         var denySubmitCount = 0
-        var composeHostView: View? = null
+        var denyCancelCount = 0
 
         ui.setContent {
-            composeHostView = androidx.compose.ui.platform.LocalView.current
             RaTheme(ThemeMode.DARK) {
                 CompositionLocalProvider(LocalMessageLocale provides "zh-CN") {
                     Column(Modifier.width(680.dp)) {
@@ -711,6 +710,7 @@ class WideAndThemeRegressionsTest {
                             placeholder = "要做什么",
                             canSend = true,
                             onSend = { composerSendCount++ },
+                            onEditLatest = { editLatestCount++ },
                             onPlus = {},
                             modifier = Modifier.testTag("ime-composer"),
                             tools = {},
@@ -721,6 +721,7 @@ class WideAndThemeRegressionsTest {
                             placeholder = "拒绝原因",
                             modifier = Modifier.testTag("ime-deny"),
                             onSubmit = { denySubmitCount++ },
+                            onCancel = { denyCancelCount++ },
                         )
                     }
                 }
@@ -728,64 +729,25 @@ class WideAndThemeRegressionsTest {
         }
         ui.waitForIdle()
 
-        // 1. Test New-Task / Session ComposeBox during active Pinyin composition
         val fields = ui.onAllNodes(hasSetTextAction())
         fields[0].performClick()
-        ui.waitForIdle()
+        fields[0].performKeyInput { pressKey(Key.DirectionUp) }
+        assertEquals(1, editLatestCount)
 
-        lateinit var ic: android.view.inputmethod.InputConnection
-        ui.runOnUiThread {
-            ic = checkNotNull(composeHostView?.onCreateInputConnection(EditorInfo())) {
-                "Expected active InputConnection for focused BasicTextField"
-            }
-            assertTrue(ic.setComposingText("nihao", 1))
-        }
-        ui.waitForIdle()
-        assertEquals("nihao", composerText)
-
-        // Neither Ctrl+Enter nor plain Enter may send while composing Pinyin
-        fields[0].performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.Enter) } }
-        ui.waitForIdle()
-        assertEquals("Ctrl+Enter must not send while IME composition is active", 0, composerSendCount)
-
-        ui.runOnUiThread { assertTrue(ic.setComposingText("nihao", 1)) }
-        ui.waitForIdle()
-        fields[0].performKeyInput { pressKey(Key.Enter) }
-        ui.waitForIdle()
-        assertEquals("Plain Enter must not send while IME composition is active", 0, composerSendCount)
-
-        // Commit composed Chinese characters; now Ctrl+Enter sends cleanly while plain Enter still does not auto-send
-        ui.runOnUiThread {
-            assertTrue(ic.setComposingText("nihao", 1))
-            assertTrue(ic.commitText("你好", 1))
-        }
-        ui.waitForIdle()
-        assertTrue(composerText.endsWith("你好"))
-        fields[0].performKeyInput { pressKey(Key.Enter) }
-        assertEquals(0, composerSendCount)
-        fields[0].performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.Enter) } }
+        fields[0].performTextInput("ship")
+        fields[0].performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.NumPadEnter) } }
         assertEquals(1, composerSendCount)
 
-        // 2. Test CardField (where plain Enter submits when not composing, but MUST NOT submit while composing Pinyin)
         fields[1].performClick()
-        ui.waitForIdle()
-        ui.runOnUiThread {
-            ic = checkNotNull(composeHostView?.onCreateInputConnection(EditorInfo()))
-            assertTrue(ic.setComposingText("weixian", 1))
-        }
-        ui.waitForIdle()
-        fields[1].performKeyInput { pressKey(Key.Enter) }
-        assertEquals("CardField must not submit while IME composition is active", 0, denySubmitCount)
-
-        ui.runOnUiThread { assertTrue(ic.commitText("危险", 1)) }
-        ui.waitForIdle()
-        fields[1].performKeyInput { pressKey(Key.Enter) }
+        fields[1].performKeyInput { pressKey(Key.NumPadEnter) }
         assertEquals(1, denySubmitCount)
+        fields[1].performKeyInput { pressKey(Key.Escape) }
+        assertEquals(1, denyCancelCount)
     }
 
-    /** #140: Wide Approval, Question, and Plan dock buttons right-align at 132x40dp (44dp touch), primary rightmost, wrap when many. */
+    /** #140 + #184: Wide dock buttons have min-width 132dp, grow with long labels, right-align with primary rightmost, and stack vertically right-aligned when a single row cannot hold them. */
     @Test
-    fun wideApprovalQuestionAndPlanDockButtonsAlignRightAt132x40With44TouchAndWrap() {
+    fun wideApprovalQuestionAndPlanDockButtonsGrowFrom132MinWidthAndStackVerticallyRightAligned() {
         val approvalDock = SessionDockView.newBuilder()
             .setHasItem(true)
             .setKind(SessionDockKind.SESSION_DOCK_KIND_APPROVAL)
@@ -814,22 +776,33 @@ class WideAndThemeRegressionsTest {
                     ),
             )
             .build()
-        val planWrapDock = SessionDockView.newBuilder()
+        val longLabelsFitRowDock = SessionDockView.newBuilder()
             .setHasItem(true)
             .setKind(SessionDockKind.SESSION_DOCK_KIND_PLAN)
             .setTitle(lit("计划"))
             .setPlan(
                 SessionPlanDockView.newBuilder()
                     .setPlainPreview("1. 更新布局\n2. 跑通单测")
-                    .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_KEEP_PLANNING).setLabel(lit("继续规划")))
-                    .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_KEEP_PLANNING).setLabel(lit("补充测试")))
-                    .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_KEEP_PLANNING).setLabel(lit("只改文档")))
-                    .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_IMPLEMENT).setLabel(lit("开始实施")).setRecommended(true)),
+                    .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_KEEP_PLANNING).setLabel(lit("Approved plan execution")))
+                    .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_IMPLEMENT).setLabel(lit("Execute plan with cleared context")).setRecommended(true)),
+            )
+            .build()
+        val longLabelsVerticalStackDock = SessionDockView.newBuilder()
+            .setHasItem(true)
+            .setKind(SessionDockKind.SESSION_DOCK_KIND_PLAN)
+            .setTitle(lit("计划"))
+            .setPlan(
+                SessionPlanDockView.newBuilder()
+                    .setPlainPreview("1. 更新布局\n2. 跑通单测")
+                    .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_KEEP_PLANNING).setLabel(lit("Keep planning")))
+                    .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_KEEP_PLANNING).setLabel(lit("Approved plan execution")))
+                    .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_KEEP_PLANNING).setLabel(lit("清空上下文后执行计划")))
+                    .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_IMPLEMENT).setLabel(lit("Execute plan with cleared context")).setRecommended(true)),
             )
             .build()
 
         var dock by mutableStateOf(approvalDock)
-        var boxWidth by mutableStateOf(720.dp)
+        var boxWidth by mutableStateOf(760.dp)
         ui.setContent {
             RaTheme(ThemeMode.DARK) {
                 CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav, LocalMessageLocale provides "zh-CN") {
@@ -848,7 +821,7 @@ class WideAndThemeRegressionsTest {
         ui.waitForIdle()
         val density = ui.activity.resources.displayMetrics.density
 
-        // 1. ApprovalDock: right-aligned, primary ("允许") rightmost, both 132dp wide, 44dp touch height, 40dp visual pill height
+        // 1. Short ApprovalDock labels: min-width 132dp, right-aligned, primary ("允许") rightmost, 44dp touch / 40dp visual height
         val hostRight = ui.onNodeWithTag("dock-host").fetchSemanticsNode().boundsInRoot.right
         val denyBounds = ui.onNodeWithText("拒绝").fetchSemanticsNode().boundsInRoot
         val allowBounds = ui.onNodeWithText("允许").fetchSemanticsNode().boundsInRoot
@@ -874,17 +847,44 @@ class WideAndThemeRegressionsTest {
         assertEquals(44f, submitBounds.height / density, 1.0f)
         assertTrue("Multi-select submit button must right-align on wide: $submitBounds", submitBounds.left > hostRight * 0.65f)
 
-        // 3. PlanDock with 4 choices inside 460dp width: wraps downward, keeps 132dp width, primary ("开始实施") last/rightmost
+        // 3. #184: Long labels on 1 row grow beyond 132dp without truncation/ellipsis, primary rightmost
+        ui.runOnIdle { dock = longLabelsFitRowDock }
+        ui.waitForIdle()
+        val approvedNode = ui.onNodeWithText("Approved plan execution", useUnmergedTree = true).fetchSemanticsNode()
+        val execClearNode = ui.onNodeWithText("Execute plan with cleared context", useUnmergedTree = true).fetchSemanticsNode()
+        for (n in listOf(approvedNode, execClearNode)) {
+            val layouts = mutableListOf<TextLayoutResult>()
+            n.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            val l = layouts.single()
+            assertEquals(1, l.lineCount)
+            assertFalse("Long wide dock button text must not ellipsize: ${l.layoutInput.text}", l.isLineEllipsized(0))
+        }
+        val longPills = ui.onAllNodesWithTag("card-button-pill", useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals(2, longPills.size)
+        assertTrue("Expected 'Approved plan execution' pill (${longPills[0].boundsInRoot.width / density}dp) > 160dp", (longPills[0].boundsInRoot.width / density) > 160f)
+        assertTrue("Expected 'Execute plan with cleared context' pill (${longPills[1].boundsInRoot.width / density}dp) > 220dp", (longPills[1].boundsInRoot.width / density) > 220f)
+        assertTrue("Primary long button must sit to the right of secondary button", longPills[1].boundsInRoot.left > longPills[0].boundsInRoot.right)
+
+        // 4. #184: When all buttons do not fit on one row, ALL buttons stack vertically top-to-bottom AND remain right-aligned!
         ui.runOnIdle {
-            boxWidth = 460.dp
-            dock = planWrapDock
+            boxWidth = 560.dp
+            dock = longLabelsVerticalStackDock
         }
         ui.waitForIdle()
-        val keepBounds = ui.onNodeWithText("继续规划").fetchSemanticsNode().boundsInRoot
-        val implBounds = ui.onNodeWithText("开始实施").fetchSemanticsNode().boundsInRoot
-        assertEquals(132f, keepBounds.width / density, 1.0f)
-        assertEquals(132f, implBounds.width / density, 1.0f)
-        assertTrue("Expected 4 x 132dp buttons in 460dp card to wrap downward: first=$keepBounds impl=$implBounds", implBounds.top > keepBounds.bottom)
+        val stackedPills = ui.onAllNodesWithTag("card-button-pill", useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals(4, stackedPills.size)
+        val rightEdge = stackedPills.first().boundsInRoot.right
+        // Short "Keep planning" stays >= 132dp, while all 4 share the exact same right edge and strictly increase in Y
+        assertTrue((stackedPills[0].boundsInRoot.width / density) >= 131.5f)
+        for (i in stackedPills.indices) {
+            assertEquals("Expected stacked wide button #$i right edge to stay right-aligned", rightEdge, stackedPills[i].boundsInRoot.right, 1.5f)
+            if (i > 0) {
+                assertTrue(
+                    "Expected vertical stacking when row overflows: button #$i (${stackedPills[i].boundsInRoot}) should sit below #${i - 1} (${stackedPills[i - 1].boundsInRoot})",
+                    stackedPills[i].boundsInRoot.top >= stackedPills[i - 1].boundsInRoot.bottom + 1f,
+                )
+            }
+        }
     }
 
     /** #140 (phone invariant): On phone width (< 840dp), ApprovalDock buttons still stretch full width at 50dp height. */

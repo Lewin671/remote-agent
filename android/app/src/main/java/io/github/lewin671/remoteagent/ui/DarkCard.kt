@@ -25,12 +25,12 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.*
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
@@ -188,17 +188,16 @@ fun CommandBlock(text: String, modifier: Modifier = Modifier, maxLines: Int = In
     }
 }
 
-internal val WideDockButtonWidth = 132.dp
+internal val WideDockButtonMinWidth = 132.dp
 internal val WideDockButtonVisualHeight = 40.dp
 internal val WideDockButtonTouchHeight = 44.dp
 
 /**
- * Shared dock action row (#140):
+ * Shared dock action row:
  * - Phones (`!wideWindow()`): buttons stretch evenly across the full card width (`Modifier.weight(1f)`).
- * - Wide (`wideWindow()`): right-aligned, equal `132dp` width (`40dp` visual / `44dp` touch), primary
- *   button on the far right, wrapping downward when more buttons are present than fit on one line.
+ * - Wide (`wideWindow()`): right-aligned, minimum `132dp` width growing with text (`40dp` visual / `44dp` touch),
+ *   primary button on the far right; when all buttons do not fit on one row, stacks vertically while remaining right-aligned.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DockButtonRow(
     modifier: Modifier = Modifier,
@@ -206,12 +205,55 @@ internal fun DockButtonRow(
     content: @Composable (buttonModifier: Modifier) -> Unit,
 ) {
     if (wideWindow()) {
-        FlowRow(
+        Layout(
+            content = { content(Modifier.widthIn(min = WideDockButtonMinWidth)) },
             modifier = if (fillMaxWidthOnWide) modifier.fillMaxWidth() else modifier,
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            content(Modifier.width(WideDockButtonWidth))
+        ) { measurables, constraints ->
+            if (measurables.isEmpty()) {
+                val emptyW = if (fillMaxWidthOnWide && constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
+                return@Layout layout(emptyW, 0) {}
+            }
+            val gapPx = 8.dp.roundToPx()
+            val minBtnPx = WideDockButtonMinWidth.roundToPx().coerceAtMost(constraints.maxWidth)
+            val childConstraints = Constraints(
+                minWidth = minBtnPx,
+                maxWidth = constraints.maxWidth,
+                minHeight = 0,
+                maxHeight = Constraints.Infinity,
+            )
+            val placeables = measurables.map { it.measure(childConstraints) }
+            val totalRowW = placeables.sumOf { it.width } + gapPx * (placeables.size - 1)
+            val fitsSingleRow = totalRowW <= constraints.maxWidth
+            if (fitsSingleRow) {
+                val containerW = if (fillMaxWidthOnWide && constraints.hasBoundedWidth) {
+                    constraints.maxWidth
+                } else {
+                    totalRowW.coerceAtLeast(constraints.minWidth)
+                }
+                val rowH = placeables.maxOf { it.height }
+                layout(containerW, rowH) {
+                    var x = containerW - totalRowW
+                    for (p in placeables) {
+                        p.placeRelative(x, (rowH - p.height) / 2)
+                        x += p.width + gapPx
+                    }
+                }
+            } else {
+                val widest = placeables.maxOf { it.width }
+                val containerW = if (fillMaxWidthOnWide && constraints.hasBoundedWidth) {
+                    constraints.maxWidth
+                } else {
+                    widest.coerceAtLeast(constraints.minWidth)
+                }
+                val totalColH = placeables.sumOf { it.height } + gapPx * (placeables.size - 1)
+                layout(containerW, totalColH) {
+                    var y = 0
+                    for (p in placeables) {
+                        p.placeRelative(containerW - p.width, y)
+                        y += p.height + gapPx
+                    }
+                }
+            }
         }
     } else {
         Row(
@@ -239,14 +281,21 @@ fun CardButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
         Box(
             Modifier
                 .testTag("card-button-pill")
-                .fillMaxWidth()
+                .then(if (wide) Modifier.widthIn(min = WideDockButtonMinWidth) else Modifier.fillMaxWidth())
                 .heightIn(min = visualH)
                 .clip(Radii.Pill)
                 .background(if (primary) CardInk.primary else CardInk.secondary)
                 .padding(horizontal = 18.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text, style = if (wide) T.s14b else T.s17b, color = if (primary) CardInk.onPrimary else CardInk.text, textAlign = TextAlign.Center, maxLines = 2)
+            Text(
+                text,
+                style = if (wide) T.s14b else T.s17b,
+                color = if (primary) CardInk.onPrimary else CardInk.text,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -263,37 +312,15 @@ fun CardField(
     onSubmit: (() -> Unit)? = null,
     onCancel: (() -> Unit)? = null,
 ) {
-    var tfvState by remember {
-        mutableStateOf(TextFieldValue(text = value, selection = TextRange(value.length)))
-    }
-    val tfv = if (tfvState.text != value) {
-        TextFieldValue(text = value, selection = TextRange(value.length))
-    } else {
-        tfvState
-    }
-    SideEffect {
-        if (tfv != tfvState) {
-            tfvState = tfv
-        }
-    }
-    var lastText by remember(value) { mutableStateOf(value) }
-    val isComposing = tfv.composition != null
-
     BasicTextField(
-        value = tfv,
-        onValueChange = { nextValue ->
-            tfvState = nextValue
-            val changed = lastText != nextValue.text
-            lastText = nextValue.text
-            if (changed) onValue(nextValue.text)
-        },
+        value = value,
+        onValueChange = onValue,
         modifier = modifier.fillMaxWidth()
             .onPreviewKeyEvent { ev ->
                 if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 val isEnter = ev.key == Key.Enter || ev.key == Key.NumPadEnter
-                if (isComposing && isEnter) return@onPreviewKeyEvent false
                 when {
-                    ev.key == Key.Escape && !isComposing && onCancel != null -> {
+                    ev.key == Key.Escape && onCancel != null -> {
                         onCancel()
                         true
                     }
