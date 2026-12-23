@@ -244,11 +244,11 @@ fun Notice(
 @Composable
 fun GroupTitle(text: String, modifier: Modifier = Modifier, date: Boolean = false) {
     val p = pal
-    val side = if (LocalSidebar.current) 10.dp else 24.dp
+    val side = if (LocalSidebar.current) 18.dp else 24.dp
     Row(
         modifier
             .fillMaxWidth()
-            .padding(start = side, end = side, top = if (LocalSidebar.current) 16.dp else 22.dp, bottom = 6.dp)
+            .padding(start = side, end = side, top = if (LocalSidebar.current) 15.dp else 22.dp, bottom = 5.dp)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {

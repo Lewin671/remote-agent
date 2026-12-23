@@ -89,10 +89,13 @@ fun CoreProjectList(
         }
     }
     @Composable
-    fun Card(rows: List<@Composable () -> Unit>) = Column(
-        Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(Radii.R20).background(card).padding(start = 18.dp, end = 4.dp),
-    ) {
-        rows.forEachIndexed { i, r -> Box(if (i > 0) Modifier.topLine(p.hair) else Modifier) { r() } }
+    fun Card(rows: List<@Composable () -> Unit>) {
+        val shape = if (LocalOnSheet.current) Radii.R22 else Radii.R26
+        Column(
+            Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(shape).background(card).padding(start = 16.dp, end = 4.dp),
+        ) {
+            rows.forEachIndexed { i, r -> Box(if (i > 0) Modifier.topLine(p.hair) else Modifier) { r() } }
+        }
     }
     @Composable
     fun Title(text: String) = Text(text, style = T.s13, color = p.ink2, modifier = Modifier.padding(start = 12.dp, top = 2.dp, bottom = 6.dp))

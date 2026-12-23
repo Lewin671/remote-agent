@@ -1,5 +1,7 @@
 package io.github.lewin671.remoteagent.ui
 
+import android.graphics.BlurMaskFilter
+import android.graphics.Paint
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,15 +26,22 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.CacheDrawModifierNode
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.ModifierNodeElement
@@ -72,9 +81,81 @@ fun Modifier.rim(dark: Boolean, shape: Shape): Modifier =
     border(0.5.dp, if (dark) DarkRimBrush else LightRimBrush, shape)
 
 /**
+ * Soft drop shadow strictly clipped **outside** [shape] (`ClipOp.Difference`, `answers.md` #16):
+ * translucent `glass` surfaces never show grey shadow bleed inside their interior on hardware GPUs
+ * (such as Pixel 3), and opaque white `tileOn` tiles cast a clean soft drop shadow underneath.
+ */
+fun Modifier.outerShadow(
+    color: Color,
+    elevation: Dp,
+    shape: Shape,
+    yOffsetFactor: Float = 0.36f,
+): Modifier = if (elevation <= 0.dp || color.alpha <= 0f) {
+    this
+} else {
+    this then OuterShadowElement(color, elevation, shape, yOffsetFactor)
+}
+
+private data class OuterShadowElement(
+    val color: Color,
+    val elevation: Dp,
+    val shape: Shape,
+    val yOffsetFactor: Float,
+) : ModifierNodeElement<OuterShadowNode>() {
+    override fun create(): OuterShadowNode = OuterShadowNode(color, elevation, shape, yOffsetFactor)
+
+    override fun update(node: OuterShadowNode) {
+        node.update(color, elevation, shape, yOffsetFactor)
+    }
+}
+
+private class OuterShadowNode(
+    private var color: Color,
+    private var elevation: Dp,
+    private var shape: Shape,
+    private var yOffsetFactor: Float,
+) : DelegatingNode() {
+    private val cacheNode = delegate(
+        CacheDrawModifierNode {
+            val outline = shape.createOutline(size, layoutDirection, this)
+            val clipOutlinePath = Path().apply { addOutline(outline) }
+            val blurPx = elevation.toPx().coerceAtLeast(1f)
+            val dy = blurPx * yOffsetFactor
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.FILL
+                this.color = this@OuterShadowNode.color.toArgb()
+                maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
+            }
+            val androidPath = clipOutlinePath.asAndroidPath()
+            onDrawBehind {
+                clipPath(clipOutlinePath, ClipOp.Difference) {
+                    drawIntoCanvas { canvas ->
+                        val nc = canvas.nativeCanvas
+                        val checkpoint = nc.save()
+                        nc.translate(0f, dy)
+                        nc.drawPath(androidPath, paint)
+                        nc.restoreToCount(checkpoint)
+                    }
+                }
+            }
+        },
+    )
+
+    fun update(newColor: Color, newElevation: Dp, newShape: Shape, newOffset: Float) {
+        if (color != newColor || elevation != newElevation || shape != newShape || yOffsetFactor != newOffset) {
+            color = newColor
+            elevation = newElevation
+            shape = newShape
+            yOffsetFactor = newOffset
+            cacheNode.invalidateDrawCache()
+        }
+    }
+}
+
+/**
  * Floating glass surface in [shape]: translucent `glass` (or opaque `pop` when [reduceTransparency]
- * is active) with a 0.5dp specular highlight rim and same-hue drop shadow. [dark] forces the
- * active palette's dark tokens (e.g. on the always-dark terminal).
+ * is active) with a 0.5dp specular highlight rim and outer-only same-hue drop shadow. [dark] forces
+ * the active palette's dark tokens (e.g. on the always-dark terminal).
  */
 fun Modifier.glass(
     p: PaletteTokens,
@@ -84,15 +165,19 @@ fun Modifier.glass(
 ): Modifier {
     val tp = if (dark) p.darkTokens else p
     val fill = if (reduceTransparency) tp.pop else tp.glass
-    return shadow(GlassElevation, shape, clip = false, ambientColor = tp.dropShadow, spotColor = tp.dropShadow)
+    return outerShadow(tp.dropShadow.copy(alpha = if (tp.dark) 0.48f else 0.24f), GlassElevation, shape)
         .clip(shape)
         .background(fill)
         .rim(tp.dark, shape)
 }
 
-/** Drop shadow for elevated floating surfaces (primary FAB, dock card, menus, dialogs). */
-fun Modifier.floating(p: PaletteTokens, shape: Shape, enabled: Boolean = true): Modifier =
-    if (enabled) shadow(FloatElevation, shape, clip = false, ambientColor = p.liftShadow, spotColor = p.liftShadow) else this
+/** Outer-only drop shadow for elevated floating surfaces (primary FAB, white running tiles, dock card, menus, dialogs). */
+fun Modifier.floating(p: PaletteTokens, shape: Shape, enabled: Boolean = true, elevation: Dp = FloatElevation): Modifier =
+    if (enabled) {
+        outerShadow(p.liftShadow.copy(alpha = if (p.dark) 0.54f else 0.28f), elevation, shape)
+    } else {
+        this
+    }
 
 /**
  * Round glass/soft button (`44dp` visual circle on phone or `34dp` when [compact] on wide windows,
@@ -144,6 +229,34 @@ fun GlassButton(
                         .background(p.waitB),
                 )
             }
+        }
+    }
+}
+
+/**
+ * Icon-only round button inside a glass sidebar (`home.html` `.g2`, `answers.md` #12):
+ * no resting circular fill and no highlight rim so the sidebar stays one continuous glass sheet,
+ * while preserving the `>= 40dp` touch area and `0.96f` press feedback.
+ */
+@Composable
+fun SidebarIconButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val p = pal
+    Box(
+        modifier
+            .scaleClickable(shape = CircleShape, minTouchSize = 40.dp, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(34.dp).clip(CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Ic(icon, 19.dp, p.ink)
         }
     }
 }

@@ -113,7 +113,23 @@ class ScheduleComponentsTest {
 
     @Composable
     private fun Bar(active: ShellTab, waiting: Int, scheduled: Int, newResults: Boolean = false, onSelect: (ShellTab) -> Unit = {}) =
-        BottomBar(active, waiting, scheduled, newResults, onSelect, "新任务", Lucide.SquarePen, {}, true)
+        BottomBar(
+            active = active,
+            waiting = waiting,
+            scheduled = scheduled,
+            newResults = newResults,
+            onSelect = onSelect,
+            action = "新任务",
+            actionIcon = Lucide.SquarePen,
+            onAction = {},
+            actionEnabled = true,
+            sessionsDot = if (waiting > 0) io.github.lewin671.remoteagent.core.proto.TabDotKind.TAB_DOT_KIND_WAIT else io.github.lewin671.remoteagent.core.proto.TabDotKind.TAB_DOT_KIND_NONE,
+            schedulesDot = when {
+                scheduled > 0 -> io.github.lewin671.remoteagent.core.proto.TabDotKind.TAB_DOT_KIND_WAIT
+                newResults -> io.github.lewin671.remoteagent.core.proto.TabDotKind.TAB_DOT_KIND_LINK
+                else -> io.github.lewin671.remoteagent.core.proto.TabDotKind.TAB_DOT_KIND_NONE
+            },
+        )
 
     @Test fun tabDotHidesNumericCountsAndNavigates() {
         var selected: ShellTab? = null

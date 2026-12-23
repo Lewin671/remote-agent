@@ -32,17 +32,24 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.UiMessage
 import io.github.lewin671.remoteagent.core.UiMessages
@@ -60,16 +67,27 @@ val BottomBarSpace = 112.dp
 /** Space below the status bar for the top header / glass row. */
 val TopBarSpace = 58.dp
 
+/** Measured content padding provided by [ShellPage] so 200% font scale never overlaps top or bottom chrome (`answers.md` #14). */
+internal val LocalShellMeasuredPadding = compositionLocalOf<PaddingValues?> { null }
+
 @Composable
-fun shellPadding(top: Boolean = true): PaddingValues {
+fun shellPadding(top: Boolean = true, topSpace: androidx.compose.ui.unit.Dp = TopBarSpace): PaddingValues {
+    val measured = LocalShellMeasuredPadding.current
     val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    return PaddingValues(top = status + if (top) TopBarSpace else 0.dp, bottom = nav + BottomBarSpace)
+    val fallbackTop = status + if (top) topSpace else 0.dp
+    val fallbackBottom = nav + BottomBarSpace
+    if (measured == null) return PaddingValues(top = fallbackTop, bottom = fallbackBottom)
+    return PaddingValues(
+        top = if (top) maxOf(measured.calculateTopPadding(), fallbackTop) else status,
+        bottom = maxOf(measured.calculateBottomPadding(), fallbackBottom),
+    )
 }
 
 /**
  * First-level shell (`wallHome` on phones, `wallWide` on wide windows — drawn once via [WallBox]).
- * Scrolling content fades to transparent behind the floating top row and bottom glass bar.
+ * Measures the actual rendered heights of [top] and [bottom] so both content padding and the top/bottom
+ * alpha fade masks adapt dynamically at large font scales up to 200% (`answers.md` #14).
  */
 @Composable
 fun ShellPage(
@@ -78,36 +96,71 @@ fun ShellPage(
     docked: Boolean = false,
     wall: WallKind = WallKind.HOME,
     topClear: androidx.compose.ui.unit.Dp? = null,
+    topFade: androidx.compose.ui.unit.Dp = 18.dp,
+    topAlignment: Alignment.Vertical = Alignment.CenterVertically,
     bottom: @Composable () -> Unit,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val effectiveWall = if (wideWindow()) WallKind.WIDE else wall
+    val density = LocalDensity.current
+    var measuredTopPx by remember { mutableIntStateOf(0) }
+    var measuredBottomPx by remember { mutableIntStateOf(0) }
+
     WallBox(
         effectiveWall,
         modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
     ) {
         if (docked) {
+            val topDp = with(density) { measuredTopPx.toDp() }
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    val tc = topClear ?: if (top != null) 44.dp else 0.dp
-                    Box(Modifier.fillMaxSize().edgeAlphaMask(topClear = tc, topFade = if (tc > 0.dp) 20.dp else 0.dp), content = content)
-                    if (top != null) ShellTop(top)
+                    val tc = if (top != null && topDp > 0.dp) {
+                        (topDp - 4.dp).coerceAtLeast(0.dp)
+                    } else {
+                        topClear ?: if (top != null) 44.dp else 0.dp
+                    }
+                    Box(Modifier.fillMaxSize().edgeAlphaMask(topClear = tc, topFade = if (tc > 0.dp) 18.dp else 0.dp), content = content)
+                    if (top != null) ShellTop(topAlignment, docked = true, onMeasuredHeight = { measuredTopPx = it }, content = top)
                 }
                 Box(Modifier.fillMaxWidth()) { bottom() }
             }
         } else {
-            val tc = topClear ?: if (top != null) 48.dp else 4.dp
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .shellScrollMask(topExtra = tc, bottomExtra = 58.dp, topFade = 24.dp, bottomFade = 54.dp),
-                content = content,
+            val topDp = with(density) { measuredTopPx.toDp() }
+            val bottomDp = with(density) { measuredBottomPx.toDp() }
+            val statusInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            val dynamicTopClear = when {
+                top != null && topDp > statusInset -> (topDp - statusInset - 4.dp).coerceAtLeast(0.dp)
+                else -> topClear ?: if (top != null) 48.dp else 4.dp
+            }
+            val dynamicBottomClear = if (bottomDp > navInset) {
+                (bottomDp - navInset - 22.dp).coerceAtLeast(44.dp)
+            } else {
+                44.dp
+            }
+            val dynamicPadding = PaddingValues(
+                top = if (top != null && topDp > 0.dp) topDp + 18.dp else statusInset + (topClear ?: TopBarSpace) + 18.dp,
+                bottom = if (bottomDp > 0.dp) bottomDp + 20.dp else navInset + BottomBarSpace,
             )
-            if (top != null) ShellTop(top)
+            CompositionLocalProvider(LocalShellMeasuredPadding provides dynamicPadding) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .shellScrollMask(
+                            topExtra = dynamicTopClear,
+                            bottomExtra = dynamicBottomClear,
+                            topFade = topFade,
+                            bottomFade = 56.dp,
+                        ),
+                    content = content,
+                )
+            }
+            if (top != null) ShellTop(topAlignment, docked = false, onMeasuredHeight = { measuredTopPx = it }, content = top)
             Box(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
+                    .onSizeChanged { measuredBottomPx = it.height }
                     .windowInsetsPadding(WindowInsets.navigationBars),
             ) {
                 bottom()
@@ -117,13 +170,23 @@ fun ShellPage(
 }
 
 @Composable
-private fun BoxScope.ShellTop(content: @Composable RowScope.() -> Unit) = Row(
+private fun BoxScope.ShellTop(
+    verticalAlignment: Alignment.Vertical,
+    docked: Boolean,
+    onMeasuredHeight: (Int) -> Unit = {},
+    content: @Composable RowScope.() -> Unit,
+) = Row(
     Modifier
         .align(Alignment.TopCenter)
         .fillMaxWidth()
-        .windowInsetsPadding(WindowInsets.statusBars)
-        .padding(start = 16.dp, end = 16.dp, top = 4.dp),
-    verticalAlignment = Alignment.CenterVertically,
+        .onSizeChanged { onMeasuredHeight(it.height) }
+        .then(if (docked) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars))
+        .padding(
+            start = if (docked) 8.dp else 16.dp,
+            end = if (docked) 8.dp else 16.dp,
+            top = if (docked) 8.dp else 6.dp,
+        ),
+    verticalAlignment = verticalAlignment,
     horizontalArrangement = Arrangement.spacedBy(10.dp),
     content = content,
 )
@@ -153,92 +216,92 @@ fun BottomBar(
 ) {
     val p = pal
     val reduce = LocalReduceTransparency.current
+    val baseDensity = LocalDensity.current
+    val cappedDensity = remember(baseDensity) {
+        Density(baseDensity.density, baseDensity.fontScale.coerceAtMost(1.3f))
+    }
     val tabsInteraction = remember { MutableInteractionSource() }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, bottom = 26.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    CompositionLocalProvider(LocalDensity provides cappedDensity) {
         Row(
             Modifier
-                .height(60.dp)
-                .pressScale(tabsInteraction, Radii.Pill, p.sel)
-                .glass(p, Radii.Pill, reduceTransparency = reduce)
-                .padding(4.dp)
-                .selectableGroup(),
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, bottom = 26.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            for (tab in ShellTab.entries) {
-                val on = tab == active
-                val count = if (tab == ShellTab.SESSIONS) waiting else scheduled
-                val label = uiText(tab.copy)
-                val dotKind = if (tab == ShellTab.SESSIONS) {
-                    if (sessionsDot != TabDotKind.TAB_DOT_KIND_NONE) sessionsDot
-                    else if (waiting > 0) TabDotKind.TAB_DOT_KIND_WAIT else TabDotKind.TAB_DOT_KIND_NONE
-                } else {
-                    if (schedulesDot != TabDotKind.TAB_DOT_KIND_NONE) schedulesDot
-                    else if (scheduled > 0) TabDotKind.TAB_DOT_KIND_WAIT
-                    else if (newResults) TabDotKind.TAB_DOT_KIND_LINK else TabDotKind.TAB_DOT_KIND_NONE
-                }
-                val spoken = when {
-                    count > 0 && tab == ShellTab.SESSIONS -> uiText(UiMessages.homeAndroidSessionsPending(count))
-                    count > 0 -> uiText(UiMessages.homeAndroidSchedulesPending(count))
-                    (tab == ShellTab.SCHEDULES && (newResults || dotKind == TabDotKind.TAB_DOT_KIND_LINK)) -> uiText(UiMessages.homeAndroidSchedulesNew())
-                    else -> label
-                }
-                val dotColor: Color? = when {
-                    on -> null
-                    dotKind == TabDotKind.TAB_DOT_KIND_WAIT -> p.waitB
-                    dotKind == TabDotKind.TAB_DOT_KIND_LINK -> p.link
-                    else -> null
-                }
-                val tabInteraction = remember(tab) { MutableInteractionSource() }
-                val tabShape = RoundedCornerShape(26.dp)
-                Box(
-                    Modifier
-                        .widthIn(min = 78.dp)
-                        .heightIn(min = 52.dp)
-                        .pressScale(tabInteraction, tabShape, p.sel)
-                        .clip(tabShape)
-                        .background(if (on) p.sel else Color.Transparent)
-                        .selectable(
-                            selected = on,
-                            interactionSource = tabInteraction,
-                            indication = null,
-                            role = Role.Tab,
-                        ) { if (!on) onSelect(tab) }
-                        .semantics(mergeDescendants = true) { contentDescription = spoken },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+            Row(
+                Modifier
+                    .heightIn(min = 60.dp)
+                    .pressScale(tabsInteraction, Radii.Pill, p.sel)
+                    .glass(p, Radii.Pill, reduceTransparency = reduce)
+                    .padding(4.dp)
+                    .selectableGroup(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                for (tab in ShellTab.entries) {
+                    val on = tab == active
+                    val count = if (tab == ShellTab.SESSIONS) waiting else scheduled
+                    val label = uiText(tab.copy)
+                    val dotKind = if (tab == ShellTab.SESSIONS) sessionsDot else schedulesDot
+                    val spoken = when {
+                        count > 0 && tab == ShellTab.SESSIONS -> uiText(UiMessages.homeAndroidSessionsPending(count))
+                        count > 0 -> uiText(UiMessages.homeAndroidSchedulesPending(count))
+                        tab == ShellTab.SCHEDULES && (newResults || dotKind == TabDotKind.TAB_DOT_KIND_LINK) -> uiText(UiMessages.homeAndroidSchedulesNew())
+                        else -> label
+                    }
+                    val dotColor: Color? = when {
+                        on -> null
+                        dotKind == TabDotKind.TAB_DOT_KIND_WAIT -> p.waitB
+                        dotKind == TabDotKind.TAB_DOT_KIND_LINK -> p.link
+                        else -> null
+                    }
+                    val tabInteraction = remember(tab) { MutableInteractionSource() }
+                    val tabShape = RoundedCornerShape(26.dp)
+                    Box(
+                        Modifier
+                            .widthIn(min = 78.dp)
+                            .heightIn(min = 52.dp)
+                            .pressScale(tabInteraction, tabShape, p.sel)
+                            .clip(tabShape)
+                            .background(if (on) p.sel else Color.Transparent)
+                            .selectable(
+                                selected = on,
+                                interactionSource = tabInteraction,
+                                indication = null,
+                                role = Role.Tab,
+                            ) { if (!on) onSelect(tab) }
+                            .semantics(mergeDescendants = true) { contentDescription = spoken }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Box {
-                            Ic(
-                                if (tab == ShellTab.SESSIONS) Lucide.MessageCircle else Lucide.Clock,
-                                22.dp,
-                                if (on) p.ink else p.ink2,
-                            )
-                            if (dotColor != null) {
-                                Box(
-                                    Modifier
-                                        .align(Alignment.TopEnd)
-                                        .offset(x = 3.dp, y = (-1).dp)
-                                        .size(7.dp)
-                                        .clip(CircleShape)
-                                        .background(dotColor),
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Box {
+                                Ic(
+                                    if (tab == ShellTab.SESSIONS) Lucide.MessageCircle else Lucide.Clock,
+                                    22.dp,
+                                    if (on) p.ink else p.ink2,
                                 )
+                                if (dotColor != null) {
+                                    Box(
+                                        Modifier
+                                            .align(Alignment.TopEnd)
+                                            .offset(x = 3.dp, y = (-1).dp)
+                                            .size(7.dp)
+                                            .clip(CircleShape)
+                                            .background(dotColor),
+                                    )
+                                }
                             }
+                            Text(label, style = T.s10, color = if (on) p.ink else p.ink2, maxLines = 1)
                         }
-                        Text(label, style = T.s10, color = if (on) p.ink else p.ink2, maxLines = 1)
                     }
                 }
             }
+            Spacer(Modifier.weight(1f).widthIn(min = 12.dp))
+            InkFab(action, actionIcon, onAction, enabled = actionEnabled, primary = primaryAction)
         }
-        Spacer(Modifier.weight(1f).widthIn(min = 12.dp))
-        InkFab(action, actionIcon, onAction, enabled = actionEnabled, primary = primaryAction)
     }
 }
 
@@ -262,12 +325,16 @@ fun ShellBottom(
     icon: ImageVector,
     enabled: Boolean,
     primaryAction: Boolean = false,
+    homeOverride: io.github.lewin671.remoteagent.core.proto.HomeViewModel? = null,
+    schedulesOverride: io.github.lewin671.remoteagent.core.proto.SchedulesViewModel? = null,
     onAction: () -> Unit,
 ) {
     val remote = LocalRemote.current
     val nav = LocalNav.current
-    val home by remote.homeView.collectAsState()
-    val schedules by remote.schedulesView.collectAsState()
+    val liveHome by remote.homeView.collectAsState()
+    val liveSchedules by remote.schedulesView.collectAsState()
+    val home = homeOverride ?: liveHome
+    val schedules = schedulesOverride ?: liveSchedules
     val effectiveSchedulesDot = if (schedules.schedulesTabDot != TabDotKind.TAB_DOT_KIND_NONE) {
         schedules.schedulesTabDot
     } else {

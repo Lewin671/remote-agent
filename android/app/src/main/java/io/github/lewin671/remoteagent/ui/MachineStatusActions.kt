@@ -43,7 +43,7 @@ import io.github.lewin671.remoteagent.core.proto.MediaEvent
 fun DiskReminderCards(reminders: List<DiskReminderView>, modifier: Modifier = Modifier) {
     if (reminders.isEmpty()) return
     val nav = LocalNav.current
-    Column(modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (c in reminders) androidx.compose.runtime.key(c.machineId) { DiskReminderCard(c) { nav.deviceStorage(c.machineId) } }
     }
 }
@@ -51,19 +51,31 @@ fun DiskReminderCards(reminders: List<DiskReminderView>, modifier: Modifier = Mo
 @Composable
 fun DiskReminderCard(c: DiskReminderView, onOpen: () -> Unit) {
     val p = pal
-    val colors = if (c.critical) listOf(Color(0xFFFF6B60), Color(0xFFE5342A)) else listOf(Color(0xFFFFB340), Color(0xFFF08A00))
+    val circleBrush = if (c.critical) {
+        Brush.verticalGradient(listOf(p.redFill, p.redFill))
+    } else {
+        Brush.verticalGradient(listOf(p.waitA, p.waitB))
+    }
     Row(
-        Modifier.fillMaxWidth().clip(Radii.R22).background(p.card).clickable(role = Role.Button, onClick = onOpen)
-            .padding(start = 13.dp, end = 14.dp, top = 13.dp, bottom = 13.dp),
+        Modifier
+            .fillMaxWidth()
+            .clip(Radii.R22)
+            .background(p.card)
+            .rim(p.dark, Radii.R22)
+            .rowClickable(minHeight = 54.dp, onClick = onOpen)
+            .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(13.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(36.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(9.dp)).background(Brush.linearGradient(colors)), contentAlignment = Alignment.Center) {
-            Ic(Lucide.HardDrive, 19.dp, Color.White)
+        Box(
+            Modifier.size(30.dp).clip(androidx.compose.foundation.shape.CircleShape).background(circleBrush),
+            contentAlignment = Alignment.Center,
+        ) {
+            Ic(Lucide.CircleAlert, 16.dp, Color.White)
         }
         Column(Modifier.weight(1f)) {
-            Text(uiText(c.title), style = ts(16.sp, FontWeight.SemiBold), color = p.ink)
-            Text(uiText(c.detail), style = ts(14.sp), color = p.ink2)
+            Text(uiText(c.title), style = ts(15.sp, FontWeight.SemiBold), color = p.ink)
+            Text(uiText(c.detail), style = ts(13.5.sp), color = p.ink2)
         }
         Arrow(p.ink3, T.s15)
     }

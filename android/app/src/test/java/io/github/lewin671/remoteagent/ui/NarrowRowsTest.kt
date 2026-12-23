@@ -72,9 +72,14 @@ class NarrowRowsTest {
         assertEquals(bounds("CLI").center.y, bounds("A").center.y, 2f)
     }
 
-    @Test fun theCountOnASidebarTabIsWholeAtTheLargestFont() {
-        show(196, 2f) { Row { SidebarTab("Sessions", true, 120, false, "s") {}; SidebarTab("Schedules", false, 3, false, "t") {} } }
-        assertWhole("99+"); assertWhole("3")
-        assertTrue(bounds("99+").right <= 98f)
+    @Test fun sidebarTabsOmitNumericBadgesAndStayInsideBoundsAtLargestFont() {
+        show(196, 2f) {
+            Row {
+                SidebarTab("Sessions", true, io.github.lewin671.remoteagent.core.proto.TabDotKind.TAB_DOT_KIND_WAIT, "s") {}
+                SidebarTab("Schedules", false, io.github.lewin671.remoteagent.core.proto.TabDotKind.TAB_DOT_KIND_WAIT, "t") {}
+            }
+        }
+        assertTrue(bounds("Sessions").right <= 98f)
+        assertTrue(bounds("Schedules").right <= 196f)
     }
 }

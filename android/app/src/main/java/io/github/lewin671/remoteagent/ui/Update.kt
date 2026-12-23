@@ -33,8 +33,8 @@ internal fun readyForInstall(state: UpdateState, check: UpdateCheck, versionCode
  */
 @Composable
 fun UpdateNotice(modifier: Modifier = Modifier, onOpen: () -> Unit) {
+    val app = RaApp.instanceOrNull() ?: return
     val copy = uiText()
-    val app = RaApp.instance
     val remote = LocalRemote.current
     val settingsView by remote.settingsView.collectAsState()
     val settings by app.prefs.settings.collectAsState(Settings())

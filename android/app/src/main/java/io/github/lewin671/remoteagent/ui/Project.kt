@@ -609,13 +609,18 @@ private const val NEW_PROJECT_PICKER_KEY = "new-project"
  * 新会话 · 选项目 sheet from the new-session button on Home, driven by Core's [ProjectListingView].
  */
 @Composable
-fun PickProjectSheet(listing: ProjectListingView, onClose: () -> Unit, replace: Boolean = false) {
+fun PickProjectSheet(
+    listing: ProjectListingView,
+    onClose: () -> Unit,
+    replace: Boolean = false,
+    onPickedOverride: ((String) -> Unit)? = null,
+) {
     val nav = LocalNav.current
     val remote = LocalRemote.current
     val dirPicker by remember(remote) { remote.coreHost.watchDirPicker(PICK_PROJECT_PICKER_KEY) }
         .collectAsState(initial = DirPickerView.getDefaultInstance())
     var browsing by remember { mutableStateOf(false) }
-    Sheet(onClose, scroll = !browsing) {
+    AdaptiveSheet(onClose, scroll = !browsing) {
         if (!browsing) {
             SheetHead(uiText(UiMessages.newSessionAndroidChooseProject()), uiText(UiMessages.commonCancel()), onClose)
             CoreProjectList(
@@ -627,9 +632,13 @@ fun PickProjectSheet(listing: ProjectListingView, onClose: () -> Unit, replace: 
                     pr,
                     retryEnabled = false,
                     onClick = {
-                        onClose()
-                        if (replace) nav.back()
-                        nav.projectNew(pr.key)
+                        if (onPickedOverride != null) {
+                            onPickedOverride(pr.key)
+                        } else {
+                            onClose()
+                            if (replace) nav.back()
+                            nav.projectNew(pr.key)
+                        }
                     },
                 ) { Arrow(pal.ink3, ts(18.sp)) }
             }
