@@ -368,6 +368,10 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
             }
             val geometry = remember(typeface, fontPx) { terminalGeometry(typeface, fontPx) }
             val lineHeightPx = geometry.lineHeight
+            // Whatever the grid leaves free is shared by its two sides, so the first column stays off
+            // the screen's edge. A grid wider than the pane starts at the edge and pans.
+            val gridInsetPx = ((widthPx - gridWidthPx(cols.coerceAtLeast(1), geometry.cellWidth)) / 2).coerceIn(0, pad)
+            val gridInset = with(density) { gridInsetPx.toDp() }
             val contentPx = max(heightPx, rows.coerceAtLeast(1) * lineHeightPx + geometry.topOffset)
             val scroll = rememberScrollState()
             fun followCursor() {
@@ -408,7 +412,7 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
                             v.tag = fontPx
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().height(with(density) { contentPx.toDp() }),
+                    modifier = Modifier.fillMaxWidth().height(with(density) { contentPx.toDp() }).padding(start = gridInset),
                 )
             }
             if (history.visible && !history.entered) {
@@ -427,9 +431,9 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
                 TerminalHistoryReader(
                     history = history, typeface = typeface, palette = palette, fontPx = fontPx,
                     lineHeightPx = lineHeightPx, cellWidth = cellWidth, viewportPx = heightPx,
-                    viewportWidthPx = widthPx, liveGridWidthPx = liveGridWidthPx, entryX = term.view?.panOffset ?: 0,
+                    viewportWidthPx = widthPx - gridInsetPx, liveGridWidthPx = liveGridWidthPx, entryX = term.view?.panOffset ?: 0,
                     entryRows = pull.rows, onLoadOlder = { term.loadEarlierHistory() }, onRetry = { term.retryHistory() },
-                    onLeave = { leaveReading() }, modifier = Modifier.fillMaxSize(),
+                    onLeave = { leaveReading() }, modifier = Modifier.fillMaxSize().padding(start = gridInset),
                 )
                 HistoryPill(newOutput, { leaveReading() }, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
             }
