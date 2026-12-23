@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Colour spec and multi-platform token generator of the deep-blue redesign.
+"""Colour spec and multi-platform token generator for the five visual palettes.
 
 Five palettes, dark and light, derived from one formula: every palette shares
 one lightness curve and only hue (hi/mid/lo) and strength (c, cl) differ, so
@@ -70,7 +70,7 @@ TERMINAL_ANSI = (
 )
 
 
-# ---- colour maths (frozen formula from design spec)
+# ---- colour maths (OKLab lightness curve + sRGB gamut fit)
 def oklab(l, c, h):
     a = math.radians(h)
     return (l, c * math.cos(a), c * math.sin(a))
