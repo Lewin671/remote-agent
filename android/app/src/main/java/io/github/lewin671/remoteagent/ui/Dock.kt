@@ -454,7 +454,11 @@ internal fun QuestionBody(
         }
         if (answered && q.hasAnsweredText()) {
             Text(uiText(q.answeredText), style = T.s13, color = CardInk.text2, modifier = Modifier.cardText().padding(top = 10.dp))
-        } else if (failed && resultText.isNotEmpty()) {
+        }
+    }
+    if (part != 1) {
+        // With the buttons, not after the options: a long list scrolls it out of sight.
+        if (failed && !answered && resultText.isNotEmpty()) {
             CardNote(
                 resultText,
                 action = if (cmd.canAbandon && cmd.slotKey.isNotEmpty()) copy(UiMessages.newSessionAndroidAbandon()) else null,
@@ -462,8 +466,6 @@ internal fun QuestionBody(
                 remote.abandonSessionCommand(sid, cmd.slotKey)
             }
         }
-    }
-    if (part != 1) {
         val showSubmitMulti = cur.multiSelect && !(failed && cmd.frozen)
         val showRetry = failed && cmd.canRetry && cmd.slotKey.isNotEmpty()
         if (showSubmitMulti || showRetry) {

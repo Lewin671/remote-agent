@@ -628,19 +628,6 @@ struct QuestionBody: View {
             if !text.isEmpty {
                 Text(text).font(.footnote).ink(DS.ink2).padding(.top, 6).padding(.horizontal, full ? 0 : 4)
             }
-        } else if cmd.failed {
-            let msg = cmd.resultText.rendered()
-            if !msg.isEmpty {
-                Banner(
-                    msg,
-                    tone: .error,
-                    action: (cmd.canAbandon && !cmd.slotKey.isEmpty) ? L10n.newSessionIosAbandon() : nil,
-                    onAction: {
-                        Task { await context.coreHost.abandonSessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
-                    }
-                )
-                .padding(.top, 6)
-            }
         }
     }
 
@@ -677,8 +664,25 @@ struct QuestionBody: View {
         }
     }
 
+    /// With the buttons, not after the options: a long list scrolls it out of sight.
+    @ViewBuilder private var failureNote: some View {
+        let msg = cmd.failed && !qDock.answered ? cmd.resultText.rendered() : ""
+        if !msg.isEmpty {
+            Banner(
+                msg,
+                tone: .error,
+                action: (cmd.canAbandon && !cmd.slotKey.isEmpty) ? L10n.newSessionIosAbandon() : nil,
+                onAction: {
+                    Task { await context.coreHost.abandonSessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
+                }
+            )
+            .padding(.top, 6)
+        }
+    }
+
     @ViewBuilder private var actions: some View {
         let picked = qDock.draftedOptionNums
+        failureNote
         if cur.multiSelect && !(cmd.failed && cmd.frozen) {
             if full {
                 primaryActionButton(qDock.submitButtonLabel.rendered(), enabled: qDock.canSubmitMulti) { submitMulti(picked) }
