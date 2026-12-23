@@ -97,12 +97,12 @@ class ScheduleSettingsLayoutTest {
     fun attentionBannerSharesTheCardAndButtonEdgesInTheConstrainedWideColumn() {
         var dark by mutableStateOf(false)
         var fontScale by mutableStateOf(1f)
-        var orangeInk = androidx.compose.ui.graphics.Color.Unspecified
+        var bodyInk = androidx.compose.ui.graphics.Color.Unspecified
         val reason = "创建任务时的权限已改变，任务已停下。"
         ui.setContent {
             val density = LocalDensity.current
             RaTheme(if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
-                orangeInk = pal.waitInk
+                bodyInk = pal.ink
                 CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                     Column(Modifier.fillMaxWidth().readableColumn()) {
                         ScheduleAttentionBanner(reason, Modifier.testTag("attention-banner"))
@@ -122,8 +122,8 @@ class ScheduleSettingsLayoutTest {
             ui.onNodeWithTag("attention-banner").assertWidthIsEqualTo(640.dp)
             val layouts = mutableListOf<TextLayoutResult>()
             ui.onNodeWithText(reason).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-            assertEquals(orangeInk, layouts.single().layoutInput.style.color)
-            assertEquals(T.s13.fontSize, layouts.single().layoutInput.style.fontSize)
+            assertEquals(bodyInk, layouts.single().layoutInput.style.color)
+            assertEquals(T.s14.fontSize, layouts.single().layoutInput.style.fontSize)
         }
     }
 
