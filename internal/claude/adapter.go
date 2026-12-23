@@ -27,7 +27,7 @@ import (
 
 // TestedVersions are the Claude Code versions the screen analysis, menus
 // and transcript parsing were checked against (docs/claude-code-notes.md).
-var TestedVersions = []string{"2.1.300"}
+var TestedVersions = []string{"2.1.300", "2.1.354"}
 
 // hookCommand runs remote-agent's hook; the session environment names the
 // executable in RA_EXE, as for Codex.
@@ -769,13 +769,27 @@ func (a *Adapter) DoctorModes() []pb.ApprovalMode {
 	return []pb.ApprovalMode{pb.ApprovalMode_APPROVAL_MODE_PLAN, pb.ApprovalMode_APPROVAL_MODE_ASK}
 }
 
-// StartupKeys trust the folder the way a local user would: the cursor
-// starts on "No, exit".
-func (a *Adapter) StartupKeys(popup string) []string {
-	if popup == "trust folder" {
-		return []string{"Down", "Enter"}
+// StartupKey trusts the folder the way a local user would. The cursor starts
+// on "No, exit" (claude-code-notes §1), where Enter ends the CLI.
+func (a *Adapter) StartupKey(popup, screen string) (string, bool) {
+	if popup != "trust folder" {
+		return "", false
 	}
-	return nil
+	switch row := agent.SelectedRow(screen, promptMark); {
+	case strings.Contains(row, "Yes, I trust"):
+		return "Enter", true
+	case row != "":
+		return "Down", true
+	}
+	return "", true
+}
+
+func (a *Adapter) DoctorPrompts() agent.DoctorPrompts {
+	return agent.DoctorPrompts{
+		Question:     "Use the AskUserQuestion tool now to ask me exactly one single-select question: which language should a hello-world script use. Use the header Language and exactly two options, Go and Python. Ask only that. When I have answered, reply with just OK.",
+		QuestionMode: pb.ApprovalMode_APPROVAL_MODE_ASK,
+		Plan:         "Plan this in one step: create a file named plan.txt in the current directory containing the word hi. Then call ExitPlanMode.",
+	}
 }
 
 // Account describes the login Claude Code keeps in .claude.json: a short

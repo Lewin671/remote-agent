@@ -312,6 +312,7 @@
 "home_add_device" = "Add device";
 "home_add_via_manager" = "No computers yet. Open “Settings › Add device” on the managing client (%1$@) to add one.";
 "home_all_projects" = "All projects";
+"home_check_failed_banner" = "The new %1$@ version on %2$@ failed an automatic check, so some features may not work. It is checked again after remote-agent is updated; to see why, run remote-agent doctor on that computer.";
 "home_choose_scope" = "Which project?";
 "home_clear_filter" = "Clear filter";
 "home_connection_check" = "Check connection";

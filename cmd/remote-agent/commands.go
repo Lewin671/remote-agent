@@ -101,6 +101,9 @@ func runDaemon(args []string) error {
 		return r != nil && r.SessionSynced(info)
 	}
 	cfg.Started = func(ctx context.Context) { r.Run(ctx) }
+	cfg.CheckVersion = func(ctx context.Context, cliID, bin string) error {
+		return checkVersion(ctx, cfg.Agents, cliID, bin)
+	}
 	d = daemon.New(paths.Dir(), cfg)
 	r = relay.New(backend{d})
 	return d.Run(ctx)

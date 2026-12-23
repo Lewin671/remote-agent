@@ -5848,5 +5848,70 @@
     "path": "internal/schedulemcp/server.go",
     "literal": "the task is now paused, but its other changes were not saved: %w",
     "reason": "Tool error returned to the model through the session MCP, or a local-command validation error; stays English and is never client UI text."
+  },
+  {
+    "path": "internal/daemon/doctor.go",
+    "literal": "some checks failed",
+    "reason": "Console output of the remote-agent doctor developer check, English like the rest of the command; never shown in a client."
+  },
+  {
+    "path": "internal/daemon/doctor.go",
+    "literal": "the model did not bring it up",
+    "reason": "Console output of the remote-agent doctor developer check, English like the rest of the command; never shown in a client."
+  },
+  {
+    "path": "internal/daemon/doctor.go",
+    "literal": "- not checked: %v\\n",
+    "reason": "Console output of the remote-agent doctor developer check, English like the rest of the command; never shown in a client."
+  },
+  {
+    "path": "internal/daemon/doctor.go",
+    "literal": "%s was not checked: it is waiting at a prompt (%s) that you have to answer yourself",
+    "reason": "Console output of the remote-agent doctor developer check, English like the rest of the command; never shown in a client."
+  },
+  {
+    "path": "internal/daemon/doctor.go",
+    "literal": "the reply",
+    "reason": "Console output of the remote-agent doctor developer check, English like the rest of the command; never shown in a client."
+  },
+  {
+    "path": "internal/daemon/doctor.go",
+    "literal": "%s was not checked: it answered with something else, such as a usage limit or a login problem",
+    "reason": "Console output of the remote-agent doctor developer check, English like the rest of the command; never shown in a client."
+  },
+  {
+    "path": "internal/daemon/doctor.go",
+    "literal": "no %s in the transcript and the turn has not ended",
+    "reason": "Console output of the remote-agent doctor developer check, English like the rest of the command; never shown in a client."
+  },
+  {
+    "path": "internal/daemon/doctor.go",
+    "literal": "question",
+    "reason": "Console output of the remote-agent doctor developer check, English like the rest of the command; never shown in a client."
+  },
+  {
+    "path": "internal/daemon/doctor.go",
+    "literal": "the answer did not reach the transcript",
+    "reason": "Console output of the remote-agent doctor developer check, English like the rest of the command; never shown in a client."
+  },
+  {
+    "path": "internal/daemon/doctor.go",
+    "literal": "the plan prompt was not recognized on the screen",
+    "reason": "Console output of the remote-agent doctor developer check, English like the rest of the command; never shown in a client."
+  },
+  {
+    "path": "internal/daemon/doctor.go",
+    "literal": "the approval did not reach the transcript",
+    "reason": "Console output of the remote-agent doctor developer check, English like the rest of the command; never shown in a client."
+  },
+  {
+    "path": "internal/claude/control.go",
+    "literal": "plan",
+    "reason": "Claude Code's own name of a permission mode, compared with the screen and never shown."
+  },
+  {
+    "path": "internal/claude/control.go",
+    "literal": "timed out waiting for the permission mode",
+    "reason": "Internal command failure detail, as before in settledMode; clients show their localized failure text."
   }
 ]

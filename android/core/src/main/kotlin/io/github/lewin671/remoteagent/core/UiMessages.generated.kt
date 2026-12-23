@@ -332,6 +332,7 @@ object UiMessages {
     fun homeAndroidSchedulesPending(count: Int): UiMessage = UiMessage("home.android_schedules_pending", mapOf("count" to count))
     fun homeAndroidSelectSession(): UiMessage = UiMessage("home.android_select_session")
     fun homeAndroidSessionsPending(count: Int): UiMessage = UiMessage("home.android_sessions_pending", mapOf("count" to count))
+    fun homeCheckFailedBanner(agent: String, machine: String): UiMessage = UiMessage("home.check_failed_banner", mapOf("agent" to agent, "machine" to machine))
     fun homeChooseScope(): UiMessage = UiMessage("home.choose_scope")
     fun homeClearFilter(): UiMessage = UiMessage("home.clear_filter")
     fun homeConnectionCheck(): UiMessage = UiMessage("home.connection_check")

@@ -70,7 +70,7 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 		b.ShowInSidebar, b.ShowInEmpty, b.BlocksLoadingSkeleton = true, true, true
 		banners = append(banners, b)
 	}
-	banners = append(banners, unreadContentBanners(dw.Machines)...)
+	banners = append(banners, cliBanners(dw.Machines)...)
 	if st.World.PrefsSyncing {
 		b := bannerView(bannerPrefsSyncing, false, false, true, text.Msg(text.KeyProjectsSyncing), nil, corev1.BannerAction_BANNER_ACTION_UNSPECIFIED)
 		b.ShowInSidebar, b.ShowInEmpty = true, true

@@ -135,7 +135,6 @@ type native struct {
 	name, model, id string
 	view            remoteclient.Session
 	adapter         agent.Adapter
-	startup         []string
 	born            time.Time
 	timed           bool
 }
@@ -155,15 +154,9 @@ func (n *native) startupAction(raw string) bool {
 		fmt.Println("DEBUG isolated native onboarding", n.name, key)
 		return true
 	}
-	if len(n.startup) > 0 {
-		key := n.startup[0]
-		n.startup = n.startup[1:]
+	if key, _ := n.adapter.(agent.Checkable).StartupKey(n.adapter.Analyze(raw).Popup, plain); key != "" {
 		must(exec.Command("tmux", "-L", n.r.socket, "send-keys", "-t", "ra-"+n.id[:8]+":", key).Run())
 		fmt.Println("DEBUG isolated startup key", n.name, key)
-		return true
-	}
-	if keys := n.adapter.(agent.Checkable).StartupKeys(n.adapter.Analyze(raw).Popup); len(keys) > 0 {
-		n.startup = keys
 		return true
 	}
 	return false

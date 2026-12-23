@@ -15,7 +15,7 @@ const HookTimeoutSeconds = agent.HookTimeoutSeconds
 // TestedVersions are the codex-cli versions the screen analysis, menus and
 // rollout parsing were checked against (docs/codex-notes.md). Others may
 // work; `remote-agent doctor` checks the installed one.
-var TestedVersions = []string{"0.157.1", "0.159.0"}
+var TestedVersions = []string{"0.157.1", "0.159.0", "0.166.0"}
 
 // hookCommand runs remote-agent's hook. Codex asks the user to trust a
 // hook once per definition and remembers one definition per hook slot, so

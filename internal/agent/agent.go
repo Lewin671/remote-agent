@@ -742,13 +742,43 @@ type Checkable interface {
 	// DoctorModes are the approval modes to switch through, ending in the
 	// one the check started in.
 	DoctorModes() []pb.ApprovalMode
-	// StartupKeys are the tmux key names a local user presses to get past
-	// a startup popup; nil if there is nothing to press.
-	StartupKeys(popup string) []string
+	// StartupKey is the tmux key name a local user presses next to get past
+	// the startup popup showing on screen (plain text), and whether this is
+	// a popup it answers at all: with one it does, an empty key means the
+	// popup does not look as expected. Callers press it and look at the screen again: a
+	// dialog that has just been drawn may drop keys, so a fixed sequence
+	// could confirm the wrong row.
+	StartupKey(popup, screen string) (key string, ours bool)
+	// DoctorPrompts are the messages that make the model ask a question and
+	// propose a plan.
+	DoctorPrompts() DoctorPrompts
 	// DoctorDescription is a human-readable description of how doctor tests the CLI.
 	DoctorDescription() string
 	// PromptMarks returns the prompt characters the terminal input box displays.
 	PromptMarks() string
+}
+
+// DoctorPrompts are the messages doctor sends to see a question and a plan.
+// An empty one leaves that check out.
+type DoctorPrompts struct {
+	// Question makes the model ask one single-select question with two
+	// options, in QuestionMode.
+	Question     string
+	QuestionMode pb.ApprovalMode
+	// Plan makes the model propose a one-step plan, in Plan mode.
+	Plan string
+}
+
+// SelectedRow is the lowest line of a plain screen that starts with mark, a
+// list's cursor; empty if there is none.
+func SelectedRow(screen, mark string) string {
+	lines := strings.Split(screen, "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		if row := strings.TrimSpace(lines[i]); strings.HasPrefix(row, mark) {
+			return row
+		}
+	}
+	return ""
 }
 
 // SafeValue matches safe model and effort identifiers.

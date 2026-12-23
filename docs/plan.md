@@ -14,7 +14,7 @@ MVP（[scope.md](scope.md) 里「做」的全部内容）已经完成，四端�
 |---|---|---|
 | Codex | 全部操作可用，真实 CLI 走过（[记录](archive/acceptance-notes-through-2026-11.md#2-本地和端到端p0-到-p2)）；0.166.0 通过 `remote-agent doctor` | 「待确认 › Codex 待实测」 |
 | Claude Code | 和 Codex 同等的全部操作，另有账户额度；2.1.354 通过 `doctor`，端到端见[记录](acceptance-notes.md#适配-claude-code-21354-的端到端验收2026-12-22) | 「待确认 › Claude Code 待实测」 |
-| Antigravity | 三端多 CLI 界面和 daemon 已整合（[architecture §19](architecture.md#19-接入-antigravity)），1.6.2 通过 `doctor` | 源会话退出后的 MCP 定时派发、API 计费来源、`send_file` 的自然发现和远程审批 |
+| Antigravity | 三端多 CLI 界面和 daemon 已整合（[architecture §19](architecture.md#19-接入-antigravity)），1.6.3 通过 `doctor` | 源会话退出后的 MCP 定时派发、API 计费来源、`send_file` 的自然发现和远程审批 |
 | CLI 升级 | daemon 自动检查没验证过的版本，失败时首页提醒（[architecture §14](architecture-cli-usage.md)） | 检查覆盖不到的功能：图片、压缩、分叉、恢复、审批 |
 | server 和端到端加密 | 登记、密文存储转发、配对、推送、图片配额、多账户；抗量子 v4 安全状态（[设计](post-quantum-draft.md)、[验收](acceptance-notes.md#抗量子能力版v3-账户原地升级到-v4-的隔离端到端验收2026-12-20)） | 多账户由别人走一遍「试用」；恢复完成与管理权交接的端到端；Go 标准库公开 `crypto/mldsa` 后替换 `circl` 子包，并重新评估被攻破成员设备的边界 |
 | 网页、Android、iOS | 界面稿 [client-v68](design/client-v68.html) 的画面；最近一次三端验收见[记录](acceptance-notes.md#新配色审批卡与宽屏表面的界面验收2026-12-22) | iOS 没有系统推送和在通知里审批（[ios-client](ios-client.md#还不能做的)）；下面两组「小缺口」 |

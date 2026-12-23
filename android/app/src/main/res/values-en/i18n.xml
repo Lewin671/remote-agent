@@ -371,6 +371,7 @@
         <item quantity="one">"Sessions, %1$d item needs your attention"</item>
         <item quantity="other">"Sessions, %1$d items need your attention"</item>
     </plurals>
+    <string name="home_check_failed_banner">"The new %1$s version on %2$s failed an automatic check, so some features may not work. It is checked again after remote-agent is updated; to see why, run remote-agent doctor on that computer."</string>
     <string name="home_choose_scope" formatted="false">"Which project?"</string>
     <string name="home_clear_filter" formatted="false">"Clear filter"</string>
     <string name="home_connection_check" formatted="false">"Check connection"</string>

@@ -19,7 +19,7 @@ import (
 )
 
 // TestedVersions lists the Antigravity CLI versions verified against this adapter.
-var TestedVersions = []string{"1.4.12", "1.5.0", "1.6.1"}
+var TestedVersions = []string{"1.4.12", "1.5.0", "1.6.1", "1.6.2", "1.6.3"}
 
 // Adapter is Antigravity's agent.Adapter implementation.
 type Adapter struct {
@@ -269,10 +269,16 @@ func (a *Adapter) DoctorModes() []pb.ApprovalMode {
 	return []pb.ApprovalMode{pb.ApprovalMode_APPROVAL_MODE_PLAN, pb.ApprovalMode_APPROVAL_MODE_ASK}
 }
 
-// StartupKeys handles startup trust dialogs.
-func (a *Adapter) StartupKeys(popup string) []string {
-	// Settings-based trust must already cover this directory. Never persist trust.
-	return nil
+// StartupKey presses nothing: settings-based trust must already cover the
+// directory. Never persist trust.
+func (a *Adapter) StartupKey(_, _ string) (string, bool) { return "", false }
+
+func (a *Adapter) DoctorPrompts() agent.DoctorPrompts {
+	return agent.DoctorPrompts{
+		Question:     "Use ask_question to ask exactly one single-select question 'Which language?' with options Go and Python. Do not answer it yourself. When I have answered, reply with just OK.",
+		QuestionMode: pb.ApprovalMode_APPROVAL_MODE_ASK,
+		Plan:         "Create a short implementation plan artifact named doctor_plan.md using write_file with ArtifactMetadata RequestFeedback true. Its only proposed change is to add plan.txt containing hi. Stop after presenting the artifact. Do not implement anything until I approve it.",
+	}
 }
 
 func (a *Adapter) DoctorDescription() string {

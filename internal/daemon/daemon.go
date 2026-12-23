@@ -81,6 +81,11 @@ type Config struct {
 	// startup logging or session restoration. Its returned cleanup runs on exit.
 	OnLocked func() func()
 
+	// CheckVersion, if set, runs doctor for one CLI apart from this daemon and
+	// marks its version verified when it passes. ErrChecksFailed means it
+	// does not work as expected; any other error, that it was not checked.
+	CheckVersion func(ctx context.Context, cliID, bin string) error
+
 	// Started, if set, runs in its own goroutine once the daemon holds its
 	// lock and has restored its sessions.
 	Started func(ctx context.Context)
@@ -165,6 +170,8 @@ type Daemon struct {
 	settingsStore *settings.Store
 	// unread remembers, per CLI, that its conversation could not be read.
 	unread *unreadStore
+	// checks remembers, per CLI, the automatic checks of its version.
+	checks *versionChecks
 
 	statusCollector *machinestatus.Collector
 	usage           *usageService
@@ -197,6 +204,7 @@ func New(dir string, cfg Config) *Daemon {
 	d.schedules = schedules.New(scheduleSessions{d})
 	d.settingsStore = settings.New(settingsHost{d})
 	d.unread = newUnreadStore(dir)
+	d.checks = newVersionChecks(dir)
 	d.diskGuard = machinestatus.NewDiskGuard(dir)
 	d.statusCollector = machinestatus.New(dir, d.machineRoots)
 	d.adapters = Adapters(cfg)
@@ -320,7 +328,6 @@ func (d *Daemon) Run(ctx context.Context) error {
 	if err := d.restore(); err != nil {
 		return err
 	}
-	d.warnUncheckedVersions()
 	if err := d.schedules.Load(); err != nil {
 		return err
 	}
@@ -331,6 +338,9 @@ func (d *Daemon) Run(ctx context.Context) error {
 	background.Go(func() { d.uploads.GCLoop(ctx.Done()) })
 	background.Go(func() { d.releaseLogsLoop(ctx.Done()) })
 	background.Go(func() { d.sessionRetentionLoop(ctx) })
+	if d.cfg.CheckVersion != nil {
+		background.Go(func() { d.checkVersionsLoop(ctx) })
+	}
 	if d.cfg.Started != nil {
 		background.Go(func() { d.cfg.Started(ctx) })
 	}
@@ -937,7 +947,7 @@ func (d *Daemon) installed() []*pb.AgentInfo {
 		if a == nil || a.Bin() == "" {
 			continue
 		}
-		info := &pb.AgentInfo{Agent: a.Kind(), Version: a.Version(), Verified: d.verified(a), UnreadContent: d.unread.has(a)}
+		info := &pb.AgentInfo{Agent: a.Kind(), Version: a.Version(), Verified: d.verified(a), UnreadContent: d.unread.has(a), CheckFailed: d.checkFailed(a)}
 		info.DefaultMode, info.DefaultModeSource, info.DefaultModeVaries = d.defaultMode(a, "")
 		out = append(out, info)
 	}

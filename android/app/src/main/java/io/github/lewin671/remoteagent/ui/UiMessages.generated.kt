@@ -95,7 +95,7 @@ private val plainUiMessages: HashMap<String, Int> by lazy {
 }
 
 private val formattedUiMessages: HashMap<String, UiMessageSpec> by lazy {
-    HashMap<String, UiMessageSpec>(661).apply {
+    HashMap<String, UiMessageSpec>(662).apply {
         registerFormattedUiMessages0(this)
         registerFormattedUiMessages1(this)
         registerFormattedUiMessages2(this)
@@ -1817,6 +1817,7 @@ private fun registerFormattedUiMessages0(m: HashMap<String, UiMessageSpec>) {
     m["home.add_via_manager"] = UiMessageSpec(R.string.home_add_via_manager, arrayOf("name"))
     m["home.android_schedules_pending"] = UiMessageSpec(R.plurals.home_android_schedules_pending, arrayOf("count"), pluralParam = "count")
     m["home.android_sessions_pending"] = UiMessageSpec(R.plurals.home_android_sessions_pending, arrayOf("count"), pluralParam = "count")
+    m["home.check_failed_banner"] = UiMessageSpec(R.string.home_check_failed_banner, arrayOf("agent", "machine"))
     m["home.connection_label"] = UiMessageSpec(R.string.home_connection_label, arrayOf("state"))
     m["home.earlier_failed_retry"] = UiMessageSpec(R.string.home_earlier_failed_retry, arrayOf("reason"))
     m["home.idle_count"] = UiMessageSpec(R.plurals.home_idle_count, arrayOf("count"), pluralParam = "count")
@@ -1891,10 +1892,10 @@ private fun registerFormattedUiMessages0(m: HashMap<String, UiMessageSpec>) {
     m["machine_status.stale_minutes"] = UiMessageSpec(R.plurals.machine_status_stale_minutes, arrayOf("count"), pluralParam = "count")
     m["machine_status.stale_seconds"] = UiMessageSpec(R.plurals.machine_status_stale_seconds, arrayOf("count"), pluralParam = "count")
     m["machine_status.total"] = UiMessageSpec(R.string.machine_status_total, arrayOf("size"))
-    m["machine_status.total_swap"] = UiMessageSpec(R.string.machine_status_total_swap, arrayOf("size", "swap"))
 }
 
 private fun registerFormattedUiMessages1(m: HashMap<String, UiMessageSpec>) {
+    m["machine_status.total_swap"] = UiMessageSpec(R.string.machine_status_total_swap, arrayOf("size", "swap"))
     m["machine_status.uptime"] = UiMessageSpec(R.string.machine_status_uptime, arrayOf("duration"))
     m["markdown.ios_hidden_lines"] = UiMessageSpec(R.plurals.markdown_ios_hidden_lines, arrayOf("count"), pluralParam = "count")
     m["markdown.line_count"] = UiMessageSpec(R.plurals.markdown_line_count, arrayOf("count"), pluralParam = "count")
@@ -2044,10 +2045,10 @@ private fun registerFormattedUiMessages1(m: HashMap<String, UiMessageSpec>) {
     m["security.android_transfer_to"] = UiMessageSpec(R.string.security_android_transfer_to, arrayOf("name"))
     m["security.confirm_that_the_successor_device_saved_the_new_recovery"] = UiMessageSpec(R.string.security_confirm_that_the_successor_device_saved_the_new_recovery, arrayOf("value"))
     m["security.manage_on_authority"] = UiMessageSpec(R.string.security_manage_on_authority, arrayOf("name"))
-    m["security.old_devices_removal_incomplete"] = UiMessageSpec(R.plurals.security_old_devices_removal_incomplete, arrayOf("count"), pluralParam = "count")
 }
 
 private fun registerFormattedUiMessages2(m: HashMap<String, UiMessageSpec>) {
+    m["security.old_devices_removal_incomplete"] = UiMessageSpec(R.plurals.security_old_devices_removal_incomplete, arrayOf("count"), pluralParam = "count")
     m["security.open_to_renew"] = UiMessageSpec(R.string.security_open_to_renew, arrayOf("value"))
     m["security.pair_valid_until"] = UiMessageSpec(R.string.security_pair_valid_until, arrayOf("time"))
     m["security.recovery_request_pending_eligible_at"] = UiMessageSpec(R.string.security_recovery_request_pending_eligible_at, arrayOf("value"))
@@ -2197,10 +2198,10 @@ private fun registerFormattedUiMessages2(m: HashMap<String, UiMessageSpec>) {
     m["transport.diag_probe_late"] = UiMessageSpec(R.string.transport_diag_probe_late, arrayOf("count"))
     m["transport.diag_probe_late_max"] = UiMessageSpec(R.string.transport_diag_probe_late_max, arrayOf("count", "max"))
     m["transport.diag_probe_lost"] = UiMessageSpec(R.string.transport_diag_probe_lost, arrayOf("count"))
-    m["transport.diag_probe_ontime"] = UiMessageSpec(R.string.transport_diag_probe_ontime, arrayOf("count"))
 }
 
 private fun registerFormattedUiMessages3(m: HashMap<String, UiMessageSpec>) {
+    m["transport.diag_probe_ontime"] = UiMessageSpec(R.string.transport_diag_probe_ontime, arrayOf("count"))
     m["transport.diag_probe_ontime_max"] = UiMessageSpec(R.string.transport_diag_probe_ontime_max, arrayOf("count", "max"))
     m["transport.diag_probe_sent"] = UiMessageSpec(R.string.transport_diag_probe_sent, arrayOf("count"))
     m["transport.diag_probe_unmatched"] = UiMessageSpec(R.string.transport_diag_probe_unmatched, arrayOf("count"))

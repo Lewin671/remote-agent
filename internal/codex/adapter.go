@@ -491,18 +491,33 @@ func (a *Adapter) DoctorModes() []pb.ApprovalMode {
 	return []pb.ApprovalMode{pb.ApprovalMode_APPROVAL_MODE_AUTO, pb.ApprovalMode_APPROVAL_MODE_PLAN, pb.ApprovalMode_APPROVAL_MODE_ASK}
 }
 
-// StartupKeys answer Codex's startup popups the way a local user would:
+// StartupKey answers Codex's startup popups the way a local user would:
 // trust the folder, trust the hooks, skip the update.
-func (a *Adapter) StartupKeys(popup string) []string {
+func (a *Adapter) StartupKey(popup, screen string) (string, bool) {
 	switch popup {
 	case "trust folder":
-		return []string{"Enter"}
+		return "Enter", true
 	case "hooks need review":
-		return []string{"Down", "Enter"}
+		switch row := agent.SelectedRow(screen, "›"); {
+		case strings.Contains(row, "Trust all"):
+			return "Enter", true
+		case row != "":
+			return "Down", true
+		}
+		return "", true
 	case "update available":
-		return []string{"Escape"}
+		return "Escape", true
 	}
-	return nil
+	return "", false
+}
+
+// DoctorPrompts: Codex has the question tool in Plan mode only.
+func (a *Adapter) DoctorPrompts() agent.DoctorPrompts {
+	return agent.DoctorPrompts{
+		Question:     "Before planning anything, use the request_user_input tool to ask me one question: which language (Go or Python) should a hello-world script use. Ask only that. When I have answered, reply with just OK and propose no plan yet.",
+		QuestionMode: pb.ApprovalMode_APPROVAL_MODE_PLAN,
+		Plan:         "Propose a complete plan now, without asking anything: one step that creates a file named plan.txt in the current directory containing the word hi.",
+	}
 }
 
 func (a *Adapter) ModeLocked(_ *pb.TurnContext) bool { return false }

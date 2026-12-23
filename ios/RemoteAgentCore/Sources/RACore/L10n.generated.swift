@@ -370,6 +370,7 @@ public enum L10n {
     public static func homeAddDevice(locale: String = MessageLocale.current) -> String { f("home_add_device", locale) }
     public static func homeAddViaManager(name: String, locale: String = MessageLocale.current) -> String { f("home_add_via_manager", locale, [name]) }
     public static func homeAllProjects(locale: String = MessageLocale.current) -> String { f("home_all_projects", locale) }
+    public static func homeCheckFailedBanner(agent: String, machine: String, locale: String = MessageLocale.current) -> String { f("home_check_failed_banner", locale, [agent, machine]) }
     public static func homeChooseScope(locale: String = MessageLocale.current) -> String { f("home_choose_scope", locale) }
     public static func homeClearFilter(locale: String = MessageLocale.current) -> String { f("home_clear_filter", locale) }
     public static func homeConnectionCheck(locale: String = MessageLocale.current) -> String { f("home_connection_check", locale) }
@@ -2473,6 +2474,7 @@ public enum L10nMessage {
     public static func homeAddDevice() -> LocalizedMessage { .init(key: "home_add_device") }
     public static func homeAddViaManager(name: String) -> LocalizedMessage { .init(key: "home_add_via_manager", arguments: [.string(name)]) }
     public static func homeAllProjects() -> LocalizedMessage { .init(key: "home_all_projects") }
+    public static func homeCheckFailedBanner(agent: String, machine: String) -> LocalizedMessage { .init(key: "home_check_failed_banner", arguments: [.string(agent), .string(machine)]) }
     public static func homeChooseScope() -> LocalizedMessage { .init(key: "home_choose_scope") }
     public static func homeClearFilter() -> LocalizedMessage { .init(key: "home_clear_filter") }
     public static func homeConnectionCheck() -> LocalizedMessage { .init(key: "home_connection_check") }
@@ -4948,6 +4950,7 @@ errors.server_returned=s:value
 errors.setup_request_preserved=s:reason
 errors.terminal_connection_dropped_reason=s:reason
 home.add_via_manager=s:name
+home.check_failed_banner=s:agent,s:machine
 home.connection_label=s:state
 home.earlier_failed_retry=s:reason
 home.idle_count=i:count

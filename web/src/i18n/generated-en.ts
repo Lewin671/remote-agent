@@ -386,6 +386,7 @@ export const messages = {
   "home.add_device": "Add device",
   "home.add_via_manager": "No computers yet. Open “Settings › Add device” on the managing client ({name}) to add one.",
   "home.all_projects": "All projects",
+  "home.check_failed_banner": "The new {agent} version on {machine} failed an automatic check, so some features may not work. It is checked again after remote-agent is updated; to see why, run remote-agent doctor on that computer.",
   "home.choose_scope": "Which project?",
   "home.clear_filter": "Clear filter",
   "home.compat_web_notice": "Using the older compatible web version; switch back after updating your computer",

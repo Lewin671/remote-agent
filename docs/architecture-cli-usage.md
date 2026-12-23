@@ -57,8 +57,9 @@ remote-agent 依赖 Codex 的屏幕和 rollout，Codex 升级可能改变它们�
 
 - **容忍写法变化**：画面按样式属性和文字判断（第 6 节）；菜单按标题和选项文字定位；rollout 里认不出的条目保留为通用工具调用，不报错
 - **看得出来**：排队的消息发不出去时，daemon 在会话信息里给出原因（终端有草稿、有弹窗、认不出输入框）；认不出输入框超过 20 秒会记一条带 Codex 版本的警告，网页上提示可能是 Codex 升级改了界面
-- **查得出来**：`remote-agent doctor` 用独立的 daemon、状态目录和 tmux，在 `~/.remote-agent/doctor-work` 里以 GPT-6-Luna 低档位真的跑一个会话，逐项检查：认出输入框、区分本地草稿、注入并读回回复、切模型、切审批模式和计划模式、中断、终端快照。失败时附上画面分析的结果（不含内容）
-- **记录版本**：daemon 读 `codex --version` 放进机器元数据，可执行文件变了（CLI 升级）就重新读，不用重启 daemon；代码测试过的版本（`codex.TestedVersions`）和本机 doctor 通过的版本算「已验证」，否则启动日志和网页的机器详情里提示运行 doctor
+- **查得出来**：`remote-agent doctor` 用独立的 daemon、状态目录和 tmux，在 `~/.remote-agent/doctor-work` 里以 GPT-6-Luna 低档位真的跑一个会话，逐项检查：认出输入框、区分本地草稿、注入并读回回复、切模型、切审批模式和计划模式、回答提问、批准计划、中断、终端快照。失败时附上画面分析的结果（不含内容）。模型没按要求提问或给计划时，那一步记为「not checked」，不算失败；CLI 停在要用户自己回答的弹窗、或用额度、登录之类的提示代替了回复时，整次检查记为没做成，也不算失败。退出码：0 通过，3 有检查没通过，1 没做成
+- **记录版本**：daemon 读 `codex --version` 放进机器元数据，可执行文件变了（CLI 升级）就重新读，不用重启 daemon；代码测试过的版本（`codex.TestedVersions`）和本机 doctor 通过的版本算「已验证」，否则网页的机器详情里标「未验证」
+- **自动检查**：daemon 启动 2 分钟后、此后每 10 分钟看一遍装着的 CLI，遇到没验证过的版本就自己起一个 `remote-agent doctor <CLI>` 子进程（`internal/daemon/version_check.go`）。停用的 CLI 不查；同一个 CLI 版本和 remote-agent 构建每次间隔至少 1 小时，没通过满两次就停，没做成的也算次数，总共不超过四次，结果记在 `version-checks.json`，重启不重来。通过就记为已验证；第二次没通过时`AgentInfo.check_failed` 置位，三端首页出现警告横幅，手动 doctor 通过、CLI 或 remote-agent 换了版本后消失。没做成的检查只写日志，不出横幅。一次检查约五轮低档位对话，会用掉一点额度
 
 ## 19. 接入 Antigravity
 

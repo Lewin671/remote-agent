@@ -357,6 +357,7 @@
     <plurals name="home_android_sessions_pending">
         <item quantity="other">"会话，%1$d 件等你处理"</item>
     </plurals>
+    <string name="home_check_failed_banner">"%2$s 上的 %1$s 新版本没有通过自动检查，部分功能可能不正常。更新 remote-agent 后会重新检查；想看原因，在那台电脑上运行 remote-agent doctor。"</string>
     <string name="home_choose_scope" formatted="false">"看哪个项目"</string>
     <string name="home_clear_filter" formatted="false">"清空筛选"</string>
     <string name="home_connection_check" formatted="false">"连接检测"</string>

@@ -30,7 +30,7 @@ Sessions started from a client and sessions started in a terminal are the same k
 | `remote-agent session send [--queue] [--swarm] ID TEXT` | Send a message without attaching (`-` reads stdin; `--queue` waits for the current turn to end; `--swarm` starts Antigravity Swarm mode for `agy` sessions) |
 | `remote-agent session events ID -f [--json]` | Follow a session's events (for approvals, questions, model/mode changes, stop/resume/fork, see `remote-agent session help`) |
 | `remote-agent schedule OPERATION` | Manage persistent scheduled tasks on this computer (see `remote-agent schedule help`) |
-| `remote-agent doctor` | Check that the installed CLIs behave as remote-agent expects; run it after upgrading Codex, Claude Code or Antigravity |
+| `remote-agent doctor` | Check that the installed CLIs behave as remote-agent expects. The daemon runs it by itself after a CLI is upgraded; exit status 3 means a check failed, 1 that the check could not be made |
 | `remote-agent account join --server URL --code CODE` | Join an account with the code shown by the current authority |
 | `remote-agent account secret` | Print retained root backup material; it cannot enroll a device, recover management, or make retired history readable in current clients |
 

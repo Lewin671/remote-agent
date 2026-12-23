@@ -215,22 +215,18 @@ func (r *run) screen(sid string) string {
 }
 func (r *run) ready(ctx context.Context, sid string) error {
 	a := r.adapter(sid)
-	pending := []string{}
 	return poll(ctx, "native composer", func() bool {
 		raw := r.screen(sid)
 		scr := a.Analyze(raw)
 		plain := agent.StripANSI(raw)
 		var key string
-		if len(pending) > 0 {
-			key = pending[0]
-			pending = pending[1:]
-		} else if strings.Contains(plain, "Make auto mode your default permission mode?") {
+		if strings.Contains(plain, "Make auto mode your default permission mode?") {
 			key = "Down"
 			if strings.Contains(plain, "❯ No, keep manual mode") {
 				key = "Enter"
 			}
 		} else if check, ok := a.(agent.Checkable); ok {
-			pending = check.StartupKeys(scr.Popup)
+			key, _ = check.StartupKey(scr.Popup, plain)
 		}
 		if key != "" {
 			_ = exec.Command("tmux", "-L", r.socket, "send-keys", "-t", "ra-"+sid[:8]+":", key).Run()

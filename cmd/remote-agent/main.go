@@ -2,6 +2,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -108,6 +109,9 @@ func main() {
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "remote-agent:", terminalText(err.Error(), true))
+		if errors.Is(err, daemon.ErrChecksFailed) {
+			os.Exit(exitChecksFailed)
+		}
 		os.Exit(1)
 	}
 }
