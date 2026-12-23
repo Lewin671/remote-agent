@@ -108,10 +108,14 @@ it("makes a task from the phone's bottom row", async () => {
   expect(location.hash).toBe("#/tasks/new");
 });
 
-it("keeps tab unread, shares the badge across widths, and reads only the selected wide detail", async () => {
+it("keeps tab unread on unselected tab only, shares the dot across widths, and reads only the selected wide detail", async () => {
   const { coreHost, taskHasUnread } = await mount();
   expect(coreHost.viewSchedules().hasNewResults).toBe(true);
+  // Active tab (#/tasks) shows no dot on itself; switching to #/ reveals the 7px dot on unselected 定时.
+  expect(host.querySelector('.tabs [aria-label="有新结果"]')).toBeNull();
+  await open("#/");
   expect(host.querySelector('.tabs [aria-label="有新结果"]')).not.toBeNull();
+  await open("#/tasks");
   await act(async () => { wide = true; mediaListeners.forEach(listener => listener()); });
   // A wide window does not open a task by itself, so its notifications stay unread.
   expect(host.querySelector(".dm .schedule-unread-dot")).toBeNull();
@@ -119,15 +123,17 @@ it("keeps tab unread, shares the badge across widths, and reads only the selecte
   expect(host.querySelector(".dm")?.textContent).toBe("选一个任务查看结果新定时");
   expect(host.querySelector(".dm textarea")).toBeNull();
   expect(coreHost.viewSchedules().hasNewResults).toBe(true);
+  expect(host.querySelector('.sfoot [aria-label="有新结果"]')).toBeNull();
+  await open("#/");
   expect(host.querySelector('.sfoot [aria-label="有新结果"]')).not.toBeNull();
   await open("#/tasks/mac/first");
   expect(host.querySelector(".dm .schedules-page .navbar .title b")?.textContent).toBe(message("settings.check_for_updates"));
   expect(taskHasUnread("first")).toBe(false);
   expect(taskHasUnread("second")).toBe(true);
-  expect(host.querySelector('.sfoot [aria-label="有新结果"]')).not.toBeNull();
   expect(host.querySelector(".dm .schedule-unread-dot")).not.toBeNull();
+  await open("#/");
+  expect(host.querySelector('.sfoot [aria-label="有新结果"]')).not.toBeNull();
   await act(async () => { wide = false; mediaListeners.forEach(listener => listener()); });
-  await open("#/tasks");
   expect(host.querySelector('.tabs [aria-label="有新结果"]')).not.toBeNull();
 });
 
@@ -157,7 +163,7 @@ it("leaves notifications unread while the open detail page is hidden", async () 
   expect(host.querySelectorAll(".schedule-unread-dot")).toHaveLength(2);
 });
 
-it("keeps the actual mobile badge accessible when its visible label is capped", async () => {
+it("draws a 7px attention dot without numbers on the unselected tab while keeping its count accessible", async () => {
   const { coreHost, tasks, refresh } = await mount();
   tasks[0].runs = Array.from({ length: 105 }, (_, i) => run(`notice-${i}`, { notified: true }));
   await refresh();
@@ -165,9 +171,15 @@ it("keeps the actual mobile badge accessible when its visible label is capped", 
   tasks.push(...Array.from({ length: 106 }, (_, i) => task({ id: `attention-${i}`, status: "failed" })));
   await refresh();
   expect(coreHost.viewSchedules().attentionCount).toBe(106);
-  const badge = host.querySelector(".tabs .schedule-attention-badge")!;
-  expect(badge.textContent).toBe("99+");
-  expect(badge.getAttribute("aria-label")).toBe("106 件需要处理");
+  // Selected #/tasks tab shows no dot on itself (only unselected 会话 shows its 5-waiting dot);
+  // switching to #/ moves the 7px wait dot onto unselected 定时 with no visible numbers.
+  expect(host.querySelector(".tabs button:nth-child(2) .tab-dot")).toBeNull();
+  expect(host.querySelector(".tabs button:nth-child(1) .tab-dot.wait")?.getAttribute("aria-label")).toBe("5 件等你处理");
+  await open("#/");
+  expect(host.querySelector(".tabs button:nth-child(1) .tab-dot")).toBeNull();
+  const dot = host.querySelector(".tabs button:nth-child(2) .tab-dot.wait")!;
+  expect(dot.textContent).toBe("");
+  expect(dot.getAttribute("aria-label")).toBe("106 件需要处理");
 });
 
 it("clears the wide selection when marking the open detail unread", async () => {

@@ -446,9 +446,14 @@ function FilterBar({ query, onChange }: { query: string; onChange: (q: string) =
   );
 }
 
-function ScheduleBadges({ attention, hasNew }: { attention: number; hasNew: boolean }) {
-  if (attention > 0) return <span className="schedule-attention-badge" aria-label={t("home.ios_badge_tasks", { count: attention })}>{attention > 99 ? "99+" : attention}</span>;
-  if (hasNew) return <span className="schedule-new-badge" aria-label={t("home.ios_new_results")} />;
+function ScheduleTabDot({ attention, hasNew }: { attention: number; hasNew: boolean }) {
+  if (attention) return <span className="tab-dot wait" aria-label={t("home.ios_badge_tasks", { count: attention })} />;
+  if (hasNew) return <span className="tab-dot unread" aria-label={t("home.ios_new_results")} />;
+  return null;
+}
+
+function SessionsTabDot({ waiting }: { waiting: number }) {
+  if (waiting) return <span className="tab-dot wait" aria-label={t("home.pending_label", { count: waiting })} />;
   return null;
 }
 
@@ -669,7 +674,15 @@ export function SidebarView(p: {
         </button>
       )}
       <div className="sfoot">
-        <Segmented label={t("home.sessions_or_schedules")} value={tasks ? "tasks" : "sessions"} onChange={(v) => p.onToggleTasks(v === "tasks")} options={[{ value: "sessions", label: t("home.sessions_tab") }, { value: "tasks", label: <>{t("home.schedules_tab")}<ScheduleBadges attention={p.scheduleAttention ?? 0} hasNew={!!p.scheduleNew} /></> }]} />
+        <Segmented
+          value={tasks ? "tasks" : "sessions"}
+          onChange={(v) => p.onToggleTasks(v === "tasks")}
+          options={[
+            { value: "sessions", label: <>{t("home.sessions_tab")}{tasks && <SessionsTabDot waiting={vm.waitingTotal || vm.attention.length} />}</> },
+            { value: "tasks", label: <>{t("home.schedules_tab")}{!tasks && <ScheduleTabDot attention={p.scheduleAttention ?? 0} hasNew={!!p.scheduleNew} />}</> },
+          ]}
+          label={t("home.sessions_or_schedules")}
+        />
         <button type="button" className={"ib" + (p.settingsActive ? " on" : "")} aria-label={t("common.settings")} onClick={p.onOpenSettings}><Settings /></button>
       </div>
       {scopeOpen && <ScopeMenuSheet rows={vm.scopeMenu} anchor={scopeBtn} onSelectScope={p.onSelectScope} onManageProjects={p.onManageProjects} onClose={() => setScopeOpen(false)} />}
@@ -773,41 +786,28 @@ export function WideHome({ remote, go, project }: { remote: Remote; go: Go; proj
 
 interface BottomBarAction { label: string; icon: ReactNode; onClick: () => void; disabled?: boolean; }
 
-/** Floating bottom tabs + primary pill on phone. */
-export function BottomBar(p: { remote: Remote; active: "sessions" | "tasks"; action?: BottomBarAction; waiting?: number; canStart?: boolean; onStart?: () => void; go: Go }) {
+/** Floating bottom tabs + primary/glass pill on phone. */
+export function BottomBar(p: { remote: Remote; active: "sessions" | "tasks"; action?: BottomBarAction; waiting?: number; canStart?: boolean; primary?: boolean; onStart?: () => void; go: Go }) {
   const host = useCoreHost(p.remote, p.go);
   const vm = useHomeView(host, 1);
   const schedVm = useSchedulesView(host, 1);
   const waiting = p.waiting ?? vm.waitingTotal;
   const canStart = p.canStart ?? (vm.canStart && vm.connection?.state === ConnState.CONNECTED);
-  const prevWaiting = useRef(waiting);
-  const [exitingBadge, setExitingBadge] = useState(undefined as number | undefined);
-
-  useEffect(() => {
-    if (prevWaiting.current > 0 && waiting === 0) {
-      setExitingBadge(prevWaiting.current);
-      const timer = setTimeout(() => setExitingBadge(undefined), 120);
-      prevWaiting.current = waiting;
-      return () => clearTimeout(timer);
-    }
-    if (waiting > 0) setExitingBadge(undefined);
-    prevWaiting.current = waiting;
-    return undefined;
-  }, [waiting]);
-
-  const badgeNum = waiting ? waiting : exitingBadge;
+  const hasOpenSessions = Boolean(vm.attention.length || vm.running.length);
+  const isPrimary = p.primary ?? (p.active === "sessions" && !hasOpenSessions);
+  const fabClass = isPrimary ? "fab pri" : "fab glass";
 
   return (
     <div className="bbar">
       <div className="tabs glass">
         <button type="button" className={p.active === "sessions" ? "on" : undefined} onClick={() => p.go("")}>
-          <MessageCircle />{t("home.sessions_tab")}{badgeNum !== undefined && <span className={"count" + (waiting === 0 ? " exit" : "")}>{badgeNum > 99 ? "99+" : badgeNum}</span>}
+          <MessageCircle />{t("home.sessions_tab")}{p.active !== "sessions" && <SessionsTabDot waiting={waiting} />}
         </button>
         <button type="button" className={p.active === "tasks" ? "on" : undefined} onClick={() => p.go("tasks")}>
-          <Clock />{t("home.schedules_tab")}<ScheduleBadges attention={schedVm.attentionCount} hasNew={schedVm.hasNewResults} />
+          <Clock />{t("home.schedules_tab")}{p.active !== "tasks" && <ScheduleTabDot attention={schedVm.attentionCount} hasNew={schedVm.hasNewResults} />}
         </button>
       </div>
-      <button type="button" className="fab" disabled={p.action ? p.action.disabled : !canStart} onClick={p.action ? p.action.onClick : p.onStart}>
+      <button type="button" className={fabClass} disabled={p.action ? p.action.disabled : !canStart} onClick={p.action ? p.action.onClick : p.onStart}>
         {p.action ? p.action.icon : <SquarePen />}{p.action ? p.action.label : t("home.new_task")}
       </button>
     </div>

@@ -91,3 +91,26 @@ it("keeps the running ring still when the system asks for less motion", () => {
   expect(css).toContain("@media (prefers-reduced-motion: reduce) { .mark.run { animation: none; } }");
   expect(css).toContain("@media (prefers-reduced-motion: reduce) { .ic.spin { animation: none; } }");
 });
+
+it("sizes shared controls to the Deep Blue spec (26/54 groups, 50 buttons, 60 bottom bar, 7px tab dots)", () => {
+  document.body.innerHTML = [
+    '<div class="phone"><div class="page home-page">',
+    '<div class="grp"><div class="row">外观</div></div>',
+    '<div class="btns"><button class="btn">拒绝</button><button class="btn pri">允许</button><button class="btn danger">删除</button></div>',
+    '<div class="bbar"><div class="tabs glass"><button class="on">会话</button><button>定时<span class="tab-dot wait"></span></button></div><button class="fab glass">新任务</button></div>',
+    '</div></div>',
+  ].join("");
+  expect(getComputedStyle(document.querySelector(".phone .grp")!).borderRadius).toBe("26px");
+  expect(getComputedStyle(document.querySelector(".phone .row")!).minHeight).toBe("54px");
+  expect(getComputedStyle(document.querySelector(".phone .btn")!).minHeight).toBe("50px");
+  expect(getComputedStyle(document.querySelector(".phone .btn.pri")!).backgroundColor).toBe(
+    getComputedStyle(document.documentElement).getPropertyValue("--pri").trim(),
+  );
+  expect(getComputedStyle(document.querySelector(".phone .btn.danger")!).backgroundColor).toBe(
+    getComputedStyle(document.documentElement).getPropertyValue("--red-fill").trim(),
+  );
+  expect(getComputedStyle(document.querySelector(".tabs")!).height).toBe("60px");
+  expect(getComputedStyle(document.querySelector(".fab")!).height).toBe("60px");
+  const dot = getComputedStyle(document.querySelector(".tab-dot.wait")!);
+  expect([dot.width, dot.height]).toEqual(["7px", "7px"]);
+});
