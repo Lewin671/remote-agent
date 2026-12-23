@@ -98,6 +98,8 @@ struct PaletteTokens: Sendable {
     let wallRead: WallSpec
     let wallWide: WallSpec
     let base: Color
+    let topHome: Color
+    let topRead: Color
     let tile: Color
     let tileOn: Color
     let onInk: Color
@@ -140,6 +142,8 @@ struct PaletteTokens: Sendable {
 struct DynamicPaletteTokens: Sendable {
     let id: PaletteId
     let base: Color
+    let topHome: Color
+    let topRead: Color
     let tile: Color
     let tileOn: Color
     let onInk: Color
@@ -276,6 +280,8 @@ enum PalettesGenerated {
             )
         ),
         base: srgb(0x0A2758),
+        topHome: srgb(0x2787C1),
+        topRead: srgb(0x0A5488),
         tile: srgb(0x041035, 0.3412),
         tileOn: srgb(0xFFFFFF),
         onInk: srgb(0x13203E),
@@ -350,6 +356,8 @@ enum PalettesGenerated {
             )
         ),
         base: srgb(0xE0F0FE),
+        topHome: srgb(0xA8DDFD),
+        topRead: srgb(0xC2E3FB),
         tile: srgb(0xFFFFFF, 0.4),
         tileOn: srgb(0xFFFFFF),
         onInk: srgb(0x13203E),
@@ -392,6 +400,8 @@ enum PalettesGenerated {
     static let blueDynamic = DynamicPaletteTokens(
         id: .blue,
         base: dynamicColor(0xE0F0FE, 1, 0x0A2758, 1),
+        topHome: dynamicColor(0xA8DDFD, 1, 0x2787C1, 1),
+        topRead: dynamicColor(0xC2E3FB, 1, 0x0A5488, 1),
         tile: dynamicColor(0xFFFFFF, 0.4, 0x041035, 0.3412),
         tileOn: dynamicColor(0xFFFFFF, 1, 0xFFFFFF, 1),
         onInk: dynamicColor(0x13203E, 1, 0x13203E, 1),
@@ -474,6 +484,8 @@ enum PalettesGenerated {
             )
         ),
         base: srgb(0x00313F),
+        topHome: srgb(0x388F92),
+        topRead: srgb(0x155C62),
         tile: srgb(0x001722, 0.3412),
         tileOn: srgb(0xFFFFFF),
         onInk: srgb(0x0A2531),
@@ -548,6 +560,8 @@ enum PalettesGenerated {
             )
         ),
         base: srgb(0xDEF3F4),
+        topHome: srgb(0xA4E3E1),
+        topRead: srgb(0xBFE7E8),
         tile: srgb(0xFFFFFF, 0.4),
         tileOn: srgb(0xFFFFFF),
         onInk: srgb(0x0A2531),
@@ -590,6 +604,8 @@ enum PalettesGenerated {
     static let tealDynamic = DynamicPaletteTokens(
         id: .teal,
         base: dynamicColor(0xDEF3F4, 1, 0x00313F, 1),
+        topHome: dynamicColor(0xA4E3E1, 1, 0x388F92, 1),
+        topRead: dynamicColor(0xBFE7E8, 1, 0x155C62, 1),
         tile: dynamicColor(0xFFFFFF, 0.4, 0x001722, 0.3412),
         tileOn: dynamicColor(0xFFFFFF, 1, 0xFFFFFF, 1),
         onInk: dynamicColor(0x0A2531, 1, 0x0A2531, 1),
@@ -672,6 +688,8 @@ enum PalettesGenerated {
             )
         ),
         base: srgb(0x013326),
+        topHome: srgb(0x558E72),
+        topRead: srgb(0x2B5C46),
         tile: srgb(0x001914, 0.3412),
         tileOn: srgb(0xFFFFFF),
         onInk: srgb(0x0C2722),
@@ -746,6 +764,8 @@ enum PalettesGenerated {
             )
         ),
         base: srgb(0xE2F3E9),
+        topHome: srgb(0xB2E3C6),
+        topRead: srgb(0xC8E7D5),
         tile: srgb(0xFFFFFF, 0.4),
         tileOn: srgb(0xFFFFFF),
         onInk: srgb(0x0C2722),
@@ -788,6 +808,8 @@ enum PalettesGenerated {
     static let greenDynamic = DynamicPaletteTokens(
         id: .green,
         base: dynamicColor(0xE2F3E9, 1, 0x013326, 1),
+        topHome: dynamicColor(0xB2E3C6, 1, 0x558E72, 1),
+        topRead: dynamicColor(0xC8E7D5, 1, 0x2B5C46, 1),
         tile: dynamicColor(0xFFFFFF, 0.4, 0x001914, 0.3412),
         tileOn: dynamicColor(0xFFFFFF, 1, 0xFFFFFF, 1),
         onInk: dynamicColor(0x0C2722, 1, 0x0C2722, 1),
@@ -870,6 +892,8 @@ enum PalettesGenerated {
             )
         ),
         base: srgb(0x272A30),
+        topHome: srgb(0x7A8189),
+        topRead: srgb(0x4D5158),
         tile: srgb(0x121418, 0.3412),
         tileOn: srgb(0xFFFFFF),
         onInk: srgb(0x202225),
@@ -944,6 +968,8 @@ enum PalettesGenerated {
             )
         ),
         base: srgb(0xECEEF1),
+        topHome: srgb(0xD0D6DD),
+        topRead: srgb(0xDADEE3),
         tile: srgb(0xFFFFFF, 0.4),
         tileOn: srgb(0xFFFFFF),
         onInk: srgb(0x202225),
@@ -986,6 +1012,8 @@ enum PalettesGenerated {
     static let grayDynamic = DynamicPaletteTokens(
         id: .gray,
         base: dynamicColor(0xECEEF1, 1, 0x272A30, 1),
+        topHome: dynamicColor(0xD0D6DD, 1, 0x7A8189, 1),
+        topRead: dynamicColor(0xDADEE3, 1, 0x4D5158, 1),
         tile: dynamicColor(0xFFFFFF, 0.4, 0x121418, 0.3412),
         tileOn: dynamicColor(0xFFFFFF, 1, 0xFFFFFF, 1),
         onInk: dynamicColor(0x202225, 1, 0x202225, 1),
@@ -1068,6 +1096,8 @@ enum PalettesGenerated {
             )
         ),
         base: srgb(0x44192A),
+        topHome: srgb(0xAF6871),
+        topRead: srgb(0x763D47),
         tile: srgb(0x250717, 0.3412),
         tileOn: srgb(0xFFFFFF),
         onInk: srgb(0x311825),
@@ -1142,6 +1172,8 @@ enum PalettesGenerated {
             )
         ),
         base: srgb(0xFCE9EA),
+        topHome: srgb(0xF8C7C8),
+        topRead: srgb(0xF7D4D6),
         tile: srgb(0xFFFFFF, 0.4),
         tileOn: srgb(0xFFFFFF),
         onInk: srgb(0x311825),
@@ -1184,6 +1216,8 @@ enum PalettesGenerated {
     static let wineDynamic = DynamicPaletteTokens(
         id: .wine,
         base: dynamicColor(0xFCE9EA, 1, 0x44192A, 1),
+        topHome: dynamicColor(0xF8C7C8, 1, 0xAF6871, 1),
+        topRead: dynamicColor(0xF7D4D6, 1, 0x763D47, 1),
         tile: dynamicColor(0xFFFFFF, 0.4, 0x250717, 0.3412),
         tileOn: dynamicColor(0xFFFFFF, 1, 0xFFFFFF, 1),
         onInk: dynamicColor(0x311825, 1, 0x311825, 1),

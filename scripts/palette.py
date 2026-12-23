@@ -30,7 +30,7 @@ PAL = {
 FALL = [0, .12, .25, .38, .5, .62, .75, .88, 1]
 
 TOKEN_ORDER = (
-    "base",
+    "base", "top_home", "top_read",
     "tile", "tile_on", "on_ink", "on_ink2",
     "card", "soft", "sel", "seg_on", "code",
     "dock", "glass", "side", "sheet", "group", "pop", "term",
@@ -166,14 +166,20 @@ class P:
                 base = over(rgb(*col), pk * (math.exp(-3.4 * r * r) - math.exp(-3.4)) / (1 - math.exp(-3.4)), base)
         return base
 
+    def top_edge(s, kind, width=393, height=852):
+        cols = [s.at(kind, x + .5, 0, width, height) for x in range(width)]
+        return tuple(sum(c[i] for c in cols) / width for i in range(3))
+
     # -- tokens: (rgb, alpha)
     def tok(s):
         o, n = s.o, s.navy
         mix = lambda a: (n, a)
         base_col = s.at("read", .5, .4, 1., 1.)
+        top_home_col = s.top_edge("home")
+        top_read_col = s.top_edge("read")
         if s.dark:
             t = dict(
-                base=(base_col, 1),
+                base=(base_col, 1), top_home=(top_home_col, 1), top_read=(top_read_col, 1),
                 ink=(W, 1), ink2=(W, .8), ink3=(W, .5), faint=(W, .3), hair=(W, .12),
                 tile=(o(.19, .075, s.lo), .34), card=(o(.19, .075, s.lo), .34), tile_on=(W, 1), on_ink=(n, 1), on_ink2=(n, .72),
                 soft=(o(.8, .1, s.half), .15), sel=(o(.8, .1, s.half), .18), seg_on=(o(.84, .08, s.half), .21), code=(o(.15, .05, s.lo), .42),
@@ -184,7 +190,7 @@ class P:
             )
         else:
             t = dict(
-                base=(base_col, 1),
+                base=(base_col, 1), top_home=(top_home_col, 1), top_read=(top_read_col, 1),
                 ink=(n, 1), ink2=mix(.74), ink3=mix(.45), faint=mix(.28), hair=mix(.11),
                 tile=(W, .4), card=(W, .62), tile_on=(W, 1), on_ink=(n, 1), on_ink2=mix(.72),
                 soft=(o(.5, .11, s.mid), .1), sel=(o(.5, .11, s.mid), .13), seg_on=(W, 1), code=(o(.5, .11, s.mid), .075),
@@ -450,6 +456,171 @@ def render_css():
     lines.append("}")
     lines.append("")
     return "\n".join(lines)
+
+
+def render_web_ts():
+    pal_union = " | ".join(f'"{pid}"' for pid in PAL)
+    pal_list = ", ".join(f'"{pid}"' for pid in PAL)
+    lines = [
+        f"// {HEADER}",
+        "",
+        f"export type Palette = {pal_union};",
+        "",
+        f"export const PALETTES: readonly Palette[] = [{pal_list}];",
+        "",
+        "export interface PaletteChromeScheme {",
+        "  readonly base: string;",
+        "  readonly topHome: string;",
+        "  readonly topRead: string;",
+        "}",
+        "",
+        "export interface PaletteChromeColors {",
+        "  readonly light: PaletteChromeScheme;",
+        "  readonly dark: PaletteChromeScheme;",
+        "}",
+        "",
+        "export const PALETTE_CHROME: Record<Palette, PaletteChromeColors> = {",
+    ]
+    for pid in PAL:
+        lt = P(pid, False).tok()
+        dk = P(pid, True).tok()
+        lines.append(f"  {pid}: {{")
+        lines.append(
+            f'    light: {{ base: "{hx(*lt["base"])}", topHome: "{hx(*lt["top_home"])}", topRead: "{hx(*lt["top_read"])}" }},'
+        )
+        lines.append(
+            f'    dark: {{ base: "{hx(*dk["base"])}", topHome: "{hx(*dk["top_home"])}", topRead: "{hx(*dk["top_read"])}" }},'
+        )
+        lines.append("  },")
+    lines.extend([
+        "};",
+        "",
+    ])
+    return "\n".join(lines)
+
+
+def render_web_shell():
+    blue_lt = P("blue", False).tok()
+    blue_dk = P("blue", True).tok()
+    chrome_entries = []
+    for pid in PAL:
+        lt = P(pid, False).tok()
+        dk = P(pid, True).tok()
+        chrome_entries.append(
+            f'          {pid}: [["{hx(*lt["top_home"])}", "{hx(*dk["top_home"])}"], ["{hx(*lt["base"])}", "{hx(*dk["base"])}"]]'
+        )
+    chrome_js = ",\n".join(chrome_entries)
+
+    def startup_vars(toks, dark):
+        scheme = "dark" if dark else "light"
+        return (
+            f"color-scheme: {scheme}; "
+            f"--startup-paper: {hx(*toks['base'])}; "
+            f"--startup-gbg: {hx(*toks['card'])}; "
+            f"--startup-ink: {hx(*toks['ink'])}; "
+            f"--startup-muted: {hx(*toks['ink2'])}; "
+            f"--startup-sep: {hx(*toks['hair'])}; "
+            f"--startup-fill: {hx(*toks['soft'])};"
+        )
+
+    style_rules = []
+    for pid in PAL:
+        sel = ':root, :root[data-palette="blue"]' if pid == "blue" else f':root[data-palette="{pid}"]'
+        style_rules.append(f"      {sel} {{ {startup_vars(P(pid, False).tok(), False)} }}")
+    for pid in PAL:
+        sel = (
+            ':root[data-theme="dark"], :root[data-palette="blue"][data-theme="dark"]'
+            if pid == "blue"
+            else f':root[data-palette="{pid}"][data-theme="dark"]'
+        )
+        style_rules.append(f"      {sel} {{ {startup_vars(P(pid, True).tok(), True)} }}")
+    style_rules.append("      @media (prefers-color-scheme: dark) {")
+    for pid in PAL:
+        sel = (
+            ':root:not([data-theme="light"]), :root[data-palette="blue"]:not([data-theme="light"])'
+            if pid == "blue"
+            else f':root[data-palette="{pid}"]:not([data-theme="light"])'
+        )
+        style_rules.append(f"        {sel} {{ {startup_vars(P(pid, True).tok(), True)} }}")
+    style_rules.append("      }")
+    startup_css = "\n".join(style_rules)
+
+    return "\n".join([
+        "<!doctype html>",
+        "<!-- Generated by scripts/palette.py and scripts/i18n.py; DO NOT EDIT. -->",
+        '<html lang="zh-CN" data-palette="blue">',
+        "  <head>",
+        '    <meta charset="utf-8" />',
+        '    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />',
+        '    <meta name="referrer" content="no-referrer" />',
+        '    <meta name="color-scheme" content="light dark" />',
+        f'    <meta name="theme-color" content="{hx(*blue_lt["top_home"])}" media="(prefers-color-scheme: light)" />',
+        f'    <meta name="theme-color" content="{hx(*blue_dk["top_home"])}" media="(prefers-color-scheme: dark)" />',
+        '    <meta name="mobile-web-app-capable" content="yes" />',
+        '    <meta name="apple-mobile-web-app-capable" content="yes" />',
+        '    <meta name="apple-mobile-web-app-title" content="remote-agent" />',
+        '    <link rel="manifest" href="/manifest.webmanifest" />',
+        '    <link rel="icon" href="/favicon.png" type="image/png" />',
+        '    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />',
+        "    <title>remote-agent</title>",
+        "    <script>",
+        "      try {",
+        "        var root = document.documentElement;",
+        '        var theme = localStorage.getItem("ra-theme");',
+        '        if (theme === "light" || theme === "dark") root.dataset.theme = theme;',
+        '        var raw = localStorage.getItem("ra-palette");',
+        '        var pal = raw === "teal" || raw === "green" || raw === "gray" || raw === "wine" ? raw : "blue";',
+        "        root.dataset.palette = pal;",
+        '        var wide = typeof matchMedia === "function" && matchMedia("(min-width: 900px)").matches;',
+        "        var chrome = {",
+        chrome_js,
+        "        }[pal][wide ? 1 : 0];",
+        "        var metas = document.querySelectorAll('meta[name=\"theme-color\"]');",
+        "        for (var i = 0; i < metas.length; i++) {",
+        '          var media = metas[i].getAttribute("media") || "";',
+        '          var dark = theme === "dark" || (theme !== "light" && media.indexOf("dark") >= 0);',
+        "          metas[i].content = chrome[dark ? 1 : 0];",
+        "        }",
+        "      } catch (_) {}",
+        "    </script>",
+        "    <style>",
+        startup_css,
+        "      html, body, #root { height: 100%; }",
+        "      body { margin: 0; background: var(--startup-paper); color: var(--startup-ink); }",
+        "      .startup { box-sizing: border-box; min-height: 100%; display: flex; flex-direction: column;",
+        "        align-items: center; justify-content: center; gap: 14px; text-align: center;",
+        "        padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));",
+        '        font: 15px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;',
+        "        letter-spacing: -.01em; -webkit-font-smoothing: antialiased; }",
+        "      .startup-mark { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center;",
+        "        background: var(--startup-gbg); color: var(--startup-ink); box-shadow: inset 0 0 0 .5px var(--startup-sep); }",
+        "      .startup p { margin: 0; font-size: 13px; color: var(--startup-muted); }",
+        "      /* A cached launch can finish before there is anything to announce. */",
+        "      #startup-status { animation: startup-status 0s 300ms both; }",
+        "      @keyframes startup-status { from { visibility: hidden; } to { visibility: visible; } }",
+        "      .startup:has(#startup-retry:not([hidden])) #startup-status { animation: none; }",
+        "      .startup a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px;",
+        "        border-radius: 999px; background: var(--startup-fill); color: inherit; text-decoration: none;",
+        "        font-size: 14px; font-weight: 500; }",
+        "      .startup [hidden] { display: none; }",
+        "    </style>",
+        "  </head>",
+        "  <body>",
+        '    <div id="root">',
+        '      <main id="startup" class="startup" aria-label="{{startup.opening_remote_agent}}">',
+        '        <div class="startup-mark" aria-hidden="true">',
+        '          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m6.2 7.2 5.4 4.8-5.4 4.8" /><path d="M13.2 16.8h4.8" /></svg>',
+        "        </div>",
+        '        <p id="startup-status" role="status">{{startup.opening}}</p>',
+        '        <a id="startup-retry" href="" hidden>{{common.reload}}</a>',
+        "        <noscript><p>{{startup.javascript_required}}</p></noscript>",
+        "      </main>",
+        "    </div>",
+        '    <script type="module" src="/src/main.tsx"></script>',
+        "  </body>",
+        "</html>",
+        "",
+    ])
 
 
 def kt_color(c, a=1):
@@ -880,6 +1051,8 @@ def render_swift():
 
 GENERATED_OUTPUTS = (
     ("web/src/palettes.generated.css", render_css),
+    ("web/src/palettes.generated.ts", render_web_ts),
+    ("scripts/i18n_templates/web-shell.html", render_web_shell),
     ("android/app/src/main/java/io/github/lewin671/remoteagent/ui/PalettesGenerated.kt", render_kotlin),
     ("ios/RemoteAgent/UI/Design/PalettesGenerated.swift", render_swift),
 )

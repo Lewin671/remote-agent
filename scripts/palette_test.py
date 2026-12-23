@@ -45,6 +45,15 @@ class PaletteTests(unittest.TestCase):
             self.assertIn(f':root[data-palette="{pid}"][data-theme="dark"]', css)
             self.assertIn(f':root[data-palette="{pid}"]:not([data-theme="light"])', css)
 
+        # Verify top-edge average chrome colors (393px top row) for deep blue and generated web TS/shell outputs.
+        ts = palette.render_web_ts()
+        shell = palette.render_web_shell()
+        self.assertIn('light: { base: "#e0f0fe", topHome: "#a8ddfd", topRead: "#c2e3fb" }', ts)
+        self.assertIn('dark: { base: "#0a2758", topHome: "#2787c1", topRead: "#0a5488" }', ts)
+        self.assertIn('content="#a8ddfd" media="(prefers-color-scheme: light)"', shell)
+        self.assertIn('content="#2787c1" media="(prefers-color-scheme: dark)"', shell)
+        self.assertIn('blue: [["#a8ddfd", "#2787c1"], ["#e0f0fe", "#0a2758"]]', shell)
+
 
 if __name__ == "__main__":
     unittest.main()
