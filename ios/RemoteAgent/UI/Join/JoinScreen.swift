@@ -77,15 +77,18 @@ struct JoinScreen: View {
 
 private struct OnboardingEntryView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.horizontalSizeClass) private var sizeClass
     let vm: PBOnboardingViewModel
 
     var body: some View {
+        let wide = sizeClass == .regular
+        let cardRadius: CGFloat = wide ? DS.Radius.wide : DS.Radius.card
         Page(wall: .home) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     // Centred, the weight of it a third of the way down (design-system §6 「未登录首屏」), not the name in the corner over an empty page.
                     VStack(spacing: 0) {
-                        AppMark.badge(size: 56, radius: 14)
+                        AppMark.badge(size: wide ? 54 : 58, radius: wide ? 15 : 16)
                         Text("remote-agent")
                             .font(.title.bold())
                             .foregroundStyle(DS.ink)
@@ -126,7 +129,8 @@ private struct OnboardingEntryView: View {
                                 Task { await app.coreHost.onboardingSetMode(.recovery) }
                             }
                         }
-                        .background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)) }
+                        .background { CardGround(shape: RoundedRectangle(cornerRadius: cardRadius, style: .continuous)) }
+                        .clipShape(RoundedRectangle(cornerRadius: cardRadius, style: .continuous))
                         .padding(.horizontal, 16)
                         Text(L10n.securityEntryE2EeNote())
                             .font(.footnote)
@@ -137,7 +141,7 @@ private struct OnboardingEntryView: View {
                     }
                 }
                 .padding(.vertical, 24)
-                .frame(maxWidth: 480)
+                .frame(maxWidth: wide ? 432 : 480)
                 .containerRelativeFrame(.vertical)
                 .frame(maxWidth: .infinity)
             }

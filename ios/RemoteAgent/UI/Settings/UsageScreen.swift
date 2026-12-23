@@ -677,7 +677,8 @@ private struct UsageChartsStack: View {
                         strip: vm.hasCacheHitStrip ? vm.cacheHitStrip : PBCoreUsageMetricStripView(),
                         scrubbing: scrubbing,
                         scrubIdx: scrubIdx,
-                        height: stripH
+                        height: stripH,
+                        lineColor: DS.data
                     )
 
                     UsageStripBlock(
@@ -686,7 +687,8 @@ private struct UsageChartsStack: View {
                         strip: vm.hasOutputSpeedStrip ? vm.outputSpeedStrip : PBCoreUsageMetricStripView(),
                         scrubbing: scrubbing,
                         scrubIdx: scrubIdx,
-                        height: stripH
+                        height: stripH,
+                        lineColor: DS.ink2
                     )
 
                     UsageStripBlock(
@@ -695,7 +697,8 @@ private struct UsageChartsStack: View {
                         strip: vm.hasTtftStrip ? vm.ttftStrip : PBCoreUsageMetricStripView(),
                         scrubbing: scrubbing,
                         scrubIdx: scrubIdx,
-                        height: stripH
+                        height: stripH,
+                        lineColor: DS.ink2
                     )
                 }
 
@@ -799,25 +802,13 @@ private struct UsageBarChartCanvas: View {
                 let barW = max(1, bw - gap)
 
                 for (i, b) in buckets.enumerated() {
-                    let allTok = Double(b.allTokens)
-                    guard allTok > 0 else { continue }
+                    let tok = hasSelected ? Double(b.selectedTokens) : Double(b.allTokens)
+                    guard tok > 0 else { continue }
                     let x = CGFloat(i) * bw + gap / 2
-                    let allH = min(innerH, max(1.5, CGFloat(allTok / yMax) * innerH))
-                    let alpha: Double = (scrubbing && scrubIdx != i) ? 0.28 : 1.0
-
-                    if hasSelected {
-                        let ghostRect = CGRect(x: x, y: size.height - allH, width: barW, height: allH)
-                        ctx.fill(Path(roundedRect: ghostRect, cornerRadius: 1.5), with: .color(DS.ink2.opacity(0.22 * alpha)))
-                        let selTok = Double(b.selectedTokens)
-                        if selTok > 0 {
-                            let selH = min(innerH, max(1.5, CGFloat(selTok / yMax) * innerH))
-                            let selRect = CGRect(x: x, y: size.height - selH, width: barW, height: selH)
-                            ctx.fill(Path(roundedRect: selRect, cornerRadius: 1.5), with: .color(DS.data.opacity(alpha)))
-                        }
-                    } else {
-                        let rect = CGRect(x: x, y: size.height - allH, width: barW, height: allH)
-                        ctx.fill(Path(roundedRect: rect, cornerRadius: 1.5), with: .color(DS.data.opacity(alpha)))
-                    }
+                    let barH = min(innerH, max(1.5, CGFloat(tok / yMax) * innerH))
+                    let rect = CGRect(x: x, y: size.height - barH, width: barW, height: barH)
+                    let fillColor = (scrubbing && scrubIdx == i) ? DS.ink : DS.data
+                    ctx.fill(Path(roundedRect: rect, cornerRadius: 1.6), with: .color(fillColor))
                 }
 
                 if barChart.hasYMaxText {
@@ -856,6 +847,7 @@ private struct UsageStripBlock: View {
     let scrubbing: Bool
     let scrubIdx: Int
     let height: CGFloat
+    var lineColor: Color = DS.data
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -942,11 +934,8 @@ private struct UsageStripBlock: View {
                     }
 
                     let hasSel = !strip.selectedPoints.isEmpty
-                    if hasSel {
-                        drawSeries(strip.allPoints, color: DS.ink2.opacity(0.35), width: 1.2, drawDots: false)
-                    }
                     let frontPts = hasSel ? strip.selectedPoints : strip.allPoints
-                    drawSeries(frontPts, color: DS.data, width: 1.6, drawDots: true)
+                    drawSeries(frontPts, color: lineColor, width: 1.6, drawDots: true)
 
                     let mark = scrubbing
                         ? coord(frontPts, scrubIdx)
@@ -955,10 +944,10 @@ private struct UsageStripBlock: View {
                         if scrubbing {
                             let ringRect = CGRect(x: mark.x - 3, y: mark.y - 3, width: 6, height: 6)
                             ctx.fill(Path(ellipseIn: ringRect), with: .color(DS.base))
-                            ctx.stroke(Path(ellipseIn: ringRect), with: .color(DS.data), lineWidth: 1.6)
+                            ctx.stroke(Path(ellipseIn: ringRect), with: .color(DS.ink), lineWidth: 1.6)
                         } else {
                             let dotRect = CGRect(x: mark.x - 2.2, y: mark.y - 2.2, width: 4.4, height: 4.4)
-                            ctx.fill(Path(ellipseIn: dotRect), with: .color(DS.data))
+                            ctx.fill(Path(ellipseIn: dotRect), with: .color(lineColor))
                         }
                     }
                 }
@@ -1118,7 +1107,7 @@ private struct UsageModelTable: View {
                         ZStack(alignment: .leading) {
                             Capsule().fill(DS.soft).frame(height: 3)
                             Capsule()
-                                .fill(row.selected ? DS.data : DS.ink2)
+                                .fill(DS.data)
                                 .frame(width: w, height: 3)
                         }
                     }

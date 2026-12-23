@@ -9,33 +9,45 @@
 import RACore
 import SwiftUI
 
+private let keyboardKeySymbol = "keyboard"
+
 struct TerminalKeyBar: View {
     /// The terminal takes input; the keyboard key works either way.
     let enabled: Bool
+    var keyboardUp = false
     let onKey: (TerminalKey) -> Void
     let onKeyboard: () -> Void
 
     /// Two rows of keys, the space between them and around them; the same at any text size.
-    static let height: CGFloat = 2 * DS.minHit + 4 + 2 * 6 + 2
+    static let height: CGFloat = 2 * DS.minHit + 4 + 2 * 6 + 10
 
     var body: some View {
+        let darkTokens = PalettesGenerated.resolve(DS.palette, dark: true)
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
         VStack(spacing: 4) {
             HStack(spacing: 4) {
                 ForEach(terminalKeyRows[0], id: \.label) { key in
-                    KeyButton(label: key.label, icon: icon(key), enabled: enabled) { onKey(key) }
+                    KeyButton(label: key.label, icon: icon(key), fill: Color.white.opacity(0.08), enabled: enabled) { onKey(key) }
                 }
             }
             HStack(spacing: 4) {
                 ForEach(terminalKeyRows[1], id: \.label) { key in
-                    KeyButton(label: key.label, icon: icon(key), enabled: enabled) { onKey(key) }
+                    KeyButton(label: key.label, icon: icon(key), fill: Color.white.opacity(0.08), enabled: enabled) { onKey(key) }
                 }
-                KeyButton(label: L10n.terminalKeyboard(), icon: "keyboard", named: true, light: true, enabled: true, hint: L10n.terminalIosKeyboardHint(), action: onKeyboard)
+                KeyButton(
+                    label: L10n.terminalKeyboard(),
+                    icon: keyboardKeySymbol,
+                    fill: keyboardUp ? darkTokens.sel : darkTokens.soft,
+                    enabled: true,
+                    hint: L10n.terminalIosKeyboardHint(),
+                    action: onKeyboard
+                )
             }
         }
         .padding(6)
-        .glass(RoundedRectangle(cornerRadius: 24, style: .continuous), interactive: false)
+        .glass(shape, interactive: false)
         .environment(\.colorScheme, .dark)
-        .padding(.horizontal, 8).padding(.bottom, 2)
+        .padding(.horizontal, 12).padding(.bottom, 8)
         .frame(maxWidth: .infinity)
         .frame(height: Self.height)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -49,37 +61,30 @@ struct TerminalKeyBar: View {
 private struct KeyButton: View {
     let label: String
     let icon: String?
-    /// The icon goes before the label instead of standing for it.
-    var named = false
-    /// The white key, 键盘 (design-system §6 「终端按键栏」).
-    var light = false
+    let fill: Color
     let enabled: Bool
     var hint = ""
     let action: () -> Void
 
     var body: some View {
-        let color = light ? Color.black : enabled ? TermColors.fg : TermColors.tool
+        let color = enabled ? TermColors.fg : TermColors.tool
+        let keyShape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         Button(action: action) {
             Group {
-                if let icon, named {
-                    HStack(spacing: 6) {
-                        SymbolImage(icon, style: .subheadline, color: color)
-                        Text(label).font(.subheadline).ink(color)
-                    }
-                } else if let icon {
-                    SymbolImage(icon, size: 20, color: color, relativeTo: .footnote)
+                if let icon {
+                    SymbolImage(icon, size: 19, color: color, relativeTo: .footnote)
                 } else {
-                    Text(label).font(.subheadline).ink(color)
+                    Text(label).font(.system(size: 13.5, weight: .semibold)).ink(color)
                 }
             }
             .lineLimit(1)
             .minimumScaleFactor(0.6)
             .padding(.horizontal, 2)
             .frame(maxWidth: .infinity, minHeight: DS.minHit, maxHeight: DS.minHit)
-            .background(light ? Color.white : Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .contentShape(Rectangle())
+            .background(fill, in: keyShape)
+            .contentShape(keyShape)
         }
-        .buttonStyle(PressStyle())
+        .buttonStyle(PressScale())
         .disabled(!enabled)
         .accessibilityLabel(label)
         .accessibilityHint(hint)

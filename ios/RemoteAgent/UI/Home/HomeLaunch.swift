@@ -68,6 +68,18 @@ enum HomeLaunch {
                 w.machines["vps"]?.meta.diskStatus = .with { $0.totalBytes = 200_000_000_000; $0.availableBytes = 1_200_000_000; $0.pressure = .critical }
             case "sessionsEmpty":
                 w.sessions = [:]
+                setPrefs(&w) {
+                    $0.settings.append(.with {
+                        $0.path = Demo.foo
+                        $0.machineID = "mac"
+                        $0.updatedMs = nowMs()
+                    })
+                    $0.settings.append(.with {
+                        $0.path = Demo.billing
+                        $0.machineID = "mac"
+                        $0.updatedMs = nowMs()
+                    })
+                }
             case "homeDay":
                 let now = nowMs()
                 w.machines["imac"]?.online = true

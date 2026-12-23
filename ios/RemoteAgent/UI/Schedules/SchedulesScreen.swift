@@ -2,12 +2,40 @@ import RACore
 import RAProto
 import SwiftUI
 
-/// 定时: renders `PBSchedulesViewModel` from Core and dispatches Core events.
+private let schedGearSymbol = "gearshape"
+private let schedRepeatSymbol = "repeat"
+private let schedOfflineSymbol = "icloud.slash"
+private let schedRunNowSymbol = "play"
+private let schedReadSymbol = "checkmark"
+private let schedUnreadSymbol = "circle.fill"
+private let schedPauseSymbol = "pause"
+private let schedDeleteSymbol = "trash"
+private let schedSettingsID = "schedules-settings"
+private let schedTileIDPrefix = "schedule-tile-"
+private let schedSidebarIDPrefix = "sidebar-schedule-"
+
+struct ScheduleTaskContextTarget: Equatable {
+    let machineID: String
+    let taskID: String
+}
+
+/// 定时: renders `PBSchedulesViewModel` from Core (`tiles`, `subtitle`, `endedGroups` on phone;
+/// floating sidebar rows on wide) and dispatches Core events.
 struct SchedulesScreen: View {
     @Environment(AccountContext.self) private var context
     @Environment(Navigator.self) private var nav
     @Environment(\.sidebarCreate) private var create
-    @AppStorage("schedules.endedExpanded") private var endedExpanded = false
+    @State private var deleteTarget: ScheduleTaskContextTarget?
+
+    private func operate(_ ref: ScheduleTaskContextTarget, _ op: PBScheduleOperationKind) {
+        context.dispatch {
+            $0.schedules.scheduleOperate = .with {
+                $0.machineID = ref.machineID
+                $0.taskID = ref.taskID
+                $0.operation = op
+            }
+        }
+    }
 
     var body: some View {
         let vm = context.core.schedules
@@ -15,34 +43,91 @@ struct SchedulesScreen: View {
             vm: vm,
             sidebarCreate: create,
             connectionBar: { ConnectionBar() },
-            onToggleEnded: {
-                let next = !vm.endedExpanded
-                endedExpanded = next
-                context.dispatch { $0.schedules.scheduleToggleEnded.value = next }
-            },
             onRetryMachine: { mid in context.dispatch { $0.schedules.scheduleRefresh.value = mid } },
             onMarkAllRead: { context.dispatch { $0.schedules.scheduleMarkRead = .with { $0.allFresh = true } } },
-            onMarkRead: { item in
-                context.dispatch { $0.schedules.scheduleMarkRead = .with { $0.tasks = [.with { $0.machineID = item.machineID; $0.taskID = item.taskID }] } }
-            },
-            onMarkUnread: { item in
-                context.dispatch { $0.schedules.scheduleMarkUnread = .with { $0.machineID = item.machineID; $0.taskID = item.taskID; $0.value = true } }
-            },
-            onOpenTask: { item in
-                let run = item.activeRun
-                if run.canOpenSession {
+            onOpenConnectionDetails: { nav.open(.connectionCheck) },
+            onOpenSettings: { nav.open(.settings) },
+            onOpenTile: { tile in
+                let run = tile.activeRun
+                if run.canOpenSession && !run.sessionID.isEmpty {
                     context.sessionStore.jumpToScheduledRun(run.sessionID, runID: run.runID, seq: run.firstSeq)
                     nav.open(.session(id: run.sessionID))
                     return
                 }
-                context.dispatch { $0.schedules.scheduleSelectTask = .with { $0.machineID = item.machineID; $0.taskID = item.taskID } }
+                context.dispatch {
+                    $0.schedules.scheduleSelectTask = .with {
+                        $0.machineID = tile.machineID
+                        $0.taskID = tile.taskID
+                    }
+                }
+                nav.open(.schedule(machine: tile.machineID, id: tile.taskID))
+            },
+            onOpenTask: { item in
+                let run = item.activeRun
+                if run.canOpenSession && !run.sessionID.isEmpty {
+                    context.sessionStore.jumpToScheduledRun(run.sessionID, runID: run.runID, seq: run.firstSeq)
+                    nav.open(.session(id: run.sessionID))
+                    return
+                }
+                context.dispatch {
+                    $0.schedules.scheduleSelectTask = .with {
+                        $0.machineID = item.machineID
+                        $0.taskID = item.taskID
+                    }
+                }
                 nav.open(.schedule(machine: item.machineID, id: item.taskID))
+            },
+            onOpenEndedRow: { row in
+                context.dispatch {
+                    $0.schedules.scheduleSelectTask = .with {
+                        $0.machineID = row.machineID
+                        $0.taskID = row.taskID
+                    }
+                }
+                nav.open(.schedule(machine: row.machineID, id: row.taskID))
+            },
+            onMenuAction: { ref, kind in
+                switch kind {
+                case .runNow:
+                    operate(ref, .run)
+                case .markRead:
+                    context.dispatch {
+                        $0.schedules.scheduleMarkRead = .with {
+                            $0.tasks = [.with { $0.machineID = ref.machineID; $0.taskID = ref.taskID }]
+                        }
+                    }
+                case .markUnread:
+                    context.dispatch {
+                        $0.schedules.scheduleMarkUnread = .with {
+                            $0.machineID = ref.machineID
+                            $0.taskID = ref.taskID
+                            $0.value = true
+                        }
+                    }
+                case .pause:
+                    operate(ref, .pause)
+                case .resume:
+                    operate(ref, .recover)
+                case .delete:
+                    deleteTarget = ref
+                case .unspecified, .UNRECOGNIZED:
+                    break
+                }
             }
         )
-        .task {
-            let desired = endedExpanded
-            if desired != vm.endedExpanded {
-                await context.coreHost.dispatch { @Sendable ev in ev.schedules.scheduleToggleEnded.value = desired }
+        .confirm(
+            isPresented: Binding(
+                get: { deleteTarget != nil },
+                set: { if !$0 { deleteTarget = nil } }
+            ),
+            title: L10n.scheduleIosDeleteThisTask(),
+            text: L10n.scheduleIosStopsFutureAutomaticRunsMessagesAlreadySentAndConversations(),
+            confirm: L10n.scheduleDelete(),
+            danger: true
+        ) {
+            if let ref = deleteTarget {
+                deleteTarget = nil
+                operate(ref, .cancel)
             }
         }
     }
@@ -53,199 +138,666 @@ struct SchedulesContent<ConnectionView: View>: View {
     let vm: PBSchedulesViewModel
     var sidebarCreate: SidebarCreate? = nil
     @ViewBuilder var connectionBar: () -> ConnectionView
-    var onToggleEnded: () -> Void = {}
     var onRetryMachine: (String) -> Void = { _ in }
     var onMarkAllRead: () -> Void = {}
-    var onMarkRead: (PBScheduleTaskItemView) -> Void = { _ in }
-    var onMarkUnread: (PBScheduleTaskItemView) -> Void = { _ in }
+    var onOpenConnectionDetails: () -> Void = {}
+    var onOpenSettings: () -> Void = {}
+    var onOpenTile: (PBScheduleTileView) -> Void = { _ in }
     var onOpenTask: (PBScheduleTaskItemView) -> Void = { _ in }
+    var onOpenEndedRow: (PBScheduleEndedRowView) -> Void = { _ in }
+    var onMenuAction: (ScheduleTaskContextTarget, PBScheduleMenuItemKind) -> Void = { _, _ in }
+
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        List {
-            Group {
-                if let sidebarCreate {
-                        // The wide sidebar: the page's name and 新定时 on one line, no big title (design-system §6 「宽屏」).
-                        HStack {
-                            Text(L10n.homeSchedulesTab()).font(.headline).foregroundStyle(DS.ink).accessibilityAddTraits(.isHeader)
-                            Spacer()
-                            SidebarCreateButton(create: sidebarCreate, schedules: true)
-                        }.padding(.horizontal, DS.Space.l)
-                    } else {
-                        ScheduleHeadlineView(headline: vm.headline)
-                    }
-                    connectionBar()
-                    if !vm.anyMachineSupported && vm.hasUnsupportedNotice {
-                        Banner(vm.unsupportedNotice.rendered()).padding(.horizontal, DS.Space.l).padding(.vertical, 4)
-                    } else if vm.hasOfflineNotice {
-                        let text = vm.offlineNotice.rendered()
-                        if !text.isEmpty { Banner(text).padding(.horizontal, DS.Space.l).padding(.vertical, 4) }
-                    }
-                    ForEach(vm.machineErrors, id: \.machineID) { err in
-                        Banner(err.error.rendered(), tone: .error, action: err.canRetry ? L10n.commonRetry() : nil,
-                               onAction: err.canRetry ? { onRetryMachine(err.machineID) } : nil)
-                            .padding(.horizontal, DS.Space.l).padding(.vertical, 4)
-                    }
-                    if vm.showEmptyHint && vm.hasEmptyHint {
-                        Text(vm.emptyHint.rendered()).font(.body).foregroundStyle(DS.ink2)
-                            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, DS.Space.page).padding(.top, 8)
-                    }
-                    // Stopped tasks, then what runs now: no title between or over them.
-                    rows(vm.attention + vm.running)
-                    if !vm.fresh.isEmpty {
-                        ScheduleSectionTitle(L10n.scheduleNewResultsSchedules(),
-                                             action: vm.canMarkAllRead ? L10n.scheduleMarkAllAsRead() : nil, onAction: onMarkAllRead)
-                        rows(vm.fresh)
-                    }
-                    if !vm.upcoming.isEmpty {
-                        ScheduleSectionTitle(L10n.scheduleUpNext())
-                        rows(vm.upcoming)
-                    }
-                    if !vm.ended.isEmpty || vm.totalEnded > 0 {
-                        let endedTitle = vm.endedLabel.rendered()
-                        Button(action: onToggleEnded) {
-                            HStack(spacing: 6) {
-                                Text(endedTitle.isEmpty ? L10n.projectsIosEndedCount(count: Int(vm.totalEnded)) : endedTitle)
-                                    .font(.subheadline).foregroundStyle(DS.ink2)
-                                Image(systemName: vm.endedExpanded ? "chevron.up" : "chevron.down")
-                                    .font(.footnote.weight(.semibold)).foregroundStyle(DS.ink3)
-                                Spacer()
+        if let sidebarCreate {
+            wideSidebarBody(sidebarCreate)
+        } else {
+            phoneBody
+        }
+    }
+
+    // MARK: Phone Home-style Tile Layout (`more.html` `pSchedList`, `pSchedEmpty`)
+
+    private var phoneBody: some View {
+        let isEmpty = vm.tiles.isEmpty && vm.endedGroups.isEmpty && !vm.loading
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                phoneHeader
+                phoneNotices
+                if isEmpty {
+                    phoneEmptyState
+                } else {
+                    if !vm.tiles.isEmpty {
+                        TileGridLayout(
+                            columns: typeSize.isAccessibilitySize ? 1 : 2,
+                            spacing: 8,
+                            minRowHeight: 0
+                        ) {
+                            ForEach(vm.tiles, id: \.tileRowID) { tile in
+                                ScheduleTileButton(
+                                    tile: tile,
+                                    onOpen: { onOpenTile(tile) },
+                                    onMenuAction: { kind in
+                                        onMenuAction(
+                                            ScheduleTaskContextTarget(machineID: tile.machineID, taskID: tile.taskID),
+                                            kind
+                                        )
+                                    }
+                                )
+                                .tileGridSpan(tile.span == .half ? .half : .full)
                             }
-                            .frame(minHeight: DS.minHit).padding(.horizontal, DS.Space.page).padding(.top, 8).contentShape(Rectangle())
                         }
-                        .buttonStyle(PressStyle())
-                        .accessibilityValue(vm.endedExpanded ? L10n.projectsIosExpanded() : L10n.sessionIosCollapsed())
-                        if vm.endedExpanded { rows(vm.ended) }
+                        .padding(.horizontal, DS.Space.card)
                     }
+                    if !vm.endedGroups.isEmpty {
+                        phoneEndedGroups
+                    }
+                }
                 Color.clear.frame(height: 24)
             }
-            .listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.clear)
+            .readableColumn()
         }
-        .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .environment(\.defaultMinListRowHeight, 0)
-        .readableColumn()
+        .mask { FloatingEdgeMask(edge: .bottom, depth: 28) }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background { if sidebarCreate == nil { PageWall(kind: .home) } }
+        .background { PageWall(kind: .home) }
         .tint(DS.link)
     }
-}
 
-private extension SchedulesContent {
-    func rows(_ items: [PBScheduleTaskItemView]) -> some View {
-        ForEach(Array(items.enumerated()), id: \.element.listRowID) { i, item in
-            ScheduleListRow(item: item, last: i == items.count - 1, onMarkRead: { onMarkRead(item) },
-                            onMarkUnread: { onMarkUnread(item) }, onOpen: { onOpenTask(item) })
-        }
-    }
-}
-
-private extension PBScheduleTaskItemView { var listRowID: String { "\(machineID)/\(taskID)" } }
-
-private struct ScheduleHeadlineView: View {
-    let headline: PBScheduleHeadlineView
-    var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Group {
-                if headline.kind == .stopped && headline.highlightCount > 0 { stoppedTitle(Int(headline.highlightCount)) }
-                else { Text(headline.title.rendered()) }
-            }
-            .font(.largeTitle.bold()).foregroundStyle(DS.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-            let sub = headline.sub.rendered()
-            if !sub.isEmpty { Text(sub).font(.body).foregroundStyle(DS.ink2) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, DS.Space.page).padding(.top, 6).padding(.bottom, 12)
-    }
-
-    private func stoppedTitle(_ count: Int) -> Text {
-        let marker = "{total}"
-        let parts = L10n.scheduleStoppedCount(count: count, total: marker).components(separatedBy: marker)
-        guard parts.count >= 2 else { return Text(headline.title.rendered()) }
-        return Text(parts[0]) + Text(String(count)).foregroundStyle(DS.waitB) + Text(parts[1])
-    }
-}
-
-private struct ScheduleSectionTitle: View {
-    let title: String
-    var action: String?
-    var onAction: () -> Void = {}
-    init(_ title: String, action: String? = nil, onAction: @escaping () -> Void = {}) { self.title = title; self.action = action; self.onAction = onAction }
-    var body: some View {
-        HStack {
-            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(DS.ink).accessibilityAddTraits(.isHeader)
-            Spacer()
-            if let action { LinkButton(action, action: onAction).font(.subheadline) }
-        }
-        .frame(minHeight: DS.minHit).padding(.horizontal, DS.Space.page).padding(.top, 8)
-    }
-}
-
-/// The swipe that marks a task's result read.
-private struct MarkReadSwipe: View {
-    let action: () -> Void
-    var body: some View { Button(action: action) { Label(L10n.scheduleIosRead(), systemImage: "checkmark") }.tint(DS.link) }
-}
-
-/// A task as a row of the session list. The leading column says what it needs or does; a result is read in ink, three lines of it,
-/// and what runs next takes one line. One that ended is its title and when.
-struct ScheduleListRow: View {
-    let item: PBScheduleTaskItemView
-    let last: Bool
-    var onMarkRead: () -> Void = {}
-    var onMarkUnread: () -> Void = {}
-    var onOpen: () -> Void = {}
-    private let gutter = Gutter()
-
-    private var mark: (kind: StatusKind, spoken: String)? {
-        switch item.group {
-        case .attention: (.waiting, L10n.scheduleIosNeedsAttention())
-        case .running: (.running, L10n.scheduleRunning())
-        case .fresh: (.unread, L10n.homeIosNewResults())
-        default: nil
-        }
-    }
-
-    var body: some View {
-        let attention = item.group == .attention, fresh = item.group == .fresh, ended = item.group == .ended
-        let lead = item.lead.rendered(), preview = item.preview.rendered(), meta = item.metadata.rendered()
-        Button(action: onOpen) {
-            HStack(alignment: .firstTextBaseline, spacing: 0) {
-                if !ended {
-                    ZStack(alignment: .leading) {
-                        Text(" ").font(.headline).hidden()
-                        if let mark { StatusMark(mark.kind).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 } }
+    private var phoneHeader: some View {
+        let sub = vm.subtitle.rendered()
+        let showOfflineGlyph = vm.subtitleDetailsAction && !vm.subtitleIsConnecting
+        return HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(L10n.homeSchedulesTab())
+                    .font(.system(size: 33, weight: .bold))
+                    .tracking(-0.7)
+                    .foregroundStyle(DS.ink)
+                    .accessibilityAddTraits(.isHeader)
+                if !sub.isEmpty {
+                    HStack(spacing: 6) {
+                        if showOfflineGlyph {
+                            Image(systemName: schedOfflineSymbol)
+                                .font(.system(size: 13.5, weight: .medium))
+                                .foregroundStyle(DS.ink2)
+                                .accessibilityHidden(true)
+                        }
+                        Text(sub)
+                            .font(.system(size: 16))
+                            .foregroundStyle(DS.ink2)
+                            .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                        if vm.subtitleDetailsAction {
+                            Button(L10n.commonDetails(), action: onOpenConnectionDetails)
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(DS.link)
+                                .buttonStyle(.plain)
+                        }
                     }
-                    .frame(width: gutter.width, alignment: .leading)
                 }
-                VStack(alignment: .leading, spacing: fresh ? 4 : 3) {
-                    TitleAndTime(title: item.title, time: item.timeText.rendered(), weight: ended ? .regular : attention || fresh ? .semibold : .medium,
-                                 color: item.paused ? DS.ink2 : DS.ink, repeats: item.repeats)
-                    if !lead.isEmpty || !preview.isEmpty {
-                        (Text(lead).fontWeight(attention ? .semibold : .medium).foregroundStyle(DS.ink)
-                            + Text(lead.isEmpty || preview.isEmpty ? preview : " · " + preview))
-                            .font(.subheadline).foregroundStyle(fresh ? DS.ink : DS.ink2)
-                            .lineSpacing(fresh ? 2 : 0)
-                            .lineLimit(fresh ? 3 : attention ? 2 : 1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            GlassIconButton(schedGearSymbol, label: L10n.commonSettings(), action: onOpenSettings)
+                .accessibilityIdentifier(schedSettingsID)
+        }
+        .padding(.horizontal, DS.Space.page)
+        .padding(.top, 10)
+        .padding(.bottom, 12)
+    }
+
+    @ViewBuilder private var phoneNotices: some View {
+        let unsupported = (!vm.anyMachineSupported && vm.hasUnsupportedNotice) ? vm.unsupportedNotice.rendered() : ""
+        let offline = (unsupported.isEmpty && vm.hasOfflineNotice) ? vm.offlineNotice.rendered() : ""
+        if !unsupported.isEmpty || !offline.isEmpty || !vm.machineErrors.isEmpty {
+            VStack(spacing: 8) {
+                if !unsupported.isEmpty {
+                    Banner(unsupported)
+                } else if !offline.isEmpty {
+                    Banner(offline)
+                }
+                ForEach(vm.machineErrors, id: \.machineID) { err in
+                    Banner(
+                        err.error.rendered(),
+                        tone: .error,
+                        action: err.canRetry ? L10n.commonRetry() : nil,
+                        onAction: err.canRetry ? { onRetryMachine(err.machineID) } : nil
+                    )
+                }
+            }
+            .padding(.horizontal, DS.Space.card)
+            .padding(.bottom, 12)
+        }
+    }
+
+    private var phoneEmptyState: some View {
+        let title = vm.headline.title.rendered().or(L10n.homeSchedulesTab())
+        let hint = vm.hasEmptyHint ? vm.emptyHint.rendered() : ""
+        return VStack(spacing: 8) {
+            Text(title)
+                .font(.system(size: 24, weight: .semibold))
+                .foregroundStyle(DS.ink)
+                .multilineTextAlignment(.center)
+            if !hint.isEmpty {
+                Text(hint)
+                    .font(.system(size: 16.5))
+                    .lineSpacing(3)
+                    .foregroundStyle(DS.ink2)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .padding(.horizontal, 44)
+        .padding(.top, 148)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var phoneEndedGroups: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(vm.endedGroups, id: \.groupKey) { group in
+                Text(group.label.rendered())
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(DS.ink2)
+                    .padding(.horizontal, DS.Space.page)
+                    .padding(.top, 18)
+                    .padding(.bottom, 4)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(group.items, id: \.endedRowID) { row in
+                    Button {
+                        onOpenEndedRow(row)
+                    } label: {
+                        HStack(spacing: 8) {
+                            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                                Text(row.title)
+                                    .font(.system(size: 16.5))
+                                    .foregroundStyle(DS.ink)
+                                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                                if row.repeats {
+                                    Image(systemName: schedRepeatSymbol)
+                                        .font(.system(size: 12.5, weight: .semibold))
+                                        .foregroundStyle(DS.ink2)
+                                        .accessibilityLabel(L10n.scheduleRepeats())
+                                }
+                            }
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            let time = row.timeText.rendered()
+                            if !time.isEmpty {
+                                Text(time)
+                                    .font(.system(size: 14.5))
+                                    .foregroundStyle(DS.ink2)
+                                    .lineLimit(1)
+                                    .fixedSize()
+                            }
+                        }
+                        .padding(.horizontal, DS.Space.page)
+                        .frame(minHeight: 45)
+                        .contentShape(Rectangle())
                     }
-                    if !meta.isEmpty { Text(meta).font(.footnote).foregroundStyle(DS.ink2).lineLimit(1).padding(.top, 1) }
+                    .buttonStyle(RowPressStyle())
+                    .contextMenu {
+                        scheduleContextMenuItems(row.actions.menuItems) { kind in
+                            onMenuAction(
+                                ScheduleTaskContextTarget(machineID: row.machineID, taskID: row.taskID),
+                                kind
+                            )
+                        }
+                    }
                 }
-                .padding(.top, ended ? 12 : 13).padding(.bottom, ended ? 12 : 14).padding(.trailing, DS.Space.page)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .bottom) { if !last { RowSeparator() } }
             }
-            .padding(.leading, DS.Space.page)
-            .contentShape(Rectangle())
+        }
+    }
+
+    // MARK: Wide Floating Sidebar (`more.html` `sideSched`)
+
+    private func wideSidebarBody(_ create: SidebarCreate) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 4) {
+                    Text(L10n.homeSchedulesTab())
+                        .font(.system(size: 19, weight: .bold))
+                        .foregroundStyle(DS.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 4)
+                    SidebarCreateButton(create: create, schedules: true)
+                }
+                .padding(.leading, 10)
+                .padding(.trailing, 2)
+                .frame(height: 44)
+                .padding(.bottom, 2)
+
+                connectionBar()
+                phoneNotices
+
+                if vm.showEmptyHint && vm.hasEmptyHint {
+                    Text(vm.emptyHint.rendered())
+                        .font(.system(size: 13.5))
+                        .foregroundStyle(DS.ink2)
+                        .padding(.horizontal, 10)
+                        .padding(.top, 12)
+                }
+
+                if !vm.attention.isEmpty {
+                    sidebarGroupHeader(L10n.scheduleIosNeedsAttention(), first: true)
+                    ForEach(vm.attention, id: \.listRowID) { item in
+                        SidebarScheduleRow(
+                            item: item,
+                            tone: .waiting,
+                            onOpen: { onOpenTask(item) },
+                            onMenuAction: { kind in
+                                onMenuAction(
+                                    ScheduleTaskContextTarget(machineID: item.machineID, taskID: item.taskID),
+                                    kind
+                                )
+                            }
+                        )
+                    }
+                }
+                if !vm.running.isEmpty {
+                    sidebarGroupHeader(L10n.homeLive(), first: vm.attention.isEmpty)
+                    ForEach(vm.running, id: \.listRowID) { item in
+                        SidebarScheduleRow(
+                            item: item,
+                            tone: .running,
+                            onOpen: { onOpenTask(item) },
+                            onMenuAction: { kind in
+                                onMenuAction(
+                                    ScheduleTaskContextTarget(machineID: item.machineID, taskID: item.taskID),
+                                    kind
+                                )
+                            }
+                        )
+                    }
+                }
+                if !vm.fresh.isEmpty {
+                    sidebarGroupHeader(
+                        L10n.scheduleNewResultsSchedules(),
+                        first: vm.attention.isEmpty && vm.running.isEmpty,
+                        actionTitle: vm.canMarkAllRead ? L10n.scheduleMarkAllAsRead() : nil,
+                        onAction: onMarkAllRead
+                    )
+                    ForEach(vm.fresh, id: \.listRowID) { item in
+                        SidebarScheduleRow(
+                            item: item,
+                            tone: .idle,
+                            onOpen: { onOpenTask(item) },
+                            onMenuAction: { kind in
+                                onMenuAction(
+                                    ScheduleTaskContextTarget(machineID: item.machineID, taskID: item.taskID),
+                                    kind
+                                )
+                            }
+                        )
+                    }
+                }
+                if !vm.upcoming.isEmpty {
+                    sidebarGroupHeader(
+                        L10n.scheduleUpNext(),
+                        first: vm.attention.isEmpty && vm.running.isEmpty && vm.fresh.isEmpty
+                    )
+                    ForEach(vm.upcoming, id: \.listRowID) { item in
+                        SidebarScheduleRow(
+                            item: item,
+                            tone: .idle,
+                            onOpen: { onOpenTask(item) },
+                            onMenuAction: { kind in
+                                onMenuAction(
+                                    ScheduleTaskContextTarget(machineID: item.machineID, taskID: item.taskID),
+                                    kind
+                                )
+                            }
+                        )
+                    }
+                }
+                ForEach(vm.endedGroups, id: \.groupKey) { group in
+                    sidebarGroupHeader(group.label.rendered())
+                    ForEach(group.items, id: \.endedRowID) { row in
+                        SidebarScheduleEndedRow(
+                            row: row,
+                            onOpen: { onOpenEndedRow(row) },
+                            onMenuAction: { kind in
+                                onMenuAction(
+                                    ScheduleTaskContextTarget(machineID: row.machineID, taskID: row.taskID),
+                                    kind
+                                )
+                            }
+                        )
+                    }
+                }
+                Color.clear.frame(height: 12)
+            }
+            .padding(.horizontal, 8)
+            .padding(.top, 8)
+        }
+        .scrollContentBackground(.hidden)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .tint(DS.link)
+    }
+
+    private func sidebarGroupHeader(
+        _ title: String,
+        first: Bool = false,
+        actionTitle: String? = nil,
+        onAction: @escaping () -> Void = {}
+    ) -> some View {
+        HStack {
+            Text(title)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(DS.ink2)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 6)
+            if let actionTitle {
+                Button(actionTitle, action: onAction)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(DS.link)
+                    .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.top, first ? 8 : 15)
+        .padding(.bottom, 5)
+    }
+}
+
+private extension PBScheduleTileView { var tileRowID: String { "\(machineID)/\(taskID)" } }
+private extension PBScheduleTaskItemView { var listRowID: String { "\(machineID)/\(taskID)" } }
+private extension PBScheduleEndedRowView { var endedRowID: String { "\(machineID)/\(taskID)" } }
+
+// MARK: - Schedule Tile Views (`more.html` `pSchedList`, `answers.md` #2, #3, #4)
+
+private struct ScheduleTileButton: View {
+    let tile: PBScheduleTileView
+    let onOpen: () -> Void
+    let onMenuAction: (PBScheduleMenuItemKind) -> Void
+
+    private var circleTone: TileCircleTone {
+        switch tile.kind {
+        case .stopped: .waiting
+        case .running: .running
+        case .newResult, .lastUnfinished, .upcoming, .unspecified, .UNRECOGNIZED: .idle
+        }
+    }
+
+    var body: some View {
+        let spoken = tile.a11YLabel.rendered().or(tile.title)
+        let running = tile.kind == .running
+
+        Button(action: onOpen) {
+            if tile.span == .half {
+                HomeTileCardSurface(
+                    agent: tile.cli,
+                    tone: circleTone,
+                    isRunningSurface: running,
+                    statusText: tile.statusText.rendered(),
+                    titleText: tile.title,
+                    repeats: tile.repeats
+                )
+            } else {
+                ScheduleFullTileSurface(tile: tile, tone: circleTone, isRunningSurface: running)
+            }
+        }
+        .buttonStyle(PressScale())
+        .contextMenu {
+            scheduleContextMenuItems(tile.actions.menuItems, onAction: onMenuAction)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityActions {
+            if tile.actions.canMarkRead {
+                Button(L10n.scheduleIosRead()) { onMenuAction(.markRead) }
+            }
+            if tile.actions.canMarkUnread {
+                Button(L10n.scheduleIosUnread()) { onMenuAction(.markUnread) }
+            }
+        }
+        .accessibilityIdentifier(schedTileIDPrefix + tile.taskID)
+    }
+}
+
+private struct ScheduleFullTileSurface: View {
+    let tile: PBScheduleTileView
+    let tone: TileCircleTone
+    let isRunningSurface: Bool
+    @ScaledMetric(relativeTo: .footnote) private var statusSize: CGFloat = 13.5
+    @ScaledMetric(relativeTo: .callout) private var titleSize: CGFloat = 16
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
+        let status = tile.statusText.rendered()
+        let time = tile.timeText.rendered()
+        let summary = tile.bodyText.rendered()
+        let isStopped = tile.kind == .stopped
+        let statusColor: Color = isRunningSurface
+            ? DS.onInk2
+            : (isStopped ? DS.waitInk : DS.ink2)
+        let titleColor: Color = isRunningSurface
+            ? DS.onInk
+            : (tile.paused ? DS.ink2 : DS.ink)
+        let subColor: Color = isRunningSurface ? DS.onInk2 : DS.ink2
+
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                TileCliCircle(agent: tile.cli, tone: tone, size: 30, glyphSize: 15)
+                if tile.showUnreadDot {
+                    Circle()
+                        .fill(DS.link)
+                        .frame(width: 7, height: 7)
+                        .accessibilityHidden(true)
+                }
+                Text(status)
+                    .font(.system(size: statusSize, weight: isStopped ? .semibold : .regular))
+                    .foregroundStyle(statusColor)
+                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if !time.isEmpty {
+                    Text(time)
+                        .font(.system(size: 13))
+                        .foregroundStyle(subColor)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                Text(tile.title)
+                    .font(.system(size: titleSize, weight: .semibold))
+                    .foregroundStyle(titleColor)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                if tile.repeats {
+                    Image(systemName: schedRepeatSymbol)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(subColor)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.top, 8)
+            if !summary.isEmpty {
+                Text(summary)
+                    .font(.system(size: 13.5))
+                    .lineSpacing(2)
+                    .foregroundStyle(subColor)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 4)
+            }
+        }
+        .padding(.init(top: 12, leading: 15, bottom: 13, trailing: 15))
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .background {
+            if isRunningSurface {
+                shape.fill(DS.tileOn).liftShadow()
+            } else {
+                shape.fill(DS.tile).specularRim(shape)
+            }
+        }
+        .contentShape(shape)
+    }
+}
+
+// MARK: - Wide Sidebar Schedule Rows (`more.html` `sideSched`)
+
+private struct SidebarScheduleRow: View {
+    let item: PBScheduleTaskItemView
+    let tone: TileCircleTone
+    let onOpen: () -> Void
+    let onMenuAction: (PBScheduleMenuItemKind) -> Void
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        let lead = item.lead.rendered()
+        let preview = item.preview.rendered()
+        let meta = item.metadata.rendered()
+        let secondLine = [lead, preview.isEmpty ? meta : preview].filter { !$0.isEmpty }.joined(separator: " · ")
+        let time = item.timeText.rendered()
+        let spoken = [item.title, secondLine, time].filter { !$0.isEmpty }.joined(separator: L10n.commonIosSpokenSeparator())
+
+        Button(action: onOpen) {
+            HStack(alignment: .center, spacing: 11) {
+                TileCliCircle(agent: item.cli, tone: tone, size: 28, glyphSize: 15, sidebarStyle: true)
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        Text(item.title)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(item.paused ? DS.ink2 : DS.ink)
+                            .lineLimit(1)
+                        if item.repeats {
+                            Image(systemName: schedRepeatSymbol)
+                                .font(.system(size: 11.5, weight: .semibold))
+                                .foregroundStyle(DS.ink2)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    if !secondLine.isEmpty {
+                        HStack(spacing: 5) {
+                            if item.hasUnread_p {
+                                Circle()
+                                    .fill(DS.link)
+                                    .frame(width: 7, height: 7)
+                                    .accessibilityHidden(true)
+                            }
+                            Text(secondLine)
+                                .font(.system(size: 13))
+                                .foregroundStyle(item.selected ? DS.ink.opacity(0.9) : DS.ink2)
+                                .lineLimit(1)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if !time.isEmpty {
+                    Text(time)
+                        .font(.system(size: 12))
+                        .foregroundStyle(DS.ink2)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .frame(maxHeight: .infinity, alignment: .top)
+                        .padding(.top, 9)
+                }
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 52)
+            .background {
+                if item.selected {
+                    shape.fill(DS.sel)
+                }
+            }
+            .clipShape(shape)
+            .contentShape(shape)
         }
         .buttonStyle(RowPressStyle())
-        .accessibilityElement(children: .combine)
-        .accessibilityValue(mark?.spoken ?? "")
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            if item.actions.canMarkRead { MarkReadSwipe(action: onMarkRead) }
-            if item.actions.canMarkUnread { Button(action: onMarkUnread) { Text(L10n.scheduleIosUnread()) }.tint(DS.link) }
+        .contextMenu {
+            scheduleContextMenuItems(item.actions.menuItems, onAction: onMenuAction)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+        .accessibilityAddTraits(item.selected ? [.isButton, .isSelected] : .isButton)
         .accessibilityActions {
-            if item.actions.canMarkRead { Button(L10n.scheduleMarkAsRead(), action: onMarkRead) }
-            if item.actions.canMarkUnread { Button(L10n.scheduleMarkAsUnread(), action: onMarkUnread) }
+            if item.actions.canMarkRead {
+                Button(L10n.scheduleIosRead()) { onMenuAction(.markRead) }
+            }
+            if item.actions.canMarkUnread {
+                Button(L10n.scheduleIosUnread()) { onMenuAction(.markUnread) }
+            }
+        }
+        .accessibilityIdentifier(schedSidebarIDPrefix + item.taskID)
+    }
+}
+
+private struct SidebarScheduleEndedRow: View {
+    let row: PBScheduleEndedRowView
+    let onOpen: () -> Void
+    let onMenuAction: (PBScheduleMenuItemKind) -> Void
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        let time = row.timeText.rendered()
+        let spoken = [row.title, time].filter { !$0.isEmpty }.joined(separator: L10n.commonIosSpokenSeparator())
+
+        Button(action: onOpen) {
+            HStack(spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(row.title)
+                        .font(.system(size: 14))
+                        .foregroundStyle(DS.ink)
+                        .lineLimit(1)
+                    if row.repeats {
+                        Image(systemName: schedRepeatSymbol)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(DS.ink2)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if !time.isEmpty {
+                    Text(time)
+                        .font(.system(size: 12))
+                        .foregroundStyle(DS.ink2)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 34)
+            .background {
+                if row.selected {
+                    shape.fill(DS.sel)
+                }
+            }
+            .clipShape(shape)
+            .contentShape(shape)
+        }
+        .buttonStyle(RowPressStyle())
+        .contextMenu {
+            scheduleContextMenuItems(row.actions.menuItems, onAction: onMenuAction)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+        .accessibilityAddTraits(row.selected ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+@MainActor
+@ViewBuilder
+private func scheduleContextMenuItems(
+    _ items: [PBScheduleMenuItemView],
+    onAction: @escaping (PBScheduleMenuItemKind) -> Void
+) -> some View {
+    ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+        if item.enabled {
+            let label = item.label.rendered()
+            switch item.kind {
+            case .runNow:
+                Button { onAction(.runNow) } label: { Label(label, systemImage: schedRunNowSymbol) }
+            case .markRead:
+                Button { onAction(.markRead) } label: { Label(label, systemImage: schedReadSymbol) }
+            case .markUnread:
+                Button { onAction(.markUnread) } label: { Label(label, systemImage: schedUnreadSymbol) }
+            case .pause:
+                Button { onAction(.pause) } label: { Label(label, systemImage: schedPauseSymbol) }
+            case .resume:
+                Button { onAction(.resume) } label: { Label(label, systemImage: schedRunNowSymbol) }
+            case .delete:
+                Button(role: .destructive) { onAction(.delete) } label: { Label(label, systemImage: schedDeleteSymbol) }
+            case .unspecified, .UNRECOGNIZED:
+                EmptyView()
+            }
         }
     }
 }

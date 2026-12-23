@@ -52,12 +52,21 @@ struct TerminalPane: View {
                         loadEarlier: { terminal.loadEarlier() }, retry: { terminal.retryHistory() },
                         leave: { terminal.leaveReading() }
                     )
-                    .overlay(alignment: .bottomTrailing) { pill }
+                    .overlay(alignment: .bottom) {
+                        pill.padding(.bottom, TerminalKeyBar.height + 4)
+                    }
                 } else if history.opening {
                     openingLine(statusText: history.statusText, canRetry: history.canRetry)
                 }
             }
-            TerminalKeyBar(enabled: ui.phase == .live, onKey: { terminal.send($0) }, onKeyboard: keyboard)
+            .overlay(alignment: .bottom) {
+                TerminalKeyBar(
+                    enabled: ui.phase == .live,
+                    keyboardUp: terminal.keyboard,
+                    onKey: { terminal.send($0) },
+                    onKeyboard: keyboard
+                )
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(TermColors.bg)
@@ -310,7 +319,7 @@ struct TerminalPane: View {
 
     // MARK: Not live
 
-    private var capsuleBg: Color { Color(red: 28 / 255, green: 33 / 255, blue: 40 / 255).opacity(0.88) }
+    private var capsuleBg: Color { PalettesGenerated.resolve(DS.palette, dark: true).pop.opacity(0.88) }
 
     /// Non-blocking status strip rendered in the top toolbar slot ABOVE `TerminalScreen`
     /// so row 1 and the bottom input line of the terminal are never covered.

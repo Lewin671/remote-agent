@@ -183,8 +183,37 @@ enum LaunchDriver {
                 world.error = L10n.connectionNoServer()
             default: break
             }
-            let events = Demo.events(demo)
-            let sampleSchedules = Demo.schedules(demo, now: nowMs())
+            var events = Demo.events(demo)
+            let tweaks = (value("-demoTweak") ?? "").split(separator: ",")
+            if tweaks.contains("longCmd"), var apiEvents = events["api"], let idx = apiEvents.lastIndex(where: {
+                if case .approvalRequested? = $0.kind { return true }
+                return false
+            }) {
+                apiEvents[idx].approvalRequested.command = [
+                    "rm -rf gen/remoteagent &&",
+                    "buf generate --template buf.gen.yaml &&",
+                    "go test ./internal/handler/... -race -count=1 &&",
+                    "go test ./internal/auth/... -race -count=1 &&",
+                    "go test ./internal/billing/... -race -count=1 &&",
+                    "go test ./internal/relayproto/... -count=1 &&",
+                    "go test ./internal/server/... -race -count=1 &&",
+                    "go vet ./cmd/... ./internal/... &&",
+                    "python3 scripts/i18n.py generate --check &&",
+                    "python3 scripts/palette.py check",
+                ].joined(separator: "\n")
+                events["api"] = apiEvents
+            }
+            if tweaks.contains("sessionCode"), var runEvents = events["run"], let idx = runEvents.firstIndex(where: {
+                if case .agentMessage? = $0.kind { return true }
+                return false
+            }) {
+                runEvents[idx].agentMessage.text += "\n\n```go\n// auth/pool.go\nfunc NewPool(addr string) *Pool {\n    return &Pool{addr: addr}\n}\n```\n\n[go-redis docs](https://example.com/redis)"
+                events["run"] = runEvents
+            }
+            let emptySchedules = tweaks.contains("schedulesEmpty")
+            let sampleSchedules = emptySchedules
+                ? (schedules: ["mac": Data("{\"tasks\":[]}".utf8)], seen: [String: [PBScheduleSeenToken]]())
+                : Demo.schedules(demo, now: nowMs())
             model.showDemo(
                 account: Demo.account,
                 remote: remote,

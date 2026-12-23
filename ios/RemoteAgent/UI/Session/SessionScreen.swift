@@ -176,17 +176,45 @@ struct SessionScreen: View {
             return cmd.errorCode
         }()
 
+        let wideTermShape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        let phoneTermShape = UnevenRoundedRectangle(
+            topLeadingRadius: DS.Radius.card,
+            bottomLeadingRadius: 0,
+            bottomTrailingRadius: 0,
+            topTrailingRadius: DS.Radius.card,
+            style: .continuous
+        )
+
         Group {
             if both {
                 HStack(spacing: 0) {
                     chatPane(vm: vm)
                     TerminalPane(sessionId: id)
-                        .background(TermColors.bg)
-                        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.command, style: .continuous))
-                        .padding(12)
+                        .clipShape(wideTermShape)
+                        .overlay {
+                            wideTermShape.strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5).allowsHitTesting(false)
+                        }
+                        .floatShadow()
+                        .padding(.trailing, 8)
+                        .padding(.bottom, 8)
                 }
+            } else if term && wide {
+                TerminalPane(sessionId: id)
+                    .clipShape(wideTermShape)
+                    .overlay {
+                        wideTermShape.strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5).allowsHitTesting(false)
+                    }
+                    .floatShadow()
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 8)
             } else if term {
                 TerminalPane(sessionId: id)
+                    .clipShape(phoneTermShape)
+                    .overlay {
+                        phoneTermShape.strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5).allowsHitTesting(false)
+                    }
+                    .floatShadow()
+                    .ignoresSafeArea(edges: .bottom)
             } else {
                 chatPane(vm: vm)
             }
@@ -213,14 +241,9 @@ struct SessionScreen: View {
             .padding(.horizontal, DS.Space.m)
             .padding(.top, 4).padding(.bottom, 8)
             .frame(maxWidth: DS.column)
-            .environment(\.colorScheme, term ? .dark : colorScheme)
         }
         .background {
-            if term {
-                DS.term.ignoresSafeArea()
-            } else {
-                PageWall(kind: .read)
-            }
+            PageWall(kind: .read)
         }
         .tint(DS.link)
         .task(id: header.scheduledTaskID) {
@@ -313,7 +336,6 @@ struct SessionScreen: View {
             }
         }
         .toolbarBackground(.hidden, for: .navigationBar)
-        .toolbarColorScheme(term ? .dark : nil, for: .navigationBar)
         .menuSheet(isPresented: $menu, groups: groups(actions: actions)) {
             let computerText = header.hasComputerName ? header.computerName.rendered() : L10n.commonUnknownComputer()
             let projectText = header.hasProjectName ? header.projectName.rendered() : projectName(header.projectKey)

@@ -128,10 +128,12 @@ struct SheetGroup<Content: View>: View {
     }
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous)
         VStack(spacing: 0) { content }
             .environment(\.inSheetGroup, true)
             .padding(.horizontal, inset)
-            .background(DS.group, in: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous))
+            .background(DS.group, in: shape)
+            .specularRim(shape)
             .padding(.bottom, 12)
     }
 }

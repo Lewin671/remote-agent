@@ -183,6 +183,7 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
     var onEditTarget: () -> Void = {}
     var onEditMode: () -> Void = {}
     var onRename: () -> Void = {}
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         Page(gray: true) {
@@ -243,8 +244,7 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                 ScheduleResultCard(card: vm.resultCard) { onOpenSession(vm.resultCard.sessionID, vm.resultCard.runID, vm.resultCard.firstSeq) }.id(vm.resultCard.runID)
             }
             if !vm.earlierGroups.isEmpty {
-                HStack { Text(L10n.scheduleEarlier()).font(.subheadline).ink(DS.ink2); Spacer(); Text(vm.earlierCountText.rendered()).font(.subheadline).ink(DS.ink2) }
-                    .padding(.horizontal, 30).padding(.top, 20).padding(.bottom, 6)
+                GroupLabel(L10n.scheduleEarlier(), trailing: vm.earlierCountText.rendered())
                 historySection
             } else if vm.emptyHistory {
                 GroupCard { GRow(vm.hasEmptyHistoryText ? vm.emptyHistoryText.rendered() : L10n.scheduleHasNotRunYet()) }.padding(.top, 16)
@@ -254,8 +254,8 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                     HStack {
                         Text(L10n.scheduleWhatShouldTheAgentDo()).font(.subheadline.weight(.semibold)).ink(DS.ink); Spacer()
                         TextAction(L10n.toolsIosEdit(), enabled: a.canEditDefinition, action: onEditMessage)
-                    }.padding(.horizontal, 14)
-                    ScheduleMessageText(text: vm.message).padding(14)
+                    }.padding(.horizontal, 16)
+                    ScheduleMessageText(text: vm.message).padding(16)
                 }
             }.padding(.top, 16).padding(.bottom, 16)
             GroupLabel(L10n.commonSettings())
@@ -271,49 +271,121 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                      valueColor: vm.permissionsIsDanger ? DS.red : nil, onTap: vm.canEditPermissions ? onEditMode : nil)
                 GRow(L10n.scheduleTaskName(), value: vm.taskName, chevron: a.canRename, valueLines: 1, onTap: a.canRename ? onRename : nil)
             }
-            if vm.hasCreationFooter { Hint(vm.creationFooter.rendered()).padding(.horizontal, 16).padding(.bottom, 8) }
-            if vm.hasRunOnceFooter { Hint(vm.runOnceFooter.rendered()).padding(.horizontal, 16).padding(.bottom, vm.takeover.hasTakeover_p ? 8 : 16) }
+            if vm.hasCreationFooter { Hint(vm.creationFooter.rendered()).padding(.horizontal, DS.Space.page).padding(.bottom, 8) }
+            if vm.hasRunOnceFooter { Hint(vm.runOnceFooter.rendered()).padding(.horizontal, DS.Space.page).padding(.bottom, vm.takeover.hasTakeover_p ? 8 : 16) }
             if vm.takeover.hasTakeover_p {
                 let label = vm.takeover.label.rendered()
                 if !vm.takeover.sessionID.isEmpty {
-                    TextAction(label) { onOpenSession(vm.takeover.sessionID, "", 0) }.padding(.horizontal, 16).padding(.bottom, 16)
+                    TextAction(label) { onOpenSession(vm.takeover.sessionID, "", 0) }.padding(.horizontal, DS.Space.page).padding(.bottom, 16)
                 } else {
-                    Hint(label).padding(.horizontal, 16).padding(.bottom, 16)
+                    Hint(label).padding(.horizontal, DS.Space.page).padding(.bottom, 16)
                 }
             }
         }
     }
 
+    /// Plain-text rows directly on the wall on both phone and wide (`answers.md` #5; `more.html` `.eli`):
+    /// no card wrapper, no "已读" label, and a `7pt DS.link` dot only on unread runs.
     private var historySection: some View {
-        // The left slot is for the unread dot; with no dot to show anywhere the text keeps the rows' own left edge.
-        let slot = vm.earlierGroups.contains { $0.runs.contains(where: \.unreadOnEntry) }
-        return GroupCard {
+        let wide = sizeClass == .regular
+        return VStack(alignment: .leading, spacing: 0) {
             ForEach(vm.earlierGroups, id: \.groupKey) { group in
                 if group.foldedQuiet && group.runs.count > 1 {
-                    GRow(group.foldedTitle.rendered(), sub: group.hasFoldedSummary ? group.foldedSummary.rendered() : nil, chevron: false) {
+                    Button {
                         onToggleQuietGroup(group.groupKey)
-                    }.trailing { Arrow(DS.ink2, direction: group.expanded ? .up : .down) }
-                    if group.expanded { ForEach(group.runs, id: \.runID) { runRow($0, slot: slot) } }
-                } else { ForEach(group.runs, id: \.runID) { runRow($0, slot: slot) } }
+                    } label: {
+                        HStack(spacing: 8) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(group.foldedTitle.rendered()).font(.system(size: 14.5)).ink(DS.ink2)
+                                if group.hasFoldedSummary {
+                                    Text(group.foldedSummary.rendered()).font(.system(size: 13.5)).ink(DS.ink2)
+                                }
+                            }
+                            Spacer(minLength: 8)
+                            Arrow(DS.ink2, direction: group.expanded ? .up : .down)
+                        }
+                        .padding(.horizontal, DS.Space.page)
+                        .padding(.vertical, 8)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(RowPressStyle())
+                    if group.expanded {
+                        ForEach(group.runs, id: \.runID) { runRow($0, wide: wide) }
+                    }
+                } else {
+                    ForEach(group.runs, id: \.runID) { runRow($0, wide: wide) }
+                }
             }
             if !vm.showAllRuns && vm.hasMoreEarlierRuns_p {
-                GRow(vm.hasViewAllText ? vm.viewAllText.rendered() : L10n.scheduleViewAllRuns(count: Int(vm.totalEarlierRuns)), action: true, onTap: onShowAllRuns)
+                TextAction(
+                    vm.hasViewAllText ? vm.viewAllText.rendered() : L10n.scheduleViewAllRuns(count: Int(vm.totalEarlierRuns)),
+                    action: onShowAllRuns
+                )
+                .padding(.horizontal, DS.Space.page)
+                .padding(.top, 2)
             }
         }
+        .padding(.bottom, 4)
     }
 
-    private func runRow(_ run: PBScheduleRunRowView, slot: Bool) -> some View {
+    private func runRow(_ run: PBScheduleRunRowView, wide: Bool) -> some View {
         let canOpen = run.canOpenSession && !run.sessionID.isEmpty
-        return Button { if canOpen { onOpenSession(run.sessionID, run.runID, run.firstSeq) } } label: {
-            HStack(alignment: .top, spacing: 0) {
-                if slot { ZStack { if run.unreadOnEntry { Circle().fill(DS.link).frame(width: 8, height: 8).accessibilityLabel(L10n.scheduleUnreadOnEntry()) } }.frame(width: 22, height: 20) }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(run.timeText.rendered()).font(.subheadline).ink(DS.ink2)
-                    Text(run.summaryText.rendered()).font(.body).ink(DS.ink).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+        return Button {
+            if canOpen { onOpenSession(run.sessionID, run.runID, run.firstSeq) }
+        } label: {
+            Group {
+                if wide {
+                    HStack(alignment: .firstTextBaseline, spacing: 16) {
+                        HStack(spacing: 6) {
+                            if run.unreadOnEntry {
+                                Circle()
+                                    .fill(DS.link)
+                                    .frame(width: 7, height: 7)
+                                    .accessibilityLabel(L10n.scheduleUnreadOnEntry())
+                            }
+                            Text(run.timeText.rendered())
+                                .font(.system(size: 13.5))
+                                .ink(DS.ink2)
+                                .fixedSize()
+                        }
+                        Spacer(minLength: 8)
+                        Text(run.summaryText.rendered())
+                            .font(.system(size: 14.5))
+                            .ink(DS.ink)
+                            .lineLimit(1)
+                            .multilineTextAlignment(.trailing)
+                        if canOpen { Arrow(DS.ink2) }
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 6) {
+                            if run.unreadOnEntry {
+                                Circle()
+                                    .fill(DS.link)
+                                    .frame(width: 7, height: 7)
+                                    .accessibilityLabel(L10n.scheduleUnreadOnEntry())
+                            }
+                            Text(run.timeText.rendered())
+                                .font(.system(size: 13.5))
+                                .ink(DS.ink2)
+                            Spacer(minLength: 8)
+                            if canOpen { Arrow(DS.ink2) }
+                        }
+                        Text(run.summaryText.rendered())
+                            .font(.system(size: 15))
+                            .ink(DS.ink)
+                            .lineLimit(2)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
-                if canOpen { Arrow(DS.ink2).padding(.leading, 8).padding(.top, 12) }
-            }.padding(.horizontal, 14).padding(.vertical, 12).contentShape(Rectangle())
-        }.buttonStyle(RowPressStyle()).disabled(!canOpen).accessibilityElement(children: .combine)
+            }
+            .padding(.horizontal, DS.Space.page)
+            .padding(.vertical, 7)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(RowPressStyle())
+        .disabled(!canOpen)
+        .accessibilityElement(children: .combine)
     }
 }
 

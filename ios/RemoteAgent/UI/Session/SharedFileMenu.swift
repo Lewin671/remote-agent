@@ -226,11 +226,7 @@ private struct SharedFileMenuView: View {
     }
 }
 
-/// The mockup's `--menu`: nearly opaque, light or dark.
+/// Floating popover surface (`DS.pop`).
 private enum MenuInk {
-    static let ground = Color(uiColor: UIColor { trait in
-        trait.userInterfaceStyle == .dark
-            ? UIColor(red: 44 / 255, green: 44 / 255, blue: 46 / 255, alpha: 0.86)
-            : UIColor(red: 250 / 255, green: 250 / 255, blue: 252 / 255, alpha: 0.86)
-    })
+    static var ground: Color { DS.pop }
 }

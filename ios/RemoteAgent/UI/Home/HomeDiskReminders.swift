@@ -20,7 +20,7 @@ struct HomeDiskReminders: View {
                     Button { nav.open(.machineStorage(id: r.machineID)) } label: {
                         DiskReminderCard(critical: r.critical, title: title, detail: detail)
                     }
-                    .buttonStyle(PressStyle())
+                    .buttonStyle(PressScale())
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel([title, detail].filter { !$0.isEmpty }.joined(separator: L10n.commonIosSpokenSeparator()))
                     .accessibilityAddTraits(.isButton)
@@ -37,32 +37,31 @@ private struct DiskReminderCard: View {
     let title: String
     let detail: String
 
-    /// The mockup's gradients of the icon block (`.al .ic`, `.al .ic.r`).
-    private var tile: LinearGradient {
-        let top: Color, bottom: Color
-        if critical {
-            top = Color(red: 1, green: 0x6B / 255, blue: 0x60 / 255); bottom = Color(red: 0xE5 / 255, green: 0x34 / 255, blue: 0x2A / 255)
-        } else {
-            top = Color(red: 1, green: 0xB3 / 255, blue: 0x40 / 255); bottom = Color(red: 0xF0 / 255, green: 0x8A / 255, blue: 0)
-        }
-        return LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom)
-    }
-
     var body: some View {
-        HStack(spacing: 13) {
-            Image(systemName: StatusSymbol.disk.rawValue).font(.system(size: 19, weight: .medium)).foregroundStyle(.white)
-                .frame(width: 36, height: 36)
-                .background(tile, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        let shape = RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous)
+        HStack(spacing: 11) {
+            ZStack {
+                if critical {
+                    Circle().fill(DS.redFill)
+                } else {
+                    Circle().fill(DS.waitGradient)
+                }
+                Image(systemName: StatusSymbol.disk.rawValue)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white)
+            }
+            .frame(width: 28, height: 28)
+            .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.callout.weight(.semibold)).foregroundStyle(DS.ink).fixedSize(horizontal: false, vertical: true)
-                Text(detail).font(.subheadline).foregroundStyle(DS.ink2).fixedSize(horizontal: false, vertical: true)
+                Text(title).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(DS.ink).fixedSize(horizontal: false, vertical: true)
+                Text(detail).font(.system(size: 13.5)).foregroundStyle(DS.ink2).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Arrow(DS.ink3)
         }
-        .padding(.init(top: 13, leading: 13, bottom: 13, trailing: 14))
+        .padding(.init(top: 12, leading: 15, bottom: 12, trailing: 15))
         .frame(maxWidth: .infinity, minHeight: DS.minHit)
-        .background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous)) }
-        .contentShape(Rectangle())
+        .background { CardGround(shape: shape) }
+        .contentShape(shape)
     }
 }

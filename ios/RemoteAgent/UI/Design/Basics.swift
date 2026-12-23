@@ -172,21 +172,24 @@ struct AppMark: Shape {
     }
 
     /// The mark in `color`, `size` tall.
+    @MainActor
     static func view(size: CGFloat, color: Color) -> some View {
         AppMark().fill(color)
             .frame(width: size * 261 / 202, height: size)
             .accessibilityHidden(true)
     }
 
-    /// Monochrome `>_` badge on `gbg` with a hairline rim (client-v63 #appmark).
-    static func badge(size: CGFloat = 56, radius: CGFloat = 14) -> some View {
+    /// Monochrome `>_` badge on `DS.card` with specular rim and floating shadow (`more.html` `.app-mk g`).
+    @MainActor
+    static func badge(size: CGFloat = 58, radius: CGFloat = 16) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return ZStack {
             shape.fill(DS.card)
-            shape.strokeBorder(DS.hair, lineWidth: 0.5)
-            view(size: size <= 48 ? 10 : 12, color: DS.ink)
+            view(size: size <= 48 ? 11 : 13, color: DS.ink)
         }
         .frame(width: size, height: size)
+        .specularRim(shape)
+        .floatShadow()
         .accessibilityHidden(true)
     }
 }

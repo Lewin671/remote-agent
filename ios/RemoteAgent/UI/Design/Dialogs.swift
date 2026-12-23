@@ -83,16 +83,17 @@ struct DialogCard<Content: View>: View {
     init(@ViewBuilder content: () -> Content) { self.content = content() }
 
     var body: some View {
-        let radius: CGFloat = width == .regular ? 20 : DS.Radius.card
+        let wide = width == .regular
+        let radius: CGFloat = wide ? 20 : DS.Radius.card
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         let card = VStack(spacing: 0) { content }
-            .padding(.init(top: 18, leading: 16, bottom: 14, trailing: 16))
-            .frame(maxWidth: 320)
+            .padding(.init(top: 22, leading: wide ? 22 : 18, bottom: wide ? 18 : 16, trailing: wide ? 22 : 18))
+            .frame(maxWidth: wide ? 432 : 340)
             .background(DS.pop, in: shape)
             .specularRim(shape)
             .compositingGroup()
             .floatShadow()
-            .padding(.horizontal, 30).padding(.vertical, 20)
+            .padding(.horizontal, 28).padding(.vertical, 20)
         ViewThatFits(in: .vertical) {
             card
             ScrollView { card }.scrollBounceBehavior(.basedOnSize)
@@ -184,12 +185,10 @@ private struct InputDialog: View {
                 Text(text).font(.subheadline).ink(DS.ink2).multilineTextAlignment(.center).padding(.bottom, 8)
             }
             Btns {
-                Btn(L10n.commonCancel(), enabled: !running, radius: DS.Radius.small, action: onDismiss)
-                Btn(running ? L10n.commonIosSaving() : (confirm ?? L10n.commonSave()), kind: .primary, enabled: !running, radius: DS.Radius.small, action: submit)
+                Btn(L10n.commonCancel(), enabled: !running, action: onDismiss)
+                Btn(running ? L10n.commonIosSaving() : (confirm ?? L10n.commonSave()), kind: .primary, enabled: !running, action: submit)
             }
-            // 12 from the card's edge, concentric with its 24.
-            .padding(.horizontal, -4)
-            .padding(.top, 6)
+            .padding(.top, 8)
         }
         .onChange(of: running, initial: true) { _, now in busy.wrappedValue = now }
         .modifier(DebugSave(name: debugSignal) {
@@ -307,13 +306,13 @@ extension View {
                     Text(errorText).font(.subheadline).ink(DS.red).multilineTextAlignment(.center).padding(.bottom, 12)
                 }
                 Btns {
-                    Btn(L10n.commonCancel(), enabled: !busy, radius: DS.Radius.small) { onCancel() }
-                    Btn(confirm, kind: danger ? .danger : .primary, enabled: !busy, radius: DS.Radius.small) {
+                    Btn(L10n.commonCancel(), enabled: !busy) { onCancel() }
+                    Btn(confirm, kind: danger ? .danger : .primary, enabled: !busy) {
                         if danger { Haptics.destructive() } else { Haptics.confirm() }
                         onConfirm()
                     }
                 }
-                .padding(.horizontal, -4)
+                .padding(.top, 4)
             }
         })
     }

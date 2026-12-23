@@ -30,23 +30,9 @@ func orchestratorRoleValue(shortName: String, displayName: String, model: String
     return effort.isEmpty ? name : "\(name) · \(effort)"
 }
 
-private let orchestratorTrackFill = Color(uiColor: UIColor { traits in
-    traits.userInterfaceStyle == .dark
-        ? UIColor(white: 0, alpha: 0.28)
-        : UIColor(white: 0, alpha: 0.055)
-})
-
-private let orchestratorTileFill = Color(uiColor: UIColor { traits in
-    traits.userInterfaceStyle == .dark
-        ? UIColor(red: 0x3A / 255.0, green: 0x3A / 255.0, blue: 0x40 / 255.0, alpha: 1)
-        : UIColor.white
-})
-
-private let orchestratorTileRim = Color(uiColor: UIColor { traits in
-    traits.userInterfaceStyle == .dark
-        ? UIColor(white: 1, alpha: 0.08)
-        : UIColor(white: 0, alpha: 0.06)
-})
+private var orchestratorTrackFill: Color { DS.soft }
+private var orchestratorTileFill: Color { DS.segOn }
+private var orchestratorTileRim: Color { DS.hair }
 
 /// Orchestrator role controls rendered in model pickers (DUAL_ROLE / LEGACY_PRESETS / FIXED).
 struct OrchestratorControlsView: View {
@@ -345,6 +331,7 @@ struct NewTaskModelPanel: View {
     @State private var orchRole: OrchestratorRole = .planner
     @State private var controlsHeight: CGFloat = 0
     @AccessibilityFocusState private var announced: Bool
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         let panel = vm.modelPanel
@@ -434,10 +421,14 @@ struct NewTaskModelPanel: View {
                 }
             }
         }
-        .padding(12)
-        .clipShape(RoundedRectangle(cornerRadius: 14))
-        .background { RoundedRectangle(cornerRadius: 14).fill(DS.pop).floatShadow() }
-        .specularRim(RoundedRectangle(cornerRadius: 14))
+        .padding(sizeClass == .regular ? 12 : 14)
+        .clipShape(RoundedRectangle(cornerRadius: sizeClass == .regular ? DS.Radius.wide : DS.Radius.card, style: .continuous))
+        .background {
+            RoundedRectangle(cornerRadius: sizeClass == .regular ? DS.Radius.wide : DS.Radius.card, style: .continuous)
+                .fill(DS.pop)
+                .floatShadow()
+        }
+        .specularRim(RoundedRectangle(cornerRadius: sizeClass == .regular ? DS.Radius.wide : DS.Radius.card, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L10n.modelsIosPicker())
         .accessibilityIdentifier("new-model-popover")
