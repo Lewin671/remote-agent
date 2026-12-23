@@ -5,7 +5,7 @@ import * as i18n from "../i18n";
 // Core's ApprovalActionsView; this shell only measures pixel/line overflow,
 // reports discrete layout facts, and drives smooth scrolling.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { AgentMark } from "../agent-mark";
 import { renderText } from "../core/text";
 import {
@@ -13,24 +13,8 @@ import {
   type SessionCommandState,
 } from "../gen/remoteagent/core/v1/home_view_pb";
 import { type Agent } from "../gen/remoteagent/v1/event_pb";
-import { ChevronRight, LoaderCircle } from "../icons";
+import { LoaderCircle } from "../icons";
 import { approvalNeedsScroll, isApprovalAtBottom, isShortApprovalViewport } from "./approval-scroll";
-
-/** Whole lines a card's command shows before 看完整命令. */
-export const CARD_LINES = 5;
-
-/** How many lines el's text takes as laid out, or, with no layout to
- * measure, how many lines the text has. */
-function linesOf(el: HTMLElement | null, text: string): number {
-  const own = text.split("\n").length;
-  if (!el) return own;
-  const cs = getComputedStyle(el);
-  const line = parseFloat(cs.lineHeight);
-  const content = el.scrollHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
-  // A line height in pixels, not a bare ratio, is what laid-out text has.
-  const shown = line > 4 && content > 0 ? Math.round(content / line) : 0;
-  return Math.max(shown, own);
-}
 
 export interface ApprovalCardProps {
   approvalId?: string;
@@ -49,14 +33,6 @@ export interface ApprovalCardProps {
   command?: SessionCommandState;
   reason?: string;
   onReasonChange?: (v: string) => void;
-  /** The session's title, which opens it; none inside the session. */
-  title?: string;
-  /** 「项目 · 机器」 under the title. */
-  where?: string;
-  onOpen?: () => void;
-  /** Docked: the whole command in a scrolling content area, with the
-   * buttons under it. */
-  docked?: boolean;
   /** A docked card's head in place of the card's own: the dock's line,
    * which says what else waits and folds it. */
   head?: ReactNode;
@@ -92,10 +68,6 @@ export function ApprovalCard({
   command,
   reason: controlledReason,
   onReasonChange,
-  title,
-  where,
-  onOpen,
-  docked = false,
   head: dockHead,
   onReportLayout,
   onDenying,
@@ -106,15 +78,12 @@ export function ApprovalCard({
   const [localReason, setLocalReason] = useState("");
   const [shortViewport, setShortViewport] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const cmd = useRef<HTMLPreElement>(null);
-  const [lines, setLines] = useState(() => linesOf(null, "❯ " + body));
   const lastReport = useRef("");
 
   const bodyVersion = actions?.bodyVersion ?? "";
   const denying = !!actions?.showDenyForm;
   const submitted = !!actions?.showSubmitted;
   const needScrollToView = !!actions?.needScrollToView;
-  const clamped = !docked && !!actions?.showExpand;
 
   const emitLayout = useCallback(
     (aid: string, ver: string, measured: boolean, overflows: boolean, atBottom: boolean) => {
@@ -128,41 +97,16 @@ export function ApprovalCard({
   );
 
   const measureScroll = useCallback(() => {
-    if (!docked || isSkeleton || submitted || !bodyVersion) return;
+    if (isSkeleton || submitted || !bodyVersion) return;
     const el = scrollRef.current;
     if (!el) return;
     const overflows = approvalNeedsScroll(el);
     const atBottom = isApprovalAtBottom(el);
     emitLayout(approvalId, bodyVersion, true, overflows, atBottom);
-  }, [docked, isSkeleton, submitted, approvalId, bodyVersion, emitLayout]);
+  }, [isSkeleton, submitted, approvalId, bodyVersion, emitLayout]);
 
   useLayoutEffect(() => {
-    if (docked || isSkeleton || submitted) return;
-    const capturedApprovalId = approvalId;
-    const capturedVersion = bodyVersion;
-    const capturedReport = onReportLayout;
-    const measure = () => {
-      const count = linesOf(cmd.current, "❯ " + body);
-      setLines(count);
-      if (capturedVersion) {
-        const overflows = count > CARD_LINES;
-        emitLayout(capturedApprovalId, capturedVersion, true, overflows, !overflows);
-      }
-    };
-    measure();
-    const ro = typeof ResizeObserver !== "undefined" && cmd.current ? new ResizeObserver(measure) : null;
-    if (ro && cmd.current) ro.observe(cmd.current);
-    return () => {
-      ro?.disconnect();
-      if (capturedVersion) {
-        lastReport.current = "";
-        capturedReport?.(capturedApprovalId, capturedVersion, false, false, false);
-      }
-    };
-  }, [docked, isSkeleton, submitted, approvalId, body, bodyVersion, onReportLayout, emitLayout]);
-
-  useLayoutEffect(() => {
-    if (!docked || isSkeleton || submitted || !bodyVersion) return;
+    if (isSkeleton || submitted || !bodyVersion) return;
     const capturedApprovalId = approvalId;
     const capturedVersion = bodyVersion;
     const capturedReport = onReportLayout;
@@ -175,10 +119,10 @@ export function ApprovalCard({
       lastReport.current = "";
       capturedReport?.(capturedApprovalId, capturedVersion, false, false, false);
     };
-  }, [docked, isSkeleton, submitted, approvalId, bodyVersion, onReportLayout, measureScroll]);
+  }, [isSkeleton, submitted, approvalId, bodyVersion, onReportLayout, measureScroll]);
 
   useEffect(() => {
-    if (!docked || !denying || typeof window === "undefined") {
+    if (!denying || typeof window === "undefined") {
       setShortViewport(false);
       return;
     }
@@ -192,7 +136,7 @@ export function ApprovalCard({
       window.visualViewport?.removeEventListener("resize", check);
       window.removeEventListener("resize", check);
     };
-  }, [docked, denying]);
+  }, [denying]);
 
   const reason = controlledReason ?? localReason;
   const setReason = (v: string) => {
@@ -264,18 +208,12 @@ export function ApprovalCard({
     measureScroll();
   };
 
-  const more = Math.max(0, lines - CARD_LINES);
-  const clamp = clamped ? CARD_LINES : 0;
-
   const commandBody = (
     <>
-      <pre ref={cmd} className={"cmd" + (clamp ? " clamp" : "")} style={clamp ? ({ "--lines": clamp } as CSSProperties) : undefined}>
+      <pre className="cmd">
         <b>❯ </b>
         {body}
       </pre>
-      {clamped && more > 0 && (
-        <div className="ml">{i18n.t("markdown.ios_hidden_lines", { count: more })}</div>
-      )}
       {truncated && <div className="ml red">{i18n.t("approval.truncated")}</div>}
       {!denying && description && <div className="y">{description}</div>}
     </>
@@ -352,32 +290,13 @@ export function ApprovalCard({
     </>
   );
 
-  if (docked) {
-    return (
-      <div className={"tc" + (denying ? " docked-deny" : "") + (shortViewport ? " short-vp" : "")}>
-        {dockHead ?? head(timeText, hot)}
-        <div className="pending-content">
-          <div ref={scrollRef} className="pending-scroll" onScroll={measureScroll}>{commandBody}</div>
-          <div className="pending-actions">{renderActions()}</div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="tc">
-      {head(timeText, hot)}
-      {title !== undefined && (
-        <h4>
-          <button onClick={onOpen}>
-            <span>{title}</span>
-            <ChevronRight />
-          </button>
-        </h4>
-      )}
-      {where && <div className="m">{where}</div>}
-      {commandBody}
-      {renderActions()}
+    <div className={"tc" + (denying ? " docked-deny" : "") + (shortViewport ? " short-vp" : "")}>
+      {dockHead ?? head(timeText, hot)}
+      <div className="pending-content">
+        <div ref={scrollRef} className="pending-scroll" onScroll={measureScroll}>{commandBody}</div>
+        <div className="pending-actions">{renderActions()}</div>
+      </div>
     </div>
   );
 }

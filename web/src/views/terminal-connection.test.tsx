@@ -11,15 +11,23 @@ import { fitTerminalCols, scaleTerminalFontSize, TerminalView } from "./Terminal
 
 const terminal = vi.hoisted(() => ({ writes: vi.fn(), resize: vi.fn(), appCursor: false, dataHandler: undefined as ((s: string) => void) | undefined }));
 vi.mock("@xterm/xterm", () => ({ Terminal: class {
-  cols = 80; rows = 24; element?: HTMLElement;
+  cols = 80; rows = 24; element?: HTMLElement; textarea?: HTMLTextAreaElement;
   get modes() { return { applicationCursorKeysMode: terminal.appCursor }; }
   constructor(readonly options: { fontSize: number }) {}
-  open(el: HTMLElement) { this.element = el; }
+  open(el: HTMLElement) {
+    this.element = el;
+    const ta = document.createElement("textarea");
+    ta.className = "xterm-helper-textarea";
+    el.appendChild(ta);
+    this.textarea = ta;
+  }
   attachCustomWheelEventHandler() {}
   onData(cb: (s: string) => void) { terminal.dataHandler = cb; return { dispose() {} }; }
   resize(cols: number, rows: number) { this.cols = cols; this.rows = rows; terminal.resize(cols, rows); }
   write(data: Uint8Array, done?: () => void) { terminal.writes(data); done?.(); }
-  reset() {} dispose() {} focus() {} blur() {}
+  reset() {} dispose() {}
+  focus() { this.textarea?.focus(); }
+  blur() { this.textarea?.blur(); }
 } }));
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | undefined, host: HTMLDivElement;
@@ -716,4 +724,38 @@ it("measures fit columns from .tpan visible width so cols * charWidth never exce
   const [cols] = sendResize.mock.calls.at(-1) as [number, number];
   // Fallback charRatio in happy-dom without canvas layout is 0.6 -> charWidth = 12 * 0.6 = 7.2px.
   expect(cols * 7.2).toBeLessThanOrEqual(366);
+});
+
+it("prevents pointerdown/mousedown focus loss on the key bar so Android Chrome keyboard toggle closes cleanly", async () => {
+  await mount();
+  const keysBar = host.querySelector<HTMLElement>(".keys")!;
+  const kbBtn = host.querySelector<HTMLButtonElement>(".keys button.kb")!;
+  const xtermInput = host.querySelector<HTMLTextAreaElement>(".xterm-helper-textarea")!;
+  expect(keysBar).not.toBeNull();
+  expect(kbBtn.getAttribute("aria-pressed")).toBe("false");
+
+  const tapWithBrowserFocusRules = async (target: HTMLButtonElement) => {
+    await act(async () => {
+      const pd = new PointerEvent("pointerdown", { bubbles: true, cancelable: true });
+      target.dispatchEvent(pd);
+      const md = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+      target.dispatchEvent(md);
+      // Real mobile browsers blur the active input on mousedown unless preventDefault() ran.
+      if (!pd.defaultPrevented && !md.defaultPrevented) {
+        (document.activeElement as HTMLElement | null)?.blur();
+        target.focus();
+      }
+      target.click();
+    });
+  };
+
+  // First tap opens the soft keyboard (focuses xterm's hidden textarea).
+  await tapWithBrowserFocusRules(kbBtn);
+  expect(document.activeElement).toBe(xtermInput);
+  expect(kbBtn.getAttribute("aria-pressed")).toBe("true");
+
+  // Second tap must keep xterm focused through pointerdown/mousedown and then close it on click.
+  await tapWithBrowserFocusRules(kbBtn);
+  expect(document.activeElement).not.toBe(xtermInput);
+  expect(kbBtn.getAttribute("aria-pressed")).toBe("false");
 });

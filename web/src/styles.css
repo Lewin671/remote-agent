@@ -31,6 +31,16 @@
   --m-size: var(--m-base); --m-dy: 8px; --m-dy-lg: 12px; --m-slide: 100%; --m-scale: .96;
   --ease-out: cubic-bezier(.2, .8, .2, 1); --ease-in: ease-in;
 }
+/* Shared 5-segment ease-in-out scroll-edge fade (1 / .90 / .65 / .35 / .10 / 0
+   at 0% / 20% / 40% / 60% / 80% / 100% from fade start). Declared directly on
+   the vertical scroll containers (not :root) so CSS custom-property substitution
+   evaluates each container's own --fade-top / --fade-bottom / --fade-bottom-clear. */
+.home-flow, .chatwrap, .list.dirs, .side .scroll {
+  --fade-top: 0px; --fade-bottom: 0px; --fade-bottom-clear: 0px;
+  --scroll-edge-mask: linear-gradient(to bottom, transparent 0px, rgba(0, 0, 0, .1) calc(var(--fade-top) * .2), rgba(0, 0, 0, .35) calc(var(--fade-top) * .4), rgba(0, 0, 0, .65) calc(var(--fade-top) * .6), rgba(0, 0, 0, .9) calc(var(--fade-top) * .8), #000 var(--fade-top), #000 calc(100% - var(--fade-bottom-clear) - var(--fade-bottom)), rgba(0, 0, 0, .9) calc(100% - var(--fade-bottom-clear) - var(--fade-bottom) * .8), rgba(0, 0, 0, .65) calc(100% - var(--fade-bottom-clear) - var(--fade-bottom) * .6), rgba(0, 0, 0, .35) calc(100% - var(--fade-bottom-clear) - var(--fade-bottom) * .4), rgba(0, 0, 0, .1) calc(100% - var(--fade-bottom-clear) - var(--fade-bottom) * .2), transparent calc(100% - var(--fade-bottom-clear)));
+  -webkit-mask-image: var(--scroll-edge-mask);
+  mask-image: var(--scroll-edge-mask);
+}
 @media (prefers-reduced-motion: reduce) {
   :root {
     --m-base: 120ms; --m-slow: 120ms; --m-base-out: 96ms; --m-slow-out: 96ms;
@@ -167,8 +177,8 @@ h1, h2, h3 { font-weight: var(--w7); }
 .tbar .sp { flex: 1; }
 /* A sheet opened from the bar lives in the bar's stacking context: lift it over the bottom bar while open. */
 .tbar:has(.overlay) { z-index: 60; }
-/* Room under a page's content for the bottom row. */
-.body.under-bar { padding-bottom: calc(124px + env(safe-area-inset-bottom)); }
+/* Room under a page's content for the bottom row and its 56px fade band. */
+.body.under-bar { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
 /* The bottom row: left glass tabs capsule (no numeric badges, 7px dot on unselected tab) and right glass/primary action capsule. */
 .bbar { position: absolute; left: 16px; right: 16px; bottom: calc(26px + env(safe-area-inset-bottom)); z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 12px; pointer-events: none; }
 .bbar > * { pointer-events: auto; }
@@ -234,9 +244,8 @@ h1, h2, h3 { font-weight: var(--w7); }
 .home-sub > .ic { font-size: 16px; flex: none; }
 .home-sub-act { color: var(--link); font-weight: var(--w5); margin-left: 2px; min-height: 24px; white-space: nowrap; }
 
-.home-flow { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 2px 16px calc(124px + env(safe-area-inset-bottom)); container-type: inline-size;
-  -webkit-mask-image: linear-gradient(#000 calc(100% - 120px), transparent calc(100% - 62px));
-  mask-image: linear-gradient(#000 calc(100% - 120px), transparent calc(100% - 62px)); }
+.home-flow { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 2px 16px calc(150px + env(safe-area-inset-bottom)); container-type: inline-size;
+  --fade-bottom: 56px; --fade-bottom-clear: calc(90px + env(safe-area-inset-bottom)); }
 
 .home-note { padding: 14px 8px 0; font-size: 17px; line-height: 1.45; color: var(--ink2); text-wrap: balance; }
 .home-note .btn { margin-top: 20px; flex: none; }
@@ -335,11 +344,8 @@ h1, h2, h3 { font-weight: var(--w7); }
 .tc h4 button > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .tc h4 .ic { color: var(--ink3); font-size: 18px; }
 .tc .m { font-size: 13px; color: var(--ink2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Any line may break anywhere, so a command never widens the card. Cut,
-   it shows whole lines only: the border under the clamp hides no
-   half line and keeps the bottom padding. */
+/* Any line may break anywhere, so a command never widens the card. */
 .tc .cmd { margin: 12px 0 0; background: var(--code); border-radius: 14px; padding: 11px 14px; font: 14px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
-.tc .cmd.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 5); line-clamp: var(--lines, 5); overflow: hidden; padding-bottom: 0; border-bottom: 12px solid var(--code); }
 .tc .cmd b { color: var(--ink2); font-weight: 400; }
 .tc .ml { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink2); margin-top: 8px; min-height: 20px; }
 .tc .ml button, .tc .lk { color: var(--link); min-height: 32px; margin: -6px 0; }
@@ -433,8 +439,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .ccol { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; position: relative; }
 .tcol { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .chatwrap { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column;
-  -webkit-mask-image: linear-gradient(transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
-  mask-image: linear-gradient(transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); }
+  --fade-top: 24px; --fade-bottom: 24px; }
 /* The ⋯ carries an orange dot while the context is nearly full. */
 .navbar .more, .dh .mr { position: relative; }
 .more.context-high::after, .mr.context-high::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--wait-b); position: absolute; right: 8px; top: 8px; }
@@ -842,7 +847,8 @@ h1, h2, h3 { font-weight: var(--w7); }
 @media (prefers-reduced-transparency: reduce) { .keys { background: var(--pop); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 .keys::after { display: none; }
 .keyrow { display: flex; gap: 4px; }
-.keys button { flex: 1; min-width: 44px; height: 40px; border-radius: 20px; color: var(--ink); font: var(--w6) 13px var(--mono); display: flex; align-items: center; justify-content: center; gap: 6px; }
+.keys button { position: relative; flex: 1; min-width: 44px; height: 40px; border-radius: 20px; color: var(--ink); font: var(--w6) 13px var(--mono); display: flex; align-items: center; justify-content: center; gap: 6px; }
+.keys button::before { content: ""; position: absolute; inset: -2px 0; }
 .keys button:active:not(:disabled) { background: var(--sel); }
 .keys button > .ic { font-size: 18px; }
 .keys button.kb { flex: none; width: 52px; background: var(--soft); color: var(--ink); font: var(--w6) 13px var(--sans); }
@@ -1005,9 +1011,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .seg.machines::-webkit-scrollbar { display: none; }
 .seg.machines button { flex: 1 0 auto; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .sheet-foot { margin-top: 12px; }
-.list.dirs { max-height: 44vh; overflow-y: auto; --fade-top: 0px; --fade-bottom: 0px;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent 100%); }
+.list.dirs { max-height: 44vh; overflow-y: auto; }
 .list.dirs.fade-top { --fade-top: 24px; }
 .list.dirs.fade-bottom { --fade-bottom: 24px; }
 /* Not possible now: the words grayed, why on the line below in ink2. */
@@ -1111,7 +1115,8 @@ h1, h2, h3 { font-weight: var(--w7); }
 .nt-banners:empty { display: none; }
 .sent { padding: 20px 24px 0; font-size: 17px; color: var(--ink2); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .sent .g { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
-.sent b { color: var(--ink); font-weight: var(--w6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sent-lit { flex: none; white-space: pre; }
+.sent b { display: inline-block; vertical-align: bottom; flex: 0 1 auto; min-width: 0; max-width: 100%; color: var(--ink); font-weight: var(--w6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* A capsule that picks: fill, 15 / 600, a › turned down at its end. */
 .tok { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; background: var(--soft); color: var(--ink); font-size: 15px; font-weight: var(--w6); min-width: 0; max-width: 100%; position: relative; text-align: left; }
 .tok::before { content: ""; position: absolute; inset: -4px 0; }
@@ -1258,8 +1263,7 @@ button.scp::before { content: ""; position: absolute; inset: -4px 0; }
 /* The list reaches the sidebar's edges so that a row's focus ring is not
    cut; its rows are inset by the padding. */
 .side .scroll { flex: 1; overflow-y: auto; min-height: 0; margin: 0 -8px; padding: 0 8px 24px;
-  -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent);
-  mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
+  --fade-bottom: 24px; }
 .side .home-banners { padding: 4px 0 8px; }
 .side .sec, .side .sec.d { padding: 15px 10px 5px; font-size: 12px; font-weight: var(--w6); color: var(--ink2); }
 .side .scroll > .sec:first-child { padding-top: 8px; }
@@ -2023,7 +2027,8 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .sent > .g { color: var(--ink2); }
 .desk .tok { height: 32px; border-radius: 8px; padding: 0 10px; font-size: 13px; }
 .desk .tok::before { inset: -4px 0; }
-.desk .sent .tok, .desk .sent b { display: inline-flex; align-items: center; gap: 5px; height: auto; padding: 0 3px; border-radius: 8px; background: transparent; box-shadow: none; font-size: 28px; line-height: 40px; font-weight: var(--w6); color: var(--ink); vertical-align: baseline; }
+.desk .sent .tok { display: inline-flex; align-items: center; gap: 5px; height: auto; padding: 0 3px; border-radius: 8px; background: transparent; box-shadow: none; font-size: 28px; line-height: 40px; font-weight: var(--w6); color: var(--ink); vertical-align: baseline; }
+.desk .sent b { display: inline-block; padding: 0 3px; border-radius: 8px; font-size: 28px; line-height: 40px; font-weight: var(--w6); color: var(--ink); vertical-align: bottom; }
 .desk .sent .tok > .ic { color: var(--ink); font-size: 17px; opacity: .7; stroke-width: 2.3; }
 /* What can be written in: --dock fill, 22px radius, 0.5px specular rim and drop shadow. */
 .desk .wbox { position: relative; margin-top: 18px; background: var(--dock); border-radius: 22px; padding: 16px 10px 10px 19px; box-shadow: var(--drop); }
@@ -2058,7 +2063,6 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .tc .opt, .desk .tc .inp { font-size: 15px; }
 .desk .tc .btn { border-radius: 18px; min-height: 36px; font-size: 14px; }
 .desk .tc .cmd { margin-top: 10px; border-radius: 10px; padding: 10px 14px; font-size: 13px; }
-.desk .tc .cmd.clamp { padding-bottom: 0; border-bottom-width: 12px; }
 .desk .tc { --opt-r: 10px; }
 .desk .tc .opt { min-height: 40px; padding: 8px 12px; }
 .desk .tc .inp { border-radius: 10px; min-height: 40px; padding: 8px 12px; }

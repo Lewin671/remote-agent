@@ -761,9 +761,15 @@ export function TerminalView({
           </div>
         )}
       </div>
-      {/* A wide window with a mouse has a keyboard: the bar is for touch. */}
+      {/* A wide window with a mouse has a keyboard: the bar is for touch.
+          Prevent default on pointerdown/mousedown so tapping keys or the
+          keyboard toggle on Android Chrome never blurs xterm before click. */}
       {!compact && !(wide && fine) && (
-        <div className={"keys glass" + (live ? "" : " off")}>
+        <div
+          className={"keys glass" + (live ? "" : " off")}
+          onPointerDown={(e) => { e.preventDefault(); }}
+          onMouseDown={(e) => { e.preventDefault(); }}
+        >
           <div className="keyrow">
             {keys().map(([label, seq, name]) => (
               <button key={name} onClick={() => press(seq)} disabled={!live} aria-label={name}>

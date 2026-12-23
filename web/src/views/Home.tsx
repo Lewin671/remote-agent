@@ -59,9 +59,9 @@ function UpdateBanner() {
   return ready ? <Banner action={t("common.reload")} onAction={applyUpdate}>{t("home.update_ready")}</Banner> : null;
 }
 
-function HomeBanners({ vm, remote, go, quiet }: { vm: HomeViewModel; remote: Remote; go: Go; quiet?: boolean }) {
+export function HomeBanners({ vm, remote, go, quiet }: { vm: HomeViewModel; remote: Remote; go: Go; quiet?: boolean }) {
   const host = useCoreHost(remote);
-  const banners = quiet ? vm.banners.filter((b) => b.showInSidebar) : vm.banners;
+  const banners = quiet ? vm.banners.filter((b) => b.showInSidebar || b.action === BannerAction.RETRY_LOAD) : vm.banners;
   const onBannerAction = (act: BannerAction) => {
     if (act === BannerAction.OPEN_SECURITY) go("settings/security");
     else if (act === BannerAction.RETRY_LOAD) host.homeRetryLoad();
@@ -113,12 +113,10 @@ export function SessionRow({
 }: {
   row: SessionRowView;
   onSelect: () => void;
-  onOpenMenu?: (sessionId: string, menuItems: readonly SessionMenuItemView[], el: HTMLElement) => void;
+  onOpenMenu?: (sessionId: string, el: HTMLElement) => void;
   last?: boolean;
   fresh?: boolean;
 }) {
-  const timeVal = renderText(row.time);
-  const second = renderText(row.secondLine) || renderText(row.preview);
   const isRunning = row.status === SessionDisplayStatus.STARTING || row.status === SessionDisplayStatus.RUNNING;
   const isWaiting =
     row.status === SessionDisplayStatus.APPROVAL ||
@@ -132,6 +130,8 @@ export function SessionRow({
     (row.selected ? " sel" : "") +
     (fresh ? " fresh" : "");
   const icCls = "sr-ic" + (isRunning ? " is-on" : isWaiting ? " is-wt" : "");
+  const timeVal = renderText(row.time);
+  const second = renderText(row.secondLine) || renderText(row.preview);
   return (
     <button
       type="button"
@@ -141,7 +141,7 @@ export function SessionRow({
         onOpenMenu && row.menuItems.length > 0
           ? (e) => {
               e.preventDefault();
-              onOpenMenu(row.sessionId, row.menuItems, e.currentTarget);
+              onOpenMenu(row.sessionId, e.currentTarget);
             }
           : undefined
       }
@@ -166,7 +166,7 @@ function AttentionSidebarRow({
   row: AttentionRowView;
   selected: boolean;
   onSelect: () => void;
-  onOpenMenu?: (sessionId: string, menuItems: readonly SessionMenuItemView[], el: HTMLElement) => void;
+  onOpenMenu?: (sessionId: string, el: HTMLElement) => void;
 }) {
   const waitingTone = !row.disconnected;
   const cls = "sess" + (waitingTone ? " is-wt" : "") + (selected ? " sel" : "");
@@ -182,7 +182,7 @@ function AttentionSidebarRow({
         onOpenMenu && row.menuItems.length > 0
           ? (e) => {
               e.preventDefault();
-              onOpenMenu(row.sessionId, row.menuItems, e.currentTarget);
+              onOpenMenu(row.sessionId, e.currentTarget);
             }
           : undefined
       }
@@ -335,9 +335,37 @@ function TabDot({ kind, count, isSchedules }: { kind: TabDotKind; count?: number
 
 interface ActiveSessionListMenu {
   sessionId: string;
+  kind: "tile" | "row";
+  rect: { left: number; top: number; bottom: number; width: number; height: number };
+}
+
+interface ResolvedSessionListMenu {
+  sessionId: string;
   menuItems: readonly SessionMenuItemView[];
   tile?: HomeTileView;
   rect: { left: number; top: number; bottom: number; width: number; height: number };
+}
+
+function resolveSessionListMenu(
+  vm: HomeViewModel,
+  active: ActiveSessionListMenu | undefined,
+): ResolvedSessionListMenu | undefined {
+  if (!active) return undefined;
+  if (active.kind === "tile") {
+    const tile = vm.tiles.find((t) => t.sessionId === active.sessionId);
+    if (!tile || tile.menuItems.length === 0) return undefined;
+    return { sessionId: active.sessionId, menuItems: tile.menuItems, tile, rect: active.rect };
+  }
+  const att = vm.attention.find((r) => r.sessionId === active.sessionId);
+  if (att) {
+    if (att.menuItems.length === 0) return undefined;
+    return { sessionId: active.sessionId, menuItems: att.menuItems, rect: active.rect };
+  }
+  const run = vm.running.find((r) => r.sessionId === active.sessionId);
+  if (run && run.menuItems.length > 0) {
+    return { sessionId: active.sessionId, menuItems: run.menuItems, rect: active.rect };
+  }
+  return undefined;
 }
 
 function listMenuItemIcon(kind: SessionMenuItemKind): ReactNode {
@@ -441,6 +469,7 @@ function HomeTile({
       type="button"
       className={cls}
       aria-label={a11y}
+      tabIndex={lifted ? -1 : undefined}
       onClick={handleClick}
       onContextMenu={handleContextMenu}
       onTouchStart={handleTouchStart}
@@ -467,7 +496,7 @@ function TileMenuPopover({
   onRequestEnd,
   onClose,
 }: {
-  active: ActiveSessionListMenu;
+  active: ResolvedSessionListMenu;
   remote?: Remote;
   onOpenTerminal: (sessionId: string) => void;
   onRequestRename: (sessionId: string) => void;
@@ -538,6 +567,7 @@ function TileMenuPopover({
             height: `${active.rect.height}px`,
           }}
           aria-hidden="true"
+          inert
         >
           <HomeTile tile={active.tile} lifted onOpen={onClose} onOpenMenu={() => undefined} />
         </div>
@@ -602,6 +632,11 @@ export function HomeView(p: {
   const [tileMenu, setTileMenu] = useState<ActiveSessionListMenu | undefined>(undefined);
   const [renamingSid, setRenamingSid] = useState("");
   const [endingSid, setEndingSid] = useState("");
+  const resolvedTileMenu = resolveSessionListMenu(vm, tileMenu);
+
+  useEffect(() => {
+    if (tileMenu && !resolvedTileMenu) setTileMenu(undefined);
+  }, [tileMenu, resolvedTileMenu]);
 
   const scopeTitle = renderText(vm.scopeTitle);
   const subVal = renderText(vm.subtitle);
@@ -620,8 +655,7 @@ export function HomeView(p: {
     const r = el.getBoundingClientRect();
     setTileMenu({
       sessionId: tile.sessionId,
-      menuItems: tile.menuItems,
-      tile,
+      kind: "tile",
       rect: { left: r.left, top: r.top, bottom: r.bottom, width: r.width, height: r.height },
     });
   };
@@ -671,7 +705,7 @@ export function HomeView(p: {
                 key={tile.sessionId}
                 tile={tile}
                 lifted={false}
-                sourceHidden={tileMenu?.tile?.sessionId === tile.sessionId}
+                sourceHidden={resolvedTileMenu?.tile?.sessionId === tile.sessionId}
                 onOpen={() => { p.onOpenSession(tile.sessionId); }}
                 onOpenMenu={openTileMenu}
               />
@@ -699,9 +733,9 @@ export function HomeView(p: {
           onClose={() => { setScopeOpen(false); }}
         />
       )}
-      {tileMenu && (
+      {resolvedTileMenu && (
         <TileMenuPopover
-          active={tileMenu}
+          active={resolvedTileMenu}
           remote={remote}
           onOpenTerminal={p.onOpenSessionTerminal ?? p.onOpenSession}
           onRequestRename={(sid) => { setRenamingSid(sid); }}
@@ -816,6 +850,11 @@ export function SidebarView(p: {
   const [rowMenu, setRowMenu] = useState<ActiveSessionListMenu | undefined>(undefined);
   const [renamingSid, setRenamingSid] = useState("");
   const [endingSid, setEndingSid] = useState("");
+  const resolvedRowMenu = resolveSessionListMenu(vm, rowMenu);
+
+  useEffect(() => {
+    if (rowMenu && !resolvedRowMenu) setRowMenu(undefined);
+  }, [rowMenu, resolvedRowMenu]);
   const scopeBtn = useRef<HTMLButtonElement>(null);
   const scopeTitle = renderText(vm.scopeTitle);
   const connText = renderText(vm.connection?.sidebarBadgeText);
@@ -834,14 +873,15 @@ export function SidebarView(p: {
   const endingVm = host && endingSid ? host.viewSession(endingSid) : undefined;
   const endConfirmBody = endingVm ? renderText(endingVm.actions?.endConfirmNote) : "";
 
-  const openRowMenu = (sessionId: string, menuItems: readonly SessionMenuItemView[], el: HTMLElement) => {
-    if (menuItems.length === 0) return;
+  const openRowMenu = (sessionId: string, el: HTMLElement) => {
     const r = el.getBoundingClientRect();
-    setRowMenu({
+    const candidate: ActiveSessionListMenu = {
       sessionId,
-      menuItems,
+      kind: "row",
       rect: { left: r.left, top: r.top, bottom: r.bottom, width: r.width, height: r.height },
-    });
+    };
+    if (!resolveSessionListMenu(vm, candidate)) return;
+    setRowMenu(candidate);
   };
 
   let topContent: ReactNode;
@@ -962,9 +1002,9 @@ export function SidebarView(p: {
         <button type="button" className={"ib" + (p.settingsActive ? " on" : "")} aria-label={t("common.settings")} onClick={p.onOpenSettings}><Settings /></button>
       </div>
       {scopeOpen && <ScopeMenuSheet rows={vm.scopeMenu} anchor={scopeBtn} onSelectScope={p.onSelectScope} onManageProjects={p.onManageProjects} onClose={() => { setScopeOpen(false); }} />}
-      {rowMenu && (
+      {resolvedRowMenu && (
         <TileMenuPopover
-          active={rowMenu}
+          active={resolvedRowMenu}
           remote={remote}
           onOpenTerminal={p.onOpenSessionTerminal ?? p.onSelectSession}
           onRequestRename={(sid) => { setRenamingSid(sid); }}

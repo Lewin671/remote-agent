@@ -64,19 +64,72 @@ it("keeps an approval's or a plan's buttons to 480 on a wide window", () => {
   expect(getComputedStyle(document.querySelector(".btns.decide")!).maxWidth).toBe("480px");
 });
 
-it("cuts a dark card's command to whole lines with no scroll of its own, and none once opened", () => {
-  // happy-dom drops line-clamp, so the rules are read as written.
+it("wraps a docked approval command anywhere without clamping lines or scrolling inside pre", () => {
   const css = readFileSync("src/styles.css", "utf8");
   const rule = (sel: string) => css.split("\n").find((l) => l.startsWith(sel + " {")) ?? "";
-  const cut = rule(".tc .cmd.clamp");
-  expect(cut).toContain("display: -webkit-box;");
-  expect(cut).toContain("-webkit-line-clamp: var(--lines, 5);");
-  expect(cut).toContain("overflow: hidden;");
-  // The block itself wraps anywhere rather than widening the card.
+  expect(rule(".tc .cmd.clamp")).toBe("");
   const whole = rule(".tc .cmd");
   expect(whole).toContain("white-space: pre-wrap;");
   expect(whole).toContain("overflow-wrap: anywhere;");
   expect(whole).not.toContain("overflow-y");
+});
+
+it("uses one shared 5-segment ease-in-out scroll-edge mask (56px above bottom bar, >=24px elsewhere)", () => {
+  const css = readFileSync("src/styles.css", "utf8");
+  expect(css).toContain(".home-flow, .chatwrap, .list.dirs, .side .scroll {");
+  expect(css).toContain("--scroll-edge-mask: linear-gradient(");
+  // Must NOT sit on :root where var(--fade-top/--fade-bottom) would freeze at 0px before inheritance.
+  expect(getComputedStyle(document.documentElement).getPropertyValue("--scroll-edge-mask").trim()).toBe("");
+  expect(css).toContain("rgba(0, 0, 0, .1) calc(var(--fade-top) * .2)");
+  expect(css).toContain("rgba(0, 0, 0, .35) calc(var(--fade-top) * .4)");
+  expect(css).toContain("rgba(0, 0, 0, .65) calc(var(--fade-top) * .6)");
+  expect(css).toContain("rgba(0, 0, 0, .9) calc(var(--fade-top) * .8)");
+  expect(css).toContain("rgba(0, 0, 0, .9) calc(100% - var(--fade-bottom-clear) - var(--fade-bottom) * .8)");
+  expect(css).toContain("rgba(0, 0, 0, .65) calc(100% - var(--fade-bottom-clear) - var(--fade-bottom) * .6)");
+  expect(css).toContain("rgba(0, 0, 0, .35) calc(100% - var(--fade-bottom-clear) - var(--fade-bottom) * .4)");
+  expect(css).toContain("rgba(0, 0, 0, .1) calc(100% - var(--fade-bottom-clear) - var(--fade-bottom) * .2)");
+
+  document.body.innerHTML = [
+    '<div class="home-flow"></div>',
+    '<div class="chatwrap"></div>',
+    '<div class="list dirs fade-top fade-bottom"></div>',
+    '<aside class="side"><div class="scroll"></div></aside>',
+  ].join("");
+  const homeFlow = getComputedStyle(document.querySelector(".home-flow")!);
+  expect(homeFlow.getPropertyValue("--fade-bottom").trim()).toBe("56px");
+  expect(homeFlow.getPropertyValue("--fade-bottom-clear").trim()).toBe("calc(90px + env(safe-area-inset-bottom))");
+  expect(homeFlow.maskImage).toContain("linear-gradient");
+
+  const chatWrap = getComputedStyle(document.querySelector(".chatwrap")!);
+  expect(chatWrap.getPropertyValue("--fade-top").trim()).toBe("24px");
+  expect(chatWrap.getPropertyValue("--fade-bottom").trim()).toBe("24px");
+
+  const dirs = getComputedStyle(document.querySelector(".list.dirs")!);
+  expect(dirs.getPropertyValue("--fade-top").trim()).toBe("24px");
+  expect(dirs.getPropertyValue("--fade-bottom").trim()).toBe("24px");
+
+  const sideScroll = getComputedStyle(document.querySelector(".side .scroll")!);
+  expect(sideScroll.getPropertyValue("--fade-bottom").trim()).toBe("24px");
+});
+
+it("expands terminal key-bar buttons to a 44px touch target while keeping 40px visual height and truncates 60-char wide project names", () => {
+  document.body.innerHTML = [
+    '<div class="keys"><div class="keyrow"><button class="kb">键盘</button></div></div>',
+    '<div class="desk"><div class="wstart"><div class="sent"><span class="g"><span class="sent-lit">在 </span><b>' + "超长项目名".repeat(12) + '</b></span></div></div></div>',
+  ].join("");
+  const keyBtn = getComputedStyle(document.querySelector(".keys button")!);
+  expect(keyBtn.height).toBe("40px");
+  expect(keyBtn.minWidth).toBe("44px");
+  expect(keyBtn.position).toBe("relative");
+  const css = readFileSync("src/styles.css", "utf8");
+  expect(css).toContain('.keys button::before { content: ""; position: absolute; inset: -2px 0; }');
+
+  const projBold = getComputedStyle(document.querySelector(".desk .sent b")!);
+  expect(projBold.display).toBe("inline-block");
+  expect(projBold.maxWidth).toBe("100%");
+  expect(projBold.overflow).toBe("hidden");
+  expect(projBold.textOverflow).toBe("ellipsis");
+  expect(getComputedStyle(document.querySelector(".sent-lit")!).flexShrink).toBe("0");
 });
 
 it("draws glass opaque when the system asks for less transparency", () => {

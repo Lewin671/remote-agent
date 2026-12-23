@@ -1326,3 +1326,46 @@ it("passes open menu actions directly to CoreHost even if snapshot advanced whil
   expect(taskHasUnread(core, before.id)).toBe(true);
   expect(go).toHaveBeenCalledWith("tasks");
 });
+
+it("renders machine errors, unsupported notice, and offline notice inside wide schedule sidebar .home-banners", async () => {
+  const { SchedulesListView } = await import("./Schedules");
+  const { SchedulesViewModelSchema, ScheduleMachineErrorViewSchema } = await import("../gen/remoteagent/core/v1/schedules_view_pb");
+  const { TextSchema } = await import("../gen/remoteagent/core/v1/text_pb");
+  const onRetryMachine = vi.fn();
+  const vm = create(SchedulesViewModelSchema, {
+    anyMachineSupported: false,
+    unsupportedNotice: create(TextSchema, { literal: "请升级电脑上的 daemon" }),
+    offlineNotice: create(TextSchema, { literal: "当前离线，显示缓存任务" }),
+    machineErrors: [
+      create(ScheduleMachineErrorViewSchema, {
+        machineId: "mac",
+        canRetry: true,
+        error: create(TextSchema, { literal: "MacBook 读取定时失败" }),
+      }),
+    ],
+  });
+  await mount(
+    <SchedulesListView
+      vm={vm}
+      sidebar
+      actions={{
+        onSelectTask: vi.fn(),
+        onOpenRun: vi.fn(),
+        onMarkAllRead: vi.fn(),
+        onMarkRead: vi.fn(),
+        onMarkUnread: vi.fn(),
+        onOperate: vi.fn(),
+        onRetryMachine,
+      }}
+    />,
+  );
+  const bannerBox = host.querySelector(".schedule-sidebar .home-banners")!;
+  expect(bannerBox).not.toBeNull();
+  expect(bannerBox.textContent).toContain("MacBook 读取定时失败");
+  expect(bannerBox.textContent).toContain("请升级电脑上的 daemon");
+  expect(bannerBox.textContent).toContain("当前离线，显示缓存任务");
+  const retryBtn = bannerBox.querySelector<HTMLButtonElement>(".banner button")!;
+  expect(retryBtn).not.toBeNull();
+  await act(async () => retryBtn.click());
+  expect(onRetryMachine).toHaveBeenCalledWith("mac");
+});

@@ -462,6 +462,7 @@ export function SchedulesListView({ vm, sidebar = false, selected, actions, onOp
   const unsupportedStr = str(vm.unsupportedNotice);
   const offlineStr = str(vm.offlineNotice);
   const emptyHintStr = str(vm.emptyHint);
+  const hasBanners = vm.machineErrors.length > 0 || (!vm.anyMachineSupported && Boolean(unsupportedStr)) || Boolean(offlineStr);
   const now = [...vm.attention, ...vm.running];
 
   const bannersNode = (
@@ -501,7 +502,7 @@ export function SchedulesListView({ vm, sidebar = false, selected, actions, onOp
     return (
       <div className="scroll schedule-sidebar">
         <div className="schedule-list">
-          {bannersNode}
+          {hasBanners && <div className="home-banners">{bannersNode}</div>}
           {vm.loading && <p className="home-note" data-late="1"><LoaderCircle className="spin" />{t("schedule.reading_tasks")}</p>}
           {now.length > 0 && <section className="schedule-group now">{rows(now)}</section>}
           {vm.fresh.length > 0 && (
@@ -529,7 +530,6 @@ export function SchedulesListView({ vm, sidebar = false, selected, actions, onOp
   const subVal = str(vm.subtitle);
   const hasEndedGroups = vm.endedGroups.length > 0;
   const hasAnyItems = tiles.length > 0 || hasEndedGroups;
-  const hasBanners = vm.machineErrors.length > 0 || (!vm.anyMachineSupported && Boolean(unsupportedStr)) || Boolean(offlineStr);
 
   return (
     <div className="page schedules-page">

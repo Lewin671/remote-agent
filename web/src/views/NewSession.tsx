@@ -277,7 +277,11 @@ export function NewBoxView(p: {
   const sentence = (
     <div className="sent">
       {locationTemplate.split(/(?<=\})/).filter(Boolean).map((part, i) => (
-        <span className="g" key={i}>{part.split(/\{(machine|project|cli)\}/).map((piece, j) => <Fragment key={j}>{j % 2 ? slots[piece] : piece}</Fragment>)}</span>
+        <span className="g" key={i}>
+          {part.split(/\{(machine|project|cli)\}/).map((piece, j) => (
+            <Fragment key={j}>{j % 2 ? slots[piece] : piece ? <span className="sent-lit">{piece}</span> : null}</Fragment>
+          ))}
+        </span>
       ))}
     </div>
   );

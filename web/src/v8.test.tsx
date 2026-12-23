@@ -80,7 +80,6 @@ it("offers always-allow button and emits onResolve when clicked", async () => {
         showAlwaysAllow: true,
       })}
       onResolve={onResolve}
-      docked
     />,
   );
   const btn = [...host.querySelectorAll("button")].find((b) => b.textContent?.includes("以后不再问"))!;

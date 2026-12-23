@@ -190,7 +190,6 @@ function ApprovalDock({
         command={cmd}
         reason={reason}
         onReasonChange={onReasonChange}
-        docked
         onReportLayout={onReportApprovalLayout ? handleDockLayout : undefined}
         onDenying={onEditApprovalDeny ? (open) => onEditApprovalDeny(approval.approvalId, open) : undefined}
         onResolve={(allow, why, always) => onResolveApproval(approval.approvalId, allow, always, why)}
@@ -882,7 +881,6 @@ export function ApprovalPage({
         command={dock.command}
         reason={reason}
         onReasonChange={onReasonChange}
-        docked
         onReportLayout={onReportApprovalLayout ? handlePageLayout : undefined}
         onDenying={onEditApprovalDeny ? (open) => onEditApprovalDeny(approval.approvalId, open) : undefined}
         onResolve={(allow, why, always) => onResolveApproval(approval.approvalId, allow, always, why, true)}
