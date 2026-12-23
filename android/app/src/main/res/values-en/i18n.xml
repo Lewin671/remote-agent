@@ -679,10 +679,6 @@
     <string name="markdown_copy_code" formatted="false">"Copy code"</string>
     <string name="markdown_copy_failed" formatted="false">"Copy failed"</string>
     <string name="markdown_expand" formatted="false">"Show full text"</string>
-    <plurals name="markdown_ios_hidden_lines">
-        <item quantity="one">"%1$d more line hidden"</item>
-        <item quantity="other">"%1$d more lines hidden"</item>
-    </plurals>
     <plurals name="markdown_line_count">
         <item quantity="one">"%1$d line"</item>
         <item quantity="other">"%1$d lines"</item>

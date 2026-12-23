@@ -562,7 +562,6 @@ object UiMessages {
     fun markdownCopyCode(): UiMessage = UiMessage("markdown.copy_code")
     fun markdownCopyFailed(): UiMessage = UiMessage("markdown.copy_failed")
     fun markdownExpand(): UiMessage = UiMessage("markdown.expand")
-    fun markdownIosHiddenLines(count: Int): UiMessage = UiMessage("markdown.ios_hidden_lines", mapOf("count" to count))
     fun markdownLineCount(count: Int): UiMessage = UiMessage("markdown.line_count", mapOf("count" to count))
     fun modelsAll(): UiMessage = UiMessage("models.all")
     fun modelsBack(): UiMessage = UiMessage("models.back")

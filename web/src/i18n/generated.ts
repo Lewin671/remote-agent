@@ -568,7 +568,6 @@ export interface MessageArgs {
   "markdown.copy_code": { [name: string]: never };
   "markdown.copy_failed": { [name: string]: never };
   "markdown.expand": { [name: string]: never };
-  "markdown.ios_hidden_lines": { count: number };
   "markdown.line_count": { count: number };
   "models.all": { [name: string]: never };
   "models.back": { [name: string]: never };
@@ -2695,12 +2694,6 @@ export const defaultMessages = {
   "markdown.copy_code": "复制代码",
   "markdown.copy_failed": "复制失败",
   "markdown.expand": "展开全文",
-  "markdown.ios_hidden_lines": {
-    "forms": {
-      "other": "还有 {count} 行没显示"
-    },
-    "plural": "count"
-  },
   "markdown.line_count": {
     "forms": {
       "other": "共 {count} 行"

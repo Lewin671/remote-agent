@@ -620,7 +620,6 @@ public enum L10n {
     public static func markdownCopyCode(locale: String = MessageLocale.current) -> String { f("markdown_copy_code", locale) }
     public static func markdownCopyFailed(locale: String = MessageLocale.current) -> String { f("markdown_copy_failed", locale) }
     public static func markdownExpand(locale: String = MessageLocale.current) -> String { f("markdown_expand", locale) }
-    public static func markdownIosHiddenLines(count: Int, locale: String = MessageLocale.current) -> String { f("markdown_ios_hidden_lines", locale, [Int64(count)]) }
     public static func markdownIosTaskDone(locale: String = MessageLocale.current) -> String { f("markdown_ios_task_done", locale) }
     public static func markdownIosTaskTodo(locale: String = MessageLocale.current) -> String { f("markdown_ios_task_todo", locale) }
     public static func markdownLineCount(count: Int, locale: String = MessageLocale.current) -> String { f("markdown_line_count", locale, [Int64(count)]) }
@@ -2741,7 +2740,6 @@ public enum L10nMessage {
     public static func markdownCopyCode() -> LocalizedMessage { .init(key: "markdown_copy_code") }
     public static func markdownCopyFailed() -> LocalizedMessage { .init(key: "markdown_copy_failed") }
     public static func markdownExpand() -> LocalizedMessage { .init(key: "markdown_expand") }
-    public static func markdownIosHiddenLines(count: Int) -> LocalizedMessage { .init(key: "markdown_ios_hidden_lines", arguments: [.integer(Int64(count))]) }
     public static func markdownIosTaskDone() -> LocalizedMessage { .init(key: "markdown_ios_task_done") }
     public static func markdownIosTaskTodo() -> LocalizedMessage { .init(key: "markdown_ios_task_todo") }
     public static func markdownLineCount(count: Int) -> LocalizedMessage { .init(key: "markdown_line_count", arguments: [.integer(Int64(count))]) }
@@ -5077,7 +5075,6 @@ machine_status.stale_seconds=i:count
 machine_status.total=s:size
 machine_status.total_swap=s:size,s:swap
 machine_status.uptime=s:duration
-markdown.ios_hidden_lines=i:count
 markdown.line_count=i:count
 models.default_named=s:model
 models.fixed_effort=s:effort

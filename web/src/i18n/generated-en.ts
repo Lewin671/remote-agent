@@ -765,13 +765,6 @@ export const messages = {
   "markdown.copy_code": "Copy code",
   "markdown.copy_failed": "Copy failed",
   "markdown.expand": "Show full text",
-  "markdown.ios_hidden_lines": {
-    "forms": {
-      "one": "{count} more line hidden",
-      "other": "{count} more lines hidden"
-    },
-    "plural": "count"
-  },
   "markdown.line_count": {
     "forms": {
       "one": "{count} line",

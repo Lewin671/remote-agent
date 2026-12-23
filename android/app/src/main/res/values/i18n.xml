@@ -639,9 +639,6 @@
     <string name="markdown_copy_code" formatted="false">"复制代码"</string>
     <string name="markdown_copy_failed" formatted="false">"复制失败"</string>
     <string name="markdown_expand" formatted="false">"展开全文"</string>
-    <plurals name="markdown_ios_hidden_lines">
-        <item quantity="other">"还有 %1$d 行没显示"</item>
-    </plurals>
     <plurals name="markdown_line_count">
         <item quantity="other">"共 %1$d 行"</item>
     </plurals>
