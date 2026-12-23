@@ -1092,7 +1092,7 @@ private fun TileContextMenuPopupCard(
             )
         }
         if (regularItems.isNotEmpty() && endItems.isNotEmpty()) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).height(0.5.dp).background(p.hair))
+            TileContextMenuDivider()
         }
         for (item in endItems) {
             TileContextMenuItem(
@@ -1109,8 +1109,14 @@ private fun TileContextMenuPopupCard(
     }
 }
 
+/** The hairline between two groups of a tile's or a file's menu. */
 @Composable
-private fun TileContextMenuItem(
+internal fun TileContextMenuDivider() {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).height(0.5.dp).background(pal.hair))
+}
+
+@Composable
+internal fun TileContextMenuItem(
     title: String,
     icon: ImageVector,
     danger: Boolean,

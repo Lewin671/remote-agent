@@ -62,11 +62,6 @@ internal object SharedFileIcons {
         "M10 14 21 3",
         "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6",
     )
-    val Trash = strokeIcon(
-        "SharedFileTrash",
-        1.8f,
-        "M4.5 6.5h15M9.5 6.5v-2h5v2M6.5 6.5l.9 12.6a1.5 1.5 0 0 0 1.5 1.4h6.2a1.5 1.5 0 0 0 1.5-1.4l.9-12.6",
-    )
     val PlayFilled: ImageVector = ImageVector.Builder(
         name = "SharedFilePlayFilled",
         defaultWidth = 24.dp,

@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -379,24 +380,6 @@ function menuIconFor(action: SharedFileMenuAction): ReactElement | undefined {
   }
 }
 
-function overlayCoordinates(cardRect: DOMRect, itemCount: number): { top: number; left: number } {
-  const estHeight = 140 + itemCount * 44;
-  const maxTop = Math.max(16, window.innerHeight - estHeight - 16);
-  const top = Math.min(Math.max(16, cardRect.top), maxTop);
-  const left = Math.min(Math.max(16, cardRect.left), Math.max(16, window.innerWidth - cardRect.width - 16));
-  return { top, left };
-}
-
-function menuSeparatorFlags(items: MenuItemSpec[], idx: number): { showGap: boolean; noSep: boolean } {
-  const item = items[idx];
-  const prevGroup = idx ? items[idx - 1].group : item.group;
-  const nextGroup = idx + 1 === items.length ? item.group : items[idx + 1].group;
-  return {
-    showGap: Boolean(idx) && item.group !== prevGroup,
-    noSep: idx === items.length - 1 || nextGroup !== item.group,
-  };
-}
-
 function PhoneContextOverlay({
   file,
   thumbUrl,
@@ -419,7 +402,14 @@ function PhoneContextOverlay({
   useEscape(onClose);
   const rootRef = useRef<HTMLDivElement>(null);
   useDialogFocus(rootRef);
-  const { top, left } = overlayCoordinates(cardRect, items.length);
+  const ctxRef = useRef<HTMLDivElement>(null);
+  const [top, setTop] = useState(cardRect.top);
+  // The card stays where it was pressed; if its menu would run off the bottom they move up together.
+  useLayoutEffect(() => {
+    const height = ctxRef.current?.offsetHeight ?? 0;
+    setTop(Math.max(16, Math.min(cardRect.top, window.innerHeight - height - 16)));
+  }, [cardRect]);
+  const left = Math.min(Math.max(16, cardRect.left), Math.max(16, window.innerWidth - cardRect.width - 16));
   const overlayDialogProps = {
     role: "dialog" as const,
     "aria-modal": true,
@@ -430,7 +420,7 @@ function PhoneContextOverlay({
     <OverlayPortal>
       <div className="sf-ctx-overlay" ref={rootRef} {...overlayDialogProps}>
         <div className="sf-blur" onClick={onClose} />
-        <div className="sf-ctx" style={{ top, left }}>
+        <div className="sf-ctx" ref={ctxRef} style={{ top, left }}>
           <div className={cardClass(file.status)} onClick={onClose}>
             <CardVisuals file={file} thumbUrl={thumbUrl} caption={sub} />
           </div>
@@ -440,29 +430,27 @@ function PhoneContextOverlay({
               {sourceCaption && <small>{sourceCaption}</small>}
               {file.subtitleIsError && <small className="sf-mh-err">{sub}</small>}
             </div>
-            {items.map((item, idx) => {
-              const { showGap, noSep } = menuSeparatorFlags(items, idx);
-              return (
-                <div key={item.id}>
-                  {showGap && <div className="sf-mgap" />}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={item.disabled}
-                    title={item.disabledReason}
-                    className={"sf-mi" + (item.red ? " red" : "") + (noSep ? " no-sep" : "")}
-                    onClick={() => {
-                      if (item.disabled) return;
-                      onClose();
-                      item.onClick();
-                    }}
-                  >
+            {items.map((item, idx) => (
+              <div key={item.id}>
+                {item.group !== items[idx - 1]?.group && <div className="tile-pop-sep" />}
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={item.disabled}
+                  className={item.red ? "tile-pop-mi danger" : "tile-pop-mi"}
+                  onClick={() => {
+                    onClose();
+                    item.onClick();
+                  }}
+                >
+                  <span className="tile-pop-lbl">
                     <span>{item.label}</span>
-                    {item.icon}
-                  </button>
-                </div>
-              );
-            })}
+                    {item.disabled && item.disabledReason && <small>{item.disabledReason}</small>}
+                  </span>
+                  {item.icon}
+                </button>
+              </div>
+            ))}
           </div>
         </div>
       </div>

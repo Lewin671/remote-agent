@@ -182,7 +182,7 @@ it("orders the downloaded web menu as save, share… (only when canShare), separ
       card.dispatchEvent(new KeyboardEvent("keydown", { key: "ContextMenu", bubbles: true }));
     });
     const got = items();
-    const seps = document.querySelectorAll(".sf-ctx-overlay .sf-mgap").length;
+    const seps = document.querySelectorAll(".sf-ctx-overlay .tile-pop-sep").length;
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
@@ -199,7 +199,8 @@ it("orders the downloaded web menu as save, share… (only when canShare), separ
     const yes = await openClose();
     expect(yes.got).toEqual(["保存到本机", "分享…", "删除本机副本"]);
     expect(canShare).toHaveBeenCalled();
-    expect([none.seps, yes.seps]).toEqual([1, 1]);
+    // One under the path, one above delete.
+    expect([none.seps, yes.seps]).toEqual([2, 2]);
     canShare.mockReturnValue(false);
     expect((await openClose()).got).toEqual(["保存到本机", "删除本机副本"]);
   } finally {
@@ -361,7 +362,7 @@ it("supports phone long-press blurred overlay, wide right-click menu, keyboard C
   const cancelBtn = [...pausedOverlay.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((b) =>
     b.textContent?.includes("取消下载"),
   )!;
-  expect(cancelBtn.classList.contains("red")).toBe(true);
+  expect(cancelBtn.classList.contains("danger")).toBe(true);
   await act(async () => {
     cancelBtn.click();
   });

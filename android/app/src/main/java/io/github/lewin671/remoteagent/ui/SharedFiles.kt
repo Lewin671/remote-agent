@@ -58,7 +58,6 @@ internal object SharedFileSpec {
     val WideTileRadius = 6.dp
     val PillRadius = 15.dp
     val MenuWidth = 250.dp
-    val MenuRadius = 14.dp
     val OverlayGap = 10.dp
 
     fun cardRadius(wide: Boolean): Dp = if (wide) WideCardRadius else CardRadius
@@ -84,7 +83,6 @@ internal object SharedFileSpec {
     fun controlFill(dark: Boolean, p: PaletteTokens = defaultPalette(dark)): Color = p.soft
     fun liftSurface(dark: Boolean, p: PaletteTokens = defaultPalette(dark)): Color = p.pop
     fun menuSurface(dark: Boolean, p: PaletteTokens = defaultPalette(dark)): Color = p.pop
-    fun menuDestructiveGap(dark: Boolean, p: PaletteTokens = defaultPalette(dark)): Color = p.hair
     fun darkHairline(dark: Boolean, p: PaletteTokens = defaultPalette(dark)): Color? = if (dark) p.hair else null
     fun floatShadowColor(dark: Boolean, p: PaletteTokens = defaultPalette(dark)): Color = p.dropShadow.copy(alpha = if (dark) 0.55f else 0.42f)
 }
@@ -332,9 +330,6 @@ internal fun SharedFileHost(
                         request = target.copy(item = freshItem),
                         onDismiss = { liveHost.menuTarget = null },
                         onAction = { dispatchMenuAction(it, freshItem) },
-                        onDisabledAction = { reason ->
-                            if (reason.isNotEmpty()) Toast.makeText(context, reason, Toast.LENGTH_SHORT).show()
-                        },
                     )
                 }
             }

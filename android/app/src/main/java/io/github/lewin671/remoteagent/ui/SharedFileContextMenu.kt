@@ -4,28 +4,23 @@ import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -33,7 +28,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -47,16 +41,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.LineHeightStyle
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -76,7 +62,6 @@ internal fun SharedFileContextMenuOverlay(
     request: SharedFileMenuRequest,
     onDismiss: () -> Unit,
     onAction: (SharedFileMenuAction) -> Unit,
-    onDisabledAction: (String) -> Unit = {},
 ) {
     val p = pal
     val density = LocalDensity.current
@@ -175,7 +160,6 @@ internal fun SharedFileContextMenuOverlay(
                         onAction(action)
                         close()
                     },
-                    onDisabledAction = onDisabledAction,
                     modifier = Modifier.testTag(SharedFileMenuTag).graphicsLayer {
                         alpha = progress.value
                         translationY = if (reduced) 0f else (1f - progress.value) * SharedFileSpec.MenuRiseDp.toPx()
@@ -192,12 +176,14 @@ internal fun SharedFileContextMenuOverlay(
             val card = shown.cardBoundsOnScreen
             val cardW = card.width.roundToInt().coerceIn(0, constraints.maxWidth)
             val cardP = measurables[0].measure(Constraints.fixedWidth(cardW))
-            val menuP = measurables[1].measure(Constraints(maxWidth = constraints.maxWidth))
             val gap = SharedFileSpec.OverlayGap.roundToPx()
             val margin = SharedFileSpec.OverlayMargin.roundToPx()
-            val total = cardP.height + gap + menuP.height
             val top = insets.getTop(this) + margin
             val bottom = constraints.maxHeight - insets.getBottom(this) - margin
+            // Where the menu cannot be all shown under the card it scrolls.
+            val room = (bottom - top - cardP.height - gap).coerceAtLeast(0)
+            val menuP = measurables[1].measure(Constraints(maxWidth = constraints.maxWidth, maxHeight = room))
+            val total = cardP.height + gap + menuP.height
             // Where the card is, in this window.
             val x = (card.left - rootOnScreen.x).roundToInt()
             var y = (card.top - rootOnScreen.y).roundToInt()
@@ -222,7 +208,7 @@ internal fun sharedFileMenuIcon(action: SharedFileMenuAction): ImageVector = whe
     SharedFileMenuAction.SHARED_FILE_MENU_ACTION_SAVE -> SharedFileIcons.Save
     SharedFileMenuAction.SHARED_FILE_MENU_ACTION_SHARE -> SharedFileIcons.Share
     SharedFileMenuAction.SHARED_FILE_MENU_ACTION_OPEN_WITH -> SharedFileIcons.OpenWith
-    SharedFileMenuAction.SHARED_FILE_MENU_ACTION_DELETE_LOCAL -> SharedFileIcons.Trash
+    SharedFileMenuAction.SHARED_FILE_MENU_ACTION_DELETE_LOCAL -> Lucide.Trash2
     else -> SharedFileIcons.Doc
 }
 
@@ -237,111 +223,47 @@ internal fun viewerMenuItems(item: SessionSharedFileItem): List<SharedFileMenuIt
             it.action == SharedFileMenuAction.SHARED_FILE_MENU_ACTION_SAVE
     }
 
+/** The file's menu: the tile menu's surface, rows and dividers, under the file's path and where it came from. */
 @Composable
 internal fun SharedFileContextMenuCard(
     path: String,
     sourceCaption: String,
     entries: List<SharedFileMenuItemView>,
     onAction: (SharedFileMenuAction) -> Unit,
-    onDisabledAction: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     palette: PaletteTokens = pal,
 ) {
     val p = palette
-    val menuBg = SharedFileSpec.menuSurface(p.dark, p)
-    val gapBg = SharedFileSpec.menuDestructiveGap(p.dark, p)
-    val hairlineColor = SharedFileSpec.darkHairline(p.dark, p)
-
-    val hasHeader = path.isNotEmpty() || sourceCaption.isNotEmpty()
-    Column(
-        modifier = modifier
-            .width(SharedFileSpec.MenuWidth)
-            .sharedFloatingShadow(SharedFileSpec.MenuRadius, p.dark)
-            .then(
-                if (hairlineColor != null) {
-                    Modifier.border(
-                        width = 0.5.dp,
-                        color = hairlineColor,
-                        shape = RoundedCornerShape(SharedFileSpec.MenuRadius),
-                    )
-                } else {
-                    Modifier
-                },
-            )
-            .clip(RoundedCornerShape(SharedFileSpec.MenuRadius))
-            .background(menuBg)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = {},
-            ),
-    ) {
-        if (hasHeader) Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 11.dp, bottom = 10.dp),
+    val shape = if (wideWindow()) Radii.R14 else Radii.R26
+    CompositionLocalProvider(LocalPalette provides p) {
+        Column(
+            modifier
+                .width(SharedFileSpec.MenuWidth)
+                .floating(p, shape)
+                .clip(shape)
+                .background(p.pop)
+                .rim(p.dark, shape)
+                .pointerInput(Unit) { detectTapGestures(onTap = {}) }
+                .verticalScroll(rememberScrollState())
+                .padding(6.dp),
         ) {
-            if (path.isNotEmpty()) Text(
-                text = path,
-                style = TextStyle(
-                    fontFamily = MonoFamily,
-                    fontSize = 11.5.sp,
-                    lineHeight = (11.5f * 1.45f).sp,
-                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
-                ),
-                color = p.ink2,
-            )
-            if (sourceCaption.isNotEmpty()) {
-                if (path.isNotEmpty()) Spacer(Modifier.height(3.dp))
-                Text(
-                    text = sourceCaption,
-                    style = T.s12.copy(lineHeight = 16.sp),
-                    color = p.ink3,
-                )
-            }
-        }
-
-        entries.forEachIndexed { index, entry ->
-            if (entry.separated) {
-                Box(Modifier.fillMaxWidth().height(8.dp).background(gapBg))
-            } else if (hasHeader || index > 0) {
-                Box(Modifier.fillMaxWidth().height(0.5.dp).background(p.hair))
-            }
-            val itemColor = when {
-                !entry.enabled -> p.ink3
-                entry.destructive -> p.red
-                else -> p.ink
-            }
-            val labelText = uiText(entry.label)
-            val disabledText = if (entry.hasDisabledReason()) uiText(entry.disabledReason) else ""
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(44.dp)
-                    .clickable {
-                        if (entry.enabled) onAction(entry.action)
-                        else onDisabledAction(disabledText)
-                    }
-                    .padding(horizontal = 16.dp)
-                    .semantics {
-                        contentDescription = labelText
-                        role = Role.Button
-                    },
-                verticalAlignment = Alignment.CenterVertically,
+            val hasHeader = path.isNotEmpty() || sourceCaption.isNotEmpty()
+            if (hasHeader) Column(
+                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text(
-                    text = labelText,
-                    style = T.s17,
-                    color = itemColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(
-                    imageVector = sharedFileMenuIcon(entry.action),
-                    contentDescription = null,
-                    tint = itemColor,
-                    modifier = Modifier.size(19.dp),
+                if (path.isNotEmpty()) Text(path, style = T.s13, color = p.ink2)
+                if (sourceCaption.isNotEmpty()) Text(sourceCaption, style = T.s13, color = p.ink3)
+            }
+            entries.forEachIndexed { index, entry ->
+                if (if (index == 0) hasHeader else entry.separated) TileContextMenuDivider()
+                TileContextMenuItem(
+                    title = uiText(entry.label),
+                    icon = sharedFileMenuIcon(entry.action),
+                    danger = entry.destructive,
+                    enabled = entry.enabled,
+                    note = if (!entry.enabled && entry.hasDisabledReason()) uiText(entry.disabledReason) else "",
+                    onClick = { onAction(entry.action) },
                 )
             }
         }

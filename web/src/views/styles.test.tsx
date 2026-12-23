@@ -188,13 +188,12 @@ it("expands terminal key-bar buttons to a 44px touch target while keeping 40px v
   expect(getComputedStyle(document.querySelector(".sent-lit")!).flexShrink).toBe("0");
 });
 
-it("draws glass opaque when the system asks for less transparency, including wide .desk .glass and .sf-menu", () => {
+it("draws glass opaque when the system asks for less transparency, including wide .desk .glass", () => {
   const css = readFileSync("src/styles.css", "utf8");
   const reduced = css.split("\n").find((l) => l.startsWith("@media (prefers-reduced-transparency: reduce) { .glass {")) ?? "";
   expect(reduced).toContain("background: var(--pop);");
   expect(reduced).toContain("backdrop-filter: none;");
   expect(css).toContain("@media (prefers-reduced-transparency: reduce) { .desk .glass { background: var(--pop); } }");
-  expect(css).toContain("@media (prefers-reduced-transparency: reduce) { .sf-menu { background: var(--pop);");
 });
 
 it("uses zero-specificity :where() for specular-rim relative positioning, border on .rcheck-dot for high-contrast, scrollable .tile-pop, and unmasked .chat-stage", () => {

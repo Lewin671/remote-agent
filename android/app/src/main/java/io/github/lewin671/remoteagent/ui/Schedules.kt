@@ -1283,15 +1283,7 @@ private fun ScheduleTileContextMenuDialog(
                 .padding(6.dp),
         ) {
             groups.forEachIndexed { gi, items ->
-                if (gi > 0) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                            .height(0.5.dp)
-                            .background(p.hair),
-                    )
-                }
+                if (gi > 0) TileContextMenuDivider()
                 items.forEach { item ->
                     val isDanger = item.kind == ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_DELETE
                     val isUnreadDot = item.kind == ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_MARK_UNREAD

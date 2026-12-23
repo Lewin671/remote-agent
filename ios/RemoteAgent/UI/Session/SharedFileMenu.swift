@@ -149,50 +149,51 @@ private struct SharedFileMenuView: View {
 
     // MARK: The menu
 
+    /// Drawn like the long press of a tile, which is the system's menu: one radius, lines only between groups.
     private func menu(item: PBSessionSharedFileItem, width: CGFloat, height: CGFloat?) -> some View {
         let caption = item.hasSourceCaption ? item.sourceCaption.rendered() : ""
+        let shape = RoundedRectangle(cornerRadius: sizeClass == .regular ? DS.Radius.small : DS.Radius.card, style: .continuous)
         return ScrollView {
             VStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(verbatim: item.displayPath)
-                        .scaledFont(11.5, design: .monospaced, relativeTo: .caption)
-                        .lineSpacing(11.5 * 0.45 - 4)
-                        .foregroundStyle(DS.ink2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if !caption.isEmpty {
-                        Text(verbatim: caption)
-                            .font(.caption).foregroundStyle(DS.ink3)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: item.displayPath).foregroundStyle(DS.ink2)
+                    if !caption.isEmpty { Text(verbatim: caption).foregroundStyle(DS.ink3) }
                 }
-                .padding(.horizontal, 16).padding(.top, 11).padding(.bottom, 10)
+                .font(.footnote)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14).padding(.vertical, 8)
                 .accessibilityElement(children: .combine)
-                ForEach(item.menuItems, id: \.action) { menuItem in
-                    divider
-                    if menuItem.separated { Rectangle().fill(DS.soft).frame(height: 8) }
+                ForEach(Array(item.menuItems.enumerated()), id: \.element.action) { index, menuItem in
+                    if index == 0 || menuItem.separated { divider }
                     row(menuItem, for: item)
                 }
             }
+            .padding(6)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { menuHeight = $0 }
         }
         .scrollBounceBehavior(.basedOnSize)
         .frame(width: width, height: height)
-        .background(DS.pop, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .floatShadow(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .specularRim(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(DS.pop, in: shape)
+        .clipShape(shape)
+        .floatShadow(in: shape)
+        .specularRim(shape)
     }
 
-    @ViewBuilder private var divider: some View {
-        Rectangle().fill(DS.hair).frame(height: 0.5)
+    private var divider: some View {
+        Rectangle().fill(DS.hair).frame(height: 0.5).padding(.horizontal, 14).padding(.vertical, 4)
     }
+
+    /// The system's menus draw their icons before the words from iOS 26 on.
+    private static let iconFirst: Bool = if #available(iOS 26, *) { true } else { false }
 
     private func row(_ menuItem: PBSharedFileMenuItemView, for item: PBSessionSharedFileItem) -> some View {
         let color: Color = !menuItem.enabled ? DS.ink3 : (menuItem.destructive ? DS.red : DS.ink)
+        let symbol = Image(systemName: icon(menuItem.action)).scaledFont(18, relativeTo: .body).accessibilityHidden(true)
         return Button { choose(menuItem, for: item) } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: 12) {
+                if Self.iconFirst { symbol.frame(width: 24) }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: menuItem.label.rendered()).font(.body).multilineTextAlignment(.leading)
+                    Text(verbatim: menuItem.label.rendered()).font(.callout).multilineTextAlignment(.leading)
                     if !menuItem.enabled, menuItem.hasDisabledReason {
                         let why = menuItem.disabledReason.rendered()
                         if !why.isEmpty {
@@ -200,14 +201,14 @@ private struct SharedFileMenuView: View {
                         }
                     }
                 }
-                Spacer(minLength: 8)
-                Image(systemName: icon(menuItem.action)).scaledFont(19, relativeTo: .body).accessibilityHidden(true)
+                Spacer(minLength: 0)
+                if !Self.iconFirst { symbol }
             }
             .foregroundStyle(color)
-            .padding(.horizontal, 16).frame(minHeight: 44)
-            .contentShape(Rectangle())
+            .padding(.horizontal, 14).padding(.vertical, 6).frame(minHeight: 46)
         }
         .buttonStyle(RowPressStyle())
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .disabled(!menuItem.enabled)
     }
 
@@ -225,9 +226,4 @@ private struct SharedFileMenuView: View {
         case .unspecified, .UNRECOGNIZED: "doc"
         }
     }
-}
-
-/// Floating popover surface (`DS.pop`).
-private enum MenuInk {
-    static var ground: Color { DS.pop }
 }

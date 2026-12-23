@@ -16,7 +16,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
@@ -281,7 +280,7 @@ class SharedMediaPlayerTest {
     fun landscapeControlsAvoidTheSideCutout() = checkSafeArea()
 
     @Test
-    fun lightThemePlayerMenuUsesTheDarkMenuSurfaceTextDividerAndIcons() {
+    fun lightThemePlayerMenuUsesTheDarkMenuSurfaceTextAndIcons() {
         page(FakePlayerEngine(), "clip.mp4", video = true)
         ui.onNodeWithContentDescription("更多").performClick()
         val label = ui.onNodeWithText("存到相册")
@@ -294,9 +293,7 @@ class SharedMediaPlayerTest {
             view.draw(android.graphics.Canvas(bitmap))
             val row = label.fetchSemanticsNode().boundsInRoot
             val menu = ui.onNodeWithTag("player-menu").fetchSemanticsNode().boundsInRoot
-            assertEquals(SharedFileSpec.menuSurface(true).toArgb(), bitmap.getPixel(menu.center.x.toInt(), menu.top.toInt() + 5))
-            val y = (row.center.y + 22).toInt()
-            assertEquals(PalettesGenerated.blueDark.hair.compositeOver(SharedFileSpec.menuSurface(true)).toArgb(), bitmap.getPixel(menu.center.x.toInt(), y))
+            assertEquals(SharedFileSpec.menuSurface(true).toArgb(), bitmap.getPixel(menu.center.x.toInt(), menu.bottom.toInt() - 4))
             // The right-hand icon uses the same solid ink as the label.
             val ink = PalettesGenerated.blueDark.ink.toArgb()
             assertTrue((view.width - 60 until view.width - 30).any { x ->
