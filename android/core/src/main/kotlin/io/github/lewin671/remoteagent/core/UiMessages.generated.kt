@@ -476,6 +476,8 @@ object UiMessages {
     fun listStateRequestPermissionPlain(): UiMessage = UiMessage("list_state.request_permission_plain")
     fun listStateRunning(): UiMessage = UiMessage("list_state.running")
     fun listStateStarting(): UiMessage = UiMessage("list_state.starting")
+    fun listStateToolDone(title: String): UiMessage = UiMessage("list_state.tool_done", mapOf("title" to title))
+    fun listStateToolRunning(title: String): UiMessage = UiMessage("list_state.tool_running", mapOf("title" to title))
     fun listStateUnlinked(): UiMessage = UiMessage("list_state.unlinked")
     fun machineStatusA11YChart(max: String, now: String): UiMessage = UiMessage("machine_status.a11y_chart", mapOf("max" to max, "now" to now))
     fun machineStatusA11YCpuCard(value: String): UiMessage = UiMessage("machine_status.a11y_cpu_card", mapOf("value" to value))

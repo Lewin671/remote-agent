@@ -50,6 +50,7 @@ type SessionItem struct {
 	ProjectName    string
 	MachineName    string
 	PlainPreview   string
+	PreviewKind    v1.SessionPreviewKind
 	StatusDetail   string
 	HasPopupTitle  bool
 	OutsideScope   bool
@@ -501,11 +502,14 @@ func buildSessionItem(
 	mode, rawMode := SessionMode(s)
 
 	var plainPreview, statusDetail string
+	var previewKind v1.SessionPreviewKind
 	if s.Info != nil {
 		plainPreview = Plain(s.Info.Preview)
+		previewKind = s.Info.PreviewKind
 		statusDetail = s.Info.StatusDetail
 	} else if s.Preview != "" {
 		plainPreview = Plain(s.Preview)
+		previewKind = s.PreviewKind
 	}
 
 	var endedGroup *EndedGroup
@@ -537,6 +541,7 @@ func buildSessionItem(
 		ProjectName:    ProjectName(projKey),
 		MachineName:    MachineName(m, s.MachineID),
 		PlainPreview:   plainPreview,
+		PreviewKind:    previewKind,
 		StatusDetail:   statusDetail,
 		HasPopupTitle:  statusDetail != "",
 		OutsideScope:   OutsideScope(s, scope),

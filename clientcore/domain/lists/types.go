@@ -159,6 +159,7 @@ type Session struct {
 	UpdatedMs      int64
 	ListedEndedMs  int64
 	Preview        string
+	PreviewKind    v1.SessionPreviewKind
 	Summary        string
 	Pending        PendingAction
 	ScheduleName   string

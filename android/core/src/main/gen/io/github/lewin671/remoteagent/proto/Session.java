@@ -717,7 +717,8 @@ public  final class Session extends
   private java.lang.String preview_;
   /**
    * <pre>
-   * What happened last: the latest agent message or tool call, shortened.
+   * What happened last: the latest agent message or tool call title,
+   * shortened, without localized status prefixes when preview_kind is set.
    * </pre>
    *
    * <code>string preview = 16 [json_name = "preview"];</code>
@@ -729,7 +730,8 @@ public  final class Session extends
   }
   /**
    * <pre>
-   * What happened last: the latest agent message or tool call, shortened.
+   * What happened last: the latest agent message or tool call title,
+   * shortened, without localized status prefixes when preview_kind is set.
    * </pre>
    *
    * <code>string preview = 16 [json_name = "preview"];</code>
@@ -742,7 +744,8 @@ public  final class Session extends
   }
   /**
    * <pre>
-   * What happened last: the latest agent message or tool call, shortened.
+   * What happened last: the latest agent message or tool call title,
+   * shortened, without localized status prefixes when preview_kind is set.
    * </pre>
    *
    * <code>string preview = 16 [json_name = "preview"];</code>
@@ -757,7 +760,8 @@ public  final class Session extends
   }
   /**
    * <pre>
-   * What happened last: the latest agent message or tool call, shortened.
+   * What happened last: the latest agent message or tool call title,
+   * shortened, without localized status prefixes when preview_kind is set.
    * </pre>
    *
    * <code>string preview = 16 [json_name = "preview"];</code>
@@ -768,7 +772,8 @@ public  final class Session extends
   }
   /**
    * <pre>
-   * What happened last: the latest agent message or tool call, shortened.
+   * What happened last: the latest agent message or tool call title,
+   * shortened, without localized status prefixes when preview_kind is set.
    * </pre>
    *
    * <code>string preview = 16 [json_name = "preview"];</code>
@@ -2053,6 +2058,68 @@ public  final class Session extends
     bitField0_ = (bitField0_ & ~0x00000008);
   }
 
+  public static final int PREVIEW_KIND_FIELD_NUMBER = 39;
+  private int previewKind_;
+  /**
+   * <pre>
+   * Kind of preview in field 16; UNSPECIFIED on older daemons.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.SessionPreviewKind preview_kind = 39 [json_name = "previewKind"];</code>
+   * @return The enum numeric value on the wire for previewKind.
+   */
+  @java.lang.Override
+  public int getPreviewKindValue() {
+    return previewKind_;
+  }
+  /**
+   * <pre>
+   * Kind of preview in field 16; UNSPECIFIED on older daemons.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.SessionPreviewKind preview_kind = 39 [json_name = "previewKind"];</code>
+   * @return The previewKind.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.proto.SessionPreviewKind getPreviewKind() {
+    io.github.lewin671.remoteagent.proto.SessionPreviewKind result = io.github.lewin671.remoteagent.proto.SessionPreviewKind.forNumber(previewKind_);
+    return result == null ? io.github.lewin671.remoteagent.proto.SessionPreviewKind.UNRECOGNIZED : result;
+  }
+  /**
+   * <pre>
+   * Kind of preview in field 16; UNSPECIFIED on older daemons.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.SessionPreviewKind preview_kind = 39 [json_name = "previewKind"];</code>
+   * @param value The enum numeric value on the wire for previewKind to set.
+   */
+  private void setPreviewKindValue(int value) {
+      previewKind_ = value;
+  }
+  /**
+   * <pre>
+   * Kind of preview in field 16; UNSPECIFIED on older daemons.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.SessionPreviewKind preview_kind = 39 [json_name = "previewKind"];</code>
+   * @param value The previewKind to set.
+   */
+  private void setPreviewKind(io.github.lewin671.remoteagent.proto.SessionPreviewKind value) {
+    previewKind_ = value.getNumber();
+
+  }
+  /**
+   * <pre>
+   * Kind of preview in field 16; UNSPECIFIED on older daemons.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.SessionPreviewKind preview_kind = 39 [json_name = "previewKind"];</code>
+   */
+  private void clearPreviewKind() {
+
+    previewKind_ = 0;
+  }
+
   public static io.github.lewin671.remoteagent.proto.Session parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -2848,7 +2915,8 @@ public  final class Session extends
 
     /**
      * <pre>
-     * What happened last: the latest agent message or tool call, shortened.
+     * What happened last: the latest agent message or tool call title,
+     * shortened, without localized status prefixes when preview_kind is set.
      * </pre>
      *
      * <code>string preview = 16 [json_name = "preview"];</code>
@@ -2860,7 +2928,8 @@ public  final class Session extends
     }
     /**
      * <pre>
-     * What happened last: the latest agent message or tool call, shortened.
+     * What happened last: the latest agent message or tool call title,
+     * shortened, without localized status prefixes when preview_kind is set.
      * </pre>
      *
      * <code>string preview = 16 [json_name = "preview"];</code>
@@ -2873,7 +2942,8 @@ public  final class Session extends
     }
     /**
      * <pre>
-     * What happened last: the latest agent message or tool call, shortened.
+     * What happened last: the latest agent message or tool call title,
+     * shortened, without localized status prefixes when preview_kind is set.
      * </pre>
      *
      * <code>string preview = 16 [json_name = "preview"];</code>
@@ -2888,7 +2958,8 @@ public  final class Session extends
     }
     /**
      * <pre>
-     * What happened last: the latest agent message or tool call, shortened.
+     * What happened last: the latest agent message or tool call title,
+     * shortened, without localized status prefixes when preview_kind is set.
      * </pre>
      *
      * <code>string preview = 16 [json_name = "preview"];</code>
@@ -2901,7 +2972,8 @@ public  final class Session extends
     }
     /**
      * <pre>
-     * What happened last: the latest agent message or tool call, shortened.
+     * What happened last: the latest agent message or tool call title,
+     * shortened, without localized status prefixes when preview_kind is set.
      * </pre>
      *
      * <code>string preview = 16 [json_name = "preview"];</code>
@@ -4237,6 +4309,72 @@ public  final class Session extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Kind of preview in field 16; UNSPECIFIED on older daemons.
+     * </pre>
+     *
+     * <code>.remoteagent.v1.SessionPreviewKind preview_kind = 39 [json_name = "previewKind"];</code>
+     * @return The enum numeric value on the wire for previewKind.
+     */
+    @java.lang.Override
+    public int getPreviewKindValue() {
+      return instance.getPreviewKindValue();
+    }
+    /**
+     * <pre>
+     * Kind of preview in field 16; UNSPECIFIED on older daemons.
+     * </pre>
+     *
+     * <code>.remoteagent.v1.SessionPreviewKind preview_kind = 39 [json_name = "previewKind"];</code>
+     * @param value The previewKind to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPreviewKindValue(int value) {
+      copyOnWrite();
+      instance.setPreviewKindValue(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Kind of preview in field 16; UNSPECIFIED on older daemons.
+     * </pre>
+     *
+     * <code>.remoteagent.v1.SessionPreviewKind preview_kind = 39 [json_name = "previewKind"];</code>
+     * @return The previewKind.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.proto.SessionPreviewKind getPreviewKind() {
+      return instance.getPreviewKind();
+    }
+    /**
+     * <pre>
+     * Kind of preview in field 16; UNSPECIFIED on older daemons.
+     * </pre>
+     *
+     * <code>.remoteagent.v1.SessionPreviewKind preview_kind = 39 [json_name = "previewKind"];</code>
+     * @param value The enum numeric value on the wire for previewKind to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPreviewKind(io.github.lewin671.remoteagent.proto.SessionPreviewKind value) {
+      copyOnWrite();
+      instance.setPreviewKind(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Kind of preview in field 16; UNSPECIFIED on older daemons.
+     * </pre>
+     *
+     * <code>.remoteagent.v1.SessionPreviewKind preview_kind = 39 [json_name = "previewKind"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPreviewKind() {
+      copyOnWrite();
+      instance.clearPreviewKind();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.Session)
   }
   @java.lang.Override
@@ -4293,14 +4431,15 @@ public  final class Session extends
             "taskOwned_",
             "modeLocked_",
             "orchestrator_",
+            "previewKind_",
           };
           java.lang.String info =
-              "\u0000&\u0000\u0001\u0001&&\u0000\u0001\u0000\u0001\u0208\u0002\u0208\u0003\u0208" +
+              "\u0000\'\u0000\u0001\u0001\'\'\u0000\u0001\u0000\u0001\u0208\u0002\u0208\u0003\u0208" +
               "\u0004\f\u0005\u0208\u0006\u0208\u0007\u0208\b\u1009\u0000\t\u0003\n\u0208\u000b" +
               "\u0208\f\u0004\r\u0004\u000e\u0004\u000f\u0208\u0010\u0208\u0011\u0208\u0012\u0208" +
               "\u0013\u0208\u0014\u0208\u0015\u0002\u0016\u0002\u0017\u0007\u0018\u0208\u0019\f" +
               "\u001a\f\u001b\u0208\u001c\u0007\u001d\u1009\u0001\u001e\u1009\u0002\u001f\u0208" +
-              " \u0003!\n\"\u001b#\u0208$\u0007%\u0007&\u1009\u0003";
+              " \u0003!\n\"\u001b#\u0208$\u0007%\u0007&\u1009\u0003\'\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

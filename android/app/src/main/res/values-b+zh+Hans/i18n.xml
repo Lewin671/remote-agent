@@ -537,6 +537,8 @@
     <string name="list_state_request_permission_plain" formatted="false">"请求权限"</string>
     <string name="list_state_running" formatted="false">"运行中"</string>
     <string name="list_state_starting" formatted="false">"启动中"</string>
+    <string name="list_state_tool_done">"✓ %1$s"</string>
+    <string name="list_state_tool_running">"正在执行 %1$s"</string>
     <string name="list_state_unlinked" formatted="false">"未连接"</string>
     <string name="machine_status_a11y_chart">"最近 2 分钟，最高 %1$s，现在 %2$s"</string>
     <string name="machine_status_a11y_cpu_card">"CPU，%1$s，设为主图"</string>

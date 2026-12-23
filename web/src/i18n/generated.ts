@@ -482,6 +482,8 @@ export interface MessageArgs {
   "list_state.request_permission_plain": { [name: string]: never };
   "list_state.running": { [name: string]: never };
   "list_state.starting": { [name: string]: never };
+  "list_state.tool_done": { title: string };
+  "list_state.tool_running": { title: string };
   "list_state.unlinked": { [name: string]: never };
   "machine_status.a11y_chart": { max: string; now: string };
   "machine_status.a11y_cpu_card": { value: string };
@@ -2550,6 +2552,8 @@ export const defaultMessages = {
   "list_state.request_permission_plain": "请求权限",
   "list_state.running": "运行中",
   "list_state.starting": "启动中",
+  "list_state.tool_done": "✓ {title}",
+  "list_state.tool_running": "正在执行 {title}",
   "list_state.unlinked": "未连接",
   "machine_status.a11y_chart": "最近 2 分钟，最高 {max}，现在 {now}",
   "machine_status.a11y_cpu_card": "CPU，{value}，设为主图",

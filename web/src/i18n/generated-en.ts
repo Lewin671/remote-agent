@@ -631,6 +631,8 @@ export const messages = {
   "list_state.request_permission_plain": "Permission requested",
   "list_state.running": "Running",
   "list_state.starting": "Starting",
+  "list_state.tool_done": "✓ {title}",
+  "list_state.tool_running": "Running {title}",
   "list_state.unlinked": "Disconnected",
   "machine_status.a11y_chart": "Last 2 minutes, peak {max}, now {now}",
   "machine_status.a11y_cpu_card": "CPU, {value}, make main chart",

@@ -569,6 +569,8 @@
     <string name="list_state_request_permission_plain" formatted="false">"Permission requested"</string>
     <string name="list_state_running" formatted="false">"Running"</string>
     <string name="list_state_starting" formatted="false">"Starting"</string>
+    <string name="list_state_tool_done">"✓ %1$s"</string>
+    <string name="list_state_tool_running">"Running %1$s"</string>
     <string name="list_state_unlinked" formatted="false">"Disconnected"</string>
     <string name="machine_status_a11y_chart">"Last 2 minutes, peak %1$s, now %2$s"</string>
     <string name="machine_status_a11y_cpu_card">"CPU, %1$s, make main chart"</string>

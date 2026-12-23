@@ -252,6 +252,7 @@ type SessionEntry struct {
 func (s *SessionEntry) setInfo(info *v1.Session) {
 	s.Info = info
 	s.Preview = info.GetPreview()
+	s.PreviewKind = info.GetPreviewKind()
 }
 
 // DeviceEntry holds plaintext device state.

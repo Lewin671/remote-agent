@@ -454,6 +454,8 @@
 "list_state_request_permission_plain" = "请求权限";
 "list_state_running" = "运行中";
 "list_state_starting" = "启动中";
+"list_state_tool_done" = "✓ %1$@";
+"list_state_tool_running" = "正在执行 %1$@";
 "list_state_unlinked" = "未连接";
 "machine_status_a11y_chart" = "最近 2 分钟，最高 %1$@，现在 %2$@";
 "machine_status_a11y_cpu_card" = "CPU，%1$@，设为主图";

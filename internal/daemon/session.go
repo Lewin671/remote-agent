@@ -157,6 +157,7 @@ type session struct {
 	usage        *pb.TokenUsage
 	title        string
 	preview      string
+	previewKind  pb.SessionPreviewKind
 	ordering     sessionOrdering
 	lastEventAt  time.Time
 	answerSafety pendingAnswerSafety
@@ -533,13 +534,13 @@ func (s *session) observe(e *pb.Event) {
 		}
 	case *pb.Event_AgentMessage:
 		s.turnOutput = true
-		s.preview = summary(k.AgentMessage.Text, 120)
+		s.setPreview(summary(k.AgentMessage.Text, 120), pb.SessionPreviewKind_SESSION_PREVIEW_KIND_MESSAGE)
 	case *pb.Event_ToolCall:
 		s.turnOutput = true
-		s.preview = "✓ " + summary(k.ToolCall.Title, 110)
+		s.setPreview(summary(k.ToolCall.Title, 110), pb.SessionPreviewKind_SESSION_PREVIEW_KIND_TOOL_DONE)
 	case *pb.Event_ToolStarted:
 		s.turnOutput = true
-		s.preview = "正在执行 " + summary(k.ToolStarted.Title, 110)
+		s.setPreview(summary(k.ToolStarted.Title, 110), pb.SessionPreviewKind_SESSION_PREVIEW_KIND_TOOL_RUNNING)
 	case *pb.Event_QuestionAsked:
 		if !k.QuestionAsked.Async {
 			s.questions[k.QuestionAsked.QuestionId] = k.QuestionAsked
@@ -795,7 +796,7 @@ func (s *session) infoLocked() *pb.Session {
 			out.ContextWindow = stdWin
 		}
 	}
-	out.Title, out.Preview = s.title, s.preview
+	out.Title, out.Preview, out.PreviewKind = s.title, s.preview, s.previewKind
 	if s.meta.Title != "" {
 		out.Title = s.meta.Title
 	}
@@ -803,6 +804,16 @@ func (s *session) infoLocked() *pb.Session {
 	out.AttentionSince = s.ordering.attentionSince(out)
 	out.EndedAt = s.ordering.endedAt
 	return out
+}
+
+// setPreview stores the plain preview content and its kind, clearing kind when text is empty.
+func (s *session) setPreview(text string, kind pb.SessionPreviewKind) {
+	s.preview = text
+	if text == "" {
+		s.previewKind = pb.SessionPreviewKind_SESSION_PREVIEW_KIND_UNSPECIFIED
+	} else {
+		s.previewKind = kind
+	}
 }
 
 // summary is the first non-empty line of text, at most n characters.

@@ -535,6 +535,8 @@ public enum L10n {
     public static func listStateRequestPermissionPlain(locale: String = MessageLocale.current) -> String { f("list_state_request_permission_plain", locale) }
     public static func listStateRunning(locale: String = MessageLocale.current) -> String { f("list_state_running", locale) }
     public static func listStateStarting(locale: String = MessageLocale.current) -> String { f("list_state_starting", locale) }
+    public static func listStateToolDone(title: String, locale: String = MessageLocale.current) -> String { f("list_state_tool_done", locale, [title]) }
+    public static func listStateToolRunning(title: String, locale: String = MessageLocale.current) -> String { f("list_state_tool_running", locale, [title]) }
     public static func listStateUnlinked(locale: String = MessageLocale.current) -> String { f("list_state_unlinked", locale) }
     public static func machineStatusA11YChart(max: String, now: String, locale: String = MessageLocale.current) -> String { f("machine_status_a11y_chart", locale, [max, now]) }
     public static func machineStatusA11YCpuCard(value: String, locale: String = MessageLocale.current) -> String { f("machine_status_a11y_cpu_card", locale, [value]) }
@@ -2638,6 +2640,8 @@ public enum L10nMessage {
     public static func listStateRequestPermissionPlain() -> LocalizedMessage { .init(key: "list_state_request_permission_plain") }
     public static func listStateRunning() -> LocalizedMessage { .init(key: "list_state_running") }
     public static func listStateStarting() -> LocalizedMessage { .init(key: "list_state_starting") }
+    public static func listStateToolDone(title: String) -> LocalizedMessage { .init(key: "list_state_tool_done", arguments: [.string(title)]) }
+    public static func listStateToolRunning(title: String) -> LocalizedMessage { .init(key: "list_state_tool_running", arguments: [.string(title)]) }
     public static func listStateUnlinked() -> LocalizedMessage { .init(key: "list_state_unlinked") }
     public static func machineStatusA11YChart(max: String, now: String) -> LocalizedMessage { .init(key: "machine_status_a11y_chart", arguments: [.string(max), .string(now)]) }
     public static func machineStatusA11YCpuCard(value: String) -> LocalizedMessage { .init(key: "machine_status_a11y_cpu_card", arguments: [.string(value)]) }
@@ -5005,6 +5009,8 @@ list_state.agent_asking=s:agent
 list_state.ios_command_label=s:command
 list_state.request_command=s:command
 list_state.request_permission=s:tool
+list_state.tool_done=s:title
+list_state.tool_running=s:title
 machine_status.a11y_chart=s:max,s:now
 machine_status.a11y_cpu_card=s:value
 machine_status.a11y_disk_card=s:size,s:state

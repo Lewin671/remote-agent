@@ -575,13 +575,25 @@ func TestInfoSummarizesTheSession(t *testing.T) {
 	h.s.emit(
 		&pb.Event{Kind: &pb.Event_UserMessage{UserMessage: &pb.UserMessage{Text: "\n  修复登录超时\n详细说明"}}},
 		&pb.Event{Kind: &pb.Event_TurnContext{TurnContext: &pb.TurnContext{Model: "m", Effort: "high", ApprovalsReviewer: "auto_review", Sandbox: "workspace-write"}}},
+		&pb.Event{Kind: &pb.Event_ToolStarted{ToolStarted: &pb.ToolStarted{Title: "go test ./..."}}},
+	)
+	started := h.s.info()
+	if started.Preview != "go test ./..." || started.PreviewKind != pb.SessionPreviewKind_SESSION_PREVIEW_KIND_TOOL_RUNNING {
+		t.Fatalf("tool started preview=%q kind=%v", started.Preview, started.PreviewKind)
+	}
+	h.s.emit(
 		&pb.Event{Kind: &pb.Event_ToolCall{ToolCall: &pb.ToolCall{Title: "go test ./..."}}},
 		&pb.Event{Kind: &pb.Event_TokenUsage{TokenUsage: &pb.TokenUsage{LastTotalTokens: 1000, ContextWindow: 10000}}},
 		&pb.Event{Kind: &pb.Event_UserMessage{UserMessage: &pb.UserMessage{Text: "second"}}},
 	)
 	info := h.s.info()
-	if info.Title != "修复登录超时" || info.Preview != "✓ go test ./..." {
-		t.Fatalf("title %q preview %q", info.Title, info.Preview)
+	if info.Title != "修复登录超时" || info.Preview != "go test ./..." || info.PreviewKind != pb.SessionPreviewKind_SESSION_PREVIEW_KIND_TOOL_DONE {
+		t.Fatalf("title %q preview %q kind %v", info.Title, info.Preview, info.PreviewKind)
+	}
+	h.s.emit(&pb.Event{Kind: &pb.Event_AgentMessage{AgentMessage: &pb.AgentMessage{Text: "全部通过"}}})
+	msgInfo := h.s.info()
+	if msgInfo.Preview != "全部通过" || msgInfo.PreviewKind != pb.SessionPreviewKind_SESSION_PREVIEW_KIND_MESSAGE {
+		t.Fatalf("agent message preview=%q kind=%v", msgInfo.Preview, msgInfo.PreviewKind)
 	}
 	if info.ApprovalsReviewer != "auto_review" || info.Effort != "high" || info.ContextTokens != 1000 || info.ContextWindow != 10000 {
 		t.Fatalf("info %v", info)

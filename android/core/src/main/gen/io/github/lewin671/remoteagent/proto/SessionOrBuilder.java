@@ -186,7 +186,8 @@ public interface SessionOrBuilder extends
 
   /**
    * <pre>
-   * What happened last: the latest agent message or tool call, shortened.
+   * What happened last: the latest agent message or tool call title,
+   * shortened, without localized status prefixes when preview_kind is set.
    * </pre>
    *
    * <code>string preview = 16 [json_name = "preview"];</code>
@@ -195,7 +196,8 @@ public interface SessionOrBuilder extends
   java.lang.String getPreview();
   /**
    * <pre>
-   * What happened last: the latest agent message or tool call, shortened.
+   * What happened last: the latest agent message or tool call title,
+   * shortened, without localized status prefixes when preview_kind is set.
    * </pre>
    *
    * <code>string preview = 16 [json_name = "preview"];</code>
@@ -544,4 +546,23 @@ public interface SessionOrBuilder extends
    * @return The orchestrator.
    */
   io.github.lewin671.remoteagent.proto.OrchestratorSelection getOrchestrator();
+
+  /**
+   * <pre>
+   * Kind of preview in field 16; UNSPECIFIED on older daemons.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.SessionPreviewKind preview_kind = 39 [json_name = "previewKind"];</code>
+   * @return The enum numeric value on the wire for previewKind.
+   */
+  int getPreviewKindValue();
+  /**
+   * <pre>
+   * Kind of preview in field 16; UNSPECIFIED on older daemons.
+   * </pre>
+   *
+   * <code>.remoteagent.v1.SessionPreviewKind preview_kind = 39 [json_name = "previewKind"];</code>
+   * @return The previewKind.
+   */
+  io.github.lewin671.remoteagent.proto.SessionPreviewKind getPreviewKind();
 }

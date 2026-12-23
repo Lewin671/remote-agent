@@ -192,7 +192,7 @@ func TestRestoreSkipsParserRestoreForExitedSessionsAndRestoresLazilyOnResume(t *
 	if !s.readRollout() {
 		t.Fatal("readRollout failed after lazy restore")
 	}
-	if s.preview != "✓ message 1" && s.preview != "message 1" {
+	if s.preview != "message 1" {
 		t.Fatalf("unexpected preview after reading new rollout line: %q", s.preview)
 	}
 }

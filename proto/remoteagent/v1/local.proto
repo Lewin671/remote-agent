@@ -73,6 +73,14 @@ service LocalService {
   rpc Hook(HookRequest) returns (HookResponse);
 }
 
+enum SessionPreviewKind {
+  // Older daemons omit preview_kind and bake any tool prefix into preview.
+  SESSION_PREVIEW_KIND_UNSPECIFIED = 0;
+  SESSION_PREVIEW_KIND_MESSAGE = 1;
+  SESSION_PREVIEW_KIND_TOOL_RUNNING = 2;
+  SESSION_PREVIEW_KIND_TOOL_DONE = 3;
+}
+
 message Session {
   string id = 1;
   string cwd = 2;
@@ -93,7 +101,8 @@ message Session {
   // The title the user gave the session, else the first clause of the
   // first user message, shortened.
   string title = 15;
-  // What happened last: the latest agent message or tool call, shortened.
+  // What happened last: the latest agent message or tool call title,
+  // shortened, without localized status prefixes when preview_kind is set.
   string preview = 16;
   // Approval settings from the latest turn context.
   string approvals_reviewer = 17;
@@ -144,6 +153,8 @@ message Session {
   bool mode_locked = 37;
   // Antigravity Orchestrator planner/executor pair used to launch this session.
   OrchestratorSelection orchestrator = 38;
+  // Kind of preview in field 16; UNSPECIFIED on older daemons.
+  SessionPreviewKind preview_kind = 39;
 }
 
 message MachineReplacementProof {

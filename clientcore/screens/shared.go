@@ -7,6 +7,7 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
 var weekdayCodes = [7]string{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}
@@ -228,6 +229,20 @@ func buildConnectionStatus(st *State) *corev1.ConnectionStatusView {
 	return view
 }
 
+func formatSessionPreview(plain string, kind v1.SessionPreviewKind) *corev1.Text {
+	if plain == "" {
+		return nil
+	}
+	switch kind {
+	case v1.SessionPreviewKind_SESSION_PREVIEW_KIND_TOOL_RUNNING:
+		return text.Msg(text.KeyListStateToolRunning, text.Str("title", plain))
+	case v1.SessionPreviewKind_SESSION_PREVIEW_KIND_TOOL_DONE:
+		return text.Msg(text.KeyListStateToolDone, text.Str("title", plain))
+	default:
+		return text.Plain(plain)
+	}
+}
+
 func buildSessionRow(item *lists.SessionItem, meta lists.RowMeta, cal lists.Calendar, selected bool) *corev1.SessionRowView {
 	title := sessionTitleText(item)
 	stText := statusText(item.ShownStatus)
@@ -255,7 +270,7 @@ func buildSessionRow(item *lists.SessionItem, meta lists.RowMeta, cal lists.Cale
 	}
 	if text.IsEmpty(preview) {
 		if item.PlainPreview != "" {
-			preview = text.Plain(item.PlainPreview)
+			preview = formatSessionPreview(item.PlainPreview, item.PreviewKind)
 		} else {
 			preview = text.Msg(text.KeyListStateNoMessage)
 		}

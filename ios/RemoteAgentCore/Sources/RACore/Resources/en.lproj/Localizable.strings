@@ -454,6 +454,8 @@
 "list_state_request_permission_plain" = "Permission requested";
 "list_state_running" = "Running";
 "list_state_starting" = "Starting";
+"list_state_tool_done" = "✓ %1$@";
+"list_state_tool_running" = "Running %1$@";
 "list_state_unlinked" = "Disconnected";
 "machine_status_a11y_chart" = "Last 2 minutes, peak %1$@, now %2$@";
 "machine_status_a11y_cpu_card" = "CPU, %1$@, make main chart";

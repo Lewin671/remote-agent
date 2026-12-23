@@ -1257,3 +1257,84 @@ func TestBuildHomeUnreadContentBanners(t *testing.T) {
 		})
 	}
 }
+
+func TestSessionPreviewKindLocalizesListRowsAndPreservesLegacy(t *testing.T) {
+	cases := []struct {
+		name        string
+		preview     string
+		kind        v1.SessionPreviewKind
+		wantKey     string
+		wantTitle   string
+		wantLiteral string
+	}{
+		{
+			name:      "tool_running",
+			preview:   "go test ./...",
+			kind:      v1.SessionPreviewKind_SESSION_PREVIEW_KIND_TOOL_RUNNING,
+			wantKey:   text.KeyListStateToolRunning,
+			wantTitle: "go test ./...",
+		},
+		{
+			name:      "tool_done",
+			preview:   "go test ./...",
+			kind:      v1.SessionPreviewKind_SESSION_PREVIEW_KIND_TOOL_DONE,
+			wantKey:   text.KeyListStateToolDone,
+			wantTitle: "go test ./...",
+		},
+		{
+			name:        "agent_message",
+			preview:     "All checks passed",
+			kind:        v1.SessionPreviewKind_SESSION_PREVIEW_KIND_MESSAGE,
+			wantLiteral: "All checks passed",
+		},
+		{
+			name:        "legacy_daemon_unspecified",
+			preview:     "正在执行 legacy cmd",
+			kind:        v1.SessionPreviewKind_SESSION_PREVIEW_KIND_UNSPECIFIED,
+			wantLiteral: "正在执行 legacy cmd",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			st := NewState(nil)
+			st.Cal = lists.Calendar{NowMs: 1_700_000_000_000}
+			st.World.Connection = lists.ConnConnected
+			st.World.LiveLoaded = true
+			st.World.MachinesListed = true
+			st.World.SessionsListed = true
+			st.World.Machines = []*lists.Machine{
+				{ID: "m1", Online: true, Meta: &v1.MachineMeta{Hostname: "MacBook"}},
+			}
+			st.World.Sessions = []*lists.Session{
+				{
+					ID:          "s1",
+					MachineID:   "m1",
+					Preview:     tc.preview,
+					PreviewKind: tc.kind,
+					Info: &v1.Session{
+						Id:          "s1",
+						Cwd:         "/work/foo",
+						Title:       "Refactor API",
+						Status:      v1.SessionStatus_SESSION_STATUS_RUNNING,
+						Preview:     tc.preview,
+						PreviewKind: tc.kind,
+					},
+				},
+			}
+
+			vm := BuildHome(st, 0)
+			if len(vm.Running) != 1 {
+				t.Fatalf("expected 1 running row, got %d", len(vm.Running))
+			}
+			got := vm.Running[0].GetPreview()
+			if tc.wantKey != "" {
+				if got.GetKey() != tc.wantKey || len(got.GetArgs()) != 1 || got.GetArgs()[0].GetName() != "title" || got.GetArgs()[0].GetStrValue() != tc.wantTitle {
+					t.Fatalf("expected key=%q title=%q, got %+v", tc.wantKey, tc.wantTitle, got)
+				}
+			} else if got.GetLiteral() != tc.wantLiteral {
+				t.Fatalf("expected literal=%q, got %+v", tc.wantLiteral, got)
+			}
+		})
+	}
+}

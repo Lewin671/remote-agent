@@ -21,6 +21,50 @@ fileprivate struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobuf.ProtobufAP
   typealias Version = _2
 }
 
+public enum PBSessionPreviewKind: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+
+  /// Older daemons omit preview_kind and bake any tool prefix into preview.
+  case unspecified // = 0
+  case message // = 1
+  case toolRunning // = 2
+  case toolDone // = 3
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .message
+    case 2: self = .toolRunning
+    case 3: self = .toolDone
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .message: return 1
+    case .toolRunning: return 2
+    case .toolDone: return 3
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [PBSessionPreviewKind] = [
+    .unspecified,
+    .message,
+    .toolRunning,
+    .toolDone,
+  ]
+
+}
+
 public enum PBOrchestratorMode: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -459,7 +503,8 @@ public struct PBSession: @unchecked Sendable {
     set {_uniqueStorage()._title = newValue}
   }
 
-  /// What happened last: the latest agent message or tool call, shortened.
+  /// What happened last: the latest agent message or tool call title,
+  /// shortened, without localized status prefixes when preview_kind is set.
   public var preview: String {
     get {return _storage._preview}
     set {_uniqueStorage()._preview = newValue}
@@ -613,6 +658,12 @@ public struct PBSession: @unchecked Sendable {
   public var hasOrchestrator: Bool {return _storage._orchestrator != nil}
   /// Clears the value of `orchestrator`. Subsequent reads from it will return its default value.
   public mutating func clearOrchestrator() {_uniqueStorage()._orchestrator = nil}
+
+  /// Kind of preview in field 16; UNSPECIFIED on older daemons.
+  public var previewKind: PBSessionPreviewKind {
+    get {return _storage._previewKind}
+    set {_uniqueStorage()._previewKind = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2708,6 +2759,10 @@ public struct PBUsageStatsResponse: Sendable {
 
 fileprivate let _protobuf_package = "remoteagent.v1"
 
+extension PBSessionPreviewKind: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SESSION_PREVIEW_KIND_UNSPECIFIED\0\u{1}SESSION_PREVIEW_KIND_MESSAGE\0\u{1}SESSION_PREVIEW_KIND_TOOL_RUNNING\0\u{1}SESSION_PREVIEW_KIND_TOOL_DONE\0")
+}
+
 extension PBOrchestratorMode: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0ORCHESTRATOR_MODE_UNSPECIFIED\0\u{1}ORCHESTRATOR_MODE_DUAL_ROLE\0\u{1}ORCHESTRATOR_MODE_LEGACY_PRESETS\0\u{1}ORCHESTRATOR_MODE_FIXED\0")
 }
@@ -2742,7 +2797,7 @@ extension PBUsageSourceState: SwiftProtobuf._ProtoNameProviding {
 
 extension PBSession: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Session"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}cwd\0\u{3}tmux_session\0\u{1}status\0\u{3}status_detail\0\u{3}codex_session_id\0\u{3}rollout_path\0\u{3}created_at\0\u{3}last_seq\0\u{1}model\0\u{1}effort\0\u{3}pending_approvals\0\u{3}pending_questions\0\u{3}queued_inputs\0\u{1}title\0\u{1}preview\0\u{3}approvals_reviewer\0\u{3}approval_policy\0\u{1}sandbox\0\u{3}collaboration_mode\0\u{3}context_tokens\0\u{3}context_window\0\u{3}plan_open\0\u{3}input_wait\0\u{1}agent\0\u{1}mode\0\u{3}permission_mode\0\u{3}full_access_unavailable\0\u{3}attention_since\0\u{3}ended_at\0\u{3}forked_from\0\u{3}forked_seq\0\u{3}current_checkpoint\0\u{3}machine_replacements\0\u{3}scheduled_task_id\0\u{3}task_owned\0\u{3}mode_locked\0\u{1}orchestrator\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}cwd\0\u{3}tmux_session\0\u{1}status\0\u{3}status_detail\0\u{3}codex_session_id\0\u{3}rollout_path\0\u{3}created_at\0\u{3}last_seq\0\u{1}model\0\u{1}effort\0\u{3}pending_approvals\0\u{3}pending_questions\0\u{3}queued_inputs\0\u{1}title\0\u{1}preview\0\u{3}approvals_reviewer\0\u{3}approval_policy\0\u{1}sandbox\0\u{3}collaboration_mode\0\u{3}context_tokens\0\u{3}context_window\0\u{3}plan_open\0\u{3}input_wait\0\u{1}agent\0\u{1}mode\0\u{3}permission_mode\0\u{3}full_access_unavailable\0\u{3}attention_since\0\u{3}ended_at\0\u{3}forked_from\0\u{3}forked_seq\0\u{3}current_checkpoint\0\u{3}machine_replacements\0\u{3}scheduled_task_id\0\u{3}task_owned\0\u{3}mode_locked\0\u{1}orchestrator\0\u{3}preview_kind\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -2783,6 +2838,7 @@ extension PBSession: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementation
     var _taskOwned: Bool = false
     var _modeLocked: Bool = false
     var _orchestrator: PBOrchestratorSelection? = nil
+    var _previewKind: PBSessionPreviewKind = .unspecified
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2831,6 +2887,7 @@ extension PBSession: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementation
       _taskOwned = source._taskOwned
       _modeLocked = source._modeLocked
       _orchestrator = source._orchestrator
+      _previewKind = source._previewKind
     }
   }
 
@@ -2887,6 +2944,7 @@ extension PBSession: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementation
         case 36: try { try decoder.decodeSingularBoolField(value: &_storage._taskOwned) }()
         case 37: try { try decoder.decodeSingularBoolField(value: &_storage._modeLocked) }()
         case 38: try { try decoder.decodeSingularMessageField(value: &_storage._orchestrator) }()
+        case 39: try { try decoder.decodeSingularEnumField(value: &_storage._previewKind) }()
         default: break
         }
       }
@@ -3013,6 +3071,9 @@ extension PBSession: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementation
       try { if let v = _storage._orchestrator {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 38)
       } }()
+      if _storage._previewKind != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._previewKind, fieldNumber: 39)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -3060,6 +3121,7 @@ extension PBSession: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementation
         if _storage._taskOwned != rhs_storage._taskOwned {return false}
         if _storage._modeLocked != rhs_storage._modeLocked {return false}
         if _storage._orchestrator != rhs_storage._orchestrator {return false}
+        if _storage._previewKind != rhs_storage._previewKind {return false}
         return true
       }
       if !storagesAreEqual {return false}

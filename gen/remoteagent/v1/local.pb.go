@@ -22,6 +22,59 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type SessionPreviewKind int32
+
+const (
+	// Older daemons omit preview_kind and bake any tool prefix into preview.
+	SessionPreviewKind_SESSION_PREVIEW_KIND_UNSPECIFIED  SessionPreviewKind = 0
+	SessionPreviewKind_SESSION_PREVIEW_KIND_MESSAGE      SessionPreviewKind = 1
+	SessionPreviewKind_SESSION_PREVIEW_KIND_TOOL_RUNNING SessionPreviewKind = 2
+	SessionPreviewKind_SESSION_PREVIEW_KIND_TOOL_DONE    SessionPreviewKind = 3
+)
+
+// Enum value maps for SessionPreviewKind.
+var (
+	SessionPreviewKind_name = map[int32]string{
+		0: "SESSION_PREVIEW_KIND_UNSPECIFIED",
+		1: "SESSION_PREVIEW_KIND_MESSAGE",
+		2: "SESSION_PREVIEW_KIND_TOOL_RUNNING",
+		3: "SESSION_PREVIEW_KIND_TOOL_DONE",
+	}
+	SessionPreviewKind_value = map[string]int32{
+		"SESSION_PREVIEW_KIND_UNSPECIFIED":  0,
+		"SESSION_PREVIEW_KIND_MESSAGE":      1,
+		"SESSION_PREVIEW_KIND_TOOL_RUNNING": 2,
+		"SESSION_PREVIEW_KIND_TOOL_DONE":    3,
+	}
+)
+
+func (x SessionPreviewKind) Enum() *SessionPreviewKind {
+	p := new(SessionPreviewKind)
+	*p = x
+	return p
+}
+
+func (x SessionPreviewKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SessionPreviewKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_remoteagent_v1_local_proto_enumTypes[0].Descriptor()
+}
+
+func (SessionPreviewKind) Type() protoreflect.EnumType {
+	return &file_remoteagent_v1_local_proto_enumTypes[0]
+}
+
+func (x SessionPreviewKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SessionPreviewKind.Descriptor instead.
+func (SessionPreviewKind) EnumDescriptor() ([]byte, []int) {
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{0}
+}
+
 type OrchestratorMode int32
 
 const (
@@ -58,11 +111,11 @@ func (x OrchestratorMode) String() string {
 }
 
 func (OrchestratorMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_v1_local_proto_enumTypes[0].Descriptor()
+	return file_remoteagent_v1_local_proto_enumTypes[1].Descriptor()
 }
 
 func (OrchestratorMode) Type() protoreflect.EnumType {
-	return &file_remoteagent_v1_local_proto_enumTypes[0]
+	return &file_remoteagent_v1_local_proto_enumTypes[1]
 }
 
 func (x OrchestratorMode) Number() protoreflect.EnumNumber {
@@ -71,7 +124,7 @@ func (x OrchestratorMode) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use OrchestratorMode.Descriptor instead.
 func (OrchestratorMode) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{0}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{1}
 }
 
 type PlanChoice int32
@@ -115,11 +168,11 @@ func (x PlanChoice) String() string {
 }
 
 func (PlanChoice) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_v1_local_proto_enumTypes[1].Descriptor()
+	return file_remoteagent_v1_local_proto_enumTypes[2].Descriptor()
 }
 
 func (PlanChoice) Type() protoreflect.EnumType {
-	return &file_remoteagent_v1_local_proto_enumTypes[1]
+	return &file_remoteagent_v1_local_proto_enumTypes[2]
 }
 
 func (x PlanChoice) Number() protoreflect.EnumNumber {
@@ -128,7 +181,7 @@ func (x PlanChoice) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PlanChoice.Descriptor instead.
 func (PlanChoice) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{1}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{2}
 }
 
 type BlobKind int32
@@ -164,11 +217,11 @@ func (x BlobKind) String() string {
 }
 
 func (BlobKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_v1_local_proto_enumTypes[2].Descriptor()
+	return file_remoteagent_v1_local_proto_enumTypes[3].Descriptor()
 }
 
 func (BlobKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_v1_local_proto_enumTypes[2]
+	return &file_remoteagent_v1_local_proto_enumTypes[3]
 }
 
 func (x BlobKind) Number() protoreflect.EnumNumber {
@@ -177,7 +230,7 @@ func (x BlobKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use BlobKind.Descriptor instead.
 func (BlobKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{2}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{3}
 }
 
 type BlobWriteState int32
@@ -219,11 +272,11 @@ func (x BlobWriteState) String() string {
 }
 
 func (BlobWriteState) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_v1_local_proto_enumTypes[3].Descriptor()
+	return file_remoteagent_v1_local_proto_enumTypes[4].Descriptor()
 }
 
 func (BlobWriteState) Type() protoreflect.EnumType {
-	return &file_remoteagent_v1_local_proto_enumTypes[3]
+	return &file_remoteagent_v1_local_proto_enumTypes[4]
 }
 
 func (x BlobWriteState) Number() protoreflect.EnumNumber {
@@ -232,7 +285,7 @@ func (x BlobWriteState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use BlobWriteState.Descriptor instead.
 func (BlobWriteState) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{3}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{4}
 }
 
 type ResourcePressure int32
@@ -271,11 +324,11 @@ func (x ResourcePressure) String() string {
 }
 
 func (ResourcePressure) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_v1_local_proto_enumTypes[4].Descriptor()
+	return file_remoteagent_v1_local_proto_enumTypes[5].Descriptor()
 }
 
 func (ResourcePressure) Type() protoreflect.EnumType {
-	return &file_remoteagent_v1_local_proto_enumTypes[4]
+	return &file_remoteagent_v1_local_proto_enumTypes[5]
 }
 
 func (x ResourcePressure) Number() protoreflect.EnumNumber {
@@ -284,7 +337,7 @@ func (x ResourcePressure) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ResourcePressure.Descriptor instead.
 func (ResourcePressure) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{4}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{5}
 }
 
 type UsageRangePreset int32
@@ -326,11 +379,11 @@ func (x UsageRangePreset) String() string {
 }
 
 func (UsageRangePreset) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_v1_local_proto_enumTypes[5].Descriptor()
+	return file_remoteagent_v1_local_proto_enumTypes[6].Descriptor()
 }
 
 func (UsageRangePreset) Type() protoreflect.EnumType {
-	return &file_remoteagent_v1_local_proto_enumTypes[5]
+	return &file_remoteagent_v1_local_proto_enumTypes[6]
 }
 
 func (x UsageRangePreset) Number() protoreflect.EnumNumber {
@@ -339,7 +392,7 @@ func (x UsageRangePreset) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use UsageRangePreset.Descriptor instead.
 func (UsageRangePreset) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{5}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{6}
 }
 
 type UsageBucketGranularity int32
@@ -378,11 +431,11 @@ func (x UsageBucketGranularity) String() string {
 }
 
 func (UsageBucketGranularity) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_v1_local_proto_enumTypes[6].Descriptor()
+	return file_remoteagent_v1_local_proto_enumTypes[7].Descriptor()
 }
 
 func (UsageBucketGranularity) Type() protoreflect.EnumType {
-	return &file_remoteagent_v1_local_proto_enumTypes[6]
+	return &file_remoteagent_v1_local_proto_enumTypes[7]
 }
 
 func (x UsageBucketGranularity) Number() protoreflect.EnumNumber {
@@ -391,7 +444,7 @@ func (x UsageBucketGranularity) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use UsageBucketGranularity.Descriptor instead.
 func (UsageBucketGranularity) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{6}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{7}
 }
 
 type UsageSourceState int32
@@ -430,11 +483,11 @@ func (x UsageSourceState) String() string {
 }
 
 func (UsageSourceState) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_v1_local_proto_enumTypes[7].Descriptor()
+	return file_remoteagent_v1_local_proto_enumTypes[8].Descriptor()
 }
 
 func (UsageSourceState) Type() protoreflect.EnumType {
-	return &file_remoteagent_v1_local_proto_enumTypes[7]
+	return &file_remoteagent_v1_local_proto_enumTypes[8]
 }
 
 func (x UsageSourceState) Number() protoreflect.EnumNumber {
@@ -443,7 +496,7 @@ func (x UsageSourceState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use UsageSourceState.Descriptor instead.
 func (UsageSourceState) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{7}
+	return file_remoteagent_v1_local_proto_rawDescGZIP(), []int{8}
 }
 
 type Session struct {
@@ -467,7 +520,8 @@ type Session struct {
 	// The title the user gave the session, else the first clause of the
 	// first user message, shortened.
 	Title string `protobuf:"bytes,15,opt,name=title,proto3" json:"title,omitempty"`
-	// What happened last: the latest agent message or tool call, shortened.
+	// What happened last: the latest agent message or tool call title,
+	// shortened, without localized status prefixes when preview_kind is set.
 	Preview string `protobuf:"bytes,16,opt,name=preview,proto3" json:"preview,omitempty"`
 	// Approval settings from the latest turn context.
 	ApprovalsReviewer string `protobuf:"bytes,17,opt,name=approvals_reviewer,json=approvalsReviewer,proto3" json:"approvals_reviewer,omitempty"`
@@ -517,7 +571,9 @@ type Session struct {
 	// session started with full access); clients grey out all four modes.
 	ModeLocked bool `protobuf:"varint,37,opt,name=mode_locked,json=modeLocked,proto3" json:"mode_locked,omitempty"`
 	// Antigravity Orchestrator planner/executor pair used to launch this session.
-	Orchestrator  *OrchestratorSelection `protobuf:"bytes,38,opt,name=orchestrator,proto3" json:"orchestrator,omitempty"`
+	Orchestrator *OrchestratorSelection `protobuf:"bytes,38,opt,name=orchestrator,proto3" json:"orchestrator,omitempty"`
+	// Kind of preview in field 16; UNSPECIFIED on older daemons.
+	PreviewKind   SessionPreviewKind `protobuf:"varint,39,opt,name=preview_kind,json=previewKind,proto3,enum=remoteagent.v1.SessionPreviewKind" json:"preview_kind,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -816,6 +872,13 @@ func (x *Session) GetOrchestrator() *OrchestratorSelection {
 		return x.Orchestrator
 	}
 	return nil
+}
+
+func (x *Session) GetPreviewKind() SessionPreviewKind {
+	if x != nil {
+		return x.PreviewKind
+	}
+	return SessionPreviewKind_SESSION_PREVIEW_KIND_UNSPECIFIED
 }
 
 type MachineReplacementProof struct {
@@ -6518,7 +6581,7 @@ var File_remoteagent_v1_local_proto protoreflect.FileDescriptor
 
 const file_remoteagent_v1_local_proto_rawDesc = "" +
 	"\n" +
-	"\x1aremoteagent/v1/local.proto\x12\x0eremoteagent.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1aremoteagent/v1/event.proto\"\x93\f\n" +
+	"\x1aremoteagent/v1/local.proto\x12\x0eremoteagent.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1aremoteagent/v1/event.proto\"\xda\f\n" +
 	"\aSession\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
 	"\x03cwd\x18\x02 \x01(\tR\x03cwd\x12!\n" +
@@ -6564,7 +6627,8 @@ const file_remoteagent_v1_local_proto_rawDesc = "" +
 	"task_owned\x18$ \x01(\bR\ttaskOwned\x12\x1f\n" +
 	"\vmode_locked\x18% \x01(\bR\n" +
 	"modeLocked\x12I\n" +
-	"\forchestrator\x18& \x01(\v2%.remoteagent.v1.OrchestratorSelectionR\forchestrator\"v\n" +
+	"\forchestrator\x18& \x01(\v2%.remoteagent.v1.OrchestratorSelectionR\forchestrator\x12E\n" +
+	"\fpreview_kind\x18' \x01(\x0e2\".remoteagent.v1.SessionPreviewKindR\vpreviewKind\"v\n" +
 	"\x17MachineReplacementProof\x12\x1a\n" +
 	"\bapproval\x18\x01 \x01(\fR\bapproval\x12\x1c\n" +
 	"\tsignature\x18\x02 \x01(\fR\tsignature\x12!\n" +
@@ -7009,7 +7073,12 @@ const file_remoteagent_v1_local_proto_rawDesc = "" +
 	"\x1bprevious_period_backfilling\x18\t \x01(\bR\x19previousPeriodBackfilling\x12:\n" +
 	"\asources\x18\n" +
 	" \x03(\v2 .remoteagent.v1.UsageAgentSourceR\asources\x123\n" +
-	"\x06series\x18\v \x03(\v2\x1b.remoteagent.v1.UsageSeriesR\x06series*\x99\x01\n" +
+	"\x06series\x18\v \x03(\v2\x1b.remoteagent.v1.UsageSeriesR\x06series*\xa7\x01\n" +
+	"\x12SessionPreviewKind\x12$\n" +
+	" SESSION_PREVIEW_KIND_UNSPECIFIED\x10\x00\x12 \n" +
+	"\x1cSESSION_PREVIEW_KIND_MESSAGE\x10\x01\x12%\n" +
+	"!SESSION_PREVIEW_KIND_TOOL_RUNNING\x10\x02\x12\"\n" +
+	"\x1eSESSION_PREVIEW_KIND_TOOL_DONE\x10\x03*\x99\x01\n" +
 	"\x10OrchestratorMode\x12!\n" +
 	"\x1dORCHESTRATOR_MODE_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bORCHESTRATOR_MODE_DUAL_ROLE\x10\x01\x12$\n" +
@@ -7103,264 +7172,266 @@ func file_remoteagent_v1_local_proto_rawDescGZIP() []byte {
 	return file_remoteagent_v1_local_proto_rawDescData
 }
 
-var file_remoteagent_v1_local_proto_enumTypes = make([]protoimpl.EnumInfo, 8)
+var file_remoteagent_v1_local_proto_enumTypes = make([]protoimpl.EnumInfo, 9)
 var file_remoteagent_v1_local_proto_msgTypes = make([]protoimpl.MessageInfo, 92)
 var file_remoteagent_v1_local_proto_goTypes = []any{
-	(OrchestratorMode)(0),              // 0: remoteagent.v1.OrchestratorMode
-	(PlanChoice)(0),                    // 1: remoteagent.v1.PlanChoice
-	(BlobKind)(0),                      // 2: remoteagent.v1.BlobKind
-	(BlobWriteState)(0),                // 3: remoteagent.v1.BlobWriteState
-	(ResourcePressure)(0),              // 4: remoteagent.v1.ResourcePressure
-	(UsageRangePreset)(0),              // 5: remoteagent.v1.UsageRangePreset
-	(UsageBucketGranularity)(0),        // 6: remoteagent.v1.UsageBucketGranularity
-	(UsageSourceState)(0),              // 7: remoteagent.v1.UsageSourceState
-	(*Session)(nil),                    // 8: remoteagent.v1.Session
-	(*MachineReplacementProof)(nil),    // 9: remoteagent.v1.MachineReplacementProof
-	(*CreateSessionRequest)(nil),       // 10: remoteagent.v1.CreateSessionRequest
-	(*CreateSessionResponse)(nil),      // 11: remoteagent.v1.CreateSessionResponse
-	(*ListSessionsRequest)(nil),        // 12: remoteagent.v1.ListSessionsRequest
-	(*ListSessionsResponse)(nil),       // 13: remoteagent.v1.ListSessionsResponse
-	(*GetSessionRequest)(nil),          // 14: remoteagent.v1.GetSessionRequest
-	(*GetSessionResponse)(nil),         // 15: remoteagent.v1.GetSessionResponse
-	(*SendRequest)(nil),                // 16: remoteagent.v1.SendRequest
-	(*SendResponse)(nil),               // 17: remoteagent.v1.SendResponse
-	(*InterruptRequest)(nil),           // 18: remoteagent.v1.InterruptRequest
-	(*InterruptResponse)(nil),          // 19: remoteagent.v1.InterruptResponse
-	(*StopSessionRequest)(nil),         // 20: remoteagent.v1.StopSessionRequest
-	(*StopSessionResponse)(nil),        // 21: remoteagent.v1.StopSessionResponse
-	(*CancelInputRequest)(nil),         // 22: remoteagent.v1.CancelInputRequest
-	(*CancelInputResponse)(nil),        // 23: remoteagent.v1.CancelInputResponse
-	(*ResumeInputRequest)(nil),         // 24: remoteagent.v1.ResumeInputRequest
-	(*ResumeInputResponse)(nil),        // 25: remoteagent.v1.ResumeInputResponse
-	(*ResolveApprovalRequest)(nil),     // 26: remoteagent.v1.ResolveApprovalRequest
-	(*ResolveApprovalResponse)(nil),    // 27: remoteagent.v1.ResolveApprovalResponse
-	(*AnswerQuestionRequest)(nil),      // 28: remoteagent.v1.AnswerQuestionRequest
-	(*AnswerQuestionResponse)(nil),     // 29: remoteagent.v1.AnswerQuestionResponse
-	(*WatchEventsRequest)(nil),         // 30: remoteagent.v1.WatchEventsRequest
-	(*WatchEventsResponse)(nil),        // 31: remoteagent.v1.WatchEventsResponse
-	(*HookRequest)(nil),                // 32: remoteagent.v1.HookRequest
-	(*HookResponse)(nil),               // 33: remoteagent.v1.HookResponse
-	(*SetModelRequest)(nil),            // 34: remoteagent.v1.SetModelRequest
-	(*SetModelResponse)(nil),           // 35: remoteagent.v1.SetModelResponse
-	(*ListModelsRequest)(nil),          // 36: remoteagent.v1.ListModelsRequest
-	(*OrchestratorRoleModel)(nil),      // 37: remoteagent.v1.OrchestratorRoleModel
-	(*OrchestratorPreset)(nil),         // 38: remoteagent.v1.OrchestratorPreset
-	(*OrchestratorInfo)(nil),           // 39: remoteagent.v1.OrchestratorInfo
-	(*ModelInfo)(nil),                  // 40: remoteagent.v1.ModelInfo
-	(*ListModelsResponse)(nil),         // 41: remoteagent.v1.ListModelsResponse
-	(*SetApprovalModeRequest)(nil),     // 42: remoteagent.v1.SetApprovalModeRequest
-	(*SetApprovalModeResponse)(nil),    // 43: remoteagent.v1.SetApprovalModeResponse
-	(*RenameSessionRequest)(nil),       // 44: remoteagent.v1.RenameSessionRequest
-	(*RenameSessionResponse)(nil),      // 45: remoteagent.v1.RenameSessionResponse
-	(*CompactRequest)(nil),             // 46: remoteagent.v1.CompactRequest
-	(*CompactResponse)(nil),            // 47: remoteagent.v1.CompactResponse
-	(*AnswerPlanRequest)(nil),          // 48: remoteagent.v1.AnswerPlanRequest
-	(*AnswerPlanResponse)(nil),         // 49: remoteagent.v1.AnswerPlanResponse
-	(*ListDirectoriesRequest)(nil),     // 50: remoteagent.v1.ListDirectoriesRequest
-	(*ListDirectoriesResponse)(nil),    // 51: remoteagent.v1.ListDirectoriesResponse
-	(*DaemonSettings)(nil),             // 52: remoteagent.v1.DaemonSettings
-	(*AgentDefaults)(nil),              // 53: remoteagent.v1.AgentDefaults
-	(*GetSettingsRequest)(nil),         // 54: remoteagent.v1.GetSettingsRequest
-	(*GetSettingsResponse)(nil),        // 55: remoteagent.v1.GetSettingsResponse
-	(*UpdateSettingsRequest)(nil),      // 56: remoteagent.v1.UpdateSettingsRequest
-	(*UpdateSettingsResponse)(nil),     // 57: remoteagent.v1.UpdateSettingsResponse
-	(*ResumeSessionRequest)(nil),       // 58: remoteagent.v1.ResumeSessionRequest
-	(*ResumeSessionResponse)(nil),      // 59: remoteagent.v1.ResumeSessionResponse
-	(*ForkSessionRequest)(nil),         // 60: remoteagent.v1.ForkSessionRequest
-	(*ForkSessionResponse)(nil),        // 61: remoteagent.v1.ForkSessionResponse
-	(*AttachmentImageTarget)(nil),      // 62: remoteagent.v1.AttachmentImageTarget
-	(*AttachmentFileTarget)(nil),       // 63: remoteagent.v1.AttachmentFileTarget
-	(*BlobWriteTarget)(nil),            // 64: remoteagent.v1.BlobWriteTarget
-	(*BlobWriteStatus)(nil),            // 65: remoteagent.v1.BlobWriteStatus
-	(*BeginBlobWriteRequest)(nil),      // 66: remoteagent.v1.BeginBlobWriteRequest
-	(*BeginBlobWriteResponse)(nil),     // 67: remoteagent.v1.BeginBlobWriteResponse
-	(*WriteBlobChunkRequest)(nil),      // 68: remoteagent.v1.WriteBlobChunkRequest
-	(*WriteBlobChunkResponse)(nil),     // 69: remoteagent.v1.WriteBlobChunkResponse
-	(*GetBlobWriteStatusRequest)(nil),  // 70: remoteagent.v1.GetBlobWriteStatusRequest
-	(*GetBlobWriteStatusResponse)(nil), // 71: remoteagent.v1.GetBlobWriteStatusResponse
-	(*SendFileRequest)(nil),            // 72: remoteagent.v1.SendFileRequest
-	(*SendFileResponse)(nil),           // 73: remoteagent.v1.SendFileResponse
-	(*SharedFileSource)(nil),           // 74: remoteagent.v1.SharedFileSource
-	(*BlobReadSource)(nil),             // 75: remoteagent.v1.BlobReadSource
-	(*ReadBlobChunkRequest)(nil),       // 76: remoteagent.v1.ReadBlobChunkRequest
-	(*ReadBlobChunkResponse)(nil),      // 77: remoteagent.v1.ReadBlobChunkResponse
-	(*CommitBlobWriteRequest)(nil),     // 78: remoteagent.v1.CommitBlobWriteRequest
-	(*CommitBlobWriteResponse)(nil),    // 79: remoteagent.v1.CommitBlobWriteResponse
-	(*AbortBlobWriteRequest)(nil),      // 80: remoteagent.v1.AbortBlobWriteRequest
-	(*AbortBlobWriteResponse)(nil),     // 81: remoteagent.v1.AbortBlobWriteResponse
-	(*ImageStorageUsage)(nil),          // 82: remoteagent.v1.ImageStorageUsage
-	(*ImageSessionStorage)(nil),        // 83: remoteagent.v1.ImageSessionStorage
-	(*ScheduleRequest)(nil),            // 84: remoteagent.v1.ScheduleRequest
-	(*ScheduleResponse)(nil),           // 85: remoteagent.v1.ScheduleResponse
-	(*GetMachineStatusRequest)(nil),    // 86: remoteagent.v1.GetMachineStatusRequest
-	(*DiskStatus)(nil),                 // 87: remoteagent.v1.DiskStatus
-	(*MachineSample)(nil),              // 88: remoteagent.v1.MachineSample
-	(*ResourceUsage)(nil),              // 89: remoteagent.v1.ResourceUsage
-	(*MachineBattery)(nil),             // 90: remoteagent.v1.MachineBattery
-	(*MachineStatus)(nil),              // 91: remoteagent.v1.MachineStatus
-	(*MachineError)(nil),               // 92: remoteagent.v1.MachineError
-	(*GetUsageStatsRequest)(nil),       // 93: remoteagent.v1.GetUsageStatsRequest
-	(*UsageAgentSource)(nil),           // 94: remoteagent.v1.UsageAgentSource
-	(*UsageBucketPoint)(nil),           // 95: remoteagent.v1.UsageBucketPoint
-	(*UsagePeriodSummary)(nil),         // 96: remoteagent.v1.UsagePeriodSummary
-	(*UsageSeries)(nil),                // 97: remoteagent.v1.UsageSeries
-	(*UsageStatsResponse)(nil),         // 98: remoteagent.v1.UsageStatsResponse
-	nil,                                // 99: remoteagent.v1.CreateSessionRequest.EnvEntry
-	(SessionStatus)(0),                 // 100: remoteagent.v1.SessionStatus
-	(*timestamppb.Timestamp)(nil),      // 101: google.protobuf.Timestamp
-	(Agent)(0),                         // 102: remoteagent.v1.Agent
-	(ApprovalMode)(0),                  // 103: remoteagent.v1.ApprovalMode
-	(*OrchestratorSelection)(nil),      // 104: remoteagent.v1.OrchestratorSelection
-	(SendMode)(0),                      // 105: remoteagent.v1.SendMode
-	(*Event)(nil),                      // 106: remoteagent.v1.Event
-	(ImageFormat)(0),                   // 107: remoteagent.v1.ImageFormat
-	(*SharedFile)(nil),                 // 108: remoteagent.v1.SharedFile
+	(SessionPreviewKind)(0),            // 0: remoteagent.v1.SessionPreviewKind
+	(OrchestratorMode)(0),              // 1: remoteagent.v1.OrchestratorMode
+	(PlanChoice)(0),                    // 2: remoteagent.v1.PlanChoice
+	(BlobKind)(0),                      // 3: remoteagent.v1.BlobKind
+	(BlobWriteState)(0),                // 4: remoteagent.v1.BlobWriteState
+	(ResourcePressure)(0),              // 5: remoteagent.v1.ResourcePressure
+	(UsageRangePreset)(0),              // 6: remoteagent.v1.UsageRangePreset
+	(UsageBucketGranularity)(0),        // 7: remoteagent.v1.UsageBucketGranularity
+	(UsageSourceState)(0),              // 8: remoteagent.v1.UsageSourceState
+	(*Session)(nil),                    // 9: remoteagent.v1.Session
+	(*MachineReplacementProof)(nil),    // 10: remoteagent.v1.MachineReplacementProof
+	(*CreateSessionRequest)(nil),       // 11: remoteagent.v1.CreateSessionRequest
+	(*CreateSessionResponse)(nil),      // 12: remoteagent.v1.CreateSessionResponse
+	(*ListSessionsRequest)(nil),        // 13: remoteagent.v1.ListSessionsRequest
+	(*ListSessionsResponse)(nil),       // 14: remoteagent.v1.ListSessionsResponse
+	(*GetSessionRequest)(nil),          // 15: remoteagent.v1.GetSessionRequest
+	(*GetSessionResponse)(nil),         // 16: remoteagent.v1.GetSessionResponse
+	(*SendRequest)(nil),                // 17: remoteagent.v1.SendRequest
+	(*SendResponse)(nil),               // 18: remoteagent.v1.SendResponse
+	(*InterruptRequest)(nil),           // 19: remoteagent.v1.InterruptRequest
+	(*InterruptResponse)(nil),          // 20: remoteagent.v1.InterruptResponse
+	(*StopSessionRequest)(nil),         // 21: remoteagent.v1.StopSessionRequest
+	(*StopSessionResponse)(nil),        // 22: remoteagent.v1.StopSessionResponse
+	(*CancelInputRequest)(nil),         // 23: remoteagent.v1.CancelInputRequest
+	(*CancelInputResponse)(nil),        // 24: remoteagent.v1.CancelInputResponse
+	(*ResumeInputRequest)(nil),         // 25: remoteagent.v1.ResumeInputRequest
+	(*ResumeInputResponse)(nil),        // 26: remoteagent.v1.ResumeInputResponse
+	(*ResolveApprovalRequest)(nil),     // 27: remoteagent.v1.ResolveApprovalRequest
+	(*ResolveApprovalResponse)(nil),    // 28: remoteagent.v1.ResolveApprovalResponse
+	(*AnswerQuestionRequest)(nil),      // 29: remoteagent.v1.AnswerQuestionRequest
+	(*AnswerQuestionResponse)(nil),     // 30: remoteagent.v1.AnswerQuestionResponse
+	(*WatchEventsRequest)(nil),         // 31: remoteagent.v1.WatchEventsRequest
+	(*WatchEventsResponse)(nil),        // 32: remoteagent.v1.WatchEventsResponse
+	(*HookRequest)(nil),                // 33: remoteagent.v1.HookRequest
+	(*HookResponse)(nil),               // 34: remoteagent.v1.HookResponse
+	(*SetModelRequest)(nil),            // 35: remoteagent.v1.SetModelRequest
+	(*SetModelResponse)(nil),           // 36: remoteagent.v1.SetModelResponse
+	(*ListModelsRequest)(nil),          // 37: remoteagent.v1.ListModelsRequest
+	(*OrchestratorRoleModel)(nil),      // 38: remoteagent.v1.OrchestratorRoleModel
+	(*OrchestratorPreset)(nil),         // 39: remoteagent.v1.OrchestratorPreset
+	(*OrchestratorInfo)(nil),           // 40: remoteagent.v1.OrchestratorInfo
+	(*ModelInfo)(nil),                  // 41: remoteagent.v1.ModelInfo
+	(*ListModelsResponse)(nil),         // 42: remoteagent.v1.ListModelsResponse
+	(*SetApprovalModeRequest)(nil),     // 43: remoteagent.v1.SetApprovalModeRequest
+	(*SetApprovalModeResponse)(nil),    // 44: remoteagent.v1.SetApprovalModeResponse
+	(*RenameSessionRequest)(nil),       // 45: remoteagent.v1.RenameSessionRequest
+	(*RenameSessionResponse)(nil),      // 46: remoteagent.v1.RenameSessionResponse
+	(*CompactRequest)(nil),             // 47: remoteagent.v1.CompactRequest
+	(*CompactResponse)(nil),            // 48: remoteagent.v1.CompactResponse
+	(*AnswerPlanRequest)(nil),          // 49: remoteagent.v1.AnswerPlanRequest
+	(*AnswerPlanResponse)(nil),         // 50: remoteagent.v1.AnswerPlanResponse
+	(*ListDirectoriesRequest)(nil),     // 51: remoteagent.v1.ListDirectoriesRequest
+	(*ListDirectoriesResponse)(nil),    // 52: remoteagent.v1.ListDirectoriesResponse
+	(*DaemonSettings)(nil),             // 53: remoteagent.v1.DaemonSettings
+	(*AgentDefaults)(nil),              // 54: remoteagent.v1.AgentDefaults
+	(*GetSettingsRequest)(nil),         // 55: remoteagent.v1.GetSettingsRequest
+	(*GetSettingsResponse)(nil),        // 56: remoteagent.v1.GetSettingsResponse
+	(*UpdateSettingsRequest)(nil),      // 57: remoteagent.v1.UpdateSettingsRequest
+	(*UpdateSettingsResponse)(nil),     // 58: remoteagent.v1.UpdateSettingsResponse
+	(*ResumeSessionRequest)(nil),       // 59: remoteagent.v1.ResumeSessionRequest
+	(*ResumeSessionResponse)(nil),      // 60: remoteagent.v1.ResumeSessionResponse
+	(*ForkSessionRequest)(nil),         // 61: remoteagent.v1.ForkSessionRequest
+	(*ForkSessionResponse)(nil),        // 62: remoteagent.v1.ForkSessionResponse
+	(*AttachmentImageTarget)(nil),      // 63: remoteagent.v1.AttachmentImageTarget
+	(*AttachmentFileTarget)(nil),       // 64: remoteagent.v1.AttachmentFileTarget
+	(*BlobWriteTarget)(nil),            // 65: remoteagent.v1.BlobWriteTarget
+	(*BlobWriteStatus)(nil),            // 66: remoteagent.v1.BlobWriteStatus
+	(*BeginBlobWriteRequest)(nil),      // 67: remoteagent.v1.BeginBlobWriteRequest
+	(*BeginBlobWriteResponse)(nil),     // 68: remoteagent.v1.BeginBlobWriteResponse
+	(*WriteBlobChunkRequest)(nil),      // 69: remoteagent.v1.WriteBlobChunkRequest
+	(*WriteBlobChunkResponse)(nil),     // 70: remoteagent.v1.WriteBlobChunkResponse
+	(*GetBlobWriteStatusRequest)(nil),  // 71: remoteagent.v1.GetBlobWriteStatusRequest
+	(*GetBlobWriteStatusResponse)(nil), // 72: remoteagent.v1.GetBlobWriteStatusResponse
+	(*SendFileRequest)(nil),            // 73: remoteagent.v1.SendFileRequest
+	(*SendFileResponse)(nil),           // 74: remoteagent.v1.SendFileResponse
+	(*SharedFileSource)(nil),           // 75: remoteagent.v1.SharedFileSource
+	(*BlobReadSource)(nil),             // 76: remoteagent.v1.BlobReadSource
+	(*ReadBlobChunkRequest)(nil),       // 77: remoteagent.v1.ReadBlobChunkRequest
+	(*ReadBlobChunkResponse)(nil),      // 78: remoteagent.v1.ReadBlobChunkResponse
+	(*CommitBlobWriteRequest)(nil),     // 79: remoteagent.v1.CommitBlobWriteRequest
+	(*CommitBlobWriteResponse)(nil),    // 80: remoteagent.v1.CommitBlobWriteResponse
+	(*AbortBlobWriteRequest)(nil),      // 81: remoteagent.v1.AbortBlobWriteRequest
+	(*AbortBlobWriteResponse)(nil),     // 82: remoteagent.v1.AbortBlobWriteResponse
+	(*ImageStorageUsage)(nil),          // 83: remoteagent.v1.ImageStorageUsage
+	(*ImageSessionStorage)(nil),        // 84: remoteagent.v1.ImageSessionStorage
+	(*ScheduleRequest)(nil),            // 85: remoteagent.v1.ScheduleRequest
+	(*ScheduleResponse)(nil),           // 86: remoteagent.v1.ScheduleResponse
+	(*GetMachineStatusRequest)(nil),    // 87: remoteagent.v1.GetMachineStatusRequest
+	(*DiskStatus)(nil),                 // 88: remoteagent.v1.DiskStatus
+	(*MachineSample)(nil),              // 89: remoteagent.v1.MachineSample
+	(*ResourceUsage)(nil),              // 90: remoteagent.v1.ResourceUsage
+	(*MachineBattery)(nil),             // 91: remoteagent.v1.MachineBattery
+	(*MachineStatus)(nil),              // 92: remoteagent.v1.MachineStatus
+	(*MachineError)(nil),               // 93: remoteagent.v1.MachineError
+	(*GetUsageStatsRequest)(nil),       // 94: remoteagent.v1.GetUsageStatsRequest
+	(*UsageAgentSource)(nil),           // 95: remoteagent.v1.UsageAgentSource
+	(*UsageBucketPoint)(nil),           // 96: remoteagent.v1.UsageBucketPoint
+	(*UsagePeriodSummary)(nil),         // 97: remoteagent.v1.UsagePeriodSummary
+	(*UsageSeries)(nil),                // 98: remoteagent.v1.UsageSeries
+	(*UsageStatsResponse)(nil),         // 99: remoteagent.v1.UsageStatsResponse
+	nil,                                // 100: remoteagent.v1.CreateSessionRequest.EnvEntry
+	(SessionStatus)(0),                 // 101: remoteagent.v1.SessionStatus
+	(*timestamppb.Timestamp)(nil),      // 102: google.protobuf.Timestamp
+	(Agent)(0),                         // 103: remoteagent.v1.Agent
+	(ApprovalMode)(0),                  // 104: remoteagent.v1.ApprovalMode
+	(*OrchestratorSelection)(nil),      // 105: remoteagent.v1.OrchestratorSelection
+	(SendMode)(0),                      // 106: remoteagent.v1.SendMode
+	(*Event)(nil),                      // 107: remoteagent.v1.Event
+	(ImageFormat)(0),                   // 108: remoteagent.v1.ImageFormat
+	(*SharedFile)(nil),                 // 109: remoteagent.v1.SharedFile
 }
 var file_remoteagent_v1_local_proto_depIdxs = []int32{
-	100, // 0: remoteagent.v1.Session.status:type_name -> remoteagent.v1.SessionStatus
-	101, // 1: remoteagent.v1.Session.created_at:type_name -> google.protobuf.Timestamp
-	102, // 2: remoteagent.v1.Session.agent:type_name -> remoteagent.v1.Agent
-	103, // 3: remoteagent.v1.Session.mode:type_name -> remoteagent.v1.ApprovalMode
-	101, // 4: remoteagent.v1.Session.attention_since:type_name -> google.protobuf.Timestamp
-	101, // 5: remoteagent.v1.Session.ended_at:type_name -> google.protobuf.Timestamp
-	9,   // 6: remoteagent.v1.Session.machine_replacements:type_name -> remoteagent.v1.MachineReplacementProof
-	104, // 7: remoteagent.v1.Session.orchestrator:type_name -> remoteagent.v1.OrchestratorSelection
-	99,  // 8: remoteagent.v1.CreateSessionRequest.env:type_name -> remoteagent.v1.CreateSessionRequest.EnvEntry
-	103, // 9: remoteagent.v1.CreateSessionRequest.mode:type_name -> remoteagent.v1.ApprovalMode
-	102, // 10: remoteagent.v1.CreateSessionRequest.agent:type_name -> remoteagent.v1.Agent
-	104, // 11: remoteagent.v1.CreateSessionRequest.orchestrator:type_name -> remoteagent.v1.OrchestratorSelection
-	8,   // 12: remoteagent.v1.CreateSessionResponse.session:type_name -> remoteagent.v1.Session
-	8,   // 13: remoteagent.v1.ListSessionsResponse.sessions:type_name -> remoteagent.v1.Session
-	8,   // 14: remoteagent.v1.GetSessionResponse.session:type_name -> remoteagent.v1.Session
-	105, // 15: remoteagent.v1.SendRequest.mode:type_name -> remoteagent.v1.SendMode
-	106, // 16: remoteagent.v1.WatchEventsResponse.event:type_name -> remoteagent.v1.Event
-	102, // 17: remoteagent.v1.ListModelsRequest.agent:type_name -> remoteagent.v1.Agent
-	0,   // 18: remoteagent.v1.OrchestratorInfo.mode:type_name -> remoteagent.v1.OrchestratorMode
-	37,  // 19: remoteagent.v1.OrchestratorInfo.planners:type_name -> remoteagent.v1.OrchestratorRoleModel
-	37,  // 20: remoteagent.v1.OrchestratorInfo.executors:type_name -> remoteagent.v1.OrchestratorRoleModel
-	38,  // 21: remoteagent.v1.OrchestratorInfo.presets:type_name -> remoteagent.v1.OrchestratorPreset
-	39,  // 22: remoteagent.v1.ModelInfo.orchestrator:type_name -> remoteagent.v1.OrchestratorInfo
-	40,  // 23: remoteagent.v1.ListModelsResponse.models:type_name -> remoteagent.v1.ModelInfo
-	103, // 24: remoteagent.v1.SetApprovalModeRequest.mode:type_name -> remoteagent.v1.ApprovalMode
-	1,   // 25: remoteagent.v1.AnswerPlanRequest.choice:type_name -> remoteagent.v1.PlanChoice
-	103, // 26: remoteagent.v1.DaemonSettings.default_mode:type_name -> remoteagent.v1.ApprovalMode
-	53,  // 27: remoteagent.v1.DaemonSettings.claude:type_name -> remoteagent.v1.AgentDefaults
-	53,  // 28: remoteagent.v1.DaemonSettings.antigravity:type_name -> remoteagent.v1.AgentDefaults
-	102, // 29: remoteagent.v1.DaemonSettings.disabled_agents:type_name -> remoteagent.v1.Agent
-	103, // 30: remoteagent.v1.AgentDefaults.mode:type_name -> remoteagent.v1.ApprovalMode
-	104, // 31: remoteagent.v1.AgentDefaults.orchestrator:type_name -> remoteagent.v1.OrchestratorSelection
-	52,  // 32: remoteagent.v1.GetSettingsResponse.settings:type_name -> remoteagent.v1.DaemonSettings
-	82,  // 33: remoteagent.v1.GetSettingsResponse.image_storage:type_name -> remoteagent.v1.ImageStorageUsage
-	52,  // 34: remoteagent.v1.UpdateSettingsRequest.settings:type_name -> remoteagent.v1.DaemonSettings
-	102, // 35: remoteagent.v1.UpdateSettingsRequest.toggle_agent:type_name -> remoteagent.v1.Agent
-	52,  // 36: remoteagent.v1.UpdateSettingsResponse.settings:type_name -> remoteagent.v1.DaemonSettings
-	82,  // 37: remoteagent.v1.UpdateSettingsResponse.image_storage:type_name -> remoteagent.v1.ImageStorageUsage
-	8,   // 38: remoteagent.v1.ResumeSessionResponse.session:type_name -> remoteagent.v1.Session
-	8,   // 39: remoteagent.v1.ForkSessionResponse.session:type_name -> remoteagent.v1.Session
-	107, // 40: remoteagent.v1.AttachmentImageTarget.format:type_name -> remoteagent.v1.ImageFormat
-	62,  // 41: remoteagent.v1.BlobWriteTarget.attachment_image:type_name -> remoteagent.v1.AttachmentImageTarget
-	63,  // 42: remoteagent.v1.BlobWriteTarget.attachment_file:type_name -> remoteagent.v1.AttachmentFileTarget
-	2,   // 43: remoteagent.v1.BlobWriteStatus.kind:type_name -> remoteagent.v1.BlobKind
-	3,   // 44: remoteagent.v1.BlobWriteStatus.state:type_name -> remoteagent.v1.BlobWriteState
-	64,  // 45: remoteagent.v1.BeginBlobWriteRequest.target:type_name -> remoteagent.v1.BlobWriteTarget
-	65,  // 46: remoteagent.v1.BeginBlobWriteResponse.status:type_name -> remoteagent.v1.BlobWriteStatus
-	2,   // 47: remoteagent.v1.WriteBlobChunkRequest.kind:type_name -> remoteagent.v1.BlobKind
-	65,  // 48: remoteagent.v1.WriteBlobChunkResponse.status:type_name -> remoteagent.v1.BlobWriteStatus
-	65,  // 49: remoteagent.v1.GetBlobWriteStatusResponse.status:type_name -> remoteagent.v1.BlobWriteStatus
-	108, // 50: remoteagent.v1.SendFileResponse.file:type_name -> remoteagent.v1.SharedFile
-	74,  // 51: remoteagent.v1.BlobReadSource.shared_file:type_name -> remoteagent.v1.SharedFileSource
-	75,  // 52: remoteagent.v1.ReadBlobChunkRequest.source:type_name -> remoteagent.v1.BlobReadSource
-	65,  // 53: remoteagent.v1.CommitBlobWriteResponse.status:type_name -> remoteagent.v1.BlobWriteStatus
-	83,  // 54: remoteagent.v1.ImageStorageUsage.sessions:type_name -> remoteagent.v1.ImageSessionStorage
-	4,   // 55: remoteagent.v1.DiskStatus.pressure:type_name -> remoteagent.v1.ResourcePressure
-	4,   // 56: remoteagent.v1.MachineStatus.memory_pressure:type_name -> remoteagent.v1.ResourcePressure
-	87,  // 57: remoteagent.v1.MachineStatus.disk:type_name -> remoteagent.v1.DiskStatus
-	89,  // 58: remoteagent.v1.MachineStatus.sessions:type_name -> remoteagent.v1.ResourceUsage
-	89,  // 59: remoteagent.v1.MachineStatus.processes:type_name -> remoteagent.v1.ResourceUsage
-	90,  // 60: remoteagent.v1.MachineStatus.battery:type_name -> remoteagent.v1.MachineBattery
-	88,  // 61: remoteagent.v1.MachineStatus.samples:type_name -> remoteagent.v1.MachineSample
-	5,   // 62: remoteagent.v1.GetUsageStatsRequest.preset:type_name -> remoteagent.v1.UsageRangePreset
-	102, // 63: remoteagent.v1.UsageAgentSource.agent:type_name -> remoteagent.v1.Agent
-	7,   // 64: remoteagent.v1.UsageAgentSource.state:type_name -> remoteagent.v1.UsageSourceState
-	102, // 65: remoteagent.v1.UsageSeries.agent:type_name -> remoteagent.v1.Agent
-	96,  // 66: remoteagent.v1.UsageSeries.current:type_name -> remoteagent.v1.UsagePeriodSummary
-	96,  // 67: remoteagent.v1.UsageSeries.previous:type_name -> remoteagent.v1.UsagePeriodSummary
-	95,  // 68: remoteagent.v1.UsageSeries.buckets:type_name -> remoteagent.v1.UsageBucketPoint
-	5,   // 69: remoteagent.v1.UsageStatsResponse.preset:type_name -> remoteagent.v1.UsageRangePreset
-	6,   // 70: remoteagent.v1.UsageStatsResponse.granularity:type_name -> remoteagent.v1.UsageBucketGranularity
-	94,  // 71: remoteagent.v1.UsageStatsResponse.sources:type_name -> remoteagent.v1.UsageAgentSource
-	97,  // 72: remoteagent.v1.UsageStatsResponse.series:type_name -> remoteagent.v1.UsageSeries
-	86,  // 73: remoteagent.v1.LocalService.GetMachineStatus:input_type -> remoteagent.v1.GetMachineStatusRequest
-	93,  // 74: remoteagent.v1.LocalService.GetUsageStats:input_type -> remoteagent.v1.GetUsageStatsRequest
-	84,  // 75: remoteagent.v1.LocalService.Schedule:input_type -> remoteagent.v1.ScheduleRequest
-	10,  // 76: remoteagent.v1.LocalService.CreateSession:input_type -> remoteagent.v1.CreateSessionRequest
-	12,  // 77: remoteagent.v1.LocalService.ListSessions:input_type -> remoteagent.v1.ListSessionsRequest
-	14,  // 78: remoteagent.v1.LocalService.GetSession:input_type -> remoteagent.v1.GetSessionRequest
-	16,  // 79: remoteagent.v1.LocalService.Send:input_type -> remoteagent.v1.SendRequest
-	18,  // 80: remoteagent.v1.LocalService.Interrupt:input_type -> remoteagent.v1.InterruptRequest
-	20,  // 81: remoteagent.v1.LocalService.StopSession:input_type -> remoteagent.v1.StopSessionRequest
-	58,  // 82: remoteagent.v1.LocalService.ResumeSession:input_type -> remoteagent.v1.ResumeSessionRequest
-	60,  // 83: remoteagent.v1.LocalService.ForkSession:input_type -> remoteagent.v1.ForkSessionRequest
-	22,  // 84: remoteagent.v1.LocalService.CancelInput:input_type -> remoteagent.v1.CancelInputRequest
-	24,  // 85: remoteagent.v1.LocalService.ResumeInput:input_type -> remoteagent.v1.ResumeInputRequest
-	34,  // 86: remoteagent.v1.LocalService.SetModel:input_type -> remoteagent.v1.SetModelRequest
-	36,  // 87: remoteagent.v1.LocalService.ListModels:input_type -> remoteagent.v1.ListModelsRequest
-	42,  // 88: remoteagent.v1.LocalService.SetApprovalMode:input_type -> remoteagent.v1.SetApprovalModeRequest
-	44,  // 89: remoteagent.v1.LocalService.RenameSession:input_type -> remoteagent.v1.RenameSessionRequest
-	46,  // 90: remoteagent.v1.LocalService.Compact:input_type -> remoteagent.v1.CompactRequest
-	48,  // 91: remoteagent.v1.LocalService.AnswerPlan:input_type -> remoteagent.v1.AnswerPlanRequest
-	50,  // 92: remoteagent.v1.LocalService.ListDirectories:input_type -> remoteagent.v1.ListDirectoriesRequest
-	54,  // 93: remoteagent.v1.LocalService.GetSettings:input_type -> remoteagent.v1.GetSettingsRequest
-	56,  // 94: remoteagent.v1.LocalService.UpdateSettings:input_type -> remoteagent.v1.UpdateSettingsRequest
-	66,  // 95: remoteagent.v1.LocalService.BeginBlobWrite:input_type -> remoteagent.v1.BeginBlobWriteRequest
-	68,  // 96: remoteagent.v1.LocalService.WriteBlobChunk:input_type -> remoteagent.v1.WriteBlobChunkRequest
-	70,  // 97: remoteagent.v1.LocalService.GetBlobWriteStatus:input_type -> remoteagent.v1.GetBlobWriteStatusRequest
-	78,  // 98: remoteagent.v1.LocalService.CommitBlobWrite:input_type -> remoteagent.v1.CommitBlobWriteRequest
-	80,  // 99: remoteagent.v1.LocalService.AbortBlobWrite:input_type -> remoteagent.v1.AbortBlobWriteRequest
-	72,  // 100: remoteagent.v1.LocalService.SendFile:input_type -> remoteagent.v1.SendFileRequest
-	76,  // 101: remoteagent.v1.LocalService.ReadBlobChunk:input_type -> remoteagent.v1.ReadBlobChunkRequest
-	26,  // 102: remoteagent.v1.LocalService.ResolveApproval:input_type -> remoteagent.v1.ResolveApprovalRequest
-	28,  // 103: remoteagent.v1.LocalService.AnswerQuestion:input_type -> remoteagent.v1.AnswerQuestionRequest
-	30,  // 104: remoteagent.v1.LocalService.WatchEvents:input_type -> remoteagent.v1.WatchEventsRequest
-	32,  // 105: remoteagent.v1.LocalService.Hook:input_type -> remoteagent.v1.HookRequest
-	91,  // 106: remoteagent.v1.LocalService.GetMachineStatus:output_type -> remoteagent.v1.MachineStatus
-	98,  // 107: remoteagent.v1.LocalService.GetUsageStats:output_type -> remoteagent.v1.UsageStatsResponse
-	85,  // 108: remoteagent.v1.LocalService.Schedule:output_type -> remoteagent.v1.ScheduleResponse
-	11,  // 109: remoteagent.v1.LocalService.CreateSession:output_type -> remoteagent.v1.CreateSessionResponse
-	13,  // 110: remoteagent.v1.LocalService.ListSessions:output_type -> remoteagent.v1.ListSessionsResponse
-	15,  // 111: remoteagent.v1.LocalService.GetSession:output_type -> remoteagent.v1.GetSessionResponse
-	17,  // 112: remoteagent.v1.LocalService.Send:output_type -> remoteagent.v1.SendResponse
-	19,  // 113: remoteagent.v1.LocalService.Interrupt:output_type -> remoteagent.v1.InterruptResponse
-	21,  // 114: remoteagent.v1.LocalService.StopSession:output_type -> remoteagent.v1.StopSessionResponse
-	59,  // 115: remoteagent.v1.LocalService.ResumeSession:output_type -> remoteagent.v1.ResumeSessionResponse
-	61,  // 116: remoteagent.v1.LocalService.ForkSession:output_type -> remoteagent.v1.ForkSessionResponse
-	23,  // 117: remoteagent.v1.LocalService.CancelInput:output_type -> remoteagent.v1.CancelInputResponse
-	25,  // 118: remoteagent.v1.LocalService.ResumeInput:output_type -> remoteagent.v1.ResumeInputResponse
-	35,  // 119: remoteagent.v1.LocalService.SetModel:output_type -> remoteagent.v1.SetModelResponse
-	41,  // 120: remoteagent.v1.LocalService.ListModels:output_type -> remoteagent.v1.ListModelsResponse
-	43,  // 121: remoteagent.v1.LocalService.SetApprovalMode:output_type -> remoteagent.v1.SetApprovalModeResponse
-	45,  // 122: remoteagent.v1.LocalService.RenameSession:output_type -> remoteagent.v1.RenameSessionResponse
-	47,  // 123: remoteagent.v1.LocalService.Compact:output_type -> remoteagent.v1.CompactResponse
-	49,  // 124: remoteagent.v1.LocalService.AnswerPlan:output_type -> remoteagent.v1.AnswerPlanResponse
-	51,  // 125: remoteagent.v1.LocalService.ListDirectories:output_type -> remoteagent.v1.ListDirectoriesResponse
-	55,  // 126: remoteagent.v1.LocalService.GetSettings:output_type -> remoteagent.v1.GetSettingsResponse
-	57,  // 127: remoteagent.v1.LocalService.UpdateSettings:output_type -> remoteagent.v1.UpdateSettingsResponse
-	67,  // 128: remoteagent.v1.LocalService.BeginBlobWrite:output_type -> remoteagent.v1.BeginBlobWriteResponse
-	69,  // 129: remoteagent.v1.LocalService.WriteBlobChunk:output_type -> remoteagent.v1.WriteBlobChunkResponse
-	71,  // 130: remoteagent.v1.LocalService.GetBlobWriteStatus:output_type -> remoteagent.v1.GetBlobWriteStatusResponse
-	79,  // 131: remoteagent.v1.LocalService.CommitBlobWrite:output_type -> remoteagent.v1.CommitBlobWriteResponse
-	81,  // 132: remoteagent.v1.LocalService.AbortBlobWrite:output_type -> remoteagent.v1.AbortBlobWriteResponse
-	73,  // 133: remoteagent.v1.LocalService.SendFile:output_type -> remoteagent.v1.SendFileResponse
-	77,  // 134: remoteagent.v1.LocalService.ReadBlobChunk:output_type -> remoteagent.v1.ReadBlobChunkResponse
-	27,  // 135: remoteagent.v1.LocalService.ResolveApproval:output_type -> remoteagent.v1.ResolveApprovalResponse
-	29,  // 136: remoteagent.v1.LocalService.AnswerQuestion:output_type -> remoteagent.v1.AnswerQuestionResponse
-	31,  // 137: remoteagent.v1.LocalService.WatchEvents:output_type -> remoteagent.v1.WatchEventsResponse
-	33,  // 138: remoteagent.v1.LocalService.Hook:output_type -> remoteagent.v1.HookResponse
-	106, // [106:139] is the sub-list for method output_type
-	73,  // [73:106] is the sub-list for method input_type
-	73,  // [73:73] is the sub-list for extension type_name
-	73,  // [73:73] is the sub-list for extension extendee
-	0,   // [0:73] is the sub-list for field type_name
+	101, // 0: remoteagent.v1.Session.status:type_name -> remoteagent.v1.SessionStatus
+	102, // 1: remoteagent.v1.Session.created_at:type_name -> google.protobuf.Timestamp
+	103, // 2: remoteagent.v1.Session.agent:type_name -> remoteagent.v1.Agent
+	104, // 3: remoteagent.v1.Session.mode:type_name -> remoteagent.v1.ApprovalMode
+	102, // 4: remoteagent.v1.Session.attention_since:type_name -> google.protobuf.Timestamp
+	102, // 5: remoteagent.v1.Session.ended_at:type_name -> google.protobuf.Timestamp
+	10,  // 6: remoteagent.v1.Session.machine_replacements:type_name -> remoteagent.v1.MachineReplacementProof
+	105, // 7: remoteagent.v1.Session.orchestrator:type_name -> remoteagent.v1.OrchestratorSelection
+	0,   // 8: remoteagent.v1.Session.preview_kind:type_name -> remoteagent.v1.SessionPreviewKind
+	100, // 9: remoteagent.v1.CreateSessionRequest.env:type_name -> remoteagent.v1.CreateSessionRequest.EnvEntry
+	104, // 10: remoteagent.v1.CreateSessionRequest.mode:type_name -> remoteagent.v1.ApprovalMode
+	103, // 11: remoteagent.v1.CreateSessionRequest.agent:type_name -> remoteagent.v1.Agent
+	105, // 12: remoteagent.v1.CreateSessionRequest.orchestrator:type_name -> remoteagent.v1.OrchestratorSelection
+	9,   // 13: remoteagent.v1.CreateSessionResponse.session:type_name -> remoteagent.v1.Session
+	9,   // 14: remoteagent.v1.ListSessionsResponse.sessions:type_name -> remoteagent.v1.Session
+	9,   // 15: remoteagent.v1.GetSessionResponse.session:type_name -> remoteagent.v1.Session
+	106, // 16: remoteagent.v1.SendRequest.mode:type_name -> remoteagent.v1.SendMode
+	107, // 17: remoteagent.v1.WatchEventsResponse.event:type_name -> remoteagent.v1.Event
+	103, // 18: remoteagent.v1.ListModelsRequest.agent:type_name -> remoteagent.v1.Agent
+	1,   // 19: remoteagent.v1.OrchestratorInfo.mode:type_name -> remoteagent.v1.OrchestratorMode
+	38,  // 20: remoteagent.v1.OrchestratorInfo.planners:type_name -> remoteagent.v1.OrchestratorRoleModel
+	38,  // 21: remoteagent.v1.OrchestratorInfo.executors:type_name -> remoteagent.v1.OrchestratorRoleModel
+	39,  // 22: remoteagent.v1.OrchestratorInfo.presets:type_name -> remoteagent.v1.OrchestratorPreset
+	40,  // 23: remoteagent.v1.ModelInfo.orchestrator:type_name -> remoteagent.v1.OrchestratorInfo
+	41,  // 24: remoteagent.v1.ListModelsResponse.models:type_name -> remoteagent.v1.ModelInfo
+	104, // 25: remoteagent.v1.SetApprovalModeRequest.mode:type_name -> remoteagent.v1.ApprovalMode
+	2,   // 26: remoteagent.v1.AnswerPlanRequest.choice:type_name -> remoteagent.v1.PlanChoice
+	104, // 27: remoteagent.v1.DaemonSettings.default_mode:type_name -> remoteagent.v1.ApprovalMode
+	54,  // 28: remoteagent.v1.DaemonSettings.claude:type_name -> remoteagent.v1.AgentDefaults
+	54,  // 29: remoteagent.v1.DaemonSettings.antigravity:type_name -> remoteagent.v1.AgentDefaults
+	103, // 30: remoteagent.v1.DaemonSettings.disabled_agents:type_name -> remoteagent.v1.Agent
+	104, // 31: remoteagent.v1.AgentDefaults.mode:type_name -> remoteagent.v1.ApprovalMode
+	105, // 32: remoteagent.v1.AgentDefaults.orchestrator:type_name -> remoteagent.v1.OrchestratorSelection
+	53,  // 33: remoteagent.v1.GetSettingsResponse.settings:type_name -> remoteagent.v1.DaemonSettings
+	83,  // 34: remoteagent.v1.GetSettingsResponse.image_storage:type_name -> remoteagent.v1.ImageStorageUsage
+	53,  // 35: remoteagent.v1.UpdateSettingsRequest.settings:type_name -> remoteagent.v1.DaemonSettings
+	103, // 36: remoteagent.v1.UpdateSettingsRequest.toggle_agent:type_name -> remoteagent.v1.Agent
+	53,  // 37: remoteagent.v1.UpdateSettingsResponse.settings:type_name -> remoteagent.v1.DaemonSettings
+	83,  // 38: remoteagent.v1.UpdateSettingsResponse.image_storage:type_name -> remoteagent.v1.ImageStorageUsage
+	9,   // 39: remoteagent.v1.ResumeSessionResponse.session:type_name -> remoteagent.v1.Session
+	9,   // 40: remoteagent.v1.ForkSessionResponse.session:type_name -> remoteagent.v1.Session
+	108, // 41: remoteagent.v1.AttachmentImageTarget.format:type_name -> remoteagent.v1.ImageFormat
+	63,  // 42: remoteagent.v1.BlobWriteTarget.attachment_image:type_name -> remoteagent.v1.AttachmentImageTarget
+	64,  // 43: remoteagent.v1.BlobWriteTarget.attachment_file:type_name -> remoteagent.v1.AttachmentFileTarget
+	3,   // 44: remoteagent.v1.BlobWriteStatus.kind:type_name -> remoteagent.v1.BlobKind
+	4,   // 45: remoteagent.v1.BlobWriteStatus.state:type_name -> remoteagent.v1.BlobWriteState
+	65,  // 46: remoteagent.v1.BeginBlobWriteRequest.target:type_name -> remoteagent.v1.BlobWriteTarget
+	66,  // 47: remoteagent.v1.BeginBlobWriteResponse.status:type_name -> remoteagent.v1.BlobWriteStatus
+	3,   // 48: remoteagent.v1.WriteBlobChunkRequest.kind:type_name -> remoteagent.v1.BlobKind
+	66,  // 49: remoteagent.v1.WriteBlobChunkResponse.status:type_name -> remoteagent.v1.BlobWriteStatus
+	66,  // 50: remoteagent.v1.GetBlobWriteStatusResponse.status:type_name -> remoteagent.v1.BlobWriteStatus
+	109, // 51: remoteagent.v1.SendFileResponse.file:type_name -> remoteagent.v1.SharedFile
+	75,  // 52: remoteagent.v1.BlobReadSource.shared_file:type_name -> remoteagent.v1.SharedFileSource
+	76,  // 53: remoteagent.v1.ReadBlobChunkRequest.source:type_name -> remoteagent.v1.BlobReadSource
+	66,  // 54: remoteagent.v1.CommitBlobWriteResponse.status:type_name -> remoteagent.v1.BlobWriteStatus
+	84,  // 55: remoteagent.v1.ImageStorageUsage.sessions:type_name -> remoteagent.v1.ImageSessionStorage
+	5,   // 56: remoteagent.v1.DiskStatus.pressure:type_name -> remoteagent.v1.ResourcePressure
+	5,   // 57: remoteagent.v1.MachineStatus.memory_pressure:type_name -> remoteagent.v1.ResourcePressure
+	88,  // 58: remoteagent.v1.MachineStatus.disk:type_name -> remoteagent.v1.DiskStatus
+	90,  // 59: remoteagent.v1.MachineStatus.sessions:type_name -> remoteagent.v1.ResourceUsage
+	90,  // 60: remoteagent.v1.MachineStatus.processes:type_name -> remoteagent.v1.ResourceUsage
+	91,  // 61: remoteagent.v1.MachineStatus.battery:type_name -> remoteagent.v1.MachineBattery
+	89,  // 62: remoteagent.v1.MachineStatus.samples:type_name -> remoteagent.v1.MachineSample
+	6,   // 63: remoteagent.v1.GetUsageStatsRequest.preset:type_name -> remoteagent.v1.UsageRangePreset
+	103, // 64: remoteagent.v1.UsageAgentSource.agent:type_name -> remoteagent.v1.Agent
+	8,   // 65: remoteagent.v1.UsageAgentSource.state:type_name -> remoteagent.v1.UsageSourceState
+	103, // 66: remoteagent.v1.UsageSeries.agent:type_name -> remoteagent.v1.Agent
+	97,  // 67: remoteagent.v1.UsageSeries.current:type_name -> remoteagent.v1.UsagePeriodSummary
+	97,  // 68: remoteagent.v1.UsageSeries.previous:type_name -> remoteagent.v1.UsagePeriodSummary
+	96,  // 69: remoteagent.v1.UsageSeries.buckets:type_name -> remoteagent.v1.UsageBucketPoint
+	6,   // 70: remoteagent.v1.UsageStatsResponse.preset:type_name -> remoteagent.v1.UsageRangePreset
+	7,   // 71: remoteagent.v1.UsageStatsResponse.granularity:type_name -> remoteagent.v1.UsageBucketGranularity
+	95,  // 72: remoteagent.v1.UsageStatsResponse.sources:type_name -> remoteagent.v1.UsageAgentSource
+	98,  // 73: remoteagent.v1.UsageStatsResponse.series:type_name -> remoteagent.v1.UsageSeries
+	87,  // 74: remoteagent.v1.LocalService.GetMachineStatus:input_type -> remoteagent.v1.GetMachineStatusRequest
+	94,  // 75: remoteagent.v1.LocalService.GetUsageStats:input_type -> remoteagent.v1.GetUsageStatsRequest
+	85,  // 76: remoteagent.v1.LocalService.Schedule:input_type -> remoteagent.v1.ScheduleRequest
+	11,  // 77: remoteagent.v1.LocalService.CreateSession:input_type -> remoteagent.v1.CreateSessionRequest
+	13,  // 78: remoteagent.v1.LocalService.ListSessions:input_type -> remoteagent.v1.ListSessionsRequest
+	15,  // 79: remoteagent.v1.LocalService.GetSession:input_type -> remoteagent.v1.GetSessionRequest
+	17,  // 80: remoteagent.v1.LocalService.Send:input_type -> remoteagent.v1.SendRequest
+	19,  // 81: remoteagent.v1.LocalService.Interrupt:input_type -> remoteagent.v1.InterruptRequest
+	21,  // 82: remoteagent.v1.LocalService.StopSession:input_type -> remoteagent.v1.StopSessionRequest
+	59,  // 83: remoteagent.v1.LocalService.ResumeSession:input_type -> remoteagent.v1.ResumeSessionRequest
+	61,  // 84: remoteagent.v1.LocalService.ForkSession:input_type -> remoteagent.v1.ForkSessionRequest
+	23,  // 85: remoteagent.v1.LocalService.CancelInput:input_type -> remoteagent.v1.CancelInputRequest
+	25,  // 86: remoteagent.v1.LocalService.ResumeInput:input_type -> remoteagent.v1.ResumeInputRequest
+	35,  // 87: remoteagent.v1.LocalService.SetModel:input_type -> remoteagent.v1.SetModelRequest
+	37,  // 88: remoteagent.v1.LocalService.ListModels:input_type -> remoteagent.v1.ListModelsRequest
+	43,  // 89: remoteagent.v1.LocalService.SetApprovalMode:input_type -> remoteagent.v1.SetApprovalModeRequest
+	45,  // 90: remoteagent.v1.LocalService.RenameSession:input_type -> remoteagent.v1.RenameSessionRequest
+	47,  // 91: remoteagent.v1.LocalService.Compact:input_type -> remoteagent.v1.CompactRequest
+	49,  // 92: remoteagent.v1.LocalService.AnswerPlan:input_type -> remoteagent.v1.AnswerPlanRequest
+	51,  // 93: remoteagent.v1.LocalService.ListDirectories:input_type -> remoteagent.v1.ListDirectoriesRequest
+	55,  // 94: remoteagent.v1.LocalService.GetSettings:input_type -> remoteagent.v1.GetSettingsRequest
+	57,  // 95: remoteagent.v1.LocalService.UpdateSettings:input_type -> remoteagent.v1.UpdateSettingsRequest
+	67,  // 96: remoteagent.v1.LocalService.BeginBlobWrite:input_type -> remoteagent.v1.BeginBlobWriteRequest
+	69,  // 97: remoteagent.v1.LocalService.WriteBlobChunk:input_type -> remoteagent.v1.WriteBlobChunkRequest
+	71,  // 98: remoteagent.v1.LocalService.GetBlobWriteStatus:input_type -> remoteagent.v1.GetBlobWriteStatusRequest
+	79,  // 99: remoteagent.v1.LocalService.CommitBlobWrite:input_type -> remoteagent.v1.CommitBlobWriteRequest
+	81,  // 100: remoteagent.v1.LocalService.AbortBlobWrite:input_type -> remoteagent.v1.AbortBlobWriteRequest
+	73,  // 101: remoteagent.v1.LocalService.SendFile:input_type -> remoteagent.v1.SendFileRequest
+	77,  // 102: remoteagent.v1.LocalService.ReadBlobChunk:input_type -> remoteagent.v1.ReadBlobChunkRequest
+	27,  // 103: remoteagent.v1.LocalService.ResolveApproval:input_type -> remoteagent.v1.ResolveApprovalRequest
+	29,  // 104: remoteagent.v1.LocalService.AnswerQuestion:input_type -> remoteagent.v1.AnswerQuestionRequest
+	31,  // 105: remoteagent.v1.LocalService.WatchEvents:input_type -> remoteagent.v1.WatchEventsRequest
+	33,  // 106: remoteagent.v1.LocalService.Hook:input_type -> remoteagent.v1.HookRequest
+	92,  // 107: remoteagent.v1.LocalService.GetMachineStatus:output_type -> remoteagent.v1.MachineStatus
+	99,  // 108: remoteagent.v1.LocalService.GetUsageStats:output_type -> remoteagent.v1.UsageStatsResponse
+	86,  // 109: remoteagent.v1.LocalService.Schedule:output_type -> remoteagent.v1.ScheduleResponse
+	12,  // 110: remoteagent.v1.LocalService.CreateSession:output_type -> remoteagent.v1.CreateSessionResponse
+	14,  // 111: remoteagent.v1.LocalService.ListSessions:output_type -> remoteagent.v1.ListSessionsResponse
+	16,  // 112: remoteagent.v1.LocalService.GetSession:output_type -> remoteagent.v1.GetSessionResponse
+	18,  // 113: remoteagent.v1.LocalService.Send:output_type -> remoteagent.v1.SendResponse
+	20,  // 114: remoteagent.v1.LocalService.Interrupt:output_type -> remoteagent.v1.InterruptResponse
+	22,  // 115: remoteagent.v1.LocalService.StopSession:output_type -> remoteagent.v1.StopSessionResponse
+	60,  // 116: remoteagent.v1.LocalService.ResumeSession:output_type -> remoteagent.v1.ResumeSessionResponse
+	62,  // 117: remoteagent.v1.LocalService.ForkSession:output_type -> remoteagent.v1.ForkSessionResponse
+	24,  // 118: remoteagent.v1.LocalService.CancelInput:output_type -> remoteagent.v1.CancelInputResponse
+	26,  // 119: remoteagent.v1.LocalService.ResumeInput:output_type -> remoteagent.v1.ResumeInputResponse
+	36,  // 120: remoteagent.v1.LocalService.SetModel:output_type -> remoteagent.v1.SetModelResponse
+	42,  // 121: remoteagent.v1.LocalService.ListModels:output_type -> remoteagent.v1.ListModelsResponse
+	44,  // 122: remoteagent.v1.LocalService.SetApprovalMode:output_type -> remoteagent.v1.SetApprovalModeResponse
+	46,  // 123: remoteagent.v1.LocalService.RenameSession:output_type -> remoteagent.v1.RenameSessionResponse
+	48,  // 124: remoteagent.v1.LocalService.Compact:output_type -> remoteagent.v1.CompactResponse
+	50,  // 125: remoteagent.v1.LocalService.AnswerPlan:output_type -> remoteagent.v1.AnswerPlanResponse
+	52,  // 126: remoteagent.v1.LocalService.ListDirectories:output_type -> remoteagent.v1.ListDirectoriesResponse
+	56,  // 127: remoteagent.v1.LocalService.GetSettings:output_type -> remoteagent.v1.GetSettingsResponse
+	58,  // 128: remoteagent.v1.LocalService.UpdateSettings:output_type -> remoteagent.v1.UpdateSettingsResponse
+	68,  // 129: remoteagent.v1.LocalService.BeginBlobWrite:output_type -> remoteagent.v1.BeginBlobWriteResponse
+	70,  // 130: remoteagent.v1.LocalService.WriteBlobChunk:output_type -> remoteagent.v1.WriteBlobChunkResponse
+	72,  // 131: remoteagent.v1.LocalService.GetBlobWriteStatus:output_type -> remoteagent.v1.GetBlobWriteStatusResponse
+	80,  // 132: remoteagent.v1.LocalService.CommitBlobWrite:output_type -> remoteagent.v1.CommitBlobWriteResponse
+	82,  // 133: remoteagent.v1.LocalService.AbortBlobWrite:output_type -> remoteagent.v1.AbortBlobWriteResponse
+	74,  // 134: remoteagent.v1.LocalService.SendFile:output_type -> remoteagent.v1.SendFileResponse
+	78,  // 135: remoteagent.v1.LocalService.ReadBlobChunk:output_type -> remoteagent.v1.ReadBlobChunkResponse
+	28,  // 136: remoteagent.v1.LocalService.ResolveApproval:output_type -> remoteagent.v1.ResolveApprovalResponse
+	30,  // 137: remoteagent.v1.LocalService.AnswerQuestion:output_type -> remoteagent.v1.AnswerQuestionResponse
+	32,  // 138: remoteagent.v1.LocalService.WatchEvents:output_type -> remoteagent.v1.WatchEventsResponse
+	34,  // 139: remoteagent.v1.LocalService.Hook:output_type -> remoteagent.v1.HookResponse
+	107, // [107:140] is the sub-list for method output_type
+	74,  // [74:107] is the sub-list for method input_type
+	74,  // [74:74] is the sub-list for extension type_name
+	74,  // [74:74] is the sub-list for extension extendee
+	0,   // [0:74] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_v1_local_proto_init() }
@@ -7389,7 +7460,7 @@ func file_remoteagent_v1_local_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_v1_local_proto_rawDesc), len(file_remoteagent_v1_local_proto_rawDesc)),
-			NumEnums:      8,
+			NumEnums:      9,
 			NumMessages:   92,
 			NumExtensions: 0,
 			NumServices:   1,
