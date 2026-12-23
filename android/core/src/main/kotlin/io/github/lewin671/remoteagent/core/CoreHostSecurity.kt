@@ -127,6 +127,8 @@ sealed interface CoreHostSecurityOps {
         defaultServer: String = "",
         requestStoragePersist: Boolean = false,
         exitPushUnregisterMode: ExitPushUnregisterMode = ExitPushUnregisterMode.EXIT_PUSH_UNREGISTER_MODE_FCM,
+        theme: ThemePreference = ThemePreference.THEME_PREFERENCE_UNSPECIFIED,
+        palette: PalettePreference = PalettePreference.PALETTE_PREFERENCE_UNSPECIFIED,
     ) = host.send {
         setSecurity(SecurityEvent.newBuilder().setClientInit(
             ClientInitEvent.newBuilder()
@@ -134,7 +136,9 @@ sealed interface CoreHostSecurityOps {
                 .setInlineCrypto(inlineCrypto).setForeground(foreground).setNetworkAvailable(networkAvailable)
                 .setNetworkSignature(networkSignature).setInitialUrl(initialUrl)
                 .setDefaultServer(defaultServer).setRequestStoragePersist(requestStoragePersist)
-                .setExitPushUnregisterMode(exitPushUnregisterMode),
+                .setExitPushUnregisterMode(exitPushUnregisterMode)
+                .setTheme(theme)
+                .setPalette(palette),
         ))
     }
 

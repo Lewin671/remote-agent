@@ -158,6 +158,14 @@ class DeepBlueFoundationTest {
         }
     }
 
+    @Test
+    fun palettePreferenceRoundTripsAllFivePalettes() {
+        for (id in PaletteId.entries) {
+            val proto = toPalettePreference(id)
+            assertEquals(id, proto.toPaletteId())
+        }
+    }
+
     companion object {
         private val PaletteId.Companion.PINE_OR_TEAL get() = PaletteId.TEAL
     }

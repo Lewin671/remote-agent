@@ -237,6 +237,8 @@ class RaApp : Application() {
                     networkSignature = net?.signature.orEmpty(), defaultServer = lastServer,
                     requestStoragePersist = false,
                     exitPushUnregisterMode = ExitPushUnregisterMode.EXIT_PUSH_UNREGISTER_MODE_FCM,
+                    theme = io.github.lewin671.remoteagent.ui.toThemePreference(prefs.cachedTheme()),
+                    palette = io.github.lewin671.remoteagent.ui.toPalettePreference(prefs.cachedPalette()),
                 )
             } else if (foreground && !isDeviceLocked() && host.appRootView.value.isStorageBootstrapError()) {
                 retryStorage = true

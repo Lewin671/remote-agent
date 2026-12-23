@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.UiMessage
 import io.github.lewin671.remoteagent.core.UiMessages
+import io.github.lewin671.remoteagent.core.proto.TabDotKind
 
 /** The two tabs at the bottom (`home.html` `.bar`). */
 enum class ShellTab(val route: String, val copy: UiMessage) {
@@ -147,6 +148,8 @@ fun BottomBar(
     onAction: () -> Unit,
     actionEnabled: Boolean,
     primaryAction: Boolean = false,
+    sessionsDot: TabDotKind = TabDotKind.TAB_DOT_KIND_NONE,
+    schedulesDot: TabDotKind = TabDotKind.TAB_DOT_KIND_NONE,
 ) {
     val p = pal
     val reduce = LocalReduceTransparency.current
@@ -170,16 +173,24 @@ fun BottomBar(
                 val on = tab == active
                 val count = if (tab == ShellTab.SESSIONS) waiting else scheduled
                 val label = uiText(tab.copy)
+                val dotKind = if (tab == ShellTab.SESSIONS) {
+                    if (sessionsDot != TabDotKind.TAB_DOT_KIND_NONE) sessionsDot
+                    else if (waiting > 0) TabDotKind.TAB_DOT_KIND_WAIT else TabDotKind.TAB_DOT_KIND_NONE
+                } else {
+                    if (schedulesDot != TabDotKind.TAB_DOT_KIND_NONE) schedulesDot
+                    else if (scheduled > 0) TabDotKind.TAB_DOT_KIND_WAIT
+                    else if (newResults) TabDotKind.TAB_DOT_KIND_LINK else TabDotKind.TAB_DOT_KIND_NONE
+                }
                 val spoken = when {
                     count > 0 && tab == ShellTab.SESSIONS -> uiText(UiMessages.homeAndroidSessionsPending(count))
                     count > 0 -> uiText(UiMessages.homeAndroidSchedulesPending(count))
-                    tab == ShellTab.SCHEDULES && newResults -> uiText(UiMessages.homeAndroidSchedulesNew())
+                    (tab == ShellTab.SCHEDULES && (newResults || dotKind == TabDotKind.TAB_DOT_KIND_LINK)) -> uiText(UiMessages.homeAndroidSchedulesNew())
                     else -> label
                 }
                 val dotColor: Color? = when {
                     on -> null
-                    count > 0 -> p.waitB
-                    tab == ShellTab.SCHEDULES && newResults -> p.link
+                    dotKind == TabDotKind.TAB_DOT_KIND_WAIT -> p.waitB
+                    dotKind == TabDotKind.TAB_DOT_KIND_LINK -> p.link
                     else -> null
                 }
                 val tabInteraction = remember(tab) { MutableInteractionSource() }
@@ -257,6 +268,11 @@ fun ShellBottom(
     val nav = LocalNav.current
     val home by remote.homeView.collectAsState()
     val schedules by remote.schedulesView.collectAsState()
+    val effectiveSchedulesDot = if (schedules.schedulesTabDot != TabDotKind.TAB_DOT_KIND_NONE) {
+        schedules.schedulesTabDot
+    } else {
+        home.schedulesTabDot
+    }
     BottomBar(
         active = active,
         waiting = home.waitingTotal,
@@ -268,5 +284,7 @@ fun ShellBottom(
         onAction = onAction,
         actionEnabled = enabled,
         primaryAction = primaryAction,
+        sessionsDot = home.sessionsTabDot,
+        schedulesDot = effectiveSchedulesDot,
     )
 }

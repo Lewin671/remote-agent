@@ -5,9 +5,11 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.lewin671.remoteagent.core.CoreHost
 import io.github.lewin671.remoteagent.core.PEER_PROTOCOL_VERSION
 import io.github.lewin671.remoteagent.core.proto.NotificationPermissionState
+import io.github.lewin671.remoteagent.core.proto.PalettePreference
 import io.github.lewin671.remoteagent.core.proto.PersistClientPrefsEffect
 import io.github.lewin671.remoteagent.core.proto.PushRegistrationState
 import io.github.lewin671.remoteagent.core.proto.SyncLifecycleKind
+import io.github.lewin671.remoteagent.core.proto.ThemePreference
 import io.github.lewin671.remoteagent.data.Prefs
 import io.github.lewin671.remoteagent.push.PushRegistration
 import io.github.lewin671.remoteagent.push.PushSyncOutcome
@@ -46,16 +48,12 @@ class SettingsExecutorPushTest {
         )
         val queue = Channel<PushWork>(Channel.UNLIMITED)
         val persistedEffects = CopyOnWriteArrayList<PersistClientPrefsEffect>()
-        val initialAppearancePersisted = CompletableDeferred<Unit>()
         val syncCalls = CopyOnWriteArrayList<Triple<Boolean, Boolean, Boolean>>()
         val nextSyncResults = ArrayDeque<PushSyncOutcome>()
         var syncSettled = CompletableDeferred<Unit>()
 
         host.onPersistClientPrefs = { eff ->
             persistedEffects += eff
-            if (eff.pushApplyOpId == 0L) {
-                initialAppearancePersisted.complete(Unit)
-            }
             queue.trySend(PushWork.Persist(eff))
         }
         host.onSyncPushSubscription = {
@@ -92,10 +90,12 @@ class SettingsExecutorPushTest {
             host.openSettings()
             host.settingsView.first { vm ->
                 val n = vm.notifications
-                n.notifyAttention && !n.notifyTurnEnded && n.notifyScheduled && !n.showContent
+                n.notifyAttention && !n.notifyTurnEnded && n.notifyScheduled && !n.showContent &&
+                    vm.appearance.theme != ThemePreference.THEME_PREFERENCE_UNSPECIFIED &&
+                    vm.appearance.palette != PalettePreference.PALETTE_PREFERENCE_UNSPECIFIED
             }
-            initialAppearancePersisted.await()
             val persistCountAfterHydrate = persistedEffects.size
+            assertEquals("Hydrate must not emit write-back PersistClientPrefsEffect", 0, persistCountAfterHydrate)
             assertEquals("Hydrate must not invoke push sync", 0, syncCalls.size)
 
             // 1. Toggle turnEnded=true -> push sync fails (retryable=false) -> Core rolls back DataStore + ViewModel.
@@ -191,7 +191,6 @@ class SettingsExecutorPushTest {
         val queue = Channel<PushWork>(Channel.UNLIMITED)
         val registration = PushRegistration(this)
         val persistedEffects = CopyOnWriteArrayList<PersistClientPrefsEffect>()
-        val initialAppearancePersisted = CompletableDeferred<Unit>()
         val inFlightStarted = CompletableDeferred<Unit>()
         var foreground = true
         var failRetryableNext = false
@@ -199,9 +198,6 @@ class SettingsExecutorPushTest {
 
         host.onPersistClientPrefs = { eff ->
             persistedEffects += eff
-            if (eff.pushApplyOpId == 0L) {
-                initialAppearancePersisted.complete(Unit)
-            }
             queue.trySend(PushWork.Persist(eff))
         }
         host.onSyncPushSubscription = {
@@ -250,10 +246,12 @@ class SettingsExecutorPushTest {
             host.openSettings()
             host.settingsView.first { vm ->
                 val n = vm.notifications
-                n.notifyAttention && !n.notifyTurnEnded && n.notifyScheduled && !n.showContent
+                n.notifyAttention && !n.notifyTurnEnded && n.notifyScheduled && !n.showContent &&
+                    vm.appearance.theme != ThemePreference.THEME_PREFERENCE_UNSPECIFIED &&
+                    vm.appearance.palette != PalettePreference.PALETTE_PREFERENCE_UNSPECIFIED
             }
-            initialAppearancePersisted.await()
             val persistCountAfterHydrate = persistedEffects.size
+            assertEquals("Hydrate must not emit write-back PersistClientPrefsEffect", 0, persistCountAfterHydrate)
 
             // 1. User toggles turnEnded=true; while registration is in flight, app goes to background (Push.stop()).
             host.reportNotificationPrefs(notifyTurnEnded = true, applyPush = true)

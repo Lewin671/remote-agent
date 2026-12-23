@@ -556,8 +556,20 @@ sealed interface CoreHostStorageOps {
         )
     }
 
-    fun setAppearancePref(theme: ThemePreference) = host.send {
-        setSettings(SettingsEvent.newBuilder().setSetAppearancePref(SetAppearancePrefEvent.newBuilder().setTheme(theme)))
+    fun setAppearancePref(theme: ThemePreference, hydrate: Boolean = false) = host.send {
+        setSettings(
+            SettingsEvent.newBuilder().setSetAppearancePref(
+                SetAppearancePrefEvent.newBuilder().setTheme(theme).setHydrate(hydrate),
+            ),
+        )
+    }
+
+    fun setPalettePref(palette: PalettePreference, hydrate: Boolean = false) = host.send {
+        setSettings(
+            SettingsEvent.newBuilder().setSetPalettePref(
+                SetPalettePrefEvent.newBuilder().setPalette(palette).setHydrate(hydrate),
+            ),
+        )
     }
 
     fun setRunningSendPref(mode: RunningSendPreference, hydrate: Boolean = false) = host.send {

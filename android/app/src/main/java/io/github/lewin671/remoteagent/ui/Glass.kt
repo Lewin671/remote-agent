@@ -95,8 +95,9 @@ fun Modifier.floating(p: PaletteTokens, shape: Shape, enabled: Boolean = true): 
     if (enabled) shadow(FloatElevation, shape, clip = false, ambientColor = p.liftShadow, spotColor = p.liftShadow) else this
 
 /**
- * Round glass/soft button (`44dp` visual circle inside a `>= 48dp` touch target, `0.96f` press scale):
- * back `<`, `⋯`, gear, search.
+ * Round glass/soft button (`44dp` visual circle on phone or `34dp` when [compact] on wide windows,
+ * always inside a `>= 48dp` touch target on phone or `>= 44dp` on compact wide bars, `0.96f` press
+ * scale): back `<`, `⋯`, gear, search.
  */
 @Composable
 fun GlassButton(
@@ -106,6 +107,7 @@ fun GlassButton(
     modifier: Modifier = Modifier,
     dot: Boolean = false,
     dark: Boolean = false,
+    compact: Boolean = false,
 ) {
     val p = if (dark) pal.darkTokens else pal
     val reduce = LocalReduceTransparency.current
@@ -114,26 +116,29 @@ fun GlassButton(
         p.dark -> p.soft
         else -> p.glass
     }
+    val visualSize = if (compact) 34.dp else 44.dp
+    val touchSize = if (compact) 44.dp else 48.dp
+    val iconSize = if (compact) 19.dp else 22.dp
     Box(
         modifier
-            .scaleClickable(shape = CircleShape, minTouchSize = 48.dp, onClick = onClick)
+            .scaleClickable(shape = CircleShape, minTouchSize = touchSize, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier
-                .size(44.dp)
+                .size(visualSize)
                 .clip(CircleShape)
                 .background(fill)
                 .rim(p.dark, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Ic(icon, 22.dp, p.ink)
+            Ic(icon, iconSize, p.ink)
             if (dot) {
                 Box(
                     Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 9.dp, end = 9.dp)
+                        .padding(top = if (compact) 6.dp else 9.dp, end = if (compact) 6.dp else 9.dp)
                         .size(7.dp)
                         .clip(CircleShape)
                         .background(p.waitB),

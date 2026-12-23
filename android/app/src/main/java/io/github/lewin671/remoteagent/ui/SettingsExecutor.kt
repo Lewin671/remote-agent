@@ -7,6 +7,7 @@ import io.github.lewin671.remoteagent.core.Release
 import io.github.lewin671.remoteagent.core.Remote
 import io.github.lewin671.remoteagent.core.proto.ClientUpdateStateEvent
 import io.github.lewin671.remoteagent.core.proto.NotificationPermissionState
+import io.github.lewin671.remoteagent.core.proto.PalettePreference
 import io.github.lewin671.remoteagent.core.proto.PersistClientPrefsEffect
 import io.github.lewin671.remoteagent.core.proto.PushRegistrationState
 import io.github.lewin671.remoteagent.core.proto.RunningSendPreference
@@ -134,7 +135,8 @@ object SettingsExecutor {
             hydrate = true,
             systemFix = initEnv.systemFix,
         )
-        core.setAppearancePref(initial.theme.toThemePreference())
+        core.setAppearancePref(toThemePreference(initial.theme), hydrate = true)
+        core.setPalettePref(toPalettePreference(initial.palette), hydrate = true)
         core.setRunningSendPref(initial.runningSendMode.toRunningSendPreference(), hydrate = true)
 
         for (work in queue) {
@@ -144,6 +146,7 @@ object SettingsExecutor {
                     val before = prefs.settings.first()
                     // Core emits UNSPECIFIED before prefs hydrate; never clobber the user's saved choices.
                     val nextTheme = if (eff.theme == ThemePreference.THEME_PREFERENCE_UNSPECIFIED) before.theme else eff.theme.toThemeMode()
+                    val nextPalette = if (eff.palette == PalettePreference.PALETTE_PREFERENCE_UNSPECIFIED) before.palette else eff.palette.toPaletteId()
                     val nextRunningSend = if (eff.runningSendMode == RunningSendPreference.RUNNING_SEND_PREFERENCE_UNSPECIFIED) {
                         before.runningSendMode
                     } else {
@@ -155,6 +158,7 @@ object SettingsExecutor {
                         notifyScheduled = eff.notifyScheduled,
                         showContent = eff.showContent,
                         theme = nextTheme,
+                        palette = nextPalette,
                         runningSendMode = nextRunningSend,
                     )
                     if (next != before) {
@@ -266,16 +270,32 @@ object SettingsExecutor {
     }
 }
 
-private fun ThemeMode.toThemePreference(): ThemePreference = when (this) {
+internal fun toThemePreference(mode: ThemeMode): ThemePreference = when (mode) {
     ThemeMode.SYSTEM -> ThemePreference.THEME_PREFERENCE_AUTO
     ThemeMode.LIGHT -> ThemePreference.THEME_PREFERENCE_LIGHT
     ThemeMode.DARK -> ThemePreference.THEME_PREFERENCE_DARK
 }
 
-private fun ThemePreference.toThemeMode(): ThemeMode = when (this) {
+internal fun ThemePreference.toThemeMode(): ThemeMode = when (this) {
     ThemePreference.THEME_PREFERENCE_LIGHT -> ThemeMode.LIGHT
     ThemePreference.THEME_PREFERENCE_DARK -> ThemeMode.DARK
     else -> ThemeMode.SYSTEM
+}
+
+internal fun toPalettePreference(palette: PaletteId): PalettePreference = when (palette) {
+    PaletteId.BLUE -> PalettePreference.PALETTE_PREFERENCE_BLUE
+    PaletteId.TEAL -> PalettePreference.PALETTE_PREFERENCE_TEAL
+    PaletteId.GREEN -> PalettePreference.PALETTE_PREFERENCE_GREEN
+    PaletteId.GRAY -> PalettePreference.PALETTE_PREFERENCE_GRAY
+    PaletteId.WINE -> PalettePreference.PALETTE_PREFERENCE_WINE
+}
+
+internal fun PalettePreference.toPaletteId(): PaletteId = when (this) {
+    PalettePreference.PALETTE_PREFERENCE_TEAL -> PaletteId.TEAL
+    PalettePreference.PALETTE_PREFERENCE_GREEN -> PaletteId.GREEN
+    PalettePreference.PALETTE_PREFERENCE_GRAY -> PaletteId.GRAY
+    PalettePreference.PALETTE_PREFERENCE_WINE -> PaletteId.WINE
+    else -> PaletteId.BLUE
 }
 
 private fun RunningSendMode.toRunningSendPreference(): RunningSendPreference = when (this) {
