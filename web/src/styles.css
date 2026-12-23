@@ -110,7 +110,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 /* ---------- glass: small pieces floating over the content (§4 材质) ---------- */
 .glass { position: relative; background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%);
   border: 0; box-shadow: var(--drop); }
-.glass::after, .gbtn::after, .navbar button.back::after, .navbar button.more::after, .grp::after, .list::after {
+.glass::after, .gbtn::after, .navbar button.back::after, .navbar button.more::after, .grp::after, .list::after, .home-tile::after, .tile-pop::after, .banner::after, .ms-alert::after, .side::after, .desk .wstart .wbox::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; padding: .5px; pointer-events: none;
   background: var(--rim-grad);
   -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
@@ -121,22 +121,18 @@ h1, h2, h3 { font-weight: var(--w7); }
    a level above the page, keeping the hairline and the shadow. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass { background: var(--pop); } }
 @media (prefers-reduced-transparency: reduce) { .glass { background: var(--pop); -webkit-backdrop-filter: none; backdrop-filter: none; } }
-/* Round buttons (back, ⋯, settings) and a glass capsule (the scope). */
+/* Round buttons (back, ⋯, settings): dark --soft, light translucent white, 0.5px specular rim (no blur). */
 .gbtn, .navbar button.back, .navbar button.more {
   width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   color: var(--ink); flex: none; position: relative; font-size: 22px;
-  background: var(--glass); border: 0; box-shadow: none;
-  -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%);
+  background: rgba(255,255,255,.5); border: 0; box-shadow: none;
 }
 :root[data-theme="dark"] :is(.gbtn, .navbar button.back, .navbar button.more) { background: var(--soft); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) :is(.gbtn, .navbar button.back, .navbar button.more) { background: var(--soft); }
 }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :is(.gbtn, .navbar button.back, .navbar button.more) { background: var(--pop); }
-}
 @media (prefers-reduced-transparency: reduce) {
-  :is(.gbtn, .navbar button.back, .navbar button.more) { background: var(--pop); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :is(.gbtn, .navbar button.back, .navbar button.more) { background: var(--pop); }
 }
 .gbtn:disabled { opacity: .4; }
 .gcap { height: 44px; border-radius: 22px; display: flex; align-items: center; gap: 7px; padding: 0 14px 0 8px; font-size: 15px; font-weight: var(--w6); min-width: 0; color: var(--ink); }
@@ -217,46 +213,91 @@ h1, h2, h3 { font-weight: var(--w7); }
 .connbar.warn { background: var(--card); color: var(--ink); border-color: var(--hair); box-shadow: none; }
 .connbar button { margin-left: auto; color: var(--link); min-height: 38px; padding: 0 8px; flex: none; }
 
-/* Project avatars: a gray circle with the name's first letter, never
-   colored by project (§2). */
-.av { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: var(--w7); color: var(--ink); background: var(--sel); flex: none; letter-spacing: 0; }
-.av.sm { width: 26px; height: 26px; font-size: 13px; }
-.av.xs { width: 20px; height: 20px; font-size: 12px; }
-.av.lg { width: 52px; height: 52px; font-size: 22px; }
+/* Project avatars: 34x34 rounded-10 square on --soft with uppercase initial. */
+.av { width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: var(--w7); color: var(--ink); background: var(--soft); flex: none; letter-spacing: 0; }
+.av.sm { width: 28px; height: 28px; border-radius: 8px; font-size: 13px; }
+.av.xs { width: 20px; height: 20px; border-radius: 6px; font-size: 12px; }
+.av.lg { width: 52px; height: 52px; border-radius: 16px; font-size: 22px; }
 
 /* A group's name above a list, as the settings pages write it. */
 .label { font-size: 13px; color: var(--ink2); padding: 26px 24px 8px; display: flex; justify-content: space-between; align-items: baseline; }
 .label span { font-weight: 400; }
 
-/* ---------- the home: a sentence for a title, then what waits ---------- */
+/* ---------- the home: scope title + one-sentence subtitle, two-column equal tiles, plain ended rows ---------- */
 .hl { margin: 0; padding: 6px 24px 0; font-size: 34px; line-height: 1.14; font-weight: var(--w7); letter-spacing: -.025em; overflow-wrap: anywhere; text-wrap: balance; }
 .hl em { font-style: normal; color: var(--wait-b); }
 .hl-sub { padding: 7px 24px 0; font-size: 17px; color: var(--ink2); overflow-wrap: anywhere; }
 .hl-sub.err { color: var(--red); }
 .hl-sub.path { font: 15px var(--mono); }
 .hl-sub button { color: var(--link); min-height: 32px; margin-left: 12px; white-space: nowrap; }
-@keyframes hl-crossfade { from { opacity: 0; } to { opacity: 1; } }
-.hl-wrap.crossfade { animation: hl-crossfade var(--m-base) var(--ease-out); }
-.home-note { padding: 14px 24px 0; font-size: 17px; line-height: 1.45; color: var(--ink2); text-wrap: balance; }
+
+.home-top { position: relative; z-index: 5; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 16px 14px 24px; margin: 0; flex: none; background: transparent; }
+.home-head { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.home-scope { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-width: 0; color: var(--ink); text-align: left; }
+.home-scope h1 { margin: 0; font-size: 33px; line-height: 42px; font-weight: var(--w7); letter-spacing: .005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.home-scope > .ic { font-size: 22px; flex: none; }
+.home-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 1px; font-size: 16px; line-height: 22px; color: color-mix(in oklab, var(--ink) 92%, transparent); }
+.home-sub > .ic { font-size: 16px; flex: none; }
+.home-sub-act { color: var(--link); font-weight: var(--w5); margin-left: 2px; min-height: 24px; white-space: nowrap; }
+
+.home-flow { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 2px 16px calc(124px + env(safe-area-inset-bottom)); container-type: inline-size;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 120px), transparent calc(100% - 62px));
+  mask-image: linear-gradient(#000 calc(100% - 120px), transparent calc(100% - 62px)); }
+
+.home-note { padding: 14px 8px 0; font-size: 17px; line-height: 1.45; color: var(--ink2); text-wrap: balance; }
 .home-note .btn { margin-top: 20px; flex: none; }
-/* The banners under the title, in a column with the cards' edges. */
-.home-banners { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 0; }
+.home-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 124px 28px 32px; }
+.home-empty b { display: block; font-size: 24px; line-height: 1.25; font-weight: var(--w6); color: var(--ink); text-wrap: balance; }
+.home-empty p { margin: 8px 0 0; font-size: 16.5px; line-height: 1.55; color: var(--ink2); text-wrap: balance; max-width: 320px; }
+.home-empty .btn { margin-top: 20px; flex: none; }
+
+/* The banners under the subtitle, aligned to the 16px tile edge. */
+.home-banners { display: flex; flex-direction: column; gap: 10px; padding: 0 0 12px; }
 .home-banners:empty { display: none; }
-/* Section titles: 进行中 at 15 / 600, the date groups a step lighter. */
+.home-flow > .find { margin: 0 0 12px; }
+
+/* Two-column equal-size session tiles (strictly driven by vm.tiles). */
+.tile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.home-tile { position: relative; min-height: 106px; border-radius: 26px; padding: 13px 14px 14px; background: var(--tile); color: var(--ink);
+  display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-width: 0; text-align: left; }
+.home-tile .tile-st { display: flex; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.3; min-width: 0; color: var(--ink2); width: 100%; }
+.home-tile .tile-st > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.home-tile.is-wt .tile-st { color: var(--ink); }
+.home-tile .tile-ic { width: 30px; height: 30px; border-radius: 50%; background: var(--soft); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; flex: none; font-size: 16px; }
+.home-tile .tile-ic .amark, .sr-ic .amark { margin-right: 0; vertical-align: 0; }
+.home-tile.is-wt .tile-ic { background: var(--wait); color: #fff; }
+.home-tile .tile-title { font-size: 16px; line-height: 1.3; font-weight: var(--w6); text-wrap: balance; width: 100%;
+  display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.home-tile.is-on { background: var(--tile-on); color: var(--on-ink); box-shadow: var(--tile-shadow); }
+.home-tile.is-on::after { display: none; }
+.home-tile.is-on .tile-st { color: var(--on-ink2); }
+.home-tile.is-on .tile-ic { background: var(--go); color: #fff; }
+.home-tile.is-lifted { z-index: 8; transform: scale(1.02); box-shadow: var(--drop); }
+
+/* 150%+ enlarged system text: switch tile grid to single column, auto height, unclamped text. */
+@container (max-width: 17rem) {
+  .tile-grid { grid-template-columns: 1fr; }
+  .home-tile { min-height: 0; height: auto; }
+  .home-tile .tile-st > span:last-child { white-space: normal; overflow: visible; text-overflow: clip; }
+  .home-tile .tile-title { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
+}
+
+/* Tile long-press / context menu popover (--pop, radius 26, specular rim). */
+.tile-pop { position: fixed; width: 236px; background: var(--pop); border-radius: 26px; padding: 6px; box-shadow: var(--drop); z-index: 8; display: flex; flex-direction: column; }
+.tile-pop-mi { min-height: 46px; border-radius: 20px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px; color: var(--ink); text-align: left; }
+.tile-pop-mi > .ic { font-size: 18px; color: var(--ink2); flex: none; }
+.tile-pop-mi:active:not(:disabled) { background: var(--sel); }
+@media (hover: hover) { .tile-pop-mi:hover:not(:disabled) { background: var(--sel); } }
+.tile-pop-mi.danger, .tile-pop-mi.danger > .ic { color: var(--red); }
+.tile-pop-mi:disabled { opacity: .4; }
+.tile-pop-sep { height: .5px; background: var(--hair); margin: 4px 10px; }
+
+/* Section titles: 进行中 at 15 / 600, plain-text date groups on wall at left edge 24 (16 + 8). */
 .sec { display: flex; align-items: baseline; gap: 8px; padding: 30px 24px 4px; font-size: 15px; font-weight: var(--w6); }
 .sec > span { font-weight: 400; color: var(--ink2); }
-.sec.d { font-size: 13px; font-weight: 400; color: var(--ink2); padding-top: 26px; }
+.sec.d { font-size: 14px; font-weight: var(--w6); color: var(--ink2); padding: 22px 24px 6px; }
+.home-flow .sec.d { padding: 22px 8px 6px; }
 
-/* What waits, past the first: one a row in a gray list, three at most. */
-.pl { margin: 10px 16px 0; background: var(--card); border-radius: 18px; overflow: hidden; }
-.pr { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 12px 14px 12px 18px; position: relative; text-align: left; }
-.pr + .pr::before { content: ""; position: absolute; top: 0; left: 39px; right: 0; border-top: .5px solid var(--hair); }
-.pr .nb { flex: 1; min-width: 0; }
-.pr .nb b { display: block; font-size: 17px; font-weight: var(--w6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pr .nb span { display: block; font-size: 15px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
-.pr .nb i { font-style: normal; color: var(--wait-ink); font-weight: var(--w6); }
-.pr.all { color: var(--link); font-size: 15px; padding-left: 39px; }
-.pr:disabled { opacity: .4; }
 .chev { color: var(--ink3); font-size: 16px; flex: none; }
 
 /* The dark card: a command waiting to be allowed, dark in both themes.
@@ -296,12 +337,18 @@ h1, h2, h3 { font-weight: var(--w7); }
 /* On a wide window the card keeps to 480. */
 @media (min-width: 900px) { .tc { max-width: 480px; } }
 
-/* A session in a list: its state graphic, the title and time, then
-   「状态 · 内容」 and what the list does not share (§6 会话行). */
-.sess { display: flex; width: 100%; padding-left: 24px; text-align: left; align-items: stretch; }
+/* A session row (sidebar & lists) and plain-text ended rows directly on the wall. */
+.sess { display: flex; width: 100%; padding-left: 24px; text-align: left; align-items: center; gap: 11px; }
 .sess > .gut { width: 26px; flex: none; padding-top: 17px; display: flex; align-items: flex-start; }
 .sess > .gut > .mark.wait, .sess > .gut > .mark.off, .sess > .gut > .mark.unread, .sess > .gut > .mark.online { margin: 3px 0 0 2px; }
 .sess > .gut > .mark.idle { margin: 2px 0 0 1px; }
+.sr-ic { width: 28px; height: 28px; border-radius: 50%; background: var(--soft); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; flex: none; font-size: 15px; }
+.sr-ic.is-wt { background: var(--wait); color: #fff; }
+.sr-ic.is-on { background: var(--go); color: #fff; }
+:root[data-theme="dark"] .sr-ic.is-on { background: var(--tile-on); color: var(--go-b); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .sr-ic.is-on { background: var(--tile-on); color: var(--go-b); }
+}
 .sess .sm { flex: 1; min-width: 0; padding: 13px 24px 13px 0; border-bottom: .5px solid var(--hair); }
 .sess.last .sm { border-bottom: 0; }
 .sess .row1 { display: flex; align-items: baseline; gap: 10px; }
@@ -313,24 +360,28 @@ h1, h2, h3 { font-weight: var(--w7); }
 .sess .mc > .amark { font-size: 1.15em; margin-right: .4em; vertical-align: -.17em; }
 .sess .mc { font-size: 13px; color: var(--ink2); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sess.sel { background: var(--sel); }
-@media (hover: hover) { .sess:hover:not(.sel), .old:hover:not(.sel), .pr:hover:not(:disabled) { background: var(--sel); } }
-/* An ended session: one line under the date group that says when. */
-.old { display: flex; width: 100%; padding-left: 24px; text-align: left; }
-.old .sm { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; padding: 12px 24px 12px 0; border-bottom: .5px solid var(--hair); }
-.old .sm > span:first-child { flex: 1; min-width: 0; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.old .sm > span:last-child { flex: 0 1 auto; min-width: 0; max-width: 60%; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--ink2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (hover: hover) { .sess:hover:not(.sel), .old:hover:not(.sel) { background: var(--sel); } }
+/* An ended session: plain text directly on the wall (left edge 24px, no card, no divider). */
+.old { display: flex; align-items: center; width: 100%; min-height: 45px; padding: 0 24px; border-radius: 10px; text-align: left; }
+.home-flow .old { padding: 0 8px; }
+.old .sm { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border-bottom: 0; }
+.old .sm > span:first-child { flex: 1; min-width: 0; font-size: 16.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.old .sm > span:last-child { flex: 0 1 auto; min-width: 0; max-width: 60%; overflow: hidden; text-overflow: ellipsis; font-size: 14.5px; color: var(--ink2); white-space: nowrap; font-variant-numeric: tabular-nums; margin-left: auto; }
 .old.sel { background: var(--sel); }
-/* The end of a list: 还有 N 个 in blue, or a count in ink2. */
+/* The end of a list: 还有 N 个 in link, or a count in ink2. */
 .more-row { display: flex; align-items: center; gap: 2px; width: 100%; min-height: 44px; padding: 13px 24px; font-size: 15px; color: var(--link); text-align: left; }
-.tail { display: block; width: 100%; text-align: left; padding: 13px 24px; font-size: 15px; color: var(--ink2); }
+.tail { display: block; width: 100%; text-align: left; padding: 13px 24px; font-size: 14.5px; color: var(--ink2); }
+.home-flow .tail { padding: 13px 8px; }
 .chat .more-row { padding: 6px 0; justify-content: flex-end; font-size: 13px; }
 
-/* The title filter: a capsule with ⌕, ✕ once there is text. */
-.find { margin: 18px 16px 0; height: 40px; border-radius: 20px; background: var(--soft); color: var(--ink3); font-size: 17px; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 14px; flex: none; }
+/* The title filter: --soft capsule of height 40, placeholder in --ink2. */
+.find { margin: 18px 16px 0; height: 40px; border-radius: 20px; background: var(--soft); color: var(--ink2); font-size: 15.5px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 14px; flex: none; }
+.find > .ic { font-size: 17px; color: var(--ink2); flex: none; }
 .find input { flex: 1; min-width: 0; border: 0; background: none; outline: none; color: var(--ink); font-size: inherit; padding: 0; }
+.find input::placeholder { color: var(--ink2); }
 .find:focus-within { box-shadow: 0 0 0 1.5px var(--link); }
 .find kbd { font: 11px var(--mono); color: var(--ink2); padding-right: 10px; white-space: nowrap; }
-.find .x { width: 36px; height: 36px; color: var(--ink3); flex: none; display: flex; align-items: center; justify-content: center; }
+.find .x { width: 28px; height: 28px; border-radius: 50%; color: var(--ink2); flex: none; display: flex; align-items: center; justify-content: center; }
 
 /* ---------- segmented control: one setting's values, or a view ---------- */
 .seg { position: relative; display: inline-flex; min-height: 36px; background: var(--soft); border-radius: 18px; padding: 3px; gap: 0; flex: none; }
@@ -838,12 +889,12 @@ h1, h2, h3 { font-weight: var(--w7); }
    the name, its path and counts, and one thing at the end. */
 .plist .grp + .grp { margin-top: 12px; }
 .plist .fl { margin: 14px 12px 6px; }
-.plist .pi { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 16px 6px 14px; width: 100%; text-align: left; position: relative; font-size: 17px; }
-.plist .pi + .pi::before { content: ""; position: absolute; top: 0; left: 52px; right: 0; border-top: .5px solid var(--hair); }
-.plist .pi.split + .pi::before, .plist .pi + .pi.split::before { left: 52px; }
+.plist .pi { display: flex; align-items: center; gap: 11px; min-height: 52px; padding: 9px 16px; width: 100%; text-align: left; position: relative; font-size: 16.5px; }
+.plist .pi + .pi::before { content: ""; position: absolute; top: 0; left: 61px; right: 16px; border-top: .5px solid var(--hair); }
+.plist .pi.split + .pi::before, .plist .pi + .pi.split::before { left: 61px; }
 .plist .pi > div:not(.av) { flex: 1; min-width: 0; }
-.plist .pi b { font-size: 17px; font-weight: var(--w6); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.plist .pi small { font-size: 13px; color: var(--ink2); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.plist .pi b { font-size: 16.5px; font-weight: var(--w6); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plist .pi small { font: 13px/1.35 var(--sans); color: var(--ink2); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
 .plist .pi.add, .plist .pi.act { color: var(--link); }
 .plist .pi.add > .ic { width: 26px; flex: none; font-size: 20px; }
 .plist .pi.add > .chev { width: auto; margin-left: auto; font-size: 16px; }
@@ -961,17 +1012,16 @@ h1, h2, h3 { font-weight: var(--w7); }
 .menu .list .mi.busy { color: var(--ink2); }
 .menu .list .mi .chev { margin-left: -4px; }
 
-/* ---------- banners (design-system §6 提示条) ----------
-   Gray, 18 round, 13 ink2: what is the matter on the left, at most one
-   text action on the right. Errors in red; what needs the user (a
-   recovery request, a stopped task) on orange-soft in orange-ink. */
-.banner { background: var(--card); border-radius: 12px; padding: 4px 6px 4px 14px; font-size: 13px; line-height: 1.45; color: var(--ink2); display: flex; gap: 10px; align-items: center; min-height: 44px; }
-.banner > span { flex: 1; padding: 8px 0; min-width: 0; overflow-wrap: anywhere; }
-.banner > span:last-child { margin-right: 8px; } /* no button to its right: both edges alike */
-.banner button { margin-left: auto; color: var(--link); white-space: nowrap; min-height: 36px; padding: 0 8px; flex: none; }
+/* ---------- banners (design.md §4 提示条) ----------
+   --card fill, 22px radius, 0.5px specular rim; attention items place only
+   a 28px leading orange circle (--wait), keeping --ink text and --link action. */
+.banner { position: relative; background: var(--card); border-radius: 22px; padding: 12px 16px; font-size: 14.5px; line-height: 1.4; color: var(--ink); display: flex; gap: 11px; align-items: center; min-height: 52px; }
+.ban-ic { width: 28px; height: 28px; border-radius: 50%; background: var(--soft); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; flex: none; font-size: 16px; }
+.ban-ic.is-wt { background: var(--wait); color: #fff; }
+.banner > span:not(.ban-ic) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.banner button { margin-left: auto; color: var(--link); font-weight: var(--w6); font-size: 14.5px; white-space: nowrap; min-height: 28px; padding: 0 2px; flex: none; }
 .banner button:disabled { color: var(--ink2); }
-.banner.warn { background: var(--card); color: var(--ink); }
-.banner.err { color: var(--red); }
+.banner.warn, .banner.err { background: var(--card); color: var(--ink); }
 .skel { height: 12px; border-radius: 6px; background: var(--soft); margin: 7px 0; animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .5; } }
 /* The same message column while history opens; it takes no scroll space. */
@@ -1161,58 +1211,55 @@ h1, h2, h3 { font-weight: var(--w7); }
   font: 15px/1.45 var(--sans); letter-spacing: 0; text-autospace: normal; font-variant-numeric: tabular-nums;
 }
 .desk :is(.page, .session:not(.termmode), .body.settings, .usage-page) { background: transparent; }
-.side { margin: 8px 0 8px 8px; width: 292px; border-radius: 16px; background: var(--side); box-shadow: var(--drop); overflow: hidden; display: flex; flex-direction: column; min-height: 0; position: relative; padding: 8px; font-size: 13px; line-height: 1.4; }
-.side-top { display: flex; align-items: center; gap: 8px; padding: 4px 0 0; flex: none; min-height: 40px; }
+.side { margin: 8px 0 8px 8px; width: 292px; border-radius: 16px; background: var(--side); -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%); box-shadow: var(--drop); overflow: hidden; display: flex; flex-direction: column; min-height: 0; position: relative; padding: 8px; font-size: 14px; line-height: 1.4; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .side { background: var(--pop); } }
+@media (prefers-reduced-transparency: reduce) { .side { background: var(--pop); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+.side-top { display: flex; align-items: center; gap: 2px; padding: 0 0 0 10px; margin-bottom: 2px; flex: none; height: 44px; }
+.side-top.searching { padding-left: 0; }
 .side-top .sp { flex: 1; }
-.side-title { padding-left: 12px; font-size: 15px; font-weight: var(--w6); letter-spacing: -.02em; color: var(--ink); user-select: none; }
-/* The sidebar's button for what it makes, 新任务 and 新定时: level 3 with a
-   hairline, ink words; the ink fill is left to the main action in view. */
-.mini { height: 32px; border-radius: 16px; padding: 0 12px 0 10px; background: var(--soft); color: var(--ink); display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: var(--w6); margin-left: auto; flex: none; position: relative; white-space: nowrap; }
+.side-title { font-size: 19px; font-weight: var(--w7); color: var(--ink); user-select: none; }
+/* The sidebar's button for what it makes, 新任务 and 新定时: --soft capsule of height 32 with icon and label. */
+.mini { height: 32px; border-radius: 16px; padding: 0 12px 0 10px; background: var(--soft); color: var(--ink); display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: var(--w6); margin-left: 2px; flex: none; position: relative; white-space: nowrap; }
 .mini::before { content: ""; position: absolute; inset: -4px 0; }
-.mini > .ic { font-size: 15px; }
+.mini > .ic { font-size: 16px; }
 .mini:disabled { opacity: .4; }
-.scp { height: 32px; border-radius: 16px; background: var(--soft); display: inline-flex; align-items: center; gap: 6px; padding: 0 10px 0 4px; font-size: 13px; font-weight: var(--w6); min-width: 0; max-width: 100%; position: relative; }
+.scp { height: 34px; border-radius: 10px; background: transparent; display: inline-flex; align-items: center; gap: 4px; padding: 0 6px 0 0; font-size: 19px; font-weight: var(--w7); color: var(--ink); min-width: 0; max-width: 100%; position: relative; }
 .scp::before { content: ""; position: absolute; inset: -4px 0; }
-.scp .av { width: 24px; height: 24px; font-size: 12px; }
 .scp > b { font-weight: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.scp > .ic:last-child { color: var(--ink3); }
+.scp > .ic:last-child { font-size: 17px; color: var(--ink); flex: none; }
+.scp:disabled { opacity: 1; }
 .scp.open { background: var(--sel); }
-.whl { margin: 0; padding: 16px 12px 0; font-size: 22px; line-height: 1.2; font-weight: var(--w7); letter-spacing: -.02em; overflow-wrap: anywhere; flex: none; }
-.whl em { font-style: normal; color: var(--wait-b); }
-.wsub { padding: 4px 12px 12px; font-size: 13px; line-height: 1.45; color: var(--ink2); flex: none; overflow-wrap: anywhere; }
-.wsub.err { color: var(--red); }
-/* Without the line under it, the headline keeps its own distance from what follows. */
-.whl:not(:has(+ .wsub)) { padding-bottom: 32px; }
-.wsub button { color: var(--link); margin-left: 8px; min-height: 28px; }
-.side .find { margin: 6px 0 8px; height: 32px; border-radius: 10px; font-size: 13px; padding: 0 4px 0 12px; }
-.side .find .x { width: 28px; height: 28px; }
+.side-top .find { margin: 0; width: 100%; height: 34px; border-radius: 17px; font-size: 13.5px; padding: 0 4px 0 11px; }
+.side-top .find .x { width: 26px; height: 26px; }
+.side .find:not(.side-top .find) { margin: 4px 0 8px; height: 34px; border-radius: 17px; font-size: 13.5px; padding: 0 4px 0 11px; }
 /* The list reaches the sidebar's edges so that a row's focus ring is not
    cut; its rows are inset by the padding. */
 .side .scroll { flex: 1; overflow-y: auto; min-height: 0; margin: 0 -8px; padding: 0 8px 16px; }
-.side .home-banners { padding: 0 0 8px; }
-.side .sec, .side .sec.d { padding: 16px 12px 4px; font-size: 12px; font-weight: var(--w6); color: var(--ink2); }
-/* Rows at desktop density: 13 / 600 for the title, 12 for the summary, 11
-   for the time and the third line; 8 above and below, none between rows. A
-   row is a rounded 10 piece: level 3 when picked, a 5% veil under the
-   pointer. */
-.side .sess, .side .old { padding: 8px 12px; border-radius: 10px; gap: 10px; }
-.side .sess > .gut { width: 12px; padding-top: 4px; }
+.side .home-banners { padding: 4px 0 8px; }
+.side .sec, .side .sec.d { padding: 15px 10px 5px; font-size: 12px; font-weight: var(--w6); color: var(--ink2); }
+.side .scroll > .sec:first-child { padding-top: 8px; }
+/* Sidebar rows: 52px high, 10px radius, 28px leading CLI icon circle, 15/600 title, 13 ink2 second line, 12 time. */
+.side .sess { min-height: 52px; padding: 6px 10px; border-radius: 10px; gap: 11px; align-items: center; }
+.side .sess > .gut { width: 12px; padding-top: 2px; }
 .side .sess .mark.run { width: 11px; height: 11px; border-width: 1.5px; }
 .side .sess .mark.wait, .side .sess .mark.off, .side .sess .mark.unread, .side .sess .mark.online { width: 8px; height: 8px; margin: 3px 0 0; }
 .side .sess .mark.idle { width: 9px; height: 9px; margin: 2px 0 0; }
 .side .sess .sm, .side .old .sm { border: 0; padding: 0; }
-.side .sess .row1 b { font-size: 13px; }
-.side .sess .row1 > span, .side .old .sm > span:last-child { font-size: 11px; }
-.side .sess .pv { font-size: 12px; line-height: 1.4; -webkit-line-clamp: 1; line-clamp: 1; margin-top: 2px; }
+.side .sess .row1 { align-items: center; gap: 8px; }
+.side .sess .row1 b { font-size: 15px; line-height: 20px; font-weight: var(--w6); }
+.side .sess .row1 > span { font-size: 12px; color: var(--ink2); }
+.side .sess .pv { font-size: 13px; line-height: 18px; -webkit-line-clamp: 1; line-clamp: 1; margin-top: 0; color: var(--ink2); }
+.side .sess.sel .pv { color: color-mix(in oklab, var(--ink) 90%, transparent); }
 .side .sess .mc { font-size: 11px; margin-top: 2px; }
-.side .old .sm > span:first-child { font-size: 13px; }
+.side .old { min-height: 34px; height: 34px; padding: 0 10px; border-radius: 10px; gap: 10px; }
+.side .old .sm > span:first-child { font-size: 14px; }
+.side .old .sm > span:last-child { font-size: 12px; }
 .side .sess.sel, .side .old.sel { background: var(--sel); }
-.side .more-row, .side .tail { padding: 8px 12px; min-height: 32px; border-radius: 10px; font-size: 12px; }
-.side .home-note { padding: 8px 12px 0; font-size: 13px; }
+.side .more-row, .side .tail { padding: 8px 10px; min-height: 32px; border-radius: 10px; font-size: 12px; }
+.side .home-note { padding: 8px 10px 0; font-size: 13px; }
 /* Where the link stands, over the bottom row; a click checks it. */
-/* Only while there is no connection; it takes over the line above the footer. */
-.side .conn { display: flex; align-items: center; gap: 6px; padding: 0 12px; font-size: 12px; color: var(--ink2); min-height: 36px; flex: none; text-align: left; border-top: .5px solid var(--hair); }
-.side .conn + .sfoot { border-top: 0; padding-top: 4px; }
+.side .conn { display: flex; align-items: center; gap: 7px; margin: 6px 0 0; padding: 7px 10px; border-radius: 10px; background: var(--soft); font-size: 12.5px; color: var(--ink2); min-height: 34px; flex: none; text-align: left; border-top: 0; }
+.side .conn + .sfoot { border-top: 0; padding-top: 6px; }
 .side .conn .mark { width: 7px; height: 7px; }
 .side .conn .mark.run { width: 10px; height: 10px; border-width: 1.5px; }
 .sfoot { display: flex; gap: 6px; padding: 8px 0 0; align-items: center; flex: none; margin-top: auto; }
@@ -1890,31 +1937,33 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .dm .sec.d, .desk .dm .sec .sec-act { font-size: 13px; }
 .desk .dm .sec .sec-act { min-height: 32px; }
 
-/* The first task and the new task: one column of 640 a little above the
-   middle (the spacers keep 38 : 62), the sentence, then a box that can be
-   written in, three lines at least; the controls under it are 32 high. */
-.desk .wnew::before { content: ""; flex: 38 1 0; }
-.desk .wnew::after { content: ""; flex: 62 1 0; }
-.desk .wstart { margin: 0 auto; flex: none; width: min(640px, calc(100% - 48px)); padding: 24px 0; }
-.desk .sent { font-size: 17px; gap: 8px; }
-.desk .tok { height: 32px; border-radius: 8px; padding: 0 12px; font-size: 13px; }
+/* The first task and the new task on wide: centered 680px column directly on
+   --wall-wide, 28px/600 prompt sentence, 22px-radius --dock compose card. */
+.desk .wnew::before { content: ""; flex: 36 1 0; }
+.desk .wnew::after { content: ""; flex: 64 1 0; }
+.desk .wstart { margin: 0 auto; flex: none; width: min(680px, calc(100% - 48px)); padding: 24px 0; }
+.desk .sent { font-size: 28px; line-height: 40px; font-weight: var(--w6); color: var(--ink2); gap: 6px 9px; letter-spacing: -.015em; }
+.desk .tok { height: 32px; border-radius: 8px; padding: 0 10px; font-size: 13px; }
 .desk .tok::before { inset: -4px 0; }
-.desk .sent .tok { font-size: 15px; }
-.desk .tok.p { padding-left: 4px; }
-/* What can be written in: its own fill and a 1px edge that is there before focus and brighter in it, and a placeholder in ink2. */
-.desk .wbox { margin-top: 16px; background: var(--dock); border-radius: 14px; padding: 16px 16px 8px; box-shadow: var(--drop); }
-.desk .wbox:focus-within { box-shadow: inset 0 0 0 1px var(--ink3); }
-.desk .wstart .ask { font-size: 15px; line-height: 1.55; min-height: 72px; }
-.desk .wstart .ask:placeholder-shown { font-size: 15px; font-weight: 400; line-height: 1.55; letter-spacing: 0; }
+.desk .sent .tok, .desk .sent b { display: inline-flex; align-items: center; gap: 5px; height: auto; padding: 0 3px; border-radius: 8px; background: transparent; box-shadow: none; font-size: 28px; line-height: 40px; font-weight: var(--w6); color: var(--ink); vertical-align: baseline; }
+.desk .sent .tok > .ic { font-size: 17px; opacity: .72; stroke-width: 2.3; }
+/* What can be written in: --dock fill, 22px radius, 0.5px specular rim and drop shadow. */
+.desk .wbox { position: relative; margin-top: 18px; background: var(--dock); border-radius: 22px; padding: 16px 10px 10px 19px; box-shadow: var(--drop); }
+.desk .wbox:focus-within { box-shadow: var(--drop); }
+.desk .wstart .ask { font-size: 17px; line-height: 1.5; min-height: 76px; }
+.desk .wstart .ask:placeholder-shown { font-size: 17px; font-weight: 400; line-height: 1.5; letter-spacing: 0; }
 .desk :is(.wbox .ask, .cbar .draft, .schedule-body > .field :is(textarea, input))::placeholder { color: var(--ink2); }
-.desk .wbox :is(.tok, .cm-plus) { background: var(--soft); }
-.desk .wstart .acc { padding: 8px 0 0; margin-left: -8px; gap: 8px; }
-.desk .wstart .acc .project-summary { height: 32px; border-radius: 8px; font-size: 13px; }
-.desk .wstart .acc .cm-plus, .desk .wstart .acc .snd { width: 32px; height: 32px; }
+.desk .wbox .cm-plus { background: transparent; color: var(--ink); }
+.desk .wstart .acc { padding: 8px 0 0; margin-left: -9px; gap: 6px; }
+.desk .wstart .acc .project-summary { height: 36px; border-radius: 18px; padding: 0 10px; font-size: 14px; font-weight: var(--w5); color: var(--ink2); background: transparent; }
+.desk .wstart .acc .cm-plus, .desk .wstart .acc .snd { width: 36px; height: 36px; border-radius: 50%; }
 .desk .wstart .kh { font-size: 12px; }
 .desk .wstart .nt-banners { padding: 0 0 16px; }
 .desk .wstart > .et { margin: 0 0 8px; }
 .desk .wstart > .home-note { font-size: 15px; }
+.desk .wstart .home-empty { padding: 36px 20px; }
+.desk .wstart .home-empty b { font-size: 22px; }
+.desk .wstart .home-empty p { font-size: 15px; }
 
 /* Type: 11 / 12 / 13 / 15 / 17 / 22 / 28. Titles close up a little (-0.02em);
    the text of a reply and a row is left as it is. The tool lines and the
@@ -2158,15 +2207,9 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 /* It opens a menu under itself, as the project and the CLI do, so its arrow points down as theirs do. */
 .sheet.anchored .plist .chev { display: none; }
 
-/* ---- The wide new task, refined in place: the field is lifted a little off the page and
-   written in a size larger; 「＋」 starts where the text starts; the key hint steps back. ---- */
-.desk .wstart .sent { margin-left: 2px; }
-.desk .wstart .wbox { padding: 14px 6px 6px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--hair), var(--drop); }
-.desk .wstart .wbox:focus-within { box-shadow: inset 0 0 0 1px var(--ink3), var(--drop); }
-.desk .wstart .wbox .ask { padding: 0 8px; }
-.desk .wstart .wbox .ask, .desk .wstart .wbox .ask:placeholder-shown { font-size: 16px; }
-.desk .wstart .acc { margin-left: 0; padding: 10px 0 0; }
-.desk .wbox :is(.cm-plus, .snd, .tok, .project-summary) { border-radius: 8px; }
+/* ---- The wide new task, refined in place ---- */
+.desk .wstart .sent { margin-left: 4px; }
+.desk .wstart .wbox .ask { padding: 0; }
 .desk .wstart .kh { color: var(--ink3); }
 
 /* Expanded tool text shares the approval command's wrapping and radius. */
@@ -2337,12 +2380,12 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .ms-page.is-stale .ms-uv { filter: grayscale(1); opacity: .45; }
 .ms-page.is-stale .ms-u .ms-bar { background: var(--ink3); }
 /* The home's reminder and a failed start. */
-.ms-alert { display: flex; align-items: center; gap: 13px; width: 100%; padding: 13px 14px 13px 13px; background: var(--card); border-radius: 18px; text-align: left; }
-.ms-alert .blk { width: 36px; height: 36px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 19px; color: #fff; flex: none; background: linear-gradient(160deg, #ffb340, #f08a00); }
-.ms-alert .blk.crit { background: linear-gradient(160deg, #ff6b60, #e5342a); }
+.ms-alert { position: relative; display: flex; align-items: center; gap: 11px; width: 100%; padding: 12px 16px; background: var(--card); border-radius: 22px; text-align: left; }
+.ms-alert .blk { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #fff; flex: none; background: var(--wait); }
+.ms-alert .blk.crit { background: var(--wait); }
 .ms-alert .x { flex: 1; min-width: 0; }
-.ms-alert .x b { display: block; font-size: 16px; font-weight: var(--w6); }
-.ms-alert .x span { font-size: 14px; color: var(--ink2); }
+.ms-alert .x b { display: block; font-size: 14.5px; line-height: 1.4; font-weight: var(--w6); }
+.ms-alert .x span { font-size: 13.5px; color: var(--ink2); }
 .ms-alert .chev { color: var(--ink3); font-size: 15px; }
 .ms-fail-card { background: var(--card); border-radius: 18px; padding: 16px 16px 0; overflow: hidden; }
 .ms-fail-card b { display: block; font-size: 17px; font-weight: var(--w6); }

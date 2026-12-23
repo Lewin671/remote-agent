@@ -26,8 +26,9 @@ export function CoreBanners({ banners, onAction }: { banners: readonly BannerVie
           <Banner
             key={b.kind}
             kind={kind}
-            action={clickable ? act : undefined}
+            clockIcon={b.clockIcon}
             onAction={clickable ? () => onAction(b.action) : undefined}
+            action={clickable ? act : undefined}
           >
             {b.syncing && <><LoaderCircle />{" "}</>}
             {msg}

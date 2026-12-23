@@ -44,6 +44,10 @@ import {
   Trash2 as LTrash2,
   HardDrive as LHardDrive,
   Zap as LZap,
+  Terminal as LTerminal,
+  GitFork as LGitFork,
+  CircleAlert as LCircleAlert,
+  Keyboard as LKeyboard,
 } from "lucide-react";
 
 /** An icon as tall as the text around it and in that text's color, drawn
@@ -126,3 +130,11 @@ export const TrashIcon = icon(LTrash2);
 export const DiskIcon = icon(LHardDrive);
 /** Direct connection marker. */
 export const Zap = icon(LZap);
+/** Terminal pane or open-in-terminal action. */
+export const TerminalIcon = icon(LTerminal);
+/** Fork session action. */
+export const GitForkIcon = icon(LGitFork);
+/** Warning / attention circle indicator. */
+export const AlertIcon = icon(LCircleAlert);
+/** Virtual keyboard toggle in the terminal key strip. */
+export const KeyboardIcon = icon(LKeyboard);

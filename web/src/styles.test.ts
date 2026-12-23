@@ -67,6 +67,9 @@ it("stacks machine rings and cards when their container cannot fit large text", 
   const settingsAdaptive = css.slice(css.indexOf("@container (max-width: 21rem)"));
   expect(settingsAdaptive).toMatch(/\.rings-row\s*\{[^}]*grid-template-columns: 1fr;/);
   expect(css).toMatch(/\.rg b\s*\{[^}]*font-size: 16px;/);
+  expect(css).toMatch(/\.home-flow\s*\{[^}]*container-type: inline-size;/);
+  const homeAdaptive = css.slice(css.indexOf("@container (max-width: 17rem)"));
+  expect(homeAdaptive).toMatch(/\.tile-grid\s*\{[^}]*grid-template-columns: 1fr;/);
 });
 
 it("deletes legacy color and four-surface wide tokens from styles.css", () => {

@@ -22,7 +22,7 @@ import { Agent } from "../gen/remoteagent/v1/event_pb";
 import { ArrowUp, Check, ChevronDown, ChevronRight, X } from "../icons";
 import { useKeyboardDismiss } from "../keyboard";
 import type { Remote } from "../remote";
-import { anchorOf, Avatar, Banner, sendKeys, Sheet, StateMark, usePointerFine } from "../ui";
+import { anchorOf, Banner, sendKeys, Sheet, StateMark, usePointerFine } from "../ui";
 import { AttachButton, TrayView, useDropPaste } from "./Attach";
 import { useAutoGrow } from "./Composer";
 import { ComposerPicker, keepComposerFocus } from "./ComposerPicker";
@@ -257,17 +257,17 @@ export function NewBoxView(p: {
       onMouseDown={phone ? keepComposerFocus : undefined}
       onClick={() => { if (phone) setConfig(""); setChoosing((v) => (phone ? !v : true)); }}
     >
-      <AgentMark agent={agent} named /><span className="cli-name">{vm.agentName}</span><ChevronDown />
+      {phone && <AgentMark agent={agent} named />}<span className="cli-name">{vm.agentName}</span><ChevronDown />
     </button>
   );
   const mach = vm.machineSelectable && vm.machineName && (
-    <button className="tok m" disabled={vm.busy} aria-haspopup="dialog" aria-label={t("new_session.machine_label", { name: vm.machineName })} onClick={() => afterKeyboard(() => setConfig("machine"))}>
+    <button className="tok m" disabled={vm.busy} aria-haspopup="dialog" onClick={() => afterKeyboard(() => setConfig("machine"))} aria-label={t("new_session.machine_label", { name: vm.machineName })}>
       <span>{vm.machineName}</span><ChevronDown />
     </button>
   );
   const proj = p.fixed || !p.onPickProject ? <b>{projectName}</b> : (
     <button className="tok p" onClick={() => afterKeyboard(p.onPickProject!)} aria-label={t("new_session.project_label", { name: projectName })}>
-      <Avatar name={projectName} size="sm" /><span>{projectName}</span><ChevronDown />
+      <span>{projectName}</span><ChevronDown />
     </button>
   );
   const locationTemplate = vm.machineSelectable

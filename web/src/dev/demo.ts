@@ -2024,6 +2024,22 @@ export class DemoRemote extends Remote {
     if (q.has("scheduled-final")) r.seedSchedules();
     if (q.has("shared-files")) r.seedSharedFiles();
     if (q.has("planb")) r.seedPlanBShowcase(q.get("planb") || "main");
+    if (q.get("scene") === "day") {
+      const keep = new Set(["s-appr", "s-run", "s-multi", "s-agy", "s-ended", "s-ended2", "s-ended3"]);
+      for (const id of [...r.demoSessions.keys()]) {
+        if (!keep.has(id)) {
+          r.demoSessions.delete(id);
+          r.evs.delete(id);
+        }
+      }
+      const nowTs = Date.now();
+      const sRun = r.demoSessions.get("s-run")?.info;
+      const sMulti = r.demoSessions.get("s-multi")?.info;
+      const sAgy = r.demoSessions.get("s-agy")?.info;
+      if (sRun) sRun.createdAt = timestampFromMs(nowTs - 12 * min);
+      if (sMulti) sMulti.createdAt = timestampFromMs(nowTs - 25 * min);
+      if (sAgy) sAgy.createdAt = timestampFromMs(nowTs - 60 * min);
+    }
     if (host) host.attachRemote(r);
     seedDirect(r, q, [...r.demoMachines.keys()]);
     void r.loadDevices();

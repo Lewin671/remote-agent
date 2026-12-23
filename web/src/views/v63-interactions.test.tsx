@@ -4,12 +4,10 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { waitForDom } from "../test/wait";
 import { create } from "@bufbuild/protobuf";
-import { DemoRemote } from "../dev/demo";
+import { CommandError, DemoRemote } from "../dev/demo";
 import { SessionComposerViewSchema } from "../gen/remoteagent/core/v1/session_view_pb";
 import { localeStore, t as message } from "../i18n";
-import { CommandError } from "../dev/demo";
 import { OriginKind, SendMode } from "../gen/remoteagent/v1/event_pb";
 import { setDemoDirect } from "../dev/direct-demo";
 import { Sheet } from "../ui";
@@ -72,103 +70,30 @@ function setTextarea(el: HTMLTextAreaElement, value: string) {
   el.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-describe("Home inline single-select question dark focus card", () => {
-  it("renders inline question, animates picked + 150ms spinner + 900ms confirmation, and crossfades 1 -> 0", async () => {
-    vi.useFakeTimers();
+describe("Home session tiles & long-press context menu", () => {
+  it("opens session directly on tap and exposes terminal/rename/end actions on context menu", async () => {
     const r = createDemo("question=only");
-    let resolveCmd!: (v: unknown) => void;
-    const origCmd = r.command.bind(r);
-    vi.spyOn(r, "command").mockImplementation(
-      (sid, cmd, slot) =>
-        new Promise((res) => {
-          resolveCmd = () => res(origCmd(sid, cmd, slot));
-        }),
-    );
-
     const go = vi.fn();
-    mount(<Home remote={r} go={go} />);
-    await act(async () => {
-      await Promise.resolve();
-    });
+    await mountAsync(<Home remote={r} go={go} />);
 
-    expect(host.querySelector(".tc")?.textContent).toContain("大版本也一起升吗？");
-    const opts = [...host.querySelectorAll<HTMLButtonElement>(".q-opts .q-opt")];
-    expect(opts.length).toBeGreaterThanOrEqual(2);
-    expect(opts.length).toBeLessThanOrEqual(3);
+    expect(host.querySelector(".tc, .q-opts")).toBeNull();
+    const waitTile = host.querySelector<HTMLButtonElement>(".home-tile.is-wt")!;
+    expect(waitTile).not.toBeNull();
 
-    await click(opts[0]);
-    expect(opts[0].classList.contains("picking")).toBe(true);
-    expect(opts[0].querySelector(".spin")).toBeNull();
-
-    await act(async () => {
-      vi.advanceTimersByTime(160);
-    });
-    expect(opts[0].querySelector(".spin")).not.toBeNull();
-
-    await act(async () => {
-      resolveCmd(undefined);
-      await Promise.resolve();
-    });
-    expect(host.querySelector(".hl-wrap")?.classList.contains("crossfade")).toBe(true);
-    expect(host.querySelector(".tc.line")?.textContent).toContain("已回答 · 只升小版本");
-    expect(host.querySelector(".tc.line svg")).not.toBeNull();
-
-    await act(async () => {
-      vi.advanceTimersByTime(910);
-    });
-    await act(async () => {
-      vi.advanceTimersByTime(200);
-    });
-    expect(host.querySelector(".tc")).toBeNull();
-  });
-
-  it("rolls back picked state on send failure and displays retry, plus terminal fallback link", async () => {
-    const r = createDemo("question=1");
-    const cmdSpy = vi.spyOn(r, "command").mockRejectedValueOnce(new CommandError("failed_precondition", "网络断开"));
-    const go = vi.fn();
-    mount(<Home remote={r} go={go} />);
-    await act(async () => {
-      await Promise.resolve();
-    });
-
-    await click(host.querySelector(".q-opts .q-opt"));
-    await waitForDom(() => expect(host.querySelector(".q-err")?.textContent).toContain("重试"));
-
-    await click(host.querySelector(".q-foot button"));
-    expect(r.termFirst.has("s-ask")).toBe(true);
+    await click(waitTile);
     expect(go).toHaveBeenCalledWith("s/s-ask");
 
-    await click(host.querySelector(".q-err button"));
-    expect(cmdSpy).toHaveBeenCalledTimes(2);
-    await waitForDom(() => expect(host.querySelector(".tc.line")?.textContent).toContain("已回答"));
-  });
-
-  it("shows external resolution notice when question is answered elsewhere while visible", async () => {
-    vi.useFakeTimers();
-    const r = createDemo("question=only");
-    mount(<Home remote={r} go={() => undefined} />);
     await act(async () => {
-      await Promise.resolve();
+      waitTile.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
     });
-    expect(host.querySelector(".tc .q-opts")).not.toBeNull();
-
-    await act(async () => {
-      (r as unknown as { push: (sid: string, kind: unknown) => void; patch: (sid: string, p: unknown) => void }).push("s-ask", {
-        case: "questionAnswered",
-        value: { questionId: "q1", answers: [{ answers: ["已选"] }] },
-      });
-      (r as unknown as { patch: (sid: string, p: unknown) => void }).patch("s-ask", { pendingQuestions: 0 });
-    });
-
-    expect(host.querySelector(".tc.line")?.textContent).toContain(message("home.question_answered_elsewhere"));
-    await act(async () => {
-      vi.advanceTimersByTime(910);
-    });
-    expect(host.querySelector(".tc.line")?.textContent).toContain(message("home.question_answered_elsewhere"));
-    await act(async () => {
-      vi.advanceTimersByTime(200);
-    });
-    expect(host.querySelector(".tc")).toBeNull();
+    const pop = host.querySelector(".tile-pop")!;
+    expect(pop).not.toBeNull();
+    const termBtn = [...pop.querySelectorAll<HTMLButtonElement>(".tile-pop-mi")].find((b) =>
+      b.textContent?.includes(message("session.go_terminal")),
+    )!;
+    await click(termBtn);
+    expect(r.termFirst.has("s-ask")).toBe(true);
+    expect(go).toHaveBeenCalledWith("s/s-ask");
   });
 });
 

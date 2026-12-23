@@ -140,20 +140,21 @@ describe("golden ViewModel layout and interaction", () => {
       />,
     );
 
-    expect(host.querySelector(".hl em")?.textContent).toBe("1");
-    expect(host.querySelector(".tc .cmd")?.textContent).toBe("go test ./...");
-    expect(host.querySelector(".tc h4")?.textContent).toBe("Run tests");
-    expect([...host.querySelectorAll(".sess .row1 b")].map((e) => e.textContent)).toEqual([
+    expect(host.querySelector(".home-sub")?.textContent).toBeTruthy();
+    expect(host.querySelector(".tc, .pl, .pr")).toBeNull();
+    expect([...host.querySelectorAll(".home-tile .tile-title")].map((e) => e.textContent)).toEqual([
+      "Run tests",
       "Refactor cache",
       "Check lint",
     ]);
+    expect(host.querySelector(".home-tile.is-wt .tile-title")?.textContent).toBe("Run tests");
     expect([...host.querySelectorAll(".old .sm > span:first-child")].map((e) => e.textContent)).toEqual([
       "Fix test today",
       "Yesterday cleanup",
       "September test",
     ]);
 
-    act(() => host.querySelector<HTMLButtonElement>(".tc h4 button")!.click());
+    act(() => host.querySelector<HTMLButtonElement>(".home-tile.is-wt")!.click());
     expect(onOpenSession).toHaveBeenCalledWith("s-appr");
 
     act(() => host.querySelector<HTMLButtonElement>(".tbar .scope")!.click());
@@ -184,6 +185,11 @@ describe("golden ViewModel layout and interaction", () => {
     // Being connected goes without saying.
     expect(host.querySelector(".side .conn")).toBeNull();
     expect(host.querySelectorAll(".side .sess").length).toBeGreaterThanOrEqual(3);
+    expect(host.querySelector(".side .sess.is-wt .sr-ic.is-wt")).not.toBeNull();
+
+    // Clicking the sidebar search button expands the filter input in-place inside .side-top.
+    act(() => host.querySelector<HTMLButtonElement>(".side-top .side-seek")!.click());
+    expect(host.querySelector(".side-top.searching .find input")).not.toBeNull();
 
     act(() =>
       root!.render(
@@ -228,7 +234,7 @@ describe("golden ViewModel layout and interaction", () => {
         onOpenDetails={vi.fn()}
       />,
     );
-    expect(host.querySelector(".hl")?.textContent).toBeTruthy();
+    expect(host.querySelector(".home-empty b")?.textContent || host.querySelector(".home-sub")?.textContent).toBeTruthy();
   });
 
   it("renders ManageProjectsScreen & RemovedNotice from project_manage_detail.golden.pb", () => {

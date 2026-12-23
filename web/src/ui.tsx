@@ -7,7 +7,7 @@ import { renderText } from "./core/text";
 import { useExit, useKnob, useMarkSwap } from "./motion";
 import type { Tone } from "./model";
 import type { Remote } from "./remote";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, CloudOff, LoaderCircle, WifiOff, X } from "./icons";
+import { AlertIcon, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, CloudOff, LoaderCircle, WifiOff, X } from "./icons";
 
 const NOOP_SUB = () => () => {};
 const NOOP_SNAP = () => 0;
@@ -50,15 +50,16 @@ export function PathText({ path }: { path: string }) {
 /** A project's avatar: its name's first letter on a gray circle, the same
  * for every project; 全 for all of them. */
 export function Avatar({ name, size = "", all }: { name: string; size?: "" | "sm" | "xs" | "lg"; all?: boolean }) {
-  const letter = all ? t("common.all_projects_avatar") : ([...name].find((c) => /\p{L}|\p{N}/u.test(c)) ?? "?").toLowerCase();
+  const letter = all ? t("common.all_projects_avatar") : ([...name].find((c) => /\p{L}|\p{N}/u.test(c)) ?? "?").toUpperCase();
   return <span className={"av" + (size ? " " + size : "")} aria-hidden>{letter}</span>;
 }
 
-/** A round glass button floating over the content (back, ⋯, the gear):
+/** A round button floating over the content (back, ⋯, the gear):
  * 44×44, named for screen readers. */
 export function GlassButton({ label, onClick, children, disabled, className = "" }: { label: string; onClick: () => void; children: ReactNode; disabled?: boolean; className?: string }) {
+  const cls = className ? "gbtn " + className : "gbtn";
   return (
-    <button className={"gbtn glass " + className} aria-label={label} title={label} disabled={disabled} onClick={onClick}>
+    <button type="button" className={cls} disabled={disabled} onClick={onClick} aria-label={label} title={label}>
       {children}
     </button>
   );
@@ -494,15 +495,20 @@ export function Segmented<T extends string | number>({
   );
 }
 
-/** A page's banner: gray, a line of what is the matter and at most one
- * text action. "err" writes it in red; "warn" is for what needs the user
- * (orange-soft under orange-ink). */
-export function Banner({ kind = "", children, action, onAction }: { kind?: "" | "warn" | "err"; children: ReactNode; action?: string; onAction?: () => void }) {
+/** A page's banner: --card surface, 22px radius, 0.5px specular rim;
+ * items requiring user attention show only a 28px leading orange icon circle. */
+export function Banner({ kind = "", clockIcon, children, action, onAction }: { kind?: "" | "warn" | "err"; clockIcon?: boolean; children: ReactNode; action?: string; onAction?: () => void }) {
+  const showWarnCircle = kind === "warn" || kind === "err";
   return (
-    <div className={"banner " + kind}>
+    <div className={"banner" + (kind ? " " + kind : "")}>
+      {showWarnCircle && (
+        <span className="ban-ic is-wt" aria-hidden="true">
+          {clockIcon ? <Clock /> : <AlertIcon />}
+        </span>
+      )}
       <span>{children}</span>
       {action && (
-        <button onClick={onAction} disabled={!onAction}>
+        <button type="button" onClick={onAction} disabled={!onAction}>
           {action}
         </button>
       )}

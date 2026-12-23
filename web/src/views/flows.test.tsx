@@ -620,42 +620,16 @@ it("shows an approval's whole command before its description in the dock", async
   expect(button(message("markdown.expand", {}, "zh-CN"))).toBeUndefined();
 });
 
-it("puts a card's command first, five whole lines of it, and allows only once it is seen whole", async () => {
-  const r = createDemo(new URLSearchParams("longcmd=1"));
-  r.start();
-  mount(<Home remote={r} go={() => undefined} />);
-  const card = () => host.querySelector(".tc")!;
-  const cmd = card().querySelector("pre.cmd")!;
-  expect(cmd.textContent).toContain("set -euo pipefail");
-  // Head, title, where, then the command, then the description, then the buttons.
-  const order = [...card().children].map((e) => e.className || e.tagName);
-  expect(order.indexOf("cmd clamp")).toBeGreaterThan(order.indexOf("m"));
-  expect(order.indexOf("cmd clamp")).toBeLessThan(order.indexOf("y"));
-  expect(order.indexOf("y")).toBeLessThan(order.indexOf("btns decide"));
-  // No layout here: the count is the command's own 40 lines, five shown.
-  expect(card().querySelector(".ml")!.textContent).toBe(message("markdown.ios_hidden_lines", {"count":35}));
-  // Not seen whole, it cannot be allowed: 不允许 and 看完整命令.
-  expect(button(message("approval.allow"), card())).toBeUndefined();
-  expect(button(message("approval.deny"), card())).toBeTruthy();
-  await click(button(message("approval.full_command"), card()));
-  expect(cmd.classList.contains("clamp")).toBe(false);
-  expect(card().querySelector(".ml")!.textContent).toContain(message("markdown.line_count", {"count":40}));
-  expect(button(message("approval.allow"), card())?.disabled).toBe(false);
-  await click(button(message("markdown.collapse", {}, "zh-CN"), card()));
-  expect(cmd.classList.contains("clamp")).toBe(true);
-  expect(button(message("approval.allow"), card())).toBeUndefined();
-});
-
-it("allows a card's command of five lines or fewer right away", () => {
+it("places waiting tiles ahead of running and idle tiles on Home and navigates into the session for approval", () => {
   const r = demo();
-  mount(<Home remote={r} go={() => undefined} />);
-  // s-appr's first approval runs five lines.
-  const card = host.querySelector(".tc")!;
-  expect(card.querySelector("pre.cmd")!.textContent).toContain("rm -rf gen/remoteagent");
-  expect(card.querySelector("pre.cmd")!.classList.contains("clamp")).toBe(false);
-  expect(card.textContent).not.toContain("没显示");
-  expect(button(message("approval.full_command"), card)).toBeUndefined();
-  expect(button(message("approval.allow"), card)).toBeTruthy();
+  const went: string[] = [];
+  mount(<Home remote={r} go={(route) => went.push(route)} />);
+  expect(host.querySelector(".tc, .pl, .pr")).toBeNull();
+  const tiles = [...host.querySelectorAll<HTMLButtonElement>(".home-tile")];
+  expect(tiles.length).toBeGreaterThan(0);
+  expect(tiles[0].classList.contains("is-wt")).toBe(true);
+  act(() => tiles[0].click());
+  expect(went[0]).toMatch(/^s\//);
 });
 
 function ClaudeAsk({ r }: { r: DemoRemote }) {

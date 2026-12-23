@@ -182,13 +182,12 @@ it("renders unconfirmed tool statusLabel from core instead of success", async ()
   expect(host.querySelector(".tool .muted")?.textContent).toBe("等待同步");
 });
 
-it("caps home running and other projects at five", async () => {
+it("renders all open sessions as unfolded equal-size tiles on phone Home", async () => {
   const r = demo("many=1");
   await mount(<Home remote={r} go={() => undefined} />);
-  expect(host.querySelector(".more-row")?.textContent).toMatch(/^还有 \d+ 个$/);
-  expect(host.querySelectorAll(".sess")).toHaveLength(5);
-  expect(host.querySelectorAll(".pr:not(.all)").length).toBeLessThanOrEqual(3);
-  expect(host.textContent).toContain("全部项目");
+  expect(host.querySelector(".more-row, .pr, .tc")).toBeNull();
+  expect(host.querySelectorAll(".home-tile").length).toBeGreaterThan(5);
+  expect(host.querySelector(".home-scope h1")?.textContent).toBe("全部项目");
 });
 
 it("lists every running session in the wide sidebar, which scrolls as one column", async () => {
