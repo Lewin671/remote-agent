@@ -842,9 +842,10 @@ class Batch11And12RegressionsTest {
                 .config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
             val l = layouts.single()
             assertEquals("Expected UsageModelTable fontScale capped at 1.3f for '$label'", 1.3f, l.layoutInput.density.fontScale, 0.01f)
+            assertEquals("Expected '$label' in UsageModelTable to stay on 1 line without wrapping after '/'", 1, l.lineCount)
             assertFalse(
                 "Expected '$label' in UsageModelTable not to overflow at 130% cap (size=${l.size}, fontSize=${l.layoutInput.style.fontSize})",
-                l.didOverflowWidth,
+                l.didOverflowWidth || l.didOverflowHeight,
             )
         }
 

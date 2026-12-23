@@ -310,6 +310,7 @@ fun ComposeBox(
             val imeOpen by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
             val maxDraftHeight = if (imeOpen) 116.dp else 220.dp
             val maxDraftRatio = if (imeOpen) 0.40f else 0.45f
+            val newTaskMaxDraftHeight = if (wide) 320.dp else if (imeOpen) 168.dp else 260.dp
 
             if (tools != null) {
                 val ntShape = if (wide) Radii.R22 else Radii.R26
@@ -323,8 +324,8 @@ fun ComposeBox(
                         .padding(start = 10.dp, end = 10.dp, top = 12.dp, bottom = 9.dp),
                 ) {
                     NewSessionComposerLayout(
-                        maxTopHeight = maxDraftHeight,
-                        maxTopRatio = maxDraftRatio,
+                        maxTopHeight = newTaskMaxDraftHeight,
+                        maxTopRatio = if (wide) 0.70f else maxDraftRatio,
                         field = { field(Modifier.fillMaxWidth().heightIn(min = 26.dp).padding(horizontal = 8.dp, vertical = 2.dp), 8) },
                         top = {
                             if (top != null) {

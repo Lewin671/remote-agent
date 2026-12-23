@@ -1070,11 +1070,16 @@ internal fun UsageModelTable(
     } else {
         currentDensity
     }
+    val colScale = tableDensity.fontScale.coerceIn(1f, 1.3f)
+    val tokensW = 62.dp * colScale
+    val cacheW = 42.dp * colScale
+    val speedW = 48.dp * colScale
+    val ttftW = 44.dp * colScale
     val sortCols = listOf(
-        UsageSortColumn.USAGE_SORT_COLUMN_TOKENS to 62.dp,
-        UsageSortColumn.USAGE_SORT_COLUMN_CACHE_HIT to 42.dp,
-        UsageSortColumn.USAGE_SORT_COLUMN_SPEED to 46.dp,
-        UsageSortColumn.USAGE_SORT_COLUMN_TTFT to 44.dp,
+        UsageSortColumn.USAGE_SORT_COLUMN_TOKENS to tokensW,
+        UsageSortColumn.USAGE_SORT_COLUMN_CACHE_HIT to cacheW,
+        UsageSortColumn.USAGE_SORT_COLUMN_SPEED to speedW,
+        UsageSortColumn.USAGE_SORT_COLUMN_TTFT to ttftW,
     )
 
     CompositionLocalProvider(LocalDensity provides tableDensity) {
@@ -1177,24 +1182,25 @@ internal fun UsageModelTable(
                             color = p.ink,
                             textAlign = TextAlign.End,
                             maxLines = 1,
-                            modifier = Modifier.width(62.dp),
+                            softWrap = false,
+                            modifier = Modifier.width(tokensW),
                         )
                         MetricCell(
                             text = if (row.hasCacheHit) uiText(row.cacheHitText).ifEmpty { EN_DASH } else EN_DASH,
                             hasValue = row.hasCacheHit,
-                            width = 42.dp,
+                            width = cacheW,
                             noSampleA11y = noSampleA11y,
                         )
                         MetricCell(
                             text = if (row.hasSpeed) uiText(row.speedText).ifEmpty { EN_DASH } else EN_DASH,
                             hasValue = row.hasSpeed,
-                            width = 46.dp,
+                            width = speedW,
                             noSampleA11y = noSampleA11y,
                         )
                         MetricCell(
                             text = if (row.hasTtft) uiText(row.ttftText).ifEmpty { EN_DASH } else EN_DASH,
                             hasValue = row.hasTtft,
-                            width = 44.dp,
+                            width = ttftW,
                             noSampleA11y = noSampleA11y,
                         )
                     }
@@ -1265,6 +1271,7 @@ private fun MetricCell(
         color = if (hasValue) p.ink else p.ink3,
         textAlign = TextAlign.End,
         maxLines = 1,
+        softWrap = false,
         modifier = Modifier.width(width).let { base ->
             if (hasValue) base else base.semantics { contentDescription = noSampleA11y }
         },
