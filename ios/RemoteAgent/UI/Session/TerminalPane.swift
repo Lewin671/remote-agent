@@ -188,7 +188,7 @@ struct TerminalPane: View {
         }
         .padding(.leading, 12).padding(.trailing, 4)
         .frame(minHeight: DS.minHit)
-        .background(TermColors.bar)
+        .background(TermColors.bg)
         .bottomLine(TermColors.rule)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
@@ -211,7 +211,7 @@ struct TerminalPane: View {
         }
         .padding(.horizontal, 12)
         .frame(minHeight: 26)
-        .background(TermColors.bar)
+        .background(TermColors.bg)
         .bottomLine(TermColors.rule)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
@@ -235,8 +235,7 @@ struct TerminalPane: View {
             .padding(.horizontal, 14).padding(.vertical, 9)
             .background(TermColors.key, in: Capsule())
             .overlay { Capsule().strokeBorder(TermColors.line, lineWidth: 1) }
-            .compositingGroup()
-            .shadow(color: .black.opacity(0.45), radius: 14, y: 4)
+            .shadow(color: DS.pillShadowColor, radius: 14, y: 4)
         }
         .buttonStyle(PressStyle())
         .padding(12)
@@ -254,7 +253,8 @@ struct TerminalPane: View {
         .lineLimit(1)
         .padding(.horizontal, 12)
         .frame(minHeight: 40)
-        .background(TermColors.bar)
+        .background(TermColors.bg)
+        .bottomLine(TermColors.rule)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
@@ -291,7 +291,7 @@ struct TerminalPane: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(TermColors.bar)
+        .background(TermColors.bg)
         .bottomLine(TermColors.rule)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("terminal.unsentDraft.banner")
@@ -336,7 +336,7 @@ struct TerminalPane: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
-            .background(TermColors.bar)
+            .background(TermColors.bg)
             .bottomLine(TermColors.rule)
         } else if showFailedBar {
             let msg = renderCoreText(ui.statusMessage)
@@ -386,7 +386,7 @@ struct TerminalPane: View {
                         .background(DS.code)
                 }
             }
-            .background(TermColors.bar)
+            .background(TermColors.bg)
             .bottomLine(TermColors.rule)
         }
     }
@@ -526,7 +526,7 @@ struct TerminalPane: View {
         .padding(.horizontal, 12).padding(.vertical, 6)
         .background(capsuleBg, in: Capsule())
         .overlay(Capsule().strokeBorder(DS.hair, lineWidth: 0.5))
-        .shadow(color: .black.opacity(0.35), radius: 10, y: 3)
+        .shadow(color: DS.pillShadowColor, radius: 10, y: 3)
         .padding(.horizontal, 12)
     }
 }

@@ -179,7 +179,7 @@ struct AppMark: Shape {
             .accessibilityHidden(true)
     }
 
-    /// Monochrome `>_` badge on `DS.card` with specular rim and floating shadow (`more.html` `.app-mk g`).
+    /// Monochrome `>_` badge on `DS.card` with specular rim and floating shadow.
     @MainActor
     static func badge(size: CGFloat = 58, radius: CGFloat = 16) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
@@ -189,7 +189,7 @@ struct AppMark: Shape {
         }
         .frame(width: size, height: size)
         .specularRim(shape)
-        .floatShadow()
+        .floatShadow(in: shape, outsideOnly: true)
         .accessibilityHidden(true)
     }
 }
@@ -265,4 +265,98 @@ private struct ScrollEdgeFades: ViewModifier {
 extension View {
     /// The edges of a scroll view that content passes under fade into the surface behind it.
     func scrollEdgeFades() -> some View { modifier(ScrollEdgeFades()) }
+}
+
+/// Left-aligned wrapping flow layout that aligns items within each row by first-text baseline
+/// (or vertical centre when `baselineAligned` is false).
+struct FlowRowLayout: Layout {
+    var spacing: CGFloat = 6
+    var lineSpacing: CGFloat = 2
+    var baselineAligned = false
+
+    private struct MeasuredItem {
+        let subview: LayoutSubview
+        let size: CGSize
+        let ascent: CGFloat
+        let descent: CGFloat
+    }
+
+    private func measure(_ sub: LayoutSubview) -> MeasuredItem {
+        let dims = sub.dimensions(in: .unspecified)
+        let size = CGSize(width: dims.width, height: dims.height)
+        let rawAscent = dims[.firstTextBaseline]
+        let ascent = (baselineAligned && rawAscent.isFinite && rawAscent > 0 && rawAscent <= size.height)
+            ? rawAscent
+            : size.height * 0.78
+        return MeasuredItem(subview: sub, size: size, ascent: ascent, descent: max(0, size.height - ascent))
+    }
+
+    private func rows(in maxWidth: CGFloat, subviews: Subviews) -> [[MeasuredItem]] {
+        var result: [[MeasuredItem]] = []
+        var current: [MeasuredItem] = []
+        var x: CGFloat = 0
+        for sub in subviews {
+            let item = measure(sub)
+            if !current.isEmpty && x + spacing + item.size.width > maxWidth {
+                result.append(current)
+                current = [item]
+                x = item.size.width
+            } else {
+                if !current.isEmpty { x += spacing }
+                current.append(item)
+                x += item.size.width
+            }
+        }
+        if !current.isEmpty { result.append(current) }
+        return result
+    }
+
+    private func rowMetrics(_ row: [MeasuredItem]) -> (width: CGFloat, height: CGFloat, maxAscent: CGFloat) {
+        guard !row.isEmpty else { return (0, 0, 0) }
+        let width = row.reduce(CGFloat(0)) { $0 + $1.size.width } + spacing * CGFloat(max(0, row.count - 1))
+        if baselineAligned {
+            let maxAscent = row.map(\.ascent).max() ?? 0
+            let maxDescent = row.map(\.descent).max() ?? 0
+            return (width, maxAscent + maxDescent, maxAscent)
+        } else {
+            let maxH = row.map(\.size.height).max() ?? 0
+            return (width, maxH, 0)
+        }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxWidth = proposal.width ?? .infinity
+        let grouped = rows(in: maxWidth, subviews: subviews)
+        var usedWidth: CGFloat = 0
+        var totalHeight: CGFloat = 0
+        for (idx, row) in grouped.enumerated() {
+            let m = rowMetrics(row)
+            usedWidth = max(usedWidth, m.width)
+            if idx > 0 { totalHeight += lineSpacing }
+            totalHeight += m.height
+        }
+        let finalWidth = (baselineAligned && maxWidth.isFinite) ? maxWidth : usedWidth
+        return CGSize(width: finalWidth, height: totalHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let grouped = rows(in: bounds.width, subviews: subviews)
+        var y = bounds.minY
+        for row in grouped {
+            let m = rowMetrics(row)
+            var curX = bounds.minX
+            for item in row {
+                let itemY: CGFloat = baselineAligned
+                    ? y + (m.maxAscent - item.ascent)
+                    : y + (m.height - item.size.height) / 2
+                item.subview.place(
+                    at: CGPoint(x: curX, y: itemY),
+                    anchor: .topLeading,
+                    proposal: ProposedViewSize(item.size)
+                )
+                curX += item.size.width + spacing
+            }
+            y += m.height + lineSpacing
+        }
+    }
 }

@@ -335,7 +335,7 @@ struct ChatBubble<Top: View>: View {
             if let text {
                 TrailingFraction(fraction: 0.8, whole: typeSize.isAccessibilitySize) {
                     Text(text)
-                        .font(.system(size: wide ? 15 : 17))
+                        .scaledFont(wide ? 15 : 17, relativeTo: .body)
                         .foregroundStyle(DS.ink)
                         .padding(.horizontal, wide ? 15 : 16)
                         .padding(.vertical, wide ? 7 : 8)

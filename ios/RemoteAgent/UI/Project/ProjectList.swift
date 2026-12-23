@@ -37,7 +37,7 @@ struct CoreProjectRow<Trailing: View, Accessory: View>: View {
             HStack(spacing: 0) {
                 Button(action: action) {
                     HStack(spacing: 12) {
-                        Avatar(row.key, size: 22)
+                        Avatar(row.key, size: 34)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(row.name.rendered())
                                 .font(.body.weight(.semibold))
@@ -72,11 +72,11 @@ struct CoreProjectRow<Trailing: View, Accessory: View>: View {
                         TextAction(L10n.commonRetry(), style: .footnote.weight(.semibold), enabled: true, alignment: .trailing, action: onRetry)
                     }
                 }
-                .padding(.leading, 34)
+                .padding(.leading, 46)
                 .padding(.top, -10)
             }
         }
-        .bottomLine(inGroup ? .clear : DS.hair, startInset: 34)
+        .bottomLine(inGroup ? .clear : DS.hair, startInset: 46)
     }
 }
 

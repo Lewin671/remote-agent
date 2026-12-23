@@ -163,7 +163,7 @@ struct SettingsScreen: View {
                     HStack(spacing: 6) {
                         SymbolImage("plus", size: 17, color: DS.link)
                         Text(L10n.settingsAddDeviceItem())
-                            .font(.system(size: wide ? 15 : 17, weight: .semibold))
+                            .scaledFont(wide ? 15 : 17, weight: .semibold, relativeTo: .body)
                             .foregroundStyle(DS.link)
                     }
                     .frame(maxWidth: .infinity, minHeight: wide ? 44 : 50)
@@ -277,17 +277,18 @@ struct SettingsScreen: View {
                 ScrollView(.horizontal, showsIndicators: false) { pick }
             }
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
     }
 
     @ViewBuilder private func paletteRow(_ vm: PBSettingsViewModel) -> some View {
-        PaletteSwatchRow(
-            appearance: vm.appearance,
-            selectedPalette: settingsStore.settings.palette
-        ) { picked in
-            settingsStore.update { $0.palette = picked }
-            context.dispatch { $0.settings.setPalettePref.palette = picked.pbPreference }
+        if !vm.appearance.paletteChoices.isEmpty {
+            PaletteSwatchRow(
+                appearance: vm.appearance,
+                selectedPalette: settingsStore.settings.palette
+            ) { picked in
+                context.dispatch { $0.settings.setPalettePref.palette = picked.pbPreference }
+            }
         }
     }
 }
@@ -297,7 +298,7 @@ struct PaletteSwatchItem: Equatable, Sendable {
     let label: String
 }
 
-/// Five-palette swatch picker row (`design.md` §7; `home.html` `.sw`):
+/// Five-palette swatch picker row:
 /// 深海蓝, 青蓝, 松绿, 石墨, 酒红 — 28 pt dot / 44 pt hit target on phone (22 / 34×44 on wide),
 /// 2 pt `DS.ink` outer ring with 2.5 pt gap when selected.
 struct PaletteSwatchRow: View {
@@ -308,19 +309,14 @@ struct PaletteSwatchRow: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     static func items(from appearance: PBAppearanceView) -> [PaletteSwatchItem] {
-        if !appearance.paletteChoices.isEmpty {
-            return appearance.paletteChoices.map { choice in
-                let pal = PaletteId(choice.palette)
-                let text = choice.label.rendered()
-                return PaletteSwatchItem(id: pal, label: text.isEmpty ? pal.localizedLabel : text)
-            }
+        appearance.paletteChoices.map { choice in
+            PaletteSwatchItem(id: PaletteId(choice.palette), label: choice.label.rendered())
         }
-        return PaletteId.allCases.map { PaletteSwatchItem(id: $0, label: $0.localizedLabel) }
     }
 
     var body: some View {
         let wide = sizeClass == .regular
-        let title = appearance.paletteRowLabel.rendered().or(L10n.settingsPalette())
+        let title = appearance.paletteRowLabel.rendered()
         let swatches = Self.items(from: appearance)
         let dotSize: CGFloat = wide ? 22 : 28
         let cellWidth: CGFloat = wide ? 34 : 44
@@ -358,7 +354,7 @@ struct PaletteSwatchRow: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
                 Text(title)
-                    .font(.system(size: wide ? 14.5 : 17))
+                    .scaledFont(wide ? 14.5 : 17, relativeTo: .body)
                     .ink(DS.ink)
                     .lineLimit(1)
                     .fixedSize()
@@ -367,7 +363,7 @@ struct PaletteSwatchRow: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: wide ? 14.5 : 17))
+                    .scaledFont(wide ? 14.5 : 17, relativeTo: .body)
                     .ink(DS.ink)
                     .padding(.top, 8)
                 ScrollView(.horizontal, showsIndicators: false) {

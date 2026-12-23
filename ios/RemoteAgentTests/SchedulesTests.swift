@@ -10,7 +10,7 @@ import UIKit
 @MainActor @Suite(.timeLimit(.minutes(1))) struct SchedulesTests {
     @Test func goldenViewModelsRenderSchedulesInboxDetailFormAndStrip() throws {
         let inbox = ScreenGoldens.schedules("schedules_inbox_detail", index: 0)
-        #expect(!inbox.headline.title.rendered().isEmpty)
+        #expect(!inbox.tiles.isEmpty || !inbox.attention.isEmpty)
         render(
             SchedulesContent(vm: inbox, connectionBar: { EmptyView() })
                 .environment(Navigator())

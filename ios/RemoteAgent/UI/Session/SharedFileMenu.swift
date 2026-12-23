@@ -63,6 +63,7 @@ private struct SharedFileMenuView: View {
 
     @Environment(AccountContext.self) private var context
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var shown = false
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var menuHeight: CGFloat = 0
@@ -101,14 +102,13 @@ private struct SharedFileMenuView: View {
                     .contentShape(Rectangle())
                     .onTapGesture { dismiss() }
                     .accessibilityHidden(true)
+                let cardRadius: CGFloat = sizeClass == .regular ? DS.Radius.wide : DS.Radius.notice
+                let cardShape = RoundedRectangle(cornerRadius: cardRadius, style: .continuous)
                 VStack(alignment: .leading, spacing: 10) {
                     SharedFileCardBody(item: item, thumbnail: resolvedSharedFileThumbnail(center: center, key: key, item: item), lifted: true, width: cardWidth)
                         .frame(width: cardWidth)
-                        .shadow(color: .black.opacity(scheme == .dark ? 0.6 : 0.22), radius: shown ? 30 : 0, y: shown ? 20 : 0)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                .strokeBorder(scheme == .dark ? Color.white.opacity(0.10) : Color.black.opacity(0.08), lineWidth: 0.5)
-                        }
+                        .floatShadow(in: cardShape)
+                        .specularRim(cardShape)
                         .scaleEffect(shown && !Motion.reduced && !typeSize.isAccessibilitySize ? 1.03 : 1, anchor: .topLeading)
                         .allowsHitTesting(false)
                     menu(item: item, width: menuWidth, height: menuHeight == 0 ? nil : min(menuHeight, room))
@@ -129,7 +129,7 @@ private struct SharedFileMenuView: View {
     @ViewBuilder private var backdropView: some View {
         ZStack {
             if let backdrop { Image(uiImage: backdrop).resizable().scaledToFill() }
-            Color.black.opacity(0.18)
+            DS.scrim
         }
     }
 
@@ -155,7 +155,8 @@ private struct SharedFileMenuView: View {
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(verbatim: item.displayPath)
-                        .font(.system(size: 11.5, design: .monospaced)).lineSpacing(11.5 * 0.45 - 4)
+                        .scaledFont(11.5, design: .monospaced, relativeTo: .caption)
+                        .lineSpacing(11.5 * 0.45 - 4)
                         .foregroundStyle(DS.ink2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if !caption.isEmpty {
@@ -178,7 +179,7 @@ private struct SharedFileMenuView: View {
         .frame(width: width, height: height)
         .background(DS.pop, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .floatShadow()
+        .floatShadow(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .specularRim(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
@@ -200,7 +201,7 @@ private struct SharedFileMenuView: View {
                     }
                 }
                 Spacer(minLength: 8)
-                Image(systemName: icon(menuItem.action)).font(.system(size: 19)).accessibilityHidden(true)
+                Image(systemName: icon(menuItem.action)).scaledFont(19, relativeTo: .body).accessibilityHidden(true)
             }
             .foregroundStyle(color)
             .padding(.horizontal, 16).frame(minHeight: 44)

@@ -35,7 +35,6 @@
 //   -newTask <project path>         新任务 open in that project
 //   -homeSheet <scope|browse|pick|pickBrowse|newSchedule>   看哪个项目, 新会话 · 选项目, either on 新项目 · 选目录, or 新定时
 //   -homeFilter <text>               something typed in the title filter
-//   -homeExpand                      what waits and 进行中 opened in full
 //   -homeEnd                         the home page scrolled to its end
 //   -homeCard <full|deny>            the home page's dark card with its command opened, or writing why not
 //   -projectSheet <main|machine|model|context|mode>   项目设置 on a page

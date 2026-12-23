@@ -65,7 +65,7 @@ struct SessionRowLayout: View {
     }
 }
 
-/// An ended session: one line directly on the page wall (`home.html` `.li div`), 45 pt tall,
+/// An ended session: one line directly on the page wall, 45 pt tall,
 /// title 16.5 pt `DS.ink`, trailing time 14.5 pt `DS.ink2`, 24 pt leading/trailing, no card or separator.
 struct EndedRowLayout: View {
     let title: String
@@ -155,13 +155,18 @@ struct SectionTitle: View {
     var dated = false
 
     var body: some View {
-        Text(title)
-            .font(dated ? .system(size: 14, weight: .semibold) : .subheadline.weight(.semibold))
-            .foregroundStyle(dated ? DS.ink2 : DS.ink)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, DS.Space.page)
-            .padding(.top, dated ? 22 : 26).padding(.bottom, 6)
-            .accessibilityAddTraits(.isHeader)
+        Group {
+            if dated {
+                Text(title).scaledFont(14, weight: .semibold, relativeTo: .subheadline)
+            } else {
+                Text(title).font(.subheadline.weight(.semibold))
+            }
+        }
+        .foregroundStyle(dated ? DS.ink2 : DS.ink)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, DS.Space.page)
+        .padding(.top, dated ? 22 : 26).padding(.bottom, 6)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -191,7 +196,7 @@ struct TileCliCircle: View {
         case .running:
             (sidebarStyle && dark) ? DS.tokens(dark: false).link : .white
         case .idle:
-            DS.ink2
+            DS.ink
         }
         ZStack {
             switch tone {
@@ -235,7 +240,7 @@ extension View {
     }
 }
 
-/// Two-column equal-width, equal-row-height tile grid (`design.md` §3, §4).
+/// Two-column equal-width, equal-row-height tile grid.
 /// Automatically collapses to 1 column when `columns == 1` (e.g. Dynamic Type ≥150%),
 /// and supports `.tileGridSpan(.full)` for full-width schedule cards.
 struct TileGridLayout: Layout {

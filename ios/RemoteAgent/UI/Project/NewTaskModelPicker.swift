@@ -300,7 +300,7 @@ struct OrchestratorRoleEditorView: View {
                                 .strokeBorder(orchestratorTileRim, lineWidth: 0.5)
                         }
                         .shadow(
-                            color: colorScheme == .light ? Color.black.opacity(0.08) : .clear,
+                            color: DS.thumbShadow(dark: colorScheme == .dark),
                             radius: 2,
                             y: 1
                         )
@@ -426,8 +426,8 @@ struct NewTaskModelPanel: View {
         .background {
             RoundedRectangle(cornerRadius: sizeClass == .regular ? DS.Radius.wide : DS.Radius.card, style: .continuous)
                 .fill(DS.pop)
-                .floatShadow()
         }
+        .floatShadow(in: RoundedRectangle(cornerRadius: sizeClass == .regular ? DS.Radius.wide : DS.Radius.card, style: .continuous))
         .specularRim(RoundedRectangle(cornerRadius: sizeClass == .regular ? DS.Radius.wide : DS.Radius.card, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L10n.modelsIosPicker())

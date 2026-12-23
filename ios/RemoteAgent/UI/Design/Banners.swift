@@ -1,4 +1,4 @@
-// Notices (`design.md` §4, §6): `card` ground with radius 22 on pages (`soft` in sheets/strips),
+// Notices: `card` ground with radius 22 on pages (`soft` in sheets/strips),
 // leading icon (orange circle only when attention is needed — never an orange background),
 // `ink` text, and at most one trailing `link` text action.
 import SwiftUI

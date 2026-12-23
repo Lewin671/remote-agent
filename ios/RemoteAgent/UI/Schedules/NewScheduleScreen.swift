@@ -191,7 +191,9 @@ struct NewScheduleContent: View {
                 }.padding(.vertical, 12)
             }
         }
-        .navigationTitle(L10n.homeNewSchedule()).navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(L10n.homeNewSchedule())
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button(action: onClose) { Image(systemName: "xmark") }.tint(DS.ink).accessibilityLabel(L10n.commonClose())

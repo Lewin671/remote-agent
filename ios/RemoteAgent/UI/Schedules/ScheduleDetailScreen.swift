@@ -10,6 +10,7 @@ struct ScheduleDetailScreen: View {
     @Environment(AccountContext.self) private var context
     @Environment(Navigator.self) private var nav
     @Environment(\.page) private var page
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var editor: ScheduleDetailEditor?
     @State private var delete = false
     @State private var menu = false
@@ -72,8 +73,21 @@ struct ScheduleDetailScreen: View {
             onEditMode: { openEdit(.mode, mode: .editMode) },
             onRename: { openEdit(.rename, mode: .editRename) }
         )
-        .navBar(displayed.found ? displayed.title : L10n.scheduleIosTaskDetails(),
-                subtitle: displayed.found ? displayed.subtitle.rendered() : nil, onMore: displayed.found ? { menu = true } : nil)
+        .navigationTitle(displayed.found ? displayed.title : L10n.scheduleIosTaskDetails())
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar {
+            if sizeClass == .regular {
+                ToolbarItem(placement: .principal) {
+                    ScheduleWideBarTitle(vm: displayed)
+                }
+            }
+            if displayed.found {
+                ToolbarItem(placement: .topBarTrailing) {
+                    MoreButton(action: { menu = true })
+                }
+            }
+        }
         .menuSheet(isPresented: $menu, groups: menuGroups(displayed)) {
             if displayed.found {
                 VStack(alignment: .leading, spacing: 4) {
@@ -184,6 +198,7 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
     var onEditMode: () -> Void = {}
     var onRename: () -> Void = {}
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Page(gray: true) {
@@ -212,7 +227,11 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
 
     @ViewBuilder private var taskBody: some View {
         let a = vm.actions
+        let wide = sizeClass == .regular
         VStack(alignment: .leading, spacing: 0) {
+            if !wide {
+                phoneDetailHeading
+            }
             if vm.hasMachineError {
                 Banner(vm.machineError.rendered(), tone: .error, action: vm.canRetryMachineList ? L10n.commonRetry() : nil,
                        onAction: vm.canRetryMachineList ? onRetryMachine : nil).padding(.horizontal, 16).padding(.top, 12)
@@ -229,7 +248,6 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                 )
             }
             ScheduleMutationBanner(mutation: vm.mutation, onRetry: onRetryMutation, onAbandon: onAbandonMutation).padding(.horizontal, 16).padding(.top, 12)
-            if vm.resultCard.hasResult_p && vm.resultCard.hasNewerResult_p { TextAction(L10n.homeIosNewResults(), action: onShowLatestResult).padding(.horizontal, 16) }
             if vm.activeRun.hasActive_p {
                 HStack(spacing: 6) {
                     SymbolImage(Mark.progress, style: .subheadline, color: DS.link)
@@ -241,7 +259,30 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                 }.padding(16).background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.card)) }.padding(.horizontal, 16).padding(.top, 16)
             }
             if vm.resultCard.hasResult_p {
-                ScheduleResultCard(card: vm.resultCard) { onOpenSession(vm.resultCard.sessionID, vm.resultCard.runID, vm.resultCard.firstSeq) }.id(vm.resultCard.runID)
+                let latestTitle = vm.hasLatestResultTitle ? vm.latestResultTitle.rendered() : L10n.scheduleLatestResult()
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(latestTitle)
+                        .scaledFont(14, weight: .semibold, relativeTo: .subheadline)
+                        .ink(DS.ink2)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 0)
+                    if vm.resultCard.hasNewerResult_p {
+                        Button(action: onShowLatestResult) {
+                            Text(L10n.homeIosNewResults())
+                                .scaledFont(14, weight: .semibold, relativeTo: .subheadline)
+                                .ink(DS.link)
+                                .padding(.vertical, 8)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(PressStyle())
+                        .padding(.vertical, -8)
+                    }
+                }
+                .padding(.init(top: 16, leading: DS.Space.page, bottom: 6, trailing: DS.Space.page))
+                ScheduleResultCard(card: vm.resultCard, topPadding: 0) {
+                    onOpenSession(vm.resultCard.sessionID, vm.resultCard.runID, vm.resultCard.firstSeq)
+                }
+                .id(vm.resultCard.runID)
             }
             if !vm.earlierGroups.isEmpty {
                 GroupLabel(L10n.scheduleEarlier(), trailing: vm.earlierCountText.rendered())
@@ -249,22 +290,30 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
             } else if vm.emptyHistory {
                 GroupCard { GRow(vm.hasEmptyHistoryText ? vm.emptyHistoryText.rendered() : L10n.scheduleHasNotRunYet()) }.padding(.top, 16)
             }
-            GroupCard {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack {
-                        Text(L10n.scheduleWhatShouldTheAgentDo()).font(.subheadline.weight(.semibold)).ink(DS.ink); Spacer()
-                        TextAction(L10n.toolsIosEdit(), enabled: a.canEditDefinition, action: onEditMessage)
-                    }
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 46)
-                    Rectangle()
-                        .fill(DS.hair)
-                        .frame(height: 0.5)
-                        .padding(.horizontal, 16)
-                        .accessibilityHidden(true)
-                    ScheduleMessageText(text: vm.message).padding(16)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(L10n.scheduleWhatShouldTheAgentDo())
+                    .scaledFont(14, weight: .semibold, relativeTo: .subheadline)
+                    .ink(DS.ink2)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                Button(action: onEditMessage) {
+                    Text(L10n.toolsIosEdit())
+                        .scaledFont(14, weight: .semibold, relativeTo: .subheadline)
+                        .ink(DS.link)
+                        .padding(.vertical, 8)
+                        .contentShape(Rectangle())
                 }
-            }.padding(.top, 16).padding(.bottom, 16)
+                .buttonStyle(PressStyle())
+                .disabled(!a.canEditDefinition)
+                .opacity(a.canEditDefinition ? 1 : 0.45)
+                .padding(.vertical, -8)
+            }
+            .padding(.init(top: 22, leading: DS.Space.page, bottom: 6, trailing: DS.Space.page))
+            GroupCard {
+                ScheduleMessageText(text: vm.message)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+            }
             GroupLabel(L10n.commonSettings())
             GroupCard {
                 GRow(L10n.scheduleWhen(), value: vm.timingText.rendered(), chevron: a.canEditDefinition, onTap: a.canEditDefinition ? onEditTiming : nil)
@@ -291,7 +340,32 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
         }
     }
 
-    /// Plain-text rows directly on the wall on both phone and wide (`answers.md` #5; `more.html` `.eli`):
+    private var phoneDetailHeading: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(vm.title)
+                    .scaledFont(22, weight: .bold, relativeTo: .title2)
+                    .foregroundStyle(DS.ink)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                    .multilineTextAlignment(.leading)
+                    .accessibilityAddTraits(.isHeader)
+                if vm.repeats {
+                    Image(systemName: "repeat")
+                        .scaledFont(15, weight: .semibold, relativeTo: .subheadline)
+                        .foregroundStyle(DS.ink2)
+                        .accessibilityLabel(L10n.scheduleRepeats())
+                }
+            }
+            scheduleDetailSubtitleText(vm: vm)
+                .scaledFont(14, relativeTo: .subheadline)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, DS.Space.page)
+        .padding(.top, 8)
+        .padding(.bottom, 2)
+    }
+
+    /// Plain-text rows directly on the wall on both phone and wide:
     /// no card wrapper, no "已读" label, and a `7pt DS.link` dot only on unread runs.
     private var historySection: some View {
         let wide = sizeClass == .regular
@@ -303,13 +377,13 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                     } label: {
                         HStack(spacing: 8) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(group.foldedTitle.rendered()).font(.system(size: 14.5)).ink(DS.ink2)
+                                Text(group.foldedTitle.rendered()).scaledFont(14.5, relativeTo: .subheadline).ink(DS.ink2)
                                 if group.hasFoldedSummary {
-                                    Text(group.foldedSummary.rendered()).font(.system(size: 13.5)).ink(DS.ink2)
+                                    Text(group.foldedSummary.rendered()).scaledFont(13.5, relativeTo: .footnote).ink(DS.ink2)
                                 }
                             }
                             Spacer(minLength: 8)
-                            Arrow(DS.ink2, direction: group.expanded ? .up : .down)
+                            Arrow(DS.ink3, direction: group.expanded ? .up : .down)
                         }
                         .padding(.horizontal, DS.Space.page)
                         .padding(.vertical, 8)
@@ -351,17 +425,17 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                                     .accessibilityLabel(L10n.scheduleUnreadOnEntry())
                             }
                             Text(run.timeText.rendered())
-                                .font(.system(size: 13.5))
+                                .scaledFont(13.5, relativeTo: .footnote)
                                 .ink(DS.ink2)
                                 .fixedSize()
                         }
                         Spacer(minLength: 8)
                         Text(run.summaryText.rendered())
-                            .font(.system(size: 14.5))
+                            .scaledFont(14.5, relativeTo: .subheadline)
                             .ink(DS.ink)
                             .lineLimit(1)
                             .multilineTextAlignment(.trailing)
-                        if canOpen { Arrow(DS.ink2) }
+                        if canOpen { Arrow(DS.ink3) }
                     }
                 } else {
                     VStack(alignment: .leading, spacing: 3) {
@@ -373,15 +447,15 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                                     .accessibilityLabel(L10n.scheduleUnreadOnEntry())
                             }
                             Text(run.timeText.rendered())
-                                .font(.system(size: 13.5))
+                                .scaledFont(13.5, relativeTo: .footnote)
                                 .ink(DS.ink2)
                             Spacer(minLength: 8)
-                            if canOpen { Arrow(DS.ink2) }
+                            if canOpen { Arrow(DS.ink3) }
                         }
                         Text(run.summaryText.rendered())
-                            .font(.system(size: 15))
+                            .scaledFont(15, relativeTo: .subheadline)
                             .ink(DS.ink)
-                            .lineLimit(2)
+                            .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
@@ -393,6 +467,47 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
         .buttonStyle(RowPressStyle())
         .disabled(!canOpen)
         .accessibilityElement(children: .combine)
+    }
+}
+
+@MainActor
+private func scheduleDetailSubtitleText(vm: PBScheduleDetailViewModel) -> Text {
+    let lead = vm.stopped ? vm.stoppedLead.rendered() : ""
+    let rest = vm.hasDetailSubtitleRest ? vm.detailSubtitleRest.rendered() : vm.subtitle.rendered()
+    if !lead.isEmpty {
+        let sep = rest.isEmpty ? "" : " · "
+        return Text(lead).fontWeight(.semibold).foregroundStyle(DS.waitInk)
+            + Text(sep + rest).foregroundStyle(DS.ink2)
+    }
+    return Text(rest).foregroundStyle(DS.ink2)
+}
+
+private struct ScheduleWideBarTitle: View {
+    let vm: PBScheduleDetailViewModel
+
+    var body: some View {
+        let titleText = vm.found ? vm.title : L10n.scheduleIosTaskDetails()
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(titleText)
+                .scaledFont(16, weight: .semibold, relativeTo: .headline)
+                .foregroundStyle(DS.ink)
+                .lineLimit(1)
+            if vm.found && vm.repeats {
+                Image(systemName: "repeat")
+                    .scaledFont(13, weight: .semibold, relativeTo: .footnote)
+                    .foregroundStyle(DS.ink2)
+                    .accessibilityLabel(L10n.scheduleRepeats())
+            }
+            if vm.found {
+                scheduleDetailSubtitleText(vm: vm)
+                    .scaledFont(13, relativeTo: .footnote)
+                    .lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -431,7 +546,7 @@ private struct ScheduleRenameDialog: ViewModifier {
     }
 }
 
-/// Prevents line breaks inside `date HH:MM` segments in schedule creation footers (`answers.md` #23).
+/// Prevents line breaks inside `date HH:MM` segments in schedule creation footers.
 private func keepDateAndTimeTogether(_ text: String) -> String {
     guard let regex = try? NSRegularExpression(pattern: #"(\S)\s+(\d{1,2}:\d{2})"#) else { return text }
     let range = NSRange(text.startIndex..<text.endIndex, in: text)
@@ -455,19 +570,20 @@ struct ScheduleRecoveryNotice: View {
                 HStack(alignment: .center, spacing: 14) {
                     ZStack {
                         Circle().fill(DS.waitGradient)
-                        Image(systemName: "exclamationmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                        Image(systemName: "exclamationmark").scaledFont(13, weight: .bold, relativeTo: .footnote).foregroundStyle(.white)
                     }
                     .frame(width: 28, height: 28)
                     .accessibilityHidden(true)
-                    Text(text).font(.system(size: 14.5)).ink(DS.ink).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(text).scaledFont(14.5, relativeTo: .subheadline).ink(DS.ink).frame(maxWidth: .infinity, alignment: .leading)
                     if let recovery {
                         Button(action: action) {
                             Text(recovery)
-                                .font(.system(size: 13.5, weight: .semibold))
+                                .scaledFont(13.5, weight: .semibold, relativeTo: .footnote)
                                 .foregroundStyle(DS.priInk)
                                 .lineLimit(1)
                                 .padding(.horizontal, 16)
-                                .frame(height: 34)
+                                .padding(.vertical, 6)
+                                .frame(minHeight: 34)
                                 .background(DS.pri, in: Capsule())
                                 .frame(minHeight: DS.minHit)
                                 .contentShape(Rectangle())
@@ -485,13 +601,13 @@ struct ScheduleRecoveryNotice: View {
                     HStack(alignment: .top, spacing: 11) {
                         ZStack {
                             Circle().fill(DS.waitGradient)
-                            Image(systemName: "exclamationmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                            Image(systemName: "exclamationmark").scaledFont(13, weight: .bold, relativeTo: .footnote).foregroundStyle(.white)
                         }
                         .frame(width: 28, height: 28)
                         .padding(.top, 1)
                         .accessibilityHidden(true)
                         Text(text)
-                            .font(.system(size: 14.5))
+                            .scaledFont(14.5, relativeTo: .subheadline)
                             .lineSpacing(2)
                             .ink(DS.ink)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -499,8 +615,9 @@ struct ScheduleRecoveryNotice: View {
                     if let recovery {
                         Button(action: action) {
                             Text(recovery)
-                                .font(.system(size: 15.5, weight: .semibold))
+                                .scaledFont(15.5, weight: .semibold, relativeTo: .subheadline)
                                 .foregroundStyle(DS.priInk)
+                                .padding(.vertical, 10)
                                 .frame(maxWidth: .infinity, minHeight: 44)
                                 .background(DS.pri, in: Capsule())
                                 .contentShape(Capsule())

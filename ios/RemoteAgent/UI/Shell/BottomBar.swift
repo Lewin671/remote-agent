@@ -1,6 +1,6 @@
 import RACore
 import RAProto
-// Floating bottom bar of the two phone first-level pages (`design.md` §3, §4 + `answers.md` #7):
+// Floating bottom bar of the two phone first-level pages:
 // - Left: 60 pt tall glass capsule containing 会话 and 定时 (each 78 × 52 pt, radius 26, selected `sel`).
 //   No numeric count badges; only the unselected tab shows a 7 pt dot at its icon's top-right
 //   (`waitB` when waiting/stopped, `link` when only new results).
@@ -53,7 +53,7 @@ struct BottomBar: View {
                     item(.schedules, L10n.homeSchedulesTab(), "clock")
                 }
                 .padding(4)
-                .frame(height: 60)
+                .frame(minHeight: 60)
                 .glass(Capsule(), interactive: false)
             }
             Spacer(minLength: 0)
@@ -144,15 +144,16 @@ private struct NewActionCapsule: View {
         Button(action: action) {
             HStack(spacing: 9) {
                 Image(systemName: symbol)
-                    .font(.system(size: 19, weight: .semibold))
+                    .scaledFont(19, weight: .semibold, relativeTo: .body)
                     .accessibilityHidden(true)
                 Text(title)
-                    .font(.system(size: 17, weight: .semibold))
+                    .scaledFont(17, weight: .semibold, relativeTo: .body)
             }
             .foregroundStyle(primary ? DS.priInk : DS.ink)
             .padding(.leading, 20)
             .padding(.trailing, 25)
-            .frame(height: 60)
+            .padding(.vertical, 10)
+            .frame(minHeight: 60)
             .modifier(NewActionSurface(primary: primary))
             .contentShape(Capsule())
         }
@@ -167,8 +168,9 @@ private struct NewActionSurface: ViewModifier {
         if primary {
             content
                 .background {
-                    Capsule().fill(DS.pri).floatShadow()
+                    Capsule().fill(DS.pri)
                 }
+                .floatShadow(in: Capsule())
         } else {
             content.glass(Capsule(), interactive: true)
         }

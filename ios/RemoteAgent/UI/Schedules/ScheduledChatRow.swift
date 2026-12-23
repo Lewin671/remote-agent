@@ -78,6 +78,7 @@ func scheduleResultBlockCount(_ heights: [CGFloat], budget: CGFloat) -> Int {
 
 struct ScheduleResultCard: View {
     let card: PBScheduleResultCardView
+    var topPadding: CGFloat = 16
     let open: () -> Void
     @Environment(\.horizontalSizeClass) private var sizeClass
 
@@ -111,7 +112,7 @@ struct ScheduleResultCard: View {
             }
         }
         .padding(16).background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.card)) }
-        .padding(.horizontal, 16).padding(.top, 16)
+        .padding(.horizontal, 16).padding(.top, topPadding)
     }
 }
 

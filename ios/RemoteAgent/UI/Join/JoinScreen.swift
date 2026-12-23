@@ -98,6 +98,7 @@ private struct OnboardingEntryView: View {
                             .foregroundStyle(DS.ink2)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: wide ? 320 : 268)
                             .padding(.top, 8)
                     }
                     .frame(maxWidth: .infinity)

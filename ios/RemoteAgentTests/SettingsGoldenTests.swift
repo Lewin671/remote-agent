@@ -218,7 +218,6 @@ import UIKit
     }
 
     @Test func usageScreenRendersAllFourMetricsAndEmptyStates() {
-        let now: Int64 = 1_760_000_000_000
         let strip = PBCoreUsageMetricStripView.with {
             $0.hasValue_p = true
             $0.currentValue = 0.94
@@ -370,23 +369,21 @@ import UIKit
         }
     }
 
-    @Test func paletteSwatchRowFollowsFivePaletteOrderAndSwitchesIndependently() {
-        let defaultsAppearance = PBAppearanceView()
-        let fallbackItems = PaletteSwatchRow.items(from: defaultsAppearance)
-        #expect(fallbackItems.map(\.id) == [.blue, .teal, .green, .gray, .wine])
-        #expect(fallbackItems.allSatisfy { !$0.label.isEmpty })
+    @Test func paletteSwatchRowFollowsFivePaletteOrderAndSwitchesIndependently() throws {
+        let emptyAppearance = PBAppearanceView()
+        #expect(PaletteSwatchRow.items(from: emptyAppearance).isEmpty)
 
         let goldenVMs = ScreenGoldens.settingsAll("settings_overview")
-        if let first = goldenVMs.first, !first.appearance.paletteChoices.isEmpty {
-            let coreItems = PaletteSwatchRow.items(from: first.appearance)
-            #expect(coreItems.map(\.id) == [.blue, .teal, .green, .gray, .wine])
-        }
+        let first = try #require(goldenVMs.first)
+        let coreItems = PaletteSwatchRow.items(from: first.appearance)
+        #expect(coreItems.map(\.id) == [.blue, .teal, .green, .gray, .wine])
+        #expect(coreItems.allSatisfy { !$0.label.isEmpty })
 
         for pal in PaletteId.allCases {
             render(
                 GroupCard {
                     PaletteSwatchRow(
-                        appearance: defaultsAppearance,
+                        appearance: first.appearance,
                         selectedPalette: pal,
                         onSelect: { _ in }
                     )
@@ -396,7 +393,7 @@ import UIKit
             render(
                 GroupCard {
                     PaletteSwatchRow(
-                        appearance: defaultsAppearance,
+                        appearance: first.appearance,
                         selectedPalette: pal,
                         onSelect: { _ in }
                     )

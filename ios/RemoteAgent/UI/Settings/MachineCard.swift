@@ -24,71 +24,11 @@ struct DisambiguatorTag: View {
     }
 }
 
-/// Wrapping horizontal flow layout so status metadata never truncates at accessibility Dynamic Type sizes.
-private struct FlowRowLayout: Layout {
-    var spacing: CGFloat = 6
-    var lineSpacing: CGFloat = 2
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let maxWidth = proposal.width ?? .infinity
-        var x: CGFloat = 0
-        var y: CGFloat = 0
-        var rowHeight: CGFloat = 0
-        var usedWidth: CGFloat = 0
-        for sub in subviews {
-            let size = sub.sizeThatFits(.unspecified)
-            if x > 0 && x + spacing + size.width > maxWidth {
-                usedWidth = max(usedWidth, x)
-                x = 0
-                y += rowHeight + lineSpacing
-                rowHeight = 0
-            }
-            if x > 0 { x += spacing }
-            x += size.width
-            rowHeight = max(rowHeight, size.height)
-        }
-        return CGSize(width: max(usedWidth, x), height: y + rowHeight)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var x = bounds.minX
-        var y = bounds.minY
-        var row: [(LayoutSubview, CGSize)] = []
-        var rowHeight: CGFloat = 0
-
-        func flush() {
-            var curX = bounds.minX
-            for (sub, size) in row {
-                let midY = y + (rowHeight - size.height) / 2
-                sub.place(at: CGPoint(x: curX, y: midY), proposal: ProposedViewSize(size))
-                curX += size.width + spacing
-            }
-            row.removeAll(keepingCapacity: true)
-            y += rowHeight + lineSpacing
-            rowHeight = 0
-            x = bounds.minX
-        }
-
-        for sub in subviews {
-            let size = sub.sizeThatFits(.unspecified)
-            if !row.isEmpty && x + size.width > bounds.maxX {
-                flush()
-            }
-            row.append((sub, size))
-            x += size.width + spacing
-            rowHeight = max(rowHeight, size.height)
-        }
-        if !row.isEmpty { flush() }
-    }
-}
-
 struct MachineCard: View {
     let machine: PBMachineListCardView
     @Environment(Navigator.self) private var nav
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .footnote) private var phoneCliNameSize: CGFloat = 14
-    @ScaledMetric(relativeTo: .footnote) private var wideCliNameSize: CGFloat = 13
 
     var body: some View {
         let id = machine.machineID
@@ -223,7 +163,6 @@ struct MachineCard: View {
 
     @ViewBuilder private func quotasView(wide: Bool) -> some View {
         if !machine.quotaItems.isEmpty {
-            let cliSize = wide ? wideCliNameSize : phoneCliNameSize
             VStack(alignment: .leading, spacing: 11) {
                 ForEach(machine.quotaItems, id: \.agent.rawValue) { item in
                     let pct = max(0, min(100, Double(item.remainingPercent))) / 100.0
@@ -232,7 +171,7 @@ struct MachineCard: View {
                             HStack(alignment: .firstTextBaseline, spacing: 0) {
                                 AgentMark(item.agent, style: .footnote, scale: 1.08, color: DS.ink, named: true)
                                 Text(item.agentName)
-                                    .font(.system(size: cliSize, weight: .medium))
+                                    .scaledFont(wide ? 13 : 14, weight: .medium, relativeTo: .footnote)
                                     .foregroundStyle(DS.ink)
                                     .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                             }

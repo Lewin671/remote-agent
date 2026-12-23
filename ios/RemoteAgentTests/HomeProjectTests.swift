@@ -269,14 +269,10 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         #expect(!home.endedGroups.isEmpty)
         #expect(!home.headline.title.rendered().isEmpty)
 
-        var allAtt = false
-        var allRun = false
         var filter = ""
         render(
             HomeContent(
                 home: home,
-                allAttention: Binding(get: { allAtt }, set: { allAtt = $0 }),
-                allRunning: Binding(get: { allRun }, set: { allRun = $0 }),
                 filterText: Binding(get: { filter }, set: { filter = $0 })
             )
             .environment(context)
@@ -288,8 +284,6 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         render(
             HomeContent(
                 home: emptyHome,
-                allAttention: .constant(false),
-                allRunning: .constant(false),
                 filterText: .constant("")
             )
             .environment(context)
@@ -301,8 +295,6 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         render(
             HomeContent(
                 home: home,
-                allAttention: .constant(false),
-                allRunning: .constant(false),
                 filterText: .constant("")
             )
             .environment(\.dynamicTypeSize, .accessibility2)
@@ -314,8 +306,6 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
             HomeContent(
                 home: home,
                 activeSessionID: home.tiles.first?.sessionID,
-                allAttention: .constant(false),
-                allRunning: .constant(false),
                 filterText: .constant("")
             )
             .environment(\.sidebarCreate, SidebarCreate(enabled: true, action: {}))
@@ -486,6 +476,85 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
                 onSelect: { _ in }
             )
         )
+    }
+
+    @Test func phoneHomeOnlyLoadsSecondEndedPageAfterScrollingToEnd() async throws {
+        await WindowTestGate.shared.acquire()
+        defer { WindowTestGate.shared.release() }
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+
+        let defaults = UserDefaults(suiteName: "home-lazy-tail-" + UUID().uuidString)!
+        let model = AppModel(settings: SettingsStore(defaults: defaults))
+        let remote = Demo.remote()
+        model.showDemo(account: Demo.account, remote: remote, world: Demo.world(.everyday))
+        defer { ImageCenter.remove(remote) }
+        let context = try #require(model.context)
+        let nav = Navigator()
+
+        var home = ScreenGoldens.home("home_timeline", index: 0)
+        home.endedGroups = [
+            .with { grp in
+                grp.groupKey = "today"
+                grp.label = .with { $0.literal = "今天" }
+                grp.items = (0..<28).map { i in
+                    .with { row in
+                        row.sessionID = "ended-\(i)"
+                        row.title = .with { $0.literal = "历史会话 #\(i)" }
+                        row.right = .with { $0.literal = "10:\(String(format: "%02d", i))" }
+                    }
+                }
+            },
+        ]
+        home.endedTail = .with {
+            $0.kind = .moreOnServer
+            $0.canLoadMore = true
+            $0.autoLoadToken = "page-2"
+            $0.text = .with { $0.literal = "继续加载" }
+        }
+
+        let loadMoreCalls = AsyncRecorder<Int>()
+        let host = UIHostingController(
+            rootView: HomeContent(
+                home: home,
+                filterText: .constant(""),
+                onLoadMoreEnded: { loadMoreCalls.append(1) }
+            )
+            .environment(context)
+            .environment(model)
+            .environment(nav)
+        )
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+
+        func findScrollView(_ view: UIView) -> UIScrollView? {
+            if let sv = view as? UIScrollView { return sv }
+            for sub in view.subviews {
+                if let sv = findScrollView(sub) { return sv }
+            }
+            return nil
+        }
+
+        var scrollView: UIScrollView?
+        var settledFrames = 0
+        try await waitForLayout {
+            host.view.layoutIfNeeded()
+            scrollView = findScrollView(host.view)
+            if let sv = scrollView, sv.contentSize.height > 844 {
+                settledFrames += 1
+            }
+            return settledFrames >= 3
+        }
+        #expect(loadMoreCalls.items.isEmpty, "Opening Home must keep off-screen tail lazy and not drain ended pages")
+
+        let sv = try #require(scrollView)
+        sv.setContentOffset(CGPoint(x: 0, y: max(0, sv.contentSize.height - sv.bounds.height)), animated: false)
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+        try await loadMoreCalls.waitFor("scrolling to bottom triggers next ended page") { !$0.isEmpty }
+        #expect(loadMoreCalls.items.count == 1)
     }
 
     private func render<V: View>(_ view: V) {

@@ -12,6 +12,7 @@ struct GlassSegmented: View {
     @Binding var selected: Int
     var enabled: (Int) -> Bool = { _ in true }
     var dot: Int?
+    var fullWidth = false
     @Namespace private var slider
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var still
@@ -26,13 +27,14 @@ struct GlassSegmented: View {
                     withAnimation(still ? nil : Motion.enter()) { selected = i }
                 } label: {
                     HStack(spacing: 4) {
-                        Text(items[i])
+                        Text(items[i]).lineLimit(1)
                         if dot == i && !on { Dot(DS.waitB, size: 7) }
                     }
-                    .font(.system(size: 14, weight: .semibold))
+                    .scaledFont(14, weight: .semibold, relativeTo: .subheadline)
                     .foregroundStyle(!can ? DS.ink3 : (on ? DS.ink : DS.ink2))
-                    .padding(.horizontal, 16)
-                    .frame(minWidth: 64, minHeight: 30)
+                    .padding(.horizontal, fullWidth ? 10 : 16)
+                    .padding(.vertical, 6)
+                    .frame(minWidth: fullWidth ? 0 : 64, maxWidth: fullWidth ? .infinity : nil, minHeight: 30)
                     .background {
                         if on {
                             Capsule()
@@ -42,7 +44,7 @@ struct GlassSegmented: View {
                                         Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 0.5)
                                     }
                                 }
-                                .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.14), radius: 3, y: 1.5)
+                                .shadow(color: DS.thumbShadow(dark: scheme == .dark), radius: 3, y: 1.5)
                                 .matchedGeometryEffect(id: "slider", in: slider)
                         }
                     }
@@ -56,7 +58,7 @@ struct GlassSegmented: View {
         }
         .padding(.horizontal, 3)
         .background {
-            Capsule().fill(DS.soft).frame(height: 36)
+            Capsule().fill(DS.soft).padding(.vertical, 4)
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
@@ -101,7 +103,7 @@ struct MachineSegmented: View {
                             .background {
                                 if on {
                                     Capsule().fill(DS.segOn)
-                                        .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.14), radius: 2, y: 1)
+                                        .shadow(color: DS.thumbShadow(dark: scheme == .dark), radius: 2, y: 1)
                                         .matchedGeometryEffect(id: "slider", in: slider)
                                 }
                             }
@@ -144,7 +146,7 @@ struct GlassStrip: View {
                 ZStack {
                     Circle().fill(DS.waitGradient)
                     Image(systemName: symbol ?? "exclamationmark")
-                        .font(.system(size: 11, weight: .bold))
+                        .scaledFont(11, weight: .bold, relativeTo: .caption2)
                         .foregroundStyle(.white)
                 }
                 .frame(width: 22, height: 22)

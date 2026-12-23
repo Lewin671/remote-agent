@@ -33,7 +33,7 @@ struct QRCodeView: View {
         .padding(12)
         .frame(width: 170, height: 170)
         .background(.white, in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
-        .shadow(color: .black.opacity(0.08), radius: 9, y: 4)
+        .floatShadow(in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
         .accessibilityElement()
         .accessibilityLabel(label)
         .accessibilityAddTraits(.isImage)

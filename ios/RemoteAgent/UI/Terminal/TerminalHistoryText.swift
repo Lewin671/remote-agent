@@ -23,14 +23,8 @@ import UIKit
 
 @MainActor
 enum TerminalHistoryText {
-    /// SwiftTerm 1.11.2's `Color.terminalAppColors`, the palette its
-    /// `Terminal` is built with and `TerminalView` installs.
-    private static let basic: [RGBA] = [
-        RGBA(0x000000), RGBA(0xc23621), RGBA(0x25bc24), RGBA(0xadad27),
-        RGBA(0x492ee1), RGBA(0xd338d3), RGBA(0x33bbc8), RGBA(0xcbcccd),
-        RGBA(0x818383), RGBA(0xfc391f), RGBA(0x31e722), RGBA(0xeaec23),
-        RGBA(0x5833ff), RGBA(0xf935f8), RGBA(0x14f0f0), RGBA(0xe9ebeb),
-    ]
+    /// Shared 16 ANSI colours installed into both SwiftTerm and the history reader.
+    private static let basic: [RGBA] = PalettesGenerated.terminal.ansi16Hex.map { RGBA($0) }
 
     /// The 256 the emulator can name: the sixteen above, then the xterm cube
     /// and the grey ramp, as SwiftTerm's `generateXtermPalette` builds them.
@@ -48,7 +42,7 @@ enum TerminalHistoryText {
     }()
 
     static var background: UIColor { UIColor(TermColors.bg) }
-    static let foreground = UIColor(TermColors.text)
+    static var foreground: UIColor { PalettesGenerated.terminal.foregroundUIColor }
     /// The grey of the reader's one status line, under the terminal's own font.
     static let status = UIColor(TermColors.tool)
     static var link: UIColor { UIColor(TermColors.link) }

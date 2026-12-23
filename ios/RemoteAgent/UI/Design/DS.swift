@@ -42,7 +42,7 @@ final class PaletteBox: Observable, @unchecked Sendable {
     }
 }
 
-/// Which page backdrop wall to draw (`design.md` §2).
+/// Which page backdrop wall to draw.
 enum WallKind: Sendable, Equatable {
     /// Phone home, schedule list, settings root, onboarding / first screens.
     case home
@@ -67,7 +67,7 @@ enum DS {
         PalettesGenerated.dynamic(palette)
     }
 
-    // MARK: Surfaces & tokens (design.md §2 — exact 38 tokens)
+    // MARK: Surfaces & tokens
 
     /// Opaque page colour (~40% down `wallRead`): startup, swipe actions, opaque covers.
     static var base: Color { dynamic.base }
@@ -175,7 +175,49 @@ enum DS {
         })
     }
 
-    // MARK: Layout & geometry (design.md §3)
+    // MARK: Shadows
+
+    private static func opaqueUIColor(_ color: Color, darken: CGFloat = 1) -> UIColor {
+        var r: CGFloat = 0
+        var g: CGFloat = 0
+        var b: CGFloat = 0
+        var a: CGFloat = 0
+        UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
+        return UIColor(red: r * darken, green: g * darken, blue: b * darken, alpha: 1)
+    }
+
+    /// Shadow colour for lifted white running tiles (`0.70` dark, `0.50` light mid-hue).
+    static func liftShadowColor(dark: Bool) -> Color {
+        let darkTok = PalettesGenerated.resolve(palette, dark: true)
+        if dark {
+            return Color(uiColor: opaqueUIColor(darkTok.term, darken: 0.45).withAlphaComponent(0.70))
+        }
+        return Color(uiColor: opaqueUIColor(darkTok.glass).withAlphaComponent(0.50))
+    }
+
+    /// Shadow colour for floating docks, pills, popovers, dialogs, and the wide sidebar (`0.55` dark, `0.42` light mid-hue).
+    static func floatShadowColor(dark: Bool) -> Color {
+        let darkTok = PalettesGenerated.resolve(palette, dark: true)
+        if dark {
+            return Color(uiColor: opaqueUIColor(darkTok.term, darken: 0.45).withAlphaComponent(0.55))
+        }
+        return Color(uiColor: opaqueUIColor(darkTok.glass).withAlphaComponent(0.42))
+    }
+
+    /// Subtle active-thumb shadow inside light-mode segmented controls.
+    static func thumbShadow(dark: Bool) -> Color {
+        if dark { return .clear }
+        let lightInk = opaqueUIColor(PalettesGenerated.resolve(palette, dark: false).ink)
+        return Color(uiColor: lightInk.withAlphaComponent(0.16))
+    }
+
+    /// Dark-scoped floating pill shadow inside the terminal pane.
+    static var pillShadowColor: Color {
+        let darkTerm = opaqueUIColor(PalettesGenerated.resolve(palette, dark: true).term, darken: 0.45)
+        return Color(uiColor: darkTerm.withAlphaComponent(0.55))
+    }
+
+    // MARK: Layout & geometry
 
     enum Space {
         static let grid: CGFloat = 10
@@ -238,48 +280,99 @@ enum DS {
     }
 }
 
-// MARK: - Shadows & hairline rim
+// MARK: - Scaled Typography, Shadows & Hairline Rim
+
+private struct ScaledSystemFont: ViewModifier {
+    let size: CGFloat
+    let baseSize: CGFloat
+    let weight: Font.Weight
+    let design: Font.Design
+    @ScaledMetric private var scaledBase: CGFloat
+
+    init(size: CGFloat, weight: Font.Weight, design: Font.Design, relativeTo style: Font.TextStyle) {
+        self.size = size
+        self.baseSize = max(1, size)
+        self.weight = weight
+        self.design = design
+        _scaledBase = ScaledMetric(wrappedValue: max(1, size), relativeTo: style)
+    }
+
+    func body(content: Content) -> some View {
+        let resolved = size == baseSize ? scaledBase : scaledBase * (size / baseSize)
+        content.font(.system(size: resolved, weight: weight, design: design))
+    }
+}
 
 extension View {
-    /// Drop shadow for floating cards, docks, glass pills, and dialogs (`--drop`).
-    func floatShadow() -> some View {
-        modifier(FloatShadow())
+    /// System font that scales dynamically with Dynamic Type relative to `style`.
+    func scaledFont(
+        _ size: CGFloat,
+        weight: Font.Weight = .regular,
+        design: Font.Design = .default,
+        relativeTo style: Font.TextStyle = .body
+    ) -> some View {
+        modifier(ScaledSystemFont(size: size, weight: weight, design: design, relativeTo: style))
     }
 
-    /// Lift shadow for running white tiles (`--lift`).
-    func liftShadow() -> some View {
-        modifier(LiftShadow())
+    /// Inset drop shadow (`18 / 20 / 18`) for floating cards, docks, glass pills, popovers, dialogs, and the wide sidebar.
+    /// Pass `outsideOnly: true` for translucent surfaces so the shadow never tints the interior.
+    func floatShadow<S: InsettableShape>(in shape: S, outsideOnly: Bool = false) -> some View {
+        modifier(InsetDropShadow(shape: shape, inset: 18, blur: 20, offsetY: 18, isLift: false, outsideOnly: outsideOnly))
     }
 
-    /// Directional 0.5 pt specular rim matching `.g::after` in `home.html`.
+    /// Inset lift shadow (`16 / 14 / 14`) for running white tiles.
+    func liftShadow<S: InsettableShape>(in shape: S, outsideOnly: Bool = false) -> some View {
+        modifier(InsetDropShadow(shape: shape, inset: 16, blur: 14, offsetY: 14, isLift: true, outsideOnly: outsideOnly))
+    }
+
+    /// Directional 0.5 pt specular rim for translucent tiles, cards, and glass surfaces.
     func specularRim<S: InsettableShape>(_ shape: S) -> some View {
         modifier(SpecularRim(shape: shape))
     }
 }
 
-private struct FloatShadow: ViewModifier {
-    @Environment(\.colorScheme) private var scheme
+private struct OutsideShapeMask<S: InsettableShape>: Shape {
+    let shape: S
 
-    func body(content: Content) -> some View {
-        let dark = scheme == .dark
-        content.shadow(
-            color: (dark ? Color(.sRGB, red: 0, green: 4.0 / 255.0, blue: 20.0 / 255.0, opacity: 0.55) : DS.ink.opacity(0.18)),
-            radius: 18,
-            y: 10
-        )
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.addRect(rect.insetBy(dx: -96, dy: -96))
+        path.addPath(shape.path(in: rect))
+        return path
     }
 }
 
-private struct LiftShadow: ViewModifier {
+private struct InsetDropShadow<S: InsettableShape>: ViewModifier {
+    let shape: S
+    let inset: CGFloat
+    let blur: CGFloat
+    let offsetY: CGFloat
+    let isLift: Bool
+    let outsideOnly: Bool
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
         let dark = scheme == .dark
-        content.shadow(
-            color: (dark ? Color(.sRGB, red: 0, green: 4.0 / 255.0, blue: 20.0 / 255.0, opacity: 0.65) : DS.ink.opacity(0.22)),
-            radius: 13,
-            y: 8
-        )
+        let color = isLift ? DS.liftShadowColor(dark: dark) : DS.floatShadowColor(dark: dark)
+        content.background {
+            GeometryReader { geo in
+                let minDim = min(geo.size.width, geo.size.height)
+                let clamped = max(0, min(inset, minDim * 0.35))
+                let rawShadow = shape
+                    .inset(by: clamped)
+                    .fill(color)
+                    .blur(radius: blur)
+                    .offset(y: offsetY)
+                if outsideOnly {
+                    rawShadow
+                        .clipShape(OutsideShapeMask(shape: shape), style: FillStyle(eoFill: true))
+                } else {
+                    rawShadow
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
     }
 }
 

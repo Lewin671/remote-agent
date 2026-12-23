@@ -7,9 +7,6 @@ import SwiftUI
 private let newSessionFieldID = "new-session-text"
 private let newSessionSwarmID = "new-session-swarm"
 private let newSessionStartID = "new-session-start"
-private let sendUpSymbol = "arrow.up"
-private let wideChevronSymbol = "chevron.down"
-private let wideCheckSymbol = "checkmark"
 private let modelAnchorName = "model"
 private let composerAnchorName = "composer"
 private let newTaskMachineID = "new-task-machine"
@@ -348,7 +345,7 @@ struct NewSessionContent: View {
                             Button {
                                 focused = false
                                 onSubmit()
-                            } label: { InkCircle(symbol: sendUpSymbol, enabled: canSend) }
+                            } label: { InkCircle(symbol: "arrow.up", enabled: canSend) }
                                 .buttonStyle(.plain)
                                 .disabled(!canSend)
                                 .accessibilityLabel(L10n.newSessionIosStart())
@@ -635,8 +632,9 @@ private struct LaunchFailedCard: View {
     }
 }
 
-/// Wide empty-home header sentence (`home.html` `.ask h3`):
-/// `在 <MacBook ⌄> 的 <foo ⌄> 用 <Codex ⌄>` (`28 pt semibold`, localized via `L10n.newSessionLocation*`).
+/// Wide empty-home header sentence:
+/// `在 <MacBook ⌄> 的 <foo ⌄> 用 <Codex ⌄>` (`28 pt semibold`, localized via `L10n.newSessionLocation*`),
+/// wrapping cleanly across lines with baseline alignment on narrow windows, long names, and 200% Dynamic Type.
 struct WideNewTaskSentence: View {
     let vm: PBCoreNewSessionViewModel
     let onMachine: () -> Void
@@ -711,12 +709,12 @@ struct WideNewTaskSentence: View {
         let agents = vm.availableAgents.map(\.agent)
         let currentAgent = vm.config.agent
 
-        HStack(alignment: .center, spacing: 9) {
+        FlowRowLayout(spacing: 9, lineSpacing: 4, baselineAligned: true) {
             ForEach(pieces) { piece in
                 switch piece {
                 case .text(_, let word):
                     Text(word)
-                        .font(.system(size: 28, weight: .semibold))
+                        .scaledFont(28, weight: .semibold, relativeTo: .title)
                         .foregroundStyle(DS.ink2)
                 case .machine:
                     Button(action: onMachine) {
@@ -742,7 +740,7 @@ struct WideNewTaskSentence: View {
                                 onSelectAgent(a)
                             } label: {
                                 if a == currentAgent {
-                                    Label(agentName(a), systemImage: wideCheckSymbol)
+                                    Label(agentName(a), systemImage: "checkmark")
                                 } else {
                                     Text(agentName(a))
                                 }
@@ -762,11 +760,11 @@ struct WideNewTaskSentence: View {
     private func pickerToken(_ label: String) -> some View {
         HStack(alignment: .center, spacing: 5) {
             Text(label)
-                .font(.system(size: 28, weight: .semibold))
+                .scaledFont(28, weight: .semibold, relativeTo: .title)
                 .foregroundStyle(DS.ink)
                 .lineLimit(1)
-            Image(systemName: wideChevronSymbol)
-                .font(.system(size: 15, weight: .bold))
+            Image(systemName: "chevron.down")
+                .scaledFont(15, weight: .bold, relativeTo: .subheadline)
                 .foregroundStyle(DS.ink.opacity(0.7))
         }
         .frame(minHeight: DS.minHit)

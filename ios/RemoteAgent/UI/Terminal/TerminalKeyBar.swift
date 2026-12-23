@@ -9,8 +9,6 @@
 import RACore
 import SwiftUI
 
-private let keyboardKeySymbol = "keyboard"
-
 struct TerminalKeyBar: View {
     /// The terminal takes input; the keyboard key works either way.
     let enabled: Bool
@@ -26,16 +24,16 @@ struct TerminalKeyBar: View {
         VStack(spacing: 4) {
             HStack(spacing: 4) {
                 ForEach(terminalKeyRows[0], id: \.label) { key in
-                    KeyButton(label: key.label, icon: icon(key), fill: DS.soft.opacity(0.75), enabled: enabled) { onKey(key) }
+                    KeyButton(label: key.label, symbol: icon(key), fill: DS.soft.opacity(0.75), enabled: enabled) { onKey(key) }
                 }
             }
             HStack(spacing: 4) {
                 ForEach(terminalKeyRows[1], id: \.label) { key in
-                    KeyButton(label: key.label, icon: icon(key), fill: DS.soft.opacity(0.75), enabled: enabled) { onKey(key) }
+                    KeyButton(label: key.label, symbol: icon(key), fill: DS.soft.opacity(0.75), enabled: enabled) { onKey(key) }
                 }
                 KeyButton(
                     label: L10n.terminalKeyboard(),
-                    icon: keyboardKeySymbol,
+                    symbol: "keyboard",
                     fill: keyboardUp ? DS.sel : DS.soft,
                     enabled: true,
                     hint: L10n.terminalIosKeyboardHint(),
@@ -59,7 +57,7 @@ struct TerminalKeyBar: View {
 
 private struct KeyButton: View {
     let label: String
-    let icon: String?
+    let symbol: String?
     let fill: Color
     let enabled: Bool
     var hint = ""
@@ -70,10 +68,10 @@ private struct KeyButton: View {
         let keyShape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         Button(action: action) {
             Group {
-                if let icon {
-                    SymbolImage(icon, size: 19, color: color, relativeTo: .footnote)
+                if let symbol {
+                    SymbolImage(symbol, size: 19, color: color, relativeTo: .footnote)
                 } else {
-                    Text(label).font(.system(size: 13.5, weight: .semibold)).ink(color)
+                    Text(label).scaledFont(13.5, weight: .semibold, relativeTo: .footnote).ink(color)
                 }
             }
             .lineLimit(1)

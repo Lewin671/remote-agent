@@ -60,6 +60,7 @@ struct SharedFileCardView: View {
     let env: ChatEnv
 
     @Environment(AccountContext.self) private var context
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var box = FrameBox()
     @State private var pressed = false
 
@@ -68,10 +69,11 @@ struct SharedFileCardView: View {
     var body: some View {
         let center = SharedFileCenter.of(context)
         let item = resolvedSharedFileItem(file)
+        let cardRadius: CGFloat = sizeClass == .regular ? DS.Radius.wide : DS.Radius.notice
         SharedFileCardBody(item: item, thumbnail: resolvedSharedFileThumbnail(center: center, key: key, item: item))
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { box.frame = $0 }
             .opacity(pressed ? 0.7 : 1)
-            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: cardRadius, style: .continuous))
             .onTapGesture { center.tap(item, sessionId: env.session) }
             .onLongPressGesture(minimumDuration: 0.4, maximumDistance: 12) {
                 openMenu(item: item)
@@ -154,8 +156,11 @@ struct SharedFileCardBody: View {
     var width: CGFloat = 296
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
+        let wide = sizeClass == .regular
+        let cardRadius: CGFloat = wide ? DS.Radius.wide : DS.Radius.notice
         let away = item.status == .offline || item.status == .cleaned
         let gone = item.status == .cleaned
         // At the accessibility sizes the words need the width of the column: the card spreads over it and the control
@@ -191,7 +196,7 @@ struct SharedFileCardBody: View {
         }
         .padding(.leading, 10).padding(.trailing, 12).padding(.vertical, 10)
         .frame(maxWidth: stacked ? .infinity : width, alignment: .leading)
-        .background(lifted ? DS.pop : DS.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(lifted ? DS.pop : DS.card, in: RoundedRectangle(cornerRadius: cardRadius, style: .continuous))
     }
 
     private var subtitleInk: Color {
@@ -227,19 +232,7 @@ struct MiddleEllipsisName: View {
 
 // MARK: The tile
 
-/// The mockup's four gradients at 160 degrees, and audio's own (orange, as on Android).
-private enum TileColors {
-    static func colors(_ kind: PBSharedFileKind) -> [Color] {
-        func c(_ a: UInt32, _ b: UInt32) -> [Color] { [Color(hex: a), Color(hex: b)] }
-        switch kind {
-        case .video: return c(0x7D7AFF, 0x5856D6)
-        case .image: return c(0x5AC8FA, 0x2F9BF0)
-        case .audio: return c(0xFFB45E, 0xFF9500)
-        case .pdf, .doc: return c(0xFF8A80, 0xFF453A)
-        case .archive, .other, .unspecified, .UNRECOGNIZED: return c(0xB0B0B8, 0x8E8E93)
-        }
-    }
-
+private enum SharedFileKindSymbol {
     static func symbol(_ kind: PBSharedFileKind) -> String {
         switch kind {
         case .video: "video"
@@ -251,37 +244,31 @@ private enum TileColors {
     }
 }
 
-private extension Color {
-    init(hex: UInt32) {
-        self.init(red: Double(hex >> 16 & 0xff) / 255, green: Double(hex >> 8 & 0xff) / 255, blue: Double(hex & 0xff) / 255)
-    }
-}
-
 struct SharedFileTile: View {
     let kind: PBSharedFileKind
     var thumbnail: UIImage?
     var dimmed = false
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
+        let tileRadius: CGFloat = sizeClass == .regular ? 6 : 12
         ZStack {
-            // `linear-gradient(160deg, …)` over a square: its line runs a little past the box.
-            LinearGradient(colors: TileColors.colors(kind), startPoint: UnitPoint(x: 0.281, y: -0.102), endPoint: UnitPoint(x: 0.719, y: 1.102))
-            Image(systemName: TileColors.symbol(kind))
-                .font(.system(size: 22, weight: .regular))
-                .foregroundStyle(.white)
+            DS.sel
+            Image(systemName: SharedFileKindSymbol.symbol(kind))
+                .scaledFont(22, weight: .regular, relativeTo: .title3)
+                .foregroundStyle(DS.ink)
             if let thumbnail {
                 Image(uiImage: thumbnail).resizable().scaledToFill().frame(width: 44, height: 44).clipped()
                 if kind == .video {
                     RadialGradient(colors: [.black.opacity(0.28), .clear], center: .center, startRadius: 0, endRadius: 26)
-                    Image(systemName: "play.fill").font(.system(size: 16)).foregroundStyle(.white)
+                    Image(systemName: "play.fill").scaledFont(16, relativeTo: .callout).foregroundStyle(.white)
                 }
             }
         }
         .frame(width: 44, height: 44)
-        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-        // The picture comes in by fading over the colour (200 ms).
+        .clipShape(RoundedRectangle(cornerRadius: tileRadius, style: .continuous))
         .animation(Motion.enter(), value: thumbnail != nil)
-        .saturation(dimmed ? 0 : 1).opacity(dimmed ? 0.55 : 1)
+        .opacity(dimmed ? 0.55 : 1)
         .accessibilityHidden(true)
     }
 }

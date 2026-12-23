@@ -17,7 +17,7 @@ struct InkCircle: View {
     var body: some View {
         let diameter: CGFloat = width == .regular ? 36 : min(max(side, 40), 48)
         Image(systemName: symbol)
-            .font(.system(size: width == .regular ? 15 : 17, weight: .semibold))
+            .scaledFont(width == .regular ? 15 : 17, weight: .semibold, relativeTo: .body)
             .foregroundStyle(!enabled ? DS.ink3 : yielding ? DS.ink : DS.priInk)
             .contentTransition(.opacity)
             .frame(width: diameter, height: diameter)
@@ -52,7 +52,7 @@ struct PlusCircle: View {
     var body: some View {
         let diameter: CGFloat = width == .regular ? 36 : min(max(side, 40), 48)
         Image(systemName: "plus")
-            .font(.system(size: width == .regular ? 18 : 20, weight: .medium))
+            .scaledFont(width == .regular ? 18 : 20, weight: .medium, relativeTo: .title3)
             .foregroundStyle(DS.ink)
             .frame(width: diameter, height: diameter)
             .opacity(dimmed ? 0.4 : 1)
@@ -290,7 +290,7 @@ struct MessageCard<Below: View, Accessories: View>: View {
         .padding(6)
         .background(DS.dock, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .specularRim(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .floatShadow()
+        .floatShadow(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .padding(.horizontal, DS.Space.m)
         .padding(.top, 4).padding(.bottom, 8)
     }

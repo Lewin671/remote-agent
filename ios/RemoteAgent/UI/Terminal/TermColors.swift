@@ -10,17 +10,14 @@ enum TermColors {
     static var bar: Color { dark.sheet }
     static var key: Color { dark.soft }
     static var fg: Color { dark.ink }
-    /// Default terminal foreground & cursor (`#d3dbe6`, `answers.md` #19).
-    static let text = rgb(0xD3DBE6)
+    /// Default terminal foreground and cursor from the shared generated terminal palette.
+    static var text: Color { PalettesGenerated.terminal.foreground }
+    static var cursor: Color { PalettesGenerated.terminal.cursor }
     static var dim: Color { dark.ink2 }
     static var tool: Color { dark.ink2 }
     static var link: Color { dark.link }
     static var line: Color { dark.hair }
     static var rule: Color { dark.hair }
-
-    private static func rgb(_ hex: UInt32) -> Color {
-        Color(red: Double(hex >> 16 & 0xff) / 255, green: Double(hex >> 8 & 0xff) / 255, blue: Double(hex & 0xff) / 255)
-    }
 }
 
 /// One colour as 8-bit sRGB with an alpha.

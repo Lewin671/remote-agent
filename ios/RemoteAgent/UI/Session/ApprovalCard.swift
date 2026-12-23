@@ -92,7 +92,6 @@ struct ApprovalTarget {
 /// The reason field while refusing, the two buttons, and under them the "always allow" action when offered.
 struct ApprovalDecision: View {
     let target: ApprovalTarget
-    var onFull: () -> Void = {}
     var onScrollToBottom: () -> Void = {}
     /// Debug override to start with the deny form open.
     var forceDenying = false
@@ -157,9 +156,7 @@ struct ApprovalDecision: View {
                 .disabled(!actions.denySubmitEnabled)
         } else {
             Button(L10n.approvalDeny()) { setDenying(true) }.buttonStyle(.waitingCard()).disabled(locked)
-            if actions.showFullCommand {
-                Button(L10n.approvalFullCommand(), action: onFull).buttonStyle(.waitingCard(primary: true))
-            } else if actions.needScrollToView {
+            if actions.needScrollToView {
                 Button(L10n.approvalScrollToView(), action: onScrollToBottom)
                     .buttonStyle(.waitingCard(primary: true))
                     .disabled(locked)
@@ -251,7 +248,7 @@ struct ApprovalContent: View {
                 }
                 if !denying && !approval.description_p.isEmpty {
                     Text(approval.description_p)
-                        .font(.system(size: 15))
+                        .scaledFont(15, relativeTo: .subheadline)
                         .lineSpacing(2)
                         .foregroundStyle(DS.ink2)
                         .padding(.top, 11)

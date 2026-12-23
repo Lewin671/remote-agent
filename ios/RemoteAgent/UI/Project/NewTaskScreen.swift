@@ -160,14 +160,13 @@ struct NewTaskCli: View {
     let onSelect: (PBAgent) -> Void
 
     var body: some View {
-        let checkSymbol = "checkmark"
         Menu {
             ForEach(agents, id: \.self) { a in
                 Button {
                     Haptics.selection()
                     onSelect(a)
                 } label: {
-                    if a == agent { Label(agentName(a), systemImage: checkSymbol) }
+                    if a == agent { Label(agentName(a), systemImage: "checkmark") }
                     else { Text(agentName(a)) }
                 }
             }

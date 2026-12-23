@@ -15,7 +15,7 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// The viewer's colours: always dark-scoped to the active palette (`answers.md` #18).
+/// The viewer's colours: always dark-scoped to the active palette.
 enum ViewerInk {
     static var text: Color { DS.ink }
     static var path: Color { DS.ink.opacity(0.88) }

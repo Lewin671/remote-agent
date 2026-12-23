@@ -329,7 +329,7 @@ struct MainView: View {
         @Bindable var nav = nav
         Group {
             if width == .regular {
-                // Wide (`design.md` §2, §5; `home.html` `.w`, `.sd`, `.mn`):
+                // Wide layout:
                 // One `wallWide` drawn across the entire window, a floating 292 pt `DS.side` glass
                 // sidebar inset 8 pt on the left with radius 16, and the main detail stack directly
                 // on the wall with no split-view border or divider chrome.
@@ -349,7 +349,7 @@ struct MainView: View {
                             }
                         }
                         .clipShape(sideShape)
-                        .floatShadow()
+                        .floatShadow(in: sideShape, outsideOnly: !reduceTransparency)
                         .padding(.leading, 8)
                         .padding(.top, 4)
                         .padding(.bottom, 8)
@@ -484,7 +484,7 @@ private struct FirstLevel: View {
         let schedules = context.core.schedules
         let canCreate = nav.tab == .home ? home.canStart : schedules.canCreate
         let sessionsDot = home.sessionsTabDot
-        let schedulesDot = schedules.schedulesTabDot
+        let schedulesDot = home.schedulesTabDot
         Group {
             switch nav.tab {
             case .home: HomeScreen(onStartFirst: { create(home) })

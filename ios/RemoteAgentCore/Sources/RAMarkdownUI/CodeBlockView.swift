@@ -20,20 +20,8 @@ import AppKit
     #endif
 }
 
-private let syntaxKeywords: Set<String> = [
-    "as", "async", "await", "break", "case", "catch", "class", "const", "continue",
-    "def", "default", "defer", "do", "else", "enum", "export", "extension", "false",
-    "final", "fn", "for", "from", "fun", "func", "go", "guard", "if", "impl", "import",
-    "in", "init", "interface", "internal", "let", "match", "mut", "mutating", "new",
-    "nil", "null", "object", "override", "package", "private", "protocol", "pub",
-    "public", "range", "return", "select", "self", "Self", "some", "static", "struct",
-    "switch", "throw", "throws", "trait", "true", "try", "type", "typealias", "use",
-    "val", "var", "where", "while", "when",
-]
-
-/// A code block in a reply (`design.md` §6; `home.html` `.col pre`):
-/// `DS.code` ground, radius 14, no border, same-hue syntax highlighting
-/// (`ink` for code, `ink2` for comments, `link` for keywords; `greenInk`/`red` for diff lines).
+/// A code block in a reply: `DS.code` ground, radius 14, no border, `DS.ink` text
+/// (`greenInk`/`red` for diff added/removed lines).
 struct CodeBlockView: View, Equatable {
     let lang: String
     let text: String
@@ -61,129 +49,9 @@ struct CodeBlockView: View, Equatable {
             }
             return Text(out)
         }
-        return Text(highlightSameHue(lines))
-    }
-
-    /// Lightweight same-hue highlighter (`theme.text`, `theme.secondary` for comments, `theme.link` for keywords).
-    func highlightSameHue(_ lines: ArraySlice<Substring>) -> AttributedString {
-        let lowerLang = lang.lowercased()
-        let plainText = lowerLang == "text" || lowerLang == "txt" || lowerLang == "plain"
-        if plainText {
-            var plain = AttributedString(lines.joined(separator: "\n"))
-            plain.swiftUI.foregroundColor = theme.text
-            return plain
-        }
-        let hashComments = ["sh", "bash", "zsh", "shell", "py", "python", "rb", "ruby", "yaml", "yml", "toml", "dockerfile", "make", "makefile", ""].contains(lowerLang)
-        let sqlComments = ["sql", "lua", "haskell", "hs"].contains(lowerLang)
-
-        var out = AttributedString()
-        var inBlockComment = false
-
-        func appendSpan(_ str: String, _ color: Color) {
-            guard !str.isEmpty else { return }
-            var attr = AttributedString(str)
-            attr.swiftUI.foregroundColor = color
-            out += attr
-        }
-
-        for (lineIdx, rawSub) in lines.enumerated() {
-            if lineIdx > 0 {
-                appendSpan("\n", theme.text)
-            }
-            let chars = Array(rawSub)
-            var i = 0
-            var normalBuf = ""
-
-            func flushNormal() {
-                if !normalBuf.isEmpty {
-                    appendSpan(normalBuf, theme.text)
-                    normalBuf.removeAll(keepingCapacity: true)
-                }
-            }
-
-            while i < chars.count {
-                if inBlockComment {
-                    let start = i
-                    while i < chars.count {
-                        if i + 1 < chars.count && chars[i] == "*" && chars[i + 1] == "/" {
-                            i += 2
-                            inBlockComment = false
-                            break
-                        }
-                        i += 1
-                    }
-                    appendSpan(String(chars[start..<i]), theme.secondary)
-                    continue
-                }
-
-                let c = chars[i]
-                // Block comment `/* ... */`
-                if i + 1 < chars.count && c == "/" && chars[i + 1] == "*" {
-                    flushNormal()
-                    let start = i
-                    i += 2
-                    inBlockComment = true
-                    while i < chars.count {
-                        if i + 1 < chars.count && chars[i] == "*" && chars[i + 1] == "/" {
-                            i += 2
-                            inBlockComment = false
-                            break
-                        }
-                        i += 1
-                    }
-                    appendSpan(String(chars[start..<i]), theme.secondary)
-                    continue
-                }
-                // Line comments `//`, `#`, `--`
-                if (i + 1 < chars.count && c == "/" && chars[i + 1] == "/")
-                    || (hashComments && c == "#" && (i == 0 || chars[i - 1].isWhitespace))
-                    || (sqlComments && i + 1 < chars.count && c == "-" && chars[i + 1] == "-") {
-                    flushNormal()
-                    appendSpan(String(chars[i..<chars.count]), theme.secondary)
-                    break
-                }
-                // String literal: keep in `theme.text` without highlighting keywords inside quotes.
-                if c == "\"" || c == "'" || c == "`" {
-                    let quote = c
-                    normalBuf.append(c)
-                    i += 1
-                    while i < chars.count {
-                        let qc = chars[i]
-                        normalBuf.append(qc)
-                        i += 1
-                        if qc == "\\" && i < chars.count {
-                            normalBuf.append(chars[i])
-                            i += 1
-                        } else if qc == quote {
-                            break
-                        }
-                    }
-                    continue
-                }
-                // Identifier / keyword
-                if c.isLetter || c == "_" {
-                    let prevIsIdent = i > 0 && (chars[i - 1].isLetter || chars[i - 1].isNumber || chars[i - 1] == "_" || chars[i - 1] == ".")
-                    let start = i
-                    i += 1
-                    while i < chars.count && (chars[i].isLetter || chars[i].isNumber || chars[i] == "_") {
-                        i += 1
-                    }
-                    let word = String(chars[start..<i])
-                    if !prevIsIdent && syntaxKeywords.contains(word) {
-                        flushNormal()
-                        appendSpan(word, theme.link)
-                    } else {
-                        normalBuf.append(contentsOf: word)
-                    }
-                    continue
-                }
-
-                normalBuf.append(c)
-                i += 1
-            }
-            flushNormal()
-        }
-        return out
+        var plain = AttributedString(lines.joined(separator: "\n"))
+        plain.swiftUI.foregroundColor = theme.text
+        return Text(plain)
     }
 
     var body: some View {

@@ -94,21 +94,20 @@ struct Spinner: View {
     }
 }
 
-/// A project's avatar: its name's first letter in ink on a `fill2` circle,
-/// or 全 for every project. Never coloured by project: colour says state
-/// (design-system §2). It grows with the text beside it.
+/// A project's avatar: its name's first letter uppercased in ink on a rounded `DS.soft` square,
+/// or 全 for every project. Never coloured by project: colour says state. It grows with the text beside it.
 struct Avatar: View {
     private let letter: String
     @ScaledMetric private var side: CGFloat
 
     /// `key` is the project's path.
-    init(_ key: String, size: CGFloat = 28) {
-        letter = projectName(key).prefix(1).lowercased()
+    init(_ key: String, size: CGFloat = 34) {
+        letter = projectName(key).prefix(1).uppercased()
         _side = ScaledMetric(wrappedValue: size, relativeTo: .body)
     }
 
     /// 全, for 全部项目.
-    static func all(size: CGFloat = 28) -> Avatar { Avatar(letter: L10n.commonAllProjectsAvatar(), size: size) }
+    static func all(size: CGFloat = 34) -> Avatar { Avatar(letter: L10n.commonAllProjectsAvatar(), size: size) }
 
     private init(letter: String, size: CGFloat) {
         self.letter = letter
@@ -116,11 +115,12 @@ struct Avatar: View {
     }
 
     var body: some View {
+        let radius = (side * 10 / 34).rounded(.toNearestOrAwayFromZero)
         Text(letter)
-            .font(.system(size: side * 0.5, weight: .bold))
+            .font(.system(size: side * 15 / 34, weight: .bold))
             .foregroundStyle(DS.ink)
             .frame(width: side, height: side)
-            .background(DS.sel, in: Circle())
+            .background(DS.soft, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
             .accessibilityHidden(true)
     }
 }

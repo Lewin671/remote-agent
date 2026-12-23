@@ -65,7 +65,7 @@ private struct InkStyle: ButtonStyle {
 private struct FloatingShadowIf: ViewModifier {
     let on: Bool
     func body(content: Content) -> some View {
-        if on { content.floatShadow() } else { content }
+        if on { content.floatShadow(in: Capsule()) } else { content }
     }
 }
 
@@ -152,7 +152,7 @@ struct Notice: View {
                 ZStack {
                     Circle().fill(DS.waitGradient)
                     Image(systemName: symbol ?? "exclamationmark")
-                        .font(.system(size: 12, weight: .bold))
+                        .scaledFont(12, weight: .bold, relativeTo: .caption)
                         .foregroundStyle(.white)
                 }
                 .frame(width: 24, height: 24)
@@ -176,7 +176,7 @@ struct Notice: View {
     }
 }
 
-/// The title filter (`design.md` §4 + `answers.md` #8): `soft` capsule 40 pt tall, `ink2` icon and placeholder ("按标题筛选").
+/// The title filter: `soft` capsule 40 pt tall, `ink2` icon and placeholder ("按标题筛选").
 struct FilterField: View {
     @Binding var text: String
     var prompt: String? = nil

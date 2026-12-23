@@ -153,7 +153,7 @@ struct PendingDock<Content: View, Actions: View>: View {
         let glyphSize: CGFloat = open ? 15 : 13
         let badge = TileCliCircle(agent: sessionAgent, tone: .waiting, size: circleSize, glyphSize: glyphSize)
         let label = Text(summaryLabel)
-            .font(.system(size: open ? (wide ? 15 : 16) : 14, weight: .semibold))
+            .scaledFont(open ? (wide ? 15 : 16) : 14, weight: .semibold, relativeTo: .subheadline)
             .foregroundStyle(DS.ink)
         let toggle = Group { if withToggle { toggleText } }
         return ViewThatFits(in: .horizontal) {
@@ -434,7 +434,6 @@ struct ApprovalDock: View {
             await host.reportApprovalLayout(
                 sessionID: sid,
                 approvalID: approvalID,
-                isHome: false,
                 isPage: false,
                 bodyVersion: bodyVersion,
                 measured: measured,

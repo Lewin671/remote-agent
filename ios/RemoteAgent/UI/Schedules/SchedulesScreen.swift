@@ -2,14 +2,6 @@ import RACore
 import RAProto
 import SwiftUI
 
-private let schedGearSymbol = "gearshape"
-private let schedRepeatSymbol = "repeat"
-private let schedOfflineSymbol = "icloud.slash"
-private let schedRunNowSymbol = "play"
-private let schedReadSymbol = "checkmark"
-private let schedUnreadSymbol = "circle.fill"
-private let schedPauseSymbol = "pause"
-private let schedDeleteSymbol = "trash"
 private let schedSettingsID = "schedules-settings"
 private let schedTileIDPrefix = "schedule-tile-"
 private let schedSidebarIDPrefix = "sidebar-schedule-"
@@ -157,24 +149,90 @@ struct SchedulesContent<ConnectionView: View>: View {
         }
     }
 
-    // MARK: Phone Home-style Tile Layout (`more.html` `pSchedList`, `pSchedEmpty`)
+    // MARK: Phone Home-style Tile Layout
+
+    private enum PhoneTileRow: Identifiable {
+        case single(PBScheduleTileView)
+        case halfAlone(PBScheduleTileView)
+        case pair(PBScheduleTileView, PBScheduleTileView)
+
+        var id: String {
+            switch self {
+            case .single(let t): "single:\(t.tileRowID)"
+            case .halfAlone(let t): "half:\(t.tileRowID)"
+            case .pair(let a, let b): "pair:\(a.tileRowID):\(b.tileRowID)"
+            }
+        }
+    }
+
+    private func phoneTileRows(_ tiles: [PBScheduleTileView], singleColumn: Bool) -> [PhoneTileRow] {
+        var rows: [PhoneTileRow] = []
+        var i = 0
+        while i < tiles.count {
+            let cur = tiles[i]
+            if singleColumn || cur.span != .half {
+                rows.append(.single(cur))
+                i += 1
+            } else if i + 1 < tiles.count && tiles[i + 1].span == .half {
+                rows.append(.pair(cur, tiles[i + 1]))
+                i += 2
+            } else {
+                rows.append(.halfAlone(cur))
+                i += 1
+            }
+        }
+        return rows
+    }
 
     private var phoneBody: some View {
         let isEmpty = vm.tiles.isEmpty && vm.endedGroups.isEmpty && !vm.loading
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                phoneHeader
-                phoneNotices
-                if isEmpty {
-                    phoneEmptyState
-                } else {
-                    if !vm.tiles.isEmpty {
-                        TileGridLayout(
-                            columns: typeSize.isAccessibilitySize ? 1 : 2,
-                            spacing: 8,
-                            minRowHeight: 0
-                        ) {
-                            ForEach(vm.tiles, id: \.tileRowID) { tile in
+        let tileRows = phoneTileRows(vm.tiles, singleColumn: typeSize.isAccessibilitySize)
+        return Group {
+            if isEmpty {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        phoneNotices
+                        phoneEmptyState
+                        Color.clear.frame(height: 24)
+                    }
+                    .readableColumn()
+                }
+                .scrollContentBackground(.hidden)
+            } else {
+                List {
+                    if hasPhoneNotices {
+                        phoneNotices
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                    }
+                    ForEach(tileRows) { row in
+                        switch row {
+                        case .single(let tile):
+                            ScheduleTileButton(
+                                tile: tile,
+                                onOpen: { onOpenTile(tile) },
+                                onMenuAction: { kind in
+                                    onMenuAction(
+                                        ScheduleTaskContextTarget(machineID: tile.machineID, taskID: tile.taskID),
+                                        kind
+                                    )
+                                }
+                            )
+                            .listRowInsets(EdgeInsets(top: 0, leading: DS.Space.card, bottom: 0, trailing: DS.Space.card))
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                            .modifier(ScheduleTileSwipeReadModifier(
+                                enabled: tile.span != .half && tile.actions.canMarkRead,
+                                onMarkRead: {
+                                    onMenuAction(
+                                        ScheduleTaskContextTarget(machineID: tile.machineID, taskID: tile.taskID),
+                                        .markRead
+                                    )
+                                }
+                            ))
+                        case .halfAlone(let tile):
+                            TileGridLayout(columns: 2, spacing: 8, minRowHeight: 106) {
                                 ScheduleTileButton(
                                     tile: tile,
                                     onOpen: { onOpenTile(tile) },
@@ -185,20 +243,60 @@ struct SchedulesContent<ConnectionView: View>: View {
                                         )
                                     }
                                 )
-                                .tileGridSpan(tile.span == .half ? .half : .full)
                             }
+                            .listRowInsets(EdgeInsets(top: 0, leading: DS.Space.card, bottom: 0, trailing: DS.Space.card))
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                        case .pair(let left, let right):
+                            TileGridLayout(columns: 2, spacing: 8, minRowHeight: 106) {
+                                ScheduleTileButton(
+                                    tile: left,
+                                    onOpen: { onOpenTile(left) },
+                                    onMenuAction: { kind in
+                                        onMenuAction(
+                                            ScheduleTaskContextTarget(machineID: left.machineID, taskID: left.taskID),
+                                            kind
+                                        )
+                                    }
+                                )
+                                ScheduleTileButton(
+                                    tile: right,
+                                    onOpen: { onOpenTile(right) },
+                                    onMenuAction: { kind in
+                                        onMenuAction(
+                                            ScheduleTaskContextTarget(machineID: right.machineID, taskID: right.taskID),
+                                            kind
+                                        )
+                                    }
+                                )
+                            }
+                            .listRowInsets(EdgeInsets(top: 0, leading: DS.Space.card, bottom: 0, trailing: DS.Space.card))
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
                         }
-                        .padding(.horizontal, DS.Space.card)
                     }
                     if !vm.endedGroups.isEmpty {
                         phoneEndedGroups
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
                     }
+                    Color.clear
+                        .frame(height: 24)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                 }
-                Color.clear.frame(height: 24)
+                .listStyle(.plain)
+                .listRowSpacing(8)
+                .environment(\.defaultMinListRowHeight, 0)
+                .scrollContentBackground(.hidden)
             }
-            .readableColumn()
         }
-        .scrollContentBackground(.hidden)
+        .edgeFadeMask(.top, depth: 20)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            phoneHeader
+        }
         .mask { FloatingEdgeMask(edge: .bottom, depth: 28) }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background { PageWall(kind: .home) }
@@ -208,41 +306,23 @@ struct SchedulesContent<ConnectionView: View>: View {
     private var phoneHeader: some View {
         let sub = vm.subtitle.rendered()
         let showOfflineGlyph = vm.subtitleDetailsAction && !vm.subtitleIsConnecting
-        return HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(L10n.homeSchedulesTab())
-                    .font(.system(size: 33, weight: .bold))
-                    .tracking(-0.7)
-                    .foregroundStyle(DS.ink)
-                    .accessibilityAddTraits(.isHeader)
-                if !sub.isEmpty {
-                    HStack(spacing: 6) {
-                        if showOfflineGlyph {
-                            Image(systemName: schedOfflineSymbol)
-                                .font(.system(size: 13.5, weight: .medium))
-                                .foregroundStyle(DS.ink2)
-                                .accessibilityHidden(true)
-                        }
-                        Text(sub)
-                            .font(.system(size: 16))
-                            .foregroundStyle(DS.ink2)
-                            .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-                        if vm.subtitleDetailsAction {
-                            Button(L10n.commonDetails(), action: onOpenConnectionDetails)
-                                .font(.system(size: 16, weight: .semibold))
-                                .foregroundStyle(DS.link)
-                                .buttonStyle(.plain)
-                        }
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            GlassIconButton(schedGearSymbol, label: L10n.commonSettings(), action: onOpenSettings)
-                .accessibilityIdentifier(schedSettingsID)
-        }
-        .padding(.horizontal, DS.Space.page)
-        .padding(.top, 10)
-        .padding(.bottom, 12)
+        return MainTabHeader(
+            heading: L10n.homeSchedulesTab(),
+            subline: sub,
+            showOfflineIcon: showOfflineGlyph,
+            showDetailsAction: vm.subtitleDetailsAction,
+            onDetails: onOpenConnectionDetails,
+            trailingActionTitle: vm.canMarkAllRead ? L10n.scheduleMarkAllAsRead() : nil,
+            onTrailingAction: onMarkAllRead,
+            settingsIdentifier: schedSettingsID,
+            onSettings: onOpenSettings
+        )
+    }
+
+    private var hasPhoneNotices: Bool {
+        let unsupported = (!vm.anyMachineSupported && vm.hasUnsupportedNotice) ? vm.unsupportedNotice.rendered() : ""
+        let offline = (unsupported.isEmpty && vm.hasOfflineNotice) ? vm.offlineNotice.rendered() : ""
+        return !unsupported.isEmpty || !offline.isEmpty || !vm.machineErrors.isEmpty
     }
 
     @ViewBuilder private var phoneNotices: some View {
@@ -265,27 +345,27 @@ struct SchedulesContent<ConnectionView: View>: View {
                 }
             }
             .padding(.horizontal, DS.Space.card)
-            .padding(.bottom, 12)
+            .padding(.bottom, 4)
         }
     }
 
     private var phoneEmptyState: some View {
-        let title = vm.headline.title.rendered().or(L10n.homeSchedulesTab())
         let hint = vm.hasEmptyHint ? vm.emptyHint.rendered() : ""
         return VStack(spacing: 8) {
-            Text(title)
-                .font(.system(size: 24, weight: .semibold))
+            Text(L10n.scheduleNoScheduledTasksYet())
+                .scaledFont(24, weight: .semibold, relativeTo: .title2)
                 .foregroundStyle(DS.ink)
                 .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
             if !hint.isEmpty {
                 Text(hint)
-                    .font(.system(size: 16.5))
+                    .scaledFont(16.5, relativeTo: .body)
                     .lineSpacing(3)
                     .foregroundStyle(DS.ink2)
                     .multilineTextAlignment(.center)
             }
         }
-        .padding(.horizontal, 44)
+        .padding(.horizontal, 36)
         .padding(.top, 148)
         .frame(maxWidth: .infinity)
     }
@@ -294,10 +374,10 @@ struct SchedulesContent<ConnectionView: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(vm.endedGroups, id: \.groupKey) { group in
                 Text(group.label.rendered())
-                    .font(.system(size: 14, weight: .semibold))
+                    .scaledFont(14, weight: .semibold, relativeTo: .subheadline)
                     .foregroundStyle(DS.ink2)
                     .padding(.horizontal, DS.Space.page)
-                    .padding(.top, 18)
+                    .padding(.top, 14)
                     .padding(.bottom, 4)
                     .accessibilityAddTraits(.isHeader)
                 ForEach(group.items, id: \.endedRowID) { row in
@@ -305,14 +385,14 @@ struct SchedulesContent<ConnectionView: View>: View {
                         onOpenEndedRow(row)
                     } label: {
                         HStack(spacing: 8) {
-                            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Text(row.title)
-                                    .font(.system(size: 16.5))
+                                    .scaledFont(16.5, relativeTo: .body)
                                     .foregroundStyle(DS.ink)
                                     .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                                 if row.repeats {
-                                    Image(systemName: schedRepeatSymbol)
-                                        .font(.system(size: 12.5, weight: .semibold))
+                                    Image(systemName: "repeat")
+                                        .scaledFont(12.5, weight: .semibold, relativeTo: .caption)
                                         .foregroundStyle(DS.ink2)
                                         .accessibilityLabel(L10n.scheduleRepeats())
                                 }
@@ -321,13 +401,14 @@ struct SchedulesContent<ConnectionView: View>: View {
                             let time = row.timeText.rendered()
                             if !time.isEmpty {
                                 Text(time)
-                                    .font(.system(size: 14.5))
+                                    .scaledFont(14.5, relativeTo: .subheadline)
                                     .foregroundStyle(DS.ink2)
                                     .lineLimit(1)
                                     .fixedSize()
                             }
                         }
                         .padding(.horizontal, DS.Space.page)
+                        .padding(.vertical, 6)
                         .frame(minHeight: 45)
                         .contentShape(Rectangle())
                     }
@@ -345,14 +426,14 @@ struct SchedulesContent<ConnectionView: View>: View {
         }
     }
 
-    // MARK: Wide Floating Sidebar (`more.html` `sideSched`)
+    // MARK: Wide Floating Sidebar
 
     private func wideSidebarBody(_ create: SidebarCreate) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 4) {
                     Text(L10n.homeSchedulesTab())
-                        .font(.system(size: 19, weight: .bold))
+                        .scaledFont(19, weight: .bold, relativeTo: .title3)
                         .foregroundStyle(DS.ink)
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 4)
@@ -360,7 +441,7 @@ struct SchedulesContent<ConnectionView: View>: View {
                 }
                 .padding(.leading, 10)
                 .padding(.trailing, 2)
-                .frame(height: 44)
+                .frame(minHeight: 44)
                 .padding(.bottom, 2)
 
                 connectionBar()
@@ -368,7 +449,7 @@ struct SchedulesContent<ConnectionView: View>: View {
 
                 if vm.showEmptyHint && vm.hasEmptyHint {
                     Text(vm.emptyHint.rendered())
-                        .font(.system(size: 13.5))
+                        .scaledFont(13.5, relativeTo: .footnote)
                         .foregroundStyle(DS.ink2)
                         .padding(.horizontal, 10)
                         .padding(.top, 12)
@@ -479,13 +560,13 @@ struct SchedulesContent<ConnectionView: View>: View {
     ) -> some View {
         HStack {
             Text(title)
-                .font(.system(size: 12, weight: .semibold))
+                .scaledFont(12, weight: .semibold, relativeTo: .caption)
                 .foregroundStyle(DS.ink2)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 6)
             if let actionTitle {
                 Button(actionTitle, action: onAction)
-                    .font(.system(size: 12, weight: .medium))
+                    .scaledFont(12, weight: .medium, relativeTo: .caption)
                     .foregroundStyle(DS.link)
                     .buttonStyle(.plain)
             }
@@ -496,11 +577,29 @@ struct SchedulesContent<ConnectionView: View>: View {
     }
 }
 
+private struct ScheduleTileSwipeReadModifier: ViewModifier {
+    let enabled: Bool
+    let onMarkRead: () -> Void
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                Button(action: onMarkRead) {
+                    Label(L10n.scheduleIosRead(), systemImage: "checkmark")
+                }
+                .tint(DS.link)
+            }
+        } else {
+            content
+        }
+    }
+}
+
 private extension PBScheduleTileView { var tileRowID: String { "\(machineID)/\(taskID)" } }
 private extension PBScheduleTaskItemView { var listRowID: String { "\(machineID)/\(taskID)" } }
 private extension PBScheduleEndedRowView { var endedRowID: String { "\(machineID)/\(taskID)" } }
 
-// MARK: - Schedule Tile Views (`more.html` `pSchedList`, `answers.md` #2, #3, #4)
+// MARK: - Schedule Tile Views
 
 private struct ScheduleTileButton: View {
     let tile: PBScheduleTileView
@@ -556,8 +655,6 @@ private struct ScheduleFullTileSurface: View {
     let tile: PBScheduleTileView
     let tone: TileCircleTone
     let isRunningSurface: Bool
-    @ScaledMetric(relativeTo: .footnote) private var statusSize: CGFloat = 13.5
-    @ScaledMetric(relativeTo: .callout) private var titleSize: CGFloat = 16
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -566,6 +663,7 @@ private struct ScheduleFullTileSurface: View {
         let time = tile.timeText.rendered()
         let summary = tile.bodyText.rendered()
         let isStopped = tile.kind == .stopped
+        let summaryLines: Int? = typeSize.isAccessibilitySize ? nil : (tile.kind == .newResult ? 3 : 2)
         let statusColor: Color = isRunningSurface
             ? DS.onInk2
             : (isStopped ? DS.waitInk : DS.ink2)
@@ -584,13 +682,13 @@ private struct ScheduleFullTileSurface: View {
                         .accessibilityHidden(true)
                 }
                 Text(status)
-                    .font(.system(size: statusSize, weight: isStopped ? .semibold : .regular))
+                    .scaledFont(13.5, weight: isStopped ? .semibold : .regular, relativeTo: .footnote)
                     .foregroundStyle(statusColor)
                     .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if !time.isEmpty {
                     Text(time)
-                        .font(.system(size: 13))
+                        .scaledFont(13, relativeTo: .footnote)
                         .foregroundStyle(subColor)
                         .lineLimit(1)
                         .fixedSize()
@@ -598,12 +696,12 @@ private struct ScheduleFullTileSurface: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(tile.title)
-                    .font(.system(size: titleSize, weight: .semibold))
+                    .scaledFont(16, weight: .semibold, relativeTo: .callout)
                     .foregroundStyle(titleColor)
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                 if tile.repeats {
-                    Image(systemName: schedRepeatSymbol)
-                        .font(.system(size: 13, weight: .semibold))
+                    Image(systemName: "repeat")
+                        .scaledFont(13, weight: .semibold, relativeTo: .footnote)
                         .foregroundStyle(subColor)
                         .accessibilityHidden(true)
                 }
@@ -611,10 +709,10 @@ private struct ScheduleFullTileSurface: View {
             .padding(.top, 8)
             if !summary.isEmpty {
                 Text(summary)
-                    .font(.system(size: 13.5))
+                    .scaledFont(13.5, relativeTo: .footnote)
                     .lineSpacing(2)
                     .foregroundStyle(subColor)
-                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                    .lineLimit(summaryLines)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 4)
             }
@@ -623,7 +721,7 @@ private struct ScheduleFullTileSurface: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .background {
             if isRunningSurface {
-                shape.fill(DS.tileOn).liftShadow()
+                shape.fill(DS.tileOn).liftShadow(in: shape)
             } else {
                 shape.fill(DS.tile).specularRim(shape)
             }
@@ -632,13 +730,14 @@ private struct ScheduleFullTileSurface: View {
     }
 }
 
-// MARK: - Wide Sidebar Schedule Rows (`more.html` `sideSched`)
+// MARK: - Wide Sidebar Schedule Rows
 
 private struct SidebarScheduleRow: View {
     let item: PBScheduleTaskItemView
     let tone: TileCircleTone
     let onOpen: () -> Void
     let onMenuAction: (PBScheduleMenuItemKind) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -653,14 +752,14 @@ private struct SidebarScheduleRow: View {
             HStack(alignment: .center, spacing: 11) {
                 TileCliCircle(agent: item.cli, tone: tone, size: 28, glyphSize: 15, sidebarStyle: true)
                 VStack(alignment: .leading, spacing: 1) {
-                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(item.title)
-                            .font(.system(size: 15, weight: .semibold))
+                            .scaledFont(15, weight: .semibold, relativeTo: .subheadline)
                             .foregroundStyle(item.paused ? DS.ink2 : DS.ink)
-                            .lineLimit(1)
+                            .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                         if item.repeats {
-                            Image(systemName: schedRepeatSymbol)
-                                .font(.system(size: 11.5, weight: .semibold))
+                            Image(systemName: "repeat")
+                                .scaledFont(11.5, weight: .semibold, relativeTo: .caption)
                                 .foregroundStyle(DS.ink2)
                                 .accessibilityHidden(true)
                         }
@@ -674,25 +773,26 @@ private struct SidebarScheduleRow: View {
                                     .accessibilityHidden(true)
                             }
                             Text(secondLine)
-                                .font(.system(size: 13))
+                                .scaledFont(13, relativeTo: .footnote)
                                 .foregroundStyle(item.selected ? DS.ink.opacity(0.9) : DS.ink2)
-                                .lineLimit(1)
+                                .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                         }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if !time.isEmpty {
                     Text(time)
-                        .font(.system(size: 12))
+                        .scaledFont(12, relativeTo: .caption)
                         .foregroundStyle(DS.ink2)
                         .lineLimit(1)
                         .fixedSize()
                         .frame(maxHeight: .infinity, alignment: .top)
-                        .padding(.top, 9)
+                        .padding(.top, 3)
                 }
             }
             .padding(.horizontal, 10)
-            .frame(height: 52)
+            .padding(.vertical, 6)
+            .frame(minHeight: 52)
             .background {
                 if item.selected {
                     shape.fill(DS.sel)
@@ -724,6 +824,7 @@ private struct SidebarScheduleEndedRow: View {
     let row: PBScheduleEndedRowView
     let onOpen: () -> Void
     let onMenuAction: (PBScheduleMenuItemKind) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -732,14 +833,14 @@ private struct SidebarScheduleEndedRow: View {
 
         Button(action: onOpen) {
             HStack(spacing: 6) {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(row.title)
-                        .font(.system(size: 14))
+                        .scaledFont(14, relativeTo: .subheadline)
                         .foregroundStyle(DS.ink)
-                        .lineLimit(1)
+                        .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                     if row.repeats {
-                        Image(systemName: schedRepeatSymbol)
-                            .font(.system(size: 11, weight: .semibold))
+                        Image(systemName: "repeat")
+                            .scaledFont(11, weight: .semibold, relativeTo: .caption2)
                             .foregroundStyle(DS.ink2)
                             .accessibilityHidden(true)
                     }
@@ -747,14 +848,15 @@ private struct SidebarScheduleEndedRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if !time.isEmpty {
                     Text(time)
-                        .font(.system(size: 12))
+                        .scaledFont(12, relativeTo: .caption)
                         .foregroundStyle(DS.ink2)
                         .lineLimit(1)
                         .fixedSize()
                 }
             }
             .padding(.horizontal, 10)
-            .frame(height: 34)
+            .padding(.vertical, 6)
+            .frame(minHeight: 34)
             .background {
                 if row.selected {
                     shape.fill(DS.sel)
@@ -784,17 +886,17 @@ private func scheduleContextMenuItems(
             let label = item.label.rendered()
             switch item.kind {
             case .runNow:
-                Button { onAction(.runNow) } label: { Label(label, systemImage: schedRunNowSymbol) }
+                Button { onAction(.runNow) } label: { Label(label, systemImage: "play") }
             case .markRead:
-                Button { onAction(.markRead) } label: { Label(label, systemImage: schedReadSymbol) }
+                Button { onAction(.markRead) } label: { Label(label, systemImage: "checkmark") }
             case .markUnread:
-                Button { onAction(.markUnread) } label: { Label(label, systemImage: schedUnreadSymbol) }
+                Button { onAction(.markUnread) } label: { Label(label, systemImage: "circle.fill") }
             case .pause:
-                Button { onAction(.pause) } label: { Label(label, systemImage: schedPauseSymbol) }
+                Button { onAction(.pause) } label: { Label(label, systemImage: "pause") }
             case .resume:
-                Button { onAction(.resume) } label: { Label(label, systemImage: schedRunNowSymbol) }
+                Button { onAction(.resume) } label: { Label(label, systemImage: "play") }
             case .delete:
-                Button(role: .destructive) { onAction(.delete) } label: { Label(label, systemImage: schedDeleteSymbol) }
+                Button(role: .destructive) { onAction(.delete) } label: { Label(label, systemImage: "trash") }
             case .unspecified, .UNRECOGNIZED:
                 EmptyView()
             }

@@ -1,4 +1,4 @@
-// Motion (`design.md` §9): three durations and one curve, used wherever something comes, goes or
+// Motion: three durations and one curve, used wherever something comes, goes or
 // changes size; nothing else is animated. Switching palette or light/dark never animates.
 //
 // - `fast` 120 ms: press feedback (scale to 0.96), colour and icon changes
@@ -17,7 +17,7 @@ enum Motion {
     /// How far a new bubble or 回到最新 rises while it fades in, and the dock.
     static let bubbleRise: CGFloat = 8
     static let dockRise: CGFloat = 12
-    /// The smallest scale a pressed tile, round button, or capsule shrinks to (`design.md` §9).
+    /// The smallest scale a pressed tile, round button, or capsule shrinks to.
     static let pressScale: CGFloat = 0.96
 
     /// 减少动态效果 is on.
@@ -98,7 +98,7 @@ extension Motion {
 }
 
 /// Tiles, round buttons, and capsules: shrinks to 0.96 while pressed and springs back (120 ms).
-/// When Reduce Motion is enabled, dims without scaling (`design.md` §9).
+/// When Reduce Motion is enabled, dims without scaling.
 struct PressScale: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 

@@ -1,4 +1,4 @@
-// The dock card of what waits for you (`design.md` §6; `home.html` `.dock`):
+// The dock card of what waits for you:
 // `DS.dock` ground, radius 28 on phone (22 on wide), 0.5 pt specular rim and float shadow,
 // 26 pt orange CLI icon circle in the header, `DS.code` command slot (radius 14 / 10, no `❯`),
 // and 50 pt (36 pt wide) `DS.soft` / `DS.pri` capsule buttons.
@@ -36,8 +36,8 @@ private struct WaitingGround<S: InsettableShape>: ViewModifier {
         content
             .background {
                 shape.fill(DS.dock)
-                    .floatShadow()
             }
+            .floatShadow(in: shape)
             .specularRim(shape)
     }
 }
@@ -63,12 +63,12 @@ struct WaitingCardHead: View {
         let type = HStack(spacing: 9) {
             TileCliCircle(agent: sessionAgent, tone: .waiting, size: 26, glyphSize: 15)
             Text(kind)
-                .font(.system(size: wide ? 15 : 16, weight: .semibold))
+                .scaledFont(wide ? 15 : 16, weight: .semibold, relativeTo: .headline)
                 .foregroundStyle(DS.ink)
                 .lineLimit(1)
         }
         let time = Text(right)
-            .font(.system(size: wide ? 13 : 14))
+            .scaledFont(wide ? 13 : 14, relativeTo: .subheadline)
             .foregroundStyle(hot ? DS.waitInk : DS.ink2)
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
@@ -88,7 +88,7 @@ struct WaitingCardHead: View {
     }
 }
 
-/// Command block inside an approval dock (`home.html` `.dock .cmd`):
+/// Command block inside an approval dock:
 /// `DS.code` ground, radius 14 on phone (`10` on wide), mono `14 pt` (`13 pt` wide), no `❯` prefix.
 struct CommandBlock: View {
     private let text: String
@@ -145,7 +145,7 @@ struct CommandBlock: View {
     private func line(_ value: String, wide: Bool) -> some View {
         let size: CGFloat = wide ? 13 : 14
         return Text(value)
-            .font(.system(size: size, design: .monospaced))
+            .scaledFont(size, design: .monospaced, relativeTo: .subheadline)
             .lineSpacing(wide ? 3 : 4)
             .foregroundStyle(DS.ink)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -189,7 +189,7 @@ struct WaitingCardButtonStyle: ButtonStyle {
         let wide = width == .regular
         let shape = Capsule()
         configuration.label
-            .font(.system(size: wide ? 14 : 17, weight: .semibold))
+            .scaledFont(wide ? 14 : 17, weight: .semibold, relativeTo: .body)
             .multilineTextAlignment(.center)
             .foregroundStyle(primary ? DS.priInk : DS.ink)
             .padding(.horizontal, 16)

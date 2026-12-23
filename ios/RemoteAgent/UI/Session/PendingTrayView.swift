@@ -405,7 +405,7 @@ struct PendingTrayView: View {
                     Task { await context.coreHost.cancelTrayItem(sessionID: sessionID, requestID: item.requestID) }
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .semibold))
+                        .scaledFont(13, weight: .semibold, relativeTo: .footnote)
                         .foregroundStyle(DS.ink2)
                         .frame(width: 36, height: expanded ? 28 : 38)
                         .contentShape(Rectangle())

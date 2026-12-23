@@ -76,7 +76,6 @@ struct UsageScreenContent: View {
     @State private var customSheetOpen = false
     @State private var draftStartDate = Date()
     @State private var draftEndDate = Date()
-    @Namespace private var rangeNamespace
 
     private var preset: PBUsageRangePreset { vm.preset }
 
@@ -104,7 +103,7 @@ struct UsageScreenContent: View {
                                 if preset == .custom {
                                     customRangeTrigger
                                 }
-                                rangeSegmented(height: 30)
+                                rangeSegmented
                                     .frame(width: 290)
                             }
                         }
@@ -129,7 +128,7 @@ struct UsageScreenContent: View {
 
                     VStack(alignment: .leading, spacing: 0) {
                         if !isWide {
-                            rangeSegmented(height: 32)
+                            rangeSegmented
                                 .padding(.horizontal, 16)
                                 .padding(.top, 10)
                             if preset == .custom {
@@ -140,7 +139,6 @@ struct UsageScreenContent: View {
                         }
 
                         bannersSection
-                            .padding(.horizontal, 16)
 
                         stateOrContent(
                             isWide: false,
@@ -174,7 +172,7 @@ struct UsageScreenContent: View {
         VStack(alignment: .leading, spacing: 0) {
             ConnectionBar()
             bannersSection
-                .padding(.horizontal, 28)
+                .padding(.horizontal, 12)
 
             HStack(alignment: .top, spacing: 48) {
                 ScrollView {
@@ -235,7 +233,6 @@ struct UsageScreenContent: View {
                 actionTitle: vm.emptyCanRetry ? L10n.commonRetry() : nil,
                 action: vm.emptyCanRetry ? onRetry : nil
             )
-            .padding(.horizontal, 16)
         case .noRecords:
             UsageEmptyRecordsBlock(vm: vm, isWide: isWide)
                 .padding(.horizontal, 16)
@@ -269,52 +266,33 @@ struct UsageScreenContent: View {
 
     // MARK: Controls & Banners
 
-    private func rangeSegmented(height: CGFloat) -> some View {
+    private var rangeSegmented: some View {
         let ranges: [(PBUsageRangePreset, String)] = [
             (.today, L10n.usageRangeToday()),
             (.sevenDays, L10n.usageRange7D()),
             (.thirtyDays, L10n.usageRange30D()),
             (.custom, L10n.usageRangeCustom()),
         ]
-        return HStack(spacing: 0) {
-            ForEach(ranges, id: \.0.rawValue) { item in
-                let active = preset == item.0
-                Button {
-                    if item.0 == .custom {
-                        if preset != .custom {
-                            onSelectRange(.custom)
-                        }
-                        if syncDraftCustomDates() {
-                            customSheetOpen = true
-                        }
-                    } else {
-                        onSelectRange(item.0)
+        let selectedIndex = Binding<Int>(
+            get: {
+                ranges.firstIndex { $0.0 == preset } ?? 1
+            },
+            set: { idx in
+                guard ranges.indices.contains(idx) else { return }
+                let picked = ranges[idx].0
+                if picked == .custom {
+                    if preset != .custom {
+                        onSelectRange(.custom)
                     }
-                } label: {
-                    Text(item.1)
-                        .font(.system(size: 13, weight: active ? .semibold : .medium))
-                        .foregroundStyle(active ? DS.ink : DS.ink2)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background {
-                            if active {
-                                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                    .fill(DS.segOn)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                            .strokeBorder(DS.hair, lineWidth: 0.5)
-                                    )
-                                    .shadow(color: .black.opacity(0.14), radius: 1.5, x: 0, y: 1)
-                                    .matchedGeometryEffect(id: "usage-seg", in: rangeNamespace)
-                            }
-                        }
+                    if syncDraftCustomDates() {
+                        customSheetOpen = true
+                    }
+                } else {
+                    onSelectRange(picked)
                 }
-                .buttonStyle(.plain)
             }
-        }
-        .padding(2)
-        .frame(height: height)
-        .background(DS.soft, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        )
+        return GlassSegmented(items: ranges.map(\.1), selected: selectedIndex, fullWidth: true)
     }
 
     @ViewBuilder private var customRangeTrigger: some View {
@@ -325,13 +303,13 @@ struct UsageScreenContent: View {
         } label: {
             HStack(spacing: 4) {
                 Text(vm.customRangeText.rendered())
-                    .font(.system(size: 13, weight: .medium))
+                    .scaledFont(13, weight: .medium, relativeTo: .footnote)
                     .monospacedDigit()
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 11, weight: .semibold))
+                    .scaledFont(11, weight: .semibold, relativeTo: .caption2)
             }
             .foregroundStyle(DS.link)
-            .frame(height: 32)
+            .frame(minHeight: 32)
             .padding(.horizontal, 8)
             .contentShape(Rectangle())
         }
@@ -468,23 +446,23 @@ private struct UsageHeroBlock: View {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
                         Text(hero.hasTotalTokensText ? hero.totalTokensText.rendered() : "0")
-                            .font(.system(size: bigSize, weight: .bold, design: .rounded))
+                            .scaledFont(bigSize, weight: .bold, design: .rounded, relativeTo: .largeTitle)
                             .tracking(-0.8)
                             .monospacedDigit()
                             .foregroundStyle(DS.ink)
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
                         Text(L10n.usageKpiUnitTokens())
-                            .font(.system(size: 13, weight: .medium))
+                            .scaledFont(13, weight: .medium, relativeTo: .footnote)
                             .foregroundStyle(DS.ink2)
                     }
 
                     Text(subline)
-                        .font(.system(size: 12))
+                        .scaledFont(12, relativeTo: .caption)
                         .monospacedDigit()
                         .foregroundStyle(DS.ink2)
                         .lineLimit(1)
-                        .frame(height: 17, alignment: .leading)
+                        .frame(minHeight: 17, alignment: .leading)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -497,7 +475,7 @@ private struct UsageHeroBlock: View {
         HStack(spacing: 5) {
             if hero.scrubbing {
                 Text(hero.scopeText.rendered())
-                .font(.system(size: 12, weight: .medium))
+                .scaledFont(12, weight: .medium, relativeTo: .caption)
                 .monospacedDigit()
                 .foregroundStyle(DS.ink)
                 .lineLimit(1)
@@ -505,7 +483,7 @@ private struct UsageHeroBlock: View {
                 if hero.hasSelectedModel_p {
                     let dotModel = "· " + hero.selectedModel
                     Text(dotModel)
-                        .font(.system(size: 12))
+                        .scaledFont(12, relativeTo: .caption)
                         .foregroundStyle(DS.ink2)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -518,7 +496,7 @@ private struct UsageHeroBlock: View {
                         .accessibilityLabel(hero.selectedAgentName.or(agentName(hero.selectedAgent)))
                 }
                 Text(hero.hasScopeText ? hero.scopeText.rendered() : hero.selectedModel)
-                    .font(.system(size: 12, weight: .medium))
+                    .scaledFont(12, weight: .medium, relativeTo: .caption)
                     .foregroundStyle(DS.ink)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -529,7 +507,7 @@ private struct UsageHeroBlock: View {
                             .fill(DS.soft)
                             .frame(width: 18, height: 18)
                         Image(systemName: "xmark")
-                            .font(.system(size: 9, weight: .bold))
+                            .scaledFont(9, weight: .bold, relativeTo: .caption2)
                             .foregroundStyle(DS.ink)
                     }
                     .frame(minWidth: 32, minHeight: 28)
@@ -539,7 +517,7 @@ private struct UsageHeroBlock: View {
                 .accessibilityLabel(L10n.usageScopeClearA11Y())
             } else {
                 Text(hero.hasScopeText ? hero.scopeText.rendered() : L10n.usageScopeAllModels(count: Int(hero.totalModelCount)))
-                    .font(.system(size: 12))
+                    .scaledFont(12, relativeTo: .caption)
                     .foregroundStyle(DS.ink2)
                     .lineLimit(1)
             }
@@ -562,22 +540,22 @@ private struct UsageHeroBlock: View {
             ForEach(Array(items.enumerated()), id: \.offset) { _, it in
                 HStack(spacing: 4) {
                     Text(it.0)
-                        .font(.system(size: fontSize))
+                        .scaledFont(fontSize, relativeTo: .caption)
                         .foregroundStyle(DS.ink2)
                         .padding(.leading, it.2 ? 10 : 0)
                         .lineLimit(1)
                     Spacer(minLength: 4)
                     Text(it.1)
-                        .font(.system(size: fontSize, weight: it.2 ? .regular : .medium))
+                        .scaledFont(fontSize, weight: it.2 ? .regular : .medium, relativeTo: .caption)
                         .monospacedDigit()
                         .foregroundStyle(it.2 ? DS.ink2 : DS.ink)
                         .lineLimit(1)
                 }
-                .frame(height: lineHeight)
+                .frame(minHeight: lineHeight)
             }
         }
         .padding(.top, 5)
-        .frame(width: width, alignment: .topLeading)
+        .frame(minWidth: width, alignment: .topLeading)
         .frame(minHeight: minHeight, alignment: .topLeading)
     }
 }
@@ -607,9 +585,9 @@ private struct UsageEmptyRecordsBlock: View {
 
         return VStack(alignment: .leading, spacing: 0) {
             Text(scopeText)
-                .font(.system(size: 12))
+                .scaledFont(12, relativeTo: .caption)
                 .foregroundStyle(DS.ink2)
-                .frame(height: 18, alignment: .leading)
+                .frame(minHeight: 18, alignment: .leading)
                 .padding(.top, isWide ? 14 : 18)
 
             Text(zeroAttr)
@@ -620,7 +598,7 @@ private struct UsageEmptyRecordsBlock: View {
             VStack(spacing: 4) {
                 ZStack(alignment: .bottom) {
                     Text(emptyText)
-                        .font(.system(size: 13))
+                        .scaledFont(13, relativeTo: .footnote)
                         .foregroundStyle(DS.ink2)
                         .frame(maxWidth: .infinity)
                         .frame(height: barH)
@@ -853,13 +831,13 @@ private struct UsageStripBlock: View {
         VStack(alignment: .leading, spacing: 0) {
             if !strip.hasRange_p {
                 HStack(spacing: 6) {
-                    Text(label).font(.system(size: 12)).foregroundStyle(DS.ink2)
+                    Text(label).scaledFont(12, relativeTo: .caption).foregroundStyle(DS.ink2)
                     Text("–")
-                        .font(.system(size: 13.5, weight: .semibold))
+                        .scaledFont(13.5, weight: .semibold, relativeTo: .footnote)
                         .foregroundStyle(DS.ink3)
                         .accessibilityLabel(L10n.usageNoSampleA11Y())
                 }
-                .frame(height: 17)
+                .frame(minHeight: 17)
                 Color.clear.frame(height: height)
             } else {
                 let curStr = strip.hasCurrentValueText ? strip.currentValueText.rendered() : "–"
@@ -867,24 +845,24 @@ private struct UsageStripBlock: View {
                 let maxStr = strip.hasMaxValueText ? strip.maxValueText.rendered() : ""
 
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(label).font(.system(size: 12)).foregroundStyle(DS.ink2)
+                    Text(label).scaledFont(12, relativeTo: .caption).foregroundStyle(DS.ink2)
                     Text(curStr)
-                        .font(.system(size: 13.5, weight: .semibold))
+                        .scaledFont(13.5, weight: .semibold, relativeTo: .footnote)
                         .monospacedDigit()
                         .foregroundStyle(strip.hasValue_p ? DS.ink : DS.ink3)
                     if strip.hasValue_p, let unit {
-                        Text(unit).font(.system(size: 12)).foregroundStyle(DS.ink2)
+                        Text(unit).scaledFont(12, relativeTo: .caption).foregroundStyle(DS.ink2)
                     }
                     Spacer()
                     if strip.showRange {
                         let rangeText = [minStr, maxStr].joined(separator: " – ")
                         Text(rangeText)
-                            .font(.system(size: 11))
+                            .scaledFont(11, relativeTo: .caption2)
                             .monospacedDigit()
                             .foregroundStyle(DS.ink2)
                     }
                 }
-                .frame(height: 17)
+                .frame(minHeight: 17)
 
                 Canvas { ctx, size in
                     let w = size.width
@@ -969,7 +947,7 @@ private struct UsageAxisView: View {
                     let alignment: Alignment = tick.align < 0 ? .topLeading : (tick.align > 0 ? .topTrailing : .top)
                     let posX: CGFloat = tick.align < 0 ? 0 : (tick.align > 0 ? w : anchorX)
                     Text(tick.label.rendered())
-                        .font(.system(size: 10.5))
+                        .scaledFont(10.5, relativeTo: .caption2)
                         .monospacedDigit()
                         .foregroundStyle(DS.ink2)
                         .lineLimit(1)
@@ -1004,7 +982,7 @@ private struct UsageModelTable: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Text(L10n.usageColModel())
-                    .font(.system(size: 11.5))
+                    .scaledFont(11.5, relativeTo: .caption)
                     .foregroundStyle(DS.ink2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 ForEach(Array(sortCols.enumerated()), id: \.offset) { idx, col in
@@ -1032,14 +1010,14 @@ private struct UsageModelTable: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(L10n.usageFooterNote())
-                    .font(.system(size: 11.5))
+                    .scaledFont(11.5, relativeTo: .caption)
                     .lineSpacing(4)
                     .foregroundStyle(DS.ink2)
                 if vm.hasUnsupportedFootnote {
                     let extra = vm.unsupportedFootnote.rendered()
                     if !extra.isEmpty {
                         Text(extra)
-                            .font(.system(size: 11.5))
+                            .scaledFont(11.5, relativeTo: .caption)
                             .lineSpacing(4)
                             .foregroundStyle(DS.ink2)
                     }
@@ -1061,10 +1039,10 @@ private struct UsageModelTable: View {
             onSelectSort(column)
         } label: {
             Text(headerText)
-                .font(.system(size: 11.5, weight: active ? .semibold : .regular))
+                .scaledFont(11.5, weight: active ? .semibold : .regular, relativeTo: .caption)
                 .foregroundStyle(active ? DS.ink : DS.ink2)
                 .lineLimit(1)
-                .frame(width: width, alignment: .trailing)
+                .frame(minWidth: width, alignment: .trailing)
                 .frame(minHeight: 24, alignment: .trailing)
                 .contentShape(Rectangle())
         }
@@ -1087,14 +1065,14 @@ private struct UsageModelTable: View {
                             .accessibilityLabel(row.agentName)
                     }
                     Text(row.model)
-                        .font(.system(size: 13.5, weight: .medium))
+                        .scaledFont(13.5, weight: .medium, relativeTo: .footnote)
                         .foregroundStyle(DS.ink)
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if !deltaStr.isEmpty {
                         Text(deltaStr)
-                            .font(.system(size: 11.5))
+                            .scaledFont(11.5, relativeTo: .caption)
                             .monospacedDigit()
                             .foregroundStyle(DS.ink2)
                     }
@@ -1115,11 +1093,11 @@ private struct UsageModelTable: View {
                     .frame(maxWidth: .infinity)
 
                     Text(row.hasTotalTokensText ? row.totalTokensText.rendered() : "0")
-                        .font(.system(size: 13, weight: .semibold))
+                        .scaledFont(13, weight: .semibold, relativeTo: .footnote)
                         .monospacedDigit()
                         .foregroundStyle(DS.ink)
                         .lineLimit(1)
-                        .frame(width: 62, alignment: .trailing)
+                        .frame(minWidth: 62, alignment: .trailing)
 
                     metricCell(row.hasCacheHitText ? row.cacheHitText.rendered() : nil, width: 42)
                     metricCell(row.hasSpeedText ? row.speedText.rendered() : nil, width: 46)
@@ -1138,11 +1116,11 @@ private struct UsageModelTable: View {
 
     @ViewBuilder private func metricCell(_ text: String?, width: CGFloat) -> some View {
         Text(text ?? "–")
-            .font(.system(size: 13))
+            .scaledFont(13, relativeTo: .footnote)
             .monospacedDigit()
             .foregroundStyle(text == nil ? DS.ink3 : DS.ink)
             .lineLimit(1)
-            .frame(width: width, alignment: .trailing)
+            .frame(minWidth: width, alignment: .trailing)
             .accessibilityLabel(text ?? L10n.usageNoSampleA11Y())
     }
 }

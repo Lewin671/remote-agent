@@ -1,4 +1,4 @@
-// Wide window floating sidebar controls & empty main-area composer (`design.md` §5; `home.html` `.sd`, `.fb`, `.ask`).
+// Wide window floating sidebar controls & empty main-area composer.
 import RACore
 import RAProto
 import SwiftUI
@@ -14,7 +14,7 @@ extension EnvironmentValues {
     @Entry var sidebarCreate: SidebarCreate?
 }
 
-/// The 32 pt `DS.soft` capsule button at the top-right of the wide sidebar (`home.html` `.nt`).
+/// The 32 pt `DS.soft` capsule button at the top-right of the wide sidebar.
 struct SidebarCreateButton: View {
     let create: SidebarCreate
     let schedules: Bool
@@ -23,15 +23,16 @@ struct SidebarCreateButton: View {
         Button(action: create.action) {
             HStack(spacing: 6) {
                 Image(systemName: schedules ? "plus" : "square.and.pencil")
-                    .font(.system(size: 14, weight: .semibold))
+                    .scaledFont(14, weight: .semibold, relativeTo: .subheadline)
                 Text(schedules ? L10n.homeNewSchedule() : L10n.homeNewTask())
-                    .font(.system(size: 13, weight: .semibold))
+                    .scaledFont(13, weight: .semibold, relativeTo: .footnote)
                     .lineLimit(1)
             }
             .foregroundStyle(DS.ink)
             .padding(.leading, 10)
             .padding(.trailing, 12)
-            .frame(height: 32)
+            .padding(.vertical, 6)
+            .frame(minHeight: 32)
             .background(DS.soft, in: Capsule())
             .frame(minHeight: DS.minHit)
             .contentShape(Rectangle())
@@ -43,12 +44,11 @@ struct SidebarCreateButton: View {
     }
 }
 
-private let sidebarGearSymbol = "gearshape"
 private let sidebarSettingsID = "settings-button"
 
 /// 会话 / 定时 segmented control (`34 pt`, with 7 pt unselected indicator dot) + bare `34 pt` gear icon
-/// (`answers.md` #12: no circular background or specular rim inside the glass sidebar)
-/// at the bottom of the floating wide sidebar (`home.html` `.fb`), plus an optional connection strip when offline.
+/// (no circular background or specular rim inside the glass sidebar)
+/// at the bottom of the floating wide sidebar, plus an optional connection strip when offline.
 struct SidebarFooter: View {
     @Binding var tab: MainTab
     var sessionsDot: PBCoreTabDotKind = .none
@@ -63,7 +63,7 @@ struct SidebarFooter: View {
 
     private var disconnectedBadge: String {
         guard statusView.state != .connected && statusView.state != .unspecified else { return "" }
-        return statusView.sidebarBadgeText.rendered().or(statusView.badgeText.rendered())
+        return statusView.sidebarBadgeText.rendered()
     }
 
     var body: some View {
@@ -77,20 +77,24 @@ struct SidebarFooter: View {
                         if statusView.state == .connecting || statusView.state == .reconnecting {
                             ProgressView().controlSize(.mini).tint(DS.ink2)
                         } else {
-                            Circle().fill(DS.waitB).frame(width: 7, height: 7)
+                            Image(systemName: "icloud.slash")
+                                .scaledFont(12.5, weight: .medium, relativeTo: .caption)
+                                .foregroundStyle(DS.ink2)
+                                .accessibilityHidden(true)
                         }
                         Text(badge)
-                            .font(.system(size: 12.5, weight: .medium))
+                            .scaledFont(12.5, weight: .medium, relativeTo: .caption)
                             .foregroundStyle(DS.ink)
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Text(L10n.commonDetails())
-                            .font(.system(size: 12.5, weight: .semibold))
+                            .scaledFont(12.5, weight: .semibold, relativeTo: .caption)
                             .foregroundStyle(DS.link)
                             .lineLimit(1)
                     }
                     .padding(.horizontal, 10)
-                    .frame(height: 32)
+                    .padding(.vertical, 6)
+                    .frame(minHeight: 32)
                     .background(DS.soft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .contentShape(Rectangle())
                 }
@@ -103,17 +107,16 @@ struct SidebarFooter: View {
                     segment(.schedules, label: L10n.homeSchedulesTab(), dot: schedulesDot)
                 }
                 .padding(3)
-                .frame(maxWidth: .infinity)
-                .frame(height: 34)
+                .frame(maxWidth: .infinity, minHeight: 34)
                 .background(DS.soft, in: Capsule())
 
                 Button {
                     nav.open(.settings)
                 } label: {
-                    Image(systemName: sidebarGearSymbol)
-                        .font(.system(size: 18, weight: .medium))
+                    Image(systemName: "gearshape")
+                        .scaledFont(18, weight: .medium, relativeTo: .body)
                         .foregroundStyle(DS.ink)
-                        .frame(width: 34, height: 34)
+                        .frame(minWidth: 34, minHeight: 34)
                         .frame(minWidth: DS.minHit, minHeight: DS.minHit)
                         .contentShape(Rectangle())
                 }
@@ -142,12 +145,13 @@ struct SidebarFooter: View {
         } label: {
             HStack(spacing: 5) {
                 Text(label)
-                    .font(.system(size: 13, weight: .semibold))
+                    .scaledFont(13, weight: .semibold, relativeTo: .footnote)
                 if !on && dot != .none {
                     TabIndicatorDot(kind: dot)
                 }
             }
             .foregroundStyle(on ? DS.ink : DS.ink2)
+            .padding(.vertical, 4)
             .frame(maxWidth: .infinity, minHeight: 28)
             .background {
                 if on {
@@ -158,7 +162,7 @@ struct SidebarFooter: View {
                                 Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 0.5)
                             }
                         }
-                        .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.14), radius: 3, y: 1.5)
+                        .shadow(color: DS.thumbShadow(dark: scheme == .dark), radius: 3, y: 1.5)
                         .matchedGeometryEffect(id: "sidebar-tab", in: slider)
                 }
             }
@@ -172,7 +176,7 @@ struct SidebarFooter: View {
 }
 
 /// The main area on a wide window when nothing is pushed in the detail `NavigationStack`:
-/// - On `.home` with an available project and online computer: inline new-task composer (`home.html` `wHome`).
+/// - On `.home` with an available project and online computer: inline new-task composer.
 /// - Otherwise: clean centred empty state (`添加设备` / `选一个定时任务`).
 struct WideEmpty: View {
     let tab: MainTab
@@ -273,14 +277,14 @@ struct WideEmpty: View {
             ProgressView().tint(DS.ink2)
         } else if empty.kind != .none && empty.kind != .unspecified {
             VStack(spacing: 0) {
-                Text(home.headline.title.rendered().or(L10n.homeNoSessions()))
-                    .font(.system(size: 24, weight: .semibold))
+                Text(home.headline.title.rendered())
+                    .scaledFont(24, weight: .semibold, relativeTo: .title2)
                     .foregroundStyle(DS.ink)
                     .multilineTextAlignment(.center)
                 let msg = empty.message.rendered()
                 if !msg.isEmpty {
                     Text(msg)
-                        .font(.system(size: 16.5))
+                        .scaledFont(16.5, relativeTo: .body)
                         .lineSpacing(4)
                         .foregroundStyle(DS.ink2)
                         .multilineTextAlignment(.center)

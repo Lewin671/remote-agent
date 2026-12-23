@@ -1,4 +1,4 @@
-// Glass (`design.md` §1, §2, §10): blur belongs only to small floating pieces
+// Glass surfaces: blur belongs only to small floating pieces
 // (bottom bar capsule, new task pill, round icon buttons, floating terminal keybar).
 // - When Reduce Transparency is enabled, `glass` switches to opaque `DS.pop`
 //   with no blur on all OS versions.
@@ -48,8 +48,7 @@ private struct GlassSurface<S: InsettableShape>: ViewModifier {
             content
                 .background { shape.fill(DS.pop) }
                 .overlay { shape.strokeBorder(DS.hair, lineWidth: 0.5) }
-                .compositingGroup()
-                .modifier(OptionalFloatShadow(on: shadowed))
+                .modifier(OptionalFloatShadow(shape: shape, on: shadowed, outsideOnly: false))
         } else if #available(iOS 26, *), Glass.system {
             let tint = Glass.systemTint(dark: scheme == .dark)
             let base: SwiftUI.Glass = interactive ? .regular.tint(tint).interactive() : .regular.tint(tint)
@@ -61,16 +60,17 @@ private struct GlassSurface<S: InsettableShape>: ViewModifier {
                         .overlay { shape.fill(DS.glass) }
                 }
                 .specularRim(shape)
-                .compositingGroup()
-                .modifier(OptionalFloatShadow(on: shadowed))
+                .modifier(OptionalFloatShadow(shape: shape, on: shadowed, outsideOnly: true))
         }
     }
 }
 
-private struct OptionalFloatShadow: ViewModifier {
+private struct OptionalFloatShadow<S: InsettableShape>: ViewModifier {
+    let shape: S
     let on: Bool
+    let outsideOnly: Bool
     func body(content: Content) -> some View {
-        if on { content.floatShadow() } else { content }
+        if on { content.floatShadow(in: shape, outsideOnly: outsideOnly) } else { content }
     }
 }
 
@@ -187,7 +187,7 @@ struct GlassGroup<Content: View>: View {
     }
 }
 
-/// Round 44 pt icon button (`.rb` in `home.html`: back, ⋯, gear; 34 pt visual / ≥44 pt hit target when `compact: true` on wide bars).
+/// Round 44 pt icon button (back, ⋯, gear; 34 pt visual / ≥44 pt hit target when `small: true` on wide bars).
 /// Uses palette-tinted system Liquid Glass on iOS 26, `DS.soft` (dark) / `DS.glass` (light) + 0.5 pt specular rim before iOS 26,
 /// and opaque `DS.pop` when Reduce Transparency is enabled.
 struct GlassIconButton: View {
@@ -199,11 +199,15 @@ struct GlassIconButton: View {
     @Environment(\.accessibilityReduceTransparency) private var opaque
     @Environment(\.colorScheme) private var scheme
 
-    init(_ symbol: String, label: String, small: Bool = false, action: @escaping () -> Void) {
+    init(symbol: String, label: String, small: Bool = false, action: @escaping () -> Void) {
         self.symbol = symbol
         self.label = label
         self.small = small
         self.action = action
+    }
+
+    init(_ symbol: String, label: String, small: Bool = false, action: @escaping () -> Void) {
+        self.init(symbol: symbol, label: label, small: small, action: action)
     }
 
     var body: some View {
@@ -211,7 +215,7 @@ struct GlassIconButton: View {
         let visualSide: CGFloat = small ? 34 : max(DS.minHit, side)
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: small ? 17 : 19, weight: .medium))
+                .scaledFont(small ? 17 : 19, weight: .medium, relativeTo: .title3)
                 .foregroundStyle(DS.ink)
                 .frame(width: visualSide, height: visualSide)
                 .modifier(RoundButtonSurface(opaque: opaque, dark: scheme == .dark))

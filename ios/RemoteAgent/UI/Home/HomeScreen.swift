@@ -1,4 +1,4 @@
-// 会话主页 (`design.md` §3, §4, §5; `home.html`):
+// 会话主页:
 // - Phone: scope title + downward chevron, settings gear round button, one-sentence status subtitle,
 //   optional notice cards (radius 22), optional filter pill (>8 sessions), two-column equal-size tiles
 //   (collapsing to 1 column at Dynamic Type ≥150%), plain-text ended date groups, and centred empty state.
@@ -7,11 +7,6 @@
 import RACore
 import RAProto
 import SwiftUI
-
-private let scopeChevronSymbol = "chevron.down"
-private let manageChevronSymbol = "chevron.right"
-private let searchOpenSymbol = "xmark"
-private let searchClosedSymbol = "magnifyingglass"
 
 private struct EndSessionTarget: Equatable {
     let id: String
@@ -24,8 +19,6 @@ struct HomeScreen: View {
     @Environment(AccountContext.self) private var context
     @State private var menu = ["scope", "browse"].contains(HomeLaunch.value("-homeSheet"))
     @State private var browsing = HomeLaunch.value("-homeSheet") == "browse"
-    @State private var allAttention = HomeLaunch.flag("-homeExpand")
-    @State private var allRunning = HomeLaunch.flag("-homeExpand")
     @State private var filterText = HomeLaunch.value("-homeFilter") ?? ""
     @State private var renameSessionID: String?
     @State private var endTarget: EndSessionTarget?
@@ -67,10 +60,7 @@ struct HomeScreen: View {
             home: home,
             settings: settings,
             connection: context.core.connection,
-            sessionMenus: context.core.homeSessionMenus,
             activeSessionID: activeRouteSessionID,
-            allAttention: $allAttention,
-            allRunning: $allRunning,
             filterText: $filterText,
             sessionActions: sessionActions,
             onOpenScope: { menu = true },
@@ -152,10 +142,7 @@ struct HomeContent: View {
     let home: PBCoreHomeViewModel
     var settings: PBSettingsViewModel = PBSettingsViewModel()
     var connection: PBConnectionViewModel = PBConnectionViewModel()
-    var sessionMenus: [String: PBSessionViewModel] = [:]
     var activeSessionID: String? = nil
-    @Binding var allAttention: Bool
-    @Binding var allRunning: Bool
     @Binding var filterText: String
     var sessionActions = HomeSessionContextActions()
     var onOpenScope: () -> Void = {}
@@ -193,7 +180,7 @@ struct HomeContent: View {
 
         return GeometryReader { viewport in
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
+                LazyVStack(alignment: .leading, spacing: 0) {
                     if hasBanners {
                         HomeNotices(
                             banners: home.banners,
@@ -227,7 +214,6 @@ struct HomeContent: View {
                                 ForEach(tiles, id: \.listID) { tile in
                                     HomeTileView(
                                         tile: tile,
-                                        menuVM: sessionMenus[tile.sessionID],
                                         actions: sessionActions
                                     )
                                 }
@@ -263,18 +249,17 @@ struct HomeContent: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 48)
         } else if empty.kind != .none && empty.kind != .unspecified {
-            let rawHeading = home.headline.title.rendered()
-            let heading = rawHeading.isEmpty ? L10n.homeNoSessions() : rawHeading
+            let heading = home.headline.title.rendered()
             let msg = empty.message.rendered()
             VStack(spacing: 0) {
                 Text(heading)
-                    .font(.system(size: 24, weight: .semibold))
+                    .scaledFont(24, weight: .semibold, relativeTo: .title2)
                     .foregroundStyle(DS.ink)
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
                 if !msg.isEmpty {
                     Text(msg)
-                        .font(.system(size: 16.5))
+                        .scaledFont(16.5, relativeTo: .body)
                         .lineSpacing(4)
                         .foregroundStyle(DS.ink2)
                         .multilineTextAlignment(.center)
@@ -287,8 +272,8 @@ struct HomeContent: View {
                     Btn(L10n.commonRetry(), kind: .secondary, fill: false, action: onRetryLoad)
                         .padding(.top, 20)
                 }
-                // Note: when `empty.canStartFirst` is true (computers exist, 0 sessions),
-                // `design.md` §3 promotes the bottom bar's `新任务` capsule to solid primary (`DS.pri`)
+                // When `empty.canStartFirst` is true (computers exist, 0 sessions),
+                // the bottom bar promotes the primary create capsule (`DS.pri`)
                 // and omits any duplicate button in the centre of the page.
             }
             .padding(.horizontal, 44)
@@ -315,7 +300,7 @@ struct HomeContent: View {
             if let create = sidebarCreate {
                 SidebarHomeHeader(
                     scopeSelectable: home.scopeSelectable,
-                    scopeTitle: home.scopeTitle.rendered().or(L10n.homeAllProjects()),
+                    scopeTitle: home.scopeTitle.rendered(),
                     canSearch: home.canFilter || !home.tiles.isEmpty || !home.endedGroups.isEmpty || !filterText.isEmpty,
                     searchOpen: showFilterBar,
                     create: create,
@@ -356,17 +341,19 @@ struct HomeContent: View {
                     sidebarEmptySection
                     if !home.attention.isEmpty {
                         let waitingTitle = home.waitingSectionTitle.rendered()
-                        SidebarGroupTitle(title: waitingTitle, first: true)
+                        if !waitingTitle.isEmpty {
+                            SidebarGroupTitle(title: waitingTitle, first: true)
+                        }
                         ForEach(home.attention, id: \.listID) { row in
                             SidebarSessionRow(
                                 sessionID: row.sessionID,
                                 agent: row.cli,
-                                tone: .waiting,
+                                tone: row.disconnected ? .idle : .waiting,
                                 title: row.title.rendered(),
                                 secondLine: row.secondLine.rendered(),
                                 time: row.time.rendered(),
                                 selected: row.selected || activeSessionID == row.sessionID,
-                                menuVM: sessionMenus[row.sessionID],
+                                menuItems: row.menuItems,
                                 actions: sessionActions
                             )
                         }
@@ -383,7 +370,7 @@ struct HomeContent: View {
                                 secondLine: row.secondLine.rendered(),
                                 time: row.time.rendered(),
                                 selected: row.selected || activeSessionID == row.sessionID,
-                                menuVM: sessionMenus[row.sessionID],
+                                menuItems: row.menuItems,
                                 actions: sessionActions
                             )
                         }
@@ -423,7 +410,7 @@ struct HomeContent: View {
             let msg = empty.message.rendered()
             if !msg.isEmpty {
                 Text(msg)
-                    .font(.system(size: 13.5))
+                    .scaledFont(13.5, relativeTo: .footnote)
                     .foregroundStyle(DS.ink2)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 14)
@@ -438,7 +425,7 @@ struct HomeContent: View {
         let summaryText = tail.summaryText.rendered()
         let tailText = tail.text.rendered()
         let horizontalInset: CGFloat = sidebar ? 10 : DS.Space.page
-        if !summaryText.isEmpty || (tail.kind != .unspecified && !tailText.isEmpty) {
+        if !summaryText.isEmpty || !tail.autoLoadToken.isEmpty || tail.canLoadMore || (tail.kind != .unspecified && !tailText.isEmpty) {
             VStack(alignment: .leading, spacing: 6) {
                 if !summaryText.isEmpty {
                     Text(summaryText)
@@ -501,89 +488,35 @@ private struct PhoneHeaderInset: ViewModifier {
     }
 }
 
-/// Phone Home header (`home.html` `.top`):
-/// - Left (`24pt`): Scope name (`33pt bold`) + downward chevron (`18pt semibold`), and 1-sentence status subtitle (`16pt`).
-/// - Right (`16pt`): 44 pt round `gearshape` button.
+/// Phone Home header backed by the shared `MainTabHeader` so tab switches never shift the title or gear button.
 private struct HomePhoneHeader: View {
     let home: PBCoreHomeViewModel
     let connection: PBConnectionViewModel
     let onScope: () -> Void
     @Environment(Navigator.self) private var nav
-    @ScaledMetric(relativeTo: .largeTitle) private var titleSize: CGFloat = 33
-    @ScaledMetric(relativeTo: .body) private var subSize: CGFloat = 16
     @State private var details = false
 
     var body: some View {
-        let scopeName = home.scopeTitle.rendered()
-        let subText = home.subtitle.rendered()
-        let showDetails = home.subtitleDetailsAction
-
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 1) {
-                if home.scopeSelectable {
-                    Button(action: onScope) {
-                        HStack(alignment: .center, spacing: 6) {
-                            Text(scopeName)
-                                .font(.system(size: titleSize, weight: .bold))
-                                .foregroundStyle(DS.ink)
-                                .multilineTextAlignment(.leading)
-                            Image(systemName: scopeChevronSymbol)
-                                .font(.system(size: 16, weight: .bold))
-                                .foregroundStyle(DS.ink)
-                        }
-                        .frame(minHeight: DS.minHit, alignment: .leading)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(PressScale())
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(scopeName)
-                    .accessibilityHint(L10n.homeIosChangeScope())
-                    .accessibilityAddTraits([.isHeader, .isButton])
-                    .accessibilityIdentifier("scope-title")
-                } else {
-                    Text(scopeName)
-                        .font(.system(size: titleSize, weight: .bold))
-                        .foregroundStyle(DS.ink)
-                        .frame(minHeight: 42, alignment: .leading)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("scope-title")
-                }
-
-                if !subText.isEmpty || showDetails {
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        if !subText.isEmpty {
-                            Text(subText)
-                                .font(.system(size: subSize))
-                                .foregroundStyle(DS.ink.opacity(0.92))
-                                .fixedSize(horizontal: false, vertical: true)
-                                .accessibilityIdentifier("home-headline")
-                        }
-                        if showDetails {
-                            LinkButton(L10n.commonDetails()) { details = true }
-                                .font(.system(size: subSize, weight: .semibold))
-                                .padding(.vertical, -10)
-                        }
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            GlassIconButton("gearshape", label: L10n.commonSettings()) {
-                nav.open(.settings)
-            }
-            .accessibilityIdentifier("settings-button")
-        }
-        .padding(.leading, DS.Space.page)
-        .padding(.trailing, DS.Space.card)
-        .padding(.top, 6)
-        .padding(.bottom, 16)
+        MainTabHeader(
+            heading: home.scopeTitle.rendered(),
+            titleInteractive: home.scopeSelectable,
+            titleAccessibilityHint: L10n.homeIosChangeScope(),
+            titleIdentifier: "scope-title",
+            onTapTitle: onScope,
+            subline: home.subtitle.rendered(),
+            subtitleIdentifier: "home-headline",
+            showDetailsAction: home.subtitleDetailsAction,
+            onDetails: { details = true },
+            settingsIdentifier: "settings-button",
+            onSettings: { nav.open(.settings) }
+        )
         .kitSheet(isPresented: $details) {
             ServerDetails(connection: connection) { details = false }
         }
     }
 }
 
-/// Wide sidebar header (`home.html` `.sd .hd`): 44 pt tall, scope title (`19pt bold`) + chevron,
+/// Wide sidebar header: 44 pt tall, scope title (`19pt bold`) + chevron,
 /// 34 pt search round button, and `新任务` `DS.soft` pill.
 private struct SidebarHomeHeader: View {
     let scopeSelectable: Bool
@@ -600,11 +533,11 @@ private struct SidebarHomeHeader: View {
                 Button(action: onScope) {
                     HStack(spacing: 4) {
                         Text(scopeTitle)
-                            .font(.system(size: 19, weight: .bold))
+                            .scaledFont(19, weight: .bold, relativeTo: .title3)
                             .foregroundStyle(DS.ink)
                             .lineLimit(1)
-                        Image(systemName: scopeChevronSymbol)
-                            .font(.system(size: 13, weight: .bold))
+                        Image(systemName: "chevron.down")
+                            .scaledFont(13, weight: .bold, relativeTo: .footnote)
                             .foregroundStyle(DS.ink)
                     }
                     .frame(minHeight: DS.minHit)
@@ -618,7 +551,7 @@ private struct SidebarHomeHeader: View {
                 .accessibilityIdentifier("scope-title")
             } else {
                 Text(scopeTitle)
-                    .font(.system(size: 19, weight: .bold))
+                    .scaledFont(19, weight: .bold, relativeTo: .title3)
                     .foregroundStyle(DS.ink)
                     .lineLimit(1)
                     .accessibilityAddTraits(.isHeader)
@@ -629,10 +562,10 @@ private struct SidebarHomeHeader: View {
 
             if canSearch {
                 Button(action: onToggleSearch) {
-                    Image(systemName: searchOpen ? searchOpenSymbol : searchClosedSymbol)
-                        .font(.system(size: 16, weight: .medium))
+                    Image(systemName: searchOpen ? "xmark" : "magnifyingglass")
+                        .scaledFont(16, weight: .medium, relativeTo: .body)
                         .foregroundStyle(DS.ink)
-                        .frame(width: 34, height: 34)
+                        .frame(minWidth: 34, minHeight: 34)
                         .background(searchOpen ? DS.sel : Color.clear, in: Circle())
                         .frame(minWidth: DS.minHit, minHeight: DS.minHit)
                         .contentShape(Rectangle())
@@ -656,7 +589,7 @@ private struct SidebarGroupTitle: View {
 
     var body: some View {
         Text(title)
-            .font(.system(size: 12, weight: .semibold))
+            .scaledFont(12, weight: .semibold, relativeTo: .caption)
             .foregroundStyle(DS.ink2)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 10)
@@ -701,7 +634,7 @@ private struct HomeNotices: View {
     }
 }
 
-/// 看哪个项目 (`answers.md` #9: project subtitle/path uses non-monospaced 13 pt `DS.ink2`).
+/// 看哪个项目: project subtitle/path uses non-monospaced 13 pt `DS.ink2`.
 private struct HomeScopeSheet: View {
     let home: PBCoreHomeViewModel
     @Binding var browsing: Bool
@@ -732,7 +665,7 @@ private struct HomeScopeSheet: View {
                             Avatar.all()
                             VStack(alignment: .leading, spacing: 0) {
                                 Text(all.name.rendered()).font(.headline).foregroundStyle(DS.ink).lineLimit(1)
-                                Text(all.subtitle.rendered()).font(.system(size: 13)).foregroundStyle(DS.ink2).lineLimit(1)
+                                Text(all.subtitle.rendered()).scaledFont(13, relativeTo: .footnote).foregroundStyle(DS.ink2).lineLimit(1)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             check(all.checked)
@@ -756,7 +689,7 @@ private struct HomeScopeSheet: View {
                     HStack {
                         Text(L10n.homeManageProjects()).font(.body).foregroundStyle(DS.link)
                         Spacer(minLength: 8)
-                        Image(systemName: manageChevronSymbol).font(.footnote.weight(.semibold)).foregroundStyle(DS.ink3).accessibilityHidden(true)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(DS.ink3).accessibilityHidden(true)
                     }
                     .padding(.horizontal, 2)
                     .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
@@ -774,8 +707,7 @@ private struct HomeScopeSheet: View {
     }
 
     private func check(_ on: Bool) -> some View {
-        let checkSymbol = "checkmark"
-        return Image(systemName: checkSymbol).font(.body.weight(.semibold)).foregroundStyle(DS.link).opacity(on ? 1 : 0)
+        Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(DS.link).opacity(on ? 1 : 0)
             .accessibilityHidden(true)
     }
 }
@@ -784,8 +716,6 @@ private struct HomeScopeSheet: View {
 #Preview("Home Timeline") {
     HomeContent(
         home: ScreenGoldens.home("home_timeline", index: 0),
-        allAttention: .constant(false),
-        allRunning: .constant(false),
         filterText: .constant("")
     )
 }

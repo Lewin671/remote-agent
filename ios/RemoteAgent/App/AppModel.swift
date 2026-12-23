@@ -488,6 +488,7 @@ final class AppModel {
     /// Signature deduplication lives in `clientcore/sync/connection.go`.
     func networkChanged(_ new: NetworkPath) {
         observedPath = new
+        guard !isDemo else { return }
         _coreHost?.networkChanged(new.signature, available: new.available)
     }
 

@@ -150,9 +150,14 @@ final class TerminalHostView: UIView {
         backgroundColor = UIColor(TermColors.bg)
 
         terminal.terminalDelegate = self
+        terminal.installColors(
+            PalettesGenerated.terminal.ansi16RGB16.map {
+                SwiftTerm.Color(red: $0.r, green: $0.g, blue: $0.b)
+            }
+        )
         terminal.nativeBackgroundColor = UIColor(TermColors.bg)
-        terminal.nativeForegroundColor = UIColor(TermColors.text)
-        terminal.caretColor = UIColor(TermColors.text)
+        terminal.nativeForegroundColor = PalettesGenerated.terminal.foregroundUIColor
+        terminal.caretColor = PalettesGenerated.terminal.cursorUIColor
         terminal.selectedTextBackgroundColor = UIColor(TermColors.link).withAlphaComponent(0.35)
         terminal.backgroundColor = UIColor(TermColors.bg)
         // The key bar is the pane's own, and the keyboard is the terminal's colour in either theme.

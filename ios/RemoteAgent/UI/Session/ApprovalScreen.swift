@@ -29,7 +29,6 @@ struct ApprovalScreen: View {
             await host.reportApprovalLayout(
                 sessionID: sid,
                 approvalID: aid,
-                isHome: false,
                 isPage: true,
                 bodyVersion: bodyVersion,
                 measured: measured,

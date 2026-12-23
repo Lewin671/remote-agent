@@ -220,11 +220,133 @@ struct LargeTitle: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 33, weight: .bold))
+            .scaledFont(33, weight: .bold, relativeTo: .largeTitle)
             .ink(DS.ink)
             .padding(.vertical, 3)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
             .padding(.init(top: 6, leading: DS.Space.page, bottom: 4, trailing: 16))
+    }
+}
+
+/// Shared phone top-bar header for the two main tabs (会话 and 定时) so switching tabs keeps the title
+/// and 44 pt gear button at identical coordinates (`24 pt` leading, `16 pt` trailing aligned with tile right edge).
+struct MainTabHeader: View {
+    let heading: String
+    var titleInteractive = false
+    var titleAccessibilityHint: String? = nil
+    var titleIdentifier: String? = nil
+    var onTapTitle: () -> Void = {}
+    var subline: String = ""
+    var subtitleIdentifier: String? = nil
+    var showOfflineIcon = false
+    var showDetailsAction = false
+    var onDetails: () -> Void = {}
+    var trailingActionTitle: String? = nil
+    var onTrailingAction: () -> Void = {}
+    var settingsIdentifier: String = "settings-button"
+    var onSettings: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let hasSubtitleRow = !subline.isEmpty || showDetailsAction || trailingActionTitle != nil
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 1) {
+                if titleInteractive {
+                    Button(action: onTapTitle) {
+                        HStack(alignment: .center, spacing: 6) {
+                            Text(heading)
+                                .scaledFont(33, weight: .bold, relativeTo: .largeTitle)
+                                .foregroundStyle(DS.ink)
+                                .multilineTextAlignment(.leading)
+                            Image(systemName: "chevron.down")
+                                .scaledFont(16, weight: .bold, relativeTo: .headline)
+                                .foregroundStyle(DS.ink)
+                        }
+                        .frame(minHeight: DS.minHit, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressScale())
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(heading)
+                    .accessibilityHint(titleAccessibilityHint ?? "")
+                    .accessibilityAddTraits([.isHeader, .isButton])
+                    .modifier(OptionalAccessibilityIdentifier(id: titleIdentifier))
+                } else {
+                    Text(heading)
+                        .scaledFont(33, weight: .bold, relativeTo: .largeTitle)
+                        .foregroundStyle(DS.ink)
+                        .frame(minHeight: DS.minHit, alignment: .leading)
+                        .accessibilityAddTraits(.isHeader)
+                        .modifier(OptionalAccessibilityIdentifier(id: titleIdentifier))
+                }
+
+                if hasSubtitleRow {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        if showOfflineIcon {
+                            Image(systemName: "icloud.slash")
+                                .scaledFont(13.5, weight: .medium, relativeTo: .subheadline)
+                                .foregroundStyle(DS.ink2)
+                                .accessibilityHidden(true)
+                        }
+                        if !subline.isEmpty {
+                            Text(subline)
+                                .scaledFont(16, relativeTo: .body)
+                                .foregroundStyle(DS.ink.opacity(0.92))
+                                .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                                .modifier(OptionalAccessibilityIdentifier(id: subtitleIdentifier))
+                        }
+                        if showDetailsAction {
+                            Button(action: onDetails) {
+                                Text(L10n.commonDetails())
+                                    .scaledFont(16, weight: .semibold, relativeTo: .body)
+                                    .foregroundStyle(DS.link)
+                                    .lineLimit(1)
+                                    .fixedSize()
+                                    .padding(.vertical, 10)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(PressStyle())
+                            .padding(.vertical, -10)
+                        }
+                        if let trailingActionTitle {
+                            Spacer(minLength: 4)
+                            Button(action: onTrailingAction) {
+                                Text(trailingActionTitle)
+                                    .scaledFont(15, weight: .semibold, relativeTo: .subheadline)
+                                    .foregroundStyle(DS.link)
+                                    .lineLimit(1)
+                                    .fixedSize()
+                                    .padding(.vertical, 10)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(PressStyle())
+                            .padding(.vertical, -10)
+                        }
+                    }
+                    .frame(minHeight: 22, alignment: .leading)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            GlassIconButton(symbol: "gearshape", label: L10n.commonSettings(), action: onSettings)
+                .accessibilityIdentifier(settingsIdentifier)
+        }
+        .padding(.leading, DS.Space.page)
+        .padding(.trailing, DS.Space.card)
+        .padding(.top, 6)
+        .padding(.bottom, 12)
+    }
+}
+
+private struct OptionalAccessibilityIdentifier: ViewModifier {
+    let id: String?
+    func body(content: Content) -> some View {
+        if let id, !id.isEmpty {
+            content.accessibilityIdentifier(id)
+        } else {
+            content
+        }
     }
 }

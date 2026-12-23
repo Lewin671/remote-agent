@@ -65,7 +65,7 @@ import Testing
         }
     }
 
-    @Test func sameHueCodeHighlightAndLinkUnderline() {
+    @Test func linkUnderlineUsesThemeLinkColor() {
         for scheme in [ColorScheme.light, .dark] {
             let theme = MarkdownTheme.standard(for: scheme)
             let look = Look(theme: theme, scale: 1)
@@ -81,27 +81,6 @@ import Testing
             #expect(linkRun != nil)
             #expect(linkRun?.swiftUI.foregroundColor == theme.link)
             #expect(linkRun?.swiftUI.underlineStyle != nil)
-
-            // Same-hue code highlighting: keywords -> theme.link, comments -> theme.secondary, strings/code -> theme.text.
-            let src = "func greet() -> String {\n    // comment with return\n    return \"if not keyword\"\n}"
-            let block = CodeBlockView(lang: "swift", text: src, look: look)
-            let lines = src.split(separator: "\n", omittingEmptySubsequences: false)[...]
-            let highlighted = block.highlightSameHue(lines)
-            var runColors: [String: Color?] = [:]
-            for run in highlighted.runs {
-                let slice = String(highlighted[run.range].characters)
-                if slice == "func" || slice == "return" {
-                    runColors[slice] = run.swiftUI.foregroundColor
-                } else if slice.contains("// comment") {
-                    runColors["comment"] = run.swiftUI.foregroundColor
-                } else if slice.contains("\"if not keyword\"") {
-                    runColors["string"] = run.swiftUI.foregroundColor
-                }
-            }
-            #expect(runColors["func"] == theme.link)
-            #expect(runColors["return"] == theme.link)
-            #expect(runColors["comment"] == theme.secondary)
-            #expect(runColors["string"] == theme.text)
         }
     }
 }

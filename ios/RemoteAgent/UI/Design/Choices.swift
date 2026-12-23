@@ -56,7 +56,7 @@ struct SegPick: View {
                                         Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 0.5)
                                     }
                                 }
-                                .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.14), radius: 3, y: 1.5)
+                                .shadow(color: DS.thumbShadow(dark: scheme == .dark), radius: 3, y: 1.5)
                         }
                     }
                     // The pill is 36 pt tall; each segment is 44 to the finger.
@@ -115,7 +115,7 @@ struct ChoiceGrid: View {
                         .padding(.horizontal, 6)
                         .frame(maxWidth: .infinity, minHeight: DS.minHit)
                         .background(on ? DS.segOn : DS.soft, in: shape)
-                        .shadow(color: .black.opacity(on && scheme != .dark ? 0.12 : 0), radius: 2, y: 1)
+                        .shadow(color: on ? DS.thumbShadow(dark: scheme == .dark) : .clear, radius: 2, y: 1)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressScale())

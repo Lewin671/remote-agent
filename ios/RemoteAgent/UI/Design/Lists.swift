@@ -37,9 +37,9 @@ struct GroupLabel: View {
     var body: some View {
         let trailingText = trailing.flatMap { $0.isEmpty ? nil : $0 }
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(text).font(.system(size: 14, weight: .semibold)).ink(DS.ink2).accessibilityAddTraits(.isHeader)
+            Text(text).scaledFont(14, weight: .semibold, relativeTo: .subheadline).ink(DS.ink2).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
-            if let trailingText { Text(trailingText).font(.system(size: 14)).ink(DS.ink2) }
+            if let trailingText { Text(trailingText).scaledFont(14, relativeTo: .subheadline).ink(DS.ink2) }
         }
         .padding(.init(top: 22, leading: DS.Space.page, bottom: 6, trailing: DS.Space.page))
     }
@@ -254,7 +254,7 @@ struct GRow: View {
                         Spacer(minLength: 0)
                         valueLead.padding(.trailing, 1)
                         Text(value ?? "").font(.subheadline).ink(valueColor ?? DS.ink2).multilineTextAlignment(.trailing)
-                        if chevron { Arrow(DS.ink2) }
+                        if chevron { Arrow(DS.ink3) }
                     }
                     HStack(alignment: .top, spacing: 4) {
                         Spacer(minLength: 0)
@@ -262,7 +262,7 @@ struct GRow: View {
                             valueLead
                             Text(value ?? "").font(.subheadline).ink(valueColor ?? DS.ink2).multilineTextAlignment(.trailing)
                         }
-                        if chevron { Arrow(DS.ink2) }
+                        if chevron { Arrow(DS.ink3) }
                     }
                 }
             }
@@ -276,7 +276,7 @@ struct GRow: View {
                         HStack(spacing: 4) {
                             valueLead.padding(.trailing, 1)
                             Text(value).font(.subheadline).ink(valueColor ?? DS.ink2).multilineTextAlignment(.trailing).lineLimit(valueLines)
-                            if chevron { Arrow(DS.ink2) }
+                            if chevron { Arrow(DS.ink3) }
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -284,7 +284,7 @@ struct GRow: View {
                     title.padding(.vertical, 11).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 trailing
-                if chevron && value == nil && !isAction { Arrow(DS.ink2) }
+                if chevron && value == nil && !isAction { Arrow(DS.ink3) }
             }
             .padding(.horizontal, 16)
         }

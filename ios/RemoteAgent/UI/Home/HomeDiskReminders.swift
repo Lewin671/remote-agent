@@ -47,14 +47,14 @@ private struct DiskReminderCard: View {
                     Circle().fill(DS.waitGradient)
                 }
                 Image(systemName: StatusSymbol.disk.rawValue)
-                    .font(.system(size: 14, weight: .semibold))
+                    .scaledFont(14, weight: .semibold, relativeTo: .subheadline)
                     .foregroundStyle(.white)
             }
             .frame(width: 28, height: 28)
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(DS.ink).fixedSize(horizontal: false, vertical: true)
-                Text(detail).font(.system(size: 13.5)).foregroundStyle(DS.ink2).fixedSize(horizontal: false, vertical: true)
+                Text(title).scaledFont(14.5, weight: .semibold, relativeTo: .subheadline).foregroundStyle(DS.ink).fixedSize(horizontal: false, vertical: true)
+                Text(detail).scaledFont(13.5, relativeTo: .footnote).foregroundStyle(DS.ink2).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Arrow(DS.ink3)

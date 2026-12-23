@@ -313,7 +313,6 @@ extension CoreHost {
     func reportApprovalLayout(
         sessionID: String,
         approvalID: String,
-        isHome: Bool,
         isPage: Bool,
         bodyVersion: String,
         measured: Bool,

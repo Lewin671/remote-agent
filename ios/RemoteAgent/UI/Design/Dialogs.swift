@@ -91,8 +91,7 @@ struct DialogCard<Content: View>: View {
             .frame(maxWidth: wide ? 432 : 340)
             .background(DS.pop, in: shape)
             .specularRim(shape)
-            .compositingGroup()
-            .floatShadow()
+            .floatShadow(in: shape)
             .padding(.horizontal, 28).padding(.vertical, 20)
         ViewThatFits(in: .vertical) {
             card

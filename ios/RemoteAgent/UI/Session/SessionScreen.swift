@@ -194,7 +194,7 @@ struct SessionScreen: View {
                         .overlay {
                             wideTermShape.strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5).allowsHitTesting(false)
                         }
-                        .floatShadow()
+                        .floatShadow(in: wideTermShape)
                         .padding(.trailing, 8)
                         .padding(.bottom, 8)
                 }
@@ -204,7 +204,7 @@ struct SessionScreen: View {
                     .overlay {
                         wideTermShape.strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5).allowsHitTesting(false)
                     }
-                    .floatShadow()
+                    .floatShadow(in: wideTermShape)
                     .padding(.horizontal, 8)
                     .padding(.bottom, 8)
             } else if term {
@@ -213,7 +213,7 @@ struct SessionScreen: View {
                     .overlay {
                         phoneTermShape.strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5).allowsHitTesting(false)
                     }
-                    .floatShadow()
+                    .floatShadow(in: phoneTermShape)
                     .ignoresSafeArea(edges: .bottom)
             } else {
                 chatPane(vm: vm)
@@ -256,7 +256,7 @@ struct SessionScreen: View {
         .animation(Motion.enter(), value: SharedFileCenter.of(context).notice)
         .navigationBarTitleDisplayMode(.inline)
         .navigationTitle(titleText)
-        .toolbarRole(.editor)
+        .toolbarRole(wide ? .editor : .navigationStack)
         .onChange(of: term || !(header.hasDirectChip && header.directChip.canKeepPopoverOpen)) { _, shouldClose in
             if shouldClose { directPopoverOpen = false }
         }
@@ -497,6 +497,8 @@ struct SessionScreen: View {
                             Task { await context.coreHost.sessionSimpleCommand(sessionID: id, kind: .interrupt) }
                         case .endSession:
                             confirmStop = true
+                        case .goTerminal:
+                            pick(1)
                         case .unspecified, .UNRECOGNIZED:
                             break
                         }
@@ -567,7 +569,7 @@ private struct SessionTitle: View {
             + Text(mode).foregroundStyle(danger ? DS.red : DS.ink2)
         let subLine = HStack(spacing: 4) {
             composedSub
-                .font(.system(size: 13))
+                .scaledFont(13, relativeTo: .footnote)
                 .lineLimit(1)
             if showDirect {
                 HStack(spacing: 3) {
@@ -575,7 +577,7 @@ private struct SessionTitle: View {
                     SymbolImage(directChipSymbol, style: .caption2, color: DS.ink2)
                     Text(directLabel).foregroundStyle(DS.ink2)
                 }
-                .font(.system(size: 12))
+                .scaledFont(12, relativeTo: .caption)
                 .lineLimit(1)
             }
         }
@@ -584,7 +586,7 @@ private struct SessionTitle: View {
             if wide {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text(title)
-                        .font(.system(size: 16, weight: .semibold))
+                        .scaledFont(16, weight: .semibold, relativeTo: .headline)
                         .foregroundStyle(DS.ink)
                         .lineLimit(1)
                     subLine
@@ -593,7 +595,7 @@ private struct SessionTitle: View {
             } else {
                 VStack(alignment: .center, spacing: 1) {
                     Text(title)
-                        .font(.system(size: 17, weight: .semibold))
+                        .scaledFont(17, weight: .semibold, relativeTo: .body)
                         .foregroundStyle(DS.ink)
                         .lineLimit(1)
                     subLine
