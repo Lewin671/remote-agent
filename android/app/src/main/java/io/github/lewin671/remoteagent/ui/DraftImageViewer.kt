@@ -70,25 +70,26 @@ internal fun DraftImageViewer(
                 if (status.isNotEmpty()) {
                     Text(status, color = Color.White, style = T.s15)
                 }
+                val actionLink = pal.darkTokens.link
                 Row {
                     if (img.canRetry) {
                         TextButton(onClick = { remote.retryDraftItem(scope, img.itemId) }) {
-                            Text(copy(UiMessages.commonRetry()), color = Color(0xFF9EC1FF))
+                            Text(copy(UiMessages.commonRetry()), color = actionLink)
                         }
                     }
                     if (img.canPause) {
                         TextButton(onClick = { remote.pauseAttachmentUpload(scope, img.itemId) }) {
-                            Text(copy(UiMessages.attachmentPauseUpload()), color = Color(0xFF9EC1FF))
+                            Text(copy(UiMessages.attachmentPauseUpload()), color = actionLink)
                         }
                     }
                     if (img.canResume) {
                         TextButton(onClick = { remote.resumeAttachmentUpload(scope, img.itemId) }) {
-                            Text(copy(UiMessages.attachmentResumeUpload()), color = Color(0xFF9EC1FF))
+                            Text(copy(UiMessages.attachmentResumeUpload()), color = actionLink)
                         }
                     }
                     if (img.canRemove) {
                         TextButton(onClick = { remote.removeDraftItem(scope, img.itemId) }) {
-                            Text(copy(UiMessages.commonRemove()), color = Color(0xFF9EC1FF))
+                            Text(copy(UiMessages.commonRemove()), color = actionLink)
                         }
                     }
                 }

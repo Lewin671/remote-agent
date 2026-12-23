@@ -110,7 +110,7 @@ internal fun CliCircleBadge(
             Ic(mark, iconSize, tint)
         } else {
             when (tone) {
-                CliBadgeTone.WAITING -> Ic(Lucide.CircleAlert, iconSize, tint)
+                CliBadgeTone.WAITING -> Ic(Lucide.Exclamation, iconSize, tint)
                 CliBadgeTone.RUNNING_ON_WHITE, CliBadgeTone.RUNNING_SIDEBAR_DARK -> Spinner(tint, size = iconSize - 1.dp)
                 CliBadgeTone.IDLE -> Ic(Lucide.Terminal, iconSize, tint)
             }

@@ -63,17 +63,17 @@ private val GlassElevation = 8.dp
 val FloatElevation = 16.dp
 
 private val DarkRimBrush = Brush.linearGradient(
-    0.00f to Color(0x80FFFFFF),
-    0.32f to Color(0x21FFFFFF),
-    0.68f to Color(0x0FFFFFFF),
-    1.00f to Color(0x33FFFFFF),
+    0.00f to Color.White.copy(alpha = 0.50f),
+    0.32f to Color.White.copy(alpha = 0.13f),
+    0.68f to Color.White.copy(alpha = 0.06f),
+    1.00f to Color.White.copy(alpha = 0.20f),
 )
 
 private val LightRimBrush = Brush.linearGradient(
-    0.00f to Color(0xFFFFFFFF),
-    0.32f to Color(0xBFFFFFFF),
-    0.68f to Color(0x80FFFFFF),
-    1.00f to Color(0xF2FFFFFF),
+    0.00f to Color.White,
+    0.32f to Color.White.copy(alpha = 0.75f),
+    0.68f to Color.White.copy(alpha = 0.50f),
+    1.00f to Color.White.copy(alpha = 0.95f),
 )
 
 /** 0.5dp angled specular highlight border (`home.html` `.g::after`). */

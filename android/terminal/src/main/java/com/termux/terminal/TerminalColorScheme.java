@@ -69,6 +69,15 @@ public final class TerminalColorScheme {
         System.arraycopy(DEFAULT_COLORSCHEME, 0, mDefaultColors, 0, TextStyle.NUM_INDEXED_COLORS);
     }
 
+    public void applyPalette(int[] ansi16, int foregroundArgb, int backgroundArgb, int cursorArgb) {
+        if (ansi16 != null && ansi16.length >= 16) {
+            System.arraycopy(ansi16, 0, mDefaultColors, 0, 16);
+        }
+        mDefaultColors[TextStyle.COLOR_INDEX_FOREGROUND] = foregroundArgb;
+        mDefaultColors[TextStyle.COLOR_INDEX_BACKGROUND] = backgroundArgb;
+        mDefaultColors[TextStyle.COLOR_INDEX_CURSOR] = cursorArgb;
+    }
+
     public void updateWith(Properties props) {
         reset();
         boolean cursorPropExists = false;

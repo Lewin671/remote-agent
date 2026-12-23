@@ -71,6 +71,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.lewin671.remoteagent.ui.CardButton
+import io.github.lewin671.remoteagent.ui.OnDarkPaletteScope
 import io.github.lewin671.remoteagent.ui.Spinner
 import io.github.lewin671.remoteagent.ui.disabledAlpha
 import io.github.lewin671.remoteagent.ui.glass
@@ -211,6 +212,10 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
     val imeVisible = WindowInsets.ime.getBottom(density) > 0
     val p = pal
     val dp = p.darkTokens
+    LaunchedEffect(term, p.term) {
+        io.github.lewin671.remoteagent.ui.syncTerminalSessionColors(term.session, p)
+        term.view?.invalidate()
+    }
 
     // Reading: the pull that opens the reader, and the output that has arrived since it opened.
     // The live screen keeps running behind the reader, which never follows it.
@@ -243,6 +248,7 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
         (v.context.getSystemService(InputMethodManager::class.java)).hideSoftInputFromWindow(v.windowToken, 0)
     }
 
+    OnDarkPaletteScope {
     Column(modifier) {
         // The chips say the size, and that it changed; nothing pops up over the screen. Dark glass, as the whole terminal is dark.
         // Shown only when LIVE or reading history (never repeats disconnected status).
@@ -438,10 +444,8 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
             },
         )
     }
+    }
 }
-
-private val CapsuleBg = Color(0xDC1C2128)
-private val CapsuleBorder = Color(0x24FFFFFF)
 
 /**
  * Non-blocking status strip rendered in the toolbar slot ABOVE the terminal viewport

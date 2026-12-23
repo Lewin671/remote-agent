@@ -183,8 +183,11 @@ object Lucide {
     /** Speedometer / gauge icon for usage & speed entry. */
     val Gauge = lucide("gauge", "m12 14 4-4", "M3.34 19a10 10 0 1 1 17.32 0")
 
-    /** Attention / warning alert icon inside an orange circle on banners. */
+    /** Attention / warning alert icon with circle. */
     val CircleAlert = lucide("circle-alert", circle(12, 12, 10), "M12 8v4", "M12 16h.01")
+
+    /** Bare exclamation mark inside an orange `wait` circle (no inner circle, `answers.md` #20). */
+    val Exclamation = lucide("exclamation", "M12 6.5v6", "M12 17h.01")
 
     /** Fork session action in context menus. */
     val GitFork = lucide("git-fork", circle(12, 18, 3), circle(6, 6, 3), circle(18, 6, 3), "M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9", "M12 12v3")

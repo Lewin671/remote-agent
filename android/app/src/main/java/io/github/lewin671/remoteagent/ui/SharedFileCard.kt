@@ -208,7 +208,7 @@ internal fun SharedFileCard(
     val cardDesc = if (item.hasA11YLabel()) uiText(item.a11YLabel) else displayName
 
     val bg = if (lifted) p.pop else p.soft
-    val hairlineColor = SharedFileSpec.darkHairline(p.dark)
+    val hairlineColor = SharedFileSpec.darkHairline(p.dark, p)
     val floatShadowMod =
         if (lifted) {
             Modifier
@@ -312,15 +312,16 @@ private fun SharedFileTile(
     radius: Dp = SharedFileSpec.TileRadius,
     modifier: Modifier = Modifier,
 ) {
+    val p = pal
     val muted = status == SharedFileCardStatus.SHARED_FILE_CARD_STATUS_OFFLINE ||
         status == SharedFileCardStatus.SHARED_FILE_CARD_STATUS_CLEANED
     val (rawStart, rawEnd) = when (kind) {
-        SharedFileKind.SHARED_FILE_KIND_VIDEO -> Color(0xFF7D7AFF) to Color(0xFF5856D6)
-        SharedFileKind.SHARED_FILE_KIND_IMAGE -> Color(0xFF5AC8FA) to Color(0xFF2F9BF0)
-        SharedFileKind.SHARED_FILE_KIND_AUDIO -> Color(0xFFFFB45E) to Color(0xFFFF9500)
+        SharedFileKind.SHARED_FILE_KIND_VIDEO -> p.link to p.data
+        SharedFileKind.SHARED_FILE_KIND_IMAGE -> p.data.copy(alpha = 0.85f) to p.data
+        SharedFileKind.SHARED_FILE_KIND_AUDIO -> p.waitA to p.waitB
         SharedFileKind.SHARED_FILE_KIND_PDF,
-        SharedFileKind.SHARED_FILE_KIND_DOC -> Color(0xFFFF8A80) to Color(0xFFFF453A)
-        else -> Color(0xFFB0B0B8) to Color(0xFF8E8E93)
+        SharedFileKind.SHARED_FILE_KIND_DOC -> p.red.copy(alpha = 0.85f) to p.redFill
+        else -> p.ink2 to p.ink3
     }
     val startColor = if (muted) toGrayscale(rawStart) else rawStart
     val endColor = if (muted) toGrayscale(rawEnd) else rawEnd
@@ -482,7 +483,7 @@ private fun SharedFileTrailingControl(
     onClick: () -> Unit,
 ) {
     val p = pal
-    val fill2 = SharedFileSpec.controlFill(p.dark)
+    val fill2 = SharedFileSpec.controlFill(p.dark, p)
     val blue = p.link
     val buttonDesc = if (item.hasPrimaryLabel()) uiText(item.primaryLabel) else ""
 

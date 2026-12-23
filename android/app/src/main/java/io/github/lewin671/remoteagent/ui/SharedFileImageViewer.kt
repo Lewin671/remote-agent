@@ -69,12 +69,13 @@ internal fun SharedFileImageViewerDialog(
             info = {
                 Text(name, color = Color.White, style = T.s15b)
                 if (sizeLabel.isNotEmpty()) Text(sizeLabel, color = Color.White.copy(alpha = 0.8f), style = T.s13)
+                val actionLink = pal.darkTokens.link
                 Row {
                     TextButton(onClick = onSave) {
-                        Text(copy(UiMessages.sharedFileMenuSaveToAlbum()), color = Color(0xFF9EC1FF))
+                        Text(copy(UiMessages.sharedFileMenuSaveToAlbum()), color = actionLink)
                     }
                     TextButton(onClick = onShare) {
-                        Text(copy(UiMessages.sharedFileMenuShare()), color = Color(0xFF9EC1FF))
+                        Text(copy(UiMessages.sharedFileMenuShare()), color = actionLink)
                     }
                 }
             },

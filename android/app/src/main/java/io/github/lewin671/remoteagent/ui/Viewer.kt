@@ -163,6 +163,7 @@ fun ImageViewer(sid: String, seq: Long, index: Int) {
             )
         },
         info = { page ->
+            val dp = pal.darkTokens
             val cur = all[page]
             val from = if (cur.hasSourceLabel()) uiText(cur.sourceLabel) else ""
             if (from.isNotEmpty()) {
@@ -172,7 +173,7 @@ fun ImageViewer(sid: String, seq: Long, index: Int) {
             if (path.isNotEmpty()) {
                 Text(
                     path,
-                    color = Color(0xFFD5DADE),
+                    color = dp.ink,
                     style = T.s13,
                     fontFamily = MonoFamily,
                     maxLines = 1,
@@ -181,7 +182,7 @@ fun ImageViewer(sid: String, seq: Long, index: Int) {
             }
             val meta = if (cur.hasMetaText()) uiText(cur.metaText) else ""
             if (meta.isNotEmpty()) {
-                Text(meta, color = Color(0xFFB9BFC6), style = T.s13)
+                Text(meta, color = dp.ink2, style = T.s13)
             }
             ViewerActions(remote, sid, cur, previewFor(page), loadedRev)
         },
@@ -201,10 +202,12 @@ internal fun PagedImageViewer(
     picture: @Composable (Int) -> Unit,
     info: @Composable (Int) -> Unit,
 ) {
+    OnDarkPaletteScope {
+    val dp = pal
     BackHandler { onClose() }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (count == 0) {
-            Text(empty, Modifier.align(Alignment.Center), color = Color.White)
+            Text(empty, Modifier.align(Alignment.Center), color = dp.ink)
             return@Box
         }
         val pager = rememberPagerState(initialPage = start.coerceIn(0, count - 1)) { count }
@@ -242,7 +245,7 @@ internal fun PagedImageViewer(
             if (posLabel.isNotEmpty()) {
                 Text(
                     posLabel,
-                    color = Color.White,
+                    color = dp.ink,
                     style = T.s15b,
                 )
             }
@@ -250,11 +253,12 @@ internal fun PagedImageViewer(
         Column(
             Modifier.align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .background(Color(0xAA000000))
+                .background(dp.pop.copy(alpha = 0.84f))
                 .padding(horizontal = 16.dp, vertical = 10.dp),
         ) {
             info(current)
         }
+    }
     }
 }
 
@@ -299,7 +303,7 @@ private fun ViewerPage(
                 renderedNote,
                 Modifier.align(Alignment.TopCenter)
                     .padding(top = 72.dp)
-                    .background(Color(0xCC000000), Radii.Pill)
+                    .background(pal.darkTokens.pop.copy(alpha = 0.86f), Radii.Pill)
                     .clickable(enabled = b.canRetry) { attempt++ }
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 color = Color.White,

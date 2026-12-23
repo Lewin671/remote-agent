@@ -839,7 +839,7 @@ private fun HomeTileContextMenuOverlay(
             decorFitsSystemWindows = false,
         ),
     ) {
-        ClearDialogBars()
+        ClearDialogBars(ownScrim = true)
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()

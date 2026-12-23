@@ -144,7 +144,7 @@ class ScheduleComponentsTest {
         val attention = mutableIntStateOf(120)
         ui.setContent { RaTheme(ThemeMode.DARK) { Bar(ShellTab.SESSIONS, 0, attention.intValue, true) } }
         ui.onNodeWithText("99+", useUnmergedTree = true).assertDoesNotExist()
-        ui.onNodeWithContentDescription("120 件需要处理", substring = true).assertExists()
+        ui.onNodeWithContentDescription("定时，120 件等你", substring = true).assertExists()
         ui.onNodeWithContentDescription("有新结果", substring = true).assertDoesNotExist()
         ui.runOnIdle { attention.intValue = 0 }
         ui.onNodeWithContentDescription("有新结果", substring = true).assertExists()
@@ -506,7 +506,7 @@ class ScheduleComponentsTest {
         ui.setContent { RaTheme(ThemeMode.LIGHT) { Bar(ShellTab.SESSIONS, 120, 120) } }
         ui.onAllNodesWithText("99+", useUnmergedTree = true).assertCountEquals(0)
         ui.onAllNodesWithContentDescription("120 件等你处理", substring = true).assertCountEquals(1)
-        ui.onAllNodesWithContentDescription("120 件需要处理", substring = true).assertCountEquals(1)
+        ui.onAllNodesWithContentDescription("定时，120 件等你", substring = true).assertCountEquals(1)
     }
 
     @Test fun stoppedRowKeepsItsReasonOutOfTheStatusColor() {

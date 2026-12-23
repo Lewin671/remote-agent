@@ -25,6 +25,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.ModifierNodeElement
@@ -321,6 +322,11 @@ private val type = Typography(
 )
 
 @Composable
+fun OnDarkPaletteScope(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalPalette provides pal.darkTokens, content = content)
+}
+
+@Composable
 fun RaTheme(
     mode: ThemeMode,
     palette: PaletteId = PaletteId.DEFAULT,
@@ -334,9 +340,28 @@ fun RaTheme(
     RaTheme(PalettesGenerated.resolve(palette, dark), content)
 }
 
+fun syncTerminalColorScheme(p: PaletteTokens) {
+    com.termux.terminal.TerminalColors.COLOR_SCHEME.applyPalette(
+        TerminalPaletteGenerated.ansi16Argb(),
+        TerminalPaletteGenerated.FOREGROUND_ARGB,
+        p.term.toArgb(),
+        TerminalPaletteGenerated.CURSOR_ARGB,
+    )
+}
+
+fun syncTerminalSessionColors(session: com.termux.terminal.TerminalSession, p: PaletteTokens) {
+    syncTerminalColorScheme(p)
+    val colors = session.emulator?.mColors ?: return
+    TerminalPaletteGenerated.ansi16Argb().copyInto(colors.mCurrentColors, 0, 0, 16)
+    colors.mCurrentColors[com.termux.terminal.TextStyle.COLOR_INDEX_FOREGROUND] = TerminalPaletteGenerated.FOREGROUND_ARGB
+    colors.mCurrentColors[com.termux.terminal.TextStyle.COLOR_INDEX_BACKGROUND] = p.term.toArgb()
+    colors.mCurrentColors[com.termux.terminal.TextStyle.COLOR_INDEX_CURSOR] = TerminalPaletteGenerated.CURSOR_ARGB
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RaTheme(p: PaletteTokens, content: @Composable () -> Unit) {
+    syncTerminalColorScheme(p)
     val base = if (p.dark) darkColorScheme() else lightColorScheme()
     val scheme = base.copy(
         primary = p.pri, onPrimary = p.priInk, primaryContainer = p.sel, onPrimaryContainer = p.ink,

@@ -63,19 +63,24 @@ internal object SharedFileSpec {
     val BlurRadius = 14.dp
     val OverlayMargin = 16.dp
 
-    /** The dim over the whole window: 18% over a real blur, a stronger one where nothing is blurred. */
-    fun scrim(dark: Boolean, blurred: Boolean): Color = when {
-        blurred -> Color(0x2E000000)
-        dark -> Color(0x80000000)
-        else -> Color(0x52000000)
-    }
+    private fun defaultPalette(dark: Boolean): PaletteTokens = if (dark) PalettesGenerated.blueDark else PalettesGenerated.blueLight
 
-    fun controlFill(dark: Boolean): Color = if (dark) Color(0x57787880) else Color(0x2E787880)
-    fun liftSurface(dark: Boolean): Color = if (dark) Color(0xFF1C1C1E) else Color.White
-    fun menuSurface(dark: Boolean): Color = if (dark) Color(0xFF28282A) else Color(0xFFF6F6F8)
-    fun menuDestructiveGap(dark: Boolean): Color = if (dark) Color(0x38787880) else Color(0x1A787880)
-    fun darkHairline(dark: Boolean): Color? = if (dark) Color(0x1AFFFFFF) else null
-    fun floatShadowColor(dark: Boolean): Color = Color.Black.copy(alpha = if (dark) 0.60f else 0.22f)
+    /** The dim over the whole window: 18% over a real blur, a stronger one where nothing is blurred. */
+    fun scrim(dark: Boolean, blurred: Boolean, p: PaletteTokens = defaultPalette(dark)): Color =
+        p.scrim.copy(
+            alpha = when {
+                blurred -> 0.18f
+                dark -> 0.50f
+                else -> 0.32f
+            },
+        )
+
+    fun controlFill(dark: Boolean, p: PaletteTokens = defaultPalette(dark)): Color = p.soft
+    fun liftSurface(dark: Boolean, p: PaletteTokens = defaultPalette(dark)): Color = p.pop
+    fun menuSurface(dark: Boolean, p: PaletteTokens = defaultPalette(dark)): Color = p.pop
+    fun menuDestructiveGap(dark: Boolean, p: PaletteTokens = defaultPalette(dark)): Color = p.hair
+    fun darkHairline(dark: Boolean, p: PaletteTokens = defaultPalette(dark)): Color? = if (dark) p.hair else null
+    fun floatShadowColor(dark: Boolean, p: PaletteTokens = defaultPalette(dark)): Color = p.liftShadow.copy(alpha = if (dark) 0.60f else 0.22f)
 }
 
 internal const val SharedFileCardTag = "shared-file-card"

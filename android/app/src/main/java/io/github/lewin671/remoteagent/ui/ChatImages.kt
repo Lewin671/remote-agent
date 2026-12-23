@@ -105,17 +105,18 @@ fun Thumb(image: SessionImageView, modifier: Modifier, more: Int = 0, onClick: (
             Text(if (image.syncState == SessionImageSyncState.SESSION_IMAGE_SYNC_STATE_NAME_ONLY) copy(UiMessages.imageUnsynced()) else copy(UiMessages.imageAndroidNoPreview()), style = T.s12, color = p.ink2)
             if (image.displayName.isNotEmpty()) Text(image.displayName, style = T.s12, color = p.ink3, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
+        val badgeBg = Color.Black.copy(alpha = 0.60f)
         if (image.cliIndex > 0) Text(
             image.cliIndex.toString(),
-            Modifier.align(Alignment.TopStart).padding(4.dp).background(Color(0x99000000), RoundedCornerShape(6.dp)).padding(horizontal = 5.dp),
+            Modifier.align(Alignment.TopStart).padding(4.dp).background(badgeBg, RoundedCornerShape(6.dp)).padding(horizontal = 5.dp),
             color = Color.White, style = T.s12b,
         )
         if (image.syncState == SessionImageSyncState.SESSION_IMAGE_SYNC_STATE_PREVIEW_ONLY && more == 0) Text(
             copy(UiMessages.imagePreviewOnly()),
-            Modifier.align(Alignment.BottomStart).padding(4.dp).background(Color(0x99000000), RoundedCornerShape(6.dp)).padding(horizontal = 5.dp),
+            Modifier.align(Alignment.BottomStart).padding(4.dp).background(badgeBg, RoundedCornerShape(6.dp)).padding(horizontal = 5.dp),
             color = Color.White, style = T.s12b,
         )
-        if (more > 0) Box(Modifier.fillMaxSize().background(Color(0x88000000)), contentAlignment = Alignment.Center) {
+        if (more > 0) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.53f)), contentAlignment = Alignment.Center) {
             Text("+$more", color = Color.White, style = T.s17b)
         }
     }

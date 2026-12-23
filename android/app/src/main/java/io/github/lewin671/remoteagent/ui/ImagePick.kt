@@ -428,7 +428,7 @@ private fun DraftThumbCell(
                         Modifier.align(Alignment.Center).size(24.dp),
                         color = Color.White,
                         strokeWidth = 3.dp,
-                        trackColor = Color(0x59FFFFFF),
+                        trackColor = Color.White.copy(alpha = 0.35f),
                     )
                     if (item.showProgress) {
                         Box(
@@ -436,7 +436,7 @@ private fun DraftThumbCell(
                                 .align(Alignment.BottomCenter)
                                 .fillMaxWidth()
                                 .height(4.dp)
-                                .background(Color(0x59000000)),
+                                .background(Color.Black.copy(alpha = 0.35f)),
                         ) {
                             Box(
                                 Modifier
@@ -451,7 +451,7 @@ private fun DraftThumbCell(
                 AttachmentItemState.ATTACHMENT_ITEM_STATE_FAILED -> {
                     val badge = draftThumbBadgeText(item, copy)
                     Box(
-                        Modifier.fillMaxSize().background(Color(0x99000000)),
+                        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.60f)),
                         contentAlignment = Alignment.BottomCenter,
                     ) {
                         if (badge.isNotEmpty()) {
@@ -490,7 +490,7 @@ private fun DraftThumbCell(
                             .offset(x = (-11).dp, y = 9.dp)
                             .size(18.dp)
                             .clip(CircleShape)
-                            .background(Color(0x99000000)),
+                            .background(Color.Black.copy(alpha = 0.60f)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Ic(Lucide.X, 12.dp, Color.White, contentDescription = null)
@@ -550,7 +550,7 @@ private fun BoxScope.VideoFrame(item: AttachmentDraftItemView) {
                 .align(Alignment.BottomStart)
                 .padding(4.dp)
                 .clip(Radii.R6)
-                .background(Color(0x8C000000))
+                .background(Color.Black.copy(alpha = 0.55f))
                 .padding(horizontal = 4.dp, vertical = 1.dp),
         )
     }

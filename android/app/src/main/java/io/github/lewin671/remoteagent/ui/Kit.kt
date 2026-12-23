@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -50,6 +51,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -524,16 +527,35 @@ fun Alert(
     }
 }
 
-/** The shell of a dialog: centred, at most 340 wide, `pop` surface, radius 26 (phone) / 20 (wide), highlight rim and drop shadow. */
+/** The shell of a dialog: centred, at most 340 wide, `pop` surface, radius 26 (phone) / 20 (wide), same-hue scrim, highlight rim and drop shadow. */
 @Composable
 fun DialogCard(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val p = pal
     val shape = if (wideWindow()) Radii.R20 else Radii.R26
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        ClearDialogBars()
-        Box(Modifier.fillMaxWidth().padding(horizontal = 28.dp).imePadding(), contentAlignment = Alignment.Center) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        ClearDialogBars(ownScrim = true)
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(p.scrim)
+                .pointerInput(onDismiss) { detectTapGestures(onTap = { onDismiss() }) }
+                .padding(horizontal = 28.dp)
+                .imePadding(),
+            contentAlignment = Alignment.Center,
+        ) {
             Column(
-                Modifier.widthIn(max = 340.dp).fillMaxWidth().floating(p, shape).clip(shape).background(p.pop).rim(p.dark, shape).padding(22.dp),
+                Modifier
+                    .widthIn(max = 340.dp)
+                    .fillMaxWidth()
+                    .floating(p, shape)
+                    .clip(shape)
+                    .background(p.pop)
+                    .rim(p.dark, shape)
+                    .pointerInput(Unit) { detectTapGestures(onTap = {}) }
+                    .padding(22.dp),
                 content = content,
             )
         }
@@ -726,17 +748,26 @@ fun AdaptiveSheet(
     var confirmDiscard by remember { mutableStateOf(false) }
     val currentDirty by rememberUpdatedState(dirty)
     val currentCanDismiss by rememberUpdatedState(canDismiss)
+    val dismissFromScrim = {
+        when {
+            currentDirty -> confirmDiscard = true
+            currentCanDismiss -> onClose()
+        }
+    }
     Dialog(
-        onDismissRequest = {
-            when {
-                currentDirty -> confirmDiscard = true
-                currentCanDismiss -> onClose()
-            }
-        },
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        onDismissRequest = dismissFromScrim,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        ClearDialogBars()
-        Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp).imePadding(), contentAlignment = Alignment.Center) {
+        ClearDialogBars(ownScrim = true)
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(p.scrim)
+                .pointerInput(dismissFromScrim) { detectTapGestures(onTap = { dismissFromScrim() }) }
+                .padding(horizontal = 24.dp, vertical = 20.dp)
+                .imePadding(),
+            contentAlignment = Alignment.Center,
+        ) {
             androidx.compose.runtime.CompositionLocalProvider(LocalOnSheet provides true, LocalHintInset provides 8.dp) {
                 Column(
                     Modifier
@@ -746,6 +777,7 @@ fun AdaptiveSheet(
                         .clip(Radii.R20)
                         .background(p.sheet)
                         .rim(p.dark, Radii.R20)
+                        .pointerInput(Unit) { detectTapGestures(onTap = {}) }
                         .padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 20.dp)
                         .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier),
                     content = content,

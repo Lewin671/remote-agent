@@ -71,7 +71,7 @@ fun DiskReminderCard(c: DiskReminderView, onOpen: () -> Unit) {
             Modifier.size(30.dp).clip(androidx.compose.foundation.shape.CircleShape).background(circleBrush),
             contentAlignment = Alignment.Center,
         ) {
-            Ic(Lucide.CircleAlert, 16.dp, Color.White)
+            Ic(Lucide.Exclamation, 16.dp, Color.White)
         }
         Column(Modifier.weight(1f)) {
             Text(uiText(c.title), style = ts(15.sp, FontWeight.SemiBold), color = p.ink)

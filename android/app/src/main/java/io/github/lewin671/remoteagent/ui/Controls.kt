@@ -216,7 +216,7 @@ fun Notice(
                     .background(Brush.verticalGradient(listOf(p.waitA, p.waitB))),
                 contentAlignment = Alignment.Center,
             ) {
-                Ic(icon ?: Lucide.CircleAlert, 15.dp, Color.White)
+                Ic(icon ?: Lucide.Exclamation, 15.dp, Color.White)
             }
         } else if (icon != null) {
             Ic(icon, 18.dp, if (tone == NoticeTone.ERROR) p.red else p.ink2)
@@ -358,7 +358,7 @@ fun Segmented(
             color = tp.segOn,
             modifier = Modifier.matchParentSize(),
             elevation = if (tp.dark) 0.dp else 2.dp,
-            borderColor = if (tp.dark) Color(0x29FFFFFF) else null,
+            borderColor = if (tp.dark) tp.hair else null,
         )
         Row(Modifier.selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
             items.forEachIndexed { i, title ->
@@ -503,7 +503,7 @@ fun MachineSegmented(
                     color = p.segOn,
                     modifier = Modifier.matchParentSize(),
                     elevation = if (p.dark) 0.dp else 2.dp,
-                    borderColor = if (p.dark) Color(0x29FFFFFF) else null,
+                    borderColor = if (p.dark) p.hair else null,
                 )
                 Row(Modifier.selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
                     names.forEachIndexed { i, name ->

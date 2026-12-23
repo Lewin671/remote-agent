@@ -609,30 +609,32 @@ internal fun SchedulesScreenContent(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Row(
-                    Modifier.padding(top = 1.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    if (vm.subtitleIsConnecting) {
-                        Spinner(p.ink2, size = 12.dp)
-                    }
-                    Text(
-                        subtitleText.ifEmpty { copy(UiMessages.connectionPreviousBelow()) },
-                        style = T.s16,
-                        color = p.ink.copy(alpha = 0.92f),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .weight(1f, fill = false)
-                            .alpha(if (subtitleText.isEmpty()) 0f else 1f),
-                    )
-                    if (vm.subtitleDetailsAction) {
-                        TextLink(
-                            copy(UiMessages.commonDetails()),
-                            onClick = onSubtitleDetails,
-                            style = T.s15b,
-                        )
+                if (subtitleText.isNotEmpty() || vm.subtitleIsConnecting || vm.subtitleDetailsAction) {
+                    Row(
+                        Modifier.padding(top = 1.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (vm.subtitleIsConnecting) {
+                            Spinner(p.ink2, size = 12.dp)
+                        }
+                        if (subtitleText.isNotEmpty()) {
+                            Text(
+                                subtitleText,
+                                style = T.s16,
+                                color = p.ink.copy(alpha = 0.92f),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                        }
+                        if (vm.subtitleDetailsAction) {
+                            TextLink(
+                                copy(UiMessages.commonDetails()),
+                                onClick = onSubtitleDetails,
+                                style = T.s15b,
+                            )
+                        }
                     }
                 }
             }
@@ -835,12 +837,12 @@ private fun rememberRepeatInlineContent(tint: Color, sizeDp: Int = 14): Map<Stri
         mapOf(
             REPEAT_INLINE_ID to InlineTextContent(
                 Placeholder(
-                    width = (sizeDp + 4).sp,
+                    width = (sizeDp + 6).sp,
                     height = sizeDp.sp,
                     placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
                 ),
             ) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+                Box(Modifier.fillMaxSize().padding(start = 6.dp), contentAlignment = Alignment.CenterEnd) {
                     Ic(Lucide.Repeat, sizeDp.dp, tint)
                 }
             },
@@ -1065,9 +1067,9 @@ private fun ScheduleTileContextMenuDialog(
     }
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        ClearDialogBars()
+        ClearDialogBars(ownScrim = true)
         Box(
             Modifier
                 .fillMaxSize()
@@ -1627,7 +1629,7 @@ internal fun ScheduleDetailScreenContent(
                 }
             }
             Group(rows = settingRows)
-            Hint(uiText(vm.creationFooter), inset = proseInset)
+            Hint(keepCreationDateTimeTogether(uiText(vm.creationFooter)), inset = proseInset)
             if (vm.readOnlyNotice.isCoreTextNotEmpty()) Hint(uiText(vm.readOnlyNotice), Modifier.padding(bottom = 8.dp), inset = proseInset)
             if (vm.runOnceFooter.isCoreTextNotEmpty()) Hint(uiText(vm.runOnceFooter), Modifier.padding(bottom = 8.dp), inset = proseInset)
             if (vm.takeover.hasTakeover) {
@@ -1818,7 +1820,7 @@ internal fun ScheduleAttentionBanner(
                     .background(Brush.verticalGradient(listOf(p.waitA, p.waitB))),
                 contentAlignment = Alignment.Center,
             ) {
-                Ic(Lucide.CircleAlert, 16.dp, Color.White)
+                Ic(Lucide.Exclamation, 16.dp, Color.White)
             }
             Text(text, style = T.s14, color = p.ink, modifier = Modifier.weight(1f))
             if (action != null) PillButton(action, { onAction?.invoke() }, kind = ButtonKind.INK, small = true, enabled = actionEnabled)
@@ -1847,7 +1849,7 @@ internal fun ScheduleAttentionBanner(
                         .background(Brush.verticalGradient(listOf(p.waitA, p.waitB))),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Ic(Lucide.CircleAlert, 16.dp, Color.White)
+                    Ic(Lucide.Exclamation, 16.dp, Color.White)
                 }
                 Text(text, style = ts(14.5.sp, FontWeight.Normal, 1.45f), color = p.ink, modifier = Modifier.weight(1f))
             }
@@ -2027,14 +2029,31 @@ fun ScheduleFieldCard(
 
 @Composable
 fun ScheduleSetting(label: String, value: String, enabled: Boolean = true, valueColor: Color? = null, onClick: () -> Unit) {
-    Box(Modifier.bottomLine(pal.hair)) { GRow(label, value, onClick = onClick, chevron = enabled, enabled = enabled, valueColor = valueColor, singleLineValue = true) }
+    Box(Modifier.bottomLine(pal.hair, 16.dp)) { GRow(label, value, onClick = onClick, chevron = enabled, enabled = enabled, valueColor = valueColor, singleLineValue = true) }
 }
 
 @Composable
 internal fun ScheduleAgentSetting(agents: List<AgentOptionView>, selected: io.github.lewin671.remoteagent.proto.Agent, enabled: Boolean, onSelect: (io.github.lewin671.remoteagent.proto.Agent) -> Unit) {
     if (agents.size < 2) return
     val idx = agents.indexOfFirst { it.agent == selected || it.selected }.coerceAtLeast(0)
-    Box(Modifier.bottomLine(pal.hair)) { GRowSeg("CLI", agents.map { it.displayName }, enabled = enabled) { SegPick(agents.map { it.displayName }, idx, enabled) { onSelect(agents[it].agent) } } }
+    Box(Modifier.bottomLine(pal.hair, 16.dp)) { GRowSeg("CLI", agents.map { it.displayName }, enabled = enabled) { SegPick(agents.map { it.displayName }, idx, enabled) { onSelect(agents[it].agent) } } }
+}
+
+private fun keepCreationDateTimeTogether(text: String): String {
+    val sep = " · "
+    val idx = text.lastIndexOf(sep)
+    if (idx < 0) return text
+    val prefix = text.substring(0, idx + sep.length)
+    val stamp = text.substring(idx + sep.length).replace(' ', '\u00A0').let { raw ->
+        // Prevent line breaking inside CJK dates like "10月24日\u00A009:00" as well (Word Joiner \u2060).
+        buildString(raw.length * 2) {
+            for (i in raw.indices) {
+                if (i > 0) append('\u2060')
+                append(raw[i])
+            }
+        }
+    }
+    return prefix + stamp
 }
 
 private const val SCHEDULE_FORM_PICKER_KEY = "schedule-form"

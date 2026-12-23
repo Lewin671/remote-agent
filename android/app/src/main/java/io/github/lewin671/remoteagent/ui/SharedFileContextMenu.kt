@@ -149,7 +149,7 @@ internal fun SharedFileContextMenuOverlay(
             }
         }
 
-        val scrim = SharedFileSpec.scrim(p.dark, blurred)
+        val scrim = SharedFileSpec.scrim(p.dark, blurred, p)
         val sourceCaption = if (shown.item.hasSourceCaption()) uiText(shown.item.sourceCaption) else ""
         Layout(
             content = {
@@ -248,9 +248,9 @@ internal fun SharedFileContextMenuCard(
     palette: PaletteTokens = pal,
 ) {
     val p = palette
-    val menuBg = SharedFileSpec.menuSurface(p.dark)
-    val gapBg = SharedFileSpec.menuDestructiveGap(p.dark)
-    val hairlineColor = SharedFileSpec.darkHairline(p.dark)
+    val menuBg = SharedFileSpec.menuSurface(p.dark, p)
+    val gapBg = SharedFileSpec.menuDestructiveGap(p.dark, p)
+    val hairlineColor = SharedFileSpec.darkHairline(p.dark, p)
 
     val hasHeader = path.isNotEmpty() || sourceCaption.isNotEmpty()
     Column(

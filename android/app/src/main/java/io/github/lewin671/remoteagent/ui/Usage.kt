@@ -844,7 +844,7 @@ private fun UsageChartsStack(
                     drawLine(p.faint, Offset(0f, baseY), Offset(w, baseY), strokeWidth = 1.dp.toPx())
                 }
 
-                // Strip 1: Cache Hit (primary `data`)
+                // Strip 1: Cache Hit (`ink2`, `answers.md` #27)
                 UsageMetricStrip(
                     label = copy(UiMessages.usageStripCacheHit()),
                     unit = null,
@@ -853,7 +853,7 @@ private fun UsageChartsStack(
                     scrubIdx = scrubIdx,
                     stripHeight = stripH,
                     noSampleA11y = copy(UiMessages.usageNoSampleA11Y()),
-                    primarySeries = true,
+                    primarySeries = false,
                 )
 
                 // Strip 2: Output Speed (`ink2`)

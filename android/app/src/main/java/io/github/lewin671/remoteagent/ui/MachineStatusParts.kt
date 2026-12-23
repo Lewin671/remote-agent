@@ -544,7 +544,7 @@ fun StatusChart(
         }
     }
 
-    val hairline = if (p.dark) Color(0x1FFFFFFF) else Color(0x17000000)
+    val hairline = p.hair
     val cardBg = p.card
     val haptic = LocalHapticFeedback.current
     val currentEndMs: () -> Double = {

@@ -457,6 +457,7 @@ internal fun SharedMediaPlayerPage(
         interaction++
     }
 
+    OnDarkPaletteScope {
     Box(
         Modifier
             .fillMaxSize()
@@ -546,6 +547,7 @@ internal fun SharedMediaPlayerPage(
             )
         }
     }
+    }
 }
 
 @Composable
@@ -595,12 +597,12 @@ private fun PlayerErrorState(onOpenWith: () -> Unit, modifier: Modifier = Modifi
             Modifier
                 .height(44.dp)
                 .clip(Radii.Pill)
-                .background(SharedFileSpec.controlFill(dark = true))
+                .background(pal.soft)
                 .clickable(role = Role.Button, onClick = onOpenWith)
                 .padding(horizontal = 20.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(copy(UiMessages.sharedFileMenuOpenWith()), style = T.s15b, color = Color.White, maxLines = 1)
+            Text(copy(UiMessages.sharedFileMenuOpenWith()), style = T.s15b, color = pal.ink, maxLines = 1)
         }
     }
 }

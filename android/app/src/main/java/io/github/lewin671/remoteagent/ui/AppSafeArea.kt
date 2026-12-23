@@ -40,12 +40,13 @@ internal fun Modifier.pageWall(kind: WallKind = WallKind.READ): Modifier {
  * For dialog and sheet windows: transparent system bars with icon brightness matching [pal.dark].
  */
 @Composable
-internal fun ClearDialogBars(fullScreen: Boolean = false) {
+internal fun ClearDialogBars(fullScreen: Boolean = false, ownScrim: Boolean = false) {
     val view = LocalView.current
     val dark = pal.dark
     val page = if (fullScreen) null else LocalActivity.current?.window
     SideEffect {
         val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+        if (ownScrim) window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
         window.statusBarColor = android.graphics.Color.TRANSPARENT
         window.navigationBarColor = android.graphics.Color.TRANSPARENT
