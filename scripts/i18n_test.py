@@ -283,6 +283,13 @@ class CompilerTest(unittest.TestCase):
             '    </color>\n'
             '    <color>#fce9ea</color>\n'
             '    <color name="ra_alias">@color/ra_launch_base_blue</color>\n'
+            '    <style name="Theme.RemoteAgent">\n'
+            '        <item name="android:windowBackground">@color/ra_launch_base_blue</item>\n'
+            '        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_app_mark</item>\n'
+            '        <item name="android:colorPrimary">?android:attr/colorAccent</item>\n'
+            '        <item name="android:windowLightStatusBar">true</item>\n'
+            '        <item name="android:windowActionBar">false</item>\n'
+            '    </style>\n'
             '</resources>\n'
         )
         self.assertEqual(i18n_lint.findings(self.root), {})
@@ -290,6 +297,7 @@ class CompilerTest(unittest.TestCase):
             '<resources>\n'
             '    <color name="empty" />\n'
             '    <color name="ra_launch_base_blue">#e0f0fe</color>\n'
+            '    <style name="Theme.RemoteAgent"><item name="android:text">Leaked style text</item></style>\n'
             '    <string name="leaked">Hardcoded English</string>\n'
             '    <colorful>Also scanned</colorful>\n'
             '</resources>\n'
@@ -297,7 +305,7 @@ class CompilerTest(unittest.TestCase):
         rel = 'android/app/src/main/res/values/colors.xml'
         expected = {
             f'{rel}#{hashlib.sha256(s.encode()).hexdigest()[:20]}': 1
-            for s in ('Hardcoded English', 'Also scanned')
+            for s in ('Leaked style text', 'Hardcoded English', 'Also scanned')
         }
         self.assertEqual(dict(i18n_lint.findings(self.root)), expected)
 

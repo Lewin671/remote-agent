@@ -65,6 +65,7 @@ def findings(root):
                 literal=' '.join(match[1].split())
                 if not re.search('[A-Za-z\u3400-\u9fff]',literal):continue
                 if path.suffix=='.tsx' and not CJK.search(literal) and TSX_CODE.search(literal):continue
+                if path.suffix=='.xml' and (literal in {'true','false','@null'} or re.fullmatch(r'@[+\w.:/]+|\?[\w.:/]+',literal)):continue
                 digest=hashlib.sha256(literal.encode()).hexdigest()[:20]
                 result[name+'#'+digest]+=1
         if path.suffix == '.webmanifest':
