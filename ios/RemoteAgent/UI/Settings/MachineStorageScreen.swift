@@ -196,14 +196,16 @@ struct MachineStorageContent: View {
     @ViewBuilder private func quotaPickerSheet(_ s: PBAttachmentStorageView) -> some View {
         let choices = s.quotaChoices
         SheetHead(L10n.settingsStorageLimit())
-        ForEach(Array(choices.enumerated()), id: \.offset) { idx, c in
-            ListItem(
-                c.label.rendered(),
-                checked: c.selected,
-                last: idx == choices.count - 1
-            ) {
-                pickingQuota = false
-                onSelectQuota(c.bytes)
+        SheetGroup {
+            ForEach(Array(choices.enumerated()), id: \.offset) { idx, c in
+                ListItem(
+                    c.label.rendered(),
+                    checked: c.selected,
+                    last: idx == choices.count - 1
+                ) {
+                    pickingQuota = false
+                    onSelectQuota(c.bytes)
+                }
             }
         }
     }

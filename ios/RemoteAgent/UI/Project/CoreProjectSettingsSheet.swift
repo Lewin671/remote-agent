@@ -87,7 +87,7 @@ struct CoreProjectSettingsSheet: View {
         SheetGroup(inset: 0) {
             if panel.machineChoices.count > 1 {
                 GRow(L10n.commonMachine(), value: vm.machineName, chevron: true) { page = .machine }
-                RowSeparator().padding(.leading, 14)
+                RowSeparator().padding(.horizontal, 16)
             }
             GRow(L10n.modelsTitle(), value: modelValue, chevron: true) { page = .model }
         }
@@ -106,22 +106,20 @@ struct CoreProjectSettingsSheet: View {
             onBack: back
         )
         if let blocked { Banner(blocked).padding(.bottom, 10) }
-        ScrollView {
-            SheetGroup {
-                ForEach(Array(panel.machineChoices.enumerated()), id: \.element.machineID) { idx, choice in
-                    let note = choice.note.rendered()
-                    ListItem(
-                        choice.name,
-                        desc: note.isEmpty ? nil : note,
-                        checked: choice.selected,
-                        enabled: choice.online && blocked == nil && vm.settled,
-                        small: choice.disambiguator.isEmpty ? nil : choice.disambiguator,
-                        last: idx == panel.machineChoices.count - 1
-                    ) {
-                        Haptics.selection()
-                        context.dispatch { $0.navigation.newSessionSelectMachine.machineID = choice.machineID }
-                        if let back { back() } else { onClose() }
-                    }
+        SheetGroup {
+            ForEach(Array(panel.machineChoices.enumerated()), id: \.element.machineID) { idx, choice in
+                let note = choice.note.rendered()
+                ListItem(
+                    choice.name,
+                    desc: note.isEmpty ? nil : note,
+                    checked: choice.selected,
+                    enabled: choice.online && blocked == nil && vm.settled,
+                    small: choice.disambiguator.isEmpty ? nil : choice.disambiguator,
+                    last: idx == panel.machineChoices.count - 1
+                ) {
+                    Haptics.selection()
+                    context.dispatch { $0.navigation.newSessionSelectMachine.machineID = choice.machineID }
+                    if let back { back() } else { onClose() }
                 }
             }
         }
@@ -178,86 +176,66 @@ struct CoreProjectSettingsSheet: View {
             if panel.panelState == .loading {
                 LoadingRow(panel.loadingText.rendered(), inset: 0)
             } else if panel.panelState != .error {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 8) {
-                        if panel.hasOrchestrator {
-                            OrchestratorControlsView(
-                                orch: panel.orchestrator,
-                                enabled: !controlsDisabled,
-                                onOpenRole: { role in orchRole = role },
-                                onSelectPreset: { slug in pickModel(slug: slug) }
-                            )
-                        } else if panel.hasEffortNote {
-                            Text(panel.effortNote.rendered())
-                                .font(.footnote)
-                                .ink(DS.ink2)
-                        } else if !panel.effortChoices.isEmpty {
-                            FieldLabel(panel.effortTitle.rendered())
-                            HStack(spacing: 8) {
-                                ForEach(panel.effortChoices, id: \.self) { effort in
-                                    Button {
-                                        Haptics.selection()
-                                        context.dispatch {
-                                            $0.navigation.newSessionSelectModel = .with {
-                                                $0.effort = effort
-                                            }
-                                        }
-                                    } label: {
-                                        Text(effort)
-                                            .font(.subheadline)
-                                            .padding(.horizontal, 12)
-                                            .padding(.vertical, 6)
-                                            .foregroundStyle(effort == panel.selectedEffort ? DS.ink : DS.ink2)
-                                            .background(effort == panel.selectedEffort ? DS.segOn : DS.soft, in: Capsule())
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
+                choices(panel, enabled: !controlsDisabled)
+            }
+        }
+    }
+
+    /// 推理强度, the context window and the models, laid out as in a session's own settings.
+    @ViewBuilder private func choices(_ panel: PBCoreNewSessionModelPanelView, enabled: Bool) -> some View {
+        if panel.hasOrchestrator {
+            OrchestratorControlsView(
+                orch: panel.orchestrator,
+                enabled: enabled,
+                onOpenRole: { role in orchRole = role },
+                onSelectPreset: { slug in pickModel(slug: slug) }
+            )
+            .padding(.bottom, 8)
+        } else if panel.hasEffortNote {
+            Hint(panel.effortNote.rendered()).padding(.bottom, 12)
+        } else if !panel.effortChoices.isEmpty {
+            FieldLabel(panel.effortTitle.rendered())
+            ChoiceGrid(panel.effortChoices, selected: panel.selectedEffort, enabled: enabled) { effort in
+                Haptics.selection()
+                dispatchModelPatch(ModelSelectionPatch(effort: effort))
+            }
+            .padding(.bottom, 12)
+        }
+        if panel.supportsContextWindow {
+            let note = panel.contextNote.rendered()
+            if !panel.contextFixed {
+                FieldLabel(L10n.modelsContextWindow())
+                GlassSegmented(
+                    items: [L10n.modelsExtendedWindow(), L10n.modelsStandardWindow()],
+                    selected: Binding(
+                        get: { panel.standardContext ? 1 : 0 },
+                        set: { index in
+                            Haptics.selection()
+                            dispatchModelPatch(ModelSelectionPatch(standardContext: index == 1))
                         }
-                        if panel.supportsContextWindow {
-                            let note = panel.contextNote.rendered()
-                            if panel.contextFixed {
-                                if !note.isEmpty { Text(note).font(.footnote).ink(DS.ink2) }
-                            } else {
-                                FieldLabel(L10n.modelsContextWindow())
-                                HStack(spacing: 8) {
-                                    ForEach([false, true], id: \.self) { std in
-                                        Button {
-                                            Haptics.selection()
-                                            context.dispatch {
-                                                $0.navigation.newSessionSelectModel = .with {
-                                                    $0.standardContext = std
-                                                }
-                                            }
-                                        } label: {
-                                            Text(std ? L10n.modelsStandardWindow() : L10n.modelsExtendedWindow())
-                                                .font(.subheadline)
-                                                .padding(.horizontal, 12)
-                                                .padding(.vertical, 6)
-                                                .foregroundStyle(panel.standardContext == std ? DS.ink : DS.ink2)
-                                                .background(panel.standardContext == std ? DS.segOn : DS.soft, in: Capsule())
-                                        }
-                                        .buttonStyle(.plain)
-                                    }
-                                }
-                            }
-                        }
-                        modelRow(panel.defaultModelLabel.rendered(), checked: panel.defaultModelChecked) {
-                            pickModel(slug: "")
-                        }
-                        let shown = allModels ? panel.models : panel.models.filter { !$0.hiddenWhenFolded }
-                        ForEach(shown, id: \.slug) { m in
-                            modelRow(m.displayName.isEmpty ? m.slug : m.displayName, checked: m.checked, trailingHint: m.trailingHint) {
-                                pickModel(slug: m.slug)
-                            }
-                        }
-                        if !allModels && shown.count < panel.models.count {
-                            LinkButton(L10n.modelsAll(), chevron: true) { allModels = true }
-                        }
-                    }
-                    .disabled(controlsDisabled)
+                    ),
+                    enabled: { _ in enabled },
+                    fullWidth: true
+                )
+                .padding(.bottom, 12)
+            } else if !note.isEmpty {
+                Hint(note).padding(.bottom, 12)
+            }
+        }
+        let shown = allModels ? panel.models : panel.models.filter { !$0.hiddenWhenFolded }
+        SheetGroup {
+            ListItem(panel.defaultModelLabel.rendered(), checked: panel.defaultModelChecked, enabled: enabled, last: shown.isEmpty) {
+                pickModel(slug: "")
+            }
+            ForEach(Array(shown.enumerated()), id: \.element.slug) { idx, m in
+                let hint = !m.checked && !m.trailingHint.isEmpty ? m.trailingHint : nil
+                ListItem(m.displayName.isEmpty ? m.slug : m.displayName, checked: m.checked, enabled: enabled, small: hint, last: idx == shown.count - 1) {
+                    pickModel(slug: m.slug)
                 }
             }
+        }
+        if !allModels && shown.count < panel.models.count {
+            TextAction(L10n.modelsAll(), style: .body, arrow: true) { allModels = true }.padding(.leading, DS.Space.sheetText)
         }
     }
 
@@ -280,28 +258,25 @@ struct CoreProjectSettingsSheet: View {
     }
 
     @ViewBuilder private func agentSelector(vm: PBCoreNewSessionViewModel, editable: Bool) -> some View {
-        if vm.availableAgents.count > 1 {
-            Picker(
-                L10n.newSessionCliPickerLabel(),
-                selection: Binding(
-                    get: { vm.config.agent },
-                    set: { next in
-                        guard next != vm.config.agent else { return }
+        let agents = vm.availableAgents
+        if agents.count > 1 {
+            GlassSegmented(
+                items: agents.map { $0.displayName.isEmpty ? agentName($0.agent) : $0.displayName },
+                selected: Binding(
+                    get: { agents.firstIndex { $0.agent == vm.config.agent } ?? -1 },
+                    set: { index in
                         Haptics.selection()
                         allModels = false
                         orchRole = nil
-                        context.dispatch { $0.navigation.newSessionSelectAgent.agent = next }
+                        context.dispatch { $0.navigation.newSessionSelectAgent.agent = agents[index].agent }
                     }
-                )
-            ) {
-                ForEach(vm.availableAgents, id: \.agent.rawValue) { opt in
-                    Text(opt.displayName.isEmpty ? agentName(opt.agent) : opt.displayName)
-                        .tag(opt.agent)
-                }
-            }
-            .pickerStyle(.segmented)
-            .disabled(!editable)
-            .padding(.bottom, 10)
+                ),
+                enabled: { _ in editable },
+                fullWidth: true
+            )
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(L10n.newSessionCliPickerLabel())
+            .padding(.bottom, 8)
         }
     }
 
@@ -326,23 +301,5 @@ struct CoreProjectSettingsSheet: View {
                 if let ee = patch.orchestratorExecutorEffort { $0.orchestratorExecutorEffort = ee }
             }
         }
-    }
-
-    private func modelRow(_ title: String, checked: Bool, trailingHint: String = "", action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                Text(title).lineLimit(1).ink(DS.ink)
-                Spacer(minLength: 8)
-                if checked {
-                    Image(systemName: "checkmark").foregroundStyle(DS.link)
-                } else if !trailingHint.isEmpty {
-                    Text(trailingHint).font(.caption).ink(DS.ink2).lineLimit(1).truncationMode(.tail)
-                }
-            }
-            .frame(height: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(checked ? .isSelected : [])
     }
 }

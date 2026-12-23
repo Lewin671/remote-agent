@@ -586,28 +586,32 @@ struct MachineScreenContent<Management: View>: View {
         switch pick {
         case .timeout:
             SheetHead(L10n.settingsApprovalTimeout())
-            ForEach(Array(vm.approvalTimeoutChoices.enumerated()), id: \.offset) { idx, c in
-                ListItem(
-                    c.label.rendered(),
-                    checked: c.selected,
-                    last: idx == vm.approvalTimeoutChoices.count - 1
-                ) {
-                    daemonPick = nil
-                    onUpdateDaemonSettings(c.seconds, nil, nil, false)
+            SheetGroup {
+                ForEach(Array(vm.approvalTimeoutChoices.enumerated()), id: \.offset) { idx, c in
+                    ListItem(
+                        c.label.rendered(),
+                        checked: c.selected,
+                        last: idx == vm.approvalTimeoutChoices.count - 1
+                    ) {
+                        daemonPick = nil
+                        onUpdateDaemonSettings(c.seconds, nil, nil, false)
+                    }
                 }
             }
             Hint(L10n.settingsTimeoutFooter())
 
         case .idleClose:
             SheetHead(L10n.settingsIdleCloseShort())
-            ForEach(Array(vm.idleCloseChoices.enumerated()), id: \.offset) { idx, c in
-                ListItem(
-                    c.label.rendered(),
-                    checked: c.selected,
-                    last: idx == vm.idleCloseChoices.count - 1
-                ) {
-                    daemonPick = nil
-                    onUpdateDaemonSettings(nil, c.minutes, nil, false)
+            SheetGroup {
+                ForEach(Array(vm.idleCloseChoices.enumerated()), id: \.offset) { idx, c in
+                    ListItem(
+                        c.label.rendered(),
+                        checked: c.selected,
+                        last: idx == vm.idleCloseChoices.count - 1
+                    ) {
+                        daemonPick = nil
+                        onUpdateDaemonSettings(nil, c.minutes, nil, false)
+                    }
                 }
             }
             Hint(L10n.settingsIosSessionsEndAutomaticallyAfterThisMuchInactivityNotRunning())
@@ -654,34 +658,43 @@ private struct CliSettingsSheet: View {
         let busy = vm.savePending || !vm.editable
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                switch subpage {
-                case .root:
-                    SheetHead(name, action: L10n.commonDone(), onAction: onClose)
+                if subpage == .root {
+                    SheetHead(name, action: L10n.commonDone(), onAction: onClose).padding(.horizontal, 16)
                     rootBody(cli: cli, busy: busy)
-                case .model:
-                    SheetHead(L10n.settingsIosDefaultModelForNewSessions(value: name), onBack: { subpage = .root })
-                    modelPicker
-                case .effort:
-                    SheetHead(L10n.modelsEffort(), onBack: { subpage = .root })
-                    effortPicker
-                case .mode:
-                    SheetHead(L10n.settingsDefaultApprovalMode(), onBack: { subpage = .root })
-                    modePicker
-                case .orchRole:
-                    SheetHead("Orchestrator", action: L10n.commonDone(), onAction: onClose, onBack: { subpage = .root })
-                    orchRolePicker(busy: busy)
-                case .orchPreset:
-                    SheetHead(L10n.modelsOrchestratorPlannerModel(), onBack: { subpage = .root })
-                    orchPresetPicker
+                } else {
+                    VStack(alignment: .leading, spacing: 0) { choices(name: name, busy: busy) }.padding(.horizontal, 16)
                 }
             }
-            .padding(.init(top: 26, leading: 16, bottom: 24, trailing: 16))
+            // The cards, labels and notes of the first page keep their own distance from the sides.
+            .padding(.top, 26).padding(.bottom, 24)
         }
         .scrollBounceBehavior(.basedOnSize)
         .sheetSurface()
         .tint(DS.link)
         .adaptiveModalPresentation(sizeClass: sizeClass)
         .onAppear { onSelectAgent(agent) }
+    }
+
+    @ViewBuilder private func choices(name: String, busy: Bool) -> some View {
+        switch subpage {
+        case .root:
+            EmptyView()
+        case .model:
+            SheetHead(L10n.settingsIosDefaultModelForNewSessions(value: name), onBack: { subpage = .root })
+            modelPicker
+        case .effort:
+            SheetHead(L10n.modelsEffort(), onBack: { subpage = .root })
+            effortPicker
+        case .mode:
+            SheetHead(L10n.settingsDefaultApprovalMode(), onBack: { subpage = .root })
+            modePicker
+        case .orchRole:
+            SheetHead("Orchestrator", action: L10n.commonDone(), onAction: onClose, onBack: { subpage = .root })
+            orchRolePicker(busy: busy)
+        case .orchPreset:
+            SheetHead(L10n.modelsOrchestratorPlannerModel(), onBack: { subpage = .root })
+            orchPresetPicker
+        }
     }
 
     @ViewBuilder private func rootBody(cli: PBCliVersionView?, busy: Bool) -> some View {
@@ -827,15 +840,17 @@ private struct CliSettingsSheet: View {
 
     @ViewBuilder private var modelPicker: some View {
         if let d = defaultsView {
-            ForEach(Array(d.modelChoices.enumerated()), id: \.offset) { idx, c in
-                ListItem(
-                    c.label.rendered().or(c.id),
-                    checked: c.selected,
-                    small: c.desc.isEmpty ? nil : c.desc,
-                    last: idx == d.modelChoices.count - 1
-                ) {
-                    onUpdateDefaults(agent, c.id, nil, nil)
-                    subpage = .root
+            SheetGroup {
+                ForEach(Array(d.modelChoices.enumerated()), id: \.offset) { idx, c in
+                    ListItem(
+                        c.label.rendered().or(c.id),
+                        checked: c.selected,
+                        small: c.desc.isEmpty ? nil : c.desc,
+                        last: idx == d.modelChoices.count - 1
+                    ) {
+                        onUpdateDefaults(agent, c.id, nil, nil)
+                        subpage = .root
+                    }
                 }
             }
             let footer = d.footerText.rendered()
@@ -845,14 +860,16 @@ private struct CliSettingsSheet: View {
 
     @ViewBuilder private var effortPicker: some View {
         if let d = defaultsView {
-            ForEach(Array(d.effortChoices.enumerated()), id: \.offset) { idx, c in
-                ListItem(
-                    c.label.rendered().or(c.id),
-                    checked: c.selected,
-                    last: idx == d.effortChoices.count - 1
-                ) {
-                    onUpdateDefaults(agent, nil, c.id, nil)
-                    subpage = .root
+            SheetGroup {
+                ForEach(Array(d.effortChoices.enumerated()), id: \.offset) { idx, c in
+                    ListItem(
+                        c.label.rendered().or(c.id),
+                        checked: c.selected,
+                        last: idx == d.effortChoices.count - 1
+                    ) {
+                        onUpdateDefaults(agent, nil, c.id, nil)
+                        subpage = .root
+                    }
                 }
             }
         }
@@ -860,17 +877,20 @@ private struct CliSettingsSheet: View {
 
     @ViewBuilder private var modePicker: some View {
         if let d = defaultsView {
-            ForEach(Array(d.modeChoices.enumerated()), id: \.offset) { idx, c in
-                let disabledReason = c.disabledReason.rendered()
-                ListItem(
-                    c.label.rendered(),
-                    checked: c.selected,
-                    enabled: !c.disabled,
-                    small: disabledReason.isEmpty ? nil : disabledReason,
-                    last: idx == d.modeChoices.count - 1
-                ) {
-                    onUpdateDefaults(agent, nil, nil, c.mode)
-                    subpage = .root
+            SheetGroup {
+                ForEach(Array(d.modeChoices.enumerated()), id: \.offset) { idx, c in
+                    let disabledReason = c.disabledReason.rendered()
+                    ListItem(
+                        c.label.rendered(),
+                        checked: c.selected,
+                        enabled: !c.disabled,
+                        danger: c.danger,
+                        small: disabledReason.isEmpty ? nil : disabledReason,
+                        last: idx == d.modeChoices.count - 1
+                    ) {
+                        onUpdateDefaults(agent, nil, nil, c.mode)
+                        subpage = .root
+                    }
                 }
             }
             let notice = d.autoUnavailableNotice.rendered()
@@ -893,14 +913,16 @@ private struct CliSettingsSheet: View {
 
     @ViewBuilder private var orchPresetPicker: some View {
         if let d = defaultsView, d.hasOrchestrator {
-            ForEach(Array(d.orchestrator.presets.enumerated()), id: \.element.slug) { idx, p in
-                ListItem(
-                    p.shortName.isEmpty ? p.slug : p.shortName,
-                    checked: p.checked,
-                    last: idx == d.orchestrator.presets.count - 1
-                ) {
-                    onUpdateDefaults(agent, p.slug, nil, nil)
-                    subpage = .root
+            SheetGroup {
+                ForEach(Array(d.orchestrator.presets.enumerated()), id: \.element.slug) { idx, p in
+                    ListItem(
+                        p.shortName.isEmpty ? p.slug : p.shortName,
+                        checked: p.checked,
+                        last: idx == d.orchestrator.presets.count - 1
+                    ) {
+                        onUpdateDefaults(agent, p.slug, nil, nil)
+                        subpage = .root
+                    }
                 }
             }
         }
@@ -934,7 +956,7 @@ private struct DirectSettingsSheet: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                SheetHead(L10n.transportDirect(), action: L10n.commonDone(), onAction: onClose)
+                SheetHead(L10n.transportDirect(), action: L10n.commonDone(), onAction: onClose).padding(.horizontal, 16)
 
                 if !prefError.isEmpty {
                     GroupBanner(prefError, tone: .error)
@@ -962,7 +984,7 @@ private struct DirectSettingsSheet: View {
                         Text(explanation)
                             .font(.subheadline)
                             .foregroundStyle(DS.ink2)
-                            .padding(.horizontal, 16)
+                            .padding(.horizontal, DS.Space.page)
                             .padding(.bottom, 10)
                     }
                     if !diag.checks.isEmpty {
@@ -1015,7 +1037,8 @@ private struct DirectSettingsSheet: View {
                     GroupNote(footer)
                 }
             }
-            .padding(.init(top: 26, leading: 16, bottom: 24, trailing: 16))
+            // The cards, labels and notes keep their own distance from the sides.
+            .padding(.top, 26).padding(.bottom, 24)
         }
         .scrollBounceBehavior(.basedOnSize)
         .sheetSurface()

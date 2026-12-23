@@ -165,7 +165,7 @@ struct CoreDirPickerContent: View {
                     .padding(.bottom, 8)
             }
             if !statusNote.isEmpty {
-                Text(statusNote).font(.subheadline).ink(DS.ink2).padding(.vertical, 8)
+                Text(statusNote).font(.subheadline).ink(DS.ink2).padding(.horizontal, DS.Space.sheetText).padding(.vertical, 8)
             }
             ScrollView {
                 SheetGroup {
@@ -203,7 +203,7 @@ struct CoreDirPickerContent: View {
             .font(.footnote.monospaced())
             .ink(DS.ink2)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.bottom, 6)
+            .padding(.horizontal, DS.Space.sheetText).padding(.bottom, 6)
             .accessibilityLabel(L10n.projectsIosCurrentDirectory(path: picker.currentPath))
     }
 }

@@ -30,7 +30,7 @@ struct SessionModeSheet: View {
         Group {
             SheetHead(L10n.modesTitle())
             if actions.hasModeTerminalNotice {
-                Text(actions.modeTerminalNotice.rendered()).font(.footnote).ink(DS.ink2).padding(.bottom, 4)
+                Text(actions.modeTerminalNotice.rendered()).font(.footnote).ink(DS.ink2).padding(.horizontal, DS.Space.sheetText).padding(.bottom, 4)
             }
             SheetGroup {
                 ForEach(Array(choices.enumerated()), id: \.offset) { i, choice in
@@ -247,7 +247,7 @@ struct SessionModelSheet: View {
                 }
             }
         }
-        if hasMore { TextAction(L10n.modelsAll(), style: .body, arrow: true) { all = true } }
+        if hasMore { TextAction(L10n.modelsAll(), style: .body, arrow: true) { all = true }.padding(.leading, DS.Space.sheetText) }
         let efforts = actions.effortChoices
         if !efforts.isEmpty {
             FieldLabel(L10n.modelsEffort())

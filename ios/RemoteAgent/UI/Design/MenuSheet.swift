@@ -58,7 +58,7 @@ private struct MenuSheet<Info: View>: View {
         let busy = groups.joined().contains { $0.busy }
         List {
             Section {
-                info.listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 0, trailing: 4))
+                info.listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 8, leading: DS.Space.sheetText, bottom: 0, trailing: DS.Space.sheetText))
             }
             ForEach(groups.indices, id: \.self) { g in
                 Section {

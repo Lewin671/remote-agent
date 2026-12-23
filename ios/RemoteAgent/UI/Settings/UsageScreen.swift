@@ -370,28 +370,29 @@ struct UsageScreenContent: View {
                 let eMs = Int64(Calendar.current.startOfDay(for: draftEndDate).timeIntervalSince1970 * 1000)
                 onSelectCustomDates(sMs, eMs)
             }
-            GroupCard {
-                DatePicker(
-                    L10n.usageCustomStartLabel(),
-                    selection: $draftStartDate,
-                    in: bounds.min...bounds.max,
-                    displayedComponents: .date
-                )
-                .onChange(of: draftStartDate) { _, newStart in
-                    if draftEndDate < newStart { draftEndDate = newStart }
+            SheetGroup(inset: 0) {
+                SheetField {
+                    DatePicker(
+                        L10n.usageCustomStartLabel(),
+                        selection: $draftStartDate,
+                        in: bounds.min...bounds.max,
+                        displayedComponents: .date
+                    )
+                    .onChange(of: draftStartDate) { _, newStart in
+                        if draftEndDate < newStart { draftEndDate = newStart }
+                    }
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                DatePicker(
-                    L10n.usageCustomEndLabel(),
-                    selection: $draftEndDate,
-                    in: min(draftStartDate, bounds.max)...bounds.max,
-                    displayedComponents: .date
-                )
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
+                RowSeparator().padding(.horizontal, 16)
+                SheetField {
+                    DatePicker(
+                        L10n.usageCustomEndLabel(),
+                        selection: $draftEndDate,
+                        in: min(draftStartDate, bounds.max)...bounds.max,
+                        displayedComponents: .date
+                    )
+                }
             }
-            GroupNote(L10n.usageCustomRangeLimitHint())
+            Hint(L10n.usageCustomRangeLimitHint())
         }
     }
 
