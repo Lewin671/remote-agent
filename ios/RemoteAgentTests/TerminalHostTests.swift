@@ -416,14 +416,14 @@ import UIKit
 
     #if DEBUG
     @Test func terminalPanePlacesKeyBarBelowScreenInVStackAndComputesSafeBottomSpacing() async throws {
-        // #144: phone bottom margin is `max(0, 16 - containerBottom)` when keyboard is down, and `8 pt` when keyboard is up.
+        // Phone bottom margin is `max(0, 16 - containerBottom)` when keyboard is down, and `8 pt` when keyboard is up.
         #expect(TerminalPane.keyBarBottomPadding(phoneFlushBottom: true, keyboardUp: false, containerBottomInset: 34) == 0)
         #expect(TerminalPane.keyBarBottomPadding(phoneFlushBottom: true, keyboardUp: false, containerBottomInset: 21) == 0)
         #expect(TerminalPane.keyBarBottomPadding(phoneFlushBottom: true, keyboardUp: false, containerBottomInset: 0) == 16)
         #expect(TerminalPane.keyBarBottomPadding(phoneFlushBottom: true, keyboardUp: true, containerBottomInset: 34) == 8)
         #expect(TerminalPane.keyBarBottomPadding(phoneFlushBottom: false, keyboardUp: false, containerBottomInset: 34) == 8)
 
-        // #143: `TerminalKeyBar` occupies its own VStack row below `TerminalHostView` rather than overlaying and covering bottom rows.
+        // `TerminalKeyBar` occupies its own VStack row below `TerminalHostView` rather than overlaying and covering bottom rows.
         await WindowTestGate.shared.acquire()
         defer { WindowTestGate.shared.release() }
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)

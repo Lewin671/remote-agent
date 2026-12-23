@@ -576,18 +576,7 @@ private struct SidebarHomeHeader: View {
 
             HStack(spacing: 0) {
                 if canSearch {
-                    Button(action: onToggleSearch) {
-                        Image(systemName: searchOpen ? "xmark" : "magnifyingglass")
-                            .scaledFont(16, weight: .medium, relativeTo: .body)
-                            .foregroundStyle(DS.ink)
-                            .frame(width: 34, height: 34)
-                            .background(searchOpen ? DS.sel : Color.clear, in: Circle())
-                            .frame(width: DS.minHit, height: DS.minHit)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(PressScale())
-                    .fixedSize()
-                    .accessibilityLabel(searchOpen ? L10n.homeClearFilter() : L10n.homeFilterTitle())
+                    SidebarSearchButton(searchOpen: searchOpen, action: onToggleSearch)
                 }
 
                 SidebarCreateButton(create: create, schedules: false)
@@ -601,6 +590,28 @@ private struct SidebarHomeHeader: View {
         .padding(.trailing, 4)
         .padding(.top, 6)
         .padding(.bottom, 2)
+    }
+}
+
+/// 34 pt icon circle (`44 × 44` hit target) toggling title filter in the wide sidebar header.
+struct SidebarSearchButton: View {
+    let searchOpen: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: searchOpen ? "xmark" : "magnifyingglass")
+                .scaledFont(16, weight: .medium, relativeTo: .body)
+                .foregroundStyle(DS.ink)
+                .frame(width: 34, height: 34)
+                .background(searchOpen ? DS.sel : Color.clear, in: Circle())
+                .frame(width: DS.minHit, height: DS.minHit)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressScale())
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .fixedSize()
+        .accessibilityLabel(searchOpen ? L10n.homeClearFilter() : L10n.homeFilterTitle())
     }
 }
 

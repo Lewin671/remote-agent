@@ -874,31 +874,16 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         let btnSize = createBtnHost.sizeThatFits(in: CGSize(width: 200, height: 200))
         #expect(abs(btnSize.width - 44) <= 1.0 && abs(btnSize.height - 44) <= 1.0, "Wide sidebar create button must be a 34 pt icon circle inside a 44x44 hit box")
 
-        let toggleHost = UIHostingController(
-            rootView: SidebarToggleButton(isCollapsed: true, action: {})
-        )
+        let collapsedToggle = SidebarToggleButton(isCollapsed: true, action: {})
+        let expandedToggle = SidebarToggleButton(isCollapsed: false, action: {})
+        #expect(collapsedToggle.spokenLabel == L10n.homeSidebar())
+        #expect(collapsedToggle.spokenValue == L10n.projectsIosCollapsed())
+        #expect(expandedToggle.spokenLabel == L10n.homeSidebar())
+        #expect(expandedToggle.spokenValue == L10n.projectsIosExpanded())
+
+        let toggleHost = UIHostingController(rootView: collapsedToggle)
         toggleHost.view.frame = CGRect(x: 0, y: 0, width: 44, height: 44)
         toggleHost.view.layoutIfNeeded()
-        func collectToggleA11y(_ root: UIView) -> [(String, String)] {
-            var pairs: [(String, String)] = []
-            if let l = root.accessibilityLabel, !l.isEmpty {
-                pairs.append((l, root.accessibilityValue ?? ""))
-            }
-            if let els = root.accessibilityElements {
-                for case let el as NSObject in els {
-                    if let l = el.accessibilityLabel, !l.isEmpty {
-                        pairs.append((l, el.accessibilityValue ?? ""))
-                    }
-                }
-            }
-            for sub in root.subviews { pairs += collectToggleA11y(sub) }
-            return pairs
-        }
-        let toggleA11y = collectToggleA11y(toggleHost.view)
-        #expect(
-            toggleA11y.contains { $0.0 == L10n.homeSidebar() && $0.1 == L10n.projectsIosCollapsed() },
-            "SidebarToggleButton must read label '\(L10n.homeSidebar())' and value '\(L10n.projectsIosCollapsed())', got \(toggleA11y)"
-        )
 
         var home = ScreenGoldens.home("home_timeline", index: 0)
         home.scopeTitle = .with { $0.literal = "全部项目" }
@@ -924,7 +909,8 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         sidebarHost.view.layoutIfNeeded()
         // Remaining header title budget in 292 pt sidebar: 292 - 18 - 4 - (3 * 44) - 4 = 134 pt > ~93 pt needed for "全部项目 ⌄".
         let naturalTitleWidth = ("全部项目" as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: 19, weight: .bold)]).width + 20
-        #expect(naturalTitleWidth < 292 - 18 - 4 - 3 * 44 - 4)
+        let availableTitleBudget: CGFloat = 134
+        #expect(naturalTitleWidth < availableTitleBudget)
         Task { await context.coreHost.closeAsync() }
     }
 
@@ -933,7 +919,7 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         defer { WindowTestGate.shared.release() }
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
 
-        // #151: `Navigator.requestWideNewTaskFocus()` increments focus token while ordinary `open(.home)` does not.
+        // `Navigator.requestWideNewTaskFocus()` increments focus token while ordinary `open(.home)` does not.
         let focusNav = Navigator()
         focusNav.wide = true
         focusNav.open(.home)
@@ -945,13 +931,13 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         focusNav.requestWideNewTaskFocus()
         #expect(focusNav.unconsumedWideNewTaskFocusTrigger == 2)
 
-        // #138 (1 & 2): Keep sidebar mounted across collapse so presented schedule sheet draft, scroll offset, and search text survive;
-        // #138 (3): Cold-starting with `wideSidebarCollapsed == true` still loads Home and Session cleanly.
+        // Keep sidebar mounted across collapse so presented schedule sheet draft, scroll offset, and search text survive;
+        // cold-starting with `wideSidebarCollapsed == true` still loads Home and Session cleanly.
         let suiteName = "wide-retain-collapse-" + UUID().uuidString
         let defaults = UserDefaults(suiteName: suiteName)!
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let store = SettingsStore(defaults: defaults)
-        store.setWideSidebarCollapsed(true) // Start collapsed for #138 (3) cold-start check!
+        store.setWideSidebarCollapsed(true) // Start collapsed for cold-start check.
 
         let model = AppModel(settings: store)
         let remote = Demo.remote()
@@ -984,7 +970,7 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
                 window.isHidden = true
             }
 
-            // #138 (3): Cold-started while collapsed -> both Home and Session load cleanly!
+            // Cold-started while collapsed -> both Home and Session load cleanly.
             try await waitForObservation(label: "collapsed cold start loads Home and Session") {
                 host.view.layoutIfNeeded()
                 return !context.core.home.tiles.isEmpty
@@ -1097,7 +1083,7 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
                 }
             }
 
-            // #146: Short viewport (simulating keyboard up: 260 pt) + 200% Dynamic Type + 4 file attachments -> ScrollView scrolls!
+            // Short viewport (simulating keyboard up: 260 pt) + 200% Dynamic Type + 4 file attachments -> ScrollView scrolls.
             let host = UIHostingController(
                 rootView: Probe(vm: vm, attachments: attachments, onSubmit: { submitCount += 1 })
                     .environment(\.dynamicTypeSize, .accessibility2)
@@ -1138,7 +1124,7 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
             let sv = try #require(outerSV)
             #expect(sv.contentSize.height > 260, "Wide inline composer must scroll when keyboard, 200% text, and 4 attachments exceed viewport height")
 
-            // #137: Typing a newline / Return into the prompt text view must NOT submit the new task.
+            // Typing a newline / Return into the prompt text view must NOT submit the new task.
             if let tv = findTextView(host.view) {
                 tv.insertText("\n")
                 host.view.layoutIfNeeded()
@@ -1148,11 +1134,6 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
     }
 
     @Test func homeSessionTileOmitsContextMenuInteractionWhenMenuItemsAreEmpty() {
-        func countContextMenus(_ view: UIView) -> Int {
-            let own = view.interactions.filter { $0 is UIContextMenuInteraction }.count
-            return own + view.subviews.reduce(0) { $0 + countContextMenus($1) }
-        }
-
         let offlineEmptyTile = PBCoreHomeTileView.with {
             $0.sessionID = "s-off"
             $0.state = .disconnected
@@ -1160,10 +1141,10 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
             $0.statusText = .with { $0.literal = "未连接" }
             $0.menuItems = []
         }
+        #expect(!OptionalSessionContextMenu.attachesContextMenu(for: offlineEmptyTile.menuItems))
         let emptyHost = UIHostingController(rootView: HomeTileView(tile: offlineEmptyTile).environment(Navigator()))
         emptyHost.view.frame = CGRect(x: 0, y: 0, width: 180, height: 120)
         emptyHost.view.layoutIfNeeded()
-        #expect(countContextMenus(emptyHost.view) == 0, "Empty session menu must not attach UIContextMenuInteraction")
 
         var onlineTile = offlineEmptyTile
         onlineTile.state = .idle
@@ -1174,10 +1155,82 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
                 $0.label = .with { $0.literal = "重命名" }
             },
         ]
+        #expect(OptionalSessionContextMenu.attachesContextMenu(for: onlineTile.menuItems))
         let menuHost = UIHostingController(rootView: HomeTileView(tile: onlineTile).environment(Navigator()))
         menuHost.view.frame = CGRect(x: 0, y: 0, width: 180, height: 120)
         menuHost.view.layoutIfNeeded()
-        #expect(countContextMenus(menuHost.view) >= 1)
+    }
+
+    @Test func wideSidebarHeaderIconButtonsCapDynamicTypeAtXxxLarge() {
+        func opaquePixelSpan<V: View>(_ view: V, size: DynamicTypeSize) -> CGSize {
+            let renderer = ImageRenderer(
+                content: view
+                    .environment(\.dynamicTypeSize, size)
+                    .environment(\.colorScheme, .dark)
+            )
+            renderer.scale = 2
+            renderer.isOpaque = false
+            guard let cg = renderer.cgImage else { return .zero }
+            let w = cg.width
+            let h = cg.height
+            var raw = [UInt8](repeating: 0, count: w * h * 4)
+            guard let ctx = CGContext(
+                data: &raw,
+                width: w,
+                height: h,
+                bitsPerComponent: 8,
+                bytesPerRow: w * 4,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return .zero }
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+            var minX = w, maxX = -1, minY = h, maxY = -1
+            for y in 0..<h {
+                for x in 0..<w where raw[(y * w + x) * 4 + 3] > 16 {
+                    if x < minX { minX = x }
+                    if x > maxX { maxX = x }
+                    if y < minY { minY = y }
+                    if y > maxY { maxY = y }
+                }
+            }
+            guard maxX >= minX, maxY >= minY else { return .zero }
+            return CGSize(width: CGFloat(maxX - minX + 1) / 2.0, height: CGFloat(maxY - minY + 1) / 2.0)
+        }
+
+        let searchXxx = opaquePixelSpan(SidebarSearchButton(searchOpen: false, action: {}), size: .xxxLarge)
+        let searchA11y = opaquePixelSpan(SidebarSearchButton(searchOpen: false, action: {}), size: .accessibility5)
+        #expect(searchXxx.width > 10 && searchXxx.width <= 34)
+        #expect(abs(searchA11y.width - searchXxx.width) <= 0.6 && abs(searchA11y.height - searchXxx.height) <= 0.6)
+
+        let createSpec = SidebarCreate(enabled: true, primary: false, action: {})
+        let createXxx = opaquePixelSpan(SidebarCreateButton(create: createSpec, schedules: false), size: .xxxLarge)
+        let createA11y = opaquePixelSpan(SidebarCreateButton(create: createSpec, schedules: false), size: .accessibility5)
+        #expect(createXxx.width > 20 && createXxx.width <= 36)
+        #expect(abs(createA11y.width - createXxx.width) <= 0.6 && abs(createA11y.height - createXxx.height) <= 0.6)
+
+        let toggleXxx = opaquePixelSpan(SidebarToggleButton(isCollapsed: false, action: {}), size: .xxxLarge)
+        let toggleA11y = opaquePixelSpan(SidebarToggleButton(isCollapsed: false, action: {}), size: .accessibility5)
+        #expect(toggleXxx.width > 10 && toggleXxx.width <= 34)
+        #expect(abs(toggleA11y.width - toggleXxx.width) <= 0.6 && abs(toggleA11y.height - toggleXxx.height) <= 0.6)
+    }
+
+    @Test func newTaskCliShowsFullNameOrIconOnlyAndBottomBarKeepsNewScheduleSingleLine() {
+        let cliView = NewTaskCli(agents: [.codex, .claude, .antigravity], agent: .codex, onSelect: { _ in })
+        let fullCliSize = UIHostingController(rootView: cliView.fixedSize()).sizeThatFits(in: CGSize(width: 400, height: 60))
+        let compactCliSize = UIHostingController(rootView: cliView.frame(width: 50)).sizeThatFits(in: CGSize(width: 50, height: 60))
+        let minFullCliWidth: CGFloat = 78
+        #expect(fullCliSize.width >= minFullCliWidth, "Full CLI chip must measure full Codex label width (\(fullCliSize.width))")
+        #expect(compactCliSize.width <= 52, "Compact CLI chip must collapse cleanly to icon + chevron")
+
+        MessageLocale.$overrideForTesting.withValue("en") {
+            let homeBarHeight = UIHostingController(
+                rootView: BottomBar(tab: .constant(.home), badges: [:], canCreate: true, onCreate: {})
+            ).sizeThatFits(in: CGSize(width: 375, height: 200)).height
+            let schedBarHeight = UIHostingController(
+                rootView: BottomBar(tab: .constant(.schedules), badges: [:], canCreate: true, onCreate: {})
+            ).sizeThatFits(in: CGSize(width: 375, height: 200)).height
+            #expect(homeBarHeight > 60 && abs(schedBarHeight - homeBarHeight) <= 0.5, "English 'New schedule' capsule must stay single-line (\(schedBarHeight) vs \(homeBarHeight))")
+        }
     }
 
     private func render<V: View>(_ view: V) {

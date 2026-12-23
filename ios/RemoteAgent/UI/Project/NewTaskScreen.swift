@@ -160,29 +160,49 @@ struct NewTaskCli: View {
     let onSelect: (PBAgent) -> Void
 
     var body: some View {
-        Menu {
-            ForEach(agents, id: \.self) { a in
-                Button {
-                    Haptics.selection()
-                    onSelect(a)
-                } label: {
-                    if a == agent { Label(agentName(a), systemImage: "checkmark") }
-                    else { Text(agentName(a)) }
-                }
-            }
-        } label: {
+        ViewThatFits(in: .horizontal) {
             HStack(spacing: 5) {
                 AgentMark(agent, style: .footnote, color: DS.ink, named: true)
-                Text(agentName(agent)).font(.footnote).ink(DS.ink).lineLimit(1)
+                Text(agentName(agent))
+                    .font(.footnote)
+                    .ink(DS.ink)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                 Arrow(DS.ink3, style: .caption2, direction: .down)
             }
             .padding(.horizontal, 10)
             .frame(minHeight: 34)
             .background(DS.soft, in: Capsule())
-            .contentShape(Rectangle())
+
+            HStack(spacing: 5) {
+                AgentMark(agent, style: .footnote, color: DS.ink, named: true)
+                Arrow(DS.ink3, style: .caption2, direction: .down)
+            }
+            .padding(.horizontal, 10)
+            .frame(minHeight: 34)
+            .background(DS.soft, in: Capsule())
         }
-        .accessibilityLabel(L10n.newSessionIosCliNamed(name: agentName(agent)))
-        .accessibilityIdentifier("new-task-cli")
+        .frame(minHeight: DS.minHit)
+        .accessibilityHidden(true)
+        .overlay {
+            Menu {
+                ForEach(agents, id: \.self) { a in
+                    Button {
+                        Haptics.selection()
+                        onSelect(a)
+                    } label: {
+                        if a == agent { Label(agentName(a), systemImage: "checkmark") }
+                        else { Text(agentName(a)) }
+                    }
+                }
+            } label: {
+                Color.clear
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(L10n.newSessionIosCliNamed(name: agentName(agent)))
+            .accessibilityIdentifier("new-task-cli")
+        }
     }
 }
 

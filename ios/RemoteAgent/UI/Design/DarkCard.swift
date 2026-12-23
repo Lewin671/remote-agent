@@ -180,7 +180,7 @@ struct OptionDivider: View {
 
 /// The card's buttons: primary (`pri`/`priInk`) and secondary (`soft`/`ink`).
 /// - Phone: full-width equal capsules, 50 pt tall.
-/// - Wide (`horizontalSizeClass == .regular`): fixed 132 × 40 pt equal capsules with 132 × 44 pt hit target, right-aligned.
+/// - Wide (`horizontalSizeClass == .regular`): minWidth 132 pt capsules growing with text, 40 pt tall (`44 pt` hit target), right-aligned.
 struct WaitingCardButtonStyle: ButtonStyle {
     var primary = false
     @Environment(\.isEnabled) private var enabled
@@ -194,14 +194,14 @@ struct WaitingCardButtonStyle: ButtonStyle {
             if wide {
                 configuration.label
                     .scaledFont(14, weight: .semibold, relativeTo: .body)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(primary ? DS.priInk : DS.ink)
-                    .padding(.horizontal, 12)
-                    .frame(width: 132, height: 40)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 6)
+                    .frame(minWidth: 132, minHeight: 40)
                     .background(primary ? DS.pri : DS.soft, in: shape)
-                    .frame(width: 132, height: DS.minHit)
+                    .padding(.vertical, 2)
+                    .frame(minHeight: DS.minHit)
                     .contentShape(Rectangle())
             } else {
                 configuration.label
@@ -223,7 +223,7 @@ struct WaitingCardButtonStyle: ButtonStyle {
 
 /// Lays out docked waiting-card action buttons:
 /// - Phone: stretches across the card width, falling back to a full-width stack when labels exceed one line.
-/// - Wide: right-aligned equal-width buttons (`132 × 40`, `44 pt` hit height) with primary rightmost, wrapping downward when needed.
+/// - Wide: right-aligned capsules (`minWidth 132 × 40`, `44 pt` hit height) with primary rightmost, stacking vertically (still right-aligned) when one line does not fit.
 struct DockActionsFlow<Content: View>: View {
     private let content: Content
     @Environment(\.horizontalSizeClass) private var width

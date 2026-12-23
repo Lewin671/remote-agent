@@ -56,6 +56,7 @@ struct BottomBar: View {
                 .frame(minHeight: 60)
                 .glass(Capsule(), interactive: false)
             }
+            .fixedSize(horizontal: true, vertical: false)
             Spacer(minLength: 0)
             NewActionCapsule(
                 title: tab == .schedules ? L10n.homeNewSchedule() : L10n.homeNewTask(),
@@ -148,7 +149,9 @@ private struct NewActionCapsule: View {
                     .accessibilityHidden(true)
                 Text(title)
                     .scaledFont(17, weight: .semibold, relativeTo: .body)
+                    .lineLimit(1)
             }
+            .fixedSize(horizontal: true, vertical: false)
             .foregroundStyle(primary ? DS.priInk : DS.ink)
             .padding(.leading, 20)
             .padding(.trailing, 25)

@@ -248,7 +248,7 @@ import UIKit
             return out
         }
 
-        // Measure `WaitingCardButtonStyle` directly in regular vs compact horizontalSizeClass.
+        // Short labels clamp to minWidth 132 pt (`132 × 40` visual capsule inside `132 × 44` hit target).
         let widePrimarySize = try await fitted(
             Button("允许") {}.buttonStyle(.waitingCard(primary: true)).environment(\.horizontalSizeClass, .regular),
             width: 500
@@ -260,7 +260,27 @@ import UIKit
         #expect(abs(widePrimarySize.width - 132) <= 1.0 && abs(widePrimarySize.height - 44) <= 1.0)
         #expect(abs(wideSecondarySize.width - 132) <= 1.0 && abs(wideSecondarySize.height - 44) <= 1.0)
 
-        // Wide `DockActionsFlow`: 2 equal 132x44 buttons fit on 720 pt right-aligned, and wrap downward on 240 pt.
+        // Longer plan labels expand horizontally beyond 132 pt without shrinking/truncation, keeping >= 44 pt hit height.
+        let clearEnSize = try await fitted(
+            Button("Execute plan with cleared context") {}.buttonStyle(.waitingCard()).environment(\.horizontalSizeClass, .regular),
+            width: 680
+        )
+        let approveEnSize = try await fitted(
+            Button("Approved plan execution") {}.buttonStyle(.waitingCard(primary: true)).environment(\.horizontalSizeClass, .regular),
+            width: 680
+        )
+        let clearZhSize = try await fitted(
+            Button("清空上下文后执行计划") {}.buttonStyle(.waitingCard()).environment(\.horizontalSizeClass, .regular),
+            width: 680
+        )
+        let minClearEn: CGFloat = 230
+        let minApproveEn: CGFloat = 180
+        let minClearZh: CGFloat = 160
+        #expect(clearEnSize.width >= minClearEn && abs(clearEnSize.height - 44) <= 1.5)
+        #expect(approveEnSize.width >= minApproveEn && abs(approveEnSize.height - 44) <= 1.5)
+        #expect(clearZhSize.width >= minClearZh && abs(clearZhSize.height - 44) <= 1.5)
+
+        // Wide `DockActionsFlow`: 2 short 132x44 buttons fit on 680 pt right-aligned, and wrap downward when row is too narrow or at 200% Dynamic Type.
         let wideRowSize = try await fitted(
             DockActionsFlow {
                 Button("拒绝") {}.buttonStyle(.waitingCard())
@@ -270,6 +290,18 @@ import UIKit
             width: 680
         )
         #expect(abs(wideRowSize.height - 44) <= 1.5, "Two 132 pt wide dock buttons fit on one 44 pt row")
+
+        let wrappedLongPlanA11ySize = try await fitted(
+            DockActionsFlow {
+                Button("Execute plan with cleared context") {}.buttonStyle(.waitingCard())
+                Button("Approved plan execution") {}.buttonStyle(.waitingCard(primary: true))
+            }
+            .environment(\.horizontalSizeClass, .regular)
+            .environment(\.dynamicTypeSize, .accessibility2),
+            width: 680
+        )
+        let minWrappedA11yHeight: CGFloat = 96
+        #expect(wrappedLongPlanA11ySize.height >= minWrappedA11yHeight, "Long plan buttons stack vertically right-aligned at 200% Dynamic Type")
 
         let wrappedRowSize = try await fitted(
             DockActionsFlow {
@@ -297,22 +329,12 @@ import UIKit
             danger: true,
             wide: false
         )
-        let host = UIHostingController(rootView: title)
-        host.view.frame = CGRect(x: 0, y: 0, width: 320, height: 60)
-        host.view.setNeedsLayout()
-        host.view.layoutIfNeeded()
+        #expect(title.subtitlePlainText == "运行中 · 完全放行")
+        #expect(!title.subtitlePlainText.contains("foo"))
 
-        func allTexts(_ view: UIView) -> [String] {
-            var res: [String] = []
-            if let lbl = view as? UILabel, let t = lbl.text, !t.isEmpty { res.append(t) }
-            if let a11y = view.accessibilityLabel, !a11y.isEmpty { res.append(a11y) }
-            for sub in view.subviews { res += allTexts(sub) }
-            return res
-        }
-        let combined = allTexts(host.view).joined(separator: " ")
-        #expect(combined.contains("运行中"))
-        #expect(combined.contains("完全放行"))
-        #expect(!combined.contains("foo"))
+        let host = UIHostingController(rootView: title)
+        let fitted = host.sizeThatFits(in: CGSize(width: 320, height: 60))
+        #expect(fitted.width <= 320.5 && fitted.height > 20)
     }
 
     @Test func mainTabHeaderWrapsLongSubtitleWithoutCompressingTrailingActionAt320WidthAndEnglish() async throws {

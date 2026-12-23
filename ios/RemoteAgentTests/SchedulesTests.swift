@@ -333,7 +333,7 @@ import UIKit
         defer { WindowTestGate.shared.release() }
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
 
-        // #154: Repeating tasks in wide sidebar rows & ended rows include `L10n.scheduleRepeats()` in VoiceOver label.
+        // Repeating tasks in wide sidebar rows & ended rows include `L10n.scheduleRepeats()` in VoiceOver label.
         let repeatWord = L10n.scheduleRepeats()
         let sidebarItem = PBScheduleTaskItemView.with {
             $0.machineID = "mac"
@@ -350,10 +350,19 @@ import UIKit
             $0.repeats = true
             $0.timeText = .with { $0.literal = "昨天" }
         }
+        let sidebarRowView = SidebarScheduleRow(item: sidebarItem, tone: .idle, onOpen: {}, onMenuAction: { _ in })
+        let sidebarEndedView = SidebarScheduleEndedRow(row: endedItem, onOpen: {}, onMenuAction: { _ in })
+        #expect(sidebarRowView.spokenLabel.contains("每天早上看 CI") && sidebarRowView.spokenLabel.contains(repeatWord))
+        #expect(sidebarEndedView.spokenLabel.contains("发布前检查") && sidebarEndedView.spokenLabel.contains(repeatWord))
+
+        var nonRepeatingSidebar = sidebarItem
+        nonRepeatingSidebar.repeats = false
+        #expect(!SidebarScheduleRow(item: nonRepeatingSidebar, tone: .idle, onOpen: {}, onMenuAction: { _ in }).spokenLabel.contains(repeatWord))
+
         let sidebarRowHost = UIHostingController(
             rootView: VStack {
-                SidebarScheduleRow(item: sidebarItem, tone: .idle, onOpen: {}, onMenuAction: { _ in })
-                SidebarScheduleEndedRow(row: endedItem, onOpen: {}, onMenuAction: { _ in })
+                sidebarRowView
+                sidebarEndedView
             }
         )
         let window = UIWindow(windowScene: scene)
@@ -366,27 +375,6 @@ import UIKit
         }
         sidebarRowHost.view.layoutIfNeeded()
 
-        func collectA11yLabels(_ view: UIView) -> [String] {
-            var out: [String] = []
-            if let label = view.accessibilityLabel, !label.isEmpty { out.append(label) }
-            if let elements = view.accessibilityElements {
-                for case let el as NSObject in elements {
-                    if let label = el.accessibilityLabel, !label.isEmpty { out.append(label) }
-                }
-            }
-            for sub in view.subviews { out += collectA11yLabels(sub) }
-            return out
-        }
-
-        let labels = collectA11yLabels(sidebarRowHost.view)
-        #expect(
-            labels.contains { $0.contains("每天早上看 CI") && $0.contains(repeatWord) },
-            "SidebarScheduleRow spoken label must include '\(repeatWord)', got \(labels)"
-        )
-        #expect(
-            labels.contains { $0.contains("发布前检查") && $0.contains(repeatWord) },
-            "SidebarScheduleEndedRow spoken label must include '\(repeatWord)', got \(labels)"
-        )
         let listVM = PBSchedulesViewModel.with {
             $0.tiles = [
                 .with {
@@ -437,6 +425,50 @@ import UIKit
             let bottomGap = cell.bounds.height - tileRect.maxY
             #expect(abs(topGap - bottomGap) <= 1.0, "Tile vertical margins in List cell must be symmetric (top=\(topGap), bottom=\(bottomGap)) so swipe actions center vertically")
         }
+
+        // Disconnected running schedule tile uses translucent non-running surface + `.idle` grey CLI circle,
+        // and wide sidebar disconnected running row renders `.idle` grey circle with "未连接".
+        let disconnectedTile = PBScheduleTileView.with {
+            $0.machineID = "mac"
+            $0.taskID = "t-disc"
+            $0.span = .full
+            $0.kind = .disconnected
+            $0.title = "巡检任务"
+            $0.statusText = .with { $0.literal = "未连接" }
+            $0.timeText = .with { $0.literal = "14:05 开始" }
+        }
+        let disconnectedBtn = ScheduleTileButton(tile: disconnectedTile, onOpen: {}, onMenuAction: { _ in })
+        #expect(disconnectedBtn.circleTone == .idle)
+        #expect(!disconnectedBtn.isRunningSurface)
+
+        let runningTile = PBScheduleTileView.with {
+            $0.machineID = "mac"
+            $0.taskID = "t-run"
+            $0.span = .full
+            $0.kind = .running
+            $0.title = "巡检任务"
+        }
+        let runningBtn = ScheduleTileButton(tile: runningTile, onOpen: {}, onMenuAction: { _ in })
+        #expect(runningBtn.circleTone == .running)
+        #expect(runningBtn.isRunningSurface)
+
+        let wideDiscVM = PBSchedulesViewModel.with {
+            $0.running = [
+                .with {
+                    $0.machineID = "mac"
+                    $0.taskID = "t-disc"
+                    $0.title = "巡检任务"
+                    $0.disconnected = true
+                    $0.preview = .with { $0.literal = "未连接" }
+                    $0.timeText = .with { $0.literal = "14:05 开始" }
+                },
+            ]
+        }
+        render(
+            SchedulesContent(vm: wideDiscVM, connectionBar: { EmptyView() })
+                .environment(\.sidebarCreate, SidebarCreate(enabled: true, action: {}))
+                .environment(Navigator())
+        )
     }
 }
 

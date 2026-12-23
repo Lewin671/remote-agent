@@ -207,14 +207,18 @@ struct SidebarSessionRow: View {
 
 /// Attaches a native context menu only when Core provides at least one menu item,
 /// preventing offline sessions with zero items from lifting the tile on long-press.
-private struct OptionalSessionContextMenu: ViewModifier {
+struct OptionalSessionContextMenu: ViewModifier {
     let sessionID: String
     let title: String
     let menuItems: [PBCoreSessionMenuItemView]
     let actions: HomeSessionContextActions
 
+    static func attachesContextMenu(for menuItems: [PBCoreSessionMenuItemView]) -> Bool {
+        !menuItems.isEmpty
+    }
+
     func body(content: Content) -> some View {
-        if menuItems.isEmpty {
+        if !Self.attachesContextMenu(for: menuItems) {
             content
         } else {
             content.contextMenu {

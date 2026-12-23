@@ -31,6 +31,9 @@ struct SidebarToggleButton: View {
     @Environment(\.accessibilityReduceTransparency) private var opaque
     @Environment(\.colorScheme) private var scheme
 
+    var spokenLabel: String { L10n.homeSidebar() }
+    var spokenValue: String { isCollapsed ? L10n.projectsIosCollapsed() : L10n.projectsIosExpanded() }
+
     var body: some View {
         Button(action: action) {
             Image(systemName: "sidebar.left")
@@ -41,9 +44,10 @@ struct SidebarToggleButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressScale())
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L10n.homeSidebar())
-        .accessibilityValue(isCollapsed ? L10n.projectsIosCollapsed() : L10n.projectsIosExpanded())
+        .accessibilityLabel(spokenLabel)
+        .accessibilityValue(spokenValue)
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("sidebar-toggle")
     }
@@ -77,29 +81,36 @@ struct SidebarCreateButton: View {
 
     var body: some View {
         let label = schedules ? L10n.homeNewSchedule() : L10n.homeNewTask()
-        let symbol = schedules ? "plus" : "square.and.pencil"
         let fg = create.primary ? DS.priInk : DS.ink
         let bg = create.primary ? DS.pri : DS.soft
         Button(action: create.action) {
-            Image(systemName: symbol)
-                .scaledFont(15.5, weight: .semibold, relativeTo: .subheadline)
-                .foregroundStyle(fg)
-                .frame(width: 34, height: 34)
-                .background(bg, in: Circle())
-                .frame(width: DS.minHit, height: DS.minHit)
-                .contentShape(Rectangle())
+            Group {
+                if schedules {
+                    Image(systemName: "plus")
+                } else {
+                    Image(systemName: "square.and.pencil")
+                }
+            }
+            .scaledFont(15.5, weight: .semibold, relativeTo: .subheadline)
+            .foregroundStyle(fg)
+            .frame(width: 34, height: 34)
+            .background(bg, in: Circle())
+            .frame(width: DS.minHit, height: DS.minHit)
+            .contentShape(Rectangle())
         }
         .buttonStyle(PressScale())
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .fixedSize()
         .disabled(!create.enabled)
         .opacity(create.enabled ? 1 : 0.4)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier("new-button")
+        .accessibilityIdentifier(sidebarNewButtonID)
     }
 }
 
+private let sidebarNewButtonID = "new-button"
 private let sidebarSettingsID = "settings-button"
 
 /// 会话 / 定时 segmented control (`34 pt`, with 7 pt unselected indicator dot) + bare `34 pt` gear icon
@@ -302,7 +313,6 @@ struct WideEmpty: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { ClearNavigationBackground() }
-        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {

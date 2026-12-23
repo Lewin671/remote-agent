@@ -5908,5 +5908,35 @@
     "path": "internal/claude/control.go",
     "literal": "timed out waiting for the permission mode",
     "reason": "Internal command failure detail, as before in settledMode; clients show their localized failure text."
+  },
+  {
+    "path": "ios/RemoteAgent/Demo/DemoSchedules.swift",
+    "literal": "发布前检查都通过了",
+    "reason": "DEBUG-only demo fixture data (sample sessions and file cards for screenshots and UI tests); not compiled into release builds and never shown as product copy."
+  },
+  {
+    "path": "ios/RemoteAgent/Demo/DemoSchedules.swift",
+    "literal": "备份数据库",
+    "reason": "DEBUG-only demo fixture data (sample sessions and file cards for screenshots and UI tests); not compiled into release builds and never shown as product copy."
+  },
+  {
+    "path": "ios/RemoteAgent/Demo/DemoSchedules.swift",
+    "literal": "备份完成",
+    "reason": "DEBUG-only demo fixture data (sample sessions and file cards for screenshots and UI tests); not compiled into release builds and never shown as product copy."
+  },
+  {
+    "path": "ios/RemoteAgent/Demo/DemoSchedules.swift",
+    "literal": "备份完成，共 200 张表。",
+    "reason": "DEBUG-only demo fixture data (sample sessions and file cards for screenshots and UI tests); not compiled into release builds and never shown as product copy."
+  },
+  {
+    "path": "ios/RemoteAgent/Demo/DemoSchedules.swift",
+    "literal": "每天凌晨备份数据库并校验表数量。",
+    "reason": "DEBUG-only demo fixture data (sample sessions and file cards for screenshots and UI tests); not compiled into release builds and never shown as product copy."
+  },
+  {
+    "path": "ios/RemoteAgent/UI/Session/SessionSamples.swift",
+    "literal": "重构 API 层与全量回归检查",
+    "reason": "DEBUG-only demo fixture data (sample sessions and file cards for screenshots and UI tests); not compiled into release builds and never shown as product copy."
   }
 ]

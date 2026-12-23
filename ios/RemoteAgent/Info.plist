@@ -5,6 +5,11 @@
 <dict>
 	<key>RASourceCommit</key>
 	<string>unknown</string>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>扫描配对二维码，把这台设备加入账户</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

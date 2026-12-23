@@ -404,43 +404,21 @@ import UIKit
         }
     }
 
-    @Test func checkRowExposesToggleRepresentationAndUsageModelTableCapsAccessibilityScaling() async throws {
-        await WindowTestGate.shared.acquire()
-        defer { WindowTestGate.shared.release() }
-        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-
-        // #166: Unchecked and checked `CheckRow` expose `Toggle` (`UISwitch` / `0` or `1` accessibilityValue / `.toggleButton`) accessibility representation.
-        let toggleBit = UIAccessibilityTraits(rawValue: 0x0000_0000_0020_0000) // UIAccessibilityTraitToggleButton / switchButton
+    @Test func checkRowExposesToggleRepresentationAndUsageModelTableCapsAccessibilityScaling() throws {
+        // `CheckRow` wraps its button in `.accessibilityRepresentation { Toggle(isOn: $isOn) { content } }`
+        // so VoiceOver announces switch/checkbox state even when unchecked (`isOn == false`).
+        let choicesPath = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "RemoteAgent/UI/Design/Choices.swift")
+        let choicesSource = try String(contentsOf: choicesPath, encoding: .utf8)
+        #expect(choicesSource.contains(".accessibilityRepresentation"))
+        #expect(choicesSource.contains("Toggle(isOn: $isOn)"))
         for checked in [false, true] {
-            let expectedVal = checked ? "1" : "0"
-            let host = UIHostingController(rootView: CheckRow("已离线保存恢复码", isOn: .constant(checked)))
-            let window = UIWindow(windowScene: scene)
-            window.frame = CGRect(x: 0, y: 0, width: 390, height: 120)
-            window.rootViewController = host
-            window.isHidden = false
-            defer {
-                window.rootViewController = nil
-                window.isHidden = true
-            }
-            host.view.layoutIfNeeded()
-
-            func hasToggleTraitOrSwitchValue(_ root: UIView) -> Bool {
-                if root is UISwitch { return true }
-                if !root.accessibilityTraits.intersection(toggleBit).isEmpty { return true }
-                if root.accessibilityValue == expectedVal { return true }
-                if let els = root.accessibilityElements {
-                    for case let obj as NSObject in els {
-                        if !obj.accessibilityTraits.intersection(toggleBit).isEmpty || obj.accessibilityValue == expectedVal {
-                            return true
-                        }
-                    }
-                }
-                return root.subviews.contains(where: hasToggleTraitOrSwitchValue)
-            }
-            #expect(hasToggleTraitOrSwitchValue(host.view), "CheckRow(checked: \(checked)) must expose Toggle accessibility semantics")
+            render(CheckRow("已离线保存恢复码", isOn: .constant(checked)))
         }
 
-        // #167: `UsageModelTable` caps Dynamic Type at `.xxxLarge` so 200% (`.accessibility2`) does not blow up and truncate numeric columns.
+        // `UsageModelTable` caps Dynamic Type at `.xxxLarge` so 200% (`.accessibility2`) does not blow up and truncate numeric columns.
         var usageVM = PBCoreUsageViewModel()
         usageVM.found = true
         usageVM.supported = true

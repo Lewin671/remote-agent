@@ -906,13 +906,14 @@ struct WideNewTaskSentence: View {
     }
 
     private func pickerToken(id: Int, _ label: String, selectable: Bool) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 5) {
+        let chevronBaselineOffset = fontSize * 0.22
+        return HStack(alignment: .firstTextBaseline, spacing: 5) {
             measuredSentenceText(id: id, label: label, color: DS.ink, selectable: selectable)
             Image(systemName: "chevron.down")
                 .font(.system(size: max(1, chevronSize), weight: .bold))
                 .foregroundStyle(DS.ink.opacity(0.7))
                 .alignmentGuide(.firstTextBaseline) { d in
-                    d[VerticalAlignment.center] + fontSize * 0.22
+                    d[VerticalAlignment.center] + chevronBaselineOffset
                 }
         }
         .padding(.vertical, Self.verticalHitPad)

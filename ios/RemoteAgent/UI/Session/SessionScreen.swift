@@ -564,8 +564,15 @@ struct SessionTitle: View {
     var showDirect: Bool = false
     var directLabel: String = ""
 
+    var modePrefix: String {
+        !status.isEmpty && !mode.isEmpty ? " · " : ""
+    }
+
+    var subtitlePlainText: String {
+        status + modePrefix + mode
+    }
+
     var body: some View {
-        let modePrefix = !status.isEmpty && !mode.isEmpty ? " · " : ""
         let composedSub = Text(status).foregroundStyle(DS.ink2)
             + Text(modePrefix).foregroundStyle(DS.ink2)
             + Text(mode).foregroundStyle(danger ? DS.red : DS.ink2)

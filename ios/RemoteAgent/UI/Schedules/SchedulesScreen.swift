@@ -508,7 +508,7 @@ struct SchedulesContent<ConnectionView: View>: View {
                     ForEach(vm.running, id: \.listRowID) { item in
                         SidebarScheduleRow(
                             item: item,
-                            tone: .running,
+                            tone: item.disconnected ? .idle : .running,
                             onOpen: { onOpenTask(item) },
                             onMenuAction: { kind in
                                 onMenuAction(
@@ -660,25 +660,43 @@ struct ScheduleTileButton: View {
     let tile: PBScheduleTileView
     let onOpen: () -> Void
     let onMenuAction: (PBScheduleMenuItemKind) -> Void
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var halfPressed = false
+    @State private var halfMenuOpen = false
 
-    private var circleTone: TileCircleTone {
+    var circleTone: TileCircleTone {
         switch tile.kind {
         case .stopped: .waiting
         case .running: .running
-        case .newResult, .lastUnfinished, .upcoming, .unspecified, .UNRECOGNIZED: .idle
+        case .disconnected, .newResult, .lastUnfinished, .upcoming, .unspecified, .UNRECOGNIZED: .idle
         }
     }
 
-    var body: some View {
+    var isRunningSurface: Bool {
+        tile.kind == .running
+    }
+
+    var spokenLabel: String {
         let baseSpoken = tile.a11YLabel.rendered().or(tile.title)
         let repeatsWord = L10n.scheduleRepeats()
-        let spoken = (tile.repeats && !baseSpoken.contains(repeatsWord))
+        return (tile.repeats && !baseSpoken.contains(repeatsWord))
             ? [baseSpoken, repeatsWord].joined(separator: L10n.commonIosSpokenSeparator())
             : baseSpoken
-        let running = tile.kind == .running
+    }
 
-        Button(action: onOpen) {
+    var body: some View {
+        let spoken = spokenLabel
+        let running = isRunningSurface
+        let hasMenu = tile.actions.menuItems.contains(where: \.enabled)
+
+        Group {
             if tile.span == .half {
+                // Two half-width tiles share one SwiftUI List row (`case .pair`), where SwiftUI's
+                // row-level `.contextMenu` bridge collapses both menus to the left child.
+                // Attach a per-tile UIKit `UIContextMenuInteraction` so each half-tile hit-tests,
+                // lifts, and opens its own exact native `UIMenu` independently.
                 HomeTileCardSurface(
                     agent: tile.cli,
                     tone: circleTone,
@@ -687,13 +705,34 @@ struct ScheduleTileButton: View {
                     titleText: tile.title,
                     repeats: tile.repeats
                 )
+                .opacity(halfMenuOpen ? 0.01 : 1)
+                .scaleEffect(halfPressed && !reduceMotion ? 0.96 : 1)
+                .animation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.78), value: halfPressed)
+                .overlay {
+                    ScheduleHalfTileInteractionOverlay(
+                        tile: tile,
+                        tone: circleTone,
+                        isRunningSurface: running,
+                        colorScheme: colorScheme,
+                        dynamicTypeSize: dynamicTypeSize,
+                        onPressChanged: { halfPressed = $0 },
+                        onMenuOpenChanged: { halfMenuOpen = $0 },
+                        onOpen: onOpen,
+                        onMenuAction: onMenuAction
+                    )
+                }
+                .accessibilityAction(.default, onOpen)
             } else {
-                ScheduleFullTileSurface(tile: tile, tone: circleTone, isRunningSurface: running)
+                Button(action: onOpen) {
+                    ScheduleFullTileSurface(tile: tile, tone: circleTone, isRunningSurface: running)
+                }
+                .buttonStyle(PressScale())
+                .modifier(OptionalScheduleContextMenu(
+                    menuItems: tile.actions.menuItems,
+                    enabled: hasMenu,
+                    onAction: onMenuAction
+                ))
             }
-        }
-        .buttonStyle(PressScale())
-        .contextMenu {
-            scheduleContextMenuItems(tile.actions.menuItems, onAction: onMenuAction)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
@@ -707,6 +746,257 @@ struct ScheduleTileButton: View {
             }
         }
         .accessibilityIdentifier(schedTileIDPrefix + tile.taskID)
+    }
+}
+
+private struct OptionalScheduleContextMenu: ViewModifier {
+    let menuItems: [PBScheduleMenuItemView]
+    let enabled: Bool
+    let onAction: (PBScheduleMenuItemKind) -> Void
+
+    func body(content: Content) -> some View {
+        if !enabled {
+            content
+        } else {
+            content.contextMenu {
+                scheduleContextMenuItems(menuItems, onAction: onAction)
+            }
+        }
+    }
+}
+
+private struct ScheduleHalfTileInteractionOverlay: UIViewRepresentable {
+    let tile: PBScheduleTileView
+    let tone: TileCircleTone
+    let isRunningSurface: Bool
+    let colorScheme: ColorScheme
+    let dynamicTypeSize: DynamicTypeSize
+    let onPressChanged: (Bool) -> Void
+    let onMenuOpenChanged: (Bool) -> Void
+    let onOpen: () -> Void
+    let onMenuAction: (PBScheduleMenuItemKind) -> Void
+
+    func makeUIView(context: Context) -> HalfTileOverlayView {
+        let view = HalfTileOverlayView()
+        view.configure(with: self)
+        return view
+    }
+
+    func updateUIView(_ uiView: HalfTileOverlayView, context: Context) {
+        uiView.configure(with: self)
+    }
+}
+
+@MainActor
+private final class HalfTileOverlayView: UIView, UIContextMenuInteractionDelegate, UIGestureRecognizerDelegate {
+    private var tile = PBScheduleTileView()
+    private var tone: TileCircleTone = .idle
+    private var isRunningSurface = false
+    private var colorScheme: ColorScheme = .dark
+    private var dynamicTypeSize: DynamicTypeSize = .large
+    private var onPressChanged: (Bool) -> Void = { _ in }
+    private var onMenuOpenChanged: (Bool) -> Void = { _ in }
+    private var onOpen: () -> Void = {}
+    private var onMenuAction: (PBScheduleMenuItemKind) -> Void = { _ in }
+    private var touchDownUptime: TimeInterval = 0
+    private var menuTriggeredForTouch = false
+    private var isMenuOpen = false
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        isOpaque = false
+        let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap))
+        tap.cancelsTouchesInView = false
+        tap.delegate = self
+        addGestureRecognizer(tap)
+        addInteraction(UIContextMenuInteraction(delegate: self))
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError()
+    }
+
+    func configure(with spec: ScheduleHalfTileInteractionOverlay) {
+        tile = spec.tile
+        tone = spec.tone
+        isRunningSurface = spec.isRunningSurface
+        colorScheme = spec.colorScheme
+        dynamicTypeSize = spec.dynamicTypeSize
+        onPressChanged = spec.onPressChanged
+        onMenuOpenChanged = spec.onMenuOpenChanged
+        onOpen = spec.onOpen
+        onMenuAction = spec.onMenuAction
+    }
+
+    @objc private func handleTap() {
+        let held = ProcessInfo.processInfo.systemUptime - touchDownUptime
+        onPressChanged(false)
+        guard !menuTriggeredForTouch, !isMenuOpen, held < 0.65 else { return }
+        onOpen()
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard !isMenuOpen else { return false }
+        touchDownUptime = ProcessInfo.processInfo.systemUptime
+        menuTriggeredForTouch = false
+        return true
+    }
+
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldRequireFailureOf otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        otherGestureRecognizer is UILongPressGestureRecognizer
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesBegan(touches, with: event)
+        touchDownUptime = ProcessInfo.processInfo.systemUptime
+        if !isMenuOpen {
+            menuTriggeredForTouch = false
+        }
+        onPressChanged(true)
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesEnded(touches, with: event)
+        onPressChanged(false)
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesCancelled(touches, with: event)
+        onPressChanged(false)
+    }
+
+    func contextMenuInteraction(
+        _ interaction: UIContextMenuInteraction,
+        configurationForMenuAtLocation location: CGPoint
+    ) -> UIContextMenuConfiguration? {
+        let actions = buildActions()
+        guard !actions.isEmpty else { return nil }
+        menuTriggeredForTouch = true
+        isMenuOpen = true
+        onPressChanged(false)
+        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
+            UIMenu(children: actions)
+        }
+    }
+
+    func contextMenuInteraction(
+        _ interaction: UIContextMenuInteraction,
+        configuration: UIContextMenuConfiguration,
+        highlightPreviewForItemWithIdentifier identifier: any NSCopying
+    ) -> UITargetedPreview? {
+        makeTargetedPreview()
+    }
+
+    func contextMenuInteraction(
+        _ interaction: UIContextMenuInteraction,
+        configuration: UIContextMenuConfiguration,
+        dismissalPreviewForItemWithIdentifier identifier: any NSCopying
+    ) -> UITargetedPreview? {
+        makeTargetedPreview()
+    }
+
+    func contextMenuInteraction(
+        _ interaction: UIContextMenuInteraction,
+        willDisplayMenuFor configuration: UIContextMenuConfiguration,
+        animator: (any UIContextMenuInteractionAnimating)?
+    ) {
+        menuTriggeredForTouch = true
+        isMenuOpen = true
+        onPressChanged(false)
+        onMenuOpenChanged(true)
+    }
+
+    func contextMenuInteraction(
+        _ interaction: UIContextMenuInteraction,
+        willEndFor configuration: UIContextMenuConfiguration,
+        animator: (any UIContextMenuInteractionAnimating)?
+    ) {
+        if let animator {
+            animator.addCompletion { [weak self] in
+                self?.isMenuOpen = false
+                self?.onMenuOpenChanged(false)
+            }
+        } else {
+            isMenuOpen = false
+            onMenuOpenChanged(false)
+        }
+    }
+
+    private func buildActions() -> [UIAction] {
+        var result: [UIAction] = []
+        for item in tile.actions.menuItems where item.enabled {
+            let label = item.label.rendered()
+            let kind = item.kind
+            let icon: UIImage?
+            var attrs: UIMenuElement.Attributes = []
+            switch kind {
+            case .runNow:
+                icon = UIImage(systemName: "play")
+            case .markRead:
+                icon = UIImage(systemName: "checkmark")
+            case .markUnread:
+                icon = UIImage(systemName: "circle.fill")
+            case .pause:
+                icon = UIImage(systemName: "pause")
+            case .resume:
+                icon = UIImage(systemName: "play")
+            case .delete:
+                icon = UIImage(systemName: "trash")
+                attrs = [.destructive]
+            case .unspecified, .UNRECOGNIZED:
+                continue
+            }
+            let callback = onMenuAction
+            result.append(UIAction(title: label, image: icon, attributes: attrs) { _ in
+                callback(kind)
+            })
+        }
+        return result
+    }
+
+    private func makeTargetedPreview() -> UITargetedPreview? {
+        guard window != nil, bounds.width > 1, bounds.height > 1 else { return nil }
+        let cardShape = RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
+        let cardView = HomeTileCardSurface(
+            agent: tile.cli,
+            tone: tone,
+            isRunningSurface: isRunningSurface,
+            statusText: tile.statusText.rendered(),
+            titleText: tile.title,
+            repeats: tile.repeats
+        )
+        .background {
+            if !isRunningSurface {
+                cardShape.fill(DS.base)
+            }
+        }
+        .frame(width: bounds.width, height: bounds.height)
+        .environment(\.colorScheme, colorScheme)
+        .environment(\.dynamicTypeSize, dynamicTypeSize)
+
+        let renderer = ImageRenderer(content: cardView)
+        renderer.scale = window?.screen.scale ?? 3.0
+        renderer.isOpaque = false
+        var snapshot: UIImage?
+        let style: UIUserInterfaceStyle = (colorScheme == .dark) ? .dark : .light
+        UITraitCollection(userInterfaceStyle: style).performAsCurrent {
+            snapshot = renderer.uiImage
+        }
+        let imageView = UIImageView(frame: bounds)
+        imageView.image = snapshot
+        imageView.contentMode = .scaleToFill
+        imageView.backgroundColor = .clear
+
+        let params = UIPreviewParameters()
+        params.backgroundColor = .clear
+        params.visiblePath = UIBezierPath(roundedRect: bounds, cornerRadius: DS.Radius.card)
+        let target = UIPreviewTarget(container: self, center: CGPoint(x: bounds.midX, y: bounds.midY))
+        return UITargetedPreview(view: imageView, parameters: params, target: target)
     }
 }
 
@@ -798,6 +1088,20 @@ struct SidebarScheduleRow: View {
     let onMenuAction: (PBScheduleMenuItemKind) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    var spokenLabel: String {
+        let lead = item.lead.rendered()
+        let preview = item.preview.rendered()
+        let meta = item.metadata.rendered()
+        let secondLine = [lead, preview.isEmpty ? meta : preview].filter { !$0.isEmpty }.joined(separator: " · ")
+        let time = item.timeText.rendered()
+        return [
+            item.title,
+            item.repeats ? L10n.scheduleRepeats() : "",
+            secondLine,
+            time,
+        ].filter { !$0.isEmpty }.joined(separator: L10n.commonIosSpokenSeparator())
+    }
+
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         let lead = item.lead.rendered()
@@ -805,12 +1109,7 @@ struct SidebarScheduleRow: View {
         let meta = item.metadata.rendered()
         let secondLine = [lead, preview.isEmpty ? meta : preview].filter { !$0.isEmpty }.joined(separator: " · ")
         let time = item.timeText.rendered()
-        let spoken = [
-            item.title,
-            item.repeats ? L10n.scheduleRepeats() : "",
-            secondLine,
-            time,
-        ].filter { !$0.isEmpty }.joined(separator: L10n.commonIosSpokenSeparator())
+        let spoken = spokenLabel
 
         Button(action: onOpen) {
             HStack(alignment: .center, spacing: 11) {
@@ -890,14 +1189,19 @@ struct SidebarScheduleEndedRow: View {
     let onMenuAction: (PBScheduleMenuItemKind) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+    var spokenLabel: String {
         let time = row.timeText.rendered()
-        let spoken = [
+        return [
             row.title,
             row.repeats ? L10n.scheduleRepeats() : "",
             time,
         ].filter { !$0.isEmpty }.joined(separator: L10n.commonIosSpokenSeparator())
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        let time = row.timeText.rendered()
+        let spoken = spokenLabel
 
         Button(action: onOpen) {
             HStack(spacing: 6) {

@@ -55,7 +55,7 @@ extension Demo {
         let daily = #"{"type":"calendar","time":"08:00","timezone":"Asia/Shanghai"}"#
         let weekly = #"{"type":"calendar","time":"09:30","weekdays":[1],"timezone":"Asia/Shanghai"}"#
         let hourly = #"{"type":"interval","interval_seconds":3600}"#
-        let tasks = [
+        var tasks = [
             task(
                 "deps", "检查依赖更新", cwd: foo, agent: "codex", trigger: weekly, status: "paused",
                 reason: "agent_schedule_permissions_changed",
@@ -83,13 +83,27 @@ extension Demo {
                 prompt: "把 drafts 里的文章按主题整理一下。"),
             task(
                 "release", "发布前检查", cwd: foo, agent: "codex", trigger: #"{"type":"at","at":"\#(iso(60 * 50))"}"#,
-                status: "completed", runs: [run("release-1", 60 * 50, notified: false, summary: "发布前检查都通过了。")],
+                status: "completed", runs: [run("release-1", 60 * 50, notified: true, text: "发布前检查都通过了", summary: "发布前检查都通过了。")],
                 prompt: "发布前把 changelog、版本号和迁移脚本检查一遍。"),
         ]
-        let listJson = Data("{\"tasks\":[\(tasks.joined(separator: ","))]}".utf8)
-        let seenTokens: [PBScheduleSeenToken] = [
+        var seenTokens: [PBScheduleSeenToken] = [
             .with { $0.taskID = "blog"; $0.runID = "blog-1" },
+            .with { $0.taskID = "release"; $0.runID = "release-1" },
         ]
+        if ProcessInfo.processInfo.arguments.contains("-scheduleFixture") {
+            tasks.insert(
+                task(
+                    "backup", "备份数据库", cwd: billing, agent: "codex", trigger: daily,
+                    runs: [
+                        run("backup-2", 45, status: "failed", notified: false, summary: ""),
+                        run("backup-1", 60 * 24 + 45, notified: true, text: "备份完成", summary: "备份完成，共 200 张表。"),
+                    ],
+                    prompt: "每天凌晨备份数据库并校验表数量。"),
+                at: 3
+            )
+            seenTokens.append(.with { $0.taskID = "backup"; $0.runID = "backup-1" })
+        }
+        let listJson = Data("{\"tasks\":[\(tasks.joined(separator: ","))]}".utf8)
         return (["mac": listJson], ["mac": seenTokens])
     }
 
