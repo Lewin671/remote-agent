@@ -43,11 +43,7 @@ import {
   type AttachmentDraftViewModel, type DraftScope,
 } from "../gen/remoteagent/core/v1/attachments_pb";
 import { ConnectionScreenRequestSchema, type ConnectionViewModel } from "../gen/remoteagent/core/v1/connection_view_pb";
-import {
-  HomeAbandonAttentionActionSchema, HomeAnswerQuestionActionSchema,
-  HomeResolveApprovalActionSchema,
-  HomeRetryAttentionActionSchema, type HomeViewModel,
-} from "../gen/remoteagent/core/v1/home_view_pb";
+import { type HomeViewModel } from "../gen/remoteagent/core/v1/home_view_pb";
 import {
   MachineChartKind, MachinePollMode, MachineStatusCleanupEventSchema,
   MachineStatusMainMetricEventSchema, MachineStatusRetryEventSchema, MachineStatusScreenRequestSchema,
@@ -484,16 +480,6 @@ export class CoreHost {
   homeLoadMoreEnded = () => this.dispatchNavigation({ case: "homeLoadMoreEnded", value: create(HomeLoadMoreEndedActionSchema, {}) });
   homeRetryLoad = () => this.dispatchNavigation({ case: "homeRetryLoad", value: create(HomeRetryLoadActionSchema) });
   homeSelectSession = (sessionId: string) => this.dispatchNavigation({ case: "homeSelectSession", value: create(HomeSelectSessionActionSchema, { sessionId }) });
-  homeResolveApproval = (sessionId: string, approvalId: string, allow: boolean, always: boolean, denyReason = "") =>
-    this.dispatchNavigation({ case: "homeResolveApproval", value: create(HomeResolveApprovalActionSchema, { sessionId, approvalId, allow, always, denyReason }) });
-  homeEditApprovalDeny = (sessionId: string, approvalId: string, denyingOpen: boolean) =>
-    this.dispatchSession({ case: "sessionApprovalUi", value: create(SessionApprovalUiActionSchema, { sessionId, approvalId, denyingOpen, fromHome: true }) });
-  homeAnswerQuestion = (sessionId: string, questionId: string, optionNum: number) =>
-    this.dispatchNavigation({ case: "homeAnswerQuestion", value: create(HomeAnswerQuestionActionSchema, { sessionId, questionId, optionNum }) });
-  homeRetryAttention = (sessionId: string, itemId: string) =>
-    this.dispatchNavigation({ case: "homeRetryAttention", value: create(HomeRetryAttentionActionSchema, { sessionId, itemId }) });
-  homeAbandonAttention = (sessionId: string, itemId: string) =>
-    this.dispatchNavigation({ case: "homeAbandonAttention", value: create(HomeAbandonAttentionActionSchema, { sessionId, itemId }) });
 
   projectSetSearch = (query: string) => this.dispatchNavigation({ case: "projectSetSearch", value: create(ProjectSetSearchActionSchema, { query }) });
   projectTogglePin = (projectKey: string) => this.dispatchNavigation({ case: "projectTogglePin", value: create(ProjectKeyActionSchema, { projectKey }) });
@@ -838,13 +824,13 @@ export class CoreHost {
   sessionReportApprovalLayout(
     sessionId: string,
     approvalId: string,
-    isHome: boolean,
+    _isHome: boolean,
     isPage: boolean,
     bodyVersion: string,
     measured: boolean,
     overflows: boolean,
     atBottom: boolean,
-    expanded?: boolean,
+    _expanded?: boolean,
   ): void {
     const seq = BigInt(++this.approvalLayoutSeq);
     this.dispatchSession({
@@ -852,13 +838,11 @@ export class CoreHost {
       value: create(SessionApprovalUiActionSchema, {
         sessionId,
         approvalId,
-        fromHome: isHome,
         isPage,
         bodyVersion,
         measured,
         overflows,
         atBottom,
-        ...(expanded !== undefined ? { expanded } : {}),
         reportSeq: seq,
       }),
     });

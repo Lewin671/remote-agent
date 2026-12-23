@@ -192,8 +192,7 @@
         "calendar": { "nowMs": "1791078060000", "utcOffsetMinutes": 480 }
       },
       "expected": {
-        "rowIds": ["s:approval", "s:question", "s:plan", "more:attention", "h:running", "s:run"],
-        "attentionCardCount": 0,
+        "rowIds": ["s:approval", "s:question", "s:plan", "s:popup", "h:running", "s:run"],
         "approvalRawStatus": 3,
         "approvalOutsideScope": true,
         "headlineKind": 5,

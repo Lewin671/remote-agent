@@ -108,30 +108,6 @@ type NewSessionDraft struct {
 	Swarm                bool
 }
 
-// HomeFocusKind identifies which top attention focus card Home is tracking.
-type HomeFocusKind uint8
-
-const (
-	HomeFocusNone HomeFocusKind = iota
-	HomeFocusApproval
-	HomeFocusQuestion
-)
-
-// HomeFocusState tracks the lifecycle of Home's top approval or inline question focus card.
-type HomeFocusState struct {
-	Kind             HomeFocusKind
-	SessionID        string
-	ItemID           string
-	Phase            corev1.HomeFocusPhase
-	PickedOptionNum  int32
-	PickedText       *corev1.Text
-	SubmittedSummary *corev1.Text
-	ResolutionText   *corev1.Text
-	DenyingOpen      bool
-	HeldApproval     *corev1.AttentionCardView
-	HeldQuestion     *corev1.HomeQuestionCardView
-}
-
 // State is what the screen builders render from: the core's synchronized
 // world, which the sync engine owns and screens only read, plus the
 // screen-owned UI state (scope, search, drafts, pickers and fetched caches).
@@ -143,12 +119,6 @@ type State struct {
 	Scope                 *lists.Scope
 	HomeFilterQuery       string
 	HomeSelectedSessionID string
-	HomeFocus             *HomeFocusState
-	HomeLastTopKind       HomeFocusKind
-	HomeLastTopSessionID  string
-	HomeLastTopItemID     string
-	HomeLastTopApproval   *corev1.AttentionCardView
-	HomeLastTopQuestion   *corev1.HomeQuestionCardView
 
 	ProjectSearch string
 

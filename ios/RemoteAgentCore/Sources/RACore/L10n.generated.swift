@@ -68,7 +68,6 @@ public enum L10n {
     public static func approvalScrollToView(locale: String = MessageLocale.current) -> String { f("approval_scroll_to_view", locale) }
     public static func approvalSecondsLeft(count: Int, locale: String = MessageLocale.current) -> String { f("approval_seconds_left", locale, [Int64(count)]) }
     public static func approvalTimedOut(locale: String = MessageLocale.current) -> String { f("approval_timed_out", locale) }
-    public static func approvalTimeoutNote(remaining: String, locale: String = MessageLocale.current) -> String { f("approval_timeout_note", locale, [remaining]) }
     public static func approvalTitle(locale: String = MessageLocale.current) -> String { f("approval_title", locale) }
     public static func approvalTruncated(locale: String = MessageLocale.current) -> String { f("approval_truncated", locale) }
     public static func attachmentChooseComputer(locale: String = MessageLocale.current) -> String { f("attachment_choose_computer", locale) }
@@ -391,7 +390,6 @@ public enum L10n {
     public static func homeIosChooseSession(locale: String = MessageLocale.current) -> String { f("home_ios_choose_session", locale) }
     public static func homeIosChooseTask(locale: String = MessageLocale.current) -> String { f("home_ios_choose_task", locale) }
     public static func homeIosNewResults(locale: String = MessageLocale.current) -> String { f("home_ios_new_results", locale) }
-    public static func homeIosOpenSession(locale: String = MessageLocale.current) -> String { f("home_ios_open_session", locale) }
     public static func homeLeaseEnded(name: String, locale: String = MessageLocale.current) -> String { f("home_lease_ended", locale, [name]) }
     public static func homeLeaseEnding(name: String, time: String, locale: String = MessageLocale.current) -> String { f("home_lease_ending", locale, [name, time]) }
     public static func homeListFailed(reason: String, locale: String = MessageLocale.current) -> String { f("home_list_failed", locale, [reason]) }
@@ -401,8 +399,6 @@ public enum L10n {
     public static func homeManageProjects(locale: String = MessageLocale.current) -> String { f("home_manage_projects", locale) }
     public static func homeMatches(count: Int, query: String, locale: String = MessageLocale.current) -> String { f("home_matches", locale, [Int64(count), query]) }
     public static func homeMatchesLoading(count: Int, query: String, locale: String = MessageLocale.current) -> String { f("home_matches_loading", locale, [Int64(count), query]) }
-    public static func homeMoreLive(count: Int, locale: String = MessageLocale.current) -> String { f("home_more_live", locale, [Int64(count)]) }
-    public static func homeMoreWaiting(count: Int, locale: String = MessageLocale.current) -> String { f("home_more_waiting", locale, [Int64(count)]) }
     public static func homeNewSchedule(locale: String = MessageLocale.current) -> String { f("home_new_schedule", locale) }
     public static func homeNewTask(locale: String = MessageLocale.current) -> String { f("home_new_task", locale) }
     public static func homeNoMachinesSetup(command: String, locale: String = MessageLocale.current) -> String { f("home_no_machines_setup", locale, [command]) }
@@ -414,10 +410,6 @@ public enum L10n {
     public static func homeOtherIdle(count: Int, locale: String = MessageLocale.current) -> String { f("home_other_idle", locale, [Int64(count)]) }
     public static func homePendingLabel(count: Int, locale: String = MessageLocale.current) -> String { f("home_pending_label", locale, [Int64(count)]) }
     public static func homeProjectNoSessions(locale: String = MessageLocale.current) -> String { f("home_project_no_sessions", locale) }
-    public static func homeQuestionAnswerInTerminal(locale: String = MessageLocale.current) -> String { f("home_question_answer_in_terminal", locale) }
-    public static func homeQuestionAnsweredElsewhere(locale: String = MessageLocale.current) -> String { f("home_question_answered_elsewhere", locale) }
-    public static func homeQuestionAnsweredLine(answer: String, locale: String = MessageLocale.current) -> String { f("home_question_answered_line", locale, [answer]) }
-    public static func homeQuestionSendFailed(reason: String, locale: String = MessageLocale.current) -> String { f("home_question_send_failed", locale, [reason]) }
     public static func homeRunningAndIdle(count: Int, idle: Int, locale: String = MessageLocale.current) -> String { f("home_running_and_idle", locale, [Int64(count), Int64(idle)]) }
     public static func homeRunningCount(count: Int, locale: String = MessageLocale.current) -> String { f("home_running_count", locale, [Int64(count)]) }
     public static func homeScheduledFrequency(frequency: String, locale: String = MessageLocale.current) -> String { f("home_scheduled_frequency", locale, [frequency]) }
@@ -2202,7 +2194,6 @@ public enum L10nMessage {
     public static func approvalScrollToView() -> LocalizedMessage { .init(key: "approval_scroll_to_view") }
     public static func approvalSecondsLeft(count: Int) -> LocalizedMessage { .init(key: "approval_seconds_left", arguments: [.integer(Int64(count))]) }
     public static func approvalTimedOut() -> LocalizedMessage { .init(key: "approval_timed_out") }
-    public static func approvalTimeoutNote(remaining: String) -> LocalizedMessage { .init(key: "approval_timeout_note", arguments: [.string(remaining)]) }
     public static func approvalTitle() -> LocalizedMessage { .init(key: "approval_title") }
     public static func approvalTruncated() -> LocalizedMessage { .init(key: "approval_truncated") }
     public static func attachmentChooseComputer() -> LocalizedMessage { .init(key: "attachment_choose_computer") }
@@ -2525,7 +2516,6 @@ public enum L10nMessage {
     public static func homeIosChooseSession() -> LocalizedMessage { .init(key: "home_ios_choose_session") }
     public static func homeIosChooseTask() -> LocalizedMessage { .init(key: "home_ios_choose_task") }
     public static func homeIosNewResults() -> LocalizedMessage { .init(key: "home_ios_new_results") }
-    public static func homeIosOpenSession() -> LocalizedMessage { .init(key: "home_ios_open_session") }
     public static func homeLeaseEnded(name: String) -> LocalizedMessage { .init(key: "home_lease_ended", arguments: [.string(name)]) }
     public static func homeLeaseEnding(name: String, time: String) -> LocalizedMessage { .init(key: "home_lease_ending", arguments: [.string(name), .string(time)]) }
     public static func homeListFailed(reason: String) -> LocalizedMessage { .init(key: "home_list_failed", arguments: [.string(reason)]) }
@@ -2535,8 +2525,6 @@ public enum L10nMessage {
     public static func homeManageProjects() -> LocalizedMessage { .init(key: "home_manage_projects") }
     public static func homeMatches(count: Int, query: String) -> LocalizedMessage { .init(key: "home_matches", arguments: [.integer(Int64(count)), .string(query)]) }
     public static func homeMatchesLoading(count: Int, query: String) -> LocalizedMessage { .init(key: "home_matches_loading", arguments: [.integer(Int64(count)), .string(query)]) }
-    public static func homeMoreLive(count: Int) -> LocalizedMessage { .init(key: "home_more_live", arguments: [.integer(Int64(count))]) }
-    public static func homeMoreWaiting(count: Int) -> LocalizedMessage { .init(key: "home_more_waiting", arguments: [.integer(Int64(count))]) }
     public static func homeNewSchedule() -> LocalizedMessage { .init(key: "home_new_schedule") }
     public static func homeNewTask() -> LocalizedMessage { .init(key: "home_new_task") }
     public static func homeNoMachinesSetup(command: String) -> LocalizedMessage { .init(key: "home_no_machines_setup", arguments: [.string(command)]) }
@@ -2548,10 +2536,6 @@ public enum L10nMessage {
     public static func homeOtherIdle(count: Int) -> LocalizedMessage { .init(key: "home_other_idle", arguments: [.integer(Int64(count))]) }
     public static func homePendingLabel(count: Int) -> LocalizedMessage { .init(key: "home_pending_label", arguments: [.integer(Int64(count))]) }
     public static func homeProjectNoSessions() -> LocalizedMessage { .init(key: "home_project_no_sessions") }
-    public static func homeQuestionAnswerInTerminal() -> LocalizedMessage { .init(key: "home_question_answer_in_terminal") }
-    public static func homeQuestionAnsweredElsewhere() -> LocalizedMessage { .init(key: "home_question_answered_elsewhere") }
-    public static func homeQuestionAnsweredLine(answer: String) -> LocalizedMessage { .init(key: "home_question_answered_line", arguments: [.string(answer)]) }
-    public static func homeQuestionSendFailed(reason: String) -> LocalizedMessage { .init(key: "home_question_send_failed", arguments: [.string(reason)]) }
     public static func homeRunningAndIdle(count: Int, idle: Int) -> LocalizedMessage { .init(key: "home_running_and_idle", arguments: [.integer(Int64(count)), .integer(Int64(idle))]) }
     public static func homeRunningCount(count: Int) -> LocalizedMessage { .init(key: "home_running_count", arguments: [.integer(Int64(count))]) }
     public static func homeScheduledFrequency(frequency: String) -> LocalizedMessage { .init(key: "home_scheduled_frequency", arguments: [.string(frequency)]) }
@@ -4514,17 +4498,17 @@ errors.this_history_uses_an_old_encryption_format_and_can,errors.this_request_ha
 errors.upload_made_no_progress,errors.waiting_for_the_owning_computer_to_update_the_current_remote,home.add_device
 home.all_projects,home.choose_scope,home.clear_filter,home.connection_check,home.earlier_offline
 home.empty_project_start,home.filter_title,home.forked,home.ios_change_scope,home.ios_choose_session
-home.ios_choose_task,home.ios_new_results,home.ios_open_session,home.live,home.loading_earlier,home.manage_projects
-home.new_schedule,home.new_task,home.no_sessions,home.nothing_waiting,home.project_no_sessions
-home.question_answer_in_terminal,home.question_answered_elsewhere,home.schedules_tab,home.sessions_or_schedules
-home.sessions_tab,home.sessions_unavailable,home.start_first,home.status_no_computers_online,home.update_ready,image.add
-image.back_message,image.cannot_read_this_image,image.cannot_read_this_image_try_jpeg_or_png_instead
-image.compressed_too_large,image.convert_failed,image.draft,image.generated,image.image_dimensions_are_too_large
-image.image_dimensions_are_too_large_resize_it_and_retry,image.image_dimensions_are_too_large_send_a_compressed_version
-image.image_exceeds_20_mb,image.image_exceeds_20_mb_turn_off_original_and_send,image.ios_actions_hint
-image.ios_cannot_decode_image,image.ios_cannot_decode_this_image,image.ios_cannot_read_this_video_select_it_again
-image.ios_clear_viewing_cache,image.ios_clear_viewing_cache_200,image.ios_clearing,image.ios_could_not_encode_this_image
-image.ios_downloading,image.ios_drafts_are_cleared_after_7_idle_days_unconfirmed_messages
+home.ios_choose_task,home.ios_new_results,home.live,home.loading_earlier,home.manage_projects,home.new_schedule
+home.new_task,home.no_sessions,home.nothing_waiting,home.project_no_sessions,home.schedules_tab
+home.sessions_or_schedules,home.sessions_tab,home.sessions_unavailable,home.start_first,home.status_no_computers_online
+home.update_ready,image.add,image.back_message,image.cannot_read_this_image
+image.cannot_read_this_image_try_jpeg_or_png_instead,image.compressed_too_large,image.convert_failed,image.draft
+image.generated,image.image_dimensions_are_too_large,image.image_dimensions_are_too_large_resize_it_and_retry
+image.image_dimensions_are_too_large_send_a_compressed_version,image.image_exceeds_20_mb
+image.image_exceeds_20_mb_turn_off_original_and_send,image.ios_actions_hint,image.ios_cannot_decode_image
+image.ios_cannot_decode_this_image,image.ios_cannot_read_this_video_select_it_again,image.ios_clear_viewing_cache
+image.ios_clear_viewing_cache_200,image.ios_clearing,image.ios_could_not_encode_this_image,image.ios_downloading
+image.ios_drafts_are_cleared_after_7_idle_days_unconfirmed_messages
 image.ios_full_size_images_viewed_on_will_be_cleared_and,image.ios_gif_contains_an_unrecognized_block
 image.ios_gif_is_truncated,image.ios_image_has_no_dimensions,image.ios_no_preview,image.ios_not_a_readable_gif
 image.ios_not_a_readable_jpeg,image.ios_not_a_readable_png,image.ios_not_a_readable_webp,image.ios_only_message
@@ -4946,7 +4930,6 @@ approval.always_prefix=s:command
 approval.android_reply_expired=s:decision
 approval.delivery_failed=s:reason
 approval.seconds_left=i:count
-approval.timeout_note=s:remaining
 attachment.computer_offline=s:name
 attachment.computer_offline_files=s:name
 attachment.computer_unread=s:name
@@ -5027,16 +5010,12 @@ home.list_failed=s:reason
 home.list_failed_retry=s:reason
 home.matches=i:count,s:query
 home.matches_loading=i:count,s:query
-home.more_live=i:count
-home.more_waiting=i:count
 home.no_machines_setup=s:command
 home.no_matches=s:query
 home.no_online_computer=s:command
 home.online_start=s:name
 home.other_idle=i:count
 home.pending_label=i:count
-home.question_answered_line=s:answer
-home.question_send_failed=s:reason
 home.running_and_idle=i:count,i:idle
 home.running_count=i:count
 home.scheduled_frequency=s:frequency

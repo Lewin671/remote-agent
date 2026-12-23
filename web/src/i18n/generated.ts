@@ -60,7 +60,6 @@ export interface MessageArgs {
   "approval.scroll_to_view": { [name: string]: never };
   "approval.seconds_left": { count: number };
   "approval.timed_out": { [name: string]: never };
-  "approval.timeout_note": { remaining: string };
   "approval.title": { [name: string]: never };
   "approval.truncated": { [name: string]: never };
   "attachment.choose_computer": { [name: string]: never };
@@ -379,8 +378,6 @@ export interface MessageArgs {
   "home.manage_projects": { [name: string]: never };
   "home.matches": { count: number; query: string };
   "home.matches_loading": { count: number; query: string };
-  "home.more_live": { count: number };
-  "home.more_waiting": { count: number };
   "home.new_schedule": { [name: string]: never };
   "home.new_task": { [name: string]: never };
   "home.no_machines_setup": { command: string };
@@ -392,10 +389,6 @@ export interface MessageArgs {
   "home.other_idle": { count: number };
   "home.pending_label": { count: number };
   "home.project_no_sessions": { [name: string]: never };
-  "home.question_answer_in_terminal": { [name: string]: never };
-  "home.question_answered_elsewhere": { [name: string]: never };
-  "home.question_answered_line": { answer: string };
-  "home.question_send_failed": { reason: string };
   "home.running_and_idle": { count: number; idle: number };
   "home.running_count": { count: number };
   "home.scheduled_frequency": { frequency: string };
@@ -2009,7 +2002,6 @@ export const defaultMessages = {
     "plural": "count"
   },
   "approval.timed_out": "超时，已拒绝",
-  "approval.timeout_note": "{remaining}，超时拒绝",
   "approval.title": "审批",
   "approval.truncated": "内容被截断，请在终端查看",
   "attachment.choose_computer": "先选一台电脑",
@@ -2408,18 +2400,6 @@ export const defaultMessages = {
     },
     "plural": "count"
   },
-  "home.more_live": {
-    "forms": {
-      "other": "还有 {count} 个"
-    },
-    "plural": "count"
-  },
-  "home.more_waiting": {
-    "forms": {
-      "other": "还有 {count} 件"
-    },
-    "plural": "count"
-  },
   "home.new_schedule": "新定时",
   "home.new_task": "新任务",
   "home.no_machines_setup": "这个账户还没有电脑。点「添加设备」生成配对码，再在电脑上用它运行 {command}，或者在管理端上添加。",
@@ -2441,10 +2421,6 @@ export const defaultMessages = {
     "plural": "count"
   },
   "home.project_no_sessions": "这个项目还没有会话",
-  "home.question_answer_in_terminal": "去终端回答",
-  "home.question_answered_elsewhere": "已在另一端回答",
-  "home.question_answered_line": "已回答 · {answer}",
-  "home.question_send_failed": "没送到：{reason}",
   "home.running_and_idle": {
     "forms": {
       "other": "{count} 个会话在运行，{idle} 个空闲"

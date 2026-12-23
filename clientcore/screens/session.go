@@ -147,12 +147,12 @@ type SessionReconcileKey struct {
 }
 
 // ApprovalSurfaceMeasurement holds the latest discrete layout/scroll measurement
-// reported by one approval surface (Home, Dock, or Page).
+// ApprovalSurfaceMeasurement records the latest discrete layout/scroll facts
+// reported by one approval surface (Dock or Page).
 type ApprovalSurfaceMeasurement struct {
 	Measured  bool
 	Overflows bool
 	AtBottom  bool
-	Expanded  bool
 	LastSeq   uint64
 }
 
@@ -160,16 +160,12 @@ type ApprovalSurfaceMeasurement struct {
 // a seen_bottom latch shared across Dock and Page, plus independent live surface measurements.
 type ApprovalGateState struct {
 	SeenBottom bool
-	Home       ApprovalSurfaceMeasurement
 	Dock       ApprovalSurfaceMeasurement
 	Page       ApprovalSurfaceMeasurement
 }
 
 // SurfaceSlot returns the mutable measurement slot for the given approval surface.
-func (g *ApprovalGateState) SurfaceSlot(isHome, isPage bool) *ApprovalSurfaceMeasurement {
-	if isHome {
-		return &g.Home
-	}
+func (g *ApprovalGateState) SurfaceSlot(isPage bool) *ApprovalSurfaceMeasurement {
 	if isPage {
 		return &g.Page
 	}

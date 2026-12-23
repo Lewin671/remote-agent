@@ -21,7 +21,6 @@
 "approval_retry_deny" = "Retry deny";
 "approval_scroll_to_view" = "Scroll to view full command";
 "approval_timed_out" = "Timed out; denied";
-"approval_timeout_note" = "%1$@; deny on timeout";
 "approval_title" = "Approval";
 "approval_truncated" = "Content truncated; view in terminal";
 "attachment_choose_computer" = "Select a computer first";
@@ -329,7 +328,6 @@
 "home_ios_choose_session" = "Choose a session";
 "home_ios_choose_task" = "Choose a task to see its results";
 "home_ios_new_results" = "New results";
-"home_ios_open_session" = "Open session";
 "home_lease_ended" = "Remote control has ended and your computers stopped updating. Open the managing client (%1$@) once to resume.";
 "home_lease_ending" = "Remote control ends %2$@. Open the managing client (%1$@) once to renew it.";
 "home_list_failed" = "Could not load sessions: %1$@";
@@ -346,10 +344,6 @@
 "home_nothing_waiting" = "Nothing needs your attention";
 "home_online_start" = "%1$@ is online. Start your first session.";
 "home_project_no_sessions" = "No sessions in this project yet";
-"home_question_answer_in_terminal" = "Answer in terminal";
-"home_question_answered_elsewhere" = "Answered on another device";
-"home_question_answered_line" = "Answered · %1$@";
-"home_question_send_failed" = "Not delivered: %1$@";
 "home_scheduled_frequency" = "Scheduled %1$@";
 "home_schedules_tab" = "Schedules";
 "home_scope_label" = "Scope: %1$@";

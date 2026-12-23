@@ -390,18 +390,15 @@ message LifecycleEvent {
 }
 
 message NavigationEvent {
-  reserved 7;
-  reserved "home_edit_approval_deny";
+  reserved 6, 7, 8, 9, 10;
+  reserved "home_resolve_approval", "home_edit_approval_deny", "home_answer_question",
+      "home_retry_attention", "home_abandon_attention";
   oneof event {
     HomeSetScopeAction home_set_scope = 1;
     HomeSetFilterAction home_set_filter = 2;
     HomeLoadMoreEndedAction home_load_more_ended = 3;
     HomeRetryLoadAction home_retry_load = 4;
     HomeSelectSessionAction home_select_session = 5;
-    HomeResolveApprovalAction home_resolve_approval = 6;
-    HomeAnswerQuestionAction home_answer_question = 8;
-    HomeRetryAttentionAction home_retry_attention = 9;
-    HomeAbandonAttentionAction home_abandon_attention = 10;
     ProjectSetSearchAction project_set_search = 11;
     ProjectKeyAction project_toggle_pin = 12;
     ProjectKeyAction project_toggle_hide = 13;

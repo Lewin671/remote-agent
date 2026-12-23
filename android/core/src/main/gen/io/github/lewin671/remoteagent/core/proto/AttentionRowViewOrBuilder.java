@@ -85,12 +85,6 @@ public interface AttentionRowViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getDetail();
 
   /**
-   * <code>bool promoted_to_top = 8 [json_name = "promotedToTop"];</code>
-   * @return The promotedToTop.
-   */
-  boolean getPromotedToTop();
-
-  /**
    * <code>.remoteagent.v1.Agent cli = 9 [json_name = "cli"];</code>
    * @return The enum numeric value on the wire for cli.
    */

@@ -24,10 +24,6 @@ public  final class NavigationEvent extends
     HOME_LOAD_MORE_ENDED(3),
     HOME_RETRY_LOAD(4),
     HOME_SELECT_SESSION(5),
-    HOME_RESOLVE_APPROVAL(6),
-    HOME_ANSWER_QUESTION(8),
-    HOME_RETRY_ATTENTION(9),
-    HOME_ABANDON_ATTENTION(10),
     PROJECT_SET_SEARCH(11),
     PROJECT_TOGGLE_PIN(12),
     PROJECT_TOGGLE_HIDE(13),
@@ -67,10 +63,6 @@ public  final class NavigationEvent extends
         case 3: return HOME_LOAD_MORE_ENDED;
         case 4: return HOME_RETRY_LOAD;
         case 5: return HOME_SELECT_SESSION;
-        case 6: return HOME_RESOLVE_APPROVAL;
-        case 8: return HOME_ANSWER_QUESTION;
-        case 9: return HOME_RETRY_ATTENTION;
-        case 10: return HOME_ABANDON_ATTENTION;
         case 11: return PROJECT_SET_SEARCH;
         case 12: return PROJECT_TOGGLE_PIN;
         case 13: return PROJECT_TOGGLE_HIDE;
@@ -366,214 +358,6 @@ public  final class NavigationEvent extends
    */
   private void clearHomeSelectSession() {
     if (eventCase_ == 5) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
-  public static final int HOME_RESOLVE_APPROVAL_FIELD_NUMBER = 6;
-  /**
-   * <code>.remoteagent.core.v1.HomeResolveApprovalAction home_resolve_approval = 6 [json_name = "homeResolveApproval"];</code>
-   */
-  @java.lang.Override
-  public boolean hasHomeResolveApproval() {
-    return eventCase_ == 6;
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeResolveApprovalAction home_resolve_approval = 6 [json_name = "homeResolveApproval"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.HomeResolveApprovalAction getHomeResolveApproval() {
-    if (eventCase_ == 6) {
-       return (io.github.lewin671.remoteagent.core.proto.HomeResolveApprovalAction) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.HomeResolveApprovalAction.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeResolveApprovalAction home_resolve_approval = 6 [json_name = "homeResolveApproval"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setHomeResolveApproval(io.github.lewin671.remoteagent.core.proto.HomeResolveApprovalAction value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 6;
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeResolveApprovalAction home_resolve_approval = 6 [json_name = "homeResolveApproval"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeHomeResolveApproval(io.github.lewin671.remoteagent.core.proto.HomeResolveApprovalAction value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 6 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.HomeResolveApprovalAction.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.HomeResolveApprovalAction.newBuilder((io.github.lewin671.remoteagent.core.proto.HomeResolveApprovalAction) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 6;
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeResolveApprovalAction home_resolve_approval = 6 [json_name = "homeResolveApproval"];</code>
-   */
-  private void clearHomeResolveApproval() {
-    if (eventCase_ == 6) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
-  public static final int HOME_ANSWER_QUESTION_FIELD_NUMBER = 8;
-  /**
-   * <code>.remoteagent.core.v1.HomeAnswerQuestionAction home_answer_question = 8 [json_name = "homeAnswerQuestion"];</code>
-   */
-  @java.lang.Override
-  public boolean hasHomeAnswerQuestion() {
-    return eventCase_ == 8;
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeAnswerQuestionAction home_answer_question = 8 [json_name = "homeAnswerQuestion"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.HomeAnswerQuestionAction getHomeAnswerQuestion() {
-    if (eventCase_ == 8) {
-       return (io.github.lewin671.remoteagent.core.proto.HomeAnswerQuestionAction) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.HomeAnswerQuestionAction.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeAnswerQuestionAction home_answer_question = 8 [json_name = "homeAnswerQuestion"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setHomeAnswerQuestion(io.github.lewin671.remoteagent.core.proto.HomeAnswerQuestionAction value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 8;
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeAnswerQuestionAction home_answer_question = 8 [json_name = "homeAnswerQuestion"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeHomeAnswerQuestion(io.github.lewin671.remoteagent.core.proto.HomeAnswerQuestionAction value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 8 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.HomeAnswerQuestionAction.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.HomeAnswerQuestionAction.newBuilder((io.github.lewin671.remoteagent.core.proto.HomeAnswerQuestionAction) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 8;
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeAnswerQuestionAction home_answer_question = 8 [json_name = "homeAnswerQuestion"];</code>
-   */
-  private void clearHomeAnswerQuestion() {
-    if (eventCase_ == 8) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
-  public static final int HOME_RETRY_ATTENTION_FIELD_NUMBER = 9;
-  /**
-   * <code>.remoteagent.core.v1.HomeRetryAttentionAction home_retry_attention = 9 [json_name = "homeRetryAttention"];</code>
-   */
-  @java.lang.Override
-  public boolean hasHomeRetryAttention() {
-    return eventCase_ == 9;
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeRetryAttentionAction home_retry_attention = 9 [json_name = "homeRetryAttention"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.HomeRetryAttentionAction getHomeRetryAttention() {
-    if (eventCase_ == 9) {
-       return (io.github.lewin671.remoteagent.core.proto.HomeRetryAttentionAction) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.HomeRetryAttentionAction.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeRetryAttentionAction home_retry_attention = 9 [json_name = "homeRetryAttention"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setHomeRetryAttention(io.github.lewin671.remoteagent.core.proto.HomeRetryAttentionAction value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 9;
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeRetryAttentionAction home_retry_attention = 9 [json_name = "homeRetryAttention"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeHomeRetryAttention(io.github.lewin671.remoteagent.core.proto.HomeRetryAttentionAction value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 9 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.HomeRetryAttentionAction.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.HomeRetryAttentionAction.newBuilder((io.github.lewin671.remoteagent.core.proto.HomeRetryAttentionAction) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 9;
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeRetryAttentionAction home_retry_attention = 9 [json_name = "homeRetryAttention"];</code>
-   */
-  private void clearHomeRetryAttention() {
-    if (eventCase_ == 9) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
-  public static final int HOME_ABANDON_ATTENTION_FIELD_NUMBER = 10;
-  /**
-   * <code>.remoteagent.core.v1.HomeAbandonAttentionAction home_abandon_attention = 10 [json_name = "homeAbandonAttention"];</code>
-   */
-  @java.lang.Override
-  public boolean hasHomeAbandonAttention() {
-    return eventCase_ == 10;
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeAbandonAttentionAction home_abandon_attention = 10 [json_name = "homeAbandonAttention"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.HomeAbandonAttentionAction getHomeAbandonAttention() {
-    if (eventCase_ == 10) {
-       return (io.github.lewin671.remoteagent.core.proto.HomeAbandonAttentionAction) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.HomeAbandonAttentionAction.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeAbandonAttentionAction home_abandon_attention = 10 [json_name = "homeAbandonAttention"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setHomeAbandonAttention(io.github.lewin671.remoteagent.core.proto.HomeAbandonAttentionAction value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 10;
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeAbandonAttentionAction home_abandon_attention = 10 [json_name = "homeAbandonAttention"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeHomeAbandonAttention(io.github.lewin671.remoteagent.core.proto.HomeAbandonAttentionAction value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 10 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.HomeAbandonAttentionAction.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.HomeAbandonAttentionAction.newBuilder((io.github.lewin671.remoteagent.core.proto.HomeAbandonAttentionAction) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 10;
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeAbandonAttentionAction home_abandon_attention = 10 [json_name = "homeAbandonAttention"];</code>
-   */
-  private void clearHomeAbandonAttention() {
-    if (eventCase_ == 10) {
       eventCase_ = 0;
       event_ = null;
     }
@@ -1917,198 +1701,6 @@ public  final class NavigationEvent extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.HomeResolveApprovalAction home_resolve_approval = 6 [json_name = "homeResolveApproval"];</code>
-     */
-    @java.lang.Override
-    public boolean hasHomeResolveApproval() {
-      return instance.hasHomeResolveApproval();
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeResolveApprovalAction home_resolve_approval = 6 [json_name = "homeResolveApproval"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.HomeResolveApprovalAction getHomeResolveApproval() {
-      return instance.getHomeResolveApproval();
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeResolveApprovalAction home_resolve_approval = 6 [json_name = "homeResolveApproval"];</code>
-     */
-    public Builder setHomeResolveApproval(io.github.lewin671.remoteagent.core.proto.HomeResolveApprovalAction value) {
-      copyOnWrite();
-      instance.setHomeResolveApproval(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeResolveApprovalAction home_resolve_approval = 6 [json_name = "homeResolveApproval"];</code>
-     */
-    public Builder setHomeResolveApproval(
-        io.github.lewin671.remoteagent.core.proto.HomeResolveApprovalAction.Builder builderForValue) {
-      copyOnWrite();
-      instance.setHomeResolveApproval(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeResolveApprovalAction home_resolve_approval = 6 [json_name = "homeResolveApproval"];</code>
-     */
-    public Builder mergeHomeResolveApproval(io.github.lewin671.remoteagent.core.proto.HomeResolveApprovalAction value) {
-      copyOnWrite();
-      instance.mergeHomeResolveApproval(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeResolveApprovalAction home_resolve_approval = 6 [json_name = "homeResolveApproval"];</code>
-     */
-    public Builder clearHomeResolveApproval() {
-      copyOnWrite();
-      instance.clearHomeResolveApproval();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.HomeAnswerQuestionAction home_answer_question = 8 [json_name = "homeAnswerQuestion"];</code>
-     */
-    @java.lang.Override
-    public boolean hasHomeAnswerQuestion() {
-      return instance.hasHomeAnswerQuestion();
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeAnswerQuestionAction home_answer_question = 8 [json_name = "homeAnswerQuestion"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.HomeAnswerQuestionAction getHomeAnswerQuestion() {
-      return instance.getHomeAnswerQuestion();
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeAnswerQuestionAction home_answer_question = 8 [json_name = "homeAnswerQuestion"];</code>
-     */
-    public Builder setHomeAnswerQuestion(io.github.lewin671.remoteagent.core.proto.HomeAnswerQuestionAction value) {
-      copyOnWrite();
-      instance.setHomeAnswerQuestion(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeAnswerQuestionAction home_answer_question = 8 [json_name = "homeAnswerQuestion"];</code>
-     */
-    public Builder setHomeAnswerQuestion(
-        io.github.lewin671.remoteagent.core.proto.HomeAnswerQuestionAction.Builder builderForValue) {
-      copyOnWrite();
-      instance.setHomeAnswerQuestion(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeAnswerQuestionAction home_answer_question = 8 [json_name = "homeAnswerQuestion"];</code>
-     */
-    public Builder mergeHomeAnswerQuestion(io.github.lewin671.remoteagent.core.proto.HomeAnswerQuestionAction value) {
-      copyOnWrite();
-      instance.mergeHomeAnswerQuestion(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeAnswerQuestionAction home_answer_question = 8 [json_name = "homeAnswerQuestion"];</code>
-     */
-    public Builder clearHomeAnswerQuestion() {
-      copyOnWrite();
-      instance.clearHomeAnswerQuestion();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.HomeRetryAttentionAction home_retry_attention = 9 [json_name = "homeRetryAttention"];</code>
-     */
-    @java.lang.Override
-    public boolean hasHomeRetryAttention() {
-      return instance.hasHomeRetryAttention();
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeRetryAttentionAction home_retry_attention = 9 [json_name = "homeRetryAttention"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.HomeRetryAttentionAction getHomeRetryAttention() {
-      return instance.getHomeRetryAttention();
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeRetryAttentionAction home_retry_attention = 9 [json_name = "homeRetryAttention"];</code>
-     */
-    public Builder setHomeRetryAttention(io.github.lewin671.remoteagent.core.proto.HomeRetryAttentionAction value) {
-      copyOnWrite();
-      instance.setHomeRetryAttention(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeRetryAttentionAction home_retry_attention = 9 [json_name = "homeRetryAttention"];</code>
-     */
-    public Builder setHomeRetryAttention(
-        io.github.lewin671.remoteagent.core.proto.HomeRetryAttentionAction.Builder builderForValue) {
-      copyOnWrite();
-      instance.setHomeRetryAttention(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeRetryAttentionAction home_retry_attention = 9 [json_name = "homeRetryAttention"];</code>
-     */
-    public Builder mergeHomeRetryAttention(io.github.lewin671.remoteagent.core.proto.HomeRetryAttentionAction value) {
-      copyOnWrite();
-      instance.mergeHomeRetryAttention(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeRetryAttentionAction home_retry_attention = 9 [json_name = "homeRetryAttention"];</code>
-     */
-    public Builder clearHomeRetryAttention() {
-      copyOnWrite();
-      instance.clearHomeRetryAttention();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.HomeAbandonAttentionAction home_abandon_attention = 10 [json_name = "homeAbandonAttention"];</code>
-     */
-    @java.lang.Override
-    public boolean hasHomeAbandonAttention() {
-      return instance.hasHomeAbandonAttention();
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeAbandonAttentionAction home_abandon_attention = 10 [json_name = "homeAbandonAttention"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.HomeAbandonAttentionAction getHomeAbandonAttention() {
-      return instance.getHomeAbandonAttention();
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeAbandonAttentionAction home_abandon_attention = 10 [json_name = "homeAbandonAttention"];</code>
-     */
-    public Builder setHomeAbandonAttention(io.github.lewin671.remoteagent.core.proto.HomeAbandonAttentionAction value) {
-      copyOnWrite();
-      instance.setHomeAbandonAttention(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeAbandonAttentionAction home_abandon_attention = 10 [json_name = "homeAbandonAttention"];</code>
-     */
-    public Builder setHomeAbandonAttention(
-        io.github.lewin671.remoteagent.core.proto.HomeAbandonAttentionAction.Builder builderForValue) {
-      copyOnWrite();
-      instance.setHomeAbandonAttention(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeAbandonAttentionAction home_abandon_attention = 10 [json_name = "homeAbandonAttention"];</code>
-     */
-    public Builder mergeHomeAbandonAttention(io.github.lewin671.remoteagent.core.proto.HomeAbandonAttentionAction value) {
-      copyOnWrite();
-      instance.mergeHomeAbandonAttention(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeAbandonAttentionAction home_abandon_attention = 10 [json_name = "homeAbandonAttention"];</code>
-     */
-    public Builder clearHomeAbandonAttention() {
-      copyOnWrite();
-      instance.clearHomeAbandonAttention();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.ProjectSetSearchAction project_set_search = 11 [json_name = "projectSetSearch"];</code>
      */
     @java.lang.Override
@@ -3043,10 +2635,6 @@ public  final class NavigationEvent extends
             io.github.lewin671.remoteagent.core.proto.HomeLoadMoreEndedAction.class,
             io.github.lewin671.remoteagent.core.proto.HomeRetryLoadAction.class,
             io.github.lewin671.remoteagent.core.proto.HomeSelectSessionAction.class,
-            io.github.lewin671.remoteagent.core.proto.HomeResolveApprovalAction.class,
-            io.github.lewin671.remoteagent.core.proto.HomeAnswerQuestionAction.class,
-            io.github.lewin671.remoteagent.core.proto.HomeRetryAttentionAction.class,
-            io.github.lewin671.remoteagent.core.proto.HomeAbandonAttentionAction.class,
             io.github.lewin671.remoteagent.core.proto.ProjectSetSearchAction.class,
             io.github.lewin671.remoteagent.core.proto.ProjectKeyAction.class,
             io.github.lewin671.remoteagent.core.proto.ProjectKeyAction.class,
@@ -3068,11 +2656,11 @@ public  final class NavigationEvent extends
             io.github.lewin671.remoteagent.core.proto.NewSessionSetSwarmAction.class,
           };
           java.lang.String info =
-              "\u0000\u001c\u0001\u0000\u0001\u001d\u001c\u0000\u0000\u0000\u0001<\u0000\u0002<" +
-              "\u0000\u0003<\u0000\u0004<\u0000\u0005<\u0000\u0006<\u0000\b<\u0000\t<\u0000\n<\u0000" +
-              "\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000" +
-              "\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018" +
-              "<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000";
+              "\u0000\u0018\u0001\u0000\u0001\u001d\u0018\u0000\u0000\u0000\u0001<\u0000\u0002<" +
+              "\u0000\u0003<\u0000\u0004<\u0000\u0005<\u0000\u000b<\u0000\f<\u0000\r<\u0000\u000e" +
+              "<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012<\u0000\u0013<\u0000\u0014<\u0000" +
+              "\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b" +
+              "<\u0000\u001c<\u0000\u001d<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

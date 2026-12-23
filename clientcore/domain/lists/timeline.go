@@ -12,10 +12,6 @@ import (
 )
 
 const (
-	// AttentionMax is the default maximum collapsed attention rows on mobile Home.
-	AttentionMax = 3
-	// RunningMax is the default maximum collapsed running rows on mobile Home.
-	RunningMax = 5
 	// EndedPage is the default page step for revealing ended sessions.
 	EndedPage = 30
 	// CalendarMonthHistory is the number of local month starts (including the
@@ -148,12 +144,9 @@ type HomeTailInfo struct {
 type HomeRowKind uint8
 
 const (
-	HomeRowAttentionCard HomeRowKind = iota + 1
-	HomeRowAttention
-	HomeRowMoreAttention
+	HomeRowAttention HomeRowKind = iota + 1
 	HomeRowSectionLabel
 	HomeRowRunning
-	HomeRowMoreRunning
 	HomeRowEnded
 	HomeRowTail
 )
@@ -165,18 +158,14 @@ type HomeRowData struct {
 	Item       *SessionItem
 	LabelKey   string
 	EndedGroup *EndedGroup
-	MoreCount  int32
 	Tail       *HomeTailInfo
 	First      bool
 	Last       bool
 }
 
-// HomeShown configures collapse/expansion visibility for Home list construction.
+// HomeShown configures ended-session pagination window for Home list construction.
 type HomeShown struct {
-	AllAttention      bool
-	AllRunning        bool
-	Ended             int
-	SkipAttentionCard bool
+	Ended int
 }
 
 // HomeData is the domain projection for the Home screen.
@@ -1012,43 +1001,13 @@ func buildHomeWithAgg(
 	}
 
 	var items []*HomeRowData
-	var card *Session
-	if !shown.SkipAttentionCard && len(tl.attention) > 0 {
-		first := tl.attention[0]
-		if StatusOf(first, machinesByID[first.MachineID]) == StatusApproval {
-			card = first
-		}
-	}
-	if card != nil {
-		items = append(items, &HomeRowData{
-			RowID: "s:" + card.ID,
-			Kind:  HomeRowAttentionCard,
-			Item:  buildSessionItem(w, machinesByID, card, effScope, cal),
-		})
-	}
-	waiting := tl.attention
-	if card != nil {
-		waiting = tl.attention[1:]
-	}
-	attRows := waiting
-	if !shown.AllAttention && !filtering && len(attRows) > AttentionMax {
-		attRows = waiting[:AttentionMax]
-	}
-	hiddenAtt := len(waiting) - len(attRows)
-	for i, s := range attRows {
+	for i, s := range tl.attention {
 		items = append(items, &HomeRowData{
 			RowID: "s:" + s.ID,
 			Kind:  HomeRowAttention,
 			Item:  buildSessionItem(w, machinesByID, s, effScope, cal),
 			First: i == 0,
-			Last:  i == len(attRows)-1 && hiddenAtt == 0,
-		})
-	}
-	if hiddenAtt > 0 {
-		items = append(items, &HomeRowData{
-			RowID:     "more:attention",
-			Kind:      HomeRowMoreAttention,
-			MoreCount: int32(hiddenAtt),
+			Last:  i == len(tl.attention)-1,
 		})
 	}
 
@@ -1058,23 +1017,12 @@ func buildHomeWithAgg(
 			Kind:     HomeRowSectionLabel,
 			LabelKey: "running",
 		})
-		runRows := tl.running
-		if !shown.AllRunning && !filtering && len(runRows) > RunningMax {
-			runRows = tl.running[:RunningMax]
-		}
-		for i, s := range runRows {
+		for i, s := range tl.running {
 			items = append(items, &HomeRowData{
 				RowID: "s:" + s.ID,
 				Kind:  HomeRowRunning,
 				Item:  buildSessionItem(w, machinesByID, s, effScope, cal),
-				Last:  i == len(runRows)-1,
-			})
-		}
-		if len(runRows) < len(tl.running) {
-			items = append(items, &HomeRowData{
-				RowID:     "more:running",
-				Kind:      HomeRowMoreRunning,
-				MoreCount: int32(len(tl.running) - len(runRows)),
+				Last:  i == len(tl.running)-1,
 			})
 		}
 	}

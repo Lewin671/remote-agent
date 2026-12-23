@@ -453,21 +453,6 @@
     }
   },
   {
-    "key": "home.ios_open_session",
-    "zh-CN": "打开会话",
-    "en": "Open session",
-    "notes": "iOS 首页待处理卡读屏提示。无参数。",
-    "params": {},
-    "platforms": [
-      "ios",
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "home.list_failed",
     "zh-CN": "没能读取会话列表：{reason}",
     "en": "Could not load sessions: {reason}",
@@ -596,70 +581,6 @@
       "query": {
         "type": "string",
         "example": "example"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "home.more_live",
-    "zh-CN": {
-      "plural": "count",
-      "forms": {
-        "other": "还有 {count} 个"
-      }
-    },
-    "en": {
-      "plural": "count",
-      "forms": {
-        "one": "{count} more session",
-        "other": "{count} more sessions"
-      }
-    },
-    "notes": "手机首页进行中列表底部展开按钮；count 是尚未显示的会话数。单行紧凑空间。",
-    "params": {
-      "count": {
-        "type": "integer",
-        "example": 2
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "home.more_waiting",
-    "zh-CN": {
-      "plural": "count",
-      "forms": {
-        "other": "还有 {count} 件"
-      }
-    },
-    "en": {
-      "plural": "count",
-      "forms": {
-        "one": "{count} more item",
-        "other": "{count} more items"
-      }
-    },
-    "notes": "手机首页待处理列表底部展开按钮；count 是尚未显示的待处理事项数。单行紧凑空间。",
-    "params": {
-      "count": {
-        "type": "integer",
-        "example": 2
       }
     },
     "platforms": [
@@ -1264,80 +1185,6 @@
       "command": {
         "type": "string",
         "example": "remote-agent account join"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "home.question_answer_in_terminal",
-    "zh-CN": "去终端回答",
-    "en": "Answer in terminal",
-    "notes": "首页内联单选提问卡底部兜底链接文字。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "home.question_answered_line",
-    "zh-CN": "已回答 · {answer}",
-    "en": "Answered · {answer}",
-    "notes": "首页内联单选提问提交确认后缩成一行的确认文字。",
-    "params": {
-      "answer": {
-        "type": "string",
-        "example": "Yes"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "home.question_answered_elsewhere",
-    "zh-CN": "已在另一端回答",
-    "en": "Answered on another device",
-    "notes": "首页内联单选提问已在对端或其他设备处理时的收拢提示。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "home.question_send_failed",
-    "zh-CN": "没送到：{reason}",
-    "en": "Not delivered: {reason}",
-    "notes": "首页内联单选提问送达失败的错误提示；reason 为失败原因原文。",
-    "params": {
-      "reason": {
-        "type": "string",
-        "example": "Disconnected"
       }
     },
     "platforms": [

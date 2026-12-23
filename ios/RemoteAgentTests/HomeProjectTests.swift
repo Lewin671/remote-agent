@@ -264,7 +264,7 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         let nav = Navigator()
 
         let home = ScreenGoldens.home("home_timeline", index: 0)
-        #expect(!home.attention.isEmpty || home.topAttentionActionable)
+        #expect(!home.attention.isEmpty)
         #expect(!home.running.isEmpty)
         #expect(!home.endedGroups.isEmpty)
         #expect(!home.headline.title.rendered().isEmpty)

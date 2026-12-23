@@ -8421,19 +8421,17 @@ func (x *SessionRestoreComposerEffect) GetRequestId() string {
 
 // SessionApprovalUiAction updates local UI state for an approval card:
 // toggling the deny reason form (denying_open present) or reporting discrete
-// layout/scroll measurements and Home expand state (body_version present).
+// layout/scroll measurements (body_version present).
 type SessionApprovalUiAction struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
 	ApprovalId    string                 `protobuf:"bytes,2,opt,name=approval_id,json=approvalId,proto3" json:"approval_id,omitempty"`
 	DenyingOpen   *bool                  `protobuf:"varint,3,opt,name=denying_open,json=denyingOpen,proto3,oneof" json:"denying_open,omitempty"`
-	FromHome      bool                   `protobuf:"varint,4,opt,name=from_home,json=fromHome,proto3" json:"from_home,omitempty"`
 	IsPage        bool                   `protobuf:"varint,5,opt,name=is_page,json=isPage,proto3" json:"is_page,omitempty"`
 	BodyVersion   *string                `protobuf:"bytes,6,opt,name=body_version,json=bodyVersion,proto3,oneof" json:"body_version,omitempty"`
 	Measured      bool                   `protobuf:"varint,7,opt,name=measured,proto3" json:"measured,omitempty"`
 	Overflows     bool                   `protobuf:"varint,8,opt,name=overflows,proto3" json:"overflows,omitempty"`
 	AtBottom      bool                   `protobuf:"varint,9,opt,name=at_bottom,json=atBottom,proto3" json:"at_bottom,omitempty"`
-	Expanded      *bool                  `protobuf:"varint,10,opt,name=expanded,proto3,oneof" json:"expanded,omitempty"`
 	ReportSeq     uint64                 `protobuf:"varint,11,opt,name=report_seq,json=reportSeq,proto3" json:"report_seq,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -8490,13 +8488,6 @@ func (x *SessionApprovalUiAction) GetDenyingOpen() bool {
 	return false
 }
 
-func (x *SessionApprovalUiAction) GetFromHome() bool {
-	if x != nil {
-		return x.FromHome
-	}
-	return false
-}
-
 func (x *SessionApprovalUiAction) GetIsPage() bool {
 	if x != nil {
 		return x.IsPage
@@ -8528,13 +8519,6 @@ func (x *SessionApprovalUiAction) GetOverflows() bool {
 func (x *SessionApprovalUiAction) GetAtBottom() bool {
 	if x != nil {
 		return x.AtBottom
-	}
-	return false
-}
-
-func (x *SessionApprovalUiAction) GetExpanded() bool {
-	if x != nil && x.Expanded != nil {
-		return *x.Expanded
 	}
 	return false
 }
@@ -10051,26 +10035,23 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x02 \x01(\tR\trequestIdJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\x04textR\timage_idsR\bfile_idsR\x0fhandled_by_core\"\xa5\x03\n" +
+	"request_id\x18\x02 \x01(\tR\trequestIdJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\x04textR\timage_idsR\bfile_idsR\x0fhandled_by_core\"\xfb\x02\n" +
 	"\x17SessionApprovalUiAction\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1f\n" +
 	"\vapproval_id\x18\x02 \x01(\tR\n" +
 	"approvalId\x12&\n" +
-	"\fdenying_open\x18\x03 \x01(\bH\x00R\vdenyingOpen\x88\x01\x01\x12\x1b\n" +
-	"\tfrom_home\x18\x04 \x01(\bR\bfromHome\x12\x17\n" +
+	"\fdenying_open\x18\x03 \x01(\bH\x00R\vdenyingOpen\x88\x01\x01\x12\x17\n" +
 	"\ais_page\x18\x05 \x01(\bR\x06isPage\x12&\n" +
 	"\fbody_version\x18\x06 \x01(\tH\x01R\vbodyVersion\x88\x01\x01\x12\x1a\n" +
 	"\bmeasured\x18\a \x01(\bR\bmeasured\x12\x1c\n" +
 	"\toverflows\x18\b \x01(\bR\toverflows\x12\x1b\n" +
-	"\tat_bottom\x18\t \x01(\bR\batBottom\x12\x1f\n" +
-	"\bexpanded\x18\n" +
-	" \x01(\bH\x02R\bexpanded\x88\x01\x01\x12\x1d\n" +
+	"\tat_bottom\x18\t \x01(\bR\batBottom\x12\x1d\n" +
 	"\n" +
 	"report_seq\x18\v \x01(\x04R\treportSeqB\x0f\n" +
 	"\r_denying_openB\x0f\n" +
-	"\r_body_versionB\v\n" +
-	"\t_expanded\"\xa5\x02\n" +
+	"\r_body_versionJ\x04\b\x04\x10\x05J\x04\b\n" +
+	"\x10\vR\tfrom_homeR\bexpanded\"\xa5\x02\n" +
 	"\x1cSessionResolveApprovalAction\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1f\n" +

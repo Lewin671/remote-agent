@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file remoteagent/core/v1/home_view.proto.
  */
 export const file_remoteagent_core_v1_home_view: GenFile = /*@__PURE__*/
-  fileDesc("CiNyZW1vdGVhZ2VudC9jb3JlL3YxL2hvbWVfdmlldy5wcm90bxITcmVtb3RlYWdlbnQuY29yZS52MSKiAgoUQ29ubmVjdGlvblN0YXR1c1ZpZXcSLQoFc3RhdGUYASABKA4yHi5yZW1vdGVhZ2VudC5jb3JlLnYxLkNvbm5TdGF0ZRItCgpiYWRnZV90ZXh0GAIgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0Ei4KC2RldGFpbF90ZXh0GAMgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EhsKE2xpdmVfcHVzaF9jb25uZWN0ZWQYBCABKAgSGgoSZGlzY29ubmVjdGVkX2F0X21zGAYgASgDEjUKEnNpZGViYXJfYmFkZ2VfdGV4dBgHIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dEoECAUQBlIGcmVhc29uIqsCChBIb21lSGVhZGxpbmVWaWV3Ei8KBGtpbmQYASABKA4yIS5yZW1vdGVhZ2VudC5jb3JlLnYxLkhlYWRsaW5lS2luZBIoCgV0aXRsZRgCIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIXCg9oaWdobGlnaHRfY291bnQYAyABKAUSJgoDc3ViGAQgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EhEKCXN1Yl9lcnJvchgFIAEoCBIQCghzdWJfcGF0aBgGIAEoCBIWCg5kZXRhaWxzX2FjdGlvbhgHIAEoCBIQCgh1bmxpbmtlZBgIIAEoCBIVCg1oaWdobGlnaHRfYXJnGAkgASgJEhUKDWlzX2Nvbm5lY3RpbmcYCiABKAgihwIKDUhvbWVFbXB0eVZpZXcSMAoEa2luZBgBIAEoDjIiLnJlbW90ZWFnZW50LmNvcmUudjEuSG9tZUVtcHR5S2luZBIqCgdtZXNzYWdlGAIgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0Eg8KB2NvbW1hbmQYAyABKAkSGAoQcmVhZHlfbWFjaGluZV9pZBgEIAEoCRIaChJyZWFkeV9tYWNoaW5lX25hbWUYBSABKAkSFgoOY2FuX2FkZF9kZXZpY2UYBiABKAgSFwoPY2FuX3N0YXJ0X2ZpcnN0GAcgASgIEhEKCWNhbl9yZXRyeRgIIAEoCEoECAkQClIHbG9hZGluZyLNAwoTU2Vzc2lvbkNvbW1hbmRTdGF0ZRIQCghzbG90X2tleRgBIAEoCRISCgpyZXF1ZXN0X2lkGAIgASgJEjkKBnN0YXR1cxgDIAEoDjIpLnJlbW90ZWFnZW50LmNvcmUudjEuU2Vzc2lvbkNvbW1hbmRTdGF0dXMSDAoEYnVzeRgEIAEoCBIOCgZmcm96ZW4YBSABKAgSDwoHZXhwaXJlZBgGIAEoCBIRCgljYW5fcmV0cnkYByABKAgSEwoLY2FuX2FiYW5kb24YCCABKAgSEgoKZXJyb3JfY29kZRgJIAEoCRItCgplcnJvcl90ZXh0GAogASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0Ei4KC3N0YXR1c190ZXh0GAsgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EhUKDXN1Y2NlZWRlZF9zZXEYDCABKAQSNAoRc3VibWl0dGVkX3N1bW1hcnkYDSABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSDgoGZmFpbGVkGA4gASgIEi4KC3Jlc3VsdF90ZXh0GA8gASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0Io4CChNBcHByb3ZhbEFjdGlvbnNWaWV3EhQKDGJvZHlfdmVyc2lvbhgBIAEoCRIWCg5zaG93X3N1Ym1pdHRlZBgCIAEoCBIWCg5zaG93X2RlbnlfZm9ybRgDIAEoCBIZChFzaG93X2Z1bGxfY29tbWFuZBgEIAEoCBIbChNuZWVkX3Njcm9sbF90b192aWV3GAUgASgIEhUKDWFsbG93X2VuYWJsZWQYBiABKAgSGQoRc2hvd19hbHdheXNfYWxsb3cYByABKAgSEwoLc2hvd19leHBhbmQYCCABKAgSFQoNc2hvd19jb2xsYXBzZRgJIAEoCBIbChNkZW55X3N1Ym1pdF9lbmFibGVkGAogASgIIsIGChFBdHRlbnRpb25DYXJkVmlldxISCgpzZXNzaW9uX2lkGAEgASgJEhMKC2FwcHJvdmFsX2lkGAMgASgJEigKBXRpdGxlGAQgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EiwKCWtpbmRfdGV4dBgFIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIoCgV3aGVyZRgGIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBInCgR0aW1lGAcgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EgsKA2hvdBgIIAEoCBIMCgRib2R5GAkgASgJEhEKCXRvb2xfbmFtZRgKIAEoCRIRCgl0cnVuY2F0ZWQYDCABKAgSLwoMYWx3YXlzX2xhYmVsGA8gASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0Eg4KBmxvY2tlZBgQIAEoCBI5Cgdjb21tYW5kGBQgASgLMigucmVtb3RlYWdlbnQuY29yZS52MS5TZXNzaW9uQ29tbWFuZFN0YXRlEjIKBXBoYXNlGBcgASgOMiMucmVtb3RlYWdlbnQuY29yZS52MS5Ib21lRm9jdXNQaGFzZRIyCg9yZXNvbHV0aW9uX3RleHQYGCABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSOgoXZGVueV9yZWFzb25fcGxhY2Vob2xkZXIYGiABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSEwoLZGVzY3JpcHRpb24YGyABKAkSEwoLaXNfc2tlbGV0b24YHCABKAgSOQoHYWN0aW9ucxgeIAEoCzIoLnJlbW90ZWFnZW50LmNvcmUudjEuQXBwcm92YWxBY3Rpb25zVmlld0oECAIQA0oECAsQDEoECA0QDkoECA4QD0oECBUQFkoECBYQF0oECBkQGkoECB0QHlIKbWFjaGluZV9pZFIKaXNfY29tbWFuZFILYWx3YXlzX2tpbmRSCmFsd2F5c19hcmdSDGRlbnlpbmdfb3BlblIOaG9sZF9vcGVuX2NhcmRSFGRlbnlfc3VibWl0X2Rpc2FibGVkIvoCCgxIb21lVGlsZVZpZXcSEgoKc2Vzc2lvbl9pZBgBIAEoCRISCgptYWNoaW5lX2lkGAIgASgJEigKBXRpdGxlGAMgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0Ei4KC3N0YXR1c190ZXh0GAQgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EiIKA2NsaRgFIAEoDjIVLnJlbW90ZWFnZW50LnYxLkFnZW50EjEKBXN0YXRlGAYgASgOMiIucmVtb3RlYWdlbnQuY29yZS52MS5Ib21lVGlsZVN0YXRlEjkKBnN0YXR1cxgHIAEoDjIpLnJlbW90ZWFnZW50LmNvcmUudjEuU2Vzc2lvbkRpc3BsYXlTdGF0dXMSFQoNb3V0c2lkZV9zY29wZRgIIAEoCBIQCghzZWxlY3RlZBgJIAEoCBItCgphMTF5X2xhYmVsGAogASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0IqgDChBBdHRlbnRpb25Sb3dWaWV3EhIKCnNlc3Npb25faWQYASABKAkSEgoKbWFjaGluZV9pZBgCIAEoCRIoCgV0aXRsZRgDIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIsCglraW5kX3RleHQYBCABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSKgoHc3VtbWFyeRgFIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIVCg1vdXRzaWRlX3Njb3BlGAYgASgIEikKBmRldGFpbBgHIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIXCg9wcm9tb3RlZF90b190b3AYCCABKAgSIgoDY2xpGAkgASgOMhUucmVtb3RlYWdlbnQudjEuQWdlbnQSEAoIc2VsZWN0ZWQYCiABKAgSJwoEdGltZRgLIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIuCgtzZWNvbmRfbGluZRgMIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dCKZBAoOU2Vzc2lvblJvd1ZpZXcSEgoKc2Vzc2lvbl9pZBgBIAEoCRISCgptYWNoaW5lX2lkGAIgASgJEigKBXRpdGxlGAMgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EicKBHRpbWUYBCABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSOQoGc3RhdHVzGAUgASgOMikucmVtb3RlYWdlbnQuY29yZS52MS5TZXNzaW9uRGlzcGxheVN0YXR1cxIuCgR0b25lGAYgASgOMiAucmVtb3RlYWdlbnQuY29yZS52MS5TZXNzaW9uVG9uZRIuCgtzdGF0dXNfdGV4dBgHIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIqCgdwcmV2aWV3GAggASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0Ei4KC3NlY29uZF9saW5lGAkgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EiQKBWFnZW50GAogASgOMhUucmVtb3RlYWdlbnQudjEuQWdlbnQSFwoPbXVsdGlwbGVfYWdlbnRzGAsgASgIEiwKCW1ldGFfbGluZRgMIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIQCghzZWxlY3RlZBgNIAEoCBIWCg5wZW5kaW5nX2FjdGlvbhgOIAEoCCKcAQoMRW5kZWRSb3dWaWV3EhIKCnNlc3Npb25faWQYASABKAkSEgoKbWFjaGluZV9pZBgCIAEoCRIoCgV0aXRsZRgDIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIoCgVyaWdodBgEIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIQCghzZWxlY3RlZBgFIAEoCCKRAQoORW5kZWRHcm91cFZpZXcSEQoJZ3JvdXBfa2V5GAEgASgJEigKBWxhYmVsGAMgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EjAKBWl0ZW1zGAQgAygLMiEucmVtb3RlYWdlbnQuY29yZS52MS5FbmRlZFJvd1ZpZXdKBAgCEANSCmdyb3VwX2tpbmQi0wEKC1RhaWxSb3dWaWV3EisKBGtpbmQYASABKA4yHS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRhaWxLaW5kEicKBHRleHQYAiABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSDQoFcmV0cnkYAyABKAgSFQoNY2FuX2xvYWRfbW9yZRgEIAEoCBIXCg9hdXRvX2xvYWRfdG9rZW4YBSABKAkSLwoMc3VtbWFyeV90ZXh0GAYgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0IuwBCgxTY29wZVJvd1ZpZXcSCwoDa2V5GAEgASgJEicKBG5hbWUYAiABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSEgoKc2hvcnRfcGF0aBgDIAEoCRIrCghzdWJ0aXRsZRgEIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIVCg13YWl0aW5nX2NvdW50GAUgASgFEhIKCmxpdmVfY291bnQYBiABKAUSEwoLYWxsX29mZmxpbmUYByABKAgSDwoHY2hlY2tlZBgIIAEoCBIUCgxhbGxfcHJvamVjdHMYCSABKAgivwIKDlByb2plY3RSb3dWaWV3EgsKA2tleRgBIAEoCRInCgRuYW1lGAIgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EhIKCnNob3J0X3BhdGgYAyABKAkSKwoIc3VidGl0bGUYBCABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSFQoNd2FpdGluZ19jb3VudBgFIAEoBRISCgpsaXZlX2NvdW50GAYgASgFEhMKC2FsbF9vZmZsaW5lGAcgASgIEg4KBnBpbm5lZBgIIAEoCBIOCgZoaWRkZW4YCSABKAgSDwoHc3luY2luZxgKIAEoCBItCgpzYXZlX2Vycm9yGAsgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EhYKDmNhbl9yZXRyeV9zYXZlGAwgASgIIsUCChJQcm9qZWN0TGlzdGluZ1ZpZXcSMwoGcGlubmVkGAEgAygLMiMucmVtb3RlYWdlbnQuY29yZS52MS5Qcm9qZWN0Um93VmlldxIzCgZvdGhlcnMYAiADKAsyIy5yZW1vdGVhZ2VudC5jb3JlLnYxLlByb2plY3RSb3dWaWV3Eg4KBnRpdGxlZBgDIAEoCBISCgpjYW5fc2VhcmNoGAQgASgIEhEKCXNlYXJjaGluZxgFIAEoCBIUCgxzZWFyY2hfcXVlcnkYBiABKAkSLgoLZW1wdHlfbWF0Y2gYByABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSFQoNd2FpdGluZ190b3RhbBgIIAEoBRIPCgdsb2FkaW5nGAkgASgISgQIChALSgQICxAMUgdzeW5jaW5nUgtsb2FkX2ZhaWxlZCKgAwoKQmFubmVyVmlldxIMCgRraW5kGAEgASgJEicKBHRleHQYAiABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSLwoMYWN0aW9uX2xhYmVsGAMgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EhEKCXdhcm5fdG9uZRgEIAEoCBISCgplcnJvcl90b25lGAUgASgIEg8KB3N5bmNpbmcYBiABKAgSMQoGYWN0aW9uGAcgASgOMiEucmVtb3RlYWdlbnQuY29yZS52MS5CYW5uZXJBY3Rpb24SEwoLZGlzbWlzc2libGUYCCABKAgSFwoPc2hvd19pbl9zaWRlYmFyGAkgASgIEhUKDXNob3dfaW5fZW1wdHkYCiABKAgSHwoXYmxvY2tzX2xvYWRpbmdfc2tlbGV0b24YCyABKAgSEgoKY2xvY2tfaWNvbhgMIAEoCBIsCgloZWxwX3RleHQYDSABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSFwoPYWN0aW9uX2Rpc2FibGVkGA4gASgIIp0NCg1Ib21lVmlld01vZGVsEhgKEHNjb3BlX3NlbGVjdGFibGUYAiABKAgSEQoJc2NvcGVfa2V5GAMgASgJEi4KC3Njb3BlX3RpdGxlGAQgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EhgKEHNjb3BlX3Nob3J0X3BhdGgYBSABKAkSPQoKY29ubmVjdGlvbhgGIAEoCzIpLnJlbW90ZWFnZW50LmNvcmUudjEuQ29ubmVjdGlvblN0YXR1c1ZpZXcSNwoIaGVhZGxpbmUYByABKAsyJS5yZW1vdGVhZ2VudC5jb3JlLnYxLkhvbWVIZWFkbGluZVZpZXcSMQoFZW1wdHkYCCABKAsyIi5yZW1vdGVhZ2VudC5jb3JlLnYxLkhvbWVFbXB0eVZpZXcSEgoKY2FuX2ZpbHRlchgJIAEoCBIUCgxmaWx0ZXJfcXVlcnkYCiABKAkSFQoNd2FpdGluZ190b3RhbBgNIAEoBRISCgpsaXZlX3RvdGFsGA4gASgFEhMKC2VuZGVkX3RvdGFsGA8gASgFEhYKDnRpbWVsaW5lX3RvdGFsGBAgASgFEiAKGHRvcF9hdHRlbnRpb25fc2Vzc2lvbl9pZBgRIAEoCRIgChh0b3BfYXR0ZW50aW9uX2FjdGlvbmFibGUYEiABKAgSQgoSdG9wX2F0dGVudGlvbl9jYXJkGBMgASgLMiYucmVtb3RlYWdlbnQuY29yZS52MS5BdHRlbnRpb25DYXJkVmlldxI4CglhdHRlbnRpb24YFCADKAsyJS5yZW1vdGVhZ2VudC5jb3JlLnYxLkF0dGVudGlvblJvd1ZpZXcSNAoHcnVubmluZxgVIAMoCzIjLnJlbW90ZWFnZW50LmNvcmUudjEuU2Vzc2lvblJvd1ZpZXcSOQoMZW5kZWRfZ3JvdXBzGBYgAygLMiMucmVtb3RlYWdlbnQuY29yZS52MS5FbmRlZEdyb3VwVmlldxI0CgplbmRlZF90YWlsGBcgASgLMiAucmVtb3RlYWdlbnQuY29yZS52MS5UYWlsUm93VmlldxI1CgpzY29wZV9tZW51GBggAygLMiEucmVtb3RlYWdlbnQuY29yZS52MS5TY29wZVJvd1ZpZXcSQQoQc2lkZWJhcl9wcm9qZWN0cxgZIAEoCzInLnJlbW90ZWFnZW50LmNvcmUudjEuUHJvamVjdExpc3RpbmdWaWV3EhEKCWNhbl9zdGFydBgaIAEoCBIbChNzZWxlY3RlZF9zZXNzaW9uX2lkGBsgASgJEkkKFnRvcF9hdHRlbnRpb25fcXVlc3Rpb24YHSABKAsyKS5yZW1vdGVhZ2VudC5jb3JlLnYxLkhvbWVRdWVzdGlvbkNhcmRWaWV3EhMKC2VuZGVkX2xpbWl0GCIgASgFEhwKFGF0dGVudGlvbl9mb2xkX2xpbWl0GCMgASgFEhoKEnJ1bm5pbmdfZm9sZF9saW1pdBgkIAEoBRIwCgdiYW5uZXJzGCUgAygLMh8ucmVtb3RlYWdlbnQuY29yZS52MS5CYW5uZXJWaWV3EjAKBXRpbGVzGCYgAygLMiEucmVtb3RlYWdlbnQuY29yZS52MS5Ib21lVGlsZVZpZXcSKwoIc3VidGl0bGUYJyABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSHwoXc3VidGl0bGVfZGV0YWlsc19hY3Rpb24YKCABKAgSHgoWc3VidGl0bGVfaXNfY29ubmVjdGluZxgpIAEoCBIYChBuZXdfdGFza19wcmltYXJ5GCogASgIEjkKEHNlc3Npb25zX3RhYl9kb3QYKyABKA4yHy5yZW1vdGVhZ2VudC5jb3JlLnYxLlRhYkRvdEtpbmQSOgoRc2NoZWR1bGVzX3RhYl9kb3QYLCABKA4yHy5yZW1vdGVhZ2VudC5jb3JlLnYxLlRhYkRvdEtpbmQSOAoVd2FpdGluZ19zZWN0aW9uX3RpdGxlGC0gASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0SgQICxAMSgQIDBANSgQIHBAdSgQIHhAfSgQIHxAgSgQIIBAhSgQIIRAiUg5maWx0ZXJfc3VtbWFyeVIKbm9fbWF0Y2hlc1IOaGFzX21vcmVfZW5kZWRSD2xpc3RfZXJyb3JfdGV4dFIWY2xvY2tfc2tld19iYW5uZXJfdGV4dFIMcHJlZnNfYmFubmVyUhFoYXNfbW9yZV9zZXNzaW9ucyJlChZIb21lUXVlc3Rpb25PcHRpb25WaWV3EhIKCm9wdGlvbl9udW0YASABKAUSDQoFbGFiZWwYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSEwoLcmVjb21tZW5kZWQYBCABKAgivgUKFEhvbWVRdWVzdGlvbkNhcmRWaWV3EhIKCnNlc3Npb25faWQYASABKAkSEgoKbWFjaGluZV9pZBgCIAEoCRITCgtxdWVzdGlvbl9pZBgDIAEoCRIaChJvYnNlcnZlZF9ldmVudF9zZXEYBCABKAQSLQoKYmFkZ2VfdGV4dBgFIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIsCgl0aW1lX3RleHQYBiABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSKAoFdGl0bGUYByABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSKAoFd2hlcmUYCCABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSDgoGaGVhZGVyGAkgASgJEhUKDXF1ZXN0aW9uX3RleHQYCiABKAkSPAoHb3B0aW9ucxgLIAMoCzIrLnJlbW90ZWFnZW50LmNvcmUudjEuSG9tZVF1ZXN0aW9uT3B0aW9uVmlldxISCgpjYW5fYW5zd2VyGAwgASgIEi8KDG9mZmxpbmVfbm90ZRgNIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIyCgVwaGFzZRgQIAEoDjIjLnJlbW90ZWFnZW50LmNvcmUudjEuSG9tZUZvY3VzUGhhc2USGQoRcGlja2VkX29wdGlvbl9udW0YESABKAUSMgoPcmVzb2x1dGlvbl90ZXh0GBIgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0Ei0KCmVycm9yX3RleHQYEyABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSEQoJY2FuX3JldHJ5GBQgASgIEh4KFmhpZ2hsaWdodGVkX29wdGlvbl9udW0YFSABKAVKBAgPEBBSB2NvbW1hbmQieAoZSG9tZVJlc29sdmVBcHByb3ZhbEFjdGlvbhISCgpzZXNzaW9uX2lkGAEgASgJEhMKC2FwcHJvdmFsX2lkGAIgASgJEg0KBWFsbG93GAMgASgIEg4KBmFsd2F5cxgEIAEoCBITCgtkZW55X3JlYXNvbhgFIAEoCSJXChhIb21lQW5zd2VyUXVlc3Rpb25BY3Rpb24SEgoKc2Vzc2lvbl9pZBgBIAEoCRITCgtxdWVzdGlvbl9pZBgCIAEoCRISCgpvcHRpb25fbnVtGAMgASgFIj8KGEhvbWVSZXRyeUF0dGVudGlvbkFjdGlvbhISCgpzZXNzaW9uX2lkGAEgASgJEg8KB2l0ZW1faWQYAiABKAkiQQoaSG9tZUFiYW5kb25BdHRlbnRpb25BY3Rpb24SEgoKc2Vzc2lvbl9pZBgBIAEoCRIPCgdpdGVtX2lkGAIgASgJKqwBCglDb25uU3RhdGUSGgoWQ09OTl9TVEFURV9VTlNQRUNJRklFRBAAEhgKFENPTk5fU1RBVEVfQ09OTkVDVEVEEAESGwoXQ09OTl9TVEFURV9SRUNPTk5FQ1RJTkcQAhIZChVDT05OX1NUQVRFX0NPTk5FQ1RJTkcQAxIWChJDT05OX1NUQVRFX09GRkxJTkUQBBIZChVDT05OX1NUQVRFX05PX05FVFdPUksQBSqJAQoLU2Vzc2lvblRvbmUSHAoYU0VTU0lPTl9UT05FX1VOU1BFQ0lGSUVEEAASGAoUU0VTU0lPTl9UT05FX05FVVRSQUwQARIVChFTRVNTSU9OX1RPTkVfTElWRRACEhUKEVNFU1NJT05fVE9ORV9XQVJOEAMSFAoQU0VTU0lPTl9UT05FX0JBRBAEKqYBCg1Ib21lVGlsZVN0YXRlEh8KG0hPTUVfVElMRV9TVEFURV9VTlNQRUNJRklFRBAAEhsKF0hPTUVfVElMRV9TVEFURV9XQUlUSU5HEAESGwoXSE9NRV9USUxFX1NUQVRFX1JVTk5JTkcQAhIYChRIT01FX1RJTEVfU1RBVEVfSURMRRADEiAKHEhPTUVfVElMRV9TVEFURV9ESVNDT05ORUNURUQQBCpRCgpUYWJEb3RLaW5kEhUKEVRBQl9ET1RfS0lORF9OT05FEAASFQoRVEFCX0RPVF9LSU5EX1dBSVQQARIVChFUQUJfRE9UX0tJTkRfTElOSxACKqADChRTZXNzaW9uRGlzcGxheVN0YXR1cxImCiJTRVNTSU9OX0RJU1BMQVlfU1RBVFVTX1VOU1BFQ0lGSUVEEAASIwofU0VTU0lPTl9ESVNQTEFZX1NUQVRVU19TVEFSVElORxABEiIKHlNFU1NJT05fRElTUExBWV9TVEFUVVNfUlVOTklORxACEh8KG1NFU1NJT05fRElTUExBWV9TVEFUVVNfSURMRRADEiMKH1NFU1NJT05fRElTUExBWV9TVEFUVVNfQVBQUk9WQUwQBBIjCh9TRVNTSU9OX0RJU1BMQVlfU1RBVFVTX1FVRVNUSU9OEAUSHwobU0VTU0lPTl9ESVNQTEFZX1NUQVRVU19QTEFOEAYSIAocU0VTU0lPTl9ESVNQTEFZX1NUQVRVU19QT1BVUBAHEiIKHlNFU1NJT05fRElTUExBWV9TVEFUVVNfT0ZGTElORRAIEiAKHFNFU1NJT05fRElTUExBWV9TVEFUVVNfRU5ERUQQCRIjCh9TRVNTSU9OX0RJU1BMQVlfU1RBVFVTX1VOTElOS0VEEAoqrwEKDEhlYWRsaW5lS2luZBIdChlIRUFETElORV9LSU5EX1VOU1BFQ0lGSUVEEAASGQoVSEVBRExJTkVfS0lORF9XQUlUSU5HEAESGQoVSEVBRExJTkVfS0lORF9SVU5OSU5HEAISFwoTSEVBRExJTkVfS0lORF9FTVBUWRADEhgKFEhFQURMSU5FX0tJTkRfRklMVEVSEAQSFwoTSEVBRExJTkVfS0lORF9FUlJPUhAFKtgCCg1Ib21lRW1wdHlLaW5kEh8KG0hPTUVfRU1QVFlfS0lORF9VTlNQRUNJRklFRBAAEhgKFEhPTUVfRU1QVFlfS0lORF9OT05FEAESHwobSE9NRV9FTVBUWV9LSU5EX05PX01BQ0hJTkVTEAISJgoiSE9NRV9FTVBUWV9LSU5EX05PX01BQ0hJTkVTX01FTUJFUhADEh0KGUhPTUVfRU1QVFlfS0lORF9OT19PTkxJTkUQBBIiCh5IT01FX0VNUFRZX0tJTkRfUkVBRFlfVE9fU1RBUlQQBRIiCh5IT01FX0VNUFRZX0tJTkRfU0NPUEVEX1BST0pFQ1QQBhIeChpIT01FX0VNUFRZX0tJTkRfTk9fTkVUV09SSxAHEh8KG0hPTUVfRU1QVFlfS0lORF9MSVNUX0ZBSUxFRBAIEhsKF0hPTUVfRU1QVFlfS0lORF9MT0FESU5HEAkqoQEKCFRhaWxLaW5kEhkKFVRBSUxfS0lORF9VTlNQRUNJRklFRBAAEhUKEVRBSUxfS0lORF9MT0FESU5HEAESFQoRVEFJTF9LSU5EX09GRkxJTkUQAhIUChBUQUlMX0tJTkRfRkFJTEVEEAMSGAoUVEFJTF9LSU5EX01PUkVfRU5ERUQQBBIcChhUQUlMX0tJTkRfTU9SRV9PTl9TRVJWRVIQBSrKAQoUU2Vzc2lvbkNvbW1hbmRTdGF0dXMSJgoiU0VTU0lPTl9DT01NQU5EX1NUQVRVU19VTlNQRUNJRklFRBAAEh8KG1NFU1NJT05fQ09NTUFORF9TVEFUVVNfSURMRRABEiIKHlNFU1NJT05fQ09NTUFORF9TVEFUVVNfUEVORElORxACEiEKHVNFU1NJT05fQ09NTUFORF9TVEFUVVNfRkFJTEVEEAMSIgoeU0VTU0lPTl9DT01NQU5EX1NUQVRVU19VTktOT1dOEAQq3wEKEVJlc29sdXRpb25PdXRjb21lEiIKHlJFU09MVVRJT05fT1VUQ09NRV9VTlNQRUNJRklFRBAAEiIKHlJFU09MVVRJT05fT1VUQ09NRV9USElTX0NMSUVOVBABEiMKH1JFU09MVVRJT05fT1VUQ09NRV9PVEhFUl9DTElFTlQQAhIfChtSRVNPTFVUSU9OX09VVENPTUVfVEVSTUlOQUwQAxIdChlSRVNPTFVUSU9OX09VVENPTUVfRkFJTEVEEAQSHQoZUkVTT0xVVElPTl9PVVRDT01FX1NZU1RFTRAFKt8BCg5Ib21lRm9jdXNQaGFzZRIgChxIT01FX0ZPQ1VTX1BIQVNFX1VOU1BFQ0lGSUVEEAASGQoVSE9NRV9GT0NVU19QSEFTRV9JRExFEAESHwobSE9NRV9GT0NVU19QSEFTRV9TVUJNSVRUSU5HEAISGwoXSE9NRV9GT0NVU19QSEFTRV9GQUlMRUQQAxIpCiVIT01FX0ZPQ1VTX1BIQVNFX1JFU09MVkVEX1RISVNfQ0xJRU5UEAQSJwojSE9NRV9GT0NVU19QSEFTRV9SRVNPTFZFRF9FTFNFV0hFUkUQBSqEAgoMQmFubmVyQWN0aW9uEh0KGUJBTk5FUl9BQ1RJT05fVU5TUEVDSUZJRUQQABIfChtCQU5ORVJfQUNUSU9OX09QRU5fU0VDVVJJVFkQARIcChhCQU5ORVJfQUNUSU9OX1JFVFJZX0xPQUQQAhIcChhCQU5ORVJfQUNUSU9OX1JFVFJZX1NBVkUQAxIZChVCQU5ORVJfQUNUSU9OX0RJU01JU1MQBBIbChdCQU5ORVJfQUNUSU9OX1NIT1dfSEVMUBAFEiIKHkJBTk5FUl9BQ1RJT05fRU5BQkxFX0FUVEVOVElPThAGEhwKGEJBTk5FUl9BQ1RJT05fUkVUUllfUFVTSBAHYgZwcm90bzM", [file_remoteagent_core_v1_text, file_remoteagent_v1_event]);
+  fileDesc("CiNyZW1vdGVhZ2VudC9jb3JlL3YxL2hvbWVfdmlldy5wcm90bxITcmVtb3RlYWdlbnQuY29yZS52MSKiAgoUQ29ubmVjdGlvblN0YXR1c1ZpZXcSLQoFc3RhdGUYASABKA4yHi5yZW1vdGVhZ2VudC5jb3JlLnYxLkNvbm5TdGF0ZRItCgpiYWRnZV90ZXh0GAIgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0Ei4KC2RldGFpbF90ZXh0GAMgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EhsKE2xpdmVfcHVzaF9jb25uZWN0ZWQYBCABKAgSGgoSZGlzY29ubmVjdGVkX2F0X21zGAYgASgDEjUKEnNpZGViYXJfYmFkZ2VfdGV4dBgHIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dEoECAUQBlIGcmVhc29uIqsCChBIb21lSGVhZGxpbmVWaWV3Ei8KBGtpbmQYASABKA4yIS5yZW1vdGVhZ2VudC5jb3JlLnYxLkhlYWRsaW5lS2luZBIoCgV0aXRsZRgCIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIXCg9oaWdobGlnaHRfY291bnQYAyABKAUSJgoDc3ViGAQgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EhEKCXN1Yl9lcnJvchgFIAEoCBIQCghzdWJfcGF0aBgGIAEoCBIWCg5kZXRhaWxzX2FjdGlvbhgHIAEoCBIQCgh1bmxpbmtlZBgIIAEoCBIVCg1oaWdobGlnaHRfYXJnGAkgASgJEhUKDWlzX2Nvbm5lY3RpbmcYCiABKAgihwIKDUhvbWVFbXB0eVZpZXcSMAoEa2luZBgBIAEoDjIiLnJlbW90ZWFnZW50LmNvcmUudjEuSG9tZUVtcHR5S2luZBIqCgdtZXNzYWdlGAIgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0Eg8KB2NvbW1hbmQYAyABKAkSGAoQcmVhZHlfbWFjaGluZV9pZBgEIAEoCRIaChJyZWFkeV9tYWNoaW5lX25hbWUYBSABKAkSFgoOY2FuX2FkZF9kZXZpY2UYBiABKAgSFwoPY2FuX3N0YXJ0X2ZpcnN0GAcgASgIEhEKCWNhbl9yZXRyeRgIIAEoCEoECAkQClIHbG9hZGluZyLNAwoTU2Vzc2lvbkNvbW1hbmRTdGF0ZRIQCghzbG90X2tleRgBIAEoCRISCgpyZXF1ZXN0X2lkGAIgASgJEjkKBnN0YXR1cxgDIAEoDjIpLnJlbW90ZWFnZW50LmNvcmUudjEuU2Vzc2lvbkNvbW1hbmRTdGF0dXMSDAoEYnVzeRgEIAEoCBIOCgZmcm96ZW4YBSABKAgSDwoHZXhwaXJlZBgGIAEoCBIRCgljYW5fcmV0cnkYByABKAgSEwoLY2FuX2FiYW5kb24YCCABKAgSEgoKZXJyb3JfY29kZRgJIAEoCRItCgplcnJvcl90ZXh0GAogASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0Ei4KC3N0YXR1c190ZXh0GAsgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EhUKDXN1Y2NlZWRlZF9zZXEYDCABKAQSNAoRc3VibWl0dGVkX3N1bW1hcnkYDSABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSDgoGZmFpbGVkGA4gASgIEi4KC3Jlc3VsdF90ZXh0GA8gASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0Io4CChNBcHByb3ZhbEFjdGlvbnNWaWV3EhQKDGJvZHlfdmVyc2lvbhgBIAEoCRIWCg5zaG93X3N1Ym1pdHRlZBgCIAEoCBIWCg5zaG93X2RlbnlfZm9ybRgDIAEoCBIZChFzaG93X2Z1bGxfY29tbWFuZBgEIAEoCBIbChNuZWVkX3Njcm9sbF90b192aWV3GAUgASgIEhUKDWFsbG93X2VuYWJsZWQYBiABKAgSGQoRc2hvd19hbHdheXNfYWxsb3cYByABKAgSEwoLc2hvd19leHBhbmQYCCABKAgSFQoNc2hvd19jb2xsYXBzZRgJIAEoCBIbChNkZW55X3N1Ym1pdF9lbmFibGVkGAogASgIIvoCCgxIb21lVGlsZVZpZXcSEgoKc2Vzc2lvbl9pZBgBIAEoCRISCgptYWNoaW5lX2lkGAIgASgJEigKBXRpdGxlGAMgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0Ei4KC3N0YXR1c190ZXh0GAQgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EiIKA2NsaRgFIAEoDjIVLnJlbW90ZWFnZW50LnYxLkFnZW50EjEKBXN0YXRlGAYgASgOMiIucmVtb3RlYWdlbnQuY29yZS52MS5Ib21lVGlsZVN0YXRlEjkKBnN0YXR1cxgHIAEoDjIpLnJlbW90ZWFnZW50LmNvcmUudjEuU2Vzc2lvbkRpc3BsYXlTdGF0dXMSFQoNb3V0c2lkZV9zY29wZRgIIAEoCBIQCghzZWxlY3RlZBgJIAEoCBItCgphMTF5X2xhYmVsGAogASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0IqYDChBBdHRlbnRpb25Sb3dWaWV3EhIKCnNlc3Npb25faWQYASABKAkSEgoKbWFjaGluZV9pZBgCIAEoCRIoCgV0aXRsZRgDIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIsCglraW5kX3RleHQYBCABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSKgoHc3VtbWFyeRgFIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIVCg1vdXRzaWRlX3Njb3BlGAYgASgIEikKBmRldGFpbBgHIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIiCgNjbGkYCSABKA4yFS5yZW1vdGVhZ2VudC52MS5BZ2VudBIQCghzZWxlY3RlZBgKIAEoCBInCgR0aW1lGAsgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0Ei4KC3NlY29uZF9saW5lGAwgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0SgQICBAJUg9wcm9tb3RlZF90b190b3AimQQKDlNlc3Npb25Sb3dWaWV3EhIKCnNlc3Npb25faWQYASABKAkSEgoKbWFjaGluZV9pZBgCIAEoCRIoCgV0aXRsZRgDIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBInCgR0aW1lGAQgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EjkKBnN0YXR1cxgFIAEoDjIpLnJlbW90ZWFnZW50LmNvcmUudjEuU2Vzc2lvbkRpc3BsYXlTdGF0dXMSLgoEdG9uZRgGIAEoDjIgLnJlbW90ZWFnZW50LmNvcmUudjEuU2Vzc2lvblRvbmUSLgoLc3RhdHVzX3RleHQYByABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSKgoHcHJldmlldxgIIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIuCgtzZWNvbmRfbGluZRgJIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIkCgVhZ2VudBgKIAEoDjIVLnJlbW90ZWFnZW50LnYxLkFnZW50EhcKD211bHRpcGxlX2FnZW50cxgLIAEoCBIsCgltZXRhX2xpbmUYDCABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSEAoIc2VsZWN0ZWQYDSABKAgSFgoOcGVuZGluZ19hY3Rpb24YDiABKAginAEKDEVuZGVkUm93VmlldxISCgpzZXNzaW9uX2lkGAEgASgJEhIKCm1hY2hpbmVfaWQYAiABKAkSKAoFdGl0bGUYAyABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSKAoFcmlnaHQYBCABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSEAoIc2VsZWN0ZWQYBSABKAgikQEKDkVuZGVkR3JvdXBWaWV3EhEKCWdyb3VwX2tleRgBIAEoCRIoCgVsYWJlbBgDIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIwCgVpdGVtcxgEIAMoCzIhLnJlbW90ZWFnZW50LmNvcmUudjEuRW5kZWRSb3dWaWV3SgQIAhADUgpncm91cF9raW5kItMBCgtUYWlsUm93VmlldxIrCgRraW5kGAEgASgOMh0ucmVtb3RlYWdlbnQuY29yZS52MS5UYWlsS2luZBInCgR0ZXh0GAIgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0Eg0KBXJldHJ5GAMgASgIEhUKDWNhbl9sb2FkX21vcmUYBCABKAgSFwoPYXV0b19sb2FkX3Rva2VuGAUgASgJEi8KDHN1bW1hcnlfdGV4dBgGIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dCLsAQoMU2NvcGVSb3dWaWV3EgsKA2tleRgBIAEoCRInCgRuYW1lGAIgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EhIKCnNob3J0X3BhdGgYAyABKAkSKwoIc3VidGl0bGUYBCABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSFQoNd2FpdGluZ19jb3VudBgFIAEoBRISCgpsaXZlX2NvdW50GAYgASgFEhMKC2FsbF9vZmZsaW5lGAcgASgIEg8KB2NoZWNrZWQYCCABKAgSFAoMYWxsX3Byb2plY3RzGAkgASgIIr8CCg5Qcm9qZWN0Um93VmlldxILCgNrZXkYASABKAkSJwoEbmFtZRgCIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBISCgpzaG9ydF9wYXRoGAMgASgJEisKCHN1YnRpdGxlGAQgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EhUKDXdhaXRpbmdfY291bnQYBSABKAUSEgoKbGl2ZV9jb3VudBgGIAEoBRITCgthbGxfb2ZmbGluZRgHIAEoCBIOCgZwaW5uZWQYCCABKAgSDgoGaGlkZGVuGAkgASgIEg8KB3N5bmNpbmcYCiABKAgSLQoKc2F2ZV9lcnJvchgLIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIWCg5jYW5fcmV0cnlfc2F2ZRgMIAEoCCLFAgoSUHJvamVjdExpc3RpbmdWaWV3EjMKBnBpbm5lZBgBIAMoCzIjLnJlbW90ZWFnZW50LmNvcmUudjEuUHJvamVjdFJvd1ZpZXcSMwoGb3RoZXJzGAIgAygLMiMucmVtb3RlYWdlbnQuY29yZS52MS5Qcm9qZWN0Um93VmlldxIOCgZ0aXRsZWQYAyABKAgSEgoKY2FuX3NlYXJjaBgEIAEoCBIRCglzZWFyY2hpbmcYBSABKAgSFAoMc2VhcmNoX3F1ZXJ5GAYgASgJEi4KC2VtcHR5X21hdGNoGAcgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EhUKDXdhaXRpbmdfdG90YWwYCCABKAUSDwoHbG9hZGluZxgJIAEoCEoECAoQC0oECAsQDFIHc3luY2luZ1ILbG9hZF9mYWlsZWQioAMKCkJhbm5lclZpZXcSDAoEa2luZBgBIAEoCRInCgR0ZXh0GAIgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0Ei8KDGFjdGlvbl9sYWJlbBgDIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIRCgl3YXJuX3RvbmUYBCABKAgSEgoKZXJyb3JfdG9uZRgFIAEoCBIPCgdzeW5jaW5nGAYgASgIEjEKBmFjdGlvbhgHIAEoDjIhLnJlbW90ZWFnZW50LmNvcmUudjEuQmFubmVyQWN0aW9uEhMKC2Rpc21pc3NpYmxlGAggASgIEhcKD3Nob3dfaW5fc2lkZWJhchgJIAEoCBIVCg1zaG93X2luX2VtcHR5GAogASgIEh8KF2Jsb2Nrc19sb2FkaW5nX3NrZWxldG9uGAsgASgIEhIKCmNsb2NrX2ljb24YDCABKAgSLAoJaGVscF90ZXh0GA0gASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EhcKD2FjdGlvbl9kaXNhYmxlZBgOIAEoCCK+DAoNSG9tZVZpZXdNb2RlbBIYChBzY29wZV9zZWxlY3RhYmxlGAIgASgIEhEKCXNjb3BlX2tleRgDIAEoCRIuCgtzY29wZV90aXRsZRgEIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIYChBzY29wZV9zaG9ydF9wYXRoGAUgASgJEj0KCmNvbm5lY3Rpb24YBiABKAsyKS5yZW1vdGVhZ2VudC5jb3JlLnYxLkNvbm5lY3Rpb25TdGF0dXNWaWV3EjcKCGhlYWRsaW5lGAcgASgLMiUucmVtb3RlYWdlbnQuY29yZS52MS5Ib21lSGVhZGxpbmVWaWV3EjEKBWVtcHR5GAggASgLMiIucmVtb3RlYWdlbnQuY29yZS52MS5Ib21lRW1wdHlWaWV3EhIKCmNhbl9maWx0ZXIYCSABKAgSFAoMZmlsdGVyX3F1ZXJ5GAogASgJEhUKDXdhaXRpbmdfdG90YWwYDSABKAUSEgoKbGl2ZV90b3RhbBgOIAEoBRITCgtlbmRlZF90b3RhbBgPIAEoBRIWCg50aW1lbGluZV90b3RhbBgQIAEoBRI4CglhdHRlbnRpb24YFCADKAsyJS5yZW1vdGVhZ2VudC5jb3JlLnYxLkF0dGVudGlvblJvd1ZpZXcSNAoHcnVubmluZxgVIAMoCzIjLnJlbW90ZWFnZW50LmNvcmUudjEuU2Vzc2lvblJvd1ZpZXcSOQoMZW5kZWRfZ3JvdXBzGBYgAygLMiMucmVtb3RlYWdlbnQuY29yZS52MS5FbmRlZEdyb3VwVmlldxI0CgplbmRlZF90YWlsGBcgASgLMiAucmVtb3RlYWdlbnQuY29yZS52MS5UYWlsUm93VmlldxI1CgpzY29wZV9tZW51GBggAygLMiEucmVtb3RlYWdlbnQuY29yZS52MS5TY29wZVJvd1ZpZXcSQQoQc2lkZWJhcl9wcm9qZWN0cxgZIAEoCzInLnJlbW90ZWFnZW50LmNvcmUudjEuUHJvamVjdExpc3RpbmdWaWV3EhEKCWNhbl9zdGFydBgaIAEoCBIbChNzZWxlY3RlZF9zZXNzaW9uX2lkGBsgASgJEhMKC2VuZGVkX2xpbWl0GCIgASgFEjAKB2Jhbm5lcnMYJSADKAsyHy5yZW1vdGVhZ2VudC5jb3JlLnYxLkJhbm5lclZpZXcSMAoFdGlsZXMYJiADKAsyIS5yZW1vdGVhZ2VudC5jb3JlLnYxLkhvbWVUaWxlVmlldxIrCghzdWJ0aXRsZRgnIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIfChdzdWJ0aXRsZV9kZXRhaWxzX2FjdGlvbhgoIAEoCBIeChZzdWJ0aXRsZV9pc19jb25uZWN0aW5nGCkgASgIEhgKEG5ld190YXNrX3ByaW1hcnkYKiABKAgSOQoQc2Vzc2lvbnNfdGFiX2RvdBgrIAEoDjIfLnJlbW90ZWFnZW50LmNvcmUudjEuVGFiRG90S2luZBI6ChFzY2hlZHVsZXNfdGFiX2RvdBgsIAEoDjIfLnJlbW90ZWFnZW50LmNvcmUudjEuVGFiRG90S2luZBI4ChV3YWl0aW5nX3NlY3Rpb25fdGl0bGUYLSABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHRKBAgLEAxKBAgMEA1KBAgREBJKBAgSEBNKBAgTEBRKBAgcEB1KBAgdEB5KBAgeEB9KBAgfECBKBAggECFKBAghECJKBAgjECRKBAgkECVSDmZpbHRlcl9zdW1tYXJ5Ugpub19tYXRjaGVzUhh0b3BfYXR0ZW50aW9uX3Nlc3Npb25faWRSGHRvcF9hdHRlbnRpb25fYWN0aW9uYWJsZVISdG9wX2F0dGVudGlvbl9jYXJkUg5oYXNfbW9yZV9lbmRlZFIWdG9wX2F0dGVudGlvbl9xdWVzdGlvblIPbGlzdF9lcnJvcl90ZXh0UhZjbG9ja19za2V3X2Jhbm5lcl90ZXh0UgxwcmVmc19iYW5uZXJSEWhhc19tb3JlX3Nlc3Npb25zUhRhdHRlbnRpb25fZm9sZF9saW1pdFIScnVubmluZ19mb2xkX2xpbWl0KqwBCglDb25uU3RhdGUSGgoWQ09OTl9TVEFURV9VTlNQRUNJRklFRBAAEhgKFENPTk5fU1RBVEVfQ09OTkVDVEVEEAESGwoXQ09OTl9TVEFURV9SRUNPTk5FQ1RJTkcQAhIZChVDT05OX1NUQVRFX0NPTk5FQ1RJTkcQAxIWChJDT05OX1NUQVRFX09GRkxJTkUQBBIZChVDT05OX1NUQVRFX05PX05FVFdPUksQBSqJAQoLU2Vzc2lvblRvbmUSHAoYU0VTU0lPTl9UT05FX1VOU1BFQ0lGSUVEEAASGAoUU0VTU0lPTl9UT05FX05FVVRSQUwQARIVChFTRVNTSU9OX1RPTkVfTElWRRACEhUKEVNFU1NJT05fVE9ORV9XQVJOEAMSFAoQU0VTU0lPTl9UT05FX0JBRBAEKqYBCg1Ib21lVGlsZVN0YXRlEh8KG0hPTUVfVElMRV9TVEFURV9VTlNQRUNJRklFRBAAEhsKF0hPTUVfVElMRV9TVEFURV9XQUlUSU5HEAESGwoXSE9NRV9USUxFX1NUQVRFX1JVTk5JTkcQAhIYChRIT01FX1RJTEVfU1RBVEVfSURMRRADEiAKHEhPTUVfVElMRV9TVEFURV9ESVNDT05ORUNURUQQBCpRCgpUYWJEb3RLaW5kEhUKEVRBQl9ET1RfS0lORF9OT05FEAASFQoRVEFCX0RPVF9LSU5EX1dBSVQQARIVChFUQUJfRE9UX0tJTkRfTElOSxACKqADChRTZXNzaW9uRGlzcGxheVN0YXR1cxImCiJTRVNTSU9OX0RJU1BMQVlfU1RBVFVTX1VOU1BFQ0lGSUVEEAASIwofU0VTU0lPTl9ESVNQTEFZX1NUQVRVU19TVEFSVElORxABEiIKHlNFU1NJT05fRElTUExBWV9TVEFUVVNfUlVOTklORxACEh8KG1NFU1NJT05fRElTUExBWV9TVEFUVVNfSURMRRADEiMKH1NFU1NJT05fRElTUExBWV9TVEFUVVNfQVBQUk9WQUwQBBIjCh9TRVNTSU9OX0RJU1BMQVlfU1RBVFVTX1FVRVNUSU9OEAUSHwobU0VTU0lPTl9ESVNQTEFZX1NUQVRVU19QTEFOEAYSIAocU0VTU0lPTl9ESVNQTEFZX1NUQVRVU19QT1BVUBAHEiIKHlNFU1NJT05fRElTUExBWV9TVEFUVVNfT0ZGTElORRAIEiAKHFNFU1NJT05fRElTUExBWV9TVEFUVVNfRU5ERUQQCRIjCh9TRVNTSU9OX0RJU1BMQVlfU1RBVFVTX1VOTElOS0VEEAoqrwEKDEhlYWRsaW5lS2luZBIdChlIRUFETElORV9LSU5EX1VOU1BFQ0lGSUVEEAASGQoVSEVBRExJTkVfS0lORF9XQUlUSU5HEAESGQoVSEVBRExJTkVfS0lORF9SVU5OSU5HEAISFwoTSEVBRExJTkVfS0lORF9FTVBUWRADEhgKFEhFQURMSU5FX0tJTkRfRklMVEVSEAQSFwoTSEVBRExJTkVfS0lORF9FUlJPUhAFKtgCCg1Ib21lRW1wdHlLaW5kEh8KG0hPTUVfRU1QVFlfS0lORF9VTlNQRUNJRklFRBAAEhgKFEhPTUVfRU1QVFlfS0lORF9OT05FEAESHwobSE9NRV9FTVBUWV9LSU5EX05PX01BQ0hJTkVTEAISJgoiSE9NRV9FTVBUWV9LSU5EX05PX01BQ0hJTkVTX01FTUJFUhADEh0KGUhPTUVfRU1QVFlfS0lORF9OT19PTkxJTkUQBBIiCh5IT01FX0VNUFRZX0tJTkRfUkVBRFlfVE9fU1RBUlQQBRIiCh5IT01FX0VNUFRZX0tJTkRfU0NPUEVEX1BST0pFQ1QQBhIeChpIT01FX0VNUFRZX0tJTkRfTk9fTkVUV09SSxAHEh8KG0hPTUVfRU1QVFlfS0lORF9MSVNUX0ZBSUxFRBAIEhsKF0hPTUVfRU1QVFlfS0lORF9MT0FESU5HEAkqoQEKCFRhaWxLaW5kEhkKFVRBSUxfS0lORF9VTlNQRUNJRklFRBAAEhUKEVRBSUxfS0lORF9MT0FESU5HEAESFQoRVEFJTF9LSU5EX09GRkxJTkUQAhIUChBUQUlMX0tJTkRfRkFJTEVEEAMSGAoUVEFJTF9LSU5EX01PUkVfRU5ERUQQBBIcChhUQUlMX0tJTkRfTU9SRV9PTl9TRVJWRVIQBSrKAQoUU2Vzc2lvbkNvbW1hbmRTdGF0dXMSJgoiU0VTU0lPTl9DT01NQU5EX1NUQVRVU19VTlNQRUNJRklFRBAAEh8KG1NFU1NJT05fQ09NTUFORF9TVEFUVVNfSURMRRABEiIKHlNFU1NJT05fQ09NTUFORF9TVEFUVVNfUEVORElORxACEiEKHVNFU1NJT05fQ09NTUFORF9TVEFUVVNfRkFJTEVEEAMSIgoeU0VTU0lPTl9DT01NQU5EX1NUQVRVU19VTktOT1dOEAQq3wEKEVJlc29sdXRpb25PdXRjb21lEiIKHlJFU09MVVRJT05fT1VUQ09NRV9VTlNQRUNJRklFRBAAEiIKHlJFU09MVVRJT05fT1VUQ09NRV9USElTX0NMSUVOVBABEiMKH1JFU09MVVRJT05fT1VUQ09NRV9PVEhFUl9DTElFTlQQAhIfChtSRVNPTFVUSU9OX09VVENPTUVfVEVSTUlOQUwQAxIdChlSRVNPTFVUSU9OX09VVENPTUVfRkFJTEVEEAQSHQoZUkVTT0xVVElPTl9PVVRDT01FX1NZU1RFTRAFKoQCCgxCYW5uZXJBY3Rpb24SHQoZQkFOTkVSX0FDVElPTl9VTlNQRUNJRklFRBAAEh8KG0JBTk5FUl9BQ1RJT05fT1BFTl9TRUNVUklUWRABEhwKGEJBTk5FUl9BQ1RJT05fUkVUUllfTE9BRBACEhwKGEJBTk5FUl9BQ1RJT05fUkVUUllfU0FWRRADEhkKFUJBTk5FUl9BQ1RJT05fRElTTUlTUxAEEhsKF0JBTk5FUl9BQ1RJT05fU0hPV19IRUxQEAUSIgoeQkFOTkVSX0FDVElPTl9FTkFCTEVfQVRURU5USU9OEAYSHAoYQkFOTkVSX0FDVElPTl9SRVRSWV9QVVNIEAdiBnByb3RvMw", [file_remoteagent_core_v1_text, file_remoteagent_v1_event]);
 
 /**
  * @generated from message remoteagent.core.v1.ConnectionStatusView
@@ -324,113 +324,6 @@ export const ApprovalActionsViewSchema: GenMessage<ApprovalActionsView> = /*@__P
   messageDesc(file_remoteagent_core_v1_home_view, 4);
 
 /**
- * @generated from message remoteagent.core.v1.AttentionCardView
- */
-export type AttentionCardView = Message<"remoteagent.core.v1.AttentionCardView"> & {
-  /**
-   * @generated from field: string session_id = 1;
-   */
-  sessionId: string;
-
-  /**
-   * @generated from field: string approval_id = 3;
-   */
-  approvalId: string;
-
-  /**
-   * @generated from field: remoteagent.core.v1.Text title = 4;
-   */
-  title?: Text | undefined;
-
-  /**
-   * @generated from field: remoteagent.core.v1.Text kind_text = 5;
-   */
-  kindText?: Text | undefined;
-
-  /**
-   * @generated from field: remoteagent.core.v1.Text where = 6;
-   */
-  where?: Text | undefined;
-
-  /**
-   * @generated from field: remoteagent.core.v1.Text time = 7;
-   */
-  time?: Text | undefined;
-
-  /**
-   * @generated from field: bool hot = 8;
-   */
-  hot: boolean;
-
-  /**
-   * @generated from field: string body = 9;
-   */
-  body: string;
-
-  /**
-   * @generated from field: string tool_name = 10;
-   */
-  toolName: string;
-
-  /**
-   * @generated from field: bool truncated = 12;
-   */
-  truncated: boolean;
-
-  /**
-   * @generated from field: remoteagent.core.v1.Text always_label = 15;
-   */
-  alwaysLabel?: Text | undefined;
-
-  /**
-   * @generated from field: bool locked = 16;
-   */
-  locked: boolean;
-
-  /**
-   * @generated from field: remoteagent.core.v1.SessionCommandState command = 20;
-   */
-  command?: SessionCommandState | undefined;
-
-  /**
-   * @generated from field: remoteagent.core.v1.HomeFocusPhase phase = 23;
-   */
-  phase: HomeFocusPhase;
-
-  /**
-   * @generated from field: remoteagent.core.v1.Text resolution_text = 24;
-   */
-  resolutionText?: Text | undefined;
-
-  /**
-   * @generated from field: remoteagent.core.v1.Text deny_reason_placeholder = 26;
-   */
-  denyReasonPlaceholder?: Text | undefined;
-
-  /**
-   * @generated from field: string description = 27;
-   */
-  description: string;
-
-  /**
-   * @generated from field: bool is_skeleton = 28;
-   */
-  isSkeleton: boolean;
-
-  /**
-   * @generated from field: remoteagent.core.v1.ApprovalActionsView actions = 30;
-   */
-  actions?: ApprovalActionsView | undefined;
-};
-
-/**
- * Describes the message remoteagent.core.v1.AttentionCardView.
- * Use `create(AttentionCardViewSchema)` to create a new message.
- */
-export const AttentionCardViewSchema: GenMessage<AttentionCardView> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_home_view, 5);
-
-/**
  * @generated from message remoteagent.core.v1.HomeTileView
  */
 export type HomeTileView = Message<"remoteagent.core.v1.HomeTileView"> & {
@@ -490,7 +383,7 @@ export type HomeTileView = Message<"remoteagent.core.v1.HomeTileView"> & {
  * Use `create(HomeTileViewSchema)` to create a new message.
  */
 export const HomeTileViewSchema: GenMessage<HomeTileView> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_home_view, 6);
+  messageDesc(file_remoteagent_core_v1_home_view, 5);
 
 /**
  * @generated from message remoteagent.core.v1.AttentionRowView
@@ -532,11 +425,6 @@ export type AttentionRowView = Message<"remoteagent.core.v1.AttentionRowView"> &
   detail?: Text | undefined;
 
   /**
-   * @generated from field: bool promoted_to_top = 8;
-   */
-  promotedToTop: boolean;
-
-  /**
    * @generated from field: remoteagent.v1.Agent cli = 9;
    */
   cli: Agent;
@@ -562,7 +450,7 @@ export type AttentionRowView = Message<"remoteagent.core.v1.AttentionRowView"> &
  * Use `create(AttentionRowViewSchema)` to create a new message.
  */
 export const AttentionRowViewSchema: GenMessage<AttentionRowView> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_home_view, 7);
+  messageDesc(file_remoteagent_core_v1_home_view, 6);
 
 /**
  * @generated from message remoteagent.core.v1.SessionRowView
@@ -644,7 +532,7 @@ export type SessionRowView = Message<"remoteagent.core.v1.SessionRowView"> & {
  * Use `create(SessionRowViewSchema)` to create a new message.
  */
 export const SessionRowViewSchema: GenMessage<SessionRowView> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_home_view, 8);
+  messageDesc(file_remoteagent_core_v1_home_view, 7);
 
 /**
  * @generated from message remoteagent.core.v1.EndedRowView
@@ -681,7 +569,7 @@ export type EndedRowView = Message<"remoteagent.core.v1.EndedRowView"> & {
  * Use `create(EndedRowViewSchema)` to create a new message.
  */
 export const EndedRowViewSchema: GenMessage<EndedRowView> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_home_view, 9);
+  messageDesc(file_remoteagent_core_v1_home_view, 8);
 
 /**
  * @generated from message remoteagent.core.v1.EndedGroupView
@@ -708,7 +596,7 @@ export type EndedGroupView = Message<"remoteagent.core.v1.EndedGroupView"> & {
  * Use `create(EndedGroupViewSchema)` to create a new message.
  */
 export const EndedGroupViewSchema: GenMessage<EndedGroupView> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_home_view, 10);
+  messageDesc(file_remoteagent_core_v1_home_view, 9);
 
 /**
  * @generated from message remoteagent.core.v1.TailRowView
@@ -750,7 +638,7 @@ export type TailRowView = Message<"remoteagent.core.v1.TailRowView"> & {
  * Use `create(TailRowViewSchema)` to create a new message.
  */
 export const TailRowViewSchema: GenMessage<TailRowView> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_home_view, 11);
+  messageDesc(file_remoteagent_core_v1_home_view, 10);
 
 /**
  * @generated from message remoteagent.core.v1.ScopeRowView
@@ -807,7 +695,7 @@ export type ScopeRowView = Message<"remoteagent.core.v1.ScopeRowView"> & {
  * Use `create(ScopeRowViewSchema)` to create a new message.
  */
 export const ScopeRowViewSchema: GenMessage<ScopeRowView> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_home_view, 12);
+  messageDesc(file_remoteagent_core_v1_home_view, 11);
 
 /**
  * @generated from message remoteagent.core.v1.ProjectRowView
@@ -879,7 +767,7 @@ export type ProjectRowView = Message<"remoteagent.core.v1.ProjectRowView"> & {
  * Use `create(ProjectRowViewSchema)` to create a new message.
  */
 export const ProjectRowViewSchema: GenMessage<ProjectRowView> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_home_view, 13);
+  messageDesc(file_remoteagent_core_v1_home_view, 12);
 
 /**
  * @generated from message remoteagent.core.v1.ProjectListingView
@@ -936,7 +824,7 @@ export type ProjectListingView = Message<"remoteagent.core.v1.ProjectListingView
  * Use `create(ProjectListingViewSchema)` to create a new message.
  */
 export const ProjectListingViewSchema: GenMessage<ProjectListingView> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_home_view, 14);
+  messageDesc(file_remoteagent_core_v1_home_view, 13);
 
 /**
  * @generated from message remoteagent.core.v1.BannerView
@@ -1018,7 +906,7 @@ export type BannerView = Message<"remoteagent.core.v1.BannerView"> & {
  * Use `create(BannerViewSchema)` to create a new message.
  */
 export const BannerViewSchema: GenMessage<BannerView> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_home_view, 15);
+  messageDesc(file_remoteagent_core_v1_home_view, 14);
 
 /**
  * @generated from message remoteagent.core.v1.HomeViewModel
@@ -1090,21 +978,6 @@ export type HomeViewModel = Message<"remoteagent.core.v1.HomeViewModel"> & {
   timelineTotal: number;
 
   /**
-   * @generated from field: string top_attention_session_id = 17;
-   */
-  topAttentionSessionId: string;
-
-  /**
-   * @generated from field: bool top_attention_actionable = 18;
-   */
-  topAttentionActionable: boolean;
-
-  /**
-   * @generated from field: remoteagent.core.v1.AttentionCardView top_attention_card = 19;
-   */
-  topAttentionCard?: AttentionCardView | undefined;
-
-  /**
    * @generated from field: repeated remoteagent.core.v1.AttentionRowView attention = 20;
    */
   attention: AttentionRowView[];
@@ -1145,30 +1018,11 @@ export type HomeViewModel = Message<"remoteagent.core.v1.HomeViewModel"> & {
   selectedSessionId: string;
 
   /**
-   * @generated from field: remoteagent.core.v1.HomeQuestionCardView top_attention_question = 29;
-   */
-  topAttentionQuestion?: HomeQuestionCardView | undefined;
-
-  /**
    * Effective ended-session display limit applied by Core (default lists.EndedPage = 30).
    *
    * @generated from field: int32 ended_limit = 34;
    */
   endedLimit: number;
-
-  /**
-   * Max collapsed attention rows on mobile Home; 0 means show all (e.g. while filtering).
-   *
-   * @generated from field: int32 attention_fold_limit = 35;
-   */
-  attentionFoldLimit: number;
-
-  /**
-   * Max collapsed running rows on mobile Home; 0 means show all (e.g. while filtering).
-   *
-   * @generated from field: int32 running_fold_limit = 36;
-   */
-  runningFoldLimit: number;
 
   /**
    * @generated from field: repeated remoteagent.core.v1.BannerView banners = 37;
@@ -1221,254 +1075,7 @@ export type HomeViewModel = Message<"remoteagent.core.v1.HomeViewModel"> & {
  * Use `create(HomeViewModelSchema)` to create a new message.
  */
 export const HomeViewModelSchema: GenMessage<HomeViewModel> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_home_view, 16);
-
-/**
- * @generated from message remoteagent.core.v1.HomeQuestionOptionView
- */
-export type HomeQuestionOptionView = Message<"remoteagent.core.v1.HomeQuestionOptionView"> & {
-  /**
-   * @generated from field: int32 option_num = 1;
-   */
-  optionNum: number;
-
-  /**
-   * @generated from field: string label = 2;
-   */
-  label: string;
-
-  /**
-   * @generated from field: string description = 3;
-   */
-  description: string;
-
-  /**
-   * @generated from field: bool recommended = 4;
-   */
-  recommended: boolean;
-};
-
-/**
- * Describes the message remoteagent.core.v1.HomeQuestionOptionView.
- * Use `create(HomeQuestionOptionViewSchema)` to create a new message.
- */
-export const HomeQuestionOptionViewSchema: GenMessage<HomeQuestionOptionView> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_home_view, 17);
-
-/**
- * @generated from message remoteagent.core.v1.HomeQuestionCardView
- */
-export type HomeQuestionCardView = Message<"remoteagent.core.v1.HomeQuestionCardView"> & {
-  /**
-   * @generated from field: string session_id = 1;
-   */
-  sessionId: string;
-
-  /**
-   * @generated from field: string machine_id = 2;
-   */
-  machineId: string;
-
-  /**
-   * @generated from field: string question_id = 3;
-   */
-  questionId: string;
-
-  /**
-   * @generated from field: uint64 observed_event_seq = 4;
-   */
-  observedEventSeq: bigint;
-
-  /**
-   * @generated from field: remoteagent.core.v1.Text badge_text = 5;
-   */
-  badgeText?: Text | undefined;
-
-  /**
-   * @generated from field: remoteagent.core.v1.Text time_text = 6;
-   */
-  timeText?: Text | undefined;
-
-  /**
-   * @generated from field: remoteagent.core.v1.Text title = 7;
-   */
-  title?: Text | undefined;
-
-  /**
-   * @generated from field: remoteagent.core.v1.Text where = 8;
-   */
-  where?: Text | undefined;
-
-  /**
-   * @generated from field: string header = 9;
-   */
-  header: string;
-
-  /**
-   * @generated from field: string question_text = 10;
-   */
-  questionText: string;
-
-  /**
-   * @generated from field: repeated remoteagent.core.v1.HomeQuestionOptionView options = 11;
-   */
-  options: HomeQuestionOptionView[];
-
-  /**
-   * @generated from field: bool can_answer = 12;
-   */
-  canAnswer: boolean;
-
-  /**
-   * @generated from field: remoteagent.core.v1.Text offline_note = 13;
-   */
-  offlineNote?: Text | undefined;
-
-  /**
-   * @generated from field: remoteagent.core.v1.HomeFocusPhase phase = 16;
-   */
-  phase: HomeFocusPhase;
-
-  /**
-   * @generated from field: int32 picked_option_num = 17;
-   */
-  pickedOptionNum: number;
-
-  /**
-   * @generated from field: remoteagent.core.v1.Text resolution_text = 18;
-   */
-  resolutionText?: Text | undefined;
-
-  /**
-   * @generated from field: remoteagent.core.v1.Text error_text = 19;
-   */
-  errorText?: Text | undefined;
-
-  /**
-   * @generated from field: bool can_retry = 20;
-   */
-  canRetry: boolean;
-
-  /**
-   * @generated from field: int32 highlighted_option_num = 21;
-   */
-  highlightedOptionNum: number;
-};
-
-/**
- * Describes the message remoteagent.core.v1.HomeQuestionCardView.
- * Use `create(HomeQuestionCardViewSchema)` to create a new message.
- */
-export const HomeQuestionCardViewSchema: GenMessage<HomeQuestionCardView> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_home_view, 18);
-
-/**
- * @generated from message remoteagent.core.v1.HomeResolveApprovalAction
- */
-export type HomeResolveApprovalAction = Message<"remoteagent.core.v1.HomeResolveApprovalAction"> & {
-  /**
-   * @generated from field: string session_id = 1;
-   */
-  sessionId: string;
-
-  /**
-   * @generated from field: string approval_id = 2;
-   */
-  approvalId: string;
-
-  /**
-   * @generated from field: bool allow = 3;
-   */
-  allow: boolean;
-
-  /**
-   * @generated from field: bool always = 4;
-   */
-  always: boolean;
-
-  /**
-   * @generated from field: string deny_reason = 5;
-   */
-  denyReason: string;
-};
-
-/**
- * Describes the message remoteagent.core.v1.HomeResolveApprovalAction.
- * Use `create(HomeResolveApprovalActionSchema)` to create a new message.
- */
-export const HomeResolveApprovalActionSchema: GenMessage<HomeResolveApprovalAction> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_home_view, 19);
-
-/**
- * @generated from message remoteagent.core.v1.HomeAnswerQuestionAction
- */
-export type HomeAnswerQuestionAction = Message<"remoteagent.core.v1.HomeAnswerQuestionAction"> & {
-  /**
-   * @generated from field: string session_id = 1;
-   */
-  sessionId: string;
-
-  /**
-   * @generated from field: string question_id = 2;
-   */
-  questionId: string;
-
-  /**
-   * @generated from field: int32 option_num = 3;
-   */
-  optionNum: number;
-};
-
-/**
- * Describes the message remoteagent.core.v1.HomeAnswerQuestionAction.
- * Use `create(HomeAnswerQuestionActionSchema)` to create a new message.
- */
-export const HomeAnswerQuestionActionSchema: GenMessage<HomeAnswerQuestionAction> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_home_view, 20);
-
-/**
- * @generated from message remoteagent.core.v1.HomeRetryAttentionAction
- */
-export type HomeRetryAttentionAction = Message<"remoteagent.core.v1.HomeRetryAttentionAction"> & {
-  /**
-   * @generated from field: string session_id = 1;
-   */
-  sessionId: string;
-
-  /**
-   * @generated from field: string item_id = 2;
-   */
-  itemId: string;
-};
-
-/**
- * Describes the message remoteagent.core.v1.HomeRetryAttentionAction.
- * Use `create(HomeRetryAttentionActionSchema)` to create a new message.
- */
-export const HomeRetryAttentionActionSchema: GenMessage<HomeRetryAttentionAction> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_home_view, 21);
-
-/**
- * @generated from message remoteagent.core.v1.HomeAbandonAttentionAction
- */
-export type HomeAbandonAttentionAction = Message<"remoteagent.core.v1.HomeAbandonAttentionAction"> & {
-  /**
-   * @generated from field: string session_id = 1;
-   */
-  sessionId: string;
-
-  /**
-   * @generated from field: string item_id = 2;
-   */
-  itemId: string;
-};
-
-/**
- * Describes the message remoteagent.core.v1.HomeAbandonAttentionAction.
- * Use `create(HomeAbandonAttentionActionSchema)` to create a new message.
- */
-export const HomeAbandonAttentionActionSchema: GenMessage<HomeAbandonAttentionAction> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_home_view, 22);
+  messageDesc(file_remoteagent_core_v1_home_view, 15);
 
 /**
  * @generated from enum remoteagent.core.v1.ConnState
@@ -1896,47 +1503,6 @@ export const ResolutionOutcomeSchema: GenEnum<ResolutionOutcome> = /*@__PURE__*/
   enumDesc(file_remoteagent_core_v1_home_view, 9);
 
 /**
- * @generated from enum remoteagent.core.v1.HomeFocusPhase
- */
-export enum HomeFocusPhase {
-  /**
-   * @generated from enum value: HOME_FOCUS_PHASE_UNSPECIFIED = 0;
-   */
-  UNSPECIFIED = 0,
-
-  /**
-   * @generated from enum value: HOME_FOCUS_PHASE_IDLE = 1;
-   */
-  IDLE = 1,
-
-  /**
-   * @generated from enum value: HOME_FOCUS_PHASE_SUBMITTING = 2;
-   */
-  SUBMITTING = 2,
-
-  /**
-   * @generated from enum value: HOME_FOCUS_PHASE_FAILED = 3;
-   */
-  FAILED = 3,
-
-  /**
-   * @generated from enum value: HOME_FOCUS_PHASE_RESOLVED_THIS_CLIENT = 4;
-   */
-  RESOLVED_THIS_CLIENT = 4,
-
-  /**
-   * @generated from enum value: HOME_FOCUS_PHASE_RESOLVED_ELSEWHERE = 5;
-   */
-  RESOLVED_ELSEWHERE = 5,
-}
-
-/**
- * Describes the enum remoteagent.core.v1.HomeFocusPhase.
- */
-export const HomeFocusPhaseSchema: GenEnum<HomeFocusPhase> = /*@__PURE__*/
-  enumDesc(file_remoteagent_core_v1_home_view, 10);
-
-/**
  * @generated from enum remoteagent.core.v1.BannerAction
  */
 export enum BannerAction {
@@ -1985,5 +1551,5 @@ export enum BannerAction {
  * Describes the enum remoteagent.core.v1.BannerAction.
  */
 export const BannerActionSchema: GenEnum<BannerAction> = /*@__PURE__*/
-  enumDesc(file_remoteagent_core_v1_home_view, 11);
+  enumDesc(file_remoteagent_core_v1_home_view, 10);
 

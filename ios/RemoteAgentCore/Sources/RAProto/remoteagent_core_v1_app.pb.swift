@@ -1742,38 +1742,6 @@ public struct PBCoreNavigationEvent: Sendable {
     set {event = .homeSelectSession(newValue)}
   }
 
-  public var homeResolveApproval: PBCoreHomeResolveApprovalAction {
-    get {
-      if case .homeResolveApproval(let v)? = event {return v}
-      return PBCoreHomeResolveApprovalAction()
-    }
-    set {event = .homeResolveApproval(newValue)}
-  }
-
-  public var homeAnswerQuestion: PBCoreHomeAnswerQuestionAction {
-    get {
-      if case .homeAnswerQuestion(let v)? = event {return v}
-      return PBCoreHomeAnswerQuestionAction()
-    }
-    set {event = .homeAnswerQuestion(newValue)}
-  }
-
-  public var homeRetryAttention: PBCoreHomeRetryAttentionAction {
-    get {
-      if case .homeRetryAttention(let v)? = event {return v}
-      return PBCoreHomeRetryAttentionAction()
-    }
-    set {event = .homeRetryAttention(newValue)}
-  }
-
-  public var homeAbandonAttention: PBCoreHomeAbandonAttentionAction {
-    get {
-      if case .homeAbandonAttention(let v)? = event {return v}
-      return PBCoreHomeAbandonAttentionAction()
-    }
-    set {event = .homeAbandonAttention(newValue)}
-  }
-
   public var projectSetSearch: PBCoreProjectSetSearchAction {
     get {
       if case .projectSetSearch(let v)? = event {return v}
@@ -1934,10 +1902,6 @@ public struct PBCoreNavigationEvent: Sendable {
     case homeLoadMoreEnded(PBCoreHomeLoadMoreEndedAction)
     case homeRetryLoad(PBCoreHomeRetryLoadAction)
     case homeSelectSession(PBCoreHomeSelectSessionAction)
-    case homeResolveApproval(PBCoreHomeResolveApprovalAction)
-    case homeAnswerQuestion(PBCoreHomeAnswerQuestionAction)
-    case homeRetryAttention(PBCoreHomeRetryAttentionAction)
-    case homeAbandonAttention(PBCoreHomeAbandonAttentionAction)
     case projectSetSearch(PBCoreProjectSetSearchAction)
     case projectTogglePin(PBCoreProjectKeyAction)
     case projectToggleHide(PBCoreProjectKeyAction)
@@ -7920,7 +7884,7 @@ extension PBCoreLifecycleEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension PBCoreNavigationEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".NavigationEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}home_set_scope\0\u{3}home_set_filter\0\u{3}home_load_more_ended\0\u{3}home_retry_load\0\u{3}home_select_session\0\u{3}home_resolve_approval\0\u{4}\u{2}home_answer_question\0\u{3}home_retry_attention\0\u{3}home_abandon_attention\0\u{3}project_set_search\0\u{3}project_toggle_pin\0\u{3}project_toggle_hide\0\u{3}project_add\0\u{3}project_load_more_ended\0\u{3}project_open_dir_picker\0\u{3}project_dir_navigate\0\u{3}project_close_dir_picker\0\u{3}new_session_open\0\u{3}new_session_close\0\u{3}new_session_select_project\0\u{3}new_session_select_machine\0\u{3}new_session_select_agent\0\u{3}new_session_select_model\0\u{3}new_session_retry_models\0\u{3}new_session_retry_save_config\0\u{3}new_session_submit\0\u{3}new_session_abandon_start\0\u{3}new_session_set_swarm\0\u{b}home_edit_approval_deny\0\u{c}\u{7}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}home_set_scope\0\u{3}home_set_filter\0\u{3}home_load_more_ended\0\u{3}home_retry_load\0\u{3}home_select_session\0\u{4}\u{6}project_set_search\0\u{3}project_toggle_pin\0\u{3}project_toggle_hide\0\u{3}project_add\0\u{3}project_load_more_ended\0\u{3}project_open_dir_picker\0\u{3}project_dir_navigate\0\u{3}project_close_dir_picker\0\u{3}new_session_open\0\u{3}new_session_close\0\u{3}new_session_select_project\0\u{3}new_session_select_machine\0\u{3}new_session_select_agent\0\u{3}new_session_select_model\0\u{3}new_session_retry_models\0\u{3}new_session_retry_save_config\0\u{3}new_session_submit\0\u{3}new_session_abandon_start\0\u{3}new_session_set_swarm\0\u{b}home_resolve_approval\0\u{b}home_edit_approval_deny\0\u{b}home_answer_question\0\u{b}home_retry_attention\0\u{b}home_abandon_attention\0\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -7991,58 +7955,6 @@ extension PBCoreNavigationEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.event = .homeSelectSession(v)
-        }
-      }()
-      case 6: try {
-        var v: PBCoreHomeResolveApprovalAction?
-        var hadOneofValue = false
-        if let current = self.event {
-          hadOneofValue = true
-          if case .homeResolveApproval(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.event = .homeResolveApproval(v)
-        }
-      }()
-      case 8: try {
-        var v: PBCoreHomeAnswerQuestionAction?
-        var hadOneofValue = false
-        if let current = self.event {
-          hadOneofValue = true
-          if case .homeAnswerQuestion(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.event = .homeAnswerQuestion(v)
-        }
-      }()
-      case 9: try {
-        var v: PBCoreHomeRetryAttentionAction?
-        var hadOneofValue = false
-        if let current = self.event {
-          hadOneofValue = true
-          if case .homeRetryAttention(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.event = .homeRetryAttention(v)
-        }
-      }()
-      case 10: try {
-        var v: PBCoreHomeAbandonAttentionAction?
-        var hadOneofValue = false
-        if let current = self.event {
-          hadOneofValue = true
-          if case .homeAbandonAttention(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.event = .homeAbandonAttention(v)
         }
       }()
       case 11: try {
@@ -8322,22 +8234,6 @@ extension PBCoreNavigationEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     case .homeSelectSession?: try {
       guard case .homeSelectSession(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
-    }()
-    case .homeResolveApproval?: try {
-      guard case .homeResolveApproval(let v)? = self.event else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
-    }()
-    case .homeAnswerQuestion?: try {
-      guard case .homeAnswerQuestion(let v)? = self.event else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
-    }()
-    case .homeRetryAttention?: try {
-      guard case .homeRetryAttention(let v)? = self.event else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
-    }()
-    case .homeAbandonAttention?: try {
-      guard case .homeAbandonAttention(let v)? = self.event else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
     }()
     case .projectSetSearch?: try {
       guard case .projectSetSearch(let v)? = self.event else { preconditionFailure() }

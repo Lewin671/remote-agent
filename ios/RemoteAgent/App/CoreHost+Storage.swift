@@ -640,50 +640,6 @@ extension CoreHost {
         }
     }
 
-    func homeEditApprovalDeny(sessionID: String, approvalID: String, denyingOpen: Bool) async {
-        await editApprovalDeny(sessionID: sessionID, approvalID: approvalID, denyingOpen: denyingOpen, fromHome: true)
-    }
-
-    func homeResolveApproval(sessionID: String, approvalID: String, allow: Bool, always: Bool = false, denyReason: String = "") async {
-        await dispatch {
-            $0.navigation.homeResolveApproval = .with {
-                $0.sessionID = sessionID
-                $0.approvalID = approvalID
-                $0.allow = allow
-                $0.always = always
-                $0.denyReason = denyReason
-            }
-        }
-    }
-
-    func homeAnswerQuestion(sessionID: String, questionID: String, optionNum: Int32) async {
-        await dispatch {
-            $0.navigation.homeAnswerQuestion = .with {
-                $0.sessionID = sessionID
-                $0.questionID = questionID
-                $0.optionNum = optionNum
-            }
-        }
-    }
-
-    func homeRetryAttention(sessionID: String, itemID: String) async {
-        await dispatch {
-            $0.navigation.homeRetryAttention = .with {
-                $0.sessionID = sessionID
-                $0.itemID = itemID
-            }
-        }
-    }
-
-    func homeAbandonAttention(sessionID: String, itemID: String) async {
-        await dispatch {
-            $0.navigation.homeAbandonAttention = .with {
-                $0.sessionID = sessionID
-                $0.itemID = itemID
-            }
-        }
-    }
-
     func openScheduleList(_ open: Bool = true) async {
         guard !closed else { return }
         await dispatch { $0.schedules.scheduleListOpen = .with { $0.value = open } }

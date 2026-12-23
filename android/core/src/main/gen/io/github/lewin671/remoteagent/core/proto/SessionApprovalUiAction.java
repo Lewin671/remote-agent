@@ -9,7 +9,7 @@ package io.github.lewin671.remoteagent.core.proto;
  * <pre>
  * SessionApprovalUiAction updates local UI state for an approval card:
  * toggling the deny reason form (denying_open present) or reporting discrete
- * layout/scroll measurements and Home expand state (body_version present).
+ * layout/scroll measurements (body_version present).
  * </pre>
  *
  * Protobuf type {@code remoteagent.core.v1.SessionApprovalUiAction}
@@ -154,32 +154,6 @@ public  final class SessionApprovalUiAction extends
   private void clearDenyingOpen() {
     bitField0_ = (bitField0_ & ~0x00000001);
     denyingOpen_ = false;
-  }
-
-  public static final int FROM_HOME_FIELD_NUMBER = 4;
-  private boolean fromHome_;
-  /**
-   * <code>bool from_home = 4 [json_name = "fromHome"];</code>
-   * @return The fromHome.
-   */
-  @java.lang.Override
-  public boolean getFromHome() {
-    return fromHome_;
-  }
-  /**
-   * <code>bool from_home = 4 [json_name = "fromHome"];</code>
-   * @param value The fromHome to set.
-   */
-  private void setFromHome(boolean value) {
-    
-    fromHome_ = value;
-  }
-  /**
-   * <code>bool from_home = 4 [json_name = "fromHome"];</code>
-   */
-  private void clearFromHome() {
-
-    fromHome_ = false;
   }
 
   public static final int IS_PAGE_FIELD_NUMBER = 5;
@@ -342,40 +316,6 @@ public  final class SessionApprovalUiAction extends
     atBottom_ = false;
   }
 
-  public static final int EXPANDED_FIELD_NUMBER = 10;
-  private boolean expanded_;
-  /**
-   * <code>optional bool expanded = 10 [json_name = "expanded"];</code>
-   * @return Whether the expanded field is set.
-   */
-  @java.lang.Override
-  public boolean hasExpanded() {
-    return ((bitField0_ & 0x00000004) != 0);
-  }
-  /**
-   * <code>optional bool expanded = 10 [json_name = "expanded"];</code>
-   * @return The expanded.
-   */
-  @java.lang.Override
-  public boolean getExpanded() {
-    return expanded_;
-  }
-  /**
-   * <code>optional bool expanded = 10 [json_name = "expanded"];</code>
-   * @param value The expanded to set.
-   */
-  private void setExpanded(boolean value) {
-    bitField0_ |= 0x00000004;
-    expanded_ = value;
-  }
-  /**
-   * <code>optional bool expanded = 10 [json_name = "expanded"];</code>
-   */
-  private void clearExpanded() {
-    bitField0_ = (bitField0_ & ~0x00000004);
-    expanded_ = false;
-  }
-
   public static final int REPORT_SEQ_FIELD_NUMBER = 11;
   private long reportSeq_;
   /**
@@ -489,7 +429,7 @@ public  final class SessionApprovalUiAction extends
    * <pre>
    * SessionApprovalUiAction updates local UI state for an approval card:
    * toggling the deny reason form (denying_open present) or reporting discrete
-   * layout/scroll measurements and Home expand state (body_version present).
+   * layout/scroll measurements (body_version present).
    * </pre>
    *
    * Protobuf type {@code remoteagent.core.v1.SessionApprovalUiAction}
@@ -636,34 +576,6 @@ public  final class SessionApprovalUiAction extends
     public Builder clearDenyingOpen() {
       copyOnWrite();
       instance.clearDenyingOpen();
-      return this;
-    }
-
-    /**
-     * <code>bool from_home = 4 [json_name = "fromHome"];</code>
-     * @return The fromHome.
-     */
-    @java.lang.Override
-    public boolean getFromHome() {
-      return instance.getFromHome();
-    }
-    /**
-     * <code>bool from_home = 4 [json_name = "fromHome"];</code>
-     * @param value The fromHome to set.
-     * @return This builder for chaining.
-     */
-    public Builder setFromHome(boolean value) {
-      copyOnWrite();
-      instance.setFromHome(value);
-      return this;
-    }
-    /**
-     * <code>bool from_home = 4 [json_name = "fromHome"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearFromHome() {
-      copyOnWrite();
-      instance.clearFromHome();
       return this;
     }
 
@@ -837,42 +749,6 @@ public  final class SessionApprovalUiAction extends
     }
 
     /**
-     * <code>optional bool expanded = 10 [json_name = "expanded"];</code>
-     * @return Whether the expanded field is set.
-     */
-    @java.lang.Override
-    public boolean hasExpanded() {
-      return instance.hasExpanded();
-    }
-    /**
-     * <code>optional bool expanded = 10 [json_name = "expanded"];</code>
-     * @return The expanded.
-     */
-    @java.lang.Override
-    public boolean getExpanded() {
-      return instance.getExpanded();
-    }
-    /**
-     * <code>optional bool expanded = 10 [json_name = "expanded"];</code>
-     * @param value The expanded to set.
-     * @return This builder for chaining.
-     */
-    public Builder setExpanded(boolean value) {
-      copyOnWrite();
-      instance.setExpanded(value);
-      return this;
-    }
-    /**
-     * <code>optional bool expanded = 10 [json_name = "expanded"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearExpanded() {
-      copyOnWrite();
-      instance.clearExpanded();
-      return this;
-    }
-
-    /**
      * <code>uint64 report_seq = 11 [json_name = "reportSeq"];</code>
      * @return The reportSeq.
      */
@@ -920,19 +796,17 @@ public  final class SessionApprovalUiAction extends
             "sessionId_",
             "approvalId_",
             "denyingOpen_",
-            "fromHome_",
             "isPage_",
             "bodyVersion_",
             "measured_",
             "overflows_",
             "atBottom_",
-            "expanded_",
             "reportSeq_",
           };
           java.lang.String info =
-              "\u0000\u000b\u0000\u0001\u0001\u000b\u000b\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u1007\u0000\u0004\u0007\u0005\u0007\u0006\u1208\u0001\u0007\u0007\b\u0007" +
-              "\t\u0007\n\u1007\u0002\u000b\u0003";
+              "\u0000\t\u0000\u0001\u0001\u000b\t\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003" +
+              "\u1007\u0000\u0005\u0007\u0006\u1208\u0001\u0007\u0007\b\u0007\t\u0007\u000b\u0003" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

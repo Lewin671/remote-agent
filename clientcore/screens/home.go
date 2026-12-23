@@ -4,7 +4,6 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
-	"google.golang.org/protobuf/proto"
 )
 
 // BuildHome constructs the HomeViewModel using an optional ended-list data window (endedLimit).
@@ -15,10 +14,7 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 	}
 	dw := displayWorld(st)
 	projRes, homeData := lists.BuildProjectsAndHome(&dw, st.RememberedScope, st.RememberedScopeToken, nil, st.Scope, st.ProjectSearch, st.HomeFilterQuery, st.Cal, lists.HomeShown{
-		AllAttention:      true,
-		AllRunning:        true,
-		Ended:             endedLimit,
-		SkipAttentionCard: true,
+		Ended: endedLimit,
 	})
 
 	scope := homeData.ResolvedScope
@@ -115,58 +111,13 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 		SchedulesTabDot:       schedulesTabDot(st),
 	}
 
-	heldResolved := st.HomeFocus != nil &&
-		(st.HomeFocus.Phase == corev1.HomeFocusPhase_HOME_FOCUS_PHASE_RESOLVED_THIS_CLIENT ||
-			st.HomeFocus.Phase == corev1.HomeFocusPhase_HOME_FOCUS_PHASE_RESOLVED_ELSEWHERE)
-	if heldResolved && st.HomeFilterQuery == "" {
-		switch st.HomeFocus.Kind {
-		case HomeFocusApproval:
-			if st.HomeFocus.HeldApproval != nil {
-				cardCopy := proto.CloneOf(st.HomeFocus.HeldApproval)
-				cardCopy.Phase = st.HomeFocus.Phase
-				cardCopy.ResolutionText = st.HomeFocus.ResolutionText
-				cardCopy.Actions = nil
-				vm.TopAttentionSessionId = st.HomeFocus.SessionID
-				vm.TopAttentionActionable = true
-				vm.TopAttentionCard = cardCopy
-			}
-		case HomeFocusQuestion:
-			if st.HomeFocus.HeldQuestion != nil {
-				qCopy := proto.CloneOf(st.HomeFocus.HeldQuestion)
-				qCopy.Phase = st.HomeFocus.Phase
-				qCopy.ResolutionText = st.HomeFocus.ResolutionText
-				qCopy.PickedOptionNum = st.HomeFocus.PickedOptionNum
-				vm.TopAttentionSessionId = st.HomeFocus.SessionID
-				vm.TopAttentionActionable = true
-				vm.TopAttentionQuestion = qCopy
-			}
-		}
-	}
-
 	filtering := st.HomeFilterQuery != ""
 	var curGroup *corev1.EndedGroupView
 	var endedShown int
 	for _, row := range homeData.Items {
 		switch row.Kind {
 		case lists.HomeRowAttention:
-			if !filtering && vm.TopAttentionSessionId == "" && row.Item != nil {
-				vm.TopAttentionSessionId = row.Item.ID
-				switch row.Item.RawStatus {
-				case lists.StatusApproval:
-					vm.TopAttentionActionable = true
-					vm.TopAttentionCard = buildAttentionCardView(row.Item, st)
-				case lists.StatusQuestion:
-					if qCard := buildHomeQuestionCardView(row.Item, st); qCard != nil {
-						vm.TopAttentionActionable = true
-						vm.TopAttentionQuestion = qCard
-					}
-				}
-			}
-			attRow := buildAttentionRowView(row.Item, homeData.Meta, st.Cal, st.HomeSelectedSessionID == row.Item.ID)
-			if !filtering && attRow != nil && (vm.TopAttentionCard != nil || vm.TopAttentionQuestion != nil) && attRow.SessionId == vm.TopAttentionSessionId {
-				attRow.PromotedToTop = true
-			}
-			vm.Attention = append(vm.Attention, attRow)
+			vm.Attention = append(vm.Attention, buildAttentionRowView(row.Item, homeData.Meta, st.Cal, st.HomeSelectedSessionID == row.Item.ID))
 			if tile := buildHomeTileView(row.Item, st.HomeSelectedSessionID == row.Item.ID); tile != nil {
 				vm.Tiles = append(vm.Tiles, tile)
 			}
@@ -211,16 +162,6 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 		vm.WaitingSectionTitle = text.Msg(text.KeyHomeStatusWaiting, text.Int("count", int64(len(vm.Attention))))
 	}
 	vm.NewTaskPrimary = canStart && len(vm.Tiles) == 0 && !emptyView.GetCanAddDevice() && !emptyView.GetCanRetry()
-	if !filtering {
-		vm.AttentionFoldLimit = lists.AttentionMax
-		runLimit := lists.RunningMax
-		for i, r := range vm.Running {
-			if r.Selected && i >= runLimit {
-				runLimit = i + 1
-			}
-		}
-		vm.RunningFoldLimit = int32(runLimit)
-	}
 
 	vm.ScopeMenu = make([]*corev1.ScopeRowView, 0, len(projRes.ScopeRows))
 	for _, sr := range projRes.ScopeRows {
@@ -558,170 +499,6 @@ func buildHomeEmptyView(e *lists.HomeEmptyInfo, st *State) *corev1.HomeEmptyView
 		v.Kind = corev1.HomeEmptyKind_HOME_EMPTY_KIND_NONE
 	}
 	return v
-}
-
-func sessionUIFor(st *State, sid string) *SessionUIState {
-	if st == nil || st.SessionUIForFn == nil || sid == "" {
-		return nil
-	}
-	return st.SessionUIForFn(sid)
-}
-
-func homeFocusPhaseForCommand(cmd *corev1.SessionCommandState) corev1.HomeFocusPhase {
-	if cmd == nil {
-		return corev1.HomeFocusPhase_HOME_FOCUS_PHASE_IDLE
-	}
-	if cmd.Busy || cmd.Status == corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_PENDING {
-		return corev1.HomeFocusPhase_HOME_FOCUS_PHASE_SUBMITTING
-	}
-	if cmd.Status == corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_FAILED ||
-		cmd.Status == corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN ||
-		cmd.Frozen || cmd.Expired {
-		return corev1.HomeFocusPhase_HOME_FOCUS_PHASE_FAILED
-	}
-	return corev1.HomeFocusPhase_HOME_FOCUS_PHASE_IDLE
-}
-
-// CurrentHomeTopAttention returns the live top actionable attention card on Home (ignoring held resolved focus).
-func CurrentHomeTopAttention(st *State) (kind HomeFocusKind, sessionID, itemID string, approval *corev1.AttentionCardView, question *corev1.HomeQuestionCardView) {
-	if st == nil {
-		return HomeFocusNone, "", "", nil, nil
-	}
-	dw := displayWorld(st)
-	_, homeData := lists.BuildProjectsAndHome(&dw, st.RememberedScope, st.RememberedScopeToken, nil, st.Scope, st.ProjectSearch, "", st.Cal, lists.HomeShown{
-		AllAttention:      true,
-		AllRunning:        false,
-		Ended:             1,
-		SkipAttentionCard: true,
-	})
-	for _, row := range homeData.Items {
-		if row.Kind != lists.HomeRowAttention || row.Item == nil {
-			continue
-		}
-		switch row.Item.RawStatus {
-		case lists.StatusApproval:
-			card := buildAttentionCardView(row.Item, st)
-			if card != nil && card.ApprovalId != "" {
-				return HomeFocusApproval, card.SessionId, card.ApprovalId, card, nil
-			}
-		case lists.StatusQuestion:
-			qCard := buildHomeQuestionCardView(row.Item, st)
-			if qCard != nil && qCard.QuestionId != "" {
-				return HomeFocusQuestion, qCard.SessionId, qCard.QuestionId, nil, qCard
-			}
-		}
-		return HomeFocusNone, row.Item.ID, "", nil, nil
-	}
-	return HomeFocusNone, "", "", nil, nil
-}
-
-func buildAttentionCardView(item *lists.SessionItem, st *State) *corev1.AttentionCardView {
-	if item == nil {
-		return nil
-	}
-	p := lists.PendingAction{}
-	if item.Session != nil {
-		p = item.Session.Pending
-	}
-	isCmd := p.ApprovalCommand != ""
-	var kindText *corev1.Text
-	if isCmd {
-		kindText = text.Msg(text.KeyListStateRequestCommandPlain)
-	} else {
-		kindText = text.Msg(text.KeyListStateRequestPermissionPlain)
-	}
-	var body string
-	if isCmd {
-		body = lists.ApprovalDisplay(p.ApprovalCommand)
-	} else if p.ApprovalToolInput != "" {
-		body = lists.ApprovalDisplay(p.ApprovalToolInput)
-	}
-	var whereParts []*corev1.Text
-	if item.ProjectName != "" {
-		whereParts = append(whereParts, text.Plain(item.ProjectName))
-	}
-	if item.MachineName != "" {
-		whereParts = append(whereParts, text.Plain(item.MachineName))
-	}
-	var timeText *corev1.Text
-	if item.MinutesLeft > 0 {
-		rem := text.Msg(text.KeyHomeIosApprovalRemaining, text.Int("count", item.MinutesLeft))
-		timeText = text.Msg(text.KeyApprovalTimeoutNote, text.ArgText("remaining", rem))
-	}
-	var alwaysLabel *corev1.Text
-	if st != nil {
-		for _, m := range st.World.Machines {
-			if m.ID == item.MachineID && m.Meta != nil && m.Meta.GetCapabilities().GetApprovalAlways() {
-				alwaysLabel = text.Msg(text.KeyApprovalAlwaysAllow)
-				break
-			}
-		}
-	}
-	locked := false
-	if st != nil {
-		dw := displayWorld(st)
-		var mac *lists.Machine
-		for _, m := range dw.Machines {
-			if m != nil && m.ID == item.MachineID {
-				mac = m
-				break
-			}
-		}
-		locked = dw.AccountControlLost || dw.AccountClockSkewed || lists.WorldUnlinked(&dw) || !lists.MachineReachable(mac)
-	}
-	ui := sessionUIFor(st, item.ID)
-	slotKey := "approval:" + item.ID + ":" + p.ApprovalID
-	rec := commandRec(ui, slotKey)
-	cmd := buildApprovalCommandState(ui, slotKey, rec)
-	deadlineExpired := p.ApprovalDeadlineMs > 0 && st != nil && st.Cal.NowMs > 0 && st.Cal.NowMs >= p.ApprovalDeadlineMs
-	baseLocked := locked || p.ApprovalSkeleton || deadlineExpired
-	denyingOpen := ui != nil && ui.ApprovalDenyOpen[p.ApprovalID]
-	holdOpenCard := denyingOpen && rec != nil && rec.DenySubmit &&
-		(rec.Busy || rec.Status == corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_FAILED || rec.Status == corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN)
-	phase := homeFocusPhaseForCommand(cmd)
-	var cwd, home string
-	if item.Session != nil && item.Session.Info != nil {
-		cwd = item.Session.Info.Cwd
-	}
-	if st != nil {
-		for _, m := range st.World.Machines {
-			if m != nil && m.ID == item.MachineID && m.Meta != nil {
-				home = m.Meta.Home
-				break
-			}
-		}
-	}
-	desc := lists.ShortenPaths(lists.ApprovalDisplay(p.ApprovalDescription), cwd, home)
-	ver := ApprovalBodyVersion(body, desc, p.ApprovalSkeleton)
-	var gate *ApprovalGateState
-	if ui != nil {
-		gate = ui.ApprovalGate[p.ApprovalID+"\x00"+ver]
-	}
-	cardLocked := baseLocked || commandLocked(cmd)
-	actions := buildApprovalActionsView(
-		approvalSurfaceHome, ver, body, p.ApprovalSkeleton, p.ApprovalTruncated,
-		baseLocked, cardLocked, alwaysLabel != nil, denyingOpen, holdOpenCard, cmd, gate,
-	)
-	return &corev1.AttentionCardView{
-		SessionId:             item.ID,
-		ApprovalId:            p.ApprovalID,
-		Title:                 sessionTitleText(item),
-		KindText:              kindText,
-		Where:                 text.JoinLiteral(" · ", whereParts...),
-		Time:                  timeText,
-		Hot:                   item.MinutesLeft == 1, // under a minute, as in the session
-		Body:                  body,
-		ToolName:              lists.ApprovalDisplay(p.ApprovalToolName),
-		Truncated:             p.ApprovalTruncated,
-		AlwaysLabel:           alwaysLabel,
-		Locked:                cardLocked,
-		Command:               cmd,
-		Phase:                 phase,
-		DenyReasonPlaceholder: text.Msg(text.KeyApprovalReasonPlaceholder),
-		Description:           desc,
-		IsSkeleton:            p.ApprovalSkeleton,
-		Actions:               actions,
-	}
 }
 
 func buildAttentionRowView(item *lists.SessionItem, meta lists.RowMeta, cal lists.Calendar, selected bool) *corev1.AttentionRowView {

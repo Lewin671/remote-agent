@@ -417,7 +417,6 @@ sealed interface CoreHostMediaOps {
                 .setOverflows(overflows)
                 .setAtBottom(atBottom)
                 .setReportSeq(seq)
-            if (setExpanded) b.setExpanded(expanded)
             setSession(SessionEvent.newBuilder().setSessionApprovalUi(b))
         }
     }

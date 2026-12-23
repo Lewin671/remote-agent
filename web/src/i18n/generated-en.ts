@@ -29,7 +29,6 @@ export const messages = {
     "plural": "count"
   },
   "approval.timed_out": "Timed out; denied",
-  "approval.timeout_note": "{remaining}; deny on timeout",
   "approval.title": "Approval",
   "approval.truncated": "Content truncated; view in terminal",
   "attachment.choose_computer": "Select a computer first",
@@ -444,20 +443,6 @@ export const messages = {
     },
     "plural": "count"
   },
-  "home.more_live": {
-    "forms": {
-      "one": "{count} more session",
-      "other": "{count} more sessions"
-    },
-    "plural": "count"
-  },
-  "home.more_waiting": {
-    "forms": {
-      "one": "{count} more item",
-      "other": "{count} more items"
-    },
-    "plural": "count"
-  },
   "home.new_schedule": "New schedule",
   "home.new_task": "New task",
   "home.no_machines_setup": "This account has no computers yet. Tap “Add device” for a pairing code, then run {command} on your computer, or add one on a managing client.",
@@ -481,10 +466,6 @@ export const messages = {
     "plural": "count"
   },
   "home.project_no_sessions": "No sessions in this project yet",
-  "home.question_answer_in_terminal": "Answer in terminal",
-  "home.question_answered_elsewhere": "Answered on another device",
-  "home.question_answered_line": "Answered · {answer}",
-  "home.question_send_failed": "Not delivered: {reason}",
   "home.running_and_idle": {
     "forms": {
       "one": "{count} session running, {idle} idle",

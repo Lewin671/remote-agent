@@ -591,7 +591,6 @@ type approvalSurfaceKind uint8
 const (
 	approvalSurfaceDock approvalSurfaceKind = iota
 	approvalSurfacePage
-	approvalSurfaceHome
 )
 
 // ApprovalBodyVersion returns the content version token for an approval's body and description.
@@ -610,66 +609,45 @@ func buildApprovalActionsView(
 	gate *ApprovalGateState,
 ) *corev1.ApprovalActionsView {
 	submitted := cmd != nil && (cmd.Busy || cmd.Failed)
-	isHome := surface == approvalSurfaceHome
 
 	var surf ApprovalSurfaceMeasurement
 	var seenBottom bool
 	if !isSkeleton && gate != nil {
-		surf = *gate.SurfaceSlot(isHome, surface == approvalSurfacePage)
+		surf = *gate.SurfaceSlot(surface == approvalSurfacePage)
 		seenBottom = gate.SeenBottom
 	}
 
-	emptyHome := isHome && strings.TrimSpace(body) == ""
-	measured := !isSkeleton && (emptyHome || surf.Measured)
-	overflows := measured && !emptyHome && surf.Overflows
-	expanded := isHome && measured && surf.Expanded
-	clamped := isHome && overflows && !expanded
-	showCollapse := isHome && overflows && expanded
-
-	var seenComplete, scrollNeeded bool
-	if isHome {
-		seenComplete = emptyHome || (measured && (!overflows || expanded))
-	} else {
-		seenComplete = measured && (!overflows || surf.AtBottom || seenBottom)
-		scrollNeeded = !truncated && measured && overflows && !surf.AtBottom && !seenBottom
-	}
+	measured := !isSkeleton && surf.Measured
+	overflows := measured && surf.Overflows
+	seenComplete := measured && (!overflows || surf.AtBottom || seenBottom)
+	scrollNeeded := !truncated && measured && overflows && !surf.AtBottom && !seenBottom
 
 	showSubmitted := submitted && !holdOpenCard
 	showDenyForm := !showSubmitted && denyingOpen
-	showFullCommand := !showSubmitted && !showDenyForm && clamped
-	needScroll := !showSubmitted && !showDenyForm && !showFullCommand && scrollNeeded
-	allowEnabled := !showSubmitted && !showDenyForm && !showFullCommand && !needScroll &&
+	needScroll := !showSubmitted && !showDenyForm && scrollNeeded
+	allowEnabled := !showSubmitted && !showDenyForm && !needScroll &&
 		!isSkeleton && !locked && !truncated && seenComplete
-	showExpand := clamped || (surface == approvalSurfaceDock && !isSkeleton && (utf8.RuneCountInString(body) > 240 || overflows))
+	showExpand := surface == approvalSurfaceDock && !isSkeleton && (utf8.RuneCountInString(body) > 240 || overflows)
 
 	return &corev1.ApprovalActionsView{
 		BodyVersion:       bodyVersion,
 		ShowSubmitted:     showSubmitted,
 		ShowDenyForm:      showDenyForm,
-		ShowFullCommand:   showFullCommand,
 		NeedScrollToView:  needScroll,
 		AllowEnabled:      allowEnabled,
 		ShowAlwaysAllow:   canAlwaysAllow && allowEnabled,
 		ShowExpand:        showExpand,
-		ShowCollapse:      showCollapse,
 		DenySubmitEnabled: !denySubmitDisabled(baseLocked, cmd),
 	}
 }
 
 // CanAllowApproval recomputes the approval gate for (sid, aid) on the specified
-// surface (Home, Page, or Dock) using the same ViewModel rules as the screen builders.
-func CanAllowApproval(in world.SessionSnapshot, st *State, ui *SessionUIState, sid, aid string, fromHome, fromPage, always bool) bool {
+// surface (Page or Dock) using the same ViewModel rules as the screen builders.
+func CanAllowApproval(in world.SessionSnapshot, st *State, ui *SessionUIState, sid, aid string, fromPage, always bool) bool {
 	if sid == "" || aid == "" || !in.Found {
 		return false
 	}
 	ls := findListSession(st, sid, in.Session)
-	if fromHome {
-		if ls == nil || !ls.Pending.HasApproval || ls.Pending.ApprovalID != aid {
-			return false
-		}
-		card := buildAttentionCardView(&lists.SessionItem{ID: ls.ID, MachineID: ls.MachineID, Session: ls}, st)
-		return actionsAllow(card.GetActions(), always)
-	}
 	lm := findListMachine(st, ls, in.Machine)
 	caps := lists.AgentInfo(sessionEffectiveAgent(ls, in.Session))
 	header := buildSessionHeader(in, st, ls, lm, caps, nil, false)

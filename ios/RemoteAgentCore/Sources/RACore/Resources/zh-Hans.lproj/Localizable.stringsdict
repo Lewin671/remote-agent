@@ -254,34 +254,6 @@
 			<string>%1$lld 个会话的标题里有「%2$@」，继续加载</string>
 		</dict>
 	</dict>
-	<key>home_more_live</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>other</key>
-			<string>还有 %1$lld 个</string>
-		</dict>
-	</dict>
-	<key>home_more_waiting</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>other</key>
-			<string>还有 %1$lld 件</string>
-		</dict>
-	</dict>
 	<key>home_other_idle</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

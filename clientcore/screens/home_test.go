@@ -72,23 +72,15 @@ func TestBuildHomeStructuredAttentionAndHighlight(t *testing.T) {
 	if vm.Headline == nil || vm.Headline.HighlightArg != "count" || vm.Headline.HighlightCount != 2 {
 		t.Fatalf("expected headline highlightArg=count highlightCount=2, got %+v", vm.Headline)
 	}
-	if vm.TopAttentionCard == nil {
-		t.Fatalf("expected TopAttentionCard")
-	}
-	if vm.TopAttentionCard.AlwaysLabel == nil || vm.TopAttentionCard.AlwaysLabel.Key != "approval.always_allow" {
-		t.Fatalf("expected approval.always_allow label, got %+v", vm.TopAttentionCard.AlwaysLabel)
-	}
 	if len(vm.Attention) != 2 || vm.Attention[0].Detail == nil || vm.Attention[0].Detail.GetLiteral() != "go test ./..." {
 		t.Fatalf("expected structured Detail literal=\"go test ./...\", got %+v", vm.Attention)
 	}
 
-	// Tool approval without command still populates ToolName + AlwaysLabel.
+	// Tool approval without command still populates Attention row and Waiting tile cleanly.
 	st.World.Sessions = st.World.Sessions[1:]
 	vmTool := BuildHome(st, 0)
-	if vmTool.TopAttentionCard == nil ||
-		vmTool.TopAttentionCard.ToolName != "Write" ||
-		vmTool.TopAttentionCard.AlwaysLabel.GetKey() != "approval.always_allow" {
-		t.Fatalf("expected ToolName=Write with approval.always_allow label, got %+v", vmTool.TopAttentionCard)
+	if len(vmTool.Tiles) != 1 || vmTool.Tiles[0].GetStatusText().GetKey() != text.KeyListStateRequestPermissionPlain {
+		t.Fatalf("expected RequestPermissionPlain tile for tool approval, got %+v", vmTool.Tiles)
 	}
 }
 
@@ -672,76 +664,6 @@ func TestBuildHomeLeaseBanner(t *testing.T) {
 	}
 }
 
-func TestBuildHomeFoldAndTopAttentionDedup(t *testing.T) {
-	makeState := func(query, selectedID string) *State {
-		st := NewState(nil)
-		st.World.Connection = lists.ConnConnected
-		st.World.MachinesListed = true
-		st.World.SessionsListed = true
-		st.World.LiveLoaded = true
-		st.World.Machines = []*lists.Machine{{ID: "m1", Online: true, Meta: &v1.MachineMeta{Hostname: "Mac"}}}
-		st.HomeFilterQuery = query
-		st.HomeSelectedSessionID = selectedID
-		now := int64(1_700_000_000_000)
-		st.Cal = lists.Calendar{NowMs: now}
-		st.World.Sessions = []*lists.Session{
-			{
-				ID: "a1", MachineID: "m1", UpdatedMs: now - 1000,
-				Info:    &v1.Session{Id: "a1", Cwd: "/work/p", Title: "match approval", Status: v1.SessionStatus_SESSION_STATUS_RUNNING},
-				Pending: lists.PendingAction{HasApproval: true, ApprovalID: "ap1", ApprovalCommand: "rm -rf /tmp/x"},
-			},
-			{
-				ID: "a2", MachineID: "m1", UpdatedMs: now - 2000,
-				Info:    &v1.Session{Id: "a2", Cwd: "/work/p", Title: "match plan", Status: v1.SessionStatus_SESSION_STATUS_RUNNING},
-				Pending: lists.PendingAction{HasPlan: true},
-			},
-		}
-		for i := 1; i <= 7; i++ {
-			id := "r" + string(rune('0'+i))
-			st.World.Sessions = append(st.World.Sessions, &lists.Session{
-				ID: id, MachineID: "m1", UpdatedMs: now - int64(i*3000),
-				Info: &v1.Session{Id: id, Cwd: "/work/p", Title: "match run " + id, Status: v1.SessionStatus_SESSION_STATUS_RUNNING},
-			})
-		}
-		return st
-	}
-
-	t.Run("unfiltered folds and promotes top approval", func(t *testing.T) {
-		vm := BuildHome(makeState("", ""), 0)
-		if vm.AttentionFoldLimit != lists.AttentionMax || vm.RunningFoldLimit != lists.RunningMax {
-			t.Fatalf("fold limits = (%d, %d), want (%d, %d)", vm.AttentionFoldLimit, vm.RunningFoldLimit, lists.AttentionMax, lists.RunningMax)
-		}
-		if vm.TopAttentionCard == nil || vm.TopAttentionCard.SessionId != "a1" {
-			t.Fatalf("expected TopAttentionCard for a1, got %+v", vm.TopAttentionCard)
-		}
-		if len(vm.Attention) != 2 || !vm.Attention[0].PromotedToTop || vm.Attention[1].PromotedToTop {
-			t.Fatalf("unexpected PromotedToTop flags: %+v", vm.Attention)
-		}
-	})
-
-	t.Run("selected running row beyond limit extends running fold limit", func(t *testing.T) {
-		vm := BuildHome(makeState("", "r7"), 0)
-		if vm.RunningFoldLimit != 7 {
-			t.Fatalf("RunningFoldLimit = %d, want 7", vm.RunningFoldLimit)
-		}
-	})
-
-	t.Run("filtering expands both lists and suppresses top promotion", func(t *testing.T) {
-		vm := BuildHome(makeState("match", ""), 0)
-		if vm.AttentionFoldLimit != 0 || vm.RunningFoldLimit != 0 {
-			t.Fatalf("fold limits while filtering = (%d, %d), want (0, 0)", vm.AttentionFoldLimit, vm.RunningFoldLimit)
-		}
-		if vm.TopAttentionCard != nil || vm.TopAttentionQuestion != nil {
-			t.Fatalf("expected no top focus card while filtering, got card=%+v q=%+v", vm.TopAttentionCard, vm.TopAttentionQuestion)
-		}
-		for _, row := range vm.Attention {
-			if row.PromotedToTop {
-				t.Fatalf("expected PromotedToTop=false while filtering: %+v", row)
-			}
-		}
-	})
-}
-
 func TestBuildHomeTailAndFilterSummary(t *testing.T) {
 	makeEnded := func(n int, moreOnServer bool, query string, endedLimit int) *corev1.HomeViewModel {
 		st := NewState(nil)
@@ -928,118 +850,6 @@ func TestBuildHomeEndedAutoLoadTokenProgressionAndProjectTail(t *testing.T) {
 	projTailFlight := BuildProject(stFlight, "/work/p", false, 30).GetDetail().GetTail()
 	if projTailFlight.GetAutoLoadToken() != "" {
 		t.Fatalf("expected ProjectDetail tail AutoLoadToken empty while in-flight, got %+v", projTailFlight)
-	}
-}
-
-func TestBuildHomeQuestionCardFailureAndHighlight(t *testing.T) {
-	cases := []struct {
-		name             string
-		rec              *SessionCommandRecord
-		wantPhase        corev1.HomeFocusPhase
-		wantErrKey       string
-		wantReasonKey    string
-		wantCanRetry     bool
-		wantHighlightOpt int32
-	}{
-		{
-			name:             "idle_no_highlight_no_error",
-			wantPhase:        corev1.HomeFocusPhase_HOME_FOCUS_PHASE_IDLE,
-			wantHighlightOpt: 0,
-		},
-		{
-			name: "submitting_highlights_picked_option",
-			rec: &SessionCommandRecord{
-				Status:              corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_PENDING,
-				Busy:                true,
-				SubmittedOptionNums: []int32{2},
-			},
-			wantPhase:        corev1.HomeFocusPhase_HOME_FOCUS_PHASE_SUBMITTING,
-			wantHighlightOpt: 2,
-		},
-		{
-			name: "failed_with_empty_error_falls_back_to_unknown_reason_and_keeps_highlight",
-			rec: &SessionCommandRecord{
-				Status:              corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_FAILED,
-				SubmittedOptionNums: []int32{1},
-			},
-			wantPhase:        corev1.HomeFocusPhase_HOME_FOCUS_PHASE_FAILED,
-			wantErrKey:       text.KeyHomeQuestionSendFailed,
-			wantReasonKey:    text.KeyComposerAndroidUnknownReason,
-			wantCanRetry:     true,
-			wantHighlightOpt: 1,
-		},
-		{
-			name: "unknown_expired_disables_retry_and_keeps_highlight",
-			rec: &SessionCommandRecord{
-				Status:              corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN,
-				Expired:             true,
-				SubmittedOptionNums: []int32{1},
-			},
-			wantPhase:        corev1.HomeFocusPhase_HOME_FOCUS_PHASE_FAILED,
-			wantErrKey:       text.KeyHomeQuestionSendFailed,
-			wantReasonKey:    text.KeyDockAndroidAnswerExpired,
-			wantCanRetry:     false,
-			wantHighlightOpt: 1,
-		},
-	}
-
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			st := NewState(nil)
-			now := int64(1_700_000_000_000)
-			st.Cal = lists.Calendar{NowMs: now}
-			st.World.Connection = lists.ConnConnected
-			st.World.MachinesListed = true
-			st.World.SessionsListed = true
-			st.World.LiveLoaded = true
-			st.World.Machines = []*lists.Machine{{ID: "m1", Online: true, Meta: &v1.MachineMeta{Hostname: "Mac"}}}
-			st.World.Sessions = []*lists.Session{{
-				ID: "s1", MachineID: "m1", UpdatedMs: now,
-				Info: &v1.Session{Id: "s1", Cwd: "/work/p", Title: "Ask", Status: v1.SessionStatus_SESSION_STATUS_BLOCKED},
-				Pending: lists.PendingAction{
-					HasQuestion: true,
-					Question: &lists.PendingQuestionData{
-						QuestionID:    "q1",
-						Header:        "Deploy",
-						Text:          "Continue?",
-						QuestionCount: 1,
-						Options: []lists.PendingQuestionOption{
-							{Label: "Yes"},
-							{Label: "No"},
-						},
-					},
-				},
-			}}
-			if tc.rec != nil {
-				st.SessionUIForFn = func(sid string) *SessionUIState {
-					return &SessionUIState{Commands: map[string]*SessionCommandRecord{
-						"question:s1:q1#0": tc.rec,
-					}}
-				}
-			}
-			vm := BuildHome(st, 0)
-			q := vm.GetTopAttentionQuestion()
-			if q == nil {
-				t.Fatalf("expected TopAttentionQuestion, got nil")
-			}
-			if q.GetPhase() != tc.wantPhase || q.GetCanRetry() != tc.wantCanRetry ||
-				q.GetHighlightedOptionNum() != tc.wantHighlightOpt ||
-				q.GetErrorText().GetKey() != tc.wantErrKey {
-				t.Fatalf("q=%+v, want phase=%v errKey=%q canRetry=%v highlight=%d",
-					q, tc.wantPhase, tc.wantErrKey, tc.wantCanRetry, tc.wantHighlightOpt)
-			}
-			if tc.wantReasonKey != "" {
-				var gotReason string
-				for _, a := range q.GetErrorText().GetArgs() {
-					if a.GetName() == "reason" {
-						gotReason = a.GetTextValue().GetKey()
-					}
-				}
-				if gotReason != tc.wantReasonKey {
-					t.Fatalf("error reason key = %q, want %q", gotReason, tc.wantReasonKey)
-				}
-			}
-		})
 	}
 }
 

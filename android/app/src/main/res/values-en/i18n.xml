@@ -28,7 +28,6 @@
         <item quantity="other">"%1$d seconds left"</item>
     </plurals>
     <string name="approval_timed_out" formatted="false">"Timed out; denied"</string>
-    <string name="approval_timeout_note">"%1$s; deny on timeout"</string>
     <string name="approval_title" formatted="false">"Approval"</string>
     <string name="approval_truncated" formatted="false">"Content truncated; view in terminal"</string>
     <string name="attachment_android_reading_files" formatted="false">"Reading selected files…"</string>
@@ -392,7 +391,6 @@
         <item quantity="one">"%1$d minute left"</item>
         <item quantity="other">"%1$d minutes left"</item>
     </plurals>
-    <string name="home_ios_open_session" formatted="false">"Open session"</string>
     <string name="home_lease_ended">"Remote control has ended and your computers stopped updating. Open the managing client (%1$s) once to resume."</string>
     <string name="home_lease_ending">"Remote control ends %2$s. Open the managing client (%1$s) once to renew it."</string>
     <string name="home_list_failed">"Could not load sessions: %1$s"</string>
@@ -407,14 +405,6 @@
     <plurals name="home_matches_loading">
         <item quantity="one">"%1$d session has “%2$s” in its title. Loading more"</item>
         <item quantity="other">"%1$d sessions have “%2$s” in their title. Loading more"</item>
-    </plurals>
-    <plurals name="home_more_live">
-        <item quantity="one">"%1$d more session"</item>
-        <item quantity="other">"%1$d more sessions"</item>
-    </plurals>
-    <plurals name="home_more_waiting">
-        <item quantity="one">"%1$d more item"</item>
-        <item quantity="other">"%1$d more items"</item>
     </plurals>
     <string name="home_new_schedule" formatted="false">"New schedule"</string>
     <string name="home_new_task" formatted="false">"New task"</string>
@@ -433,10 +423,6 @@
         <item quantity="other">"%1$d items need your attention"</item>
     </plurals>
     <string name="home_project_no_sessions" formatted="false">"No sessions in this project yet"</string>
-    <string name="home_question_answer_in_terminal" formatted="false">"Answer in terminal"</string>
-    <string name="home_question_answered_elsewhere" formatted="false">"Answered on another device"</string>
-    <string name="home_question_answered_line">"Answered · %1$s"</string>
-    <string name="home_question_send_failed">"Not delivered: %1$s"</string>
     <plurals name="home_running_and_idle">
         <item quantity="one">"%1$d session running, %2$d idle"</item>
         <item quantity="other">"%1$d sessions running, %2$d idle"</item>

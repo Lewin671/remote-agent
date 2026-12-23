@@ -1100,24 +1100,6 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 			ctx.Dirty.Add(true, true, false)
 		}
 
-	case *corev1.NavigationEvent_HomeResolveApproval:
-		if eff := c.handleHomeResolveApproval(ctx, k.HomeResolveApproval); len(eff) > 0 {
-			effects = append(effects, eff...)
-		}
-
-	case *corev1.NavigationEvent_HomeAnswerQuestion:
-		if eff := c.handleHomeAnswerQuestion(ctx, k.HomeAnswerQuestion); len(eff) > 0 {
-			effects = append(effects, eff...)
-		}
-
-	case *corev1.NavigationEvent_HomeRetryAttention:
-		if eff := c.handleHomeRetryAttention(ctx, k.HomeRetryAttention); len(eff) > 0 {
-			effects = append(effects, eff...)
-		}
-
-	case *corev1.NavigationEvent_HomeAbandonAttention:
-		c.handleHomeAbandonAttention(ctx, k.HomeAbandonAttention)
-
 	case *corev1.NavigationEvent_ProjectSetSearch:
 		if k.ProjectSetSearch != nil && st.ProjectSearch != k.ProjectSetSearch.Query {
 			st.ProjectSearch = k.ProjectSetSearch.Query

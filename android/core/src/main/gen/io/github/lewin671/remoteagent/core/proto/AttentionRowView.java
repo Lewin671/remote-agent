@@ -333,32 +333,6 @@ public  final class AttentionRowView extends
     bitField0_ = (bitField0_ & ~0x00000008);
   }
 
-  public static final int PROMOTED_TO_TOP_FIELD_NUMBER = 8;
-  private boolean promotedToTop_;
-  /**
-   * <code>bool promoted_to_top = 8 [json_name = "promotedToTop"];</code>
-   * @return The promotedToTop.
-   */
-  @java.lang.Override
-  public boolean getPromotedToTop() {
-    return promotedToTop_;
-  }
-  /**
-   * <code>bool promoted_to_top = 8 [json_name = "promotedToTop"];</code>
-   * @param value The promotedToTop to set.
-   */
-  private void setPromotedToTop(boolean value) {
-    
-    promotedToTop_ = value;
-  }
-  /**
-   * <code>bool promoted_to_top = 8 [json_name = "promotedToTop"];</code>
-   */
-  private void clearPromotedToTop() {
-
-    promotedToTop_ = false;
-  }
-
   public static final int CLI_FIELD_NUMBER = 9;
   private int cli_;
   /**
@@ -935,34 +909,6 @@ public  final class AttentionRowView extends
     }
 
     /**
-     * <code>bool promoted_to_top = 8 [json_name = "promotedToTop"];</code>
-     * @return The promotedToTop.
-     */
-    @java.lang.Override
-    public boolean getPromotedToTop() {
-      return instance.getPromotedToTop();
-    }
-    /**
-     * <code>bool promoted_to_top = 8 [json_name = "promotedToTop"];</code>
-     * @param value The promotedToTop to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPromotedToTop(boolean value) {
-      copyOnWrite();
-      instance.setPromotedToTop(value);
-      return this;
-    }
-    /**
-     * <code>bool promoted_to_top = 8 [json_name = "promotedToTop"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPromotedToTop() {
-      copyOnWrite();
-      instance.clearPromotedToTop();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.v1.Agent cli = 9 [json_name = "cli"];</code>
      * @return The enum numeric value on the wire for cli.
      */
@@ -1154,15 +1100,14 @@ public  final class AttentionRowView extends
             "summary_",
             "outsideScope_",
             "detail_",
-            "promotedToTop_",
             "cli_",
             "selected_",
             "time_",
             "secondLine_",
           };
           java.lang.String info =
-              "\u0000\f\u0000\u0001\u0001\f\f\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003\u1009" +
-              "\u0000\u0004\u1009\u0001\u0005\u1009\u0002\u0006\u0007\u0007\u1009\u0003\b\u0007" +
+              "\u0000\u000b\u0000\u0001\u0001\f\u000b\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0003\u1009\u0000\u0004\u1009\u0001\u0005\u1009\u0002\u0006\u0007\u0007\u1009\u0003" +
               "\t\f\n\u0007\u000b\u1009\u0004\f\u1009\u0005";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }

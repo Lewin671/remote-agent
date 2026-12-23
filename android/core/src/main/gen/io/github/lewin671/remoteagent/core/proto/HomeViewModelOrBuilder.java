@@ -127,35 +127,6 @@ public interface HomeViewModelOrBuilder extends
   int getTimelineTotal();
 
   /**
-   * <code>string top_attention_session_id = 17 [json_name = "topAttentionSessionId"];</code>
-   * @return The topAttentionSessionId.
-   */
-  java.lang.String getTopAttentionSessionId();
-  /**
-   * <code>string top_attention_session_id = 17 [json_name = "topAttentionSessionId"];</code>
-   * @return The bytes for topAttentionSessionId.
-   */
-  com.google.protobuf.ByteString
-      getTopAttentionSessionIdBytes();
-
-  /**
-   * <code>bool top_attention_actionable = 18 [json_name = "topAttentionActionable"];</code>
-   * @return The topAttentionActionable.
-   */
-  boolean getTopAttentionActionable();
-
-  /**
-   * <code>.remoteagent.core.v1.AttentionCardView top_attention_card = 19 [json_name = "topAttentionCard"];</code>
-   * @return Whether the topAttentionCard field is set.
-   */
-  boolean hasTopAttentionCard();
-  /**
-   * <code>.remoteagent.core.v1.AttentionCardView top_attention_card = 19 [json_name = "topAttentionCard"];</code>
-   * @return The topAttentionCard.
-   */
-  io.github.lewin671.remoteagent.core.proto.AttentionCardView getTopAttentionCard();
-
-  /**
    * <code>repeated .remoteagent.core.v1.AttentionRowView attention = 20 [json_name = "attention"];</code>
    */
   java.util.List<io.github.lewin671.remoteagent.core.proto.AttentionRowView> 
@@ -252,17 +223,6 @@ public interface HomeViewModelOrBuilder extends
       getSelectedSessionIdBytes();
 
   /**
-   * <code>.remoteagent.core.v1.HomeQuestionCardView top_attention_question = 29 [json_name = "topAttentionQuestion"];</code>
-   * @return Whether the topAttentionQuestion field is set.
-   */
-  boolean hasTopAttentionQuestion();
-  /**
-   * <code>.remoteagent.core.v1.HomeQuestionCardView top_attention_question = 29 [json_name = "topAttentionQuestion"];</code>
-   * @return The topAttentionQuestion.
-   */
-  io.github.lewin671.remoteagent.core.proto.HomeQuestionCardView getTopAttentionQuestion();
-
-  /**
    * <pre>
    * Effective ended-session display limit applied by Core (default lists.EndedPage = 30).
    * </pre>
@@ -271,26 +231,6 @@ public interface HomeViewModelOrBuilder extends
    * @return The endedLimit.
    */
   int getEndedLimit();
-
-  /**
-   * <pre>
-   * Max collapsed attention rows on mobile Home; 0 means show all (e.g. while filtering).
-   * </pre>
-   *
-   * <code>int32 attention_fold_limit = 35 [json_name = "attentionFoldLimit"];</code>
-   * @return The attentionFoldLimit.
-   */
-  int getAttentionFoldLimit();
-
-  /**
-   * <pre>
-   * Max collapsed running rows on mobile Home; 0 means show all (e.g. while filtering).
-   * </pre>
-   *
-   * <code>int32 running_fold_limit = 36 [json_name = "runningFoldLimit"];</code>
-   * @return The runningFoldLimit.
-   */
-  int getRunningFoldLimit();
 
   /**
    * <code>repeated .remoteagent.core.v1.BannerView banners = 37 [json_name = "banners"];</code>

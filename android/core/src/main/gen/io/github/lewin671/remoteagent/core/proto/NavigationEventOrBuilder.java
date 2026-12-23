@@ -66,50 +66,6 @@ public interface NavigationEventOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.HomeSelectSessionAction getHomeSelectSession();
 
   /**
-   * <code>.remoteagent.core.v1.HomeResolveApprovalAction home_resolve_approval = 6 [json_name = "homeResolveApproval"];</code>
-   * @return Whether the homeResolveApproval field is set.
-   */
-  boolean hasHomeResolveApproval();
-  /**
-   * <code>.remoteagent.core.v1.HomeResolveApprovalAction home_resolve_approval = 6 [json_name = "homeResolveApproval"];</code>
-   * @return The homeResolveApproval.
-   */
-  io.github.lewin671.remoteagent.core.proto.HomeResolveApprovalAction getHomeResolveApproval();
-
-  /**
-   * <code>.remoteagent.core.v1.HomeAnswerQuestionAction home_answer_question = 8 [json_name = "homeAnswerQuestion"];</code>
-   * @return Whether the homeAnswerQuestion field is set.
-   */
-  boolean hasHomeAnswerQuestion();
-  /**
-   * <code>.remoteagent.core.v1.HomeAnswerQuestionAction home_answer_question = 8 [json_name = "homeAnswerQuestion"];</code>
-   * @return The homeAnswerQuestion.
-   */
-  io.github.lewin671.remoteagent.core.proto.HomeAnswerQuestionAction getHomeAnswerQuestion();
-
-  /**
-   * <code>.remoteagent.core.v1.HomeRetryAttentionAction home_retry_attention = 9 [json_name = "homeRetryAttention"];</code>
-   * @return Whether the homeRetryAttention field is set.
-   */
-  boolean hasHomeRetryAttention();
-  /**
-   * <code>.remoteagent.core.v1.HomeRetryAttentionAction home_retry_attention = 9 [json_name = "homeRetryAttention"];</code>
-   * @return The homeRetryAttention.
-   */
-  io.github.lewin671.remoteagent.core.proto.HomeRetryAttentionAction getHomeRetryAttention();
-
-  /**
-   * <code>.remoteagent.core.v1.HomeAbandonAttentionAction home_abandon_attention = 10 [json_name = "homeAbandonAttention"];</code>
-   * @return Whether the homeAbandonAttention field is set.
-   */
-  boolean hasHomeAbandonAttention();
-  /**
-   * <code>.remoteagent.core.v1.HomeAbandonAttentionAction home_abandon_attention = 10 [json_name = "homeAbandonAttention"];</code>
-   * @return The homeAbandonAttention.
-   */
-  io.github.lewin671.remoteagent.core.proto.HomeAbandonAttentionAction getHomeAbandonAttention();
-
-  /**
    * <code>.remoteagent.core.v1.ProjectSetSearchAction project_set_search = 11 [json_name = "projectSetSearch"];</code>
    * @return Whether the projectSetSearch field is set.
    */

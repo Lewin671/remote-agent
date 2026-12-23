@@ -154,15 +154,6 @@ enum ResolutionOutcome {
   RESOLUTION_OUTCOME_SYSTEM = 5;
 }
 
-enum HomeFocusPhase {
-  HOME_FOCUS_PHASE_UNSPECIFIED = 0;
-  HOME_FOCUS_PHASE_IDLE = 1;
-  HOME_FOCUS_PHASE_SUBMITTING = 2;
-  HOME_FOCUS_PHASE_FAILED = 3;
-  HOME_FOCUS_PHASE_RESOLVED_THIS_CLIENT = 4;
-  HOME_FOCUS_PHASE_RESOLVED_ELSEWHERE = 5;
-}
-
 message ApprovalActionsView {
   string body_version = 1;
   bool show_submitted = 2;
@@ -174,30 +165,6 @@ message ApprovalActionsView {
   bool show_expand = 8;
   bool show_collapse = 9;
   bool deny_submit_enabled = 10;
-}
-
-message AttentionCardView {
-  reserved 2, 11, 13, 14, 21, 22, 25, 29;
-  reserved "machine_id", "is_command", "always_kind", "always_arg", "denying_open", "hold_open_card", "deny_submit_disabled";
-  string session_id = 1;
-  string approval_id = 3;
-  Text title = 4;
-  Text kind_text = 5;
-  Text where = 6;
-  Text time = 7;
-  bool hot = 8;
-  string body = 9;
-  string tool_name = 10;
-  bool truncated = 12;
-  Text always_label = 15;
-  bool locked = 16;
-  SessionCommandState command = 20;
-  HomeFocusPhase phase = 23;
-  Text resolution_text = 24;
-  Text deny_reason_placeholder = 26;
-  string description = 27;
-  bool is_skeleton = 28;
-  ApprovalActionsView actions = 30;
 }
 
 message HomeTileView {
@@ -214,6 +181,8 @@ message HomeTileView {
 }
 
 message AttentionRowView {
+  reserved 8;
+  reserved "promoted_to_top";
   string session_id = 1;
   string machine_id = 2;
   Text title = 3;
@@ -221,7 +190,6 @@ message AttentionRowView {
   Text summary = 5;
   bool outside_scope = 6;
   Text detail = 7;
-  bool promoted_to_top = 8;
   remoteagent.v1.Agent cli = 9;
   bool selected = 10;
   Text time = 11;
@@ -340,8 +308,11 @@ message BannerView {
 }
 
 message HomeViewModel {
-  reserved 11, 12, 28, 30, 31, 32, 33;
-  reserved "filter_summary", "no_matches", "has_more_ended", "list_error_text", "clock_skew_banner_text", "prefs_banner", "has_more_sessions";
+  reserved 11, 12, 17, 18, 19, 28, 29, 30, 31, 32, 33, 35, 36;
+  reserved "filter_summary", "no_matches", "top_attention_session_id", "top_attention_actionable",
+      "top_attention_card", "has_more_ended", "top_attention_question", "list_error_text",
+      "clock_skew_banner_text", "prefs_banner", "has_more_sessions", "attention_fold_limit",
+      "running_fold_limit";
   bool scope_selectable = 2;
   string scope_key = 3;
   Text scope_title = 4;
@@ -355,9 +326,6 @@ message HomeViewModel {
   int32 live_total = 14;
   int32 ended_total = 15;
   int32 timeline_total = 16;
-  string top_attention_session_id = 17;
-  bool top_attention_actionable = 18;
-  AttentionCardView top_attention_card = 19;
   repeated AttentionRowView attention = 20;
   repeated SessionRowView running = 21;
   repeated EndedGroupView ended_groups = 22;
@@ -366,13 +334,8 @@ message HomeViewModel {
   ProjectListingView sidebar_projects = 25;
   bool can_start = 26;
   string selected_session_id = 27;
-  HomeQuestionCardView top_attention_question = 29;
   // Effective ended-session display limit applied by Core (default lists.EndedPage = 30).
   int32 ended_limit = 34;
-  // Max collapsed attention rows on mobile Home; 0 means show all (e.g. while filtering).
-  int32 attention_fold_limit = 35;
-  // Max collapsed running rows on mobile Home; 0 means show all (e.g. while filtering).
-  int32 running_fold_limit = 36;
   repeated BannerView banners = 37;
   repeated HomeTileView tiles = 38;
   Text subtitle = 39;
@@ -382,59 +345,4 @@ message HomeViewModel {
   TabDotKind sessions_tab_dot = 43;
   TabDotKind schedules_tab_dot = 44;
   Text waiting_section_title = 45;
-}
-
-message HomeQuestionOptionView {
-  int32 option_num = 1;
-  string label = 2;
-  string description = 3;
-  bool recommended = 4;
-}
-
-message HomeQuestionCardView {
-  reserved 15;
-  reserved "command";
-  string session_id = 1;
-  string machine_id = 2;
-  string question_id = 3;
-  uint64 observed_event_seq = 4;
-  Text badge_text = 5;
-  Text time_text = 6;
-  Text title = 7;
-  Text where = 8;
-  string header = 9;
-  string question_text = 10;
-  repeated HomeQuestionOptionView options = 11;
-  bool can_answer = 12;
-  Text offline_note = 13;
-  HomeFocusPhase phase = 16;
-  int32 picked_option_num = 17;
-  Text resolution_text = 18;
-  Text error_text = 19;
-  bool can_retry = 20;
-  int32 highlighted_option_num = 21;
-}
-
-message HomeResolveApprovalAction {
-  string session_id = 1;
-  string approval_id = 2;
-  bool allow = 3;
-  bool always = 4;
-  string deny_reason = 5;
-}
-
-message HomeAnswerQuestionAction {
-  string session_id = 1;
-  string question_id = 2;
-  int32 option_num = 3;
-}
-
-message HomeRetryAttentionAction {
-  string session_id = 1;
-  string item_id = 2;
-}
-
-message HomeAbandonAttentionAction {
-  string session_id = 1;
-  string item_id = 2;
 }

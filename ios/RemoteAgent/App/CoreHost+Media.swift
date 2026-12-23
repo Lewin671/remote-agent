@@ -300,13 +300,12 @@ extension CoreHost {
         }
     }
 
-    func editApprovalDeny(sessionID: String, approvalID: String, denyingOpen: Bool, fromHome: Bool = false) async {
+    func editApprovalDeny(sessionID: String, approvalID: String, denyingOpen: Bool) async {
         await dispatch {
             $0.session.sessionApprovalUi = .with {
                 $0.sessionID = sessionID
                 $0.approvalID = approvalID
                 $0.denyingOpen = denyingOpen
-                $0.fromHome = fromHome
             }
         }
     }
@@ -329,15 +328,11 @@ extension CoreHost {
             $0.session.sessionApprovalUi = .with {
                 $0.sessionID = sessionID
                 $0.approvalID = approvalID
-                $0.fromHome = isHome
                 $0.isPage = isPage
                 $0.bodyVersion = bodyVersion
                 $0.measured = measured
                 $0.overflows = overflows
                 $0.atBottom = atBottom
-                if setExpanded {
-                    $0.expanded = expanded
-                }
                 $0.reportSeq = seq
             }
         }

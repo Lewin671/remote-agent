@@ -39,7 +39,6 @@ func shouldDismissQuestionScreen(baseline: UInt64?, current: UInt64, isLastStep:
 
 /// Approval metadata + Core command/action state needed to decide or render a submitted decision line.
 struct ApprovalTarget {
-    let isHome: Bool
     let isPage: Bool
     let sessionId: String
     let approvalId: String
@@ -53,7 +52,6 @@ struct ApprovalTarget {
 
     init(sessionId: String, dock: PBSessionDockView, isPage: Bool = false) {
         let a = dock.approval
-        self.isHome = false
         self.isPage = isPage
         self.sessionId = sessionId
         self.approvalId = a.approvalID
@@ -66,52 +64,26 @@ struct ApprovalTarget {
         self.denyPlaceholder = a.denyReasonPlaceholder.rendered()
     }
 
-    init(card: PBCoreAttentionCardView) {
-        self.isHome = true
-        self.isPage = false
-        self.sessionId = card.sessionID
-        self.approvalId = card.approvalID
-        self.head = card.kindText.rendered()
-        self.isSkeleton = card.isSkeleton
-        self.locked = card.locked
-        self.commandState = card.hasCommand ? card.command : nil
-        self.actions = card.actions
-        self.alwaysLabel = card.alwaysLabel.rendered()
-        self.denyPlaceholder = card.denyReasonPlaceholder.rendered()
-    }
-
     var isRunning: Bool { commandState?.busy == true }
     var isFailed: Bool { commandState?.failed == true }
     var resultText: String { commandState?.resultText.rendered() ?? "" }
 
     func editDeny(host: CoreHost, open: Bool) async {
-        if isHome {
-            await host.homeEditApprovalDeny(sessionID: sessionId, approvalID: approvalId, denyingOpen: open)
-        } else {
-            await host.editApprovalDeny(sessionID: sessionId, approvalID: approvalId, denyingOpen: open)
-        }
+        await host.editApprovalDeny(sessionID: sessionId, approvalID: approvalId, denyingOpen: open)
     }
 
     func resolve(host: CoreHost, allow: Bool, always: Bool = false, denyReason: String = "") async {
-        if isHome {
-            await host.homeResolveApproval(sessionID: sessionId, approvalID: approvalId, allow: allow, always: always, denyReason: denyReason)
-        } else {
-            await host.resolveApproval(sessionID: sessionId, approvalID: approvalId, allow: allow, always: always, denyReason: denyReason, fromPage: isPage)
-        }
+        await host.resolveApproval(sessionID: sessionId, approvalID: approvalId, allow: allow, always: always, denyReason: denyReason, fromPage: isPage)
     }
 
     func retry(host: CoreHost) async {
-        if isHome {
-            await host.homeRetryAttention(sessionID: sessionId, itemID: approvalId)
-        } else if let slot = commandState?.slotKey, !slot.isEmpty {
+        if let slot = commandState?.slotKey, !slot.isEmpty {
             await host.retrySessionCommand(sessionID: sessionId, slotKey: slot)
         }
     }
 
     func abandon(host: CoreHost) async {
-        if isHome {
-            await host.homeAbandonAttention(sessionID: sessionId, itemID: approvalId)
-        } else if let slot = commandState?.slotKey, !slot.isEmpty {
+        if let slot = commandState?.slotKey, !slot.isEmpty {
             await host.abandonSessionCommand(sessionID: sessionId, slotKey: slot)
         }
     }

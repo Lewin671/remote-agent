@@ -399,7 +399,3 @@ fun ApprovalButtons(
         contentAlignment = Alignment.Center,
     ) { Text(alwaysLabel, style = T.s15, color = CardInk.link) }
 }
-
-// Temporary Stage C i18n bridge until core deletes obsolete Home focus-card keys from ui.json.
-@Suppress("unused")
-private fun stageCHomeFocusKeyBridge() = listOf(UiMessages.homeIosOpenSession(), UiMessages.homeQuestionAnswerInTerminal())

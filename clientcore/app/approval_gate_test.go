@@ -20,7 +20,6 @@ type testApprovalSurface uint8
 const (
 	testSurfaceDock testApprovalSurface = iota
 	testSurfacePage
-	testSurfaceHome
 )
 
 func strPtr(v string) *string { return &v }
@@ -32,19 +31,17 @@ func reportApprovalLayoutSeq(
 	surface testApprovalSurface,
 	bodyVersion string,
 	measured, overflows, atBottom bool,
-	expanded *bool,
+	_ *bool,
 	seq uint64,
 ) *corev1.EffectBatch {
 	req := &corev1.SessionApprovalUiAction{
 		SessionId:   sid,
 		ApprovalId:  aid,
-		FromHome:    surface == testSurfaceHome,
 		IsPage:      surface == testSurfacePage,
 		BodyVersion: strPtr(bodyVersion),
 		Measured:    measured,
 		Overflows:   overflows,
 		AtBottom:    atBottom,
-		Expanded:    expanded,
 		ReportSeq:   seq,
 	}
 	return c.Dispatch(&corev1.Event{
@@ -75,15 +72,6 @@ func sessionApprovalView(t *testing.T, c *Core, sid string) (*corev1.SessionDock
 	}
 	dock := vm.GetSession().GetDock()
 	return dock, dock.GetApproval()
-}
-
-func homeApprovalView(t *testing.T, c *Core) *corev1.AttentionCardView {
-	t.Helper()
-	vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Home{Home: &corev1.HomeScreenRequest{}}})
-	if err != nil {
-		t.Fatalf("View(Home): %v", err)
-	}
-	return vm.GetHome().GetTopAttentionCard()
 }
 
 func hasRenderTarget(batch *corev1.EffectBatch, target corev1.ScreenTarget) bool {
@@ -190,13 +178,11 @@ func TestApprovalActionStateMachine(t *testing.T) {
 	t.Run("first_frame_unmeasured_fail_closed_across_surfaces", func(t *testing.T) {
 		c := seedApprovalSession(t, "s-unm", "ap-1", "git status", "check git", false, false)
 		_, ap := sessionApprovalView(t, c, "s-unm")
-		homeCard := homeApprovalView(t, c)
 
 		for _, tc := range []struct {
 			name string
 			got  *corev1.ApprovalActionsView
 		}{
-			{"home", homeCard.GetActions()},
 			{"dock", ap.GetDockActions()},
 			{"page", ap.GetPageActions()},
 		} {
@@ -211,83 +197,6 @@ func TestApprovalActionStateMachine(t *testing.T) {
 				})
 			})
 		}
-	})
-
-	t.Run("home_empty_body_allows_without_layout", func(t *testing.T) {
-		c := seedApprovalSession(t, "s-empty", "ap-e", "", "allow tool", false, false)
-		card := homeApprovalView(t, c)
-		assertActions(t, "home-empty", card.GetActions(), wantActions{
-			allowEnabled:      true,
-			showAlwaysAllow:   true,
-			denySubmitEnabled: true,
-		})
-	})
-
-	t.Run("home_clamp_expand_collapse_and_rotation", func(t *testing.T) {
-		c := seedApprovalSession(t, "s-home", "ap-h", longCmd, "run script", false, false)
-		card := homeApprovalView(t, c)
-		ver := card.GetActions().GetBodyVersion()
-
-		// Measure overflowing (> 5 lines) -> FULL_COMMAND, allow disabled, show_expand=true.
-		b1 := reportApprovalLayout(c, baseNow+10, "s-home", "ap-h", testSurfaceHome, ver, true, true, false, nil)
-		if !hasRenderTarget(b1, corev1.ScreenTarget_SCREEN_TARGET_HOME) {
-			t.Fatalf("expected SCREEN_TARGET_HOME render on home layout update")
-		}
-		assertActions(t, "clamped", homeApprovalView(t, c).GetActions(), wantActions{
-			showFullCommand:   true,
-			allowEnabled:      false,
-			showAlwaysAllow:   false,
-			showExpand:        true,
-			denySubmitEnabled: true,
-		})
-
-		// Redundant identical layout report must not emit a render effect.
-		bDup := reportApprovalLayout(c, baseNow+15, "s-home", "ap-h", testSurfaceHome, ver, true, true, false, nil)
-		if hasRenderTarget(bDup, corev1.ScreenTarget_SCREEN_TARGET_HOME) {
-			t.Fatalf("expected no duplicate render on identical home layout report")
-		}
-
-		// User expands -> ALLOW enabled, show_collapse=true, show_always_allow=true.
-		reportApprovalLayout(c, baseNow+20, "s-home", "ap-h", testSurfaceHome, ver, true, true, false, boolPtr(true))
-		assertActions(t, "expanded", homeApprovalView(t, c).GetActions(), wantActions{
-			allowEnabled:      true,
-			showAlwaysAllow:   true,
-			showCollapse:      true,
-			denySubmitEnabled: true,
-		})
-
-		// Follow-up layout measurement (without expanded field) preserves expanded=true.
-		reportApprovalLayout(c, baseNow+25, "s-home", "ap-h", testSurfaceHome, ver, true, true, false, nil)
-		assertActions(t, "expanded-preserved", homeApprovalView(t, c).GetActions(), wantActions{
-			allowEnabled:      true,
-			showAlwaysAllow:   true,
-			showCollapse:      true,
-			denySubmitEnabled: true,
-		})
-
-		// User collapses -> back to FULL_COMMAND, allow disabled.
-		reportApprovalLayout(c, baseNow+30, "s-home", "ap-h", testSurfaceHome, ver, true, true, false, boolPtr(false))
-		assertActions(t, "collapsed", homeApprovalView(t, c).GetActions(), wantActions{
-			showFullCommand:   true,
-			allowEnabled:      false,
-			showExpand:        true,
-			denySubmitEnabled: true,
-		})
-
-		// Rotation: short fit (overflows=false) then shrinks to overflows=true -> re-engages FULL_COMMAND.
-		reportApprovalLayout(c, baseNow+40, "s-home", "ap-h", testSurfaceHome, ver, true, false, true, nil)
-		assertActions(t, "short-fit", homeApprovalView(t, c).GetActions(), wantActions{
-			allowEnabled:      true,
-			showAlwaysAllow:   true,
-			denySubmitEnabled: true,
-		})
-		reportApprovalLayout(c, baseNow+50, "s-home", "ap-h", testSurfaceHome, ver, true, true, false, nil)
-		assertActions(t, "rotated-overflow", homeApprovalView(t, c).GetActions(), wantActions{
-			showFullCommand:   true,
-			allowEnabled:      false,
-			showExpand:        true,
-			denySubmitEnabled: true,
-		})
 	})
 
 	t.Run("dock_short_fit_rotation_scroll_latch_and_scroll_up", func(t *testing.T) {
@@ -600,19 +509,6 @@ func TestApprovalActionStateMachine(t *testing.T) {
 
 	t.Run("core_action_entry_enforces_gate_across_surfaces", func(t *testing.T) {
 		dispatchResolve := func(c *Core, nowMs int64, sid, aid string, surface testApprovalSurface, allow, always bool) *corev1.EffectBatch {
-			if surface == testSurfaceHome {
-				return c.Dispatch(&corev1.Event{
-					NowMs: nowMs,
-					Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeResolveApproval{
-						HomeResolveApproval: &corev1.HomeResolveApprovalAction{
-							SessionId:  sid,
-							ApprovalId: aid,
-							Allow:      allow,
-							Always:     always,
-						},
-					}}},
-				})
-			}
 			return c.Dispatch(&corev1.Event{
 				NowMs: nowMs,
 				Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionResolveApproval{
@@ -663,14 +559,6 @@ func TestApprovalActionStateMachine(t *testing.T) {
 				wantDirty:  corev1.ScreenTarget_SCREEN_TARGET_SESSION,
 			},
 			{
-				name:       "home_unmeasured_rejects_allow",
-				surface:    testSurfaceHome,
-				resolveAid: "ap-g",
-				allow:      true,
-				wantSent:   false,
-				wantDirty:  corev1.ScreenTarget_SCREEN_TARGET_HOME,
-			},
-			{
 				name:    "dock_overflow_needs_scroll_rejects_allow",
 				surface: testSurfaceDock,
 				setup: func(t *testing.T, c *Core, sid, aid string) {
@@ -715,23 +603,6 @@ func TestApprovalActionStateMachine(t *testing.T) {
 					_, ap := sessionApprovalView(t, c, sid)
 					ver := ap.GetPageActions().GetBodyVersion()
 					reportApprovalLayoutSeq(c, baseNow+10, sid, aid, testSurfacePage, ver, true, false, true, nil, 1)
-				},
-				resolveAid: "ap-g",
-				allow:      true,
-				wantSent:   true,
-			},
-			{
-				name:    "home_clamped_rejects_then_expanded_allows",
-				surface: testSurfaceHome,
-				setup: func(t *testing.T, c *Core, sid, aid string) {
-					card := homeApprovalView(t, c)
-					ver := card.GetActions().GetBodyVersion()
-					reportApprovalLayoutSeq(c, baseNow+10, sid, aid, testSurfaceHome, ver, true, true, false, nil, 1)
-					bRej := dispatchResolve(c, baseNow+15, sid, aid, testSurfaceHome, true, false)
-					if _, cmds := decodeDispatchedCommands(t, bRej); len(cmds) != 0 {
-						t.Fatalf("clamped home allow must be rejected, got %+v", cmds)
-					}
-					reportApprovalLayoutSeq(c, baseNow+20, sid, aid, testSurfaceHome, ver, true, true, true, boolPtr(true), 2)
 				},
 				resolveAid: "ap-g",
 				allow:      true,
@@ -1250,13 +1121,16 @@ func TestApprovalAlwaysAllowNeedsCapability(t *testing.T) {
 				}),
 			}, []*corev1.DemoSession{sess})
 			c.Dispatch(&corev1.Event{NowMs: baseNow + 110, Domain: testrelay.DemoEventsEvent("s-cap", ev)})
-			if card := homeApprovalView(t, c); !card.GetActions().GetAllowEnabled() || card.GetActions().GetShowAlwaysAllow() {
-				t.Fatalf("fixture: want allow enabled without always, got %+v", card.GetActions())
+			_, ap := sessionApprovalView(t, c, "s-cap")
+			reportApprovalLayoutSeq(c, baseNow+120, "s-cap", "ap-c", testSurfaceDock, ap.GetDockActions().GetBodyVersion(), true, false, true, nil, 1)
+			_, ap = sessionApprovalView(t, c, "s-cap")
+			if !ap.GetDockActions().GetAllowEnabled() || ap.GetDockActions().GetShowAlwaysAllow() {
+				t.Fatalf("fixture: want allow enabled without always, got %+v", ap.GetDockActions())
 			}
 			b := c.Dispatch(&corev1.Event{
 				NowMs: baseNow + 200,
-				Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeResolveApproval{
-					HomeResolveApproval: &corev1.HomeResolveApprovalAction{SessionId: "s-cap", ApprovalId: "ap-c", Allow: true, Always: tc.always},
+				Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionResolveApproval{
+					SessionResolveApproval: &corev1.SessionResolveApprovalAction{SessionId: "s-cap", ApprovalId: "ap-c", Allow: true, Always: tc.always},
 				}}},
 			})
 			_, cmds := decodeDispatchedCommands(t, b)

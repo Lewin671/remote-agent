@@ -302,13 +302,8 @@ private struct ComposerWrapper: View {
         await host.setApprovalMode(sessionID: "s1", mode: .fullAccess)
         await host.setSessionModel(sessionID: "s1", model: "claude-sonnet-5-5", effort: "high")
         await host.retrySessionCommand(sessionID: "s1", slotKey: "question:s1:q1#0")
-        await host.homeEditApprovalDeny(sessionID: "s2", approvalID: "a2", denyingOpen: true)
-        await host.homeResolveApproval(sessionID: "s2", approvalID: "a2", allow: true, always: true, denyReason: "")
-        await host.homeAnswerQuestion(sessionID: "s2", questionID: "q3", optionNum: 2)
-        await host.homeRetryAttention(sessionID: "s2", itemID: "q3")
-        await host.homeAbandonAttention(sessionID: "s2", itemID: "a2")
 
-        // ApprovalTarget routes session vs home actions without duplicating call-site branches.
+        // ApprovalTarget routes session dock/page actions cleanly.
         let sessionDock = PBSessionDockView.with {
             $0.hasItem_p = true
             $0.kind = .approval
@@ -321,22 +316,12 @@ private struct ComposerWrapper: View {
         await sessionTarget.retry(host: host)
         await sessionTarget.abandon(host: host)
 
-        let homeCard = PBCoreAttentionCardView.with {
-            $0.sessionID = "s4"
-            $0.approvalID = "a-home"
-        }
-        let homeTarget = ApprovalTarget(card: homeCard)
-        await homeTarget.editDeny(host: host, open: false)
-        await homeTarget.resolve(host: host, allow: false, always: false, denyReason: "stop")
-        await homeTarget.retry(host: host)
-        await homeTarget.abandon(host: host)
-
         await host.setDebugEventObserver(nil)
         let evs = captured.withLock { $0 }
 
         #expect(evs.contains {
             if case .sessionApprovalUi(let a)? = $0.session.event {
-                return a.sessionID == "s1" && a.approvalID == "a1" && a.hasDenyingOpen && a.denyingOpen && !a.fromHome
+                return a.sessionID == "s1" && a.approvalID == "a1" && a.hasDenyingOpen && a.denyingOpen
             }
             return false
         })
@@ -382,47 +367,13 @@ private struct ComposerWrapper: View {
             if case .sessionRetryCommand(let r)? = $0.session.event { return r.sessionID == "s1" && r.slotKey == "question:s1:q1#0" }
             return false
         })
-        #expect(evs.contains {
-            if case .sessionApprovalUi(let h)? = $0.session.event {
-                return h.sessionID == "s2" && h.approvalID == "a2" && h.hasDenyingOpen && h.denyingOpen && h.fromHome
-            }
-            return false
-        })
-        #expect(evs.contains {
-            if case .homeResolveApproval(let h)? = $0.navigation.event { return h.sessionID == "s2" && h.approvalID == "a2" && h.allow && h.always }
-            return false
-        })
-        #expect(evs.contains {
-            if case .homeAnswerQuestion(let h)? = $0.navigation.event { return h.sessionID == "s2" && h.questionID == "q3" && h.optionNum == 2 }
-            return false
-        })
-        #expect(evs.contains {
-            if case .homeRetryAttention(let h)? = $0.navigation.event { return h.sessionID == "s2" && h.itemID == "q3" }
-            return false
-        })
-        #expect(evs.contains {
-            if case .homeAbandonAttention(let h)? = $0.navigation.event { return h.sessionID == "s2" && h.itemID == "a2" }
-            return false
-        })
-        // ApprovalTarget session vs home routing
+        // ApprovalTarget session routing
         #expect(evs.contains {
             if case .sessionRetryCommand(let r)? = $0.session.event { return r.sessionID == "s3" && r.slotKey == "approval:s3:a-sess" }
             return false
         })
         #expect(evs.contains {
             if case .sessionAbandonCommand(let a)? = $0.session.event { return a.sessionID == "s3" && a.slotKey == "approval:s3:a-sess" }
-            return false
-        })
-        #expect(evs.contains {
-            if case .homeResolveApproval(let h)? = $0.navigation.event { return h.sessionID == "s4" && h.approvalID == "a-home" && !h.allow && h.denyReason == "stop" }
-            return false
-        })
-        #expect(evs.contains {
-            if case .homeRetryAttention(let h)? = $0.navigation.event { return h.sessionID == "s4" && h.itemID == "a-home" }
-            return false
-        })
-        #expect(evs.contains {
-            if case .homeAbandonAttention(let h)? = $0.navigation.event { return h.sessionID == "s4" && h.itemID == "a-home" }
             return false
         })
 

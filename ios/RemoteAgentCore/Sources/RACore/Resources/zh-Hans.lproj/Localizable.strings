@@ -21,7 +21,6 @@
 "approval_retry_deny" = "重试拒绝";
 "approval_scroll_to_view" = "往下看完整命令";
 "approval_timed_out" = "超时，已拒绝";
-"approval_timeout_note" = "%1$@，超时拒绝";
 "approval_title" = "审批";
 "approval_truncated" = "内容被截断，请在终端查看";
 "attachment_choose_computer" = "先选一台电脑";
@@ -329,7 +328,6 @@
 "home_ios_choose_session" = "选一个会话";
 "home_ios_choose_task" = "选一个任务查看结果";
 "home_ios_new_results" = "有新结果";
-"home_ios_open_session" = "打开会话";
 "home_lease_ended" = "远程控制已到期，电脑暂停更新。打开一次管理端（%1$@）就会恢复。";
 "home_lease_ending" = "远程控制 %2$@ 到期。打开一次管理端（%1$@）就会续期。";
 "home_list_failed" = "没能读取会话列表：%1$@";
@@ -346,10 +344,6 @@
 "home_nothing_waiting" = "没有等你的事";
 "home_online_start" = "%1$@ 在线，可以开始第一个会话。";
 "home_project_no_sessions" = "这个项目还没有会话";
-"home_question_answer_in_terminal" = "去终端回答";
-"home_question_answered_elsewhere" = "已在另一端回答";
-"home_question_answered_line" = "已回答 · %1$@";
-"home_question_send_failed" = "没送到：%1$@";
 "home_scheduled_frequency" = "定时 %1$@";
 "home_schedules_tab" = "定时";
 "home_scope_label" = "范围：%1$@";

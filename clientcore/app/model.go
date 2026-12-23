@@ -87,14 +87,10 @@ type Model struct {
 	lastUsageFetchedMs           map[screens.UsageCacheKey]int64
 	activeUsageReq               *corev1.UsageScreenRequest
 	lastUsageParams              map[string]*corev1.UsageScreenOpenEvent
-	homeEndedLimit               int
-	projectEndedLimit            map[string]int
-	homeFocusDigest              uint64
-	homeFocusDigestValid         bool
-	homeFocusReconcileCount      int
-	homeApprovalDeadlineTargetMs int64
-	activeToolTickSID            string
-	toolTickDirty                bool
+	homeEndedLimit            int
+	projectEndedLimit         map[string]int
+	activeToolTickSID         string
+	toolTickDirty             bool
 
 	usageCacheRequested       map[string]bool
 	activeNewSessionPagingKey string

@@ -27,7 +27,6 @@
         <item quantity="other">"剩 %1$d 秒"</item>
     </plurals>
     <string name="approval_timed_out" formatted="false">"超时，已拒绝"</string>
-    <string name="approval_timeout_note">"%1$s，超时拒绝"</string>
     <string name="approval_title" formatted="false">"审批"</string>
     <string name="approval_truncated" formatted="false">"内容被截断，请在终端查看"</string>
     <string name="attachment_android_reading_files" formatted="false">"正在读取所选文件…"</string>
@@ -376,7 +375,6 @@
     <plurals name="home_ios_approval_remaining">
         <item quantity="other">"剩 %1$d 分钟"</item>
     </plurals>
-    <string name="home_ios_open_session" formatted="false">"打开会话"</string>
     <string name="home_lease_ended">"远程控制已到期，电脑暂停更新。打开一次管理端（%1$s）就会恢复。"</string>
     <string name="home_lease_ending">"远程控制 %2$s 到期。打开一次管理端（%1$s）就会续期。"</string>
     <string name="home_list_failed">"没能读取会话列表：%1$s"</string>
@@ -389,12 +387,6 @@
     </plurals>
     <plurals name="home_matches_loading">
         <item quantity="other">"%1$d 个会话的标题里有「%2$s」，继续加载"</item>
-    </plurals>
-    <plurals name="home_more_live">
-        <item quantity="other">"还有 %1$d 个"</item>
-    </plurals>
-    <plurals name="home_more_waiting">
-        <item quantity="other">"还有 %1$d 件"</item>
     </plurals>
     <string name="home_new_schedule" formatted="false">"新定时"</string>
     <string name="home_new_task" formatted="false">"新任务"</string>
@@ -411,10 +403,6 @@
         <item quantity="other">"%1$d 件等你处理"</item>
     </plurals>
     <string name="home_project_no_sessions" formatted="false">"这个项目还没有会话"</string>
-    <string name="home_question_answer_in_terminal" formatted="false">"去终端回答"</string>
-    <string name="home_question_answered_elsewhere" formatted="false">"已在另一端回答"</string>
-    <string name="home_question_answered_line">"已回答 · %1$s"</string>
-    <string name="home_question_send_failed">"没送到：%1$s"</string>
     <plurals name="home_running_and_idle">
         <item quantity="other">"%1$d 个会话在运行，%2$d 个空闲"</item>
     </plurals>

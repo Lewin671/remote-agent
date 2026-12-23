@@ -1096,18 +1096,18 @@ message SessionRestoreComposerEffect {
 
 // SessionApprovalUiAction updates local UI state for an approval card:
 // toggling the deny reason form (denying_open present) or reporting discrete
-// layout/scroll measurements and Home expand state (body_version present).
+// layout/scroll measurements (body_version present).
 message SessionApprovalUiAction {
+  reserved 4, 10;
+  reserved "from_home", "expanded";
   string session_id = 1;
   string approval_id = 2;
   optional bool denying_open = 3;
-  bool from_home = 4;
   bool is_page = 5;
   optional string body_version = 6;
   bool measured = 7;
   bool overflows = 8;
   bool at_bottom = 9;
-  optional bool expanded = 10;
   uint64 report_seq = 11;
 }
 

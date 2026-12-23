@@ -18,27 +18,16 @@ import (
 
 const (
 	sessionExternalNoticeHoldMs         = 1200
-	homeFocusHoldMs                     = 900
-	homeFocusHoldTimerKeyPrefix         = "home-focus-hold:"
 	sessionExtTimerKeyPrefix            = "session-ext:"
 	sessionApprovalDeadlinePrefix       = "session-approval-deadline:"
 	sessionApprovalUrgentPrefix         = "session-approval-urgent:"
 	sessionToolTickPrefix               = "session-tool:"
 	sessionOpeningTimerPrefix           = "session-open:"
-	homeApprovalDeadlineTimerKey        = "home-approval-deadline"
 	approvalUrgentWindowMs              = 60_000
 	sessionToolTickMs             int64 = 1_000
 	sessionOpeningPlaceholderMs   int64 = 300
 	sessionOpeningSlowMs          int64 = 5_000
 )
-
-func homeFocusHoldKey(kind screens.HomeFocusKind, sid, itemID string) string {
-	tag := "a"
-	if kind == screens.HomeFocusQuestion {
-		tag = "q"
-	}
-	return homeFocusHoldTimerKeyPrefix + tag + ":" + sid + ":" + itemID
-}
 
 func approvalSlotKey(sid, aid string) string {
 	return "approval:" + sid + ":" + aid
@@ -349,7 +338,7 @@ func (c *Core) handleSessionApprovalUi(ctx *sync.StepContext, store *sessionStor
 			ui.ApprovalGate[key] = gate
 		}
 		if gate != nil {
-			target := gate.SurfaceSlot(act.FromHome, act.IsPage)
+			target := gate.SurfaceSlot(act.IsPage)
 			if target.LastSeq > 0 && act.ReportSeq <= target.LastSeq {
 				return
 			}
@@ -358,46 +347,27 @@ func (c *Core) handleSessionApprovalUi(ctx *sync.StepContext, store *sessionStor
 			if !act.Measured {
 				*target = screens.ApprovalSurfaceMeasurement{LastSeq: nextSeq}
 			} else {
-				next := screens.ApprovalSurfaceMeasurement{
+				*target = screens.ApprovalSurfaceMeasurement{
 					Measured:  true,
 					Overflows: act.Overflows,
 					AtBottom:  act.AtBottom,
 					LastSeq:   nextSeq,
 				}
-				if act.FromHome {
-					if act.Expanded != nil {
-						next.Expanded = *act.Expanded
-					} else if prevSurf.Measured {
-						next.Expanded = prevSurf.Expanded
-					}
-				}
-				*target = next
 				// Latch seen_bottom only when an overflowing Dock or Page view reaches the bottom.
 				// Short-fit (overflows == false) must never latch so rotation or tighter surfaces re-engage the gate.
-				if !act.FromHome && act.Overflows && act.AtBottom {
+				if act.Overflows && act.AtBottom {
 					gate.SeenBottom = true
 				}
 			}
 			prevSurf.LastSeq = nextSeq
 			if *target != prevSurf || gate.SeenBottom != prevLatch {
-				if act.FromHome {
-					ctx.Dirty.Add(true, false, false)
-				} else {
-					store.pendingDirty = true
-				}
+				store.pendingDirty = true
 			}
 		}
 	}
 	if act.DenyingOpen != nil {
 		denyingOpen := *act.DenyingOpen
 		sid := act.SessionId
-		if sid == "" && act.FromHome {
-			if c.m.state.HomeLastTopKind == screens.HomeFocusApproval && c.m.state.HomeLastTopItemID == act.ApprovalId {
-				sid = c.m.state.HomeLastTopSessionID
-			} else if _, topSID, topItemID, _, _ := screens.CurrentHomeTopAttention(c.m.state); topItemID == act.ApprovalId {
-				sid = topSID
-			}
-		}
 		if sid == "" {
 			return
 		}
@@ -407,26 +377,12 @@ func (c *Core) handleSessionApprovalUi(ctx *sync.StepContext, store *sessionStor
 		} else {
 			delete(ui.ApprovalDenyOpen, act.ApprovalId)
 		}
-		if hf := c.m.state.HomeFocus; hf != nil && hf.Kind == screens.HomeFocusApproval &&
-			hf.SessionID == sid && hf.ItemID == act.ApprovalId {
-			hf.DenyingOpen = denyingOpen
-		} else if act.FromHome && denyingOpen {
-			_, _, _, topApproval, _ := screens.CurrentHomeTopAttention(c.m.state)
-			c.m.state.HomeFocus = &screens.HomeFocusState{
-				Kind:         screens.HomeFocusApproval,
-				SessionID:    sid,
-				ItemID:       act.ApprovalId,
-				Phase:        corev1.HomeFocusPhase_HOME_FOCUS_PHASE_IDLE,
-				DenyingOpen:  true,
-				HeldApproval: topApproval,
-			}
-		}
 		store.pendingDirty = true
 		ctx.Dirty.Add(true, false, false)
 	}
 }
 
-func (c *Core) handleSessionResolveApproval(ctx *sync.StepContext, store *sessionStore, act *corev1.SessionResolveApprovalAction, fromHome bool) ([]*corev1.Effect, bool) {
+func (c *Core) handleSessionResolveApproval(ctx *sync.StepContext, store *sessionStore, act *corev1.SessionResolveApprovalAction) ([]*corev1.Effect, bool) {
 	if act == nil || act.SessionId == "" || act.ApprovalId == "" {
 		return nil, false
 	}
@@ -436,17 +392,13 @@ func (c *Core) handleSessionResolveApproval(ctx *sync.StepContext, store *sessio
 		if act.FromNotification {
 			allowOK = !act.Always && screens.CanAllowApprovalFromNotification(snap, c.m.state, act.SessionId, act.ApprovalId)
 		} else {
-			allowOK = screens.CanAllowApproval(snap, c.m.state, ui, act.SessionId, act.ApprovalId, fromHome, act.FromPage, act.Always)
+			allowOK = screens.CanAllowApproval(snap, c.m.state, ui, act.SessionId, act.ApprovalId, act.FromPage, act.Always)
 		}
 	}
 	if !ok || isPendingApprovalSkeleton(snap, act.ApprovalId) ||
 		!isApprovalPendingInSnapshot(snap, act.ApprovalId) || !allowOK {
 		if act.Allow {
-			if fromHome {
-				ctx.Dirty.Add(true, false, false)
-			} else {
-				store.pendingDirty = true
-			}
+			store.pendingDirty = true
 		}
 		return nil, false
 	}
@@ -921,163 +873,6 @@ func (c *Core) handleSessionRetryCommand(ctx *sync.StepContext, store *sessionSt
 	return nil, true
 }
 
-// --- Home attention semantic actions ---
-
-func (c *Core) handleHomeResolveApproval(ctx *sync.StepContext, act *corev1.HomeResolveApprovalAction) []*corev1.Effect {
-	if act == nil || act.SessionId == "" || act.ApprovalId == "" {
-		return nil
-	}
-	store := c.m.ensureSessionStore()
-	_, topSID, topID, topApproval, _ := screens.CurrentHomeTopAttention(c.m.state)
-	var held *corev1.AttentionCardView
-	if topApproval != nil && topSID == act.SessionId && topID == act.ApprovalId {
-		held = topApproval
-	} else if c.m.state.HomeLastTopApproval != nil && c.m.state.HomeLastTopSessionID == act.SessionId && c.m.state.HomeLastTopItemID == act.ApprovalId {
-		held = c.m.state.HomeLastTopApproval
-	}
-	eff, submitted := c.handleSessionResolveApproval(ctx, store, &corev1.SessionResolveApprovalAction{
-		SessionId:  act.SessionId,
-		ApprovalId: act.ApprovalId,
-		Allow:      act.Allow,
-		Always:     act.Always,
-		DenyReason: act.DenyReason,
-	}, true)
-	if !submitted {
-		return eff
-	}
-	ui := store.ensureUI(act.SessionId)
-	summary := screens.ApprovalSummaryText(act.Allow, act.Always)
-	if rec := ui.Commands[approvalSlotKey(act.SessionId, act.ApprovalId)]; rec != nil && rec.SubmittedSummary != nil {
-		summary = rec.SubmittedSummary
-	}
-	c.m.state.HomeFocus = &screens.HomeFocusState{
-		Kind:             screens.HomeFocusApproval,
-		SessionID:        act.SessionId,
-		ItemID:           act.ApprovalId,
-		Phase:            corev1.HomeFocusPhase_HOME_FOCUS_PHASE_SUBMITTING,
-		SubmittedSummary: summary,
-		DenyingOpen:      !act.Allow && ui.ApprovalDenyOpen[act.ApprovalId],
-		HeldApproval:     held,
-	}
-	ctx.Dirty.Add(true, false, false)
-	return eff
-}
-
-func (c *Core) handleHomeAnswerQuestion(ctx *sync.StepContext, act *corev1.HomeAnswerQuestionAction) []*corev1.Effect {
-	if act == nil || act.SessionId == "" || act.QuestionId == "" || act.OptionNum <= 0 {
-		return nil
-	}
-	store := c.m.ensureSessionStore()
-	_, topSID, topID, _, topQuestion := screens.CurrentHomeTopAttention(c.m.state)
-	var held *corev1.HomeQuestionCardView
-	if topQuestion != nil && topSID == act.SessionId && topID == act.QuestionId {
-		held = topQuestion
-	} else if c.m.state.HomeLastTopQuestion != nil && c.m.state.HomeLastTopSessionID == act.SessionId && c.m.state.HomeLastTopItemID == act.QuestionId {
-		held = c.m.state.HomeLastTopQuestion
-	}
-	var pickedText *corev1.Text
-	var observedSeq uint64
-	if held != nil {
-		observedSeq = held.ObservedEventSeq
-		for _, opt := range held.Options {
-			if opt != nil && opt.OptionNum == act.OptionNum && strings.TrimSpace(opt.Label) != "" {
-				pickedText = text.Plain(strings.TrimSpace(opt.Label))
-				break
-			}
-		}
-	}
-	if pickedText == nil {
-		snap := c.m.sync.SessionSnapshot(act.SessionId)
-		pickedText = questionOptionSummaryText(snap, act.QuestionId, 0, []int32{act.OptionNum})
-	}
-	eff, submitted := c.handleSessionAnswerQuestion(ctx, store, &corev1.SessionAnswerQuestionAction{
-		SessionId:  act.SessionId,
-		QuestionId: act.QuestionId,
-		OptionNum:  act.OptionNum,
-	}, observedSeq)
-	if !submitted {
-		return eff
-	}
-	c.m.state.HomeFocus = &screens.HomeFocusState{
-		Kind:            screens.HomeFocusQuestion,
-		SessionID:       act.SessionId,
-		ItemID:          act.QuestionId,
-		Phase:           corev1.HomeFocusPhase_HOME_FOCUS_PHASE_SUBMITTING,
-		PickedOptionNum: act.OptionNum,
-		PickedText:      pickedText,
-		HeldQuestion:    held,
-	}
-	ctx.Dirty.Add(true, false, false)
-	return eff
-}
-
-func (c *Core) resolveHomeAttentionSlotKey(ui *screens.SessionUIState, sid, itemID string) string {
-	if ui == nil || sid == "" || itemID == "" {
-		return ""
-	}
-	aKey := "approval:" + sid + ":" + itemID
-	if ui.Commands[aKey] != nil {
-		return aKey
-	}
-	qKey := "question:" + sid + ":" + itemID + "#0"
-	if ui.Commands[qKey] != nil {
-		return qKey
-	}
-	if hf := c.m.state.HomeFocus; hf != nil && hf.SessionID == sid && hf.ItemID == itemID {
-		if hf.Kind == screens.HomeFocusQuestion {
-			return qKey
-		}
-		if hf.Kind == screens.HomeFocusApproval {
-			return aKey
-		}
-	}
-	return aKey
-}
-
-func (c *Core) handleHomeRetryAttention(ctx *sync.StepContext, act *corev1.HomeRetryAttentionAction) []*corev1.Effect {
-	if act == nil || act.SessionId == "" || act.ItemId == "" {
-		return nil
-	}
-	store := c.m.ensureSessionStore()
-	ui := store.ensureUI(act.SessionId)
-	slotKey := c.resolveHomeAttentionSlotKey(ui, act.SessionId, act.ItemId)
-	if slotKey == "" {
-		return nil
-	}
-	eff, submitted := c.handleSessionRetryCommand(ctx, store, &corev1.SessionRetryCommandAction{
-		SessionId: act.SessionId,
-		SlotKey:   slotKey,
-	})
-	if !submitted {
-		return eff
-	}
-	if hf := c.m.state.HomeFocus; hf != nil && hf.SessionID == act.SessionId && hf.ItemID == act.ItemId {
-		hf.Phase = corev1.HomeFocusPhase_HOME_FOCUS_PHASE_SUBMITTING
-	}
-	ctx.Dirty.Add(true, false, false)
-	return eff
-}
-
-func (c *Core) handleHomeAbandonAttention(ctx *sync.StepContext, act *corev1.HomeAbandonAttentionAction) {
-	if act == nil || act.SessionId == "" || act.ItemId == "" {
-		return
-	}
-	store := c.m.ensureSessionStore()
-	ui := store.ensureUI(act.SessionId)
-	slotKey := c.resolveHomeAttentionSlotKey(ui, act.SessionId, act.ItemId)
-	if slotKey == "" {
-		return
-	}
-	c.m.sync.AbandonAttempt(ctx, slotKey)
-	delete(ui.Commands, slotKey)
-	store.deleteSlotMeta(slotKey)
-	if hf := c.m.state.HomeFocus; hf != nil && hf.SessionID == act.SessionId && hf.ItemID == act.ItemId {
-		hf.Phase = corev1.HomeFocusPhase_HOME_FOCUS_PHASE_IDLE
-	}
-	store.pendingDirty = true
-	ctx.Dirty.Add(true, false, false)
-}
-
 // --- Deterministic Origin resolution & transient UI timers (B.4) ---
 
 func classifyResolutionOrigin(origin *v1.Origin, selfDeviceID, localReqID string, localSucceeded bool) corev1.ResolutionOutcome {
@@ -1124,156 +919,6 @@ func sortStringsDet(ss []string) {
 	slices.Sort(ss)
 }
 
-func (c *Core) notifyHomeAttentionSettled(
-	meta sessionSlotMeta,
-	succeeded bool,
-	summary *corev1.Text,
-	effects *[]*corev1.Effect,
-	dirty *sync.DirtyFlags,
-) {
-	hf := c.m.state.HomeFocus
-	if hf == nil || hf.SessionID != meta.sessionID {
-		return
-	}
-	matched := (hf.Kind == screens.HomeFocusApproval && meta.kind == slotKindResolveApproval && hf.ItemID == meta.approvalID) ||
-		(hf.Kind == screens.HomeFocusQuestion && meta.kind == slotKindAnswerQuestion && hf.ItemID == meta.questionID)
-	if !matched {
-		return
-	}
-	if hf.Phase == corev1.HomeFocusPhase_HOME_FOCUS_PHASE_RESOLVED_THIS_CLIENT ||
-		hf.Phase == corev1.HomeFocusPhase_HOME_FOCUS_PHASE_RESOLVED_ELSEWHERE {
-		return
-	}
-	if !succeeded {
-		hf.Phase = corev1.HomeFocusPhase_HOME_FOCUS_PHASE_FAILED
-		dirty.Add(true, false, false)
-		return
-	}
-	hf.Phase = corev1.HomeFocusPhase_HOME_FOCUS_PHASE_RESOLVED_THIS_CLIENT
-	hf.DenyingOpen = false
-	if hf.Kind == screens.HomeFocusQuestion {
-		answerText := hf.PickedText
-		if answerText == nil {
-			answerText = summary
-		}
-		if answerText != nil {
-			hf.ResolutionText = text.Msg(text.KeyHomeQuestionAnsweredLine, text.ArgText("answer", answerText))
-		} else {
-			hf.ResolutionText = text.Msg(text.KeyHomeQuestionAnsweredLine, text.Str("answer", ""))
-		}
-	} else {
-		if summary != nil {
-			hf.ResolutionText = summary
-		} else if hf.SubmittedSummary != nil {
-			hf.ResolutionText = hf.SubmittedSummary
-		} else {
-			hf.ResolutionText = text.Msg(text.KeyApprovalAllowed)
-		}
-	}
-	c.runSyncStep(effects, dirty, func(ctx *sync.StepContext) {
-		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, homeFocusHoldKey(hf.Kind, hf.SessionID, hf.ItemID), homeFocusHoldMs)
-	})
-	dirty.Add(true, false, false)
-}
-
-const (
-	fnvOffset64 = uint64(14695981039346656037)
-	fnvPrime64  = uint64(1099511628211)
-)
-
-func fnvMixByte(h uint64, b byte) uint64 {
-	h ^= uint64(b)
-	return h * fnvPrime64
-}
-
-func fnvMixUint64(h, v uint64) uint64 {
-	for i := 0; i < 8; i++ {
-		h ^= uint64(byte(v))
-		h *= fnvPrime64
-		v >>= 8
-	}
-	return h
-}
-
-func fnvMixString(h uint64, s string) uint64 {
-	h = fnvMixUint64(h, uint64(len(s)))
-	for i := 0; i < len(s); i++ {
-		h ^= uint64(s[i])
-		h *= fnvPrime64
-	}
-	return h
-}
-
-func fnvMixBool(h uint64, b bool) uint64 {
-	if b {
-		return fnvMixByte(h, 1)
-	}
-	return fnvMixByte(h, 0)
-}
-
-// homePendingAttentionSignature computes a zero-allocation fingerprint of the world's
-// pending approvals/questions plus scope and machine reachability inputs that affect
-// Home's top attention card. Unrelated session streaming deltas leave this unchanged.
-func homePendingAttentionSignature(st *screens.State) (digest uint64, hasAny bool) {
-	if st == nil {
-		return 0, false
-	}
-	h := fnvOffset64
-	for _, s := range st.World.Sessions {
-		if s == nil {
-			continue
-		}
-		p := s.Pending
-		if !p.HasApproval && !p.HasQuestion {
-			continue
-		}
-		hasAny = true
-		h = fnvMixString(h, s.ID)
-		h = fnvMixString(h, s.MachineID)
-		h = fnvMixUint64(h, uint64(s.UpdatedMs))
-		if s.Info != nil {
-			h = fnvMixString(h, s.Info.Cwd)
-			h = fnvMixUint64(h, uint64(s.Info.Status))
-		}
-		h = fnvMixBool(h, p.HasApproval)
-		if p.HasApproval {
-			h = fnvMixString(h, p.ApprovalID)
-			h = fnvMixBool(h, p.ApprovalSkeleton)
-			h = fnvMixString(h, p.ApprovalCommand)
-		}
-		h = fnvMixBool(h, p.HasQuestion)
-		if p.HasQuestion && p.Question != nil {
-			h = fnvMixString(h, p.Question.QuestionID)
-			h = fnvMixUint64(h, uint64(p.Question.QuestionCount))
-			h = fnvMixBool(h, p.Question.MultiSelect)
-		}
-	}
-	if !hasAny {
-		return 0, false
-	}
-	h = fnvMixBool(h, st.DisplayGrace)
-	if st.Scope != nil {
-		h = fnvMixBool(h, st.Scope.AllProjects)
-		h = fnvMixString(h, st.Scope.Key)
-	}
-	if st.RememberedScope != nil {
-		h = fnvMixBool(h, st.RememberedScope.AllProjects)
-		h = fnvMixString(h, st.RememberedScope.Key)
-	}
-	for _, m := range st.World.Machines {
-		if m == nil {
-			continue
-		}
-		h = fnvMixString(h, m.ID)
-		h = fnvMixBool(h, m.Online)
-		h = fnvMixBool(h, m.Unlinked != nil && *m.Unlinked)
-		if m.Meta != nil {
-			h = fnvMixUint64(h, uint64(m.Meta.ProtocolVersion))
-		}
-	}
-	return h, true
-}
-
 func hasPendingExternalWatchers(store *sessionStore) bool {
 	if store == nil {
 		return false
@@ -1303,13 +948,6 @@ func (c *Core) pruneAllSessionResolvedTracking() {
 	if store == nil {
 		return
 	}
-	st := c.m.state
-	keepSID := st.HomeLastTopSessionID
-	keepItemID := st.HomeLastTopItemID
-	if st.HomeFocus != nil && st.HomeFocus.SessionID != "" && st.HomeFocus.ItemID != "" {
-		keepSID = st.HomeFocus.SessionID
-		keepItemID = st.HomeFocus.ItemID
-	}
 	for sid, ui := range store.uiBySession {
 		if ui == nil {
 			continue
@@ -1320,41 +958,18 @@ func (c *Core) pruneAllSessionResolvedTracking() {
 			continue
 		}
 		snap := c.m.sync.SessionSnapshot(sid)
-		pruneSessionResolvedTracking(sid, snap, ui, keepSID, keepItemID)
+		pruneSessionResolvedTracking(sid, snap, ui)
 	}
 }
 
 func (c *Core) reconcileSessionAndHomeTransient(sessionDirty bool, effects *[]*corev1.Effect, dirty *sync.DirtyFlags) {
 	needsExt := sessionDirty && hasPendingExternalWatchers(c.m.sessions)
-
-	st := c.m.state
-	needsHome := false
-	var homeDigest uint64
-	if st.HomeFocus == nil ||
-		(st.HomeFocus.Phase != corev1.HomeFocusPhase_HOME_FOCUS_PHASE_RESOLVED_THIS_CLIENT &&
-			st.HomeFocus.Phase != corev1.HomeFocusPhase_HOME_FOCUS_PHASE_RESOLVED_ELSEWHERE) {
-		digest, hasAny := homePendingAttentionSignature(st)
-		homeDigest = digest
-		if !hasAny && st.HomeFocus == nil && st.HomeLastTopKind == screens.HomeFocusNone {
-			c.m.homeFocusDigest = 0
-			c.m.homeFocusDigestValid = true
-		} else if !c.m.homeFocusDigestValid || digest != c.m.homeFocusDigest {
-			needsHome = true
-		}
-	}
-
 	s := c.m.sessions
-	needsDeadlines := needsHome || c.m.homeApprovalDeadlineTargetMs != 0 || st.HomeLastTopKind == screens.HomeFocusApproval ||
-		(s != nil && (s.deadlineWatchDirty || s.deadlinePendingClock || (sessionDirty && (len(s.opened) > 0 || len(s.watched) > 0))))
-	if needsExt || needsHome || needsDeadlines {
+	needsDeadlines := s != nil && (s.deadlineWatchDirty || s.deadlinePendingClock || (sessionDirty && (len(s.opened) > 0 || len(s.watched) > 0)))
+	if needsExt || needsDeadlines {
 		c.runSyncStep(effects, dirty, func(ctx *sync.StepContext) {
 			if needsExt {
 				c.reconcileSessionExternalResolutions(ctx)
-			}
-			if needsHome {
-				c.reconcileHomeFocusState(ctx)
-				c.m.homeFocusDigest = homeDigest
-				c.m.homeFocusDigestValid = true
 			}
 			if needsDeadlines {
 				c.reconcileApprovalDeadlines(ctx)
@@ -1466,158 +1081,6 @@ func (c *Core) reconcileSessionExternalResolutions(ctx *sync.StepContext) {
 	}
 }
 
-func (c *Core) findWorldSession(sid string) *lists.Session {
-	return lists.FindSession(c.m.state.World.Sessions, sid)
-}
-
-func (c *Core) reconcileHomeFocusState(ctx *sync.StepContext) {
-	st := c.m.state
-	// If Home is already holding a resolved confirmation bar, wait for the 900ms timer.
-	if st.HomeFocus != nil &&
-		(st.HomeFocus.Phase == corev1.HomeFocusPhase_HOME_FOCUS_PHASE_RESOLVED_THIS_CLIENT ||
-			st.HomeFocus.Phase == corev1.HomeFocusPhase_HOME_FOCUS_PHASE_RESOLVED_ELSEWHERE) {
-		return
-	}
-
-	prevKind := st.HomeLastTopKind
-	prevSID := st.HomeLastTopSessionID
-	prevItemID := st.HomeLastTopItemID
-
-	if prevKind != screens.HomeFocusNone && prevSID != "" && prevItemID != "" {
-		ws := c.findWorldSession(prevSID)
-		stillPending := false
-		if ws != nil {
-			switch prevKind {
-			case screens.HomeFocusApproval:
-				stillPending = ws.Pending.HasApproval && ws.Pending.ApprovalID == prevItemID
-			case screens.HomeFocusQuestion:
-				stillPending = ws.Pending.HasQuestion && ws.Pending.Question != nil && ws.Pending.Question.QuestionID == prevItemID
-			}
-		}
-		if ws != nil && !stillPending {
-			// The previously displayed top item on Home has been resolved on this session.
-			snap := c.m.sync.SessionSnapshot(prevSID)
-			var ui *screens.SessionUIState
-			if c.m.sessions != nil {
-				ui = c.m.sessions.uiBySession[prevSID]
-			}
-			var origin *v1.Origin
-			var itemKey string
-			if prevKind == screens.HomeFocusApproval {
-				itemKey = "approval:" + prevItemID
-				if snap.Projection != nil && snap.Projection.Resolved[prevItemID] != nil {
-					origin = snap.Projection.Resolved[prevItemID].Origin
-				}
-			} else {
-				itemKey = "question:" + prevItemID
-				if snap.Projection != nil && snap.Projection.Answered[prevItemID] != nil {
-					origin = snap.Projection.Answered[prevItemID].Origin
-				}
-			}
-			var localReqID string
-			var localSucceeded bool
-			if ui != nil {
-				localReqID = ui.LocalResolvedRequestID[itemKey]
-				localSucceeded = ui.LocalSucceededItems[itemKey]
-			}
-			resOutcome := classifyResolutionOrigin(origin, snap.ThisDeviceID, localReqID, localSucceeded)
-			wasHomeSubmitting := st.HomeFocus != nil && st.HomeFocus.SessionID == prevSID && st.HomeFocus.ItemID == prevItemID &&
-				st.HomeFocus.Phase == corev1.HomeFocusPhase_HOME_FOCUS_PHASE_SUBMITTING
-			wasHomeDenying := st.HomeFocus != nil && st.HomeFocus.SessionID == prevSID && st.HomeFocus.ItemID == prevItemID &&
-				st.HomeFocus.DenyingOpen
-
-			// For Home inline question: always show confirmation / elsewhere hold bar.
-			// For Home approval: show hold bar if this client was submitting, or had deny open with a known external origin.
-			isThisClient := resOutcome == corev1.ResolutionOutcome_RESOLUTION_OUTCOME_THIS_CLIENT ||
-				(resOutcome == corev1.ResolutionOutcome_RESOLUTION_OUTCOME_UNSPECIFIED && wasHomeSubmitting)
-			shouldHold := prevKind == screens.HomeFocusQuestion || wasHomeSubmitting || (wasHomeDenying && isExternalNoticeOutcome(resOutcome))
-			if shouldHold {
-				var phase corev1.HomeFocusPhase
-				var resText *corev1.Text
-				if isThisClient {
-					phase = corev1.HomeFocusPhase_HOME_FOCUS_PHASE_RESOLVED_THIS_CLIENT
-					if prevKind == screens.HomeFocusQuestion {
-						var picked *corev1.Text
-						if st.HomeFocus != nil {
-							picked = st.HomeFocus.PickedText
-						}
-						if picked != nil {
-							resText = text.Msg(text.KeyHomeQuestionAnsweredLine, text.ArgText("answer", picked))
-						} else {
-							resText = text.Msg(text.KeyHomeQuestionAnsweredLine, text.Str("answer", ""))
-						}
-					} else {
-						if st.HomeFocus != nil && st.HomeFocus.SessionID == prevSID && st.HomeFocus.ItemID == prevItemID && st.HomeFocus.SubmittedSummary != nil {
-							resText = st.HomeFocus.SubmittedSummary
-						} else if ui != nil {
-							if rec := ui.Commands[approvalSlotKey(prevSID, prevItemID)]; rec != nil && rec.SubmittedSummary != nil {
-								resText = rec.SubmittedSummary
-							}
-						}
-						if resText == nil {
-							resText = text.Msg(text.KeyApprovalAllowed)
-						}
-					}
-				} else {
-					phase = corev1.HomeFocusPhase_HOME_FOCUS_PHASE_RESOLVED_ELSEWHERE
-					switch resOutcome {
-					case corev1.ResolutionOutcome_RESOLUTION_OUTCOME_TERMINAL:
-						resText = text.Msg(text.KeyApprovalHandledInTerminal)
-					case corev1.ResolutionOutcome_RESOLUTION_OUTCOME_SYSTEM:
-						resText = text.Msg(text.KeyApprovalHandled)
-					default:
-						if prevKind == screens.HomeFocusQuestion {
-							resText = text.Msg(text.KeyHomeQuestionAnsweredElsewhere)
-						} else {
-							resText = text.Msg(text.KeyApprovalHandledOtherDevice)
-						}
-					}
-				}
-				var pickedNum int32
-				var pickedTxt *corev1.Text
-				var submittedSummary *corev1.Text
-				if st.HomeFocus != nil && st.HomeFocus.SessionID == prevSID && st.HomeFocus.ItemID == prevItemID {
-					pickedNum = st.HomeFocus.PickedOptionNum
-					pickedTxt = st.HomeFocus.PickedText
-					submittedSummary = st.HomeFocus.SubmittedSummary
-				}
-				st.HomeFocus = &screens.HomeFocusState{
-					Kind:             prevKind,
-					SessionID:        prevSID,
-					ItemID:           prevItemID,
-					Phase:            phase,
-					PickedOptionNum:  pickedNum,
-					PickedText:       pickedTxt,
-					SubmittedSummary: submittedSummary,
-					ResolutionText:   resText,
-					HeldApproval:     st.HomeLastTopApproval,
-					HeldQuestion:     st.HomeLastTopQuestion,
-				}
-				st.HomeLastTopKind = screens.HomeFocusNone
-				st.HomeLastTopSessionID = ""
-				st.HomeLastTopItemID = ""
-				st.HomeLastTopApproval = nil
-				st.HomeLastTopQuestion = nil
-				c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, homeFocusHoldKey(prevKind, prevSID, prevItemID), homeFocusHoldMs)
-				ctx.Dirty.Add(true, false, false)
-				return
-			}
-		}
-	}
-
-	// Update live top attention snapshot.
-	c.m.homeFocusReconcileCount++
-	kind, sid, itemID, approval, question := screens.CurrentHomeTopAttention(st)
-	st.HomeLastTopKind = kind
-	st.HomeLastTopSessionID = sid
-	st.HomeLastTopItemID = itemID
-	st.HomeLastTopApproval = approval
-	st.HomeLastTopQuestion = question
-	if st.HomeFocus != nil && (st.HomeFocus.Kind != kind || st.HomeFocus.SessionID != sid || st.HomeFocus.ItemID != itemID) {
-		st.HomeFocus = nil
-	}
-}
-
 func (c *Core) handleUITransientTimer(ctx *sync.StepContext, store *sessionStore, key string) []*corev1.Effect {
 	draftKey, isDraftWrite := strings.CutPrefix(key, draftWriteDebounceTimerPrefix)
 	if !isDraftWrite {
@@ -1700,33 +1163,7 @@ func (c *Core) handleUITransientTimer(ctx *sync.StepContext, store *sessionStore
 	if key == notifTapTimerKey {
 		return c.handleNotifTapTimeout()
 	}
-	if strings.HasPrefix(key, homeFocusHoldTimerKeyPrefix) {
-		hf := c.m.state.HomeFocus
-		if hf == nil {
-			return nil
-		}
-		if key != homeFocusHoldKey(hf.Kind, hf.SessionID, hf.ItemID) {
-			return nil
-		}
-		if hf.Phase != corev1.HomeFocusPhase_HOME_FOCUS_PHASE_RESOLVED_THIS_CLIENT &&
-			hf.Phase != corev1.HomeFocusPhase_HOME_FOCUS_PHASE_RESOLVED_ELSEWHERE {
-			return nil
-		}
-		c.m.state.HomeFocus = nil
-		// Refresh live top snapshot now that hold finished.
-		c.m.homeFocusReconcileCount++
-		kind, sid, itemID, approval, question := screens.CurrentHomeTopAttention(c.m.state)
-		c.m.state.HomeLastTopKind = kind
-		c.m.state.HomeLastTopSessionID = sid
-		c.m.state.HomeLastTopItemID = itemID
-		c.m.state.HomeLastTopApproval = approval
-		c.m.state.HomeLastTopQuestion = question
-		c.m.homeFocusDigest, _ = homePendingAttentionSignature(c.m.state)
-		c.m.homeFocusDigestValid = true
-		ctx.Dirty.Add(true, false, false)
-		return nil
-	}
-	if key == homeApprovalDeadlineTimerKey || strings.HasPrefix(key, sessionApprovalDeadlinePrefix) || strings.HasPrefix(key, sessionApprovalUrgentPrefix) {
+	if strings.HasPrefix(key, sessionApprovalDeadlinePrefix) || strings.HasPrefix(key, sessionApprovalUrgentPrefix) {
 		if sid, ok := strings.CutPrefix(key, sessionApprovalDeadlinePrefix); ok {
 			if ui := store.uiBySession[sid]; ui != nil {
 				ui.ApprovalDeadlineTargetMs = 0
@@ -1737,9 +1174,6 @@ func (c *Core) handleUITransientTimer(ctx *sync.StepContext, store *sessionStore
 				ui.ApprovalUrgentTargetMs = 0
 			}
 			store.pendingDirty = true
-		} else {
-			c.m.homeApprovalDeadlineTargetMs = 0
-			ctx.Dirty.Add(true, false, false)
 		}
 		c.reconcileApprovalDeadlines(ctx)
 		return nil
@@ -1812,13 +1246,6 @@ func (c *Core) reconcileApprovalDeadlines(ctx *sync.StepContext) {
 	if nowMs <= 0 {
 		nowMs = c.m.state.Cal.NowMs
 	}
-	var homeDL int64
-	if c.m.state.HomeLastTopKind == screens.HomeFocusApproval {
-		if ws := c.findWorldSession(c.m.state.HomeLastTopSessionID); ws != nil && ws.Pending.HasApproval {
-			homeDL = ws.Pending.ApprovalDeadlineMs
-		}
-	}
-	c.syncDeadlineTimer(ctx, homeApprovalDeadlineTimerKey, &c.m.homeApprovalDeadlineTargetMs, homeDL, nowMs)
 	store := c.m.sessions
 	if store == nil {
 		return

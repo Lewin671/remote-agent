@@ -46,12 +46,6 @@ public interface SessionApprovalUiActionOrBuilder extends
   boolean getDenyingOpen();
 
   /**
-   * <code>bool from_home = 4 [json_name = "fromHome"];</code>
-   * @return The fromHome.
-   */
-  boolean getFromHome();
-
-  /**
    * <code>bool is_page = 5 [json_name = "isPage"];</code>
    * @return The isPage.
    */
@@ -91,17 +85,6 @@ public interface SessionApprovalUiActionOrBuilder extends
    * @return The atBottom.
    */
   boolean getAtBottom();
-
-  /**
-   * <code>optional bool expanded = 10 [json_name = "expanded"];</code>
-   * @return Whether the expanded field is set.
-   */
-  boolean hasExpanded();
-  /**
-   * <code>optional bool expanded = 10 [json_name = "expanded"];</code>
-   * @return The expanded.
-   */
-  boolean getExpanded();
 
   /**
    * <code>uint64 report_seq = 11 [json_name = "reportSeq"];</code>

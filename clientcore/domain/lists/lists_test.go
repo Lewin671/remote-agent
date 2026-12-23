@@ -470,14 +470,10 @@ func TestSharedListsVectors(t *testing.T) {
 			cal := Calendar{NowMs: nowMs, UTCOffsetMinutes: tc.Request.Calendar.UTCOffsetMinutes}
 			resp := BuildHome(w, tc.Request.Scope.toScope(), false, "", cal, HomeShown{})
 			rowIDs := make([]string, len(resp.Items))
-			cardCount := 0
 			var approvalItem *HomeRowData
 			var weekLabel *HomeRowData
 			for i, item := range resp.Items {
 				rowIDs[i] = item.RowID
-				if item.Kind == HomeRowAttentionCard {
-					cardCount++
-				}
 				if item.RowID == "s:approval" {
 					approvalItem = item
 				}
@@ -493,9 +489,6 @@ func TestSharedListsVectors(t *testing.T) {
 				resp.Headline.RunningCount != tc.Expected.HeadlineRunningCount ||
 				resp.Headline.IdleCount != tc.Expected.HeadlineIdleCount {
 				t.Fatalf("headline mismatch: got %+v", resp.Headline)
-			}
-			if tc.Expected.AttentionCardCount != nil && cardCount != *tc.Expected.AttentionCardCount {
-				t.Fatalf("attentionCardCount: got %d, want %d", cardCount, *tc.Expected.AttentionCardCount)
 			}
 			if weekLabel != nil && weekLabel.EndedGroup.WeekdayIndex != tc.Expected.WeekWeekdayIndex {
 				t.Fatalf("weekWeekdayIndex: got %d, want %d", weekLabel.EndedGroup.WeekdayIndex, tc.Expected.WeekWeekdayIndex)

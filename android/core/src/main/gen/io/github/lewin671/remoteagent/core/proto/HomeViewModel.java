@@ -18,7 +18,6 @@ public  final class HomeViewModel extends
     scopeKey_ = "";
     scopeShortPath_ = "";
     filterQuery_ = "";
-    topAttentionSessionId_ = "";
     attention_ = emptyProtobufList();
     running_ = emptyProtobufList();
     endedGroups_ = emptyProtobufList();
@@ -520,128 +519,6 @@ public  final class HomeViewModel extends
     timelineTotal_ = 0;
   }
 
-  public static final int TOP_ATTENTION_SESSION_ID_FIELD_NUMBER = 17;
-  private java.lang.String topAttentionSessionId_;
-  /**
-   * <code>string top_attention_session_id = 17 [json_name = "topAttentionSessionId"];</code>
-   * @return The topAttentionSessionId.
-   */
-  @java.lang.Override
-  public java.lang.String getTopAttentionSessionId() {
-    return topAttentionSessionId_;
-  }
-  /**
-   * <code>string top_attention_session_id = 17 [json_name = "topAttentionSessionId"];</code>
-   * @return The bytes for topAttentionSessionId.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getTopAttentionSessionIdBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(topAttentionSessionId_);
-  }
-  /**
-   * <code>string top_attention_session_id = 17 [json_name = "topAttentionSessionId"];</code>
-   * @param value The topAttentionSessionId to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setTopAttentionSessionId(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    topAttentionSessionId_ = value;
-  }
-  /**
-   * <code>string top_attention_session_id = 17 [json_name = "topAttentionSessionId"];</code>
-   */
-  private void clearTopAttentionSessionId() {
-
-    topAttentionSessionId_ = getDefaultInstance().getTopAttentionSessionId();
-  }
-  /**
-   * <code>string top_attention_session_id = 17 [json_name = "topAttentionSessionId"];</code>
-   * @param value The bytes for topAttentionSessionId to set.
-   */
-  private void setTopAttentionSessionIdBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    topAttentionSessionId_ = value.toStringUtf8();
-
-  }
-
-  public static final int TOP_ATTENTION_ACTIONABLE_FIELD_NUMBER = 18;
-  private boolean topAttentionActionable_;
-  /**
-   * <code>bool top_attention_actionable = 18 [json_name = "topAttentionActionable"];</code>
-   * @return The topAttentionActionable.
-   */
-  @java.lang.Override
-  public boolean getTopAttentionActionable() {
-    return topAttentionActionable_;
-  }
-  /**
-   * <code>bool top_attention_actionable = 18 [json_name = "topAttentionActionable"];</code>
-   * @param value The topAttentionActionable to set.
-   */
-  private void setTopAttentionActionable(boolean value) {
-    
-    topAttentionActionable_ = value;
-  }
-  /**
-   * <code>bool top_attention_actionable = 18 [json_name = "topAttentionActionable"];</code>
-   */
-  private void clearTopAttentionActionable() {
-
-    topAttentionActionable_ = false;
-  }
-
-  public static final int TOP_ATTENTION_CARD_FIELD_NUMBER = 19;
-  private io.github.lewin671.remoteagent.core.proto.AttentionCardView topAttentionCard_;
-  /**
-   * <code>.remoteagent.core.v1.AttentionCardView top_attention_card = 19 [json_name = "topAttentionCard"];</code>
-   */
-  @java.lang.Override
-  public boolean hasTopAttentionCard() {
-    return ((bitField0_ & 0x00000010) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.AttentionCardView top_attention_card = 19 [json_name = "topAttentionCard"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.AttentionCardView getTopAttentionCard() {
-    return topAttentionCard_ == null ? io.github.lewin671.remoteagent.core.proto.AttentionCardView.getDefaultInstance() : topAttentionCard_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.AttentionCardView top_attention_card = 19 [json_name = "topAttentionCard"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setTopAttentionCard(io.github.lewin671.remoteagent.core.proto.AttentionCardView value) {
-    value.getClass();  // minimal bytecode null check
-    topAttentionCard_ = value;
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.AttentionCardView top_attention_card = 19 [json_name = "topAttentionCard"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeTopAttentionCard(io.github.lewin671.remoteagent.core.proto.AttentionCardView value) {
-    value.getClass();  // minimal bytecode null check
-    if (topAttentionCard_ != null &&
-        topAttentionCard_ != io.github.lewin671.remoteagent.core.proto.AttentionCardView.getDefaultInstance()) {
-      topAttentionCard_ =
-        io.github.lewin671.remoteagent.core.proto.AttentionCardView.newBuilder(topAttentionCard_).mergeFrom(value).buildPartial();
-    } else {
-      topAttentionCard_ = value;
-    }
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.AttentionCardView top_attention_card = 19 [json_name = "topAttentionCard"];</code>
-   */
-  private void clearTopAttentionCard() {
-    topAttentionCard_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
-  }
-
   public static final int ATTENTION_FIELD_NUMBER = 20;
   private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.AttentionRowView> attention_;
   /**
@@ -940,7 +817,7 @@ public  final class HomeViewModel extends
    */
   @java.lang.Override
   public boolean hasEndedTail() {
-    return ((bitField0_ & 0x00000020) != 0);
+    return ((bitField0_ & 0x00000010) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.TailRowView ended_tail = 23 [json_name = "endedTail"];</code>
@@ -956,7 +833,7 @@ public  final class HomeViewModel extends
   private void setEndedTail(io.github.lewin671.remoteagent.core.proto.TailRowView value) {
     value.getClass();  // minimal bytecode null check
     endedTail_ = value;
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.TailRowView ended_tail = 23 [json_name = "endedTail"];</code>
@@ -971,14 +848,14 @@ public  final class HomeViewModel extends
     } else {
       endedTail_ = value;
     }
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.TailRowView ended_tail = 23 [json_name = "endedTail"];</code>
    */
   private void clearEndedTail() {
     endedTail_ = null;
-    bitField0_ = (bitField0_ & ~0x00000020);
+    bitField0_ = (bitField0_ & ~0x00000010);
   }
 
   public static final int SCOPE_MENU_FIELD_NUMBER = 24;
@@ -1085,7 +962,7 @@ public  final class HomeViewModel extends
    */
   @java.lang.Override
   public boolean hasSidebarProjects() {
-    return ((bitField0_ & 0x00000040) != 0);
+    return ((bitField0_ & 0x00000020) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.ProjectListingView sidebar_projects = 25 [json_name = "sidebarProjects"];</code>
@@ -1101,7 +978,7 @@ public  final class HomeViewModel extends
   private void setSidebarProjects(io.github.lewin671.remoteagent.core.proto.ProjectListingView value) {
     value.getClass();  // minimal bytecode null check
     sidebarProjects_ = value;
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.ProjectListingView sidebar_projects = 25 [json_name = "sidebarProjects"];</code>
@@ -1116,14 +993,14 @@ public  final class HomeViewModel extends
     } else {
       sidebarProjects_ = value;
     }
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.ProjectListingView sidebar_projects = 25 [json_name = "sidebarProjects"];</code>
    */
   private void clearSidebarProjects() {
     sidebarProjects_ = null;
-    bitField0_ = (bitField0_ & ~0x00000040);
+    bitField0_ = (bitField0_ & ~0x00000020);
   }
 
   public static final int CAN_START_FIELD_NUMBER = 26;
@@ -1200,54 +1077,6 @@ public  final class HomeViewModel extends
 
   }
 
-  public static final int TOP_ATTENTION_QUESTION_FIELD_NUMBER = 29;
-  private io.github.lewin671.remoteagent.core.proto.HomeQuestionCardView topAttentionQuestion_;
-  /**
-   * <code>.remoteagent.core.v1.HomeQuestionCardView top_attention_question = 29 [json_name = "topAttentionQuestion"];</code>
-   */
-  @java.lang.Override
-  public boolean hasTopAttentionQuestion() {
-    return ((bitField0_ & 0x00000080) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeQuestionCardView top_attention_question = 29 [json_name = "topAttentionQuestion"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.HomeQuestionCardView getTopAttentionQuestion() {
-    return topAttentionQuestion_ == null ? io.github.lewin671.remoteagent.core.proto.HomeQuestionCardView.getDefaultInstance() : topAttentionQuestion_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeQuestionCardView top_attention_question = 29 [json_name = "topAttentionQuestion"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setTopAttentionQuestion(io.github.lewin671.remoteagent.core.proto.HomeQuestionCardView value) {
-    value.getClass();  // minimal bytecode null check
-    topAttentionQuestion_ = value;
-    bitField0_ |= 0x00000080;
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeQuestionCardView top_attention_question = 29 [json_name = "topAttentionQuestion"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeTopAttentionQuestion(io.github.lewin671.remoteagent.core.proto.HomeQuestionCardView value) {
-    value.getClass();  // minimal bytecode null check
-    if (topAttentionQuestion_ != null &&
-        topAttentionQuestion_ != io.github.lewin671.remoteagent.core.proto.HomeQuestionCardView.getDefaultInstance()) {
-      topAttentionQuestion_ =
-        io.github.lewin671.remoteagent.core.proto.HomeQuestionCardView.newBuilder(topAttentionQuestion_).mergeFrom(value).buildPartial();
-    } else {
-      topAttentionQuestion_ = value;
-    }
-    bitField0_ |= 0x00000080;
-  }
-  /**
-   * <code>.remoteagent.core.v1.HomeQuestionCardView top_attention_question = 29 [json_name = "topAttentionQuestion"];</code>
-   */
-  private void clearTopAttentionQuestion() {
-    topAttentionQuestion_ = null;
-    bitField0_ = (bitField0_ & ~0x00000080);
-  }
-
   public static final int ENDED_LIMIT_FIELD_NUMBER = 34;
   private int endedLimit_;
   /**
@@ -1284,82 +1113,6 @@ public  final class HomeViewModel extends
   private void clearEndedLimit() {
 
     endedLimit_ = 0;
-  }
-
-  public static final int ATTENTION_FOLD_LIMIT_FIELD_NUMBER = 35;
-  private int attentionFoldLimit_;
-  /**
-   * <pre>
-   * Max collapsed attention rows on mobile Home; 0 means show all (e.g. while filtering).
-   * </pre>
-   *
-   * <code>int32 attention_fold_limit = 35 [json_name = "attentionFoldLimit"];</code>
-   * @return The attentionFoldLimit.
-   */
-  @java.lang.Override
-  public int getAttentionFoldLimit() {
-    return attentionFoldLimit_;
-  }
-  /**
-   * <pre>
-   * Max collapsed attention rows on mobile Home; 0 means show all (e.g. while filtering).
-   * </pre>
-   *
-   * <code>int32 attention_fold_limit = 35 [json_name = "attentionFoldLimit"];</code>
-   * @param value The attentionFoldLimit to set.
-   */
-  private void setAttentionFoldLimit(int value) {
-    
-    attentionFoldLimit_ = value;
-  }
-  /**
-   * <pre>
-   * Max collapsed attention rows on mobile Home; 0 means show all (e.g. while filtering).
-   * </pre>
-   *
-   * <code>int32 attention_fold_limit = 35 [json_name = "attentionFoldLimit"];</code>
-   */
-  private void clearAttentionFoldLimit() {
-
-    attentionFoldLimit_ = 0;
-  }
-
-  public static final int RUNNING_FOLD_LIMIT_FIELD_NUMBER = 36;
-  private int runningFoldLimit_;
-  /**
-   * <pre>
-   * Max collapsed running rows on mobile Home; 0 means show all (e.g. while filtering).
-   * </pre>
-   *
-   * <code>int32 running_fold_limit = 36 [json_name = "runningFoldLimit"];</code>
-   * @return The runningFoldLimit.
-   */
-  @java.lang.Override
-  public int getRunningFoldLimit() {
-    return runningFoldLimit_;
-  }
-  /**
-   * <pre>
-   * Max collapsed running rows on mobile Home; 0 means show all (e.g. while filtering).
-   * </pre>
-   *
-   * <code>int32 running_fold_limit = 36 [json_name = "runningFoldLimit"];</code>
-   * @param value The runningFoldLimit to set.
-   */
-  private void setRunningFoldLimit(int value) {
-    
-    runningFoldLimit_ = value;
-  }
-  /**
-   * <pre>
-   * Max collapsed running rows on mobile Home; 0 means show all (e.g. while filtering).
-   * </pre>
-   *
-   * <code>int32 running_fold_limit = 36 [json_name = "runningFoldLimit"];</code>
-   */
-  private void clearRunningFoldLimit() {
-
-    runningFoldLimit_ = 0;
   }
 
   public static final int BANNERS_FIELD_NUMBER = 37;
@@ -1563,7 +1316,7 @@ public  final class HomeViewModel extends
    */
   @java.lang.Override
   public boolean hasSubtitle() {
-    return ((bitField0_ & 0x00000100) != 0);
+    return ((bitField0_ & 0x00000040) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text subtitle = 39 [json_name = "subtitle"];</code>
@@ -1579,7 +1332,7 @@ public  final class HomeViewModel extends
   private void setSubtitle(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     subtitle_ = value;
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000040;
   }
   /**
    * <code>.remoteagent.core.v1.Text subtitle = 39 [json_name = "subtitle"];</code>
@@ -1594,14 +1347,14 @@ public  final class HomeViewModel extends
     } else {
       subtitle_ = value;
     }
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000040;
   }
   /**
    * <code>.remoteagent.core.v1.Text subtitle = 39 [json_name = "subtitle"];</code>
    */
   private void clearSubtitle() {
     subtitle_ = null;
-    bitField0_ = (bitField0_ & ~0x00000100);
+    bitField0_ = (bitField0_ & ~0x00000040);
   }
 
   public static final int SUBTITLE_DETAILS_ACTION_FIELD_NUMBER = 40;
@@ -1773,7 +1526,7 @@ public  final class HomeViewModel extends
    */
   @java.lang.Override
   public boolean hasWaitingSectionTitle() {
-    return ((bitField0_ & 0x00000200) != 0);
+    return ((bitField0_ & 0x00000080) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text waiting_section_title = 45 [json_name = "waitingSectionTitle"];</code>
@@ -1789,7 +1542,7 @@ public  final class HomeViewModel extends
   private void setWaitingSectionTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     waitingSectionTitle_ = value;
-    bitField0_ |= 0x00000200;
+    bitField0_ |= 0x00000080;
   }
   /**
    * <code>.remoteagent.core.v1.Text waiting_section_title = 45 [json_name = "waitingSectionTitle"];</code>
@@ -1804,14 +1557,14 @@ public  final class HomeViewModel extends
     } else {
       waitingSectionTitle_ = value;
     }
-    bitField0_ |= 0x00000200;
+    bitField0_ |= 0x00000080;
   }
   /**
    * <code>.remoteagent.core.v1.Text waiting_section_title = 45 [json_name = "waitingSectionTitle"];</code>
    */
   private void clearWaitingSectionTitle() {
     waitingSectionTitle_ = null;
-    bitField0_ = (bitField0_ & ~0x00000200);
+    bitField0_ = (bitField0_ & ~0x00000080);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.HomeViewModel parseFrom(
@@ -2415,130 +2168,6 @@ public  final class HomeViewModel extends
     }
 
     /**
-     * <code>string top_attention_session_id = 17 [json_name = "topAttentionSessionId"];</code>
-     * @return The topAttentionSessionId.
-     */
-    @java.lang.Override
-    public java.lang.String getTopAttentionSessionId() {
-      return instance.getTopAttentionSessionId();
-    }
-    /**
-     * <code>string top_attention_session_id = 17 [json_name = "topAttentionSessionId"];</code>
-     * @return The bytes for topAttentionSessionId.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getTopAttentionSessionIdBytes() {
-      return instance.getTopAttentionSessionIdBytes();
-    }
-    /**
-     * <code>string top_attention_session_id = 17 [json_name = "topAttentionSessionId"];</code>
-     * @param value The topAttentionSessionId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTopAttentionSessionId(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setTopAttentionSessionId(value);
-      return this;
-    }
-    /**
-     * <code>string top_attention_session_id = 17 [json_name = "topAttentionSessionId"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTopAttentionSessionId() {
-      copyOnWrite();
-      instance.clearTopAttentionSessionId();
-      return this;
-    }
-    /**
-     * <code>string top_attention_session_id = 17 [json_name = "topAttentionSessionId"];</code>
-     * @param value The bytes for topAttentionSessionId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTopAttentionSessionIdBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setTopAttentionSessionIdBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>bool top_attention_actionable = 18 [json_name = "topAttentionActionable"];</code>
-     * @return The topAttentionActionable.
-     */
-    @java.lang.Override
-    public boolean getTopAttentionActionable() {
-      return instance.getTopAttentionActionable();
-    }
-    /**
-     * <code>bool top_attention_actionable = 18 [json_name = "topAttentionActionable"];</code>
-     * @param value The topAttentionActionable to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTopAttentionActionable(boolean value) {
-      copyOnWrite();
-      instance.setTopAttentionActionable(value);
-      return this;
-    }
-    /**
-     * <code>bool top_attention_actionable = 18 [json_name = "topAttentionActionable"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTopAttentionActionable() {
-      copyOnWrite();
-      instance.clearTopAttentionActionable();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.AttentionCardView top_attention_card = 19 [json_name = "topAttentionCard"];</code>
-     */
-    @java.lang.Override
-    public boolean hasTopAttentionCard() {
-      return instance.hasTopAttentionCard();
-    }
-    /**
-     * <code>.remoteagent.core.v1.AttentionCardView top_attention_card = 19 [json_name = "topAttentionCard"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.AttentionCardView getTopAttentionCard() {
-      return instance.getTopAttentionCard();
-    }
-    /**
-     * <code>.remoteagent.core.v1.AttentionCardView top_attention_card = 19 [json_name = "topAttentionCard"];</code>
-     */
-    public Builder setTopAttentionCard(io.github.lewin671.remoteagent.core.proto.AttentionCardView value) {
-      copyOnWrite();
-      instance.setTopAttentionCard(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.AttentionCardView top_attention_card = 19 [json_name = "topAttentionCard"];</code>
-     */
-    public Builder setTopAttentionCard(
-        io.github.lewin671.remoteagent.core.proto.AttentionCardView.Builder builderForValue) {
-      copyOnWrite();
-      instance.setTopAttentionCard(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.AttentionCardView top_attention_card = 19 [json_name = "topAttentionCard"];</code>
-     */
-    public Builder mergeTopAttentionCard(io.github.lewin671.remoteagent.core.proto.AttentionCardView value) {
-      copyOnWrite();
-      instance.mergeTopAttentionCard(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.AttentionCardView top_attention_card = 19 [json_name = "topAttentionCard"];</code>
-     */
-    public Builder clearTopAttentionCard() {  copyOnWrite();
-      instance.clearTopAttentionCard();
-      return this;
-    }
-
-    /**
      * <code>repeated .remoteagent.core.v1.AttentionRowView attention = 20 [json_name = "attention"];</code>
      */
     @java.lang.Override
@@ -3118,53 +2747,6 @@ public  final class HomeViewModel extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.HomeQuestionCardView top_attention_question = 29 [json_name = "topAttentionQuestion"];</code>
-     */
-    @java.lang.Override
-    public boolean hasTopAttentionQuestion() {
-      return instance.hasTopAttentionQuestion();
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeQuestionCardView top_attention_question = 29 [json_name = "topAttentionQuestion"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.HomeQuestionCardView getTopAttentionQuestion() {
-      return instance.getTopAttentionQuestion();
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeQuestionCardView top_attention_question = 29 [json_name = "topAttentionQuestion"];</code>
-     */
-    public Builder setTopAttentionQuestion(io.github.lewin671.remoteagent.core.proto.HomeQuestionCardView value) {
-      copyOnWrite();
-      instance.setTopAttentionQuestion(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.HomeQuestionCardView top_attention_question = 29 [json_name = "topAttentionQuestion"];</code>
-     */
-    public Builder setTopAttentionQuestion(
-        io.github.lewin671.remoteagent.core.proto.HomeQuestionCardView.Builder builderForValue) {
-      copyOnWrite();
-      instance.setTopAttentionQuestion(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeQuestionCardView top_attention_question = 29 [json_name = "topAttentionQuestion"];</code>
-     */
-    public Builder mergeTopAttentionQuestion(io.github.lewin671.remoteagent.core.proto.HomeQuestionCardView value) {
-      copyOnWrite();
-      instance.mergeTopAttentionQuestion(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.HomeQuestionCardView top_attention_question = 29 [json_name = "topAttentionQuestion"];</code>
-     */
-    public Builder clearTopAttentionQuestion() {  copyOnWrite();
-      instance.clearTopAttentionQuestion();
-      return this;
-    }
-
-    /**
      * <pre>
      * Effective ended-session display limit applied by Core (default lists.EndedPage = 30).
      * </pre>
@@ -3201,86 +2783,6 @@ public  final class HomeViewModel extends
     public Builder clearEndedLimit() {
       copyOnWrite();
       instance.clearEndedLimit();
-      return this;
-    }
-
-    /**
-     * <pre>
-     * Max collapsed attention rows on mobile Home; 0 means show all (e.g. while filtering).
-     * </pre>
-     *
-     * <code>int32 attention_fold_limit = 35 [json_name = "attentionFoldLimit"];</code>
-     * @return The attentionFoldLimit.
-     */
-    @java.lang.Override
-    public int getAttentionFoldLimit() {
-      return instance.getAttentionFoldLimit();
-    }
-    /**
-     * <pre>
-     * Max collapsed attention rows on mobile Home; 0 means show all (e.g. while filtering).
-     * </pre>
-     *
-     * <code>int32 attention_fold_limit = 35 [json_name = "attentionFoldLimit"];</code>
-     * @param value The attentionFoldLimit to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAttentionFoldLimit(int value) {
-      copyOnWrite();
-      instance.setAttentionFoldLimit(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Max collapsed attention rows on mobile Home; 0 means show all (e.g. while filtering).
-     * </pre>
-     *
-     * <code>int32 attention_fold_limit = 35 [json_name = "attentionFoldLimit"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAttentionFoldLimit() {
-      copyOnWrite();
-      instance.clearAttentionFoldLimit();
-      return this;
-    }
-
-    /**
-     * <pre>
-     * Max collapsed running rows on mobile Home; 0 means show all (e.g. while filtering).
-     * </pre>
-     *
-     * <code>int32 running_fold_limit = 36 [json_name = "runningFoldLimit"];</code>
-     * @return The runningFoldLimit.
-     */
-    @java.lang.Override
-    public int getRunningFoldLimit() {
-      return instance.getRunningFoldLimit();
-    }
-    /**
-     * <pre>
-     * Max collapsed running rows on mobile Home; 0 means show all (e.g. while filtering).
-     * </pre>
-     *
-     * <code>int32 running_fold_limit = 36 [json_name = "runningFoldLimit"];</code>
-     * @param value The runningFoldLimit to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRunningFoldLimit(int value) {
-      copyOnWrite();
-      instance.setRunningFoldLimit(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Max collapsed running rows on mobile Home; 0 means show all (e.g. while filtering).
-     * </pre>
-     *
-     * <code>int32 running_fold_limit = 36 [json_name = "runningFoldLimit"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRunningFoldLimit() {
-      copyOnWrite();
-      instance.clearRunningFoldLimit();
       return this;
     }
 
@@ -3788,9 +3290,6 @@ public  final class HomeViewModel extends
             "liveTotal_",
             "endedTotal_",
             "timelineTotal_",
-            "topAttentionSessionId_",
-            "topAttentionActionable_",
-            "topAttentionCard_",
             "attention_",
             io.github.lewin671.remoteagent.core.proto.AttentionRowView.class,
             "running_",
@@ -3803,10 +3302,7 @@ public  final class HomeViewModel extends
             "sidebarProjects_",
             "canStart_",
             "selectedSessionId_",
-            "topAttentionQuestion_",
             "endedLimit_",
-            "attentionFoldLimit_",
-            "runningFoldLimit_",
             "banners_",
             io.github.lewin671.remoteagent.core.proto.BannerView.class,
             "tiles_",
@@ -3820,12 +3316,11 @@ public  final class HomeViewModel extends
             "waitingSectionTitle_",
           };
           java.lang.String info =
-              "\u0000%\u0000\u0001\u0002-%\u0000\u0006\u0000\u0002\u0007\u0003\u0208\u0004\u1009" +
-              "\u0000\u0005\u0208\u0006\u1009\u0001\u0007\u1009\u0002\b\u1009\u0003\t\u0007\n\u0208" +
-              "\r\u0004\u000e\u0004\u000f\u0004\u0010\u0004\u0011\u0208\u0012\u0007\u0013\u1009" +
-              "\u0004\u0014\u001b\u0015\u001b\u0016\u001b\u0017\u1009\u0005\u0018\u001b\u0019\u1009" +
-              "\u0006\u001a\u0007\u001b\u0208\u001d\u1009\u0007\"\u0004#\u0004$\u0004%\u001b&\u001b" +
-              "\'\u1009\b(\u0007)\u0007*\u0007+\f,\f-\u1009\t";
+              "\u0000\u001f\u0000\u0001\u0002-\u001f\u0000\u0006\u0000\u0002\u0007\u0003\u0208\u0004" +
+              "\u1009\u0000\u0005\u0208\u0006\u1009\u0001\u0007\u1009\u0002\b\u1009\u0003\t\u0007" +
+              "\n\u0208\r\u0004\u000e\u0004\u000f\u0004\u0010\u0004\u0014\u001b\u0015\u001b\u0016" +
+              "\u001b\u0017\u1009\u0004\u0018\u001b\u0019\u1009\u0005\u001a\u0007\u001b\u0208\"" +
+              "\u0004%\u001b&\u001b\'\u1009\u0006(\u0007)\u0007*\u0007+\f,\f-\u1009\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -250,9 +250,6 @@ func (c *Core) hasRetainedSessionUIState(sid string, ui *screens.SessionUIState)
 		ui.ViewerOpen {
 		return true
 	}
-	if hf := c.m.state.HomeFocus; hf != nil && hf.SessionID == sid {
-		return true
-	}
 	if store := c.m.sessions; store != nil {
 		for _, meta := range store.slotMeta {
 			if meta.sessionID == sid {
@@ -605,7 +602,7 @@ func isQuestionPendingInSnapshot(snap world.SessionSnapshot, qID string) bool {
 		snap.Session.Pending.Question != nil && snap.Session.Pending.Question.QuestionID == qID
 }
 
-func pruneSessionResolvedTracking(sid string, snap world.SessionSnapshot, ui *screens.SessionUIState, keepHomeSID, keepHomeItemID string) {
+func pruneSessionResolvedTracking(sid string, snap world.SessionSnapshot, ui *screens.SessionUIState) {
 	if ui == nil || !snap.Found {
 		return
 	}
@@ -617,19 +614,10 @@ func pruneSessionResolvedTracking(sid string, snap world.SessionSnapshot, ui *sc
 	}
 	shouldKeepItem := func(itemKey string) bool {
 		if aid, ok := strings.CutPrefix(itemKey, "approval:"); ok {
-			if isApprovalPendingInSnapshot(snap, aid) || ui.ApprovalDenyOpen[aid] || ui.Commands["approval:"+sid+":"+aid] != nil {
-				return true
-			}
-			if keepHomeSID == sid && keepHomeItemID == aid {
-				return true
-			}
-			return false
+			return isApprovalPendingInSnapshot(snap, aid) || ui.ApprovalDenyOpen[aid] || ui.Commands["approval:"+sid+":"+aid] != nil
 		}
 		if qID, ok := strings.CutPrefix(itemKey, "question:"); ok {
 			if isQuestionPendingInSnapshot(snap, qID) {
-				return true
-			}
-			if keepHomeSID == sid && keepHomeItemID == qID {
 				return true
 			}
 			prefix := qID + "#"
@@ -818,9 +806,7 @@ func (c *Core) processSessionSettled(
 			rec.Expired = false
 			rec.ErrorCode = sc.ErrorCode
 			rec.ErrorText = screens.ReasonText(sc.ErrorReason)
-			c.notifyHomeAttentionSettled(meta, false, nil, effects, dirty)
 		} else {
-			summary := rec.SubmittedSummary
 			if tracksSlotSucceededSeq(slotKey) {
 				ui.SlotSucceededSeq[slotKey]++
 			}
@@ -831,7 +817,6 @@ func (c *Core) processSessionSettled(
 				delete(ui.ApprovalDenyOpen, meta.approvalID)
 				deleteApprovalGates(ui, meta.approvalID)
 			}
-			questionFinished := true
 			if meta.kind == slotKindAnswerQuestion && meta.questionID != "" {
 				qKey := meta.questionID + "#" + strconv.Itoa(int(meta.questionIndex))
 				delete(ui.QuestionDraftByKey, qKey)
@@ -841,15 +826,11 @@ func (c *Core) processSessionSettled(
 				}
 				if total > 0 && meta.questionIndex+1 < total {
 					ui.QuestionIndexByID[meta.questionID] = meta.questionIndex + 1
-					questionFinished = false
 				} else {
 					ui.QuestionIndexByID[meta.questionID] = meta.questionIndex
 					ui.QuestionCompleted[meta.questionID] = true
 					ui.LocalSucceededItems["question:"+meta.questionID] = true
 				}
-			}
-			if questionFinished {
-				c.notifyHomeAttentionSettled(meta, true, summary, effects, dirty)
 			}
 			if meta.kind == slotKindFork && sc.Result != nil && sc.Result.GetForkSession() != nil {
 				if ns := sc.Result.GetForkSession().GetSession(); ns != nil && ns.Id != "" {
@@ -875,14 +856,12 @@ func (c *Core) processSessionSettled(
 		rec.Expired = false
 		rec.ErrorCode = sc.ErrorCode
 		rec.ErrorText = screens.ReasonText(sc.ErrorReason)
-		c.notifyHomeAttentionSettled(meta, false, nil, effects, dirty)
 	case outcome.Unknown:
 		rec.Status = corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN
 		rec.Frozen = sc.Frozen
 		rec.Expired = sc.Expired
 		rec.ErrorCode = sc.ErrorCode
 		rec.ErrorText = screens.ReasonText(sc.ErrorReason)
-		c.notifyHomeAttentionSettled(meta, false, nil, effects, dirty)
 	}
 
 	if meta.kind == slotKindResolveApproval {
@@ -1406,7 +1385,7 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 		return nil
 
 	case *corev1.SessionEvent_SessionResolveApproval:
-		eff, _ := c.handleSessionResolveApproval(ctx, store, k.SessionResolveApproval, false)
+		eff, _ := c.handleSessionResolveApproval(ctx, store, k.SessionResolveApproval)
 		return eff
 
 	case *corev1.SessionEvent_SessionToggleQuestionOption:
