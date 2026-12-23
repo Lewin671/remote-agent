@@ -1,16 +1,23 @@
 package io.github.lewin671.remoteagent.ui
 
+import android.content.res.Configuration
 import android.os.Build
 import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
@@ -34,6 +41,18 @@ internal fun Modifier.pageWall(kind: WallKind = WallKind.READ): Modifier {
     if (LocalWallWindow.current === LocalView.current) return this
     val effective = if (wideWindow()) WallKind.WIDE else kind
     return this.wall(pal.wallSpec(effective))
+}
+
+/**
+ * A phone on its side with the keyboard up: there is room for what is being typed and little else,
+ * so pages with a composer drop their bars until the keyboard goes.
+ */
+@Composable
+internal fun typingInShortWindow(): Boolean {
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    val open by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+    return open && LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE && !wideWindow()
 }
 
 /**

@@ -207,6 +207,7 @@ fun SessionScreen(sid: String, embedded: Boolean = false) {
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val imeOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val compactTerminal = term && landscape && imeOpen
+    val showBars = !compactTerminal && !typingInShortWindow()
     val selectTab: (Int) -> Unit = { next ->
         tab = next
         viewPrefs.edit().putInt("tab", next).apply()
@@ -223,7 +224,7 @@ fun SessionScreen(sid: String, embedded: Boolean = false) {
             .pageWall(WallKind.READ)
             .windowInsetsPadding(outerInsets),
     ) {
-        if (!compactTerminal) {
+        if (showBars) {
             SessionTopBar(
                 sid = sid,
                 vm = vm,
@@ -246,7 +247,7 @@ fun SessionScreen(sid: String, embedded: Boolean = false) {
                 },
             )
         }
-        if (!compactTerminal && !embeddedWide) {
+        if (showBars && !embeddedWide) {
             val segments = if (wide) {
                 listOf(copy(UiMessages.sessionChat()), copy(UiMessages.sessionSplit()), copy(UiMessages.sessionTerminal()))
             } else {

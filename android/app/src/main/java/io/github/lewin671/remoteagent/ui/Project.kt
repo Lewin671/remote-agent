@@ -131,6 +131,12 @@ fun NewSessionBox(
         }
     }
 
+    // Where the keyboard leaves no room above the composer it goes before a picker opens there.
+    val cramped = typingInShortWindow()
+    fun togglePicker(name: String) {
+        if (cramped) afterKeyboard { picker.toggle(name) } else picker.toggle(name)
+    }
+
     LaunchedEffect(key, machine, cfg.agent) {
         opening?.cancel()
         picker.cancel()
@@ -152,7 +158,7 @@ fun NewSessionBox(
                                 NoticeActionKind.NOTICE_ACTION_KIND_RETRY_START -> start()
                                 NoticeActionKind.NOTICE_ACTION_KIND_ABANDON_START -> remote.coreHost.abandonNewSessionStart(key)
                                 NoticeActionKind.NOTICE_ACTION_KIND_CHANGE_MACHINE -> afterKeyboard { machineSheetOpen = true }
-                                NoticeActionKind.NOTICE_ACTION_KIND_CHANGE_MODEL -> picker.toggle("model")
+                                NoticeActionKind.NOTICE_ACTION_KIND_CHANGE_MODEL -> togglePicker("model")
                                 NoticeActionKind.NOTICE_ACTION_KIND_OPEN_MACHINE_SETTINGS -> nav.device(n.targetMachineId.ifEmpty { cfg.machineId })
                                 NoticeActionKind.NOTICE_ACTION_KIND_RETRY_SAVE_CONFIG -> remote.coreHost.retryNewSessionSaveConfig(key)
                                 NoticeActionKind.NOTICE_ACTION_KIND_READD_PROJECT -> remote.coreHost.addProject(key)
@@ -194,8 +200,8 @@ fun NewSessionBox(
                 NewTaskTools(
                     view = view,
                     modelOpen = picker.open == "model",
-                    onAgent = { picker.toggle("agent") },
-                    onModel = { picker.toggle("model") },
+                    onAgent = { togglePicker("agent") },
+                    onModel = { togglePicker("model") },
                     modifier = Modifier.weight(1f, fill = false),
                     agentModifier = if (wideBox) Modifier else Modifier.onGloballyPositioned { picker.agent = it.boundsInWindow() },
                     modelModifier = Modifier.onGloballyPositioned { picker.model = it.boundsInWindow() },
@@ -253,8 +259,8 @@ fun NewSessionBox(
             }
         }
     } else {
-        Column(Modifier.fillMaxSize().composerPickerEvents(picker)) {
-            Row(
+        Column(Modifier.fillMaxSize().composerPickerEvents(picker).onGloballyPositioned { if (cramped) picker.top = it.boundsInWindow().top }) {
+            if (!cramped) Row(
                 Modifier.fillMaxWidth().onGloballyPositioned { picker.top = it.boundsInWindow().bottom }.padding(start = 16.dp, end = 16.dp, top = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
