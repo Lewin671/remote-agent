@@ -1,0 +1,50 @@
+import importlib.util
+from pathlib import Path
+import tempfile
+import unittest
+
+spec = importlib.util.spec_from_file_location("palette", Path(__file__).with_name("palette.py"))
+palette = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(palette)
+
+
+class PaletteTests(unittest.TestCase):
+    def test_contrast_passes_every_palette_and_scheme(self):
+        self.assertEqual(palette.check(), 0)
+
+    def test_checked_in_outputs_are_up_to_date(self):
+        self.assertEqual(palette.generate(palette.ROOT, check_only=True), 0)
+
+    def test_generate_check_detects_missing_and_modified_outputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertEqual(palette.generate(root, check_only=True), 1)
+            self.assertEqual(palette.generate(root, check_only=False), 0)
+            self.assertEqual(palette.generate(root, check_only=True), 0)
+            css = root / "web/src/palettes.generated.css"
+            css.write_text(css.read_text(encoding="utf-8") + "/* drift */\n", encoding="utf-8")
+            self.assertEqual(palette.generate(root, check_only=True), 1)
+
+    def test_all_spec_tokens_are_emitted_for_web_android_and_ios(self):
+        css = palette.render_css()
+        kt = palette.render_kotlin()
+        swift = palette.render_swift()
+        self.assertIn("--noise: url(\"data:image/png;base64,", css)
+        for wall in ("wall-home", "wall-read", "wall-wide"):
+            self.assertIn(f"--{wall}:", css)
+        for wall in ("wallHome", "wallRead", "wallWide"):
+            self.assertIn(f"val {wall}: WallSpec", kt)
+            self.assertIn(f"let {wall}: WallSpec", swift)
+        for key in palette.TOKEN_ORDER:
+            self.assertIn(f"--{key.replace('_', '-')}:", css)
+            camel = palette.camel_name(key)
+            self.assertIn(f"val {camel}: Color", kt)
+            self.assertIn(f"let {camel}: Color", swift)
+        for pid in ("blue", "teal", "green", "gray", "wine"):
+            self.assertIn(f':root[data-palette="{pid}"]', css)
+            self.assertIn(f':root[data-palette="{pid}"][data-theme="dark"]', css)
+            self.assertIn(f':root[data-palette="{pid}"]:not([data-theme="light"])', css)
+
+
+if __name__ == "__main__":
+    unittest.main()

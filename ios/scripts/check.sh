@@ -53,8 +53,10 @@ fail() {
     exit 1
 }
 
-# Validate the checked-in catalog and its native compiler output too.
+# Validate the checked-in catalog, palette tokens and native compiler output too.
 python3 "$ios/../scripts/i18n.py" generate --check >"$out" 2>&1 || fail "localized resources are stale"
+python3 "$ios/../scripts/palette.py" generate --check >"$out" 2>&1 || fail "palette tokens are stale"
+python3 "$ios/../scripts/palette.py" check >"$out" 2>&1 || fail "palette contrast check failed"
 resources=$(mktemp -d -t ra-ios-messages)
 xcrun xcstringstool compile "$ios/RemoteAgentCore/Localization/Localizable.xcstrings" --output-directory "$resources" >"$out" 2>&1
 compiled=$?

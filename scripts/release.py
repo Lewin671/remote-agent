@@ -19,7 +19,7 @@ PRODUCT_PATHS = ("i18n/", "scripts/i18n_templates/", "cmd/", "internal/", "share
                  "ios/RemoteAgent/", "ios/RemoteAgentCore/", "ios/RemoteAgent.xcodeproj/")
 PRODUCT_FILES = {"go.mod", "go.sum", "buf.yaml", "buf.gen.yaml", "scripts/daemon.sh", "scripts/build-go.sh", "scripts/build-dist.sh", "scripts/sign-macos-dist.sh", "scripts/notices.py",
                  # Writes the signing and Firebase settings the APK is built with.
-                 "scripts/android-ci.py", "scripts/i18n.py", "ios/scripts/version.sh", "scripts/core/build.sh"}
+                 "scripts/android-ci.py", "scripts/i18n.py", "scripts/palette.py", "ios/scripts/version.sh", "scripts/core/build.sh"}
 
 
 def git(*args):

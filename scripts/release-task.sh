@@ -33,6 +33,8 @@ if [ "${RA_SKIP_CATALOG_CHECK:-}" != 1 ]; then
 fi
 python3 scripts/i18n.py generate --check
 python3 scripts/i18n.py lint
+python3 scripts/palette.py generate --check
+python3 scripts/palette.py check
 result=$(python3 scripts/release.py prepare "$kind")
 if [ "$(printf '%s' "$result" | python3 -c 'import json,sys; print(json.load(sys.stdin)["eligible"])')" = False ]; then
     printf '%s\n' "$result"

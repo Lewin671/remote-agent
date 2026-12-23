@@ -63,7 +63,7 @@ class ReleaseTests(unittest.TestCase):
     def test_what_is_packed_or_decides_the_build_releases(self):
         for path in ('cmd/remote-agent/main.go', 'web/src/main.tsx', 'android/app/build.gradle.kts', 'go.mod', 'scripts/daemon.sh', 'scripts/build-go.sh',
                      'ios/RemoteAgent/Views/ChatView.swift', 'ios/RemoteAgentCore/Sources/RACore/App.swift', 'ios/RemoteAgent.xcodeproj/project.pbxproj',
-                     'i18n/messages/common.json', 'i18n/locales.json', 'scripts/i18n.py', 'scripts/i18n_templates/swift-runtime.txt',
+                     'i18n/messages/common.json', 'i18n/locales.json', 'scripts/i18n.py', 'scripts/palette.py', 'scripts/i18n_templates/swift-runtime.txt',
                      'ios/scripts/version.sh', 'scripts/build-dist.sh', 'scripts/notices.py', 'scripts/android-ci.py', 'deploy/self-host/compose.yaml'):
             self.assertTrue(release.product_change(path), path)
 

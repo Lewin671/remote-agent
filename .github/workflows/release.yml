@@ -95,6 +95,8 @@ jobs:
         run: |
           python3 scripts/i18n.py generate --check
           python3 scripts/i18n.py lint
+          python3 scripts/palette.py generate --check
+          python3 scripts/palette.py check
       - name: Release policy tests
         run: |
           PYTHONPATH="$PWD/scripts" python3 - <<'PY'
@@ -563,6 +565,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/i18n.py generate --check
+          python3 scripts/palette.py generate --check
+          python3 scripts/palette.py check
           resources=$(mktemp -d)
           trap 'rm -rf "$resources"' EXIT
           xcrun xcstringstool compile ios/RemoteAgentCore/Localization/Localizable.xcstrings --output-directory "$resources"
