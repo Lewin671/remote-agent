@@ -801,6 +801,7 @@
 "schedule_could_not_run" = "没能运行";
 "schedule_could_not_start_session" = "无法启动对话，请检查电脑上的项目目录与 CLI 状态";
 "schedule_could_not_start_session_compact" = "无法启动对话";
+"schedule_count" = "次数";
 "schedule_create" = "创建";
 "schedule_created_by_the_agent_in_a_conversation" = "Agent 在对话里创建";
 "schedule_created_by_you" = "你创建";
@@ -809,6 +810,7 @@
 "schedule_creation_summary_at" = "%1$@%2$@ · %3$@";
 "schedule_daily" = "每天";
 "schedule_daily_at" = "每天 %1$@";
+"schedule_date_and_time" = "日期和时间";
 "schedule_daylight_saving_time_skips_this_time_in_the_selected" = "这个时区在该时刻发生夏令时跳转，请换一个时间";
 "schedule_delete" = "删除";
 "schedule_delete_task" = "删除任务…";
@@ -948,6 +950,7 @@
 "schedule_task_ended_before_manual_dispatch" = "任务已结束，本次手动运行已跳过";
 "schedule_task_name" = "任务名";
 "schedule_task_stopped_before_manual_dispatch" = "任务已停下，本次手动运行已跳过";
+"schedule_tasks_do_not_run_while_the_computer_sleeps_or" = "电脑睡眠或关机时不会运行；醒来后默认在 24 小时内补跑最近一次，再晚就跳过。立即运行一次不占自动计划的次数。";
 "schedule_tell_the_agent_in_a_conversation_check_for_me" = "在对话里跟 agent 说「每天 8 点帮我看看…」，它会替你建好；也可以自己新建一个。";
 "schedule_the_agent_created_task_interval_is_too_short" = "Agent 创建的任务间隔过短";
 "schedule_the_agent_created_task_interval_is_too_short_the" = "Agent 创建的任务间隔过短，任务已停下";

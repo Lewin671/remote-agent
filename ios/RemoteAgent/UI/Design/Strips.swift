@@ -27,7 +27,8 @@ struct GlassSegmented: View {
                     withAnimation(still ? nil : Motion.enter()) { selected = i }
                 } label: {
                     HStack(spacing: 4) {
-                        Text(items[i]).lineLimit(1)
+                        // As wide as its container, a segment cannot grow with its words: they give a little instead of being cut.
+                        Text(items[i]).lineLimit(1).minimumScaleFactor(fullWidth ? 0.75 : 1)
                         if dot == i && !on { Dot(DS.waitB, size: 7) }
                     }
                     .scaledFont(14, weight: .semibold, relativeTo: .subheadline)

@@ -97,7 +97,7 @@ struct ScheduleDetailScreen: View {
             }
         }
         .kitSheet(item: Binding(get: { (editor == .timing || editor == .target || editor == .mode) ? editor : nil }, set: { if $0 == nil { editor = nil } }),
-                  size: .large, onDismiss: { closeForm(form.formKey) }) { which in
+                  onDismiss: { closeForm(form.formKey) }) { which in
             switch which {
             case .timing: ScheduleTimingSheet(onClose: { editor = nil })
             case .target: ScheduleConfigSheet(focus: .target, showSaveButton: true, onClose: { editor = nil })
@@ -143,8 +143,16 @@ struct ScheduleDetailScreen: View {
         .task(id: "\(machine)/\(id)") {
             await context.coreHost.openScheduleDetail(machineID: machine, taskID: id)
             #if DEBUG
-            if HomeLaunch.value("-schedulePanel") == "editor" { openEdit(.message, mode: .editMessage) }
-            else if HomeLaunch.value("-schedulePanel")?.hasPrefix("timing-") == true { openEdit(.timing, mode: .editTiming) }
+            if let panel = HomeLaunch.value("-schedulePanel") {
+                // The form opens on the task, so the task has to be there first.
+                for _ in 0..<50 where !context.core.scheduleDetail.found { try? await Task.sleep(for: .milliseconds(100)) }
+                switch panel {
+                case "editor": openEdit(.message, mode: .editMessage)
+                case "target": openEdit(.target, mode: .editTarget)
+                case "mode": openEdit(.mode, mode: .editMode)
+                default: if panel.hasPrefix("timing-") { openEdit(.timing, mode: .editTiming) }
+                }
+            }
             #endif
         }
         .onDisappear {

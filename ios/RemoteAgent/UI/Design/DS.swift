@@ -228,6 +228,8 @@ enum DS {
         static let page: CGFloat = 24
         /// Phone tile/card left edge (16 pt; card-inner text is 16 + 16 = 32 pt).
         static let card: CGFloat = 16
+        /// Titles, labels and notes of a bottom sheet, in from its cards' edge, as a page's are (24 - 16).
+        static let sheetText: CGFloat = 8
     }
 
     enum Radius {

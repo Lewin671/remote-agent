@@ -158,6 +158,7 @@ struct GRow: View {
     private let sub: String?
     private let value: String?
     private let chevron: Bool
+    private let menu: Bool
     private let isAction: Bool
     private let danger: Bool
     private let enabled: Bool
@@ -172,8 +173,9 @@ struct GRow: View {
     @Environment(\.horizontalSizeClass) private var width
 
     /// `sub` is a second line under the text, 13 muted: what a client runs on, a computer's quota in short.
+    /// `menu` marks a value that is picked from a menu (`MenuRow`) with ⌃⌄, where `chevron` marks one that opens a page.
     init(
-        _ text: String, tag: String? = nil, tagA11y: String? = nil, sub: String? = nil, value: String? = nil, chevron: Bool = false, action: Bool = false, danger: Bool = false,
+        _ text: String, tag: String? = nil, tagA11y: String? = nil, sub: String? = nil, value: String? = nil, chevron: Bool = false, menu: Bool = false, action: Bool = false, danger: Bool = false,
         enabled: Bool = true, valueColor: Color? = nil, valueLines: Int? = 2, onTap: (() -> Void)? = nil
     ) {
         self.text = text
@@ -182,6 +184,7 @@ struct GRow: View {
         self.sub = sub
         self.value = value
         self.chevron = chevron
+        self.menu = menu
         isAction = action
         self.danger = danger
         self.enabled = enabled
@@ -240,6 +243,10 @@ struct GRow: View {
         }
     }
 
+    @ViewBuilder private var valueMark: some View {
+        if menu { MenuMark() } else if chevron { Arrow(DS.ink3) }
+    }
+
     @ViewBuilder private var row: some View {
         if value != nil, typeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 2) {
@@ -254,7 +261,7 @@ struct GRow: View {
                         Spacer(minLength: 0)
                         valueLead.padding(.trailing, 1)
                         Text(value ?? "").font(.subheadline).ink(valueColor ?? DS.ink2).multilineTextAlignment(.trailing)
-                        if chevron { Arrow(DS.ink3) }
+                        valueMark
                     }
                     HStack(alignment: .top, spacing: 4) {
                         Spacer(minLength: 0)
@@ -262,7 +269,7 @@ struct GRow: View {
                             valueLead
                             Text(value ?? "").font(.subheadline).ink(valueColor ?? DS.ink2).multilineTextAlignment(.trailing)
                         }
-                        if chevron { Arrow(DS.ink3) }
+                        valueMark
                     }
                 }
             }
@@ -276,7 +283,7 @@ struct GRow: View {
                         HStack(spacing: 4) {
                             valueLead.padding(.trailing, 1)
                             Text(value).font(.subheadline).ink(valueColor ?? DS.ink2).multilineTextAlignment(.trailing).lineLimit(valueLines)
-                            if chevron { Arrow(DS.ink3) }
+                            valueMark
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -298,6 +305,32 @@ struct GRow: View {
         } else {
             shown.accessibilityElement(children: .combine)
         }
+    }
+}
+
+/// ⌃⌄ after a value that is picked from a menu.
+struct MenuMark: View {
+    var body: some View { SymbolImage("chevron.up.chevron.down", style: .footnote, color: DS.ink3) }
+}
+
+/// A row whose value is picked from the system's menu. A touch anywhere on it opens the menu.
+struct MenuRow: View {
+    let text: String
+    let options: [String]
+    @Binding var selection: Int
+    var enabled = true
+
+    var body: some View {
+        Menu {
+            Picker(text, selection: $selection) {
+                ForEach(options.indices, id: \.self) { Text(options[$0]).tag($0) }
+            }
+        } label: {
+            GRow(text, value: options.indices.contains(selection) ? options[selection] : "", menu: true, enabled: enabled)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(RowPressStyle())
+        .disabled(!enabled)
     }
 }
 
@@ -416,26 +449,33 @@ struct ListItem: View {
 struct Hint: View {
     private let text: String
     private let color: Color
+    private let page: Bool
+    @Environment(\.onSheetSurface) private var onSheet
 
-    init(_ text: String, color: Color = DS.ink2) {
+    /// `page`: under the cards of a page, 24 in like its labels, also when the page is shown as a sheet.
+    init(_ text: String, color: Color = DS.ink2, page: Bool = false) {
         self.text = text
         self.color = color
+        self.page = page
     }
 
     var body: some View {
-        Text(text).font(.footnote).ink(color).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
+        Text(text).font(.footnote).ink(color).frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, page ? DS.Space.page : onSheet ? DS.Space.sheetText : 0).padding(.top, 8)
     }
 }
 
 /// A field title inside a sheet (模型, 推理强度).
 struct FieldLabel: View {
     private let text: String
+    @Environment(\.onSheetSurface) private var onSheet
 
     init(_ text: String) { self.text = text }
 
     var body: some View {
         Text(text).font(.footnote.weight(.semibold)).ink(DS.ink2)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, onSheet ? DS.Space.sheetText : 0)
             .padding(.top, 12).padding(.bottom, 6)
             .accessibilityAddTraits(.isHeader)
     }

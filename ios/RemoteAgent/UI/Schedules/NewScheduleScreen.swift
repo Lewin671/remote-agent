@@ -42,7 +42,10 @@ struct NewScheduleScreen: View {
                  confirm: vm.fullAccessConfirmAction.rendered(), danger: true) {
             context.dispatch { $0.schedules.scheduleFormSubmit = .with { $0.formKey = formKey; $0.value = true } }
         }
-        .kitSheet(item: $sheet, size: .large) { which in
+        .kitSheet(item: $sheet, onDismiss: {
+            // A timing left without 完成 goes back to the one in the form.
+            context.dispatch { $0.schedules.scheduleFormUpdateTiming = .with { $0.formKey = formKey; $0.resetDraft = true } }
+        }) { which in
             switch which {
             case .timing: ScheduleTimingSheet(onClose: { sheet = nil })
             case .project: ScheduleConfigSheet(focus: .project, showSaveButton: false, onClose: { sheet = nil })
@@ -54,7 +57,16 @@ struct NewScheduleScreen: View {
         .task(id: sessionID) {
             await context.coreHost.openScheduleForm(mode: sessionID.isEmpty ? .createNew : .createForSession, sessionID: sessionID)
             #if DEBUG
-            if HomeLaunch.value("-schedulePanel")?.hasPrefix("timing-") == true { sheet = .timing }
+            if let panel = HomeLaunch.value("-schedulePanel") {
+                let kinds: [String: PBScheduleTimingKind] = ["timing-once": .once, "timing-daily": .daily, "timing-weekly": .weekly, "timing-interval": .interval]
+                if let kind = kinds[panel] {
+                    let key = context.core.scheduleForm.formKey
+                    await context.coreHost.dispatch { @Sendable ev in ev.schedules.scheduleFormUpdateTiming = .with { $0.formKey = key; $0.kind = kind } }
+                    sheet = .timing
+                } else {
+                    sheet = NewScheduleSheet(rawValue: panel)
+                }
+            }
             if URL(string: context.account.server)?.host == "127.0.0.1", let cwd = HomeLaunch.value("-scheduleCwd") {
                 let targetKey = context.core.scheduleForm.formKey
                 let machineID = context.core.scheduleForm.machineID.isEmpty ? (context.core.scheduleForm.machineChoices.first?.machineID ?? "") : context.core.scheduleForm.machineID
@@ -149,9 +161,9 @@ struct NewScheduleContent: View {
                                 .lineLimit(3...8).disabled(!vm.editable || busy)
                                 .onChange(of: messageText) { _, new in if new != vm.message { onSetMessage(new) } }
                         }
-                        .padding(.horizontal, 14).padding(.vertical, 12)
+                        .padding(.horizontal, 16).padding(.vertical, 12)
                     }
-                    if vm.messageTooLong && vm.hasMessageError { Hint(vm.messageError.rendered()).padding(.horizontal, 16).padding(.bottom, 12) }
+                    if vm.messageTooLong && vm.hasMessageError { Hint(vm.messageError.rendered(), page: true).padding(.bottom, 12) }
                     GroupCard {
                         let ph = vm.hasTitlePlaceholder ? vm.titlePlaceholder.rendered() : (vm.autoTitle.isEmpty ? L10n.scheduleTaskName() : vm.autoTitle)
                         VStack(alignment: .leading, spacing: 4) {
@@ -160,7 +172,7 @@ struct NewScheduleContent: View {
                                 .accessibilityLabel(L10n.scheduleTaskName())
                                 .onChange(of: titleText) { _, new in let f = titleInput(new); if f != new { titleText = f; return }; if f != vm.title { onSetTitle(f) } }
                         }
-                        .padding(.horizontal, 14).padding(.vertical, 12)
+                        .padding(.horizontal, 16).padding(.vertical, 12)
                     }
                     GroupCard {
                         GRow(L10n.scheduleWhen(), value: vm.timingSummary.rendered(), chevron: true) { if vm.editable && !busy { onOpenTiming() } }
@@ -184,9 +196,9 @@ struct NewScheduleContent: View {
                             }
                         }
                     }
-                    if vm.hasLocationText { Hint(vm.locationText.rendered()).padding(.horizontal, 16) }
+                    if vm.hasLocationText { Hint(vm.locationText.rendered(), page: true) }
                     ForEach(Array(vm.notices.enumerated()), id: \.offset) { _, notice in
-                        if notice.severity == .info { Hint(notice.text.rendered()).padding(.horizontal, 16) }
+                        if notice.severity == .info { Hint(notice.text.rendered(), page: true) }
                     }
                 }.padding(.vertical, 12)
             }

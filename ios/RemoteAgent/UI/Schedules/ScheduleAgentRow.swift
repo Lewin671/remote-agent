@@ -38,7 +38,7 @@ struct ScheduleAgentRow: View {
                 }
                 .padding(.vertical, 8)
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 16)
             .frame(minHeight: DS.minHit)
         } else if let only = availableAgents.first {
             GRow("CLI", value: only.displayName.isEmpty ? agentName(only.agent) : only.displayName)

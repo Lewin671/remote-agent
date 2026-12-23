@@ -33,8 +33,7 @@ import UIKit
                         mutation: form.mutation,
                         enabled: form.editable,
                         onUpdate: { _ in },
-                        onApply: { _ in },
-                        onCancel: {}
+                        onApply: { _ in }
                     )
                 )
             }
@@ -77,6 +76,25 @@ import UIKit
         await context.coreHost.openScheduleForm(mode: .createNew)
         try await awaitObservable("create schedule form opens") {
             context.core.scheduleForm.open && !context.core.scheduleForm.formKey.isEmpty
+        }
+
+        // A `kitSheet` scrolls its content. One without a height of its own (a `NavigationStack`, a `List`) comes up
+        // blank there, as every choice of this form once did: only the 50 pt around the content were left.
+        for (name, sheet) in [
+            ("timing", AnyView(ScheduleTimingSheet(onClose: {}))),
+            ("project", AnyView(ScheduleConfigSheet(focus: .project, onClose: {}))),
+            ("mode", AnyView(ScheduleConfigSheet(focus: .mode, onClose: {}))),
+            ("model", AnyView(ScheduleConfigSheet(focus: .model, onClose: {}))),
+            ("target", AnyView(ScheduleConfigSheet(focus: .target, showSaveButton: true, onClose: {}))),
+        ] {
+            let host = UIHostingController(rootView: SheetBody(size: .fit, content: sheet.environment(context)))
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+            window.rootViewController = host
+            window.isHidden = false
+            host.view.layoutIfNeeded()
+            let scroll = try #require(outerScrollView(in: host.view), "\(name)")
+            #expect(scroll.contentSize.height > 100, "\(name): \(scroll.contentSize.height)")
+            window.isHidden = true
         }
 
         await context.coreHost.closeScheduleDetail(machineID: "mac", taskID: "ci")
@@ -264,6 +282,10 @@ import UIKit
             }
             window.isHidden = true
         }
+    }
+
+    private func outerScrollView(in view: UIView) -> UIScrollView? {
+        (view as? UIScrollView) ?? view.subviews.lazy.compactMap { self.outerScrollView(in: $0) }.first
     }
 
     private func render<V: View>(_ view: V) {

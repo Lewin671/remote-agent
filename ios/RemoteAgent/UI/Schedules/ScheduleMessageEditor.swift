@@ -78,7 +78,7 @@ struct ScheduleMessageEditorContent: View {
                     .padding(.horizontal, 12).padding(.top, 8).focused($focused)
                     .disabled(busy || !vm.editable)
                     .onChange(of: text) { _, new in if new != vm.message { onSetMessage(new) } }
-                if vm.messageTooLong && vm.hasMessageError { Hint(vm.messageError.rendered()).padding(.horizontal, 16).padding(.bottom, 16) }
+                if vm.messageTooLong && vm.hasMessageError { Hint(vm.messageError.rendered(), page: true).padding(.bottom, 16) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { Wall(.read) }

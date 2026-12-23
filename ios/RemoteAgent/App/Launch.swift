@@ -311,6 +311,7 @@ extension View {
 //   schedule.create   fills the test draft and submits through the same encrypted create action.
 //   schedule.open-run / schedule.pause / schedule.run   task detail's corresponding actions.
 //   -scheduleFixture -schedulePanel editor|timing-once|timing-daily|timing-weekly|timing-interval|session-schedule
+//       a new task's form also opens project|mode|model|machineAll, a task's page target|mode
 //   -scheduleScene chat-long|chat-queue|chat-folded / -scheduleOffline yes   synthetic comparison states
 //   -scheduleEditorKeyboard yes   focuses the editor (software keyboard depends on Simulator settings)
 //   schedule.history.all   shows each retained run

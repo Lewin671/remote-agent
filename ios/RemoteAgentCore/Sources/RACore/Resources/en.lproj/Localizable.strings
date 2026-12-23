@@ -801,6 +801,7 @@
 "schedule_could_not_run" = "Could not run";
 "schedule_could_not_start_session" = "Could not start the conversation. Check the project folder and CLI on the computer";
 "schedule_could_not_start_session_compact" = "Could not start the conversation";
+"schedule_count" = "Count";
 "schedule_create" = "Create";
 "schedule_created_by_the_agent_in_a_conversation" = "Created by the agent in a conversation";
 "schedule_created_by_you" = "Created by you";
@@ -809,6 +810,7 @@
 "schedule_creation_summary_at" = "%1$@ %2$@ · %3$@";
 "schedule_daily" = "Daily";
 "schedule_daily_at" = "Daily %1$@";
+"schedule_date_and_time" = "Date and time";
 "schedule_daylight_saving_time_skips_this_time_in_the_selected" = "Daylight saving time skips this time in the selected zone. Choose another time.";
 "schedule_delete" = "Delete";
 "schedule_delete_task" = "Delete task…";
@@ -948,6 +950,7 @@
 "schedule_task_ended_before_manual_dispatch" = "The task already ended; this manual run was skipped";
 "schedule_task_name" = "Task name";
 "schedule_task_stopped_before_manual_dispatch" = "The task was stopped; this manual run was skipped";
+"schedule_tasks_do_not_run_while_the_computer_sleeps_or" = "Tasks do not run while the computer sleeps or is off. After waking, the latest run is caught up within 24 hours by default; later runs are skipped. Run once now does not count toward the automatic schedule.";
 "schedule_tell_the_agent_in_a_conversation_check_for_me" = "Tell the agent in a conversation, “Check for me every day at 8…”, and it will create a schedule. You can also create one yourself.";
 "schedule_the_agent_created_task_interval_is_too_short" = "The agent-created task interval is too short";
 "schedule_the_agent_created_task_interval_is_too_short_the" = "The agent-created task interval is too short. The task stopped";

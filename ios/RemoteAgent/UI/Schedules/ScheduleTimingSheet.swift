@@ -2,13 +2,14 @@ import RACore
 import RAProto
 import SwiftUI
 
+/// 什么时候: the timing of a schedule being made or edited. Closing it without 完成 leaves the timing as it was: whoever
+/// shows it resets the draft, or closes the form, once it has gone.
 struct ScheduleTimingSheet: View {
     let onClose: () -> Void
     @Environment(AccountContext.self) private var context
 
     var body: some View {
         let form = context.core.scheduleForm, formKey = form.formKey
-        let isEdit = form.timing.showMutation
         ScheduleTimingContent(
             draft: form.timing, mutation: form.mutation, enabled: form.editable,
             onUpdate: { fill in context.dispatch { $0.schedules.scheduleFormUpdateTiming = .with { $0.formKey = formKey; fill(&$0) } } },
@@ -17,14 +18,7 @@ struct ScheduleTimingSheet: View {
             },
             onApplied: onClose,
             onRetryMutation: { context.dispatch { $0.schedules.scheduleRetryMutation = .with { $0.formKey = formKey } } },
-            onAbandonMutation: { context.dispatch { $0.schedules.scheduleAbandonMutation = .with { $0.formKey = formKey } } },
-            onCancel: {
-                context.dispatch {
-                    if isEdit { $0.schedules.scheduleFormClose = .with { $0.formKey = formKey; $0.value = true } }
-                    else { $0.schedules.scheduleFormUpdateTiming = .with { $0.formKey = formKey; $0.resetDraft = true } }
-                }
-                onClose()
-            }
+            onAbandonMutation: { context.dispatch { $0.schedules.scheduleAbandonMutation = .with { $0.formKey = formKey } } }
         )
     }
 }
@@ -38,7 +32,6 @@ struct ScheduleTimingContent: View {
     var onApplied: () -> Void = {}
     var onRetryMutation: () -> Void = {}
     var onAbandonMutation: () -> Void = {}
-    let onCancel: () -> Void
 
     @State private var intervalInput = ""
     @State private var countInput = ""
@@ -55,194 +48,217 @@ struct ScheduleTimingContent: View {
     private static let posix = Locale(identifier: "en_US_POSIX")
 
     var body: some View {
-        let busy = mutation.busy, sheetEnabled = enabled && !busy
-        let units = [L10n.scheduleIosMinutes(), L10n.scheduleIosHours(), L10n.scheduleIosDays(), L10n.scheduleIosSeconds()]
-        let weekdays = [L10n.scheduleMon(), L10n.scheduleTue(), L10n.scheduleWed(), L10n.scheduleThu(), L10n.scheduleFri(), L10n.scheduleSat(), L10n.scheduleSun()]
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    if draft.showMutation { ScheduleMutationBanner(mutation: mutation, onRetry: onRetryMutation, onAbandon: onAbandonMutation) }
-                    if draft.hasTimingError { Banner(draft.timingError.rendered(), tone: .error) }
-                    SegPick(
-                        [L10n.scheduleOnceSchedules(), L10n.scheduleDaily(), L10n.scheduleWeeklyOn(), L10n.scheduleEvery()],
-                        selected: Binding(
-                            get: { Self.kinds.firstIndex(of: draft.kind) ?? 0 },
-                            set: { idx in if Self.kinds.indices.contains(idx) { let k = Self.kinds[idx]; onUpdate { $0.kind = k } } }
-                        )
-                    ).disabled(!sheetEnabled)
-
-                    if draft.kind == .once {
-                        let once = displayedOnce
-                        GroupCard {
-                            DatePicker(L10n.scheduleWhen(), selection: Binding(
-                                get: { parse("\(once.date) \(once.time)", format: "yyyy-MM-dd HH:mm") },
-                                set: {
-                                    let (d, t) = (format($0, "yyyy-MM-dd"), format($0, "HH:mm"))
-                                    atDirty = true
-                                    onUpdate { $0.date = d; $0.time = t }
-                                }
-                            ), displayedComponents: [.date, .hourAndMinute])
-                                .environment(\.timeZone, activeTimeZone).padding(.horizontal, 14).padding(.vertical, 8).disabled(!sheetEnabled)
-                        }
-                    } else if draft.kind == .daily || draft.kind == .weekly {
-                        GroupCard {
-                            DatePicker(L10n.scheduleTime(), selection: Binding(
-                                get: { parse(draft.time, format: "HH:mm") },
-                                set: { let t = format($0, "HH:mm"); onUpdate { $0.time = t } }
-                            ), displayedComponents: .hourAndMinute)
-                                .environment(\.timeZone, activeTimeZone).padding(.horizontal, 14).padding(.vertical, 8).disabled(!sheetEnabled)
-                            if draft.showJitter && !draft.jitterOptions.isEmpty {
-                                jitterRow(enabled: sheetEnabled)
-                            }
-                        }
-                        if draft.showJitter && draft.hasJitterHint { Hint(draft.jitterHint.rendered()) }
-                        if draft.kind == .daily {
-                            GroupCard {
-                                ToggleRow(L10n.scheduleWeekdaysOnly(), isOn: Binding(get: { draft.workdays }, set: { v in onUpdate { $0.workdays = v } }))
-                                    .disabled(!sheetEnabled)
-                            }
-                        }
-                        if draft.kind == .weekly { weekdayPicker(names: weekdays, enabled: sheetEnabled) }
-                    } else if draft.kind == .interval {
-                        GroupCard {
-                            HStack(spacing: 10) {
-                                Text(L10n.scheduleEvery()).font(.body).ink(DS.ink)
-                                TextField("30", text: $intervalInput).keyboardType(.numberPad).multilineTextAlignment(.trailing)
-                                    .frame(width: 64).disabled(!sheetEnabled)
-                                    .onChange(of: intervalInput) { _, val in if val != draft.interval { onUpdate { $0.interval = val } } }
-                                Spacer()
-                            }.padding(.horizontal, 14).padding(.vertical, 10)
-                            Picker(L10n.scheduleEvery(), selection: Binding(
-                                get: { Self.units.firstIndex(of: draft.unit) ?? 0 },
-                                set: { idx in let u = Self.units[idx]; onUpdate { $0.unit = u } }
-                            )) { ForEach(units.indices, id: \.self) { Text(units[$0]).tag($0) } }
-                                .pickerStyle(.segmented).padding(.horizontal, 14).padding(.bottom, 10).disabled(!sheetEnabled)
-                        }
-                        if draft.showIntervalHint && draft.hasIntervalHint { Hint(draft.intervalHint.rendered()) }
-                    }
-                    if draft.kind != .once { endSection(enabled: sheetEnabled) }
-                    if draft.showTimezone {
-                        GroupCard { GRow(L10n.scheduleTimeZone(), value: zoneLabel(draft.zone), chevron: sheetEnabled) { if sheetEnabled { pickingZone = true } } }
-                    }
-                }.padding(.horizontal, 16).padding(.vertical, 12)
+        let sheetEnabled = enabled && !mutation.busy
+        VStack(alignment: .leading, spacing: 0) {
+            SheetHead(L10n.scheduleWhen(), action: draft.doneLabel.rendered(), actionEnabled: draft.timingDoneEnabled, onAction: apply)
+            if draft.showMutation {
+                ScheduleMutationBanner(mutation: mutation, onRetry: onRetryMutation, onAbandon: onAbandonMutation).padding(.bottom, 12)
             }
-            .scrollContentBackground(.hidden)
-            .background(DS.sheet.ignoresSafeArea())
-            .environment(\.onSheetSurface, true)
-            .navigationTitle(L10n.scheduleWhen()).navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.hidden, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button(L10n.commonCancel()) { if !busy { onCancel() } }.disabled(busy) }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(draft.doneLabel.rendered()) {
-                        let iv = intervalInput, ct = countInput, kind = draft.kind, end = draft.end
-                        let onceDirty = atDirty, once = displayedOnce
-                        let dirty = untilDirty, shownUntil = displayedUntilDate, snap = draft
-                        onApply {
-                            ScheduleZones.fillApply(
-                                draft: snap,
-                                atDirty: onceDirty,
-                                displayedOnceDate: once.date,
-                                displayedOnceTime: once.time,
-                                untilDirty: dirty,
-                                displayedUntilDate: shownUntil,
-                                action: &$0
-                            )
-                            if kind == .interval { $0.interval = iv }
-                            if kind != .once && end == .count { $0.count = ct }
-                        }
-                    }.fontWeight(.semibold).disabled(!draft.timingDoneEnabled)
-                }
-            }
-            .kitSheet(isPresented: $pickingZone, size: .large) { zonePickerSheet }
-            .onChange(of: draft.appliedSeq, initial: true) { _, seq in
-                if let start = initialAppliedSeq {
-                    if seq > start {
-                        initialAppliedSeq = seq
-                        onApplied()
-                    }
-                } else {
+            if draft.hasTimingError { Banner(draft.timingError.rendered(), tone: .error).padding(.bottom, 12) }
+            GlassSegmented(
+                items: [L10n.scheduleOnceSchedules(), L10n.scheduleDaily(), L10n.scheduleWeeklyOn(), L10n.scheduleEvery()],
+                selected: Binding(
+                    get: { Self.kinds.firstIndex(of: draft.kind) ?? 0 },
+                    set: { index in onUpdate { $0.kind = Self.kinds[index] } }
+                ),
+                enabled: { _ in sheetEnabled },
+                fullWidth: true
+            )
+            .padding(.bottom, 8)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(L10n.scheduleFrequency())
+            timeSection(enabled: sheetEnabled).disabled(!sheetEnabled)
+            endSection(enabled: sheetEnabled).disabled(!sheetEnabled)
+            Hint(L10n.scheduleTasksDoNotRunWhileTheComputerSleepsOr())
+        }
+        .sheet(isPresented: $pickingZone) { zonePickerSheet }
+        .onChange(of: draft.appliedSeq, initial: true) { _, seq in
+            if let start = initialAppliedSeq {
+                if seq > start {
                     initialAppliedSeq = seq
+                    onApplied()
                 }
+            } else {
+                initialAppliedSeq = seq
             }
-            .onChange(of: draft.atMs) { _, val in if val > 0 { atDirty = false } }
-            .onChange(of: draft.interval, initial: true) { _, val in if intervalInput != val { intervalInput = val } }
-            .onChange(of: draft.count, initial: true) { _, val in if countInput != val { countInput = val } }
+        }
+        .onChange(of: draft.atMs) { _, val in if val > 0 { atDirty = false } }
+        .onChange(of: draft.interval, initial: true) { _, val in if intervalInput != val { intervalInput = val } }
+        .onChange(of: draft.count, initial: true) { _, val in if countInput != val { countInput = val } }
+    }
+
+    private func apply() {
+        let interval = intervalInput, count = countInput, onceDirty = atDirty, once = displayedOnce
+        let dirty = untilDirty, shownUntil = displayedUntilDate, snap = draft
+        onApply {
+            ScheduleZones.fillApply(
+                draft: snap,
+                atDirty: onceDirty,
+                displayedOnceDate: once.date,
+                displayedOnceTime: once.time,
+                untilDirty: dirty,
+                displayedUntilDate: shownUntil,
+                action: &$0
+            )
+            if snap.kind == .interval { $0.interval = interval }
+            if snap.kind != .once && snap.end == .count { $0.count = count }
         }
     }
 
-    @ViewBuilder private func jitterRow(enabled: Bool) -> some View {
-        let selected = draft.jitterOptions.first(where: { $0.selected })?.minutes ?? draft.jitterOptions[0].minutes
-        HStack(spacing: 10) {
-            Text(draft.jitterLabel.rendered()).font(.body).ink(DS.ink)
-            Spacer()
-            Picker(draft.jitterLabel.rendered(), selection: Binding(
-                get: { selected },
-                set: { v in onUpdate { $0.jitterMinutes = v } }
-            )) {
-                ForEach(draft.jitterOptions, id: \.minutes) { opt in
-                    Text(opt.label.rendered()).tag(opt.minutes)
+    /// What the chosen kind asks for: a date and a time, a time of day, or how many of which unit.
+    @ViewBuilder private func timeSection(enabled: Bool) -> some View {
+        SheetGroup(inset: 0) {
+            switch draft.kind {
+            case .once:
+                let once = displayedOnce
+                SheetField {
+                    DatePicker(L10n.scheduleDateAndTime(), selection: Binding(
+                        get: { parse("\(once.date) \(once.time)", format: "yyyy-MM-dd HH:mm") },
+                        set: {
+                            let (d, t) = (format($0, "yyyy-MM-dd"), format($0, "HH:mm"))
+                            atDirty = true
+                            onUpdate { $0.date = d; $0.time = t }
+                        }
+                    ), displayedComponents: [.date, .hourAndMinute])
+                    .environment(\.timeZone, activeTimeZone)
+                }
+            case .interval:
+                SheetField {
+                    HStack(spacing: 10) {
+                        Text(L10n.scheduleEvery())
+                        Spacer(minLength: 10)
+                        numberField("30", text: $intervalInput) { val in if val != draft.interval { onUpdate { $0.interval = val } } }
+                        unitMenu
+                    }
+                }
+            default:
+                SheetField {
+                    DatePicker(L10n.scheduleTime(), selection: Binding(
+                        get: { parse(draft.time, format: "HH:mm") },
+                        set: { let t = format($0, "HH:mm"); onUpdate { $0.time = t } }
+                    ), displayedComponents: .hourAndMinute)
+                    .environment(\.timeZone, activeTimeZone)
+                }
+                if draft.showJitter && !draft.jitterOptions.isEmpty {
+                    RowSeparator().padding(.horizontal, 16)
+                    MenuRow(text: draft.jitterLabel.rendered(), options: draft.jitterOptions.map { $0.label.rendered() }, selection: Binding(
+                        get: { draft.jitterOptions.firstIndex { $0.selected } ?? 0 },
+                        set: { index in let minutes = draft.jitterOptions[index].minutes; onUpdate { $0.jitterMinutes = minutes } }
+                    ), enabled: enabled)
+                }
+                if draft.kind == .daily {
+                    RowSeparator().padding(.horizontal, 16)
+                    ToggleRow(L10n.scheduleWeekdaysOnly(), isOn: Binding(get: { draft.workdays }, set: { v in onUpdate { $0.workdays = v } }))
                 }
             }
-            .pickerStyle(.menu).labelsHidden().tint(DS.ink2).disabled(!enabled)
-        }.padding(.horizontal, 14).padding(.vertical, 8)
-    }
-
-    private func weekdayPicker(names: [String], enabled: Bool) -> some View {
-        let selected = Set(draft.weekdays)
-        return HStack(spacing: 4) {
-            ForEach(1...7, id: \.self) { day in
-                let isSelected = selected.contains(Int32(day))
-                Button {
-                    let next = (isSelected ? selected.subtracting([Int32(day)]) : selected.union([Int32(day)])).sorted()
-                    onUpdate { $0.replaceWeekdays = true; $0.weekdays = next }
-                } label: {
-                    Text(names[day - 1]).font(isSelected ? .subheadline.weight(.semibold) : .subheadline)
-                        .ink(isSelected ? DS.ink : DS.ink2).frame(maxWidth: .infinity, minHeight: DS.minHit)
-                        .background(isSelected ? DS.segOn : Color.clear, in: RoundedRectangle(cornerRadius: 10))
-                }.buttonStyle(.plain).disabled(!enabled)
-            }
-        }.padding(3).background(DS.soft, in: RoundedRectangle(cornerRadius: 12))
+        }
+        if draft.kind == .weekly { weekdayPicker.padding(.bottom, 12) }
+        if draft.showJitter && draft.hasJitterHint { note(draft.jitterHint.rendered()) }
+        if draft.showIntervalHint && draft.hasIntervalHint { note(draft.intervalHint.rendered()) }
     }
 
     @ViewBuilder private func endSection(enabled: Bool) -> some View {
-        GroupCard {
-            Picker(L10n.sessionEnd(), selection: Binding(
-                get: { Self.ends.firstIndex(of: draft.end) ?? 0 },
-                set: { idx in let e = Self.ends[idx]; onUpdate { $0.end = e } }
-            )) {
-                Text(L10n.scheduleNever()).tag(0)
-                Text(L10n.scheduleAfterARunCount()).tag(1)
-                Text(L10n.scheduleEndDate()).tag(2)
-            }.pickerStyle(.segmented).padding(12).disabled(!enabled)
-            if draft.end == .count {
-                HStack(spacing: 10) {
-                    Text(L10n.scheduleAfterARunCount()).font(.body).ink(DS.ink); Spacer()
-                    TextField("5", text: $countInput).keyboardType(.numberPad).multilineTextAlignment(.trailing)
-                        .frame(width: 72).disabled(!enabled)
-                        .onChange(of: countInput) { _, val in if val != draft.count { onUpdate { $0.count = val } } }
-                }.padding(.horizontal, 14).padding(.bottom, 12)
-            } else if draft.end == .date {
-                DatePicker(L10n.scheduleEndDate(), selection: Binding(
-                    get: { parse(displayedUntilDate, format: "yyyy-MM-dd") },
-                    set: {
-                        let d = format($0, "yyyy-MM-dd")
-                        untilDirty = true
-                        let res = ScheduleZones.resolveWall(
-                            date: d,
-                            time: draft.untilDefaultTime,
-                            second: Int(draft.untilDefaultSecond),
-                            zone: draft.zone
-                        )
-                        onUpdate {
-                            $0.untilDate = d
-                            $0.untilMs = res.ms ?? 0
+        if draft.kind != .once || draft.showTimezone {
+            SheetGroup(inset: 0) {
+                if draft.kind != .once {
+                    MenuRow(text: L10n.sessionEnd(), options: [L10n.scheduleNever(), L10n.scheduleAfterARunCount(), L10n.scheduleEndDate()], selection: Binding(
+                        get: { Self.ends.firstIndex(of: draft.end) ?? 0 },
+                        set: { index in onUpdate { $0.end = Self.ends[index] } }
+                    ), enabled: enabled)
+                    if draft.end == .count {
+                        RowSeparator().padding(.horizontal, 16)
+                        SheetField {
+                            HStack(spacing: 10) {
+                                Text(L10n.scheduleCount())
+                                Spacer(minLength: 10)
+                                numberField("5", text: $countInput) { val in if val != draft.count { onUpdate { $0.count = val } } }
+                            }
                         }
+                    } else if draft.end == .date {
+                        RowSeparator().padding(.horizontal, 16)
+                        SheetField { untilPicker }
                     }
-                ), displayedComponents: .date)
-                    .environment(\.timeZone, activeTimeZone).padding(.horizontal, 14).padding(.bottom, 12).disabled(!enabled)
+                    if draft.showTimezone { RowSeparator().padding(.horizontal, 16) }
+                }
+                if draft.showTimezone {
+                    GRow(L10n.scheduleTimeZone(), value: zoneLabel(draft.zone), chevron: true, enabled: enabled) { pickingZone = true }
+                }
             }
         }
+    }
+
+    private var untilPicker: some View {
+        DatePicker(L10n.scheduleEndDate(), selection: Binding(
+            get: { parse(displayedUntilDate, format: "yyyy-MM-dd") },
+            set: {
+                let d = format($0, "yyyy-MM-dd")
+                untilDirty = true
+                let res = ScheduleZones.resolveWall(
+                    date: d,
+                    time: draft.untilDefaultTime,
+                    second: Int(draft.untilDefaultSecond),
+                    zone: draft.zone
+                )
+                onUpdate {
+                    $0.untilDate = d
+                    $0.untilMs = res.ms ?? 0
+                }
+            }
+        ), displayedComponents: .date)
+        .environment(\.timeZone, activeTimeZone)
+    }
+
+    private var unitMenu: some View {
+        let names = [L10n.scheduleIosMinutes(), L10n.scheduleIosHours(), L10n.scheduleIosDays(), L10n.scheduleIosSeconds()]
+        let chosen = Self.units.firstIndex(of: draft.unit) ?? 0
+        return Menu {
+            Picker(L10n.scheduleEvery(), selection: Binding(get: { chosen }, set: { index in onUpdate { $0.unit = Self.units[index] } })) {
+                ForEach(names.indices, id: \.self) { Text(names[$0]).tag($0) }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(names[chosen]).font(.subheadline).ink(DS.ink2)
+                MenuMark()
+            }
+            .frame(minWidth: DS.minHit, minHeight: DS.minHit, alignment: .trailing)
+            .contentShape(Rectangle())
+        }
+    }
+
+    private func numberField(_ placeholder: String, text: Binding<String>, onEdit: @escaping (String) -> Void) -> some View {
+        TextField(placeholder, text: text)
+            .keyboardType(.numberPad).multilineTextAlignment(.center)
+            .padding(.horizontal, 10)
+            .frame(width: 72, height: 34)
+            .background(DS.soft, in: Capsule())
+            .onChange(of: text.wrappedValue) { _, val in onEdit(val) }
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).font(.footnote).ink(DS.ink2).padding(.horizontal, DS.Space.sheetText).padding(.bottom, 12)
+    }
+
+    private var weekdayPicker: some View {
+        let names = [L10n.scheduleMon(), L10n.scheduleTue(), L10n.scheduleWed(), L10n.scheduleThu(), L10n.scheduleFri(), L10n.scheduleSat(), L10n.scheduleSun()]
+        let selected = Set(draft.weekdays)
+        return HStack(spacing: 2) {
+            ForEach(1...7, id: \.self) { day in
+                let on = selected.contains(Int32(day))
+                Button {
+                    Haptics.selection()
+                    let next = (on ? selected.subtracting([Int32(day)]) : selected.union([Int32(day)])).sorted()
+                    onUpdate { $0.replaceWeekdays = true; $0.weekdays = next }
+                } label: {
+                    Text(names[day - 1]).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                        .ink(on ? DS.ink : DS.ink2).frame(maxWidth: .infinity, minHeight: DS.minHit)
+                        .background(on ? DS.segOn : Color.clear, in: Capsule())
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(3).background(DS.soft, in: Capsule())
     }
 
     private var zonePickerSheet: some View {
@@ -252,7 +268,8 @@ struct ScheduleTimingContent: View {
         let filtered = query.isEmpty ? all : all.filter { $0.lowercased().contains(query) || zoneLabel($0).lowercased().contains(query) }
         return NavigationStack {
             List(filtered, id: \.self) { id in
-                ListItem(zoneLabel(id), desc: id, checked: id == draft.zone) {
+                let label = zoneLabel(id)
+                ListItem(label, desc: label == id ? nil : id, checked: id == draft.zone, last: id == filtered.last) {
                     var patch = PBScheduleFormUpdateTimingAction()
                     let converted = ScheduleZones.fillZoneChange(draft: draft, nextZone: id, action: &patch)
                     let finalPatch = patch
@@ -265,13 +282,16 @@ struct ScheduleTimingContent: View {
                     pickingZone = false
                 }
                 .listRowBackground(DS.group).listRowSeparator(.hidden)
-                .listRowInsets(EdgeInsets(top: 0, leading: 14, bottom: 0, trailing: 14))
+                .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
             }
-            .listStyle(.plain).searchable(text: $zoneSearch)
+            .listStyle(.insetGrouped).scrollContentBackground(.hidden)
+            .contentMargins(.top, 8, for: .scrollContent)
+            .searchable(text: $zoneSearch)
             .sheetSurface()
             .navigationTitle(L10n.scheduleTimeZone()).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarLeading) { Button(L10n.commonClose()) { pickingZone = false } } }
         }
+        .presentationDetents([.large])
     }
 
     private var displayedOnce: (date: String, time: String) { ScheduleZones.displayedOnceDateTime(draft: draft, atDirty: atDirty) }

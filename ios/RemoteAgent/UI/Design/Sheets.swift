@@ -26,7 +26,10 @@ extension View {
     func sheetPinned() -> some View { preference(key: SheetPinnedKey.self, value: true) }
 }
 
-private struct SheetBody<Content: View>: View {
+/// The container of a `kitSheet`. It scrolls its content, so the content must have a height of its own: a
+/// `NavigationStack` or a `List` in here has none, and the sheet comes up blank. One that needs either is
+/// shown with the system's `sheet`.
+struct SheetBody<Content: View>: View {
     let size: SheetSize
     let content: Content
     @State private var height: CGFloat = 0
@@ -56,11 +59,34 @@ private struct SheetBody<Content: View>: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollDisabled(pinned)
+            .modifier(SheetTopFade())
         }
         .onPreferenceChange(SheetPinnedKey.self) { pinned = $0 }
         .presentationDetents(detents)
         .sheetSurface()
         .tint(DS.link)
+    }
+}
+
+/// What scrolls up in a sheet fades out under the grabber instead of running through it. Before iOS 18 it does not fade.
+private struct SheetTopFade: ViewModifier {
+    private static let depth: CGFloat = 32
+    @State private var scrolled: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18, *) {
+            content
+                .onScrollGeometryChange(for: CGFloat.self) { min(max($0.contentOffset.y + $0.contentInsets.top, 0), Self.depth) } action: { _, y in scrolled = y }
+                .mask {
+                    VStack(spacing: 0) {
+                        ScrollEdgeFadeCurve.gradient(from: .bottom, to: .top, progress: scrolled / Self.depth).frame(height: Self.depth)
+                        Rectangle()
+                    }
+                    .ignoresSafeArea()
+                }
+        } else {
+            content
+        }
     }
 }
 
@@ -78,16 +104,18 @@ extension View {
 
 /// The title row of a bottom sheet: 17, with 完成 or 取消 at the right only
 /// when the sheet has something to confirm, and a way back when it is a
-/// second step.
+/// second step. The title starts where the sheet's labels and notes do, 8 in from its cards.
 struct SheetHead: View {
     private let title: String
     private let action: String?
+    private let actionEnabled: Bool
     private let onAction: (() -> Void)?
     private let onBack: (() -> Void)?
 
-    init(_ title: String, action: String? = nil, onAction: (() -> Void)? = nil, onBack: (() -> Void)? = nil) {
+    init(_ title: String, action: String? = nil, actionEnabled: Bool = true, onAction: (() -> Void)? = nil, onBack: (() -> Void)? = nil) {
         self.title = title
         self.action = action
+        self.actionEnabled = actionEnabled
         self.onAction = onAction
         self.onBack = onBack
     }
@@ -103,16 +131,17 @@ struct SheetHead: View {
             }
             Text(title).font(.headline).ink(DS.ink).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
             // As wide as its words: 完成 and 取消 fit in 44 pt, 以后再说 does not.
-            if let action, let onAction { TextAction(action, style: .body, alignment: .center, action: onAction) }
+            if let action, let onAction { TextAction(action, style: .body, enabled: actionEnabled, alignment: .center, action: onAction) }
         }
         .frame(minHeight: action != nil || onBack != nil ? DS.minHit : nil)
+        .padding(.leading, onBack == nil ? DS.Space.sheetText : 0)
         .padding(.bottom, 10)
     }
 }
 
 
 extension EnvironmentValues {
-    /// A row is inside a `SheetGroup`: it keeps 14 from the card's edge and draws no line of its own.
+    /// A row is inside a `SheetGroup`: it keeps 16 from the card's edge and draws no line of its own.
     @Entry var inSheetGroup = false
 }
 
@@ -121,8 +150,9 @@ struct SheetGroup<Content: View>: View {
     private let content: Content
     private let inset: CGFloat
 
-    /// `inset`: what the rows keep from the card's edge themselves (a `GRow` has its own 14, a `ListItem` none).
-    init(inset: CGFloat = 12, @ViewBuilder content: () -> Content) {
+    /// `inset`: what the card keeps from its edge for the rows. A `ListItem` has 2 of its own, which makes 16; a
+    /// `GRow` has all 16, so its group takes 0.
+    init(inset: CGFloat = 14, @ViewBuilder content: () -> Content) {
         self.inset = inset
         self.content = content()
     }
@@ -135,5 +165,18 @@ struct SheetGroup<Content: View>: View {
             .background(DS.group, in: shape)
             .specularRim(shape)
             .padding(.bottom, 12)
+    }
+}
+
+/// A row of a `SheetGroup(inset: 0)` that holds a control of the system's (a date, a menu, a number): as tall and as
+/// far from the card's edges as a `GRow`.
+struct SheetField<Control: View>: View {
+    @ViewBuilder let control: Control
+
+    var body: some View {
+        control
+            .font(.body).foregroundStyle(DS.ink)
+            .padding(.horizontal, 16).padding(.vertical, 8)
+            .frame(minHeight: 54)
     }
 }

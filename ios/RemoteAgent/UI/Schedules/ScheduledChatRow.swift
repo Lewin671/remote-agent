@@ -47,13 +47,15 @@ struct SessionScheduleStripContent: View {
             }
             .kitSheet(isPresented: $picking) {
                 SheetHead(L10n.scheduleIosManageScheduledTask())
-                ForEach(vm.tasks, id: \.stripID) { task in
-                    let desc = [task.timingText.rendered(), task.nextRunText.rendered()]
-                        .filter { !$0.isEmpty }
-                        .joined(separator: " · ")
-                    ListItem(task.title, desc: desc) {
-                        picking = false
-                        onOpenTask(task)
+                SheetGroup {
+                    ForEach(Array(vm.tasks.enumerated()), id: \.element.stripID) { idx, task in
+                        let desc = [task.timingText.rendered(), task.nextRunText.rendered()]
+                            .filter { !$0.isEmpty }
+                            .joined(separator: " · ")
+                        ListItem(task.title, desc: desc, last: idx == vm.tasks.count - 1) {
+                            picking = false
+                            onOpenTask(task)
+                        }
                     }
                 }
             }
