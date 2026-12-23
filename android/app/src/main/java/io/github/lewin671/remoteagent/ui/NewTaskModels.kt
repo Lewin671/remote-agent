@@ -502,7 +502,7 @@ internal fun ColumnScope.NewTaskModelPanel(
                                 .onSizeChanged { controlsHeight = it.height }
                                 .offset { IntOffset(0, if (pinned) (scroll.value - noticeHeight).coerceAtLeast(0) else 0) }
                                 .zIndex(1f)
-                                .background(pal.sheet)
+                                .background(pal.pop)
                                 .testTag("new-model-controls"),
                         ) {
                             if (orch != null) {
