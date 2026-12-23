@@ -128,13 +128,23 @@ struct PendingDock<Content: View, Actions: View>: View {
         self.actions = actions()
     }
 
+    private var openHasRest: Bool {
+        more > 0 || !note.text.isEmpty
+    }
+
+    private var openRestText: Text {
+        let count = more > 0 ? L10n.dockMore(count: Int(more)) : ""
+        let gap = !count.isEmpty && !note.text.isEmpty ? " · " : ""
+        return Text(count + gap).foregroundStyle(DS.ink2)
+            + Text(note.text).foregroundStyle(note.urgent ? DS.waitInk : DS.ink2)
+    }
+
     @ViewBuilder private var rest: some View {
         Group {
             if open {
-                let count = more > 0 ? L10n.dockMore(count: Int(more)) : ""
-                let gap = !count.isEmpty && !note.text.isEmpty ? " · " : ""
-                (Text(count + gap).foregroundStyle(DS.ink2) + Text(note.text).foregroundStyle(note.urgent ? DS.waitInk : DS.ink2))
-                    .font(.footnote).fixedSize(horizontal: false, vertical: true)
+                openRestText
+                    .font(.footnote)
+                    .fixedSize(horizontal: false, vertical: true)
             } else {
                 HStack(spacing: 0) {
                     Text(summaryBrief).font(.footnote).foregroundStyle(DS.ink2).lineLimit(1).frame(idealWidth: 0)
@@ -148,21 +158,33 @@ struct PendingDock<Content: View, Actions: View>: View {
     }
 
     private func head(withToggle: Bool = true) -> some View {
-        let wide = width == .regular
         let circleSize: CGFloat = open ? 26 : 22
         let glyphSize: CGFloat = open ? 15 : 13
         let badge = TileCliCircle(agent: sessionAgent, tone: .waiting, size: circleSize, glyphSize: glyphSize)
         let label = Text(summaryLabel)
-            .scaledFont(open ? (wide ? 15 : 16) : 14, weight: .semibold, relativeTo: .subheadline)
+            .scaledFont(open ? 15 : 14, weight: .semibold, relativeTo: .subheadline)
             .foregroundStyle(DS.ink)
         let toggle = Group { if withToggle { toggleText } }
         return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 9) {
-                badge
-                label.lineLimit(1).fixedSize()
-                if open { Spacer(minLength: 0) }
-                rest.fixedSize(horizontal: open, vertical: false)
-                toggle
+            if open {
+                HStack(spacing: 6) {
+                    HStack(spacing: 8) {
+                        badge
+                        label.lineLimit(1).fixedSize()
+                    }
+                    Spacer(minLength: 0)
+                    if openHasRest {
+                        openRestText.font(.footnote).lineLimit(1).fixedSize()
+                    }
+                    toggle
+                }
+            } else {
+                HStack(spacing: 9) {
+                    badge
+                    label.lineLimit(1).fixedSize()
+                    rest
+                    toggle
+                }
             }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 9) {
@@ -260,7 +282,7 @@ struct PendingDock<Content: View, Actions: View>: View {
             } else {
                 Button(action: toggle) {
                     head()
-                        .padding(.horizontal, open ? 4 : 0)
+                        .padding(.horizontal, open ? 2 : 0)
                         .frame(minHeight: DS.minHit)
                         .contentShape(Rectangle())
                 }
@@ -313,6 +335,7 @@ struct PendingDock<Content: View, Actions: View>: View {
         }
         .coordinateSpace(name: pendingDockScrollSpaceID)
         .scrollBounceBehavior(.basedOnSize)
+        .scrollEdgeFades()
         .frame(height: min(max(bodyHeight, 1), room))
 
         if #available(iOS 18, *), onScrollStateChange != nil {

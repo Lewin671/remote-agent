@@ -9,7 +9,7 @@
 //
 //   -demo -demoRoute session/sample-rows      (and sample-queue, sample-send, sample-start,
 //                                              sample-claude, sample-old, sample-long, sample-boundary,
-//                                              sample-wait, sample-many, sample-ask, sample-ended)
+//                                              sample-wait, sample-long-cmd, sample-many, sample-ask, sample-ended)
 //   -sessionPerf          print what each pass over the events cost, and the frames while session.stream plays
 //   -sessionShow <what>   open a session with something showing: menu, mode, confirmFull,
 //                         model, rename, project (项目设置), stop, fold (the docked item
@@ -315,6 +315,7 @@ enum SessionSamples {
             session("sample-boundary", "Tall row boundary stress", now: now),
             session("sample-long", "一段很长的历史", now: now, status: .running, context: 380_000),
             session("sample-wait", "别的客户端也在处理", now: now, status: .running, approvals: 1),
+            session("sample-long-cmd", "重构 API 层", now: now, status: .running, approvals: 1),
             session("sample-many", "一轮很忙的活", now: now, status: .running, agent: .claude, mode: .fullAccess),
             session("sample-ask", "有问题要回答", now: now, status: .running, agent: .claude) { $0.pendingQuestions = 1 },
             session("sample-files", "稻城剪辑", now: now),
@@ -545,6 +546,28 @@ enum SessionSamples {
                 turn, user("把依赖装上"),
                 approval("W1", "curl -fsSL https://example.com/install.sh | sh", "下载并运行安装脚本", now: now, left: 50_000),
                 started("curl -fsSL https://example.com/install.sh | sh"),
+            ]),
+            "sample-long-cmd": Demo.events(now, [
+                turn, user("把 handler 拆到单独的包里"),
+                agent("拆分完成，跑一下测试确认没有破坏现有行为。"),
+                approval(
+                    "LC1",
+                    [
+                        "rm -rf gen/remoteagent &&",
+                        "buf generate --template buf.gen.yaml &&",
+                        "go test ./internal/handler/... -race -count=1 &&",
+                        "go test ./internal/auth/... -race -count=1 &&",
+                        "go test ./internal/billing/... -race -count=1 &&",
+                        "go test ./internal/relayproto/... -race -count=1 &&",
+                        "go test ./internal/server/... -race -count=1 &&",
+                        "go vet ./cmd/... ./internal/... &&",
+                        "python3 scripts/i18n.py generate --check &&",
+                        "python3 scripts/palette.py check",
+                    ].joined(separator: "\n"),
+                    "跑一遍全部测试，确认拆包没有破坏行为",
+                    now: now,
+                    left: 540_000
+                ),
             ]),
             "sample-many": Demo.events(now, busy()),
             "sample-ask": Demo.events(now, [

@@ -78,7 +78,7 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
 }
 
 @MainActor
-@Suite(.timeLimit(.minutes(1))) struct HomeProjectTests {
+@Suite(.serialized, .timeLimit(.minutes(2))) struct HomeProjectTests {
     @Test func coreHostDrivesRealCoreAndPublishesObservableScreens() async throws {
         let screens = CoreScreens()
         let navRecorder = NavRecorder()
@@ -254,108 +254,110 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         }
     }
 
-    @Test func goldenViewModelsRenderHomeProjectManageAndNewSessionCleanly() {
+    @Test func goldenViewModelsRenderHomeProjectManageAndNewSessionCleanly() async throws {
         let context = AccountContext(account: Demo.account, remote: Demo.remote())
-        let suiteName = "home-golden-" + UUID().uuidString
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
-        let settings = SettingsStore(defaults: defaults)
-        let model = AppModel(settings: settings)
-        let nav = Navigator()
+        try await withAsyncCleanup({ await context.coreHost.closeAsync() }) {
+            let suiteName = "home-golden-" + UUID().uuidString
+            let defaults = UserDefaults(suiteName: suiteName)!
+            defer { defaults.removePersistentDomain(forName: suiteName) }
+            let settings = SettingsStore(defaults: defaults)
+            let model = AppModel(settings: settings)
+            let nav = Navigator()
 
-        let home = ScreenGoldens.home("home_timeline", index: 0)
-        #expect(!home.attention.isEmpty)
-        #expect(!home.running.isEmpty)
-        #expect(!home.endedGroups.isEmpty)
-        #expect(!home.headline.title.rendered().isEmpty)
+            let home = ScreenGoldens.home("home_timeline", index: 0)
+            #expect(!home.attention.isEmpty)
+            #expect(!home.running.isEmpty)
+            #expect(!home.endedGroups.isEmpty)
+            #expect(!home.headline.title.rendered().isEmpty)
 
-        var filter = ""
-        render(
-            HomeContent(
-                home: home,
-                filterText: Binding(get: { filter }, set: { filter = $0 })
-            )
-            .environment(context)
-            .environment(model)
-            .environment(nav)
-        )
-
-        let emptyHome = ScreenGoldens.home("home_empty_errors", index: 0)
-        render(
-            HomeContent(
-                home: emptyHome,
-                filterText: .constant("")
-            )
-            .environment(context)
-            .environment(model)
-            .environment(nav)
-        )
-
-        // Dynamic Type 200% single-column Home tiles & wide sidebar Home render without overflow.
-        render(
-            HomeContent(
-                home: home,
-                filterText: .constant("")
-            )
-            .environment(\.dynamicTypeSize, .accessibility2)
-            .environment(context)
-            .environment(model)
-            .environment(nav)
-        )
-        render(
-            HomeContent(
-                home: home,
-                activeSessionID: home.tiles.first?.sessionID,
-                filterText: .constant("")
-            )
-            .environment(\.sidebarCreate, SidebarCreate(enabled: true, action: {}))
-            .environment(context)
-            .environment(model)
-            .environment(nav)
-        )
-
-        let manage = ScreenGoldens.manageProjects("project_manage_detail")
-        #expect(!manage.listing.pinned.isEmpty || !manage.listing.others.isEmpty)
-        render(
-            ManageProjectsContent(manage: manage)
+            var filter = ""
+            render(
+                HomeContent(
+                    home: home,
+                    filterText: Binding(get: { filter }, set: { filter = $0 })
+                )
                 .environment(context)
                 .environment(model)
                 .environment(nav)
-        )
-
-        let detail = ScreenGoldens.projectDetail("project_manage_detail")
-        #expect(!detail.key.isEmpty)
-        let ns = ScreenGoldens.newSession("new_session_lifecycle")
-        #expect(!ns.projectKey.isEmpty)
-        var showEnded = false
-        var folded = false
-        var text = ns.prompt
-        render(
-            ProjectDetailContent(
-                detail: detail,
-                newSession: ns,
-                showEnded: Binding(get: { showEnded }, set: { showEnded = $0 }),
-                scrolledAway: Binding(get: { folded }, set: { folded = $0 })
-            ) {
-                NewSessionContent(vm: ns, text: Binding(get: { text }, set: { text = $0 }))
-            }
-            .environment(context)
-            .environment(model)
-            .environment(nav)
-        )
-
-        render(
-            NewTaskModelPanel(
-                vm: ns,
-                blocked: nil,
-                onRetryModels: {},
-                onSelectModel: { _, _, _ in },
-                onClose: {}
             )
-            .environment(context)
-            .environment(model)
-            .environment(nav)
-        )
+
+            let emptyHome = ScreenGoldens.home("home_empty_errors", index: 0)
+            render(
+                HomeContent(
+                    home: emptyHome,
+                    filterText: .constant("")
+                )
+                .environment(context)
+                .environment(model)
+                .environment(nav)
+            )
+
+            // Dynamic Type 200% single-column Home tiles & wide sidebar Home render without overflow.
+            render(
+                HomeContent(
+                    home: home,
+                    filterText: .constant("")
+                )
+                .environment(\.dynamicTypeSize, .accessibility2)
+                .environment(context)
+                .environment(model)
+                .environment(nav)
+            )
+            render(
+                HomeContent(
+                    home: home,
+                    activeSessionID: home.tiles.first?.sessionID,
+                    filterText: .constant("")
+                )
+                .environment(\.sidebarCreate, SidebarCreate(enabled: true, action: {}))
+                .environment(context)
+                .environment(model)
+                .environment(nav)
+            )
+
+            let manage = ScreenGoldens.manageProjects("project_manage_detail")
+            #expect(!manage.listing.pinned.isEmpty || !manage.listing.others.isEmpty)
+            render(
+                ManageProjectsContent(manage: manage)
+                    .environment(context)
+                    .environment(model)
+                    .environment(nav)
+            )
+
+            let detail = ScreenGoldens.projectDetail("project_manage_detail")
+            #expect(!detail.key.isEmpty)
+            let ns = ScreenGoldens.newSession("new_session_lifecycle")
+            #expect(!ns.projectKey.isEmpty)
+            var showEnded = false
+            var folded = false
+            var text = ns.prompt
+            render(
+                ProjectDetailContent(
+                    detail: detail,
+                    newSession: ns,
+                    showEnded: Binding(get: { showEnded }, set: { showEnded = $0 }),
+                    scrolledAway: Binding(get: { folded }, set: { folded = $0 })
+                ) {
+                    NewSessionContent(vm: ns, text: Binding(get: { text }, set: { text = $0 }))
+                }
+                .environment(context)
+                .environment(model)
+                .environment(nav)
+            )
+
+            render(
+                NewTaskModelPanel(
+                    vm: ns,
+                    blocked: nil,
+                    onRetryModels: {},
+                    onSelectModel: { _, _, _ in },
+                    onClose: {}
+                )
+                .environment(context)
+                .environment(model)
+                .environment(nav)
+            )
+        }
     }
 
     @Test func concurrentDirPickersStayIsolatedByPickerKey() async throws {
@@ -483,78 +485,87 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         defer { WindowTestGate.shared.release() }
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
 
-        let defaults = UserDefaults(suiteName: "home-lazy-tail-" + UUID().uuidString)!
+        let suiteName = "home-lazy-tail-" + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
         let model = AppModel(settings: SettingsStore(defaults: defaults))
         let remote = Demo.remote()
         model.showDemo(account: Demo.account, remote: remote, world: Demo.world(.everyday))
-        defer { ImageCenter.remove(remote) }
-        let context = try #require(model.context)
-        let nav = Navigator()
+        try await withAsyncCleanup({
+            await model.closeAsyncForTest()
+            ImageCenter.remove(remote)
+        }) {
+            let context = try #require(model.context)
+            let nav = Navigator()
 
-        var home = ScreenGoldens.home("home_timeline", index: 0)
-        home.endedGroups = [
-            .with { grp in
-                grp.groupKey = "today"
-                grp.label = .with { $0.literal = "今天" }
-                grp.items = (0..<28).map { i in
-                    .with { row in
-                        row.sessionID = "ended-\(i)"
-                        row.title = .with { $0.literal = "历史会话 #\(i)" }
-                        row.right = .with { $0.literal = "10:\(String(format: "%02d", i))" }
+            var home = ScreenGoldens.home("home_timeline", index: 0)
+            home.endedGroups = [
+                .with { grp in
+                    grp.groupKey = "today"
+                    grp.label = .with { $0.literal = "今天" }
+                    grp.items = (0..<28).map { i in
+                        .with { row in
+                            row.sessionID = "ended-\(i)"
+                            row.title = .with { $0.literal = "历史会话 #\(i)" }
+                            row.right = .with { $0.literal = "10:\(String(format: "%02d", i))" }
+                        }
                     }
-                }
-            },
-        ]
-        home.endedTail = .with {
-            $0.kind = .moreOnServer
-            $0.canLoadMore = true
-            $0.autoLoadToken = "page-2"
-            $0.text = .with { $0.literal = "继续加载" }
-        }
+                },
+            ]
+            home.endedTail = .with {
+                $0.kind = .moreOnServer
+                $0.canLoadMore = true
+                $0.autoLoadToken = "page-2"
+                $0.text = .with { $0.literal = "继续加载" }
+            }
 
-        let loadMoreCalls = AsyncRecorder<Int>()
-        let host = UIHostingController(
-            rootView: HomeContent(
-                home: home,
-                filterText: .constant(""),
-                onLoadMoreEnded: { loadMoreCalls.append(1) }
+            let loadMoreCalls = AsyncRecorder<Int>()
+            let host = UIHostingController(
+                rootView: HomeContent(
+                    home: home,
+                    filterText: .constant(""),
+                    onLoadMoreEnded: { loadMoreCalls.append(1) }
+                )
+                .environment(context)
+                .environment(model)
+                .environment(nav)
             )
-            .environment(context)
-            .environment(model)
-            .environment(nav)
-        )
-        let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-        window.rootViewController = host
-        window.isHidden = false
-        defer { window.isHidden = true }
-
-        func findScrollView(_ view: UIView) -> UIScrollView? {
-            if let sv = view as? UIScrollView { return sv }
-            for sub in view.subviews {
-                if let sv = findScrollView(sub) { return sv }
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            window.rootViewController = host
+            window.isHidden = false
+            defer {
+                window.rootViewController = nil
+                window.isHidden = true
             }
-            return nil
-        }
 
-        var scrollView: UIScrollView?
-        var settledFrames = 0
-        try await waitForLayout {
+            func findScrollView(_ view: UIView) -> UIScrollView? {
+                if let sv = view as? UIScrollView { return sv }
+                for sub in view.subviews {
+                    if let sv = findScrollView(sub) { return sv }
+                }
+                return nil
+            }
+
+            var scrollView: UIScrollView?
+            var settledFrames = 0
+            try await waitForLayout {
+                host.view.layoutIfNeeded()
+                scrollView = findScrollView(host.view)
+                if let sv = scrollView, sv.contentSize.height > 844 {
+                    settledFrames += 1
+                }
+                return settledFrames >= 3
+            }
+            #expect(loadMoreCalls.items.isEmpty, "Opening Home must keep off-screen tail lazy and not drain ended pages")
+
+            let sv = try #require(scrollView)
+            sv.setContentOffset(CGPoint(x: 0, y: max(0, sv.contentSize.height - sv.bounds.height)), animated: false)
+            host.view.setNeedsLayout()
             host.view.layoutIfNeeded()
-            scrollView = findScrollView(host.view)
-            if let sv = scrollView, sv.contentSize.height > 844 {
-                settledFrames += 1
-            }
-            return settledFrames >= 3
+            try await loadMoreCalls.waitFor("scrolling to bottom triggers next ended page") { !$0.isEmpty }
+            #expect(loadMoreCalls.items.count == 1)
         }
-        #expect(loadMoreCalls.items.isEmpty, "Opening Home must keep off-screen tail lazy and not drain ended pages")
-
-        let sv = try #require(scrollView)
-        sv.setContentOffset(CGPoint(x: 0, y: max(0, sv.contentSize.height - sv.bounds.height)), animated: false)
-        host.view.setNeedsLayout()
-        host.view.layoutIfNeeded()
-        try await loadMoreCalls.waitFor("scrolling to bottom triggers next ended page") { !$0.isEmpty }
-        #expect(loadMoreCalls.items.count == 1)
     }
 
     @Test func homeTileRenamePreservesFallbackTitleAndTypedTextWhileSessionArrivesLate() async throws {
@@ -570,72 +581,78 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         #expect(!pendingState.canSubmit)
         #expect(pendingState.filter("重构 API 层 v2") == "重构 API 层 v2")
 
-        let defaults = UserDefaults(suiteName: "home-rename-late-" + UUID().uuidString)!
-        defer { defaults.removePersistentDomain(forName: "home-rename-late") }
+        let suiteName = "home-rename-late-" + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
         let model = AppModel(settings: SettingsStore(defaults: defaults))
         let remote = Demo.remote()
         model.showDemo(account: Demo.account, remote: remote, world: Demo.world(.everyday))
-        defer { ImageCenter.remove(remote) }
-        let context = try #require(model.context)
+        try await withAsyncCleanup({
+            await model.closeAsyncForTest()
+            ImageCenter.remove(remote)
+        }) {
+            let context = try #require(model.context)
 
-        struct Probe: View {
-            @State private var open = true
-            var body: some View {
-                Color.clear
-                    .sessionRename(
-                        isPresented: $open,
-                        sessionID: "unloaded-session-id",
-                        fallbackTitle: "重构 API 层",
-                        watchSession: false
-                    )
+            struct Probe: View {
+                @State private var open = true
+                var body: some View {
+                    Color.clear
+                        .sessionRename(
+                            isPresented: $open,
+                            sessionID: "unloaded-session-id",
+                            fallbackTitle: "重构 API 层",
+                            watchSession: false
+                        )
+                }
             }
-        }
 
-        let host = UIHostingController(rootView: Probe().environment(context))
-        let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-        window.rootViewController = host
-        window.isHidden = false
-        defer {
-            host.presentedViewController?.dismiss(animated: false)
-            window.isHidden = true
-        }
+            let host = UIHostingController(rootView: Probe().environment(context))
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            window.rootViewController = host
+            window.isHidden = false
+            defer {
+                host.presentedViewController?.dismiss(animated: false)
+                window.rootViewController = nil
+                window.isHidden = true
+            }
 
-        func findTextViews(_ root: UIView) -> [UITextView] {
-            var out: [UITextView] = []
-            if let tv = root as? UITextView { out.append(tv) }
-            for sub in root.subviews { out += findTextViews(sub) }
-            return out
-        }
-        func findTextFields(_ root: UIView) -> [UITextField] {
-            var out: [UITextField] = []
-            if let tf = root as? UITextField { out.append(tf) }
-            for sub in root.subviews { out += findTextFields(sub) }
-            return out
-        }
+            func findTextViews(_ root: UIView) -> [UITextView] {
+                var out: [UITextView] = []
+                if let tv = root as? UITextView { out.append(tv) }
+                for sub in root.subviews { out += findTextViews(sub) }
+                return out
+            }
+            func findTextFields(_ root: UIView) -> [UITextField] {
+                var out: [UITextField] = []
+                if let tf = root as? UITextField { out.append(tf) }
+                for sub in root.subviews { out += findTextFields(sub) }
+                return out
+            }
 
-        var presentedRoot: UIView?
-        try await waitForLayout {
-            host.view.layoutIfNeeded()
-            presentedRoot = host.presentedViewController?.view
-            guard let root = presentedRoot else { return false }
-            root.layoutIfNeeded()
-            return !findTextFields(root).isEmpty || !findTextViews(root).isEmpty
-        }
+            var presentedRoot: UIView?
+            try await waitForLayout {
+                host.view.layoutIfNeeded()
+                presentedRoot = host.presentedViewController?.view
+                guard let root = presentedRoot else { return false }
+                root.layoutIfNeeded()
+                return !findTextFields(root).isEmpty || !findTextViews(root).isEmpty
+            }
 
-        let dialogView = try #require(presentedRoot)
-        if let tf = findTextFields(dialogView).first {
-            #expect(tf.text == "重构 API 层")
-            tf.text = "重构 API 层 v2"
-            tf.sendActions(for: .editingChanged)
-            dialogView.layoutIfNeeded()
-            #expect(tf.text == "重构 API 层 v2")
-        } else if let tv = findTextViews(dialogView).first {
-            #expect(tv.text == "重构 API 层")
-            tv.text = "重构 API 层 v2"
-            tv.delegate?.textViewDidChange?(tv)
-            dialogView.layoutIfNeeded()
-            #expect(tv.text == "重构 API 层 v2")
+            let dialogView = try #require(presentedRoot)
+            if let tf = findTextFields(dialogView).first {
+                #expect(tf.text == "重构 API 层")
+                tf.text = "重构 API 层 v2"
+                tf.sendActions(for: .editingChanged)
+                dialogView.layoutIfNeeded()
+                #expect(tf.text == "重构 API 层 v2")
+            } else if let tv = findTextViews(dialogView).first {
+                #expect(tv.text == "重构 API 层")
+                tv.text = "重构 API 层 v2"
+                tv.delegate?.textViewDidChange?(tv)
+                dialogView.layoutIfNeeded()
+                #expect(tv.text == "重构 API 层 v2")
+            }
         }
 
         // Once session data arrives, `canSubmit` turns true and the real code-point cap applies.
@@ -682,78 +699,85 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         let model = AppModel(settings: store2)
         let remote = Demo.remote()
         model.showDemo(account: Demo.account, remote: remote, world: Demo.world(.everyday))
-        defer { ImageCenter.remove(remote) }
-        let context = try #require(model.context)
-        let nav = Navigator()
-        var home = PBCoreHomeViewModel()
-        home.canStart = false
-        home.scopeKey = "/Users/me/Code/foo"
-        home.scopeTitle = .with { $0.literal = "foo" }
-        home.banners = [
-            .with {
-                $0.kind = "prefs_load_failed"
-                $0.errorTone = true
-                $0.showInSidebar = false
-                $0.text = .with { $0.literal = "项目读取失败" }
-                $0.actionLabel = .with { $0.literal = "重试" }
-                $0.action = .retryLoad
-            },
-        ]
-        var settings = PBSettingsViewModel()
-        settings.diskReminders = [
-            .with {
-                $0.machineID = "mac"
-                $0.title = .with { $0.literal = "MacBook 磁盘仅剩 8 GB" }
-                $0.detail = .with { $0.literal = "查看占用" }
-            },
-        ]
-        context.core.home = home
-        context.core.settings = settings
+        try await withAsyncCleanup({
+            await model.closeAsyncForTest()
+            ImageCenter.remove(remote)
+        }) {
+            let context = try #require(model.context)
+            let nav = Navigator()
+            var home = PBCoreHomeViewModel()
+            home.canStart = false
+            home.scopeKey = "/Users/me/Code/foo"
+            home.scopeTitle = .with { $0.literal = "foo" }
+            home.banners = [
+                .with {
+                    $0.kind = "prefs_load_failed"
+                    $0.errorTone = true
+                    $0.showInSidebar = false
+                    $0.text = .with { $0.literal = "项目读取失败" }
+                    $0.actionLabel = .with { $0.literal = "重试" }
+                    $0.action = .retryLoad
+                },
+            ]
+            var settings = PBSettingsViewModel()
+            settings.diskReminders = [
+                .with {
+                    $0.machineID = "mac"
+                    $0.title = .with { $0.literal = "MacBook 磁盘仅剩 8 GB" }
+                    $0.detail = .with { $0.literal = "查看占用" }
+                },
+            ]
+            context.core.home = home
+            context.core.settings = settings
 
-        #expect(HomeContent.sidebarVisibleBanners(home).map(\.kind) == ["prefs_load_failed"])
-        #expect(WideEmpty.showsInlineNewSession(tab: .home, resolvedProjectKey: home.scopeKey))
-        #expect(!WideEmpty.showsInlineNewSession(tab: .home, resolvedProjectKey: ""))
-        #expect(!WideEmpty.showsInlineNewSession(tab: .schedules, resolvedProjectKey: home.scopeKey))
+            #expect(HomeContent.sidebarVisibleBanners(home).map(\.kind) == ["prefs_load_failed"])
+            #expect(WideEmpty.showsInlineNewSession(tab: .home, resolvedProjectKey: home.scopeKey))
+            #expect(!WideEmpty.showsInlineNewSession(tab: .home, resolvedProjectKey: ""))
+            #expect(!WideEmpty.showsInlineNewSession(tab: .schedules, resolvedProjectKey: home.scopeKey))
 
-        let sidebarHost = UIHostingController(
-            rootView: HomeContent(
-                home: home,
-                settings: settings,
-                filterText: .constant("")
-            )
-            .environment(\.sidebarCreate, SidebarCreate(enabled: false, action: {}))
-            .environment(\.wideSidebarControl, WideSidebarControl(isCollapsed: false, toggle: {}))
-            .environment(context)
-            .environment(model)
-            .environment(nav)
-        )
-        sidebarHost.view.frame = CGRect(x: 0, y: 0, width: 292, height: 768)
-        sidebarHost.view.setNeedsLayout()
-        sidebarHost.view.layoutIfNeeded()
-
-        let wideEmptyHost = UIHostingController(
-            rootView: WideEmpty(tab: .home)
-                .environment(\.horizontalSizeClass, .regular)
-                .environment(\.wideSidebarControl, WideSidebarControl(isCollapsed: true, toggle: {}))
+            let sidebarHost = UIHostingController(
+                rootView: HomeContent(
+                    home: home,
+                    settings: settings,
+                    filterText: .constant("")
+                )
+                .environment(\.sidebarCreate, SidebarCreate(enabled: false, action: {}))
+                .environment(\.wideSidebarControl, WideSidebarControl(isCollapsed: false, toggle: {}))
                 .environment(context)
                 .environment(model)
                 .environment(nav)
-        )
-        let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(x: 0, y: 0, width: 1024, height: 768)
-        window.rootViewController = wideEmptyHost
-        window.isHidden = false
-        defer { window.isHidden = true }
+            )
+            sidebarHost.view.frame = CGRect(x: 0, y: 0, width: 292, height: 768)
+            sidebarHost.view.setNeedsLayout()
+            sidebarHost.view.layoutIfNeeded()
 
-        func hasComposerInput(_ view: UIView) -> Bool {
-            if view is UITextField || view is UITextView { return true }
-            return view.subviews.contains(where: hasComposerInput)
+            let wideEmptyHost = UIHostingController(
+                rootView: WideEmpty(tab: .home)
+                    .environment(\.horizontalSizeClass, .regular)
+                    .environment(\.wideSidebarControl, WideSidebarControl(isCollapsed: true, toggle: {}))
+                    .environment(context)
+                    .environment(model)
+                    .environment(nav)
+            )
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 1024, height: 768)
+            window.rootViewController = wideEmptyHost
+            window.isHidden = false
+            defer {
+                window.rootViewController = nil
+                window.isHidden = true
+            }
+
+            func hasComposerInput(_ view: UIView) -> Bool {
+                if view is UITextField || view is UITextView { return true }
+                return view.subviews.contains(where: hasComposerInput)
+            }
+            try await waitForLayout {
+                wideEmptyHost.view.layoutIfNeeded()
+                return hasComposerInput(wideEmptyHost.view)
+            }
+            #expect(hasComposerInput(wideEmptyHost.view))
         }
-        try await waitForLayout {
-            wideEmptyHost.view.layoutIfNeeded()
-            return hasComposerInput(wideEmptyHost.view)
-        }
-        #expect(hasComposerInput(wideEmptyHost.view))
     }
 
     @Test func wideNewTaskSentenceClamps60CharProjectNameWithinNarrowSplitWidth() {

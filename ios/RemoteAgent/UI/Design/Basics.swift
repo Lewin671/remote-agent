@@ -278,20 +278,24 @@ private struct ScrollEdgeFades: ViewModifier {
                     after = new[1]
                 }
                 .mask {
-                    VStack(spacing: 0) {
-                        ScrollEdgeFadeCurve.gradient(
-                            from: .bottom,
-                            to: .top,
-                            progress: min(max(before / Self.depth, 0), 1)
-                        )
-                        .frame(height: Self.depth)
-                        Rectangle()
-                        ScrollEdgeFadeCurve.gradient(
-                            from: .top,
-                            to: .bottom,
-                            progress: min(max(after / Self.depth, 0), 1)
-                        )
-                        .frame(height: Self.depth)
+                    GeometryReader { geo in
+                        let edgeH = min(Self.depth, max(0, geo.size.height / 2))
+                        VStack(spacing: 0) {
+                            ScrollEdgeFadeCurve.gradient(
+                                from: .bottom,
+                                to: .top,
+                                progress: min(max(before / Self.depth, 0), 1)
+                            )
+                            .frame(height: edgeH)
+                            Rectangle()
+                            ScrollEdgeFadeCurve.gradient(
+                                from: .top,
+                                to: .bottom,
+                                progress: min(max(after / Self.depth, 0), 1)
+                            )
+                            .frame(height: edgeH)
+                        }
+                        .frame(width: geo.size.width, height: geo.size.height)
                     }
                 }
         } else {

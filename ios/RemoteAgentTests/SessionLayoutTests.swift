@@ -9,7 +9,7 @@ import UIKit
 /// What only a layout can tell: whether a row still fits when the text is large
 /// (docs/design-system.md §6 「长内容、大量内容与大字号」).
 @MainActor
-@Suite(.timeLimit(.minutes(1))) struct SessionLayoutTests {
+@Suite(.serialized, .timeLimit(.minutes(1))) struct SessionLayoutTests {
     /// Lays `view` out in a window `width` wide and waits until `done` holds, or 5 seconds.
     private func show<V: View>(_ view: V, width: CGFloat, until done: @MainActor @escaping () -> Bool) async throws {
         await WindowTestGate.shared.acquire()
