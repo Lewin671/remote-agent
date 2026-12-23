@@ -1238,9 +1238,15 @@ func TestScheduleMenuItemsPermissionsAndTakeover(t *testing.T) {
 			ScheduleSeenLoaded: &corev1.ScheduleSeenLoadedEvent{OpId: seenOp, MachineId: "m-1", Found: true},
 		}}},
 	})
-	settleScheduleCommand(t, c, dcs[0], 1791633600050, payload, "", "")
+	settleBatch := settleScheduleCommand(t, c, dcs[0], 1791633600050, payload, "", "")
+	if !hasRenderTarget(settleBatch, corev1.ScreenTarget_SCREEN_TARGET_HOME) {
+		t.Fatal("expected arriving schedule results to re-render SCREEN_TARGET_HOME")
+	}
+	if homeVM, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Home{Home: &corev1.HomeScreenRequest{}}}); err != nil || homeVM.GetHome().GetSchedulesTabDot() != corev1.TabDotKind_TAB_DOT_KIND_LINK {
+		t.Fatalf("expected Home SchedulesTabDot=LINK on new scheduled result, err=%v got=%v", err, homeVM.GetHome().GetSchedulesTabDot())
+	}
 	// Mark t-active-read as read so it exposes MARK_UNREAD while t-unread stays unread (MARK_READ).
-	c.Dispatch(&corev1.Event{
+	markOneBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1791633600060,
 		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleMarkRead{
 			ScheduleMarkRead: &corev1.ScheduleMarkReadAction{
@@ -1248,6 +1254,9 @@ func TestScheduleMenuItemsPermissionsAndTakeover(t *testing.T) {
 			},
 		}}},
 	})
+	if !hasRenderTarget(markOneBatch, corev1.ScreenTarget_SCREEN_TARGET_HOME) {
+		t.Fatal("expected ScheduleMarkRead to re-render SCREEN_TARGET_HOME")
+	}
 
 	type itemExpect struct {
 		kind    corev1.ScheduleMenuItemKind
@@ -1335,6 +1344,20 @@ func TestScheduleMenuItemsPermissionsAndTakeover(t *testing.T) {
 		listItem.Actions.MenuItems[0].Kind != corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_MARK_UNREAD ||
 		listItem.Actions.MenuItems[1].Kind != corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_RUN_NOW {
 		t.Fatalf("list menu order mismatch for t-active-read: %+v", listItem.GetActions().GetMenuItems())
+	}
+
+	// Marking all remaining fresh tasks read clears HomeViewModel.SchedulesTabDot and re-renders SCREEN_TARGET_HOME.
+	markAllBatch := c.Dispatch(&corev1.Event{
+		NowMs: 1791633600065,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleMarkRead{
+			ScheduleMarkRead: &corev1.ScheduleMarkReadAction{AllFresh: true},
+		}}},
+	})
+	if !hasRenderTarget(markAllBatch, corev1.ScreenTarget_SCREEN_TARGET_HOME) {
+		t.Fatal("expected ScheduleMarkRead(AllFresh) to re-render SCREEN_TARGET_HOME")
+	}
+	if homeVM, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Home{Home: &corev1.HomeScreenRequest{}}}); err != nil || homeVM.GetHome().GetSchedulesTabDot() != corev1.TabDotKind_TAB_DOT_KIND_NONE {
+		t.Fatalf("expected Home SchedulesTabDot=NONE after marking all read, err=%v got=%v", err, homeVM.GetHome().GetSchedulesTabDot())
 	}
 
 	// Offline machine disables mutating menu items with notes while keeping local mark-unread enabled.

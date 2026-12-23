@@ -71,7 +71,6 @@ func (e *Engine) SessionMenuInputs(sessionID string) world.SessionMenuInputs {
 		return out
 	}
 	if liveSnap := s.Checkpoint; liveSnap != nil {
-		out.HasProjection = true
 		if len(liveSnap.Actions) == 0 {
 			out.RunningTurn = liveSnap.Running
 		} else if proj := projection.CurrentActions(nil, liveSnap, nil); proj != nil {

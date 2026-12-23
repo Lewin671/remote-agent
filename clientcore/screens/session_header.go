@@ -11,6 +11,28 @@ import (
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
+func resolveSessionMachineReachability(
+	st *State,
+	lm *lists.Machine,
+	snapReachUnknown, snapUnlinked, removed, accountControlLost bool,
+) (displayLm *lists.Machine, reachabilityUnknown, unlinked, computerOnline bool) {
+	reachabilityUnknown = (snapReachUnknown || st.ReachabilityUnknown || (lm != nil && lm.ReachabilityUnknown)) && !removed && !accountControlLost
+	displayLm = lm
+	if st.DisplayGrace && lm != nil && lm.Online && !lists.MachineReachable(lm) {
+		mc := *lm
+		reachable := true
+		mc.Reachable = &reachable
+		displayLm = &mc
+	} else if !st.DisplayGrace && reachabilityUnknown && lm != nil && !lists.MachineReachable(lm) && !lm.ReachabilityUnknown {
+		mc := *lm
+		mc.ReachabilityUnknown = true
+		displayLm = &mc
+	}
+	unlinked = !st.DisplayGrace && !reachabilityUnknown && (snapUnlinked || lists.MachineUnlinked(displayLm, &st.World))
+	computerOnline = lm != nil && (lists.MachineReachable(lm) || (st.DisplayGrace && lm.Online))
+	return displayLm, reachabilityUnknown, unlinked, computerOnline
+}
+
 func buildSessionHeader(
 	in world.SessionSnapshot,
 	st *State,
@@ -101,23 +123,11 @@ func buildSessionHeader(
 	} else {
 		out.ProjectName = text.Msg(text.KeyProjectsUnknown)
 	}
-	if st != nil {
-		out.MultipleMachines = len(st.World.Machines) > 1
-	}
+	out.MultipleMachines = len(st.World.Machines) > 1
 
-	reachabilityUnknown := (in.ReachabilityUnknown || st.ReachabilityUnknown || (lm != nil && lm.ReachabilityUnknown)) && !in.Removed && !in.AccountControlLost
-	displayLm := lm
-	if st.DisplayGrace && lm != nil && lm.Online && !lists.MachineReachable(lm) {
-		mc := *lm
-		reachable := true
-		mc.Reachable = &reachable
-		displayLm = &mc
-	} else if !st.DisplayGrace && reachabilityUnknown && lm != nil && !lists.MachineReachable(lm) && !lm.ReachabilityUnknown {
-		mc := *lm
-		mc.ReachabilityUnknown = true
-		displayLm = &mc
-	}
-	unlinked := !st.DisplayGrace && !reachabilityUnknown && (in.Unlinked || lists.MachineUnlinked(displayLm, &st.World))
+	displayLm, reachabilityUnknown, unlinked, computerOnline := resolveSessionMachineReachability(
+		st, lm, in.ReachabilityUnknown, in.Unlinked, in.Removed, in.AccountControlLost,
+	)
 	displayStatus := lists.ShownStatus(ls, displayLm, unlinked)
 	out.Status = mapStatus(displayStatus)
 	out.Tone = mapTone(lists.ToneOf(displayStatus))
@@ -177,10 +187,10 @@ func buildSessionHeader(
 	}
 
 	out.MachineId = machineID
+	out.ComputerOnline = computerOnline
 	var offlineSinceMs int64
 	if lm != nil {
 		out.ComputerName = text.Plain(lists.MachineName(lm, machineID))
-		out.ComputerOnline = lists.MachineReachable(lm) || (st.DisplayGrace && lm.Online)
 		if !out.ComputerOnline && !reachabilityUnknown {
 			offlineSinceMs = lm.LastSeenMs
 		}
@@ -201,7 +211,7 @@ func buildSessionHeader(
 			out.FrozenAtMs = offlineSinceMs
 		} else if in.DisconnectedAtMs > 0 {
 			out.FrozenAtMs = in.DisconnectedAtMs
-		} else if st != nil && st.DisconnectedAtMs > 0 {
+		} else if st.DisconnectedAtMs > 0 {
 			out.FrozenAtMs = st.DisconnectedAtMs
 		}
 	}
@@ -272,7 +282,7 @@ func buildSessionHeader(
 		FileMetadataNotice:       text.Msg(text.KeyAttachmentMetadata),
 	}
 	var directReport *corev1.DirectRouteReport
-	if st != nil && st.DirectReportFn != nil && machineID != "" {
+	if st.DirectReportFn != nil && machineID != "" {
 		if _, report, ok := st.DirectReportFn(machineID); ok {
 			directReport = report
 		}

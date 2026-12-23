@@ -356,7 +356,6 @@ func TestBuildSessionMenuInterruptReachabilityUnknown(t *testing.T) {
 
 	// Reachability UNKNOWN (e.g. during cold-start / reconnect grace) must keep INTERRUPT menu item visible.
 	unknownItems := buildSessionMenuItems(
-		true,
 		&corev1.SessionHeaderView{
 			Exited:               false,
 			ComputerOnline:       false,
@@ -364,7 +363,12 @@ func TestBuildSessionMenuInterruptReachabilityUnknown(t *testing.T) {
 			ComputerReachability: corev1.ComputerReachability_COMPUTER_REACHABILITY_UNKNOWN,
 		},
 		&corev1.SessionActionsView{CanInterrupt: false},
-		"", false, false, false, false, nil,
+		sessionActionMenuGate{
+			found:               true,
+			computerUnlinked:    true,
+			reachabilityUnknown: true,
+		},
+		"", false,
 	)
 	if !hasInterrupt(unknownItems) {
 		t.Fatalf("expected INTERRUPT menu item when ComputerReachability == UNKNOWN")
@@ -372,14 +376,18 @@ func TestBuildSessionMenuInterruptReachabilityUnknown(t *testing.T) {
 
 	// An idle session has nothing to interrupt.
 	idleItems := buildSessionMenuItems(
-		true,
 		&corev1.SessionHeaderView{
 			ComputerOnline:       true,
 			ComputerReachability: corev1.ComputerReachability_COMPUTER_REACHABILITY_ONLINE,
 			Status:               corev1.SessionDisplayStatus_SESSION_DISPLAY_STATUS_IDLE,
 		},
 		&corev1.SessionActionsView{CanInterrupt: false},
-		"", false, false, false, false, nil,
+		sessionActionMenuGate{
+			found:          true,
+			computerOnline: true,
+			displayStatus:  corev1.SessionDisplayStatus_SESSION_DISPLAY_STATUS_IDLE,
+		},
+		"", false,
 	)
 	if hasInterrupt(idleItems) {
 		t.Fatalf("expected no INTERRUPT menu item in an idle session")
@@ -387,7 +395,6 @@ func TestBuildSessionMenuInterruptReachabilityUnknown(t *testing.T) {
 
 	// Confirmed OFFLINE must hide INTERRUPT menu item.
 	offlineItems := buildSessionMenuItems(
-		true,
 		&corev1.SessionHeaderView{
 			Exited:               false,
 			ComputerOnline:       false,
@@ -395,7 +402,10 @@ func TestBuildSessionMenuInterruptReachabilityUnknown(t *testing.T) {
 			ComputerReachability: corev1.ComputerReachability_COMPUTER_REACHABILITY_OFFLINE,
 		},
 		&corev1.SessionActionsView{CanInterrupt: false},
-		"", false, false, false, false, nil,
+		sessionActionMenuGate{
+			found: true,
+		},
+		"", false,
 	)
 	if hasInterrupt(offlineItems) {
 		t.Fatalf("expected INTERRUPT menu item omitted when ComputerReachability == OFFLINE")
@@ -403,14 +413,18 @@ func TestBuildSessionMenuInterruptReachabilityUnknown(t *testing.T) {
 
 	// Exited session must hide INTERRUPT menu item even when reachability is UNKNOWN.
 	exitedItems := buildSessionMenuItems(
-		true,
 		&corev1.SessionHeaderView{
 			Exited:               true,
 			ComputerOnline:       false,
 			ComputerReachability: corev1.ComputerReachability_COMPUTER_REACHABILITY_UNKNOWN,
 		},
 		&corev1.SessionActionsView{CanInterrupt: false},
-		"", false, false, false, false, nil,
+		sessionActionMenuGate{
+			found:               true,
+			exited:              true,
+			reachabilityUnknown: true,
+		},
+		"", false,
 	)
 	if hasInterrupt(exitedItems) {
 		t.Fatalf("expected INTERRUPT menu item omitted for exited session")

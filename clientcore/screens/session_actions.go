@@ -60,30 +60,29 @@ func buildSessionActions(
 		return s.ErrorText
 	}
 
-	gate := computeSessionActionMenuGate(
-		in.Found,
-		in.Conn,
-		st.DisplayGrace,
-		header.ComputerOnline,
-		header.ComputerUnlinked,
-		header.ComputerReachability == corev1.ComputerReachability_COMPUTER_REACHABILITY_UNKNOWN,
-		header.ProtocolMismatch,
-		in.AccountControlLost,
-		in.Removed,
-		exited,
-		header.Capabilities != nil && header.Capabilities.TerminalAvailable,
-		runningTurn,
-		hasPendingInputs,
-		header.Status,
-		caps.Forks,
-		out.Rename,
-		out.Fork,
-		out.Interrupt,
-		out.End,
-	)
+	gate := computeSessionActionMenuGate(sessionActionMenuGateInput{
+		found:               in.Found,
+		conn:                in.Conn,
+		displayGrace:        st.DisplayGrace,
+		computerOnline:      header.ComputerOnline,
+		computerUnlinked:    header.ComputerUnlinked,
+		reachabilityUnknown: header.ComputerReachability == corev1.ComputerReachability_COMPUTER_REACHABILITY_UNKNOWN,
+		protocolMismatch:    header.ProtocolMismatch,
+		accountControlLost:  in.AccountControlLost,
+		removed:             in.Removed,
+		exited:              exited,
+		terminalAvailable:   header.Capabilities != nil && header.Capabilities.TerminalAvailable,
+		runningTurn:         runningTurn,
+		hasPendingInputs:    hasPendingInputs,
+		displayStatus:       header.Status,
+		supportsFork:        caps.Forks,
+		renameCmd:           out.Rename,
+		forkCmd:             out.Fork,
+		interruptCmd:        out.Interrupt,
+		endCmd:              out.End,
+	})
 
 	out.CanInterrupt = gate.canInterrupt
-	canEnd := gate.canEnd
 	machineDisplay := lists.MachineName(lm, "")
 	if machineDisplay != "" {
 		out.EndConfirmNote = text.Msg(text.KeySessionEndNote, text.Str("agent", caps.Name), text.Str("name", machineDisplay))
@@ -92,9 +91,6 @@ func buildSessionActions(
 	if reason := commandFailedReason(out.Rename); reason != nil {
 		out.RenameErrorText = text.Msg(text.KeyCommonSaveFailed, text.ArgText("reason", reason))
 	}
-
-	canFork := gate.canFork
-	forkBlockedReason := gate.forkBlockedReason
 
 	compactBusy := isCommandBusy(out.Compact)
 	out.CanCompact = header.Capabilities.SupportsCompact && onlineReady && !exited && !runningTurn && !slotBlocked(out.Compact) && !compactBusy
@@ -337,7 +333,7 @@ func buildSessionActions(
 		}
 	}
 	out.UsageEntry = buildSessionUsageEntry(st, lm, caps, header.Model)
-	out.MenuItems = buildSessionMenuItems(in.Found, header, out, orchSummary, canSwitchMode, canEnd, caps.Forks, canFork, forkBlockedReason)
+	out.MenuItems = buildSessionMenuItems(header, out, gate, orchSummary, canSwitchMode)
 	return out
 }
 
@@ -494,51 +490,64 @@ type sessionActionMenuGate struct {
 	canEnd              bool
 }
 
+type sessionActionMenuGateInput struct {
+	found               bool
+	conn                lists.ConnectionKind
+	displayGrace        bool
+	computerOnline      bool
+	computerUnlinked    bool
+	reachabilityUnknown bool
+	protocolMismatch    bool
+	accountControlLost  bool
+	removed             bool
+	exited              bool
+	terminalAvailable   bool
+	runningTurn         bool
+	hasPendingInputs    bool
+	displayStatus       corev1.SessionDisplayStatus
+	supportsFork        bool
+	renameCmd           *corev1.SessionCommandState
+	forkCmd             *corev1.SessionCommandState
+	interruptCmd        *corev1.SessionCommandState
+	endCmd              *corev1.SessionCommandState
+}
+
 func isSlotBlocked(s *corev1.SessionCommandState) bool {
 	return s != nil && (s.Expired || (s.Frozen && !s.CanAbandon))
 }
 
-func computeSessionActionMenuGate(
-	found bool,
-	conn lists.ConnectionKind,
-	displayGrace bool,
-	computerOnline, computerUnlinked, reachabilityUnknown, protocolMismatch, accountControlLost, removed bool,
-	exited, terminalAvailable, runningTurn, hasPendingInputs bool,
-	displayStatus corev1.SessionDisplayStatus,
-	supportsFork bool,
-	renameCmd, forkCmd, interruptCmd, endCmd *corev1.SessionCommandState,
-) sessionActionMenuGate {
-	onlineReady := machineOnlineReady(conn, displayGrace, computerOnline, computerUnlinked, protocolMismatch, accountControlLost, removed)
-	interruptBusy := isCommandBusy(interruptCmd)
-	canFork := supportsFork && onlineReady && !runningTurn && !hasPendingInputs
+func computeSessionActionMenuGate(in sessionActionMenuGateInput) sessionActionMenuGate {
+	onlineReady := machineOnlineReady(in.conn, in.displayGrace, in.computerOnline, in.computerUnlinked, in.protocolMismatch, in.accountControlLost, in.removed)
+	interruptBusy := isCommandBusy(in.interruptCmd)
+	canFork := in.supportsFork && onlineReady && !in.runningTurn && !in.hasPendingInputs
 	var forkBlockedReason *corev1.Text
-	if supportsFork {
+	if in.supportsFork {
 		switch {
 		case !onlineReady:
 			forkBlockedReason = text.Msg(text.KeySessionAndroidForkConnected)
-		case runningTurn:
+		case in.runningTurn:
 			forkBlockedReason = text.Msg(text.KeySessionForkAfterTurn)
-		case hasPendingInputs:
+		case in.hasPendingInputs:
 			forkBlockedReason = text.Msg(text.KeySessionForkAfterPending)
 		}
 	}
 	return sessionActionMenuGate{
-		found:               found,
-		exited:              exited,
-		terminalAvailable:   terminalAvailable,
-		computerOnline:      computerOnline,
-		computerUnlinked:    computerUnlinked,
-		reachabilityUnknown: reachabilityUnknown,
-		displayStatus:       displayStatus,
-		canRename:           onlineReady && !isSlotBlocked(renameCmd),
-		supportsFork:        supportsFork,
+		found:               in.found,
+		exited:              in.exited,
+		terminalAvailable:   in.terminalAvailable,
+		computerOnline:      in.computerOnline,
+		computerUnlinked:    in.computerUnlinked,
+		reachabilityUnknown: in.reachabilityUnknown,
+		displayStatus:       in.displayStatus,
+		canRename:           onlineReady && !isSlotBlocked(in.renameCmd),
+		supportsFork:        in.supportsFork,
 		canFork:             canFork,
-		forking:             forkCmd != nil && forkCmd.Busy,
+		forking:             in.forkCmd != nil && in.forkCmd.Busy,
 		forkBlockedReason:   forkBlockedReason,
-		forkCmd:             forkCmd,
-		canInterrupt:        onlineReady && !exited && runningTurn && !isSlotBlocked(interruptCmd) && !interruptBusy,
-		interruptCmd:        interruptCmd,
-		canEnd:              onlineReady && !exited && !isSlotBlocked(endCmd),
+		forkCmd:             in.forkCmd,
+		canInterrupt:        onlineReady && !in.exited && in.runningTurn && !isSlotBlocked(in.interruptCmd) && !interruptBusy,
+		interruptCmd:        in.interruptCmd,
+		canEnd:              onlineReady && !in.exited && !isSlotBlocked(in.endCmd),
 	}
 }
 
@@ -551,85 +560,43 @@ func buildListSessionMenuItems(st *State, item *lists.SessionItem) []*corev1.Ses
 	if sid == "" {
 		sid = ls.ID
 	}
-	var lm *lists.Machine
+	lm := findMachine(st, item.MachineID)
 	var ui *SessionUIState
-	var displayGrace, stReachUnknown, stRemoved bool
-	conn := lists.ConnConnected
-	if st != nil {
-		lm = findMachine(st, item.MachineID)
-		displayGrace = st.DisplayGrace
-		stReachUnknown = st.ReachabilityUnknown
-		stRemoved = st.Removed
-		conn = st.World.Connection
-		if st.SessionUIForFn != nil {
-			ui = st.SessionUIForFn(sid)
-		}
+	if st.SessionUIForFn != nil {
+		ui = st.SessionUIForFn(sid)
 	}
-
-	var mi world.SessionMenuInputs
-	var hasInputs bool
-	if st != nil && st.SessionMenuInputsFn != nil && sid != "" {
-		mi = st.SessionMenuInputsFn(sid)
-		hasInputs = true
-	}
-	found := true
-	if hasInputs {
-		found = mi.Found || ls != nil
-		conn = mi.Conn
-	}
-	removed := stRemoved || mi.Removed
-	accountControlLost := mi.AccountControlLost
-	reachabilityUnknown := (mi.ReachabilityUnknown || stReachUnknown || (lm != nil && lm.ReachabilityUnknown)) && !removed && !accountControlLost
-	displayLm := lm
-	if displayGrace && lm != nil && lm.Online && !lists.MachineReachable(lm) {
-		mc := *lm
-		reachable := true
-		mc.Reachable = &reachable
-		displayLm = &mc
-	} else if !displayGrace && reachabilityUnknown && lm != nil && !lists.MachineReachable(lm) && !lm.ReachabilityUnknown {
-		mc := *lm
-		mc.ReachabilityUnknown = true
-		displayLm = &mc
-	}
-	var worldPtr *lists.World
-	if st != nil {
-		worldPtr = &st.World
-	}
-	unlinked := !displayGrace && !reachabilityUnknown && (mi.Unlinked || lists.MachineUnlinked(displayLm, worldPtr))
-	computerOnline := lm != nil && (lists.MachineReachable(lm) || (displayGrace && lm.Online))
+	mi := st.SessionMenuInputsFn(sid)
+	removed := st.Removed || mi.Removed
+	displayLm, reachabilityUnknown, unlinked, computerOnline := resolveSessionMachineReachability(
+		st, lm, mi.ReachabilityUnknown, mi.Unlinked, removed, mi.AccountControlLost,
+	)
 	protocolMismatch := lists.ProtocolMismatchDirection(lm, mi.ProtocolVersion) != 0
 	displayStatus := mapStatus(lists.ShownStatus(ls, displayLm, unlinked))
 	exited := lists.Exited(ls)
 	terminalAvailable := ls.Info != nil && ls.Info.Status != v1.SessionStatus_SESSION_STATUS_EXITED
 
-	runningTurn := mi.RunningTurn
-	if !mi.HasProjection && ls.Info != nil {
-		runningTurn = ls.Info.Status == v1.SessionStatus_SESSION_STATUS_RUNNING ||
-			ls.Info.Status == v1.SessionStatus_SESSION_STATUS_STARTING
-	}
-
 	caps := lists.AgentInfo(lists.SessionAgent(ls))
-	gate := computeSessionActionMenuGate(
-		found,
-		conn,
-		displayGrace,
-		computerOnline,
-		unlinked,
-		reachabilityUnknown,
-		protocolMismatch,
-		accountControlLost,
-		removed,
-		exited,
-		terminalAvailable,
-		runningTurn,
-		mi.HasPendingInputs,
-		displayStatus,
-		caps.Forks,
-		commandSlotState(ui, "rename:"+sid, nil, nil),
-		commandSlotState(ui, "fork:"+sid, text.Msg(text.KeySessionForkExpired), text.Msg(text.KeySessionForkUnknown)),
-		commandSlotState(ui, "interrupt:"+sid, nil, nil),
-		commandSlotState(ui, "stop:"+sid, nil, nil),
-	)
+	gate := computeSessionActionMenuGate(sessionActionMenuGateInput{
+		found:               mi.Found,
+		conn:                mi.Conn,
+		displayGrace:        st.DisplayGrace,
+		computerOnline:      computerOnline,
+		computerUnlinked:    unlinked,
+		reachabilityUnknown: reachabilityUnknown,
+		protocolMismatch:    protocolMismatch,
+		accountControlLost:  mi.AccountControlLost,
+		removed:             removed,
+		exited:              exited,
+		terminalAvailable:   terminalAvailable,
+		runningTurn:         mi.RunningTurn,
+		hasPendingInputs:    mi.HasPendingInputs,
+		displayStatus:       displayStatus,
+		supportsFork:        caps.Forks,
+		renameCmd:           commandSlotState(ui, "rename:"+sid, nil, nil),
+		forkCmd:             commandSlotState(ui, "fork:"+sid, text.Msg(text.KeySessionForkExpired), text.Msg(text.KeySessionForkUnknown)),
+		interruptCmd:        commandSlotState(ui, "interrupt:"+sid, nil, nil),
+		endCmd:              commandSlotState(ui, "stop:"+sid, nil, nil),
+	})
 	return appendSharedSessionActionMenuItems(nil, gate, true, false, false)
 }
 
@@ -717,19 +684,17 @@ func appendSharedSessionActionMenuItems(
 }
 
 func buildSessionMenuItems(
-	found bool,
 	header *corev1.SessionHeaderView,
 	actions *corev1.SessionActionsView,
+	gate sessionActionMenuGate,
 	orchSummary string,
-	canSwitchMode, canEnd, supportsFork, canFork bool,
-	forkBlockedReason *corev1.Text,
+	canSwitchMode bool,
 ) []*corev1.SessionMenuItemView {
 	if header == nil || actions == nil {
 		return nil
 	}
-	forking := actions.Fork != nil && actions.Fork.Busy
-	exited := header.Exited
-	reachabilityUnknown := header.ComputerReachability == corev1.ComputerReachability_COMPUTER_REACHABILITY_UNKNOWN
+	forking := gate.forking
+	exited := gate.exited
 	items := make([]*corev1.SessionMenuItemView, 0, 10)
 
 	// Group 0: Mode, Model/Settings, Context.
@@ -790,24 +755,6 @@ func buildSessionMenuItems(
 			Label:   text.Msg(text.KeyProjectsAndroidSettings),
 			Enabled: !forking,
 		})
-	}
-	gate := sessionActionMenuGate{
-		found:               found,
-		exited:              exited,
-		terminalAvailable:   header.Capabilities != nil && header.Capabilities.TerminalAvailable,
-		computerOnline:      header.ComputerOnline,
-		computerUnlinked:    header.ComputerUnlinked,
-		reachabilityUnknown: reachabilityUnknown,
-		displayStatus:       header.Status,
-		canRename:           actions.CanRename,
-		supportsFork:        supportsFork,
-		canFork:             canFork,
-		forking:             forking,
-		forkBlockedReason:   forkBlockedReason,
-		forkCmd:             actions.Fork,
-		canInterrupt:        actions.CanInterrupt,
-		interruptCmd:        actions.Interrupt,
-		canEnd:              canEnd,
 	}
 	return appendSharedSessionActionMenuItems(
 		items,

@@ -1468,9 +1468,6 @@ func TestBuildHomeStatusSubtitlesAndTabDots(t *testing.T) {
 	if got := BuildHome(stLink, 0).GetSchedulesTabDot(); got != corev1.TabDotKind_TAB_DOT_KIND_LINK {
 		t.Fatalf("expected Home SchedulesTabDot=LINK, got %v", got)
 	}
-	if got := BuildSchedules(stLink, 0).GetSchedulesTabDot(); got != corev1.TabDotKind_TAB_DOT_KIND_LINK {
-		t.Fatalf("expected Schedules SchedulesTabDot=LINK, got %v", got)
-	}
 
 	stWait := scheduleListState(t, `{"id":"stopped",`+daily+`,"status":"paused","reason":"execution_failed","spec":{"title":"X",`+spec+`},"runs":[{"id":"x1","scheduled_at":"2026-10-13T08:00:00Z","started_at":"2026-10-13T08:00:00Z","status":"failed","ended_at":"2026-10-13T08:05:00Z"}]}`)
 	stWait.World.Connection = lists.ConnConnected
@@ -1582,6 +1579,10 @@ func TestBuildHomeTileAndSidebarMenuItemsAndDisconnectedWaiting(t *testing.T) {
 			Info: &v1.Session{Id: "s-run", Cwd: "/work/foo", Title: "Running", Status: v1.SessionStatus_SESSION_STATUS_RUNNING, Agent: v1.Agent_AGENT_CLAUDE, CreatedAt: ts(400)},
 		},
 		{
+			ID: "s-unloaded", MachineID: "m-on",
+			Info: &v1.Session{Id: "s-unloaded", Cwd: "/work/foo", Title: "Unloaded projection", Status: v1.SessionStatus_SESSION_STATUS_RUNNING, Agent: v1.Agent_AGENT_CLAUDE, CreatedAt: ts(350)},
+		},
+		{
 			ID: "s-wait", MachineID: "m-on",
 			Info:    &v1.Session{Id: "s-wait", Cwd: "/work/foo", Title: "Waiting", Status: v1.SessionStatus_SESSION_STATUS_RUNNING, PendingApprovals: 1, Agent: v1.Agent_AGENT_CLAUDE, CreatedAt: ts(300), AttentionSince: ts(30)},
 			Pending: lists.PendingAction{HasApproval: true, ApprovalID: "a1", ApprovalCommand: "git push"},
@@ -1599,6 +1600,13 @@ func TestBuildHomeTileAndSidebarMenuItemsAndDisconnectedWaiting(t *testing.T) {
 			ID: "s-off", MachineID: "m-off",
 			Info: &v1.Session{Id: "s-off", Cwd: "/work/foo", Title: "Offline", Status: v1.SessionStatus_SESSION_STATUS_IDLE, Agent: v1.Agent_AGENT_CLAUDE, CreatedAt: ts(100)},
 		},
+	}
+	st.SessionMenuInputsFn = func(sid string) world.SessionMenuInputs {
+		return world.SessionMenuInputs{
+			Found:       true,
+			Conn:        st.World.Connection,
+			RunningTurn: sid == "s-run" || sid == "s-wait",
+		}
 	}
 
 	vm := BuildHome(st, 0)
@@ -1651,6 +1659,16 @@ func TestBuildHomeTileAndSidebarMenuItemsAndDisconnectedWaiting(t *testing.T) {
 				"SESSION_MENU_ITEM_KIND_RENAME:on",
 				"SESSION_MENU_ITEM_KIND_FORK:off",
 				"SESSION_MENU_ITEM_KIND_INTERRUPT:on",
+				"SESSION_MENU_ITEM_KIND_END_SESSION:on",
+			},
+		},
+		{
+			id: "s-unloaded",
+			want: []string{
+				"SESSION_MENU_ITEM_KIND_GO_TERMINAL:on",
+				"SESSION_MENU_ITEM_KIND_RENAME:on",
+				"SESSION_MENU_ITEM_KIND_FORK:on",
+				"SESSION_MENU_ITEM_KIND_INTERRUPT:off",
 				"SESSION_MENU_ITEM_KIND_END_SESSION:on",
 			},
 		},

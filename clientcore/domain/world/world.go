@@ -112,7 +112,6 @@ type SessionSnapshot struct {
 // without copying timeline events or touching SessionSnapshot call counters.
 type SessionMenuInputs struct {
 	Found               bool
-	HasProjection       bool
 	RunningTurn         bool
 	HasPendingInputs    bool
 	Conn                lists.ConnectionKind

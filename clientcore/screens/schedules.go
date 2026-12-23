@@ -951,21 +951,8 @@ func buildTaskItemView(
 	return view
 }
 
-func sessionsTabDot(st *State) corev1.TabDotKind {
-	if st == nil {
-		return corev1.TabDotKind_TAB_DOT_KIND_NONE
-	}
-	dw := displayWorld(st)
-	for _, s := range dw.Sessions {
-		if lists.NeedsAttention(s) {
-			return corev1.TabDotKind_TAB_DOT_KIND_WAIT
-		}
-	}
-	return corev1.TabDotKind_TAB_DOT_KIND_NONE
-}
-
 func schedulesTabDot(st *State) corev1.TabDotKind {
-	if st == nil || st.Schedules == nil {
+	if st.Schedules == nil {
 		return corev1.TabDotKind_TAB_DOT_KIND_NONE
 	}
 	entries := visibleScheduleEntries(st)
@@ -1132,13 +1119,6 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 		endedLabel = text.Msg(text.KeyScheduleEndedCount, text.Int("count", int64(len(endedAll))))
 	}
 
-	schedDot := corev1.TabDotKind_TAB_DOT_KIND_NONE
-	if len(stopped) > 0 {
-		schedDot = corev1.TabDotKind_TAB_DOT_KIND_WAIT
-	} else if hasAnyNew {
-		schedDot = corev1.TabDotKind_TAB_DOT_KIND_LINK
-	}
-
 	dw := displayWorld(st)
 	tiles := make([]*corev1.ScheduleTileView, 0, len(stopped)+len(running)+len(fresh)+len(upcoming))
 	for _, e := range stopped {
@@ -1202,8 +1182,6 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 		EndedLabel:            endedLabel,
 		CanMarkAllRead:        len(fresh) > 1,
 		InitialLoaded:         st.World.MachinesListed || st.World.SessionsListed || st.World.PrefsLoaded,
-		SessionsTabDot:        sessionsTabDot(st),
-		SchedulesTabDot:       schedDot,
 		Tiles:                 tiles,
 		Subtitle:              subtitle,
 		SubtitleDetailsAction: subDetails,

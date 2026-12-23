@@ -162,7 +162,7 @@ func NewState(w *world.State) *State {
 	if w == nil {
 		w = world.New()
 	}
-	return &State{
+	st := &State{
 		State:           w,
 		DirPickers:      make(map[string]*DirPickerState),
 		MachineModels:   make(map[MachineAgentKey]*ModelsCacheEntry),
@@ -173,6 +173,16 @@ func NewState(w *world.State) *State {
 		Schedules:       NewScheduleState(),
 		RunningSendMode: corev1.RunningSendPreference_RUNNING_SEND_PREFERENCE_STEER,
 	}
+	st.SessionMenuInputsFn = func(sid string) world.SessionMenuInputs {
+		return world.SessionMenuInputs{
+			Found:               lists.FindSession(st.World.Sessions, sid) != nil,
+			Conn:                st.World.Connection,
+			Unlinked:            st.World.Unlinked != nil && *st.World.Unlinked,
+			ReachabilityUnknown: st.ReachabilityUnknown,
+			Removed:             st.Removed,
+		}
+	}
+	return st
 }
 
 // EnsureDirPicker returns the mutable DirPickerState for a non-empty pickerKey, or nil when pickerKey is empty.

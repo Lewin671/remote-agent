@@ -314,8 +314,9 @@ message ScheduleEndedGroupView {
 }
 
 message SchedulesViewModel {
-  reserved 3, 19, 22, 24, 25;
-  reserved "attention_badge_text", "has_more_ended", "others_section_title", "selected_machine_id", "selected_task_id";
+  reserved 3, 19, 22, 24, 25, 28, 29;
+  reserved "attention_badge_text", "has_more_ended", "others_section_title", "selected_machine_id",
+      "selected_task_id", "sessions_tab_dot", "schedules_tab_dot";
   int32 attention_count = 1;
   bool has_new_results = 2;
   bool can_create = 4;
@@ -340,8 +341,6 @@ message SchedulesViewModel {
   bool initial_loaded = 26;
   // Shown after attention, without a section title.
   repeated ScheduleTaskItemView running = 27;
-  TabDotKind sessions_tab_dot = 28;
-  TabDotKind schedules_tab_dot = 29;
   repeated ScheduleTileView tiles = 30;
   Text subtitle = 31;
   bool subtitle_details_action = 32;

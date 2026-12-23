@@ -245,28 +245,6 @@ public interface SchedulesViewModelOrBuilder extends
   int getRunningCount();
 
   /**
-   * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 28 [json_name = "sessionsTabDot"];</code>
-   * @return The enum numeric value on the wire for sessionsTabDot.
-   */
-  int getSessionsTabDotValue();
-  /**
-   * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 28 [json_name = "sessionsTabDot"];</code>
-   * @return The sessionsTabDot.
-   */
-  io.github.lewin671.remoteagent.core.proto.TabDotKind getSessionsTabDot();
-
-  /**
-   * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 29 [json_name = "schedulesTabDot"];</code>
-   * @return The enum numeric value on the wire for schedulesTabDot.
-   */
-  int getSchedulesTabDotValue();
-  /**
-   * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 29 [json_name = "schedulesTabDot"];</code>
-   * @return The schedulesTabDot.
-   */
-  io.github.lewin671.remoteagent.core.proto.TabDotKind getSchedulesTabDot();
-
-  /**
    * <code>repeated .remoteagent.core.v1.ScheduleTileView tiles = 30 [json_name = "tiles"];</code>
    */
   java.util.List<io.github.lewin671.remoteagent.core.proto.ScheduleTileView> 
