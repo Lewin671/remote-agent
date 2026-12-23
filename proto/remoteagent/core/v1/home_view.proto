@@ -33,6 +33,20 @@ enum SessionTone {
   SESSION_TONE_BAD = 4;
 }
 
+enum HomeTileState {
+  HOME_TILE_STATE_UNSPECIFIED = 0;
+  HOME_TILE_STATE_WAITING = 1;
+  HOME_TILE_STATE_RUNNING = 2;
+  HOME_TILE_STATE_IDLE = 3;
+  HOME_TILE_STATE_DISCONNECTED = 4;
+}
+
+enum TabDotKind {
+  TAB_DOT_KIND_NONE = 0;
+  TAB_DOT_KIND_WAIT = 1;
+  TAB_DOT_KIND_LINK = 2;
+}
+
 enum SessionDisplayStatus {
   SESSION_DISPLAY_STATUS_UNSPECIFIED = 0;
   SESSION_DISPLAY_STATUS_STARTING = 1;
@@ -186,6 +200,19 @@ message AttentionCardView {
   ApprovalActionsView actions = 30;
 }
 
+message HomeTileView {
+  string session_id = 1;
+  string machine_id = 2;
+  Text title = 3;
+  Text status_text = 4;
+  remoteagent.v1.Agent cli = 5;
+  HomeTileState state = 6;
+  SessionDisplayStatus status = 7;
+  bool outside_scope = 8;
+  bool selected = 9;
+  Text a11y_label = 10;
+}
+
 message AttentionRowView {
   string session_id = 1;
   string machine_id = 2;
@@ -195,6 +222,10 @@ message AttentionRowView {
   bool outside_scope = 6;
   Text detail = 7;
   bool promoted_to_top = 8;
+  remoteagent.v1.Agent cli = 9;
+  bool selected = 10;
+  Text time = 11;
+  Text second_line = 12;
 }
 
 message SessionRowView {
@@ -343,6 +374,14 @@ message HomeViewModel {
   // Max collapsed running rows on mobile Home; 0 means show all (e.g. while filtering).
   int32 running_fold_limit = 36;
   repeated BannerView banners = 37;
+  repeated HomeTileView tiles = 38;
+  Text subtitle = 39;
+  bool subtitle_details_action = 40;
+  bool subtitle_is_connecting = 41;
+  bool new_task_primary = 42;
+  TabDotKind sessions_tab_dot = 43;
+  TabDotKind schedules_tab_dot = 44;
+  Text waiting_section_title = 45;
 }
 
 message HomeQuestionOptionView {

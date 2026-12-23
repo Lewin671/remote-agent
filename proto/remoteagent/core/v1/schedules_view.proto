@@ -286,6 +286,8 @@ message SchedulesViewModel {
   bool initial_loaded = 26;
   // Shown after attention, without a section title.
   repeated ScheduleTaskItemView running = 27;
+  TabDotKind sessions_tab_dot = 28;
+  TabDotKind schedules_tab_dot = 29;
 }
 
 // --- Detail Screen ViewModel ---

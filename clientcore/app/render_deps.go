@@ -95,7 +95,7 @@ var screenRenderDeps = []screenRenderDep{
 	{
 		target:   corev1.ScreenTarget_SCREEN_TARGET_HOME,
 		domains:  domConnection | domMachines | domSessions | domPrefs | domSecurity | domCalendar | domProjectSearch,
-		explicit: func(_ *Core, d sync.DirtyFlags) bool { return d.Home },
+		explicit: func(c *Core, d sync.DirtyFlags) bool { return d.Home || c.m.schedDirty.list },
 	},
 	{
 		target:   corev1.ScreenTarget_SCREEN_TARGET_PROJECT,

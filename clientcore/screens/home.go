@@ -41,6 +41,7 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 
 	sessionListErr := ReasonText(st.SessionListError)
 	headline := buildHomeHeadlineView(homeData.Headline, st.World.LiveLoaded, sessionListErr)
+	subtitle, subDetails, subConnecting := buildHomeStatusSubtitle(homeData.Headline, st.World.LiveLoaded, sessionListErr)
 	var banners []*corev1.BannerView
 	if s := clockSkewNoticeText(st.World.AccountClockSkewed); !text.IsEmpty(s) {
 		b := bannerView(bannerClockSkew, true, false, false, s, nil, corev1.BannerAction_BANNER_ACTION_UNSPECIFIED)
@@ -84,24 +85,34 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 	if effectiveEnded == 0 {
 		effectiveEnded = lists.EndedPage
 	}
+	emptyView := buildHomeEmptyView(homeData.Empty, st)
+	sessDot := corev1.TabDotKind_TAB_DOT_KIND_NONE
+	if homeData.WaitingTotal > 0 {
+		sessDot = corev1.TabDotKind_TAB_DOT_KIND_WAIT
+	}
 	vm := &corev1.HomeViewModel{
-		ScopeSelectable:   len(projRes.Listed) > 1,
-		ScopeKey:          scope.Key,
-		ScopeTitle:        scopeTitle,
-		ScopeShortPath:    scope.ShortPath,
-		Connection:        buildConnectionStatus(st),
-		Headline:          headline,
-		Empty:             buildHomeEmptyView(homeData.Empty, st),
-		CanFilter:         homeData.ShowFilter,
-		FilterQuery:       st.HomeFilterQuery,
-		WaitingTotal:      homeData.WaitingTotal,
-		LiveTotal:         homeData.RunningTotal,
-		EndedTotal:        homeData.EndedTotal,
-		TimelineTotal:     homeData.TimelineTotal,
-		CanStart:          canStart,
-		SelectedSessionId: st.HomeSelectedSessionID,
-		EndedLimit:        int32(effectiveEnded),
-		Banners:           banners,
+		ScopeSelectable:       len(projRes.Listed) > 1,
+		ScopeKey:              scope.Key,
+		ScopeTitle:            scopeTitle,
+		ScopeShortPath:        scope.ShortPath,
+		Connection:            buildConnectionStatus(st),
+		Headline:              headline,
+		Empty:                 emptyView,
+		CanFilter:             homeData.ShowFilter,
+		FilterQuery:           st.HomeFilterQuery,
+		WaitingTotal:          homeData.WaitingTotal,
+		LiveTotal:             homeData.RunningTotal,
+		EndedTotal:            homeData.EndedTotal,
+		TimelineTotal:         homeData.TimelineTotal,
+		CanStart:              canStart,
+		SelectedSessionId:     st.HomeSelectedSessionID,
+		EndedLimit:            int32(effectiveEnded),
+		Banners:               banners,
+		Subtitle:              subtitle,
+		SubtitleDetailsAction: subDetails,
+		SubtitleIsConnecting:  subConnecting,
+		SessionsTabDot:        sessDot,
+		SchedulesTabDot:       schedulesTabDot(st),
 	}
 
 	heldResolved := st.HomeFocus != nil &&
@@ -151,13 +162,19 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 					}
 				}
 			}
-			attRow := buildAttentionRowView(row.Item, homeData.Meta)
+			attRow := buildAttentionRowView(row.Item, homeData.Meta, st.Cal, st.HomeSelectedSessionID == row.Item.ID)
 			if !filtering && attRow != nil && (vm.TopAttentionCard != nil || vm.TopAttentionQuestion != nil) && attRow.SessionId == vm.TopAttentionSessionId {
 				attRow.PromotedToTop = true
 			}
 			vm.Attention = append(vm.Attention, attRow)
+			if tile := buildHomeTileView(row.Item, st.HomeSelectedSessionID == row.Item.ID); tile != nil {
+				vm.Tiles = append(vm.Tiles, tile)
+			}
 		case lists.HomeRowRunning:
 			vm.Running = append(vm.Running, buildSessionRow(row.Item, homeData.Meta, st.Cal, st.HomeSelectedSessionID == row.Item.ID))
+			if tile := buildHomeTileView(row.Item, st.HomeSelectedSessionID == row.Item.ID); tile != nil {
+				vm.Tiles = append(vm.Tiles, tile)
+			}
 		case lists.HomeRowSectionLabel:
 			if row.EndedGroup != nil {
 				curGroup = &corev1.EndedGroupView{
@@ -190,6 +207,10 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 			}
 		}
 	}
+	if len(vm.Attention) > 0 {
+		vm.WaitingSectionTitle = text.Msg(text.KeyHomeStatusWaiting, text.Int("count", int64(len(vm.Attention))))
+	}
+	vm.NewTaskPrimary = canStart && len(vm.Tiles) == 0 && !emptyView.GetCanAddDevice() && !emptyView.GetCanRetry()
 	if !filtering {
 		vm.AttentionFoldLimit = lists.AttentionMax
 		runLimit := lists.RunningMax
@@ -285,6 +306,127 @@ func homeRunningSub(run, idle int32) *corev1.Text {
 		return text.Msg(text.KeyHomeOtherIdle, text.Int("count", int64(idle)))
 	default:
 		return nil
+	}
+}
+
+func buildHomeStatusSubtitle(h *lists.HomeHeadlineInfo, liveLoaded bool, errText *corev1.Text) (sub *corev1.Text, details bool, connecting bool) {
+	if h == nil {
+		return nil, false, false
+	}
+	switch h.Kind {
+	case lists.HeadlineNoNetwork:
+		if h.Kept {
+			return text.Msg(text.KeyConnectionNoNetworkBelow), false, false
+		}
+		return text.Msg(text.KeyConnectionNoNetwork), false, false
+	case lists.HeadlineConnecting:
+		if h.Kept {
+			return text.Msg(text.KeyConnectionConnectingPrevious), false, true
+		}
+		return text.Msg(text.KeyConnectionConnecting), false, true
+	case lists.HeadlineReconnecting:
+		if h.Kept || liveLoaded {
+			return text.Msg(text.KeyConnectionReconnectingPrevious), false, true
+		}
+		return text.Msg(text.KeyConnectionReconnecting), false, true
+	case lists.HeadlineNoServer:
+		if h.SubError && hasReason(errText, h.RawError) {
+			return text.Msg(text.KeyHomeListFailed, reasonArg("reason", errText, h.RawError)), h.Details, false
+		}
+		if h.Kept {
+			return text.Msg(text.KeyConnectionNoServerPrevious), h.Details, false
+		}
+		return text.Msg(text.KeyConnectionNoServer), h.Details, false
+	case lists.HeadlineUnreadable:
+		return text.Msg(text.KeyHomeSessionsUnavailable), false, false
+	}
+	w, r, idle := h.ActiveWaitingCount, h.RunningCount, h.IdleCount
+	switch {
+	case w > 0 && r > 0:
+		return text.Msg(text.KeyHomeStatusWaitingAndRunning, text.Int("count", int64(w)), text.Int("running", int64(r))), false, false
+	case w > 0:
+		return text.Msg(text.KeyHomeStatusWaiting, text.Int("count", int64(w))), false, false
+	case r > 0:
+		return text.Msg(text.KeyHomeStatusRunning, text.Int("count", int64(r))), false, false
+	case idle > 0:
+		return text.Msg(text.KeyHomeStatusIdle, text.Int("count", int64(idle))), false, false
+	case h.OnlineMachines > 0:
+		return text.Msg(text.KeyHomeStatusComputersOnline, text.Int("count", int64(h.OnlineMachines))), false, false
+	case h.TotalMachines > 0:
+		return text.Msg(text.KeyHomeStatusNoComputersOnline), false, false
+	default:
+		return nil, false, false
+	}
+}
+
+func buildHomeTileView(item *lists.SessionItem, selected bool) *corev1.HomeTileView {
+	if item == nil {
+		return nil
+	}
+	title := sessionTitleText(item)
+	p := lists.PendingAction{}
+	if item.Session != nil {
+		p = item.Session.Pending
+	}
+	var state corev1.HomeTileState
+	var statusTxt *corev1.Text
+	switch item.ShownStatus {
+	case lists.StatusApproval:
+		state = corev1.HomeTileState_HOME_TILE_STATE_WAITING
+		if p.ApprovalCommand != "" {
+			statusTxt = text.Msg(text.KeyListStateRequestCommandPlain)
+		} else {
+			statusTxt = text.Msg(text.KeyListStateRequestPermissionPlain)
+		}
+	case lists.StatusQuestion:
+		state = corev1.HomeTileState_HOME_TILE_STATE_WAITING
+		statusTxt = text.Msg(text.KeyListStateAskingShort)
+	case lists.StatusPlan:
+		state = corev1.HomeTileState_HOME_TILE_STATE_WAITING
+		statusTxt = text.Msg(text.KeyListStatePlan)
+	case lists.StatusPopup:
+		state = corev1.HomeTileState_HOME_TILE_STATE_WAITING
+		statusTxt = text.Msg(text.KeyListStatePopupShort)
+	case lists.StatusStarting:
+		state = corev1.HomeTileState_HOME_TILE_STATE_RUNNING
+		statusTxt = text.Msg(text.KeyListStateStartingShort)
+	case lists.StatusRunning:
+		state = corev1.HomeTileState_HOME_TILE_STATE_RUNNING
+		if item.PlainPreview != "" {
+			statusTxt = text.Plain(item.PlainPreview)
+		} else {
+			statusTxt = text.Msg(text.KeyListStateRunning)
+		}
+	case lists.StatusIdle:
+		state = corev1.HomeTileState_HOME_TILE_STATE_IDLE
+		statusTxt = text.Msg(text.KeyListStateIdle)
+	case lists.StatusOffline, lists.StatusUnlinked:
+		state = corev1.HomeTileState_HOME_TILE_STATE_DISCONNECTED
+		statusTxt = text.Msg(text.KeyListStateUnlinked)
+	default:
+		state = corev1.HomeTileState_HOME_TILE_STATE_IDLE
+		statusTxt = statusText(item.ShownStatus)
+	}
+	if state == corev1.HomeTileState_HOME_TILE_STATE_WAITING && item.OutsideScope && item.ProjectName != "" {
+		statusTxt = text.JoinLiteral(" · ", text.Plain(item.ProjectName), statusTxt)
+	}
+	var a11y *corev1.Text
+	if state == corev1.HomeTileState_HOME_TILE_STATE_WAITING {
+		a11y = text.Msg(text.KeyHomeTileA11YWaiting, text.ArgText("title", title), text.ArgText("status", statusTxt))
+	} else {
+		a11y = text.Msg(text.KeyHomeTileA11Y, text.ArgText("title", title), text.ArgText("status", statusTxt))
+	}
+	return &corev1.HomeTileView{
+		SessionId:    item.ID,
+		MachineId:    item.MachineID,
+		Title:        title,
+		StatusText:   statusTxt,
+		Cli:          item.Agent,
+		State:        state,
+		Status:       mapStatus(item.ShownStatus),
+		OutsideScope: item.OutsideScope,
+		Selected:     selected,
+		A11YLabel:    a11y,
 	}
 }
 
@@ -582,33 +724,39 @@ func buildAttentionCardView(item *lists.SessionItem, st *State) *corev1.Attentio
 	}
 }
 
-func buildAttentionRowView(item *lists.SessionItem, meta lists.RowMeta) *corev1.AttentionRowView {
+func buildAttentionRowView(item *lists.SessionItem, meta lists.RowMeta, cal lists.Calendar, selected bool) *corev1.AttentionRowView {
 	if item == nil {
 		return nil
 	}
 	title := sessionTitleText(item)
 	var kindText *corev1.Text
 	var summary *corev1.Text
+	var sidebarLead *corev1.Text
 	var detailParts []*corev1.Text
 	p := lists.PendingAction{}
+	hasApprovalCmd := false
 	if item.Session != nil {
 		p = item.Session.Pending
 	}
 	switch item.RawStatus {
 	case lists.StatusApproval:
 		if p.ApprovalCommand != "" {
+			hasApprovalCmd = true
 			cmd := lists.ApprovalDisplay(p.ApprovalCommand)
 			kindText = text.Msg(text.KeyListStateRequestCommandPlain)
 			summary = text.Msg(text.KeyListStateRequestCommand, text.Str("command", cmd))
+			sidebarLead = summary
 			detailParts = append(detailParts, text.Plain(cmd))
 		} else if p.ApprovalToolName != "" {
 			tool := lists.ApprovalDisplay(p.ApprovalToolName)
 			kindText = text.Msg(text.KeyListStateRequestPermissionPlain)
 			summary = text.Msg(text.KeyListStateRequestPermission, text.Str("tool", tool))
+			sidebarLead = summary
 			detailParts = append(detailParts, text.Plain(tool))
 		} else {
 			kindText = text.Msg(text.KeyListStateApproval)
 			summary = kindText
+			sidebarLead = text.Msg(text.KeyListStateRequestPermissionPlain)
 		}
 	case lists.StatusQuestion:
 		agentName := lists.AgentInfo(item.Agent).Name
@@ -618,19 +766,24 @@ func buildAttentionRowView(item *lists.SessionItem, meta lists.RowMeta) *corev1.
 			kindText = text.Msg(text.KeyListStateQuestion)
 		}
 		summary = kindText
+		sidebarLead = text.Msg(text.KeyListStateAskingShort)
 	case lists.StatusPlan:
 		kindText = text.Msg(text.KeyListStatePlan)
 		summary = kindText
+		sidebarLead = kindText
 	case lists.StatusPopup:
 		kindText = text.Msg(text.KeyListStatePopup)
 		summary = kindText
+		sidebarLead = text.Msg(text.KeyListStatePopupShort)
 	default:
 		kindText = statusText(item.ShownStatus)
 		summary = kindText
+		sidebarLead = text.Msg(text.KeyListStateUnlinked)
 	}
 
+	showProj := (meta.ShowProject || item.OutsideScope) && item.ProjectName != ""
 	var extra []*corev1.Text
-	if (meta.ShowProject || item.OutsideScope) && item.ProjectName != "" {
+	if showProj {
 		extra = append(extra, text.Plain(item.ProjectName))
 	}
 	if meta.ShowMachine && item.MachineName != "" {
@@ -644,6 +797,14 @@ func buildAttentionRowView(item *lists.SessionItem, meta lists.RowMeta) *corev1.
 		fullSummary = text.JoinLiteral(" · ", append([]*corev1.Text{summary}, extra...)...)
 		detailParts = append(detailParts, extra...)
 	}
+	secondLine := sidebarLead
+	if !hasApprovalCmd && showProj {
+		secondLine = text.JoinLiteral(" · ", sidebarLead, text.Plain(item.ProjectName))
+	}
+	var timeText *corev1.Text
+	if item.AttentionMs > 0 {
+		timeText = formatRelativeTime(item.AttentionMs, cal)
+	}
 	return &corev1.AttentionRowView{
 		SessionId:    item.ID,
 		MachineId:    item.MachineID,
@@ -652,6 +813,10 @@ func buildAttentionRowView(item *lists.SessionItem, meta lists.RowMeta) *corev1.
 		Summary:      fullSummary,
 		Detail:       text.JoinLiteral(" · ", detailParts...),
 		OutsideScope: item.OutsideScope,
+		Cli:          item.Agent,
+		Selected:     selected,
+		Time:         timeText,
+		SecondLine:   secondLine,
 	}
 }
 

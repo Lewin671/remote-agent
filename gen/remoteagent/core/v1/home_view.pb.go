@@ -135,6 +135,110 @@ func (SessionTone) EnumDescriptor() ([]byte, []int) {
 	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{1}
 }
 
+type HomeTileState int32
+
+const (
+	HomeTileState_HOME_TILE_STATE_UNSPECIFIED  HomeTileState = 0
+	HomeTileState_HOME_TILE_STATE_WAITING      HomeTileState = 1
+	HomeTileState_HOME_TILE_STATE_RUNNING      HomeTileState = 2
+	HomeTileState_HOME_TILE_STATE_IDLE         HomeTileState = 3
+	HomeTileState_HOME_TILE_STATE_DISCONNECTED HomeTileState = 4
+)
+
+// Enum value maps for HomeTileState.
+var (
+	HomeTileState_name = map[int32]string{
+		0: "HOME_TILE_STATE_UNSPECIFIED",
+		1: "HOME_TILE_STATE_WAITING",
+		2: "HOME_TILE_STATE_RUNNING",
+		3: "HOME_TILE_STATE_IDLE",
+		4: "HOME_TILE_STATE_DISCONNECTED",
+	}
+	HomeTileState_value = map[string]int32{
+		"HOME_TILE_STATE_UNSPECIFIED":  0,
+		"HOME_TILE_STATE_WAITING":      1,
+		"HOME_TILE_STATE_RUNNING":      2,
+		"HOME_TILE_STATE_IDLE":         3,
+		"HOME_TILE_STATE_DISCONNECTED": 4,
+	}
+)
+
+func (x HomeTileState) Enum() *HomeTileState {
+	p := new(HomeTileState)
+	*p = x
+	return p
+}
+
+func (x HomeTileState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (HomeTileState) Descriptor() protoreflect.EnumDescriptor {
+	return file_remoteagent_core_v1_home_view_proto_enumTypes[2].Descriptor()
+}
+
+func (HomeTileState) Type() protoreflect.EnumType {
+	return &file_remoteagent_core_v1_home_view_proto_enumTypes[2]
+}
+
+func (x HomeTileState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use HomeTileState.Descriptor instead.
+func (HomeTileState) EnumDescriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{2}
+}
+
+type TabDotKind int32
+
+const (
+	TabDotKind_TAB_DOT_KIND_NONE TabDotKind = 0
+	TabDotKind_TAB_DOT_KIND_WAIT TabDotKind = 1
+	TabDotKind_TAB_DOT_KIND_LINK TabDotKind = 2
+)
+
+// Enum value maps for TabDotKind.
+var (
+	TabDotKind_name = map[int32]string{
+		0: "TAB_DOT_KIND_NONE",
+		1: "TAB_DOT_KIND_WAIT",
+		2: "TAB_DOT_KIND_LINK",
+	}
+	TabDotKind_value = map[string]int32{
+		"TAB_DOT_KIND_NONE": 0,
+		"TAB_DOT_KIND_WAIT": 1,
+		"TAB_DOT_KIND_LINK": 2,
+	}
+)
+
+func (x TabDotKind) Enum() *TabDotKind {
+	p := new(TabDotKind)
+	*p = x
+	return p
+}
+
+func (x TabDotKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (TabDotKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_remoteagent_core_v1_home_view_proto_enumTypes[3].Descriptor()
+}
+
+func (TabDotKind) Type() protoreflect.EnumType {
+	return &file_remoteagent_core_v1_home_view_proto_enumTypes[3]
+}
+
+func (x TabDotKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use TabDotKind.Descriptor instead.
+func (TabDotKind) EnumDescriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{3}
+}
+
 type SessionDisplayStatus int32
 
 const (
@@ -192,11 +296,11 @@ func (x SessionDisplayStatus) String() string {
 }
 
 func (SessionDisplayStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_home_view_proto_enumTypes[2].Descriptor()
+	return file_remoteagent_core_v1_home_view_proto_enumTypes[4].Descriptor()
 }
 
 func (SessionDisplayStatus) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_home_view_proto_enumTypes[2]
+	return &file_remoteagent_core_v1_home_view_proto_enumTypes[4]
 }
 
 func (x SessionDisplayStatus) Number() protoreflect.EnumNumber {
@@ -205,7 +309,7 @@ func (x SessionDisplayStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SessionDisplayStatus.Descriptor instead.
 func (SessionDisplayStatus) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{2}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{4}
 }
 
 type HeadlineKind int32
@@ -250,11 +354,11 @@ func (x HeadlineKind) String() string {
 }
 
 func (HeadlineKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_home_view_proto_enumTypes[3].Descriptor()
+	return file_remoteagent_core_v1_home_view_proto_enumTypes[5].Descriptor()
 }
 
 func (HeadlineKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_home_view_proto_enumTypes[3]
+	return &file_remoteagent_core_v1_home_view_proto_enumTypes[5]
 }
 
 func (x HeadlineKind) Number() protoreflect.EnumNumber {
@@ -263,7 +367,7 @@ func (x HeadlineKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use HeadlineKind.Descriptor instead.
 func (HeadlineKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{3}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{5}
 }
 
 type HomeEmptyKind int32
@@ -320,11 +424,11 @@ func (x HomeEmptyKind) String() string {
 }
 
 func (HomeEmptyKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_home_view_proto_enumTypes[4].Descriptor()
+	return file_remoteagent_core_v1_home_view_proto_enumTypes[6].Descriptor()
 }
 
 func (HomeEmptyKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_home_view_proto_enumTypes[4]
+	return &file_remoteagent_core_v1_home_view_proto_enumTypes[6]
 }
 
 func (x HomeEmptyKind) Number() protoreflect.EnumNumber {
@@ -333,7 +437,7 @@ func (x HomeEmptyKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use HomeEmptyKind.Descriptor instead.
 func (HomeEmptyKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{4}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{6}
 }
 
 type TailKind int32
@@ -378,11 +482,11 @@ func (x TailKind) String() string {
 }
 
 func (TailKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_home_view_proto_enumTypes[5].Descriptor()
+	return file_remoteagent_core_v1_home_view_proto_enumTypes[7].Descriptor()
 }
 
 func (TailKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_home_view_proto_enumTypes[5]
+	return &file_remoteagent_core_v1_home_view_proto_enumTypes[7]
 }
 
 func (x TailKind) Number() protoreflect.EnumNumber {
@@ -391,7 +495,7 @@ func (x TailKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use TailKind.Descriptor instead.
 func (TailKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{5}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{7}
 }
 
 type SessionCommandStatus int32
@@ -433,11 +537,11 @@ func (x SessionCommandStatus) String() string {
 }
 
 func (SessionCommandStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_home_view_proto_enumTypes[6].Descriptor()
+	return file_remoteagent_core_v1_home_view_proto_enumTypes[8].Descriptor()
 }
 
 func (SessionCommandStatus) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_home_view_proto_enumTypes[6]
+	return &file_remoteagent_core_v1_home_view_proto_enumTypes[8]
 }
 
 func (x SessionCommandStatus) Number() protoreflect.EnumNumber {
@@ -446,7 +550,7 @@ func (x SessionCommandStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SessionCommandStatus.Descriptor instead.
 func (SessionCommandStatus) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{6}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{8}
 }
 
 type ResolutionOutcome int32
@@ -491,11 +595,11 @@ func (x ResolutionOutcome) String() string {
 }
 
 func (ResolutionOutcome) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_home_view_proto_enumTypes[7].Descriptor()
+	return file_remoteagent_core_v1_home_view_proto_enumTypes[9].Descriptor()
 }
 
 func (ResolutionOutcome) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_home_view_proto_enumTypes[7]
+	return &file_remoteagent_core_v1_home_view_proto_enumTypes[9]
 }
 
 func (x ResolutionOutcome) Number() protoreflect.EnumNumber {
@@ -504,7 +608,7 @@ func (x ResolutionOutcome) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ResolutionOutcome.Descriptor instead.
 func (ResolutionOutcome) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{7}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{9}
 }
 
 type HomeFocusPhase int32
@@ -549,11 +653,11 @@ func (x HomeFocusPhase) String() string {
 }
 
 func (HomeFocusPhase) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_home_view_proto_enumTypes[8].Descriptor()
+	return file_remoteagent_core_v1_home_view_proto_enumTypes[10].Descriptor()
 }
 
 func (HomeFocusPhase) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_home_view_proto_enumTypes[8]
+	return &file_remoteagent_core_v1_home_view_proto_enumTypes[10]
 }
 
 func (x HomeFocusPhase) Number() protoreflect.EnumNumber {
@@ -562,7 +666,7 @@ func (x HomeFocusPhase) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use HomeFocusPhase.Descriptor instead.
 func (HomeFocusPhase) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{8}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{10}
 }
 
 type BannerAction int32
@@ -613,11 +717,11 @@ func (x BannerAction) String() string {
 }
 
 func (BannerAction) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_home_view_proto_enumTypes[9].Descriptor()
+	return file_remoteagent_core_v1_home_view_proto_enumTypes[11].Descriptor()
 }
 
 func (BannerAction) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_home_view_proto_enumTypes[9]
+	return &file_remoteagent_core_v1_home_view_proto_enumTypes[11]
 }
 
 func (x BannerAction) Number() protoreflect.EnumNumber {
@@ -626,7 +730,7 @@ func (x BannerAction) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use BannerAction.Descriptor instead.
 func (BannerAction) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{9}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{11}
 }
 
 type ConnectionStatusView struct {
@@ -1390,6 +1494,122 @@ func (x *AttentionCardView) GetActions() *ApprovalActionsView {
 	return nil
 }
 
+type HomeTileView struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	MachineId     string                 `protobuf:"bytes,2,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
+	Title         *Text                  `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	StatusText    *Text                  `protobuf:"bytes,4,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
+	Cli           v1.Agent               `protobuf:"varint,5,opt,name=cli,proto3,enum=remoteagent.v1.Agent" json:"cli,omitempty"`
+	State         HomeTileState          `protobuf:"varint,6,opt,name=state,proto3,enum=remoteagent.core.v1.HomeTileState" json:"state,omitempty"`
+	Status        SessionDisplayStatus   `protobuf:"varint,7,opt,name=status,proto3,enum=remoteagent.core.v1.SessionDisplayStatus" json:"status,omitempty"`
+	OutsideScope  bool                   `protobuf:"varint,8,opt,name=outside_scope,json=outsideScope,proto3" json:"outside_scope,omitempty"`
+	Selected      bool                   `protobuf:"varint,9,opt,name=selected,proto3" json:"selected,omitempty"`
+	A11YLabel     *Text                  `protobuf:"bytes,10,opt,name=a11y_label,json=a11yLabel,proto3" json:"a11y_label,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HomeTileView) Reset() {
+	*x = HomeTileView{}
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HomeTileView) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HomeTileView) ProtoMessage() {}
+
+func (x *HomeTileView) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HomeTileView.ProtoReflect.Descriptor instead.
+func (*HomeTileView) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *HomeTileView) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *HomeTileView) GetMachineId() string {
+	if x != nil {
+		return x.MachineId
+	}
+	return ""
+}
+
+func (x *HomeTileView) GetTitle() *Text {
+	if x != nil {
+		return x.Title
+	}
+	return nil
+}
+
+func (x *HomeTileView) GetStatusText() *Text {
+	if x != nil {
+		return x.StatusText
+	}
+	return nil
+}
+
+func (x *HomeTileView) GetCli() v1.Agent {
+	if x != nil {
+		return x.Cli
+	}
+	return v1.Agent(0)
+}
+
+func (x *HomeTileView) GetState() HomeTileState {
+	if x != nil {
+		return x.State
+	}
+	return HomeTileState_HOME_TILE_STATE_UNSPECIFIED
+}
+
+func (x *HomeTileView) GetStatus() SessionDisplayStatus {
+	if x != nil {
+		return x.Status
+	}
+	return SessionDisplayStatus_SESSION_DISPLAY_STATUS_UNSPECIFIED
+}
+
+func (x *HomeTileView) GetOutsideScope() bool {
+	if x != nil {
+		return x.OutsideScope
+	}
+	return false
+}
+
+func (x *HomeTileView) GetSelected() bool {
+	if x != nil {
+		return x.Selected
+	}
+	return false
+}
+
+func (x *HomeTileView) GetA11YLabel() *Text {
+	if x != nil {
+		return x.A11YLabel
+	}
+	return nil
+}
+
 type AttentionRowView struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
@@ -1400,13 +1620,17 @@ type AttentionRowView struct {
 	OutsideScope  bool                   `protobuf:"varint,6,opt,name=outside_scope,json=outsideScope,proto3" json:"outside_scope,omitempty"`
 	Detail        *Text                  `protobuf:"bytes,7,opt,name=detail,proto3" json:"detail,omitempty"`
 	PromotedToTop bool                   `protobuf:"varint,8,opt,name=promoted_to_top,json=promotedToTop,proto3" json:"promoted_to_top,omitempty"`
+	Cli           v1.Agent               `protobuf:"varint,9,opt,name=cli,proto3,enum=remoteagent.v1.Agent" json:"cli,omitempty"`
+	Selected      bool                   `protobuf:"varint,10,opt,name=selected,proto3" json:"selected,omitempty"`
+	Time          *Text                  `protobuf:"bytes,11,opt,name=time,proto3" json:"time,omitempty"`
+	SecondLine    *Text                  `protobuf:"bytes,12,opt,name=second_line,json=secondLine,proto3" json:"second_line,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AttentionRowView) Reset() {
 	*x = AttentionRowView{}
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[6]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1418,7 +1642,7 @@ func (x *AttentionRowView) String() string {
 func (*AttentionRowView) ProtoMessage() {}
 
 func (x *AttentionRowView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[6]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1431,7 +1655,7 @@ func (x *AttentionRowView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttentionRowView.ProtoReflect.Descriptor instead.
 func (*AttentionRowView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{6}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *AttentionRowView) GetSessionId() string {
@@ -1490,6 +1714,34 @@ func (x *AttentionRowView) GetPromotedToTop() bool {
 	return false
 }
 
+func (x *AttentionRowView) GetCli() v1.Agent {
+	if x != nil {
+		return x.Cli
+	}
+	return v1.Agent(0)
+}
+
+func (x *AttentionRowView) GetSelected() bool {
+	if x != nil {
+		return x.Selected
+	}
+	return false
+}
+
+func (x *AttentionRowView) GetTime() *Text {
+	if x != nil {
+		return x.Time
+	}
+	return nil
+}
+
+func (x *AttentionRowView) GetSecondLine() *Text {
+	if x != nil {
+		return x.SecondLine
+	}
+	return nil
+}
+
 type SessionRowView struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	SessionId      string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
@@ -1512,7 +1764,7 @@ type SessionRowView struct {
 
 func (x *SessionRowView) Reset() {
 	*x = SessionRowView{}
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[7]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1524,7 +1776,7 @@ func (x *SessionRowView) String() string {
 func (*SessionRowView) ProtoMessage() {}
 
 func (x *SessionRowView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[7]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1537,7 +1789,7 @@ func (x *SessionRowView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionRowView.ProtoReflect.Descriptor instead.
 func (*SessionRowView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{7}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *SessionRowView) GetSessionId() string {
@@ -1651,7 +1903,7 @@ type EndedRowView struct {
 
 func (x *EndedRowView) Reset() {
 	*x = EndedRowView{}
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[8]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1663,7 +1915,7 @@ func (x *EndedRowView) String() string {
 func (*EndedRowView) ProtoMessage() {}
 
 func (x *EndedRowView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[8]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1676,7 +1928,7 @@ func (x *EndedRowView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EndedRowView.ProtoReflect.Descriptor instead.
 func (*EndedRowView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{8}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *EndedRowView) GetSessionId() string {
@@ -1725,7 +1977,7 @@ type EndedGroupView struct {
 
 func (x *EndedGroupView) Reset() {
 	*x = EndedGroupView{}
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[9]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1737,7 +1989,7 @@ func (x *EndedGroupView) String() string {
 func (*EndedGroupView) ProtoMessage() {}
 
 func (x *EndedGroupView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[9]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1750,7 +2002,7 @@ func (x *EndedGroupView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EndedGroupView.ProtoReflect.Descriptor instead.
 func (*EndedGroupView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{9}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *EndedGroupView) GetGroupKey() string {
@@ -1788,7 +2040,7 @@ type TailRowView struct {
 
 func (x *TailRowView) Reset() {
 	*x = TailRowView{}
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[10]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1800,7 +2052,7 @@ func (x *TailRowView) String() string {
 func (*TailRowView) ProtoMessage() {}
 
 func (x *TailRowView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[10]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1813,7 +2065,7 @@ func (x *TailRowView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TailRowView.ProtoReflect.Descriptor instead.
 func (*TailRowView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{10}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *TailRowView) GetKind() TailKind {
@@ -1875,7 +2127,7 @@ type ScopeRowView struct {
 
 func (x *ScopeRowView) Reset() {
 	*x = ScopeRowView{}
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[11]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1887,7 +2139,7 @@ func (x *ScopeRowView) String() string {
 func (*ScopeRowView) ProtoMessage() {}
 
 func (x *ScopeRowView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[11]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1900,7 +2152,7 @@ func (x *ScopeRowView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScopeRowView.ProtoReflect.Descriptor instead.
 func (*ScopeRowView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{11}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ScopeRowView) GetKey() string {
@@ -1986,7 +2238,7 @@ type ProjectRowView struct {
 
 func (x *ProjectRowView) Reset() {
 	*x = ProjectRowView{}
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[12]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1998,7 +2250,7 @@ func (x *ProjectRowView) String() string {
 func (*ProjectRowView) ProtoMessage() {}
 
 func (x *ProjectRowView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[12]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2011,7 +2263,7 @@ func (x *ProjectRowView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectRowView.ProtoReflect.Descriptor instead.
 func (*ProjectRowView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{12}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ProjectRowView) GetKey() string {
@@ -2115,7 +2367,7 @@ type ProjectListingView struct {
 
 func (x *ProjectListingView) Reset() {
 	*x = ProjectListingView{}
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[13]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2127,7 +2379,7 @@ func (x *ProjectListingView) String() string {
 func (*ProjectListingView) ProtoMessage() {}
 
 func (x *ProjectListingView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[13]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2140,7 +2392,7 @@ func (x *ProjectListingView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectListingView.ProtoReflect.Descriptor instead.
 func (*ProjectListingView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{13}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ProjectListingView) GetPinned() []*ProjectRowView {
@@ -2228,7 +2480,7 @@ type BannerView struct {
 
 func (x *BannerView) Reset() {
 	*x = BannerView{}
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[14]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2240,7 +2492,7 @@ func (x *BannerView) String() string {
 func (*BannerView) ProtoMessage() {}
 
 func (x *BannerView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[14]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2253,7 +2505,7 @@ func (x *BannerView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BannerView.ProtoReflect.Descriptor instead.
 func (*BannerView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{14}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *BannerView) GetKind() string {
@@ -2386,15 +2638,23 @@ type HomeViewModel struct {
 	// Max collapsed attention rows on mobile Home; 0 means show all (e.g. while filtering).
 	AttentionFoldLimit int32 `protobuf:"varint,35,opt,name=attention_fold_limit,json=attentionFoldLimit,proto3" json:"attention_fold_limit,omitempty"`
 	// Max collapsed running rows on mobile Home; 0 means show all (e.g. while filtering).
-	RunningFoldLimit int32         `protobuf:"varint,36,opt,name=running_fold_limit,json=runningFoldLimit,proto3" json:"running_fold_limit,omitempty"`
-	Banners          []*BannerView `protobuf:"bytes,37,rep,name=banners,proto3" json:"banners,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	RunningFoldLimit      int32           `protobuf:"varint,36,opt,name=running_fold_limit,json=runningFoldLimit,proto3" json:"running_fold_limit,omitempty"`
+	Banners               []*BannerView   `protobuf:"bytes,37,rep,name=banners,proto3" json:"banners,omitempty"`
+	Tiles                 []*HomeTileView `protobuf:"bytes,38,rep,name=tiles,proto3" json:"tiles,omitempty"`
+	Subtitle              *Text           `protobuf:"bytes,39,opt,name=subtitle,proto3" json:"subtitle,omitempty"`
+	SubtitleDetailsAction bool            `protobuf:"varint,40,opt,name=subtitle_details_action,json=subtitleDetailsAction,proto3" json:"subtitle_details_action,omitempty"`
+	SubtitleIsConnecting  bool            `protobuf:"varint,41,opt,name=subtitle_is_connecting,json=subtitleIsConnecting,proto3" json:"subtitle_is_connecting,omitempty"`
+	NewTaskPrimary        bool            `protobuf:"varint,42,opt,name=new_task_primary,json=newTaskPrimary,proto3" json:"new_task_primary,omitempty"`
+	SessionsTabDot        TabDotKind      `protobuf:"varint,43,opt,name=sessions_tab_dot,json=sessionsTabDot,proto3,enum=remoteagent.core.v1.TabDotKind" json:"sessions_tab_dot,omitempty"`
+	SchedulesTabDot       TabDotKind      `protobuf:"varint,44,opt,name=schedules_tab_dot,json=schedulesTabDot,proto3,enum=remoteagent.core.v1.TabDotKind" json:"schedules_tab_dot,omitempty"`
+	WaitingSectionTitle   *Text           `protobuf:"bytes,45,opt,name=waiting_section_title,json=waitingSectionTitle,proto3" json:"waiting_section_title,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *HomeViewModel) Reset() {
 	*x = HomeViewModel{}
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[15]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2406,7 +2666,7 @@ func (x *HomeViewModel) String() string {
 func (*HomeViewModel) ProtoMessage() {}
 
 func (x *HomeViewModel) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[15]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2419,7 +2679,7 @@ func (x *HomeViewModel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HomeViewModel.ProtoReflect.Descriptor instead.
 func (*HomeViewModel) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{15}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *HomeViewModel) GetScopeSelectable() bool {
@@ -2625,6 +2885,62 @@ func (x *HomeViewModel) GetBanners() []*BannerView {
 	return nil
 }
 
+func (x *HomeViewModel) GetTiles() []*HomeTileView {
+	if x != nil {
+		return x.Tiles
+	}
+	return nil
+}
+
+func (x *HomeViewModel) GetSubtitle() *Text {
+	if x != nil {
+		return x.Subtitle
+	}
+	return nil
+}
+
+func (x *HomeViewModel) GetSubtitleDetailsAction() bool {
+	if x != nil {
+		return x.SubtitleDetailsAction
+	}
+	return false
+}
+
+func (x *HomeViewModel) GetSubtitleIsConnecting() bool {
+	if x != nil {
+		return x.SubtitleIsConnecting
+	}
+	return false
+}
+
+func (x *HomeViewModel) GetNewTaskPrimary() bool {
+	if x != nil {
+		return x.NewTaskPrimary
+	}
+	return false
+}
+
+func (x *HomeViewModel) GetSessionsTabDot() TabDotKind {
+	if x != nil {
+		return x.SessionsTabDot
+	}
+	return TabDotKind_TAB_DOT_KIND_NONE
+}
+
+func (x *HomeViewModel) GetSchedulesTabDot() TabDotKind {
+	if x != nil {
+		return x.SchedulesTabDot
+	}
+	return TabDotKind_TAB_DOT_KIND_NONE
+}
+
+func (x *HomeViewModel) GetWaitingSectionTitle() *Text {
+	if x != nil {
+		return x.WaitingSectionTitle
+	}
+	return nil
+}
+
 type HomeQuestionOptionView struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	OptionNum     int32                  `protobuf:"varint,1,opt,name=option_num,json=optionNum,proto3" json:"option_num,omitempty"`
@@ -2637,7 +2953,7 @@ type HomeQuestionOptionView struct {
 
 func (x *HomeQuestionOptionView) Reset() {
 	*x = HomeQuestionOptionView{}
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[16]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2649,7 +2965,7 @@ func (x *HomeQuestionOptionView) String() string {
 func (*HomeQuestionOptionView) ProtoMessage() {}
 
 func (x *HomeQuestionOptionView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[16]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2662,7 +2978,7 @@ func (x *HomeQuestionOptionView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HomeQuestionOptionView.ProtoReflect.Descriptor instead.
 func (*HomeQuestionOptionView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{16}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *HomeQuestionOptionView) GetOptionNum() int32 {
@@ -2720,7 +3036,7 @@ type HomeQuestionCardView struct {
 
 func (x *HomeQuestionCardView) Reset() {
 	*x = HomeQuestionCardView{}
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[17]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2732,7 +3048,7 @@ func (x *HomeQuestionCardView) String() string {
 func (*HomeQuestionCardView) ProtoMessage() {}
 
 func (x *HomeQuestionCardView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[17]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2745,7 +3061,7 @@ func (x *HomeQuestionCardView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HomeQuestionCardView.ProtoReflect.Descriptor instead.
 func (*HomeQuestionCardView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{17}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *HomeQuestionCardView) GetSessionId() string {
@@ -2894,7 +3210,7 @@ type HomeResolveApprovalAction struct {
 
 func (x *HomeResolveApprovalAction) Reset() {
 	*x = HomeResolveApprovalAction{}
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[18]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2906,7 +3222,7 @@ func (x *HomeResolveApprovalAction) String() string {
 func (*HomeResolveApprovalAction) ProtoMessage() {}
 
 func (x *HomeResolveApprovalAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[18]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2919,7 +3235,7 @@ func (x *HomeResolveApprovalAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HomeResolveApprovalAction.ProtoReflect.Descriptor instead.
 func (*HomeResolveApprovalAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{18}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *HomeResolveApprovalAction) GetSessionId() string {
@@ -2968,7 +3284,7 @@ type HomeAnswerQuestionAction struct {
 
 func (x *HomeAnswerQuestionAction) Reset() {
 	*x = HomeAnswerQuestionAction{}
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[19]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2980,7 +3296,7 @@ func (x *HomeAnswerQuestionAction) String() string {
 func (*HomeAnswerQuestionAction) ProtoMessage() {}
 
 func (x *HomeAnswerQuestionAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[19]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2993,7 +3309,7 @@ func (x *HomeAnswerQuestionAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HomeAnswerQuestionAction.ProtoReflect.Descriptor instead.
 func (*HomeAnswerQuestionAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{19}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *HomeAnswerQuestionAction) GetSessionId() string {
@@ -3027,7 +3343,7 @@ type HomeRetryAttentionAction struct {
 
 func (x *HomeRetryAttentionAction) Reset() {
 	*x = HomeRetryAttentionAction{}
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[20]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3039,7 +3355,7 @@ func (x *HomeRetryAttentionAction) String() string {
 func (*HomeRetryAttentionAction) ProtoMessage() {}
 
 func (x *HomeRetryAttentionAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[20]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3052,7 +3368,7 @@ func (x *HomeRetryAttentionAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HomeRetryAttentionAction.ProtoReflect.Descriptor instead.
 func (*HomeRetryAttentionAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{20}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *HomeRetryAttentionAction) GetSessionId() string {
@@ -3079,7 +3395,7 @@ type HomeAbandonAttentionAction struct {
 
 func (x *HomeAbandonAttentionAction) Reset() {
 	*x = HomeAbandonAttentionAction{}
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[21]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3091,7 +3407,7 @@ func (x *HomeAbandonAttentionAction) String() string {
 func (*HomeAbandonAttentionAction) ProtoMessage() {}
 
 func (x *HomeAbandonAttentionAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[21]
+	mi := &file_remoteagent_core_v1_home_view_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3104,7 +3420,7 @@ func (x *HomeAbandonAttentionAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HomeAbandonAttentionAction.ProtoReflect.Descriptor instead.
 func (*HomeAbandonAttentionAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{21}
+	return file_remoteagent_core_v1_home_view_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *HomeAbandonAttentionAction) GetSessionId() string {
@@ -3219,7 +3535,23 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"\aactions\x18\x1e \x01(\v2(.remoteagent.core.v1.ApprovalActionsViewR\aactionsJ\x04\b\x02\x10\x03J\x04\b\v\x10\fJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x15\x10\x16J\x04\b\x16\x10\x17J\x04\b\x19\x10\x1aJ\x04\b\x1d\x10\x1eR\n" +
 	"machine_idR\n" +
 	"is_commandR\valways_kindR\n" +
-	"always_argR\fdenying_openR\x0ehold_open_cardR\x14deny_submit_disabled\"\xee\x02\n" +
+	"always_argR\fdenying_openR\x0ehold_open_cardR\x14deny_submit_disabled\"\xda\x03\n" +
+	"\fHomeTileView\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1d\n" +
+	"\n" +
+	"machine_id\x18\x02 \x01(\tR\tmachineId\x12/\n" +
+	"\x05title\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\x05title\x12:\n" +
+	"\vstatus_text\x18\x04 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
+	"statusText\x12'\n" +
+	"\x03cli\x18\x05 \x01(\x0e2\x15.remoteagent.v1.AgentR\x03cli\x128\n" +
+	"\x05state\x18\x06 \x01(\x0e2\".remoteagent.core.v1.HomeTileStateR\x05state\x12A\n" +
+	"\x06status\x18\a \x01(\x0e2).remoteagent.core.v1.SessionDisplayStatusR\x06status\x12#\n" +
+	"\routside_scope\x18\b \x01(\bR\foutsideScope\x12\x1a\n" +
+	"\bselected\x18\t \x01(\bR\bselected\x128\n" +
+	"\n" +
+	"a11y_label\x18\n" +
+	" \x01(\v2\x19.remoteagent.core.v1.TextR\ta11yLabel\"\x9e\x04\n" +
 	"\x10AttentionRowView\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1d\n" +
@@ -3230,7 +3562,13 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"\asummary\x18\x05 \x01(\v2\x19.remoteagent.core.v1.TextR\asummary\x12#\n" +
 	"\routside_scope\x18\x06 \x01(\bR\foutsideScope\x121\n" +
 	"\x06detail\x18\a \x01(\v2\x19.remoteagent.core.v1.TextR\x06detail\x12&\n" +
-	"\x0fpromoted_to_top\x18\b \x01(\bR\rpromotedToTop\"\xa5\x05\n" +
+	"\x0fpromoted_to_top\x18\b \x01(\bR\rpromotedToTop\x12'\n" +
+	"\x03cli\x18\t \x01(\x0e2\x15.remoteagent.v1.AgentR\x03cli\x12\x1a\n" +
+	"\bselected\x18\n" +
+	" \x01(\bR\bselected\x12-\n" +
+	"\x04time\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\x04time\x12:\n" +
+	"\vsecond_line\x18\f \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
+	"secondLine\"\xa5\x05\n" +
 	"\x0eSessionRowView\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1d\n" +
@@ -3333,7 +3671,7 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"\n" +
 	"clock_icon\x18\f \x01(\bR\tclockIcon\x126\n" +
 	"\thelp_text\x18\r \x01(\v2\x19.remoteagent.core.v1.TextR\bhelpText\x12'\n" +
-	"\x0faction_disabled\x18\x0e \x01(\bR\x0eactionDisabled\"\xc9\r\n" +
+	"\x0faction_disabled\x18\x0e \x01(\bR\x0eactionDisabled\"\xb8\x11\n" +
 	"\rHomeViewModel\x12)\n" +
 	"\x10scope_selectable\x18\x02 \x01(\bR\x0fscopeSelectable\x12\x1b\n" +
 	"\tscope_key\x18\x03 \x01(\tR\bscopeKey\x12:\n" +
@@ -3373,7 +3711,15 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"endedLimit\x120\n" +
 	"\x14attention_fold_limit\x18# \x01(\x05R\x12attentionFoldLimit\x12,\n" +
 	"\x12running_fold_limit\x18$ \x01(\x05R\x10runningFoldLimit\x129\n" +
-	"\abanners\x18% \x03(\v2\x1f.remoteagent.core.v1.BannerViewR\abannersJ\x04\b\v\x10\fJ\x04\b\f\x10\rJ\x04\b\x1c\x10\x1dJ\x04\b\x1e\x10\x1fJ\x04\b\x1f\x10 J\x04\b \x10!J\x04\b!\x10\"R\x0efilter_summaryR\n" +
+	"\abanners\x18% \x03(\v2\x1f.remoteagent.core.v1.BannerViewR\abanners\x127\n" +
+	"\x05tiles\x18& \x03(\v2!.remoteagent.core.v1.HomeTileViewR\x05tiles\x125\n" +
+	"\bsubtitle\x18' \x01(\v2\x19.remoteagent.core.v1.TextR\bsubtitle\x126\n" +
+	"\x17subtitle_details_action\x18( \x01(\bR\x15subtitleDetailsAction\x124\n" +
+	"\x16subtitle_is_connecting\x18) \x01(\bR\x14subtitleIsConnecting\x12(\n" +
+	"\x10new_task_primary\x18* \x01(\bR\x0enewTaskPrimary\x12I\n" +
+	"\x10sessions_tab_dot\x18+ \x01(\x0e2\x1f.remoteagent.core.v1.TabDotKindR\x0esessionsTabDot\x12K\n" +
+	"\x11schedules_tab_dot\x18, \x01(\x0e2\x1f.remoteagent.core.v1.TabDotKindR\x0fschedulesTabDot\x12M\n" +
+	"\x15waiting_section_title\x18- \x01(\v2\x19.remoteagent.core.v1.TextR\x13waitingSectionTitleJ\x04\b\v\x10\fJ\x04\b\f\x10\rJ\x04\b\x1c\x10\x1dJ\x04\b\x1e\x10\x1fJ\x04\b\x1f\x10 J\x04\b \x10!J\x04\b!\x10\"R\x0efilter_summaryR\n" +
 	"no_matchesR\x0ehas_more_endedR\x0flist_error_textR\x16clock_skew_banner_textR\fprefs_bannerR\x11has_more_sessions\"\x91\x01\n" +
 	"\x16HomeQuestionOptionView\x12\x1d\n" +
 	"\n" +
@@ -3444,7 +3790,18 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"\x14SESSION_TONE_NEUTRAL\x10\x01\x12\x15\n" +
 	"\x11SESSION_TONE_LIVE\x10\x02\x12\x15\n" +
 	"\x11SESSION_TONE_WARN\x10\x03\x12\x14\n" +
-	"\x10SESSION_TONE_BAD\x10\x04*\xa0\x03\n" +
+	"\x10SESSION_TONE_BAD\x10\x04*\xa6\x01\n" +
+	"\rHomeTileState\x12\x1f\n" +
+	"\x1bHOME_TILE_STATE_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17HOME_TILE_STATE_WAITING\x10\x01\x12\x1b\n" +
+	"\x17HOME_TILE_STATE_RUNNING\x10\x02\x12\x18\n" +
+	"\x14HOME_TILE_STATE_IDLE\x10\x03\x12 \n" +
+	"\x1cHOME_TILE_STATE_DISCONNECTED\x10\x04*Q\n" +
+	"\n" +
+	"TabDotKind\x12\x15\n" +
+	"\x11TAB_DOT_KIND_NONE\x10\x00\x12\x15\n" +
+	"\x11TAB_DOT_KIND_WAIT\x10\x01\x12\x15\n" +
+	"\x11TAB_DOT_KIND_LINK\x10\x02*\xa0\x03\n" +
 	"\x14SessionDisplayStatus\x12&\n" +
 	"\"SESSION_DISPLAY_STATUS_UNSPECIFIED\x10\x00\x12#\n" +
 	"\x1fSESSION_DISPLAY_STATUS_STARTING\x10\x01\x12\"\n" +
@@ -3526,128 +3883,145 @@ func file_remoteagent_core_v1_home_view_proto_rawDescGZIP() []byte {
 	return file_remoteagent_core_v1_home_view_proto_rawDescData
 }
 
-var file_remoteagent_core_v1_home_view_proto_enumTypes = make([]protoimpl.EnumInfo, 10)
-var file_remoteagent_core_v1_home_view_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_remoteagent_core_v1_home_view_proto_enumTypes = make([]protoimpl.EnumInfo, 12)
+var file_remoteagent_core_v1_home_view_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_remoteagent_core_v1_home_view_proto_goTypes = []any{
 	(ConnState)(0),                     // 0: remoteagent.core.v1.ConnState
 	(SessionTone)(0),                   // 1: remoteagent.core.v1.SessionTone
-	(SessionDisplayStatus)(0),          // 2: remoteagent.core.v1.SessionDisplayStatus
-	(HeadlineKind)(0),                  // 3: remoteagent.core.v1.HeadlineKind
-	(HomeEmptyKind)(0),                 // 4: remoteagent.core.v1.HomeEmptyKind
-	(TailKind)(0),                      // 5: remoteagent.core.v1.TailKind
-	(SessionCommandStatus)(0),          // 6: remoteagent.core.v1.SessionCommandStatus
-	(ResolutionOutcome)(0),             // 7: remoteagent.core.v1.ResolutionOutcome
-	(HomeFocusPhase)(0),                // 8: remoteagent.core.v1.HomeFocusPhase
-	(BannerAction)(0),                  // 9: remoteagent.core.v1.BannerAction
-	(*ConnectionStatusView)(nil),       // 10: remoteagent.core.v1.ConnectionStatusView
-	(*HomeHeadlineView)(nil),           // 11: remoteagent.core.v1.HomeHeadlineView
-	(*HomeEmptyView)(nil),              // 12: remoteagent.core.v1.HomeEmptyView
-	(*SessionCommandState)(nil),        // 13: remoteagent.core.v1.SessionCommandState
-	(*ApprovalActionsView)(nil),        // 14: remoteagent.core.v1.ApprovalActionsView
-	(*AttentionCardView)(nil),          // 15: remoteagent.core.v1.AttentionCardView
-	(*AttentionRowView)(nil),           // 16: remoteagent.core.v1.AttentionRowView
-	(*SessionRowView)(nil),             // 17: remoteagent.core.v1.SessionRowView
-	(*EndedRowView)(nil),               // 18: remoteagent.core.v1.EndedRowView
-	(*EndedGroupView)(nil),             // 19: remoteagent.core.v1.EndedGroupView
-	(*TailRowView)(nil),                // 20: remoteagent.core.v1.TailRowView
-	(*ScopeRowView)(nil),               // 21: remoteagent.core.v1.ScopeRowView
-	(*ProjectRowView)(nil),             // 22: remoteagent.core.v1.ProjectRowView
-	(*ProjectListingView)(nil),         // 23: remoteagent.core.v1.ProjectListingView
-	(*BannerView)(nil),                 // 24: remoteagent.core.v1.BannerView
-	(*HomeViewModel)(nil),              // 25: remoteagent.core.v1.HomeViewModel
-	(*HomeQuestionOptionView)(nil),     // 26: remoteagent.core.v1.HomeQuestionOptionView
-	(*HomeQuestionCardView)(nil),       // 27: remoteagent.core.v1.HomeQuestionCardView
-	(*HomeResolveApprovalAction)(nil),  // 28: remoteagent.core.v1.HomeResolveApprovalAction
-	(*HomeAnswerQuestionAction)(nil),   // 29: remoteagent.core.v1.HomeAnswerQuestionAction
-	(*HomeRetryAttentionAction)(nil),   // 30: remoteagent.core.v1.HomeRetryAttentionAction
-	(*HomeAbandonAttentionAction)(nil), // 31: remoteagent.core.v1.HomeAbandonAttentionAction
-	(*Text)(nil),                       // 32: remoteagent.core.v1.Text
-	(v1.Agent)(0),                      // 33: remoteagent.v1.Agent
+	(HomeTileState)(0),                 // 2: remoteagent.core.v1.HomeTileState
+	(TabDotKind)(0),                    // 3: remoteagent.core.v1.TabDotKind
+	(SessionDisplayStatus)(0),          // 4: remoteagent.core.v1.SessionDisplayStatus
+	(HeadlineKind)(0),                  // 5: remoteagent.core.v1.HeadlineKind
+	(HomeEmptyKind)(0),                 // 6: remoteagent.core.v1.HomeEmptyKind
+	(TailKind)(0),                      // 7: remoteagent.core.v1.TailKind
+	(SessionCommandStatus)(0),          // 8: remoteagent.core.v1.SessionCommandStatus
+	(ResolutionOutcome)(0),             // 9: remoteagent.core.v1.ResolutionOutcome
+	(HomeFocusPhase)(0),                // 10: remoteagent.core.v1.HomeFocusPhase
+	(BannerAction)(0),                  // 11: remoteagent.core.v1.BannerAction
+	(*ConnectionStatusView)(nil),       // 12: remoteagent.core.v1.ConnectionStatusView
+	(*HomeHeadlineView)(nil),           // 13: remoteagent.core.v1.HomeHeadlineView
+	(*HomeEmptyView)(nil),              // 14: remoteagent.core.v1.HomeEmptyView
+	(*SessionCommandState)(nil),        // 15: remoteagent.core.v1.SessionCommandState
+	(*ApprovalActionsView)(nil),        // 16: remoteagent.core.v1.ApprovalActionsView
+	(*AttentionCardView)(nil),          // 17: remoteagent.core.v1.AttentionCardView
+	(*HomeTileView)(nil),               // 18: remoteagent.core.v1.HomeTileView
+	(*AttentionRowView)(nil),           // 19: remoteagent.core.v1.AttentionRowView
+	(*SessionRowView)(nil),             // 20: remoteagent.core.v1.SessionRowView
+	(*EndedRowView)(nil),               // 21: remoteagent.core.v1.EndedRowView
+	(*EndedGroupView)(nil),             // 22: remoteagent.core.v1.EndedGroupView
+	(*TailRowView)(nil),                // 23: remoteagent.core.v1.TailRowView
+	(*ScopeRowView)(nil),               // 24: remoteagent.core.v1.ScopeRowView
+	(*ProjectRowView)(nil),             // 25: remoteagent.core.v1.ProjectRowView
+	(*ProjectListingView)(nil),         // 26: remoteagent.core.v1.ProjectListingView
+	(*BannerView)(nil),                 // 27: remoteagent.core.v1.BannerView
+	(*HomeViewModel)(nil),              // 28: remoteagent.core.v1.HomeViewModel
+	(*HomeQuestionOptionView)(nil),     // 29: remoteagent.core.v1.HomeQuestionOptionView
+	(*HomeQuestionCardView)(nil),       // 30: remoteagent.core.v1.HomeQuestionCardView
+	(*HomeResolveApprovalAction)(nil),  // 31: remoteagent.core.v1.HomeResolveApprovalAction
+	(*HomeAnswerQuestionAction)(nil),   // 32: remoteagent.core.v1.HomeAnswerQuestionAction
+	(*HomeRetryAttentionAction)(nil),   // 33: remoteagent.core.v1.HomeRetryAttentionAction
+	(*HomeAbandonAttentionAction)(nil), // 34: remoteagent.core.v1.HomeAbandonAttentionAction
+	(*Text)(nil),                       // 35: remoteagent.core.v1.Text
+	(v1.Agent)(0),                      // 36: remoteagent.v1.Agent
 }
 var file_remoteagent_core_v1_home_view_proto_depIdxs = []int32{
 	0,  // 0: remoteagent.core.v1.ConnectionStatusView.state:type_name -> remoteagent.core.v1.ConnState
-	32, // 1: remoteagent.core.v1.ConnectionStatusView.badge_text:type_name -> remoteagent.core.v1.Text
-	32, // 2: remoteagent.core.v1.ConnectionStatusView.detail_text:type_name -> remoteagent.core.v1.Text
-	32, // 3: remoteagent.core.v1.ConnectionStatusView.sidebar_badge_text:type_name -> remoteagent.core.v1.Text
-	3,  // 4: remoteagent.core.v1.HomeHeadlineView.kind:type_name -> remoteagent.core.v1.HeadlineKind
-	32, // 5: remoteagent.core.v1.HomeHeadlineView.title:type_name -> remoteagent.core.v1.Text
-	32, // 6: remoteagent.core.v1.HomeHeadlineView.sub:type_name -> remoteagent.core.v1.Text
-	4,  // 7: remoteagent.core.v1.HomeEmptyView.kind:type_name -> remoteagent.core.v1.HomeEmptyKind
-	32, // 8: remoteagent.core.v1.HomeEmptyView.message:type_name -> remoteagent.core.v1.Text
-	6,  // 9: remoteagent.core.v1.SessionCommandState.status:type_name -> remoteagent.core.v1.SessionCommandStatus
-	32, // 10: remoteagent.core.v1.SessionCommandState.error_text:type_name -> remoteagent.core.v1.Text
-	32, // 11: remoteagent.core.v1.SessionCommandState.status_text:type_name -> remoteagent.core.v1.Text
-	32, // 12: remoteagent.core.v1.SessionCommandState.submitted_summary:type_name -> remoteagent.core.v1.Text
-	32, // 13: remoteagent.core.v1.SessionCommandState.result_text:type_name -> remoteagent.core.v1.Text
-	32, // 14: remoteagent.core.v1.AttentionCardView.title:type_name -> remoteagent.core.v1.Text
-	32, // 15: remoteagent.core.v1.AttentionCardView.kind_text:type_name -> remoteagent.core.v1.Text
-	32, // 16: remoteagent.core.v1.AttentionCardView.where:type_name -> remoteagent.core.v1.Text
-	32, // 17: remoteagent.core.v1.AttentionCardView.time:type_name -> remoteagent.core.v1.Text
-	32, // 18: remoteagent.core.v1.AttentionCardView.always_label:type_name -> remoteagent.core.v1.Text
-	13, // 19: remoteagent.core.v1.AttentionCardView.command:type_name -> remoteagent.core.v1.SessionCommandState
-	8,  // 20: remoteagent.core.v1.AttentionCardView.phase:type_name -> remoteagent.core.v1.HomeFocusPhase
-	32, // 21: remoteagent.core.v1.AttentionCardView.resolution_text:type_name -> remoteagent.core.v1.Text
-	32, // 22: remoteagent.core.v1.AttentionCardView.deny_reason_placeholder:type_name -> remoteagent.core.v1.Text
-	14, // 23: remoteagent.core.v1.AttentionCardView.actions:type_name -> remoteagent.core.v1.ApprovalActionsView
-	32, // 24: remoteagent.core.v1.AttentionRowView.title:type_name -> remoteagent.core.v1.Text
-	32, // 25: remoteagent.core.v1.AttentionRowView.kind_text:type_name -> remoteagent.core.v1.Text
-	32, // 26: remoteagent.core.v1.AttentionRowView.summary:type_name -> remoteagent.core.v1.Text
-	32, // 27: remoteagent.core.v1.AttentionRowView.detail:type_name -> remoteagent.core.v1.Text
-	32, // 28: remoteagent.core.v1.SessionRowView.title:type_name -> remoteagent.core.v1.Text
-	32, // 29: remoteagent.core.v1.SessionRowView.time:type_name -> remoteagent.core.v1.Text
-	2,  // 30: remoteagent.core.v1.SessionRowView.status:type_name -> remoteagent.core.v1.SessionDisplayStatus
-	1,  // 31: remoteagent.core.v1.SessionRowView.tone:type_name -> remoteagent.core.v1.SessionTone
-	32, // 32: remoteagent.core.v1.SessionRowView.status_text:type_name -> remoteagent.core.v1.Text
-	32, // 33: remoteagent.core.v1.SessionRowView.preview:type_name -> remoteagent.core.v1.Text
-	32, // 34: remoteagent.core.v1.SessionRowView.second_line:type_name -> remoteagent.core.v1.Text
-	33, // 35: remoteagent.core.v1.SessionRowView.agent:type_name -> remoteagent.v1.Agent
-	32, // 36: remoteagent.core.v1.SessionRowView.meta_line:type_name -> remoteagent.core.v1.Text
-	32, // 37: remoteagent.core.v1.EndedRowView.title:type_name -> remoteagent.core.v1.Text
-	32, // 38: remoteagent.core.v1.EndedRowView.right:type_name -> remoteagent.core.v1.Text
-	32, // 39: remoteagent.core.v1.EndedGroupView.label:type_name -> remoteagent.core.v1.Text
-	18, // 40: remoteagent.core.v1.EndedGroupView.items:type_name -> remoteagent.core.v1.EndedRowView
-	5,  // 41: remoteagent.core.v1.TailRowView.kind:type_name -> remoteagent.core.v1.TailKind
-	32, // 42: remoteagent.core.v1.TailRowView.text:type_name -> remoteagent.core.v1.Text
-	32, // 43: remoteagent.core.v1.TailRowView.summary_text:type_name -> remoteagent.core.v1.Text
-	32, // 44: remoteagent.core.v1.ScopeRowView.name:type_name -> remoteagent.core.v1.Text
-	32, // 45: remoteagent.core.v1.ScopeRowView.subtitle:type_name -> remoteagent.core.v1.Text
-	32, // 46: remoteagent.core.v1.ProjectRowView.name:type_name -> remoteagent.core.v1.Text
-	32, // 47: remoteagent.core.v1.ProjectRowView.subtitle:type_name -> remoteagent.core.v1.Text
-	32, // 48: remoteagent.core.v1.ProjectRowView.save_error:type_name -> remoteagent.core.v1.Text
-	22, // 49: remoteagent.core.v1.ProjectListingView.pinned:type_name -> remoteagent.core.v1.ProjectRowView
-	22, // 50: remoteagent.core.v1.ProjectListingView.others:type_name -> remoteagent.core.v1.ProjectRowView
-	32, // 51: remoteagent.core.v1.ProjectListingView.empty_match:type_name -> remoteagent.core.v1.Text
-	32, // 52: remoteagent.core.v1.BannerView.text:type_name -> remoteagent.core.v1.Text
-	32, // 53: remoteagent.core.v1.BannerView.action_label:type_name -> remoteagent.core.v1.Text
-	9,  // 54: remoteagent.core.v1.BannerView.action:type_name -> remoteagent.core.v1.BannerAction
-	32, // 55: remoteagent.core.v1.BannerView.help_text:type_name -> remoteagent.core.v1.Text
-	32, // 56: remoteagent.core.v1.HomeViewModel.scope_title:type_name -> remoteagent.core.v1.Text
-	10, // 57: remoteagent.core.v1.HomeViewModel.connection:type_name -> remoteagent.core.v1.ConnectionStatusView
-	11, // 58: remoteagent.core.v1.HomeViewModel.headline:type_name -> remoteagent.core.v1.HomeHeadlineView
-	12, // 59: remoteagent.core.v1.HomeViewModel.empty:type_name -> remoteagent.core.v1.HomeEmptyView
-	15, // 60: remoteagent.core.v1.HomeViewModel.top_attention_card:type_name -> remoteagent.core.v1.AttentionCardView
-	16, // 61: remoteagent.core.v1.HomeViewModel.attention:type_name -> remoteagent.core.v1.AttentionRowView
-	17, // 62: remoteagent.core.v1.HomeViewModel.running:type_name -> remoteagent.core.v1.SessionRowView
-	19, // 63: remoteagent.core.v1.HomeViewModel.ended_groups:type_name -> remoteagent.core.v1.EndedGroupView
-	20, // 64: remoteagent.core.v1.HomeViewModel.ended_tail:type_name -> remoteagent.core.v1.TailRowView
-	21, // 65: remoteagent.core.v1.HomeViewModel.scope_menu:type_name -> remoteagent.core.v1.ScopeRowView
-	23, // 66: remoteagent.core.v1.HomeViewModel.sidebar_projects:type_name -> remoteagent.core.v1.ProjectListingView
-	27, // 67: remoteagent.core.v1.HomeViewModel.top_attention_question:type_name -> remoteagent.core.v1.HomeQuestionCardView
-	24, // 68: remoteagent.core.v1.HomeViewModel.banners:type_name -> remoteagent.core.v1.BannerView
-	32, // 69: remoteagent.core.v1.HomeQuestionCardView.badge_text:type_name -> remoteagent.core.v1.Text
-	32, // 70: remoteagent.core.v1.HomeQuestionCardView.time_text:type_name -> remoteagent.core.v1.Text
-	32, // 71: remoteagent.core.v1.HomeQuestionCardView.title:type_name -> remoteagent.core.v1.Text
-	32, // 72: remoteagent.core.v1.HomeQuestionCardView.where:type_name -> remoteagent.core.v1.Text
-	26, // 73: remoteagent.core.v1.HomeQuestionCardView.options:type_name -> remoteagent.core.v1.HomeQuestionOptionView
-	32, // 74: remoteagent.core.v1.HomeQuestionCardView.offline_note:type_name -> remoteagent.core.v1.Text
-	8,  // 75: remoteagent.core.v1.HomeQuestionCardView.phase:type_name -> remoteagent.core.v1.HomeFocusPhase
-	32, // 76: remoteagent.core.v1.HomeQuestionCardView.resolution_text:type_name -> remoteagent.core.v1.Text
-	32, // 77: remoteagent.core.v1.HomeQuestionCardView.error_text:type_name -> remoteagent.core.v1.Text
-	78, // [78:78] is the sub-list for method output_type
-	78, // [78:78] is the sub-list for method input_type
-	78, // [78:78] is the sub-list for extension type_name
-	78, // [78:78] is the sub-list for extension extendee
-	0,  // [0:78] is the sub-list for field type_name
+	35, // 1: remoteagent.core.v1.ConnectionStatusView.badge_text:type_name -> remoteagent.core.v1.Text
+	35, // 2: remoteagent.core.v1.ConnectionStatusView.detail_text:type_name -> remoteagent.core.v1.Text
+	35, // 3: remoteagent.core.v1.ConnectionStatusView.sidebar_badge_text:type_name -> remoteagent.core.v1.Text
+	5,  // 4: remoteagent.core.v1.HomeHeadlineView.kind:type_name -> remoteagent.core.v1.HeadlineKind
+	35, // 5: remoteagent.core.v1.HomeHeadlineView.title:type_name -> remoteagent.core.v1.Text
+	35, // 6: remoteagent.core.v1.HomeHeadlineView.sub:type_name -> remoteagent.core.v1.Text
+	6,  // 7: remoteagent.core.v1.HomeEmptyView.kind:type_name -> remoteagent.core.v1.HomeEmptyKind
+	35, // 8: remoteagent.core.v1.HomeEmptyView.message:type_name -> remoteagent.core.v1.Text
+	8,  // 9: remoteagent.core.v1.SessionCommandState.status:type_name -> remoteagent.core.v1.SessionCommandStatus
+	35, // 10: remoteagent.core.v1.SessionCommandState.error_text:type_name -> remoteagent.core.v1.Text
+	35, // 11: remoteagent.core.v1.SessionCommandState.status_text:type_name -> remoteagent.core.v1.Text
+	35, // 12: remoteagent.core.v1.SessionCommandState.submitted_summary:type_name -> remoteagent.core.v1.Text
+	35, // 13: remoteagent.core.v1.SessionCommandState.result_text:type_name -> remoteagent.core.v1.Text
+	35, // 14: remoteagent.core.v1.AttentionCardView.title:type_name -> remoteagent.core.v1.Text
+	35, // 15: remoteagent.core.v1.AttentionCardView.kind_text:type_name -> remoteagent.core.v1.Text
+	35, // 16: remoteagent.core.v1.AttentionCardView.where:type_name -> remoteagent.core.v1.Text
+	35, // 17: remoteagent.core.v1.AttentionCardView.time:type_name -> remoteagent.core.v1.Text
+	35, // 18: remoteagent.core.v1.AttentionCardView.always_label:type_name -> remoteagent.core.v1.Text
+	15, // 19: remoteagent.core.v1.AttentionCardView.command:type_name -> remoteagent.core.v1.SessionCommandState
+	10, // 20: remoteagent.core.v1.AttentionCardView.phase:type_name -> remoteagent.core.v1.HomeFocusPhase
+	35, // 21: remoteagent.core.v1.AttentionCardView.resolution_text:type_name -> remoteagent.core.v1.Text
+	35, // 22: remoteagent.core.v1.AttentionCardView.deny_reason_placeholder:type_name -> remoteagent.core.v1.Text
+	16, // 23: remoteagent.core.v1.AttentionCardView.actions:type_name -> remoteagent.core.v1.ApprovalActionsView
+	35, // 24: remoteagent.core.v1.HomeTileView.title:type_name -> remoteagent.core.v1.Text
+	35, // 25: remoteagent.core.v1.HomeTileView.status_text:type_name -> remoteagent.core.v1.Text
+	36, // 26: remoteagent.core.v1.HomeTileView.cli:type_name -> remoteagent.v1.Agent
+	2,  // 27: remoteagent.core.v1.HomeTileView.state:type_name -> remoteagent.core.v1.HomeTileState
+	4,  // 28: remoteagent.core.v1.HomeTileView.status:type_name -> remoteagent.core.v1.SessionDisplayStatus
+	35, // 29: remoteagent.core.v1.HomeTileView.a11y_label:type_name -> remoteagent.core.v1.Text
+	35, // 30: remoteagent.core.v1.AttentionRowView.title:type_name -> remoteagent.core.v1.Text
+	35, // 31: remoteagent.core.v1.AttentionRowView.kind_text:type_name -> remoteagent.core.v1.Text
+	35, // 32: remoteagent.core.v1.AttentionRowView.summary:type_name -> remoteagent.core.v1.Text
+	35, // 33: remoteagent.core.v1.AttentionRowView.detail:type_name -> remoteagent.core.v1.Text
+	36, // 34: remoteagent.core.v1.AttentionRowView.cli:type_name -> remoteagent.v1.Agent
+	35, // 35: remoteagent.core.v1.AttentionRowView.time:type_name -> remoteagent.core.v1.Text
+	35, // 36: remoteagent.core.v1.AttentionRowView.second_line:type_name -> remoteagent.core.v1.Text
+	35, // 37: remoteagent.core.v1.SessionRowView.title:type_name -> remoteagent.core.v1.Text
+	35, // 38: remoteagent.core.v1.SessionRowView.time:type_name -> remoteagent.core.v1.Text
+	4,  // 39: remoteagent.core.v1.SessionRowView.status:type_name -> remoteagent.core.v1.SessionDisplayStatus
+	1,  // 40: remoteagent.core.v1.SessionRowView.tone:type_name -> remoteagent.core.v1.SessionTone
+	35, // 41: remoteagent.core.v1.SessionRowView.status_text:type_name -> remoteagent.core.v1.Text
+	35, // 42: remoteagent.core.v1.SessionRowView.preview:type_name -> remoteagent.core.v1.Text
+	35, // 43: remoteagent.core.v1.SessionRowView.second_line:type_name -> remoteagent.core.v1.Text
+	36, // 44: remoteagent.core.v1.SessionRowView.agent:type_name -> remoteagent.v1.Agent
+	35, // 45: remoteagent.core.v1.SessionRowView.meta_line:type_name -> remoteagent.core.v1.Text
+	35, // 46: remoteagent.core.v1.EndedRowView.title:type_name -> remoteagent.core.v1.Text
+	35, // 47: remoteagent.core.v1.EndedRowView.right:type_name -> remoteagent.core.v1.Text
+	35, // 48: remoteagent.core.v1.EndedGroupView.label:type_name -> remoteagent.core.v1.Text
+	21, // 49: remoteagent.core.v1.EndedGroupView.items:type_name -> remoteagent.core.v1.EndedRowView
+	7,  // 50: remoteagent.core.v1.TailRowView.kind:type_name -> remoteagent.core.v1.TailKind
+	35, // 51: remoteagent.core.v1.TailRowView.text:type_name -> remoteagent.core.v1.Text
+	35, // 52: remoteagent.core.v1.TailRowView.summary_text:type_name -> remoteagent.core.v1.Text
+	35, // 53: remoteagent.core.v1.ScopeRowView.name:type_name -> remoteagent.core.v1.Text
+	35, // 54: remoteagent.core.v1.ScopeRowView.subtitle:type_name -> remoteagent.core.v1.Text
+	35, // 55: remoteagent.core.v1.ProjectRowView.name:type_name -> remoteagent.core.v1.Text
+	35, // 56: remoteagent.core.v1.ProjectRowView.subtitle:type_name -> remoteagent.core.v1.Text
+	35, // 57: remoteagent.core.v1.ProjectRowView.save_error:type_name -> remoteagent.core.v1.Text
+	25, // 58: remoteagent.core.v1.ProjectListingView.pinned:type_name -> remoteagent.core.v1.ProjectRowView
+	25, // 59: remoteagent.core.v1.ProjectListingView.others:type_name -> remoteagent.core.v1.ProjectRowView
+	35, // 60: remoteagent.core.v1.ProjectListingView.empty_match:type_name -> remoteagent.core.v1.Text
+	35, // 61: remoteagent.core.v1.BannerView.text:type_name -> remoteagent.core.v1.Text
+	35, // 62: remoteagent.core.v1.BannerView.action_label:type_name -> remoteagent.core.v1.Text
+	11, // 63: remoteagent.core.v1.BannerView.action:type_name -> remoteagent.core.v1.BannerAction
+	35, // 64: remoteagent.core.v1.BannerView.help_text:type_name -> remoteagent.core.v1.Text
+	35, // 65: remoteagent.core.v1.HomeViewModel.scope_title:type_name -> remoteagent.core.v1.Text
+	12, // 66: remoteagent.core.v1.HomeViewModel.connection:type_name -> remoteagent.core.v1.ConnectionStatusView
+	13, // 67: remoteagent.core.v1.HomeViewModel.headline:type_name -> remoteagent.core.v1.HomeHeadlineView
+	14, // 68: remoteagent.core.v1.HomeViewModel.empty:type_name -> remoteagent.core.v1.HomeEmptyView
+	17, // 69: remoteagent.core.v1.HomeViewModel.top_attention_card:type_name -> remoteagent.core.v1.AttentionCardView
+	19, // 70: remoteagent.core.v1.HomeViewModel.attention:type_name -> remoteagent.core.v1.AttentionRowView
+	20, // 71: remoteagent.core.v1.HomeViewModel.running:type_name -> remoteagent.core.v1.SessionRowView
+	22, // 72: remoteagent.core.v1.HomeViewModel.ended_groups:type_name -> remoteagent.core.v1.EndedGroupView
+	23, // 73: remoteagent.core.v1.HomeViewModel.ended_tail:type_name -> remoteagent.core.v1.TailRowView
+	24, // 74: remoteagent.core.v1.HomeViewModel.scope_menu:type_name -> remoteagent.core.v1.ScopeRowView
+	26, // 75: remoteagent.core.v1.HomeViewModel.sidebar_projects:type_name -> remoteagent.core.v1.ProjectListingView
+	30, // 76: remoteagent.core.v1.HomeViewModel.top_attention_question:type_name -> remoteagent.core.v1.HomeQuestionCardView
+	27, // 77: remoteagent.core.v1.HomeViewModel.banners:type_name -> remoteagent.core.v1.BannerView
+	18, // 78: remoteagent.core.v1.HomeViewModel.tiles:type_name -> remoteagent.core.v1.HomeTileView
+	35, // 79: remoteagent.core.v1.HomeViewModel.subtitle:type_name -> remoteagent.core.v1.Text
+	3,  // 80: remoteagent.core.v1.HomeViewModel.sessions_tab_dot:type_name -> remoteagent.core.v1.TabDotKind
+	3,  // 81: remoteagent.core.v1.HomeViewModel.schedules_tab_dot:type_name -> remoteagent.core.v1.TabDotKind
+	35, // 82: remoteagent.core.v1.HomeViewModel.waiting_section_title:type_name -> remoteagent.core.v1.Text
+	35, // 83: remoteagent.core.v1.HomeQuestionCardView.badge_text:type_name -> remoteagent.core.v1.Text
+	35, // 84: remoteagent.core.v1.HomeQuestionCardView.time_text:type_name -> remoteagent.core.v1.Text
+	35, // 85: remoteagent.core.v1.HomeQuestionCardView.title:type_name -> remoteagent.core.v1.Text
+	35, // 86: remoteagent.core.v1.HomeQuestionCardView.where:type_name -> remoteagent.core.v1.Text
+	29, // 87: remoteagent.core.v1.HomeQuestionCardView.options:type_name -> remoteagent.core.v1.HomeQuestionOptionView
+	35, // 88: remoteagent.core.v1.HomeQuestionCardView.offline_note:type_name -> remoteagent.core.v1.Text
+	10, // 89: remoteagent.core.v1.HomeQuestionCardView.phase:type_name -> remoteagent.core.v1.HomeFocusPhase
+	35, // 90: remoteagent.core.v1.HomeQuestionCardView.resolution_text:type_name -> remoteagent.core.v1.Text
+	35, // 91: remoteagent.core.v1.HomeQuestionCardView.error_text:type_name -> remoteagent.core.v1.Text
+	92, // [92:92] is the sub-list for method output_type
+	92, // [92:92] is the sub-list for method input_type
+	92, // [92:92] is the sub-list for extension type_name
+	92, // [92:92] is the sub-list for extension extendee
+	0,  // [0:92] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_home_view_proto_init() }
@@ -3661,8 +4035,8 @@ func file_remoteagent_core_v1_home_view_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_home_view_proto_rawDesc), len(file_remoteagent_core_v1_home_view_proto_rawDesc)),
-			NumEnums:      10,
-			NumMessages:   22,
+			NumEnums:      12,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

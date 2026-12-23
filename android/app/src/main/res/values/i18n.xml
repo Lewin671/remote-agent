@@ -157,6 +157,7 @@
     <string name="connection_connecting" formatted="false">"连接中…"</string>
     <string name="connection_connecting_conn_check" formatted="false">"连接中"</string>
     <string name="connection_connecting_conn_check_label" formatted="false">"连接"</string>
+    <string name="connection_connecting_previous" formatted="false">"连接中…，下面是上次的内容"</string>
     <string name="connection_last_failure">"上一次失败：%1$s"</string>
     <string name="connection_latency_a11y">"%2$s，%1$s"</string>
     <string name="connection_latency_a11y_segment">"%1$s %2$s"</string>
@@ -191,10 +192,12 @@
     <string name="connection_local_network" formatted="false">"本机网络"</string>
     <string name="connection_network_required" formatted="false">"联网后才能读取会话"</string>
     <string name="connection_no_network" formatted="false">"本机网络不通"</string>
+    <string name="connection_no_network_below" formatted="false">"本机网络不通，下面是上次的内容"</string>
     <string name="connection_no_network_empty" formatted="false">"本机网络不通 · 联网后才能读取会话"</string>
     <string name="connection_no_network_previous" formatted="false">"本机网络不通 · 显示的是上次的内容"</string>
     <string name="connection_no_response" formatted="false">"服务器没有回应"</string>
     <string name="connection_no_server" formatted="false">"连不上服务器"</string>
+    <string name="connection_no_server_previous" formatted="false">"连不上服务器，下面是上次的内容"</string>
     <string name="connection_not_checked" formatted="false">"未检测"</string>
     <string name="connection_previous_below" formatted="false">"下面是上次的内容"</string>
     <string name="connection_quality_approval_routes" formatted="false">"审批操作"</string>
@@ -225,6 +228,7 @@
     <string name="connection_reconnecting" formatted="false">"正在重连…"</string>
     <string name="connection_reconnecting_conn_check" formatted="false">"重连中"</string>
     <string name="connection_reconnecting_conn_check_label" formatted="false">"重连"</string>
+    <string name="connection_reconnecting_previous" formatted="false">"正在重连…，下面是上次的内容"</string>
     <plurals name="connection_sec_elapsed">
         <item quantity="other">"正在%4$s：%2$s，已 %1$d 秒。%3$s"</item>
     </plurals>
@@ -424,6 +428,24 @@
     <string name="home_sessions_tab" formatted="false">"会话"</string>
     <string name="home_sessions_unavailable" formatted="false">"暂时读不到会话"</string>
     <string name="home_start_first" formatted="false">"开始第一个会话"</string>
+    <plurals name="home_status_computers_online">
+        <item quantity="other">"%1$d 台电脑在线"</item>
+    </plurals>
+    <plurals name="home_status_idle">
+        <item quantity="other">"%1$d 个空闲"</item>
+    </plurals>
+    <string name="home_status_no_computers_online" formatted="false">"电脑都不在线"</string>
+    <plurals name="home_status_running">
+        <item quantity="other">"%1$d 个在跑"</item>
+    </plurals>
+    <plurals name="home_status_waiting">
+        <item quantity="other">"%1$d 件等你"</item>
+    </plurals>
+    <plurals name="home_status_waiting_and_running">
+        <item quantity="other">"%1$d 件等你，%2$d 个在跑"</item>
+    </plurals>
+    <string name="home_tile_a11y">"%2$s，%1$s"</string>
+    <string name="home_tile_a11y_waiting">"%2$s，%1$s，需要处理"</string>
     <plurals name="home_total">
         <item quantity="other">"共 %1$d 个"</item>
     </plurals>
@@ -523,6 +545,7 @@
     <string name="image_viewer_empty" formatted="false">"没有图片"</string>
     <string name="list_state_agent_asking">"%1$s 在问你"</string>
     <string name="list_state_approval" formatted="false">"等待审批"</string>
+    <string name="list_state_asking_short" formatted="false">"在问你"</string>
     <string name="list_state_ended" formatted="false">"已结束"</string>
     <string name="list_state_idle" formatted="false">"空闲"</string>
     <string name="list_state_new_session" formatted="false">"新会话"</string>
@@ -530,6 +553,7 @@
     <string name="list_state_offline" formatted="false">"电脑离线"</string>
     <string name="list_state_plan" formatted="false">"计划待批准"</string>
     <string name="list_state_popup" formatted="false">"终端里有弹窗"</string>
+    <string name="list_state_popup_short" formatted="false">"终端弹窗"</string>
     <string name="list_state_question" formatted="false">"等你回答"</string>
     <string name="list_state_request_command">"请求执行 %1$s"</string>
     <string name="list_state_request_command_plain" formatted="false">"请求执行"</string>
@@ -537,6 +561,7 @@
     <string name="list_state_request_permission_plain" formatted="false">"请求权限"</string>
     <string name="list_state_running" formatted="false">"运行中"</string>
     <string name="list_state_starting" formatted="false">"启动中"</string>
+    <string name="list_state_starting_short" formatted="false">"正在启动"</string>
     <string name="list_state_tool_done">"✓ %1$s"</string>
     <string name="list_state_tool_running">"正在执行 %1$s"</string>
     <string name="list_state_unlinked" formatted="false">"未连接"</string>

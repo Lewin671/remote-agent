@@ -89,4 +89,43 @@ public interface AttentionRowViewOrBuilder extends
    * @return The promotedToTop.
    */
   boolean getPromotedToTop();
+
+  /**
+   * <code>.remoteagent.v1.Agent cli = 9 [json_name = "cli"];</code>
+   * @return The enum numeric value on the wire for cli.
+   */
+  int getCliValue();
+  /**
+   * <code>.remoteagent.v1.Agent cli = 9 [json_name = "cli"];</code>
+   * @return The cli.
+   */
+  io.github.lewin671.remoteagent.proto.Agent getCli();
+
+  /**
+   * <code>bool selected = 10 [json_name = "selected"];</code>
+   * @return The selected.
+   */
+  boolean getSelected();
+
+  /**
+   * <code>.remoteagent.core.v1.Text time = 11 [json_name = "time"];</code>
+   * @return Whether the time field is set.
+   */
+  boolean hasTime();
+  /**
+   * <code>.remoteagent.core.v1.Text time = 11 [json_name = "time"];</code>
+   * @return The time.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getTime();
+
+  /**
+   * <code>.remoteagent.core.v1.Text second_line = 12 [json_name = "secondLine"];</code>
+   * @return Whether the secondLine field is set.
+   */
+  boolean hasSecondLine();
+  /**
+   * <code>.remoteagent.core.v1.Text second_line = 12 [json_name = "secondLine"];</code>
+   * @return The secondLine.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getSecondLine();
 }

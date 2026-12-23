@@ -1616,5 +1616,69 @@
       "zh-CN": "source",
       "en": "draft"
     }
+  },
+  {
+    "key": "connection.reconnecting_previous",
+    "zh-CN": "正在重连…，下面是上次的内容",
+    "en": "Reconnecting…, showing previous content",
+    "notes": "主页断线且保留上次缓存列表时的一句话副标题。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "connection.connecting_previous",
+    "zh-CN": "连接中…，下面是上次的内容",
+    "en": "Connecting…, showing previous content",
+    "notes": "主页首次连接中且保留上次缓存列表时的一句话副标题。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "connection.no_server_previous",
+    "zh-CN": "连不上服务器，下面是上次的内容",
+    "en": "Cannot connect to server, showing previous content",
+    "notes": "主页连不上服务器且保留上次缓存列表时的一句话副标题（右侧带「详情」操作）。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "connection.no_network_below",
+    "zh-CN": "本机网络不通，下面是上次的内容",
+    "en": "No network connection, showing previous content",
+    "notes": "主页本机断网且保留上次缓存列表时的一句话副标题。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
   }
 ]

@@ -386,6 +386,86 @@
 			<string>%1$lld sessions running</string>
 		</dict>
 	</dict>
+	<key>home_status_computers_online</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld computer online</string>
+			<key>other</key>
+			<string>%1$lld computers online</string>
+		</dict>
+	</dict>
+	<key>home_status_idle</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld idle</string>
+			<key>other</key>
+			<string>%1$lld idle</string>
+		</dict>
+	</dict>
+	<key>home_status_running</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld running</string>
+			<key>other</key>
+			<string>%1$lld running</string>
+		</dict>
+	</dict>
+	<key>home_status_waiting</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld waiting for you</string>
+			<key>other</key>
+			<string>%1$lld waiting for you</string>
+		</dict>
+	</dict>
+	<key>home_status_waiting_and_running</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld waiting, %2$lld running</string>
+			<key>other</key>
+			<string>%1$lld waiting, %2$lld running</string>
+		</dict>
+	</dict>
 	<key>home_total</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

@@ -701,6 +701,39 @@ func buildTaskItemView(
 	return view
 }
 
+func sessionsTabDot(st *State) corev1.TabDotKind {
+	if st == nil {
+		return corev1.TabDotKind_TAB_DOT_KIND_NONE
+	}
+	dw := displayWorld(st)
+	for _, s := range dw.Sessions {
+		if lists.NeedsAttention(s) {
+			return corev1.TabDotKind_TAB_DOT_KIND_WAIT
+		}
+	}
+	return corev1.TabDotKind_TAB_DOT_KIND_NONE
+}
+
+func schedulesTabDot(st *State) corev1.TabDotKind {
+	if st == nil || st.Schedules == nil {
+		return corev1.TabDotKind_TAB_DOT_KIND_NONE
+	}
+	entries := visibleScheduleEntries(st)
+	if len(entries) == 0 {
+		return corev1.TabDotKind_TAB_DOT_KIND_NONE
+	}
+	seen := st.Schedules.Seen
+	if len(schedule.SortInbox(entries, schedule.InboxAttention, seen)) > 0 {
+		return corev1.TabDotKind_TAB_DOT_KIND_WAIT
+	}
+	for _, e := range entries {
+		if seen.HasNewResult(e.MachineID, e.Task) {
+			return corev1.TabDotKind_TAB_DOT_KIND_LINK
+		}
+	}
+	return corev1.TabDotKind_TAB_DOT_KIND_NONE
+}
+
 // BuildSchedules constructs the layout-agnostic SchedulesViewModel.
 func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 	if st == nil {
@@ -849,6 +882,13 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 		endedLabel = text.Msg(text.KeyScheduleEndedCount, text.Int("count", int64(len(endedAll))))
 	}
 
+	schedDot := corev1.TabDotKind_TAB_DOT_KIND_NONE
+	if len(stopped) > 0 {
+		schedDot = corev1.TabDotKind_TAB_DOT_KIND_WAIT
+	} else if hasAnyNew {
+		schedDot = corev1.TabDotKind_TAB_DOT_KIND_LINK
+	}
+
 	return &corev1.SchedulesViewModel{
 		AttentionCount:      int32(len(stopped)),
 		HasNewResults:       hasAnyNew,
@@ -872,6 +912,8 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 		EndedLabel:          endedLabel,
 		CanMarkAllRead:      len(fresh) > 1,
 		InitialLoaded:       st.World.MachinesListed || st.World.SessionsListed || st.World.PrefsLoaded,
+		SessionsTabDot:      sessionsTabDot(st),
+		SchedulesTabDot:     schedDot,
 	}
 }
 

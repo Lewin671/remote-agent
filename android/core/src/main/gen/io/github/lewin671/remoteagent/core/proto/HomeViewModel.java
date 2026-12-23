@@ -25,6 +25,7 @@ public  final class HomeViewModel extends
     scopeMenu_ = emptyProtobufList();
     selectedSessionId_ = "";
     banners_ = emptyProtobufList();
+    tiles_ = emptyProtobufList();
   }
   private int bitField0_;
   public static final int SCOPE_SELECTABLE_FIELD_NUMBER = 2;
@@ -1456,6 +1457,361 @@ public  final class HomeViewModel extends
   private void removeBanners(int index) {
     ensureBannersIsMutable();
     banners_.remove(index);
+  }
+
+  public static final int TILES_FIELD_NUMBER = 38;
+  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.HomeTileView> tiles_;
+  /**
+   * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<io.github.lewin671.remoteagent.core.proto.HomeTileView> getTilesList() {
+    return tiles_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+   */
+  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.HomeTileViewOrBuilder> 
+      getTilesOrBuilderList() {
+    return tiles_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+   */
+  @java.lang.Override
+  public int getTilesCount() {
+    return tiles_.size();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.HomeTileView getTiles(int index) {
+    return tiles_.get(index);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+   */
+  public io.github.lewin671.remoteagent.core.proto.HomeTileViewOrBuilder getTilesOrBuilder(
+      int index) {
+    return tiles_.get(index);
+  }
+  private void ensureTilesIsMutable() {
+    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.HomeTileView> tmp = tiles_;
+    if (!tmp.isModifiable()) {
+      tiles_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+
+  /**
+   * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setTiles(
+      int index, io.github.lewin671.remoteagent.core.proto.HomeTileView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureTilesIsMutable();
+    tiles_.set(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addTiles(io.github.lewin671.remoteagent.core.proto.HomeTileView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureTilesIsMutable();
+    tiles_.add(value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addTiles(
+      int index, io.github.lewin671.remoteagent.core.proto.HomeTileView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureTilesIsMutable();
+    tiles_.add(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+   */
+  private void addAllTiles(
+      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.HomeTileView> values) {
+    ensureTilesIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, tiles_);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+   */
+  private void clearTiles() {
+    tiles_ = emptyProtobufList();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+   */
+  private void removeTiles(int index) {
+    ensureTilesIsMutable();
+    tiles_.remove(index);
+  }
+
+  public static final int SUBTITLE_FIELD_NUMBER = 39;
+  private io.github.lewin671.remoteagent.core.proto.Text subtitle_;
+  /**
+   * <code>.remoteagent.core.v1.Text subtitle = 39 [json_name = "subtitle"];</code>
+   */
+  @java.lang.Override
+  public boolean hasSubtitle() {
+    return ((bitField0_ & 0x00000100) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text subtitle = 39 [json_name = "subtitle"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getSubtitle() {
+    return subtitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : subtitle_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text subtitle = 39 [json_name = "subtitle"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setSubtitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    subtitle_ = value;
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text subtitle = 39 [json_name = "subtitle"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeSubtitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (subtitle_ != null &&
+        subtitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      subtitle_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(subtitle_).mergeFrom(value).buildPartial();
+    } else {
+      subtitle_ = value;
+    }
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text subtitle = 39 [json_name = "subtitle"];</code>
+   */
+  private void clearSubtitle() {
+    subtitle_ = null;
+    bitField0_ = (bitField0_ & ~0x00000100);
+  }
+
+  public static final int SUBTITLE_DETAILS_ACTION_FIELD_NUMBER = 40;
+  private boolean subtitleDetailsAction_;
+  /**
+   * <code>bool subtitle_details_action = 40 [json_name = "subtitleDetailsAction"];</code>
+   * @return The subtitleDetailsAction.
+   */
+  @java.lang.Override
+  public boolean getSubtitleDetailsAction() {
+    return subtitleDetailsAction_;
+  }
+  /**
+   * <code>bool subtitle_details_action = 40 [json_name = "subtitleDetailsAction"];</code>
+   * @param value The subtitleDetailsAction to set.
+   */
+  private void setSubtitleDetailsAction(boolean value) {
+    
+    subtitleDetailsAction_ = value;
+  }
+  /**
+   * <code>bool subtitle_details_action = 40 [json_name = "subtitleDetailsAction"];</code>
+   */
+  private void clearSubtitleDetailsAction() {
+
+    subtitleDetailsAction_ = false;
+  }
+
+  public static final int SUBTITLE_IS_CONNECTING_FIELD_NUMBER = 41;
+  private boolean subtitleIsConnecting_;
+  /**
+   * <code>bool subtitle_is_connecting = 41 [json_name = "subtitleIsConnecting"];</code>
+   * @return The subtitleIsConnecting.
+   */
+  @java.lang.Override
+  public boolean getSubtitleIsConnecting() {
+    return subtitleIsConnecting_;
+  }
+  /**
+   * <code>bool subtitle_is_connecting = 41 [json_name = "subtitleIsConnecting"];</code>
+   * @param value The subtitleIsConnecting to set.
+   */
+  private void setSubtitleIsConnecting(boolean value) {
+    
+    subtitleIsConnecting_ = value;
+  }
+  /**
+   * <code>bool subtitle_is_connecting = 41 [json_name = "subtitleIsConnecting"];</code>
+   */
+  private void clearSubtitleIsConnecting() {
+
+    subtitleIsConnecting_ = false;
+  }
+
+  public static final int NEW_TASK_PRIMARY_FIELD_NUMBER = 42;
+  private boolean newTaskPrimary_;
+  /**
+   * <code>bool new_task_primary = 42 [json_name = "newTaskPrimary"];</code>
+   * @return The newTaskPrimary.
+   */
+  @java.lang.Override
+  public boolean getNewTaskPrimary() {
+    return newTaskPrimary_;
+  }
+  /**
+   * <code>bool new_task_primary = 42 [json_name = "newTaskPrimary"];</code>
+   * @param value The newTaskPrimary to set.
+   */
+  private void setNewTaskPrimary(boolean value) {
+    
+    newTaskPrimary_ = value;
+  }
+  /**
+   * <code>bool new_task_primary = 42 [json_name = "newTaskPrimary"];</code>
+   */
+  private void clearNewTaskPrimary() {
+
+    newTaskPrimary_ = false;
+  }
+
+  public static final int SESSIONS_TAB_DOT_FIELD_NUMBER = 43;
+  private int sessionsTabDot_;
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 43 [json_name = "sessionsTabDot"];</code>
+   * @return The enum numeric value on the wire for sessionsTabDot.
+   */
+  @java.lang.Override
+  public int getSessionsTabDotValue() {
+    return sessionsTabDot_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 43 [json_name = "sessionsTabDot"];</code>
+   * @return The sessionsTabDot.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.TabDotKind getSessionsTabDot() {
+    io.github.lewin671.remoteagent.core.proto.TabDotKind result = io.github.lewin671.remoteagent.core.proto.TabDotKind.forNumber(sessionsTabDot_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.TabDotKind.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 43 [json_name = "sessionsTabDot"];</code>
+   * @param value The enum numeric value on the wire for sessionsTabDot to set.
+   */
+  private void setSessionsTabDotValue(int value) {
+      sessionsTabDot_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 43 [json_name = "sessionsTabDot"];</code>
+   * @param value The sessionsTabDot to set.
+   */
+  private void setSessionsTabDot(io.github.lewin671.remoteagent.core.proto.TabDotKind value) {
+    sessionsTabDot_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 43 [json_name = "sessionsTabDot"];</code>
+   */
+  private void clearSessionsTabDot() {
+
+    sessionsTabDot_ = 0;
+  }
+
+  public static final int SCHEDULES_TAB_DOT_FIELD_NUMBER = 44;
+  private int schedulesTabDot_;
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 44 [json_name = "schedulesTabDot"];</code>
+   * @return The enum numeric value on the wire for schedulesTabDot.
+   */
+  @java.lang.Override
+  public int getSchedulesTabDotValue() {
+    return schedulesTabDot_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 44 [json_name = "schedulesTabDot"];</code>
+   * @return The schedulesTabDot.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.TabDotKind getSchedulesTabDot() {
+    io.github.lewin671.remoteagent.core.proto.TabDotKind result = io.github.lewin671.remoteagent.core.proto.TabDotKind.forNumber(schedulesTabDot_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.TabDotKind.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 44 [json_name = "schedulesTabDot"];</code>
+   * @param value The enum numeric value on the wire for schedulesTabDot to set.
+   */
+  private void setSchedulesTabDotValue(int value) {
+      schedulesTabDot_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 44 [json_name = "schedulesTabDot"];</code>
+   * @param value The schedulesTabDot to set.
+   */
+  private void setSchedulesTabDot(io.github.lewin671.remoteagent.core.proto.TabDotKind value) {
+    schedulesTabDot_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 44 [json_name = "schedulesTabDot"];</code>
+   */
+  private void clearSchedulesTabDot() {
+
+    schedulesTabDot_ = 0;
+  }
+
+  public static final int WAITING_SECTION_TITLE_FIELD_NUMBER = 45;
+  private io.github.lewin671.remoteagent.core.proto.Text waitingSectionTitle_;
+  /**
+   * <code>.remoteagent.core.v1.Text waiting_section_title = 45 [json_name = "waitingSectionTitle"];</code>
+   */
+  @java.lang.Override
+  public boolean hasWaitingSectionTitle() {
+    return ((bitField0_ & 0x00000200) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text waiting_section_title = 45 [json_name = "waitingSectionTitle"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getWaitingSectionTitle() {
+    return waitingSectionTitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : waitingSectionTitle_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text waiting_section_title = 45 [json_name = "waitingSectionTitle"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setWaitingSectionTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    waitingSectionTitle_ = value;
+    bitField0_ |= 0x00000200;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text waiting_section_title = 45 [json_name = "waitingSectionTitle"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeWaitingSectionTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (waitingSectionTitle_ != null &&
+        waitingSectionTitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      waitingSectionTitle_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(waitingSectionTitle_).mergeFrom(value).buildPartial();
+    } else {
+      waitingSectionTitle_ = value;
+    }
+    bitField0_ |= 0x00000200;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text waiting_section_title = 45 [json_name = "waitingSectionTitle"];</code>
+   */
+  private void clearWaitingSectionTitle() {
+    waitingSectionTitle_ = null;
+    bitField0_ = (bitField0_ & ~0x00000200);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.HomeViewModel parseFrom(
@@ -3030,6 +3386,378 @@ public  final class HomeViewModel extends
       return this;
     }
 
+    /**
+     * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<io.github.lewin671.remoteagent.core.proto.HomeTileView> getTilesList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getTilesList());
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+     */
+    @java.lang.Override
+    public int getTilesCount() {
+      return instance.getTilesCount();
+    }/**
+     * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.HomeTileView getTiles(int index) {
+      return instance.getTiles(index);
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+     */
+    public Builder setTiles(
+        int index, io.github.lewin671.remoteagent.core.proto.HomeTileView value) {
+      copyOnWrite();
+      instance.setTiles(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+     */
+    public Builder setTiles(
+        int index, io.github.lewin671.remoteagent.core.proto.HomeTileView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setTiles(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+     */
+    public Builder addTiles(io.github.lewin671.remoteagent.core.proto.HomeTileView value) {
+      copyOnWrite();
+      instance.addTiles(value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+     */
+    public Builder addTiles(
+        int index, io.github.lewin671.remoteagent.core.proto.HomeTileView value) {
+      copyOnWrite();
+      instance.addTiles(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+     */
+    public Builder addTiles(
+        io.github.lewin671.remoteagent.core.proto.HomeTileView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addTiles(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+     */
+    public Builder addTiles(
+        int index, io.github.lewin671.remoteagent.core.proto.HomeTileView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addTiles(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+     */
+    public Builder addAllTiles(
+        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.HomeTileView> values) {
+      copyOnWrite();
+      instance.addAllTiles(values);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+     */
+    public Builder clearTiles() {
+      copyOnWrite();
+      instance.clearTiles();
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+     */
+    public Builder removeTiles(int index) {
+      copyOnWrite();
+      instance.removeTiles(index);
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text subtitle = 39 [json_name = "subtitle"];</code>
+     */
+    @java.lang.Override
+    public boolean hasSubtitle() {
+      return instance.hasSubtitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text subtitle = 39 [json_name = "subtitle"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getSubtitle() {
+      return instance.getSubtitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text subtitle = 39 [json_name = "subtitle"];</code>
+     */
+    public Builder setSubtitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setSubtitle(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text subtitle = 39 [json_name = "subtitle"];</code>
+     */
+    public Builder setSubtitle(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setSubtitle(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text subtitle = 39 [json_name = "subtitle"];</code>
+     */
+    public Builder mergeSubtitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeSubtitle(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text subtitle = 39 [json_name = "subtitle"];</code>
+     */
+    public Builder clearSubtitle() {  copyOnWrite();
+      instance.clearSubtitle();
+      return this;
+    }
+
+    /**
+     * <code>bool subtitle_details_action = 40 [json_name = "subtitleDetailsAction"];</code>
+     * @return The subtitleDetailsAction.
+     */
+    @java.lang.Override
+    public boolean getSubtitleDetailsAction() {
+      return instance.getSubtitleDetailsAction();
+    }
+    /**
+     * <code>bool subtitle_details_action = 40 [json_name = "subtitleDetailsAction"];</code>
+     * @param value The subtitleDetailsAction to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSubtitleDetailsAction(boolean value) {
+      copyOnWrite();
+      instance.setSubtitleDetailsAction(value);
+      return this;
+    }
+    /**
+     * <code>bool subtitle_details_action = 40 [json_name = "subtitleDetailsAction"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSubtitleDetailsAction() {
+      copyOnWrite();
+      instance.clearSubtitleDetailsAction();
+      return this;
+    }
+
+    /**
+     * <code>bool subtitle_is_connecting = 41 [json_name = "subtitleIsConnecting"];</code>
+     * @return The subtitleIsConnecting.
+     */
+    @java.lang.Override
+    public boolean getSubtitleIsConnecting() {
+      return instance.getSubtitleIsConnecting();
+    }
+    /**
+     * <code>bool subtitle_is_connecting = 41 [json_name = "subtitleIsConnecting"];</code>
+     * @param value The subtitleIsConnecting to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSubtitleIsConnecting(boolean value) {
+      copyOnWrite();
+      instance.setSubtitleIsConnecting(value);
+      return this;
+    }
+    /**
+     * <code>bool subtitle_is_connecting = 41 [json_name = "subtitleIsConnecting"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSubtitleIsConnecting() {
+      copyOnWrite();
+      instance.clearSubtitleIsConnecting();
+      return this;
+    }
+
+    /**
+     * <code>bool new_task_primary = 42 [json_name = "newTaskPrimary"];</code>
+     * @return The newTaskPrimary.
+     */
+    @java.lang.Override
+    public boolean getNewTaskPrimary() {
+      return instance.getNewTaskPrimary();
+    }
+    /**
+     * <code>bool new_task_primary = 42 [json_name = "newTaskPrimary"];</code>
+     * @param value The newTaskPrimary to set.
+     * @return This builder for chaining.
+     */
+    public Builder setNewTaskPrimary(boolean value) {
+      copyOnWrite();
+      instance.setNewTaskPrimary(value);
+      return this;
+    }
+    /**
+     * <code>bool new_task_primary = 42 [json_name = "newTaskPrimary"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearNewTaskPrimary() {
+      copyOnWrite();
+      instance.clearNewTaskPrimary();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 43 [json_name = "sessionsTabDot"];</code>
+     * @return The enum numeric value on the wire for sessionsTabDot.
+     */
+    @java.lang.Override
+    public int getSessionsTabDotValue() {
+      return instance.getSessionsTabDotValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 43 [json_name = "sessionsTabDot"];</code>
+     * @param value The sessionsTabDot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSessionsTabDotValue(int value) {
+      copyOnWrite();
+      instance.setSessionsTabDotValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 43 [json_name = "sessionsTabDot"];</code>
+     * @return The sessionsTabDot.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.TabDotKind getSessionsTabDot() {
+      return instance.getSessionsTabDot();
+    }
+    /**
+     * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 43 [json_name = "sessionsTabDot"];</code>
+     * @param value The enum numeric value on the wire for sessionsTabDot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSessionsTabDot(io.github.lewin671.remoteagent.core.proto.TabDotKind value) {
+      copyOnWrite();
+      instance.setSessionsTabDot(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 43 [json_name = "sessionsTabDot"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSessionsTabDot() {
+      copyOnWrite();
+      instance.clearSessionsTabDot();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 44 [json_name = "schedulesTabDot"];</code>
+     * @return The enum numeric value on the wire for schedulesTabDot.
+     */
+    @java.lang.Override
+    public int getSchedulesTabDotValue() {
+      return instance.getSchedulesTabDotValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 44 [json_name = "schedulesTabDot"];</code>
+     * @param value The schedulesTabDot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSchedulesTabDotValue(int value) {
+      copyOnWrite();
+      instance.setSchedulesTabDotValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 44 [json_name = "schedulesTabDot"];</code>
+     * @return The schedulesTabDot.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.TabDotKind getSchedulesTabDot() {
+      return instance.getSchedulesTabDot();
+    }
+    /**
+     * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 44 [json_name = "schedulesTabDot"];</code>
+     * @param value The enum numeric value on the wire for schedulesTabDot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSchedulesTabDot(io.github.lewin671.remoteagent.core.proto.TabDotKind value) {
+      copyOnWrite();
+      instance.setSchedulesTabDot(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 44 [json_name = "schedulesTabDot"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSchedulesTabDot() {
+      copyOnWrite();
+      instance.clearSchedulesTabDot();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text waiting_section_title = 45 [json_name = "waitingSectionTitle"];</code>
+     */
+    @java.lang.Override
+    public boolean hasWaitingSectionTitle() {
+      return instance.hasWaitingSectionTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text waiting_section_title = 45 [json_name = "waitingSectionTitle"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getWaitingSectionTitle() {
+      return instance.getWaitingSectionTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text waiting_section_title = 45 [json_name = "waitingSectionTitle"];</code>
+     */
+    public Builder setWaitingSectionTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setWaitingSectionTitle(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text waiting_section_title = 45 [json_name = "waitingSectionTitle"];</code>
+     */
+    public Builder setWaitingSectionTitle(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setWaitingSectionTitle(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text waiting_section_title = 45 [json_name = "waitingSectionTitle"];</code>
+     */
+    public Builder mergeWaitingSectionTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeWaitingSectionTitle(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text waiting_section_title = 45 [json_name = "waitingSectionTitle"];</code>
+     */
+    public Builder clearWaitingSectionTitle() {  copyOnWrite();
+      instance.clearWaitingSectionTitle();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.HomeViewModel)
   }
   @java.lang.Override
@@ -3081,14 +3809,23 @@ public  final class HomeViewModel extends
             "runningFoldLimit_",
             "banners_",
             io.github.lewin671.remoteagent.core.proto.BannerView.class,
+            "tiles_",
+            io.github.lewin671.remoteagent.core.proto.HomeTileView.class,
+            "subtitle_",
+            "subtitleDetailsAction_",
+            "subtitleIsConnecting_",
+            "newTaskPrimary_",
+            "sessionsTabDot_",
+            "schedulesTabDot_",
+            "waitingSectionTitle_",
           };
           java.lang.String info =
-              "\u0000\u001d\u0000\u0001\u0002%\u001d\u0000\u0005\u0000\u0002\u0007\u0003\u0208\u0004" +
-              "\u1009\u0000\u0005\u0208\u0006\u1009\u0001\u0007\u1009\u0002\b\u1009\u0003\t\u0007" +
-              "\n\u0208\r\u0004\u000e\u0004\u000f\u0004\u0010\u0004\u0011\u0208\u0012\u0007\u0013" +
-              "\u1009\u0004\u0014\u001b\u0015\u001b\u0016\u001b\u0017\u1009\u0005\u0018\u001b\u0019" +
-              "\u1009\u0006\u001a\u0007\u001b\u0208\u001d\u1009\u0007\"\u0004#\u0004$\u0004%\u001b" +
-              "";
+              "\u0000%\u0000\u0001\u0002-%\u0000\u0006\u0000\u0002\u0007\u0003\u0208\u0004\u1009" +
+              "\u0000\u0005\u0208\u0006\u1009\u0001\u0007\u1009\u0002\b\u1009\u0003\t\u0007\n\u0208" +
+              "\r\u0004\u000e\u0004\u000f\u0004\u0010\u0004\u0011\u0208\u0012\u0007\u0013\u1009" +
+              "\u0004\u0014\u001b\u0015\u001b\u0016\u001b\u0017\u1009\u0005\u0018\u001b\u0019\u1009" +
+              "\u0006\u001a\u0007\u001b\u0208\u001d\u1009\u0007\"\u0004#\u0004$\u0004%\u001b&\u001b" +
+              "\'\u1009\b(\u0007)\u0007*\u0007+\f,\f-\u1009\t";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

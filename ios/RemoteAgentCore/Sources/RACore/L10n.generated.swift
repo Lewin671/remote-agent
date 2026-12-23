@@ -193,6 +193,7 @@ public enum L10n {
     public static func connectionConnecting(locale: String = MessageLocale.current) -> String { f("connection_connecting", locale) }
     public static func connectionConnectingConnCheck(locale: String = MessageLocale.current) -> String { f("connection_connecting_conn_check", locale) }
     public static func connectionConnectingConnCheckLabel(locale: String = MessageLocale.current) -> String { f("connection_connecting_conn_check_label", locale) }
+    public static func connectionConnectingPrevious(locale: String = MessageLocale.current) -> String { f("connection_connecting_previous", locale) }
     public static func connectionIosDisconnectedAt(time: String, locale: String = MessageLocale.current) -> String { f("connection_ios_disconnected_at", locale, [time]) }
     public static func connectionIosExplanation(locale: String = MessageLocale.current) -> String { f("connection_ios_explanation", locale) }
     public static func connectionIosHost(host: String, locale: String = MessageLocale.current) -> String { f("connection_ios_host", locale, [host]) }
@@ -230,10 +231,12 @@ public enum L10n {
     public static func connectionLocalNetwork(locale: String = MessageLocale.current) -> String { f("connection_local_network", locale) }
     public static func connectionNetworkRequired(locale: String = MessageLocale.current) -> String { f("connection_network_required", locale) }
     public static func connectionNoNetwork(locale: String = MessageLocale.current) -> String { f("connection_no_network", locale) }
+    public static func connectionNoNetworkBelow(locale: String = MessageLocale.current) -> String { f("connection_no_network_below", locale) }
     public static func connectionNoNetworkEmpty(locale: String = MessageLocale.current) -> String { f("connection_no_network_empty", locale) }
     public static func connectionNoNetworkPrevious(locale: String = MessageLocale.current) -> String { f("connection_no_network_previous", locale) }
     public static func connectionNoResponse(locale: String = MessageLocale.current) -> String { f("connection_no_response", locale) }
     public static func connectionNoServer(locale: String = MessageLocale.current) -> String { f("connection_no_server", locale) }
+    public static func connectionNoServerPrevious(locale: String = MessageLocale.current) -> String { f("connection_no_server_previous", locale) }
     public static func connectionNotChecked(locale: String = MessageLocale.current) -> String { f("connection_not_checked", locale) }
     public static func connectionPreviousBelow(locale: String = MessageLocale.current) -> String { f("connection_previous_below", locale) }
     public static func connectionQualityApprovalRoutes(locale: String = MessageLocale.current) -> String { f("connection_quality_approval_routes", locale) }
@@ -260,6 +263,7 @@ public enum L10n {
     public static func connectionReconnecting(locale: String = MessageLocale.current) -> String { f("connection_reconnecting", locale) }
     public static func connectionReconnectingConnCheck(locale: String = MessageLocale.current) -> String { f("connection_reconnecting_conn_check", locale) }
     public static func connectionReconnectingConnCheckLabel(locale: String = MessageLocale.current) -> String { f("connection_reconnecting_conn_check_label", locale) }
+    public static func connectionReconnectingPrevious(locale: String = MessageLocale.current) -> String { f("connection_reconnecting_previous", locale) }
     public static func connectionSecElapsed(count: Int, detail: String, previousFailure: String, value: String, locale: String = MessageLocale.current) -> String { f("connection_sec_elapsed", locale, [Int64(count), detail, previousFailure, value]) }
     public static func connectionServerDetails(reason: String, locale: String = MessageLocale.current) -> String { f("connection_server_details", locale, [reason]) }
     public static func connectionServerFailed(reason: String, locale: String = MessageLocale.current) -> String { f("connection_server_failed", locale, [reason]) }
@@ -423,6 +427,14 @@ public enum L10n {
     public static func homeSessionsTab(locale: String = MessageLocale.current) -> String { f("home_sessions_tab", locale) }
     public static func homeSessionsUnavailable(locale: String = MessageLocale.current) -> String { f("home_sessions_unavailable", locale) }
     public static func homeStartFirst(locale: String = MessageLocale.current) -> String { f("home_start_first", locale) }
+    public static func homeStatusComputersOnline(count: Int, locale: String = MessageLocale.current) -> String { f("home_status_computers_online", locale, [Int64(count)]) }
+    public static func homeStatusIdle(count: Int, locale: String = MessageLocale.current) -> String { f("home_status_idle", locale, [Int64(count)]) }
+    public static func homeStatusNoComputersOnline(locale: String = MessageLocale.current) -> String { f("home_status_no_computers_online", locale) }
+    public static func homeStatusRunning(count: Int, locale: String = MessageLocale.current) -> String { f("home_status_running", locale, [Int64(count)]) }
+    public static func homeStatusWaiting(count: Int, locale: String = MessageLocale.current) -> String { f("home_status_waiting", locale, [Int64(count)]) }
+    public static func homeStatusWaitingAndRunning(count: Int, running: Int, locale: String = MessageLocale.current) -> String { f("home_status_waiting_and_running", locale, [Int64(count), Int64(running)]) }
+    public static func homeTileA11Y(status: String, title: String, locale: String = MessageLocale.current) -> String { f("home_tile_a11y", locale, [status, title]) }
+    public static func homeTileA11YWaiting(status: String, title: String, locale: String = MessageLocale.current) -> String { f("home_tile_a11y_waiting", locale, [status, title]) }
     public static func homeTotal(count: Int, locale: String = MessageLocale.current) -> String { f("home_total", locale, [Int64(count)]) }
     public static func homeTotalLoadEarlier(count: Int, locale: String = MessageLocale.current) -> String { f("home_total_load_earlier", locale, [Int64(count)]) }
     public static func homeUnreadContentBanner(agent: String, machine: String, locale: String = MessageLocale.current) -> String { f("home_unread_content_banner", locale, [agent, machine]) }
@@ -520,6 +532,7 @@ public enum L10n {
     public static func imageViewerEmpty(locale: String = MessageLocale.current) -> String { f("image_viewer_empty", locale) }
     public static func listStateAgentAsking(agent: String, locale: String = MessageLocale.current) -> String { f("list_state_agent_asking", locale, [agent]) }
     public static func listStateApproval(locale: String = MessageLocale.current) -> String { f("list_state_approval", locale) }
+    public static func listStateAskingShort(locale: String = MessageLocale.current) -> String { f("list_state_asking_short", locale) }
     public static func listStateEnded(locale: String = MessageLocale.current) -> String { f("list_state_ended", locale) }
     public static func listStateIdle(locale: String = MessageLocale.current) -> String { f("list_state_idle", locale) }
     public static func listStateIosCommandLabel(command: String, locale: String = MessageLocale.current) -> String { f("list_state_ios_command_label", locale, [command]) }
@@ -528,6 +541,7 @@ public enum L10n {
     public static func listStateOffline(locale: String = MessageLocale.current) -> String { f("list_state_offline", locale) }
     public static func listStatePlan(locale: String = MessageLocale.current) -> String { f("list_state_plan", locale) }
     public static func listStatePopup(locale: String = MessageLocale.current) -> String { f("list_state_popup", locale) }
+    public static func listStatePopupShort(locale: String = MessageLocale.current) -> String { f("list_state_popup_short", locale) }
     public static func listStateQuestion(locale: String = MessageLocale.current) -> String { f("list_state_question", locale) }
     public static func listStateRequestCommand(command: String, locale: String = MessageLocale.current) -> String { f("list_state_request_command", locale, [command]) }
     public static func listStateRequestCommandPlain(locale: String = MessageLocale.current) -> String { f("list_state_request_command_plain", locale) }
@@ -535,6 +549,7 @@ public enum L10n {
     public static func listStateRequestPermissionPlain(locale: String = MessageLocale.current) -> String { f("list_state_request_permission_plain", locale) }
     public static func listStateRunning(locale: String = MessageLocale.current) -> String { f("list_state_running", locale) }
     public static func listStateStarting(locale: String = MessageLocale.current) -> String { f("list_state_starting", locale) }
+    public static func listStateStartingShort(locale: String = MessageLocale.current) -> String { f("list_state_starting_short", locale) }
     public static func listStateToolDone(title: String, locale: String = MessageLocale.current) -> String { f("list_state_tool_done", locale, [title]) }
     public static func listStateToolRunning(title: String, locale: String = MessageLocale.current) -> String { f("list_state_tool_running", locale, [title]) }
     public static func listStateUnlinked(locale: String = MessageLocale.current) -> String { f("list_state_unlinked", locale) }
@@ -2304,6 +2319,7 @@ public enum L10nMessage {
     public static func connectionConnecting() -> LocalizedMessage { .init(key: "connection_connecting") }
     public static func connectionConnectingConnCheck() -> LocalizedMessage { .init(key: "connection_connecting_conn_check") }
     public static func connectionConnectingConnCheckLabel() -> LocalizedMessage { .init(key: "connection_connecting_conn_check_label") }
+    public static func connectionConnectingPrevious() -> LocalizedMessage { .init(key: "connection_connecting_previous") }
     public static func connectionIosDisconnectedAt(time: String) -> LocalizedMessage { .init(key: "connection_ios_disconnected_at", arguments: [.string(time)]) }
     public static func connectionIosExplanation() -> LocalizedMessage { .init(key: "connection_ios_explanation") }
     public static func connectionIosHost(host: String) -> LocalizedMessage { .init(key: "connection_ios_host", arguments: [.string(host)]) }
@@ -2341,10 +2357,12 @@ public enum L10nMessage {
     public static func connectionLocalNetwork() -> LocalizedMessage { .init(key: "connection_local_network") }
     public static func connectionNetworkRequired() -> LocalizedMessage { .init(key: "connection_network_required") }
     public static func connectionNoNetwork() -> LocalizedMessage { .init(key: "connection_no_network") }
+    public static func connectionNoNetworkBelow() -> LocalizedMessage { .init(key: "connection_no_network_below") }
     public static func connectionNoNetworkEmpty() -> LocalizedMessage { .init(key: "connection_no_network_empty") }
     public static func connectionNoNetworkPrevious() -> LocalizedMessage { .init(key: "connection_no_network_previous") }
     public static func connectionNoResponse() -> LocalizedMessage { .init(key: "connection_no_response") }
     public static func connectionNoServer() -> LocalizedMessage { .init(key: "connection_no_server") }
+    public static func connectionNoServerPrevious() -> LocalizedMessage { .init(key: "connection_no_server_previous") }
     public static func connectionNotChecked() -> LocalizedMessage { .init(key: "connection_not_checked") }
     public static func connectionPreviousBelow() -> LocalizedMessage { .init(key: "connection_previous_below") }
     public static func connectionQualityApprovalRoutes() -> LocalizedMessage { .init(key: "connection_quality_approval_routes") }
@@ -2371,6 +2389,7 @@ public enum L10nMessage {
     public static func connectionReconnecting() -> LocalizedMessage { .init(key: "connection_reconnecting") }
     public static func connectionReconnectingConnCheck() -> LocalizedMessage { .init(key: "connection_reconnecting_conn_check") }
     public static func connectionReconnectingConnCheckLabel() -> LocalizedMessage { .init(key: "connection_reconnecting_conn_check_label") }
+    public static func connectionReconnectingPrevious() -> LocalizedMessage { .init(key: "connection_reconnecting_previous") }
     public static func connectionSecElapsed(count: Int, detail: String, previousFailure: String, value: String) -> LocalizedMessage { .init(key: "connection_sec_elapsed", arguments: [.integer(Int64(count)), .string(detail), .string(previousFailure), .string(value)]) }
     public static func connectionServerDetails(reason: String) -> LocalizedMessage { .init(key: "connection_server_details", arguments: [.string(reason)]) }
     public static func connectionServerFailed(reason: String) -> LocalizedMessage { .init(key: "connection_server_failed", arguments: [.string(reason)]) }
@@ -2534,6 +2553,14 @@ public enum L10nMessage {
     public static func homeSessionsTab() -> LocalizedMessage { .init(key: "home_sessions_tab") }
     public static func homeSessionsUnavailable() -> LocalizedMessage { .init(key: "home_sessions_unavailable") }
     public static func homeStartFirst() -> LocalizedMessage { .init(key: "home_start_first") }
+    public static func homeStatusComputersOnline(count: Int) -> LocalizedMessage { .init(key: "home_status_computers_online", arguments: [.integer(Int64(count))]) }
+    public static func homeStatusIdle(count: Int) -> LocalizedMessage { .init(key: "home_status_idle", arguments: [.integer(Int64(count))]) }
+    public static func homeStatusNoComputersOnline() -> LocalizedMessage { .init(key: "home_status_no_computers_online") }
+    public static func homeStatusRunning(count: Int) -> LocalizedMessage { .init(key: "home_status_running", arguments: [.integer(Int64(count))]) }
+    public static func homeStatusWaiting(count: Int) -> LocalizedMessage { .init(key: "home_status_waiting", arguments: [.integer(Int64(count))]) }
+    public static func homeStatusWaitingAndRunning(count: Int, running: Int) -> LocalizedMessage { .init(key: "home_status_waiting_and_running", arguments: [.integer(Int64(count)), .integer(Int64(running))]) }
+    public static func homeTileA11Y(status: String, title: String) -> LocalizedMessage { .init(key: "home_tile_a11y", arguments: [.string(status), .string(title)]) }
+    public static func homeTileA11YWaiting(status: String, title: String) -> LocalizedMessage { .init(key: "home_tile_a11y_waiting", arguments: [.string(status), .string(title)]) }
     public static func homeTotal(count: Int) -> LocalizedMessage { .init(key: "home_total", arguments: [.integer(Int64(count))]) }
     public static func homeTotalLoadEarlier(count: Int) -> LocalizedMessage { .init(key: "home_total_load_earlier", arguments: [.integer(Int64(count))]) }
     public static func homeUnreadContentBanner(agent: String, machine: String) -> LocalizedMessage { .init(key: "home_unread_content_banner", arguments: [.string(agent), .string(machine)]) }
@@ -2631,6 +2658,7 @@ public enum L10nMessage {
     public static func imageViewerEmpty() -> LocalizedMessage { .init(key: "image_viewer_empty") }
     public static func listStateAgentAsking(agent: String) -> LocalizedMessage { .init(key: "list_state_agent_asking", arguments: [.string(agent)]) }
     public static func listStateApproval() -> LocalizedMessage { .init(key: "list_state_approval") }
+    public static func listStateAskingShort() -> LocalizedMessage { .init(key: "list_state_asking_short") }
     public static func listStateEnded() -> LocalizedMessage { .init(key: "list_state_ended") }
     public static func listStateIdle() -> LocalizedMessage { .init(key: "list_state_idle") }
     public static func listStateIosCommandLabel(command: String) -> LocalizedMessage { .init(key: "list_state_ios_command_label", arguments: [.string(command)]) }
@@ -2639,6 +2667,7 @@ public enum L10nMessage {
     public static func listStateOffline() -> LocalizedMessage { .init(key: "list_state_offline") }
     public static func listStatePlan() -> LocalizedMessage { .init(key: "list_state_plan") }
     public static func listStatePopup() -> LocalizedMessage { .init(key: "list_state_popup") }
+    public static func listStatePopupShort() -> LocalizedMessage { .init(key: "list_state_popup_short") }
     public static func listStateQuestion() -> LocalizedMessage { .init(key: "list_state_question") }
     public static func listStateRequestCommand(command: String) -> LocalizedMessage { .init(key: "list_state_request_command", arguments: [.string(command)]) }
     public static func listStateRequestCommandPlain() -> LocalizedMessage { .init(key: "list_state_request_command_plain") }
@@ -2646,6 +2675,7 @@ public enum L10nMessage {
     public static func listStateRequestPermissionPlain() -> LocalizedMessage { .init(key: "list_state_request_permission_plain") }
     public static func listStateRunning() -> LocalizedMessage { .init(key: "list_state_running") }
     public static func listStateStarting() -> LocalizedMessage { .init(key: "list_state_starting") }
+    public static func listStateStartingShort() -> LocalizedMessage { .init(key: "list_state_starting_short") }
     public static func listStateToolDone(title: String) -> LocalizedMessage { .init(key: "list_state_tool_done", arguments: [.string(title)]) }
     public static func listStateToolRunning(title: String) -> LocalizedMessage { .init(key: "list_state_tool_running", arguments: [.string(title)]) }
     public static func listStateUnlinked() -> LocalizedMessage { .init(key: "list_state_unlinked") }
@@ -4417,32 +4447,34 @@ composer.message_fallback,composer.message_unconfirmed,composer.not_written,comp
 composer.ready_timeout,composer.restore,composer.running_placeholder,composer.running_queue_placeholder,composer.send
 composer.send_after,composer.slash_note,composer.slash_title,composer.swarm_a11y,composer.swarm_label
 composer.swarm_placeholder,composer.unconfirmed,composer.write_failed,connection.checking,connection.connected
-connection.connecting,connection.connecting_conn_check,connection.connecting_conn_check_label,connection.ios_explanation
-connection.ios_retry_now,connection.latency_computer,connection.latency_computer_no_reply
-connection.latency_footer_breakdown,connection.latency_is_one_round_trip_the_server_row_measures
-connection.latency_local,connection.latency_network,connection.latency_no_reply,connection.latency_outdated
-connection.latency_outdated_all,connection.latency_outdated_computer,connection.latency_pending
-connection.latency_rerouted,connection.latency_slow,connection.latency_wait_direct,connection.live_push
-connection.live_push_is_not_connected,connection.local_network,connection.network_required,connection.no_network
-connection.no_network_empty,connection.no_network_previous,connection.no_response,connection.no_server
+connection.connecting,connection.connecting_conn_check,connection.connecting_conn_check_label
+connection.connecting_previous,connection.ios_explanation,connection.ios_retry_now,connection.latency_computer
+connection.latency_computer_no_reply,connection.latency_footer_breakdown
+connection.latency_is_one_round_trip_the_server_row_measures,connection.latency_local,connection.latency_network
+connection.latency_no_reply,connection.latency_outdated,connection.latency_outdated_all
+connection.latency_outdated_computer,connection.latency_pending,connection.latency_rerouted,connection.latency_slow
+connection.latency_wait_direct,connection.live_push,connection.live_push_is_not_connected,connection.local_network
+connection.network_required,connection.no_network,connection.no_network_below,connection.no_network_empty
+connection.no_network_previous,connection.no_response,connection.no_server,connection.no_server_previous
 connection.not_checked,connection.previous_below,connection.quality_approval_routes,connection.quality_clear
 connection.quality_clear_confirm,connection.quality_copy,connection.quality_direct_attempts
 connection.quality_direct_fails,connection.quality_direct_pairs,connection.quality_fg_resume
 connection.quality_net_recovery,connection.quality_relay_drops,connection.quality_relay_reasons
 connection.quality_relay_recovery,connection.reconnect_now,connection.reconnecting,connection.reconnecting_conn_check
-connection.reconnecting_conn_check_label,connection.server_retrying,connection.test_again
-connection.this_device_has_no_network_it_will_reconnect_when,connection.unavailable,connection.unreachable
-connection.working,dock.agy_plan_note,dock.answer_title,dock.claude_plan_note,dock.handle,dock.handle_terminal
-dock.ios_question_answered,dock.multiselect,dock.none_fit,dock.other_terminal,dock.plan_clear_record,dock.plan_full
-dock.plan_implement_record,dock.plan_keep,dock.plan_unread,dock.question_answered,dock.question_changed
-dock.question_unanswered,dock.recommended,dock.select_then_submit,dock.submitting,dock.trust_folder
-dock.waiting_confirmation,errors.cannot_connect_to_terminal,errors.client_out_of_date,errors.command_failed
-errors.connection_timed_out,errors.connection_timed_out_reconnecting,errors.disconnected_from_server
-errors.establishing_push_connection,errors.executed_result_unavailable,errors.history_could_not_continue_loading_retry
-errors.history_has_a_gap_retry,errors.history_keys_unavailable_records_from_before_recovery_cannot_be
-errors.image_content_does_not_match_its_format,errors.invalid_ciphertext_signature_key_or_content_verification_failed
-errors.invalid_command,errors.ios_cannot_find_the_server_check_your_network,errors.ios_invalid_server_address
-errors.ios_terminal_closed,errors.it_may_have_been_deleted_or_belong_to_a
+connection.reconnecting_conn_check_label,connection.reconnecting_previous,connection.server_retrying
+connection.test_again,connection.this_device_has_no_network_it_will_reconnect_when,connection.unavailable
+connection.unreachable,connection.working,dock.agy_plan_note,dock.answer_title,dock.claude_plan_note,dock.handle
+dock.handle_terminal,dock.ios_question_answered,dock.multiselect,dock.none_fit,dock.other_terminal
+dock.plan_clear_record,dock.plan_full,dock.plan_implement_record,dock.plan_keep,dock.plan_unread,dock.question_answered
+dock.question_changed,dock.question_unanswered,dock.recommended,dock.select_then_submit,dock.submitting
+dock.trust_folder,dock.waiting_confirmation,errors.cannot_connect_to_terminal,errors.client_out_of_date
+errors.command_failed,errors.connection_timed_out,errors.connection_timed_out_reconnecting
+errors.disconnected_from_server,errors.establishing_push_connection,errors.executed_result_unavailable
+errors.history_could_not_continue_loading_retry,errors.history_has_a_gap_retry
+errors.history_keys_unavailable_records_from_before_recovery_cannot_be,errors.image_content_does_not_match_its_format
+errors.invalid_ciphertext_signature_key_or_content_verification_failed,errors.invalid_command
+errors.ios_cannot_find_the_server_check_your_network,errors.ios_invalid_server_address,errors.ios_terminal_closed
+errors.it_may_have_been_deleted_or_belong_to_a
 errors.membership_chain_conflict_security_operations_stopped_verify_devices_and
 errors.names_can_only_be_changed_on_that_device,errors.not_connected
 errors.other_clients_kept_changing_the_project_list_changes_could,errors.push_backlog_reconnecting
@@ -4469,9 +4501,9 @@ home.empty_project_start,home.filter_title,home.forked,home.ios_change_scope,hom
 home.ios_choose_task,home.ios_new_results,home.ios_open_session,home.live,home.loading_earlier,home.manage_projects
 home.new_schedule,home.new_task,home.no_sessions,home.nothing_waiting,home.project_no_sessions
 home.question_answer_in_terminal,home.question_answered_elsewhere,home.schedules_tab,home.sessions_or_schedules
-home.sessions_tab,home.sessions_unavailable,home.start_first,home.update_ready,image.add,image.back_message
-image.cannot_read_this_image,image.cannot_read_this_image_try_jpeg_or_png_instead,image.compressed_too_large
-image.convert_failed,image.draft,image.generated,image.image_dimensions_are_too_large
+home.sessions_tab,home.sessions_unavailable,home.start_first,home.status_no_computers_online,home.update_ready,image.add
+image.back_message,image.cannot_read_this_image,image.cannot_read_this_image_try_jpeg_or_png_instead
+image.compressed_too_large,image.convert_failed,image.draft,image.generated,image.image_dimensions_are_too_large
 image.image_dimensions_are_too_large_resize_it_and_retry,image.image_dimensions_are_too_large_send_a_compressed_version
 image.image_exceeds_20_mb,image.image_exceeds_20_mb_turn_off_original_and_send,image.ios_actions_hint
 image.ios_cannot_decode_image,image.ios_cannot_decode_this_image,image.ios_cannot_read_this_video_select_it_again
@@ -4487,20 +4519,21 @@ image.original_not_uploaded,image.original_on_computer,image.preparing,image.pre
 image.share,image.the_computer_s_attachment_storage_is_full_clear_space
 image.the_image_could_not_reach_the_computer_retry_when,image.this_image_could_not_be_processed
 image.this_image_format_is_not_supported,image.this_image_has_no_local_copy_remove_it_and,image.title,image.unsynced
-image.uploaded,image.uploading,image.user_source,image.view,image.viewer_empty,list_state.approval,list_state.ended
-list_state.idle,list_state.new_session,list_state.no_message,list_state.offline,list_state.plan,list_state.popup
-list_state.question,list_state.request_command_plain,list_state.request_permission_plain,list_state.running
-list_state.starting,list_state.unlinked,machine_status.a11y_next_sample,machine_status.a11y_prev_sample
-machine_status.agent_usage,machine_status.axis_1min,machine_status.axis_2min,machine_status.axis_now
-machine_status.cleanup_action,machine_status.cleanup_prompt,machine_status.cpu,machine_status.disk
-machine_status.disk_available,machine_status.disk_critical,machine_status.disk_critical_hint,machine_status.disk_full
-machine_status.disk_low,machine_status.disk_ok,machine_status.emergency_reserve,machine_status.emergency_reserve_note
-machine_status.gb_available,machine_status.gb_used,machine_status.home_critical,machine_status.home_warning
-machine_status.launch_failed_body,machine_status.live,machine_status.loading,machine_status.mb_available
-machine_status.memory,machine_status.model_usage_empty,machine_status.model_usage_only_unavailable
-machine_status.model_usage_title,machine_status.model_usage_view_trends,machine_status.no_running_sessions
-machine_status.notify_critical_body,machine_status.notify_warning_body,machine_status.pressure_critical
-machine_status.pressure_high,machine_status.pressure_normal,machine_status.show_processes,machine_status.show_sessions
+image.uploaded,image.uploading,image.user_source,image.view,image.viewer_empty,list_state.approval
+list_state.asking_short,list_state.ended,list_state.idle,list_state.new_session,list_state.no_message,list_state.offline
+list_state.plan,list_state.popup,list_state.popup_short,list_state.question,list_state.request_command_plain
+list_state.request_permission_plain,list_state.running,list_state.starting,list_state.starting_short,list_state.unlinked
+machine_status.a11y_next_sample,machine_status.a11y_prev_sample,machine_status.agent_usage,machine_status.axis_1min
+machine_status.axis_2min,machine_status.axis_now,machine_status.cleanup_action,machine_status.cleanup_prompt
+machine_status.cpu,machine_status.disk,machine_status.disk_available,machine_status.disk_critical
+machine_status.disk_critical_hint,machine_status.disk_full,machine_status.disk_low,machine_status.disk_ok
+machine_status.emergency_reserve,machine_status.emergency_reserve_note,machine_status.gb_available
+machine_status.gb_used,machine_status.home_critical,machine_status.home_warning,machine_status.launch_failed_body
+machine_status.live,machine_status.loading,machine_status.mb_available,machine_status.memory
+machine_status.model_usage_empty,machine_status.model_usage_only_unavailable,machine_status.model_usage_title
+machine_status.model_usage_view_trends,machine_status.no_running_sessions,machine_status.notify_critical_body
+machine_status.notify_warning_body,machine_status.pressure_critical,machine_status.pressure_high
+machine_status.pressure_normal,machine_status.show_processes,machine_status.show_sessions
 machine_status.storage_exhausted,machine_status.title,machine_status.top_usage,machine_status.unavailable
 machine_status.view_usage,markdown.collapse,markdown.copy_code,markdown.copy_failed,markdown.expand
 markdown.ios_task_done,markdown.ios_task_todo,models.all,models.back,models.context_window,models.default,models.effort
@@ -4992,6 +5025,13 @@ home.running_and_idle=i:count,i:idle
 home.running_count=i:count
 home.scheduled_frequency=s:frequency
 home.scope_label=s:name
+home.status_computers_online=i:count
+home.status_idle=i:count
+home.status_running=i:count
+home.status_waiting=i:count
+home.status_waiting_and_running=i:count,i:running
+home.tile_a11y=s:status,s:title
+home.tile_a11y_waiting=s:status,s:title
 home.total=i:count
 home.total_load_earlier=i:count
 home.unread_content_banner=s:agent,s:machine

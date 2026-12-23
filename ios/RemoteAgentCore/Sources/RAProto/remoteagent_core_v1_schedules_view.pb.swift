@@ -1323,6 +1323,16 @@ public struct PBSchedulesViewModel: @unchecked Sendable {
     set {_uniqueStorage()._running = newValue}
   }
 
+  public var sessionsTabDot: PBCoreTabDotKind {
+    get {return _storage._sessionsTabDot}
+    set {_uniqueStorage()._sessionsTabDot = newValue}
+  }
+
+  public var schedulesTabDot: PBCoreTabDotKind {
+    get {return _storage._schedulesTabDot}
+    set {_uniqueStorage()._schedulesTabDot = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -4311,7 +4321,7 @@ extension PBScheduleTaskItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SchedulesViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}attention_count\0\u{3}has_new_results\0\u{4}\u{2}can_create\0\u{1}connection\0\u{1}headline\0\u{3}any_machine_supported\0\u{3}unsupported_notice\0\u{3}offline_notice\0\u{3}machine_errors\0\u{1}loading\0\u{3}show_empty_hint\0\u{3}empty_hint\0\u{1}attention\0\u{1}fresh\0\u{1}upcoming\0\u{1}ended\0\u{3}total_ended\0\u{4}\u{2}ended_expanded\0\u{3}ended_label\0\u{4}\u{2}can_mark_all_read\0\u{4}\u{3}initial_loaded\0\u{1}running\0\u{b}attention_badge_text\0\u{b}has_more_ended\0\u{b}others_section_title\0\u{b}selected_machine_id\0\u{b}selected_task_id\0\u{c}\u{3}\u{1}\u{c}\u{13}\u{1}\u{c}\u{16}\u{1}\u{c}\u{18}\u{1}\u{c}\u{19}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}attention_count\0\u{3}has_new_results\0\u{4}\u{2}can_create\0\u{1}connection\0\u{1}headline\0\u{3}any_machine_supported\0\u{3}unsupported_notice\0\u{3}offline_notice\0\u{3}machine_errors\0\u{1}loading\0\u{3}show_empty_hint\0\u{3}empty_hint\0\u{1}attention\0\u{1}fresh\0\u{1}upcoming\0\u{1}ended\0\u{3}total_ended\0\u{4}\u{2}ended_expanded\0\u{3}ended_label\0\u{4}\u{2}can_mark_all_read\0\u{4}\u{3}initial_loaded\0\u{1}running\0\u{3}sessions_tab_dot\0\u{3}schedules_tab_dot\0\u{b}attention_badge_text\0\u{b}has_more_ended\0\u{b}others_section_title\0\u{b}selected_machine_id\0\u{b}selected_task_id\0\u{c}\u{3}\u{1}\u{c}\u{13}\u{1}\u{c}\u{16}\u{1}\u{c}\u{18}\u{1}\u{c}\u{19}\u{1}")
 
   fileprivate class _StorageClass {
     var _attentionCount: Int32 = 0
@@ -4336,6 +4346,8 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     var _canMarkAllRead: Bool = false
     var _initialLoaded: Bool = false
     var _running: [PBScheduleTaskItemView] = []
+    var _sessionsTabDot: PBCoreTabDotKind = .none
+    var _schedulesTabDot: PBCoreTabDotKind = .none
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -4368,6 +4380,8 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       _canMarkAllRead = source._canMarkAllRead
       _initialLoaded = source._initialLoaded
       _running = source._running
+      _sessionsTabDot = source._sessionsTabDot
+      _schedulesTabDot = source._schedulesTabDot
     }
   }
 
@@ -4408,6 +4422,8 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         case 23: try { try decoder.decodeSingularBoolField(value: &_storage._canMarkAllRead) }()
         case 26: try { try decoder.decodeSingularBoolField(value: &_storage._initialLoaded) }()
         case 27: try { try decoder.decodeRepeatedMessageField(value: &_storage._running) }()
+        case 28: try { try decoder.decodeSingularEnumField(value: &_storage._sessionsTabDot) }()
+        case 29: try { try decoder.decodeSingularEnumField(value: &_storage._schedulesTabDot) }()
         default: break
         }
       }
@@ -4486,6 +4502,12 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       if !_storage._running.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._running, fieldNumber: 27)
       }
+      if _storage._sessionsTabDot != .none {
+        try visitor.visitSingularEnumField(value: _storage._sessionsTabDot, fieldNumber: 28)
+      }
+      if _storage._schedulesTabDot != .none {
+        try visitor.visitSingularEnumField(value: _storage._schedulesTabDot, fieldNumber: 29)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -4517,6 +4539,8 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         if _storage._canMarkAllRead != rhs_storage._canMarkAllRead {return false}
         if _storage._initialLoaded != rhs_storage._initialLoaded {return false}
         if _storage._running != rhs_storage._running {return false}
+        if _storage._sessionsTabDot != rhs_storage._sessionsTabDot {return false}
+        if _storage._schedulesTabDot != rhs_storage._schedulesTabDot {return false}
         return true
       }
       if !storagesAreEqual {return false}

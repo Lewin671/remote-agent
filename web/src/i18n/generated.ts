@@ -182,6 +182,7 @@ export interface MessageArgs {
   "connection.connecting": { [name: string]: never };
   "connection.connecting_conn_check": { [name: string]: never };
   "connection.connecting_conn_check_label": { [name: string]: never };
+  "connection.connecting_previous": { [name: string]: never };
   "connection.last_failure": { value: string };
   "connection.latency_a11y": { details: string; name: string };
   "connection.latency_a11y_segment": { label: string; value: string };
@@ -214,10 +215,12 @@ export interface MessageArgs {
   "connection.local_network": { [name: string]: never };
   "connection.network_required": { [name: string]: never };
   "connection.no_network": { [name: string]: never };
+  "connection.no_network_below": { [name: string]: never };
   "connection.no_network_empty": { [name: string]: never };
   "connection.no_network_previous": { [name: string]: never };
   "connection.no_response": { [name: string]: never };
   "connection.no_server": { [name: string]: never };
+  "connection.no_server_previous": { [name: string]: never };
   "connection.not_checked": { [name: string]: never };
   "connection.previous_below": { [name: string]: never };
   "connection.quality_approval_routes": { [name: string]: never };
@@ -244,6 +247,7 @@ export interface MessageArgs {
   "connection.reconnecting": { [name: string]: never };
   "connection.reconnecting_conn_check": { [name: string]: never };
   "connection.reconnecting_conn_check_label": { [name: string]: never };
+  "connection.reconnecting_previous": { [name: string]: never };
   "connection.sec_elapsed": { count: number; detail: string; previousFailure: string; value: string };
   "connection.server_details": { reason: string };
   "connection.server_failed": { reason: string };
@@ -401,6 +405,14 @@ export interface MessageArgs {
   "home.sessions_tab": { [name: string]: never };
   "home.sessions_unavailable": { [name: string]: never };
   "home.start_first": { [name: string]: never };
+  "home.status_computers_online": { count: number };
+  "home.status_idle": { count: number };
+  "home.status_no_computers_online": { [name: string]: never };
+  "home.status_running": { count: number };
+  "home.status_waiting": { count: number };
+  "home.status_waiting_and_running": { count: number; running: number };
+  "home.tile_a11y": { status: string; title: string };
+  "home.tile_a11y_waiting": { status: string; title: string };
   "home.total": { count: number };
   "home.total_load_earlier": { count: number };
   "home.unread_content_banner": { agent: string; machine: string };
@@ -468,6 +480,7 @@ export interface MessageArgs {
   "image.viewer_empty": { [name: string]: never };
   "list_state.agent_asking": { agent: string };
   "list_state.approval": { [name: string]: never };
+  "list_state.asking_short": { [name: string]: never };
   "list_state.ended": { [name: string]: never };
   "list_state.idle": { [name: string]: never };
   "list_state.new_session": { [name: string]: never };
@@ -475,6 +488,7 @@ export interface MessageArgs {
   "list_state.offline": { [name: string]: never };
   "list_state.plan": { [name: string]: never };
   "list_state.popup": { [name: string]: never };
+  "list_state.popup_short": { [name: string]: never };
   "list_state.question": { [name: string]: never };
   "list_state.request_command": { command: string };
   "list_state.request_command_plain": { [name: string]: never };
@@ -482,6 +496,7 @@ export interface MessageArgs {
   "list_state.request_permission_plain": { [name: string]: never };
   "list_state.running": { [name: string]: never };
   "list_state.starting": { [name: string]: never };
+  "list_state.starting_short": { [name: string]: never };
   "list_state.tool_done": { title: string };
   "list_state.tool_running": { title: string };
   "list_state.unlinked": { [name: string]: never };
@@ -2123,6 +2138,7 @@ export const defaultMessages = {
   "connection.connecting": "连接中…",
   "connection.connecting_conn_check": "连接中",
   "connection.connecting_conn_check_label": "连接",
+  "connection.connecting_previous": "连接中…，下面是上次的内容",
   "connection.last_failure": "上一次失败：{value}",
   "connection.latency_a11y": "{name}，{details}",
   "connection.latency_a11y_segment": "{label} {value}",
@@ -2160,10 +2176,12 @@ export const defaultMessages = {
   "connection.local_network": "本机网络",
   "connection.network_required": "联网后才能读取会话",
   "connection.no_network": "本机网络不通",
+  "connection.no_network_below": "本机网络不通，下面是上次的内容",
   "connection.no_network_empty": "本机网络不通 · 联网后才能读取会话",
   "connection.no_network_previous": "本机网络不通 · 显示的是上次的内容",
   "connection.no_response": "服务器没有回应",
   "connection.no_server": "连不上服务器",
+  "connection.no_server_previous": "连不上服务器，下面是上次的内容",
   "connection.not_checked": "未检测",
   "connection.previous_below": "下面是上次的内容",
   "connection.quality_approval_routes": "审批操作",
@@ -2200,6 +2218,7 @@ export const defaultMessages = {
   "connection.reconnecting": "正在重连…",
   "connection.reconnecting_conn_check": "重连中",
   "connection.reconnecting_conn_check_label": "重连",
+  "connection.reconnecting_previous": "正在重连…，下面是上次的内容",
   "connection.sec_elapsed": {
     "forms": {
       "other": "正在{value}：{detail}，已 {count} 秒。{previousFailure}"
@@ -2437,6 +2456,39 @@ export const defaultMessages = {
   "home.sessions_tab": "会话",
   "home.sessions_unavailable": "暂时读不到会话",
   "home.start_first": "开始第一个会话",
+  "home.status_computers_online": {
+    "forms": {
+      "other": "{count} 台电脑在线"
+    },
+    "plural": "count"
+  },
+  "home.status_idle": {
+    "forms": {
+      "other": "{count} 个空闲"
+    },
+    "plural": "count"
+  },
+  "home.status_no_computers_online": "电脑都不在线",
+  "home.status_running": {
+    "forms": {
+      "other": "{count} 个在跑"
+    },
+    "plural": "count"
+  },
+  "home.status_waiting": {
+    "forms": {
+      "other": "{count} 件等你"
+    },
+    "plural": "count"
+  },
+  "home.status_waiting_and_running": {
+    "forms": {
+      "other": "{count} 件等你，{running} 个在跑"
+    },
+    "plural": "count"
+  },
+  "home.tile_a11y": "{title}，{status}",
+  "home.tile_a11y_waiting": "{title}，{status}，需要处理",
   "home.total": {
     "forms": {
       "other": "共 {count} 个"
@@ -2544,6 +2596,7 @@ export const defaultMessages = {
   "image.viewer_empty": "没有图片",
   "list_state.agent_asking": "{agent} 在问你",
   "list_state.approval": "等待审批",
+  "list_state.asking_short": "在问你",
   "list_state.ended": "已结束",
   "list_state.idle": "空闲",
   "list_state.new_session": "新会话",
@@ -2551,6 +2604,7 @@ export const defaultMessages = {
   "list_state.offline": "电脑离线",
   "list_state.plan": "计划待批准",
   "list_state.popup": "终端里有弹窗",
+  "list_state.popup_short": "终端弹窗",
   "list_state.question": "等你回答",
   "list_state.request_command": "请求执行 {command}",
   "list_state.request_command_plain": "请求执行",
@@ -2558,6 +2612,7 @@ export const defaultMessages = {
   "list_state.request_permission_plain": "请求权限",
   "list_state.running": "运行中",
   "list_state.starting": "启动中",
+  "list_state.starting_short": "正在启动",
   "list_state.tool_done": "✓ {title}",
   "list_state.tool_running": "正在执行 {title}",
   "list_state.unlinked": "未连接",

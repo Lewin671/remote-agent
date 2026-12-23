@@ -10,6 +10,7 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func TestBuildHomeStructuredAttentionAndHighlight(t *testing.T) {
@@ -1336,5 +1337,311 @@ func TestSessionPreviewKindLocalizesListRowsAndPreservesLegacy(t *testing.T) {
 				t.Fatalf("expected literal=%q, got %+v", tc.wantLiteral, got)
 			}
 		})
+	}
+}
+
+func TestBuildHomeTilesOrderingShortStatusAndSidebarRows(t *testing.T) {
+	ts := func(sec int64) *timestamppb.Timestamp { return &timestamppb.Timestamp{Seconds: sec} }
+	st := NewState(nil)
+	st.Cal = lists.Calendar{NowMs: 1_700_000_000_000}
+	st.World.Connection = lists.ConnConnected
+	st.World.LiveLoaded = true
+	st.World.MachinesListed = true
+	st.World.SessionsListed = true
+	st.World.Machines = []*lists.Machine{
+		{ID: "m1", Online: true, Meta: &v1.MachineMeta{Hostname: "MacBook"}},
+		{ID: "m-off", Online: false, Meta: &v1.MachineMeta{Hostname: "VPS-dev"}},
+	}
+	scopeFoo := lists.Scope{Key: "/work/foo", Name: "foo", ShortPath: "~/work/foo"}
+	st.RememberedScope = &scopeFoo
+	st.Scope = &scopeFoo
+
+	st.World.Sessions = []*lists.Session{
+		// Non-waiting open sessions in /work/foo: sorted by CreatedAt newest-first (never folded even > 5).
+		{
+			ID: "s-idle-old", MachineID: "m1",
+			Info: &v1.Session{Id: "s-idle-old", Cwd: "/work/foo", Title: "Old idle", Status: v1.SessionStatus_SESSION_STATUS_IDLE, Agent: v1.Agent_AGENT_ANTIGRAVITY, CreatedAt: ts(100), Preview: "done"},
+		},
+		{
+			ID: "s-run-cmd", MachineID: "m1", Preview: "go test ./...", PreviewKind: v1.SessionPreviewKind_SESSION_PREVIEW_KIND_TOOL_RUNNING,
+			Info: &v1.Session{Id: "s-run-cmd", Cwd: "/work/foo", Title: "Run tests", Status: v1.SessionStatus_SESSION_STATUS_RUNNING, Agent: v1.Agent_AGENT_CLAUDE, CreatedAt: ts(500), Preview: "go test ./...", PreviewKind: v1.SessionPreviewKind_SESSION_PREVIEW_KIND_TOOL_RUNNING},
+		},
+		{
+			ID: "s-run-empty", MachineID: "m1",
+			Info: &v1.Session{Id: "s-run-empty", Cwd: "/work/foo", Title: "Run empty", Status: v1.SessionStatus_SESSION_STATUS_RUNNING, Agent: v1.Agent_AGENT_CODEX, CreatedAt: ts(450)},
+		},
+		{
+			ID: "s-starting", MachineID: "m1",
+			Info: &v1.Session{Id: "s-starting", Cwd: "/work/foo", Title: "Booting", Status: v1.SessionStatus_SESSION_STATUS_STARTING, Agent: v1.Agent_AGENT_CODEX, CreatedAt: ts(400)},
+		},
+		{
+			ID: "s-off", MachineID: "m-off",
+			Info: &v1.Session{Id: "s-off", Cwd: "/work/foo", Title: "Offline box", Status: v1.SessionStatus_SESSION_STATUS_IDLE, Agent: v1.Agent_AGENT_CLAUDE, CreatedAt: ts(350)},
+		},
+		{
+			ID: "s-idle-2", MachineID: "m1",
+			Info: &v1.Session{Id: "s-idle-2", Cwd: "/work/foo", Title: "Idle two", Status: v1.SessionStatus_SESSION_STATUS_IDLE, Agent: v1.Agent_AGENT_CODEX, CreatedAt: ts(300)},
+		},
+		{
+			ID: "s-idle-3", MachineID: "m1",
+			Info: &v1.Session{Id: "s-idle-3", Cwd: "/work/foo", Title: "Idle three", Status: v1.SessionStatus_SESSION_STATUS_IDLE, Agent: v1.Agent_AGENT_CODEX, CreatedAt: ts(200)},
+		},
+		// Waiting sessions (including outside scope /work/bar): all 5 waiting variants, never folded.
+		{
+			ID: "w-popup", MachineID: "m1",
+			Info:    &v1.Session{Id: "w-popup", Cwd: "/work/foo", Title: "Popup", Status: v1.SessionStatus_SESSION_STATUS_BLOCKED, Agent: v1.Agent_AGENT_CODEX, CreatedAt: ts(600), AttentionSince: ts(50)},
+			Pending: lists.PendingAction{HasPopup: true},
+		},
+		{
+			ID: "w-plan", MachineID: "m1",
+			Info:    &v1.Session{Id: "w-plan", Cwd: "/work/foo", Title: "Plan", Status: v1.SessionStatus_SESSION_STATUS_IDLE, PlanOpen: true, Agent: v1.Agent_AGENT_ANTIGRAVITY, CreatedAt: ts(50), AttentionSince: ts(40)},
+			Pending: lists.PendingAction{HasPlan: true},
+		},
+		{
+			ID: "w-question", MachineID: "m1",
+			Info:    &v1.Session{Id: "w-question", Cwd: "/work/foo", Title: "Question", Status: v1.SessionStatus_SESSION_STATUS_RUNNING, PendingQuestions: 1, Agent: v1.Agent_AGENT_CODEX, CreatedAt: ts(40), AttentionSince: ts(30)},
+			Pending: lists.PendingAction{HasQuestion: true},
+		},
+		{
+			ID: "w-perm", MachineID: "m1",
+			Info:    &v1.Session{Id: "w-perm", Cwd: "/work/foo", Title: "Perm", Status: v1.SessionStatus_SESSION_STATUS_RUNNING, PendingApprovals: 1, Agent: v1.Agent_AGENT_CLAUDE, CreatedAt: ts(30), AttentionSince: ts(20)},
+			Pending: lists.PendingAction{HasApproval: true, ApprovalID: "a2", ApprovalToolName: "Write"},
+		},
+		{
+			ID: "w-cmd-out", MachineID: "m1",
+			Info:    &v1.Session{Id: "w-cmd-out", Cwd: "/work/bar", Title: "Outside cmd", Status: v1.SessionStatus_SESSION_STATUS_RUNNING, PendingApprovals: 1, Agent: v1.Agent_AGENT_CLAUDE, CreatedAt: ts(20), AttentionSince: ts(10)},
+			Pending: lists.PendingAction{HasApproval: true, ApprovalID: "a1", ApprovalCommand: "rm -rf gen"},
+		},
+	}
+
+	vm := BuildHome(st, 0)
+	// All 12 open tiles are emitted without folding (5 waiting + 7 open).
+	wantOrder := []string{
+		"w-cmd-out", "w-perm", "w-question", "w-plan", "w-popup",
+		"s-run-cmd", "s-run-empty", "s-starting", "s-off", "s-idle-2", "s-idle-3", "s-idle-old",
+	}
+	var gotOrder []string
+	for _, tl := range vm.GetTiles() {
+		gotOrder = append(gotOrder, tl.GetSessionId())
+	}
+	if !slices.Equal(gotOrder, wantOrder) {
+		t.Fatalf("tiles order = %v, want %v", gotOrder, wantOrder)
+	}
+	if vm.GetNewTaskPrimary() {
+		t.Fatal("NewTaskPrimary must be false when open tiles exist")
+	}
+	if vm.GetSessionsTabDot() != corev1.TabDotKind_TAB_DOT_KIND_WAIT {
+		t.Fatalf("expected SessionsTabDot=WAIT, got %v", vm.GetSessionsTabDot())
+	}
+
+	tilesByID := make(map[string]*corev1.HomeTileView, len(vm.GetTiles()))
+	for _, tl := range vm.GetTiles() {
+		tilesByID[tl.GetSessionId()] = tl
+	}
+
+	// Outside-scope waiting tile prefixes "bar · 请求执行".
+	outTile := tilesByID["w-cmd-out"]
+	if outTile.GetState() != corev1.HomeTileState_HOME_TILE_STATE_WAITING ||
+		outTile.GetCli() != v1.Agent_AGENT_CLAUDE ||
+		!outTile.GetOutsideScope() ||
+		len(outTile.GetStatusText().GetJoin()) != 2 ||
+		outTile.GetStatusText().GetJoin()[0].GetLiteral() != "bar" ||
+		outTile.GetStatusText().GetJoin()[1].GetKey() != text.KeyListStateRequestCommandPlain ||
+		outTile.GetA11YLabel().GetKey() != text.KeyHomeTileA11YWaiting {
+		t.Fatalf("unexpected outside-scope waiting tile: %+v", outTile)
+	}
+	if tilesByID["w-perm"].GetStatusText().GetKey() != text.KeyListStateRequestPermissionPlain {
+		t.Fatalf("perm tile status = %+v", tilesByID["w-perm"].GetStatusText())
+	}
+	if tilesByID["w-question"].GetStatusText().GetKey() != text.KeyListStateAskingShort {
+		t.Fatalf("question tile status = %+v", tilesByID["w-question"].GetStatusText())
+	}
+	if tilesByID["w-plan"].GetStatusText().GetKey() != text.KeyListStatePlan || tilesByID["w-plan"].GetCli() != v1.Agent_AGENT_ANTIGRAVITY {
+		t.Fatalf("plan tile = %+v", tilesByID["w-plan"])
+	}
+	if tilesByID["w-popup"].GetStatusText().GetKey() != text.KeyListStatePopupShort {
+		t.Fatalf("popup tile status = %+v", tilesByID["w-popup"].GetStatusText())
+	}
+
+	// Running tile with TOOL_RUNNING preview displays pure command text without "正在执行 " prefix;
+	// meanwhile wide sidebar SessionRowView.SecondLine uses localized KeyListStateToolRunning.
+	if tilesByID["s-run-cmd"].GetState() != corev1.HomeTileState_HOME_TILE_STATE_RUNNING ||
+		tilesByID["s-run-cmd"].GetStatusText().GetLiteral() != "go test ./..." ||
+		tilesByID["s-run-cmd"].GetA11YLabel().GetKey() != text.KeyHomeTileA11Y {
+		t.Fatalf("running command tile = %+v", tilesByID["s-run-cmd"])
+	}
+	if tilesByID["s-run-empty"].GetStatusText().GetKey() != text.KeyListStateRunning {
+		t.Fatalf("empty running tile = %+v", tilesByID["s-run-empty"])
+	}
+	if tilesByID["s-starting"].GetState() != corev1.HomeTileState_HOME_TILE_STATE_RUNNING ||
+		tilesByID["s-starting"].GetStatusText().GetKey() != text.KeyListStateStartingShort {
+		t.Fatalf("starting tile = %+v", tilesByID["s-starting"])
+	}
+	if tilesByID["s-off"].GetState() != corev1.HomeTileState_HOME_TILE_STATE_DISCONNECTED ||
+		tilesByID["s-off"].GetStatusText().GetKey() != text.KeyListStateUnlinked {
+		t.Fatalf("offline tile = %+v", tilesByID["s-off"])
+	}
+	if tilesByID["s-idle-old"].GetState() != corev1.HomeTileState_HOME_TILE_STATE_IDLE ||
+		tilesByID["s-idle-old"].GetStatusText().GetKey() != text.KeyListStateIdle {
+		t.Fatalf("idle tile = %+v", tilesByID["s-idle-old"])
+	}
+
+	// Wide sidebar checks: AttentionRowView carries Cli, and idle SessionRowView.SecondLine is "空闲 · foo".
+	if vm.GetAttention()[0].GetCli() != v1.Agent_AGENT_CLAUDE || vm.GetAttention()[3].GetCli() != v1.Agent_AGENT_ANTIGRAVITY {
+		t.Fatalf("attention row CLIs missing: %+v", vm.GetAttention())
+	}
+	if vm.GetRunning()[0].GetSecondLine().GetKey() != text.KeyListStateToolRunning {
+		t.Fatalf("running sidebar second_line = %+v", vm.GetRunning()[0].GetSecondLine())
+	}
+	idleRow := vm.GetRunning()[len(vm.GetRunning())-1]
+	if len(idleRow.GetSecondLine().GetJoin()) != 2 ||
+		idleRow.GetSecondLine().GetJoin()[0].GetKey() != text.KeyListStateIdle ||
+		idleRow.GetSecondLine().GetJoin()[1].GetLiteral() != "foo" {
+		t.Fatalf("expected idle sidebar second_line 'Idle · foo', got %+v", idleRow.GetSecondLine())
+	}
+
+	// Changing s-run-cmd from RUNNING to IDLE updates tile state in-place without changing tile order.
+	st.World.Sessions[1].Info.Status = v1.SessionStatus_SESSION_STATUS_IDLE
+	vmAfter := BuildHome(st, 0)
+	var afterOrder []string
+	for _, tl := range vmAfter.GetTiles() {
+		afterOrder = append(afterOrder, tl.GetSessionId())
+	}
+	if !slices.Equal(afterOrder, wantOrder) {
+		t.Fatalf("in-place status change reordered tiles: %v vs %v", afterOrder, wantOrder)
+	}
+	if vmAfter.GetTiles()[5].GetState() != corev1.HomeTileState_HOME_TILE_STATE_IDLE {
+		t.Fatalf("expected s-run-cmd tile to turn IDLE in place, got %+v", vmAfter.GetTiles()[5])
+	}
+}
+
+func TestBuildHomeStatusSubtitlesAndTabDots(t *testing.T) {
+	mkMachine := func(id string, online bool) *lists.Machine {
+		return &lists.Machine{ID: id, Online: online, Meta: &v1.MachineMeta{Hostname: id, Capabilities: &v1.MachineCapabilities{ScheduledTasks: true}}}
+	}
+	mkSess := func(id string, st v1.SessionStatus, approval bool) *lists.Session {
+		s := &lists.Session{
+			ID: id, MachineID: "m1",
+			Info: &v1.Session{Id: id, Cwd: "/work/foo", Title: id, Status: st},
+		}
+		if approval {
+			s.Info.PendingApprovals = 1
+			s.Pending = lists.PendingAction{HasApproval: true, ApprovalID: "ap-" + id, ApprovalCommand: "ls"}
+		}
+		return s
+	}
+
+	cases := []struct {
+		name           string
+		conn           lists.ConnectionKind
+		machines       []*lists.Machine
+		sessions       []*lists.Session
+		wantSubKey     string
+		wantNewPrimary bool
+		wantDetails    bool
+	}{
+		{
+			name:       "waiting_and_running",
+			conn:       lists.ConnConnected,
+			machines:   []*lists.Machine{mkMachine("m1", true)},
+			sessions:   []*lists.Session{mkSess("s1", v1.SessionStatus_SESSION_STATUS_RUNNING, true), mkSess("s2", v1.SessionStatus_SESSION_STATUS_RUNNING, false), mkSess("s3", v1.SessionStatus_SESSION_STATUS_STARTING, false)},
+			wantSubKey: text.KeyHomeStatusWaitingAndRunning,
+		},
+		{
+			name:       "waiting_only",
+			conn:       lists.ConnConnected,
+			machines:   []*lists.Machine{mkMachine("m1", true)},
+			sessions:   []*lists.Session{mkSess("s1", v1.SessionStatus_SESSION_STATUS_RUNNING, true), mkSess("s2", v1.SessionStatus_SESSION_STATUS_IDLE, false)},
+			wantSubKey: text.KeyHomeStatusWaiting,
+		},
+		{
+			name:       "running_only",
+			conn:       lists.ConnConnected,
+			machines:   []*lists.Machine{mkMachine("m1", true)},
+			sessions:   []*lists.Session{mkSess("s1", v1.SessionStatus_SESSION_STATUS_RUNNING, false), mkSess("s2", v1.SessionStatus_SESSION_STATUS_IDLE, false)},
+			wantSubKey: text.KeyHomeStatusRunning,
+		},
+		{
+			name:       "idle_only",
+			conn:       lists.ConnConnected,
+			machines:   []*lists.Machine{mkMachine("m1", true)},
+			sessions:   []*lists.Session{mkSess("s1", v1.SessionStatus_SESSION_STATUS_IDLE, false)},
+			wantSubKey: text.KeyHomeStatusIdle,
+		},
+		{
+			name:           "no_open_sessions_computers_online",
+			conn:           lists.ConnConnected,
+			machines:       []*lists.Machine{mkMachine("m1", true), mkMachine("m2", true)},
+			sessions:       []*lists.Session{mkSess("s-ended", v1.SessionStatus_SESSION_STATUS_EXITED, false)},
+			wantSubKey:     text.KeyHomeStatusComputersOnline,
+			wantNewPrimary: true,
+		},
+		{
+			name:           "no_open_sessions_all_offline",
+			conn:           lists.ConnConnected,
+			machines:       []*lists.Machine{mkMachine("m1", false)},
+			sessions:       nil,
+			wantSubKey:     text.KeyHomeStatusNoComputersOnline,
+			wantNewPrimary: false,
+		},
+		{
+			name:       "reconnecting_with_cached_content",
+			conn:       lists.ConnReconnecting,
+			machines:   []*lists.Machine{mkMachine("m1", true)},
+			sessions:   []*lists.Session{mkSess("s1", v1.SessionStatus_SESSION_STATUS_IDLE, false)},
+			wantSubKey: text.KeyConnectionReconnectingPrevious,
+		},
+		{
+			name:        "server_offline_with_details",
+			conn:        lists.ConnOffline,
+			machines:    []*lists.Machine{mkMachine("m1", false)},
+			sessions:    []*lists.Session{mkSess("s1", v1.SessionStatus_SESSION_STATUS_IDLE, false)},
+			wantSubKey:  text.KeyConnectionNoServerPrevious,
+			wantDetails: true,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			st := NewState(nil)
+			st.Cal = lists.Calendar{NowMs: 1_700_000_000_000}
+			st.World.Connection = tc.conn
+			st.World.LiveLoaded = true
+			st.World.MachinesListed = true
+			st.World.SessionsListed = true
+			st.World.Machines = tc.machines
+			st.World.Sessions = tc.sessions
+
+			vm := BuildHome(st, 0)
+			if vm.GetSubtitle().GetKey() != tc.wantSubKey {
+				t.Fatalf("subtitle key = %q, want %q (full=%+v)", vm.GetSubtitle().GetKey(), tc.wantSubKey, vm.GetSubtitle())
+			}
+			if vm.GetNewTaskPrimary() != tc.wantNewPrimary {
+				t.Fatalf("NewTaskPrimary = %v, want %v", vm.GetNewTaskPrimary(), tc.wantNewPrimary)
+			}
+			if vm.GetSubtitleDetailsAction() != tc.wantDetails {
+				t.Fatalf("SubtitleDetailsAction = %v, want %v", vm.GetSubtitleDetailsAction(), tc.wantDetails)
+			}
+		})
+	}
+
+	// Verify SchedulesTabDot transitions: NONE -> LINK (unread result) -> WAIT (stopped task).
+	const daily = `"revision":1,"source":"local","created_at":"2026-10-01T00:00:00Z","updated_at":"2026-10-01T00:00:00Z"`
+	const spec = `"message":"M","trigger":{"type":"calendar","time":"08:00","timezone":"UTC"},"target":{"type":"new_session","cwd":"/w/app","agent":"claude"}`
+	stLink := scheduleListState(t, `{"id":"new",`+daily+`,"status":"scheduled","next_run_at":"2026-10-15T08:00:00Z","spec":{"title":"N",`+spec+`},"runs":[{"id":"n1","scheduled_at":"2026-10-14T08:00:00Z","started_at":"2026-10-14T08:00:00Z","status":"completed","notified":true,"ended_at":"2026-10-14T08:05:00Z","final_summary":"ok"}]}`)
+	stLink.World.Connection = lists.ConnConnected
+	stLink.World.LiveLoaded = true
+	if got := BuildHome(stLink, 0).GetSchedulesTabDot(); got != corev1.TabDotKind_TAB_DOT_KIND_LINK {
+		t.Fatalf("expected Home SchedulesTabDot=LINK, got %v", got)
+	}
+	if got := BuildSchedules(stLink, 0).GetSchedulesTabDot(); got != corev1.TabDotKind_TAB_DOT_KIND_LINK {
+		t.Fatalf("expected Schedules SchedulesTabDot=LINK, got %v", got)
+	}
+
+	stWait := scheduleListState(t, `{"id":"stopped",`+daily+`,"status":"paused","reason":"execution_failed","spec":{"title":"X",`+spec+`},"runs":[{"id":"x1","scheduled_at":"2026-10-13T08:00:00Z","started_at":"2026-10-13T08:00:00Z","status":"failed","ended_at":"2026-10-13T08:05:00Z"}]}`)
+	stWait.World.Connection = lists.ConnConnected
+	stWait.World.LiveLoaded = true
+	if got := BuildHome(stWait, 0).GetSchedulesTabDot(); got != corev1.TabDotKind_TAB_DOT_KIND_WAIT {
+		t.Fatalf("expected Home SchedulesTabDot=WAIT, got %v", got)
 	}
 }

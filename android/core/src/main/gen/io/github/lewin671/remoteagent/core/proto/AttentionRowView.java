@@ -359,6 +359,170 @@ public  final class AttentionRowView extends
     promotedToTop_ = false;
   }
 
+  public static final int CLI_FIELD_NUMBER = 9;
+  private int cli_;
+  /**
+   * <code>.remoteagent.v1.Agent cli = 9 [json_name = "cli"];</code>
+   * @return The enum numeric value on the wire for cli.
+   */
+  @java.lang.Override
+  public int getCliValue() {
+    return cli_;
+  }
+  /**
+   * <code>.remoteagent.v1.Agent cli = 9 [json_name = "cli"];</code>
+   * @return The cli.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.proto.Agent getCli() {
+    io.github.lewin671.remoteagent.proto.Agent result = io.github.lewin671.remoteagent.proto.Agent.forNumber(cli_);
+    return result == null ? io.github.lewin671.remoteagent.proto.Agent.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.v1.Agent cli = 9 [json_name = "cli"];</code>
+   * @param value The enum numeric value on the wire for cli to set.
+   */
+  private void setCliValue(int value) {
+      cli_ = value;
+  }
+  /**
+   * <code>.remoteagent.v1.Agent cli = 9 [json_name = "cli"];</code>
+   * @param value The cli to set.
+   */
+  private void setCli(io.github.lewin671.remoteagent.proto.Agent value) {
+    cli_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.v1.Agent cli = 9 [json_name = "cli"];</code>
+   */
+  private void clearCli() {
+
+    cli_ = 0;
+  }
+
+  public static final int SELECTED_FIELD_NUMBER = 10;
+  private boolean selected_;
+  /**
+   * <code>bool selected = 10 [json_name = "selected"];</code>
+   * @return The selected.
+   */
+  @java.lang.Override
+  public boolean getSelected() {
+    return selected_;
+  }
+  /**
+   * <code>bool selected = 10 [json_name = "selected"];</code>
+   * @param value The selected to set.
+   */
+  private void setSelected(boolean value) {
+    
+    selected_ = value;
+  }
+  /**
+   * <code>bool selected = 10 [json_name = "selected"];</code>
+   */
+  private void clearSelected() {
+
+    selected_ = false;
+  }
+
+  public static final int TIME_FIELD_NUMBER = 11;
+  private io.github.lewin671.remoteagent.core.proto.Text time_;
+  /**
+   * <code>.remoteagent.core.v1.Text time = 11 [json_name = "time"];</code>
+   */
+  @java.lang.Override
+  public boolean hasTime() {
+    return ((bitField0_ & 0x00000010) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text time = 11 [json_name = "time"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getTime() {
+    return time_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : time_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text time = 11 [json_name = "time"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setTime(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    time_ = value;
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text time = 11 [json_name = "time"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeTime(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (time_ != null &&
+        time_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      time_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(time_).mergeFrom(value).buildPartial();
+    } else {
+      time_ = value;
+    }
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text time = 11 [json_name = "time"];</code>
+   */
+  private void clearTime() {
+    time_ = null;
+    bitField0_ = (bitField0_ & ~0x00000010);
+  }
+
+  public static final int SECOND_LINE_FIELD_NUMBER = 12;
+  private io.github.lewin671.remoteagent.core.proto.Text secondLine_;
+  /**
+   * <code>.remoteagent.core.v1.Text second_line = 12 [json_name = "secondLine"];</code>
+   */
+  @java.lang.Override
+  public boolean hasSecondLine() {
+    return ((bitField0_ & 0x00000020) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text second_line = 12 [json_name = "secondLine"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getSecondLine() {
+    return secondLine_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : secondLine_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text second_line = 12 [json_name = "secondLine"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setSecondLine(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    secondLine_ = value;
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text second_line = 12 [json_name = "secondLine"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeSecondLine(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (secondLine_ != null &&
+        secondLine_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      secondLine_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(secondLine_).mergeFrom(value).buildPartial();
+    } else {
+      secondLine_ = value;
+    }
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text second_line = 12 [json_name = "secondLine"];</code>
+   */
+  private void clearSecondLine() {
+    secondLine_ = null;
+    bitField0_ = (bitField0_ & ~0x00000020);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.AttentionRowView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -798,6 +962,174 @@ public  final class AttentionRowView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.v1.Agent cli = 9 [json_name = "cli"];</code>
+     * @return The enum numeric value on the wire for cli.
+     */
+    @java.lang.Override
+    public int getCliValue() {
+      return instance.getCliValue();
+    }
+    /**
+     * <code>.remoteagent.v1.Agent cli = 9 [json_name = "cli"];</code>
+     * @param value The cli to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCliValue(int value) {
+      copyOnWrite();
+      instance.setCliValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.Agent cli = 9 [json_name = "cli"];</code>
+     * @return The cli.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.proto.Agent getCli() {
+      return instance.getCli();
+    }
+    /**
+     * <code>.remoteagent.v1.Agent cli = 9 [json_name = "cli"];</code>
+     * @param value The enum numeric value on the wire for cli to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCli(io.github.lewin671.remoteagent.proto.Agent value) {
+      copyOnWrite();
+      instance.setCli(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.v1.Agent cli = 9 [json_name = "cli"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCli() {
+      copyOnWrite();
+      instance.clearCli();
+      return this;
+    }
+
+    /**
+     * <code>bool selected = 10 [json_name = "selected"];</code>
+     * @return The selected.
+     */
+    @java.lang.Override
+    public boolean getSelected() {
+      return instance.getSelected();
+    }
+    /**
+     * <code>bool selected = 10 [json_name = "selected"];</code>
+     * @param value The selected to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSelected(boolean value) {
+      copyOnWrite();
+      instance.setSelected(value);
+      return this;
+    }
+    /**
+     * <code>bool selected = 10 [json_name = "selected"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSelected() {
+      copyOnWrite();
+      instance.clearSelected();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text time = 11 [json_name = "time"];</code>
+     */
+    @java.lang.Override
+    public boolean hasTime() {
+      return instance.hasTime();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text time = 11 [json_name = "time"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getTime() {
+      return instance.getTime();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text time = 11 [json_name = "time"];</code>
+     */
+    public Builder setTime(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setTime(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text time = 11 [json_name = "time"];</code>
+     */
+    public Builder setTime(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setTime(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text time = 11 [json_name = "time"];</code>
+     */
+    public Builder mergeTime(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeTime(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text time = 11 [json_name = "time"];</code>
+     */
+    public Builder clearTime() {  copyOnWrite();
+      instance.clearTime();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text second_line = 12 [json_name = "secondLine"];</code>
+     */
+    @java.lang.Override
+    public boolean hasSecondLine() {
+      return instance.hasSecondLine();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text second_line = 12 [json_name = "secondLine"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getSecondLine() {
+      return instance.getSecondLine();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text second_line = 12 [json_name = "secondLine"];</code>
+     */
+    public Builder setSecondLine(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setSecondLine(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text second_line = 12 [json_name = "secondLine"];</code>
+     */
+    public Builder setSecondLine(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setSecondLine(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text second_line = 12 [json_name = "secondLine"];</code>
+     */
+    public Builder mergeSecondLine(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeSecondLine(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text second_line = 12 [json_name = "secondLine"];</code>
+     */
+    public Builder clearSecondLine() {  copyOnWrite();
+      instance.clearSecondLine();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.AttentionRowView)
   }
   @java.lang.Override
@@ -823,11 +1155,15 @@ public  final class AttentionRowView extends
             "outsideScope_",
             "detail_",
             "promotedToTop_",
+            "cli_",
+            "selected_",
+            "time_",
+            "secondLine_",
           };
           java.lang.String info =
-              "\u0000\b\u0000\u0001\u0001\b\b\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003\u1009" +
+              "\u0000\f\u0000\u0001\u0001\f\f\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003\u1009" +
               "\u0000\u0004\u1009\u0001\u0005\u1009\u0002\u0006\u0007\u0007\u1009\u0003\b\u0007" +
-              "";
+              "\t\f\n\u0007\u000b\u1009\u0004\f\u1009\u0005";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

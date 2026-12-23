@@ -104,17 +104,20 @@ const (
 
 // HomeHeadlineInfo carries domain counts and flags for building HomeHeadlineView.
 type HomeHeadlineInfo struct {
-	Kind             HomeHeadlineKind
-	WaitingCount     int32
-	RunningCount     int32
-	IdleCount        int32
-	RawError         string
-	ProjectShortPath string
-	Kept             bool
-	SubError         bool
-	SubPath          bool
-	Details          bool
-	Unlinked         bool
+	Kind               HomeHeadlineKind
+	WaitingCount       int32
+	ActiveWaitingCount int32
+	RunningCount       int32
+	IdleCount          int32
+	OnlineMachines     int32
+	TotalMachines      int32
+	RawError           string
+	ProjectShortPath   string
+	Kept               bool
+	SubError           bool
+	SubPath            bool
+	Details            bool
+	Unlinked           bool
 }
 
 // HomeTailKind classifies the bottom tail indicator of Home and Project ended lists.
@@ -796,6 +799,24 @@ func computeHomeHeadline(
 		return nil
 	}
 
+	var onlineMachines, totalMachines int32
+	for _, m := range w.Machines {
+		if m == nil || m.Archived {
+			continue
+		}
+		totalMachines++
+		if MachineReachable(m) {
+			onlineMachines++
+		}
+	}
+
+	var activeWaitingCount int32
+	for _, s := range tl.attention {
+		if ToneOf(StatusOf(s, machinesByID[s.MachineID])) == ToneWait {
+			activeWaitingCount++
+		}
+	}
+
 	var runningCount, idleCount int32
 	for _, s := range tl.running {
 		switch ToneOf(StatusOf(s, machinesByID[s.MachineID])) {
@@ -808,17 +829,22 @@ func computeHomeHeadline(
 
 	if len(tl.attention) > 0 {
 		return &HomeHeadlineInfo{
-			Kind:         HeadlineWaiting,
-			WaitingCount: int32(len(tl.attention)),
-			RunningCount: runningCount,
-			IdleCount:    idleCount,
+			Kind:               HeadlineWaiting,
+			WaitingCount:       int32(len(tl.attention)),
+			ActiveWaitingCount: activeWaitingCount,
+			RunningCount:       runningCount,
+			IdleCount:          idleCount,
+			OnlineMachines:     onlineMachines,
+			TotalMachines:      totalMachines,
 		}
 	}
 	if runningCount > 0 {
 		return &HomeHeadlineInfo{
-			Kind:         HeadlineRunning,
-			RunningCount: runningCount,
-			IdleCount:    idleCount,
+			Kind:           HeadlineRunning,
+			RunningCount:   runningCount,
+			IdleCount:      idleCount,
+			OnlineMachines: onlineMachines,
+			TotalMachines:  totalMachines,
 		}
 	}
 	if !scope.AllProjects && tl.total == 0 {
@@ -826,17 +852,21 @@ func computeHomeHeadline(
 			Kind:             HeadlineEmptyProject,
 			ProjectShortPath: ShortPath(scope.Key),
 			SubPath:          true,
+			OnlineMachines:   onlineMachines,
+			TotalMachines:    totalMachines,
 		}
 	}
 	if len(w.Sessions) == 0 {
 		if !w.SessionsListed && listErr != "" {
-			return &HomeHeadlineInfo{Kind: HeadlineUnreadable, RawError: listErr}
+			return &HomeHeadlineInfo{Kind: HeadlineUnreadable, RawError: listErr, OnlineMachines: onlineMachines, TotalMachines: totalMachines}
 		}
-		return &HomeHeadlineInfo{Kind: HeadlineNoSessions}
+		return &HomeHeadlineInfo{Kind: HeadlineNoSessions, OnlineMachines: onlineMachines, TotalMachines: totalMachines}
 	}
 	return &HomeHeadlineInfo{
-		Kind:      HeadlineNothingWaits,
-		IdleCount: idleCount,
+		Kind:           HeadlineNothingWaits,
+		IdleCount:      idleCount,
+		OnlineMachines: onlineMachines,
+		TotalMachines:  totalMachines,
 	}
 }
 

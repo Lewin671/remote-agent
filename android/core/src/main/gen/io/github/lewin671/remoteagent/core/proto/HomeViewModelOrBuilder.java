@@ -305,4 +305,80 @@ public interface HomeViewModelOrBuilder extends
    * <code>repeated .remoteagent.core.v1.BannerView banners = 37 [json_name = "banners"];</code>
    */
   int getBannersCount();
+
+  /**
+   * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+   */
+  java.util.List<io.github.lewin671.remoteagent.core.proto.HomeTileView> 
+      getTilesList();
+  /**
+   * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+   */
+  io.github.lewin671.remoteagent.core.proto.HomeTileView getTiles(int index);
+  /**
+   * <code>repeated .remoteagent.core.v1.HomeTileView tiles = 38 [json_name = "tiles"];</code>
+   */
+  int getTilesCount();
+
+  /**
+   * <code>.remoteagent.core.v1.Text subtitle = 39 [json_name = "subtitle"];</code>
+   * @return Whether the subtitle field is set.
+   */
+  boolean hasSubtitle();
+  /**
+   * <code>.remoteagent.core.v1.Text subtitle = 39 [json_name = "subtitle"];</code>
+   * @return The subtitle.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getSubtitle();
+
+  /**
+   * <code>bool subtitle_details_action = 40 [json_name = "subtitleDetailsAction"];</code>
+   * @return The subtitleDetailsAction.
+   */
+  boolean getSubtitleDetailsAction();
+
+  /**
+   * <code>bool subtitle_is_connecting = 41 [json_name = "subtitleIsConnecting"];</code>
+   * @return The subtitleIsConnecting.
+   */
+  boolean getSubtitleIsConnecting();
+
+  /**
+   * <code>bool new_task_primary = 42 [json_name = "newTaskPrimary"];</code>
+   * @return The newTaskPrimary.
+   */
+  boolean getNewTaskPrimary();
+
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 43 [json_name = "sessionsTabDot"];</code>
+   * @return The enum numeric value on the wire for sessionsTabDot.
+   */
+  int getSessionsTabDotValue();
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 43 [json_name = "sessionsTabDot"];</code>
+   * @return The sessionsTabDot.
+   */
+  io.github.lewin671.remoteagent.core.proto.TabDotKind getSessionsTabDot();
+
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 44 [json_name = "schedulesTabDot"];</code>
+   * @return The enum numeric value on the wire for schedulesTabDot.
+   */
+  int getSchedulesTabDotValue();
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 44 [json_name = "schedulesTabDot"];</code>
+   * @return The schedulesTabDot.
+   */
+  io.github.lewin671.remoteagent.core.proto.TabDotKind getSchedulesTabDot();
+
+  /**
+   * <code>.remoteagent.core.v1.Text waiting_section_title = 45 [json_name = "waitingSectionTitle"];</code>
+   * @return Whether the waitingSectionTitle field is set.
+   */
+  boolean hasWaitingSectionTitle();
+  /**
+   * <code>.remoteagent.core.v1.Text waiting_section_title = 45 [json_name = "waitingSectionTitle"];</code>
+   * @return The waitingSectionTitle.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getWaitingSectionTitle();
 }

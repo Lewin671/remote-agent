@@ -169,6 +169,7 @@ export const messages = {
   "connection.connecting": "Connecting…",
   "connection.connecting_conn_check": "Connecting",
   "connection.connecting_conn_check_label": "Connecting",
+  "connection.connecting_previous": "Connecting…, showing previous content",
   "connection.last_failure": "Last failure: {value}",
   "connection.latency_a11y": "{name}, {details}",
   "connection.latency_a11y_segment": "{label} {value}",
@@ -207,10 +208,12 @@ export const messages = {
   "connection.local_network": "Local network",
   "connection.network_required": "Connect to read sessions",
   "connection.no_network": "No network connection",
+  "connection.no_network_below": "No network connection, showing previous content",
   "connection.no_network_empty": "No network connection · Connect to read sessions",
   "connection.no_network_previous": "No network connection · Showing previous content",
   "connection.no_response": "No response",
   "connection.no_server": "Cannot connect to server",
+  "connection.no_server_previous": "Cannot connect to server, showing previous content",
   "connection.not_checked": "Not checked",
   "connection.previous_below": "Showing previous content below",
   "connection.quality_approval_routes": "Approvals",
@@ -249,6 +252,7 @@ export const messages = {
   "connection.reconnecting": "Reconnecting…",
   "connection.reconnecting_conn_check": "Reconnecting",
   "connection.reconnecting_conn_check_label": "Reconnecting",
+  "connection.reconnecting_previous": "Reconnecting…, showing previous content",
   "connection.sec_elapsed": {
     "forms": {
       "one": "{value}: {detail}, {count} sec elapsed. {previousFailure}",
@@ -502,6 +506,44 @@ export const messages = {
   "home.sessions_tab": "Sessions",
   "home.sessions_unavailable": "Sessions are unavailable",
   "home.start_first": "Start your first session",
+  "home.status_computers_online": {
+    "forms": {
+      "one": "{count} computer online",
+      "other": "{count} computers online"
+    },
+    "plural": "count"
+  },
+  "home.status_idle": {
+    "forms": {
+      "one": "{count} idle",
+      "other": "{count} idle"
+    },
+    "plural": "count"
+  },
+  "home.status_no_computers_online": "No computers online",
+  "home.status_running": {
+    "forms": {
+      "one": "{count} running",
+      "other": "{count} running"
+    },
+    "plural": "count"
+  },
+  "home.status_waiting": {
+    "forms": {
+      "one": "{count} waiting for you",
+      "other": "{count} waiting for you"
+    },
+    "plural": "count"
+  },
+  "home.status_waiting_and_running": {
+    "forms": {
+      "one": "{count} waiting, {running} running",
+      "other": "{count} waiting, {running} running"
+    },
+    "plural": "count"
+  },
+  "home.tile_a11y": "{title}, {status}",
+  "home.tile_a11y_waiting": "{title}, {status}, needs attention",
   "home.total": {
     "forms": {
       "one": "{count} session",
@@ -617,6 +659,7 @@ export const messages = {
   "image.viewer_empty": "No images",
   "list_state.agent_asking": "{agent} is asking you",
   "list_state.approval": "Awaiting approval",
+  "list_state.asking_short": "Asking you",
   "list_state.ended": "Ended",
   "list_state.idle": "Idle",
   "list_state.new_session": "New session",
@@ -624,6 +667,7 @@ export const messages = {
   "list_state.offline": "Computer offline",
   "list_state.plan": "Plan awaiting approval",
   "list_state.popup": "Terminal popup",
+  "list_state.popup_short": "Terminal popup",
   "list_state.question": "Awaiting your answer",
   "list_state.request_command": "Request to run {command}",
   "list_state.request_command_plain": "Request to run",
@@ -631,6 +675,7 @@ export const messages = {
   "list_state.request_permission_plain": "Permission requested",
   "list_state.running": "Running",
   "list_state.starting": "Starting",
+  "list_state.starting_short": "Starting",
   "list_state.tool_done": "✓ {title}",
   "list_state.tool_running": "Running {title}",
   "list_state.unlinked": "Disconnected",

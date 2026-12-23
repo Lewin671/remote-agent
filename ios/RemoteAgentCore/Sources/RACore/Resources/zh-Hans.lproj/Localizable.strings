@@ -143,6 +143,7 @@
 "connection_connecting" = "连接中…";
 "connection_connecting_conn_check" = "连接中";
 "connection_connecting_conn_check_label" = "连接";
+"connection_connecting_previous" = "连接中…，下面是上次的内容";
 "connection_ios_disconnected_at" = "断开于　%1$@";
 "connection_ios_explanation" = "本机的网络是通的，但服务器没有回应。可能是服务器停了或正在重启，也可能是现在的网络到不了它。会一直自动重试，连上后补齐这段时间的内容。";
 "connection_ios_host" = "服务器　%1$@";
@@ -179,10 +180,12 @@
 "connection_local_network" = "本机网络";
 "connection_network_required" = "联网后才能读取会话";
 "connection_no_network" = "本机网络不通";
+"connection_no_network_below" = "本机网络不通，下面是上次的内容";
 "connection_no_network_empty" = "本机网络不通 · 联网后才能读取会话";
 "connection_no_network_previous" = "本机网络不通 · 显示的是上次的内容";
 "connection_no_response" = "服务器没有回应";
 "connection_no_server" = "连不上服务器";
+"connection_no_server_previous" = "连不上服务器，下面是上次的内容";
 "connection_not_checked" = "未检测";
 "connection_previous_below" = "下面是上次的内容";
 "connection_quality_approval_routes" = "审批操作";
@@ -207,6 +210,7 @@
 "connection_reconnecting" = "正在重连…";
 "connection_reconnecting_conn_check" = "重连中";
 "connection_reconnecting_conn_check_label" = "重连";
+"connection_reconnecting_previous" = "正在重连…，下面是上次的内容";
 "connection_server_details" = "连不上服务器：%1$@。也可能是这台设备的网络不通，会一直自动重试";
 "connection_server_failed" = "连不上服务器：%1$@";
 "connection_server_retrying" = "连不上服务器 · 正在重试";
@@ -353,6 +357,9 @@
 "home_sessions_tab" = "会话";
 "home_sessions_unavailable" = "暂时读不到会话";
 "home_start_first" = "开始第一个会话";
+"home_status_no_computers_online" = "电脑都不在线";
+"home_tile_a11y" = "%2$@，%1$@";
+"home_tile_a11y_waiting" = "%2$@，%1$@，需要处理";
 "home_unread_content_banner" = "%2$@ 上的 %1$@ 有内容没显示出来，可在终端视图查看。更新 remote-agent 后通常会恢复。";
 "home_update_ready" = "新版本已下载";
 "image_add" = "添加图片";
@@ -439,6 +446,7 @@
 "image_viewer_empty" = "没有图片";
 "list_state_agent_asking" = "%1$@ 在问你";
 "list_state_approval" = "等待审批";
+"list_state_asking_short" = "在问你";
 "list_state_ended" = "已结束";
 "list_state_idle" = "空闲";
 "list_state_ios_command_label" = "命令：%1$@";
@@ -447,6 +455,7 @@
 "list_state_offline" = "电脑离线";
 "list_state_plan" = "计划待批准";
 "list_state_popup" = "终端里有弹窗";
+"list_state_popup_short" = "终端弹窗";
 "list_state_question" = "等你回答";
 "list_state_request_command" = "请求执行 %1$@";
 "list_state_request_command_plain" = "请求执行";
@@ -454,6 +463,7 @@
 "list_state_request_permission_plain" = "请求权限";
 "list_state_running" = "运行中";
 "list_state_starting" = "启动中";
+"list_state_starting_short" = "正在启动";
 "list_state_tool_done" = "✓ %1$@";
 "list_state_tool_running" = "正在执行 %1$@";
 "list_state_unlinked" = "未连接";

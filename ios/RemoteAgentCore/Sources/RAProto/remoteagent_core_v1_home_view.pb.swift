@@ -116,6 +116,90 @@ public enum PBCoreSessionTone: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
+public enum PBCoreHomeTileState: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case waiting // = 1
+  case running // = 2
+  case idle // = 3
+  case disconnected // = 4
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .waiting
+    case 2: self = .running
+    case 3: self = .idle
+    case 4: self = .disconnected
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .waiting: return 1
+    case .running: return 2
+    case .idle: return 3
+    case .disconnected: return 4
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [PBCoreHomeTileState] = [
+    .unspecified,
+    .waiting,
+    .running,
+    .idle,
+    .disconnected,
+  ]
+
+}
+
+public enum PBCoreTabDotKind: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case none // = 0
+  case wait // = 1
+  case link // = 2
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .none
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .none
+    case 1: self = .wait
+    case 2: self = .link
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .none: return 0
+    case .wait: return 1
+    case .link: return 2
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [PBCoreTabDotKind] = [
+    .none,
+    .wait,
+    .link,
+  ]
+
+}
+
 public enum PBCoreSessionDisplayStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -992,6 +1076,80 @@ public struct PBCoreAttentionCardView: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
+public struct PBCoreHomeTileView: @unchecked Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var sessionID: String {
+    get {return _storage._sessionID}
+    set {_uniqueStorage()._sessionID = newValue}
+  }
+
+  public var machineID: String {
+    get {return _storage._machineID}
+    set {_uniqueStorage()._machineID = newValue}
+  }
+
+  public var title: PBCoreText {
+    get {return _storage._title ?? PBCoreText()}
+    set {_uniqueStorage()._title = newValue}
+  }
+  /// Returns true if `title` has been explicitly set.
+  public var hasTitle: Bool {return _storage._title != nil}
+  /// Clears the value of `title`. Subsequent reads from it will return its default value.
+  public mutating func clearTitle() {_uniqueStorage()._title = nil}
+
+  public var statusText: PBCoreText {
+    get {return _storage._statusText ?? PBCoreText()}
+    set {_uniqueStorage()._statusText = newValue}
+  }
+  /// Returns true if `statusText` has been explicitly set.
+  public var hasStatusText: Bool {return _storage._statusText != nil}
+  /// Clears the value of `statusText`. Subsequent reads from it will return its default value.
+  public mutating func clearStatusText() {_uniqueStorage()._statusText = nil}
+
+  public var cli: PBAgent {
+    get {return _storage._cli}
+    set {_uniqueStorage()._cli = newValue}
+  }
+
+  public var state: PBCoreHomeTileState {
+    get {return _storage._state}
+    set {_uniqueStorage()._state = newValue}
+  }
+
+  public var status: PBCoreSessionDisplayStatus {
+    get {return _storage._status}
+    set {_uniqueStorage()._status = newValue}
+  }
+
+  public var outsideScope: Bool {
+    get {return _storage._outsideScope}
+    set {_uniqueStorage()._outsideScope = newValue}
+  }
+
+  public var selected: Bool {
+    get {return _storage._selected}
+    set {_uniqueStorage()._selected = newValue}
+  }
+
+  public var a11YLabel: PBCoreText {
+    get {return _storage._a11YLabel ?? PBCoreText()}
+    set {_uniqueStorage()._a11YLabel = newValue}
+  }
+  /// Returns true if `a11YLabel` has been explicitly set.
+  public var hasA11YLabel: Bool {return _storage._a11YLabel != nil}
+  /// Clears the value of `a11YLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearA11YLabel() {_uniqueStorage()._a11YLabel = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _storage = _StorageClass.defaultInstance
+}
+
 public struct PBCoreAttentionRowView: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1052,6 +1210,34 @@ public struct PBCoreAttentionRowView: @unchecked Sendable {
     get {return _storage._promotedToTop}
     set {_uniqueStorage()._promotedToTop = newValue}
   }
+
+  public var cli: PBAgent {
+    get {return _storage._cli}
+    set {_uniqueStorage()._cli = newValue}
+  }
+
+  public var selected: Bool {
+    get {return _storage._selected}
+    set {_uniqueStorage()._selected = newValue}
+  }
+
+  public var time: PBCoreText {
+    get {return _storage._time ?? PBCoreText()}
+    set {_uniqueStorage()._time = newValue}
+  }
+  /// Returns true if `time` has been explicitly set.
+  public var hasTime: Bool {return _storage._time != nil}
+  /// Clears the value of `time`. Subsequent reads from it will return its default value.
+  public mutating func clearTime() {_uniqueStorage()._time = nil}
+
+  public var secondLine: PBCoreText {
+    get {return _storage._secondLine ?? PBCoreText()}
+    set {_uniqueStorage()._secondLine = newValue}
+  }
+  /// Returns true if `secondLine` has been explicitly set.
+  public var hasSecondLine: Bool {return _storage._secondLine != nil}
+  /// Clears the value of `secondLine`. Subsequent reads from it will return its default value.
+  public mutating func clearSecondLine() {_uniqueStorage()._secondLine = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1751,6 +1937,54 @@ public struct PBCoreHomeViewModel: @unchecked Sendable {
     set {_uniqueStorage()._banners = newValue}
   }
 
+  public var tiles: [PBCoreHomeTileView] {
+    get {return _storage._tiles}
+    set {_uniqueStorage()._tiles = newValue}
+  }
+
+  public var subtitle: PBCoreText {
+    get {return _storage._subtitle ?? PBCoreText()}
+    set {_uniqueStorage()._subtitle = newValue}
+  }
+  /// Returns true if `subtitle` has been explicitly set.
+  public var hasSubtitle: Bool {return _storage._subtitle != nil}
+  /// Clears the value of `subtitle`. Subsequent reads from it will return its default value.
+  public mutating func clearSubtitle() {_uniqueStorage()._subtitle = nil}
+
+  public var subtitleDetailsAction: Bool {
+    get {return _storage._subtitleDetailsAction}
+    set {_uniqueStorage()._subtitleDetailsAction = newValue}
+  }
+
+  public var subtitleIsConnecting: Bool {
+    get {return _storage._subtitleIsConnecting}
+    set {_uniqueStorage()._subtitleIsConnecting = newValue}
+  }
+
+  public var newTaskPrimary: Bool {
+    get {return _storage._newTaskPrimary}
+    set {_uniqueStorage()._newTaskPrimary = newValue}
+  }
+
+  public var sessionsTabDot: PBCoreTabDotKind {
+    get {return _storage._sessionsTabDot}
+    set {_uniqueStorage()._sessionsTabDot = newValue}
+  }
+
+  public var schedulesTabDot: PBCoreTabDotKind {
+    get {return _storage._schedulesTabDot}
+    set {_uniqueStorage()._schedulesTabDot = newValue}
+  }
+
+  public var waitingSectionTitle: PBCoreText {
+    get {return _storage._waitingSectionTitle ?? PBCoreText()}
+    set {_uniqueStorage()._waitingSectionTitle = newValue}
+  }
+  /// Returns true if `waitingSectionTitle` has been explicitly set.
+  public var hasWaitingSectionTitle: Bool {return _storage._waitingSectionTitle != nil}
+  /// Clears the value of `waitingSectionTitle`. Subsequent reads from it will return its default value.
+  public mutating func clearWaitingSectionTitle() {_uniqueStorage()._waitingSectionTitle = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1985,6 +2219,14 @@ extension PBCoreConnState: SwiftProtobuf._ProtoNameProviding {
 
 extension PBCoreSessionTone: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SESSION_TONE_UNSPECIFIED\0\u{1}SESSION_TONE_NEUTRAL\0\u{1}SESSION_TONE_LIVE\0\u{1}SESSION_TONE_WARN\0\u{1}SESSION_TONE_BAD\0")
+}
+
+extension PBCoreHomeTileState: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0HOME_TILE_STATE_UNSPECIFIED\0\u{1}HOME_TILE_STATE_WAITING\0\u{1}HOME_TILE_STATE_RUNNING\0\u{1}HOME_TILE_STATE_IDLE\0\u{1}HOME_TILE_STATE_DISCONNECTED\0")
+}
+
+extension PBCoreTabDotKind: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TAB_DOT_KIND_NONE\0\u{1}TAB_DOT_KIND_WAIT\0\u{1}TAB_DOT_KIND_LINK\0")
 }
 
 extension PBCoreSessionDisplayStatus: SwiftProtobuf._ProtoNameProviding {
@@ -2765,9 +3007,142 @@ extension PBCoreAttentionCardView: SwiftProtobuf.Message, SwiftProtobuf._Message
   }
 }
 
+extension PBCoreHomeTileView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".HomeTileView"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}machine_id\0\u{1}title\0\u{3}status_text\0\u{1}cli\0\u{1}state\0\u{1}status\0\u{3}outside_scope\0\u{1}selected\0\u{3}a11y_label\0")
+
+  fileprivate class _StorageClass {
+    var _sessionID: String = String()
+    var _machineID: String = String()
+    var _title: PBCoreText? = nil
+    var _statusText: PBCoreText? = nil
+    var _cli: PBAgent = .unspecified
+    var _state: PBCoreHomeTileState = .unspecified
+    var _status: PBCoreSessionDisplayStatus = .unspecified
+    var _outsideScope: Bool = false
+    var _selected: Bool = false
+    var _a11YLabel: PBCoreText? = nil
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _sessionID = source._sessionID
+      _machineID = source._machineID
+      _title = source._title
+      _statusText = source._statusText
+      _cli = source._cli
+      _state = source._state
+      _status = source._status
+      _outsideScope = source._outsideScope
+      _selected = source._selected
+      _a11YLabel = source._a11YLabel
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularStringField(value: &_storage._sessionID) }()
+        case 2: try { try decoder.decodeSingularStringField(value: &_storage._machineID) }()
+        case 3: try { try decoder.decodeSingularMessageField(value: &_storage._title) }()
+        case 4: try { try decoder.decodeSingularMessageField(value: &_storage._statusText) }()
+        case 5: try { try decoder.decodeSingularEnumField(value: &_storage._cli) }()
+        case 6: try { try decoder.decodeSingularEnumField(value: &_storage._state) }()
+        case 7: try { try decoder.decodeSingularEnumField(value: &_storage._status) }()
+        case 8: try { try decoder.decodeSingularBoolField(value: &_storage._outsideScope) }()
+        case 9: try { try decoder.decodeSingularBoolField(value: &_storage._selected) }()
+        case 10: try { try decoder.decodeSingularMessageField(value: &_storage._a11YLabel) }()
+        default: break
+        }
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if !_storage._sessionID.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._sessionID, fieldNumber: 1)
+      }
+      if !_storage._machineID.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._machineID, fieldNumber: 2)
+      }
+      try { if let v = _storage._title {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+      } }()
+      try { if let v = _storage._statusText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+      } }()
+      if _storage._cli != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._cli, fieldNumber: 5)
+      }
+      if _storage._state != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._state, fieldNumber: 6)
+      }
+      if _storage._status != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._status, fieldNumber: 7)
+      }
+      if _storage._outsideScope != false {
+        try visitor.visitSingularBoolField(value: _storage._outsideScope, fieldNumber: 8)
+      }
+      if _storage._selected != false {
+        try visitor.visitSingularBoolField(value: _storage._selected, fieldNumber: 9)
+      }
+      try { if let v = _storage._a11YLabel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+      } }()
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreHomeTileView, rhs: PBCoreHomeTileView) -> Bool {
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._sessionID != rhs_storage._sessionID {return false}
+        if _storage._machineID != rhs_storage._machineID {return false}
+        if _storage._title != rhs_storage._title {return false}
+        if _storage._statusText != rhs_storage._statusText {return false}
+        if _storage._cli != rhs_storage._cli {return false}
+        if _storage._state != rhs_storage._state {return false}
+        if _storage._status != rhs_storage._status {return false}
+        if _storage._outsideScope != rhs_storage._outsideScope {return false}
+        if _storage._selected != rhs_storage._selected {return false}
+        if _storage._a11YLabel != rhs_storage._a11YLabel {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 extension PBCoreAttentionRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AttentionRowView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}machine_id\0\u{1}title\0\u{3}kind_text\0\u{1}summary\0\u{3}outside_scope\0\u{1}detail\0\u{3}promoted_to_top\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}machine_id\0\u{1}title\0\u{3}kind_text\0\u{1}summary\0\u{3}outside_scope\0\u{1}detail\0\u{3}promoted_to_top\0\u{1}cli\0\u{1}selected\0\u{1}time\0\u{3}second_line\0")
 
   fileprivate class _StorageClass {
     var _sessionID: String = String()
@@ -2778,6 +3153,10 @@ extension PBCoreAttentionRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     var _outsideScope: Bool = false
     var _detail: PBCoreText? = nil
     var _promotedToTop: Bool = false
+    var _cli: PBAgent = .unspecified
+    var _selected: Bool = false
+    var _time: PBCoreText? = nil
+    var _secondLine: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2796,6 +3175,10 @@ extension PBCoreAttentionRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       _outsideScope = source._outsideScope
       _detail = source._detail
       _promotedToTop = source._promotedToTop
+      _cli = source._cli
+      _selected = source._selected
+      _time = source._time
+      _secondLine = source._secondLine
     }
   }
 
@@ -2822,6 +3205,10 @@ extension PBCoreAttentionRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         case 6: try { try decoder.decodeSingularBoolField(value: &_storage._outsideScope) }()
         case 7: try { try decoder.decodeSingularMessageField(value: &_storage._detail) }()
         case 8: try { try decoder.decodeSingularBoolField(value: &_storage._promotedToTop) }()
+        case 9: try { try decoder.decodeSingularEnumField(value: &_storage._cli) }()
+        case 10: try { try decoder.decodeSingularBoolField(value: &_storage._selected) }()
+        case 11: try { try decoder.decodeSingularMessageField(value: &_storage._time) }()
+        case 12: try { try decoder.decodeSingularMessageField(value: &_storage._secondLine) }()
         default: break
         }
       }
@@ -2858,6 +3245,18 @@ extension PBCoreAttentionRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       if _storage._promotedToTop != false {
         try visitor.visitSingularBoolField(value: _storage._promotedToTop, fieldNumber: 8)
       }
+      if _storage._cli != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._cli, fieldNumber: 9)
+      }
+      if _storage._selected != false {
+        try visitor.visitSingularBoolField(value: _storage._selected, fieldNumber: 10)
+      }
+      try { if let v = _storage._time {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+      } }()
+      try { if let v = _storage._secondLine {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2875,6 +3274,10 @@ extension PBCoreAttentionRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         if _storage._outsideScope != rhs_storage._outsideScope {return false}
         if _storage._detail != rhs_storage._detail {return false}
         if _storage._promotedToTop != rhs_storage._promotedToTop {return false}
+        if _storage._cli != rhs_storage._cli {return false}
+        if _storage._selected != rhs_storage._selected {return false}
+        if _storage._time != rhs_storage._time {return false}
+        if _storage._secondLine != rhs_storage._secondLine {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -3802,7 +4205,7 @@ extension PBCoreBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
 
 extension PBCoreHomeViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HomeViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{2}scope_selectable\0\u{3}scope_key\0\u{3}scope_title\0\u{3}scope_short_path\0\u{1}connection\0\u{1}headline\0\u{1}empty\0\u{3}can_filter\0\u{3}filter_query\0\u{4}\u{3}waiting_total\0\u{3}live_total\0\u{3}ended_total\0\u{3}timeline_total\0\u{3}top_attention_session_id\0\u{3}top_attention_actionable\0\u{3}top_attention_card\0\u{1}attention\0\u{1}running\0\u{3}ended_groups\0\u{3}ended_tail\0\u{3}scope_menu\0\u{3}sidebar_projects\0\u{3}can_start\0\u{3}selected_session_id\0\u{4}\u{2}top_attention_question\0\u{4}\u{5}ended_limit\0\u{3}attention_fold_limit\0\u{3}running_fold_limit\0\u{1}banners\0\u{b}filter_summary\0\u{b}no_matches\0\u{b}has_more_ended\0\u{b}list_error_text\0\u{b}clock_skew_banner_text\0\u{b}prefs_banner\0\u{b}has_more_sessions\0\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}\u{c}\u{1c}\u{1}\u{c}\u{1e}\u{1}\u{c}\u{1f}\u{1}\u{c} \u{1}\u{c}!\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{2}scope_selectable\0\u{3}scope_key\0\u{3}scope_title\0\u{3}scope_short_path\0\u{1}connection\0\u{1}headline\0\u{1}empty\0\u{3}can_filter\0\u{3}filter_query\0\u{4}\u{3}waiting_total\0\u{3}live_total\0\u{3}ended_total\0\u{3}timeline_total\0\u{3}top_attention_session_id\0\u{3}top_attention_actionable\0\u{3}top_attention_card\0\u{1}attention\0\u{1}running\0\u{3}ended_groups\0\u{3}ended_tail\0\u{3}scope_menu\0\u{3}sidebar_projects\0\u{3}can_start\0\u{3}selected_session_id\0\u{4}\u{2}top_attention_question\0\u{4}\u{5}ended_limit\0\u{3}attention_fold_limit\0\u{3}running_fold_limit\0\u{1}banners\0\u{1}tiles\0\u{1}subtitle\0\u{3}subtitle_details_action\0\u{3}subtitle_is_connecting\0\u{3}new_task_primary\0\u{3}sessions_tab_dot\0\u{3}schedules_tab_dot\0\u{3}waiting_section_title\0\u{b}filter_summary\0\u{b}no_matches\0\u{b}has_more_ended\0\u{b}list_error_text\0\u{b}clock_skew_banner_text\0\u{b}prefs_banner\0\u{b}has_more_sessions\0\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}\u{c}\u{1c}\u{1}\u{c}\u{1e}\u{1}\u{c}\u{1f}\u{1}\u{c} \u{1}\u{c}!\u{1}")
 
   fileprivate class _StorageClass {
     var _scopeSelectable: Bool = false
@@ -3834,6 +4237,14 @@ extension PBCoreHomeViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     var _attentionFoldLimit: Int32 = 0
     var _runningFoldLimit: Int32 = 0
     var _banners: [PBCoreBannerView] = []
+    var _tiles: [PBCoreHomeTileView] = []
+    var _subtitle: PBCoreText? = nil
+    var _subtitleDetailsAction: Bool = false
+    var _subtitleIsConnecting: Bool = false
+    var _newTaskPrimary: Bool = false
+    var _sessionsTabDot: PBCoreTabDotKind = .none
+    var _schedulesTabDot: PBCoreTabDotKind = .none
+    var _waitingSectionTitle: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -3873,6 +4284,14 @@ extension PBCoreHomeViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       _attentionFoldLimit = source._attentionFoldLimit
       _runningFoldLimit = source._runningFoldLimit
       _banners = source._banners
+      _tiles = source._tiles
+      _subtitle = source._subtitle
+      _subtitleDetailsAction = source._subtitleDetailsAction
+      _subtitleIsConnecting = source._subtitleIsConnecting
+      _newTaskPrimary = source._newTaskPrimary
+      _sessionsTabDot = source._sessionsTabDot
+      _schedulesTabDot = source._schedulesTabDot
+      _waitingSectionTitle = source._waitingSectionTitle
     }
   }
 
@@ -3920,6 +4339,14 @@ extension PBCoreHomeViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         case 35: try { try decoder.decodeSingularInt32Field(value: &_storage._attentionFoldLimit) }()
         case 36: try { try decoder.decodeSingularInt32Field(value: &_storage._runningFoldLimit) }()
         case 37: try { try decoder.decodeRepeatedMessageField(value: &_storage._banners) }()
+        case 38: try { try decoder.decodeRepeatedMessageField(value: &_storage._tiles) }()
+        case 39: try { try decoder.decodeSingularMessageField(value: &_storage._subtitle) }()
+        case 40: try { try decoder.decodeSingularBoolField(value: &_storage._subtitleDetailsAction) }()
+        case 41: try { try decoder.decodeSingularBoolField(value: &_storage._subtitleIsConnecting) }()
+        case 42: try { try decoder.decodeSingularBoolField(value: &_storage._newTaskPrimary) }()
+        case 43: try { try decoder.decodeSingularEnumField(value: &_storage._sessionsTabDot) }()
+        case 44: try { try decoder.decodeSingularEnumField(value: &_storage._schedulesTabDot) }()
+        case 45: try { try decoder.decodeSingularMessageField(value: &_storage._waitingSectionTitle) }()
         default: break
         }
       }
@@ -4019,6 +4446,30 @@ extension PBCoreHomeViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       if !_storage._banners.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._banners, fieldNumber: 37)
       }
+      if !_storage._tiles.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._tiles, fieldNumber: 38)
+      }
+      try { if let v = _storage._subtitle {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 39)
+      } }()
+      if _storage._subtitleDetailsAction != false {
+        try visitor.visitSingularBoolField(value: _storage._subtitleDetailsAction, fieldNumber: 40)
+      }
+      if _storage._subtitleIsConnecting != false {
+        try visitor.visitSingularBoolField(value: _storage._subtitleIsConnecting, fieldNumber: 41)
+      }
+      if _storage._newTaskPrimary != false {
+        try visitor.visitSingularBoolField(value: _storage._newTaskPrimary, fieldNumber: 42)
+      }
+      if _storage._sessionsTabDot != .none {
+        try visitor.visitSingularEnumField(value: _storage._sessionsTabDot, fieldNumber: 43)
+      }
+      if _storage._schedulesTabDot != .none {
+        try visitor.visitSingularEnumField(value: _storage._schedulesTabDot, fieldNumber: 44)
+      }
+      try { if let v = _storage._waitingSectionTitle {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 45)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -4057,6 +4508,14 @@ extension PBCoreHomeViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         if _storage._attentionFoldLimit != rhs_storage._attentionFoldLimit {return false}
         if _storage._runningFoldLimit != rhs_storage._runningFoldLimit {return false}
         if _storage._banners != rhs_storage._banners {return false}
+        if _storage._tiles != rhs_storage._tiles {return false}
+        if _storage._subtitle != rhs_storage._subtitle {return false}
+        if _storage._subtitleDetailsAction != rhs_storage._subtitleDetailsAction {return false}
+        if _storage._subtitleIsConnecting != rhs_storage._subtitleIsConnecting {return false}
+        if _storage._newTaskPrimary != rhs_storage._newTaskPrimary {return false}
+        if _storage._sessionsTabDot != rhs_storage._sessionsTabDot {return false}
+        if _storage._schedulesTabDot != rhs_storage._schedulesTabDot {return false}
+        if _storage._waitingSectionTitle != rhs_storage._waitingSectionTitle {return false}
         return true
       }
       if !storagesAreEqual {return false}

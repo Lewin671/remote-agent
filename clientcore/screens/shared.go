@@ -293,8 +293,33 @@ func buildSessionRow(item *lists.SessionItem, meta lists.RowMeta, cal lists.Cale
 
 	var secondLine *corev1.Text
 	switch item.ShownStatus {
-	case lists.StatusRunning, lists.StatusStarting, lists.StatusPopup:
+	case lists.StatusRunning:
+		if item.PlainPreview != "" {
+			secondLine = preview
+		} else {
+			secondLine = stText
+		}
+	case lists.StatusStarting:
+		if item.PlainPreview != "" {
+			secondLine = preview
+		} else {
+			secondLine = text.Msg(text.KeyListStateStartingShort)
+		}
+	case lists.StatusPopup:
 		secondLine = preview
+	case lists.StatusIdle:
+		if item.ProjectName != "" {
+			secondLine = text.JoinLiteral(" · ", stText, text.Plain(item.ProjectName))
+		} else {
+			secondLine = stText
+		}
+	case lists.StatusOffline, lists.StatusUnlinked:
+		disc := text.Msg(text.KeyListStateUnlinked)
+		if item.ProjectName != "" {
+			secondLine = text.JoinLiteral(" · ", disc, text.Plain(item.ProjectName))
+		} else {
+			secondLine = disc
+		}
 	default:
 		secondLine = text.JoinLiteral(" · ", stText, preview)
 	}

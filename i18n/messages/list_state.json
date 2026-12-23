@@ -346,5 +346,53 @@
       "zh-CN": "source"
     },
     "zh-CN": "✓ {title}"
+  },
+  {
+    "en": "Asking you",
+    "key": "list_state.asking_short",
+    "notes": "主页磁贴与宽屏侧栏行中会话等待回答问题时的短状态词（图标已表明 CLI，不重复品牌名）。紧凑一行，无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "en": "draft",
+      "zh-CN": "source"
+    },
+    "zh-CN": "在问你"
+  },
+  {
+    "en": "Terminal popup",
+    "key": "list_state.popup_short",
+    "notes": "主页磁贴与宽屏侧栏行中终端有交互弹窗时的短状态词。紧凑一行，无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "en": "draft",
+      "zh-CN": "source"
+    },
+    "zh-CN": "终端弹窗"
+  },
+  {
+    "en": "Starting",
+    "key": "list_state.starting_short",
+    "notes": "主页磁贴与宽屏侧栏行中会话正在启动时的短状态词。紧凑一行，无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "en": "draft",
+      "zh-CN": "source"
+    },
+    "zh-CN": "正在启动"
   }
 ]

@@ -1245,6 +1245,90 @@ public  final class SchedulesViewModel extends
     running_.remove(index);
   }
 
+  public static final int SESSIONS_TAB_DOT_FIELD_NUMBER = 28;
+  private int sessionsTabDot_;
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 28 [json_name = "sessionsTabDot"];</code>
+   * @return The enum numeric value on the wire for sessionsTabDot.
+   */
+  @java.lang.Override
+  public int getSessionsTabDotValue() {
+    return sessionsTabDot_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 28 [json_name = "sessionsTabDot"];</code>
+   * @return The sessionsTabDot.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.TabDotKind getSessionsTabDot() {
+    io.github.lewin671.remoteagent.core.proto.TabDotKind result = io.github.lewin671.remoteagent.core.proto.TabDotKind.forNumber(sessionsTabDot_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.TabDotKind.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 28 [json_name = "sessionsTabDot"];</code>
+   * @param value The enum numeric value on the wire for sessionsTabDot to set.
+   */
+  private void setSessionsTabDotValue(int value) {
+      sessionsTabDot_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 28 [json_name = "sessionsTabDot"];</code>
+   * @param value The sessionsTabDot to set.
+   */
+  private void setSessionsTabDot(io.github.lewin671.remoteagent.core.proto.TabDotKind value) {
+    sessionsTabDot_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 28 [json_name = "sessionsTabDot"];</code>
+   */
+  private void clearSessionsTabDot() {
+
+    sessionsTabDot_ = 0;
+  }
+
+  public static final int SCHEDULES_TAB_DOT_FIELD_NUMBER = 29;
+  private int schedulesTabDot_;
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 29 [json_name = "schedulesTabDot"];</code>
+   * @return The enum numeric value on the wire for schedulesTabDot.
+   */
+  @java.lang.Override
+  public int getSchedulesTabDotValue() {
+    return schedulesTabDot_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 29 [json_name = "schedulesTabDot"];</code>
+   * @return The schedulesTabDot.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.TabDotKind getSchedulesTabDot() {
+    io.github.lewin671.remoteagent.core.proto.TabDotKind result = io.github.lewin671.remoteagent.core.proto.TabDotKind.forNumber(schedulesTabDot_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.TabDotKind.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 29 [json_name = "schedulesTabDot"];</code>
+   * @param value The enum numeric value on the wire for schedulesTabDot to set.
+   */
+  private void setSchedulesTabDotValue(int value) {
+      schedulesTabDot_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 29 [json_name = "schedulesTabDot"];</code>
+   * @param value The schedulesTabDot to set.
+   */
+  private void setSchedulesTabDot(io.github.lewin671.remoteagent.core.proto.TabDotKind value) {
+    schedulesTabDot_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 29 [json_name = "schedulesTabDot"];</code>
+   */
+  private void clearSchedulesTabDot() {
+
+    schedulesTabDot_ = 0;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SchedulesViewModel parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -2612,6 +2696,98 @@ public  final class SchedulesViewModel extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 28 [json_name = "sessionsTabDot"];</code>
+     * @return The enum numeric value on the wire for sessionsTabDot.
+     */
+    @java.lang.Override
+    public int getSessionsTabDotValue() {
+      return instance.getSessionsTabDotValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 28 [json_name = "sessionsTabDot"];</code>
+     * @param value The sessionsTabDot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSessionsTabDotValue(int value) {
+      copyOnWrite();
+      instance.setSessionsTabDotValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 28 [json_name = "sessionsTabDot"];</code>
+     * @return The sessionsTabDot.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.TabDotKind getSessionsTabDot() {
+      return instance.getSessionsTabDot();
+    }
+    /**
+     * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 28 [json_name = "sessionsTabDot"];</code>
+     * @param value The enum numeric value on the wire for sessionsTabDot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSessionsTabDot(io.github.lewin671.remoteagent.core.proto.TabDotKind value) {
+      copyOnWrite();
+      instance.setSessionsTabDot(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.TabDotKind sessions_tab_dot = 28 [json_name = "sessionsTabDot"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSessionsTabDot() {
+      copyOnWrite();
+      instance.clearSessionsTabDot();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 29 [json_name = "schedulesTabDot"];</code>
+     * @return The enum numeric value on the wire for schedulesTabDot.
+     */
+    @java.lang.Override
+    public int getSchedulesTabDotValue() {
+      return instance.getSchedulesTabDotValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 29 [json_name = "schedulesTabDot"];</code>
+     * @param value The schedulesTabDot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSchedulesTabDotValue(int value) {
+      copyOnWrite();
+      instance.setSchedulesTabDotValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 29 [json_name = "schedulesTabDot"];</code>
+     * @return The schedulesTabDot.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.TabDotKind getSchedulesTabDot() {
+      return instance.getSchedulesTabDot();
+    }
+    /**
+     * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 29 [json_name = "schedulesTabDot"];</code>
+     * @param value The enum numeric value on the wire for schedulesTabDot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSchedulesTabDot(io.github.lewin671.remoteagent.core.proto.TabDotKind value) {
+      copyOnWrite();
+      instance.setSchedulesTabDot(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.TabDotKind schedules_tab_dot = 29 [json_name = "schedulesTabDot"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSchedulesTabDot() {
+      copyOnWrite();
+      instance.clearSchedulesTabDot();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SchedulesViewModel)
   }
   @java.lang.Override
@@ -2657,13 +2833,15 @@ public  final class SchedulesViewModel extends
             "initialLoaded_",
             "running_",
             io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView.class,
+            "sessionsTabDot_",
+            "schedulesTabDot_",
           };
           java.lang.String info =
-              "\u0000\u0016\u0000\u0001\u0001\u001b\u0016\u0000\u0006\u0000\u0001\u0004\u0002\u0007" +
+              "\u0000\u0018\u0000\u0001\u0001\u001d\u0018\u0000\u0006\u0000\u0001\u0004\u0002\u0007" +
               "\u0004\u0007\u0005\u1009\u0000\u0006\u1009\u0001\u0007\u0007\b\u1009\u0002\t\u1009" +
               "\u0003\n\u001b\u000b\u0007\f\u0007\r\u1009\u0004\u000e\u001b\u000f\u001b\u0010\u001b" +
               "\u0011\u001b\u0012\u0004\u0014\u0007\u0015\u1009\u0005\u0017\u0007\u001a\u0007\u001b" +
-              "\u001b";
+              "\u001b\u001c\f\u001d\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

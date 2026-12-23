@@ -1434,5 +1434,235 @@
       "zh-CN": "source"
     },
     "zh-CN": "{machine} 上的 {agent} 有内容没显示出来，可在终端视图查看。更新 remote-agent 后通常会恢复。"
+  },
+  {
+    "key": "home.status_waiting_and_running",
+    "zh-CN": {
+      "plural": "count",
+      "forms": {
+        "other": "{count} 件等你，{running} 个在跑"
+      }
+    },
+    "en": {
+      "plural": "count",
+      "forms": {
+        "one": "{count} waiting, {running} running",
+        "other": "{count} waiting, {running} running"
+      }
+    },
+    "notes": "主页顶栏一句话现状副标题：同时有等你处理的事项和正在运行的会话。count 为等你数量，running 为在跑数量。",
+    "params": {
+      "count": {
+        "type": "integer",
+        "example": 1
+      },
+      "running": {
+        "type": "integer",
+        "example": 2
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "home.status_waiting",
+    "zh-CN": {
+      "plural": "count",
+      "forms": {
+        "other": "{count} 件等你"
+      }
+    },
+    "en": {
+      "plural": "count",
+      "forms": {
+        "one": "{count} waiting for you",
+        "other": "{count} waiting for you"
+      }
+    },
+    "notes": "主页顶栏一句话现状副标题及宽屏侧栏待处理分组标题：只有等你处理的事项。count 为等你数量。",
+    "params": {
+      "count": {
+        "type": "integer",
+        "example": 1
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "home.status_running",
+    "zh-CN": {
+      "plural": "count",
+      "forms": {
+        "other": "{count} 个在跑"
+      }
+    },
+    "en": {
+      "plural": "count",
+      "forms": {
+        "one": "{count} running",
+        "other": "{count} running"
+      }
+    },
+    "notes": "主页顶栏一句话现状副标题：没有等你事项、只有正在运行的会话。count 为在跑数量。",
+    "params": {
+      "count": {
+        "type": "integer",
+        "example": 2
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "home.status_idle",
+    "zh-CN": {
+      "plural": "count",
+      "forms": {
+        "other": "{count} 个空闲"
+      }
+    },
+    "en": {
+      "plural": "count",
+      "forms": {
+        "one": "{count} idle",
+        "other": "{count} idle"
+      }
+    },
+    "notes": "主页顶栏一句话现状副标题：开着的会话全部处于空闲状态。count 为空闲会话数量。",
+    "params": {
+      "count": {
+        "type": "integer",
+        "example": 3
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "home.status_computers_online",
+    "zh-CN": {
+      "plural": "count",
+      "forms": {
+        "other": "{count} 台电脑在线"
+      }
+    },
+    "en": {
+      "plural": "count",
+      "forms": {
+        "one": "{count} computer online",
+        "other": "{count} computers online"
+      }
+    },
+    "notes": "主页顶栏一句话现状副标题：没有开着的会话时显示在线电脑台数。count 为在线电脑数量。",
+    "params": {
+      "count": {
+        "type": "integer",
+        "example": 2
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "home.status_no_computers_online",
+    "zh-CN": "电脑都不在线",
+    "en": "No computers online",
+    "notes": "主页顶栏一句话现状副标题：没有活跃会话且账户内电脑全部离线。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "home.tile_a11y",
+    "zh-CN": "{title}，{status}",
+    "en": "{title}, {status}",
+    "notes": "手机主页会话磁贴无障碍读屏标签：先读标题再读状态文字。",
+    "params": {
+      "title": {
+        "type": "string",
+        "example": "Refactor API"
+      },
+      "status": {
+        "type": "string",
+        "example": "Idle"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "home.tile_a11y_waiting",
+    "zh-CN": "{title}，{status}，需要处理",
+    "en": "{title}, {status}, needs attention",
+    "notes": "手机主页「等你」会话磁贴无障碍读屏标签：读标题、状态文字并提示需要处理。",
+    "params": {
+      "title": {
+        "type": "string",
+        "example": "Refactor API"
+      },
+      "status": {
+        "type": "string",
+        "example": "Request to run"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
   }
 ]
