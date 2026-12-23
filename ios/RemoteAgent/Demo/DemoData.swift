@@ -158,6 +158,7 @@ enum Demo {
                     $0.imageUpload = true
                     $0.maxImagesPerMessage = 5
                     $0.maxUploadBytes = 20_000_000
+                    $0.uploadFormats = [.jpeg, .png, .webp]
                     $0.approvalAlways = true
                     $0.scheduledTasks = true
                     $0.fileUpload = true
@@ -444,15 +445,7 @@ enum Demo {
             client("b71c00000000b71c", now: now, name: "我的手机", platform: "android", description: "Android 16 · Pixel 9", ageMs: 3_600_000, seenMs: 40 * 60_000),
             client("a8f200000000a8f2", now: now, platform: "web", description: "Chrome · macOS", ageMs: 9 * 86_400_000, seenMs: 2 * 86_400_000),
         ], by: \.deviceID)
-        var p = prefs(pinned: [foo])
-        p.prefs.settings = [
-            .with {
-                $0.path = home + "/Code/web"
-                $0.machineID = "mac"
-                $0.agent = .antigravity
-            },
-        ]
-        s.prefs = p
+        s.prefs = prefs(pinned: [foo])
         return s
     }
 
