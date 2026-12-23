@@ -391,12 +391,43 @@ private data class EdgeAlphaMaskElement(
     }
 }
 
-private class EdgeAlphaMaskNode(
+internal class EdgeAlphaMaskNode(
     private var topClear: Dp,
     private var topFade: Dp,
     private var bottomClear: Dp,
     private var bottomFade: Dp,
 ) : DelegatingNode() {
+    companion object {
+        /**
+         * Shared 5-segment ease-in-out opacity curve (`0% / 20% / 40% / 60% / 80% / 100%` from the
+         * fade start inside content -> remaining opacities `1 / 0.90 / 0.65 / 0.35 / 0.10 / 0`).
+         * Expressed as `BlendMode.DstOut` erase alphas (`1 - opacity`).
+         */
+        internal val FADE_OPACITIES = floatArrayOf(1f, 0.90f, 0.65f, 0.35f, 0.10f, 0f)
+
+        internal fun topEraseBrush(startY: Float, endY: Float): Brush = Brush.verticalGradient(
+            0.0f to Color.Black,
+            0.2f to Color.Black.copy(alpha = 0.90f),
+            0.4f to Color.Black.copy(alpha = 0.65f),
+            0.6f to Color.Black.copy(alpha = 0.35f),
+            0.8f to Color.Black.copy(alpha = 0.10f),
+            1.0f to Color.Transparent,
+            startY = startY,
+            endY = endY,
+        )
+
+        internal fun bottomEraseBrush(startY: Float, endY: Float): Brush = Brush.verticalGradient(
+            0.0f to Color.Transparent,
+            0.2f to Color.Black.copy(alpha = 0.10f),
+            0.4f to Color.Black.copy(alpha = 0.35f),
+            0.6f to Color.Black.copy(alpha = 0.65f),
+            0.8f to Color.Black.copy(alpha = 0.90f),
+            1.0f to Color.Black,
+            startY = startY,
+            endY = endY,
+        )
+    }
+
     private val cacheNode = delegate(
         CacheDrawModifierNode {
             val tc = topClear.toPx().coerceAtLeast(0f)
@@ -407,20 +438,10 @@ private class EdgeAlphaMaskNode(
             val botStart = (size.height - bc - bf).coerceAtLeast(0f)
             val botSolidStart = (size.height - bc).coerceAtLeast(0f)
             val topBrush = if (tf > 0f && topEnd > tc) {
-                Brush.verticalGradient(
-                    0f to Color.Black,
-                    1f to Color.Transparent,
-                    startY = tc,
-                    endY = topEnd,
-                )
+                topEraseBrush(startY = tc, endY = topEnd)
             } else null
             val botBrush = if (bf > 0f && botSolidStart > botStart) {
-                Brush.verticalGradient(
-                    0f to Color.Transparent,
-                    1f to Color.Black,
-                    startY = botStart,
-                    endY = botSolidStart,
-                )
+                bottomEraseBrush(startY = botStart, endY = botSolidStart)
             } else null
             onDrawWithContent {
                 drawContent()
@@ -508,8 +529,8 @@ private class ScrollEdgeFadesNode(
         delegate(
             CacheDrawModifierNode {
                 val depth = ScrollFadeDepth.toPx()
-                val topFull = Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = 0f, endY = depth)
-                val botFull = Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = size.height - depth, endY = size.height)
+                val topFull = EdgeAlphaMaskNode.topEraseBrush(startY = 0f, endY = depth)
+                val botFull = EdgeAlphaMaskNode.bottomEraseBrush(startY = size.height - depth, endY = size.height)
                 onDrawWithContent {
                     drawContent()
                     val topAlpha = (before() / depth).coerceIn(0f, 1f)

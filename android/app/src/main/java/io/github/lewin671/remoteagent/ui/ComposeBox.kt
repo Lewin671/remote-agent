@@ -184,6 +184,9 @@ fun ComposeBox(
     canInterrupt: Boolean = false,
     hasDraft: Boolean = text.isNotBlank(),
     demoted: Boolean = false,
+    horizontalPadding: Dp? = null,
+    bottomPadding: Dp? = null,
+    maxWidth: Dp = ChatMax,
     trailingAccessory: (@Composable () -> Unit)? = null,
     tools: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null,
 ) {
@@ -199,6 +202,8 @@ fun ComposeBox(
     val pillRadius = if (wide) 24.dp else 27.dp
     val shape = if (tools != null || useTwoRow || waitNote.isNotEmpty()) Radii.R24 else RoundedCornerShape(pillRadius)
     val inputTextStyle = if (wide && tools == null) T.s15 else T.s17
+    val sidePad = horizontalPadding ?: if (wide) 16.dp else 12.dp
+    val botPad = bottomPadding ?: if (wide) 18.dp else 12.dp
 
     LaunchedEffect(hasAltAction) {
         if (!hasAltAction && menu.open == "send") menu.close()
@@ -207,11 +212,11 @@ fun ComposeBox(
     Box(
         modifier
             .fillMaxWidth()
-            .padding(start = if (wide) 16.dp else 12.dp, end = if (wide) 16.dp else 12.dp, top = 4.dp, bottom = if (wide) 18.dp else 12.dp)
+            .padding(start = sidePad, end = sidePad, top = 4.dp, bottom = botPad)
             .composerPickerEvents(menu),
         contentAlignment = Alignment.TopCenter,
     ) {
-        Box(Modifier.widthIn(max = ChatMax).fillMaxWidth()) {
+        Box(Modifier.widthIn(max = maxWidth).fillMaxWidth()) {
             val field: @Composable (Modifier, Int) -> Unit = { m, lines ->
                 BasicTextField(
                     text, onText,

@@ -223,7 +223,6 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
     // The live screen keeps running behind the reader, which never follows it.
     val pull = remember(term) { ReadingPull() }
     var newOutput by remember(term) { mutableStateOf(false) }
-    var readerSearchOpen by remember(term) { mutableStateOf(false) }
     val gestures = remember { ScrollInbox() }
     gestures.onRows = { rowsDown ->
         if (pull.onScroll(term.history.value, rowsDown)) {
@@ -234,7 +233,6 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
     fun leaveReading(onClosed: (() -> Unit)? = null) {
         pull.reset()
         newOutput = false
-        readerSearchOpen = false
         term.closeHistory(onClosed)
     }
     // A capture that came back empty, or failed, starts the pull over: asking again takes a fresh
@@ -259,24 +257,6 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
         val wide = wideWindow()
         if (!compact && (toolbarText.isNotEmpty() || fitLabel.isNotEmpty())) {
             val fontControls: @Composable () -> Unit = {
-                if (history.entered) {
-                    Box(
-                        Modifier
-                            .scaleClickable(shape = CircleShape, minTouchSize = 48.dp) { readerSearchOpen = !readerSearchOpen }
-                            .semantics { contentDescription = copy(UiMessages.projectsSearch()) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Box(
-                            Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(if (readerSearchOpen) dp.sel else Color.Transparent),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Ic(Lucide.Search, 16.dp, dp.ink)
-                        }
-                    }
-                }
                 FontButton("A−", copy(UiMessages.terminalAndroidFontSmaller()), fontDp > FONT_MIN_DP) { changeFont(-1) }
                 Text("$fontDp", style = T.s13, color = dp.ink2, modifier = Modifier.semantics { contentDescription = copy(UiMessages.terminalAndroidFontSize(size = fontDp.toString())) })
                 FontButton("A+", copy(UiMessages.terminalAndroidFontLarger()), fontDp < FONT_MAX_DP) { changeFont(1) }
@@ -449,8 +429,6 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
                     viewportWidthPx = widthPx, liveGridWidthPx = liveGridWidthPx, entryX = term.view?.panOffset ?: 0,
                     entryRows = pull.rows, onLoadOlder = { term.loadEarlierHistory() }, onRetry = { term.retryHistory() },
                     onLeave = { leaveReading() }, modifier = Modifier.fillMaxSize(),
-                    searchOpen = readerSearchOpen,
-                    onCloseSearch = { readerSearchOpen = false },
                 )
                 HistoryPill(newOutput, { leaveReading() }, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
             }

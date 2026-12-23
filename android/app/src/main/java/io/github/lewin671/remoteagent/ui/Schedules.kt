@@ -258,11 +258,35 @@ internal fun SchedulesWideLayout(
                         },
                     ) {
                         val listState = rememberLazyListState()
+                        val hasSidebarNotices = vm.unsupportedNotice.isCoreTextNotEmpty() ||
+                            vm.offlineNotice.isCoreTextNotEmpty() ||
+                            vm.machineErrorsCount > 0 ||
+                            !vm.initialLoaded
                         LazyColumn(
                             Modifier.fillMaxSize().scrollEdgeFades(listState),
                             state = listState,
                             contentPadding = PaddingValues(top = 56.dp, bottom = 14.dp),
                         ) {
+                            if (hasSidebarNotices) {
+                                item("sb-notices") {
+                                    Column(
+                                        Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        if (!vm.initialLoaded) ConnBanner(connView)
+                                        if (vm.unsupportedNotice.isCoreTextNotEmpty()) Notice(uiText(vm.unsupportedNotice))
+                                        if (vm.offlineNotice.isCoreTextNotEmpty()) Notice(uiText(vm.offlineNotice))
+                                        vm.machineErrorsList.forEach { err ->
+                                            Notice(
+                                                uiText(err.error),
+                                                tone = NoticeTone.ERROR,
+                                                action = if (err.canRetry) copy(UiMessages.commonRetry()) else null,
+                                                onAction = { onEvent { setScheduleRefresh(ScheduleStringAction.newBuilder().setValue(err.machineId)) } },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                             if (att.isNotEmpty()) {
                                 item("sb-att-hd") { GroupTitle(copy(UiMessages.scheduleNeedsYourAttention())) }
                                 items(att, key = { schedItemKey("sb-att", it) }) { item ->
@@ -381,7 +405,7 @@ internal fun SchedulesWideLayout(
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 CompositionLocalProvider(LocalNav provides hereNav.copy(back = { mainRoute = null })) {
                     when {
-                        activeRoute == "settings" -> SettingsScreen()
+                        activeRoute == "settings" -> SettingsScreen(embedded = true)
                         activeRoute == "new" -> NewScheduleScreen("")
                         activeRoute != null && activeRoute.startsWith("t:") -> {
                             val rest = activeRoute.removePrefix("t:")
@@ -389,7 +413,7 @@ internal fun SchedulesWideLayout(
                             val m = if (sep >= 0) rest.substring(0, sep) else ""
                             val tid = if (sep >= 0) rest.substring(sep + 1) else rest
                             key(m, tid) {
-                                ScheduleDetailScreen(m, tid)
+                                ScheduleDetailScreen(m, tid, embedded = true)
                             }
                         }
                         else -> WideTasksEmpty(vm, onNewSchedule = { mainRoute = "new" })
@@ -609,7 +633,7 @@ internal fun SchedulesScreenContent(
         docked = false,
         wall = WallKind.HOME,
         topClear = 76.dp,
-        topFade = 18.dp,
+        topFade = 24.dp,
         topTouchOverhang = if (hasSubtitleLine) 12.dp else 0.dp,
         topAlignment = Alignment.Top,
         top = {
@@ -1142,7 +1166,7 @@ private fun ScheduleTileContextMenuDialog(
  * `link` fill) and triggers [onMarkRead] directly on a full swipe.
  */
 @Composable
-private fun SwipeToMarkTile(
+internal fun SwipeToMarkTile(
     canMarkRead: Boolean,
     onMarkRead: () -> Unit,
     modifier: Modifier = Modifier,
@@ -1270,55 +1294,6 @@ private fun SwipeToMark(
     }
 }
 
-/**
- * A task as a row of the session list. The leading column says what it needs or does; a result is
- * read in ink, three lines of it, and what runs next takes one line.
- */
-@Composable
-internal fun TaskRow(item: ScheduleTaskItemView, last: Boolean = false, onMark: () -> Unit = {}, onClick: () -> Unit) {
-    val copy = uiText()
-    val p = pal
-    val group = item.group
-    val fresh = group == ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_FRESH
-    val attention = group == ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_ATTENTION
-    val ended = group == ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_ENDED
-    val (mark, spoken) = when (group) {
-        ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_ATTENTION -> MarkKind.WAITING to copy(UiMessages.scheduleNeedsYourAttention())
-        ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_RUNNING -> MarkKind.RUNNING to copy(UiMessages.scheduleRunning())
-        ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_FRESH -> MarkKind.UNREAD to copy(UiMessages.scheduleAndroidNewResult0653C4())
-        else -> null to ""
-    }
-    SwipeToMark(item.actions.canMarkRead || item.actions.canMarkUnread, item.actions.canMarkRead, onMark, onClick) {
-        Row(Modifier.fillMaxWidth().padding(start = 24.dp), verticalAlignment = Alignment.Top) {
-            // The dot is smaller than the ring; both centre on the title.
-            if (!ended) Box(Modifier.width(26.dp).padding(top = if (mark == MarkKind.RUNNING) 17.dp else 20.dp)) {
-                mark?.let { StatusMark(it, Modifier.semantics { contentDescription = spoken }) }
-            }
-            Column(
-                Modifier.weight(1f).then(if (last) Modifier else Modifier.bottomLine(p.hair))
-                    .padding(end = 24.dp, top = if (ended) 12.dp else 13.dp, bottom = if (ended) 12.dp else 14.dp),
-            ) {
-                TitleAndTime(item.title, uiText(item.timeText), if (ended) T.s17 else if (attention || fresh) T.s17b else T.s17m, if (item.paused) p.ink2 else p.ink, item.repeats)
-                val lead = uiText(item.lead)
-                val preview = uiText(item.preview)
-                if (lead.isNotEmpty() || preview.isNotEmpty()) Text(
-                    buildAnnotatedString {
-                        if (lead.isNotEmpty()) withStyle(SpanStyle(color = p.ink, fontWeight = if (attention) T.s17b.fontWeight else T.s17m.fontWeight)) { append(lead) }
-                        if (lead.isNotEmpty() && preview.isNotEmpty()) append(" · ")
-                        append(preview)
-                    },
-                    Modifier.padding(top = if (fresh) 4.dp else 3.dp),
-                    style = if (fresh) T.s15.copy(lineHeight = 22.5.sp) else T.s15,
-                    color = if (fresh) p.ink else p.ink2,
-                    maxLines = if (fresh) 3 else if (attention) 2 else 1, overflow = TextOverflow.Ellipsis,
-                )
-                val meta = uiText(item.metadata)
-                if (meta.isNotEmpty()) Text(meta, Modifier.padding(top = 4.dp), style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
-}
-
 @Composable
 internal fun ScheduleResultDot() {
     val label = uiText(UiMessages.scheduleUnreadOnEntry())
@@ -1326,7 +1301,7 @@ internal fun ScheduleResultDot() {
 }
 
 @Composable
-fun ScheduleDetailScreen(machine: String, id: String) {
+fun ScheduleDetailScreen(machine: String, id: String, embedded: Boolean = false) {
     val remote = LocalRemote.current
     val nav = LocalNav.current
     val connView by remote.coreHost.connectionView.collectAsState()
@@ -1372,6 +1347,7 @@ fun ScheduleDetailScreen(machine: String, id: String) {
             if (ag != io.github.lewin671.remoteagent.proto.Agent.AGENT_UNSPECIFIED) nav.deviceForAgent(m, ag)
             else nav.device(m)
         },
+        embedded = embedded,
     )
 }
 
@@ -1392,11 +1368,12 @@ internal fun ScheduleDetailScreenContent(
     onOpenEdit: (ScheduleFormMode) -> Unit = {},
     onMarkUnreadAndBackToInbox: () -> Unit = {},
     onOpenMachineSettings: (String, io.github.lewin671.remoteagent.proto.Agent) -> Unit = { _, _ -> },
+    embedded: Boolean = false,
 ) {
     val copy = uiText()
     val p = pal
     val wide = wideWindow()
-    val embeddedWide = wide && LocalWallDrawn.current
+    val embeddedWide = wide && embedded
     val cardShape = if (wide) Radii.R16 else Radii.R26
     var menu by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }

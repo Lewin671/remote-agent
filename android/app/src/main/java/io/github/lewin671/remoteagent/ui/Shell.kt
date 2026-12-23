@@ -61,8 +61,8 @@ enum class ShellTab(val route: String, val copy: UiMessage) {
     SCHEDULES("schedules", UiMessages.homeSchedulesTab()),
 }
 
-/** Space reserved at the bottom of a first-level page for the 60dp capsule bar and its 26dp margin. */
-val BottomBarSpace = 112.dp
+/** Space reserved at the bottom of a first-level page for the 60dp capsule bar, 26dp margin, and 56dp fade + 4dp clearance. */
+val BottomBarSpace = 146.dp
 
 /** Space below the status bar for the top header / glass row. */
 val TopBarSpace = 58.dp
@@ -96,7 +96,7 @@ fun ShellPage(
     docked: Boolean = false,
     wall: WallKind = WallKind.HOME,
     topClear: androidx.compose.ui.unit.Dp? = null,
-    topFade: androidx.compose.ui.unit.Dp = 18.dp,
+    topFade: androidx.compose.ui.unit.Dp = 24.dp,
     topTouchOverhang: androidx.compose.ui.unit.Dp = 0.dp,
     topAlignment: Alignment.Vertical = Alignment.CenterVertically,
     bottom: @Composable () -> Unit,
@@ -106,6 +106,7 @@ fun ShellPage(
     val density = LocalDensity.current
     var measuredTopPx by remember { mutableIntStateOf(0) }
     var measuredBottomPx by remember { mutableIntStateOf(0) }
+    val clampedTopFade = topFade.coerceAtLeast(24.dp)
 
     WallBox(
         effectiveWall,
@@ -120,7 +121,7 @@ fun ShellPage(
                     } else {
                         topClear ?: if (top != null) 44.dp else 0.dp
                     }
-                    Box(Modifier.fillMaxSize().edgeAlphaMask(topClear = tc, topFade = if (tc > 0.dp) 18.dp else 0.dp), content = content)
+                    Box(Modifier.fillMaxSize().edgeAlphaMask(topClear = tc, topFade = if (tc > 0.dp) 24.dp else 0.dp), content = content)
                     if (top != null) ShellTop(topAlignment, docked = true, onMeasuredHeight = { measuredTopPx = it }, content = top)
                 }
                 Box(Modifier.fillMaxWidth()) { bottom() }
@@ -135,14 +136,16 @@ fun ShellPage(
                 top != null && topDp > statusInset -> (topDp - statusInset - 4.dp).coerceAtLeast(0.dp)
                 else -> topClear ?: if (top != null) 48.dp else 4.dp
             }
+            // Full transparency (`opacity = 0`) is reached 4dp above the top edge of the bottom bar capsule
+            // (`60dp` capsule + `26dp` bottom margin = `86dp` above navInset -> `90dp` clear zone).
             val dynamicBottomClear = if (bottomDp > navInset) {
-                (bottomDp - navInset - 22.dp).coerceAtLeast(44.dp)
+                (bottomDp - navInset + 4.dp).coerceAtLeast(90.dp)
             } else {
-                44.dp
+                90.dp
             }
             val dynamicPadding = PaddingValues(
                 top = if (top != null && topDp > 0.dp) topDp + 18.dp else statusInset + (topClear ?: TopBarSpace) + 18.dp,
-                bottom = if (bottomDp > 0.dp) bottomDp + 20.dp else navInset + BottomBarSpace,
+                bottom = if (bottomDp > 0.dp) bottomDp + 60.dp else navInset + BottomBarSpace,
             )
             CompositionLocalProvider(LocalShellMeasuredPadding provides dynamicPadding) {
                 Box(
@@ -151,7 +154,7 @@ fun ShellPage(
                         .shellScrollMask(
                             topExtra = dynamicTopClear,
                             bottomExtra = dynamicBottomClear,
-                            topFade = topFade,
+                            topFade = clampedTopFade,
                             bottomFade = 56.dp,
                         ),
                     content = content,

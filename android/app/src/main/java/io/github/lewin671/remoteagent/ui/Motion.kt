@@ -25,6 +25,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -41,14 +42,19 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.launch
 
 /**
@@ -105,28 +111,33 @@ object Motion {
     }
 
     private var pixel = 3f
+    private val observing = AtomicBoolean(false)
+
+    private fun readSystemFlags(context: Context) {
+        val resolver = context.contentResolver
+        reduced = Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        val sysReduce = runCatching {
+            Settings.System.getInt(resolver, "accessibility_reduce_transparency", 0) == 1
+        }.getOrDefault(false)
+        val highText = runCatching {
+            Settings.Secure.getInt(resolver, "high_text_contrast_enabled", 0) == 1
+        }.getOrDefault(false)
+        val highUiContrast = if (Build.VERSION.SDK_INT >= 34) {
+            runCatching {
+                (context.getSystemService(UiModeManager::class.java)?.contrast ?: 0f) >= 0.5f
+            }.getOrDefault(false)
+        } else false
+        reduceTransparency = sysReduce || highText || highUiContrast
+    }
 
     fun observe(context: Context) {
-        pixel = context.resources.displayMetrics.density
-        val resolver = context.contentResolver
-        fun read() {
-            reduced = Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-            val sysReduce = runCatching {
-                Settings.System.getInt(resolver, "accessibility_reduce_transparency", 0) == 1
-            }.getOrDefault(false)
-            val highText = runCatching {
-                Settings.Secure.getInt(resolver, "high_text_contrast_enabled", 0) == 1
-            }.getOrDefault(false)
-            val highUiContrast = if (Build.VERSION.SDK_INT >= 34) {
-                runCatching {
-                    (context.getSystemService(UiModeManager::class.java)?.contrast ?: 0f) >= 0.5f
-                }.getOrDefault(false)
-            } else false
-            reduceTransparency = sysReduce || highText || highUiContrast
-        }
-        read()
+        val appCtx = context.applicationContext ?: context
+        pixel = appCtx.resources.displayMetrics.density
+        readSystemFlags(appCtx)
+        if (!observing.compareAndSet(false, true)) return
+        val resolver = appCtx.contentResolver
         val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) = read()
+            override fun onChange(selfChange: Boolean) = readSystemFlags(appCtx)
         }
         runCatching {
             resolver.registerContentObserver(
@@ -152,20 +163,47 @@ object Motion {
     }
 }
 
-/** Global no-op indication that suppresses Material water ripples everywhere. */
+/**
+ * Global indication that suppresses Material water ripples everywhere while preserving
+ * `sel` focus highlight during keyboard / non-touch navigation.
+ */
 object NoIndication : IndicationNodeFactory {
-    override fun create(interactionSource: InteractionSource): DelegatableNode = NoIndicationNode()
+    override fun create(interactionSource: InteractionSource): DelegatableNode = NoIndicationNode(interactionSource)
     override fun hashCode(): Int = -1
     override fun equals(other: Any?): Boolean = other === this
 }
 
-private class NoIndicationNode : Modifier.Node(), DrawModifierNode {
+private class NoIndicationNode(
+    private val interactionSource: InteractionSource,
+) : Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
+    private var focused = false
+
+    override fun onAttach() {
+        coroutineScope.launch {
+            val activeFocuses = mutableListOf<FocusInteraction.Focus>()
+            interactionSource.interactions.collect { interaction ->
+                when (interaction) {
+                    is FocusInteraction.Focus -> activeFocuses.add(interaction)
+                    is FocusInteraction.Unfocus -> activeFocuses.remove(interaction.focus)
+                }
+                val next = activeFocuses.isNotEmpty()
+                if (next != focused) {
+                    focused = next
+                    invalidateDraw()
+                }
+            }
+        }
+    }
+
     override fun ContentDrawScope.draw() {
+        if (focused && currentValueOf(LocalInputModeManager).inputMode == InputMode.Keyboard) {
+            drawRect(currentValueOf(LocalPalette).sel)
+        }
         drawContent()
     }
 }
 
-/** Row press feedback: fills the row's background with `sel` while pressed, with no ripple or scale. */
+/** Row press & keyboard focus feedback: fills the row's background with `sel`, with no ripple or scale. */
 data class RowSelIndication(val color: Color) : IndicationNodeFactory {
     override fun create(interactionSource: InteractionSource): DelegatableNode =
         RowSelIndicationNode(interactionSource, color)
@@ -174,20 +212,26 @@ data class RowSelIndication(val color: Color) : IndicationNodeFactory {
 private class RowSelIndicationNode(
     private val interactionSource: InteractionSource,
     private val color: Color,
-) : Modifier.Node(), DrawModifierNode {
+) : Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
     private var pressed = false
+    private var focused = false
 
     override fun onAttach() {
         coroutineScope.launch {
             var presses = 0
+            val activeFocuses = mutableListOf<FocusInteraction.Focus>()
             interactionSource.interactions.collect { interaction ->
                 when (interaction) {
                     is PressInteraction.Press -> presses++
                     is PressInteraction.Release, is PressInteraction.Cancel -> presses = (presses - 1).coerceAtLeast(0)
+                    is FocusInteraction.Focus -> activeFocuses.add(interaction)
+                    is FocusInteraction.Unfocus -> activeFocuses.remove(interaction.focus)
                 }
-                val next = presses > 0
-                if (next != pressed) {
-                    pressed = next
+                val nextPressed = presses > 0
+                val nextFocused = activeFocuses.isNotEmpty()
+                if (nextPressed != pressed || nextFocused != focused) {
+                    pressed = nextPressed
+                    focused = nextFocused
                     invalidateDraw()
                 }
             }
@@ -195,7 +239,8 @@ private class RowSelIndicationNode(
     }
 
     override fun ContentDrawScope.draw() {
-        if (pressed) drawRect(color)
+        val keyboardFocused = focused && currentValueOf(LocalInputModeManager).inputMode == InputMode.Keyboard
+        if (pressed || keyboardFocused) drawRect(color)
         drawContent()
     }
 }
@@ -230,9 +275,10 @@ private class PressScaleNode(
     private var interactionSource: InteractionSource,
     private var shape: Shape,
     private var selColor: Color,
-) : Modifier.Node(), DrawModifierNode {
+) : Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
     private val scaleAnim = Animatable(1f)
     private var pressed = false
+    private var focused = false
     private var collectJob: kotlinx.coroutines.Job? = null
 
     override fun onAttach() {
@@ -246,6 +292,7 @@ private class PressScaleNode(
         selColor = nextColor
         if (sourceChanged && isAttached) {
             pressed = false
+            focused = false
             startCollecting()
         }
         invalidateDraw()
@@ -256,10 +303,18 @@ private class PressScaleNode(
         val src = interactionSource
         collectJob = coroutineScope.launch {
             var presses = 0
+            val activeFocuses = mutableListOf<FocusInteraction.Focus>()
             src.interactions.collect { interaction ->
                 when (interaction) {
                     is PressInteraction.Press -> presses++
                     is PressInteraction.Release, is PressInteraction.Cancel -> presses = (presses - 1).coerceAtLeast(0)
+                    is FocusInteraction.Focus -> activeFocuses.add(interaction)
+                    is FocusInteraction.Unfocus -> activeFocuses.remove(interaction.focus)
+                }
+                val nextFocus = activeFocuses.isNotEmpty()
+                if (nextFocus != focused) {
+                    focused = nextFocus
+                    invalidateDraw()
                 }
                 val next = presses > 0
                 if (next != pressed) {
@@ -284,12 +339,19 @@ private class PressScaleNode(
     }
 
     override fun ContentDrawScope.draw() {
+        val keyboardFocused = focused && currentValueOf(LocalInputModeManager).inputMode == InputMode.Keyboard
         val s = if (Motion.reduced) 1f else scaleAnim.value
         if (s != 1f) {
             scale(s, s) {
+                if (keyboardFocused) {
+                    drawOutline(shape.createOutline(size, layoutDirection, this), selColor)
+                }
                 this@draw.drawContent()
             }
         } else {
+            if (keyboardFocused) {
+                drawOutline(shape.createOutline(size, layoutDirection, this), selColor)
+            }
             drawContent()
             if (pressed && Motion.reduced) {
                 val outline = shape.createOutline(size, layoutDirection, this)

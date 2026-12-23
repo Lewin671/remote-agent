@@ -72,7 +72,7 @@ import kotlinx.coroutines.withContext
  * account, on a grey page.
  */
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(embedded: Boolean = false) {
     val app = RaApp.instance
     val remote = LocalRemote.current
     val nav = LocalNav.current
@@ -130,6 +130,7 @@ fun SettingsScreen() {
         exitConfirmView = exitView,
         onRequestExit = { remote.coreHost.exitRequest(ExitIntentKind.EXIT_INTENT_KIND_LEAVE_ACCOUNT) },
         onConfirmExit = { remote.coreHost.exitConfirm(it) },
+        embedded = embedded,
     )
     if (checking) ConnCheckSheet { checking = false }
     if (updating) UpdateSheet { updating = false }
@@ -159,11 +160,12 @@ internal fun SettingsScreenContent(
     exitConfirmView: ExitConfirmView = ExitConfirmView.getDefaultInstance(),
     onRequestExit: () -> Unit = {},
     onConfirmExit: (Boolean) -> Unit = {},
+    embedded: Boolean = false,
 ) {
     val copy = uiText()
     val p = pal
     val wide = wideWindow()
-    val embeddedWide = wide && LocalWallDrawn.current
+    val embeddedWide = wide && embedded
     BackHandler(enabled = embeddedWide, onBack = onBack)
     CompositionLocalProvider(LocalOnSheet provides false) {
         Column(

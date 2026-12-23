@@ -43,7 +43,8 @@ import io.github.lewin671.remoteagent.core.proto.MediaEvent
 fun DiskReminderCards(reminders: List<DiskReminderView>, modifier: Modifier = Modifier) {
     if (reminders.isEmpty()) return
     val nav = LocalNav.current
-    Column(modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val sidePad = if (LocalSidebar.current) 8.dp else 16.dp
+    Column(modifier.padding(horizontal = sidePad), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (c in reminders) androidx.compose.runtime.key(c.machineId) { DiskReminderCard(c) { nav.deviceStorage(c.machineId) } }
     }
 }

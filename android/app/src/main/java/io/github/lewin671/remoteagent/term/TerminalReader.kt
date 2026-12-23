@@ -289,9 +289,6 @@ internal fun TerminalHistoryReader(
     onRetry: () -> Unit,
     onLeave: () -> Unit,
     modifier: Modifier = Modifier,
-    searchOpen: Boolean = false,
-    initialSearchQuery: String = "",
-    onCloseSearch: () -> Unit = {},
 ) {
     val density = LocalDensity.current
     // The pixels one wheel or trackpad notch moves: the platform's own factor, the same amount
@@ -349,59 +346,8 @@ internal fun TerminalHistoryReader(
     val panning = remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val p = pal
-    val dp = p.darkTokens
-    var searchQuery by remember(initialSearchQuery) { mutableStateOf(initialSearchQuery) }
-    var activeMatchIdx by remember { mutableIntStateOf(0) }
-    val matches = remember(items, searchQuery) {
-        if (searchQuery.isEmpty()) emptyList()
-        else {
-            val out = mutableListOf<Triple<Int, Int, Int>>() // (itemIdx, charStart, charEnd)
-            items.forEachIndexed { itemIdx, (_, runs) ->
-                val raw = buildString { runs.forEach { append(it.text) } }
-                var from = 0
-                while (from < raw.length) {
-                    val found = raw.indexOf(searchQuery, from, ignoreCase = true)
-                    if (found < 0) break
-                    out += Triple(itemIdx, found, found + searchQuery.length)
-                    from = found + searchQuery.length.coerceAtLeast(1)
-                }
-            }
-            out
-        }
-    }
-    val clampedMatchIdx = if (matches.isEmpty()) -1 else activeMatchIdx.coerceIn(0, matches.lastIndex)
-    LaunchedEffect(clampedMatchIdx, matches.size) {
-        if (clampedMatchIdx >= 0) {
-            list.scrollToItem(matches[clampedMatchIdx].first)
-        }
-    }
 
     Column(modifier.background(p.term)) {
-        if (searchOpen || searchQuery.isNotEmpty()) {
-            TerminalHistorySearchBar(
-                query = searchQuery,
-                onQueryChange = {
-                    searchQuery = it
-                    activeMatchIdx = 0
-                },
-                currentMatch = if (matches.isEmpty()) 0 else clampedMatchIdx + 1,
-                totalMatches = matches.size,
-                onPrev = {
-                    if (matches.isNotEmpty()) {
-                        activeMatchIdx = if (clampedMatchIdx <= 0) matches.lastIndex else clampedMatchIdx - 1
-                    }
-                },
-                onNext = {
-                    if (matches.isNotEmpty()) {
-                        activeMatchIdx = (clampedMatchIdx + 1) % matches.size
-                    }
-                },
-                onClose = {
-                    searchQuery = ""
-                    onCloseSearch()
-                },
-            )
-        }
         Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(leaveAtBottom(list, lineHeightPx, panning, onLeave))) {
             Box(
                 Modifier.fillMaxSize().clipToBounds()
@@ -489,12 +435,8 @@ internal fun TerminalHistoryReader(
                     .width(width)
                     .fillMaxHeight(),
             ) {
-                val activeTriple = matches.getOrNull(clampedMatchIdx)
                 LazyColumn(Modifier.fillMaxSize(), state = list, reverseLayout = true) {
-                    itemsIndexed(items, key = { _, pair -> pair.first }) { idx, (_, line) ->
-                        val lineMatches = if (searchQuery.isEmpty()) emptyList() else {
-                            matches.filter { it.first == idx }
-                        }
+                    itemsIndexed(items, key = { _, pair -> pair.first }) { _, (_, line) ->
                         Text(
                             sgrText(
                                 line = line,
@@ -502,9 +444,6 @@ internal fun TerminalHistoryReader(
                                 cellWidth = cellWidth,
                                 fontPx = fontPx,
                                 palette = palette,
-                                hitRanges = lineMatches.map { (it.second until it.third) to (it == activeTriple) },
-                                hitBg = dp.link.copy(alpha = 0.28f),
-                                activeHitBg = dp.link.copy(alpha = 0.54f),
                             ),
                             style = text,
                             softWrap = false,
@@ -521,89 +460,6 @@ internal fun TerminalHistoryReader(
             if (extentPx > viewportWidthPx) {
                 ReaderScrollbar({ offset.floatValue }, viewportWidthPx, extentPx, Modifier.align(Alignment.BottomStart))
             }
-        }
-    }
-}
-
-@Composable
-private fun TerminalHistorySearchBar(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    currentMatch: Int,
-    totalMatches: Int,
-    onPrev: () -> Unit,
-    onNext: () -> Unit,
-    onClose: () -> Unit,
-) {
-    val copy = uiText()
-    val dp = pal.darkTokens
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 4.dp)
-            .heightIn(min = 38.dp)
-            .clip(Radii.Pill)
-            .background(dp.soft)
-            .border(0.5.dp, dp.hair, Radii.Pill)
-            .padding(start = 12.dp, end = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Ic(Lucide.Search, 15.dp, dp.ink2)
-        BasicTextField(
-            value = query,
-            onValueChange = onQueryChange,
-            singleLine = true,
-            textStyle = T.s13.copy(color = dp.ink),
-            cursorBrush = SolidColor(dp.link),
-            modifier = Modifier.weight(1f),
-            decorationBox = { inner ->
-                Box {
-                    if (query.isEmpty()) Text(copy(UiMessages.projectsSearch()), style = T.s13, color = dp.ink2, maxLines = 1)
-                    inner()
-                }
-            },
-        )
-        if (query.isNotEmpty()) {
-            Text(
-                copy(UiMessages.sharedFilePdfPagePosition(currentMatch, totalMatches)),
-                style = T.s12,
-                color = dp.ink2,
-                maxLines = 1,
-            )
-            Box(
-                Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(dp.soft)
-                    .scaleClickable(shape = CircleShape, minTouchSize = 36.dp, onClick = onPrev)
-                    .semantics { contentDescription = copy(UiMessages.terminalUp()) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Ic(Lucide.ArrowUp, 14.dp, dp.ink2)
-            }
-            Box(
-                Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(dp.soft)
-                    .scaleClickable(shape = CircleShape, minTouchSize = 36.dp, onClick = onNext)
-                    .semantics { contentDescription = copy(UiMessages.terminalDown()) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Ic(Lucide.ArrowDown, 14.dp, dp.ink2)
-            }
-        }
-        Box(
-            Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(dp.soft)
-                .scaleClickable(shape = CircleShape, minTouchSize = 36.dp, onClick = onClose)
-                .semantics { contentDescription = copy(UiMessages.commonClose()) },
-            contentAlignment = Alignment.Center,
-        ) {
-            Ic(Lucide.X, 14.dp, dp.ink2)
         }
     }
 }
@@ -751,9 +607,6 @@ private fun sgrText(
     cellWidth: Float,
     fontPx: Int,
     palette: IntArray,
-    hitRanges: List<Pair<IntRange, Boolean>> = emptyList(),
-    hitBg: Color = Color.Unspecified,
-    activeHitBg: Color = Color.Unspecified,
 ): AnnotatedString =
     buildAnnotatedString {
         fun appendAdjusted(piece: String, targetCells: Int) {
@@ -790,20 +643,6 @@ private fun sgrText(
                         }
                     }
                 }
-            }
-        }
-        for ((range, isActive) in hitRanges) {
-            val s = range.first.coerceIn(0, length)
-            val e = (range.last + 1).coerceIn(s, length)
-            if (e > s) {
-                addStyle(
-                    SpanStyle(
-                        background = if (isActive) activeHitBg else hitBg,
-                        color = if (isActive) Color.White else Color.Unspecified,
-                    ),
-                    s,
-                    e,
-                )
             }
         }
     }

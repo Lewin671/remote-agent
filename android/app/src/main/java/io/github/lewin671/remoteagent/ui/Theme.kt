@@ -367,7 +367,10 @@ fun RaTheme(p: PaletteTokens, content: @Composable () -> Unit) {
         surfaceContainer = p.card, surfaceContainerHigh = p.sheet, surfaceContainerHighest = p.pop,
         inverseSurface = p.ink, inverseOnSurface = p.base, scrim = p.scrim,
     )
-    CompositionLocalProvider(LocalPalette provides p) {
+    CompositionLocalProvider(
+        LocalPalette provides p,
+        LocalReduceTransparency provides Motion.reduceTransparency,
+    ) {
         MaterialTheme(colorScheme = scheme, typography = type) {
             CompositionLocalProvider(
                 LocalIndication provides NoIndication,

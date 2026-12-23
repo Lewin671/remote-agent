@@ -113,12 +113,12 @@ object HomeScopes {
 }
 
 @Composable
-private fun HomeDiskReminders() {
+private fun HomeDiskReminders(modifier: Modifier = Modifier) {
     val remote = LocalRemote.current
     val reminders by remember(remote) {
         remote.settingsView.map { it.diskRemindersList }.distinctUntilChanged()
     }.collectAsState(initial = remote.settingsView.value.diskRemindersList)
-    DiskReminderCards(reminders)
+    DiskReminderCards(reminders, modifier)
 }
 
 /**
@@ -133,9 +133,6 @@ fun HomeScreen() {
 
 private data class PressedHomeTile(
     val sessionId: String,
-    val title: io.github.lewin671.remoteagent.core.proto.Text,
-    val menuItems: List<SessionMenuItemView>,
-    val tile: HomeTileView? = null,
     val boundsInWindow: Rect = Rect.Zero,
 )
 
@@ -154,6 +151,11 @@ internal fun HomeScreenContent(
         if (vm.filterQuery.isEmpty() && filterText.isNotEmpty()) filterText = ""
     }
     var sidebarSearchOpen by rememberSaveable(vm.scopeKey) { mutableStateOf(false) }
+    LaunchedEffect(vm.canFilter, filterText) {
+        if (!vm.canFilter && filterText.isEmpty() && sidebarSearchOpen) {
+            sidebarSearchOpen = false
+        }
+    }
 
     var pick by rememberSaveable { mutableStateOf(false) }
     var scopeSheetOpen by rememberSaveable { mutableStateOf(false) }
@@ -178,15 +180,23 @@ internal fun HomeScreenContent(
             docked = true,
             topClear = 52.dp,
             top = {
-                if (sidebarSearchOpen || filterText.isNotEmpty()) {
+                if ((sidebarSearchOpen && vm.canFilter) || filterText.isNotEmpty()) {
                     FilterField(
                         value = filterText,
                         onChange = { next ->
                             filterText = next
                             remote.coreHost.setHomeFilter(next)
-                            if (next.isEmpty()) sidebarSearchOpen = false
                         },
                         modifier = Modifier.weight(1f),
+                        alwaysShowClear = true,
+                        autoFocus = sidebarSearchOpen,
+                        onClose = {
+                            sidebarSearchOpen = false
+                            if (filterText.isNotEmpty()) {
+                                filterText = ""
+                                remote.coreHost.setHomeFilter("")
+                            }
+                        },
                     )
                 } else {
                     SidebarScopeHeading(
@@ -195,11 +205,13 @@ internal fun HomeScreenContent(
                         modifier = Modifier.weight(1f).padding(start = 10.dp),
                         onOpen = { scopeSheetOpen = true },
                     )
-                    SidebarIconButton(
-                        icon = Lucide.Search,
-                        label = uiText(UiMessages.homeFilterTitle()),
-                        onClick = { sidebarSearchOpen = true },
-                    )
+                    if (vm.canFilter) {
+                        SidebarIconButton(
+                            icon = Lucide.Search,
+                            label = uiText(UiMessages.homeFilterTitle()),
+                            onClick = { sidebarSearchOpen = true },
+                        )
+                    }
                     SidebarNewTaskButton(
                         text = uiText(UiMessages.homeNewTask()),
                         icon = Lucide.SquarePen,
@@ -226,16 +238,19 @@ internal fun HomeScreenContent(
                 state = list,
                 contentPadding = PaddingValues(top = 56.dp, bottom = 14.dp),
             ) {
-                val sidebarBanners = vm.bannersList.filter { it.showInSidebar }
-                if (sidebarBanners.isNotEmpty()) {
-                    item(key = "banners") {
-                        CoreBanners(sidebarBanners, Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp)) { act ->
-                            when (act) {
-                                BannerAction.BANNER_ACTION_OPEN_SECURITY -> nav.recovery()
-                                BannerAction.BANNER_ACTION_RETRY_LOAD -> remote.coreHost.retryHomeLoad()
-                                else -> Unit
+                item(key = "sidebar-top-notices") {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        UpdateNotice(Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp)) { updating = true }
+                        if (vm.bannersCount > 0) {
+                            CoreBanners(vm.bannersList, Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp)) { act ->
+                                when (act) {
+                                    BannerAction.BANNER_ACTION_OPEN_SECURITY -> nav.recovery()
+                                    BannerAction.BANNER_ACTION_RETRY_LOAD -> remote.coreHost.retryHomeLoad()
+                                    else -> Unit
+                                }
                             }
                         }
+                        HomeDiskReminders(Modifier.padding(top = 4.dp))
                     }
                 }
                 val emptyKind = if (vm.hasEmpty()) vm.empty.kind else HomeEmptyKind.HOME_EMPTY_KIND_UNSPECIFIED
@@ -266,11 +281,7 @@ internal fun HomeScreenContent(
                             first = idx == 0,
                             last = idx == vm.attentionCount - 1,
                             onLongClick = if (row.menuItemsCount > 0) ({
-                                pressedTile = PressedHomeTile(
-                                    sessionId = row.sessionId,
-                                    title = row.title,
-                                    menuItems = row.menuItemsList,
-                                )
+                                pressedTile = PressedHomeTile(sessionId = row.sessionId)
                             }) else null,
                         ) {
                             remote.coreHost.selectHomeSession(row.sessionId)
@@ -287,11 +298,7 @@ internal fun HomeScreenContent(
                             row,
                             last = idx == vm.runningCount - 1,
                             onLongClick = if (row.menuItemsCount > 0) ({
-                                pressedTile = PressedHomeTile(
-                                    sessionId = row.sessionId,
-                                    title = row.title,
-                                    menuItems = row.menuItemsList,
-                                )
+                                pressedTile = PressedHomeTile(sessionId = row.sessionId)
                             }) else null,
                         ) {
                             remote.coreHost.selectHomeSession(row.sessionId)
@@ -330,7 +337,7 @@ internal fun HomeScreenContent(
             docked = false,
             wall = WallKind.HOME,
             topClear = 76.dp,
-            topFade = 18.dp,
+            topFade = 24.dp,
             topTouchOverhang = 12.dp,
             topAlignment = Alignment.Top,
             top = {
@@ -447,9 +454,6 @@ internal fun HomeScreenContent(
                                 onLongClick = if (tile.menuItemsCount > 0) ({
                                     pressedTile = PressedHomeTile(
                                         sessionId = tile.sessionId,
-                                        title = tile.title,
-                                        menuItems = tile.menuItemsList,
-                                        tile = tile,
                                         boundsInWindow = tileBounds,
                                     )
                                 }) else null,
@@ -498,30 +502,52 @@ internal fun HomeScreenContent(
 
     pressedTile?.let { active ->
         val sid = active.sessionId
-        val activeTitle = uiText(active.title)
-        HomeTileContextMenuOverlay(
-            pressed = active,
-            onDismiss = { pressedTile = null },
-            onMenuAction = { item ->
-                pressedTile = null
-                when (item.kind) {
-                    SessionMenuItemKind.SESSION_MENU_ITEM_KIND_GO_TERMINAL ->
-                        nav.sessionTerminal(sid)
-                    SessionMenuItemKind.SESSION_MENU_ITEM_KIND_RENAME ->
-                        renamingSessionId = sid
-                    SessionMenuItemKind.SESSION_MENU_ITEM_KIND_FORK ->
-                        remote.sessionSimpleCommand(sid, SessionSimpleCommandKind.SESSION_SIMPLE_COMMAND_KIND_FORK)
-                    SessionMenuItemKind.SESSION_MENU_ITEM_KIND_ABANDON_FORK -> {
-                        if (item.slotKey.isNotEmpty()) remote.abandonSessionCommand(sid, item.slotKey)
+        val liveTile = vm.tilesList.firstOrNull { it.sessionId == sid }
+        val liveAtt = vm.attentionList.firstOrNull { it.sessionId == sid }
+        val liveRun = vm.runningList.firstOrNull { it.sessionId == sid }
+        val liveItems = when {
+            liveTile != null -> liveTile.menuItemsList
+            liveAtt != null -> liveAtt.menuItemsList
+            liveRun != null -> liveRun.menuItemsList
+            else -> emptyList()
+        }
+        val liveTitleProto = when {
+            liveTile != null -> liveTile.title
+            liveAtt != null -> liveAtt.title
+            liveRun != null -> liveRun.title
+            else -> null
+        }
+        LaunchedEffect(liveItems.isEmpty()) {
+            if (liveItems.isEmpty()) pressedTile = null
+        }
+        if (liveItems.isNotEmpty()) {
+            val activeTitle = if (liveTitleProto != null) uiText(liveTitleProto) else ""
+            HomeTileContextMenuOverlay(
+                boundsInWindow = active.boundsInWindow,
+                liftedTile = liveTile,
+                coreItems = liveItems,
+                onDismiss = { pressedTile = null },
+                onMenuAction = { item ->
+                    if (!item.keepMenuOpen) pressedTile = null
+                    when (item.kind) {
+                        SessionMenuItemKind.SESSION_MENU_ITEM_KIND_GO_TERMINAL ->
+                            nav.sessionTerminal(sid)
+                        SessionMenuItemKind.SESSION_MENU_ITEM_KIND_RENAME ->
+                            renamingSessionId = sid
+                        SessionMenuItemKind.SESSION_MENU_ITEM_KIND_FORK ->
+                            remote.sessionSimpleCommand(sid, SessionSimpleCommandKind.SESSION_SIMPLE_COMMAND_KIND_FORK)
+                        SessionMenuItemKind.SESSION_MENU_ITEM_KIND_ABANDON_FORK -> {
+                            if (item.slotKey.isNotEmpty()) remote.abandonSessionCommand(sid, item.slotKey)
+                        }
+                        SessionMenuItemKind.SESSION_MENU_ITEM_KIND_INTERRUPT ->
+                            remote.sessionSimpleCommand(sid, SessionSimpleCommandKind.SESSION_SIMPLE_COMMAND_KIND_INTERRUPT)
+                        SessionMenuItemKind.SESSION_MENU_ITEM_KIND_END_SESSION ->
+                            stoppingSession = sid to activeTitle
+                        else -> Unit
                     }
-                    SessionMenuItemKind.SESSION_MENU_ITEM_KIND_INTERRUPT ->
-                        remote.sessionSimpleCommand(sid, SessionSimpleCommandKind.SESSION_SIMPLE_COMMAND_KIND_INTERRUPT)
-                    SessionMenuItemKind.SESSION_MENU_ITEM_KIND_END_SESSION ->
-                        stoppingSession = sid to activeTitle
-                    else -> Unit
-                }
-            },
-        )
+                },
+            )
+        }
     }
 
     renamingSessionId?.let { sid ->
@@ -878,7 +904,9 @@ internal fun HomeTileCard(
  */
 @Composable
 private fun HomeTileContextMenuOverlay(
-    pressed: PressedHomeTile,
+    boundsInWindow: Rect,
+    liftedTile: HomeTileView?,
+    coreItems: List<SessionMenuItemView>,
     onDismiss: () -> Unit,
     onMenuAction: (SessionMenuItemView) -> Unit,
 ) {
@@ -886,7 +914,6 @@ private fun HomeTileContextMenuOverlay(
     val density = LocalDensity.current
     val wide = wideWindow()
     val menuShape = if (wide) Radii.R14 else Radii.R26
-    val coreItems = pressed.menuItems
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -914,10 +941,9 @@ private fun HomeTileContextMenuOverlay(
             val estMenuHeightPx = with(density) { ((rowCount.coerceAtLeast(1) * 50) + 20).dp.toPx() }
             val gapPx = with(density) { 12.dp.toPx() }
 
-            val liftedTile = pressed.tile
-            val hasBounds = liftedTile != null && pressed.boundsInWindow.width > 1f && pressed.boundsInWindow.height > 1f
+            val hasBounds = boundsInWindow.width > 1f && boundsInWindow.height > 1f
             if (hasBounds && !wide && liftedTile != null) {
-                val b = pressed.boundsInWindow
+                val b = boundsInWindow
                 val neededBottom = b.bottom + gapPx + estMenuHeightPx + marginPx
                 val shiftUp = (neededBottom - winH).coerceAtLeast(0f)
                 val tileTop = (b.top - shiftUp).coerceAtLeast(marginPx)
@@ -936,7 +962,8 @@ private fun HomeTileContextMenuOverlay(
                         .graphicsLayer {
                             scaleX = 1.02f
                             scaleY = 1.02f
-                        },
+                        }
+                        .clearAndSetSemantics {},
                 )
                 TileContextMenuPopupCard(
                     menuShape = menuShape,
@@ -993,6 +1020,9 @@ private fun TileContextMenuPopupCard(
                 icon = icon,
                 danger = item.danger,
                 enabled = item.enabled && !item.busy,
+                busy = item.busy,
+                note = uiText(item.noteText),
+                noteError = item.noteError,
                 onClick = { onMenuAction(item) },
             )
         }
@@ -1005,6 +1035,9 @@ private fun TileContextMenuPopupCard(
                 icon = Lucide.Trash2,
                 danger = true,
                 enabled = item.enabled && !item.busy,
+                busy = item.busy,
+                note = uiText(item.noteText),
+                noteError = item.noteError,
                 onClick = { onMenuAction(item) },
             )
         }
@@ -1017,23 +1050,37 @@ private fun TileContextMenuItem(
     icon: ImageVector,
     danger: Boolean,
     enabled: Boolean,
+    busy: Boolean = false,
+    note: String = "",
+    noteError: Boolean = false,
     onClick: () -> Unit,
 ) {
     val p = pal
     val color = if (danger) p.red else p.ink
-    Row(
+    Column(
         Modifier
             .fillMaxWidth()
-            .disabledAlpha(enabled, .4f)
+            .disabledAlpha(enabled || busy, .4f)
             .clip(Radii.R18)
             .rowClickable(enabled = enabled, minHeight = 48.dp, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(title, style = T.s16, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(12.dp))
-        Ic(icon, 18.dp, color)
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(title, style = T.s16, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(12.dp))
+            if (busy) {
+                Spinner(color, size = 18.dp)
+            } else {
+                Ic(icon, 18.dp, color)
+            }
+        }
+        if (note.isNotEmpty()) {
+            Text(note, style = T.s12, color = if (noteError) p.red else p.ink2, modifier = Modifier.padding(top = 2.dp))
+        }
     }
 }
 

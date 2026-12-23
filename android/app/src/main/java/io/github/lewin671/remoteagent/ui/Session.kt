@@ -115,7 +115,7 @@ object OpenTerminal {
 }
 
 @Composable
-fun SessionScreen(sid: String) {
+fun SessionScreen(sid: String, embedded: Boolean = false) {
     val copy = uiText()
     val remote = LocalRemote.current
     val nav = LocalNav.current
@@ -199,7 +199,7 @@ fun SessionScreen(sid: String) {
 
     val hasTerminal = header.capabilities.terminalAvailable
     val wide = wideWindow()
-    val embeddedWide = wide && LocalWallDrawn.current
+    val embeddedWide = wide && embedded
     val term = tab == 1 && hasTerminal
     val both = tab == 2 && wide && hasTerminal
     BackHandler { if (term) tab = 0 else nav.back() }
@@ -226,6 +226,7 @@ fun SessionScreen(sid: String) {
                 sid = sid,
                 vm = vm,
                 embeddedWide = embeddedWide,
+                term = term,
                 wideTab = when {
                     both -> 1
                     term -> 2
@@ -348,10 +349,11 @@ fun SessionScreen(sid: String) {
 }
 
 @Composable
-private fun SessionTopBar(
+internal fun SessionTopBar(
     sid: String,
     vm: SessionViewModel,
     embeddedWide: Boolean = false,
+    term: Boolean = false,
     wideTab: Int = 0,
     hasTerminal: Boolean = false,
     onSelectWideSegment: (Int) -> Unit = {},
@@ -390,7 +392,7 @@ private fun SessionTopBar(
     } else null
 
     val taskOwned = header.taskOwned
-    BackHandler(enabled = taskOwned) { nav.leaveRun(header.machineId, header.scheduledTaskId) }
+    BackHandler(enabled = taskOwned && !term) { nav.leaveRun(header.machineId, header.scheduledTaskId) }
     val back = { if (taskOwned) nav.leaveRun(header.machineId, header.scheduledTaskId) else nav.back() }
 
     val chip = if (header.hasDirectChip()) header.directChip else null

@@ -26,22 +26,22 @@ import io.github.lewin671.remoteagent.core.proto.QuotaViewModel
 
 /** One usage window rendered from Core's [QuotaRowView]. */
 @Composable
-private fun QuotaRowItem(r: QuotaRowView) {
+internal fun QuotaRowItem(r: QuotaRowView) {
     val p = pal
     val label = uiText(r.label)
     val left = uiText(r.remainingText)
     val meta = uiText(r.metaText)
-    val low = r.tone == QuotaTone.QUOTA_TONE_WARN || (r.hasPercent && r.remainingPercent <= 20)
+    val warn = r.tone == QuotaTone.QUOTA_TONE_WARN
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = T.s15, color = p.ink, modifier = Modifier.weight(1f))
             Text(
                 left,
-                style = if (low || r.tone == QuotaTone.QUOTA_TONE_FULL) T.s13b else T.s13,
-                color = when {
-                    r.tone == QuotaTone.QUOTA_TONE_FULL -> p.red
-                    low -> p.waitInk
-                    r.tone == QuotaTone.QUOTA_TONE_STALE -> p.faint
+                style = if (warn || r.tone == QuotaTone.QUOTA_TONE_FULL) T.s13b else T.s13,
+                color = when (r.tone) {
+                    QuotaTone.QUOTA_TONE_FULL -> p.red
+                    QuotaTone.QUOTA_TONE_WARN -> p.waitInk
+                    QuotaTone.QUOTA_TONE_STALE -> p.ink2
                     else -> p.ink2
                 },
             )
@@ -61,10 +61,10 @@ private fun QuotaRowItem(r: QuotaRowView) {
                             .height(4.dp)
                             .clip(RoundedCornerShape(2.dp))
                             .background(
-                                when {
-                                    r.tone == QuotaTone.QUOTA_TONE_STALE -> p.faint
-                                    r.tone == QuotaTone.QUOTA_TONE_FULL -> p.red
-                                    low -> p.waitB
+                                when (r.tone) {
+                                    QuotaTone.QUOTA_TONE_STALE -> p.ink3
+                                    QuotaTone.QUOTA_TONE_FULL -> p.red
+                                    QuotaTone.QUOTA_TONE_WARN -> p.waitB
                                     else -> p.data
                                 },
                             ),

@@ -43,41 +43,50 @@ class ScheduleComponentsTest {
     @get:Rule val batchCResources = SessionMessageContextRule()
     @get:Rule val ui = createComposeRule()
 
-    @Test fun taskRowOpensItsDetailAndShowsAllThreeLines() {
+    @Test fun fullTileOpensItsDetailAndShowsStatusTitleAndBody() {
         var clicked = false
-        val item = ScheduleTaskItemView.newBuilder()
+        val tile = ScheduleTileView.newBuilder()
             .setMachineId("computer")
             .setTaskId("quiet")
+            .setKind(ScheduleTileKind.SCHEDULE_TILE_KIND_NEW_RESULT)
             .setTitle("每小时巡检")
+            .setStatusText(corePlainText("每小时 · project"))
             .setTimeText(corePlainText("09:00"))
-            .setPreview(corePlainText("今天 2 次，都没有通知"))
-            .setMetadata(corePlainText("每小时 · project"))
+            .setBodyText(corePlainText("今天 2 次，都没有通知"))
+            .setRepeats(true)
             .build()
-        ui.setContent { RaTheme(ThemeMode.LIGHT) { TaskRow(item) { clicked = true } } }
-        ui.onNodeWithText("每小时", substring = true).assertIsDisplayed()
-        ui.onNodeWithText("今天 2 次，都没有通知").assertIsDisplayed()
-        ui.onNodeWithText("每小时巡检").performClick()
+        ui.setContent { RaTheme(ThemeMode.LIGHT) { ScheduleFullTile(tile = tile, onClick = { clicked = true }) } }
+        ui.onNodeWithText("每小时 · project", useUnmergedTree = true).assertIsDisplayed()
+        ui.onNodeWithText("今天 2 次，都没有通知", useUnmergedTree = true).assertIsDisplayed()
+        ui.onNodeWithText("每小时巡检", useUnmergedTree = true).performClick()
         assertTrue(clicked)
     }
 
-    @Test fun newResultRowAnnouncesUnread() {
-        val item = ScheduleTaskItemView.newBuilder()
+    @Test fun longTitleFullTileEllipsizesKeepRepeatIconAndAnnouncesLabel() {
+        val tile = ScheduleTileView.newBuilder()
             .setMachineId("computer")
             .setTaskId("task")
+            .setKind(ScheduleTileKind.SCHEDULE_TILE_KIND_NEW_RESULT)
             .setTitle("很长的任务名".repeat(30))
-            .setGroup(ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_FRESH)
-            .setHasUnread(true)
-            .setPreview(corePlainText("最近摘要".repeat(100)))
-            .setMetadata(coreMsgText("schedule.the_computer_is_offline_connect_to_create_tasks"))
+            .setShowUnreadDot(true)
+            .setRepeats(true)
+            .setStatusText(coreMsgText("schedule.the_computer_is_offline_connect_to_create_tasks"))
+            .setBodyText(corePlainText("最近摘要".repeat(100)))
+            .setA11YLabel(corePlainText("很长的任务名，有新结果"))
             .build()
         ui.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
-                RaTheme(ThemeMode.DARK) { TaskRow(item) {} }
+                RaTheme(ThemeMode.DARK) { ScheduleFullTile(tile = tile, onClick = {}) }
             }
         }
         ui.onNodeWithText("99+").assertDoesNotExist()
-        ui.onNodeWithContentDescription("有新结果").assertExists()
+        ui.onNodeWithContentDescription("很长的任务名，有新结果").assertExists()
+        ui.onNodeWithTag("schedule-tile-unread-dot", useUnmergedTree = true).assertExists()
+        val titleBounds = ui.onNodeWithTag("schedule-tile-title", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val cardBounds = ui.onNodeWithContentDescription("很长的任务名，有新结果").fetchSemanticsNode().boundsInRoot
+        // Title truncates before the right padding so the trailing 14dp repeat icon keeps its room.
+        assertTrue("Expected ellipsized title to leave room for repeat icon: title=$titleBounds card=$cardBounds", titleBounds.right <= cardBounds.right - 16f)
         ui.onNodeWithText(messageTextForTest(UiMessages.scheduleTheComputerIsOfflineConnectToCreateTasks()), substring = true, useUnmergedTree = true).assertExists()
     }
 
@@ -150,22 +159,29 @@ class ScheduleComponentsTest {
         ui.onNodeWithContentDescription("有新结果", substring = true).assertExists()
     }
 
-    @Test fun rowExposesReadActionAndSwipeInvokesIt() {
-        val item = ScheduleTaskItemView.newBuilder()
+    @Test fun tileExposesReadActionAndSwipeInvokesIt() {
+        val tile = ScheduleTileView.newBuilder()
             .setMachineId("m")
             .setTaskId("t")
+            .setKind(ScheduleTileKind.SCHEDULE_TILE_KIND_NEW_RESULT)
             .setTitle("测试任务")
-            .setHasUnread(true)
+            .setShowUnreadDot(true)
             .setActions(ScheduleTaskActionsView.newBuilder().setCanMarkRead(true))
             .build()
         var marks = 0
-        ui.setContent { RaTheme(ThemeMode.LIGHT) { TaskRow(item, onMark = { marks++ }) {} } }
-        val actions = ui.onNodeWithText("测试任务").fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        ui.setContent {
+            RaTheme(ThemeMode.LIGHT) {
+                SwipeToMarkTile(canMarkRead = true, onMarkRead = { marks++ }) { _, _ ->
+                    ScheduleFullTile(tile = tile, onClick = {}, onToggleRead = { marks++ })
+                }
+            }
+        }
+        val actions = ui.onNodeWithContentDescription("测试任务", substring = true).fetchSemanticsNode().config[SemanticsActions.CustomActions]
         ui.runOnIdle {
             assertEquals(messageTextForTest(UiMessages.scheduleMarkAsRead()), actions.single().label)
             actions.single().action()
         }
-        ui.onNodeWithText("测试任务").performTouchInput { swipeLeft() }
+        ui.onNodeWithContentDescription("测试任务", substring = true).performTouchInput { swipeLeft() }
         ui.runOnIdle { assertEquals(2, marks) }
     }
 
@@ -509,24 +525,33 @@ class ScheduleComponentsTest {
         ui.onAllNodesWithContentDescription("定时，120 件等你", substring = true).assertCountEquals(1)
     }
 
-    @Test fun stoppedRowKeepsItsReasonOutOfTheStatusColor() {
-        val item = ScheduleTaskItemView.newBuilder()
+    @Test fun stoppedTileKeepsReasonInInkWhileStatusUsesWaitInk() {
+        val tile = ScheduleTileView.newBuilder()
             .setMachineId("computer")
             .setTaskId("attention")
-            .setGroup(ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_ATTENTION)
+            .setKind(ScheduleTileKind.SCHEDULE_TILE_KIND_STOPPED)
             .setTitle("每日总结")
-            .setLead(corePlainText("已停下"))
-            .setPreview(corePlainText("权限需要确认"))
+            .setStatusText(corePlainText("已停下"))
+            .setBodyText(corePlainText("权限需要确认"))
+            .setA11YLabel(corePlainText("每日总结，已停下，需要你处理"))
             .build()
-        var muted = Color.Unspecified
-        var ink = Color.Unspecified
-        ui.setContent { RaTheme(ThemeMode.LIGHT) { muted = pal.ink2; ink = pal.ink; TaskRow(item) {} } }
-        ui.onNodeWithContentDescription("需要你处理").assertExists()
-        val layouts = mutableListOf<TextLayoutResult>()
-        ui.onNodeWithText("已停下 · 权限需要确认", useUnmergedTree = true)
-            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        val text = layouts.single().layoutInput
-        assertEquals(muted, text.style.color)
-        assertEquals(ink, text.text.spanStyles.single().item.color)
+        var waitColor = Color.Unspecified
+        var inkColor = Color.Unspecified
+        ui.setContent {
+            RaTheme(ThemeMode.LIGHT) {
+                waitColor = pal.waitInk
+                inkColor = pal.ink
+                ScheduleFullTile(tile = tile, onClick = {})
+            }
+        }
+        ui.onNodeWithContentDescription("每日总结，已停下，需要你处理").assertExists()
+        val statusLayouts = mutableListOf<TextLayoutResult>()
+        ui.onNodeWithText("已停下", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(statusLayouts) }
+        assertEquals(waitColor, statusLayouts.single().layoutInput.style.color)
+        val bodyLayouts = mutableListOf<TextLayoutResult>()
+        ui.onNodeWithText("权限需要确认", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(bodyLayouts) }
+        assertEquals(inkColor, bodyLayouts.single().layoutInput.style.color)
     }
 }

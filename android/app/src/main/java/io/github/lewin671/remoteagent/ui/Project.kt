@@ -69,11 +69,15 @@ fun NewSessionBox(
     view: NewSessionViewModel,
     focus: Boolean,
     onProject: (() -> Unit)? = null,
+    wideLanding: Boolean = false,
+    fallbackProjectTitle: String = "",
 ) {
     val p = pal
     val remote = LocalRemote.current
     val nav = LocalNav.current
-    androidx.activity.compose.BackHandler { nav.back() }
+    if (!wideLanding) {
+        androidx.activity.compose.BackHandler { nav.back() }
+    }
     val key = view.projectKey
     val cfg = view.config
     val machine = cfg.machineId.takeIf { it.isNotEmpty() }
@@ -132,42 +136,14 @@ fun NewSessionBox(
         picker.cancel()
     }
 
-    val projectTitle = uiText(view.projectName)
+    val projectTitle = uiText(view.projectName).ifEmpty { fallbackProjectTitle }
+    val cliLabel = view.availableAgentsList.firstOrNull { it.selected }?.displayName
+        ?.takeIf { it.isNotEmpty() }
+        ?: view.agentName.ifEmpty { agentName(cfg.agent, copy = copy) }
 
-    ComposerPickerBack(picker)
-    Column(Modifier.fillMaxSize().composerPickerEvents(picker)) {
-        Row(
-            Modifier.fillMaxWidth().onGloballyPositioned { picker.top = it.boundsInWindow().bottom }.padding(start = 16.dp, end = 16.dp, top = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            GlassButton(Lucide.X, uiText(UiMessages.commonClose()), nav.back)
-            Column(Modifier.weight(1f).padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(
-                    Modifier.heightIn(min = 32.dp).clip(Radii.Pill)
-                        .then(if (onProject != null) Modifier.clickable(role = Role.Button, onClickLabel = uiText(UiMessages.newSessionAndroidChangeProject()), onClick = { afterKeyboard(onProject) }) else Modifier)
-                        .padding(horizontal = 6.dp).testTag("new-project"),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(projectTitle, style = T.s17b, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    if (onProject != null) Arrow(p.ink2, T.s13, down = true)
-                }
-                if (view.machineSelectable && view.machineName.isNotEmpty()) Row(
-                    Modifier.heightIn(min = 24.dp).clip(Radii.Pill)
-                        .clickable(role = Role.Button, onClickLabel = uiText(UiMessages.newSessionAndroidChangeComputer()), onClick = { afterKeyboard { machineSheetOpen = true } })
-                        .padding(horizontal = 6.dp).testTag("new-machine"),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    Text(view.machineName, style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    Arrow(p.ink2, T.s13, down = true)
-                }
-            }
-            Spacer(Modifier.size(44.dp))
-        }
-
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 10.dp)) {
-            Column(Modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val noticesContent: @Composable (Modifier) -> Unit = { mod ->
+        if (view.noticesCount > 0) {
+            Column(mod, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (n in view.noticesList) {
                     NewSessionNoticeRow(
                         n = n,
@@ -191,10 +167,14 @@ fun NewSessionBox(
                 }
             }
         }
+    }
 
+    val composerContent: @Composable (Boolean) -> Unit = { wideBox ->
         ComposeBox(
             text, onText,
-            modifier = Modifier.onGloballyPositioned { picker.composer = it.boundsInWindow() }.testTag("new-composer"),
+            modifier = Modifier
+                .onGloballyPositioned { picker.composer = it.boundsInWindow() }
+                .testTag(if (wideBox) "wide-new-composer" else "new-composer"),
             placeholder = if (view.hasPromptPlaceholder()) uiText(view.promptPlaceholder) else uiText(UiMessages.newSessionPrompt()),
             canSend = canStart,
             onSend = { start() },
@@ -206,6 +186,9 @@ fun NewSessionBox(
             sendLabel = uiText(UiMessages.newSessionAndroidStart()),
             focusRequester = fr,
             hasDraft = text.isNotBlank() || draft.itemsCount > 0,
+            horizontalPadding = if (wideBox) 0.dp else null,
+            bottomPadding = if (wideBox) 0.dp else null,
+            maxWidth = if (wideBox) 680.dp else ChatMax,
             top = { AttachmentDraftStrip(draft = draft, scope = scope, remote = remote) },
             tools = {
                 NewTaskTools(
@@ -229,6 +212,71 @@ fun NewSessionBox(
                 }
             },
         )
+    }
+
+    ComposerPickerBack(picker)
+    if (wideLanding) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .composerPickerEvents(picker)
+                .padding(horizontal = 32.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(Modifier.widthIn(max = 680.dp).fillMaxWidth()) {
+                WidePromptHeading(
+                    machineName = view.machineName,
+                    machineSelectable = view.machineSelectable,
+                    projectName = projectTitle,
+                    cliName = cliLabel,
+                    onPickMachine = { afterKeyboard { machineSheetOpen = true } },
+                    onPickProject = { if (onProject != null) afterKeyboard(onProject) },
+                    onPickCli = { picker.toggle("agent") },
+                    cliModifier = Modifier.onGloballyPositioned { picker.agent = it.boundsInWindow() },
+                )
+                Spacer(Modifier.height(14.dp))
+                noticesContent(Modifier.padding(bottom = 10.dp))
+                composerContent(true)
+            }
+        }
+    } else {
+        Column(Modifier.fillMaxSize().composerPickerEvents(picker)) {
+            Row(
+                Modifier.fillMaxWidth().onGloballyPositioned { picker.top = it.boundsInWindow().bottom }.padding(start = 16.dp, end = 16.dp, top = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GlassButton(Lucide.X, uiText(UiMessages.commonClose()), nav.back)
+                Column(Modifier.weight(1f).padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(
+                        Modifier.heightIn(min = 32.dp).clip(Radii.Pill)
+                            .then(if (onProject != null) Modifier.clickable(role = Role.Button, onClickLabel = uiText(UiMessages.newSessionAndroidChangeProject()), onClick = { afterKeyboard(onProject) }) else Modifier)
+                            .padding(horizontal = 6.dp).testTag("new-project"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(projectTitle, style = T.s17b, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        if (onProject != null) Arrow(p.ink2, T.s13, down = true)
+                    }
+                    if (view.machineSelectable && view.machineName.isNotEmpty()) Row(
+                        Modifier.heightIn(min = 24.dp).clip(Radii.Pill)
+                            .clickable(role = Role.Button, onClickLabel = uiText(UiMessages.newSessionAndroidChangeComputer()), onClick = { afterKeyboard { machineSheetOpen = true } })
+                            .padding(horizontal = 6.dp).testTag("new-machine"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Text(view.machineName, style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        Arrow(p.ink2, T.s13, down = true)
+                    }
+                }
+                Spacer(Modifier.size(44.dp))
+            }
+
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 10.dp)) {
+                noticesContent(Modifier.padding(horizontal = 12.dp))
+            }
+
+            composerContent(false)
+        }
     }
 
     if (picker.open == "agent") ComposerPopover(picker, uiText(UiMessages.newSessionCliPickerLabel()), panel = false) {

@@ -1,5 +1,6 @@
 package io.github.lewin671.remoteagent.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -41,11 +42,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -282,13 +291,46 @@ fun FilterField(
     onChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     placeholder: String = uiText(UiMessages.homeFilterTitle()),
+    alwaysShowClear: Boolean = false,
+    autoFocus: Boolean = false,
+    onClose: (() -> Unit)? = null,
 ) {
-    val clearLabel = uiText(UiMessages.homeClearFilter())
+    val clearLabel = if (value.isEmpty() && onClose != null) uiText(UiMessages.commonClose()) else uiText(UiMessages.homeClearFilter())
     val p = pal
+    val focusRequester = remember { FocusRequester() }
+    var hadFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(autoFocus) {
+        if (autoFocus) runCatching { focusRequester.requestFocus() }
+    }
+    if (onClose != null) {
+        BackHandler {
+            if (value.isNotEmpty()) onChange("")
+            onClose()
+        }
+    }
     BasicTextField(
         value,
         onChange,
-        modifier.fillMaxWidth().testTag("title-filter"),
+        modifier
+            .fillMaxWidth()
+            .focusRequester(focusRequester)
+            .onFocusChanged { st ->
+                if (st.isFocused) {
+                    hadFocus = true
+                } else if (hadFocus && value.isEmpty()) {
+                    onClose?.invoke()
+                }
+            }
+            .onPreviewKeyEvent { ev ->
+                if (ev.type == KeyEventType.KeyDown && ev.key == Key.Escape && (value.isNotEmpty() || onClose != null)) {
+                    if (value.isNotEmpty()) onChange("")
+                    onClose?.invoke()
+                    true
+                } else {
+                    false
+                }
+            }
+            .testTag("title-filter"),
         singleLine = true,
         textStyle = T.s16.copy(color = p.ink),
         cursorBrush = SolidColor(p.link),
@@ -305,7 +347,7 @@ fun FilterField(
                         .heightIn(min = 40.dp)
                         .clip(Radii.Pill)
                         .background(p.soft)
-                        .padding(start = 14.dp, end = 2.dp),
+                        .padding(start = 14.dp, end = if (alwaysShowClear || value.isNotEmpty()) 44.dp else 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -315,12 +357,15 @@ fun FilterField(
                         inner()
                     }
                 }
-                if (value.isNotEmpty()) {
+                if (alwaysShowClear || value.isNotEmpty()) {
                     Box(
                         Modifier
                             .align(Alignment.CenterEnd)
                             .size(48.dp)
-                            .scaleClickable(shape = CircleShape, minTouchSize = 48.dp) { onChange("") }
+                            .scaleClickable(shape = CircleShape, minTouchSize = 48.dp) {
+                                if (value.isNotEmpty()) onChange("")
+                                onClose?.invoke()
+                            }
                             .semantics { contentDescription = clearLabel },
                         contentAlignment = Alignment.Center,
                     ) {

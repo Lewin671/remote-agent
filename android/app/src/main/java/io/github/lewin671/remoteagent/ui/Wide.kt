@@ -158,8 +158,8 @@ internal fun HomeWideLayout(
                     key(main) {
                         val arg = main?.drop(1).orEmpty()
                         when (main?.firstOrNull()) {
-                            's' -> SessionScreen(arg)
-                            'g' -> SettingsScreen()
+                            's' -> SessionScreen(arg, embedded = true)
+                            'g' -> SettingsScreen(embedded = true)
                             'n' -> WideNewSessionLanding(
                                 homeVm = homeVm,
                                 requestedProjectKey = arg,
@@ -178,7 +178,6 @@ internal fun HomeWideLayout(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun WideNewSessionLanding(
     homeVm: HomeViewModel,
@@ -222,169 +221,16 @@ internal fun WideNewSessionLanding(
     }
     val rawView by remote.newSessionView.collectAsState()
     val liveView = if (effectiveKey.isEmpty() || rawView.projectKey == effectiveKey) rawView else initialView
-
-    val key = liveView.projectKey.ifEmpty { effectiveKey }
-    val cfg = liveView.config
-    val scope = remember(key) { newSessionDraftScope(key) }
-    val scopeKey = remember(scope) { draftScopeStorageKey(scope) }
-    val draft = if (liveView.hasDraft()) liveView.draft else AttachmentDraftView.getDefaultInstance()
-
-    LaunchedEffect(remote, key, cfg.machineId) {
-        if (key.isNotEmpty()) remote.openDraft(scope, cfg.machineId)
-    }
-
-    val (text, onText) = rememberDraftTextState(scopeKey, draft.text, draft.textRevision) { next ->
-        if (key.isNotEmpty()) remote.setDraftText(scope, next)
-    }
-    val pickImage = rememberImagePicker(draft, scope, remote)
-    val docPicker = rememberDocumentPicker(draft, scope, remote, supportsFiles = liveView.supportsFiles)
-
     var pickProjectOpen by remember { mutableStateOf(false) }
-    var machineSheetOpen by remember { mutableStateOf(false) }
-    var agentSheetOpen by remember { mutableStateOf(false) }
-    var modelSheetOpen by remember { mutableStateOf(false) }
+    val fallbackProject = uiText(homeVm.scopeTitle).ifEmpty { copy(UiMessages.homeAllProjects()) }
 
-    val projectLabel = uiText(liveView.projectName).ifEmpty {
-        uiText(homeVm.scopeTitle).ifEmpty { copy(UiMessages.homeAllProjects()) }
-    }
-    val machineLabel = liveView.machineName
-    val cliLabel = liveView.availableAgentsList.firstOrNull { it.selected }?.displayName
-        ?.takeIf { it.isNotEmpty() }
-        ?: liveView.agentName.ifEmpty { agentName(cfg.agent, copy = copy) }
-    val baseModel = uiText(liveView.modelLabel)
-    val suffix = liveView.orchestratorSummary.ifEmpty { liveView.effortLabel }
-    val modelSummary = when {
-        baseModel.isNotEmpty() && suffix.isNotEmpty() -> "$baseModel · $suffix"
-        baseModel.isNotEmpty() -> baseModel
-        else -> copy(UiMessages.newSessionDefaultModel())
-    }
-    val canStart = liveView.canStart && (text.isNotBlank() || draft.itemsCount > 0)
-
-    fun submit() {
-        if (!liveView.canStart) return
-        remote.coreHost.submitNewSession(projectKey = key, autoModeSupported = true)
-    }
-
-    Box(Modifier.fillMaxSize().padding(horizontal = 32.dp), contentAlignment = Alignment.Center) {
-        Column(Modifier.widthIn(max = 680.dp).fillMaxWidth()) {
-            WidePromptHeading(
-                machineName = machineLabel,
-                machineSelectable = liveView.machineSelectable,
-                projectName = projectLabel,
-                cliName = cliLabel,
-                onPickMachine = { machineSheetOpen = true },
-                onPickProject = { pickProjectOpen = true },
-                onPickCli = { agentSheetOpen = true },
-            )
-            Spacer(Modifier.height(18.dp))
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .floating(p, Radii.R22)
-                    .clip(Radii.R22)
-                    .background(p.dock)
-                    .rim(p.dark, Radii.R22)
-                    .padding(start = 19.dp, end = 10.dp, top = 16.dp, bottom = 10.dp)
-                    .testTag("wide-new-composer"),
-            ) {
-                val placeholderText = if (liveView.hasPromptPlaceholder()) {
-                    uiText(liveView.promptPlaceholder)
-                } else {
-                    copy(UiMessages.newSessionPrompt())
-                }
-                BasicTextField(
-                    value = text,
-                    onValueChange = onText,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
-                    textStyle = T.s17.copy(color = p.ink),
-                    cursorBrush = SolidColor(p.link),
-                    maxLines = 8,
-                    decorationBox = { inner ->
-                        Box(Modifier.fillMaxWidth()) {
-                            if (text.isEmpty()) {
-                                Text(placeholderText, style = T.s17, color = p.ink2)
-                            }
-                            inner()
-                        }
-                    },
-                )
-                AttachmentDraftStrip(draft = draft, scope = scope, remote = remote)
-                if (liveView.noticesCount > 0) {
-                    Column(Modifier.padding(top = 8.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (n in liveView.noticesList) {
-                            NewSessionNoticeRow(
-                                n = n,
-                                onAction = { act ->
-                                    when (act) {
-                                        NoticeActionKind.NOTICE_ACTION_KIND_RETRY_START -> submit()
-                                        NoticeActionKind.NOTICE_ACTION_KIND_ABANDON_START -> remote.coreHost.abandonNewSessionStart(key)
-                                        NoticeActionKind.NOTICE_ACTION_KIND_CHANGE_MACHINE -> machineSheetOpen = true
-                                        NoticeActionKind.NOTICE_ACTION_KIND_CHANGE_MODEL -> modelSheetOpen = true
-                                        NoticeActionKind.NOTICE_ACTION_KIND_OPEN_MACHINE_SETTINGS -> nav.device(n.targetMachineId.ifEmpty { cfg.machineId })
-                                        NoticeActionKind.NOTICE_ACTION_KIND_RETRY_SAVE_CONFIG -> remote.coreHost.retryNewSessionSaveConfig(key)
-                                        NoticeActionKind.NOTICE_ACTION_KIND_READD_PROJECT -> remote.coreHost.addProject(key)
-                                        NoticeActionKind.NOTICE_ACTION_KIND_OPEN_DISK_USAGE -> nav.machineStatus(n.targetMachineId.ifEmpty { cfg.machineId })
-                                        NoticeActionKind.NOTICE_ACTION_KIND_RETRY_READ_SETTINGS -> remote.coreHost.retryNewSessionModels(key)
-                                        NoticeActionKind.NOTICE_ACTION_KIND_ENABLE_AGENT -> nav.deviceForAgent(n.targetMachineId.ifEmpty { cfg.machineId }, n.targetAgent)
-                                        else -> Unit
-                                    }
-                                },
-                                onChooseOfflineMachine = { machineId -> remote.coreHost.selectNewSessionMachine(machineId) },
-                            )
-                        }
-                    }
-                }
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(top = 18.dp)
-                        .offset(x = (-9).dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Box(
-                        Modifier
-                            .size(36.dp)
-                            .scaleClickable(
-                                enabled = draft.canAttach,
-                                shape = CircleShape,
-                                minTouchSize = 40.dp,
-                                onClick = { pickImage?.invoke() ?: docPicker?.invoke() },
-                            )
-                            .semantics { contentDescription = copy(UiMessages.newSessionIosAttach()) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Ic(Lucide.Plus, 19.dp, if (draft.canAttach) p.ink else p.ink3)
-                    }
-                    Row(
-                        Modifier
-                            .heightIn(min = 36.dp)
-                            .scaleClickable(shape = Radii.Pill, minTouchSize = 40.dp) { modelSheetOpen = true }
-                            .clip(Radii.Pill)
-                            .padding(horizontal = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(modelSummary, style = T.s14b, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Ic(Lucide.ChevronDown, 14.dp, p.ink2)
-                    }
-                    Spacer(Modifier.weight(1f))
-                    Box(
-                        Modifier
-                            .offset(x = 9.dp)
-                            .size(36.dp)
-                            .scaleClickable(enabled = canStart, shape = CircleShape, minTouchSize = 40.dp) { submit() }
-                            .clip(CircleShape)
-                            .background(if (canStart) p.pri else p.soft)
-                            .semantics { contentDescription = copy(UiMessages.newSessionAndroidStart()) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Ic(Lucide.ArrowUp, 18.dp, if (canStart) p.priInk else p.ink)
-                    }
-                }
-            }
-        }
-    }
+    NewSessionBox(
+        view = liveView,
+        focus = false,
+        onProject = { pickProjectOpen = true },
+        wideLanding = true,
+        fallbackProjectTitle = fallbackProject,
+    )
 
     if (pickProjectOpen) {
         PickProjectSheet(
@@ -397,78 +243,11 @@ internal fun WideNewSessionLanding(
             },
         )
     }
-
-    if (agentSheetOpen && liveView.availableAgentsCount > 0) {
-        AdaptiveSheet(onClose = { agentSheetOpen = false }, maxWidth = 360.dp) {
-            SheetHead(copy(UiMessages.newSessionChooseCli()))
-            SheetList {
-                liveView.availableAgentsList.forEachIndexed { i, opt ->
-                    ListItem(
-                        title = opt.displayName,
-                        checked = opt.selected,
-                        last = i == liveView.availableAgentsCount - 1,
-                        onClick = {
-                            agentSheetOpen = false
-                            remote.coreHost.selectNewSessionAgent(opt.agent)
-                        },
-                    )
-                }
-            }
-        }
-    }
-
-    if (modelSheetOpen) {
-        AdaptiveSheet(onClose = { modelSheetOpen = false }, maxWidth = 420.dp) {
-            NewTaskModelPanel(
-                panel = liveView.modelPanel,
-                onSelectModel = { model, effort, standardContext ->
-                    remote.coreHost.selectNewSessionModel(model, effort, standardContext)
-                },
-                onRetryModels = { remote.coreHost.retryNewSessionModels(key) },
-                onClose = { modelSheetOpen = false },
-                onSelectOrchestrator = { patch ->
-                    remote.coreHost.selectNewSessionModel(
-                        model = patch.model,
-                        effort = patch.effort,
-                        standardContext = patch.standardContext,
-                        orchestratorPlannerModel = patch.orchestratorPlannerModel,
-                        orchestratorPlannerEffort = patch.orchestratorPlannerEffort,
-                        orchestratorExecutorModel = patch.orchestratorExecutorModel,
-                        orchestratorExecutorEffort = patch.orchestratorExecutorEffort,
-                    )
-                },
-            )
-        }
-    }
-
-    if (machineSheetOpen) {
-        AdaptiveSheet(onClose = { machineSheetOpen = false }, maxWidth = 400.dp) {
-            SheetHead(copy(UiMessages.commonMachine()))
-            SheetList {
-                val choices = liveView.modelPanel.machineChoicesList
-                choices.forEachIndexed { i, mc ->
-                    ListItem(
-                        title = mc.name,
-                        desc = uiText(mc.note).ifEmpty { null },
-                        checked = mc.selected,
-                        enabled = mc.online,
-                        small = mc.disambiguator.ifEmpty { null },
-                        last = i == choices.lastIndex,
-                        onClick = {
-                            remote.coreHost.selectNewSessionMachine(mc.machineId)
-                            machineSheetOpen = false
-                        },
-                        trailing = { StatusMark(if (mc.online) MarkKind.ONLINE else MarkKind.OFF) },
-                    )
-                }
-            }
-        }
-    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun WidePromptHeading(
+internal fun WidePromptHeading(
     machineName: String,
     machineSelectable: Boolean,
     projectName: String,
@@ -476,6 +255,7 @@ private fun WidePromptHeading(
     onPickMachine: () -> Unit,
     onPickProject: () -> Unit,
     onPickCli: () -> Unit,
+    cliModifier: Modifier = Modifier,
 ) {
     val p = pal
     val headingStyle = ts(28.sp, FontWeight.SemiBold, 40f / 28f)
@@ -504,7 +284,7 @@ private fun WidePromptHeading(
     }
 
     FlowRow(
-        Modifier.padding(start = 4.dp),
+        Modifier.fillMaxWidth().padding(start = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -527,6 +307,7 @@ private fun WidePromptHeading(
                     enabled = true,
                     style = headingStyle,
                     onClick = onPickCli,
+                    modifier = cliModifier,
                 )
                 else -> {
                     val trimmed = tok.trim()
@@ -545,13 +326,14 @@ private fun WidePromptChip(
     enabled: Boolean,
     style: androidx.compose.ui.text.TextStyle,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val p = pal
     Row(
-        Modifier
+        modifier
             .then(
                 if (enabled) {
-                    Modifier.scaleClickable(shape = Radii.R10, minTouchSize = 40.dp, onClick = onClick)
+                    Modifier.scaleClickable(shape = Radii.R10, minTouchSize = 48.dp, onClick = onClick)
                 } else {
                     Modifier
                 },
@@ -559,7 +341,14 @@ private fun WidePromptChip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Text(value, style = style, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            value,
+            style = style,
+            color = p.ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
         if (enabled) {
             Ic(Lucide.ChevronDown, 17.dp, p.ink.copy(alpha = 0.72f))
         }

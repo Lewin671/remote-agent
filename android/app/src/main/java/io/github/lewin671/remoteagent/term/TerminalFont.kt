@@ -18,11 +18,13 @@ import kotlin.math.floor
  */
 internal fun terminalTypeface(context: Context): Typeface {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return requireNotNull(ResourcesCompat.getFont(context, R.font.jetbrains_mono_regular))
-    fun family(id: Int) = FontFamily.Builder(Font.Builder(context.resources, id).build()).build()
-    return Typeface.CustomFallbackBuilder(family(R.font.jetbrains_mono_regular))
-        .addCustomFallback(family(R.font.sarasa_fixed_sc_symbols))
-        .setSystemFallback("monospace")
-        .build()
+    return runCatching {
+        fun family(id: Int) = FontFamily.Builder(Font.Builder(context.resources, id).build()).build()
+        Typeface.CustomFallbackBuilder(family(R.font.jetbrains_mono_regular))
+            .addCustomFallback(family(R.font.sarasa_fixed_sc_symbols))
+            .setSystemFallback("monospace")
+            .build()
+    }.getOrElse { ResourcesCompat.getFont(context, R.font.jetbrains_mono_regular) ?: Typeface.MONOSPACE }
 }
 
 /** Same pixel rounding and initial baseline offset as Termux's TerminalRenderer. */
