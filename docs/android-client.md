@@ -87,7 +87,6 @@ HELD_BY_CLI 快照即使没有先前 QUEUED 事件，也恢复正文、附件、
 - 状态详情页用 `statusPage` 底、`lift` 卡片；交换主图时，前 100 毫秒淡出旧内容、后 120 毫秒淡入新内容，卡片底一直可见并移动变形；数字、曲线和刻度不会叠成两套。
 - 附件存储路由 `device/{id}?storage=1` 打开电脑页并滚到该节。`prepareCleanupDraft` 和 `CleanupDraft` 把清理提示交给现有草稿或选目录流程，遵循共用的追加和去重规则。
 - 磁盘提醒通知的 PendingIntent 带 `machine_status` 机器标识，`MainActivity` 据此进入电脑状态页，不把它当会话。
-- 辅助功能字号的布局尚未对齐裁定，见 [待确认](plan.md#电脑状态界面)。
 
 截图和布局检查用 Robolectric 原生图形渲染（`MachineStatusShotsTest`，设 `RA_MACHINE_STATUS_SHOTS=<目录>` 才写 PNG），不需要设备。
 

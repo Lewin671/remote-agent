@@ -18,7 +18,7 @@
 | 自动测试 | `go test ./...`、`cd web && pnpm test`、`cd android && ./gradlew test` 或仪器测试通过 |
 | 演示页 / 示例数据 | 网页的 `/?demo`、Android 的 `V8Gallery` 等用固定数据渲染，没有连 daemon |
 | 真实 CLI | 连着真实的 Codex 或 Claude Code 走过操作，客户端是本机 Chrome 或 Android 模拟器 |
-| 真机 | 在真手机上走过。**目前没有任何一项做过真机验收** |
+| 真机 | 在真手机上走过，各节写明是哪台、走了哪些；没写的就没有做过。Android 有几轮在 Pixel 3 上做过，iPhone 只有日常使用，没有按清单验收 |
 
 
 ## 抗量子能力版：v3 账户原地升级到 v4 的隔离端到端验收（2026-12-20）
