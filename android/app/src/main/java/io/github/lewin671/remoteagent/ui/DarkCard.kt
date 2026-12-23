@@ -256,11 +256,40 @@ internal fun DockButtonRow(
             }
         }
     } else {
-        Row(
+        Layout(
+            content = { content(Modifier) },
             modifier = modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            content(Modifier.weight(1f))
+        ) { measurables, constraints ->
+            if (measurables.isEmpty()) {
+                return@Layout layout(constraints.maxWidth, 0) {}
+            }
+            val gapPx = 8.dp.roundToPx()
+            val n = measurables.size
+            val shareW = ((constraints.maxWidth - gapPx * (n - 1)) / n).coerceAtLeast(0)
+            val fitsSingleRow = n <= 2 && measurables.all { it.maxIntrinsicWidth(Constraints.Infinity) <= shareW }
+            if (fitsSingleRow) {
+                val childConstraints = Constraints.fixedWidth(shareW)
+                val placeables = measurables.map { it.measure(childConstraints) }
+                val rowH = placeables.maxOf { it.height }
+                layout(constraints.maxWidth, rowH) {
+                    var x = 0
+                    for (p in placeables) {
+                        p.placeRelative(x, (rowH - p.height) / 2)
+                        x += shareW + gapPx
+                    }
+                }
+            } else {
+                val childConstraints = Constraints.fixedWidth(constraints.maxWidth)
+                val placeables = measurables.map { it.measure(childConstraints) }
+                val totalH = placeables.sumOf { it.height } + gapPx * (n - 1)
+                layout(constraints.maxWidth, totalH) {
+                    var y = 0
+                    for (p in placeables) {
+                        p.placeRelative(0, y)
+                        y += p.height + gapPx
+                    }
+                }
+            }
         }
     }
 }
@@ -277,11 +306,12 @@ fun CardButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
             .disabledAlpha(enabled)
             .scaleClickable(enabled = enabled, shape = Radii.Pill, minTouchSize = touchH, onClick = onClick),
         contentAlignment = Alignment.Center,
+        propagateMinConstraints = !wide,
     ) {
         Box(
             Modifier
                 .testTag("card-button-pill")
-                .then(if (wide) Modifier.widthIn(min = WideDockButtonMinWidth) else Modifier.fillMaxWidth())
+                .then(if (wide) Modifier.widthIn(min = WideDockButtonMinWidth) else Modifier)
                 .heightIn(min = visualH)
                 .clip(Radii.Pill)
                 .background(if (primary) CardInk.primary else CardInk.secondary)

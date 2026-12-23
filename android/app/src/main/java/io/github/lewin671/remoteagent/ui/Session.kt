@@ -205,10 +205,7 @@ fun SessionScreen(sid: String, embedded: Boolean = false) {
     val both = tab == 2 && wide && hasTerminal
     BackHandler { if (term) tab = 0 else nav.back() }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val hostView = androidx.compose.ui.platform.LocalView.current
-    val imeOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0 ||
-        androidx.core.view.ViewCompat.getRootWindowInsets(hostView)
-            ?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true
+    val imeOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val compactTerminal = term && landscape && imeOpen
     val selectTab: (Int) -> Unit = { next ->
         tab = next

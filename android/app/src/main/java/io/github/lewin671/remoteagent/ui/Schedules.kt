@@ -32,10 +32,16 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -113,6 +119,8 @@ private fun groupScheduleTileSlots(tiles: List<ScheduleTileView>, singleColumn: 
 private data class PressedScheduleRef(
     val machineId: String,
     val taskId: String,
+    val boundsInWindow: Rect = Rect.Zero,
+    val isHalf: Boolean = false,
 )
 
 internal fun routeScheduleTask(
@@ -703,6 +711,7 @@ internal fun SchedulesScreenContent(
 
     var pressedRef by remember { mutableStateOf<PressedScheduleRef?>(null) }
     var deletingRef by remember { mutableStateOf<PressedScheduleRef?>(null) }
+    val tileBounds = remember { mutableStateMapOf<String, Rect>() }
 
     fun markRead(machineId: String, taskId: String) = onEvent {
         setScheduleMarkRead(
@@ -814,12 +823,19 @@ internal fun SchedulesScreenContent(
                                 onMarkRead = { markRead(slot.tile.machineId, slot.tile.taskId) },
                                 modifier = Modifier.padding(bottom = bottomGap),
                             ) { swipeOpen, closeSwipe ->
+                                val fullKey = schedTileKey(slot.tile)
                                 ScheduleFullTile(
                                     tile = slot.tile,
                                     modifier = Modifier.padding(horizontal = 16.dp),
+                                    onPositioned = { tileBounds[fullKey] = it },
                                     onClick = { if (swipeOpen) closeSwipe() else openTile(slot.tile) },
                                     onLongClick = if (slot.tile.actions.menuItemsCount > 0) ({
-                                        pressedRef = PressedScheduleRef(slot.tile.machineId, slot.tile.taskId)
+                                        pressedRef = PressedScheduleRef(
+                                            machineId = slot.tile.machineId,
+                                            taskId = slot.tile.taskId,
+                                            boundsInWindow = tileBounds[fullKey] ?: Rect.Zero,
+                                            isHalf = false,
+                                        )
                                     }) else null,
                                     onToggleRead = when {
                                         slot.tile.actions.canMarkRead -> ({ markRead(slot.tile.machineId, slot.tile.taskId) })
@@ -838,23 +854,37 @@ internal fun SchedulesScreenContent(
                                     .height(IntrinsicSize.Max),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
+                                val leftKey = schedTileKey(slot.left)
                                 ScheduleHalfTile(
                                     tile = slot.left,
                                     singleColumn = false,
                                     modifier = Modifier.weight(1f).fillMaxHeight(),
+                                    onPositioned = { tileBounds[leftKey] = it },
                                     onClick = { openTile(slot.left) },
                                     onLongClick = if (slot.left.actions.menuItemsCount > 0) ({
-                                        pressedRef = PressedScheduleRef(slot.left.machineId, slot.left.taskId)
+                                        pressedRef = PressedScheduleRef(
+                                            machineId = slot.left.machineId,
+                                            taskId = slot.left.taskId,
+                                            boundsInWindow = tileBounds[leftKey] ?: Rect.Zero,
+                                            isHalf = true,
+                                        )
                                     }) else null,
                                 )
                                 if (slot.right != null) {
+                                    val rightKey = schedTileKey(slot.right)
                                     ScheduleHalfTile(
                                         tile = slot.right,
                                         singleColumn = false,
                                         modifier = Modifier.weight(1f).fillMaxHeight(),
+                                        onPositioned = { tileBounds[rightKey] = it },
                                         onClick = { openTile(slot.right) },
                                         onLongClick = if (slot.right.actions.menuItemsCount > 0) ({
-                                            pressedRef = PressedScheduleRef(slot.right.machineId, slot.right.taskId)
+                                            pressedRef = PressedScheduleRef(
+                                                machineId = slot.right.machineId,
+                                                taskId = slot.right.taskId,
+                                                boundsInWindow = tileBounds[rightKey] ?: Rect.Zero,
+                                                isHalf = true,
+                                            )
                                         }) else null,
                                     )
                                 } else {
@@ -925,6 +955,10 @@ internal fun SchedulesScreenContent(
         if (liveItems.isNotEmpty()) {
             ScheduleTileContextMenuDialog(
                 menuItems = liveItems,
+                boundsInWindow = ref.boundsInWindow,
+                liftedTile = liveTile,
+                liftedIsHalf = ref.isHalf,
+                singleColumn = singleColumn,
                 onDismiss = { pressedRef = null },
                 onSelect = { kind ->
                     pressedRef = null
@@ -988,7 +1022,9 @@ private fun rememberRepeatInlineContent(tint: Color, sizeDp: Int = 14): Map<Stri
 internal fun ScheduleFullTile(
     tile: ScheduleTileView,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit,
+    lifted: Boolean = false,
+    onPositioned: ((Rect) -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     onToggleRead: (() -> Unit)? = null,
     markAsRead: Boolean = true,
@@ -1010,16 +1046,10 @@ internal fun ScheduleFullTile(
     val a11y = uiText(tile.a11YLabel).ifEmpty { listOf(tile.title, statusStr, timeStr).filter { it.isNotEmpty() }.joinToString("，") }
     val customMarkLabel = if (markAsRead) copy(UiMessages.scheduleMarkAsRead()) else copy(UiMessages.scheduleMarkAsUnread())
 
-    val surfaceMod = if (isRunning) {
-        Modifier
-            .liftShadow(p, Radii.R26)
-            .clip(Radii.R26)
-            .background(p.tileOn)
-    } else {
-        Modifier
-            .clip(Radii.R26)
-            .background(p.tile)
-            .rim(p.dark, Radii.R26)
+    val surfaceMod = when {
+        isRunning -> Modifier.liftShadow(p, Radii.R26).clip(Radii.R26).background(p.tileOn)
+        lifted -> Modifier.floating(p, Radii.R26).clip(Radii.R26).background(p.dock).rim(p.dark, Radii.R26)
+        else -> Modifier.clip(Radii.R26).background(p.tile).rim(p.dark, Radii.R26)
     }
     val titleColor = when {
         isRunning -> p.onInk
@@ -1039,16 +1069,23 @@ internal fun ScheduleFullTile(
         else -> p.ink2
     }
 
+    val interactive = if (onClick != null && !lifted) {
+        Modifier.scaleCombinedClickable(
+            shape = Radii.R26,
+            minTouchSize = 48.dp,
+            onLongClick = onLongClick,
+            onClick = onClick,
+        )
+    } else {
+        Modifier
+    }
+
     Column(
         modifier
             .fillMaxWidth()
+            .then(if (onPositioned != null) Modifier.onGloballyPositioned { onPositioned(Rect(it.positionInWindow(), it.size.toSize())) } else Modifier)
+            .then(interactive)
             .then(surfaceMod)
-            .scaleCombinedClickable(
-                shape = Radii.R26,
-                minTouchSize = 48.dp,
-                onLongClick = onLongClick,
-                onClick = onClick,
-            )
             .semantics(mergeDescendants = true) {
                 contentDescription = a11y
                 if (onToggleRead != null) {
@@ -1118,7 +1155,9 @@ internal fun ScheduleHalfTile(
     tile: ScheduleTileView,
     singleColumn: Boolean,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit,
+    lifted: Boolean = false,
+    onPositioned: ((Rect) -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
     val p = pal
@@ -1134,20 +1173,27 @@ internal fun ScheduleHalfTile(
             }
         }
     }
+    val interactive = if (onClick != null && !lifted) {
+        Modifier.scaleCombinedClickable(
+            shape = Radii.R26,
+            minTouchSize = 48.dp,
+            onLongClick = onLongClick,
+            onClick = onClick,
+        )
+    } else {
+        Modifier
+    }
 
     Column(
         modifier
             .fillMaxWidth()
             .heightIn(min = 106.dp)
+            .then(if (onPositioned != null) Modifier.onGloballyPositioned { onPositioned(Rect(it.positionInWindow(), it.size.toSize())) } else Modifier)
+            .then(interactive)
+            .then(if (lifted) Modifier.floating(p, Radii.R26) else Modifier)
             .clip(Radii.R26)
-            .background(p.tile)
+            .background(if (lifted) p.dock else p.tile)
             .rim(p.dark, Radii.R26)
-            .scaleCombinedClickable(
-                shape = Radii.R26,
-                minTouchSize = 48.dp,
-                onLongClick = onLongClick,
-                onClick = onClick,
-            )
             .semantics(mergeDescendants = true) {
                 contentDescription = a11y
             }
@@ -1192,12 +1238,14 @@ private fun ScheduleTileContextMenuDialog(
     menuItems: List<ScheduleMenuItemView>,
     onDismiss: () -> Unit,
     onSelect: (ScheduleMenuItemKind) -> Unit,
+    boundsInWindow: Rect = Rect.Zero,
+    liftedTile: ScheduleTileView? = null,
+    liftedIsHalf: Boolean = false,
+    singleColumn: Boolean = false,
 ) {
     val p = pal
     val wide = wideWindow()
-    val popShape = if (wide) Radii.R14 else Radii.R26
-    val itemShape = if (wide) Radii.R10 else Radii.R20
-    val sysInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).asPaddingValues()
+    val itemShape = if (wide) Radii.R10 else Radii.R18
     val groups = buildList<MutableList<ScheduleMenuItemView>> {
         var lastGroup: Int? = null
         menuItems.forEach { item ->
@@ -1208,82 +1256,91 @@ private fun ScheduleTileContextMenuDialog(
             last().add(item)
         }
     }
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-    ) {
-        ClearDialogBars(ownScrim = true)
-        BoxWithConstraints(
-            Modifier
-                .fillMaxSize()
-                .background(p.scrim)
-                .clickable(onClick = onDismiss)
-                .padding(horizontal = 24.dp),
-            contentAlignment = Alignment.Center,
+    LiftedTileContextMenuOverlay(
+        boundsInWindow = boundsInWindow,
+        rowCount = menuItems.size,
+        onDismiss = onDismiss,
+        liftedTileContent = liftedTile?.let { tile ->
+            { mod ->
+                if (liftedIsHalf) {
+                    ScheduleHalfTile(tile = tile, singleColumn = singleColumn, lifted = true, modifier = mod)
+                } else {
+                    ScheduleFullTile(tile = tile, lifted = true, modifier = mod)
+                }
+            }
+        },
+    ) { menuShape, maxHeight, menuModifier ->
+        Column(
+            menuModifier
+                .heightIn(max = maxHeight)
+                .testTag("schedule-context-menu")
+                .floating(p, menuShape)
+                .clip(menuShape)
+                .background(p.pop)
+                .rim(p.dark, menuShape)
+                .pointerInput(Unit) { detectTapGestures(onTap = {}) }
+                .verticalScroll(rememberScrollState())
+                .padding(6.dp),
         ) {
-            val maxMenuHeight = (maxHeight - sysInsets.calculateTopPadding() - sysInsets.calculateBottomPadding() - 32.dp)
-                .coerceAtLeast(96.dp)
-            Column(
-                Modifier
-                    .widthIn(max = 264.dp)
-                    .fillMaxWidth()
-                    .heightIn(max = maxMenuHeight)
-                    .testTag("schedule-context-menu")
-                    .floating(p, popShape)
-                    .clip(popShape)
-                    .background(p.pop)
-                    .rim(p.dark, popShape)
-                    .clickable(enabled = false) {}
-                    .verticalScroll(rememberScrollState())
-                    .padding(6.dp),
-            ) {
-                groups.forEachIndexed { gi, items ->
-                    if (gi > 0) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
-                                .height(0.5.dp)
-                                .background(p.hair),
-                        )
+            groups.forEachIndexed { gi, items ->
+                if (gi > 0) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .height(0.5.dp)
+                            .background(p.hair),
+                    )
+                }
+                items.forEach { item ->
+                    val isDanger = item.kind == ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_DELETE
+                    val isUnreadDot = item.kind == ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_MARK_UNREAD
+                    val icon = when (item.kind) {
+                        ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_RUN_NOW,
+                        ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_RESUME -> Lucide.Play
+                        ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_PAUSE -> Lucide.Pause
+                        ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_MARK_READ -> Lucide.Check
+                        ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_DELETE -> Lucide.Trash2
+                        else -> null
                     }
-                    items.forEach { item ->
-                        val isDanger = item.kind == ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_DELETE
-                        val icon = when (item.kind) {
-                            ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_RUN_NOW -> Lucide.Terminal
-                            ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_MARK_READ -> Lucide.Check
-                            ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_MARK_UNREAD -> Lucide.Bell
-                            ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_PAUSE -> Lucide.Minus
-                            ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_RESUME -> Lucide.Repeat
-                            ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_DELETE -> Lucide.Trash2
-                            else -> null
-                        }
-                        val tint = if (isDanger) p.red else p.ink
-                        val iconTint = if (isDanger) p.red else p.ink2
+                    val tint = if (isDanger) p.red else p.ink
+                    val iconTint = if (isDanger) p.red else p.ink
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .disabledAlpha(item.enabled, .4f)
+                            .clip(itemShape)
+                            .rowClickable(enabled = item.enabled, minHeight = 48.dp) {
+                                onSelect(item.kind)
+                            }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                    ) {
                         Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .clip(itemShape)
-                                .disabledAlpha(item.enabled)
-                                .rowClickable(enabled = item.enabled, minHeight = 48.dp) {
-                                    onSelect(item.kind)
-                                }
-                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                            Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(uiText(item.label), style = T.s16, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                val note = uiText(item.noteText)
-                                if (note.isNotEmpty()) {
-                                    Text(note, style = T.s12, color = p.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                uiText(item.label),
+                                style = T.s16,
+                                color = tint,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (isUnreadDot) {
+                                Spacer(Modifier.width(12.dp))
+                                Box(Modifier.size(18.dp).testTag("schedule-menu-unread-dot"), contentAlignment = Alignment.Center) {
+                                    Box(Modifier.size(8.dp).clip(CircleShape).background(iconTint))
                                 }
-                            }
-                            if (icon != null) {
-                                Spacer(Modifier.width(10.dp))
+                            } else if (icon != null) {
+                                Spacer(Modifier.width(12.dp))
                                 Ic(icon, 18.dp, iconTint)
                             }
+                        }
+                        val note = uiText(item.noteText)
+                        if (note.isNotEmpty()) {
+                            Text(note, style = T.s12, color = p.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
                         }
                     }
                 }
@@ -2270,7 +2327,17 @@ fun NewScheduleScreen(session: String, embedded: Boolean = false) {
             embedded = embedded,
         )
     }
-    if (session.isEmpty()) content() else Sheet(::close, scroll = false, dirty = vm.hasUnsavedChanges) { Box(Modifier.fillMaxHeight(.9f)) { content() } }
+    if (session.isEmpty()) {
+        content()
+    } else {
+        Sheet(::close, scroll = false, dirty = vm.hasUnsavedChanges, maxWidth = 520.dp) {
+            Box(
+                if (wideWindow()) Modifier.heightIn(max = 580.dp) else Modifier.fillMaxHeight(.9f),
+            ) {
+                content()
+            }
+        }
+    }
 }
 
 @Composable
@@ -2319,9 +2386,10 @@ internal fun ScheduleEditorContent(
     // one (its containerColor), so painting a second, full-size `paper` here would both double the
     // fill and, in the dark theme, mismatch it (GroupedSurface leaves `paper` alone there).
     val applyEmbeddedInsets = !current && embedded
+    val inWideSheet = current && wideWindow()
     Column(
         Modifier
-            .fillMaxSize()
+            .then(if (inWideSheet) Modifier.fillMaxWidth().heightIn(max = 580.dp) else Modifier.fillMaxSize())
             .then(if (current) Modifier else Modifier.pageWall(WallKind.READ))
             .then(
                 if (applyEmbeddedInsets) {
@@ -2364,7 +2432,7 @@ internal fun ScheduleEditorContent(
         }
         connBanner()
         val formModifier = Modifier
-            .weight(1f)
+            .weight(1f, fill = !inWideSheet)
             .fillMaxWidth()
             .readableColumn()
             .then(if (applyEmbeddedInsets) Modifier else Modifier.imePadding())

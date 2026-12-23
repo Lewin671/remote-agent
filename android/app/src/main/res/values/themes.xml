@@ -1,32 +1,46 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.RemoteAgent" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/ra_launch_base_blue</item>
+        <item name="android:statusBarColor">@color/ra_launch_base_blue</item>
+        <item name="android:navigationBarColor">@color/ra_launch_base_blue</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
         <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/ra_launch_base_blue</item>
         <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@drawable/ic_splash_app_mark</item>
     </style>
 
     <style name="Theme.RemoteAgent.Launch.Blue" parent="Theme.RemoteAgent">
         <item name="android:windowBackground">@color/ra_launch_base_blue</item>
+        <item name="android:statusBarColor">@color/ra_launch_base_blue</item>
+        <item name="android:navigationBarColor">@color/ra_launch_base_blue</item>
         <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/ra_launch_base_blue</item>
     </style>
 
     <style name="Theme.RemoteAgent.Launch.Teal" parent="Theme.RemoteAgent">
         <item name="android:windowBackground">@color/ra_launch_base_teal</item>
+        <item name="android:statusBarColor">@color/ra_launch_base_teal</item>
+        <item name="android:navigationBarColor">@color/ra_launch_base_teal</item>
         <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/ra_launch_base_teal</item>
     </style>
 
     <style name="Theme.RemoteAgent.Launch.Green" parent="Theme.RemoteAgent">
         <item name="android:windowBackground">@color/ra_launch_base_green</item>
+        <item name="android:statusBarColor">@color/ra_launch_base_green</item>
+        <item name="android:navigationBarColor">@color/ra_launch_base_green</item>
         <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/ra_launch_base_green</item>
     </style>
 
     <style name="Theme.RemoteAgent.Launch.Gray" parent="Theme.RemoteAgent">
         <item name="android:windowBackground">@color/ra_launch_base_gray</item>
+        <item name="android:statusBarColor">@color/ra_launch_base_gray</item>
+        <item name="android:navigationBarColor">@color/ra_launch_base_gray</item>
         <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/ra_launch_base_gray</item>
     </style>
 
     <style name="Theme.RemoteAgent.Launch.Wine" parent="Theme.RemoteAgent">
         <item name="android:windowBackground">@color/ra_launch_base_wine</item>
+        <item name="android:statusBarColor">@color/ra_launch_base_wine</item>
+        <item name="android:navigationBarColor">@color/ra_launch_base_wine</item>
         <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/ra_launch_base_wine</item>
     </style>
 </resources>

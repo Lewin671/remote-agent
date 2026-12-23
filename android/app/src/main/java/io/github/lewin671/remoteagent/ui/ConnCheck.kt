@@ -147,7 +147,7 @@ internal fun ConnCheckSheet(
         sub = sub,
         tag = tag,
         tagA11y = tagA11y,
-        modifier = Modifier.heightIn(min = 50.dp).padding(start = 18.dp, end = 16.dp, top = 11.dp, bottom = 11.dp),
+        modifier = Modifier.heightIn(min = 50.dp).padding(start = 16.dp, end = 16.dp, top = 11.dp, bottom = 11.dp),
         value = value,
     )
 
@@ -226,7 +226,7 @@ internal fun ConnCheckSheet(
                 if (a11y.isNotEmpty()) Modifier.semantics(mergeDescendants = true) { contentDescription = a11y }
                 else Modifier,
             )
-            .padding(start = 18.dp, end = 16.dp, top = 13.dp, bottom = 13.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 13.dp, bottom = 13.dp)
 
         Column(rowMod) {
             metricHeader(
@@ -294,17 +294,17 @@ internal fun ConnCheckSheet(
                 if (color != null) dotted(color, label)
                 else Text(label, style = T.s17.digits(), color = p.ink2, maxLines = 1, softWrap = false)
             }
-            HorizontalDivider(Modifier.padding(horizontal = 18.dp), thickness = 0.5.dp, color = p.hair)
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = p.hair)
             standardLine(copy(UiMessages.connectionLocalNetwork())) {
                 val label = uiText(cc.localNetworkText)
                 val color = dotColor(cc.localNetworkDot)
                 if (color != null) dotted(color, label)
                 else Text(label, style = T.s17.digits(), color = p.ink2, maxLines = 1, softWrap = false)
             }
-            HorizontalDivider(Modifier.padding(horizontal = 18.dp), thickness = 0.5.dp, color = p.hair)
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = p.hair)
             standardLine(copy(UiMessages.securityServer()), cc.serverHost.ifEmpty { null }) { serverResult() }
             for (m in settingsView.machinesList) {
-                HorizontalDivider(Modifier.padding(horizontal = 18.dp), thickness = 0.5.dp, color = p.hair)
+                HorizontalDivider(Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = p.hair)
                 if (m.hasLatency()) {
                     machineLatencyRow(m, m.latency)
                 } else {
@@ -344,10 +344,10 @@ internal fun ConnCheckSheet(
                 if (rows.isNotEmpty()) {
                     SheetList {
                         rows.forEachIndexed { idx, (rowLabel, rowValue) ->
-                            if (idx > 0) HorizontalDivider(Modifier.padding(horizontal = 18.dp), thickness = 0.5.dp, color = p.hair)
+                            if (idx > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = p.hair)
                             Column(
                                 Modifier.fillMaxWidth()
-                                    .padding(start = 18.dp, end = 16.dp, top = 11.dp, bottom = 11.dp)
+                                    .padding(start = 16.dp, end = 16.dp, top = 11.dp, bottom = 11.dp)
                                     .semantics(mergeDescendants = true) {},
                             ) {
                                 Text(rowLabel, style = T.s15, color = p.ink)

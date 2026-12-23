@@ -71,6 +71,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.lewin671.remoteagent.ui.CardButton
+import io.github.lewin671.remoteagent.ui.DockButtonRow
 import io.github.lewin671.remoteagent.ui.OnDarkPaletteScope
 import io.github.lewin671.remoteagent.ui.Spinner
 import io.github.lewin671.remoteagent.ui.bottomLine
@@ -633,9 +634,9 @@ internal fun TerminalStatusOverlay(
                         ui.statusMessage?.let { uiText(it) } ?: "",
                         style = T.s15, color = dp.ink2, modifier = Modifier.padding(top = 6.dp, bottom = 14.dp),
                     )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CardButton(copy(UiMessages.terminalConfirmCloseAction()), onCloseConfirm, Modifier.weight(1f))
-                        CardButton(copy(UiMessages.terminalConfirmRebuildAction()), onConfirmRebuild, Modifier.weight(1f), primary = true, enabled = ui.actionEnabled)
+                    DockButtonRow { btnMod ->
+                        CardButton(copy(UiMessages.terminalConfirmCloseAction()), onCloseConfirm, btnMod)
+                        CardButton(copy(UiMessages.terminalConfirmRebuildAction()), onConfirmRebuild, btnMod, primary = true, enabled = ui.actionEnabled)
                     }
                 }
             }

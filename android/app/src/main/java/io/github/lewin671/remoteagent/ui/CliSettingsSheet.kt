@@ -55,7 +55,7 @@ internal fun CliSettingsSheet(
     val verText = cli.version.ifEmpty { copy(UiMessages.settingsAndroidUnknown()) }
     val unverifiedWord = copy(UiMessages.settingsCliUnverifiedShort())
 
-    AdaptiveSheet(onClose = onClose) {
+    Sheet(onClose = onClose) {
         SheetHead(cli.name, copy(UiMessages.commonDone()), onClose)
         if (showToggle && vm.hasCliSwitchesConflictBanner() && uiText(vm.cliSwitchesConflictBanner).isNotEmpty()) {
             Notice(
@@ -101,7 +101,7 @@ internal fun CliSettingsSheet(
                             contentDescription = a11yText
                             toggleableState = if (cli.enabled) ToggleableState.On else ToggleableState.Off
                         }
-                        .padding(start = 18.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {

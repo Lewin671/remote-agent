@@ -269,6 +269,7 @@ internal fun WidePromptHeading(
     onPickProject: () -> Unit,
     onPickCli: () -> Unit,
     cliModifier: Modifier = Modifier,
+    cliSelectable: Boolean = true,
 ) {
     val p = pal
     val headingStyle = ts(28.sp, FontWeight.SemiBold, 40f / 28f)
@@ -319,7 +320,7 @@ internal fun WidePromptHeading(
                 )
                 "\u0003" -> WidePromptChip(
                     value = cliName,
-                    enabled = true,
+                    enabled = cliSelectable,
                     style = headingStyle,
                     onClick = onPickCli,
                     modifier = cliModifier.alignByBaseline(),

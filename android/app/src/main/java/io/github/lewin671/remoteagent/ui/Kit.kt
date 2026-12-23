@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -400,11 +401,17 @@ internal fun SectionLabel(
 internal fun Modifier.settingsReadableColumn(): Modifier =
     this.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 672.dp)
 
-/** The grab handle and title row of a bottom sheet. */
+/** The grab handle and title row of a sheet (title left edge aligned at 24dp = 16dp sheet padding + 8dp). */
 @Composable
 fun SheetHead(title: String, action: String? = null, onAction: (() -> Unit)? = null, onBack: (() -> Unit)? = null) {
     val p = pal
-    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = if (onBack != null) 2.dp else 8.dp, end = if (action != null) 4.dp else 8.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         if (onBack != null) Box(Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp).tap { onBack() }, contentAlignment = Alignment.CenterStart) { Ic(Lucide.ChevronLeft, 22.dp, p.link, contentDescription = uiText(UiMessages.commonBack())) }
         // Leave 24 dp between a potentially long title and its action.
         Text(title, style = T.s17b, color = p.ink, modifier = Modifier.weight(1f).padding(end = if (action != null) 14.dp else 0.dp))
@@ -420,45 +427,102 @@ private fun Grab() {
     }
 }
 
-/** A bottom sheet: `sheet` ground, top corners 34dp, same-hue scrim, groups inside on `group` (radius 22dp). */
+/**
+ * Unified modal sheet:
+ * - Phones (`< 840dp`): bottom sheet on `sheet` ground, top corners `34dp`, same-hue scrim, scrolling
+ *   flush to the bottom edge with bottom navigation bar inset inside content padding.
+ * - Wide/tablet (`>= 840dp`): centered floating dialog (`<= maxWidth`) on `pop` ground (`Radii.R20`),
+ *   same-hue scrim edge-to-edge, clearing system bars via `safeDrawingPadding()`.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Sheet(onClose: () -> Unit, scroll: Boolean = true, canDismiss: Boolean = true, dirty: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+fun Sheet(
+    onClose: () -> Unit,
+    scroll: Boolean = true,
+    canDismiss: Boolean = true,
+    dirty: Boolean = false,
+    maxWidth: Dp = 460.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val p = pal
     var confirmDiscard by remember { mutableStateOf(false) }
     val currentDirty by rememberUpdatedState(dirty)
     val currentCanDismiss by rememberUpdatedState(canDismiss)
-    ModalBottomSheet(
-        onDismissRequest = {
-            if (currentDirty) confirmDiscard = true else onClose()
-        },
-        modifier = Modifier.windowInsetsPadding(
-            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-        ),
-        sheetState = rememberModalBottomSheetState(
-            skipPartiallyExpanded = true,
-            confirmValueChange = { target ->
-                if (target == androidx.compose.material3.SheetValue.Hidden && currentDirty) {
-                    confirmDiscard = true
-                    false
-                } else {
-                    currentCanDismiss || target != androidx.compose.material3.SheetValue.Hidden
+    if (wideWindow()) {
+        val dismissFromScrim = {
+            when {
+                currentDirty -> confirmDiscard = true
+                currentCanDismiss -> onClose()
+            }
+        }
+        Dialog(
+            onDismissRequest = dismissFromScrim,
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        ) {
+            ClearDialogBars(ownScrim = true)
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(p.scrim)
+                    .pointerInput(dismissFromScrim) { detectTapGestures(onTap = { dismissFromScrim() }) }
+                    .safeDrawingPadding()
+                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                androidx.compose.runtime.CompositionLocalProvider(LocalOnSheet provides true, LocalHintInset provides 8.dp) {
+                    Column(
+                        Modifier
+                            .widthIn(max = maxWidth)
+                            .fillMaxWidth()
+                            .floating(p, Radii.R20)
+                            .clip(Radii.R20)
+                            .background(p.pop)
+                            .rim(p.dark, Radii.R20)
+                            .pointerInput(Unit) { detectTapGestures(onTap = {}) }
+                            .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                            .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 20.dp),
+                        content = content,
+                    )
                 }
+            }
+        }
+    } else {
+        val navBottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+        ModalBottomSheet(
+            onDismissRequest = {
+                if (currentDirty) confirmDiscard = true else onClose()
             },
-        ),
-        containerColor = p.sheet,
-        shape = Radii.sheet,
-        dragHandle = { Grab() },
-        scrimColor = p.scrim,
-        tonalElevation = 0.dp,
-        contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom) },
-    ) {
-        ClearDialogBars()
-        androidx.compose.runtime.CompositionLocalProvider(LocalOnSheet provides true, LocalHintInset provides 8.dp) {
-            Column(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 24.dp).then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier),
-                content = content,
-            )
+            modifier = Modifier.windowInsetsPadding(
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+            ),
+            sheetState = rememberModalBottomSheetState(
+                skipPartiallyExpanded = true,
+                confirmValueChange = { target ->
+                    if (target == androidx.compose.material3.SheetValue.Hidden && currentDirty) {
+                        confirmDiscard = true
+                        false
+                    } else {
+                        currentCanDismiss || target != androidx.compose.material3.SheetValue.Hidden
+                    }
+                },
+            ),
+            containerColor = p.sheet,
+            shape = Radii.sheet,
+            dragHandle = { Grab() },
+            scrimColor = p.scrim,
+            tonalElevation = 0.dp,
+            contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
+        ) {
+            ClearDialogBars()
+            androidx.compose.runtime.CompositionLocalProvider(LocalOnSheet provides true, LocalHintInset provides 8.dp) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                        .padding(start = 16.dp, end = 16.dp, bottom = navBottom + 24.dp),
+                    content = content,
+                )
+            }
         }
     }
     if (confirmDiscard) DiscardChangesAlert(onDismiss = { confirmDiscard = false }) { confirmDiscard = false; onClose() }
@@ -760,64 +824,4 @@ internal fun StatusDotView(
             ).value
     } else 1f
     Box(modifier.size(size).clip(CircleShape).background(color.copy(alpha = color.alpha * pulse)))
-}
-
-/**
- * Shows [Sheet] on phones and a centered floating [Dialog] (`<= maxWidth`) on wide/tablet windows (`>= 840dp`).
- */
-@Composable
-fun AdaptiveSheet(
-    onClose: () -> Unit,
-    scroll: Boolean = true,
-    canDismiss: Boolean = true,
-    dirty: Boolean = false,
-    maxWidth: Dp = 460.dp,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    if (!wideWindow()) {
-        Sheet(onClose = onClose, scroll = scroll, canDismiss = canDismiss, dirty = dirty, content = content)
-        return
-    }
-    val p = pal
-    var confirmDiscard by remember { mutableStateOf(false) }
-    val currentDirty by rememberUpdatedState(dirty)
-    val currentCanDismiss by rememberUpdatedState(canDismiss)
-    val dismissFromScrim = {
-        when {
-            currentDirty -> confirmDiscard = true
-            currentCanDismiss -> onClose()
-        }
-    }
-    Dialog(
-        onDismissRequest = dismissFromScrim,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-    ) {
-        ClearDialogBars(ownScrim = true)
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(p.scrim)
-                .pointerInput(dismissFromScrim) { detectTapGestures(onTap = { dismissFromScrim() }) }
-                .safeDrawingPadding()
-                .padding(horizontal = 24.dp, vertical = 20.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            androidx.compose.runtime.CompositionLocalProvider(LocalOnSheet provides true, LocalHintInset provides 8.dp) {
-                Column(
-                    Modifier
-                        .widthIn(max = maxWidth)
-                        .fillMaxWidth()
-                        .floating(p, Radii.R20)
-                        .clip(Radii.R20)
-                        .background(p.sheet)
-                        .rim(p.dark, Radii.R20)
-                        .pointerInput(Unit) { detectTapGestures(onTap = {}) }
-                        .padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 20.dp)
-                        .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier),
-                    content = content,
-                )
-            }
-        }
-    }
-    if (confirmDiscard) DiscardChangesAlert(onDismiss = { confirmDiscard = false }) { confirmDiscard = false; onClose() }
 }

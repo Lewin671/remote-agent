@@ -158,7 +158,7 @@ class WideAndThemeRegressionsTest {
         remote.close()
     }
 
-    /** #115 + #130: Wide new-session landing reuses NewSessionBox/ComposeBox (files + images, Swarm, notices, Shift+Enter vs Enter, 60-char project ellipsis). */
+    /** Wide new-session landing reuses NewSessionBox/ComposeBox (files + images, Swarm, notices, Shift+Enter vs Enter, 60-char project ellipsis). */
     @Test
     fun wideNewSessionReusesComposeBoxWithAttachmentsSwarmNoticesAnd60CharHeading() {
         val longProject = "enterprise-monorepo-billing-reconciliation-service-production-v2"
@@ -238,7 +238,7 @@ class WideAndThemeRegressionsTest {
             withKeyDown(Key.CtrlLeft) { pressKey(Key.Enter) }
         }
 
-        // #130: 60+ char project name in narrow split-screen width ellipses cleanly without exceeding container
+        // 60+ char project name in narrow split-screen width ellipses cleanly without exceeding container
         val layouts = mutableListOf<TextLayoutResult>()
         ui.onNodeWithText(longProject, useUnmergedTree = true)
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
@@ -247,7 +247,7 @@ class WideAndThemeRegressionsTest {
         assertTrue("60-char project chip overflowed narrow container: $projBounds", projBounds.right <= ui.activity.window.decorView.width)
     }
 
-    /** #116: Wide sidebar search hides when !canFilter, auto-focuses on open, shows close button while empty, and closes on Esc or clear. */
+    /** Wide sidebar search hides when !canFilter, auto-focuses on open, shows close button while empty, and closes on Esc or clear. */
     @Test
     fun wideSidebarSearchHidesWhenDisabledAutoFocusesAndClosesOnEscOrClear() {
         val base = ScreenGoldenLoader.homeView("home_timeline", "homeInitial")
@@ -281,7 +281,7 @@ class WideAndThemeRegressionsTest {
         ui.onNodeWithTag("title-filter").assertDoesNotExist()
     }
 
-    /** #117: Wide sidebar displays disk reminders and prefs_load_failed / clock_skew banners at the top of the list. */
+    /** Wide sidebar displays disk reminders and prefs_load_failed / clock_skew banners at the top of the list. */
     @Test
     fun wideSidebarRendersDiskRemindersAndPrefsLoadFailedBanners() {
         val vm = ScreenGoldenLoader.homeView("home_timeline", "homeInitial").toBuilder()
@@ -347,7 +347,7 @@ class WideAndThemeRegressionsTest {
         ui.onNodeWithText("MacBook", substring = true).assertIsDisplayed()
     }
 
-    /** #118 + #119: Standalone tablet SessionScreen inside WallBox still shows Back button; taskOwned on Terminal tab returns to Chat first on Back. */
+    /** Standalone tablet SessionScreen inside WallBox still shows Back button; taskOwned on Terminal tab returns to Chat first on Back. */
     @Test
     fun standaloneTabletSessionInsideWallShowsBackAndTaskOwnedTerminalBackReturnsToChatFirst() {
         val base = ScreenGoldenLoader.sessionView("session_approval_flow", "pendingApprovalDock")
@@ -388,10 +388,10 @@ class WideAndThemeRegressionsTest {
         }
         ui.waitForIdle()
 
-        // #119: Even inside WallBox on a 1024dp tablet, standalone SessionScreen (`embedded = false`) MUST show Back!
+        // Even inside WallBox on a 1024dp tablet, standalone SessionScreen (`embedded = false`) MUST show Back!
         ui.onNodeWithContentDescription("返回").assertIsDisplayed()
 
-        // #118: Pressing system Back while on the Terminal tab of a taskOwned session switches back to Chat first
+        // Pressing system Back while on the Terminal tab of a taskOwned session switches back to Chat first
         ui.runOnIdle { inSessionScreen = false }
         ui.waitForIdle()
         ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
@@ -405,7 +405,7 @@ class WideAndThemeRegressionsTest {
         assertEquals("m1" to "task-9", leftRun)
     }
 
-    /** #119 (ScheduleDetail): Standalone tablet ScheduleDetailScreenContent inside WallBox renders Back button. */
+    /** Standalone tablet ScheduleDetailScreenContent inside WallBox renders Back button. */
     @Test
     fun standaloneTabletScheduleDetailInsideWallShowsBackButton() {
         val detail = ScheduleDetailViewModel.newBuilder()
@@ -426,7 +426,7 @@ class WideAndThemeRegressionsTest {
         ui.onNodeWithContentDescription("返回").assertIsDisplayed()
     }
 
-    /** #120: TerminalHistoryReader has no search input bar. */
+    /** TerminalHistoryReader has no search input bar. */
     @Test
     fun terminalHistoryReaderOmitsSearchBar() {
         val run = TerminalHistoryRun.newBuilder().setText("hello terminal").build()
@@ -459,7 +459,7 @@ class WideAndThemeRegressionsTest {
         ui.onNode(hasSetTextAction()).assertDoesNotExist()
     }
 
-    /** #125: Wide Schedules left sidebar renders unsupportedNotice, offlineNotice, and machineErrors. */
+    /** Wide Schedules left sidebar renders unsupportedNotice, offlineNotice, and machineErrors. */
     @Test
     fun wideSchedulesSidebarRendersUnsupportedOfflineAndMachineErrors() {
         val vm = SchedulesViewModel.newBuilder()
@@ -486,7 +486,7 @@ class WideAndThemeRegressionsTest {
         ui.onNodeWithText("重试").assertIsDisplayed()
     }
 
-    /** #127: Stale quota row with <= 20% remaining uses neutral tone instead of orange WARN. */
+    /** Stale quota row with <= 20% remaining uses neutral tone instead of orange WARN. */
     @Test
     fun staleLowPercentQuotaUsesNeutralToneInsteadOfOrangeWarn() {
         val staleRow = QuotaRowView.newBuilder()
@@ -523,7 +523,7 @@ class WideAndThemeRegressionsTest {
         assertEquals(waitInk, warnLayouts.single().layoutInput.style.color)
     }
 
-    /** #128: RaTheme updates LocalReduceTransparency live when Motion.reduceTransparency changes, and Motion.observe registers once. */
+    /** RaTheme updates LocalReduceTransparency live when Motion.reduceTransparency changes, and Motion.observe registers once. */
     @Test
     fun raThemeUpdatesReduceTransparencyLiveAndObserveRegistersOncePerProcess() {
         val app = RuntimeEnvironment.getApplication()
@@ -556,7 +556,7 @@ class WideAndThemeRegressionsTest {
         }
     }
 
-    /** #129: NoIndication draws pal.sel highlight when focused in keyboard mode, and stays clear when unfocused / touch mode. */
+    /** NoIndication draws pal.sel highlight when focused in keyboard mode, and stays clear when unfocused / touch mode. */
     @Test
     fun noIndicationDrawsSelHighlightOnKeyboardFocusOnly() {
         val fr = FocusRequester()
@@ -605,7 +605,7 @@ class WideAndThemeRegressionsTest {
         assertEquals(unfocusedPx, touchModePx)
     }
 
-    /** #132: EdgeAlphaMaskNode uses the 5-segment ease curve (1, 0.90, 0.65, 0.35, 0.10, 0) and reaches 0 opacity 4dp above bottom bar. */
+    /** EdgeAlphaMaskNode uses the 5-segment ease curve (1, 0.90, 0.65, 0.35, 0.10, 0) and reaches 0 opacity 4dp above bottom bar. */
     @Test
     fun edgeAlphaMaskAppliesFiveSegmentEaseCurveAndClearsAboveBottomBar() {
         assertArrayEquals(floatArrayOf(1f, 0.90f, 0.65f, 0.35f, 0.10f, 0f), EdgeAlphaMaskNode.FADE_OPACITIES, 0.001f)
@@ -645,7 +645,7 @@ class WideAndThemeRegressionsTest {
         assertEquals(0.0f, clearAlpha, 0.01f)
     }
 
-    /** #134: WidePromptHeading aligns all words on the same row to identical text baselines (<= 0.5px) whether machineSelectable is true or false. */
+    /** WidePromptHeading aligns all words on the same row to identical text baselines (<= 0.5px) whether machineSelectable is true or false. */
     @Test
     fun widePromptHeadingAlignsAllTextBaselinesWithinHalfPxWhetherMachineSelectableOrNot() {
         var selectable by mutableStateOf(false)
@@ -690,7 +690,7 @@ class WideAndThemeRegressionsTest {
         assertBaselinesAligned("machineSelectable=true")
     }
 
-    /** #183: ComposeBox and CardField handle Enter/NumPadEnter, Escape, and DirectionUp directly on string BasicTextField. */
+    /** ComposeBox and CardField handle Enter/NumPadEnter, Escape, and DirectionUp directly on string BasicTextField. */
     @Test
     fun numPadEnterEscapeAndUpArrowWorkDirectlyInComposerAndCardField() {
         var composerText by mutableStateOf("")
@@ -745,7 +745,7 @@ class WideAndThemeRegressionsTest {
         assertEquals(1, denyCancelCount)
     }
 
-    /** #140 + #184: Wide dock buttons have min-width 132dp, grow with long labels, right-align with primary rightmost, and stack vertically right-aligned when a single row cannot hold them. */
+    /** Wide dock buttons have min-width 132dp, grow with long labels, right-align with primary rightmost, and stack vertically right-aligned when a single row cannot hold them. */
     @Test
     fun wideApprovalQuestionAndPlanDockButtonsGrowFrom132MinWidthAndStackVerticallyRightAligned() {
         val approvalDock = SessionDockView.newBuilder()
@@ -847,7 +847,7 @@ class WideAndThemeRegressionsTest {
         assertEquals(44f, submitBounds.height / density, 1.0f)
         assertTrue("Multi-select submit button must right-align on wide: $submitBounds", submitBounds.left > hostRight * 0.65f)
 
-        // 3. #184: Long labels on 1 row grow beyond 132dp without truncation/ellipsis, primary rightmost
+        // 3. Long labels on 1 row grow beyond 132dp without truncation/ellipsis, primary rightmost
         ui.runOnIdle { dock = longLabelsFitRowDock }
         ui.waitForIdle()
         val approvedNode = ui.onNodeWithText("Approved plan execution", useUnmergedTree = true).fetchSemanticsNode()
@@ -865,7 +865,7 @@ class WideAndThemeRegressionsTest {
         assertTrue("Expected 'Execute plan with cleared context' pill (${longPills[1].boundsInRoot.width / density}dp) > 220dp", (longPills[1].boundsInRoot.width / density) > 220f)
         assertTrue("Primary long button must sit to the right of secondary button", longPills[1].boundsInRoot.left > longPills[0].boundsInRoot.right)
 
-        // 4. #184: When all buttons do not fit on one row, ALL buttons stack vertically top-to-bottom AND remain right-aligned!
+        // 4. When all buttons do not fit on one row, ALL buttons stack vertically top-to-bottom AND remain right-aligned!
         ui.runOnIdle {
             boxWidth = 560.dp
             dock = longLabelsVerticalStackDock
@@ -877,17 +877,17 @@ class WideAndThemeRegressionsTest {
         // Short "Keep planning" stays >= 132dp, while all 4 share the exact same right edge and strictly increase in Y
         assertTrue((stackedPills[0].boundsInRoot.width / density) >= 131.5f)
         for (i in stackedPills.indices) {
-            assertEquals("Expected stacked wide button #$i right edge to stay right-aligned", rightEdge, stackedPills[i].boundsInRoot.right, 1.5f)
+            assertEquals("Expected stacked wide button index $i right edge to stay right-aligned", rightEdge, stackedPills[i].boundsInRoot.right, 1.5f)
             if (i > 0) {
                 assertTrue(
-                    "Expected vertical stacking when row overflows: button #$i (${stackedPills[i].boundsInRoot}) should sit below #${i - 1} (${stackedPills[i - 1].boundsInRoot})",
+                    "Expected vertical stacking when row overflows: button index $i (${stackedPills[i].boundsInRoot}) should sit below index ${i - 1} (${stackedPills[i - 1].boundsInRoot})",
                     stackedPills[i].boundsInRoot.top >= stackedPills[i - 1].boundsInRoot.bottom + 1f,
                 )
             }
         }
     }
 
-    /** #140 (phone invariant): On phone width (< 840dp), ApprovalDock buttons still stretch full width at 50dp height. */
+    /** On phone width (< 840dp), short ApprovalDock pairs stretch 50/50 at 50dp height while long English PlanDock labels stack full-width vertically without uneven heights. */
     @Test
     @Config(qualifiers = "w393dp-h852dp-xxhdpi")
     fun phoneApprovalDockButtonsRemainFullWidthAt50Dp() {
@@ -902,11 +902,23 @@ class WideAndThemeRegressionsTest {
                     .setDockActions(ApprovalActionsView.newBuilder().setAllowEnabled(true)),
             )
             .build()
+        val englishPlanDock = SessionDockView.newBuilder()
+            .setHasItem(true)
+            .setKind(SessionDockKind.SESSION_DOCK_KIND_PLAN)
+            .setTitle(lit("Plan"))
+            .setPlan(
+                SessionPlanDockView.newBuilder()
+                    .setPlainPreview("1. Step A\n2. Step B")
+                    .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_KEEP_PLANNING).setLabel(lit("Keep planning")))
+                    .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_IMPLEMENT).setLabel(lit("Approved plan execution")).setRecommended(true)),
+            )
+            .build()
+        var activeDock by mutableStateOf(approvalDock)
         ui.setContent {
             RaTheme(ThemeMode.DARK) {
                 CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav, LocalMessageLocale provides "zh-CN") {
                     SessionDock(
-                        vm = SessionViewModel.newBuilder().setSessionId("s-phone").setDock(approvalDock).build(),
+                        vm = SessionViewModel.newBuilder().setSessionId("s-phone").setDock(activeDock).build(),
                         onTerminal = {},
                         onPlan = {},
                         onQuestion = {},
@@ -923,9 +935,19 @@ class WideAndThemeRegressionsTest {
         assertTrue("Phone button should stretch beyond 150dp, got ${allowBounds.width / density}dp", (allowBounds.width / density) > 155f)
         assertEquals(50f, allowBounds.height / density, 1.0f)
         assertTrue("Phone left button should start near card's left edge: $denyBounds", (denyBounds.left / density) < 40f)
+
+        ui.runOnIdle { activeDock = englishPlanDock }
+        ui.waitForIdle()
+        val phonePills = ui.onAllNodesWithTag("card-button-pill", useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals(2, phonePills.size)
+        assertEquals(phonePills[0].boundsInRoot.width / density, phonePills[1].boundsInRoot.width / density, 1.0f)
+        assertTrue("Long English phone plan buttons should stack full-width (> 300dp)", (phonePills[0].boundsInRoot.width / density) > 300f)
+        assertEquals(50f, phonePills[0].boundsInRoot.height / density, 1.0f)
+        assertEquals(50f, phonePills[1].boundsInRoot.height / density, 1.0f)
+        assertTrue("Second phone plan button must stack vertically below first", phonePills[1].boundsInRoot.top >= phonePills[0].boundsInRoot.bottom + 1f)
     }
 
-    /** #141: Wide new-session composer maintains 10dp vertical spacing between the prompt text and the attachment strip below it. */
+    /** Wide new-session composer maintains 10dp vertical spacing between the prompt text and the attachment strip below it. */
     @Test
     fun wideNewSessionPromptFieldAndAttachmentStripMaintain10DpSpacing() {
         val nsVm = NewSessionViewModel.newBuilder()
@@ -970,5 +992,74 @@ class WideAndThemeRegressionsTest {
         val attachmentTop = ui.onNodeWithTag("new-session-attachment-slot", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top
         val gapDp = (attachmentTop - promptBottom) / density
         assertEquals("Expected 10dp gap between prompt text and attachment strip", 10f, gapDp, 1.0f)
+    }
+
+    /** Wide new-session composer omits duplicate bottom CLI icon and single-CLI prefix, and anchors the CLI menu below the heading phrase. */
+    @Test
+    fun wideNewSessionOmitsBottomCliIconAndPrefixAndAnchorsAgentMenuBelowHeading() {
+        val multiCliVm = NewSessionViewModel.newBuilder()
+            .setProjectKey("p1")
+            .setProjectName(lit("remote-agent"))
+            .setMachineName("MacStudio")
+            .setAgentName("Claude Code")
+            .setModelLabel(lit("Opus 4.7"))
+            .setEffortLabel("high")
+            .setCanStart(true)
+            .setSupportsSwarm(true)
+            .setSwarmLabel(lit("Swarm"))
+            .setConfig(NewSessionConfig.newBuilder().setMachineId("m1").setAgent(Agent.AGENT_CLAUDE))
+            .addAvailableAgents(AgentOptionView.newBuilder().setAgent(Agent.AGENT_CLAUDE).setDisplayName("Claude Code").setSelected(true))
+            .addAvailableAgents(AgentOptionView.newBuilder().setAgent(Agent.AGENT_CODEX).setDisplayName("Codex").setSelected(false))
+            .build()
+        val singleCliVm = multiCliVm.toBuilder()
+            .clearAvailableAgents()
+            .addAvailableAgents(AgentOptionView.newBuilder().setAgent(Agent.AGENT_CLAUDE).setDisplayName("Claude Code").setSelected(true))
+            .build()
+
+        var vm by mutableStateOf(multiCliVm)
+        ui.setContent {
+            RaTheme(ThemeMode.DARK) {
+                CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav, LocalMessageLocale provides "zh-CN") {
+                    Box(Modifier.fillMaxSize()) {
+                        NewSessionBox(
+                            view = vm,
+                            focus = false,
+                            onProject = {},
+                            wideLanding = true,
+                        )
+                    }
+                }
+            }
+        }
+        ui.waitForIdle()
+
+        // 1. Multi-CLI wide landing: "Claude Code" appears ONLY once (in WidePromptHeading), NOT duplicated in composer bottom bar
+        val claudeNodes = ui.onAllNodesWithText("Claude Code", substring = true, useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals("Expected 'Claude Code' only in WidePromptHeading, not duplicated in bottom tools", 1, claudeNodes.size)
+        ui.onNodeWithContentDescription("Claude Code").assertDoesNotExist()
+        ui.onNodeWithText("Opus 4.7", substring = true).assertIsDisplayed()
+
+        // Clicking "Claude Code" in WidePromptHeading opens the CLI menu BELOW the heading chip
+        fun screenRect(node: androidx.compose.ui.semantics.SemanticsNode): androidx.compose.ui.geometry.Rect {
+            val winRoot = (node.root as View).rootView
+            val lp = winRoot.layoutParams as? android.view.WindowManager.LayoutParams
+            return node.boundsInWindow.translate((lp?.x ?: 0).toFloat(), (lp?.y ?: 0).toFloat())
+        }
+        val headingCliRect = screenRect(ui.onNodeWithText("Claude Code").fetchSemanticsNode())
+        ui.onNodeWithText("Claude Code").performClick()
+        ui.waitForIdle()
+        val menuRect = screenRect(ui.onNodeWithTag("new-agent-menu").fetchSemanticsNode())
+        assertTrue(
+            "Expected wide CLI menu ($menuRect) to open below WidePromptHeading CLI chip ($headingCliRect)",
+            menuRect.top >= headingCliRect.bottom - 2f,
+        )
+        assertEquals("Expected wide CLI menu left edge to align with heading CLI chip", headingCliRect.left, menuRect.left, 4f)
+
+        // Close menu & switch to single-CLI: bottom bar still omits "Claude Code · " prefix
+        ui.onNodeWithText("Codex").performClick()
+        ui.runOnIdle { vm = singleCliVm }
+        ui.waitForIdle()
+        ui.onNodeWithText("Claude Code · Opus 4.7", substring = true).assertDoesNotExist()
+        ui.onNodeWithText("Opus 4.7", substring = true).assertIsDisplayed()
     }
 }

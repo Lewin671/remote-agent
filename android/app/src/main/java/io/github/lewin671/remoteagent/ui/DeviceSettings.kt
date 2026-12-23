@@ -533,7 +533,7 @@ internal fun DeviceScreenContent(
     if (orchRoleTarget != null) {
         val (targetAgent, d, initialRole) = orchRoleTarget
         var activeRole by remember(targetAgent, initialRole) { mutableStateOf(initialRole) }
-        AdaptiveSheet(onClose = { pickOrchRoleTarget = null }) {
+        Sheet(onClose = { pickOrchRoleTarget = null }) {
             SheetHead("Orchestrator", copy(UiMessages.commonDone()), { pickOrchRoleTarget = null }, onBack = { pickOrchRoleTarget = null })
             OrchestratorRoleEditor(
                 orch = d.orchestrator,

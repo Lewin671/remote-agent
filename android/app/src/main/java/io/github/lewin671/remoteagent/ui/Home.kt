@@ -38,6 +38,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -54,8 +55,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -63,6 +64,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
@@ -70,6 +72,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.lewin671.remoteagent.core.HomeScopeStore
@@ -453,7 +456,7 @@ internal fun HomeScreenContent(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight()
-                                    .onGloballyPositioned { tileBounds = it.boundsInWindow() },
+                                    .onGloballyPositioned { tileBounds = Rect(it.positionInWindow(), it.size.toSize()) },
                                 onClick = {
                                     remote.coreHost.selectHomeSession(tile.sessionId)
                                     nav.session(tile.sessionId)
@@ -924,6 +927,37 @@ private fun HomeTileContextMenuOverlay(
     onDismiss: () -> Unit,
     onMenuAction: (SessionMenuItemView) -> Unit,
 ) {
+    LiftedTileContextMenuOverlay(
+        boundsInWindow = boundsInWindow,
+        rowCount = coreItems.size,
+        onDismiss = onDismiss,
+        liftedTileContent = liftedTile?.let { tile ->
+            { mod -> HomeTileCard(tile = tile, lifted = true, modifier = mod) }
+        },
+    ) { menuShape, maxHeight, menuModifier ->
+        TileContextMenuPopupCard(
+            menuShape = menuShape,
+            maxHeight = maxHeight,
+            modifier = menuModifier,
+            coreItems = coreItems,
+            onMenuAction = onMenuAction,
+        )
+    }
+}
+
+/**
+ * Shared lifted-tile context menu overlay used by both Home session tiles and Schedule tiles:
+ * lifts the pressed tile in place (`1.02f` scale) over a same-hue scrim and anchors the `214dp`
+ * `pop` menu `12dp` below it, clamped inside system bars + `16dp` margin.
+ */
+@Composable
+internal fun LiftedTileContextMenuOverlay(
+    boundsInWindow: Rect,
+    rowCount: Int,
+    onDismiss: () -> Unit,
+    liftedTileContent: (@Composable (Modifier) -> Unit)?,
+    menuContent: @Composable (menuShape: androidx.compose.ui.graphics.Shape, maxHeight: androidx.compose.ui.unit.Dp, modifier: Modifier) -> Unit,
+) {
     val p = pal
     val density = LocalDensity.current
     val wide = wideWindow()
@@ -957,13 +991,12 @@ private fun HomeTileContextMenuOverlay(
             val fullMaxMenuHeightDp = with(density) { fullMaxMenuHeightPx.toDp() }
             val menuWidthDp = 214.dp
             val menuWidthPx = with(density) { menuWidthDp.toPx() }
-            val rowCount = coreItems.size
             val estMenuHeightPx = with(density) { ((rowCount.coerceAtLeast(1) * 50) + 20).dp.toPx() }
             val clampedEstHeightPx = minOf(estMenuHeightPx, fullMaxMenuHeightPx)
             val gapPx = with(density) { 12.dp.toPx() }
 
             val hasBounds = boundsInWindow.width > 1f && boundsInWindow.height > 1f
-            if (hasBounds && !wide && liftedTile != null) {
+            if (hasBounds && !wide && liftedTileContent != null) {
                 val b = boundsInWindow
                 val neededBottom = b.bottom + gapPx + clampedEstHeightPx
                 val shiftUp = (neededBottom - bottomBoundPx).coerceAtLeast(0f)
@@ -982,10 +1015,8 @@ private fun HomeTileContextMenuOverlay(
                 }
                 val menuLeft = b.left.coerceIn(marginPx, (winW - menuWidthPx - marginPx).coerceAtLeast(marginPx))
 
-                HomeTileCard(
-                    tile = liftedTile,
-                    lifted = true,
-                    modifier = Modifier
+                liftedTileContent(
+                    Modifier
                         .offset { IntOffset(b.left.roundToInt(), tileTop.roundToInt()) }
                         .size(
                             width = with(density) { b.width.toDp() },
@@ -995,26 +1026,22 @@ private fun HomeTileContextMenuOverlay(
                             scaleX = 1.02f
                             scaleY = 1.02f
                         }
-                        .clearAndSetSemantics {},
+                        .clearAndSetSemantics { testTag = "lifted-tile-card" },
                 )
-                TileContextMenuPopupCard(
-                    menuShape = menuShape,
-                    maxHeight = menuMaxHeightDp,
-                    modifier = Modifier
+                menuContent(
+                    menuShape,
+                    menuMaxHeightDp,
+                    Modifier
                         .offset { IntOffset(menuLeft.roundToInt(), menuTop.roundToInt()) }
                         .width(menuWidthDp),
-                    coreItems = coreItems,
-                    onMenuAction = onMenuAction,
                 )
             } else {
-                TileContextMenuPopupCard(
-                    menuShape = menuShape,
-                    maxHeight = fullMaxMenuHeightDp,
-                    modifier = Modifier
+                menuContent(
+                    menuShape,
+                    fullMaxMenuHeightDp,
+                    Modifier
                         .align(Alignment.Center)
                         .width(menuWidthDp),
-                    coreItems = coreItems,
-                    onMenuAction = onMenuAction,
                 )
             }
         }
@@ -1319,7 +1346,12 @@ internal fun SidebarBottomBar(
 ) {
     val p = pal
     val copy = uiText()
+    val baseDensity = LocalDensity.current
+    val cappedDensity = remember(baseDensity) {
+        androidx.compose.ui.unit.Density(baseDensity.density, baseDensity.fontScale.coerceAtMost(1.3f))
+    }
 
+    CompositionLocalProvider(LocalDensity provides cappedDensity) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -1402,6 +1434,7 @@ internal fun SidebarBottomBar(
             SidebarIconButton(Lucide.Settings, copy(UiMessages.commonSettings()), onSettings)
         }
     }
+    }
 }
 
 @Composable
@@ -1458,7 +1491,7 @@ internal fun ScopeSheet(vm: HomeViewModel, onPick: (String) -> Unit, onClose: ()
     val dirPicker by remember(remote) { remote.coreHost.watchDirPicker(HOME_SCOPE_PICKER_KEY) }
         .collectAsState(initial = DirPickerView.getDefaultInstance())
     var browsing by remember { mutableStateOf(false) }
-    AdaptiveSheet(onClose, scroll = !browsing) {
+    Sheet(onClose, scroll = !browsing) {
         if (browsing) {
             CoreDirPickerBody(
                 dirPicker,
@@ -1469,7 +1502,7 @@ internal fun ScopeSheet(vm: HomeViewModel, onPick: (String) -> Unit, onClose: ()
                     remote.coreHost.addProject(path, HOME_SCOPE_PICKER_KEY)
                 },
             )
-            return@AdaptiveSheet
+            return@Sheet
         }
         SheetHead(
             title = uiText(UiMessages.homeChooseScope()),

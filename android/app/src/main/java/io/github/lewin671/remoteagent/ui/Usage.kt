@@ -1084,7 +1084,7 @@ internal fun UsageModelTable(
 
     CompositionLocalProvider(LocalDensity provides tableDensity) {
     Column(Modifier.fillMaxWidth().testTag("usage-model-table")) {
-        // Table Header (#164: 32dp on phone = 16 + 6 + 10; 16dp on wide = 6 + 10)
+        // Table header horizontal inset matches data row content (32dp on phone = 16 + 6 + 10; 16dp on wide = 6 + 10)
         Row(
             Modifier
                 .fillMaxWidth()

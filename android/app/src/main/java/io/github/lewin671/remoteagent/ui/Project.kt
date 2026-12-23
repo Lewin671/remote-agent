@@ -197,8 +197,9 @@ fun NewSessionBox(
                     onAgent = { picker.toggle("agent") },
                     onModel = { picker.toggle("model") },
                     modifier = Modifier.weight(1f, fill = false),
-                    agentModifier = Modifier.onGloballyPositioned { picker.agent = it.boundsInWindow() },
+                    agentModifier = if (wideBox) Modifier else Modifier.onGloballyPositioned { picker.agent = it.boundsInWindow() },
                     modelModifier = Modifier.onGloballyPositioned { picker.model = it.boundsInWindow() },
+                    showAgent = !wideBox,
                 )
                 if (view.supportsSwarm) {
                     SwarmToggleChip(
@@ -241,8 +242,9 @@ fun NewSessionBox(
                         cliName = cliLabel,
                         onPickMachine = { afterKeyboard { machineSheetOpen = true } },
                         onPickProject = { if (onProject != null) afterKeyboard(onProject) },
-                        onPickCli = { picker.toggle("agent") },
+                        onPickCli = { if (view.availableAgentsCount > 1) picker.toggle("agent") },
                         cliModifier = Modifier.onGloballyPositioned { picker.agent = it.boundsInWindow() },
+                        cliSelectable = view.availableAgentsCount > 1,
                     )
                     Spacer(Modifier.height(14.dp))
                     noticesContent(Modifier.padding(bottom = 10.dp))
@@ -290,7 +292,7 @@ fun NewSessionBox(
         }
     }
 
-    if (picker.open == "agent") ComposerPopover(picker, uiText(UiMessages.newSessionCliPickerLabel()), panel = false) {
+    if (picker.open == "agent") ComposerPopover(picker, uiText(UiMessages.newSessionCliPickerLabel()), panel = false, below = wideLanding) {
         view.availableAgentsList.forEach { opt ->
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(8.dp))
@@ -678,7 +680,7 @@ fun PickProjectSheet(
     val dirPicker by remember(remote) { remote.coreHost.watchDirPicker(PICK_PROJECT_PICKER_KEY) }
         .collectAsState(initial = DirPickerView.getDefaultInstance())
     var browsing by remember { mutableStateOf(false) }
-    AdaptiveSheet(onClose, scroll = !browsing) {
+    Sheet(onClose, scroll = !browsing) {
         if (!browsing) {
             SheetHead(uiText(UiMessages.newSessionAndroidChooseProject()), uiText(UiMessages.commonCancel()), onClose)
             CoreProjectList(
@@ -723,7 +725,12 @@ fun CoreDirPickerBody(
 ) {
     val remote = LocalRemote.current
     val p = pal
-    Column(modifier.fillMaxWidth()) {
+    val sheetHeightMod = if (LocalOnSheet.current) {
+        Modifier.heightIn(max = if (wideWindow()) 520.dp else 560.dp)
+    } else {
+        Modifier
+    }
+    Column(sheetHeightMod.then(modifier).fillMaxWidth()) {
         if (onBack != null) SheetHead(title, null, null, onBack = onBack)
         else if (title.isNotEmpty()) Text(title, style = T.s17b, color = p.ink, modifier = Modifier.padding(bottom = 10.dp))
 
@@ -782,7 +789,8 @@ fun CoreDirPickerBody(
                     modifier = Modifier.padding(vertical = 8.dp),
                 )
                 val listState = remember(picker.currentPath) { androidx.compose.foundation.lazy.LazyListState() }
-                Box(Modifier.weight(1f).fillMaxWidth().alpha(if (picker.loading) .45f else 1f)) {
+                val fillBrowserHeight = !(LocalOnSheet.current && wideWindow())
+                Box(Modifier.weight(1f, fill = fillBrowserHeight).fillMaxWidth().alpha(if (picker.loading) .45f else 1f)) {
                     if (picker.parentPath.isNotEmpty() || picker.dirsCount > 0) LazyColumn(
                         Modifier.scrollEdgeFades(listState).clip(Radii.R22).background(p.groupSurface()),
                         state = listState,

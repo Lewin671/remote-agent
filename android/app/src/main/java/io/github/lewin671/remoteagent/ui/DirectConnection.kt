@@ -103,7 +103,7 @@ internal fun DirectConnectionSheet(
         }
     }
 
-    AdaptiveSheet(onClose = onClose, scroll = true) {
+    Sheet(onClose = onClose, scroll = true) {
         SheetHead(copy(UiMessages.transportDirect()), copy(UiMessages.commonDone()), onClose)
         if (prefError.isNotEmpty()) {
             Notice(prefError, Modifier.padding(bottom = 10.dp), NoticeTone.ERROR)
@@ -233,7 +233,7 @@ private fun DirectStatusRow(
         else -> p.ink2
     }
     Column(
-        Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(start = 18.dp, end = 16.dp, top = 11.dp, bottom = 11.dp),
+        Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(start = 16.dp, end = 16.dp, top = 11.dp, bottom = 11.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

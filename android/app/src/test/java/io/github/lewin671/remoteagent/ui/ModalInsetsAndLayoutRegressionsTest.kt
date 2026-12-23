@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -41,6 +42,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
@@ -90,19 +92,27 @@ import io.github.lewin671.remoteagent.core.proto.SessionDockView
 import io.github.lewin671.remoteagent.core.proto.SessionHeaderView
 import io.github.lewin671.remoteagent.core.proto.SessionMenuItemKind
 import io.github.lewin671.remoteagent.core.proto.SessionMenuItemView
+import io.github.lewin671.remoteagent.core.proto.SessionPlanChoiceOptionView
+import io.github.lewin671.remoteagent.core.proto.SessionPlanDockView
 import io.github.lewin671.remoteagent.core.proto.SessionQuestionDockView
 import io.github.lewin671.remoteagent.core.proto.SessionQuestionOptionView
 import io.github.lewin671.remoteagent.core.proto.SessionQuestionStepView
 import io.github.lewin671.remoteagent.core.proto.SessionTimelineView
 import io.github.lewin671.remoteagent.core.proto.SessionViewModel
+import io.github.lewin671.remoteagent.core.proto.TerminalUiPhase
 import io.github.lewin671.remoteagent.core.proto.Text
 import io.github.lewin671.remoteagent.core.proto.UsageModelRowView
 import io.github.lewin671.remoteagent.core.proto.UsageViewModel
+import io.github.lewin671.remoteagent.core.proto.ConnectionViewModel
 import io.github.lewin671.remoteagent.core.showForTest
 import io.github.lewin671.remoteagent.data.ThemeMode
 import io.github.lewin671.remoteagent.proto.Agent
 import io.github.lewin671.remoteagent.proto.ApprovalMode
+import io.github.lewin671.remoteagent.proto.PlanChoice
 import io.github.lewin671.remoteagent.routeScheduleDetailNavigation
+import io.github.lewin671.remoteagent.term.TerminalStatusOverlay
+import io.github.lewin671.remoteagent.term.TerminalUiState
+import androidx.compose.ui.test.onAllNodesWithTag
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import org.junit.After
@@ -123,7 +133,7 @@ private fun textLit(s: String): Text = Text.newBuilder().setLiteral(s).build()
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w1024dp-h768dp-xhdpi", application = Application::class)
-class Batch11And12RegressionsTest {
+class ModalInsetsAndLayoutRegressionsTest {
     @get:Rule(order = -1) val hangGuard = io.github.lewin671.remoteagent.hangGuard()
     @get:Rule(order = 0) val appFixture = RaAppTestRule(preparePendingStore = true)
     @get:Rule(order = 1) val resources = SessionMessageContextRule()
@@ -183,7 +193,7 @@ class Batch11And12RegressionsTest {
         ui.waitForIdle()
     }
 
-    /** #145: Wide Home and Schedules sidebars clear top/bottom system bars (+ 8dp inset) and do NOT shrink when IME opens. */
+    /** Wide Home and Schedules sidebars clear top/bottom system bars (+ 8dp inset) and do NOT shrink when IME opens. */
     @Test
     fun wideSidebarsRespectSystemBarsAndDoNotShrinkWhenKeyboardOpens() {
         val homeVm = ScreenGoldenLoader.homeView("home_timeline", "homeInitial")
@@ -229,7 +239,7 @@ class Batch11And12RegressionsTest {
         assertEquals(schedNoIme.height, schedWithIme.height, 0.5f)
     }
 
-    /** #146: Wide new-session landing avoids IME, scrolls with 4 attachments + 200% font scale, and keeps prompt reachable. */
+    /** Wide new-session landing avoids IME, scrolls with 4 attachments + 200% font scale, and keeps prompt reachable. */
     @Test
     fun wideNewSessionLandingScrollsWithKeyboard200PercentFontAndFourAttachments() {
         val draftWithFour = AttachmentDraftView.newBuilder()
@@ -323,7 +333,7 @@ class Batch11And12RegressionsTest {
         ui.onNodeWithContentDescription("开始").performScrollTo().assertIsDisplayed()
     }
 
-    /** #147: Wide embedded NewScheduleScreen("") avoids top status bar and bottom IME. */
+    /** Wide embedded NewScheduleScreen("") avoids top status bar and bottom IME. */
     @Test
     fun wideEmbeddedNewScheduleTopBarClearsStatusBarAndKeyboard() {
         val schedVm = SchedulesViewModel.newBuilder().setInitialLoaded(true).setCanCreate(true).build()
@@ -346,7 +356,7 @@ class Batch11And12RegressionsTest {
         )
     }
 
-    /** #148: Wide Schedules routes post-create detail in-place and handles Back (with dirty discard confirmation first). */
+    /** Wide Schedules routes post-create detail in-place and handles Back (with dirty discard confirmation first). */
     @Test
     fun wideSchedulesPostCreateRoutesInPlaceAndBackChecksDirtyFormBeforeReturningToEmpty() {
         var wideCaptured: String? = "unset"
@@ -417,7 +427,7 @@ class Batch11And12RegressionsTest {
         ui.onNodeWithText("本机").assertDoesNotExist()
     }
 
-    /** #149: Wide landscape window enters compactTerminal when keyboard opens, hiding top bar and collapsing KeyBar to 1 row. */
+    /** Wide landscape window enters compactTerminal when keyboard opens, hiding top bar and collapsing KeyBar to 1 row. */
     @Test
     @Config(qualifiers = "w900dp-h420dp-land-xhdpi")
     fun wideLandscapeWindowEntersCompactTerminalWhenKeyboardOpens() {
@@ -469,7 +479,7 @@ class Batch11And12RegressionsTest {
         assertEquals("Compact KeyBar must place Esc and Tab on the same single row", escCompact.top, tabCompact.top, 1.0f)
     }
 
-    /** #150: Wide Schedules sidebar row opens running conversation directly, shows long-press menu, and exposes TalkBack mark-read action. */
+    /** Wide Schedules sidebar row opens running conversation directly, shows long-press menu, and exposes TalkBack mark-read action. */
     @Test
     fun wideSchedulesSidebarRowOpensRunningSessionShowsLongPressMenuAndTalkBackCustomAction() {
         val runningRow = ScheduleTaskItemView.newBuilder()
@@ -537,7 +547,7 @@ class Batch11And12RegressionsTest {
         assertEquals(listOf("sess-e2e-7" to 12L), openedScheduledSessions)
     }
 
-    /** #155: Keyboard focus pal.sel overlay draws ON TOP OF opaque button/tile fills so focus is visibly distinguishable. */
+    /** Keyboard focus pal.sel overlay draws ON TOP OF opaque button/tile fills so focus is visibly distinguishable. */
     @Test
     fun keyboardFocusHighlightDrawsOverOpaqueControlBackground() {
         val fr = FocusRequester()
@@ -581,7 +591,7 @@ class Batch11And12RegressionsTest {
         assertNotEquals("Expected keyboard focus sel overlay to draw above opaque white fill", unfocused, focused)
     }
 
-    /** #156: Home empty state scrolls in short landscape + 200% font scale so its primary action button is clickable. */
+    /** Home empty state scrolls in short landscape + 200% font scale so its primary action button is clickable. */
     @Test
     @Config(qualifiers = "w640dp-h300dp-land-xhdpi")
     fun homeEmptyStateScrollsInLandscapeAt200PercentFontScale() {
@@ -614,7 +624,7 @@ class Batch11And12RegressionsTest {
         assertEquals(1, pairClicks)
     }
 
-    /** #157: Home and Schedule long-press context menus cap height to (screen - systemBars - 32dp) and scroll internally. */
+    /** Home and Schedule long-press context menus cap height to (screen - systemBars - 32dp) and scroll internally. */
     @Test
     @Config(qualifiers = "w640dp-h300dp-land-xhdpi")
     fun homeAndScheduleLongPressMenusCapHeightAndScrollInternally() {
@@ -653,7 +663,7 @@ class Batch11And12RegressionsTest {
         ui.onNodeWithText("结束会话…").performScrollTo().assertIsDisplayed()
     }
 
-    /** #158: Schedule long-press context menu resolves live items from vm.tilesList and auto-closes when task disappears. */
+    /** Schedule long-press context menu resolves live items from vm.tilesList and auto-closes when task disappears. */
     @Test
     @Config(qualifiers = "w393dp-h852dp-xxhdpi")
     fun scheduleLongPressMenuUpdatesLiveAndClosesWhenTaskDisappears() {
@@ -708,7 +718,7 @@ class Batch11And12RegressionsTest {
         ui.onNodeWithTag("schedule-context-menu").assertDoesNotExist()
     }
 
-    /** #159: Wide SessionTopBar reserves >= 50% row width for long titles at 200% font scale and keeps approval mode visible. */
+    /** Wide SessionTopBar reserves >= 50% row width for long titles at 200% font scale and keeps approval mode visible. */
     @Test
     fun wideSessionTopBarReservesHalfWidthForTitleAndKeepsApprovalModeVisibleAt200PercentFont() {
         val vm = SessionViewModel.newBuilder()
@@ -759,7 +769,7 @@ class Batch11And12RegressionsTest {
         assertTrue("Approval mode must fit completely inside row bounds", modeNode.boundsInRoot.right <= rowBounds.right + 1f)
     }
 
-    /** #162: AndroidManifest.xml must not enable predictive back (enableOnBackInvokedCallback="true"). */
+    /** AndroidManifest.xml must not enable predictive back (enableOnBackInvokedCallback="true"). */
     @Test
     fun androidManifestOmitsEnableOnBackInvokedCallback() {
         val candidates = listOf(
@@ -777,7 +787,7 @@ class Batch11And12RegressionsTest {
         )
     }
 
-    /** #164 + #167: UsageModelTable aligns header at 32dp (phone) / 16dp (wide) and caps font scale at 130% without overflow. */
+    /** UsageModelTable aligns header at 32dp (phone) / 16dp (wide) and caps font scale at 130% without overflow. */
     @Test
     fun usageModelTableAlignsHeaderWithRowsAndCapsFontScaleAt130Percent() {
         val usageVm = UsageViewModel.newBuilder()
@@ -835,7 +845,7 @@ class Batch11And12RegressionsTest {
         val modelHeaderLeftWide = ui.onNodeWithText("模型").fetchSemanticsNode().boundsInRoot.left
         assertEquals(16f, (modelHeaderLeftWide - tableLeftWide) / d, 1.0f)
 
-        // #167: At 200% system font scale, capped 130% table headers & metrics use fontScale=1.3 and do not overflow horizontally
+        // At 200% system font scale, capped 130% table headers & metrics use fontScale=1.3 and do not overflow horizontally
         for (label in listOf("Token", "缓存", "速度", "首字", "12.4M", "94%", "118/s", "0.8s")) {
             val layouts = mutableListOf<TextLayoutResult>()
             ui.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode()
@@ -857,9 +867,9 @@ class Batch11And12RegressionsTest {
         assertEquals(32f, (modelHeaderLeftPhone - tableLeftPhone) / d, 1.0f)
     }
 
-    /** #165: DialogCard and AdaptiveSheet clear top/bottom system bars via safeDrawingPadding after full-screen scrim. */
+    /** DialogCard and wide Sheet clear top/bottom system bars via safeDrawingPadding after full-screen scrim, and SheetHead aligns at 24dp. */
     @Test
-    fun dialogCardAndAdaptiveSheetClearSystemBarsWhileKeepingFullScreenScrim() {
+    fun dialogCardAndWideSheetClearSystemBarsWhileKeepingFullScreenScrim() {
         var showSheet by mutableStateOf(false)
         var dialogRootView: View? = null
         ui.setContent {
@@ -867,11 +877,12 @@ class Batch11And12RegressionsTest {
                 CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav, LocalMessageLocale provides "zh-CN") {
                     Box(Modifier.fillMaxSize()) {
                         if (showSheet) {
-                            AdaptiveSheet(onClose = {}) {
+                            Sheet(onClose = {}) {
                                 dialogRootView = androidx.compose.ui.platform.LocalView.current.rootView
-                                Column(Modifier.testTag("adaptive-sheet-body")) {
+                                SheetHead(title = "选择项目", action = "取消", onAction = {})
+                                Column(Modifier.testTag("wide-sheet-body")) {
                                     repeat(30) { idx ->
-                                        Text("Project item #$idx", Modifier.height(36.dp))
+                                        Text("Project item $idx", Modifier.height(36.dp))
                                     }
                                 }
                             }
@@ -913,12 +924,15 @@ class Batch11And12RegressionsTest {
         ui.runOnIdle { showSheet = true }
         ui.waitForIdle()
         applyDialogInsets()
-        val sheetBounds = ui.onNodeWithTag("adaptive-sheet-body").fetchSemanticsNode().boundsInRoot
-        assertTrue("AdaptiveSheet top (${sheetBounds.top / d}dp) must clear 32dp status bar", (sheetBounds.top / d) >= 31.5f)
-        assertTrue("AdaptiveSheet bottom (${sheetBounds.bottom / d}dp) must clear 48dp nav bar", (sheetBounds.bottom / d) <= winHeightDp - 47.5f)
+        val sheetBounds = ui.onNodeWithTag("wide-sheet-body").fetchSemanticsNode().boundsInRoot
+        val headTitleBounds = ui.onNodeWithText("选择项目").fetchSemanticsNode().boundsInRoot
+        // SheetHead title sits 8dp inside the 16dp-padded Sheet column => 24dp from sheet left edge
+        assertEquals(8f, (headTitleBounds.left - sheetBounds.left) / d, 1.0f)
+        assertTrue("Wide Sheet top (${headTitleBounds.top / d}dp) must clear 32dp status bar", (headTitleBounds.top / d) >= 31.5f)
+        assertTrue("Wide Sheet bottom (${sheetBounds.bottom / d}dp) must clear 48dp nav bar", (sheetBounds.bottom / d) <= winHeightDp - 47.5f)
     }
 
-    /** #166: Unchecked checkbox rows (PairScreen replacement candidate, multi-select QuestionDock, draft Original) expose Role.Checkbox + ToggleableState.Off. */
+    /** Unchecked checkbox rows (PairScreen replacement candidate, multi-select QuestionDock, draft Original) expose Role.Checkbox + ToggleableState.Off. */
     @Test
     fun uncheckedCheckboxRowsExposeCheckboxRoleAndOffToggleableState() {
         val pairVm = AddDeviceViewModel.newBuilder()
@@ -997,7 +1011,7 @@ class Batch11And12RegressionsTest {
         assertNull(openedSessions.firstOrNull())
     }
 
-    /** #163: Launch themes use generated palette base colors (never legacy white/#FF0C0C0E) and monochrome AppMark splash icon. */
+    /** Launch themes use generated palette base colors for window/status/nav bars, light bar icon flags, and monochrome AppMark splash icon. */
     @Test
     fun launchThemesUseGeneratedPaletteBaseColorsAndMonochromeAppMark() {
         val baseDir = listOf(File("src/main/res"), File("app/src/main/res"), File("android/app/src/main/res"))
@@ -1007,22 +1021,27 @@ class Batch11And12RegressionsTest {
         val splashMark = File(baseDir, "drawable/ic_splash_app_mark.xml").readText()
 
         assertFalse("Light themes.xml must not use @android:color/white", lightThemes.contains("@android:color/white"))
-        assertFalse("Dark themes.xml must not use #FF0C0C0E", darkThemes.contains("#FF0C0C0E", ignoreCase = true))
+        assertFalse("Dark themes.xml must not use legacy near-black", darkThemes.contains("0C0C0E", ignoreCase = true))
         for (id in listOf("blue", "teal", "green", "gray", "wine")) {
             assertTrue("Light themes.xml missing @color/ra_launch_base_$id", lightThemes.contains("@color/ra_launch_base_$id"))
             assertTrue("Dark themes.xml missing @color/ra_launch_base_$id", darkThemes.contains("@color/ra_launch_base_$id"))
         }
-        assertFalse("Splash AppMark must not carry legacy orange fill", splashMark.contains("#FFF5820A", ignoreCase = true))
+        assertTrue("Light themes.xml must color statusBarColor", lightThemes.contains("android:statusBarColor"))
+        assertTrue("Light themes.xml must color navigationBarColor", lightThemes.contains("android:navigationBarColor"))
+        assertTrue("Light themes.xml must set windowLightStatusBar", lightThemes.contains("android:windowLightStatusBar"))
+        assertTrue("Light themes.xml must set windowLightNavigationBar", lightThemes.contains("android:windowLightNavigationBar"))
+        assertTrue("Dark themes.xml must color statusBarColor", darkThemes.contains("android:statusBarColor"))
+        assertTrue("Dark themes.xml must color navigationBarColor", darkThemes.contains("android:navigationBarColor"))
+        assertFalse("Splash AppMark must not carry legacy orange fill", splashMark.contains("FFF5820A", ignoreCase = true))
         assertTrue("Splash AppMark must be monochrome stroke", splashMark.contains("?android:attr/textColorPrimary"))
 
-        // Verify all 5 PaletteIds map to distinct launch theme style resource IDs
         val mappedStyles = PaletteId.entries.map { launchThemeResId(it) }.toSet()
         assertEquals(5, mappedStyles.size)
         assertEquals(R.style.Theme_RemoteAgent_Launch_Blue, launchThemeResId(PaletteId.BLUE))
         assertEquals(R.style.Theme_RemoteAgent_Launch_Wine, launchThemeResId(PaletteId.WINE))
     }
 
-    /** #168: Disconnected running schedule tiles render translucent (not white tileOn) with muted badge, and wide sidebar row shows 未连接. */
+    /** Disconnected running schedule tiles render translucent (not white tileOn) with muted badge, and wide sidebar row shows 未连接. */
     @Test
     fun disconnectedRunningScheduleTileAndSidebarRowRenderTranslucentAndMuted() {
         val runningTile = ScheduleTileView.newBuilder()
@@ -1101,5 +1120,277 @@ class Batch11And12RegressionsTest {
         )
         ui.onAllNodesWithText("未连接")[0].assertIsDisplayed()
         ui.onNodeWithText("Offline sidebar run").assertIsDisplayed()
+    }
+
+    /** Phone schedule tile long-press lifts the tile and anchors the context menu 12dp below it with unified icons including the unread dot. */
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-xxhdpi")
+    fun phoneScheduleTileLongPressAnchorsMenu12DpBelowLiftedTileWithUnreadDot() {
+        val tile = ScheduleTileView.newBuilder()
+            .setMachineId("m1")
+            .setTaskId("t-lifted")
+            .setTitle("Morning summary")
+            .setKind(ScheduleTileKind.SCHEDULE_TILE_KIND_UPCOMING)
+            .setSpan(ScheduleTileSpan.SCHEDULE_TILE_SPAN_FULL)
+            .setActions(
+                ScheduleTaskActionsView.newBuilder()
+                    .addMenuItems(ScheduleMenuItemView.newBuilder().setKind(ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_RUN_NOW).setLabel(textLit("立即运行")).setEnabled(true))
+                    .addMenuItems(ScheduleMenuItemView.newBuilder().setKind(ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_MARK_UNREAD).setLabel(textLit("标为未读")).setEnabled(true))
+                    .addMenuItems(ScheduleMenuItemView.newBuilder().setKind(ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_DELETE).setLabel(textLit("删除任务…")).setGroup(1).setEnabled(true)),
+            )
+            .build()
+        val vm = SchedulesViewModel.newBuilder().setInitialLoaded(true).addTiles(tile).build()
+        ui.setContent {
+            RaTheme(ThemeMode.DARK) {
+                CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav, LocalMessageLocale provides "zh-CN") {
+                    SchedulesScreenContent(vm = vm)
+                }
+            }
+        }
+        ui.waitForIdle()
+        val tileNode = ui.onNodeWithText("Morning summary").fetchSemanticsNode()
+        val origTileWindowBounds = tileNode.boundsInWindow
+        ui.onNodeWithText("Morning summary").performTouchInput { longClick() }
+        ui.waitForIdle()
+
+        val d = ui.activity.resources.displayMetrics.density
+        val menuBounds = ui.onNodeWithTag("schedule-context-menu").fetchSemanticsNode().boundsInWindow
+        // Menu left edge matches the tile's 16dp left edge, and menu top sits ~12dp below the tile bottom
+        assertEquals(16f, menuBounds.left / d, 1.5f)
+        assertEquals(12f, (menuBounds.top - origTileWindowBounds.bottom) / d, 2.5f)
+        ui.onNodeWithTag("schedule-menu-unread-dot", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    /** Composer '+' attachment menu aligns its visual left edge with '+' and long-press alternate-send menu aligns its visual right edge with send. */
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-xxhdpi")
+    fun composerAttachAndAltSendMenusAlignVisualEdgesWithAnchorButtons() {
+        ui.setContent {
+            RaTheme(ThemeMode.DARK) {
+                CompositionLocalProvider(LocalMessageLocale provides "zh-CN") {
+                    Box(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 320.dp)) {
+                        ComposeBox(
+                            text = "run tests",
+                            onText = {},
+                            placeholder = "发消息",
+                            canSend = true,
+                            onSend = {},
+                            onAlternateSend = {},
+                            alternateSendLabel = "发完中断当前轮",
+                            onPlus = {},
+                            onFile = {},
+                            fileMetadataNotice = "文件名经加密传输",
+                        )
+                    }
+                }
+            }
+        }
+        ui.waitForIdle()
+
+        fun screenBounds(node: androidx.compose.ui.semantics.SemanticsNode): androidx.compose.ui.geometry.Rect {
+            val windowRoot = (node.root as View).rootView
+            val lp = windowRoot.layoutParams as? android.view.WindowManager.LayoutParams
+            val winX = (lp?.x ?: 0).toFloat()
+            val winY = (lp?.y ?: 0).toFloat()
+            return node.boundsInWindow.translate(winX, winY)
+        }
+
+        val plusBounds = screenBounds(ui.onNodeWithContentDescription("添加附件").fetchSemanticsNode())
+        ui.onNodeWithContentDescription("添加附件").performClick()
+        ui.waitForIdle()
+        val attachCardBounds = screenBounds(ui.onNodeWithTag("attach-menu-card").fetchSemanticsNode())
+        assertEquals("Attach menu visual left edge must align with '+' button left edge", plusBounds.left, attachCardBounds.left, 2.0f)
+
+        // Close attach menu and long-press send button to open alternate-send menu
+        ui.onNodeWithContentDescription("添加附件").performClick()
+        ui.waitForIdle()
+        val sendCircleBounds = screenBounds(ui.onNodeWithTag("send-visual-circle", useUnmergedTree = true).fetchSemanticsNode())
+        ui.onNodeWithContentDescription("发送").performTouchInput { longClick() }
+        ui.waitForIdle()
+        val altCardBounds = screenBounds(ui.onNodeWithTag("alt-send-menu").fetchSemanticsNode())
+        assertEquals("Alternate-send menu visual right edge must align with send circle right edge", sendCircleBounds.right, altCardBounds.right, 2.0f)
+    }
+
+    /** Wide TerminalStatusOverlay CONFIRM_REBUILD right-aligns both action buttons via DockButtonRow instead of half-column centering. */
+    @Test
+    fun wideTerminalConfirmRebuildButtonsRightAlignViaDockButtonRow() {
+        val state = TerminalUiState(
+            hasUi = true,
+            phase = TerminalUiPhase.TERMINAL_UI_PHASE_CONFIRM_REBUILD,
+            actionEnabled = true,
+            statusTitle = textLit("重建终端？"),
+            statusMessage = textLit("之前的 tmux 会话已退出，是否重新启动？"),
+        )
+        ui.setContent {
+            RaTheme(ThemeMode.DARK) {
+                CompositionLocalProvider(LocalMessageLocale provides "zh-CN") {
+                    Box(Modifier.width(720.dp).height(360.dp).testTag("rebuild-host")) {
+                        TerminalStatusOverlay(
+                            ui = state,
+                            onRetry = {},
+                            onToggleDetails = {},
+                            onConfirmRebuild = {},
+                            onCloseConfirm = {},
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+            }
+        }
+        ui.waitForIdle()
+        val d = ui.activity.resources.displayMetrics.density
+        val hostRight = ui.onNodeWithTag("rebuild-host").fetchSemanticsNode().boundsInRoot.right
+        val pills = ui.onAllNodesWithTag("card-button-pill", useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals(2, pills.size)
+        assertTrue((pills[0].boundsInRoot.width / d) >= 131.5f)
+        assertTrue((pills[1].boundsInRoot.width / d) >= 131.5f)
+        assertTrue("Primary rebuild button must sit to the right of cancel", pills[1].boundsInRoot.left > pills[0].boundsInRoot.right)
+        assertTrue("Confirm-rebuild buttons must right-align on wide", pills[0].boundsInRoot.left > hostRight * 0.40f)
+    }
+
+    /** SidebarBottomBar caps fontScale at 130% so 200% system font scale never clips the 34dp '会话 / 定时' tabs vertically. */
+    @Test
+    fun sidebarBottomBarCapsFontScaleAt130PercentWithoutClipping() {
+        ui.setContent {
+            val baseD = LocalDensity.current
+            RaTheme(ThemeMode.DARK) {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(baseD.density, fontScale = 2.0f),
+                    LocalMessageLocale provides "zh-CN",
+                ) {
+                    Box(Modifier.width(292.dp)) {
+                        SidebarBottomBar(
+                            active = ShellTab.SESSIONS,
+                            connView = ConnectionViewModel.getDefaultInstance(),
+                            home = HomeViewModel.getDefaultInstance(),
+                            schedules = SchedulesViewModel.getDefaultInstance(),
+                            onSelect = {},
+                            onSettings = {},
+                        )
+                    }
+                }
+            }
+        }
+        ui.waitForIdle()
+        for (tabLabel in listOf("会话", "定时")) {
+            val layouts = mutableListOf<TextLayoutResult>()
+            ui.onNodeWithText(tabLabel, useUnmergedTree = true).fetchSemanticsNode()
+                .config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            val l = layouts.single()
+            assertEquals(1.3f, l.layoutInput.density.fontScale, 0.01f)
+            assertFalse("SidebarBottomBar tab '$tabLabel' overflowed vertically", l.didOverflowHeight)
+        }
+    }
+
+    /** PendingCoreDock scrollable body enables scrollEdgeFades and PlanButtons preserves Core's exact choice order without re-sorting. */
+    @Test
+    fun pendingDockScrollableBodyAndPlanButtonsPreserveCoreChoiceOrder() {
+        val longPreview = (1..30).joinToString("\n") { "Step $it: validate migration invariants across shards" }
+        val planDock = SessionDockView.newBuilder()
+            .setHasItem(true)
+            .setKind(SessionDockKind.SESSION_DOCK_KIND_PLAN)
+            .setTitle(textLit("计划"))
+            .setPlan(
+                SessionPlanDockView.newBuilder()
+                    .setPlainPreview(longPreview)
+                    // Put recommended FIRST intentionally to verify UI does NOT re-sort behind Core's back
+                    .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_IMPLEMENT).setLabel(textLit("FirstChoice")).setRecommended(true))
+                    .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_KEEP_PLANNING).setLabel(textLit("SecondChoice"))),
+            )
+            .build()
+        ui.setContent {
+            RaTheme(ThemeMode.DARK) {
+                CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav, LocalMessageLocale provides "zh-CN") {
+                    Box(Modifier.width(720.dp).height(320.dp)) {
+                        SessionDock(
+                            vm = SessionViewModel.newBuilder().setSessionId("s-order").setDock(planDock).build(),
+                            onTerminal = {},
+                            onPlan = {},
+                            onQuestion = {},
+                            onApproval = {},
+                        )
+                    }
+                }
+            }
+        }
+        ui.waitForIdle()
+        val scrollNode = ui.onNodeWithTag("pending-dock-scroll").fetchSemanticsNode()
+        assertTrue(SemanticsActions.ScrollBy in scrollNode.config)
+        val firstBounds = ui.onNodeWithText("FirstChoice").fetchSemanticsNode().boundsInRoot
+        val secondBounds = ui.onNodeWithText("SecondChoice").fetchSemanticsNode().boundsInRoot
+        assertTrue("PlanButtons must preserve Core's exact choice order without re-sorting", firstBounds.left < secondBounds.left)
+    }
+
+    /** When a phone tile is scrolled halfway off the top edge, long-pressing it still lifts the full unclipped (>= 106dp) tile with the menu 12dp below. */
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-xxhdpi")
+    fun partiallyScrolledOffEdgeTileLiftsAtFullUnclippedHeightWithMenu12DpBelow() {
+        val tiles: List<HomeTileView> = (1..12).map { idx ->
+            HomeTileView.newBuilder()
+                .setSessionId("s-edge-$idx")
+                .setTitle(textLit("Edge tile $idx"))
+                .setState(HomeTileState.HOME_TILE_STATE_RUNNING)
+                .setStatusText(textLit("运行中"))
+                .setCli(Agent.AGENT_CLAUDE)
+                .addMenuItems(
+                    SessionMenuItemView.newBuilder()
+                        .setKind(SessionMenuItemKind.SESSION_MENU_ITEM_KIND_RENAME)
+                        .setLabel(textLit("改名…"))
+                        .setEnabled(true),
+                )
+                .addMenuItems(
+                    SessionMenuItemView.newBuilder()
+                        .setKind(SessionMenuItemKind.SESSION_MENU_ITEM_KIND_END_SESSION)
+                        .setLabel(textLit("结束会话…"))
+                        .setEnabled(true),
+                )
+                .build()
+        }
+        val vm = ScreenGoldenLoader.homeView("home_timeline", "homeInitial").toBuilder()
+            .clearTiles()
+            .addAllTiles(tiles)
+            .build()
+
+        ui.setContent {
+            RaTheme(ThemeMode.DARK) {
+                CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav, LocalMessageLocale provides "zh-CN") {
+                    HomeScreenContent(vm)
+                }
+            }
+        }
+        ui.waitForIdle()
+        val d = ui.activity.resources.displayMetrics.density
+
+        // Scroll the LazyColumn so row 0 ("Edge tile 1") extends ~32dp above y=0 (clipped to ~74dp < 80dp, while its bottom ~74dp extends below the 56dp top bar)
+        val tile1Before = ui.onNodeWithText("Edge tile 1").fetchSemanticsNode().boundsInWindow
+        val scrollPastTopPx = tile1Before.top + (32f * d)
+        ui.onNodeWithTag("home-list").performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, scrollPastTopPx) }
+        ui.waitForIdle()
+
+        val clippedWindowBounds = ui.onNodeWithText("Edge tile 1").fetchSemanticsNode().boundsInWindow
+        assertTrue(
+            "Precondition: expected 'Edge tile 1' clipped boundsInWindow height (${clippedWindowBounds.height / d}dp) < 80dp after scrolling halfway off top",
+            (clippedWindowBounds.height / d) < 80f,
+        )
+
+        // Long-press the visible bottom portion of the half-clipped top tile (below ShellPage's top bar)
+        ui.onNodeWithText("Edge tile 1").performTouchInput {
+            longClick(androidx.compose.ui.geometry.Offset(centerX, bottom - 12f))
+        }
+        ui.waitForIdle()
+
+        val liftedBounds = ui.onNodeWithTag("lifted-tile-card", useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
+        val menuBounds = ui.onNodeWithTag("home-tile-context-menu").fetchSemanticsNode().boundsInWindow
+        assertTrue(
+            "Expected lifted tile to keep full unclipped >= 106dp height, got ${liftedBounds.height / d}dp",
+            (liftedBounds.height / d) >= 105f,
+        )
+        // Note graphicsLayer scaleY=1.02f slightly expands visual bounds by ~1dp around center; gap remains ~12dp
+        assertEquals(
+            "Expected context menu to sit ~12dp below full lifted tile",
+            12f,
+            (menuBounds.top - liftedBounds.bottom) / d,
+            3.5f,
+        )
     }
 }

@@ -168,7 +168,7 @@ internal fun ChoiceSheet(
     onPick: (Int) -> Unit,
     onClose: () -> Unit,
 ) {
-    AdaptiveSheet(onClose) {
+    Sheet(onClose) {
         SheetHead(title, if (wideWindow()) uiText(UiMessages.commonCancel()) else null, onClose)
         SheetList { options.forEachIndexed { i, (label, desc) ->
             val ok = enabled(i)

@@ -134,11 +134,12 @@ internal fun NewTaskTools(
     modifier: Modifier = Modifier,
     agentModifier: Modifier = Modifier,
     modelModifier: Modifier = Modifier,
+    showAgent: Boolean = true,
 ) {
-    val agent = view.config.agent.takeIf {
+    val agent = if (!showAgent) null else view.config.agent.takeIf {
         view.availableAgentsCount > 1 && it != Agent.AGENT_UNSPECIFIED && it != Agent.UNRECOGNIZED
     }
-    val prefix = if (view.availableAgentsCount <= 1 && view.agentName.isNotEmpty()) "${view.agentName} · " else ""
+    val prefix = if (showAgent && view.availableAgentsCount <= 1 && view.agentName.isNotEmpty()) "${view.agentName} · " else ""
     NewTaskToolsRow(
         agent = agent,
         agentTitle = view.agentName,

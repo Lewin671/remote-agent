@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
@@ -250,8 +251,10 @@ private fun PendingCoreDock(
                 Column(Modifier.heightIn(max = LocalDockMax.current)) {
                     Column(
                         Modifier.weight(1f, fill = false)
+                            .testTag("pending-dock-scroll")
                             .then(if (scrollMinHeight > 0.dp) Modifier.heightIn(min = scrollMinHeight) else Modifier)
                             .onGloballyPositioned { onScrollMeasured() }
+                            .scrollEdgeFades(scrollState)
                             .verticalScroll(scrollState),
                     ) {
                         body { remote.setSessionDockFold(sid, foldKey, true) }
@@ -542,7 +545,7 @@ fun QuestionPage(sid: String, qid: String) {
         }
         DarkCard(Modifier.weight(1f, fill = false).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) {
             DarkCardHead(uiText(vm.dock.title), uiText(vm.dock.question.progressText), agent = vm.header.agent)
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            Column(Modifier.weight(1f, fill = false).verticalScrollFaded()) {
                 QuestionBody(sid, vm, toTerminal, full = true, part = 1)
             }
             QuestionBody(sid, vm, toTerminal, full = true, part = 2)
@@ -612,12 +615,11 @@ internal fun PlanButtons(
         else Notice(text, Modifier.padding(top = 10.dp), NoticeTone.ERROR, action = action, onAction = onAction, actionEnabled = actionEnabled)
 
     val mainRow = plan.choicesList.filter { !it.fullOnly }
-    val orderedMainRow = if (wideWindow()) mainRow.sortedBy { it.recommended } else mainRow
     val fullChoices = if (full) plan.choicesList.filter { it.fullOnly } else emptyList()
 
-    if (orderedMainRow.isNotEmpty()) {
+    if (mainRow.isNotEmpty()) {
         DockButtonRow(Modifier.padding(top = 16.dp)) { btnMod ->
-            orderedMainRow.forEach { opt ->
+            mainRow.forEach { opt ->
                 Choice(uiText(opt.label), { answer(opt.choice) }, btnMod, primary = opt.recommended, enabled = !dock.locked)
             }
         }

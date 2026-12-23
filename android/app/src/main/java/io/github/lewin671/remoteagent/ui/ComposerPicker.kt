@@ -35,6 +35,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.paneTitle
@@ -127,20 +128,38 @@ internal fun Modifier.composerPickerEvents(picker: ComposerPicker): Modifier =
 
 /** No window focus, scrim, IME calls or content-size animation. Only the panel's body scrolls. */
 @Composable
-internal fun ComposerPopover(picker: ComposerPicker, title: String, panel: Boolean, content: @Composable ColumnScope.() -> Unit) {
+internal fun ComposerPopover(
+    picker: ComposerPicker,
+    title: String,
+    panel: Boolean,
+    below: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val p = pal
     val density = LocalDensity.current
+    val config = LocalConfiguration.current
     val gap = with(density) { 8.dp.toPx() }
     val anchor = if (panel) picker.composer else picker.agent
-    val available = with(density) { (anchor.top - picker.top - gap * 2).coerceAtLeast(0f).toDp() }
+    val available = if (below) {
+        val screenH = with(density) { config.screenHeightDp.dp.toPx() }
+        with(density) { (screenH - anchor.bottom - gap * 2).coerceAtLeast(160.dp.toPx()).toDp() }
+    } else {
+        with(density) { (anchor.top - picker.top - gap * 2).coerceAtLeast(0f).toDp() }
+    }
     if (available <= 0.dp) return
     val width = with(density) { (picker.composer.width - gap * 3).coerceAtLeast(0f).toDp() }.coerceAtMost(if (panel) 420.dp else 240.dp)
     val shape = if (wideWindow()) Radii.R14 else Radii.R26
     val position = object : PopupPositionProvider {
         override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
             val left = if (panel) picker.composer.left + gap * 1.5f else anchor.left
-            return IntOffset(left.roundToInt().coerceIn(gap.roundToInt(), (windowSize.width - popupContentSize.width - gap).roundToInt().coerceAtLeast(gap.roundToInt())),
-                (anchor.top - gap - popupContentSize.height).roundToInt())
+            val minEdge = gap.roundToInt()
+            val x = left.roundToInt().coerceIn(minEdge, (windowSize.width - popupContentSize.width - minEdge).coerceAtLeast(minEdge))
+            val y = if (below) {
+                (anchor.bottom + gap).roundToInt().coerceIn(minEdge, (windowSize.height - popupContentSize.height - minEdge).coerceAtLeast(minEdge))
+            } else {
+                (anchor.top - gap - popupContentSize.height).roundToInt()
+            }
+            return IntOffset(x, y)
         }
     }
     ComposerMenuPopup(picker, position) {

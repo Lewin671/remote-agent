@@ -188,6 +188,12 @@ object Lucide {
     /** Fork session action in context menus. */
     val GitFork = lucide("git-fork", circle(12, 18, 3), circle(6, 6, 3), circle(18, 6, 3), "M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9", "M12 12v3")
 
+    /** Run now / resume action in schedule context menus. */
+    val Play = lucide("play", "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z")
+
+    /** Pause action in schedule context menus. */
+    val Pause = lucide("pause", "M15 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z", "M6 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z")
+
     /** Destructive end/delete action in context menus. */
     val Trash2 = lucide("trash-2", "M3 6h18", "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6", "M10 11v6", "M14 11v6")
 }

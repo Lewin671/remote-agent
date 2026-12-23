@@ -76,16 +76,28 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
 
-/** Places a menu above the message box, aligned to the anchor's left (the ＋ menu). */
-private class AboveProvider(private val gap: Int) : PopupPositionProvider {
-    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset =
-        IntOffset(anchorBounds.left.coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0)), (anchorBounds.top - popupContentSize.height - gap).coerceAtLeast(0))
+/** Places a menu above the message box, aligned to the anchor's left (compensating [shadowPad] outer margin). */
+private class AboveProvider(private val gap: Int, private val shadowPad: Int = 0) : PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
+        val minX = -shadowPad
+        val maxX = (windowSize.width - popupContentSize.width + shadowPad).coerceAtLeast(minX)
+        return IntOffset(
+            (anchorBounds.left - shadowPad).coerceIn(minX, maxX),
+            (anchorBounds.top - popupContentSize.height - gap).coerceAtLeast(-shadowPad),
+        )
+    }
 }
 
-/** Places a menu above the right-hand send button, aligned to its right edge. */
-private class AboveEndProvider(private val gap: Int) : PopupPositionProvider {
-    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset =
-        IntOffset((anchorBounds.right - popupContentSize.width).coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0)), (anchorBounds.top - popupContentSize.height - gap).coerceAtLeast(0))
+/** Places a menu above the right-hand send button, aligned to its right edge (compensating [shadowPad] outer margin). */
+private class AboveEndProvider(private val gap: Int, private val shadowPad: Int = 0) : PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
+        val minX = -shadowPad
+        val maxX = (windowSize.width - popupContentSize.width + shadowPad).coerceAtLeast(minX)
+        return IntOffset(
+            (anchorBounds.right - popupContentSize.width + shadowPad).coerceIn(minX, maxX),
+            (anchorBounds.top - popupContentSize.height - gap).coerceAtLeast(-shadowPad),
+        )
+    }
 }
 
 internal fun needsSlashWarning(raw: String, allowed: List<String>): Boolean {
@@ -593,6 +605,8 @@ private fun SendButton(
     val fg by animateColorAsState(if (interrupt) p.ink else if (on) p.priInk else p.ink3, fade, label = "send-fg")
     val open = menu.open == "send" && onAlternateSend != null
     val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
+    val visualInset = with(LocalDensity.current) { ((touchSize - circleSize) / 2).roundToPx() }
+    val shadowPad = with(LocalDensity.current) { 12.dp.roundToPx() } - visualInset
     val desc = if (interrupt) copy(UiMessages.sessionInterruptTurn()) else sendLabel
 
     Box(
@@ -620,7 +634,7 @@ private fun SendButton(
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier.size(circleSize).graphicsLayer { scaleX = scale; scaleY = scale }.clip(CircleShape)
+            Modifier.size(circleSize).testTag("send-visual-circle").graphicsLayer { scaleX = scale; scaleY = scale }.clip(CircleShape)
                 .background(bg).indication(source, LocalIndication.current),
             contentAlignment = Alignment.Center,
         ) {
@@ -636,16 +650,16 @@ private fun SendButton(
             val altSend = onAlternateSend!!
             val popShape = if (wide) Radii.R14 else Radii.R26
             val itemShape = if (wide) Radii.R10 else Radii.R18
-            ComposerMenuPopup(menu, AboveEndProvider(gap)) {
+            ComposerMenuPopup(menu, AboveEndProvider(gap, shadowPad)) {
                 Column(
                     Modifier
                         .padding(12.dp)
+                        .testTag("alt-send-menu")
                         .floating(p, popShape)
                         .clip(popShape)
                         .background(p.pop)
                         .rim(p.dark, popShape)
-                        .padding(6.dp)
-                        .testTag("alt-send-menu"),
+                        .padding(6.dp),
                 ) {
                     Row(
                         Modifier
@@ -682,6 +696,7 @@ private fun AttachButton(
     val btnSize = if (wide) 36.dp else 40.dp
     val open = menu.open == "attach"
     val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
+    val shadowPad = with(LocalDensity.current) { 12.dp.roundToPx() }
     val label = if (onFile != null) copy(UiMessages.newSessionIosAttach()) else copy(UiMessages.imageAdd())
     Box(
         Modifier.size(btnSize).onGloballyPositioned { menu.attach = it.boundsInWindow() }.disabledAlpha(enabled).clip(CircleShape).background(if (open) p.sel else Color.Transparent)
@@ -694,7 +709,7 @@ private fun AttachButton(
         contentAlignment = Alignment.Center,
     ) {
         Ic(Lucide.Plus, if (wide) 19.dp else 22.dp, p.ink)
-        if (open && onFile != null) ComposerMenuPopup(menu, AboveProvider(gap)) {
+        if (open && onFile != null) ComposerMenuPopup(menu, AboveProvider(gap, shadowPad)) {
             AttachMenu(onMedia = { menu.close(); onPlus() }, onFile = { menu.close(); onFile() }, fileMetadataNotice = fileMetadataNotice)
         }
     }
@@ -712,6 +727,7 @@ private fun AttachMenu(onMedia: () -> Unit, onFile: () -> Unit, fileMetadataNoti
         Modifier
             .padding(12.dp)
             .width(248.dp)
+            .testTag("attach-menu-card")
             .floating(p, popShape)
             .clip(popShape)
             .background(p.pop)
