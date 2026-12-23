@@ -682,7 +682,6 @@ private struct QuestionOptionRow: View {
     let submittingText: String
     var dark = false
     let onTap: () -> Void
-    @ScaledMetric(relativeTo: .footnote) private var box: CGFloat = 18
 
     var body: some View {
         let shape = dark ? RoundedRectangle(cornerRadius: 0) : RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous)
@@ -693,9 +692,8 @@ private struct QuestionOptionRow: View {
         Button(action: onTap) {
             HStack(alignment: .top, spacing: 8) {
                 if multi {
-                    Image(systemName: selected ? "checkmark.square.fill" : "square")
-                        .foregroundStyle(dark ? (selected ? DS.pri : DS.ink2) : (selected ? DS.link : DS.ink2))
-                        .frame(width: box, height: box).padding(.top, 1)
+                    CheckCircle(checked: selected)
+                        .padding(.top, 1)
                 } else if selected {
                     Image(systemName: "checkmark").font(.footnote.weight(.semibold)).foregroundStyle(dark ? ink : DS.link).padding(.top, 3)
                 }

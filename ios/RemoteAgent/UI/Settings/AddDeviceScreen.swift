@@ -149,7 +149,7 @@ struct AddDeviceScreen: View {
                     }
                     ForEach(vm.replacementCandidates, id: \.deviceID) { cand in
                         let sub = cand.subtitle.rendered()
-                        Toggle(
+                        CheckRow(
                             isOn: Binding(
                                 get: { cand.selected },
                                 set: { selected in
@@ -170,13 +170,13 @@ struct AddDeviceScreen: View {
                                 }
                             }
                         }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 6)
                     }
                 }
                 .padding(.bottom, 12)
             }
-            Toggle(
+            CheckRow(
                 L10n.securityPatternsMatchTheNewDeviceConfirmedFirst(),
                 isOn: Binding(
                     get: { vm.sasConfirmedChecked },
@@ -185,8 +185,7 @@ struct AddDeviceScreen: View {
                     }
                 )
             )
-            .font(.body).ink(DS.ink).tint(DS.green)
-            .padding(.horizontal, 16).padding(.bottom, 12)
+            .padding(.horizontal, DS.Space.page).padding(.bottom, 12)
             Btn(L10n.securityAllowToJoin(), kind: .primary, enabled: vm.canApprove && !vm.busy) {
                 Task { await context.coreHost.addDeviceAction(.approve) }
             }

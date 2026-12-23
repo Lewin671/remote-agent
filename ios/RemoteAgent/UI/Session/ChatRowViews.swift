@@ -193,6 +193,7 @@ struct ChatRowView: View, Equatable {
                 bodyText,
                 caption: caption.isEmpty ? nil : caption,
                 captionColor: u.isError ? DS.red : DS.waitInk,
+                bordered: true,
                 links: links
             )
 
@@ -311,18 +312,20 @@ struct ChatBubble<Top: View>: View {
     private let text: String?
     private let caption: String?
     private let captionColor: Color
+    private let bordered: Bool
     private let links: [ChatLink]
     private let top: Top
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var width
 
     init(
-        _ text: String?, caption: String? = nil, captionColor: Color = DS.ink2, links: [ChatLink] = [],
+        _ text: String?, caption: String? = nil, captionColor: Color = DS.ink2, bordered: Bool = false, links: [ChatLink] = [],
         @ViewBuilder top: () -> Top
     ) {
         self.text = text
         self.caption = caption
         self.captionColor = captionColor
+        self.bordered = bordered
         self.links = links
         self.top = top()
     }
@@ -340,6 +343,11 @@ struct ChatBubble<Top: View>: View {
                         .padding(.horizontal, wide ? 15 : 16)
                         .padding(.vertical, wide ? 7 : 8)
                         .background(DS.soft, in: shape)
+                        .overlay {
+                            if bordered {
+                                shape.strokeBorder(DS.hair, lineWidth: 0.5)
+                            }
+                        }
                 }
             }
             if caption != nil || !links.isEmpty {
@@ -384,8 +392,8 @@ extension ChatBubble {
 }
 
 extension ChatBubble where Top == EmptyView {
-    init(_ text: String?, caption: String? = nil, captionColor: Color = DS.ink2, links: [ChatLink] = []) {
-        self.init(text, caption: caption, captionColor: captionColor, links: links) { EmptyView() }
+    init(_ text: String?, caption: String? = nil, captionColor: Color = DS.ink2, bordered: Bool = false, links: [ChatLink] = []) {
+        self.init(text, caption: caption, captionColor: captionColor, bordered: bordered, links: links) { EmptyView() }
     }
 }
 
@@ -552,6 +560,7 @@ private struct ExpandableToolRow<Preview: View>: View {
             .accessibilityValue(expanded ? L10n.projectsIosExpanded() : L10n.sessionIosCollapsed())
             if expanded {
                 ToolSelectableCommand(text: text, onTap: toggle)
+                    .codeCopyCornerMask()
                     .background(DS.code, in: RoundedRectangle(cornerRadius: DS.Radius.code, style: .continuous))
                     .overlay(alignment: .topTrailing) { CodeCopyButton(text: text, theme: DS.markdown) }
             }

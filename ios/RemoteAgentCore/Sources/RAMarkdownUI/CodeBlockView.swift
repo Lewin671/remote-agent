@@ -68,6 +68,7 @@ struct CodeBlockView: View, Equatable {
                     .padding(EdgeInsets(top: 11, leading: 14, bottom: 11, trailing: 44))
             }
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .codeCopyCornerMask()
             if long { fold(lines.count) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -118,15 +119,6 @@ public struct CodeCopyButton: View {
             IconView(icon: copied == .ok ? .check : copied == .failed ? .x : .copy, size: 16, color: theme.muted)
                 .padding(EdgeInsets(top: 10, leading: 0, bottom: 0, trailing: 12))
                 .frame(width: 44, height: 44, alignment: .topTrailing)
-                .background(alignment: .top) {
-                    LinearGradient(
-                        stops: [.init(color: theme.soft.opacity(0), location: 0), .init(color: theme.soft, location: 0.4)],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                    .frame(height: 36)
-                    .clipShape(UnevenRoundedRectangle(topTrailingRadius: theme.codeRadius, style: .continuous))
-                }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -135,6 +127,40 @@ public struct CodeCopyButton: View {
             guard copied != .no else { return }
             try? await Task.sleep(for: .seconds(1.5))
             if !Task.isCancelled { copied = .no }
+        }
+    }
+}
+
+public extension View {
+    /// Fades out code text in the top-right `44 × 40` copy-icon zone without stacking a second
+    /// translucent tint layer over `DS.code`.
+    func codeCopyCornerMask() -> some View {
+        mask {
+            ZStack(alignment: .topTrailing) {
+                Color.black
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0),
+                        .init(color: .black, location: 0.45),
+                    ],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+                .mask {
+                    LinearGradient(
+                        stops: [
+                            .init(color: .black, location: 0),
+                            .init(color: .black, location: 0.8),
+                            .init(color: .clear, location: 1),
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
+                .frame(width: 44, height: 40)
+                .blendMode(.destinationOut)
+            }
+            .compositingGroup()
         }
     }
 }

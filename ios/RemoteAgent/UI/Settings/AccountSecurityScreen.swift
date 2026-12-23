@@ -199,10 +199,13 @@ struct RecoveryCodeFigure: View {
             Text(code).font(.footnote.monospaced()).ink(DS.ink).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(16)
                 .background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.small)) }
+                .padding(.horizontal, DS.Space.card)
             Hint(L10n.securitySaveTheRecoveryCodeOfflineAnyoneWithItCan())
-            Toggle(L10n.securityISavedTheNewRecoveryCodeOffline(), isOn: $saved).font(.body).ink(DS.ink).tint(DS.green)
+                .padding(.horizontal, DS.Space.page)
+            CheckRow(L10n.securityISavedTheNewRecoveryCodeOffline(), isOn: $saved)
+                .padding(.horizontal, DS.Space.page)
         }
-        .padding(16)
+        .padding(.vertical, 16)
     }
 }
 

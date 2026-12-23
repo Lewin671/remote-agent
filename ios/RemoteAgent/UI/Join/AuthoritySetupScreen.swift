@@ -141,8 +141,9 @@ struct CreateAccountScreen: View {
     private func missingCodeAckStep(_ create: PBCreateAccountView) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             GroupBanner(L10n.securityIosThePreviouslyDisplayedRecoveryCodeCannotBeShownAgain(), tone: .warn)
-            Toggle(L10n.securityIosIUnderstandThereIsNoBackupReplaceTheCode(), isOn: $acknowledgeMissing)
-                .font(.body).ink(DS.ink).padding(16)
+            CheckRow(L10n.securityIosIUnderstandThereIsNoBackupReplaceTheCode(), isOn: $acknowledgeMissing)
+                .padding(.horizontal, DS.Space.page)
+                .padding(.vertical, 8)
             Btn(
                 L10n.securityIosContinueCreatingAccount(),
                 kind: .primary,

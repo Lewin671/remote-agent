@@ -162,3 +162,68 @@ struct ContextBox: View {
     }
 }
 
+/// Shared 22 pt circular checkbox indicator: unchecked `1.5pt DS.ink3` ring, checked `DS.pri` fill + `DS.priInk` check.
+struct CheckCircle: View {
+    let checked: Bool
+    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 22
+
+    var body: some View {
+        let d = min(max(side, 22), 30)
+        ZStack {
+            if checked {
+                Circle().fill(DS.pri)
+                Image(systemName: "checkmark")
+                    .scaledFont(11, weight: .bold, relativeTo: .caption)
+                    .foregroundStyle(DS.priInk)
+            } else {
+                Circle().strokeBorder(DS.ink3, lineWidth: 1.5)
+            }
+        }
+        .frame(width: d, height: d)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Full-row tappable circular checkbox row with hardware-keyboard focus ring and VoiceOver selection trait.
+struct CheckRow<Content: View>: View {
+    @Binding private var isOn: Bool
+    private let content: Content
+
+    init(isOn: Binding<Bool>, @ViewBuilder content: () -> Content) {
+        self._isOn = isOn
+        self.content = content()
+    }
+
+    var body: some View {
+        Button {
+            isOn.toggle()
+            Haptics.selection()
+        } label: {
+            HStack(alignment: .center, spacing: 12) {
+                CheckCircle(checked: isOn)
+                content
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxWidth: .infinity, minHeight: DS.minHit, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressStyle())
+        .focusEffectDisabled(false)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+extension CheckRow where Content == AnyView {
+    init(_ text: String, isOn: Binding<Bool>) {
+        self.init(isOn: isOn) {
+            AnyView(
+                Text(text)
+                    .font(.body)
+                    .foregroundStyle(DS.ink)
+                    .multilineTextAlignment(.leading)
+            )
+        }
+    }
+}
+

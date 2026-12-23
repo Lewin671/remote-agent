@@ -295,7 +295,8 @@ extension View {
         )
         return modifier(OverlayCover(isPresented: dismissBinding, alignment: .center, canDismiss: { canDismiss && !busy }) {
             DialogCard {
-                Text(title).font(.headline).ink(DS.ink).multilineTextAlignment(.center).padding(.bottom, 6)
+                Text(title).font(.headline).ink(DS.ink).multilineTextAlignment(.center)
+                    .padding(.bottom, text.isEmpty && errorText.isEmpty ? 16 : 6)
                     .accessibilityAddTraits(.isHeader)
                 if !text.isEmpty {
                     Text(text).font(.subheadline).ink(DS.ink2).multilineTextAlignment(.center)
