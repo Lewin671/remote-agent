@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
@@ -73,6 +74,7 @@ class MainActivity : ComponentActivity() {
         io.github.lewin671.remoteagent.ui.Motion.observe(applicationContext)
         val app = application as RaApp
         val initialTheme = app.prefs.cachedTheme()
+        val initialPalette = app.prefs.cachedPalette()
         val sysNight = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
         val initialDark = when (initialTheme) {
@@ -80,7 +82,8 @@ class MainActivity : ComponentActivity() {
             io.github.lewin671.remoteagent.data.ThemeMode.LIGHT -> false
             io.github.lewin671.remoteagent.data.ThemeMode.DARK -> true
         }
-        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(if (initialDark) 0xFF0C0C0E.toInt() else 0xFFFFFFFF.toInt()))
+        val initialTokens = io.github.lewin671.remoteagent.ui.PalettesGenerated.resolve(initialPalette, initialDark)
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(initialTokens.base.toArgb()))
         androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = !initialDark
             isAppearanceLightNavigationBars = !initialDark
@@ -94,17 +97,17 @@ class MainActivity : ComponentActivity() {
         openMachineStatus.value = parseLaunchMachineStatus(intent)
         openDevices.value = intent?.getBooleanExtra(Notifier.EXTRA_SECURITY, false) == true
         setContent {
-            val settings by app.prefs.settings.collectAsState(Settings(theme = initialTheme))
-            RaTheme(settings.theme) {
-                val dark = pal.dark
+            val settings by app.prefs.settings.collectAsState(Settings(theme = initialTheme, palette = initialPalette))
+            RaTheme(settings.theme, settings.palette) {
+                val p = pal
                 androidx.compose.runtime.SideEffect {
-                    window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(if (dark) 0xFF0C0C0E.toInt() else 0xFFFFFFFF.toInt()))
+                    window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(p.base.toArgb()))
                     androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
-                        isAppearanceLightStatusBars = !dark
-                        isAppearanceLightNavigationBars = !dark
+                        isAppearanceLightStatusBars = !p.dark
+                        isAppearanceLightNavigationBars = !p.dark
                     }
                 }
-                Surface(Modifier.fillMaxSize(), color = pal.paper) {
+                Surface(Modifier.fillMaxSize(), color = p.base) {
                     val coreHost = remember(app) { app.ensureForegroundCoreHost() }
                     val uiLocale = io.github.lewin671.remoteagent.ui.LocalMessageLocale.current
                     LaunchedEffect(coreHost, uiLocale) {
@@ -116,30 +119,50 @@ class MainActivity : ComponentActivity() {
                     val cacheReady = if (r != null) r.bootstrapped.collectAsState().value else false
                     when (appRoot.stage) {
                         io.github.lewin671.remoteagent.core.proto.AppRootStage.APP_ROOT_STAGE_BOOTSTRAP_ERROR ->
-                            io.github.lewin671.remoteagent.ui.AppSafeArea {
-                                io.github.lewin671.remoteagent.ui.AccountLoadFailure(
-                                    error = appRoot.bootstrapError,
-                                    coreHost = coreHost,
-                                )
+                            io.github.lewin671.remoteagent.ui.WallBox(
+                                if (io.github.lewin671.remoteagent.ui.wideWindow()) io.github.lewin671.remoteagent.ui.WallKind.WIDE else io.github.lewin671.remoteagent.ui.WallKind.HOME,
+                                Modifier.fillMaxSize(),
+                            ) {
+                                io.github.lewin671.remoteagent.ui.AppSafeArea {
+                                    io.github.lewin671.remoteagent.ui.AccountLoadFailure(
+                                        error = appRoot.bootstrapError,
+                                        coreHost = coreHost,
+                                    )
+                                }
                             }
                         io.github.lewin671.remoteagent.core.proto.AppRootStage.APP_ROOT_STAGE_RETAINED_DENIED ->
-                            io.github.lewin671.remoteagent.ui.AppSafeArea {
-                                io.github.lewin671.remoteagent.ui.RetainedDeniedScreen(
-                                    view = appRoot.retainedDenied,
-                                    coreHost = coreHost,
-                                )
+                            io.github.lewin671.remoteagent.ui.WallBox(
+                                if (io.github.lewin671.remoteagent.ui.wideWindow()) io.github.lewin671.remoteagent.ui.WallKind.WIDE else io.github.lewin671.remoteagent.ui.WallKind.HOME,
+                                Modifier.fillMaxSize(),
+                            ) {
+                                io.github.lewin671.remoteagent.ui.AppSafeArea {
+                                    io.github.lewin671.remoteagent.ui.RetainedDeniedScreen(
+                                        view = appRoot.retainedDenied,
+                                        coreHost = coreHost,
+                                    )
+                                }
                             }
                         io.github.lewin671.remoteagent.core.proto.AppRootStage.APP_ROOT_STAGE_ONBOARDING ->
-                            io.github.lewin671.remoteagent.ui.AppSafeArea {
-                                io.github.lewin671.remoteagent.ui.JoinScreen(app, coreHost)
+                            io.github.lewin671.remoteagent.ui.WallBox(
+                                if (io.github.lewin671.remoteagent.ui.wideWindow()) io.github.lewin671.remoteagent.ui.WallKind.WIDE else io.github.lewin671.remoteagent.ui.WallKind.HOME,
+                                Modifier.fillMaxSize(),
+                            ) {
+                                io.github.lewin671.remoteagent.ui.AppSafeArea {
+                                    io.github.lewin671.remoteagent.ui.JoinScreen(app, coreHost)
+                                }
                             }
                         io.github.lewin671.remoteagent.core.proto.AppRootStage.APP_ROOT_STAGE_REMOVED ->
-                            io.github.lewin671.remoteagent.ui.AppSafeArea {
-                                io.github.lewin671.remoteagent.ui.RemovedScreen(
-                                    view = appRoot.removed,
-                                    coreHost = coreHost,
-                                    remote = r,
-                                )
+                            io.github.lewin671.remoteagent.ui.WallBox(
+                                if (io.github.lewin671.remoteagent.ui.wideWindow()) io.github.lewin671.remoteagent.ui.WallKind.WIDE else io.github.lewin671.remoteagent.ui.WallKind.HOME,
+                                Modifier.fillMaxSize(),
+                            ) {
+                                io.github.lewin671.remoteagent.ui.AppSafeArea {
+                                    io.github.lewin671.remoteagent.ui.RemovedScreen(
+                                        view = appRoot.removed,
+                                        coreHost = coreHost,
+                                        remote = r,
+                                    )
+                                }
                             }
                         io.github.lewin671.remoteagent.core.proto.AppRootStage.APP_ROOT_STAGE_READY -> {
                             if (r == null || !cacheReady) {
@@ -320,10 +343,17 @@ class MainActivity : ComponentActivity() {
                 composable("schedules") { io.github.lewin671.remoteagent.ui.SchedulesScreen() }
                 page("task/{machine}/{id}") { io.github.lewin671.remoteagent.ui.ScheduleDetailScreen(it.arguments?.getString("machine").orEmpty(), it.arguments?.getString("id").orEmpty()) }
                 page("newtask?session={session}") { io.github.lewin671.remoteagent.ui.NewScheduleScreen(it.arguments?.getString("session").orEmpty()) }
-                page("settings") { SettingsScreen() }
+                page("settings", wall = io.github.lewin671.remoteagent.ui.WallKind.HOME) { SettingsScreen() }
                 page("notifications") { io.github.lewin671.remoteagent.ui.NotificationsScreen() }
-                // Its own edges: the terminal is dark up to the screen's, under the system bars.
-                composable("session/{id}") { SessionScreen(it.arguments?.getString("id").orEmpty()) }
+                composable("session/{id}") {
+                    io.github.lewin671.remoteagent.ui.WallBox(
+                        if (io.github.lewin671.remoteagent.ui.wideWindow()) io.github.lewin671.remoteagent.ui.WallKind.WIDE else io.github.lewin671.remoteagent.ui.WallKind.READ,
+                        Modifier.fillMaxSize(),
+                        forceOwnWall = true,
+                    ) {
+                        SessionScreen(it.arguments?.getString("id").orEmpty())
+                    }
+                }
                 page("project/{key}?focus={focus}") {
                     ProjectScreen(
                         it.arguments?.getString("key").orEmpty(),
@@ -620,11 +650,23 @@ private fun tabSwitch(from: NavBackStackEntry, to: NavBackStackEntry) =
     from.destination.route in tabRoutes && to.destination.route in tabRoutes
 
 /**
- * Every page is drawn on the app's background, so one never shows through another as they slide,
- * and keeps clear of the system bars; the first-level pages run under them on their own.
+ * Every page paints its own opaque wall edge-to-edge (`wallHome` for Settings, `wallRead` for
+ * second-level pages, `wallWide` on wide windows), so two pages never show through each other
+ * during push, pop or predictive-back transitions.
  */
-private fun NavGraphBuilder.page(route: String, content: @Composable (NavBackStackEntry) -> Unit) =
-    composable(route) { Box(Modifier.fillMaxSize().background(pal.paper)) { io.github.lewin671.remoteagent.ui.AppSafeArea { content(it) } } }
+private fun NavGraphBuilder.page(
+    route: String,
+    wall: io.github.lewin671.remoteagent.ui.WallKind = io.github.lewin671.remoteagent.ui.WallKind.READ,
+    content: @Composable (NavBackStackEntry) -> Unit,
+) = composable(route) {
+    io.github.lewin671.remoteagent.ui.WallBox(
+        if (io.github.lewin671.remoteagent.ui.wideWindow()) io.github.lewin671.remoteagent.ui.WallKind.WIDE else wall,
+        Modifier.fillMaxSize(),
+        forceOwnWall = true,
+    ) {
+        io.github.lewin671.remoteagent.ui.AppSafeArea { content(it) }
+    }
+}
 
 private fun viewer(e: NavBackStackEntry) = e.destination.route?.startsWith("image/") == true
 

@@ -98,7 +98,7 @@ fun Thumb(image: SessionImageView, modifier: Modifier, more: Int = 0, onClick: (
     val p = pal
     val bmp = rememberPreview(image)
     val label = image.displayName.ifEmpty { copy(UiMessages.imageTitle()) }
-    Box(modifier.clip(Radii.R14).background(p.fill).clickable(onClick = onClick)) {
+    Box(modifier.clip(Radii.R14).background(p.soft).clickable(onClick = onClick)) {
         if (bmp != null) Image(bmp, label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else Column(Modifier.fillMaxSize().padding(6.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             // Not even a preview: the file name is all there is.
@@ -133,11 +133,11 @@ fun GeneratedCard(
     val copy = uiText()
     val p = pal
     var open by rememberSaveable(rowKey) { mutableStateOf(false) }
-    Column(Modifier.padding(horizontal = ChatSide, vertical = 6.dp).fillMaxWidth().clip(Radii.R18).background(p.gbg)) {
+    Column(Modifier.padding(horizontal = ChatSide, vertical = 6.dp).fillMaxWidth().clip(Radii.R18).background(p.card)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             images.forEachIndexed { i, img ->
                 val bmp = rememberPreview(img)
-                Box(Modifier.fillMaxWidth().aspectRatio(clampedAspect(img)).clip(Radii.R14).background(p.fill).clickable { onOpen(i) }) {
+                Box(Modifier.fillMaxWidth().aspectRatio(clampedAspect(img)).clip(Radii.R14).background(p.soft).clickable { onOpen(i) }) {
                     if (bmp != null) Image(bmp, copy(UiMessages.imageGenerated()), Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                     else Text(copy(UiMessages.imageAndroidNoPreview()), Modifier.align(Alignment.Center), color = p.ink2)
                 }
@@ -146,7 +146,7 @@ fun GeneratedCard(
                 val r = images.firstOrNull()
                 val caption = listOf(sourceLabel, r?.sizeText.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · ")
                 Text(caption, Modifier.weight(1f), style = T.s13, color = p.ink2)
-                if (prompt.isNotEmpty()) Box(Modifier.clickable { open = !open }.padding(6.dp)) { ArrowText(copy(UiMessages.imagePrompt()), p.blue, T.s13, down = !open, up = open) }
+                if (prompt.isNotEmpty()) Box(Modifier.clickable { open = !open }.padding(6.dp)) { ArrowText(copy(UiMessages.imagePrompt()), p.link, T.s13, down = !open, up = open) }
             }
             if (open) Text(prompt, style = T.s15, color = p.ink)
         }

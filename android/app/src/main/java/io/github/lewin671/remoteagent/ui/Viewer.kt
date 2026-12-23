@@ -396,7 +396,8 @@ private fun ViewerActions(
         ViewerImages.get(remote, "$sid/${img.imageId}") != null || !previewBytes.isEmpty
     }
     val canLeave = img.canSaveOrShare && hasBytes
-    val actionColor = if (canLeave) CardColors.link else CardColors.link.copy(alpha = 0.4f)
+    val darkLink = pal.darkTokens.link
+    val actionColor = if (canLeave) darkLink else darkLink.copy(alpha = 0.4f)
 
     fun doSave() {
         val data = bytes() ?: return

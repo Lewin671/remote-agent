@@ -207,7 +207,7 @@ internal fun SharedFileCard(
     val displayName = item.displayName
     val cardDesc = if (item.hasA11YLabel()) uiText(item.a11YLabel) else displayName
 
-    val bg = if (lifted) SharedFileSpec.liftSurface(p.dark) else p.bubble
+    val bg = if (lifted) p.pop else p.soft
     val hairlineColor = SharedFileSpec.darkHairline(p.dark)
     val floatShadowMod =
         if (lifted) {
@@ -483,7 +483,7 @@ private fun SharedFileTrailingControl(
 ) {
     val p = pal
     val fill2 = SharedFileSpec.controlFill(p.dark)
-    val blue = p.blue
+    val blue = p.link
     val buttonDesc = if (item.hasPrimaryLabel()) uiText(item.primaryLabel) else ""
 
     AnimatedContent(

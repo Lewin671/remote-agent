@@ -189,7 +189,7 @@ internal fun UpdateSheetContent(
         if (update.downloadErrorText.isCoreTextNotEmpty()) {
             Text(uiText(update.downloadErrorText), style = T.s13, color = p.red, modifier = Modifier.padding(top = 10.dp))
         }
-        installNote?.let { Text(copy(it.message), style = T.s13, color = if (it.error) p.red else p.orangeInk, modifier = Modifier.padding(top = 10.dp)) }
+        installNote?.let { Text(copy(it.message), style = T.s13, color = if (it.error) p.red else p.waitInk, modifier = Modifier.padding(top = 10.dp)) }
         PillButton(
             if (installNote == InstallNote.PERMISSION) copy(UiMessages.settingsAndroidAllowInSettings()) else uiText(update.primaryActionLabel),
             onPrimaryAction,

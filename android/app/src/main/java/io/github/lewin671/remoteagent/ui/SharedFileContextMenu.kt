@@ -245,7 +245,7 @@ internal fun SharedFileContextMenuCard(
     onAction: (SharedFileMenuAction) -> Unit,
     onDisabledAction: (String) -> Unit = {},
     modifier: Modifier = Modifier,
-    palette: Palette = pal,
+    palette: PaletteTokens = pal,
 ) {
     val p = palette
     val menuBg = SharedFileSpec.menuSurface(p.dark)
@@ -305,7 +305,7 @@ internal fun SharedFileContextMenuCard(
             if (entry.separated) {
                 Box(Modifier.fillMaxWidth().height(8.dp).background(gapBg))
             } else if (hasHeader || index > 0) {
-                Box(Modifier.fillMaxWidth().height(0.5.dp).background(p.sep))
+                Box(Modifier.fillMaxWidth().height(0.5.dp).background(p.hair))
             }
             val itemColor = when {
                 !entry.enabled -> p.ink3

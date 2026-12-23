@@ -101,7 +101,7 @@ internal fun FileChip(
             .heightIn(min = 52.dp)
             .onSizeChanged { tall = with(density) { it.height.toDp() } > 60.dp }
             .clip(if (tall) Radii.R20 else Radii.Pill)
-            .background(p.fill)
+            .background(p.soft)
             .padding(start = 14.dp, end = if (hasTrailing) 6.dp else 14.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -141,7 +141,7 @@ internal fun FileChip(
                         .fillMaxWidth()
                         .height(3.dp)
                         .clip(Radii.Pill)
-                        .background(p.fill2),
+                        .background(p.sel),
                 ) {
                     Box(
                         Modifier

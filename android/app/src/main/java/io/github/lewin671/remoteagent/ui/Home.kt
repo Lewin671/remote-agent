@@ -161,8 +161,9 @@ internal fun HomeScreenContent(vm: HomeViewModel, sidebar: Boolean = false) {
             if (sidebar) {
                 SidebarBottomBar(ShellTab.SESSIONS, connView, line = list.canScrollForward, onSelect = { if (it == ShellTab.SCHEDULES) nav.schedules() }, onSettings = nav.settings)
             } else {
+                val hasOpenSessions = showCard || showQuestion || vm.attentionCount > 0 || vm.runningCount > 0
                 ShellBottom(
-                    ShellTab.SESSIONS, uiText(UiMessages.homeNewTask()), Lucide.SquarePen, enabled = vm.canStart, quiet = cardOpen,
+                    ShellTab.SESSIONS, uiText(UiMessages.homeNewTask()), Lucide.SquarePen, enabled = vm.canStart, primaryAction = !hasOpenSessions && vm.canStart,
                     onAction = startFirst,
                 )
             }
@@ -380,7 +381,7 @@ internal fun Headline(h: HomeHeadlineView, onDetails: () -> Unit) {
     ) { (_, _, sub) ->
         Column {
             Text(
-                uiHighlightedText(h.title, h.highlightArg, SpanStyle(color = p.orange)),
+                uiHighlightedText(h.title, h.highlightArg, SpanStyle(color = p.waitB)),
                 style = T.title, color = p.ink,
                 modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 6.dp).semantics { heading() }.testTag("headline"),
             )
@@ -400,9 +401,9 @@ internal fun Headline(h: HomeHeadlineView, onDetails: () -> Unit) {
                     ),
                 )
                 if (h.detailsAction) Box(
-                    Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onDetails).padding(start = 12.dp, end = 4.dp),
+                    Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onDetails).padding(start = 12.dp, end = 4.dp),
                     contentAlignment = Alignment.Center,
-                ) { Text(uiText(UiMessages.commonDetails()), style = T.s17, color = p.blue) }
+                ) { Text(uiText(UiMessages.commonDetails()), style = T.s17, color = p.link) }
             }
         }
     }
@@ -441,22 +442,18 @@ internal fun ScopeCapsule(scopeKey: String, title: String, modifier: Modifier = 
     }
 }
 
-/** 新任务 in the sidebar (design-system §6 侧栏): a level-3 button with a thin edge, ink words and
- * icon, not an ink fill — it is always there, so it does not need the loudest colour; the solid
- * ink fill stays for the one primary action in view (allow, send, start). */
 @Composable
 internal fun SidebarNewTaskButton(text: String, icon: ImageVector, enabled: Boolean, onClick: () -> Unit) {
     val p = pal
-    // At a large font its words would leave the scope beside it no room: the icon alone, still named.
     val words = LocalDensity.current.fontScale < 1.5f
     Row(
-        Modifier.heightIn(min = 44.dp)
+        Modifier.heightIn(min = 32.dp)
             .disabledAlpha(enabled)
-            .floating(p, Radii.Pill, enabled).clip(Radii.Pill).background(Tier.s3(p.dark))
-            .border(0.5.dp, Tier.rim(p.dark), Radii.Pill)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .scaleClickable(enabled = enabled, shape = Radii.Pill, minTouchSize = 36.dp, onClick = onClick)
+            .clip(Radii.Pill)
+            .background(p.soft)
             .then(if (words) Modifier else Modifier.semantics { contentDescription = text })
-            .padding(horizontal = 14.dp),
+            .padding(start = 10.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -466,9 +463,8 @@ internal fun SidebarNewTaskButton(text: String, icon: ImageVector, enabled: Bool
 }
 
 /**
- * The sidebar's own fixed bottom bar (design-system §6 侧栏): 会话/定时 as a segmented control (not
- * the phone's pill tabs) with the gear beside it, and — only while disconnected — one line above it
- * naming the connection state, the same sentence a session shows under its segmented control.
+ * The sidebar's fixed bottom bar (`design.md` §5): 会话 / 定时 segmented control + gear round button,
+ * and — only while disconnected — one connection status line above it.
  */
 @Composable
 internal fun SidebarBottomBar(active: ShellTab, connView: ConnectionViewModel, line: Boolean = false, onSelect: (ShellTab) -> Unit, onSettings: () -> Unit) {
@@ -477,20 +473,19 @@ internal fun SidebarBottomBar(active: ShellTab, connView: ConnectionViewModel, l
     val schedules by remote.schedulesView.collectAsState()
     val p = pal
     val copy = uiText()
-    // [line] says that the list above goes on (design-system §6 侧栏).
-    Column(Modifier.fillMaxWidth().then(if (line) Modifier.topLine(p.sep) else Modifier)) {
+    Column(Modifier.fillMaxWidth().then(if (line) Modifier.topLine(p.hair) else Modifier)) {
         ConnBanner(connView)
         Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp, top = 8.dp),
+            Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp, top = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Row(Modifier.weight(1f).clip(Radii.Pill).background(Tier.s2(p.dark)).padding(3.dp).selectableGroup()) {
+            Row(Modifier.weight(1f).clip(Radii.Pill).background(p.soft).padding(3.dp).selectableGroup()) {
                 for (tab in ShellTab.entries) {
                     val on = tab == active
                     val count = if (tab == ShellTab.SESSIONS) home.waitingTotal else schedules.attentionCount1
                     val newResults = tab == ShellTab.SCHEDULES && schedules.hasNewResults
-                    val label = uiText(tab.label)
+                    val label = uiText(tab.copy)
                     val spoken = when {
                         count > 0 && tab == ShellTab.SESSIONS -> uiText(UiMessages.homeAndroidSessionsPending(count))
                         count > 0 -> uiText(UiMessages.homeAndroidSchedulesPending(count))
@@ -505,13 +500,18 @@ internal fun SidebarBottomBar(active: ShellTab, connView: ConnectionViewModel, l
     }
 }
 
-/** One of the sidebar's two tabs. Its [count] is never cut: at a large font the label gives way. */
 @Composable
 internal fun RowScope.SidebarTab(label: String, on: Boolean, count: Int, newResults: Boolean, spoken: String, onClick: () -> Unit) {
     val p = pal
+    val dotColor: androidx.compose.ui.graphics.Color? = when {
+        on -> null
+        count > 0 -> p.waitB
+        newResults -> p.link
+        else -> null
+    }
     Row(
-        Modifier.weight(1f).heightIn(min = 44.dp).clip(Radii.Pill)
-            .then(if (on) Modifier.background(Tier.s3(p.dark)).border(0.5.dp, Tier.rim(p.dark), Radii.Pill) else Modifier)
+        Modifier.weight(1f).heightIn(min = 34.dp).clip(Radii.Pill)
+            .then(if (on) Modifier.background(p.segOn) else Modifier)
             .selectable(selected = on, role = Role.Tab, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .padding(horizontal = 8.dp),
@@ -519,7 +519,7 @@ internal fun RowScope.SidebarTab(label: String, on: Boolean, count: Int, newResu
         horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
     ) {
         Text(label, style = T.s13b, color = if (on) p.ink else p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-        if (count > 0) TabBadge(count) else if (newResults) Box(Modifier.size(9.dp).clip(CircleShape).background(p.blue))
+        if (dotColor != null) Box(Modifier.size(7.dp).clip(CircleShape).background(dotColor))
     }
 }
 
@@ -548,15 +548,15 @@ internal fun ScopeSheet(vm: HomeViewModel, onPick: (String) -> Unit, onClose: ()
         }
         Box(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
             Text(uiText(UiMessages.homeChooseScope()), style = T.s17b, color = p.ink, textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.Center))
-            Box(Modifier.align(Alignment.CenterEnd).heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onClose), contentAlignment = Alignment.Center) {
-                Text(uiText(UiMessages.commonCancel()), style = T.s17, color = p.blue)
+            Box(Modifier.align(Alignment.CenterEnd).heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClose), contentAlignment = Alignment.Center) {
+                Text(uiText(UiMessages.commonCancel()), style = T.s17, color = p.link)
             }
         }
         @Composable
         fun check(on: Boolean) {
             val currentScope = uiText(UiMessages.homeAndroidCurrentScope())
             Box(Modifier.size(44.dp).semantics { if (on) contentDescription = currentScope }, contentAlignment = Alignment.Center) {
-                if (on) Ic(Lucide.Check, 18.dp, p.blue)
+                if (on) Ic(Lucide.Check, 18.dp, p.link)
             }
         }
         val allRow = vm.scopeMenuList.firstOrNull { it.allProjects }

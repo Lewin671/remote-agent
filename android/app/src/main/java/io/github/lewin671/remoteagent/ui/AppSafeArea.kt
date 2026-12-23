@@ -11,10 +11,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
@@ -29,27 +25,19 @@ internal fun AppSafeArea(
 }
 
 /**
- * A page's ground, drawn to the edges of the window: [AppSafeArea] keeps the content clear of the
- * system bars, and the strips under them take the page's own colour, so a grey page of white cards
- * is not cut off by a white band above and below.
+ * Draws the page's [WallKind] only when no outer [WallBox] (such as `NavHost`'s edge-to-edge route
+ * wrapper or the wide window's single `wallWide` backdrop) has already painted it. This ensures
+ * standalone screens in unit tests render on their real wall while navigated pages draw once.
  */
 @Composable
-internal fun Modifier.pageGround(color: Color): Modifier {
-    val insets = WindowInsets.safeDrawing
-    return drawBehind {
-        val left = insets.getLeft(this, layoutDirection).toFloat()
-        val top = insets.getTop(this).toFloat()
-        val right = insets.getRight(this, layoutDirection)
-        val bottom = insets.getBottom(this)
-        drawRect(color, Offset(-left, -top), Size(size.width + left + right, size.height + top + bottom))
-    }
+internal fun Modifier.pageWall(kind: WallKind = WallKind.READ): Modifier {
+    if (LocalWallDrawn.current) return this
+    val effective = if (wideWindow()) WallKind.WIDE else kind
+    return this.wall(pal.wallSpec(effective))
 }
 
 /**
- * For what is shown in a window of its own: the system lays no band of its own over the bars, so the
- * sheet's colour goes to the edge. The icons at the bottom follow the theme; those at the top too in a
- * [fullScreen] dialog, while over a sheet they stay as on the page that still shows there (light on
- * the terminal, which is dark in both themes).
+ * For dialog and sheet windows: transparent system bars with icon brightness matching [pal.dark].
  */
 @Composable
 internal fun ClearDialogBars(fullScreen: Boolean = false) {

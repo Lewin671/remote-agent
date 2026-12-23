@@ -538,7 +538,7 @@ internal fun SharedMediaPlayerPage(
                     menuOpen = false
                     onAction(action)
                 },
-                palette = DarkPalette,
+                palette = pal.darkTokens,
                 modifier = Modifier.testTag("player-menu")
                     .align(Alignment.TopEnd)
                     .windowInsetsPadding(safeInsets)

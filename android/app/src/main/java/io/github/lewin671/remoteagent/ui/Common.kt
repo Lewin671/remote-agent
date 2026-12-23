@@ -114,9 +114,10 @@ fun Card(
     Box(
         modifier
             .fillMaxWidth()
-            .clip(Radii.R24)
-            .background(if (LocalOnSoft.current) p.raised else p.gbg)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+            .then(if (onClick != null) Modifier.scaleClickable(shape = Radii.R26, onClick = onClick) else Modifier)
+            .clip(Radii.R26)
+            .background(p.groupSurface())
+            .rim(p.dark, Radii.R26),
     ) {
         content()
     }
@@ -152,18 +153,17 @@ private fun connBannerContent(
 fun ConnBanner(conn: ConnectionViewModel) = connBannerContent(conn) { b, icon, text, onDetails ->
     val p = pal
     val warn = b.kind == ConnBannerKind.CONN_BANNER_KIND_CLOCK_SKEW
-    val color = if (b.errorTone) p.red else if (warn) p.orangeInk else p.ink2
+    val color = if (b.errorTone) p.red else if (warn) p.waitInk else p.ink2
     Row(
         Modifier.fillMaxWidth()
-            .then(if (warn) Modifier.background(p.orangeSoft) else Modifier)
-            .then(if (b.showDetails) Modifier.clickable(role = Role.Button, onClick = onDetails).heightIn(min = 44.dp) else Modifier)
+            .then(if (b.showDetails) Modifier.rowClickable(minHeight = 48.dp, onClick = onDetails) else Modifier)
             .padding(horizontal = 24.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Mark(icon, color, 12.dp)
         Spacer(Modifier.width(6.dp))
         Text(text, Modifier.weight(1f), style = T.s12, color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (b.showDetails) Text(uiText(UiMessages.commonDetails()), Modifier.padding(start = 8.dp), style = T.s12b, color = p.blue)
+        if (b.showDetails) Text(uiText(UiMessages.commonDetails()), Modifier.padding(start = 8.dp), style = T.s12b, color = p.link)
     }
 }
 

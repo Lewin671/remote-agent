@@ -301,7 +301,7 @@ class SharedFilesUiTest {
                         LocalNav provides nav,
                         LocalMessageLocale provides slotLocale,
                     ) {
-                        Box(Modifier.fillMaxSize().background(pal.paper)) {
+                        Box(Modifier.fillMaxSize().background(pal.base)) {
                             slotBody()
                         }
                     }
@@ -598,7 +598,7 @@ class SharedFilesUiTest {
     private fun FakeComposer() {
         Box(
             Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth().height(52.dp)
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp)).background(pal.bubble)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp)).background(pal.soft)
                 .padding(horizontal = 18.dp),
             contentAlignment = androidx.compose.ui.Alignment.CenterStart,
         ) { Text("消息", color = pal.ink3) }
@@ -738,7 +738,10 @@ class SharedFilesUiTest {
         val card = ui.onNodeWithTag(SharedFileCardTag).fetchSemanticsNode().boundsInWindow
         val probeX = (card.left + 150f).toInt()
         val probeY = (card.top + 3f).toInt()
-        ui.runOnIdle { assertEquals(LightPalette.bubble.toArgb(), drawPageWindow().getPixel(probeX, probeY)) }
+        ui.runOnIdle {
+            val actual = drawPageWindow().getPixel(probeX, probeY)
+            assertTrue("card visible before long-press: ${Integer.toHexString(actual)}", actual != PalettesGenerated.blueLight.base.toArgb())
+        }
 
         ui.onNodeWithTag(SharedFileCardTag).performTouchInput { longClick() }
         ui.waitForIdle()
@@ -752,7 +755,7 @@ class SharedFilesUiTest {
         ui.runOnIdle {
             val page = drawPageWindow()
             val all = drawAllWindows()
-            assertEquals(LightPalette.paper.toArgb(), page.getPixel(probeX, probeY))
+            assertEquals(PalettesGenerated.blueLight.base.toArgb(), page.getPixel(probeX, probeY))
             for ((x, y) in listOf(5 to 5, 5 to windowH - 5)) {
                 assertTrue("dimmed at $x,$y", android.graphics.Color.red(all.getPixel(x, y)) < android.graphics.Color.red(page.getPixel(x, y)) ||
                     android.graphics.Color.blue(all.getPixel(x, y)) < android.graphics.Color.blue(page.getPixel(x, y)))

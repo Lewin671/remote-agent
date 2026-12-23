@@ -115,22 +115,22 @@ class ScheduleComponentsTest {
     private fun Bar(active: ShellTab, waiting: Int, scheduled: Int, newResults: Boolean = false, onSelect: (ShellTab) -> Unit = {}) =
         BottomBar(active, waiting, scheduled, newResults, onSelect, "新任务", Lucide.SquarePen, {}, true)
 
-    @Test fun tabBadgeShowsTheSharedScheduleCountAndNavigates() {
+    @Test fun tabDotHidesNumericCountsAndNavigates() {
         var selected: ShellTab? = null
         ui.setContent { RaTheme(ThemeMode.LIGHT) { Bar(ShellTab.SESSIONS, 4, 2) { selected = it } } }
-        ui.onNodeWithText("2", useUnmergedTree = true).assertExists()
+        ui.onNodeWithText("2", useUnmergedTree = true).assertDoesNotExist()
+        ui.onNodeWithText("4", useUnmergedTree = true).assertDoesNotExist()
         ui.onNodeWithContentDescription("定时", substring = true).performClick()
         assertEquals(ShellTab.SCHEDULES, selected)
     }
 
-    @Test fun tabBadgeCapsAttentionAndOnlyShowsBlueWhenThereIsNoAttention() {
+    @Test fun tabAttentionSpokenLabelTakesPrecedenceOverNewResultsWithoutDigits() {
         val attention = mutableIntStateOf(120)
-        ui.setContent { RaTheme(ThemeMode.DARK) { Bar(ShellTab.SCHEDULES, 0, attention.intValue, true) } }
-        ui.onNodeWithText("99+", useUnmergedTree = true).assertExists()
+        ui.setContent { RaTheme(ThemeMode.DARK) { Bar(ShellTab.SESSIONS, 0, attention.intValue, true) } }
+        ui.onNodeWithText("99+", useUnmergedTree = true).assertDoesNotExist()
         ui.onNodeWithContentDescription("120 件需要处理", substring = true).assertExists()
         ui.onNodeWithContentDescription("有新结果", substring = true).assertDoesNotExist()
         ui.runOnIdle { attention.intValue = 0 }
-        ui.onNodeWithText("99+", useUnmergedTree = true).assertDoesNotExist()
         ui.onNodeWithContentDescription("有新结果", substring = true).assertExists()
     }
 
@@ -486,9 +486,9 @@ class ScheduleComponentsTest {
         assertTrue(closed)
     }
 
-    @Test fun conversationTabCapsItsBadgeAndSaysTheWholeCount() {
+    @Test fun conversationTabOmitsNumericBadgeAndSaysTheWholeCount() {
         ui.setContent { RaTheme(ThemeMode.LIGHT) { Bar(ShellTab.SESSIONS, 120, 120) } }
-        ui.onAllNodesWithText("99+", useUnmergedTree = true).assertCountEquals(2)
+        ui.onAllNodesWithText("99+", useUnmergedTree = true).assertCountEquals(0)
         ui.onAllNodesWithContentDescription("120 件等你处理", substring = true).assertCountEquals(1)
         ui.onAllNodesWithContentDescription("120 件需要处理", substring = true).assertCountEquals(1)
     }

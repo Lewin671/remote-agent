@@ -216,7 +216,7 @@ internal fun DeviceScreenContent(
                                 buildAnnotatedString {
                                     withStyle(
                                         SpanStyle(
-                                            color = if (sec.summaryPrimaryWarn) p.orangeInk else p.ink2,
+                                            color = if (sec.summaryPrimaryWarn) p.waitInk else p.ink2,
                                             fontWeight = if (sec.summaryPrimaryWarn) FontWeight.SemiBold else FontWeight.Normal,
                                         ),
                                     ) { append(primary) }
@@ -389,7 +389,7 @@ internal fun DeviceScreenContent(
                     GRow(
                         copy(UiMessages.settingsAttachmentStorage()),
                         storageSummary,
-                        valueColor = if (vm.attachmentStorage.summaryWarn) p.orangeInk else null,
+                        valueColor = if (vm.attachmentStorage.summaryWarn) p.waitInk else null,
                         singleLineValue = true,
                         onClick = if (vm.member && vm.protocolMismatch == 0) onOpenStorage else null,
                         chevron = true,

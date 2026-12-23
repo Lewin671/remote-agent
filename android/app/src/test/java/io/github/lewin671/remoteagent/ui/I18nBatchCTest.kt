@@ -121,7 +121,7 @@ class I18nBatchCTest(private val locale: String) {
     private fun text(message: UiMessage) = messageTextForTest(message, language)
     private fun show(content: @Composable () -> Unit) = ui.setContent {
         RaTheme(ThemeMode.LIGHT) { CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav, LocalMessageLocale provides language) {
-            Box(Modifier.fillMaxSize().background(pal.paper)) { content() }
+            Box(Modifier.fillMaxSize().background(pal.base)) { content() }
         } }
     }
     private fun shot(name: String) {

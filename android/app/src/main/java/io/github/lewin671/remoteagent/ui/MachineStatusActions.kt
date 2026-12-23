@@ -53,7 +53,7 @@ fun DiskReminderCard(c: DiskReminderView, onOpen: () -> Unit) {
     val p = pal
     val colors = if (c.critical) listOf(Color(0xFFFF6B60), Color(0xFFE5342A)) else listOf(Color(0xFFFFB340), Color(0xFFF08A00))
     Row(
-        Modifier.fillMaxWidth().clip(Radii.R22).background(p.gbg).clickable(role = Role.Button, onClick = onOpen)
+        Modifier.fillMaxWidth().clip(Radii.R22).background(p.card).clickable(role = Role.Button, onClick = onOpen)
             .padding(start = 13.dp, end = 14.dp, top = 13.dp, bottom = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(13.dp),
@@ -74,22 +74,22 @@ fun DiskReminderCard(c: DiskReminderView, onOpen: () -> Unit) {
 fun DiskFullCard(onUsage: () -> Unit, onRetry: (() -> Unit)?, modifier: Modifier = Modifier) {
     val p = pal
     val copy = uiText()
-    Column(modifier.fillMaxWidth().clip(Radii.R22).background(p.gbg)) {
+    Column(modifier.fillMaxWidth().clip(Radii.R22).background(p.card)) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
             Text(copy(UiMessages.machineStatusDiskFull()), style = ts(17.sp, FontWeight.SemiBold), color = p.ink)
             Text(copy(UiMessages.machineStatusLaunchFailedBody()), style = ts(15.sp, lineHeight = 1.45f), color = p.ink2, modifier = Modifier.padding(top = 3.dp, bottom = 14.dp))
         }
-        Box(Modifier.fillMaxWidth().height(0.5.dp).background(p.sep))
+        Box(Modifier.fillMaxWidth().height(0.5.dp).background(p.hair))
         Row(Modifier.fillMaxWidth().heightIn(min = 46.dp)) {
             Box(Modifier.weight(1f).heightIn(min = 46.dp).clickable(role = Role.Button, onClick = onUsage).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-                Text(copy(UiMessages.machineStatusViewUsage()), style = ts(17.sp), color = p.blue, textAlign = TextAlign.Center)
+                Text(copy(UiMessages.machineStatusViewUsage()), style = ts(17.sp), color = p.link, textAlign = TextAlign.Center)
             }
-            Box(Modifier.width(0.5.dp).heightIn(min = 46.dp).background(p.sep))
+            Box(Modifier.width(0.5.dp).heightIn(min = 46.dp).background(p.hair))
             Box(
                 Modifier.weight(1f).heightIn(min = 46.dp).alpha(if (onRetry != null) 1f else .45f)
                     .clickable(enabled = onRetry != null, role = Role.Button) { onRetry?.invoke() }.padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(copy(UiMessages.commonRetry()), style = ts(17.sp, FontWeight.SemiBold), color = p.blue, textAlign = TextAlign.Center) }
+            ) { Text(copy(UiMessages.commonRetry()), style = ts(17.sp, FontWeight.SemiBold), color = p.link, textAlign = TextAlign.Center) }
         }
     }
 }

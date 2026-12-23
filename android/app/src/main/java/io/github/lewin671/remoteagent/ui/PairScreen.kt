@@ -226,7 +226,7 @@ internal fun PairScreenContent(
                         Modifier.padding(top = 14.dp)
                             .fillMaxWidth()
                             .clip(Radii.R14)
-                            .background(p.gbg)
+                            .background(p.card)
                             .padding(14.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -256,7 +256,7 @@ internal fun PairScreenContent(
                                 Modifier.fillMaxWidth()
                                     .padding(bottom = 12.dp)
                                     .clip(Radii.R12)
-                                    .background(p.raised)
+                                    .background(p.soft)
                                     .padding(10.dp),
                             ) {
                                 Text(

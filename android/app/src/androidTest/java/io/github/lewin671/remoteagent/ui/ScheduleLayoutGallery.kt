@@ -126,7 +126,7 @@ class ScheduleLayoutGallery {
                     }
                 }
                 CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav) {
-                    Column(Modifier.fillMaxSize().background(pal.paper).safeDrawingPadding()) { screen() }
+                    Column(Modifier.fillMaxSize().background(pal.base).safeDrawingPadding()) { screen() }
                 }
             }
         }

@@ -79,10 +79,10 @@ fun DockShell(content: @Composable () -> Unit) {
 private fun DockLine(label: String, rest: String, onOpen: () -> Unit) {
     val copy = uiText()
     val p = pal
-    val shape = Radii.R24
+    val shape = if (wideWindow()) Radii.R22 else Radii.R28
     Row(
         Modifier.fillMaxWidth().cardSurface(shape)
-            .heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = copy(UiMessages.dockHandle()), onClick = onOpen)
+            .heightIn(min = 48.dp).scaleClickable(shape = shape, onClickLabel = copy(UiMessages.dockHandle()), onClick = onOpen)
             .padding(start = 16.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -395,15 +395,15 @@ internal fun QuestionBody(
             cur.optionsList.forEachIndexed { index, o ->
                 val sel = o.optionNum in selectedNums
                 val onPrimary = sel && !cur.multiSelect
-                val bg = if (sel) { if (cur.multiSelect) pal.fill2 else CardInk.primary } else CardInk.field
+                val bg = if (sel) { if (cur.multiSelect) pal.sel else CardInk.primary } else CardInk.field
                 val ink = if (onPrimary) CardInk.onPrimary else CardInk.text
                 val ink2 = if (onPrimary) CardInk.onPrimary.copy(alpha = .6f) else CardInk.text2
                 Row(
                     Modifier.fillMaxWidth()
-                        .heightIn(min = 46.dp)
+                        .heightIn(min = 48.dp)
                         .clipRow(groupRowShape(index, count))
                         .background(bg)
-                        .then(if (index > 0) Modifier.topLine(pal.sep, 14.dp) else Modifier)
+                        .then(if (index > 0) Modifier.topLine(pal.hair, 14.dp) else Modifier)
                         .clickable(enabled = !dock.locked, role = if (cur.multiSelect) Role.Checkbox else Role.Button) {
                             if (cur.multiSelect) {
                                 remote.toggleQuestionOption(sid, q.questionId, o.optionNum)
@@ -433,7 +433,7 @@ internal fun QuestionBody(
                         copy(UiMessages.dockRecommended()),
                         style = T.s12b,
                         color = if (onPrimary) ink2 else CardInk.text2,
-                        modifier = Modifier.clip(Radii.Pill).background(if (onPrimary) CardInk.onPrimary.copy(alpha = .16f) else pal.fill2).padding(horizontal = 8.dp, vertical = 2.dp),
+                        modifier = Modifier.clip(Radii.Pill).background(if (onPrimary) CardInk.onPrimary.copy(alpha = .16f) else pal.sel).padding(horizontal = 8.dp, vertical = 2.dp),
                     )
                 }
             }

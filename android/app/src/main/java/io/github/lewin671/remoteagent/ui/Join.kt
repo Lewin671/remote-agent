@@ -56,7 +56,7 @@ fun RemovedScreen(
     val p = pal
     val exitView by coreHost.exitConfirmView.collectAsState()
     Column(
-        Modifier.fillMaxSize().background(p.paper).padding(horizontal = 24.dp),
+        Modifier.fillMaxSize().pageWall(WallKind.HOME).padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -111,7 +111,7 @@ fun RetainedDeniedScreen(
     val p = pal
     val exitView by coreHost.exitConfirmView.collectAsState()
     Column(
-        Modifier.fillMaxSize().background(p.paper).padding(24.dp),
+        Modifier.fillMaxSize().pageWall(WallKind.HOME).padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -176,12 +176,12 @@ internal fun OnboardingContent(
     val p = pal
     val mode = vm.mode
     if (mode == OnboardingMode.ONBOARDING_MODE_ENTRY || mode == OnboardingMode.ONBOARDING_MODE_UNSPECIFIED) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(p.paper)) {
+        BoxWithConstraints(Modifier.fillMaxSize().pageWall(WallKind.HOME)) {
             val minH = maxHeight
             Column(
                 Modifier
                     .fillMaxSize()
-                    .verticalScrollFaded(p.paper)
+                    .verticalScrollFaded()
                     .heightIn(min = minH)
                     .padding(vertical = 24.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
@@ -273,7 +273,7 @@ internal fun OnboardingContent(
 
     Column(
         Modifier.fillMaxSize()
-            .background(p.paper)
+            .pageWall(WallKind.HOME)
             .imePadding()
             .verticalScrollFaded(),
     ) {
@@ -289,7 +289,7 @@ internal fun OnboardingContent(
                             Text(
                                 copy(UiMessages.commonCancel()),
                                 style = T.s15,
-                                color = p.blue,
+                                color = p.link,
                                 modifier = Modifier.clickable { coreHost.onboardingJoinCancel() },
                             )
                         }
@@ -416,7 +416,7 @@ internal fun OnboardingContent(
                         ),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
-                    cursorBrush = androidx.compose.ui.graphics.SolidColor(p.blue),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(p.link),
                     decorationBox = { inner ->
                         FieldBox {
                             if (codeFieldState.text.isEmpty()) {
@@ -494,7 +494,7 @@ private fun JoinLink(text: String, onClick: () -> Unit) {
         Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = T.s13, color = pal.blue)
+        Text(text, style = T.s13, color = pal.link)
     }
 }
 
@@ -595,7 +595,7 @@ internal fun SecurityField(
         singleLine = lines == 1,
         minLines = lines,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
-        cursorBrush = androidx.compose.ui.graphics.SolidColor(p.blue),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(p.link),
         decorationBox = { inner ->
             FieldBox {
                 Column {

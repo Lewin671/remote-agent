@@ -85,7 +85,7 @@ fun MeBubble(
         if (body != null) Box(Modifier.fillMaxWidth(0.84f), contentAlignment = Alignment.CenterEnd) {
             val shape = Radii.R22
             Box(
-                Modifier.clip(shape).background(if (failed) p.fill2 else p.bubble)
+                Modifier.clip(shape).background(if (failed) p.sel else p.soft)
                     .then(if (failed) Modifier.border(1.5.dp, p.red, shape) else Modifier).padding(horizontal = 16.dp, vertical = 10.dp),
             ) {
                 SelectionContainer {
@@ -138,7 +138,7 @@ private fun CaptionRow(
             Text(
                 label,
                 style = T.s13,
-                color = p.blue,
+                color = p.link,
                 modifier = Modifier.padding(start = 12.dp).heightIn(min = 32.dp).clickable(onClick = onClick).wrapContentHeight(),
             )
         }
@@ -149,9 +149,9 @@ private fun CaptionRow(
 fun SepLine(text: String) {
     val p = pal
     Row(Modifier.fillMaxWidth().padding(horizontal = ChatSide, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f).height(0.5.dp).background(p.sep))
+        Box(Modifier.weight(1f).height(0.5.dp).background(p.hair))
         Text(text, style = T.s13, color = p.ink2, modifier = Modifier.padding(horizontal = 10.dp))
-        Box(Modifier.weight(1f).height(0.5.dp).background(p.sep))
+        Box(Modifier.weight(1f).height(0.5.dp).background(p.hair))
     }
 }
 
@@ -161,7 +161,7 @@ fun ForkLine(label: String, onOpen: (() -> Unit)?) {
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = ChatSide)) {
         val room = (maxWidth - 32.dp).coerceAtLeast(0.dp)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f).height(0.5.dp).background(p.sep))
+            Box(Modifier.weight(1f).height(0.5.dp).background(p.hair))
             Row(
                 Modifier.widthIn(max = room)
                     .padding(horizontal = 8.dp)
@@ -171,17 +171,17 @@ fun ForkLine(label: String, onOpen: (() -> Unit)?) {
                 Text(
                     label,
                     style = T.s13,
-                    color = if (onOpen != null) p.blue else p.ink2,
+                    color = if (onOpen != null) p.link else p.ink2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 if (onOpen != null) {
                     Spacer(Modifier.width(4.dp))
-                    Arrow(p.blue, T.s13)
+                    Arrow(p.link, T.s13)
                 }
             }
-            Box(Modifier.weight(1f).height(0.5.dp).background(p.sep))
+            Box(Modifier.weight(1f).height(0.5.dp).background(p.hair))
         }
     }
 }
@@ -414,7 +414,7 @@ internal fun TimelineItemView(
             GeneratedCard(item.id, g.imageViewsList, g.revisedPrompt, uiText(g.sourceLabel)) { i -> chat?.onImage?.invoke(item.seq, i) }
         }
         SessionTimelineItem.KindCase.ASYNC_QUESTION -> SelectionContainer {
-            Column(Modifier.fillMaxWidth().padding(horizontal = ChatSide, vertical = 8.dp).clip(Radii.R18).background(p.gbg).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = ChatSide, vertical = 8.dp).clip(Radii.R18).background(p.card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(copy(UiMessages.listStateQuestion()), style = T.s13b, color = p.ink2)
                 for (q in item.asyncQuestion.questionsList) {
                     if (q.questionText.isNotEmpty()) Text(q.questionText, style = T.s15, color = p.ink)
@@ -496,7 +496,7 @@ internal fun TimelineItemView(
             MeBubble(
                 text = st.preview.ifEmpty { null },
                 caption = cap,
-                captionColor = if (st.isError) p.red else p.orangeInk,
+                captionColor = if (st.isError) p.red else p.waitInk,
                 failed = st.isError,
                 actions = actions,
             )

@@ -206,8 +206,8 @@ private fun SharedPdfPages(document: SharedPdfDocument, onUnsupported: () -> Uni
                         Modifier.requiredWidth(pageWidth * zoom.scale).height(height)
                             .graphicsLayer { translationX = zoom.panX }
                             .clip(RoundedCornerShape(4.dp))
-                            .background(if (bitmap == null) pal.bubble else Color.White)
-                            .border(0.5.dp, pal.sep, RoundedCornerShape(4.dp))
+                            .background(if (bitmap == null) pal.soft else Color.White)
+                            .border(0.5.dp, pal.hair, RoundedCornerShape(4.dp))
                             .testTag(if (bitmap == null) "pdf-placeholder-$index" else "pdf-page-$index"),
                     ) {
                         // A page can remain composed for LazyColumn prefetch after cache eviction.

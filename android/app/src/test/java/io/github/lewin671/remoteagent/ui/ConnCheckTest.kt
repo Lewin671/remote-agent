@@ -140,7 +140,7 @@ class ConnCheckTest {
     ) {
         ui.setContent {
             RaTheme(theme) {
-                Box(Modifier.fillMaxSize().background(pal.paper)) {
+                Box(Modifier.fillMaxSize().background(pal.base)) {
                     ConnCheckSheet(
                         settingsView = vm(),
                         onClose = {},
@@ -310,7 +310,7 @@ class ConnCheckTest {
         ui.setContent {
             androidx.compose.runtime.CompositionLocalProvider(LocalMessageLocale provides locale) {
                 RaTheme(theme) {
-                    Box(Modifier.fillMaxSize().background(pal.paper)) {
+                    Box(Modifier.fillMaxSize().background(pal.base)) {
                         ConnCheckSheet(
                             settingsView = currentVm,
                             onClose = {},
@@ -536,7 +536,7 @@ class ConnCheckTest {
                 androidx.compose.ui.platform.LocalClipboardManager provides fakeClipboard,
             ) {
                 RaTheme(theme) {
-                    Box(Modifier.fillMaxSize().background(pal.paper)) {
+                    Box(Modifier.fillMaxSize().background(pal.base)) {
                         ConnCheckSheet(
                             settingsView = vm,
                             onClose = {},

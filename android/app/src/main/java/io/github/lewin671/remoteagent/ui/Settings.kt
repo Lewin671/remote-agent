@@ -79,7 +79,7 @@ fun SettingsScreen() {
             if (c.isEmpty() || c in v) v else "$v · $c"
         }
     val exitView by remote.coreHost.exitConfirmView.collectAsState()
-    GroupedSurface { SettingsScreenContent(
+    SettingsScreenContent(
         vm = vm,
         connView = connView,
         serverDisplay = vm.connCheck.serverHost,
@@ -101,7 +101,7 @@ fun SettingsScreen() {
         exitConfirmView = exitView,
         onRequestExit = { remote.coreHost.exitRequest(ExitIntentKind.EXIT_INTENT_KIND_LEAVE_ACCOUNT) },
         onConfirmExit = { remote.coreHost.exitConfirm(it) },
-    ) }
+    )
     if (checking) ConnCheckSheet { checking = false }
     if (updating) UpdateSheet { updating = false }
 }
@@ -132,10 +132,10 @@ internal fun SettingsScreenContent(
 ) {
     val copy = uiText()
     val p = pal
-    CompositionLocalProvider(LocalOnSoft provides false) {
+    CompositionLocalProvider(LocalOnSheet provides false) {
         Column(
             Modifier.fillMaxSize()
-                .pageGround(p.paper)
+                .pageWall(WallKind.HOME)
                 .verticalScrollFaded()
                 .settingsReadableColumn(),
         ) {
@@ -189,7 +189,7 @@ internal fun SettingsScreenContent(
                         GRow(
                             copy(UiMessages.settingsNotificationsTitle()),
                             notifSummary,
-                            valueColor = if (notifWarn) p.orangeInk else null,
+                            valueColor = if (notifWarn) p.waitInk else null,
                             singleLineValue = true,
                             onClick = onNotifications,
                             chevron = true,
@@ -234,7 +234,7 @@ internal fun SettingsScreenContent(
                         GRow(
                             copy(UiMessages.settingsClientsTitle()),
                             clientsSummary,
-                            valueColor = if (vm.clientsSummaryWarn) p.orangeInk else null,
+                            valueColor = if (vm.clientsSummaryWarn) p.waitInk else null,
                             singleLineValue = true,
                             onClick = onDevices,
                             chevron = true,
@@ -244,7 +244,7 @@ internal fun SettingsScreenContent(
                         GRow(
                             copy(UiMessages.settingsAccountSecurityTitle()),
                             uiText(vm.security.summaryText),
-                            valueColor = if (vm.security.recoveryPending) p.orangeInk else null,
+                            valueColor = if (vm.security.recoveryPending) p.waitInk else null,
                             onClick = onRecovery,
                             chevron = true,
                         )
@@ -296,7 +296,7 @@ internal fun SettingsScreenContent(
                                 onClick = onOpenUpdate,
                                 chevron = true,
                                 singleLineValue = true,
-                                valueColor = if (updateStatus.isNotEmpty()) p.blue else null,
+                                valueColor = if (updateStatus.isNotEmpty()) p.link else null,
                             )
                         }
                     },

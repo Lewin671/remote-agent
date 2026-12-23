@@ -59,7 +59,7 @@ fun ExpandableTool(
             .clickable(role = Role.Button) { if (onToggle != null) onToggle() else saved = !saved },
     ) {
         preview()
-        if (open) Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.gbg)) {
+        if (open) Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.card)) {
             SelectionContainer {
                 Text(
                     text,
@@ -149,7 +149,7 @@ internal fun ToolCallRow(
 private fun NowRow(title: String, meta: String, spin: Boolean) {
     val p = pal
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(Radii.R18).background(p.gbg).padding(horizontal = 14.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(Radii.R18).background(p.card).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {

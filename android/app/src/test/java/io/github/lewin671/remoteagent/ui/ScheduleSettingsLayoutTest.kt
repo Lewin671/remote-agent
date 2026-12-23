@@ -102,7 +102,7 @@ class ScheduleSettingsLayoutTest {
         ui.setContent {
             val density = LocalDensity.current
             RaTheme(if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
-                orangeInk = pal.orangeInk
+                orangeInk = pal.waitInk
                 CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                     Column(Modifier.fillMaxWidth().readableColumn()) {
                         ScheduleAttentionBanner(reason, Modifier.testTag("attention-banner"))

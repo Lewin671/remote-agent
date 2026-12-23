@@ -89,7 +89,8 @@ import com.termux.view.WheelAxis
 import io.github.lewin671.remoteagent.ui.Ic
 import io.github.lewin671.remoteagent.ui.Lucide
 import io.github.lewin671.remoteagent.ui.T
-import io.github.lewin671.remoteagent.ui.TermColors
+import io.github.lewin671.remoteagent.ui.darkTokens
+import io.github.lewin671.remoteagent.ui.pal
 import io.github.lewin671.remoteagent.ui.ts
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -332,7 +333,8 @@ internal fun TerminalHistoryReader(
     val bound = rememberUpdatedState(maxOffset)
     val panning = remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    Box(modifier.background(TermColors.bg).nestedScroll(leaveAtBottom(list, lineHeightPx, panning, onLeave))) {
+    val p = pal
+    Box(modifier.background(p.term).nestedScroll(leaveAtBottom(list, lineHeightPx, panning, onLeave))) {
         Box(
             Modifier.fillMaxSize().clipToBounds()
                 // A wheel or trackpad scroll sideways pans the reader like a drag, by the pan's
@@ -449,6 +451,7 @@ internal fun TerminalHistoryReader(
  */
 @Composable
 private fun ReaderScrollbar(offset: () -> Float, viewportPx: Int, extentPx: Int, modifier: Modifier = Modifier) {
+    val dp = pal.darkTokens
     val trackPx = (viewportPx - with(LocalDensity.current) { SCROLLBAR_LEFT.dp.roundToPx() + SCROLLBAR_RIGHT.dp.roundToPx() }).coerceAtLeast(1)
     Box(
         modifier.padding(start = SCROLLBAR_LEFT.dp, end = SCROLLBAR_RIGHT.dp, bottom = 4.dp)
@@ -457,8 +460,8 @@ private fun ReaderScrollbar(offset: () -> Float, viewportPx: Int, extentPx: Int,
             .clip(RoundedCornerShape(2.dp))
             .drawBehind {
                 val (thumbLeft, thumbWidth) = scrollThumb(offset().roundToInt(), viewportPx, extentPx, trackPx)
-                drawRect(TermColors.line)
-                drawRect(TermColors.tool, topLeft = Offset(thumbLeft, 0f), size = Size(thumbWidth, size.height))
+                drawRect(dp.hair)
+                drawRect(dp.ink3, topLeft = Offset(thumbLeft, 0f), size = Size(thumbWidth, size.height))
             },
     )
 }
@@ -506,10 +509,11 @@ internal fun HistoryStatusLine(
 ) {
     val statusText = history.statusText?.takeIf { it.isCoreTextNotEmpty() } ?: return
     val copy = uiText()
+    val dp = pal.darkTokens
     Row(modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(uiText(statusText), style = T.s12, color = TermColors.tool, softWrap = false, maxLines = 1)
+        Text(uiText(statusText), style = T.s12, color = dp.ink2, softWrap = false, maxLines = 1)
         if (history.canRetry) Text(
-            copy(UiMessages.commonRetry()), style = T.s12b, color = TermColors.link,
+            copy(UiMessages.commonRetry()), style = T.s12b, color = dp.link,
             modifier = Modifier.clickable(onClick = onRetry).padding(start = 8.dp, top = 12.dp, bottom = 12.dp),
         )
     }
@@ -519,21 +523,22 @@ internal fun HistoryStatusLine(
 @Composable
 internal fun HistoryPill(newOutput: Boolean, onLeave: () -> Unit, modifier: Modifier = Modifier) {
     val copy = uiText()
+    val dp = pal.darkTokens
     val shape = RoundedCornerShape(999.dp)
     Row(
-        modifier.shadow(4.dp, shape).clip(shape).background(TermColors.key).clickable(onClick = onLeave).padding(horizontal = 14.dp, vertical = 9.dp),
+        modifier.shadow(4.dp, shape).clip(shape).background(dp.pop).clickable(onClick = onLeave).padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (newOutput) {
-            Box(Modifier.size(7.dp).clip(CircleShape).background(TermColors.link))
+            Box(Modifier.size(7.dp).clip(CircleShape).background(dp.link))
             Spacer(Modifier.width(6.dp))
-            Text(copy(UiMessages.terminalFresh()), style = pillText, color = TermColors.fg, maxLines = 1)
+            Text(copy(UiMessages.terminalFresh()), style = pillText, color = dp.ink, maxLines = 1)
             Spacer(Modifier.width(6.dp))
-            Ic(Lucide.ArrowDown, 15.dp, TermColors.fg)
+            Ic(Lucide.ArrowDown, 15.dp, dp.ink)
         } else {
-            Ic(Lucide.ArrowDown, 15.dp, TermColors.fg)
+            Ic(Lucide.ArrowDown, 15.dp, dp.ink)
             Spacer(Modifier.width(6.dp))
-            Text(copy(UiMessages.terminalLive()), style = pillText, color = TermColors.fg, maxLines = 1)
+            Text(copy(UiMessages.terminalLive()), style = pillText, color = dp.ink, maxLines = 1)
         }
     }
 }

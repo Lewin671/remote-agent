@@ -58,7 +58,7 @@ internal fun MachinesGroup(
             Modifier.fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
                 .clip(if (wide) RoundedCornerShape(14.dp) else Radii.R24)
-                .background(p.gbg)
+                .background(p.card)
                 .padding(horizontal = 18.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -81,17 +81,17 @@ internal fun MachinesGroup(
                     Modifier.padding(top = 8.dp)
                         .heightIn(min = if (wide) 36.dp else 44.dp)
                         .clip(if (wide) RoundedCornerShape(8.dp) else Radii.R12)
-                        .background(p.btn)
+                        .background(p.pri)
                         .clickable(role = Role.Button, onClick = onPair)
                         .padding(horizontal = 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Ic(Lucide.Plus, 17.dp, p.btnFg)
+                    Ic(Lucide.Plus, 17.dp, p.priInk)
                     Text(
                         copy(UiMessages.settingsAddFirstComputer()),
                         style = T.s15b,
-                        color = p.btnFg,
+                        color = p.priInk,
                     )
                 }
             }
@@ -145,18 +145,18 @@ internal fun MachinesGroup(
                 .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
                 .heightIn(min = if (wide) 44.dp else 50.dp)
                 .clip(if (wide) RoundedCornerShape(14.dp) else Radii.R18)
-                .background(p.gbg)
+                .background(p.card)
                 .clickable(role = Role.Button, onClick = onPair)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
-            Ic(Lucide.Plus, 18.dp, p.blue)
+            Ic(Lucide.Plus, 18.dp, p.link)
             Spacer(Modifier.width(6.dp))
             Text(
                 copy(UiMessages.settingsAddDeviceItem()),
                 style = if (wide) T.s15b else T.s17b,
-                color = p.blue,
+                color = p.link,
             )
         }
     } else {
@@ -193,8 +193,8 @@ private fun MachineCard(
         .fillMaxWidth()
         .clip(shape)
         .then(
-            if (useOutline) Modifier.border(1.dp, p.sep, shape)
-            else Modifier.background(p.gbg),
+            if (useOutline) Modifier.border(1.dp, p.hair, shape)
+            else Modifier.background(p.card),
         )
         .clickable(onClick = onClick)
         .padding(
@@ -264,7 +264,7 @@ private fun MachineCard(
                 Modifier.fillMaxWidth()
                     .padding(top = 12.dp)
                     .clip(if (wide) RoundedCornerShape(8.dp) else Radii.R12)
-                    .background(p.orangeSoft)
+                    .background(p.soft)
                     .padding(
                         horizontal = if (wide) 10.dp else 12.dp,
                         vertical = if (wide) 7.dp else 8.dp,
@@ -273,9 +273,9 @@ private fun MachineCard(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 if (alert.kind == MachineAlertKind.MACHINE_ALERT_KIND_DISK_LOW) {
-                    Ic(Lucide.HardDrive, 14.dp, p.orangeInk)
+                    Ic(Lucide.HardDrive, 14.dp, p.waitInk)
                 }
-                Text(alertText, style = T.s13b, color = p.orangeInk)
+                Text(alertText, style = T.s13b, color = p.waitInk)
             }
         }
 
@@ -312,7 +312,7 @@ private fun MachineCard(
                             Text(
                                 valStr,
                                 style = if (q.warn) T.s13b else T.s13,
-                                color = if (q.warn) p.orangeInk else p.ink2,
+                                color = if (q.warn) p.waitInk else p.ink2,
                                 maxLines = 1,
                             )
                         }
@@ -321,14 +321,14 @@ private fun MachineCard(
                                 .padding(top = 6.dp)
                                 .height(4.dp)
                                 .clip(RoundedCornerShape(2.dp))
-                                .background(p.fill2),
+                                .background(p.soft),
                         ) {
                             if (frac > 0f) {
                                 Box(
                                     Modifier.fillMaxWidth(frac)
                                         .fillMaxHeight()
                                         .clip(RoundedCornerShape(2.dp))
-                                        .background(if (q.warn) p.orange else barNormal),
+                                        .background(if (q.warn) p.waitB else barNormal),
                                 )
                             }
                         }

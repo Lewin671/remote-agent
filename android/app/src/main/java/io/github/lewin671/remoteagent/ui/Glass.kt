@@ -1,87 +1,149 @@
 package io.github.lewin671.remoteagent.ui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.composed
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.CacheDrawModifierNode
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.node.DelegatingNode
+import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /*
- * Material (design-system §4 材质): there is no top bar and no tab bar. The
- * content fills the screen and fades out at the top and the bottom edge in
- * the page colour ([EdgeFade]); what floats over it is small pieces of glass
- * ([glass]): the round buttons, the scope capsule, the bottom tabs.
+ * Glass, thin highlight rims and zero-seam alpha fade masks (`design.md` §1.6, §2, §6, §10).
  *
- * Compose cannot blur what is drawn behind a composable, and the system's
- * blur only blurs a window's own content, so on Android the glass is the
- * opaque stand-in the design system gives for platforms that cannot blur:
- * the surface one step above the page ([Palette.gbg] on paper), with the
- * thin edge and the shadow kept.
+ * Compose does not blur behind a composable: scrolling content fades to transparent through a
+ * lightweight alpha mask (`BlendMode.DstOut`, cached brushes, offscreen layer active only when
+ * needed), and floating glass pieces sit over the revealed wall gradient with a 0.5dp specular rim.
+ * When accessibility reduce-transparency is enabled, glass switches to opaque `pop`.
  */
 
-/** The shadows (design-system §4): small for glass, larger for what floats (the ink new button, the docked dark card, menus). */
-private val GlassElevation = 6.dp
+private val GlassElevation = 8.dp
 val FloatElevation = 16.dp
 
+private val DarkRimBrush = Brush.linearGradient(
+    0.00f to Color(0x80FFFFFF),
+    0.32f to Color(0x21FFFFFF),
+    0.68f to Color(0x0FFFFFFF),
+    1.00f to Color(0x33FFFFFF),
+)
+
+private val LightRimBrush = Brush.linearGradient(
+    0.00f to Color(0xFFFFFFFF),
+    0.32f to Color(0xBFFFFFFF),
+    0.68f to Color(0x80FFFFFF),
+    1.00f to Color(0xF2FFFFFF),
+)
+
+/** 0.5dp angled specular highlight border (`home.html` `.g::after`). */
+fun Modifier.rim(dark: Boolean, shape: Shape): Modifier =
+    border(0.5.dp, if (dark) DarkRimBrush else LightRimBrush, shape)
+
 /**
- * A piece of glass in [shape]: the surface one step above the page it is on
- * ([onGrey] for a gbg page); [dark] is the terminal's, the same in both themes.
+ * Floating glass surface in [shape]: translucent `glass` (or opaque `pop` when [reduceTransparency]
+ * is active) with a 0.5dp specular highlight rim and same-hue drop shadow. [dark] forces the
+ * active palette's dark tokens (e.g. on the always-dark terminal).
  */
-fun Modifier.glass(p: Palette, shape: Shape, dark: Boolean = false, onGrey: Boolean = false): Modifier =
-    shadow(GlassElevation, shape, clip = false, ambientColor = p.glassShadow, spotColor = p.glassShadow)
+fun Modifier.glass(
+    p: PaletteTokens,
+    shape: Shape,
+    dark: Boolean = false,
+    reduceTransparency: Boolean = Motion.reduceTransparency,
+): Modifier {
+    val tp = if (dark) p.darkTokens else p
+    val fill = if (reduceTransparency) tp.pop else tp.glass
+    return shadow(GlassElevation, shape, clip = false, ambientColor = tp.dropShadow, spotColor = tp.dropShadow)
         .clip(shape)
-        .background(if (dark) Color(0xFF2C2C30) else if (onGrey) p.raised else p.gbg)
-        .border(0.5.dp, if (dark) Color(0x21FFFFFF) else p.glassLine, shape)
+        .background(fill)
+        .rim(tp.dark, shape)
+}
 
-/** The shadow of something floating over the page. */
-fun Modifier.floating(p: Palette, shape: Shape, enabled: Boolean = true): Modifier =
-    if (enabled) shadow(FloatElevation, shape, clip = false, ambientColor = p.float, spotColor = p.float) else this
+/** Drop shadow for elevated floating surfaces (primary FAB, dock card, menus, dialogs). */
+fun Modifier.floating(p: PaletteTokens, shape: Shape, enabled: Boolean = true): Modifier =
+    if (enabled) shadow(FloatElevation, shape, clip = false, ambientColor = p.liftShadow, spotColor = p.liftShadow) else this
 
-/** A round glass button, 44 (design-system §4): back, ⋯, the gear. [label] is what a screen reader says; [dark] on the terminal. */
+/**
+ * Round glass/soft button (`44dp` visual circle inside a `>= 48dp` touch target, `0.96f` press scale):
+ * back `<`, `⋯`, gear, search.
+ */
 @Composable
-fun GlassButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, dot: Boolean = false, dark: Boolean = false) {
-    val p = pal
+fun GlassButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    dot: Boolean = false,
+    dark: Boolean = false,
+) {
+    val p = if (dark) pal.darkTokens else pal
+    val reduce = LocalReduceTransparency.current
+    val fill = when {
+        reduce -> p.pop
+        p.dark -> p.soft
+        else -> p.glass
+    }
     Box(
-        modifier.size(44.dp).glass(p, CircleShape, dark = dark, onGrey = LocalOnSoft.current).tap(onClick = onClick).semantics { contentDescription = label },
+        modifier
+            .scaleClickable(shape = CircleShape, minTouchSize = 48.dp, onClick = onClick)
+            .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Ic(icon, 22.dp, if (dark) CardColors.text else p.ink)
-        if (dot) Box(Modifier.align(Alignment.TopEnd).padding(top = 9.dp, end = 9.dp).size(8.dp).clip(CircleShape).background(p.orange))
+        Box(
+            Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(fill)
+                .rim(p.dark, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Ic(icon, 22.dp, p.ink)
+            if (dot) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 9.dp, end = 9.dp)
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(p.waitB),
+                )
+            }
+        }
     }
 }
 
-/** A glass capsule, 44 tall: the scope capsule and other chips over the content. */
+/** A glass capsule (`>= 48dp` touch height, `0.96f` press scale when interactive). */
 @Composable
 fun GlassCapsule(
     onClick: (() -> Unit)?,
@@ -90,89 +152,212 @@ fun GlassCapsule(
     content: @Composable RowScope.() -> Unit,
 ) {
     val p = pal
+    val reduce = LocalReduceTransparency.current
+    val interactive = if (onClick != null) {
+        Modifier.scaleClickable(shape = Radii.Pill, minTouchSize = 48.dp, onClickLabel = onClickLabel, onClick = onClick)
+    } else {
+        Modifier.heightIn(min = 44.dp)
+    }
     Row(
-        modifier.heightIn(min = 44.dp).glass(p, Radii.Pill, onGrey = LocalOnSoft.current)
-            .then(if (onClick != null) Modifier.clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick) else Modifier)
-            .padding(start = 8.dp, end = 14.dp),
+        modifier
+            .then(interactive)
+            .glass(p, Radii.Pill, reduceTransparency = reduce)
+            .padding(start = 12.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )
 }
 
-/**
- * The fade at an edge of a screen whose content runs under it: the page
- * colour, solid over the system bar and the glass on it, then clear. Not a
- * blur (design-system §4). [extra] is how far it reaches past the system
- * bar.
- */
-@Composable
-fun BoxScope.EdgeFade(top: Boolean, extra: Dp, color: Color = pal.paper) {
-    val bar = (if (top) WindowInsets.statusBars else WindowInsets.navigationBars).asPaddingValues()
-    val inset = if (top) bar.calculateTopPadding() else bar.calculateBottomPadding()
-    val height = inset + extra
-    val isDark = pal.dark
-    val midTop = if (isDark) 0.72f else 0.68f
-    val midHigh = if (isDark) 0.95f else 0.94f
-    val stops = if (top) {
-        arrayOf(0f to color.copy(alpha = 0.76f), 0.52f to color.copy(alpha = 0.36f), 1f to color.copy(alpha = 0f))
-    } else {
-        arrayOf(
-            0f to color.copy(alpha = 0f),
-            0.30f to color.copy(alpha = midTop),
-            0.46f to color.copy(alpha = midHigh),
-            0.58f to color.copy(alpha = 0.99f),
-            0.68f to color,
-            1f to color,
-        )
-    }
-    Spacer(
-        Modifier.align(if (top) Alignment.TopCenter else Alignment.BottomCenter).fillMaxWidth().height(height)
-            .background(Brush.verticalGradient(*stops)),
-    )
+private val OffscreenLayerBlock: androidx.compose.ui.graphics.GraphicsLayerScope.() -> Unit = {
+    compositingStrategy = CompositingStrategy.Offscreen
 }
 
-/** The whole of a control greys to 40% when it cannot be used (design-system §6), its colours kept. */
-fun Modifier.disabledAlpha(enabled: Boolean, alpha: Float = .4f): Modifier = if (enabled) this else alpha(alpha)
-
-/** How deep the fade at the edge of a scrolling page is. */
-private val ScrollFadeDepth = 24.dp
-
 /**
- * Where a scrolling region is cut by the bar above or below it, its content fades into the surface it is
- * on instead of ending in a hard line (design-system §4 材质): the page colour, solid at the cut and clear
- * [ScrollFadeDepth] in. An edge fades only while there is content past it, so a page at rest keeps its
- * first and last rows whole. [before] and [after] are how far the content runs past the top and the
- * bottom, in pixels. [color] is the surface; on a sheet it is the sheet's.
+ * Alpha fade mask for content scrolling behind floating top/bottom chrome: erases `[0, topClear)`
+ * and `[H - bottomClear, H]` and smoothly fades across [topFade] / [bottomFade] using cached
+ * `BlendMode.DstOut` gradients, revealing the underlying [WallSpec] without any colour seam.
+ * Backed by a [ModifierNodeElement] so recompositions never rebuild the gradient brushes.
  */
-fun Modifier.scrollEdgeFades(before: () -> Float, after: () -> Float, color: Color? = null): Modifier = composed {
-    val p = pal
-    val surface = color ?: if (LocalOnSoft.current) p.gbg else p.paper
-    val depth = with(androidx.compose.ui.platform.LocalDensity.current) { ScrollFadeDepth.toPx() }
-    drawWithContent {
-        drawContent()
-        for (top in booleanArrayOf(true, false)) {
-            val past = (if (top) before() else after()) / depth
-            val a = past.coerceIn(0f, 1f)
-            if (a <= 0f) continue
-            val solid = surface.copy(alpha = a)
-            val clear = surface.copy(alpha = 0f)
-            drawRect(
-                Brush.verticalGradient(if (top) listOf(solid, clear) else listOf(clear, solid), startY = if (top) 0f else size.height - depth, endY = if (top) depth else size.height),
-                topLeft = androidx.compose.ui.geometry.Offset(0f, if (top) 0f else size.height - depth),
-                size = androidx.compose.ui.geometry.Size(size.width, depth),
-            )
+fun Modifier.edgeAlphaMask(
+    topClear: Dp = 0.dp,
+    topFade: Dp = 0.dp,
+    bottomClear: Dp = 0.dp,
+    bottomFade: Dp = 0.dp,
+): Modifier = if (topClear <= 0.dp && topFade <= 0.dp && bottomClear <= 0.dp && bottomFade <= 0.dp) {
+    this
+} else {
+    this
+        .graphicsLayer(OffscreenLayerBlock)
+        .then(EdgeAlphaMaskElement(topClear, topFade, bottomClear, bottomFade))
+}
+
+private data class EdgeAlphaMaskElement(
+    val topClear: Dp,
+    val topFade: Dp,
+    val bottomClear: Dp,
+    val bottomFade: Dp,
+) : ModifierNodeElement<EdgeAlphaMaskNode>() {
+    override fun create(): EdgeAlphaMaskNode = EdgeAlphaMaskNode(topClear, topFade, bottomClear, bottomFade)
+
+    override fun update(node: EdgeAlphaMaskNode) {
+        node.update(topClear, topFade, bottomClear, bottomFade)
+    }
+}
+
+private class EdgeAlphaMaskNode(
+    private var topClear: Dp,
+    private var topFade: Dp,
+    private var bottomClear: Dp,
+    private var bottomFade: Dp,
+) : DelegatingNode() {
+    private val cacheNode = delegate(
+        CacheDrawModifierNode {
+            val tc = topClear.toPx().coerceAtLeast(0f)
+            val tf = topFade.toPx().coerceAtLeast(0f)
+            val bc = bottomClear.toPx().coerceAtLeast(0f)
+            val bf = bottomFade.toPx().coerceAtLeast(0f)
+            val topEnd = (tc + tf).coerceAtMost(size.height)
+            val botStart = (size.height - bc - bf).coerceAtLeast(0f)
+            val botSolidStart = (size.height - bc).coerceAtLeast(0f)
+            val topBrush = if (tf > 0f && topEnd > tc) {
+                Brush.verticalGradient(
+                    0f to Color.Black,
+                    1f to Color.Transparent,
+                    startY = tc,
+                    endY = topEnd,
+                )
+            } else null
+            val botBrush = if (bf > 0f && botSolidStart > botStart) {
+                Brush.verticalGradient(
+                    0f to Color.Transparent,
+                    1f to Color.Black,
+                    startY = botStart,
+                    endY = botSolidStart,
+                )
+            } else null
+            onDrawWithContent {
+                drawContent()
+                if (tc > 0f) {
+                    drawRect(Color.Black, topLeft = Offset.Zero, size = Size(size.width, tc.coerceAtMost(size.height)), blendMode = BlendMode.DstOut)
+                }
+                if (topBrush != null) {
+                    drawRect(topBrush, topLeft = Offset(0f, tc), size = Size(size.width, topEnd - tc), blendMode = BlendMode.DstOut)
+                }
+                if (botBrush != null) {
+                    drawRect(botBrush, topLeft = Offset(0f, botStart), size = Size(size.width, botSolidStart - botStart), blendMode = BlendMode.DstOut)
+                }
+                if (bc > 0f && size.height > botSolidStart) {
+                    drawRect(Color.Black, topLeft = Offset(0f, botSolidStart), size = Size(size.width, size.height - botSolidStart), blendMode = BlendMode.DstOut)
+                }
+            }
+        },
+    )
+
+    fun update(newTopClear: Dp, newTopFade: Dp, newBottomClear: Dp, newBottomFade: Dp) {
+        if (topClear != newTopClear || topFade != newTopFade || bottomClear != newBottomClear || bottomFade != newBottomFade) {
+            topClear = newTopClear
+            topFade = newTopFade
+            bottomClear = newBottomClear
+            bottomFade = newBottomFade
+            cacheNode.invalidateDrawCache()
         }
     }
 }
 
-fun Modifier.scrollEdgeFades(state: androidx.compose.foundation.ScrollState, color: Color? = null): Modifier =
-    scrollEdgeFades({ state.value.toFloat() }, { (state.maxValue - state.value).toFloat() }, color)
+/** Window-insets-aware alpha mask for first-level pages whose content scrolls behind system bars and floating glass. */
+@Composable
+fun Modifier.shellScrollMask(topExtra: Dp, bottomExtra: Dp, topFade: Dp = 28.dp, bottomFade: Dp = 56.dp): Modifier {
+    val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    return edgeAlphaMask(
+        topClear = if (topExtra > 0.dp) topInset + topExtra else 0.dp,
+        topFade = if (topExtra > 0.dp) topFade else 0.dp,
+        bottomClear = if (bottomExtra > 0.dp) bottomInset + bottomExtra else 0.dp,
+        bottomFade = if (bottomExtra > 0.dp) bottomFade else 0.dp,
+    )
+}
 
-fun Modifier.scrollEdgeFades(state: androidx.compose.foundation.lazy.LazyListState, color: Color? = null): Modifier =
-    scrollEdgeFades({ if (state.canScrollBackward) 1e6f else 0f }, { if (state.canScrollForward) 1e6f else 0f }, color)
+/** Greys a disabled control to 40% while keeping its token colours. */
+fun Modifier.disabledAlpha(enabled: Boolean, alpha: Float = .4f): Modifier = if (enabled) this else alpha(alpha)
 
-/** A page's scroll, with the fades at its edges: `verticalScroll(rememberScrollState())` for a page that has bars over it. */
-fun Modifier.verticalScrollFaded(color: Color? = null): Modifier = composed {
-    val state = androidx.compose.foundation.rememberScrollState()
-    scrollEdgeFades(state, color).verticalScroll(state)
+private val ScrollFadeDepth = 24.dp
+
+/**
+ * Dynamic scroll-edge alpha fade: allocates an offscreen layer ONLY while [before] or [after] is
+ * positive, fading scrolled-past edges into true transparency over the page wall or sheet surface.
+ */
+fun Modifier.scrollEdgeFades(before: () -> Float, after: () -> Float): Modifier =
+    this
+        .graphicsLayer {
+            compositingStrategy = if (before() > 0.5f || after() > 0.5f) {
+                CompositingStrategy.Offscreen
+            } else {
+                CompositingStrategy.Auto
+            }
+        }
+        .then(ScrollEdgeFadesElement(before, after))
+
+private class ScrollEdgeFadesElement(
+    val before: () -> Float,
+    val after: () -> Float,
+) : ModifierNodeElement<ScrollEdgeFadesNode>() {
+    override fun create(): ScrollEdgeFadesNode = ScrollEdgeFadesNode(before, after)
+
+    override fun update(node: ScrollEdgeFadesNode) {
+        node.before = before
+        node.after = after
+    }
+
+    override fun equals(other: Any?): Boolean = other is ScrollEdgeFadesElement && other.before === before && other.after === after
+
+    override fun hashCode(): Int = 31 * before.hashCode() + after.hashCode()
+}
+
+private class ScrollEdgeFadesNode(
+    var before: () -> Float,
+    var after: () -> Float,
+) : DelegatingNode() {
+    init {
+        delegate(
+            CacheDrawModifierNode {
+                val depth = ScrollFadeDepth.toPx()
+                val topFull = Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = 0f, endY = depth)
+                val botFull = Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = size.height - depth, endY = size.height)
+                onDrawWithContent {
+                    drawContent()
+                    val topAlpha = (before() / depth).coerceIn(0f, 1f)
+                    if (topAlpha > 0f && size.height > depth) {
+                        drawRect(
+                            brush = topFull,
+                            topLeft = Offset.Zero,
+                            size = Size(size.width, depth),
+                            alpha = topAlpha,
+                            blendMode = BlendMode.DstOut,
+                        )
+                    }
+                    val botAlpha = (after() / depth).coerceIn(0f, 1f)
+                    if (botAlpha > 0f && size.height > depth) {
+                        drawRect(
+                            brush = botFull,
+                            topLeft = Offset(0f, size.height - depth),
+                            size = Size(size.width, depth),
+                            alpha = botAlpha,
+                            blendMode = BlendMode.DstOut,
+                        )
+                    }
+                }
+            },
+        )
+    }
+}
+
+fun Modifier.scrollEdgeFades(state: ScrollState): Modifier =
+    scrollEdgeFades({ state.value.toFloat() }, { (state.maxValue - state.value).toFloat() })
+
+fun Modifier.scrollEdgeFades(state: LazyListState): Modifier =
+    scrollEdgeFades({ if (state.canScrollBackward) 1e6f else 0f }, { if (state.canScrollForward) 1e6f else 0f })
+
+fun Modifier.verticalScrollFaded(): Modifier = composed {
+    val state = rememberScrollState()
+    scrollEdgeFades(state).verticalScroll(state)
 }

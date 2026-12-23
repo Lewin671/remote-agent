@@ -59,18 +59,18 @@ val LocalSidebar = compositionLocalOf { false }
 private fun Modifier.rowGround(selected: Boolean): Modifier {
     val p = pal
     if (!LocalSidebar.current) return this
-    return padding(horizontal = SidebarRowInset).clip(Radii.R8)
-        .then(if (selected) Modifier.background(Tier.s3(p.dark)).border(0.5.dp, Tier.rim(p.dark), Radii.R8) else Modifier)
+    return padding(horizontal = SidebarRowInset).clip(Radii.R10)
+        .then(if (selected) Modifier.background(p.sel) else Modifier)
 }
 
 private val SidebarRowInset = 8.dp
 
 /** The 24 margin of a row's words, less what [rowGround] already stands in from the edge. */
 private val rowMargin: Dp
-    @Composable get() = if (LocalSidebar.current) 24.dp - SidebarRowInset else 24.dp
+    @Composable get() = if (LocalSidebar.current) 18.dp - SidebarRowInset else 24.dp
 
 @Composable
-private fun Modifier.rowLine(last: Boolean): Modifier = if (last || LocalSidebar.current) this else bottomLine(pal.sep)
+private fun Modifier.rowLine(last: Boolean): Modifier = if (last || LocalSidebar.current) this else bottomLine(pal.hair)
 
 /**
  * A live session row rendered from Core's [SessionRowView]: status graphic, title & time,
@@ -99,7 +99,7 @@ fun SessionRow(
 
     Row(
         Modifier.fillMaxWidth().rowGround(r.selected || LocalSelectedSession.current == r.sessionId)
-            .clickable(role = Role.Button, onClick = onClick)
+            .rowClickable(onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .padding(start = rowMargin),
     ) {
@@ -160,7 +160,7 @@ fun EndedRow(
     val spoken = listOf(title, right).filter { it.isNotEmpty() }.joinToString("，")
     Row(
         Modifier.fillMaxWidth().rowGround(r.selected || LocalSelectedSession.current == r.sessionId)
-            .clickable(role = Role.Button, onClick = onClick)
+            .rowClickable(onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .padding(start = rowMargin),
     ) {
@@ -225,12 +225,12 @@ fun PendingRow(r: AttentionRowView, first: Boolean, last: Boolean, underCard: Bo
     val ground =
         if (sidebar) Modifier.fillMaxWidth().rowGround(LocalSelectedSession.current == r.sessionId)
         else Modifier.padding(horizontal = 16.dp).padding(top = if (!first) 0.dp else if (underCard) 12.dp else 20.dp)
-            .fillMaxWidth().clipRow(groupShape(first, last)).background(p.gbg)
+            .fillMaxWidth().clipRow(groupShape(first, last)).background(p.card)
     Row(
         ground
-            .clickable(role = Role.Button, onClick = onClick)
+            .rowClickable(onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
-            .then(if (first || sidebar) Modifier else Modifier.topLine(p.sep, start = 39.dp))
+            .then(if (first || sidebar) Modifier else Modifier.topLine(p.hair, start = 39.dp))
             .then(
                 if (sidebar) Modifier.padding(horizontal = rowMargin, vertical = 10.dp)
                 else Modifier.padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
@@ -263,21 +263,21 @@ fun PendingRow(r: AttentionRowView, first: Boolean, last: Boolean, underCard: Bo
 fun MoreRow(text: String, last: Boolean = true, onClick: () -> Unit) {
     val p = pal
     Row(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clipRow(groupShape(false, last)).background(p.gbg).topLine(p.sep, start = 39.dp)
-            .heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onClick).padding(start = 39.dp, end = 14.dp),
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clipRow(groupShape(false, last)).background(p.card).topLine(p.hair, start = 39.dp)
+            .rowClickable(onClick = onClick).padding(start = 39.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-    ) { Text(text, style = T.s15, color = p.blue) }
+    ) { Text(text, style = T.s15, color = p.link) }
 }
 
-/** 「还有 N 个」 under 进行中, and the line that ends a list: 15, blue when a tap does something, else ink2. */
+/** 「还有 N 个」 under 进行中, and the line that ends a list: 15, link when a tap does something, else ink2. */
 @Composable
 fun ListMore(text: String, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
     val p = pal
     Row(
-        modifier.fillMaxWidth().heightIn(min = 44.dp).then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+        modifier.fillMaxWidth().heightIn(min = 48.dp).then(if (onClick != null) Modifier.rowClickable(onClick = onClick) else Modifier)
             .padding(horizontal = 24.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, style = T.s15, color = if (onClick != null) p.blue else p.ink2)
+        Text(text, style = T.s15, color = if (onClick != null) p.link else p.ink2)
     }
 }

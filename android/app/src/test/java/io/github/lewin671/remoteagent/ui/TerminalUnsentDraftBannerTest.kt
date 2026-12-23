@@ -139,7 +139,7 @@ class TerminalUnsentDraftBannerTest {
         }
         ui.setContent {
             RaTheme(ThemeMode.DARK) {
-                Column(Modifier.fillMaxSize().background(TermColors.bg)) {
+                Column(Modifier.fillMaxSize().background(pal.term)) {
                     TerminalStatusStrip(
                         ui = state,
                         onRetry = { retries++ },

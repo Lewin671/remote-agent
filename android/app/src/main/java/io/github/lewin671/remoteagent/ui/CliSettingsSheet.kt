@@ -119,7 +119,7 @@ internal fun CliSettingsSheet(
                     }
                 }
             }
-            Box(if (showToggle) Modifier.topLine(p.sep, 18.dp) else Modifier) {
+            Box(if (showToggle) Modifier.topLine(p.hair, 16.dp) else Modifier) {
                 GRow(
                     copy(UiMessages.settingsCliInstalledVersion()),
                     trailing = {
@@ -175,7 +175,7 @@ internal fun CliSettingsSheet(
                 )
                 when (orch?.mode) {
                     OrchestratorPanelMode.ORCHESTRATOR_PANEL_MODE_DUAL_ROLE -> {
-                        Box(Modifier.topLine(p.sep, 18.dp)) {
+                        Box(Modifier.topLine(p.hair, 16.dp)) {
                             GRow(
                                 copy(UiMessages.modelsOrchestratorPlannerModel()),
                                 listOf(orch.plannerDisplayName, orch.plannerEffort).filter { it.isNotEmpty() }.joinToString(" · "),
@@ -186,7 +186,7 @@ internal fun CliSettingsSheet(
                                 chevron = true,
                             )
                         }
-                        Box(Modifier.topLine(p.sep, 18.dp)) {
+                        Box(Modifier.topLine(p.hair, 16.dp)) {
                             GRow(
                                 copy(UiMessages.modelsOrchestratorExecutorModel()),
                                 listOf(orch.executorDisplayName, orch.executorEffort).filter { it.isNotEmpty() }.joinToString(" · "),
@@ -200,7 +200,7 @@ internal fun CliSettingsSheet(
                     }
                     OrchestratorPanelMode.ORCHESTRATOR_PANEL_MODE_LEGACY_PRESETS -> if (orch.presetsCount > 0) {
                         val activePreset = orch.presetsList.firstOrNull { it.checked }?.shortName ?: orch.presetsList.first().shortName
-                        Box(Modifier.topLine(p.sep, 18.dp)) {
+                        Box(Modifier.topLine(p.hair, 16.dp)) {
                             GRow(
                                 copy(UiMessages.modelsOrchestratorPlannerModel()),
                                 activePreset,
@@ -212,7 +212,7 @@ internal fun CliSettingsSheet(
                     }
                     OrchestratorPanelMode.ORCHESTRATOR_PANEL_MODE_FIXED -> Unit
                     else -> if (d.effortChoicesList.size > 1) {
-                        Box(Modifier.topLine(p.sep, 18.dp)) {
+                        Box(Modifier.topLine(p.hair, 16.dp)) {
                             GRow(
                                 copy(UiMessages.settingsCliSheetEffort()),
                                 effortLabel,
@@ -223,7 +223,7 @@ internal fun CliSettingsSheet(
                         }
                     }
                 }
-                Box(Modifier.topLine(p.sep, 18.dp)) {
+                Box(Modifier.topLine(p.hair, 16.dp)) {
                     GRow(
                         copy(UiMessages.settingsCliSheetMode()),
                         modeLabel,

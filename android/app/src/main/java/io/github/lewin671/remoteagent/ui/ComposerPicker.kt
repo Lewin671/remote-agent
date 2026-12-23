@@ -144,11 +144,11 @@ internal fun ComposerPopover(picker: ComposerPicker, title: String, panel: Boole
         }
     }
     ComposerMenuPopup(picker, position) {
-        CompositionLocalProvider(LocalHintInset provides 12.dp, LocalOnSoft provides false) {
+        CompositionLocalProvider(LocalHintInset provides 12.dp, LocalOnSheet provides false) {
             Column(Modifier.width(width)
                 .heightIn(max = available.coerceAtMost(if (panel) 600.dp else available))
-                .shadow(16.dp, shape, ambientColor = p.float, spotColor = p.float)
-                .clip(shape).background(if (p.dark) Color(0xFF2B2B30) else Color.White)
+                .shadow(16.dp, shape, ambientColor = p.dropShadow, spotColor = p.dropShadow)
+                .clip(shape).background(p.pop).rim(p.dark, shape)
                 .border(.5.dp, if (p.dark) Color.White.copy(alpha = .10f) else Color.Black.copy(alpha = .08f), shape)
                 .semantics { paneTitle = title }.testTag(if (panel) "new-model-popover" else "new-agent-menu")
                 .then(if (panel) Modifier else Modifier.verticalScroll(rememberScrollState()))

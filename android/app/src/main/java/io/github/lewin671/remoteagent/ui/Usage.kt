@@ -192,7 +192,7 @@ fun UsageScreenContent(
         if (chosen == UsageRangePreset.USAGE_RANGE_PRESET_CUSTOM) customPickerOpen = true
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(p.paper).testTag("usage-page")) {
+    BoxWithConstraints(Modifier.fillMaxSize().pageWall(WallKind.READ).testTag("usage-page")) {
         val isWide = maxWidth >= 900.dp
 
         Column(Modifier.fillMaxSize()) {
@@ -404,7 +404,7 @@ private fun WideUsageToolbar(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(
-                Modifier.size(28.dp).clip(CircleShape).background(p.fill)
+                Modifier.size(28.dp).clip(CircleShape).background(p.soft)
                     .clickable(role = Role.Button, onClickLabel = backLabel, onClick = onBack),
                 contentAlignment = Alignment.Center,
             ) {
@@ -426,7 +426,7 @@ private fun WideUsageToolbar(
                 modifier = Modifier.width(300.dp),
             )
         }
-        Box(Modifier.fillMaxWidth().height(0.5.dp).background(p.sep))
+        Box(Modifier.fillMaxWidth().height(0.5.dp).background(p.hair))
     }
 }
 
@@ -442,8 +442,8 @@ private fun UsageCustomRangeTrigger(text: String, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(text, style = T.s13.copy(fontWeight = platformWeight(FontWeight.Medium)).digits(), color = p.blue, maxLines = 1)
-        Ic(Lucide.ChevronDown, 14.dp, p.blue)
+        Text(text, style = T.s13.copy(fontWeight = platformWeight(FontWeight.Medium)).digits(), color = p.link, maxLines = 1)
+        Ic(Lucide.ChevronDown, 14.dp, p.link)
     }
 }
 
@@ -533,7 +533,7 @@ private fun UsageHeroBlock(
                     Modifier
                         .size(18.dp)
                         .clip(CircleShape)
-                        .background(p.fill2)
+                        .background(p.sel)
                         .semantics { contentDescription = copy(UiMessages.usageScopeClearA11Y()) }
                         .clickable(
                             role = Role.Button,
@@ -713,12 +713,12 @@ private fun UsageChartsStack(
     val chartsA11y = uiText(vm.chartsA11YLabel)
     val maxLabel = if (barChart != null) uiText(barChart.yMaxText) else ""
 
-    val labelStrokePaint = remember(p.paper, density) {
+    val labelStrokePaint = remember(p.base, density) {
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = with(density) { 4.dp.toPx() }
             strokeJoin = Paint.Join.ROUND
-            color = p.paper.toArgb()
+            color = p.base.toArgb()
             textSize = with(density) { 10.5.sp.toPx() }
             textAlign = Paint.Align.RIGHT
         }
@@ -787,8 +787,8 @@ private fun UsageChartsStack(
                     val innerH = (h - topPx).coerceAtLeast(1f)
                     val midY = topPx + innerH / 2f
 
-                    drawLine(p.sep, Offset(0f, topPx), Offset(w, topPx), strokeWidth = 1.dp.toPx())
-                    drawLine(p.sep, Offset(0f, midY), Offset(w, midY), strokeWidth = 1.dp.toPx())
+                    drawLine(p.hair, Offset(0f, topPx), Offset(w, topPx), strokeWidth = 1.dp.toPx())
+                    drawLine(p.hair, Offset(0f, midY), Offset(w, midY), strokeWidth = 1.dp.toPx())
 
                     val yMax = (barChart?.yMax ?: 0L).toDouble()
                     if (yMax > 0.0 && n > 0) {
@@ -806,7 +806,7 @@ private fun UsageChartsStack(
                             val alpha = if (scrubbing && scrubIdx != i) 0.28f else 1f
                             if (hasSelected) {
                                 drawRoundRect(
-                                    color = p.fill2.copy(alpha = p.fill2.alpha * alpha),
+                                    color = p.soft.copy(alpha = p.soft.alpha * alpha),
                                     topLeft = Offset(x, h - allH),
                                     size = Size(barW, allH),
                                     cornerRadius = rx,
@@ -1006,7 +1006,7 @@ private fun UsageMetricStrip(
         }
         if (markOffset != null) {
             if (scrubbing) {
-                drawCircle(color = p.paper, radius = 3.dp.toPx(), center = markOffset)
+                drawCircle(color = p.base, radius = 3.dp.toPx(), center = markOffset)
                 drawCircle(
                     color = p.ink,
                     radius = 3.dp.toPx(),
@@ -1090,20 +1090,20 @@ private fun UsageModelTable(
                 SortHeaderCell(headerText, col, sortBy, w, onSelectSort)
             }
         }
-        Box(Modifier.fillMaxWidth().height(0.5.dp).background(p.sep))
+        Box(Modifier.fillMaxWidth().height(0.5.dp).background(p.hair))
 
         // Rows
         vm.rowsList.forEachIndexed { idx, row ->
             val prevSel = idx > 0 && vm.rowsList[idx - 1].selected
             if (idx > 0 && !row.selected && !prevSel) {
-                Box(Modifier.fillMaxWidth().padding(horizontal = hPad).height(0.5.dp).background(p.sep))
+                Box(Modifier.fillMaxWidth().padding(horizontal = hPad).height(0.5.dp).background(p.hair))
             }
             val rowShape = if (isWide) RoundedCornerShape(10.dp) else RoundedCornerShape(0.dp)
             Column(
                 Modifier
                     .fillMaxWidth()
                     .clip(rowShape)
-                    .background(if (row.selected) p.fill else Color.Transparent)
+                    .background(if (row.selected) p.sel else Color.Transparent)
                     .clickable(role = Role.Button) {
                         onSelectSeries(row.seriesKey, !row.selected)
                     }
@@ -1142,7 +1142,7 @@ private fun UsageModelTable(
                             .weight(1f)
                             .height(3.dp)
                             .clip(RoundedCornerShape(1.5.dp))
-                            .background(p.fill),
+                            .background(p.soft),
                     ) {
                         val frac = row.shareRatio.toFloat().coerceIn(0f, 1f)
                         Box(
@@ -1186,7 +1186,7 @@ private fun UsageModelTable(
         }
 
         // Footer
-        Box(Modifier.fillMaxWidth().height(0.5.dp).background(p.sep))
+        Box(Modifier.fillMaxWidth().height(0.5.dp).background(p.hair))
         Column(
             Modifier.fillMaxWidth().padding(start = hPad, end = hPad, top = 14.dp, bottom = 6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -1258,7 +1258,7 @@ private fun UsageLoadingSkeleton() {
     Box(
         Modifier.fillMaxWidth().padding(top = 16.dp).height(260.dp)
             .clip(Radii.R18)
-            .background(p.gbg),
+            .background(p.card),
     )
 }
 

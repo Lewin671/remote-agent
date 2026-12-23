@@ -167,7 +167,7 @@ class I18nBatchBTest(private val locale: String) {
     private fun show(content: @Composable () -> Unit) = ui.setContent {
         RaTheme(ThemeMode.LIGHT) {
             CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav, LocalMessageLocale provides language) {
-                Box(Modifier.fillMaxSize().background(pal.paper)) { content() }
+                Box(Modifier.fillMaxSize().background(pal.base)) { content() }
             }
         }
     }
@@ -433,8 +433,8 @@ class I18nBatchBTest(private val locale: String) {
     }
     @Test fun terminalView() { show { TerminalPane(remote, "s") }; shot("terminal") }
     @Test fun terminalReader() {
-        show { Column(Modifier.fillMaxSize().background(TermColors.bg)) {
-            Text(text(UiMessages.terminalReadonly()), color = TermColors.tool, modifier = Modifier.padding(12.dp))
+        show { Column(Modifier.fillMaxSize().background(pal.term)) {
+            Text(text(UiMessages.terminalReadonly()), color = pal.darkTokens.ink2, modifier = Modifier.padding(12.dp))
             Text("$ git diff --stat\n example.txt | 2 +-\n", color = Color.White, modifier = Modifier.weight(1f).padding(12.dp))
             HistoryStatusLine(
                 TerminalHistoryState(

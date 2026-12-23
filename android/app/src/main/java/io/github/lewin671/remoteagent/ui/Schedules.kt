@@ -147,7 +147,7 @@ internal fun SchedulesScreenContent(
                         if (headline.kind == ScheduleHeadlineKind.SCHEDULE_HEADLINE_KIND_STOPPED && headline.highlightCount > 0) {
                             val tpl = copy(UiMessages.scheduleStoppedCount(headline.highlightCount, "\uFFFC"))
                             append(tpl.substringBefore('\uFFFC'))
-                            withStyle(SpanStyle(color = pal.orange)) { append(headline.highlightCount.toString()) }
+                            withStyle(SpanStyle(color = pal.waitB)) { append(headline.highlightCount.toString()) }
                             append(tpl.substringAfter('\uFFFC'))
                         } else {
                             append(uiText(headline.title))
@@ -237,7 +237,7 @@ private fun SwipeToMark(
     val action = if (markAsRead) copy(UiMessages.scheduleMarkAsRead()) else copy(UiMessages.scheduleMarkAsUnread())
     Box(modifier.fillMaxWidth().onSizeChanged { width = it.width }) {
         if (canMark && offset < 0) {
-            Row(Modifier.matchParentSize().background(pal.blue).padding(end = 16.dp), Arrangement.End, Alignment.CenterVertically) {
+            Row(Modifier.matchParentSize().background(pal.link).padding(end = 16.dp), Arrangement.End, Alignment.CenterVertically) {
                 Row(
                     Modifier.width(72.dp).fillMaxHeight().clickable { offset = 0f; onMark() },
                     Arrangement.Center, Alignment.CenterVertically,
@@ -248,7 +248,7 @@ private fun SwipeToMark(
             }
         }
         Box(
-            Modifier.offset { IntOffset(offset.roundToInt(), 0) }.fillMaxWidth().background(pal.paper)
+            Modifier.offset { IntOffset(offset.roundToInt(), 0) }.fillMaxWidth().background(pal.base)
                 .then(
                     if (!canMark) Modifier else Modifier.draggable(
                         rememberDraggableState { delta -> offset = (offset + delta).coerceIn(-width.toFloat(), 0f) },
@@ -290,7 +290,7 @@ internal fun TaskRow(item: ScheduleTaskItemView, last: Boolean = false, onMark: 
                 mark?.let { StatusMark(it, Modifier.semantics { contentDescription = spoken }) }
             }
             Column(
-                Modifier.weight(1f).then(if (last) Modifier else Modifier.bottomLine(p.sep))
+                Modifier.weight(1f).then(if (last) Modifier else Modifier.bottomLine(p.hair))
                     .padding(end = 24.dp, top = if (ended) 12.dp else 13.dp, bottom = if (ended) 12.dp else 14.dp),
             ) {
                 TitleAndTime(item.title, uiText(item.timeText), if (ended) T.s17 else if (attention || fresh) T.s17b else T.s17m, if (item.paused) p.ink2 else p.ink, item.repeats)
@@ -317,7 +317,7 @@ internal fun TaskRow(item: ScheduleTaskItemView, last: Boolean = false, onMark: 
 @Composable
 internal fun ScheduleResultDot() {
     val label = uiText(UiMessages.scheduleUnreadOnEntry())
-    Box(Modifier.size(8.dp).background(pal.blue, CircleShape).semantics { contentDescription = label })
+    Box(Modifier.size(8.dp).background(pal.link, CircleShape).semantics { contentDescription = label })
 }
 
 @Composable
@@ -345,7 +345,7 @@ fun ScheduleDetailScreen(machine: String, id: String) {
             it.mode != ScheduleFormMode.SCHEDULE_FORM_MODE_CREATE_NEW &&
             it.mode != ScheduleFormMode.SCHEDULE_FORM_MODE_CREATE_FOR_SESSION
     }
-    GroupedSurface { ScheduleDetailScreenContent(
+    ScheduleDetailScreenContent(
         vm = vm,
         editForm = activeEdit,
         sidebarProjects = home.sidebarProjects,
@@ -367,7 +367,7 @@ fun ScheduleDetailScreen(machine: String, id: String) {
             if (ag != io.github.lewin671.remoteagent.proto.Agent.AGENT_UNSPECIFIED) nav.deviceForAgent(m, ag)
             else nav.device(m)
         },
-    ) }
+    )
 }
 
 @Composable
@@ -396,7 +396,7 @@ internal fun ScheduleDetailScreenContent(
         setScheduleOperate(ScheduleOperateAction.newBuilder().setMachineId(vm.machineId).setTaskId(vm.taskId).setOperation(op))
     }
 
-    Column(Modifier.fillMaxSize().pageGround(pal.paper)) {
+    Column(Modifier.fillMaxSize().pageWall(WallKind.READ)) {
         PageBar(if (vm.found) vm.title else copy(UiMessages.queueAndroidScheduled()), onBack, if (vm.found) uiText(vm.subtitle) else "", if (vm.found) ({ menu = true }) else null)
         connBanner()
         if (!vm.found) {
@@ -452,8 +452,8 @@ internal fun ScheduleDetailScreenContent(
             if (vm.activeRun.hasActive) {
                 Card(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Mark(Lucide.LoaderCircle, pal.blue, 14.dp)
-                        Text(uiText(vm.activeRun.statusText), Modifier.weight(1f), style = T.s13, color = pal.blue)
+                        Mark(Lucide.LoaderCircle, pal.link, 14.dp)
+                        Text(uiText(vm.activeRun.statusText), Modifier.weight(1f), style = T.s13, color = pal.link)
                         if (vm.activeRun.canOpenSession && vm.activeRun.sessionId.isNotEmpty()) {
                             TextAction(copy(UiMessages.scheduleConversation()), { onOpenSession(vm.activeRun.sessionId, vm.activeRun.firstSeq) }, style = T.s13, arrow = true)
                         }
@@ -504,7 +504,7 @@ internal fun ScheduleDetailScreenContent(
                     ScheduleSetting(uiText(vm.targetLabel), uiText(vm.targetValue), if (resume) vm.canOpenTargetSession else vm.actions.canEditDefinition) {
                         if (resume) onOpenTargetSession(vm.targetSessionId) else onOpenEdit(ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_TARGET)
                     }
-                    Box(Modifier.bottomLine(pal.sep)) {
+                    Box(Modifier.bottomLine(pal.hair)) {
                         GRow(copy(UiMessages.newSessionPermissions()), uiText(vm.permissionsText),
                             onClick = if (vm.canEditPermissions) ({ onOpenEdit(ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_MODE) }) else null,
                             chevron = vm.canEditPermissions, enabled = vm.canEditPermissions,
@@ -678,12 +678,12 @@ internal fun ScheduleAttentionBanner(
     val p = pal
     Row(
         Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).then(modifier)
-            .fillMaxWidth().clip(Radii.R18).background(p.orangeSoft)
+            .fillMaxWidth().clip(Radii.R22).background(p.card)
             .padding(start = 14.dp, end = if (action != null) 8.dp else 14.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(text, style = T.s13, color = p.orangeInk, modifier = Modifier.weight(1f))
+        Text(text, style = T.s13, color = p.waitInk, modifier = Modifier.weight(1f))
         if (action != null) PillButton(action, { onAction?.invoke() }, kind = ButtonKind.INK, small = true, enabled = actionEnabled)
     }
 }
@@ -697,8 +697,8 @@ fun ScheduleDescription(message: String, modifier: Modifier = Modifier) {
         Text(message, style = T.s15, color = pal.ink, maxLines = if (expanded) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis,
             onTextLayout = { if (!expanded) overflow = it.hasVisualOverflow })
         if (expanded || overflow) Row(Modifier.heightIn(min = 44.dp).clickable { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically) {
-            Text(if (expanded) copy(UiMessages.markdownCollapse()) else copy(UiMessages.markdownExpand()), style = T.s13b, color = pal.blue)
-            Ic(if (expanded) Lucide.ChevronUp else Lucide.ChevronDown, 14.dp, pal.blue)
+            Text(if (expanded) copy(UiMessages.markdownCollapse()) else copy(UiMessages.markdownExpand()), style = T.s13b, color = pal.link)
+            Ic(if (expanded) Lucide.ChevronUp else Lucide.ChevronDown, 14.dp, pal.link)
         }
     }
 }
@@ -729,7 +729,7 @@ internal fun ScheduleRenameDialog(
                 onEvent { setScheduleFormSetTitle(ScheduleFormStringAction.newBuilder().setFormKey(vm.formKey).setValue(clean)) }
             },
             Modifier.fillMaxWidth().padding(bottom = 8.dp).focusRequester(focus),
-            textStyle = T.s15.copy(color = pal.ink), cursorBrush = SolidColor(pal.blue), singleLine = true,
+            textStyle = T.s15.copy(color = pal.ink), cursorBrush = SolidColor(pal.link), singleLine = true,
             readOnly = !vm.editable, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { save() }), decorationBox = { inner -> FieldBox { inner() } },
         )
@@ -752,7 +752,7 @@ internal fun ScheduleMessageEditor(vm: ScheduleFormViewModel, onEvent: (Schedule
     Dialog({ if (!busy) cancel() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         ClearDialogBars(fullScreen = true)
         BackHandler { if (!busy) cancel() }
-        Column(Modifier.fillMaxSize().background(pal.paper).safeDrawingPadding().imePadding()) {
+        Column(Modifier.fillMaxSize().pageWall(WallKind.READ).safeDrawingPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextAction(copy(UiMessages.commonCancel()), ::cancel, enabled = !busy)
                 Text(copy(UiMessages.scheduleWhatShouldTheAgentDo()), Modifier.weight(1f), style = T.s15b, color = pal.ink, textAlign = TextAlign.Center)
@@ -762,7 +762,7 @@ internal fun ScheduleMessageEditor(vm: ScheduleFormViewModel, onEvent: (Schedule
             }
             ScheduleMutationBanner(vm.mutation, ScheduleMutationRef.newBuilder().setFormKey(vm.formKey).build(), onEvent, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             BasicTextField(text, { text = it; onEvent { setScheduleFormSetMessage(ScheduleFormStringAction.newBuilder().setFormKey(vm.formKey).setValue(it)) } },
-                Modifier.weight(1f).fillMaxWidth().padding(16.dp), textStyle = T.s15.copy(color = pal.ink), cursorBrush = SolidColor(pal.blue), readOnly = busy || !vm.editable)
+                Modifier.weight(1f).fillMaxWidth().padding(16.dp), textStyle = T.s15.copy(color = pal.ink), cursorBrush = SolidColor(pal.link), readOnly = busy || !vm.editable)
             if (vm.messageTooLong && vm.messageError.isCoreTextNotEmpty()) Hint(uiText(vm.messageError), Modifier.padding(vertical = 16.dp), inset = 16.dp)
         }
         if (discard) Alert(copy(UiMessages.scheduleDiscardChanges()), copy(UiMessages.scheduleAndroidChangesHaveNotBeenSaved()),
@@ -777,7 +777,7 @@ internal fun ScheduleRunGroup(group: ScheduleHistoryGroupView, onToggleQuiet: ()
         // text sits in, with no line splitting them in two.
         Row(
             Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(onClick = onToggleQuiet)
-                .bottomLine(pal.sep).padding(horizontal = 14.dp, vertical = 12.dp),
+                .bottomLine(pal.hair).padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.Top,
         ) {
             Box(Modifier.width(22.dp))
@@ -795,7 +795,7 @@ internal fun ScheduleRunGroup(group: ScheduleHistoryGroupView, onToggleQuiet: ()
         val canOpen = run.canOpenSession && run.sessionId.isNotEmpty()
         Row(
             Modifier.fillMaxWidth().heightIn(min = 44.dp).then(if (canOpen) Modifier.clickable { openRun(run) } else Modifier)
-                .bottomLine(pal.sep).padding(horizontal = 14.dp, vertical = 12.dp),
+                .bottomLine(pal.hair).padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.Top,
         ) {
             Box(Modifier.width(22.dp).padding(top = 5.dp), contentAlignment = Alignment.TopCenter) { if (run.unreadOnEntry) ScheduleResultDot() }
@@ -828,9 +828,9 @@ fun ScheduleFieldCard(
     BasicTextField(
         value,
         onValue,
-        Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(Radii.R18).background(p.card()).padding(horizontal = 18.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(Radii.R18).background(p.groupSurface()).padding(horizontal = 18.dp, vertical = 12.dp),
         textStyle = T.s17.copy(color = p.ink),
-        cursorBrush = SolidColor(p.blue),
+        cursorBrush = SolidColor(p.link),
         maxLines = if (singleLine) 1 else maxLines,
         singleLine = singleLine,
         readOnly = !editable,
@@ -848,14 +848,14 @@ fun ScheduleFieldCard(
 
 @Composable
 fun ScheduleSetting(label: String, value: String, enabled: Boolean = true, valueColor: Color? = null, onClick: () -> Unit) {
-    Box(Modifier.bottomLine(pal.sep)) { GRow(label, value, onClick = onClick, chevron = enabled, enabled = enabled, valueColor = valueColor, singleLineValue = true) }
+    Box(Modifier.bottomLine(pal.hair)) { GRow(label, value, onClick = onClick, chevron = enabled, enabled = enabled, valueColor = valueColor, singleLineValue = true) }
 }
 
 @Composable
 internal fun ScheduleAgentSetting(agents: List<AgentOptionView>, selected: io.github.lewin671.remoteagent.proto.Agent, enabled: Boolean, onSelect: (io.github.lewin671.remoteagent.proto.Agent) -> Unit) {
     if (agents.size < 2) return
     val idx = agents.indexOfFirst { it.agent == selected || it.selected }.coerceAtLeast(0)
-    Box(Modifier.bottomLine(pal.sep)) { GRowSeg("CLI", agents.map { it.displayName }, enabled = enabled) { SegPick(agents.map { it.displayName }, idx, enabled) { onSelect(agents[it].agent) } } }
+    Box(Modifier.bottomLine(pal.hair)) { GRowSeg("CLI", agents.map { it.displayName }, enabled = enabled) { SegPick(agents.map { it.displayName }, idx, enabled) { onSelect(agents[it].agent) } } }
 }
 
 private const val SCHEDULE_FORM_PICKER_KEY = "schedule-form"
@@ -876,12 +876,12 @@ fun NewScheduleScreen(session: String) {
         nav.back()
     }
     val content: @Composable () -> Unit = {
-        GroupedSurface { ScheduleEditorContent(
+        ScheduleEditorContent(
             vm, home.sidebarProjects, dirPicker, { ConnBanner(connView) }, ::close,
             { remote.coreHost.openDirPicker(SCHEDULE_FORM_PICKER_KEY, forNewTask = false) }, { remote.coreHost.closeDirPicker(SCHEDULE_FORM_PICKER_KEY) }, remote.coreHost::sendSchedules,
             onSearchProjects = { remote.coreHost.setProjectSearch(it) },
             current = session.isNotEmpty(),
-        ) }
+        )
     }
     if (session.isEmpty()) content() else Sheet(::close, scroll = false) { Box(Modifier.fillMaxHeight(.9f)) { content() } }
 }
@@ -919,7 +919,7 @@ internal fun ScheduleEditorContent(
     // A standalone "新定时" page paints its own full-page ground; a session's own sheet already has
     // one (its containerColor), so painting a second, full-size `paper` here would both double the
     // fill and, in the dark theme, mismatch it (GroupedSurface leaves `paper` alone there).
-    Column(Modifier.fillMaxSize().then(if (current) Modifier else Modifier.pageGround(pal.paper))) {
+    Column(Modifier.fillMaxSize().then(if (current) Modifier else Modifier.pageWall(WallKind.READ))) {
         if (current) {
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextAction(copy(UiMessages.commonCancel()), onClose, style = T.s15)
@@ -1004,7 +1004,7 @@ internal fun ScheduleEditorContent(
             // Group's own 16 margin would double FormColumn's; ScheduleSetting already draws its
             // own line under each row (as the detail page's settings card relies on too), so this
             // wrap only needs the white card, not another divider.
-            Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(Radii.R18).background(pal.card())) {
+            Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(Radii.R18).background(pal.groupSurface())) {
                 settingsRows.forEach { it() }
             }
             // The plain explanation (how this task behaves) reads under its settings, 13/ink2, not
@@ -1197,7 +1197,7 @@ private fun ScheduleConfigSheet(
                     SheetList(Modifier.selectableGroup()) {
                         ModelPanelRow(uiText(panel.defaultModelLabel), panel.defaultModelChecked, panelEnabled, Modifier.padding(horizontal = 18.dp)) { selectModel(model = "") }
                         shown.forEach { m ->
-                            ModelPanelRow(m.displayName.ifEmpty { m.slug }, m.checked, panelEnabled, Modifier.topLine(pal.sep, 18.dp).padding(horizontal = 18.dp), trailingHint = m.trailingHint) { selectModel(model = m.slug) }
+                            ModelPanelRow(m.displayName.ifEmpty { m.slug }, m.checked, panelEnabled, Modifier.topLine(pal.hair, 18.dp).padding(horizontal = 18.dp), trailingHint = m.trailingHint) { selectModel(model = m.slug) }
                         }
                     }
                     if (!showAllModels && panel.hasMoreModels) {
@@ -1460,12 +1460,12 @@ internal fun ScheduleTimeSheet(
             val days = draft.weekdaysList.toSet()
             val dayLabels = listOf(copy(UiMessages.scheduleMon()), copy(UiMessages.scheduleTue()), copy(UiMessages.scheduleWed()),
                 copy(UiMessages.scheduleThu()), copy(UiMessages.scheduleFri()), copy(UiMessages.scheduleSat()), copy(UiMessages.scheduleSun()))
-            Row(Modifier.fillMaxWidth().clip(Radii.R14).background(pal.fill2).padding(2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(Modifier.fillMaxWidth().clip(Radii.R14).background(pal.soft).padding(2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 (1..7).forEach { day ->
                     val selected = day in days
                     Box(
                         Modifier.weight(1f).heightIn(min = 44.dp).clip(Radii.R14)
-                            .background(if (selected) pal.knob else Color.Transparent)
+                            .background(if (selected) pal.segOn else Color.Transparent)
                             .toggleable(selected, sheetEnabled, Role.Checkbox) {
                                 update { setReplaceWeekdays(true).addAllWeekdays((if (selected) days - day else days + day).sorted()) }
                             },

@@ -48,7 +48,7 @@ fun CoreProjectRow(
                         Text(
                             " · " + uiText(UiMessages.commonRetry()),
                             style = T.s12b,
-                            color = p.blue,
+                            color = p.link,
                             modifier = Modifier.clickable(enabled = retryEnabled, onClick = onRetry),
                         )
                     }
@@ -68,7 +68,7 @@ fun CoreProjectList(
     listing: ProjectListingView,
     onSearch: (String) -> Unit,
     onNew: () -> Unit,
-    card: Color = pal.raised,
+    card: Color = pal.groupSurface(),
     first: (@Composable () -> Unit)? = null,
     foot: (@Composable () -> Unit)? = null,
     row: @Composable (ProjectRowView) -> Unit,
@@ -92,7 +92,7 @@ fun CoreProjectList(
     fun Card(rows: List<@Composable () -> Unit>) = Column(
         Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(Radii.R20).background(card).padding(start = 18.dp, end = 4.dp),
     ) {
-        rows.forEachIndexed { i, r -> Box(if (i > 0) Modifier.topLine(p.sep) else Modifier) { r() } }
+        rows.forEachIndexed { i, r -> Box(if (i > 0) Modifier.topLine(p.hair) else Modifier) { r() } }
     }
     @Composable
     fun Title(text: String) = Text(text, style = T.s13, color = p.ink2, modifier = Modifier.padding(start = 12.dp, top = 2.dp, bottom = 6.dp))
@@ -112,8 +112,8 @@ fun CoreProjectList(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) { Ic(Lucide.Plus, 20.dp, p.blue) }
-                    Text(uiText(UiMessages.projectsNew()), style = T.s17, color = p.blue)
+                    Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) { Ic(Lucide.Plus, 20.dp, p.link) }
+                    Text(uiText(UiMessages.projectsNew()), style = T.s17, color = p.link)
                 }
             },
             foot,
@@ -150,23 +150,21 @@ fun ManageProjectsScreen(machineId: String = "") {
     val dirPicker by remember(remote) { remote.coreHost.watchDirPicker(MANAGE_PICKER_KEY) }
         .collectAsState(initial = projectView.manage.dirPicker)
     LaunchedEffect(activeMachineId) { remote.coreHost.openManageProjects(activeMachineId) }
-    GroupedSurface {
-        ManageProjectsScreenContent(
-            manage = projectView.manage,
-            dirPicker = dirPicker,
-            onShowAllMachines = { activeMachineId = "" },
-            onSearch = { remote.coreHost.setProjectSearch(it) },
-            onSelectProject = { key -> remote.coreHost.setHomeScope(key); nav.home() },
-            onOpenDirPicker = { remote.coreHost.openDirPicker(MANAGE_PICKER_KEY, forNewTask = false) },
-            onCloseDirPicker = { remote.coreHost.closeDirPicker(MANAGE_PICKER_KEY) },
-            onAddProject = { path -> remote.coreHost.addProject(path, MANAGE_PICKER_KEY) },
-            onTogglePin = { key -> remote.coreHost.toggleProjectPin(key) },
-            onToggleHide = { key -> remote.coreHost.toggleProjectHide(key) },
-            onRetrySave = { key -> remote.coreHost.retryProjectSave(key) },
-            onRetryLoad = { remote.coreHost.retryHomeLoad() },
-            onDismissChangedElsewhere = { remote.coreHost.dismissProjectChangedElsewhere() },
-        )
-    }
+    ManageProjectsScreenContent(
+        manage = projectView.manage,
+        dirPicker = dirPicker,
+        onShowAllMachines = { activeMachineId = "" },
+        onSearch = { remote.coreHost.setProjectSearch(it) },
+        onSelectProject = { key -> remote.coreHost.setHomeScope(key); nav.home() },
+        onOpenDirPicker = { remote.coreHost.openDirPicker(MANAGE_PICKER_KEY, forNewTask = false) },
+        onCloseDirPicker = { remote.coreHost.closeDirPicker(MANAGE_PICKER_KEY) },
+        onAddProject = { path -> remote.coreHost.addProject(path, MANAGE_PICKER_KEY) },
+        onTogglePin = { key -> remote.coreHost.toggleProjectPin(key) },
+        onToggleHide = { key -> remote.coreHost.toggleProjectHide(key) },
+        onRetrySave = { key -> remote.coreHost.retryProjectSave(key) },
+        onRetryLoad = { remote.coreHost.retryHomeLoad() },
+        onDismissChangedElsewhere = { remote.coreHost.dismissProjectChangedElsewhere() },
+    )
 }
 
 @Composable
@@ -242,7 +240,7 @@ internal fun ManageProjectsScreenContent(
                     manage.listing,
                     onSearch = onSearch,
                     onNew = { onOpenDirPicker(); adding = true },
-                    card = p.gbg,
+                    card = p.card,
                 ) { pr ->
                     CoreProjectRow(
                         pr,
@@ -255,7 +253,7 @@ internal fun ManageProjectsScreenContent(
                             Modifier.size(44.dp).clickable(enabled = !pr.syncing) { menu = pr },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Ic(Lucide.Ellipsis, 20.dp, if (manage.canEdit) p.blue else p.ink3, contentDescription = uiText(UiMessages.projectsManageNamed(name = name)))
+                            Ic(Lucide.Ellipsis, 20.dp, if (manage.canEdit) p.link else p.ink3, contentDescription = uiText(UiMessages.projectsManageNamed(name = name)))
                         }
                     }
                 }

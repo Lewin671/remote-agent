@@ -115,7 +115,7 @@ internal fun SwarmToggleChip(
     clickableEnabled: Boolean = true,
 ) {
     val p = pal
-    val bg by animateColorAsState(if (enabled) p.fill2 else Color.Transparent, Motion.enter(Motion.FAST))
+    val bg by animateColorAsState(if (enabled) p.sel else Color.Transparent, Motion.enter(Motion.FAST))
     val fg by animateColorAsState(if (enabled) p.ink else p.ink2, Motion.enter(Motion.FAST))
     val dotColor by animateColorAsState(if (enabled) p.ink else p.ink3.copy(alpha = 0.55f), Motion.enter(Motion.FAST))
     Box(
@@ -232,7 +232,7 @@ fun ComposeBox(
                             }
                         },
                     textStyle = T.s17.copy(color = p.ink),
-                    cursorBrush = SolidColor(p.blue),
+                    cursorBrush = SolidColor(p.link),
                     maxLines = lines,
                     decorationBox = { inner ->
                         Box {
@@ -268,7 +268,8 @@ fun ComposeBox(
             if (tools != null) {
                 Box(
                     Modifier.fillMaxWidth()
-                        .glass(p, Radii.R22, onGrey = LocalOnSoft.current)
+                        .clip(Radii.R22)
+                        .background(p.soft)
                         .animateContentSize(Motion.enter(Motion.BASE), Alignment.BottomCenter)
                         .padding(start = 7.dp, end = 7.dp, top = 10.dp, bottom = 7.dp),
                 ) {
@@ -297,7 +298,8 @@ fun ComposeBox(
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = 54.dp)
-                        .glass(p, shape, onGrey = LocalOnSoft.current)
+                        .clip(shape)
+                        .background(p.soft)
                         .animateContentSize(Motion.enter(Motion.BASE), Alignment.BottomCenter),
                 ) {
                     Box(
@@ -554,8 +556,8 @@ private fun SendButton(
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed && on) Motion.PRESS_SCALE else 1f, if (Motion.reduced) snap() else tween(Motion.FAST, easing = Motion.Decelerate), label = "send-press")
     val fade = tween<Color>(Motion.FAST, easing = Motion.Decelerate)
-    val bg by animateColorAsState(if (interrupt) p.fill2 else if (on) p.btn else p.fill2, fade, label = "send-bg")
-    val fg by animateColorAsState(if (interrupt) p.ink else if (on) p.btnFg else p.ink3, fade, label = "send-fg")
+    val bg by animateColorAsState(if (interrupt) p.soft else if (on) p.pri else p.soft, fade, label = "send-bg")
+    val fg by animateColorAsState(if (interrupt) p.ink else if (on) p.priInk else p.ink3, fade, label = "send-fg")
     val open = menu.open == "send" && onAlternateSend != null
     val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
     val desc = if (interrupt) copy(UiMessages.sessionInterruptTurn()) else sendLabel
@@ -639,7 +641,7 @@ private fun AttachButton(
     val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
     val label = if (onFile != null) copy(UiMessages.newSessionIosAttach()) else copy(UiMessages.imageAdd())
     Box(
-        Modifier.size(40.dp).onGloballyPositioned { menu.attach = it.boundsInWindow() }.disabledAlpha(enabled).clip(CircleShape).background(if (open) p.fill2 else p.fill)
+        Modifier.size(40.dp).onGloballyPositioned { menu.attach = it.boundsInWindow() }.disabledAlpha(enabled).clip(CircleShape).background(if (open) p.sel else Color.Transparent)
             .clickable(enabled = enabled || onPlusBlocked != null, role = Role.Button, onClickLabel = label) {
                 if (!enabled) onPlusBlocked?.invoke()
                 else if (onFile != null) menu.toggle("attach")
@@ -663,7 +665,7 @@ private fun AttachMenu(onMedia: () -> Unit, onFile: () -> Unit, fileMetadataNoti
     Column(Modifier.padding(12.dp).width(248.dp).floating(p, Radii.R24).glass(p, Radii.R24).padding(6.dp)) {
         listOf(Triple(Lucide.Image, copy(UiMessages.attachmentPhotosVideos()), onMedia), Triple(Lucide.File, copy(UiMessages.attachmentFile()), onFile)).forEachIndexed { i, (icon, label, action) ->
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).then(if (i > 0) Modifier.topLine(p.sep) else Modifier)
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).then(if (i > 0) Modifier.topLine(p.hair) else Modifier)
                     .clip(Radii.R18).clickable(role = Role.Button, onClick = action).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),

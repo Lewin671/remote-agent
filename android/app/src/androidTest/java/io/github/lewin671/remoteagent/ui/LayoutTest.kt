@@ -135,7 +135,7 @@ class LayoutTest {
             val base = LocalDensity.current
             RaTheme(if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
                 CompositionLocalProvider(LocalDensity provides Density(base.density, 2f)) {
-                    Column(Modifier.testTag("frame").width(320.dp).background(pal.paper)) {
+                    Column(Modifier.testTag("frame").width(320.dp).background(pal.base)) {
                         GLabel("本客户端的通知")
                         Group(rows = listOf { Text("等我处理时", Modifier.padding(14.dp), color = pal.ink, style = T.s15) })
                         NotificationBanner(
@@ -202,7 +202,7 @@ class LayoutTest {
             val base = LocalDensity.current
             RaTheme(ThemeMode.DARK) {
                 CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav, LocalDensity provides Density(base.density, 2f)) {
-                    Column(Modifier.testTag("frame").width(320.dp).background(pal.paper)) {
+                    Column(Modifier.testTag("frame").width(320.dp).background(pal.base)) {
                         Segmented(listOf("聊天", "终端"), 0, {}, dot = 1)
                         Composer("s", vm, {}, {})
                     }
@@ -231,7 +231,7 @@ class LayoutTest {
         ui.setContent {
             RaTheme(ThemeMode.LIGHT) {
                 CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav) {
-                    Column(Modifier.testTag("frame").width(320.dp).height(640.dp).background(pal.paper)) {
+                    Column(Modifier.testTag("frame").width(320.dp).height(640.dp).background(pal.base)) {
                         GroupTitle("今天", date = true)
                         EndedRow(
                             io.github.lewin671.remoteagent.core.proto.EndedRowView.newBuilder()
@@ -295,7 +295,7 @@ class LayoutTest {
             val base = LocalDensity.current
             RaTheme(ThemeMode.LIGHT) {
                 CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav, LocalDensity provides Density(base.density, 1.3f)) {
-                    Column(Modifier.testTag("frame").width(320.dp).height(640.dp).background(pal.paper)) {
+                    Column(Modifier.testTag("frame").width(320.dp).height(640.dp).background(pal.base)) {
                         Spacer(Modifier.weight(1f))
                         CompositionLocalProvider(LocalDockMax provides 384.dp) { ApprovalDock("s", vm) {} }
                     }
@@ -330,7 +330,7 @@ class LayoutTest {
         ui.setContent {
             RaTheme(ThemeMode.LIGHT) {
                 CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav) {
-                    Column(Modifier.testTag("frame").width(360.dp).height(640.dp).background(pal.paper)) {
+                    Column(Modifier.testTag("frame").width(360.dp).height(640.dp).background(pal.base)) {
                         Spacer(Modifier.weight(1f))
                         PlanDock("s", vm) { full++ }
                     }
@@ -374,7 +374,7 @@ class LayoutTest {
         ui.setContent {
             RaTheme(if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
                 CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav) {
-                    Column(Modifier.testTag("frame").width(360.dp).background(pal.paper).padding(16.dp)) {
+                    Column(Modifier.testTag("frame").width(360.dp).background(pal.base).padding(16.dp)) {
                         ApprovalCard(card, onOpen = {})
                     }
                 }
@@ -430,7 +430,7 @@ class LayoutTest {
         ui.setContent {
             RaTheme(ThemeMode.LIGHT) {
                 CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav) {
-                    Column(Modifier.testTag("frame").requiredWidth(1000.dp).background(pal.paper)) {
+                    Column(Modifier.testTag("frame").requiredWidth(1000.dp).background(pal.base)) {
                         ApprovalDock("s", appVm) {}
                         PlanDock("s", planVm) {}
                     }
@@ -451,7 +451,7 @@ class LayoutTest {
         ui.setContent {
             RaTheme(ThemeMode.DARK) {
                 // Wider than the emulator's screen: laid out, if not all drawn.
-                Column(Modifier.testTag("frame").requiredWidth(1000.dp).background(pal.gbg)) {
+                Column(Modifier.testTag("frame").requiredWidth(1000.dp).background(pal.card)) {
                     Column(Modifier.fillMaxWidth().readableColumn()) {
                         GLabel("外观")
                         Group(Modifier.testTag("group"), rows = listOf {

@@ -77,8 +77,8 @@ fun StatusMark(kind: MarkKind, modifier: Modifier = Modifier, size: Dp = 9.dp, c
         else -> Box(
             modifier.size(size).clip(CircleShape).background(
                 color ?: when (kind) {
-                    MarkKind.WAITING -> p.orange
-                    MarkKind.UNREAD -> p.blue
+                    MarkKind.WAITING -> p.waitB
+                    MarkKind.UNREAD -> p.link
                     MarkKind.ONLINE -> p.green
                     else -> p.faint
                 },
@@ -109,8 +109,8 @@ fun AppMarkBadge(size: Dp = 56.dp, corner: Dp = 14.dp, modifier: Modifier = Modi
         modifier
             .size(size)
             .clip(shape)
-            .background(p.gbg)
-            .border(0.5.dp, p.sep, shape)
+            .background(p.card)
+            .border(0.5.dp, p.hair, shape)
             .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
@@ -151,7 +151,7 @@ fun StartupShell(status: String?, modifier: Modifier = Modifier) {
         label = "startupStatus",
     )
     Column(
-        modifier.fillMaxSize().background(p.paper).padding(24.dp),
+        modifier.fillMaxSize().background(p.base).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {

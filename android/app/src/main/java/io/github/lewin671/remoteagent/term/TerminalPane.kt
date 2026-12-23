@@ -28,7 +28,7 @@ import io.github.lewin671.remoteagent.ui.IconText
 import io.github.lewin671.remoteagent.ui.Lucide
 import io.github.lewin671.remoteagent.ui.Radii
 import io.github.lewin671.remoteagent.ui.T
-import io.github.lewin671.remoteagent.ui.TermColors
+import io.github.lewin671.remoteagent.ui.darkTokens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -71,7 +71,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.lewin671.remoteagent.ui.CardButton
-import io.github.lewin671.remoteagent.ui.CardColors
 import io.github.lewin671.remoteagent.ui.Spinner
 import io.github.lewin671.remoteagent.ui.disabledAlpha
 import io.github.lewin671.remoteagent.ui.glass
@@ -210,6 +209,7 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
     val density = LocalDensity.current
     val imeVisible = WindowInsets.ime.getBottom(density) > 0
     val p = pal
+    val dp = p.darkTokens
 
     // Reading: the pull that opens the reader, and the output that has arrived since it opened.
     // The live screen keeps running behind the reader, which never follows it.
@@ -254,15 +254,15 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
                 Modifier.weight(1f).heightIn(min = 38.dp).glass(p, Radii.Pill, dark = true).padding(start = 14.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(toolbarText, style = T.s13, color = CardColors.text.copy(alpha = .75f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(toolbarText, style = T.s13, color = dp.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 if (fitLabel.isNotEmpty()) Box(Modifier.heightIn(min = 44.dp).clickable(role = Role.Button) { term.toggleFit() }.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
-                    if (ui.fitted || ui.resizedElsewhere) Text(fitLabel, style = T.s13, color = CardColors.link)
-                    else IconText(Lucide.Maximize2, fitLabel, CardColors.link, T.s13)
+                    if (ui.fitted || ui.resizedElsewhere) Text(fitLabel, style = T.s13, color = dp.link)
+                    else IconText(Lucide.Maximize2, fitLabel, dp.link, T.s13)
                 }
             }
             Row(Modifier.heightIn(min = 38.dp).glass(p, Radii.Pill, dark = true).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 FontButton("A−", copy(UiMessages.terminalAndroidFontSmaller()), fontDp > FONT_MIN_DP) { changeFont(-1) }
-                Text("$fontDp", style = T.s13, color = CardColors.text.copy(alpha = .75f), modifier = Modifier.semantics { contentDescription = copy(UiMessages.terminalAndroidFontSize(size = fontDp.toString())) })
+                Text("$fontDp", style = T.s13, color = dp.ink2, modifier = Modifier.semantics { contentDescription = copy(UiMessages.terminalAndroidFontSize(size = fontDp.toString())) })
                 FontButton("A+", copy(UiMessages.terminalAndroidFontLarger()), fontDp < FONT_MAX_DP) { changeFont(1) }
             }
         } else if (!history.visible) {
@@ -292,7 +292,7 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
             )
         }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().background(TermColors.bg)) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().background(p.term)) {
             val widthPx = constraints.maxWidth
             val heightPx = constraints.maxHeight
             val (cols, rows) = size
@@ -437,6 +437,7 @@ internal fun TerminalStatusStrip(
     modifier: Modifier = Modifier,
 ) {
     val copy = uiText()
+    val dp = pal.darkTokens
     val showCapsule = ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_RECONNECTING ||
         (ui.frameReceived && (ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_WAITING_MACHINE || ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_ENDED))
     val showFailedBar = ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_FAILED && ui.frameReceived
@@ -459,8 +460,8 @@ internal fun TerminalStatusStrip(
                 modifier
                     .padding(horizontal = 16.dp, vertical = 8.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(CapsuleBg)
-                    .border(0.5.dp, CapsuleBorder, RoundedCornerShape(14.dp)),
+                    .background(dp.pop.copy(alpha = 0.86f))
+                    .border(0.5.dp, dp.hair, RoundedCornerShape(14.dp)),
             ) {
                 Row(
                     Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
@@ -470,7 +471,7 @@ internal fun TerminalStatusStrip(
                     Text(
                         msg,
                         style = T.s13,
-                        color = CardColors.text.copy(alpha = .88f),
+                        color = dp.ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -483,19 +484,19 @@ internal fun TerminalStatusStrip(
                                 .padding(horizontal = 8.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(toggleLabel, style = T.s13, color = CardColors.link)
+                            Text(toggleLabel, style = T.s13, color = dp.link)
                         }
                     }
                     Box(
                         Modifier
                             .heightIn(min = 32.dp)
                             .clip(Radii.Pill)
-                            .background(CardColors.primary.copy(alpha = if (ui.actionEnabled) 0.92f else 0.35f))
+                            .background(dp.pri.copy(alpha = if (ui.actionEnabled) 0.92f else 0.35f))
                             .clickable(enabled = ui.actionEnabled, role = Role.Button, onClick = onRetry)
                             .padding(horizontal = 12.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(copy(UiMessages.commonRetry()), style = T.s13, color = CardColors.onPrimary)
+                        Text(copy(UiMessages.commonRetry()), style = T.s13, color = dp.priInk)
                     }
                 }
                 if (ui.detailsOpen) {
@@ -503,10 +504,10 @@ internal fun TerminalStatusStrip(
                         Box(
                             Modifier
                                 .fillMaxWidth()
-                                .background(Color.Black.copy(alpha = 0.22f))
+                                .background(dp.code)
                                 .padding(horizontal = 14.dp, vertical = 8.dp),
                         ) {
-                            Text(uiText(det), style = T.mono12, color = CardColors.text.copy(alpha = .74f))
+                            Text(uiText(det), style = T.mono12, color = dp.ink2)
                         }
                     }
                 }
@@ -526,6 +527,7 @@ internal fun TerminalStatusOverlay(
 ) {
     val copy = uiText()
     val p = pal
+    val dp = p.darkTokens
     val dimmed = ui.frameReceived && (
         ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_WAITING_MACHINE ||
             ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_RECONNECTING ||
@@ -534,7 +536,7 @@ internal fun TerminalStatusOverlay(
         )
     Box(modifier) {
         if (dimmed) {
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.26f)))
+            Box(Modifier.fillMaxSize().background(p.term.copy(alpha = 0.45f)))
         }
         when (ui.phase) {
             TerminalUiPhase.TERMINAL_UI_PHASE_CONNECTING -> {
@@ -543,11 +545,11 @@ internal fun TerminalStatusOverlay(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Spinner(CardColors.text2, size = 18.dp)
+                    Spinner(dp.ink2, size = 18.dp)
                     Text(
                         ui.statusMessage?.let { uiText(it) } ?: "",
                         style = T.s13,
-                        color = CardColors.text.copy(alpha = .72f),
+                        color = dp.ink2,
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -560,8 +562,8 @@ internal fun TerminalStatusOverlay(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Ic(Lucide.CloudOff, 28.dp, CardColors.text.copy(alpha = .42f))
-                        Text(msg, style = T.s13, color = CardColors.text.copy(alpha = .72f), textAlign = TextAlign.Center)
+                        Ic(Lucide.CloudOff, 28.dp, dp.ink3)
+                        Text(msg, style = T.s13, color = dp.ink2, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -571,7 +573,7 @@ internal fun TerminalStatusOverlay(
                     Text(
                         msg,
                         style = T.s13,
-                        color = CardColors.text.copy(alpha = .72f),
+                        color = dp.ink2,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.align(Alignment.Center).padding(24.dp),
                     )
@@ -581,10 +583,10 @@ internal fun TerminalStatusOverlay(
                 Column(
                     Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth().glass(p, Radii.R28, dark = true).padding(18.dp),
                 ) {
-                    Text(ui.statusTitle?.let { uiText(it) } ?: "", style = T.s17b, color = CardColors.text)
+                    Text(ui.statusTitle?.let { uiText(it) } ?: "", style = T.s17b, color = dp.ink)
                     Text(
                         ui.statusMessage?.let { uiText(it) } ?: "",
-                        style = T.s15, color = CardColors.text.copy(alpha = .7f), modifier = Modifier.padding(top = 6.dp, bottom = 14.dp),
+                        style = T.s15, color = dp.ink2, modifier = Modifier.padding(top = 6.dp, bottom = 14.dp),
                     )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CardButton(copy(UiMessages.terminalConfirmCloseAction()), onCloseConfirm, Modifier.weight(1f))
@@ -600,12 +602,12 @@ internal fun TerminalStatusOverlay(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Ic(Lucide.Terminal, 28.dp, CardColors.text.copy(alpha = .42f))
-                        Text(ui.statusTitle?.let { uiText(it) } ?: "", style = T.s17b, color = CardColors.text, textAlign = TextAlign.Center)
+                        Ic(Lucide.Terminal, 28.dp, dp.ink3)
+                        Text(ui.statusTitle?.let { uiText(it) } ?: "", style = T.s17b, color = dp.ink, textAlign = TextAlign.Center)
                         Text(
                             msg,
                             style = T.s13,
-                            color = CardColors.text.copy(alpha = .68f),
+                            color = dp.ink2,
                             textAlign = TextAlign.Center,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -616,12 +618,12 @@ internal fun TerminalStatusOverlay(
                                 .widthIn(min = 104.dp)
                                 .heightIn(min = 38.dp)
                                 .clip(Radii.Pill)
-                                .background(CardColors.primary.copy(alpha = if (ui.actionEnabled) 0.92f else 0.35f))
+                                .background(dp.pri.copy(alpha = if (ui.actionEnabled) 0.92f else 0.35f))
                                 .clickable(enabled = ui.actionEnabled, role = Role.Button, onClick = onRetry)
                                 .padding(horizontal = 22.dp, vertical = 8.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(copy(UiMessages.commonRetry()), style = T.s15b, color = CardColors.onPrimary)
+                            Text(copy(UiMessages.commonRetry()), style = T.s15b, color = dp.priInk)
                         }
                         val toggleLabel = ui.detailsToggleLabel?.let { uiText(it) } ?: ""
                         if (toggleLabel.isNotEmpty()) {
@@ -629,7 +631,7 @@ internal fun TerminalStatusOverlay(
                                 Modifier.heightIn(min = 36.dp).clickable(role = Role.Button, onClick = onToggleDetails).padding(horizontal = 12.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text(toggleLabel, style = T.s13, color = CardColors.link)
+                                Text(toggleLabel, style = T.s13, color = dp.link)
                             }
                             if (ui.detailsOpen) {
                                 ui.detailsText?.let { det ->
@@ -637,11 +639,11 @@ internal fun TerminalStatusOverlay(
                                         Modifier
                                             .widthIn(max = 320.dp)
                                             .clip(RoundedCornerShape(10.dp))
-                                            .background(Color.White.copy(alpha = 0.06f))
-                                            .border(0.5.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(10.dp))
+                                            .background(dp.code)
+                                            .border(0.5.dp, dp.hair, RoundedCornerShape(10.dp))
                                             .padding(horizontal = 12.dp, vertical = 8.dp),
                                     ) {
-                                        Text(uiText(det), style = T.mono12, color = CardColors.text.copy(alpha = .72f))
+                                        Text(uiText(det), style = T.mono12, color = dp.ink2)
                                     }
                                 }
                             }
@@ -656,21 +658,22 @@ internal fun TerminalStatusOverlay(
 
 @Composable
 private fun TerminalStatusCapsule(message: String, spinning: Boolean, modifier: Modifier = Modifier) {
+    val dp = pal.darkTokens
     Row(
         modifier
             .clip(Radii.Pill)
-            .background(CapsuleBg)
-            .border(0.5.dp, CapsuleBorder, Radii.Pill)
+            .background(dp.pop.copy(alpha = 0.86f))
+            .border(0.5.dp, dp.hair, Radii.Pill)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         if (spinning) {
-            Spinner(CardColors.text.copy(alpha = .8f), size = 13.dp)
+            Spinner(dp.ink2, size = 13.dp)
         } else {
-            Box(Modifier.size(6.dp).clip(CircleShape).background(CardColors.text.copy(alpha = .55f)))
+            Box(Modifier.size(6.dp).clip(CircleShape).background(dp.ink3))
         }
-        Text(message, style = T.s13, color = CardColors.text.copy(alpha = .9f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(message, style = T.s13, color = dp.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -684,6 +687,7 @@ internal fun UnsentInputBanner(
 ) {
     val copy = uiText()
     val p = pal
+    val dp = p.darkTokens
     var copied by remember(notice, draftText) { mutableStateOf(false) }
     Row(
         modifier = modifier.glass(p, RoundedCornerShape(16.dp), dark = true).padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
@@ -693,14 +697,14 @@ internal fun UnsentInputBanner(
         Text(
             text = notice,
             style = T.s13,
-            color = CardColors.text,
+            color = dp.ink,
             modifier = Modifier.weight(1f),
         )
         Box(
             Modifier
                 .heightIn(min = 36.dp)
                 .clip(Radii.Pill)
-                .background(CardColors.primary)
+                .background(dp.pri)
                 .clickable(role = Role.Button) {
                     onCopy()
                     copied = true
@@ -711,14 +715,14 @@ internal fun UnsentInputBanner(
             Text(
                 text = copy(if (copied) UiMessages.commonCopied() else UiMessages.commonCopy()),
                 style = T.s13,
-                color = CardColors.onPrimary,
+                color = dp.priInk,
             )
         }
         Box(
             Modifier
                 .heightIn(min = 36.dp)
                 .clip(Radii.Pill)
-                .background(CardColors.text.copy(alpha = .13f))
+                .background(dp.soft)
                 .clickable(role = Role.Button, onClick = onDismiss)
                 .padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center,
@@ -726,7 +730,7 @@ internal fun UnsentInputBanner(
             Text(
                 text = copy(UiMessages.commonClose()),
                 style = T.s13,
-                color = CardColors.text,
+                color = dp.ink,
             )
         }
     }
@@ -734,8 +738,9 @@ internal fun UnsentInputBanner(
 
 @Composable
 private fun FontButton(label: String, said: String, enabled: Boolean, onClick: () -> Unit) {
+    val dp = pal.darkTokens
     Box(Modifier.size(44.dp).disabledAlpha(enabled).clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = said }, contentAlignment = Alignment.Center) {
-        Text(label, style = T.s15b, color = CardColors.text)
+        Text(label, style = T.s15b, color = dp.ink)
     }
 }
 
@@ -766,12 +771,13 @@ internal fun KeyBar(enabled: Boolean, onKey: (Key) -> Unit, onKeyboard: () -> Un
 
 @Composable
 private fun KeyButton(label: String, enabled: Boolean, modifier: Modifier, icon: ImageVector? = null, named: Boolean = false, white: Boolean = false, onClick: () -> Unit) {
+    val dp = pal.darkTokens
     Box(
-        modifier.height(44.dp).clip(Radii.Pill).then(if (white) Modifier.background(CardColors.primary) else Modifier)
+        modifier.height(44.dp).clip(Radii.Pill).then(if (white) Modifier.background(dp.pri) else Modifier)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        val color = if (white) CardColors.onPrimary else CardColors.text
+        val color = if (white) dp.priInk else dp.ink
         // An icon stands for the key by itself, or with [named] goes before its label.
         if (icon == null) Text(label, style = T.mono13, color = color, maxLines = 1)
         else if (named) IconText(icon, label, color, T.s15b)

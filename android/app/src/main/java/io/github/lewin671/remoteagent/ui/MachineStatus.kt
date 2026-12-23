@@ -119,7 +119,7 @@ fun MachineRingsCard(
             .padding(horizontal = 16.dp)
             .padding(bottom = 14.dp)
             .clip(Radii.R22)
-            .background(p.gbg)
+            .background(p.card)
             .let { if (online) it.clickable(onClickLabel = open, role = Role.Button, onClick = onOpen) else it }
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -137,7 +137,7 @@ fun MachineRingsCard(
                 Text(
                     badgeLabel,
                     style = T.s13,
-                    color = if (warn) p.orangeInk else p.ink2,
+                    color = if (warn) p.waitInk else p.ink2,
                     maxLines = 1,
                 )
             }
@@ -168,7 +168,7 @@ fun MachineRingsCard(
  * the number and name read below it, not beside it; each ring shares the row evenly so a long value
  * or a large font never starves the one after it. */
 @Composable
-private fun MachineRingItem(r: MachineRingView, online: Boolean, p: Palette, modifier: Modifier = Modifier) {
+private fun MachineRingItem(r: MachineRingView, online: Boolean, p: PaletteTokens, modifier: Modifier = Modifier) {
     val accent = p.ringToneInk(r.tone, p.ink)
     val labelStr = uiText(r.label)
     val valueStr = uiText(r.valueText).ifEmpty { "—" }
@@ -217,7 +217,7 @@ private fun StatusAdaptiveRow(
 }
 
 @Composable
-private fun StatusHeader(name: String, badgeText: String, dot: MachineStatusDot, p: Palette) {
+private fun StatusHeader(name: String, badgeText: String, dot: MachineStatusDot, p: PaletteTokens) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
         Text(
             name,
@@ -559,7 +559,7 @@ private fun DiskTile(
 private fun ListRow(text: String, color: Color, value: String?, chevron: Boolean, first: Boolean, onClick: () -> Unit) {
     val p = pal
     Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
-        if (!first) Box(Modifier.padding(start = 16.dp).fillMaxWidth().height(0.5.dp).background(p.sep))
+        if (!first) Box(Modifier.padding(start = 16.dp).fillMaxWidth().height(0.5.dp).background(p.hair))
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -576,7 +576,7 @@ private fun UsageIcon(row: MachineUsageRow, dim: Boolean) {
     val p = pal
     val mark = if (row.agent != Agent.AGENT_UNSPECIFIED) AgentMarks.of(row.agent) else null
     Box(
-        Modifier.size(30.dp).clip(Radii.R8).background(p.fill2),
+        Modifier.size(30.dp).clip(Radii.R8).background(p.soft),
         contentAlignment = Alignment.Center,
     ) {
         if (row.sessionId.isNotEmpty() && mark != null) {
@@ -620,7 +620,7 @@ private fun UsageList(
                             .weight(1f)
                             .then(
                                 if (i < rows.lastIndex) Modifier.drawBehind {
-                                    drawLine(p.sep, Offset(0f, size.height), Offset(size.width, size.height), 0.5.dp.toPx())
+                                    drawLine(p.hair, Offset(0f, size.height), Offset(size.width, size.height), 0.5.dp.toPx())
                                 } else Modifier,
                             )
                             .padding(bottom = 12.dp),
@@ -720,7 +720,7 @@ fun MachineStatusContent(
     Column(
         Modifier
             .fillMaxSize()
-            .pageGround(p.paper)
+            .pageWall(WallKind.READ)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
@@ -775,14 +775,14 @@ fun MachineStatusContent(
                     }
                     if (view.disk.showActions) {
                         Column(Modifier.padding(top = 12.dp).fillMaxWidth().statusCard(p)) {
-                            ListRow(uiText(view.disk.cleanupActionLabel), p.blue, null, false, true, onCleanup)
+                            ListRow(uiText(view.disk.cleanupActionLabel), p.link, null, false, true, onCleanup)
                             ListRow(uiText(view.disk.agentUsageLabel), p.ink, uiText(view.disk.agentUsageValue).takeIf { it.isNotEmpty() }, true, false, onOpenStorage)
                         }
                     }
                     Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 24.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(copy(UiMessages.machineStatusTopUsage()), style = T.h20, color = p.ink, modifier = Modifier.weight(1f).semantics { heading() })
                         Box(Modifier.heightIn(min = 44.dp).clip(Radii.R14).clickable(role = Role.Button) { onSelectTab(toggleTab) }.padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
-                            Text(copy(if (showingSessions) UiMessages.machineStatusShowProcesses() else UiMessages.machineStatusShowSessions()), style = T.s15, color = p.blue)
+                            Text(copy(if (showingSessions) UiMessages.machineStatusShowProcesses() else UiMessages.machineStatusShowSessions()), style = T.s15, color = p.link)
                         }
                     }
                     UsageList(
@@ -830,7 +830,7 @@ fun MachineStatusScreen(id: String) {
         }
     }
 
-    GroupedSurface { MachineStatusContent(
+    MachineStatusContent(
         view = view,
         onMain = { metric -> remote.coreHost.selectMachineStatusMainMetric(id, metric) },
         onScrub = { kind, index, clear -> remote.coreHost.scrubMachineStatus(id, kind, index, clear) },
@@ -843,7 +843,7 @@ fun MachineStatusScreen(id: String) {
         onSession = nav.session,
         onOpenUsage = { agent, model -> nav.openUsage(id, agent, model) },
         visible = visible,
-    ) }
+    )
 }
 
 @Composable
@@ -868,7 +868,7 @@ private fun ModelUsagePreviewSection(
                 .padding(horizontal = 6.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(copy(UiMessages.machineStatusModelUsageViewTrends()), style = T.s15, color = p.blue)
+            Text(copy(UiMessages.machineStatusModelUsageViewTrends()), style = T.s15, color = p.link)
         }
     }
     Column(Modifier.fillMaxWidth().statusCard(p).padding(vertical = 2.dp)) {
@@ -884,7 +884,7 @@ private fun ModelUsagePreviewSection(
         } else if (mu.hasData && mu.rowsList.isNotEmpty()) {
             mu.rowsList.forEachIndexed { idx, row ->
                 if (idx > 0) {
-                    Box(Modifier.padding(start = 54.dp).fillMaxWidth().height(0.5.dp).background(p.sep))
+                    Box(Modifier.padding(start = 54.dp).fillMaxWidth().height(0.5.dp).background(p.hair))
                 }
                 val meta = uiText(row.metaText)
                 val tokenStr = uiText(row.totalTokensText)
@@ -897,7 +897,7 @@ private fun ModelUsagePreviewSection(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Box(
-                        Modifier.size(30.dp).clip(Radii.R8).background(p.fill2),
+                        Modifier.size(30.dp).clip(Radii.R8).background(p.soft),
                         contentAlignment = Alignment.Center,
                     ) {
                         AgentMark(row.agent, T.s15, if (dim) p.ink3 else p.ink2)

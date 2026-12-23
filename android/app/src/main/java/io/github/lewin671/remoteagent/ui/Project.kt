@@ -50,7 +50,7 @@ fun ProjectScreen(key: String, focus: Boolean) {
     val home by remote.homeView.collectAsState()
     var picking by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().background(pal.paper)) {
+    Column(Modifier.fillMaxSize().pageWall(WallKind.READ)) {
         NewSessionBox(
             view = view,
             focus = focus,
@@ -245,7 +245,7 @@ fun NewSessionBox(
             ) {
                 AgentMark(opt.agent, T.s17, p.ink)
                 Text(opt.displayName, style = T.s17, color = p.ink, modifier = Modifier.weight(1f))
-                if (opt.selected) Ic(Lucide.Check, 18.dp, p.blue)
+                if (opt.selected) Ic(Lucide.Check, 18.dp, p.link)
             }
         }
     }
@@ -560,8 +560,8 @@ internal fun NewSessionNoticeRow(
 ) {
     val p = pal
     if (n.hasDraftChoices) {
-        Column(Modifier.fillMaxWidth().clip(Radii.R14).background(p.gbg).padding(horizontal = 12.dp, vertical = 9.dp)) {
-            if (n.draftTitle.isCoreTextNotEmpty()) Text(uiText(n.draftTitle), style = T.s13, color = p.orangeInk)
+        Column(Modifier.fillMaxWidth().clip(Radii.R14).background(p.card).padding(horizontal = 12.dp, vertical = 9.dp)) {
+            if (n.draftTitle.isCoreTextNotEmpty()) Text(uiText(n.draftTitle), style = T.s13, color = p.waitInk)
             if (n.draftSubtitle.isCoreTextNotEmpty()) Text(uiText(n.draftSubtitle), style = T.s12, color = p.ink2)
             for (choice in n.draftChoicesList) {
                 Row(
@@ -717,7 +717,7 @@ fun CoreDirPickerBody(
                 val listState = remember(picker.currentPath) { androidx.compose.foundation.lazy.LazyListState() }
                 Box(Modifier.weight(1f).fillMaxWidth().alpha(if (picker.loading) .45f else 1f)) {
                     if (picker.parentPath.isNotEmpty() || picker.dirsCount > 0) LazyColumn(
-                        Modifier.scrollEdgeFades(listState).clip(Radii.R20).background(if (LocalOnSoft.current) p.raised else p.gbg),
+                        Modifier.scrollEdgeFades(listState).clip(Radii.R22).background(p.groupSurface()),
                         state = listState,
                     ) {
                         if (picker.parentPath.isNotEmpty()) item(key = "..") {

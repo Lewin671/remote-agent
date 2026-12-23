@@ -159,10 +159,12 @@ fun RenameDialog(sid: String, vm: SessionViewModel, onClose: () -> Unit) {
         LaunchedEffect(window) {
             snapshotFlow { window.isWindowFocused }.collect { if (it) focus.requestFocus() }
         }
+        val shape = if (wideWindow()) Radii.R20 else Radii.R26
+        ClearDialogBars()
         Box(Modifier.fillMaxWidth().padding(horizontal = 30.dp).imePadding(), contentAlignment = Alignment.Center) {
             Column(
-                Modifier.widthIn(max = 320.dp).fillMaxWidth().clip(Radii.R20).background(p.paper)
-                    .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 12.dp),
+                Modifier.widthIn(max = 320.dp).fillMaxWidth().floating(p, shape).clip(shape).background(p.pop).rim(p.dark, shape)
+                    .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(copy(UiMessages.sessionRenameTitle()), style = T.s17b, color = p.ink, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 12.dp))
@@ -185,7 +187,7 @@ fun RenameDialog(sid: String, vm: SessionViewModel, onClose: () -> Unit) {
                     },
                     Modifier.fillMaxWidth().padding(bottom = 8.dp).focusRequester(focus),
                     textStyle = T.s15.copy(color = p.ink),
-                    cursorBrush = SolidColor(p.blue),
+                    cursorBrush = SolidColor(p.link),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { save() }),
@@ -219,16 +221,16 @@ fun ContextBox(
 ) {
     val p = pal
     Row(
-        Modifier.fillMaxWidth().clip(Radii.R14).background(if (LocalOnSoft.current) p.raised else p.gbg).padding(12.dp),
+        Modifier.fillMaxWidth().clip(Radii.R16).background(p.groupSurface()).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("$percent%", style = T.h22, color = if (highContextWarning) p.orangeInk else p.ink)
+            Text("$percent%", style = T.h22, color = if (highContextWarning) p.waitInk else p.ink)
             Text(detail, style = T.s13, color = p.ink2)
         }
         if (action != null) {
-            Box(Modifier.heightIn(min = 44.dp).clickable(enabled = enabled, onClick = onAction).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
-                Text(action, style = T.s15b, color = if (enabled) p.blue else p.ink2)
+            Box(Modifier.heightIn(min = 48.dp).clickable(enabled = enabled, onClick = onAction).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+                Text(action, style = T.s15b, color = if (enabled) p.link else p.ink2)
             }
         }
     }
@@ -248,13 +250,14 @@ fun ChoiceGrid(
             for (e in row) {
                 val on = e == selected
                 Box(
-                    Modifier.weight(1f).heightIn(min = 44.dp).clip(Radii.R14)
-                        .background(if (on) p.fill else p.gbg)
-                        .then(if (on) Modifier.border(1.dp, p.blue, Radii.R14) else Modifier)
-                        .clickable(enabled = enabled) { onPick(e) },
+                    Modifier.weight(1f).heightIn(min = 48.dp)
+                        .scaleClickable(enabled = enabled, shape = Radii.R14, minTouchSize = 48.dp) { onPick(e) }
+                        .clip(Radii.R14)
+                        .background(if (on) p.sel else p.groupSurface())
+                        .then(if (on) Modifier.border(1.dp, p.link, Radii.R14) else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(label(e), style = T.s13, color = if (on) p.blue else if (enabled) p.ink else p.ink2)
+                    Text(label(e), style = T.s13, color = if (on) p.link else if (enabled) p.ink else p.ink2)
                 }
             }
             repeat(3 - row.size) { Box(Modifier.weight(1f)) }
@@ -567,7 +570,7 @@ fun PlanPage(sid: String) {
         Column(Modifier.weight(1f).verticalScrollFaded().padding(horizontal = 16.dp)) {
             Markdown(rememberResolvedMarkdown(plan.document, plan.hasDocument(), md), bleed = 16.dp)
         }
-        Column(Modifier.padding(horizontal = 14.dp).topLine(pal.sep).padding(top = 8.dp, bottom = 16.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp).topLine(pal.hair).padding(top = 8.dp, bottom = 16.dp)) {
             PlanButtons(sid, vm, full = true, onCard = false) { nav.back() }
         }
     }
@@ -583,19 +586,15 @@ fun PageScaffold(
     wrapTitle: Boolean = false,
     subtitleDot: io.github.lewin671.remoteagent.core.proto.MachineStatusDot? = null,
     grouped: Boolean = true,
+    wall: WallKind = WallKind.READ,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val back = onBack ?: LocalNav.current.back
     if (onBack != null) androidx.activity.compose.BackHandler(onBack = onBack)
-    // Pages of grouped lists sit on grey with white cards; pages that are read keep the white ground.
-    val surface: @Composable (@Composable () -> Unit) -> Unit = { if (grouped) GroupedSurface(it) else it() }
-    surface {
-        val p = pal
-        Column(Modifier.fillMaxSize().pageGround(p.paper).imePadding()) {
-            PageBar(title, back, subtitle = subtitle, right = action, wrapTitle = wrapTitle, subtitleDot = subtitleDot)
-            if (readable) Column(Modifier.weight(1f).fillMaxWidth().readableColumn()) { content() }
-            else content()
-        }
+    Column(Modifier.fillMaxSize().pageWall(wall).imePadding()) {
+        PageBar(title, back, subtitle = subtitle, right = action, wrapTitle = wrapTitle, subtitleDot = subtitleDot)
+        if (readable) Column(Modifier.weight(1f).fillMaxWidth().readableColumn()) { content() }
+        else content()
     }
 }
 
@@ -615,7 +614,7 @@ fun PageNote(text: String) {
 
 @Composable
 fun AllModels(onClick: () -> Unit) {
-    Box(Modifier.heightIn(min = 44.dp).clickable(onClick = onClick), contentAlignment = Alignment.CenterStart) {
-        ArrowText(uiText(UiMessages.modelsAll()), pal.blue, T.s15)
+    Box(Modifier.heightIn(min = 48.dp).clickable(onClick = onClick), contentAlignment = Alignment.CenterStart) {
+        ArrowText(uiText(UiMessages.modelsAll()), pal.link, T.s15)
     }
 }

@@ -138,7 +138,7 @@ private fun PendingStreamDivider(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(Modifier.weight(1f).height(0.5.dp).background(p.sep))
+        Box(Modifier.weight(1f).height(0.5.dp).background(p.hair))
         Text(
             label,
             style = T.s12.copy(fontSize = 11.5.sp),
@@ -158,7 +158,7 @@ private fun PendingStreamDivider(
                     .padding(horizontal = 4.dp, vertical = 2.dp),
             )
         }
-        Box(Modifier.weight(1f).height(0.5.dp).background(p.sep))
+        Box(Modifier.weight(1f).height(0.5.dp).background(p.hair))
     }
 }
 
@@ -174,7 +174,7 @@ private fun PendingStreamItem(
     onRetry: () -> Unit,
     onResume: () -> Unit,
     thumbLoader: suspend (thumbRef: String, preparedRef: String) -> ImageBitmap?,
-    p: Palette,
+    p: PaletteTokens,
 ) {
     val copy = uiText()
     val id = item.requestId
@@ -184,8 +184,8 @@ private fun PendingStreamItem(
             Box(
                 Modifier
                     .clip(Radii.R22)
-                    .background(p.bubble.copy(alpha = 0.72f))
-                    .border(0.5.dp, p.sep, Radii.R22)
+                    .background(p.soft)
+                    .border(0.5.dp, p.hair, Radii.R22)
                     .padding(horizontal = 15.dp, vertical = 10.dp),
             ) {
                 Text(
@@ -216,17 +216,17 @@ private fun PendingStreamItem(
 
     val borderColor = when (item.tone) {
         SessionTrayTone.SESSION_TRAY_TONE_RED -> p.red.copy(alpha = 0.35f)
-        SessionTrayTone.SESSION_TRAY_TONE_ORANGE -> p.orangeInk.copy(alpha = 0.35f)
-        else -> p.sep
+        SessionTrayTone.SESSION_TRAY_TONE_ORANGE -> p.waitInk.copy(alpha = 0.35f)
+        else -> p.hair
     }
     val statusColor = when (item.tone) {
         SessionTrayTone.SESSION_TRAY_TONE_RED -> p.red
-        SessionTrayTone.SESSION_TRAY_TONE_ORANGE -> p.orangeInk
+        SessionTrayTone.SESSION_TRAY_TONE_ORANGE -> p.waitInk
         else -> p.ink2
     }
     val dotColor = when (item.tone) {
         SessionTrayTone.SESSION_TRAY_TONE_RED -> p.red
-        SessionTrayTone.SESSION_TRAY_TONE_ORANGE -> p.orangeInk
+        SessionTrayTone.SESSION_TRAY_TONE_ORANGE -> p.waitInk
         else -> p.ink3
     }
 
@@ -240,7 +240,7 @@ private fun PendingStreamItem(
             Column(
                 Modifier
                     .clip(Radii.R22)
-                    .background(p.bubble.copy(alpha = 0.72f))
+                    .background(p.soft)
                     .border(0.5.dp, borderColor, Radii.R22)
                     .padding(horizontal = 15.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -257,8 +257,8 @@ private fun PendingStreamItem(
                                     .width(if (single) 88.dp else 56.dp)
                                     .height(if (single) 64.dp else 56.dp)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(p.fill2)
-                                    .border(0.5.dp, p.sep, RoundedCornerShape(10.dp)),
+                                    .background(p.sel)
+                                    .border(0.5.dp, p.hair, RoundedCornerShape(10.dp)),
                             ) {
                                 DraftImageThumb(img.thumbRef, "", loader = thumbLoader)
                             }
@@ -274,7 +274,7 @@ private fun PendingStreamItem(
                             Row(
                                 Modifier
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(p.fill2)
+                                    .background(p.sel)
                                     .padding(horizontal = 8.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -465,8 +465,8 @@ private fun PendingActionChip(
             .heightIn(min = 28.dp)
             .alpha(if (enabled) 1f else 0.38f)
             .clip(RoundedCornerShape(14.dp))
-            .background(if (primary) p.fill2 else p.fill)
-            .border(0.5.dp, p.sep, RoundedCornerShape(14.dp))
+            .background(if (primary) p.sel else p.soft)
+            .border(0.5.dp, p.hair, RoundedCornerShape(14.dp))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 9.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -151,7 +151,7 @@ fun SessionScreen(sid: String) {
 
     if (!header.found) {
         Column(
-            Modifier.fillMaxSize().background(p.paper).windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp),
+            Modifier.fillMaxSize().pageWall(WallKind.READ).windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -204,7 +204,7 @@ fun SessionScreen(sid: String) {
     val compactTerminal = term && landscape && WindowInsets.ime.getBottom(LocalDensity.current) > 0
     LightSystemBarIcons(term && !p.dark)
 
-    Column(Modifier.fillMaxSize().background(if (term) TermColors.bg else p.paper).windowInsetsPadding(WindowInsets.safeDrawing)) {
+    Column(Modifier.fillMaxSize().then(if (term) Modifier.background(p.term) else Modifier.pageWall(WallKind.READ)).windowInsetsPadding(WindowInsets.safeDrawing)) {
         if (!compactTerminal) SessionTopBar(sid, vm = vm, dark = term)
         if (!compactTerminal) Segmented(
             if (wide) listOf(copy(UiMessages.sessionChat()), copy(UiMessages.sessionTerminal()), copy(UiMessages.sessionSplit()))
@@ -254,7 +254,7 @@ fun SessionScreen(sid: String) {
                 if (both) TerminalPane(
                     remote,
                     sid,
-                    modifier = Modifier.weight(1f).fillMaxHeight().padding(end = 8.dp, bottom = 8.dp).clip(Radii.R16).background(TermColors.bg),
+                    modifier = Modifier.weight(1f).fillMaxHeight().padding(end = 8.dp, bottom = 8.dp).clip(Radii.R16).background(p.term),
                 )
             }
         }
@@ -353,11 +353,12 @@ private fun SessionTopBar(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Text(uiText(header.title), style = T.s17b, color = if (dark) CardColors.text else p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val tp = if (dark) p.darkTokens else p
+                Text(uiText(header.title), style = T.s17b, color = tp.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val sub = if (dark) CardColors.text2 else p.ink2
+                    val sub = tp.ink2
                     statusMarkKind(header.status, offlineAsIdle = false)?.let { mk ->
-                        StatusMark(mk, size = 7.dp, color = if (dark && mk != MarkKind.WAITING) CardColors.text2 else null)
+                        StatusMark(mk, size = 7.dp, color = if (dark && mk != MarkKind.WAITING) tp.ink2 else null)
                         Spacer(Modifier.width(5.dp))
                     }
                     if (rich != null) Text(rich, style = T.s12, color = sub, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
@@ -384,16 +385,16 @@ private fun SessionTopBar(
                 onDismissRequest = { directOpen = false },
                 properties = PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true),
             ) {
-                val popBg = if (p.dark) p.raised else p.paper
+                val popShape = if (wideWindow()) Radii.R14 else Radii.R26
                 Column(
                     Modifier
                         .padding(top = 58.dp, start = 20.dp, end = 20.dp)
                         .widthIn(max = 332.dp)
                         .fillMaxWidth()
-                        .floating(p, Radii.R18)
-                        .clip(Radii.R18)
-                        .background(popBg)
-                        .border(0.5.dp, p.sep, Radii.R18)
+                        .floating(p, popShape)
+                        .clip(popShape)
+                        .background(p.pop)
+                        .rim(p.dark, popShape)
                         .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp),
                 ) {
                     Crossfade(
@@ -414,7 +415,7 @@ private fun SessionTopBar(
                         }
                     }
                     Row(
-                        Modifier.fillMaxWidth().padding(top = 10.dp).topLine(p.sep).heightIn(min = 44.dp),
+                        Modifier.fillMaxWidth().padding(top = 10.dp).topLine(p.hair).heightIn(min = 48.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
@@ -799,7 +800,6 @@ internal fun ChatPane(
                         item(key = "end-spacer") { Spacer(Modifier.height(8.dp)) }
                     }
                 }
-                Box(Modifier.fillMaxWidth().height(12.dp).background(Brush.verticalGradient(listOf(p.paper, p.paper.copy(alpha = 0f)))))
                 val fresh = unseen.count(items.size)
                 var shownFresh by remember { mutableIntStateOf(0) }
                 if (fresh > 0) shownFresh = fresh
@@ -971,9 +971,10 @@ private fun EndCard(
         Column(
             Modifier.widthIn(max = ChatMax).fillMaxWidth()
                 .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp)
-                .clip(Radii.R24)
-                .background(p.gbg)
-                .padding(12.dp),
+                .clip(Radii.R28)
+                .background(p.dock)
+                .rim(p.dark, Radii.R28)
+                .padding(14.dp),
         ) {
             // The card's 24 less a 12 margin is the button's 12; the words sit 16 in.
             Row(Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1095,7 +1096,7 @@ internal fun Composer(
     if (draft.itemsCount == 0 && needsSlashWarning(text, composer.promptSlashCommandsList)) {
         val warn = uiText(composer.slashWarningText)
         if (warn.isNotEmpty()) {
-            Text(warn, Modifier.padding(horizontal = ChatSide).padding(bottom = 8.dp), style = T.s13, color = p.orangeInk)
+            Text(warn, Modifier.padding(horizontal = ChatSide).padding(bottom = 8.dp), style = T.s13, color = p.waitInk)
         }
     }
 }
@@ -1105,7 +1106,7 @@ fun Skeleton() {
     val p = pal
     Column(Modifier.padding(horizontal = ChatSide, vertical = 8.dp)) {
         for (w in listOf(0.7f, 0.9f, 0.5f)) Box(
-            Modifier.padding(vertical = 7.dp).fillMaxWidth(w).height(12.dp).clip(RoundedCornerShape(6.dp)).background(p.fill2),
+            Modifier.padding(vertical = 7.dp).fillMaxWidth(w).height(12.dp).clip(RoundedCornerShape(6.dp)).background(p.soft),
         )
     }
 }

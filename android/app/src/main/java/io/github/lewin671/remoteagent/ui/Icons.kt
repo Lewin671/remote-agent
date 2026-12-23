@@ -182,6 +182,9 @@ object Lucide {
 
     /** Speedometer / gauge icon for usage & speed entry. */
     val Gauge = lucide("gauge", "m12 14 4-4", "M3.34 19a10 10 0 1 1 17.32 0")
+
+    /** Attention / warning alert icon inside an orange circle on banners. */
+    val CircleAlert = lucide("circle-alert", circle(12, 12, 10), "M12 8v4", "M12 16h.01")
 }
 
 /**

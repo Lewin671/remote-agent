@@ -285,7 +285,7 @@ internal fun AttachmentDraftStrip(
     }
 
     val bannerLine = uiText(draft.bannerText).ifEmpty { null }
-    val bannerColor = if (draft.bannerIsError) p.red else p.orangeInk
+    val bannerColor = if (draft.bannerIsError) p.red else p.waitInk
 
     val thumbs = draft.thumbsList
     if (thumbs.isEmpty()) {
@@ -347,7 +347,7 @@ internal fun AttachmentDraftStrip(
                                 .clip(CircleShape)
                                 .border(
                                     if (draft.original) 5.dp else 1.5.dp,
-                                    if (draft.original) p.blue else p.ink3,
+                                    if (draft.original) p.link else p.ink3,
                                     CircleShape,
                                 ),
                         )
@@ -408,7 +408,7 @@ private fun DraftThumbCell(
                 .align(Alignment.BottomStart)
                 .size(64.dp)
                 .clip(Radii.R14)
-                .background(p.fill)
+                .background(p.soft)
                 .clickable(role = Role.Button, onClick = onTap)
                 .semantics {
                     if (posA11y.isNotEmpty()) contentDescription = posA11y

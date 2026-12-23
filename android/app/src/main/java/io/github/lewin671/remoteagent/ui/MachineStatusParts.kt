@@ -67,14 +67,14 @@ internal const val SWAP_MS = 350
 /** Stops continuous chart animation in tests where Espresso waits for main-thread frames to go idle. */
 val LocalChartFrozen = androidx.compose.runtime.staticCompositionLocalOf { false }
 
-fun Palette.ringToneInk(tone: MachineRingTone, normal: Color, text: Boolean = true): Color = when (tone) {
-    MachineRingTone.MACHINE_RING_TONE_WARN -> if (text) orangeInk else orange
+fun PaletteTokens.ringToneInk(tone: MachineRingTone, normal: Color, text: Boolean = true): Color = when (tone) {
+    MachineRingTone.MACHINE_RING_TONE_WARN -> if (text) waitInk else waitB
     MachineRingTone.MACHINE_RING_TONE_CRITICAL -> red
     else -> normal
 }
 
-fun Palette.pressureToneInk(tone: MachinePressureTone, normal: Color, text: Boolean = true): Color = when (tone) {
-    MachinePressureTone.MACHINE_PRESSURE_TONE_HIGH -> if (text) orangeInk else orange
+fun PaletteTokens.pressureToneInk(tone: MachinePressureTone, normal: Color, text: Boolean = true): Color = when (tone) {
+    MachinePressureTone.MACHINE_PRESSURE_TONE_HIGH -> if (text) waitInk else waitB
     MachinePressureTone.MACHINE_PRESSURE_TONE_CRITICAL -> red
     else -> normal
 }
@@ -82,20 +82,18 @@ fun Palette.pressureToneInk(tone: MachinePressureTone, normal: Color, text: Bool
 /** Tabular numerals in TextStyle without pulling any font asset. */
 fun TextStyle.digits(): TextStyle = copy(fontFeatureSettings = "tnum")
 
-fun Palette.diskToneInk(state: DiskPressureState, normal: Color, text: Boolean = true): Color = when (state) {
-    DiskPressureState.DISK_PRESSURE_STATE_LOW -> if (text) orangeInk else orange
+fun PaletteTokens.diskToneInk(state: DiskPressureState, normal: Color, text: Boolean = true): Color = when (state) {
+    DiskPressureState.DISK_PRESSURE_STATE_LOW -> if (text) waitInk else waitB
     DiskPressureState.DISK_PRESSURE_STATE_CRITICAL -> red
     else -> normal
 }
 
-/** The raised card surface with its 1px light edge. */
-fun Modifier.statusCard(p: Palette): Modifier {
-    val edge = if (p.dark) p.faint else Color(0x0D000000)
-    return this
-        .clip(Radii.R22)
-        .background(p.gbg)
-        .border(0.5.dp, edge, Radii.R22)
-}
+/** The raised card surface with its 0.5dp highlight rim. */
+fun Modifier.statusCard(p: PaletteTokens): Modifier =
+    this
+        .clip(Radii.R26)
+        .background(p.card)
+        .rim(p.dark, Radii.R26)
 
 /**
  * Each character glides up/down on its own rail when [value] changes (machine-status.md
@@ -192,7 +190,7 @@ fun StatusRing(
 ) {
     val p = pal
     val accent = p.ringToneInk(tone, p.data, text = false)
-    val track = p.fill2
+    val track = p.soft
     val animated by animateFloatAsState(
         targetValue = (fraction ?: 0f).coerceIn(0f, 1f),
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
@@ -221,9 +219,9 @@ fun PressureScale(position: Float, modifier: Modifier = Modifier) {
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
     )
     val green = p.green
-    val yellow = p.yellow
+    val yellow = p.warn
     val red = p.red
-    val paper = p.gbg
+    val paper = p.card
     Canvas(modifier.fillMaxWidth().height(12.dp)) {
         val barH = 6.dp.toPx()
         val top = (size.height - barH) / 2f
@@ -255,7 +253,7 @@ fun DiskBar(usedFraction: Float, state: DiskPressureState, modifier: Modifier = 
     val p = pal
     val fill = usedFraction.coerceIn(0f, 1f)
     val color = p.diskToneInk(state, p.data, text = false)
-    val track = p.fill2
+    val track = p.soft
     Row(
         modifier.fillMaxWidth().height(10.dp).clip(Radii.Pill).background(track),
     ) {
@@ -274,7 +272,7 @@ fun UsageMeter(fraction: Float, top: Boolean, dim: Boolean, secondary: String, m
         top -> p.data
         else -> p.ink3
     }
-    val track = p.fill2
+    val track = p.soft
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f).height(5.dp).clip(Radii.Pill).background(track)) {
             val w = fraction.coerceIn(0f, 1f)
@@ -547,7 +545,7 @@ fun StatusChart(
     }
 
     val hairline = if (p.dark) Color(0x1FFFFFFF) else Color(0x17000000)
-    val cardBg = p.gbg
+    val cardBg = p.card
     val haptic = LocalHapticFeedback.current
     val currentEndMs: () -> Double = {
         when {

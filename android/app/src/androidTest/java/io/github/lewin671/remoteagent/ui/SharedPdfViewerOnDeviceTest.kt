@@ -86,10 +86,10 @@ class SharedPdfViewerOnDeviceTest {
             .build()
         local = manager.seedCommittedFileForTest("pdf-preview", file.fileId, file.displayName, bytes)
         ui.setContent {
-            RaTheme(if (dark) DarkPalette else LightPalette) {
+            RaTheme(if (dark) PalettesGenerated.blueDark else PalettesGenerated.blueLight) {
                 SharedFileHost("pdf-preview", mapOf(file.fileId to file), Modifier.fillMaxSize(), manager) {
                     host = LocalSharedFileHost.current!!
-                    Column(Modifier.fillMaxSize().background(pal.paper).verticalScroll(chatScroll)) {
+                    Column(Modifier.fillMaxSize().background(pal.base).verticalScroll(chatScroll)) {
                         Spacer(Modifier.height(320.dp))
                         SharedFilesBlock(listOf(file), "pdf-preview")
                         Spacer(Modifier.height(900.dp))

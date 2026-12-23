@@ -76,7 +76,7 @@ internal fun SharedFileViewerPage(
     val copy = uiText()
     var menu by remember { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxSize().testTag(tag).background(p.paper)
+        Modifier.fillMaxSize().testTag(tag).pageWall(WallKind.READ)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
         Row(

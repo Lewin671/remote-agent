@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import io.github.lewin671.remoteagent.ui.PaletteId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -19,6 +20,7 @@ enum class RunningSendMode { STEER, QUEUE }
 
 data class Settings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
+    val palette: PaletteId = PaletteId.DEFAULT,
     /** Default send behavior while a turn is running. */
     val runningSendMode: RunningSendMode = RunningSendMode.STEER,
     /** Push when a session waits for the user (approvals, questions, plans, popups). */
@@ -35,6 +37,7 @@ data class Settings(
 /** Preferences; none of them are secret or content. */
 class Prefs(private val context: Context) {
     private val theme = stringPreferencesKey("theme")
+    private val palette = stringPreferencesKey("palette")
     private val runningSend = stringPreferencesKey("running_send_mode")
     private val attention = booleanPreferencesKey("notify_attention")
     private val turnEnded = booleanPreferencesKey("notify_turn_ended")
@@ -44,10 +47,14 @@ class Prefs(private val context: Context) {
 
     private val syncPrefs by lazy { context.getSharedPreferences("prefs_sync", Context.MODE_PRIVATE) }
 
-    /** Reads the last saved theme synchronously so the first frame uses the right palette. */
+    /** Reads the last saved theme synchronously so the first frame uses the right appearance. */
     fun cachedTheme(): ThemeMode =
         syncPrefs.getString("theme", null)?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
             ?: ThemeMode.SYSTEM
+
+    /** Reads the last saved palette synchronously so the first frame uses the chosen hue without flashing default blue. */
+    fun cachedPalette(): PaletteId =
+        PaletteId.fromId(syncPrefs.getString("palette", null))
 
     /** True the first time only, for this account on this phone: the system's notification prompt is not shown again. */
     fun takeNotificationAsk(): Boolean {
@@ -58,6 +65,7 @@ class Prefs(private val context: Context) {
 
     private fun Preferences.toSettings(): Settings = Settings(
         theme = this[theme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
+        palette = PaletteId.fromId(this[palette]),
         runningSendMode = this[runningSend]?.let { runCatching { RunningSendMode.valueOf(it) }.getOrNull() } ?: RunningSendMode.STEER,
         notifyAttention = this[attention] ?: true,
         notifyTurnEnded = this[turnEnded] ?: false,
@@ -67,14 +75,27 @@ class Prefs(private val context: Context) {
     )
 
     val settings: Flow<Settings> = context.store.data.map { p ->
-        p.toSettings().also { syncPrefs.edit().putString("theme", it.theme.name).apply() }
+        p.toSettings().also {
+            syncPrefs.edit()
+                .putString("theme", it.theme.name)
+                .putString("palette", it.palette.id)
+                .apply()
+        }
     }.distinctUntilChanged()
+
+    suspend fun setTheme(mode: ThemeMode) = update { it.copy(theme = mode) }
+
+    suspend fun setPalette(id: PaletteId) = update { it.copy(palette = id) }
 
     suspend fun update(f: (Settings) -> Settings) {
         context.store.edit { p ->
             val n = f(p.toSettings())
-            syncPrefs.edit().putString("theme", n.theme.name).apply()
+            syncPrefs.edit()
+                .putString("theme", n.theme.name)
+                .putString("palette", n.palette.id)
+                .apply()
             p[theme] = n.theme.name
+            p[palette] = n.palette.id
             p[runningSend] = n.runningSendMode.name
             p[attention] = n.notifyAttention
             p[turnEnded] = n.notifyTurnEnded

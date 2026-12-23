@@ -60,41 +60,41 @@ object CardInk {
     val text: Color @Composable get() = pal.ink
     val text2: Color @Composable get() = pal.ink2
     /** The dot, a graphic. */
-    val dot: Color @Composable get() = pal.orange
+    val dot: Color @Composable get() = pal.waitB
     /** Orange words: the time left once it is under a minute, a warning. */
-    val hot: Color @Composable get() = pal.orangeInk
-    val link: Color @Composable get() = pal.blue
+    val hot: Color @Composable get() = pal.waitInk
+    val link: Color @Composable get() = pal.link
     val red: Color @Composable get() = pal.red
-    val primary: Color @Composable get() = pal.btn
-    val onPrimary: Color @Composable get() = pal.btnFg
-    val secondary: Color @Composable get() = pal.fill2
+    val primary: Color @Composable get() = pal.pri
+    val onPrimary: Color @Composable get() = pal.priInk
+    val secondary: Color @Composable get() = pal.soft
     /** A field or a choice row on the card. */
-    val field: Color @Composable get() = pal.fill
+    val field: Color @Composable get() = pal.soft
     val cmdText: Color @Composable get() = pal.ink
     /** The ❯ at the head of a command. */
     val prompt: Color @Composable get() = pal.ink3
 }
 
-/** The words on the card sit 4 further in than its blocks (the command, choices, buttons): 16 against 12. */
-fun Modifier.cardText(): Modifier = padding(horizontal = 4.dp)
+/** The words on the card sit 2 further in than its blocks (`home.html` `.dock`: padding 14dp, `.hd`/`p`: 0 2dp). */
+fun Modifier.cardText(): Modifier = padding(horizontal = 2.dp)
 
-/** The card's shadow: light, so that it floats without a dark halo. */
-private fun Modifier.cardShadow(p: Palette, shape: Shape): Modifier =
-    shadow(14.dp, shape, clip = false, ambientColor = if (p.dark) Color(0x59000000) else Color(0x17000000), spotColor = if (p.dark) Color(0x59000000) else Color(0x17000000))
-
-/** The card's own surface: the one thing that floats on the page. Wide dark windows lift it a step. */
+/** The docked card's own opaque surface (`dock`), highlight rim and drop shadow (`home.html` `.dock.g`). */
 @Composable
 internal fun Modifier.cardSurface(shape: Shape): Modifier {
     val p = pal
-    val fill = if (p.dark && wideWindow()) Color(0xFF28282D) else p.tc
-    return cardShadow(p, shape).clip(shape).background(fill).border(0.5.dp, p.tcLine, shape)
+    return shadow(16.dp, shape, clip = false, ambientColor = p.dropShadow, spotColor = p.dropShadow)
+        .clip(shape)
+        .background(p.dock)
+        .rim(p.dark, shape)
 }
 
-/** The shell: the card surface, radius 24, 12 in from its edge; the words add 4 (see [cardText]). */
+/** The shell: `dock` surface, radius 28 on phones / 22 on wide windows, 14 in from its edge. */
 @Composable
 fun DarkCard(modifier: Modifier = Modifier, float: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    val wide = wideWindow()
+    val shape = if (wide) Radii.R22 else Radii.R28
     Column(
-        modifier.fillMaxWidth().cardSurface(Radii.R24).padding(12.dp),
+        modifier.fillMaxWidth().cardSurface(shape).padding(if (wide) 12.dp else 14.dp),
         content = content,
     )
 }
@@ -161,8 +161,9 @@ fun CommandBlock(text: String, modifier: Modifier = Modifier, maxLines: Int = In
         val lines = remember(shown, width) { measurer.measure(shown, T.mono13, constraints = Constraints(maxWidth = width)).lineCount }
         onLines(lines)
     }
+    val cmdShape = if (wideWindow()) Radii.R10 else Radii.R14
     Box(
-        modifier.fillMaxWidth().clip(Radii.R12).background(pal.cmd).padding(horizontal = 14.dp, vertical = 12.dp),
+        modifier.fillMaxWidth().clip(cmdShape).background(pal.code).padding(horizontal = 14.dp, vertical = 11.dp),
     ) {
         Text(
             shown, style = T.mono13, color = CardInk.cmdText, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
@@ -171,15 +172,22 @@ fun CommandBlock(text: String, modifier: Modifier = Modifier, maxLines: Int = In
     }
 }
 
-/** A button on the dark card: white with black text for the one thing to do, half-clear white otherwise; 48, 17 / 600, radius 12 (the card's 24 less its 12 margin). */
+/** A pill button on the dock card (`home.html` `.bt span`): `50dp` tall on phones (`36dp` on wide), `pri` or `soft`. */
 @Composable
 fun CardButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false, enabled: Boolean = true) {
+    val wide = wideWindow()
+    val minH = if (wide) 36.dp else 50.dp
     Box(
-        modifier.heightIn(min = 48.dp).disabledAlpha(enabled).clip(Radii.R12).background(if (primary) CardInk.primary else CardInk.secondary)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 6.dp),
+        modifier
+            .heightIn(min = minH)
+            .disabledAlpha(enabled)
+            .scaleClickable(enabled = enabled, shape = Radii.Pill, minTouchSize = minH, onClick = onClick)
+            .clip(Radii.Pill)
+            .background(if (primary) CardInk.primary else CardInk.secondary)
+            .padding(horizontal = 18.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = T.s17b, color = if (primary) CardInk.onPrimary else CardInk.text, textAlign = TextAlign.Center, maxLines = 2)
+        Text(text, style = if (wide) T.s14b else T.s17b, color = if (primary) CardInk.onPrimary else CardInk.text, textAlign = TextAlign.Center, maxLines = 2)
     }
 }
 
@@ -242,7 +250,7 @@ fun DarkCardLine(
     val copy = uiText()
     val p = pal
     Row(
-        modifier.fillMaxWidth().cardSurface(Radii.R24).heightIn(min = 48.dp)
+        modifier.fillMaxWidth().cardSurface(if (wideWindow()) Radii.R22 else Radii.R28).heightIn(min = 48.dp)
             .padding(start = 16.dp, end = if (retry != null || abandon != null) 6.dp else 16.dp, top = 6.dp, bottom = 6.dp)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
@@ -397,7 +405,7 @@ private fun HomeResolvedLine(text: String, checked: Boolean, modifier: Modifier 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (checked) Ic(Lucide.Check, 15.dp, pal.orangeInk)
+        if (checked) Ic(Lucide.Check, 15.dp, pal.waitInk)
         Text(text, style = T.s13, color = pal.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -588,7 +596,7 @@ fun HomeQuestionSlot(
                         .disabledAlpha(!dimmed)
                         .clipRow(groupRowShape(index, count))
                         .background(if (isPicked) CardInk.primary else CardInk.field)
-                        .then(if (index > 0) Modifier.topLine(pal.sep, 14.dp) else Modifier)
+                        .then(if (index > 0) Modifier.topLine(pal.hair, 14.dp) else Modifier)
                         .clickable(enabled = enabled, role = Role.Button) {
                             Motion.tap(view)
                             remote.homeAnswerQuestion(active.sessionId, active.questionId, opt.optionNum)

@@ -146,7 +146,7 @@ internal fun MachineAttachmentStorage(
         Modifier.fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
             .clip(Radii.R18)
-            .background(p.gbg)
+            .background(p.card)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -167,7 +167,7 @@ internal fun MachineAttachmentStorage(
             Modifier.fillMaxWidth()
                 .height(10.dp)
                 .clip(RoundedCornerShape(5.dp))
-                .background(p.fill2),
+                .background(p.soft),
         ) {
             Row(Modifier.fillMaxSize()) {
                 if (upPct > 0) Box(Modifier.weight(upPct.toFloat()).fillMaxHeight().background(p.ink))

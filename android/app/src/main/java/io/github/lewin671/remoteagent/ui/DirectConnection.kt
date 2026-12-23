@@ -119,7 +119,7 @@ internal fun DirectConnectionSheet(
                 )
             }
             AnimatedVisibility(visible = showStatus, enter = enter, exit = exit) {
-                Box(if (view.toggleVisible) Modifier.topLine(p.sep, 18.dp) else Modifier) {
+                Box(if (view.toggleVisible) Modifier.topLine(p.hair, 16.dp) else Modifier) {
                     DirectStatusRow(view.stage, view.tone, statusText, detailText, metricText)
                 }
             }
@@ -143,7 +143,7 @@ internal fun DirectConnectionSheet(
                         val detail = uiText(c.detailText)
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 50.dp)
-                                .then(if (idx > 0) Modifier.topLine(p.sep, 34.dp) else Modifier)
+                                .then(if (idx > 0) Modifier.topLine(p.hair, 34.dp) else Modifier)
                                 .padding(horizontal = 16.dp, vertical = 10.dp)
                                 .semantics(mergeDescendants = true) {},
                             verticalAlignment = Alignment.CenterVertically,
@@ -166,17 +166,17 @@ internal fun DirectConnectionSheet(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     .disabledAlpha(canRetry)
                     .clip(Radii.Pill)
-                    .background(p.btn)
+                    .background(p.pri)
                     .clickable(enabled = canRetry, role = Role.Button, onClick = onRetry)
                     .padding(horizontal = 22.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             ) {
-                if (retrying) Spinner(p.btnFg, size = 16.dp)
+                if (retrying) Spinner(p.priInk, size = 16.dp)
                 Text(
                     retryLabel,
                     style = T.s17b,
-                    color = p.btnFg,
+                    color = p.priInk,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                 )
@@ -199,8 +199,8 @@ internal fun DirectConnectionSheet(
                             Text(copy(UiMessages.transportDiagCopyPermission()), style = T.s15, color = p.red)
                         }
                         CopyFeedback.IDLE -> {
-                            Ic(Lucide.Copy, 15.dp, p.blue)
-                            Text(copy(UiMessages.transportRowDiagCopySupport()), style = T.s15b, color = p.blue)
+                            Ic(Lucide.Copy, 15.dp, p.link)
+                            Text(copy(UiMessages.transportRowDiagCopySupport()), style = T.s15b, color = p.link)
                         }
                     }
                 }
@@ -228,7 +228,7 @@ private fun DirectStatusRow(
         else -> MarkKind.OFF
     }
     val wordColor = when (tone) {
-        ConnectionGroupTone.CONNECTION_GROUP_TONE_WARN -> p.orangeInk
+        ConnectionGroupTone.CONNECTION_GROUP_TONE_WARN -> p.waitInk
         ConnectionGroupTone.CONNECTION_GROUP_TONE_LIVE -> p.ink
         else -> p.ink2
     }

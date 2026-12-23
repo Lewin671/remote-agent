@@ -153,7 +153,7 @@ internal fun ConnCheckSheet(
 
     fun dotColor(dot: MachineStatusDot): Color? = when (dot) {
         MachineStatusDot.MACHINE_STATUS_DOT_GREEN_LIVE -> p.green
-        MachineStatusDot.MACHINE_STATUS_DOT_ORANGE_STATIC -> p.orange
+        MachineStatusDot.MACHINE_STATUS_DOT_ORANGE_STATIC -> p.waitB
         MachineStatusDot.MACHINE_STATUS_DOT_RED_STATIC -> p.red
         MachineStatusDot.MACHINE_STATUS_DOT_GRAY_STATIC -> p.faint
         else -> null
@@ -287,24 +287,24 @@ internal fun ConnCheckSheet(
 
     Sheet(onClose) {
         SheetHead(copy(UiMessages.homeConnectionCheck()), copy(UiMessages.commonDone()), onClose)
-        Column(Modifier.fillMaxWidth().clip(Radii.R18).background(if (LocalOnSoft.current) p.raised else p.gbg)) {
+        Column(Modifier.fillMaxWidth().clip(Radii.R22).background(p.groupSurface())) {
             standardLine(copy(UiMessages.connectionLivePush())) {
                 val label = uiText(cc.livePushText)
                 val color = dotColor(cc.livePushDot)
                 if (color != null) dotted(color, label)
                 else Text(label, style = T.s17.digits(), color = p.ink2, maxLines = 1, softWrap = false)
             }
-            HorizontalDivider(Modifier.padding(start = 18.dp), thickness = 0.5.dp, color = p.sep)
+            HorizontalDivider(Modifier.padding(start = 18.dp), thickness = 0.5.dp, color = p.hair)
             standardLine(copy(UiMessages.connectionLocalNetwork())) {
                 val label = uiText(cc.localNetworkText)
                 val color = dotColor(cc.localNetworkDot)
                 if (color != null) dotted(color, label)
                 else Text(label, style = T.s17.digits(), color = p.ink2, maxLines = 1, softWrap = false)
             }
-            HorizontalDivider(Modifier.padding(start = 18.dp), thickness = 0.5.dp, color = p.sep)
+            HorizontalDivider(Modifier.padding(start = 18.dp), thickness = 0.5.dp, color = p.hair)
             standardLine(copy(UiMessages.securityServer()), cc.serverHost.ifEmpty { null }) { serverResult() }
             for (m in settingsView.machinesList) {
-                HorizontalDivider(Modifier.padding(start = 18.dp), thickness = 0.5.dp, color = p.sep)
+                HorizontalDivider(Modifier.padding(start = 18.dp), thickness = 0.5.dp, color = p.hair)
                 if (m.hasLatency()) {
                     machineLatencyRow(m, m.latency)
                 } else {
@@ -344,7 +344,7 @@ internal fun ConnCheckSheet(
                 if (rows.isNotEmpty()) {
                     SheetList {
                         rows.forEachIndexed { idx, (rowLabel, rowValue) ->
-                            if (idx > 0) HorizontalDivider(Modifier.padding(start = 18.dp), thickness = 0.5.dp, color = p.sep)
+                            if (idx > 0) HorizontalDivider(Modifier.padding(start = 18.dp), thickness = 0.5.dp, color = p.hair)
                             Column(
                                 Modifier.fillMaxWidth()
                                     .padding(start = 18.dp, end = 16.dp, top = 11.dp, bottom = 11.dp)

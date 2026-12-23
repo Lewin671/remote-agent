@@ -126,9 +126,9 @@ internal fun DevicesScreenContent(
                         AlignedNavRow(
                             onClick = onPair,
                             role = androidx.compose.ui.semantics.Role.Button,
-                            leading = { Ic(Lucide.Plus, 18.dp, p.blue) },
+                            leading = { Ic(Lucide.Plus, 18.dp, p.link) },
                         ) {
-                            Text(copy(UiMessages.settingsClientsAddClient()), style = T.s17, color = p.blue)
+                            Text(copy(UiMessages.settingsClientsAddClient()), style = T.s17, color = p.link)
                         }
                     }
                 }
@@ -180,11 +180,12 @@ internal fun ClientsAlignedCard(rows: List<@Composable () -> Unit>) {
     Column(
         Modifier.fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
-            .clip(Radii.R18)
-            .background(if (LocalOnSoft.current) p.raised else p.gbg),
+            .clip(Radii.R26)
+            .background(p.groupSurface())
+            .rim(p.dark, Radii.R26),
     ) {
         rows.forEachIndexed { i, r ->
-            Box(if (i > 0) Modifier.topLine(p.sep, 46.dp) else Modifier) { r() }
+            Box(if (i > 0) Modifier.topLine(p.hair, 46.dp) else Modifier) { r() }
         }
     }
 }
@@ -202,7 +203,7 @@ private fun DeviceClientRow(c: ClientRowView, onClick: () -> Unit) {
                 Text(
                     trailing,
                     style = if (c.trailingWarning) T.s13b else T.s13,
-                    color = if (c.trailingWarning) p.orangeInk else p.ink2,
+                    color = if (c.trailingWarning) p.waitInk else p.ink2,
                     maxLines = 1,
                 )
             }

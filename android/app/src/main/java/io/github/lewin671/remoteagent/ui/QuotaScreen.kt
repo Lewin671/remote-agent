@@ -39,7 +39,7 @@ private fun QuotaRowItem(r: QuotaRowView) {
                 style = T.s13,
                 color = when (r.tone) {
                     QuotaTone.QUOTA_TONE_FULL -> p.red
-                    QuotaTone.QUOTA_TONE_WARN -> p.orangeInk
+                    QuotaTone.QUOTA_TONE_WARN -> p.waitInk
                     QuotaTone.QUOTA_TONE_STALE -> p.faint
                     else -> p.ink2
                 },
@@ -52,7 +52,7 @@ private fun QuotaRowItem(r: QuotaRowView) {
                     .fillMaxWidth()
                     .height(6.dp)
                     .clip(RoundedCornerShape(3.dp))
-                    .background(p.fill2),
+                    .background(p.soft),
             ) {
                 Box(
                     Modifier.fillMaxWidth(fill)
@@ -65,7 +65,7 @@ private fun QuotaRowItem(r: QuotaRowView) {
                                 // that rings, bars and the top of a ranking use.
                                 QuotaTone.QUOTA_TONE_NORMAL -> p.ink.copy(alpha = if (p.dark) .32f else .30f)
                                 QuotaTone.QUOTA_TONE_FULL -> p.red
-                                else -> p.orange
+                                else -> p.waitB
                             },
                         ),
                 )
@@ -110,14 +110,14 @@ internal fun QuotaScreenContent(view: QuotaViewModel) {
                 Text(
                     offlineNotice,
                     style = T.s13,
-                    color = p.orangeInk,
+                    color = p.waitInk,
                     modifier = Modifier.padding(start = 30.dp, end = 30.dp, bottom = 6.dp),
                 )
             }
             if (view.hasBanner()) {
                 val bannerText = uiText(view.banner.message)
                 if (bannerText.isNotEmpty()) {
-                    val color = if (view.banner.severity == QuotaBannerSeverity.QUOTA_BANNER_SEVERITY_FULL) p.red else p.orangeInk
+                    val color = if (view.banner.severity == QuotaBannerSeverity.QUOTA_BANNER_SEVERITY_FULL) p.red else p.waitInk
                     Text(
                         bannerText,
                         style = T.s13,

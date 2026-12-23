@@ -75,7 +75,7 @@ class UnauthenticatedScreensTest {
     private fun show(content: @androidx.compose.runtime.Composable () -> Unit) {
         ui.setContent {
             RaTheme(ThemeMode.LIGHT) {
-                Surface(Modifier.fillMaxSize(), color = pal.paper) { content() }
+                WallBox(WallKind.HOME, Modifier.fillMaxSize()) { content() }
             }
         }
     }

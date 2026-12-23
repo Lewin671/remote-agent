@@ -302,7 +302,7 @@ class MachineStatusShotsTest {
         var retried = 0
         var retryEnabled by mutableStateOf(true)
         show {
-            Column(Modifier.fillMaxSize().background(pal.paper)) {
+            Column(Modifier.fillMaxSize().background(pal.base)) {
                 Spacer(Modifier.height(16.dp))
                 DiskReminderCards(reminders)
                 Spacer(Modifier.height(16.dp))

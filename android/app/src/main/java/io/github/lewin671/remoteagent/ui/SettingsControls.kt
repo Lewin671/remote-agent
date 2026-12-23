@@ -53,10 +53,11 @@ internal fun AlignedNavRow(
     trailing: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val rowHeight = if (wideWindow()) 46.dp else 54.dp
     Row(
         Modifier.fillMaxWidth()
-            .heightIn(min = 50.dp)
-            .clickable(role = role, onClick = onClick)
+            .heightIn(min = rowHeight)
+            .rowClickable(role = role, minHeight = rowHeight, onClick = onClick)
             .padding(start = startPadding, end = 16.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -88,7 +89,7 @@ fun Sw(on: Boolean) {
     Box(
         Modifier.size(width = 42.dp, height = 25.dp)
             .clip(RoundedCornerShape(13.dp))
-            .background(if (on) p.green else p.fill2)
+            .background(if (on) p.green else p.soft)
             .padding(2.dp),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
@@ -100,12 +101,13 @@ fun Sw(on: Boolean) {
 @Composable
 fun ToggleRow(title: String, sub: String, value: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     val p = pal
+    val rowHeight = if (wideWindow()) 46.dp else 54.dp
     Row(
         Modifier.fillMaxWidth()
-            .heightIn(min = 50.dp)
+            .heightIn(min = rowHeight)
             .disabledAlpha(enabled)
             .toggleable(value = value, enabled = enabled, role = Role.Switch, onValueChange = onChange)
-            .padding(start = 18.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -133,7 +135,7 @@ internal fun DisambiguatorTag(code: String, a11y: String = "", modifier: Modifie
         modifier
             .semantics { if (a11y.isNotEmpty()) contentDescription = a11y }
             .clip(Radii.R6)
-            .background(p.fill)
+            .background(p.soft)
             .padding(horizontal = 6.dp, vertical = 2.dp),
     ) {
         Text(code, style = T.mono12, color = p.ink2, maxLines = 1)
@@ -146,7 +148,7 @@ internal fun DisambiguatorTag(code: String, a11y: String = "", modifier: Modifie
  */
 @Composable
 fun SegPick(items: List<String>, selected: Int, enabled: Boolean = true, onSelect: (Int) -> Unit) {
-    androidx.compose.runtime.CompositionLocalProvider(LocalOnSoft provides true) {
+    run {
         val width = segmentsWidth(items)
         BoxWithConstraints(Modifier.alpha(if (enabled) 1f else .45f)) {
             if (width <= maxWidth) Segmented(items, selected, onSelect, enabled = { enabled }, equalWidth = false)

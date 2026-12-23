@@ -141,13 +141,13 @@ internal fun rememberResolvedMarkdown(doc: MarkdownDocument, hasDoc: Boolean, fa
 private fun fileHeader(l: String, sign: Char): Boolean =
     l.length >= 3 && l[0] == sign && l[1] == sign && l[2] == sign && (l.length == 3 || l[3].isDocSpace())
 
-fun richText(spans: List<MarkdownSpan>, p: Palette, codeSize: TextUnit = 13.sp): AnnotatedString =
+fun richText(spans: List<MarkdownSpan>, p: PaletteTokens, codeSize: TextUnit = 13.sp): AnnotatedString =
     buildAnnotatedString { appendSpans(spans, p, codeSize) }
 
-private fun AnnotatedString.Builder.appendSpans(spans: List<MarkdownSpan>, p: Palette, codeSize: TextUnit) {
+private fun AnnotatedString.Builder.appendSpans(spans: List<MarkdownSpan>, p: PaletteTokens, codeSize: TextUnit) {
     for (s in spans) when (s.kindCase) {
         MarkdownSpan.KindCase.TEXT -> append(s.text)
-        MarkdownSpan.KindCase.MATH -> withStyle(SpanStyle(background = p.fill2)) { append(s.math.displayText) }
+        MarkdownSpan.KindCase.MATH -> withStyle(SpanStyle(background = p.soft)) { append(s.math.displayText) }
         MarkdownSpan.KindCase.CODE -> withAnnotation(CODE, "") {
             withStyle(SpanStyle(fontFamily = MonoFamily, fontSize = codeSize)) { append(s.code) }
         }
@@ -163,7 +163,7 @@ private fun AnnotatedString.Builder.appendSpans(spans: List<MarkdownSpan>, p: Pa
         MarkdownSpan.KindCase.LINK -> {
             val href = s.link.href
             if (isWebHref(href)) {
-                withLink(LinkAnnotation.Url(href, TextLinkStyles(SpanStyle(color = p.blue)))) { append(s.link.text) }
+                withLink(LinkAnnotation.Url(href, TextLinkStyles(SpanStyle(color = p.link)))) { append(s.link.text) }
             } else {
                 append(s.link.text)
             }
@@ -175,7 +175,7 @@ private fun AnnotatedString.Builder.appendSpans(spans: List<MarkdownSpan>, p: Pa
     }
 }
 
-internal fun richLines(lines: List<MarkdownLine>, p: Palette, codeSize: TextUnit = 13.sp): AnnotatedString = buildAnnotatedString {
+internal fun richLines(lines: List<MarkdownLine>, p: PaletteTokens, codeSize: TextUnit = 13.sp): AnnotatedString = buildAnnotatedString {
     lines.forEachIndexed { i, line ->
         if (i > 0) append('\n')
         appendSpans(line.spansList, p, codeSize)
@@ -288,8 +288,8 @@ internal fun ScheduleResultMarkdown(doc: MarkdownDocument) {
                 if (count < rows.size || clippedParagraph) {
                     val more = subcompose("expand") {
                         Row(Modifier.heightIn(min = 44.dp).clickable { expanded = true }, verticalAlignment = Alignment.CenterVertically) {
-                            Text(copy(UiMessages.markdownExpand()), style = T.s13, color = pal.blue)
-                            Ic(Lucide.ChevronDown, 14.dp, pal.blue)
+                            Text(copy(UiMessages.markdownExpand()), style = T.s13, color = pal.link)
+                            Ic(Lucide.ChevronDown, 14.dp, pal.link)
                         }
                     }.single().measure(constraints.copy(minHeight = 0))
                     placed += more; height += more.height
@@ -327,7 +327,7 @@ private fun Blocks(blocks: List<MarkdownBlock>, color: Color, place: Place, leve
                 }
                 MarkdownBlock.KindCase.CODE -> ReplyCode(b.code)
                 MarkdownBlock.KindCase.QUOTE -> {
-                    val bar = p.fill2
+                    val bar = p.faint
                     Box(Modifier.fillMaxWidth().drawBehind { drawRect(bar, size = Size(2.dp.toPx(), size.height)) }.padding(start = 14.dp)) {
                         Blocks(b.quote.blocksList, p.ink, Place.QUOTE, level)
                     }
@@ -379,7 +379,7 @@ private fun Items(list: MarkdownList, color: Color, level: Int) {
 
 @Composable
 fun RichText(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modifier, codeSize: TextUnit = 13.sp, maxLines: Int = Int.MAX_VALUE) {
-    val bg = pal.fill
+    val bg = pal.soft
     val codes = remember(text) { text.getStringAnnotations(CODE, 0, text.length) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     Text(
@@ -426,7 +426,7 @@ private fun ReplyCode(b: MarkdownCodeBlock) {
     var open by rememberSaveable { mutableStateOf(false) }
     val diff = b.lang == "diff" || b.lang == "patch"
     val shown = remember(lines, open, diff, p) { codeText(if (long && !open) lines.take(FOLD_SHOWN) else lines, diff, p.greenInk, p.red) }
-    Box(Modifier.fillMaxWidth().clip(Radii.R14).background(p.gbg)) {
+    Box(Modifier.fillMaxWidth().clip(Radii.R14).background(p.code)) {
         Column {
             Text(
                 shown, style = T.mono13.copy(lineHeight = 19.5.sp), color = p.ink2, softWrap = false,
@@ -436,7 +436,7 @@ private fun ReplyCode(b: MarkdownCodeBlock) {
                 Modifier.fillMaxWidth().heightIn(min = 44.dp).tap { open = !open }.padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ArrowText(if (open) copy(UiMessages.markdownCollapse()) else copy(UiMessages.markdownExpand()), p.blue, T.s13b, down = !open, up = open)
+                ArrowText(if (open) copy(UiMessages.markdownCollapse()) else copy(UiMessages.markdownExpand()), p.link, T.s13b, down = !open, up = open)
                 Spacer(Modifier.weight(1f))
                 Text(copy(UiMessages.markdownLineCount(lines.size)), style = T.s13, color = p.ink2, maxLines = 1)
             }
@@ -467,7 +467,7 @@ internal fun CopyButton(text: String) {
         }
     }
     Box(Modifier.size(44.dp).tap { state = if (copyText(context, text)) Copied.OK else Copied.FAILED }, contentAlignment = Alignment.TopEnd) {
-        Box(Modifier.fillMaxWidth().height(34.dp).background(Brush.horizontalGradient(0f to p.gbg.copy(alpha = 0f), 0.4f to p.gbg)))
+        Box(Modifier.fillMaxWidth().height(34.dp).background(Brush.horizontalGradient(0f to p.code.copy(alpha = 0f), 0.4f to p.code)))
         Ic(
             when (state) { Copied.OK -> Lucide.Check; Copied.FAILED -> Lucide.X; Copied.NO -> Lucide.Copy }, 16.dp, p.ink2,
             Modifier.padding(top = 9.dp, end = 12.dp),
@@ -522,7 +522,7 @@ private fun TableBlock(t: MarkdownTable, color: Color, bleed: Dp) {
                 var y = 0f
                 for (h in heights.dropLast(1)) {
                     y += h
-                    drawLine(p.sep, Offset(0f, y - 0.5.dp.toPx()), Offset(size.width, y - 0.5.dp.toPx()), 1.dp.toPx())
+                    drawLine(p.hair, Offset(0f, y - 0.5.dp.toPx()), Offset(size.width, y - 0.5.dp.toPx()), 1.dp.toPx())
                 }
             },
             content = {
