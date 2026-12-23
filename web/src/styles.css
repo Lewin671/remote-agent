@@ -35,7 +35,7 @@
    at 0% / 20% / 40% / 60% / 80% / 100% from fade start). Declared directly on
    the vertical scroll containers (not :root) so CSS custom-property substitution
    evaluates each container's own --fade-top / --fade-bottom / --fade-bottom-clear. */
-.home-flow, .chatwrap, .list.dirs, .side .scroll {
+.home-flow, .chatwrap, .list.dirs, .pending-scroll, .side .scroll, .body:not(.chat):not(.settings) {
   --fade-top: 0px; --fade-bottom: 0px; --fade-bottom-clear: 0px;
   --scroll-edge-mask: linear-gradient(to bottom, transparent 0px, rgba(0, 0, 0, .1) calc(var(--fade-top) * .2), rgba(0, 0, 0, .35) calc(var(--fade-top) * .4), rgba(0, 0, 0, .65) calc(var(--fade-top) * .6), rgba(0, 0, 0, .9) calc(var(--fade-top) * .8), #000 var(--fade-top), #000 calc(100% - var(--fade-bottom-clear) - var(--fade-bottom)), rgba(0, 0, 0, .9) calc(100% - var(--fade-bottom-clear) - var(--fade-bottom) * .8), rgba(0, 0, 0, .65) calc(100% - var(--fade-bottom-clear) - var(--fade-bottom) * .6), rgba(0, 0, 0, .35) calc(100% - var(--fade-bottom-clear) - var(--fade-bottom) * .4), rgba(0, 0, 0, .1) calc(100% - var(--fade-bottom-clear) - var(--fade-bottom) * .2), transparent calc(100% - var(--fade-bottom-clear)));
   -webkit-mask-image: var(--scroll-edge-mask);
@@ -246,6 +246,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 
 .home-flow { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 2px 16px calc(150px + env(safe-area-inset-bottom)); container-type: inline-size;
   --fade-bottom: 56px; --fade-bottom-clear: calc(90px + env(safe-area-inset-bottom)); }
+.body.home-flow:not(.chat):not(.settings) { --fade-bottom: 56px; --fade-bottom-clear: calc(90px + env(safe-area-inset-bottom)); }
 
 .home-note { padding: 14px 8px 0; font-size: 17px; line-height: 1.45; color: var(--ink2); text-wrap: balance; }
 .home-note .btn { margin-top: 20px; flex: none; }
@@ -316,9 +317,10 @@ h1, h2, h3 { font-weight: var(--w7); }
 @media (hover: hover) { .tile-pop-mi:hover:not(:disabled) { background: var(--sel); } }
 .tile-pop-mi.danger, .tile-pop-mi.danger > .ic { color: var(--red); }
 .tile-pop-mi:disabled { opacity: .4; }
-.tile-pop-sep { height: .5px; background: var(--hair); margin: 4px 10px; }
+.tile-pop-sep { height: .5px; background: var(--hair); margin: 4px 14px; }
 .desk .tile-menu-overlay.anchored-menu > .dim { background: transparent; }
 .desk .tile-pop { width: 220px; border-radius: 14px; padding: 5px; }
+.desk .tile-pop-sep { margin: 4px 10px; }
 .desk .tile-pop-mi { min-height: 32px; border-radius: 8px; padding: 4px 10px; font-size: 13px; }
 .desk .tile-pop-mi > .ic { font-size: 15px; }
 
@@ -911,6 +913,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 /* A round button on a sheet: close, or back a level. */
 .fbtn { width: 44px; height: 44px; border-radius: 50%; background: var(--soft); color: var(--ink); display: flex; align-items: center; justify-content: center; font-size: 22px; flex: none; }
 .fl { font-size: 13px; color: var(--ink2); margin: 14px 12px 6px; font-weight: 400; }
+.sheet .label { padding: 14px 12px 6px; }
 .hint { font-size: 13px; color: var(--ink2); margin-top: 8px; line-height: 1.45; }
 .sheet .hint { margin-left: 12px; margin-right: 12px; }
 .sheet .hint + .list { margin-top: 20px; }
@@ -1014,8 +1017,8 @@ h1, h2, h3 { font-weight: var(--w7); }
 .seg.machines button { flex: 1 0 auto; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .sheet-foot { margin-top: 12px; }
 .list.dirs { max-height: 44vh; overflow-y: auto; }
-.list.dirs.fade-top { --fade-top: 24px; }
-.list.dirs.fade-bottom { --fade-bottom: 24px; }
+:is(.list.dirs, .pending-scroll).fade-top { --fade-top: 24px; }
+:is(.list.dirs, .pending-scroll).fade-bottom { --fade-bottom: 24px; }
 /* Not possible now: the words grayed, why on the line below in ink2. */
 .list .mi.dis, .list .mi:disabled { color: var(--ink3); }
 .list .mi.dis b, .list .mi:disabled b { color: var(--ink3); }
@@ -1100,12 +1103,15 @@ h1, h2, h3 { font-weight: var(--w7); }
 .pbox .acc .cm-plus { margin-right: 4px; }
 .pbox .acc :is(.cm-plus, .snd) { width: 36px; height: 36px; font-size: 18px; }
 /* Phone new-task choices wrap above the composer without moving it. */
-.composer-picker { position: absolute; z-index: 51; display: flex; flex-direction: column; padding: 8px; background: var(--pop); border: .5px solid var(--hair); border-radius: 14px; box-shadow: var(--drop); overflow: hidden; }
+.composer-picker { position: absolute; z-index: 51; display: flex; flex-direction: column; padding: 6px; background: var(--pop); border: 0; border-radius: 26px; box-shadow: var(--drop); overflow: hidden; }
 .composer-picker.model-picker { padding: 8px 12px; }
 .composer-picker > .sheet-head { flex: none; margin: 0 0 8px; }
 .composer-picker-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .composer-picker .list { background: transparent; margin: 0; }
-.composer-picker .list .mi { min-height: 44px; font-size: 15px; padding: 8px 10px; border-radius: 8px; }
+.composer-picker .list .mi { min-height: 44px; font-size: 15px; padding: 8px 14px; border-radius: 20px; }
+.composer-picker .list .mi + .mi::before { left: 14px; right: 14px; }
+.composer-picker.model-picker .list .mi { padding: 8px 12px; }
+.composer-picker.model-picker .list .mi + .mi::before { left: 12px; right: 12px; }
 .composer-picker .list .mi::after { display: none; }
 .composer-picker .seg button { min-height: 44px; }
 .composer-picker .fl { margin-top: 16px; }
@@ -1245,7 +1251,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .desk :is(.page, .session:not(.termmode), .body.settings, .usage-page) { background: transparent; }
 .side { margin: 8px 0 8px 8px; width: 292px; border-radius: 16px; background: var(--side); box-shadow: var(--drop); overflow: hidden; display: flex; flex-direction: column; min-height: 0; position: relative; padding: 8px; font-size: 14px; line-height: 1.4; }
 @media (prefers-reduced-transparency: reduce) { .side { background: var(--pop); } }
-.side-top { display: flex; align-items: center; gap: 2px; padding: 0 0 0 10px; margin-bottom: 2px; flex: none; height: 44px; }
+.side-top { display: flex; align-items: center; padding: 0 0 0 10px; margin-bottom: 2px; flex: none; height: 44px; }
 .side-top.searching { padding-left: 0; }
 .side-top .sp { flex: 1; }
 .side-title { font-size: 19px; font-weight: var(--w7); color: var(--ink); user-select: none; }
@@ -1254,7 +1260,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .mini::before { content: ""; position: absolute; inset: -4px 0; }
 .mini > .ic { font-size: 16px; }
 .mini:disabled { opacity: .4; }
-.scp { height: 34px; border-radius: 10px; background: transparent; display: inline-flex; align-items: center; gap: 4px; padding: 0 10px; margin-left: -10px; font-size: 19px; font-weight: var(--w7); color: var(--ink); min-width: 0; max-width: calc(100% + 10px); position: relative; }
+.scp { height: 34px; border-radius: 10px; background: transparent; display: inline-flex; align-items: center; gap: 4px; padding: 0 6px 0 10px; margin-left: -10px; font-size: 19px; font-weight: var(--w7); letter-spacing: -.015em; color: var(--ink); min-width: 0; max-width: calc(100% + 10px); position: relative; }
 button.scp::before { content: ""; position: absolute; inset: -4px 0; }
 .scp > b { font-weight: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .scp > .ic:last-child { font-size: 17px; color: var(--ink); flex: none; }
@@ -1828,7 +1834,10 @@ input.field { margin: 0; }
 .schedule-session-sheet > .grab { flex: none; }
 .schedule-session-overlay { display: flex; min-height: 0; max-height: calc(88dvh - 40px); }
 .schedule-session-form { flex: 1; min-height: 0; overflow-y: auto; }
-.schedule-session-form > .sheet-head { padding: 0 16px; margin: 0 0 4px; }
+.schedule-session-form > .sheet-head { padding: 0 12px; margin: 0 0 4px; }
+.schedule-session-form > .schedule-body { padding-inline: 12px; padding-bottom: max(28px, env(safe-area-inset-bottom)); }
+.schedule-session-form > .schedule-body > :is(.field, .grp, .banner, .schedule-create-foot) { margin-inline: 0; }
+.schedule-session-form > .schedule-body > .gf { padding-inline: 12px; margin-inline: 0; }
 .schedule-create-foot { display: flex; margin: 4px 16px 0; }
 @media (min-width: 900px) { .schedule-session-overlay { max-height: calc(76dvh - 40px); } }
 .schedule-reply-hint { font-size: 13px; color: var(--ink2); padding: 4px 16px; flex: none; text-align: center; }
@@ -1842,8 +1851,13 @@ input.field { margin: 0; }
 /* 什么时候: the kind in a segmented control, then its fields. */
 .timing-sheet .seg.full { margin-bottom: 12px; }
 .schedule-inputs label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink2); margin-bottom: 12px; }
+.schedule-inputs .in-lbl { padding: 0 12px; }
+.schedule-inputs .select-wrap { position: relative; display: flex; align-items: center; width: 100%; }
 .schedule-inputs input:not([type="checkbox"]), .schedule-inputs select { min-width: 0; width: 100%; min-height: 48px; border: 0; border-radius: 18px; background: var(--group); color: var(--ink); padding: 8px 16px; font: inherit; font-size: 17px; outline: none; }
-.schedule-inputs .check-field { flex-direction: row; align-items: center; justify-content: space-between; min-height: 44px; font-size: 17px; color: var(--ink); cursor: pointer; }
+.schedule-inputs select { -webkit-appearance: none; appearance: none; padding-right: 42px; }
+.schedule-inputs .select-wrap > .ic { position: absolute; right: 16px; pointer-events: none; color: var(--ink2); font-size: 18px; }
+.schedule-inputs > .grp { margin-bottom: 12px; }
+.schedule-inputs .check-field { flex-direction: row; align-items: center; justify-content: space-between; min-height: 54px; margin-bottom: 0; font-size: 17px; color: var(--ink); cursor: pointer; }
 .weekdays { display: flex; flex-wrap: wrap; gap: 0; padding: 3px; margin-bottom: 12px; border-radius: 18px; background: var(--sel); }
 .weekdays button { flex: 1; min-width: 44px; min-height: 38px; border-radius: 16px; font-size: 13px; color: var(--ink2); }
 .weekdays .on { color: var(--ink); background: var(--seg-on); font-weight: var(--w6); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
@@ -2193,6 +2207,12 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .sheet-head > .side-act.close { width: 32px; padding: 0; color: var(--ink); font-size: 18px; justify-content: center; }
 .desk .fbtn { width: 32px; height: 32px; font-size: 18px; background: none; }
 .desk .sheet .hint, .desk .sheet .fl { margin-left: 4px; margin-right: 4px; }
+.desk .sheet:not(.anchored) :is(.fl, .hint) { margin-left: 16px; margin-right: 16px; }
+.desk .sheet:not(.anchored) .label { padding: 14px 16px 6px; }
+.desk .sheet:not(.anchored) .schedule-inputs .in-lbl { padding: 0 16px; }
+.schedule-menu .mi > .ic { color: var(--ink2); flex: none; font-size: 18px; }
+.schedule-menu .mi.danger > .ic { color: var(--red); }
+.desk .sheet.anchored.schedule-menu .mi > .ic { font-size: 15px; }
 .desk .sheet .list .mi, .desk .sheet .row { min-height: 44px; padding: 0 12px 0 16px; font-size: 15px; }
 .desk .list .mi b { font-size: 15px; }
 .desk .list .mi .mv { font-size: 15px; }
@@ -2334,8 +2354,8 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .new-task-model-panel .model-back { flex: 1; display: flex; align-items: center; min-height: 44px; text-align: left; font-size: 17px; font-weight: var(--w6); }
 .new-task-model-panel .model-back .ic { color: var(--link); }
 .new-task-model-panel .model-controls { flex: none; padding-bottom: 4px; }
-.new-task-model-panel .model-controls .fl { font-size: 12px; line-height: 16px; margin: 0 0 2px; }
-.new-task-model-panel .model-controls .seg + .fl { margin-top: 4px; }
+.new-task-model-panel .model-controls .fl { font-size: 12px; line-height: 16px; margin: 0 0 8px; }
+.new-task-model-panel .model-controls .seg + .fl { margin-top: 8px; }
 .new-task-model-panel .model-controls .hint { font-size: 13px; margin: 4px 0; }
 /* The track keeps the shared inset so the knob sits inside it; the 44px
    target comes from the segment's own ::before, not from a taller knob. */
@@ -2373,7 +2393,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .orch-tab.on .orch-tab-v { color: var(--ink); font-weight: var(--w6); }
 .orch-desc { font-size: 12.5px; line-height: 1.35; color: var(--ink2); padding: 8px 4px 6px; }
 .orch-div { height: .5px; background: var(--hair); margin: 6px 0 8px; }
-.orch-eff-block .fl { font-size: 12px; line-height: 16px; margin: 0 0 4px; }
+.orch-eff-block .fl { font-size: 12px; line-height: 16px; margin: 0 0 8px; }
 .schedule-orch { margin-bottom: 10px; }
 
 /* Tool disclosure changes list geometry once; only the new content fades. */
@@ -2538,8 +2558,8 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .diag-check-b small { display: block; margin-top: 2px; font-size: 13px; color: var(--ink2); line-height: 1.4; }
 .diag-check-st { font-size: 14px; font-weight: 400; color: var(--ink2); flex: none; margin-left: 8px; white-space: nowrap; }
 .diag-actions { margin-top: 16px; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
-.diag-retry { min-height: 48px; border-radius: 12px; background: var(--pri); color: var(--pri-ink); font-size: 15px; font-weight: var(--w6); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-.desk .diag-retry { min-height: 34px; border-radius: 8px; font-size: 14px; }
+.diag-retry { min-height: 48px; border-radius: 999px; padding: 0 22px; background: var(--pri); color: var(--pri-ink); font-size: 15px; font-weight: var(--w6); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.desk .diag-retry { min-height: 34px; border-radius: 999px; padding: 0 18px; font-size: 14px; }
 .diag-retry:disabled { opacity: .4; cursor: default; }
 .diag-copy { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: var(--link); }
 .diag-copy.ok { color: var(--ink2); }
@@ -2590,12 +2610,18 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
   padding: 0 16px;
 }
 .usage-page.u-two .navbar .title {
-  flex: initial;
+  flex: 1;
   min-width: 0;
+}
+.usage-page.u-two .navbar .title b {
+  flex: none;
+  max-width: none;
 }
 .usage-page.u-two .navbar .title span {
   font-size: 13px;
   color: var(--ink2);
+  min-width: 0;
+  text-overflow: ellipsis;
 }
 .u-nav-right {
   display: flex;
@@ -2629,7 +2655,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 }
 .u-wl {
   position: sticky;
-  top: 0;
+  top: 2px;
 }
 .u-wr {
   min-width: 0;

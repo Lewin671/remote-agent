@@ -21,7 +21,7 @@ import { type PlanChoice } from "../gen/remoteagent/v1/local_pb";
 import { Check, ChevronRight } from "../icons";
 import { Markdown } from "../markdown";
 import { useGrow, useHeightFlip } from "../motion";
-import { Banner, Exp, NavBar } from "../ui";
+import { Banner, Exp, NavBar, useScrollEdgeFade } from "../ui";
 import { ApprovalCard } from "./ApprovalCard";
 
 type Frame = { open: boolean; onToggle: () => void; more: number };
@@ -92,13 +92,15 @@ function Pending({
   body: ReactNode;
   actions: ReactNode;
 }) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const fade = useScrollEdgeFade(scrollRef, [frame.open, body]);
   if (!frame.open) return <FoldedLine frame={frame} agent={agent} label={label} brief={brief} busy={busy} />;
   return (
     <div className={"dock pending open" + (busy ? " submitting" : "")}>
       <div className="tc">
         <OpenHead frame={frame} agent={agent} label={label} meta={meta} extra={extra} busy={busy} />
         <div className="pending-content">
-          <div className="pending-scroll">{body}</div>
+          <div ref={scrollRef} className={"pending-scroll" + fade.fadeClass} onScroll={fade.onScroll}>{body}</div>
           <div className="pending-actions">{actions}</div>
         </div>
       </div>
@@ -787,6 +789,8 @@ export function QuestionPage({
   onAbandonCommand: (slotKey: string) => void;
 }) {
   const p = useQuestionState(dock, q, onTerminal, onToggleQuestionOption, onAnswerQuestion, onRetryCommand, onAbandonCommand);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const fade = useScrollEdgeFade(scrollRef, [p.text, p.answers]);
   return (
     <div className="page dpage">
       <NavBar onBack={onBack} title={i18n.t("dock.answer_title")} sub={`${title} · ${agentName}`} />
@@ -797,7 +801,7 @@ export function QuestionPage({
           {p.progress && <span>{p.progress}</span>}
         </div>
         <div className="pending-content">
-          <div className="pending-scroll">
+          <div ref={scrollRef} className={"pending-scroll" + fade.fadeClass} onScroll={fade.onScroll}>
             <div className="q">{p.text}</div>
             {p.answers}
           </div>

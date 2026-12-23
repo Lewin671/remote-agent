@@ -473,7 +473,8 @@ function buildChip(spec: DemoDirectSpec, machineName: string) {
   const header = direct
     ? (rttMs !== undefined ? tk("transport.popover_direct_title_rtt", { name: machineName, ms: rttMs }) : tk("transport.popover_direct_title", { name: machineName }))
     : tk("transport.popover_relay_title", { name: machineName });
-  const body =
+  const body = direct ? tk("transport.popover_direct_body") : tk("transport.popover_relay_body");
+  const foot =
     preset === "direct"
       ? tk("transport.popover_stable")
       : preset === "file"
@@ -489,7 +490,7 @@ function buildChip(spec: DemoDirectSpec, machineName: string) {
     labelText: tk("transport.direct"),
     popoverTitle: header,
     popoverBody: body,
-    popoverFoot: tk("transport.popover_settings"),
+    popoverFoot: foot,
     canKeepPopoverOpen: true,
   });
 }

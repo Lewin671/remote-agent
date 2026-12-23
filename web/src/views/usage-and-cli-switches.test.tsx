@@ -492,7 +492,7 @@ describe("Usage & Output Speed screen", () => {
       }),
     );
 
-    // 200% zoom cap (#167): when phone inline width shrinks below 302px (e.g. 393px @ 200% zoom -> 196.5px),
+    // 200% zoom cap: when phone inline width shrinks below 302px (e.g. 393px @ 200% zoom -> 196.5px),
     // usageTableZoom caps .u-table at 130% effective magnification (0.65x of 200%) while leaving 100% phone and wide untouched.
     const { usageTableZoom } = await import("./Usage");
     expect(usageTableZoom(393, false)).toBe(1);

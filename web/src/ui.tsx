@@ -19,6 +19,62 @@ export function isImeComposing(e: { nativeEvent: { isComposing?: boolean; keyCod
   return Boolean(e.nativeEvent.isComposing) || e.nativeEvent.keyCode === 229;
 }
 
+/** Tracks whether a vertical scroll container still has hidden content above or
+ *  below its viewport so fade-top / fade-bottom masks only appear on overflowing edges. */
+export function useScrollEdgeFade(ref: RefObject<HTMLElement | null>, deps: readonly unknown[] = []) {
+  const [edges, setEdges] = useState({ up: false, down: false });
+  const measure = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const up = el.scrollTop > 0;
+    const down = el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+    setEdges((e) => (e.up === up && e.down === down ? e : { up, down }));
+  }, [ref]);
+  useLayoutEffect(() => {
+    measure();
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    for (const child of Array.from(el.children)) ro.observe(child);
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [measure, ref, ...deps]);
+  const fadeClass = (edges.up ? " fade-top" : "") + (edges.down ? " fade-bottom" : "");
+  return { edges, fadeClass, onScroll: measure };
+}
+
+const TOP_SCROLL_FADE_SEL = ".body:not(.chat):not(.settings), .home-flow, .side .scroll";
+
+function syncTopScrollFade(el: HTMLElement) {
+  const px = `${Math.max(0, Math.min(24, el.scrollTop))}px`;
+  if (el.style.getPropertyValue("--fade-top") !== px) {
+    el.style.setProperty("--fade-top", px);
+  }
+}
+
+/** Grows a 0..24px top scroll-edge fade on page and sidebar scrollers once content
+ *  scrolls under the header, keeping --fade-top at 0px while resting at the top. */
+export function useTopScrollFade(dep?: unknown) {
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const onScroll = (e: Event) => {
+      const t = e.target;
+      if (t instanceof HTMLElement && t.matches(TOP_SCROLL_FADE_SEL)) {
+        syncTopScrollFade(t);
+      }
+    };
+    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    return () => document.removeEventListener("scroll", onScroll, { capture: true });
+  }, []);
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    for (const el of document.querySelectorAll<HTMLElement>(TOP_SCROLL_FADE_SEL)) {
+      syncTopScrollFade(el);
+    }
+  }, [dep]);
+}
+
 export function useRemote(remote?: Remote) {
   useSyncExternalStore(remote?.subscribe ?? NOOP_SUB, remote?.snapshot ?? NOOP_SNAP);
 }

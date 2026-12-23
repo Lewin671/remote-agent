@@ -23,6 +23,7 @@ import {
   MessageCircle as LMessageCircle,
   Minus as LMinus,
   Paperclip as LPaperclip,
+  Pause as LPause,
   Pencil as LPencil,
   Plus as LPlus,
   Repeat as LRepeat,
@@ -122,6 +123,15 @@ export const MusicIcon = icon(LMusic);
 export const FileArchiveIcon = icon(LFileArchive);
 export const FileTextIcon = icon(LFileText);
 export const PlayIcon = icon(LPlay, "ic", { fill: "currentColor", stroke: "none" });
+export const PlayMenuIcon = icon(LPlay);
+export const PauseIcon = icon(LPause);
+export function UnreadDotIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="ic" aria-hidden="true">
+      <circle cx="12" cy="12" r="4" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
 export const ShareIcon = icon(LShare);
 export const DownloadIcon = icon(LDownload);
 export const TrashIcon = icon(LTrash2);

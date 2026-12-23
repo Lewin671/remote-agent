@@ -53,7 +53,7 @@ async function mount(node: React.ReactNode) {
 }
 
 const button = (label: string) =>
-  [...hostEl.querySelectorAll("button")].find(
+  [...document.querySelectorAll("button")].find(
     (b) => b.textContent?.replace(/›/g, "").trim() === label,
   )!;
 
@@ -146,7 +146,7 @@ it("renders pending handoff abandon confirmation from AccountSecurityViewModel",
   await mount(<SecurityPage remote={r} onBack={() => {}} />);
   await click(message("security.abandon_this_succession_preparation_security"));
   expect(actionSpy).not.toHaveBeenCalled();
-  expect(hostEl.textContent).toContain("公钥可能已经发布");
+  expect(document.body.textContent).toContain("公钥可能已经发布");
   await click(message("new_session.android_abandon"));
   expect(actionSpy).toHaveBeenCalledWith(AccountSecurityActionKind.DISCARD_PENDING, { flag: true });
 });
@@ -247,7 +247,7 @@ it("separates device removal from archive deletion and retains the actions after
   const deletion = vi.spyOn(coreHost, "deleteMachineRecords").mockImplementation(() => undefined);
   await mount(<DeviceActions remote={r} id="mini" machine />);
   await click(message("settings.remove_computer_ellipsis"));
-  expect(hostEl.textContent).toContain("历史档案仍保留");
+  expect(document.body.textContent).toContain("历史档案仍保留");
   await click(message("common.remove"));
   await act(async () => root.render(<DeviceActions remote={r} id="mini" machine />));
   expect(remove).toHaveBeenCalledWith("mini");
@@ -319,7 +319,7 @@ it("renders authority-specific exit warning in ExitConfirmDialog and dispatches 
   } as unknown as CoreHost;
 
   await mount(<ExitConfirmDialog host={fakeHost} />);
-  expect(hostEl.textContent).toContain("本机是唯一管理端");
+  expect(document.body.textContent).toContain("本机是唯一管理端");
   await click(message("security.exit"));
   expect(fakeHost.exitConfirm).toHaveBeenCalledWith(true);
 });

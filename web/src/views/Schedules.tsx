@@ -21,7 +21,8 @@ import { renderText } from "../core/text";
 import { Markdown } from "../markdown";
 import { type Remote } from "../remote";
 import { Alert, Banner, Exp, GlassButton, NavBar, OverlayPortal, RoundCheck, Segmented, Sheet, Switch, useDialogFocus, useEscape, useOverlayExit } from "../ui";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Ellipsis, ExclamationMark, LoaderCircle, Repeat, Settings as SettingsIcon, X } from "../icons";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Ellipsis, ExclamationMark, LoaderCircle, PauseIcon, PlayMenuIcon, Repeat, Settings as SettingsIcon, TrashIcon, UnreadDotIcon, X } from "../icons";
+import { TilePopoverMenu, type TilePopoverMenuItem, type TilePopoverMenuRect } from "./TilePopoverMenu";
 import { ConnCheck } from "./ConnCheck";
 import { OrchestratorControls, OrchestratorRoleEditor, type ModelSelectionPatch, type OrchestratorRole } from "./NewTaskModels";
 import { DirPickerSheet, ProjectItem, ProjectList } from "./Projects";
@@ -160,6 +161,24 @@ const MENU_OPS: Partial<Record<ScheduleMenuItemKind, ScheduleOperationKind>> = {
   [ScheduleMenuItemKind.RESUME]: ScheduleOperationKind.RECOVER,
 };
 
+function scheduleMenuItemIcon(kind: ScheduleMenuItemKind): ReactNode {
+  switch (kind) {
+    case ScheduleMenuItemKind.RUN_NOW:
+    case ScheduleMenuItemKind.RESUME:
+      return <PlayMenuIcon />;
+    case ScheduleMenuItemKind.PAUSE:
+      return <PauseIcon />;
+    case ScheduleMenuItemKind.MARK_READ:
+      return <Check />;
+    case ScheduleMenuItemKind.MARK_UNREAD:
+      return <UnreadDotIcon />;
+    case ScheduleMenuItemKind.DELETE:
+      return <TrashIcon />;
+    default:
+      return null;
+  }
+}
+
 export function ScheduleMenu({
   title, subtitle, actions, mutation, anchor, onClose,
   onOperate, onMarkRead, onMarkUnread, onRetryMutation, onAbandonMutation,
@@ -199,6 +218,7 @@ export function ScheduleMenu({
           {group.map((row) => (
             <button key={row.kind} className={row.cls} role="menuitem" disabled={!row.enabled} onClick={() => trigger(row.kind)}>
               <div className="mt">{row.text}{row.sub && <div className="md">{row.sub}</div>}</div>
+              {scheduleMenuItemIcon(row.kind)}
             </button>
           ))}
         </div>
@@ -288,11 +308,12 @@ export function ScheduleItemRow({ item, last = false, selected = false, actions 
 function ScheduleTileCard({ tile, selected = false, actions }: {
   tile: ScheduleTileView; selected?: boolean; actions: ScheduleListActions;
 }) {
-  const wrap = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
   const timerRef = useRef(undefined as ReturnType<typeof setTimeout> | undefined);
   const startRef = useRef<{ x: number; y: number } | null>(null);
   const consumedRef = useRef(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuRect, setMenuRect] = useState<TilePopoverMenuRect | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -306,6 +327,12 @@ function ScheduleTileCard({ tile, selected = false, actions }: {
       timerRef.current = undefined;
     }
     startRef.current = null;
+  };
+
+  const openTileMenu = (el: HTMLElement | null) => {
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    setMenuRect({ left: r.left, top: r.top, bottom: r.bottom, width: r.width, height: r.height });
   };
 
   const isSelected = tile.selected || selected;
@@ -322,33 +349,87 @@ function ScheduleTileCard({ tile, selected = false, actions }: {
   const canMark = !!tile.actions?.canMarkRead || !!tile.actions?.canMarkUnread;
   const hasUnread = !!tile.actions?.canMarkRead || tile.showUnreadDot;
   const hasMenu = Boolean(tile.actions?.menuItems.length);
+  const menuOpen = menuRect !== null && hasMenu;
 
-  const cls = [
+  const buildCls = (lifted: boolean, sourceHidden: boolean) => [
     "home-tile",
     "sched-tile",
     isFull ? "span-full" : "span-half",
     isStopped ? "is-wt" : "",
     isRunning ? "is-on" : "",
     isDisconnected ? "is-disc" : "",
-    menuOpen && hasMenu ? "is-lifted" : "",
+    lifted ? "is-lifted" : "",
+    sourceHidden ? "is-source-hidden" : "",
   ].filter(Boolean).join(" ");
 
+  const tileContent = (
+    <>
+      <span className="tile-st">
+        <span className="tile-ic">
+          <ScheduleCliIcon cli={tile.cli} />
+        </span>
+        {tile.showUnreadDot && <i className="tab-dot unread" aria-hidden="true" />}
+        <span className={isStopped ? "sched-st-txt warn" : "sched-st-txt"}>{statusStr || (!isFull ? timeStr : "")}</span>
+        {isFull && timeStr && <time className="sched-time">{timeStr}</time>}
+      </span>
+      {isFull ? (
+        <>
+          <span className="sched-ttl">
+            <span className="tile-title">{tile.title}</span>
+            {tile.repeats && <i className="sched-rep" role="img" aria-label={t("schedule.repeats")}><Repeat /></i>}
+          </span>
+          {bodyStr && <span className={isNewResult ? "sched-body clamp3" : "sched-body"}>{bodyStr}</span>}
+        </>
+      ) : (
+        <span className="tile-title">
+          {tile.title}
+          {tile.repeats && <i className="sched-rep inline" role="img" aria-label={t("schedule.repeats")}><Repeat /></i>}
+        </span>
+      )}
+    </>
+  );
+
+  const popoverItems: TilePopoverMenuItem[] = (tile.actions?.menuItems ?? []).map((item, idx) => ({
+    key: `${item.kind}-${idx}`,
+    group: item.group,
+    label: renderText(item.label),
+    note: renderText(item.noteText) || undefined,
+    danger: item.kind === ScheduleMenuItemKind.DELETE,
+    disabled: !item.enabled,
+    icon: scheduleMenuItemIcon(item.kind),
+    onClick: () => {
+      if (!item.enabled) return;
+      setMenuRect(null);
+      if (item.kind === ScheduleMenuItemKind.DELETE) {
+        setDeleting(true);
+      } else if (item.kind === ScheduleMenuItemKind.MARK_READ) {
+        actions.onMarkRead(tile.machineId, tile.taskId);
+      } else if (item.kind === ScheduleMenuItemKind.MARK_UNREAD) {
+        actions.onMarkUnread(tile.machineId, tile.taskId, isSelected);
+      } else if (MENU_OPS[item.kind] !== undefined) {
+        actions.onOperate(tile.machineId, tile.taskId, MENU_OPS[item.kind]!);
+      }
+    },
+  }));
+
   return (
-    <div className={isFull ? "sched-tile-wrap span-full" : "sched-tile-wrap"} ref={wrap}>
+    <div className={isFull ? "sched-tile-wrap span-full" : "sched-tile-wrap"}>
       <button
+        ref={btnRef}
         aria-label={a11yStr}
         type="button"
-        className={cls}
+        className={buildCls(false, menuOpen)}
         onPointerDown={(e) => {
           if (e.pointerType === "mouse" && e.button !== 0) return;
           consumedRef.current = false;
           if (!hasMenu || e.pointerType === "mouse") return;
+          const target = e.currentTarget;
           startRef.current = { x: e.clientX, y: e.clientY };
           clearTimeout(timerRef.current);
           timerRef.current = setTimeout(() => {
             timerRef.current = undefined;
             consumedRef.current = true;
-            setMenuOpen(true);
+            openTileMenu(target);
           }, TILE_LONG_PRESS_MS);
         }}
         onPointerMove={(e) => {
@@ -362,7 +443,7 @@ function ScheduleTileCard({ tile, selected = false, actions }: {
           if (!hasMenu) return;
           e.preventDefault();
           clearPress();
-          setMenuOpen(true);
+          openTileMenu(e.currentTarget);
         }}
         onClick={() => {
           if (consumedRef.current) {
@@ -376,28 +457,7 @@ function ScheduleTileCard({ tile, selected = false, actions }: {
           }
         }}
       >
-        <span className="tile-st">
-          <span className="tile-ic">
-            <ScheduleCliIcon cli={tile.cli} />
-          </span>
-          {tile.showUnreadDot && <i className="tab-dot unread" aria-hidden="true" />}
-          <span className={isStopped ? "sched-st-txt warn" : "sched-st-txt"}>{statusStr || (!isFull ? timeStr : "")}</span>
-          {isFull && timeStr && <time className="sched-time">{timeStr}</time>}
-        </span>
-        {isFull ? (
-          <>
-            <span className="sched-ttl">
-              <span className="tile-title">{tile.title}</span>
-              {tile.repeats && <i className="sched-rep" role="img" aria-label={t("schedule.repeats")}><Repeat /></i>}
-            </span>
-            {bodyStr && <span className={isNewResult ? "sched-body clamp3" : "sched-body"}>{bodyStr}</span>}
-          </>
-        ) : (
-          <span className="tile-title">
-            {tile.title}
-            {tile.repeats && <i className="sched-rep inline" role="img" aria-label={t("schedule.repeats")}><Repeat /></i>}
-          </span>
-        )}
+        {tileContent}
       </button>
       {canMark && (
         <button className="schedule-read-action" aria-label={hasUnread ? t("schedule.mark_as_read") : t("schedule.mark_as_unread")}
@@ -405,11 +465,31 @@ function ScheduleTileCard({ tile, selected = false, actions }: {
           {hasUnread ? t("schedule.mark_as_read") : t("schedule.mark_as_unread")}
         </button>
       )}
-      {menuOpen && hasMenu && (
-        <ScheduleMenu title={tile.title} subtitle={str(tile.menuSubtitle)} actions={tile.actions} anchor={wrap} onClose={() => { setMenuOpen(false); }}
-          onOperate={(op) => { actions.onOperate(tile.machineId, tile.taskId, op); }}
-          onMarkRead={() => { actions.onMarkRead(tile.machineId, tile.taskId); }}
-          onMarkUnread={() => { actions.onMarkUnread(tile.machineId, tile.taskId, isSelected); }} />
+      {menuOpen && menuRect && (
+        <TilePopoverMenu
+          rect={menuRect}
+          isTile
+          liftSlot={
+            <button type="button" tabIndex={-1} aria-label={a11yStr} className={buildCls(true, false)}>
+              {tileContent}
+            </button>
+          }
+          items={popoverItems}
+          onClose={() => setMenuRect(null)}
+        />
+      )}
+      {deleting && (
+        <Alert
+          title={t("schedule.delete_task_schedules")}
+          text={t("schedule.stops_automatic_runs_existing_conversations_remain")}
+          ok={t("schedule.delete")}
+          danger
+          onCancel={() => setDeleting(false)}
+          onOk={() => {
+            setDeleting(false);
+            actions.onOperate(tile.machineId, tile.taskId, ScheduleOperationKind.CANCEL);
+          }}
+        />
       )}
     </div>
   );
@@ -754,6 +834,7 @@ export function TimingSheetView({ draft, mutation, editable = true, onUpdate, on
   };
   const selectedJitter = draft.jitterOptions.find((o) => o.selected) ?? draft.jitterOptions[0];
   const doneLabel = renderText(draft.doneLabel);
+  const jitterLabel = renderText(draft.jitterLabel);
   const kindOptions = [
     { value: String(ScheduleTimingKind.ONCE), label: t("schedule.once_schedules"), disabled: controlsDisabled },
     { value: String(ScheduleTimingKind.DAILY), label: t("schedule.daily"), disabled: controlsDisabled },
@@ -772,7 +853,7 @@ export function TimingSheetView({ draft, mutation, editable = true, onUpdate, on
       <Segmented className="full" label={t("schedule.frequency")} value={String(kind)} onChange={(v) => onUpdate({ kind: Number(v) as ScheduleTimingKind })} options={kindOptions} />
       <div className="schedule-inputs">
         {kind === ScheduleTimingKind.ONCE && (
-          <label>{t("schedule.date_and_time")}<input type="datetime-local" disabled={controlsDisabled} value={onceLocal} onChange={(e) => {
+          <label><span className="in-lbl">{t("schedule.date_and_time")}</span><input type="datetime-local" disabled={controlsDisabled} value={onceLocal} onChange={(e) => {
             const v = e.target.value;
             setOnceLocal(v);
             setAtDirty(true);
@@ -781,21 +862,26 @@ export function TimingSheetView({ draft, mutation, editable = true, onUpdate, on
           }} /></label>
         )}
         {(kind === ScheduleTimingKind.DAILY || kind === ScheduleTimingKind.WEEKLY) && (
-          <label>{t("schedule.time")}<input type="time" disabled={controlsDisabled} value={draft.time} onChange={(e) => onUpdate({ time: e.target.value })} /></label>
+          <label><span className="in-lbl">{t("schedule.time")}</span><input type="time" disabled={controlsDisabled} value={draft.time} onChange={(e) => onUpdate({ time: e.target.value })} /></label>
         )}
         {draft.showJitter && draft.jitterOptions.length > 0 && (
           <>
-            <label>{renderText(draft.jitterLabel)}
-              <select aria-label={renderText(draft.jitterLabel)} disabled={controlsDisabled} value={String(selectedJitter.minutes)}
-                onChange={(e) => onUpdate({ jitterMinutes: BigInt(e.target.value) })}>
-                {draft.jitterOptions.map((o) => <option key={String(o.minutes)} value={String(o.minutes)}>{renderText(o.label)}</option>)}
-              </select>
+            <label><span className="in-lbl">{jitterLabel}</span>
+              <span className="select-wrap">
+                <select aria-label={jitterLabel} disabled={controlsDisabled} value={String(selectedJitter.minutes)}
+                  onChange={(e) => onUpdate({ jitterMinutes: BigInt(e.target.value) })}>
+                  {draft.jitterOptions.map((o) => <option key={String(o.minutes)} value={String(o.minutes)}>{renderText(o.label)}</option>)}
+                </select>
+                <ChevronDown />
+              </span>
             </label>
             {draft.jitterHint && <p className="hint">{renderText(draft.jitterHint)}</p>}
           </>
         )}
         {kind === ScheduleTimingKind.DAILY && (
-          <label className="check-field">{t("schedule.weekdays_only")}<RoundCheck disabled={controlsDisabled} checked={draft.workdays} onChange={(workdays) => onUpdate({ workdays })} /></label>
+          <div className="grp">
+            <label className="row check-field">{t("schedule.weekdays_only")}<RoundCheck disabled={controlsDisabled} checked={draft.workdays} onChange={(workdays) => onUpdate({ workdays })} /></label>
+          </div>
         )}
         {kind === ScheduleTimingKind.WEEKLY && (
           <div className="weekdays">
@@ -812,29 +898,35 @@ export function TimingSheetView({ draft, mutation, editable = true, onUpdate, on
         )}
         {kind === ScheduleTimingKind.INTERVAL && (
           <>
-            <label>{t("schedule.android_interval")}<input type="number" min="1" step="1" disabled={controlsDisabled} value={draft.interval} onChange={(e) => onUpdate({ interval: e.target.value })} /></label>
-            <label>{t("schedule.android_unit")}
-              <select aria-label={t("schedule.android_unit")} disabled={controlsDisabled} value={String(draft.unit || ScheduleIntervalUnit.HOURS)} onChange={(e) => onUpdate({ unit: Number(e.target.value) as ScheduleIntervalUnit })}>
-                {unitOptions.map(([val, label]) => <option key={val} value={String(val)}>{label}</option>)}
-              </select>
+            <label><span className="in-lbl">{t("schedule.android_interval")}</span><input type="number" min="1" step="1" disabled={controlsDisabled} value={draft.interval} onChange={(e) => onUpdate({ interval: e.target.value })} /></label>
+            <label><span className="in-lbl">{t("schedule.android_unit")}</span>
+              <span className="select-wrap">
+                <select aria-label={t("schedule.android_unit")} disabled={controlsDisabled} value={String(draft.unit || ScheduleIntervalUnit.HOURS)} onChange={(e) => onUpdate({ unit: Number(e.target.value) as ScheduleIntervalUnit })}>
+                  {unitOptions.map(([val, label]) => <option key={val} value={String(val)}>{label}</option>)}
+                </select>
+                <ChevronDown />
+              </span>
             </label>
             {draft.showIntervalHint && draft.intervalHint && <p className="hint">{renderText(draft.intervalHint)}</p>}
           </>
         )}
         {kind !== ScheduleTimingKind.ONCE && (
           <>
-            <label>{t("session.end")}
-              <select aria-label={t("session.end")} disabled={controlsDisabled} value={String(draft.end || ScheduleTimingEnd.NEVER)} onChange={(e) => onUpdate({ end: Number(e.target.value) as ScheduleTimingEnd })}>
-                <option value={String(ScheduleTimingEnd.NEVER)}>{t("schedule.never")}</option>
-                <option value={String(ScheduleTimingEnd.COUNT)}>{t("schedule.after_a_run_count")}</option>
-                <option value={String(ScheduleTimingEnd.DATE)}>{t("schedule.end_date")}</option>
-              </select>
+            <label><span className="in-lbl">{t("session.end")}</span>
+              <span className="select-wrap">
+                <select aria-label={t("session.end")} disabled={controlsDisabled} value={String(draft.end || ScheduleTimingEnd.NEVER)} onChange={(e) => onUpdate({ end: Number(e.target.value) as ScheduleTimingEnd })}>
+                  <option value={String(ScheduleTimingEnd.NEVER)}>{t("schedule.never")}</option>
+                  <option value={String(ScheduleTimingEnd.COUNT)}>{t("schedule.after_a_run_count")}</option>
+                  <option value={String(ScheduleTimingEnd.DATE)}>{t("schedule.end_date")}</option>
+                </select>
+                <ChevronDown />
+              </span>
             </label>
             {draft.end === ScheduleTimingEnd.COUNT && (
-              <label>{t("schedule.count")}<input type="number" min="1" disabled={controlsDisabled} value={draft.count} onChange={(e) => onUpdate({ count: e.target.value })} /></label>
+              <label><span className="in-lbl">{t("schedule.count")}</span><input type="number" min="1" disabled={controlsDisabled} value={draft.count} onChange={(e) => onUpdate({ count: e.target.value })} /></label>
             )}
             {draft.end === ScheduleTimingEnd.DATE && (
-              <label>{t("schedule.end_time")}
+              <label><span className="in-lbl">{t("schedule.end_time")}</span>
                 <input type="datetime-local" disabled={controlsDisabled} value={untilLocal} onChange={(e) => {
                   const v = e.target.value;
                   setUntilLocal(v); setUntilDirty(true);
@@ -849,7 +941,7 @@ export function TimingSheetView({ draft, mutation, editable = true, onUpdate, on
           </>
         )}
         {draft.showTimezone && (
-          <label>{t("schedule.time_zone")}<input aria-label={t("schedule.time_zone")} aria-invalid={!zoneValid} disabled={controlsDisabled} value={draft.zone} onChange={(e) => changeZone(e.target.value)} placeholder="Asia/Shanghai" /></label>
+          <label><span className="in-lbl">{t("schedule.time_zone")}</span><input aria-label={t("schedule.time_zone")} aria-invalid={!zoneValid} disabled={controlsDisabled} value={draft.zone} onChange={(e) => changeZone(e.target.value)} placeholder="Asia/Shanghai" /></label>
         )}
       </div>
       {errText && <Banner kind="err">{errText}</Banner>}

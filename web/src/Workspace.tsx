@@ -13,7 +13,7 @@ import { useConnectionView, useCoreHost, useSchedulesView, type CoreHost } from 
 import { renderText } from "./core/text";
 import { Plus } from "./icons";
 import { setWallKind, type WallKind } from "./theme";
-import { NavBar, useWide } from "./ui";
+import { NavBar, useTopScrollFade, useWide } from "./ui";
 
 const str = renderText;
 
@@ -151,6 +151,7 @@ export default function Workspace({ remote }: { remote: Remote }) {
     if (kind === "tasks" && wide && rest[0] !== "new" && !rest[1]) host.scheduleSelectTask("", "");
   }, [host, kind, wide, rest[0], rest[1]]);
   const back = () => (history.length > 1 ? history.back() : go(""));
+  useTopScrollFade(`${route}|${wide}`);
   const main = useMainScrolled(route, wide);
   const prevRouteRef = useRef(parsed);
   const navDirRef = useRef("" as "" | "fwd" | "back");

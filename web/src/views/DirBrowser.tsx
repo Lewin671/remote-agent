@@ -1,9 +1,9 @@
 import { t } from "../i18n";
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { renderText as fmt } from "../core/text";
 import type { DirPickerView } from "../gen/remoteagent/core/v1/project_view_pb";
 import { ChevronLeft, ChevronRight } from "../icons";
-import { Banner } from "../ui";
+import { Banner, useScrollEdgeFade } from "../ui";
 
 /** Pure folder browser presentation for Core's DirPickerView. */
 export function DirBrowserView({
@@ -18,15 +18,7 @@ export function DirBrowserView({
   onConfirm: () => void;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
-  const [edges, setEdges] = useState({ up: false, down: false });
-  const measure = () => {
-    const el = listRef.current;
-    if (!el) return;
-    const up = el.scrollTop > 0;
-    const down = el.scrollTop + el.clientHeight < el.scrollHeight - 1;
-    setEdges((e) => (e.up === up && e.down === down ? e : { up, down }));
-  };
-  useEffect(measure, [picker.dirs, picker.loading]);
+  const { fadeClass, onScroll } = useScrollEdgeFade(listRef, [picker.dirs, picker.loading]);
   const crumbs = picker.crumbs.map((c) => { return fmt(c.label); });
   const lastName = crumbs[crumbs.length - 1] || "/";
   const errMsg = fmt(picker.error);
@@ -50,9 +42,9 @@ export function DirBrowserView({
         </Banner>
       )}
       <div
-        className={"list dirs" + (edges.up ? " fade-top" : "") + (edges.down ? " fade-bottom" : "")}
+        className={"list dirs" + fadeClass}
         ref={listRef}
-        onScroll={measure}
+        onScroll={onScroll}
       >
         {picker.parentPath && (
           <button className="mi" disabled={picker.loading} onClick={() => onOpenDir(picker.parentPath)}>

@@ -277,6 +277,8 @@ describe("ApprovalCard deny draft preservation & docked scroll-to-bottom guard",
     await act(async () => {
       scroller.dispatchEvent(new Event("scroll"));
     });
+    expect(scroller.classList.contains("fade-top")).toBe(false);
+    expect(scroller.classList.contains("fade-bottom")).toBe(true);
 
     const primaryBtn = () =>
       [...host.querySelectorAll<HTMLButtonElement>(".dock .tc .btns button")].find(
@@ -285,17 +287,28 @@ describe("ApprovalCard deny draft preservation & docked scroll-to-bottom guard",
 
     expect(primaryBtn().textContent).toBe(message("approval.scroll_to_view"));
 
+    await act(async () => {
+      scroller.scrollTop = 200;
+      scroller.dispatchEvent(new Event("scroll"));
+    });
+    expect(scroller.classList.contains("fade-top")).toBe(true);
+    expect(scroller.classList.contains("fade-bottom")).toBe(true);
+
     // Simulate scrolling to bottom -> unlocks 允许 and latches even if scrolled back up
     await act(async () => {
       scroller.scrollTop = 420;
       scroller.dispatchEvent(new Event("scroll"));
     });
+    expect(scroller.classList.contains("fade-top")).toBe(true);
+    expect(scroller.classList.contains("fade-bottom")).toBe(false);
     expect(primaryBtn().textContent).toBe(message("approval.allow"));
 
     await act(async () => {
       scroller.scrollTop = 0;
       scroller.dispatchEvent(new Event("scroll"));
     });
+    expect(scroller.classList.contains("fade-top")).toBe(false);
+    expect(scroller.classList.contains("fade-bottom")).toBe(true);
     expect(primaryBtn().textContent).toBe(message("approval.allow"));
   });
 });

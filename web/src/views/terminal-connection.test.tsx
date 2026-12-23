@@ -853,7 +853,7 @@ it("detects Android hardware-back keyboard dismissal via visualViewport and blur
     expect(document.activeElement).toBe(xtermInput);
     expect(kbBtn.getAttribute("aria-pressed")).toBe("true");
 
-    // 4) #188: When pinch-zoomed (visualViewport.scale !== 1), keyboard-open falls back to textarea focus so tapping .kb closes it instead of only re-opening.
+    // 4) When pinch-zoomed (visualViewport.scale !== 1), keyboard-open falls back to textarea focus so tapping .kb closes it instead of only re-opening.
     await act(async () => {
       vv.scale = 2;
       vv.height = 400;

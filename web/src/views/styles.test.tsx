@@ -1,7 +1,10 @@
 // @vitest-environment happy-dom
 // Checks on the stylesheet's cascade that layout-free tests can make.
 
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { beforeAll, expect, it } from "vitest";
+import { useTopScrollFade } from "../ui";
 
 // Vitest leaves CSS out of modules, so read the file itself (tests run in
 // web/). Typed here:
@@ -10,6 +13,7 @@ const fs = "node:fs";
 const { readFileSync } = (await import(/* @vite-ignore */ fs)) as { readFileSync(path: string, enc: string): string };
 
 beforeAll(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const style = document.createElement("style");
   style.textContent = readFileSync("src/palettes.generated.css", "utf8") + "\n" + readFileSync("src/styles.css", "utf8");
   document.head.append(style);
@@ -76,7 +80,7 @@ it("wraps a docked approval command anywhere without clamping lines or scrolling
 
 it("uses one shared 5-segment ease-in-out scroll-edge mask (56px above bottom bar, >=24px elsewhere)", () => {
   const css = readFileSync("src/styles.css", "utf8");
-  expect(css).toContain(".home-flow, .chatwrap, .list.dirs, .side .scroll {");
+  expect(css).toContain(".home-flow, .chatwrap, .list.dirs, .pending-scroll, .side .scroll, .body:not(.chat):not(.settings) {");
   expect(css).toContain("--scroll-edge-mask: linear-gradient(");
   // Must NOT sit on :root where var(--fade-top/--fade-bottom) would freeze at 0px before inheritance.
   expect(getComputedStyle(document.documentElement).getPropertyValue("--scroll-edge-mask").trim()).toBe("");
@@ -90,15 +94,30 @@ it("uses one shared 5-segment ease-in-out scroll-edge mask (56px above bottom ba
   expect(css).toContain("rgba(0, 0, 0, .1) calc(100% - var(--fade-bottom-clear) - var(--fade-bottom) * .2)");
 
   document.body.innerHTML = [
-    '<div class="home-flow"></div>',
+    '<div class="body home-flow under-bar"></div>',
+    '<div class="body set"></div>',
+    '<div class="body set settings"></div>',
     '<div class="chatwrap"></div>',
     '<div class="list dirs fade-top fade-bottom"></div>',
+    '<div class="pending-scroll fade-top fade-bottom"></div>',
     '<aside class="side"><div class="scroll"></div></aside>',
+    '<div id="fade-hook-probe"></div>',
   ].join("");
-  const homeFlow = getComputedStyle(document.querySelector(".home-flow")!);
+  const homeFlowEl = document.querySelector<HTMLElement>(".home-flow")!;
+  const homeFlow = getComputedStyle(homeFlowEl);
+  expect(homeFlow.getPropertyValue("--fade-top").trim()).toBe("0px");
   expect(homeFlow.getPropertyValue("--fade-bottom").trim()).toBe("56px");
   expect(homeFlow.getPropertyValue("--fade-bottom-clear").trim()).toBe("calc(90px + env(safe-area-inset-bottom))");
   expect(homeFlow.maskImage).toContain("linear-gradient");
+
+  const bodySetEl = document.querySelector<HTMLElement>(".body.set:not(.settings)")!;
+  const bodySet = getComputedStyle(bodySetEl);
+  expect(bodySet.getPropertyValue("--fade-top").trim()).toBe("0px");
+  expect(bodySet.maskImage).toContain("linear-gradient");
+
+  const settingsEl = document.querySelector<HTMLElement>(".body.settings")!;
+  const settingsStyle = getComputedStyle(settingsEl);
+  expect(settingsStyle.maskImage === "" || settingsStyle.maskImage === "none").toBe(true);
 
   const chatWrap = getComputedStyle(document.querySelector(".chatwrap")!);
   expect(chatWrap.getPropertyValue("--fade-top").trim()).toBe("24px");
@@ -108,8 +127,45 @@ it("uses one shared 5-segment ease-in-out scroll-edge mask (56px above bottom ba
   expect(dirs.getPropertyValue("--fade-top").trim()).toBe("24px");
   expect(dirs.getPropertyValue("--fade-bottom").trim()).toBe("24px");
 
-  const sideScroll = getComputedStyle(document.querySelector(".side .scroll")!);
+  const pendingScroll = getComputedStyle(document.querySelector(".pending-scroll")!);
+  expect(pendingScroll.getPropertyValue("--fade-top").trim()).toBe("24px");
+  expect(pendingScroll.getPropertyValue("--fade-bottom").trim()).toBe("24px");
+  expect(pendingScroll.maskImage).toContain("linear-gradient");
+
+  const sideScrollEl = document.querySelector<HTMLElement>(".side .scroll")!;
+  const sideScroll = getComputedStyle(sideScrollEl);
+  expect(sideScroll.getPropertyValue("--fade-top").trim()).toBe("0px");
   expect(sideScroll.getPropertyValue("--fade-bottom").trim()).toBe("24px");
+
+  function Probe({ route }: { route: string }) {
+    useTopScrollFade(route);
+    return null;
+  }
+  const probeRoot = createRoot(document.getElementById("fade-hook-probe")!);
+  act(() => probeRoot.render(<Probe route="a" />));
+  try {
+    Object.defineProperty(bodySetEl, "scrollTop", { configurable: true, writable: true, value: 14 });
+    bodySetEl.dispatchEvent(new Event("scroll"));
+    expect(bodySetEl.style.getPropertyValue("--fade-top")).toBe("14px");
+
+    Object.defineProperty(homeFlowEl, "scrollTop", { configurable: true, writable: true, value: 60 });
+    homeFlowEl.dispatchEvent(new Event("scroll"));
+    expect(homeFlowEl.style.getPropertyValue("--fade-top")).toBe("24px");
+
+    Object.defineProperty(sideScrollEl, "scrollTop", { configurable: true, writable: true, value: 60 });
+    sideScrollEl.dispatchEvent(new Event("scroll"));
+    expect(sideScrollEl.style.getPropertyValue("--fade-top")).toBe("24px");
+
+    Object.defineProperty(settingsEl, "scrollTop", { configurable: true, writable: true, value: 60 });
+    settingsEl.dispatchEvent(new Event("scroll"));
+    expect(settingsEl.style.getPropertyValue("--fade-top")).toBe("");
+
+    Object.defineProperty(bodySetEl, "scrollTop", { configurable: true, writable: true, value: 0 });
+    act(() => probeRoot.render(<Probe route="b" />));
+    expect(bodySetEl.style.getPropertyValue("--fade-top")).toBe("0px");
+  } finally {
+    act(() => probeRoot.unmount());
+  }
 });
 
 it("expands terminal key-bar buttons to a 44px touch target while keeping 40px visual height and truncates 60-char wide project names", () => {
@@ -145,7 +201,7 @@ it("uses zero-specificity :where() for specular-rim relative positioning, border
   const css = readFileSync("src/styles.css", "utf8");
   expect(css).toContain(":where(.glass, .gbtn,");
   expect(css).not.toContain(":is(.glass, .gbtn,");
-  // #187: press feedback and .desk :disabled keep :is() specificity so phone :active overrides .btn.pri, .fab.pri, .tc .btn, .tdraft .btn, .tstate .btn, .viewer .gbtn, .pbox .acc .tok
+  // Press feedback and .desk :disabled keep :is() specificity so phone :active overrides .btn.pri, .fab.pri, .tc .btn, .tdraft .btn, .tstate .btn, .viewer .gbtn, .pbox .acc .tok
   expect(css).toContain(":is(.gbtn, .navbar button.back, .navbar button.more, .fbtn, .ib, .btn:not(.pri):not(.danger),");
   expect(css).toContain(":is(.btn.pri, .fab.pri):active:not(:disabled)");
   expect(css).toContain(".desk :is(button, [role=\"button\"], select, input, textarea):disabled");
@@ -158,6 +214,11 @@ it("uses zero-specificity :where() for specular-rim relative positioning, border
     '<div class="desk"><div class="attach-menu glass"></div><div class="alt-send-menu glass"></div></div>',
     '<div class="dpop"></div>',
     '<div class="viewer"><div class="vact"><button class="glass">保存</button></div></div>',
+    '<div class="composer-picker"><div class="list"><button class="mi">Codex</button></div></div>',
+    '<button class="diag-retry">重新尝试直连</button>',
+    '<div class="desk"><div class="sheet"><div class="fl">模型</div><div class="label">权限</div></div></div>',
+    '<div class="desk"><div class="page usage-page u-two"><div class="navbar"><div class="title"><b>Usage &amp; speed</b><span>MacBook</span></div></div></div></div>',
+    '<div class="side-top"><button class="scp"><b>All projects</b></button><div class="sp"></div></div>',
     '<span class="rcheck"><input type="checkbox"><span class="rcheck-dot"></span></span>',
     '<div class="tile-pop"></div>',
     '<div class="chat-stage"><div class="chatwrap"><div class="body chat"></div></div><button class="newmsg">新消息</button></div>',
@@ -173,6 +234,13 @@ it("uses zero-specificity :where() for specular-rim relative positioning, border
   expect(getComputedStyle(document.querySelector(".desk .alt-send-menu.glass")!).backgroundColor).toBe(popBg);
   expect(getComputedStyle(document.querySelector(".dpop")!).backgroundColor).toBe(popBg);
   expect(getComputedStyle(document.querySelector(".viewer .vact button")!).justifyContent).toBe("center");
+  expect(getComputedStyle(document.querySelector(".composer-picker")!).borderRadius).toBe("26px");
+  expect(getComputedStyle(document.querySelector(".composer-picker .list .mi")!).borderRadius).toBe("20px");
+  expect(getComputedStyle(document.querySelector(".diag-retry")!).borderRadius).toBe("999px");
+  expect(getComputedStyle(document.querySelector(".desk .sheet .fl")!).marginLeft).toBe("16px");
+  expect(getComputedStyle(document.querySelector(".desk .sheet .label")!).paddingLeft).toBe("16px");
+  expect(getComputedStyle(document.querySelector(".usage-page.u-two .navbar .title b")!).maxWidth).toBe("none");
+  expect(getComputedStyle(document.querySelector(".side-top .scp")!).paddingRight).toBe("6px");
 
   const dot = getComputedStyle(document.querySelector(".rcheck-dot")!);
   expect(dot.borderTopStyle).toBe("solid");

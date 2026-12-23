@@ -76,10 +76,10 @@ it("dispatches SETUP_RESET request and renders core-provided exit warning and co
     );
   });
 
-  expect(container.textContent).toContain(
+  expect(document.body.textContent).toContain(
     message("security.this_device_is_the_only_managing_client_transfer_management"),
   );
-  const confirmBtn = [...container.querySelectorAll("button")].find(
+  const confirmBtn = [...document.querySelectorAll("button")].find(
     (b) => b.textContent === message("security.confirm_exit"),
   );
   expect(confirmBtn).toBeTruthy();

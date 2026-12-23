@@ -580,7 +580,7 @@ describe("long-session cold load, memo reactivity, and key-based unseen badge", 
     await renderView(r3, makeVm("s-sched", [...tail, msgItem(51n, "new 51")], { loaded: true, windowLastSeq: 51n }));
     const pill = host!.querySelector<HTMLButtonElement>("button.newmsg")!;
     expect(pill?.textContent).toContain(message("session.new_messages", { count: 1 }));
-    // #178: pill must render inside .chat-stage outside masked .chatwrap so its bottom half never fades.
+    // Pill must render inside .chat-stage outside masked .chatwrap so its bottom half never fades.
     expect(pill.closest(".chat-stage")).not.toBeNull();
     expect(pill.closest(".chatwrap")).toBeNull();
   });

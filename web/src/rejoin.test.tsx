@@ -94,7 +94,7 @@ it("renders RetainedIdentityDeniedScreen and wires REJOIN_PAIRING request + conf
     );
   });
 
-  const confirmBtn = [...container.querySelectorAll("button")].find(
+  const confirmBtn = [...document.querySelectorAll("button")].find(
     (b) => b.textContent === message("security.rejoin"),
   );
   expect(confirmBtn).toBeTruthy();

@@ -2,7 +2,7 @@
 // session tiles, plain-text ended groups, floating glass sidebar, and wide main area —
 // all rendered straight from HomeViewModel.
 
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type TouchEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type TouchEvent } from "react";
 import { AgentMark } from "../agent-mark";
 import { isArchivedWeb, openLatestWeb } from "../compat-web";
 import { getCoreHost, useCoreHost, useHomeView, useNewSessionView, useProjectView, useSchedulesView, type Go } from "../core/host";
@@ -35,13 +35,14 @@ import { Box, Check, ChevronDown, ChevronRight, Clock, CloudOff, GitForkIcon, Me
 import { useFresh } from "../motion";
 import { type Remote } from "../remote";
 import { RenameDialog } from "../sheets";
-import { Alert, Avatar, Banner, GlassButton, OverlayPortal, Segmented, Sheet, Skeleton, StateMark, useDialogFocus, useEscape, useOverlayExit, useRemote, type Mark } from "../ui";
+import { Alert, Avatar, Banner, GlassButton, Segmented, Sheet, Skeleton, StateMark, useRemote, type Mark } from "../ui";
 import { applyUpdate, useUpdate } from "../update";
 import { ConnCheck } from "./ConnCheck";
 import { DiskReminders } from "./DiskReminders";
 import { NewBox, NewFlow } from "./NewSession";
 import { CoreBanners, RemovedNotice } from "./Projects";
 import { SchedulesPage } from "./Schedules";
+import { TilePopoverMenu, type TilePopoverMenuItem, type TilePopoverMenuRect } from "./TilePopoverMenu";
 import { SESSION_MARKS } from "./session/SessionHeader";
 
 export type { Go } from "../core/host";
@@ -337,14 +338,14 @@ function TabDot({ kind, count, isSchedules }: { kind: TabDotKind; count?: number
 interface ActiveSessionListMenu {
   sessionId: string;
   kind: "tile" | "row";
-  rect: { left: number; top: number; bottom: number; width: number; height: number };
+  rect: TilePopoverMenuRect;
 }
 
 interface ResolvedSessionListMenu {
   sessionId: string;
   menuItems: readonly SessionMenuItemView[];
   tile?: HomeTileView;
-  rect: { left: number; top: number; bottom: number; width: number; height: number };
+  rect: TilePopoverMenuRect;
 }
 
 function resolveSessionListMenu(
@@ -505,32 +506,7 @@ function TileMenuPopover({
   onRequestEnd: (sessionId: string) => void;
   onClose: () => void;
 }) {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const popRef = useRef<HTMLDivElement>(null);
-  const gap = active.tile ? 12 : 6;
-  const [pos, setPos] = useState({
-    left: Math.max(16, active.rect.left),
-    top: active.rect.bottom + gap,
-  });
-
-  useEscape(onClose);
-  useOverlayExit(rootRef);
-  useDialogFocus(rootRef);
-
-  useLayoutEffect(() => {
-    if (typeof window === "undefined") return;
-    const popW = popRef.current?.offsetWidth || 236;
-    const popH = popRef.current?.offsetHeight || 196;
-    const margin = active.tile ? 16 : 8;
-    const left = Math.max(margin, Math.min(active.rect.left, window.innerWidth - popW - margin));
-    const roomBelow = window.innerHeight - active.rect.bottom - 24;
-    const rawTop = roomBelow < popH && active.rect.top > popH + 24 ? active.rect.top - popH - gap : active.rect.bottom + gap;
-    const top = Math.max(margin, Math.min(rawTop, window.innerHeight - popH - margin));
-    setPos({ left, top });
-  }, [active, gap]);
-
   const host = remote ? getCoreHost(remote) : undefined;
-  const items = active.menuItems;
 
   const triggerItem = (item: SessionMenuItemView) => {
     if (!item.enabled || item.busy) return;
@@ -557,60 +533,26 @@ function TileMenuPopover({
     }
   };
 
+  const menuItems: TilePopoverMenuItem[] = active.menuItems.map((item, idx) => ({
+    key: `${item.kind}-${idx}`,
+    group: item.group,
+    label: renderText(item.label),
+    note: renderText(item.noteText) || undefined,
+    noteError: item.noteError,
+    danger: item.danger,
+    disabled: !item.enabled || item.busy,
+    icon: listMenuItemIcon(item.kind),
+    onClick: () => triggerItem(item),
+  }));
+
   return (
-    <OverlayPortal>
-      <div ref={rootRef} className={active.tile ? "overlay tile-menu-overlay" : "overlay tile-menu-overlay anchored-menu"}>
-        <div className="dim" onClick={onClose} />
-        {active.tile && (
-          <div
-            className="tile-lift-slot"
-            style={{
-              left: `${active.rect.left}px`,
-              top: `${active.rect.top}px`,
-              width: `${active.rect.width}px`,
-              height: `${active.rect.height}px`,
-            }}
-            aria-hidden="true"
-            inert
-          >
-            <HomeTile tile={active.tile} lifted onOpen={onClose} onOpenMenu={() => undefined} />
-          </div>
-        )}
-        <div
-          ref={popRef}
-          className="tile-pop"
-          style={{ left: `${pos.left}px`, top: `${pos.top}px` }}
-          role="dialog"
-          aria-modal="true"
-        >
-          {items.map((item, idx) => {
-            const showSep = idx > 0 && item.group !== items[idx - 1].group;
-            const rowKey = `${item.kind}-${idx}`;
-            const wrapCls = "tile-pop-item-wrap";
-            const noteCls = item.noteError ? "red" : undefined;
-            const label = renderText(item.label);
-            const note = renderText(item.noteText);
-            return (
-              <div key={rowKey} className={wrapCls}>
-                {showSep && <div className="tile-pop-sep" />}
-                <button
-                  type="button"
-                  className={item.danger ? "tile-pop-mi danger" : "tile-pop-mi"}
-                  disabled={!item.enabled || item.busy}
-                  onClick={() => triggerItem(item)}
-                >
-                  <span className="tile-pop-lbl">
-                    <span>{label}</span>
-                    {note && <small className={noteCls}>{note}</small>}
-                  </span>
-                  {listMenuItemIcon(item.kind)}
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </OverlayPortal>
+    <TilePopoverMenu
+      rect={active.rect}
+      isTile={Boolean(active.tile)}
+      liftSlot={active.tile ? <HomeTile tile={active.tile} lifted onOpen={onClose} onOpenMenu={() => undefined} /> : undefined}
+      items={menuItems}
+      onClose={onClose}
+    />
   );
 }
 

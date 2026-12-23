@@ -97,7 +97,7 @@ it("shows a disconnected push stream even when server and computer round trips s
   const reconnect = vi.fn();
   const host = document.createElement("div"); document.body.append(host);
   const root = createRoot(host);
-  const push = () => [...host.querySelectorAll(".conn-check .mi")].find(row => row.textContent?.startsWith(message("connection.live_push")));
+  const push = () => [...document.querySelectorAll(".conn-check .mi")].find(row => row.textContent?.startsWith(message("connection.live_push")));
   const render = (cc: ConnCheckSummaryView) => (
     <ConnCheckScreenView
       cc={cc}
@@ -111,19 +111,19 @@ it("shows a disconnected push stream even when server and computer round trips s
   try {
     await act(async () => root.render(render(initial)));
     expect(startCheck).toHaveBeenCalledTimes(1);
-    expect(host.textContent).toContain("12 ms"); expect(host.textContent).toContain("34 ms");
+    expect(document.body.textContent).toContain("12 ms"); expect(document.body.textContent).toContain("34 ms");
     expect(push()?.textContent).toBe("实时推送重连中");
-    expect(host.textContent).toContain("实时推送未连接，会话变化可能延迟");
-    expect(host.textContent).toContain("同步设备状态超时，正在重连");
-    const retry = [...host.querySelectorAll("button")].find(b => b.textContent === message("connection.reconnect_now"))!;
+    expect(document.body.textContent).toContain("实时推送未连接，会话变化可能延迟");
+    expect(document.body.textContent).toContain("同步设备状态超时，正在重连");
+    const retry = [...document.querySelectorAll("button")].find(b => b.textContent === message("connection.reconnect_now"))!;
     await act(async () => retry.click());
     expect(reconnect).toHaveBeenCalledTimes(1);
     expect(startCheck).toHaveBeenCalledTimes(1);
     await act(async () => root.render(render(makeSummary({ connState: ConnState.CONNECTED, serverState: ConnProbeState.WORKING, serverValueText: plain("12 ms") }))));
     expect(push()?.textContent).toBe("实时推送已连接");
-    expect(host.textContent).not.toContain("实时推送未连接");
-    expect(host.textContent).not.toContain(message("connection.reconnect_now"));
-    const measure = [...host.querySelectorAll("button")].find(b => b.textContent === message("connection.test_again"))!;
+    expect(document.body.textContent).not.toContain("实时推送未连接");
+    expect(document.body.textContent).not.toContain(message("connection.reconnect_now"));
+    const measure = [...document.querySelectorAll("button")].find(b => b.textContent === message("connection.test_again"))!;
     await act(async () => measure.click());
     expect(startCheck).toHaveBeenCalledTimes(2);
     expect(reconnect).toHaveBeenCalledTimes(1);
@@ -172,9 +172,9 @@ it("renders UNAVAILABLE server state and core machine states", async () => {
       />,
     ));
     expect(startCheck).toHaveBeenCalledTimes(1);
-    expect(host.textContent).toContain("服务器没有回应");
-    expect(host.textContent).toContain("22 ms");
-    expect(host.textContent).toContain(message("connection.not_checked"));
+    expect(document.body.textContent).toContain("服务器没有回应");
+    expect(document.body.textContent).toContain("22 ms");
+    expect(document.body.textContent).toContain(message("connection.not_checked"));
   } finally {
     act(() => root.unmount()); host.remove();
   }

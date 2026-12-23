@@ -1370,7 +1370,7 @@ it("renders machine errors, unsupported notice, and offline notice inside wide s
   expect(onRetryMachine).toHaveBeenCalledWith("mac");
 });
 
-it("draws running tasks on an offline computer as translucent disconnected tiles and gray sidebar icons (#168) and never lifts empty-menu tiles (#170)", async () => {
+it("draws running tasks on an offline computer as translucent disconnected tiles and gray sidebar icons and never lifts empty-menu tiles", async () => {
   const activeRun = run("run-off", { status: "running", ended_at: undefined, notified: false, session_id: "s-idle", started_at: "2026-12-23T06:05:00Z" });
   const runningTask = task({ id: "t-disc-run", spec: { ...task().spec, title: "离线巡检" }, runs: [], active_run: activeRun });
   const r = remote([runningTask], { cached: [runningTask] });
@@ -1448,4 +1448,55 @@ it("draws running tasks on an offline computer as translucent disconnected tiles
   expect(ctxEv.defaultPrevented).toBe(false);
   expect(noMenuTile.classList.contains("is-lifted")).toBe(false);
   expect(document.querySelector(".schedule-menu")).toBeNull();
+  expect(document.querySelector(".tile-pop")).toBeNull();
+
+  // A schedule tile with menu items opens the in-place lifted TilePopoverMenu (without a menu title/subtitle) and triggers delete confirmation.
+  const { ScheduleMenuItemViewSchema, ScheduleTaskActionsViewSchema } = await import(
+    "../gen/remoteagent/core/v1/schedules_view_pb"
+  );
+  const onOperate = vi.fn();
+  const withMenuVm = create(SchedulesViewModelSchema, {
+    tiles: [
+      create(ScheduleTileViewSchema, {
+        machineId: "mac",
+        taskId: "t-menu",
+        title: "整理收藏文章",
+        kind: ScheduleTileKind.UPCOMING,
+        span: ScheduleTileSpan.HALF,
+        statusText: create(TextSchema, { literal: "已暂停" }),
+        actions: create(ScheduleTaskActionsViewSchema, {
+          menuItems: [
+            create(ScheduleMenuItemViewSchema, { kind: 1, group: 0, enabled: true, label: create(TextSchema, { key: "schedule.run_once_now" }) }),
+            create(ScheduleMenuItemViewSchema, { kind: 3, group: 0, enabled: true, label: create(TextSchema, { literal: "恢复" }) }),
+            create(ScheduleMenuItemViewSchema, { kind: 6, group: 1, enabled: true, label: create(TextSchema, { key: "schedule.delete_task" }) }),
+          ],
+        }),
+      }),
+    ],
+  });
+  await act(async () =>
+    root!.render(
+      <SchedulesListView
+        vm={withMenuVm}
+        actions={{
+          onSelectTask: vi.fn(),
+          onOpenRun: vi.fn(),
+          onMarkAllRead: vi.fn(),
+          onMarkRead: vi.fn(),
+          onMarkUnread: vi.fn(),
+          onOperate,
+          onRetryMachine: vi.fn(),
+        }}
+      />,
+    ),
+  );
+  const menuTile = host.querySelector<HTMLButtonElement>(".sched-tile")!;
+  await act(async () => { menuTile.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })); });
+  expect(document.querySelector(".tile-lift-slot .sched-tile.is-lifted")).not.toBeNull();
+  const pop = document.querySelector<HTMLElement>(".tile-pop")!;
+  expect(pop).not.toBeNull();
+  expect(pop.querySelector(".menu-info")).toBeNull();
+  expect(pop.querySelectorAll("svg.ic").length).toBe(3);
+  await act(async () => { pop.querySelector<HTMLButtonElement>(".tile-pop-mi.danger")!.click(); });
+  expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
 });

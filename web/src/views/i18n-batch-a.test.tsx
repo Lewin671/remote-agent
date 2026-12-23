@@ -46,10 +46,10 @@ it.each(["zh-CN", "en"] as const)("starts the chosen model with the original dra
   });
   expect(input.value).toBe(prompt);
   act(() => host.querySelector<HTMLButtonElement>(".project-summary")!.click());
-  await waitForDom(() => expect(host.querySelector(".new-task-model-panel .mi")).not.toBeNull());
-  const model = [...host.querySelectorAll<HTMLButtonElement>(".new-task-model-panel .mi")].find(b => b.textContent === "GPT-6-Sol")!;
+  await waitForDom(() => expect(document.querySelector(".new-task-model-panel .mi")).not.toBeNull());
+  const model = [...document.querySelectorAll<HTMLButtonElement>(".new-task-model-panel .mi")].find(b => b.textContent === "GPT-6-Sol")!;
   act(() => model.click());
-  act(() => host.querySelector<HTMLButtonElement>(".new-task-model-panel .side-act")!.click());
+  act(() => document.querySelector<HTMLButtonElement>(".new-task-model-panel .side-act")!.click());
   expect(input.value).toBe(prompt);
   expect(input.getAttribute("aria-label")).toBe(t("new_session.first_message"));
   await act(async () => host.querySelector<HTMLButtonElement>(".snd")!.click());

@@ -14,7 +14,7 @@ import {
 } from "../gen/remoteagent/core/v1/home_view_pb";
 import { type Agent } from "../gen/remoteagent/v1/event_pb";
 import { LoaderCircle } from "../icons";
-import { isImeComposing } from "../ui";
+import { isImeComposing, useScrollEdgeFade } from "../ui";
 import { approvalNeedsScroll, isApprovalAtBottom, isShortApprovalViewport } from "./approval-scroll";
 
 export interface ApprovalCardProps {
@@ -85,6 +85,7 @@ export function ApprovalCard({
   const denying = !!actions?.showDenyForm;
   const submitted = !!actions?.showSubmitted;
   const needScrollToView = !!actions?.needScrollToView;
+  const fade = useScrollEdgeFade(scrollRef, [isSkeleton, submitted, body, description, denying]);
 
   const emitLayout = useCallback(
     (aid: string, ver: string, measured: boolean, overflows: boolean, atBottom: boolean) => {
@@ -207,6 +208,7 @@ export function ApprovalCard({
     if (!el) return;
     el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
     measureScroll();
+    fade.onScroll();
   };
 
   const commandBody = (
@@ -295,7 +297,7 @@ export function ApprovalCard({
     <div className={"tc" + (denying ? " docked-deny" : "") + (shortViewport ? " short-vp" : "")}>
       {dockHead ?? head(timeText, hot)}
       <div className="pending-content">
-        <div ref={scrollRef} className="pending-scroll" onScroll={measureScroll}>{commandBody}</div>
+        <div ref={scrollRef} className={"pending-scroll" + fade.fadeClass} onScroll={() => { measureScroll(); fade.onScroll(); }}>{commandBody}</div>
         <div className="pending-actions">{renderActions()}</div>
       </div>
     </div>
