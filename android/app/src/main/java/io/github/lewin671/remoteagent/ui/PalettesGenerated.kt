@@ -123,7 +123,38 @@ object PaletteNoise {
     }
 }
 
+@Immutable
+object TerminalPaletteGenerated {
+    const val FOREGROUND_HEX: String = "#d3dbe6"
+    const val CURSOR_HEX: String = "#d3dbe6"
+    const val FOREGROUND_ARGB: Int = 0xFFD3DBE6.toInt()
+    const val CURSOR_ARGB: Int = 0xFFD3DBE6.toInt()
+    val foreground: Color = Color(0xFFD3DBE6)
+    val cursor: Color = Color(0xFFD3DBE6)
+    val black: Color = Color(0xFF3A4256)
+    val red: Color = Color(0xFFF07F86)
+    val green: Color = Color(0xFF7CCF8A)
+    val yellow: Color = Color(0xFFE0BD72)
+    val blue: Color = Color(0xFF78AEF2)
+    val magenta: Color = Color(0xFFC79BEA)
+    val cyan: Color = Color(0xFF62C8D2)
+    val white: Color = Color(0xFFD3DBE6)
+    val brightBlack: Color = Color(0xFF8792A8)
+    val brightRed: Color = Color(0xFFFF9EA3)
+    val brightGreen: Color = Color(0xFFA5E3AE)
+    val brightYellow: Color = Color(0xFFF3D596)
+    val brightBlue: Color = Color(0xFFA3CAFB)
+    val brightMagenta: Color = Color(0xFFDCBDF6)
+    val brightCyan: Color = Color(0xFF97E2E9)
+    val brightWhite: Color = Color(0xFFF5F8FC)
+    val ansi16: List<Color> = listOf(black, red, green, yellow, blue, magenta, cyan, white, brightBlack, brightRed, brightGreen, brightYellow, brightBlue, brightMagenta, brightCyan, brightWhite)
+    val ansi16Hex: List<String> = listOf("#3a4256", "#f07f86", "#7ccf8a", "#e0bd72", "#78aef2", "#c79bea", "#62c8d2", "#d3dbe6", "#8792a8", "#ff9ea3", "#a5e3ae", "#f3d596", "#a3cafb", "#dcbdf6", "#97e2e9", "#f5f8fc")
+    fun ansi16Argb(): IntArray = intArrayOf(0xFF3A4256.toInt(), 0xFFF07F86.toInt(), 0xFF7CCF8A.toInt(), 0xFFE0BD72.toInt(), 0xFF78AEF2.toInt(), 0xFFC79BEA.toInt(), 0xFF62C8D2.toInt(), 0xFFD3DBE6.toInt(), 0xFF8792A8.toInt(), 0xFFFF9EA3.toInt(), 0xFFA5E3AE.toInt(), 0xFFF3D596.toInt(), 0xFFA3CAFB.toInt(), 0xFFDCBDF6.toInt(), 0xFF97E2E9.toInt(), 0xFFF5F8FC.toInt())
+}
+
 object PalettesGenerated {
+    val terminal: TerminalPaletteGenerated = TerminalPaletteGenerated
+
     val blueDark: PaletteTokens = PaletteTokens(
         id = PaletteId.BLUE,
         dark = true,

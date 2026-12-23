@@ -1281,4 +1281,53 @@ enum PalettesGenerated {
         let t = resolve(id, dark: false)
         return (t.swatchA, t.swatchB)
     }
+
+    typealias terminal = TerminalPaletteGenerated
+}
+
+enum TerminalPaletteGenerated {
+    private static func srgb(_ hex: UInt32) -> Color {
+        Color(
+            .sRGB,
+            red: Double((hex >> 16) & 0xFF) / 255.0,
+            green: Double((hex >> 8) & 0xFF) / 255.0,
+            blue: Double(hex & 0xFF) / 255.0,
+            opacity: 1)
+    }
+
+    private static func ui(_ hex: UInt32) -> UIColor {
+        UIColor(
+            red: CGFloat((hex >> 16) & 0xFF) / 255.0,
+            green: CGFloat((hex >> 8) & 0xFF) / 255.0,
+            blue: CGFloat(hex & 0xFF) / 255.0,
+            alpha: 1)
+    }
+
+    static let foregroundHex: UInt32 = 0xD3DBE6
+    static let cursorHex: UInt32 = 0xD3DBE6
+    static let foreground: Color = srgb(foregroundHex)
+    static let cursor: Color = srgb(cursorHex)
+    static var foregroundUIColor: UIColor { ui(foregroundHex) }
+    static var cursorUIColor: UIColor { ui(cursorHex) }
+    static let black: Color = srgb(0x3A4256)
+    static let red: Color = srgb(0xF07F86)
+    static let green: Color = srgb(0x7CCF8A)
+    static let yellow: Color = srgb(0xE0BD72)
+    static let blue: Color = srgb(0x78AEF2)
+    static let magenta: Color = srgb(0xC79BEA)
+    static let cyan: Color = srgb(0x62C8D2)
+    static let white: Color = srgb(0xD3DBE6)
+    static let brightBlack: Color = srgb(0x8792A8)
+    static let brightRed: Color = srgb(0xFF9EA3)
+    static let brightGreen: Color = srgb(0xA5E3AE)
+    static let brightYellow: Color = srgb(0xF3D596)
+    static let brightBlue: Color = srgb(0xA3CAFB)
+    static let brightMagenta: Color = srgb(0xDCBDF6)
+    static let brightCyan: Color = srgb(0x97E2E9)
+    static let brightWhite: Color = srgb(0xF5F8FC)
+    static let ansi16: [Color] = [black, red, green, yellow, blue, magenta, cyan, white, brightBlack, brightRed, brightGreen, brightYellow, brightBlue, brightMagenta, brightCyan, brightWhite]
+    static let ansi16Hex: [UInt32] = [0x3A4256, 0xF07F86, 0x7CCF8A, 0xE0BD72, 0x78AEF2, 0xC79BEA, 0x62C8D2, 0xD3DBE6, 0x8792A8, 0xFF9EA3, 0xA5E3AE, 0xF3D596, 0xA3CAFB, 0xDCBDF6, 0x97E2E9, 0xF5F8FC]
+    static var ansi16UIColors: [UIColor] { ansi16Hex.map(ui) }
+    static let ansi16RGB8: [(r: UInt8, g: UInt8, b: UInt8)] = [(r: 0x3A, g: 0x42, b: 0x56), (r: 0xF0, g: 0x7F, b: 0x86), (r: 0x7C, g: 0xCF, b: 0x8A), (r: 0xE0, g: 0xBD, b: 0x72), (r: 0x78, g: 0xAE, b: 0xF2), (r: 0xC7, g: 0x9B, b: 0xEA), (r: 0x62, g: 0xC8, b: 0xD2), (r: 0xD3, g: 0xDB, b: 0xE6), (r: 0x87, g: 0x92, b: 0xA8), (r: 0xFF, g: 0x9E, b: 0xA3), (r: 0xA5, g: 0xE3, b: 0xAE), (r: 0xF3, g: 0xD5, b: 0x96), (r: 0xA3, g: 0xCA, b: 0xFB), (r: 0xDC, g: 0xBD, b: 0xF6), (r: 0x97, g: 0xE2, b: 0xE9), (r: 0xF5, g: 0xF8, b: 0xFC)]
+    static let ansi16RGB16: [(r: UInt16, g: UInt16, b: UInt16)] = [(r: 0x3A3A, g: 0x4242, b: 0x5656), (r: 0xF0F0, g: 0x7F7F, b: 0x8686), (r: 0x7C7C, g: 0xCFCF, b: 0x8A8A), (r: 0xE0E0, g: 0xBDBD, b: 0x7272), (r: 0x7878, g: 0xAEAE, b: 0xF2F2), (r: 0xC7C7, g: 0x9B9B, b: 0xEAEA), (r: 0x6262, g: 0xC8C8, b: 0xD2D2), (r: 0xD3D3, g: 0xDBDB, b: 0xE6E6), (r: 0x8787, g: 0x9292, b: 0xA8A8), (r: 0xFFFF, g: 0x9E9E, b: 0xA3A3), (r: 0xA5A5, g: 0xE3E3, b: 0xAEAE), (r: 0xF3F3, g: 0xD5D5, b: 0x9696), (r: 0xA3A3, g: 0xCACA, b: 0xFBFB), (r: 0xDCDC, g: 0xBDBD, b: 0xF6F6), (r: 0x9797, g: 0xE2E2, b: 0xE9E9), (r: 0xF5F5, g: 0xF8F8, b: 0xFCFC)]
 }

@@ -46,6 +46,29 @@ NOISE_SEED = 7
 NOISE_MUL = 16807
 NOISE_MOD = 2147483647
 
+# Shared terminal 16-colour ANSI palette + foreground/cursor across all 5 palettes.
+# Every colour except black maintains >= 4.5:1 contrast against all five `term` grounds.
+TERMINAL_FG = "#d3dbe6"
+TERMINAL_CURSOR = "#d3dbe6"
+TERMINAL_ANSI = (
+    ("black", "#3a4256"),
+    ("red", "#f07f86"),
+    ("green", "#7ccf8a"),
+    ("yellow", "#e0bd72"),
+    ("blue", "#78aef2"),
+    ("magenta", "#c79bea"),
+    ("cyan", "#62c8d2"),
+    ("white", "#d3dbe6"),
+    ("bright_black", "#8792a8"),
+    ("bright_red", "#ff9ea3"),
+    ("bright_green", "#a5e3ae"),
+    ("bright_yellow", "#f3d596"),
+    ("bright_blue", "#a3cafb"),
+    ("bright_magenta", "#dcbdf6"),
+    ("bright_cyan", "#97e2e9"),
+    ("bright_white", "#f5f8fc"),
+)
+
 
 # ---- colour maths (frozen formula from design spec)
 def oklab(l, c, h):
@@ -109,6 +132,11 @@ def hx(c, a=1):
     r, g, b, alpha = rgba8(c, a)
     s = f"#{r:02x}{g:02x}{b:02x}"
     return s if a >= 1 else f"{s}{alpha:02x}"
+
+
+def parse_hex(h):
+    s = h.lstrip("#")
+    return (int(s[0:2], 16) / 255.0, int(s[2:4], 16) / 255.0, int(s[4:6], 16) / 255.0)
 
 
 W, K = (1, 1, 1), (0, 0, 0)
@@ -267,7 +295,7 @@ def grounds(p):
         "在跑磁贴": (W, ("on_ink", "on_ink2")),
         "主按钮": (t["pri"][0], ("pri_ink",)),
         "危险按钮": (t["red_fill"][0], ("pri_w",)),
-        "终端": (t["term"][0], ("term_w",)),
+        "终端": (t["term"][0], ("term_fg", *(f"term_{k}" for k, _ in TERMINAL_ANSI if k != "black"))),
     }
     return g, t
 
@@ -275,11 +303,15 @@ def grounds(p):
 def check():
     bad = 0
     low = {}
+    term_toks = {
+        "term_fg": (parse_hex(TERMINAL_FG), 1),
+        **{f"term_{k}": (parse_hex(v), 1) for k, v in TERMINAL_ANSI if k != "black"},
+    }
     for id in PAL:
         for dark in (True, False):
             p = P(id, dark)
             g, t = grounds(p)
-            t = {**t, "pri_w": (W, 1), "term_w": (rgb(.86, .02, 250), 1)}
+            t = {**t, "pri_w": (W, 1), **term_toks}
             for name, (bg, toks) in g.items():
                 for k in toks:
                     v = cr(over(*t[k], bg), bg)
@@ -323,6 +355,12 @@ def resolved_data():
                     },
                 }
             out[id]["dark" if dark else "light"] = d
+    out["terminal"] = {
+        "foreground": TERMINAL_FG,
+        "cursor": TERMINAL_CURSOR,
+        "ansi": {k: v for k, v in TERMINAL_ANSI},
+        "ansi16": [v for _, v in TERMINAL_ANSI],
+    }
     return out
 
 
@@ -408,6 +446,12 @@ def render_css():
         "  --go: linear-gradient(180deg, var(--go-a), var(--go-b));",
         "  --wait: linear-gradient(180deg, var(--wait-a), var(--wait-b));",
         "  --swatch: linear-gradient(155deg, var(--swatch-a), var(--swatch-b));",
+        f"  --term-fg: {TERMINAL_FG};",
+        f"  --term-cursor: {TERMINAL_CURSOR};",
+    ])
+    for name, val in TERMINAL_ANSI:
+        lines.append(f"  --term-{name.replace('_', '-')}: {val};")
+    lines.extend([
         "}",
         "",
     ])
@@ -455,6 +499,35 @@ def render_css():
         lines.append("  }")
     lines.append("}")
     lines.append("")
+
+    # 4. Always-dark overlay scope (.on-dark) for terminal, image lightbox, and media player chrome:
+    # inherits the active palette's dark tokens and dark specular rim/shadow even in light mode.
+    lines.extend([
+        ".on-dark {",
+        "  --r1: rgba(255, 255, 255, 0.5);",
+        "  --r2: rgba(255, 255, 255, 0.13);",
+        "  --r3: rgba(255, 255, 255, 0.06);",
+        "  --r4: rgba(255, 255, 255, 0.2);",
+        "  --rim-grad: linear-gradient(165deg, var(--r1), var(--r2) 32%, var(--r3) 68%, var(--r4));",
+        "  --drop: 0 18px 40px -18px rgba(0, 4, 20, 0.55);",
+        "  --tile-shadow: 0 14px 28px -16px rgba(0, 4, 20, 0.7);",
+        "  --scrim: color-mix(in oklab, var(--term) 58%, transparent);",
+        "  --go: linear-gradient(180deg, var(--go-a), var(--go-b));",
+        "  --wait: linear-gradient(180deg, var(--wait-a), var(--wait-b));",
+        "  --swatch: linear-gradient(155deg, var(--swatch-a), var(--swatch-b));",
+        "}",
+        "",
+    ])
+    for pid in PAL:
+        sel = (
+            f':root .on-dark,\n:root[data-palette="{pid}"] .on-dark'
+            if pid == "blue"
+            else f':root[data-palette="{pid}"] .on-dark'
+        )
+        lines.append(f"{sel} {{")
+        lines.extend(block_body(P(pid, True)))
+        lines.append("}")
+        lines.append("")
     return "\n".join(lines)
 
 
@@ -493,6 +566,37 @@ def render_web_ts():
         )
         lines.append("  },")
     lines.extend([
+        "};",
+        "",
+        "export interface TerminalXtermColors {",
+        "  readonly foreground: string;",
+        "  readonly cursor: string;",
+    ])
+    for name, _ in TERMINAL_ANSI:
+        lines.append(f"  readonly {camel_name(name)}: string;")
+    tuple_type = ", ".join(["string"] * len(TERMINAL_ANSI))
+    ansi_literals = ", ".join(f'"{val}"' for _, val in TERMINAL_ANSI)
+    lines.extend([
+        "}",
+        "",
+        "export interface TerminalPalette extends TerminalXtermColors {",
+        f"  readonly ansi16: readonly [{tuple_type}];",
+        "  readonly xtermTheme: TerminalXtermColors;",
+        "}",
+        "",
+        "const TERMINAL_XTERM_COLORS: TerminalXtermColors = {",
+        f'  foreground: "{TERMINAL_FG}",',
+        f'  cursor: "{TERMINAL_CURSOR}",',
+    ])
+    for name, val in TERMINAL_ANSI:
+        lines.append(f'  {camel_name(name)}: "{val}",')
+    lines.extend([
+        "};",
+        "",
+        "export const TERMINAL_PALETTE: TerminalPalette = {",
+        "  ...TERMINAL_XTERM_COLORS,",
+        f"  ansi16: [{ansi_literals}],",
+        "  xtermTheme: TERMINAL_XTERM_COLORS,",
         "};",
         "",
     ])
@@ -750,8 +854,30 @@ def render_kotlin():
         "    }",
         "}",
         "",
-        "object PalettesGenerated {",
+        "@Immutable",
+        "object TerminalPaletteGenerated {",
+        f'    const val FOREGROUND_HEX: String = "{TERMINAL_FG}"',
+        f'    const val CURSOR_HEX: String = "{TERMINAL_CURSOR}"',
+        f"    const val FOREGROUND_ARGB: Int = 0xFF{TERMINAL_FG[1:].upper()}.toInt()",
+        f"    const val CURSOR_ARGB: Int = 0xFF{TERMINAL_CURSOR[1:].upper()}.toInt()",
+        f"    val foreground: Color = Color(0xFF{TERMINAL_FG[1:].upper()})",
+        f"    val cursor: Color = Color(0xFF{TERMINAL_CURSOR[1:].upper()})",
     ]
+    for name, val in TERMINAL_ANSI:
+        lines.append(f"    val {camel_name(name)}: Color = Color(0xFF{val[1:].upper()})")
+    ansi_names = ", ".join(camel_name(name) for name, _ in TERMINAL_ANSI)
+    ansi_hexes = ", ".join(f'"{val}"' for _, val in TERMINAL_ANSI)
+    ansi_argbs = ", ".join(f"0xFF{val[1:].upper()}.toInt()" for _, val in TERMINAL_ANSI)
+    lines.extend([
+        f"    val ansi16: List<Color> = listOf({ansi_names})",
+        f"    val ansi16Hex: List<String> = listOf({ansi_hexes})",
+        f"    fun ansi16Argb(): IntArray = intArrayOf({ansi_argbs})",
+        "}",
+        "",
+        "object PalettesGenerated {",
+        "    val terminal: TerminalPaletteGenerated = TerminalPaletteGenerated",
+        "",
+    ])
     for pid in PAL:
         for dark in (True, False):
             p = P(pid, dark)
@@ -1043,6 +1169,53 @@ def render_swift():
         "        let t = resolve(id, dark: false)",
         "        return (t.swatchA, t.swatchB)",
         "    }",
+        "",
+        "    typealias terminal = TerminalPaletteGenerated",
+        "}",
+        "",
+        "enum TerminalPaletteGenerated {",
+        "    private static func srgb(_ hex: UInt32) -> Color {",
+        "        Color(",
+        "            .sRGB,",
+        "            red: Double((hex >> 16) & 0xFF) / 255.0,",
+        "            green: Double((hex >> 8) & 0xFF) / 255.0,",
+        "            blue: Double(hex & 0xFF) / 255.0,",
+        "            opacity: 1)",
+        "    }",
+        "",
+        "    private static func ui(_ hex: UInt32) -> UIColor {",
+        "        UIColor(",
+        "            red: CGFloat((hex >> 16) & 0xFF) / 255.0,",
+        "            green: CGFloat((hex >> 8) & 0xFF) / 255.0,",
+        "            blue: CGFloat(hex & 0xFF) / 255.0,",
+        "            alpha: 1)",
+        "    }",
+        "",
+        f"    static let foregroundHex: UInt32 = 0x{TERMINAL_FG[1:].upper()}",
+        f"    static let cursorHex: UInt32 = 0x{TERMINAL_CURSOR[1:].upper()}",
+        "    static let foreground: Color = srgb(foregroundHex)",
+        "    static let cursor: Color = srgb(cursorHex)",
+        "    static var foregroundUIColor: UIColor { ui(foregroundHex) }",
+        "    static var cursorUIColor: UIColor { ui(cursorHex) }",
+    ])
+    for name, val in TERMINAL_ANSI:
+        lines.append(f"    static let {camel_name(name)}: Color = srgb(0x{val[1:].upper()})")
+    swift_ansi_names = ", ".join(camel_name(name) for name, _ in TERMINAL_ANSI)
+    swift_ansi_hexes = ", ".join(f"0x{val[1:].upper()}" for _, val in TERMINAL_ANSI)
+    swift_rgb8 = ", ".join(
+        f"(r: 0x{val[1:3].upper()}, g: 0x{val[3:5].upper()}, b: 0x{val[5:7].upper()})"
+        for _, val in TERMINAL_ANSI
+    )
+    swift_rgb16 = ", ".join(
+        f"(r: 0x{val[1:3].upper()}{val[1:3].upper()}, g: 0x{val[3:5].upper()}{val[3:5].upper()}, b: 0x{val[5:7].upper()}{val[5:7].upper()})"
+        for _, val in TERMINAL_ANSI
+    )
+    lines.extend([
+        f"    static let ansi16: [Color] = [{swift_ansi_names}]",
+        f"    static let ansi16Hex: [UInt32] = [{swift_ansi_hexes}]",
+        "    static var ansi16UIColors: [UIColor] { ansi16Hex.map(ui) }",
+        f"    static let ansi16RGB8: [(r: UInt8, g: UInt8, b: UInt8)] = [{swift_rgb8}]",
+        f"    static let ansi16RGB16: [(r: UInt16, g: UInt16, b: UInt16)] = [{swift_rgb16}]",
         "}",
         "",
     ])

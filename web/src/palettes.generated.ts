@@ -37,3 +37,56 @@ export const PALETTE_CHROME: Record<Palette, PaletteChromeColors> = {
     dark: { base: "#44192a", topHome: "#af6871", topRead: "#763d47" },
   },
 };
+
+export interface TerminalXtermColors {
+  readonly foreground: string;
+  readonly cursor: string;
+  readonly black: string;
+  readonly red: string;
+  readonly green: string;
+  readonly yellow: string;
+  readonly blue: string;
+  readonly magenta: string;
+  readonly cyan: string;
+  readonly white: string;
+  readonly brightBlack: string;
+  readonly brightRed: string;
+  readonly brightGreen: string;
+  readonly brightYellow: string;
+  readonly brightBlue: string;
+  readonly brightMagenta: string;
+  readonly brightCyan: string;
+  readonly brightWhite: string;
+}
+
+export interface TerminalPalette extends TerminalXtermColors {
+  readonly ansi16: readonly [string, string, string, string, string, string, string, string, string, string, string, string, string, string, string, string];
+  readonly xtermTheme: TerminalXtermColors;
+}
+
+const TERMINAL_XTERM_COLORS: TerminalXtermColors = {
+  foreground: "#d3dbe6",
+  cursor: "#d3dbe6",
+  black: "#3a4256",
+  red: "#f07f86",
+  green: "#7ccf8a",
+  yellow: "#e0bd72",
+  blue: "#78aef2",
+  magenta: "#c79bea",
+  cyan: "#62c8d2",
+  white: "#d3dbe6",
+  brightBlack: "#8792a8",
+  brightRed: "#ff9ea3",
+  brightGreen: "#a5e3ae",
+  brightYellow: "#f3d596",
+  brightBlue: "#a3cafb",
+  brightMagenta: "#dcbdf6",
+  brightCyan: "#97e2e9",
+  brightWhite: "#f5f8fc",
+};
+
+export const TERMINAL_PALETTE: TerminalPalette = {
+  ...TERMINAL_XTERM_COLORS,
+  ansi16: ["#3a4256", "#f07f86", "#7ccf8a", "#e0bd72", "#78aef2", "#c79bea", "#62c8d2", "#d3dbe6", "#8792a8", "#ff9ea3", "#a5e3ae", "#f3d596", "#a3cafb", "#dcbdf6", "#97e2e9", "#f5f8fc"],
+  xtermTheme: TERMINAL_XTERM_COLORS,
+};
