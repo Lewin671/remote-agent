@@ -2,9 +2,9 @@ import * as i18n from "../../i18n";
 import { AgentMark } from "../../agent-mark";
 import { routeForUsage, type Go } from "../../core/host";
 import { renderText } from "../../core/text";
+import { SessionMenuItemKind } from "../../gen/remoteagent/core/v1/home_view_pb";
 import {
   SessionDockKind,
-  SessionMenuItemKind,
   SessionSimpleCommandKind,
   type SessionActionsView,
   type SessionDockView,

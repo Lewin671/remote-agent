@@ -76,7 +76,7 @@ describe("Home session tiles & long-press context menu", () => {
     const go = vi.fn();
     await mountAsync(<Home remote={r} go={go} />);
 
-    expect(host.querySelector(".tc, .q-opts")).toBeNull();
+    expect(host.querySelector(".tc")).toBeNull();
     const waitTile = host.querySelector<HTMLButtonElement>(".home-tile.is-wt")!;
     expect(waitTile).not.toBeNull();
 

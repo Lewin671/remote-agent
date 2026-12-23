@@ -190,7 +190,7 @@ function MetricStrip({
   height: number;
   noSampleA11y: string;
 }) {
-  const stripCls = secondary ? ["u-strip", "sec-tone"].join(" ") : "u-strip";
+  const stripCls = secondary ? "u-strip sec-tone" : "u-strip";
   if (!strip || !strip.hasRange) {
     return (
       <div className={stripCls}>
@@ -205,7 +205,7 @@ function MetricStrip({
     );
   }
 
-  const hasSel = 0 < strip.selectedPoints.length;
+  const hasSel = strip.selectedPoints.length > 0;
   const backGeom = hasSel ? buildStripPaths(strip.allPoints, strip.scaleMin, strip.scaleMax, plotW, height) : null;
   const frontPoints = hasSel ? strip.selectedPoints : strip.allPoints;
   const frontGeom = buildStripPaths(frontPoints, strip.scaleMin, strip.scaleMax, plotW, height);
@@ -268,7 +268,7 @@ function BarAndStripsSection({
   locale: Locale;
   onScrub: (bucketIndex: number, clear: boolean) => void;
 }) {
-  const chartsRef = useRef(null as HTMLDivElement | null);
+  const chartsRef = useRef<HTMLDivElement>(null);
   const [measuredW, setMeasuredW] = useState(0);
   const touchHoldRef = useRef({ pointerId: null, startX: 0, startY: 0, active: false } as TouchHoldState);
 
@@ -277,7 +277,7 @@ function BarAndStripsSection({
     if (!el || typeof ResizeObserver === "undefined") return;
     const measure = () => {
       const w = el.getBoundingClientRect().width;
-      if (0 < w) setMeasuredW(Math.round(w));
+      if (w > 0) setMeasuredW(Math.round(w));
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -291,7 +291,7 @@ function BarAndStripsSection({
     };
   }, []);
 
-  const plotW = 0 < measuredW ? measuredW : twoCol ? 600 : 358;
+  const plotW = measuredW > 0 ? measuredW : twoCol ? 600 : 358;
   const barH = twoCol ? 150 : 108;
   const stripH = twoCol ? 34 : 26;
   const topPad = 12;
@@ -301,7 +301,7 @@ function BarAndStripsSection({
   const buckets: readonly UsageBarBucketView[] = barChart?.buckets ?? [];
   const n = buckets.length;
   const hero = vm.hero;
-  const scrubbing = !!hero?.scrubbing && 0 < n;
+  const scrubbing = !!hero?.scrubbing && n > 0;
   const scrubIdx = hero?.scrubBucketIndex ?? -1;
   const hasSelected = !!hero?.hasSelectedModel;
 
@@ -313,7 +313,7 @@ function BarAndStripsSection({
       const el = chartsRef.current;
       if (!el) return null;
       const rect = el.getBoundingClientRect();
-      const width = 0 < rect.width ? rect.width : plotW;
+      const width = rect.width > 0 ? rect.width : plotW;
       if (width <= 0) return null;
       const idx = Math.floor(((clientX - rect.left) / width) * n);
       return Math.max(0, Math.min(n - 1, idx));
@@ -740,8 +740,8 @@ export function UsageScreenView({
 }) {
   const locale = useLocale();
   const largeFont = useLargeFontScale();
-  const pageRef = useRef(null as HTMLDivElement | null);
-  const bodyRef = useRef(null as HTMLDivElement | null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const [contentWidth, setContentWidth] = useState(0);
   const [editingRange, setEditingRange] = useState(false);
 
@@ -750,7 +750,7 @@ export function UsageScreenView({
     if (!el || typeof ResizeObserver === "undefined") return;
     const measure = () => {
       const w = el.getBoundingClientRect().width;
-      if (0 < w) setContentWidth(Math.round(w));
+      if (w > 0) setContentWidth(Math.round(w));
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -758,7 +758,7 @@ export function UsageScreenView({
     return () => ro.disconnect();
   }, []);
 
-  const twoCol = 0 < contentWidth ? 900 <= contentWidth : wide;
+  const twoCol = contentWidth > 0 ? contentWidth >= 900 : wide;
 
   const preset = vm.preset;
 

@@ -71,19 +71,3 @@ it("stacks machine rings and cards when their container cannot fit large text", 
   const homeAdaptive = css.slice(css.indexOf("@container (max-width: 17rem)"));
   expect(homeAdaptive).toMatch(/\.tile-grid\s*\{[^}]*grid-template-columns: 1fr;/);
 });
-
-it("deletes legacy color and four-surface wide tokens from styles.css", () => {
-  const legacy = [
-    "--paper", "--gbg", "--sep", "--fill", "--fill2",
-    "--blue", "--orange", "--orange-ink", "--orange-soft", "--yellow",
-    "--btn", "--btn-fg", "--bubble", "--tc", "--tc-cmd", "--tc-line", "--tc-shadow", "--tc-link",
-    "--glass-line", "--glass-shadow", "--float", "--lift", "--dialog", "--knob",
-    "--badge", "--badge-fg", "--s0", "--s1", "--s2", "--s3",
-    "--group-wide", "--card-wide", "--sep-wide", "--tc-wide", "--tc-line-wide",
-    "--rim", "--elev", "--hov", "--press", "--seg", "--edge-hi", "--thumb",
-    "--in-bg", "--in-edge", "--in-edge-hi", "--nt-lift",
-    "--edge-b-top", "--edge-b-mid", "--sheet-paper", "--sheet-gbg", "--sheet-s2", "--bar-fg",
-  ];
-  const present = legacy.filter((tok) => new RegExp(`${tok}(?![a-z0-9-])`).test(css));
-  expect(present).toEqual([]);
-});

@@ -421,7 +421,6 @@ export class CoreHost {
         }),
       });
       this.dispatchLifecycle({ case: "networkChanged", value: create(NetworkChangedEventSchema, { available, signature: "" }) });
-      this.storage.restoreScheduleEndedPref();
       this.syncBrowserPrefs();
     };
     if (this.storage.hasSecurityExecutor && this._executor?.securityConfig?.() && !this.storage.isSecurityBootstrapped) {
@@ -609,7 +608,6 @@ export class CoreHost {
   scheduleRefresh = (machineId = "") => this.dispatchSchedules({ case: "scheduleRefresh", value: create(ScheduleStringActionSchema, { value: machineId }) });
   scheduleListOpen = (open: boolean) => this.dispatchSchedules({ case: "scheduleListOpen", value: create(ScheduleBoolActionSchema, { value: open }) });
   scheduleSelectTask = (machineId: string, taskId: string) => this.dispatchSchedules({ case: "scheduleSelectTask", value: create(ScheduleTaskRefSchema, { machineId, taskId }) });
-  scheduleToggleEnded = (open?: boolean) => this.storage.scheduleToggleEnded(open);
   scheduleMarkRead = (tasks: Array<{ machineId: string; taskId: string }>, allFresh = false) =>
     this.dispatchSchedules({ case: "scheduleMarkRead", value: create(ScheduleMarkReadActionSchema, { tasks: tasks.map((t) => create(ScheduleTaskRefSchema, t)), allFresh }) });
   scheduleMarkUnread = (machineId: string, taskId: string, unread = true) =>
@@ -824,13 +822,11 @@ export class CoreHost {
   sessionReportApprovalLayout(
     sessionId: string,
     approvalId: string,
-    _isHome: boolean,
     isPage: boolean,
     bodyVersion: string,
     measured: boolean,
     overflows: boolean,
     atBottom: boolean,
-    _expanded?: boolean,
   ): void {
     const seq = BigInt(++this.approvalLayoutSeq);
     this.dispatchSession({

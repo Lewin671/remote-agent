@@ -580,7 +580,6 @@ describe("golden SessionScreenView layout and interaction", () => {
         actions={{
           onSelectTask,
           onOpenRun: vi.fn(),
-          onToggleEnded: vi.fn(),
           onMarkAllRead,
           onMarkRead: vi.fn(),
           onMarkUnread: vi.fn(),
@@ -599,7 +598,6 @@ describe("golden SessionScreenView layout and interaction", () => {
         actions={{
           onSelectTask,
           onOpenRun: vi.fn(),
-          onToggleEnded: vi.fn(),
           onMarkAllRead,
           onMarkRead: vi.fn(),
           onMarkUnread: vi.fn(),

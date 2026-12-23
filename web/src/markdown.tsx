@@ -1,5 +1,5 @@
 import { create, fromBinary } from "@bufbuild/protobuf";
-import { Fragment, memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, memo, useEffect, useMemo, useRef, useState } from "react";
 import { getCore } from "./core/runtime";
 import {
   type MarkdownBlock,
@@ -133,62 +133,24 @@ function diffLine(l: string): string | undefined {
   return l.startsWith("+") ? "add" : l.startsWith("-") ? "del" : undefined;
 }
 
-const MONO_TOKEN_RE =
-  /(\/\*[\s\S]*?\*\/)|(\x22(?:\\.|[^\x22\\\n])*\x22|\x27(?:\\.|[^\x27\\\n])*\x27|\x60(?:\\.|[^\x60\\])*\x60)|(\/\/[^\n]*)|([ \t]*#(?!!|\[|include\b|define\b|ifdef\b|ifndef\b|endif\b|pragma\b)[^\n]*)|\b(func|function|return|if|else|for|while|switch|case|default|break|continue|const|let|var|type|interface|struct|class|extends|implements|import|export|from|as|package|async|await|try|catch|finally|throw|defer|go|select|chan|map|range|pub|fn|mut|impl|use|mod|match|enum|trait|where|def|lambda|yield|with|val|fun|when|object|companion|override|private|public|protected|static|void|nil|null|true|false)\b/gm;
-
-function highlightMonochromeCode(code: string): ReactNode {
-  const out: ReactNode[] = [];
-  let last = 0;
-  let k = 0;
-  MONO_TOKEN_RE.lastIndex = 0;
-  let m: RegExpExecArray | null;
-  while ((m = MONO_TOKEN_RE.exec(code)) !== null) {
-    if (last !== m.index) {
-      out.push(code.slice(last, m.index));
-    }
-    const tok = m[0];
-    if (m[4] !== undefined && m.index !== 0 && code[m.index - 1] !== "\n") {
-      out.push(tok);
-    } else if (m[1] !== undefined || m[3] !== undefined || m[4] !== undefined) {
-      out.push(<i key={k++} className="cm">{tok}</i>);
-    } else if (m[5] !== undefined) {
-      out.push(<u key={k++} className="kw">{tok}</u>);
-    } else {
-      out.push(tok);
-    }
-    last = m.index + tok.length;
-  }
-  if (last === 0) {
-    return code;
-  }
-  if (last !== code.length) {
-    out.push(code.slice(last));
-  }
-  return out;
-}
-
 function Code({ lang, text, name }: { lang: string; text: string; name: string }) {
-  const lines = useMemo(() => { return text.split("\n"); }, [text]);
-  const long = FOLD_OVER < lines.length;
+  const lines = useMemo(() => text.split("\n"), [text]);
+  const long = lines.length > FOLD_OVER;
   const [open, setOpen] = useRowExpanded(name);
   const shown = long && !open ? lines.slice(0, FOLD_SHOWN) : lines;
   const diff = lang === "diff" || lang === "patch";
-  const plainText = useMemo(() => { return diff ? "" : shown.join("\n"); }, [diff, shown]);
-  const highlighted = useMemo(() => { return diff ? null : highlightMonochromeCode(plainText); }, [diff, plainText]);
   return (
     <div className="cb" data-lang={lang || undefined}>
       <pre>
         <span className="cbt">
           {diff
-            ? shown.map((l, i) => {
-                return (
-                  <span key={i} className={diffLine(l)}>
-                    {i > 0 && "\n"}
-                    {l}
-                  </span>
-                );
-              })
-            : highlighted}
+            ? shown.map((l, i) => (
+                <span key={i} className={diffLine(l)}>
+                  {i > 0 && "\n"}
+                  {l}
+                </span>
+              ))
+            : shown.join("\n")}
         </span>
       </pre>
       <CopyButton text={text} />

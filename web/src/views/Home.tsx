@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type Rea
 import { AgentMark } from "../agent-mark";
 import { isArchivedWeb, openLatestWeb } from "../compat-web";
 import { getCoreHost, useCoreHost, useHomeView, useNewSessionView, useProjectView, useSchedulesView, type Go } from "../core/host";
-import { renderText as textOf } from "../core/text";
+import { renderText } from "../core/text";
 import { Agent } from "../gen/remoteagent/v1/event_pb";
 import {
   BannerAction,
@@ -15,6 +15,7 @@ import {
   HomeEmptyKind,
   HomeTileState,
   SessionDisplayStatus,
+  SessionMenuItemKind,
   TabDotKind,
   TailKind,
   type AttentionRowView,
@@ -24,12 +25,13 @@ import {
   type HomeTileView,
   type HomeViewModel,
   type ScopeRowView,
+  type SessionMenuItemView,
   type SessionRowView,
   type TailRowView,
 } from "../gen/remoteagent/core/v1/home_view_pb";
-import { SessionMenuItemKind, SessionSimpleCommandKind } from "../gen/remoteagent/core/v1/session_view_pb";
+import { SessionSimpleCommandKind } from "../gen/remoteagent/core/v1/session_view_pb";
 import { t } from "../i18n";
-import { Check, ChevronDown, ChevronRight, Clock, CloudOff, GitForkIcon, MessageCircle, Plus, Search, Settings, SquarePen, TerminalIcon, TrashIcon, X } from "../icons";
+import { Check, ChevronDown, ChevronRight, Clock, CloudOff, GitForkIcon, MessageCircle, Plus, Search, Settings, Square, SquarePen, TerminalIcon, TrashIcon, X } from "../icons";
 import { useFresh } from "../motion";
 import { type Remote } from "../remote";
 import { RenameDialog } from "../sheets";
@@ -59,7 +61,7 @@ function UpdateBanner() {
 
 function HomeBanners({ vm, remote, go, quiet }: { vm: HomeViewModel; remote: Remote; go: Go; quiet?: boolean }) {
   const host = useCoreHost(remote);
-  const banners = quiet ? vm.banners.filter((b) => { return b.showInSidebar; }) : vm.banners;
+  const banners = quiet ? vm.banners.filter((b) => b.showInSidebar) : vm.banners;
   const onBannerAction = (act: BannerAction) => {
     if (act === BannerAction.OPEN_SECURITY) go("settings/security");
     else if (act === BannerAction.RETRY_LOAD) host.homeRetryLoad();
@@ -87,7 +89,7 @@ function HomeEmpty({
   onRetry: () => void;
 }) {
   if (!empty || empty.kind === HomeEmptyKind.UNSPECIFIED || empty.kind === HomeEmptyKind.NONE || empty.kind === HomeEmptyKind.LOADING) return null;
-  const rawMsg = textOf(empty.message);
+  const rawMsg = renderText(empty.message);
   const body = empty.kind === HomeEmptyKind.LIST_FAILED && subText ? subText : rawMsg;
   const heading = headingText || body;
   const detail = heading && body && body !== heading ? body : "";
@@ -102,9 +104,21 @@ function HomeEmpty({
 }
 
 /** One session row in the wide sidebar running/idle list, driven by SessionRowView. */
-export function SessionRow({ row, onSelect, last, fresh }: { row: SessionRowView; onSelect: () => void; last?: boolean; fresh?: boolean }) {
-  const timeVal = textOf(row.time);
-  const second = textOf(row.secondLine) || textOf(row.preview);
+export function SessionRow({
+  row,
+  onSelect,
+  onOpenMenu,
+  last,
+  fresh,
+}: {
+  row: SessionRowView;
+  onSelect: () => void;
+  onOpenMenu?: (sessionId: string, menuItems: readonly SessionMenuItemView[], el: HTMLElement) => void;
+  last?: boolean;
+  fresh?: boolean;
+}) {
+  const timeVal = renderText(row.time);
+  const second = renderText(row.secondLine) || renderText(row.preview);
   const isRunning = row.status === SessionDisplayStatus.STARTING || row.status === SessionDisplayStatus.RUNNING;
   const isWaiting =
     row.status === SessionDisplayStatus.APPROVAL ||
@@ -119,29 +133,65 @@ export function SessionRow({ row, onSelect, last, fresh }: { row: SessionRowView
     (fresh ? " fresh" : "");
   const icCls = "sr-ic" + (isRunning ? " is-on" : isWaiting ? " is-wt" : "");
   return (
-    <button type="button" className={rowCls} onClick={onSelect}>
+    <button
+      type="button"
+      className={rowCls}
+      onClick={onSelect}
+      onContextMenu={
+        onOpenMenu && row.menuItems.length > 0
+          ? (e) => {
+              e.preventDefault();
+              onOpenMenu(row.sessionId, row.menuItems, e.currentTarget);
+            }
+          : undefined
+      }
+    >
       <div className={icCls}>
         {row.agent !== Agent.UNSPECIFIED ? <AgentMark agent={row.agent} named /> : <StateMark kind={SESSION_MARKS[row.status] ?? "off"} />}
       </div>
       <div className="sm">
-        <div className="row1"><b>{textOf(row.title)}</b>{timeVal && <span>{timeVal}</span>}</div>
+        <div className="row1"><b>{renderText(row.title)}</b>{timeVal && <span>{timeVal}</span>}</div>
         {second && <div className="pv">{second}</div>}
       </div>
     </button>
   );
 }
 
-function AttentionSidebarRow({ row, selected, onSelect }: { row: AttentionRowView; selected: boolean; onSelect: () => void }) {
-  const timeVal = textOf(row.time);
-  const second = textOf(row.secondLine) || textOf(row.summary);
-  const cls = "sess is-wt" + (selected ? " sel" : "");
+function AttentionSidebarRow({
+  row,
+  selected,
+  onSelect,
+  onOpenMenu,
+}: {
+  row: AttentionRowView;
+  selected: boolean;
+  onSelect: () => void;
+  onOpenMenu?: (sessionId: string, menuItems: readonly SessionMenuItemView[], el: HTMLElement) => void;
+}) {
+  const waitingTone = !row.disconnected;
+  const cls = "sess" + (waitingTone ? " is-wt" : "") + (selected ? " sel" : "");
+  const icCls = "sr-ic" + (waitingTone ? " is-wt" : "");
+  const timeVal = renderText(row.time);
+  const second = renderText(row.secondLine) || renderText(row.summary);
   return (
-    <button type="button" className={cls} onClick={onSelect}>
-      <div className="sr-ic is-wt">
-        {row.cli !== Agent.UNSPECIFIED ? <AgentMark agent={row.cli} named /> : <StateMark kind="wait" />}
+    <button
+      type="button"
+      className={cls}
+      onClick={onSelect}
+      onContextMenu={
+        onOpenMenu && row.menuItems.length > 0
+          ? (e) => {
+              e.preventDefault();
+              onOpenMenu(row.sessionId, row.menuItems, e.currentTarget);
+            }
+          : undefined
+      }
+    >
+      <div className={icCls}>
+        {row.cli !== Agent.UNSPECIFIED ? <AgentMark agent={row.cli} named /> : <StateMark kind={waitingTone ? "wait" : "off"} />}
       </div>
       <div className="sm">
-        <div className="row1"><b>{textOf(row.title)}</b>{timeVal && <span>{timeVal}</span>}</div>
+        <div className="row1"><b>{renderText(row.title)}</b>{timeVal && <span>{timeVal}</span>}</div>
         {second && <div className="pv">{second}</div>}
       </div>
     </button>
@@ -151,26 +201,22 @@ function AttentionSidebarRow({ row, selected, onSelect }: { row: AttentionRowVie
 function EndedGroups({ groups, onOpenSession }: { groups: readonly EndedGroupView[]; onOpenSession: (sessionId: string) => void }) {
   return (
     <>
-      {groups.map((g) => {
-        return (
-          <div key={g.groupKey} className="ended-group">
-            <div className="sec d">{textOf(g.label)}</div>
-            {g.items.map((row) => {
-              return (
-                <button key={row.sessionId} type="button" className={"old" + (row.selected ? " sel" : "")} onClick={() => onOpenSession(row.sessionId)}>
-                  <div className="sm"><span>{textOf(row.title)}</span><span>{textOf(row.right)}</span></div>
-                </button>
-              );
-            })}
-          </div>
-        );
-      })}
+      {groups.map((g) => (
+        <div key={g.groupKey} className="ended-group">
+          <div className="sec d">{renderText(g.label)}</div>
+          {g.items.map((row) => (
+            <button key={row.sessionId} type="button" className={"old" + (row.selected ? " sel" : "")} onClick={() => onOpenSession(row.sessionId)}>
+              <div className="sm"><span>{renderText(row.title)}</span><span>{renderText(row.right)}</span></div>
+            </button>
+          ))}
+        </div>
+      ))}
     </>
   );
 }
 
 function TailRow({ tail, onLoadMore, onRetry }: { tail?: TailRowView; onLoadMore?: () => void; onRetry: () => void }) {
-  const ref = useRef(null as HTMLDivElement | null);
+  const ref = useRef<HTMLDivElement>(null);
   const lastToken = useRef("");
   const onLoadMoreRef = useRef(onLoadMore);
   onLoadMoreRef.current = onLoadMore;
@@ -181,7 +227,7 @@ function TailRow({ tail, onLoadMore, onRetry }: { tail?: TailRowView; onLoadMore
     const el = ref.current;
     if (!el) return;
     const obs = new IntersectionObserver((entries) => {
-      if (entries.some((e) => { return e.isIntersecting; }) && lastToken.current !== token) {
+      if (entries.some((e) => e.isIntersecting) && lastToken.current !== token) {
         lastToken.current = token;
         onLoadMoreRef.current?.();
       }
@@ -191,8 +237,8 @@ function TailRow({ tail, onLoadMore, onRetry }: { tail?: TailRowView; onLoadMore
   }, [token]);
 
   if (!tail || tail.kind === TailKind.UNSPECIFIED) return null;
-  const summary = textOf(tail.summaryText);
-  const body = textOf(tail.text);
+  const summary = renderText(tail.summaryText);
+  const body = renderText(tail.text);
   if (!summary && !body) return null;
   let content: ReactNode = null;
   if (body) {
@@ -213,11 +259,11 @@ function TailRow({ tail, onLoadMore, onRetry }: { tail?: TailRowView; onLoadMore
 }
 
 function ScopeMenuSheet({ rows, anchor, onSelectScope, onManageProjects, onClose }: { rows: readonly ScopeRowView[]; anchor?: { current: HTMLElement | null }; onSelectScope: (scopeKey: string) => void; onManageProjects: () => void; onClose: () => void }) {
-  const allRows = rows.filter((r) => { return r.allProjects; });
-  const projRows = rows.filter((r) => { return !r.allProjects; });
+  const allRows = rows.filter((r) => r.allProjects);
+  const projRows = rows.filter((r) => !r.allProjects);
   const renderScopeRow = (r: ScopeRowView) => {
-    const name = textOf(r.name);
-    const sub = textOf(r.subtitle);
+    const name = renderText(r.name);
+    const sub = renderText(r.subtitle);
     const line2 = r.allProjects ? sub : [r.shortPath, sub].filter(Boolean).join(" · ");
     return (
       <button key={r.allProjects ? "__all__" : r.key} type="button" className="pi" onClick={() => { onSelectScope(r.allProjects ? "" : r.key); onClose(); }}>
@@ -242,7 +288,7 @@ function ScopeMenuSheet({ rows, anchor, onSelectScope, onManageProjects, onClose
 }
 
 function FilterBar({ query, autoFocus, onChange, onClose }: { query: string; autoFocus?: boolean; onChange: (q: string) => void; onClose?: () => void }) {
-  const inputRef = useRef(null as HTMLInputElement | null);
+  const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (autoFocus) inputRef.current?.focus();
   }, [autoFocus]);
@@ -287,19 +333,42 @@ function TabDot({ kind, count, isSchedules }: { kind: TabDotKind; count?: number
   return null;
 }
 
-interface ActiveTileMenu {
-  tile: HomeTileView;
-  rect: { left: number; top: number; bottom: number; width: number };
+interface ActiveSessionListMenu {
+  sessionId: string;
+  menuItems: readonly SessionMenuItemView[];
+  tile?: HomeTileView;
+  rect: { left: number; top: number; bottom: number; width: number; height: number };
+}
+
+function listMenuItemIcon(kind: SessionMenuItemKind): ReactNode {
+  switch (kind) {
+    case SessionMenuItemKind.GO_TERMINAL:
+      return <TerminalIcon />;
+    case SessionMenuItemKind.RENAME:
+      return <SquarePen />;
+    case SessionMenuItemKind.FORK:
+      return <GitForkIcon />;
+    case SessionMenuItemKind.ABANDON_FORK:
+      return <X />;
+    case SessionMenuItemKind.INTERRUPT:
+      return <Square />;
+    case SessionMenuItemKind.END_SESSION:
+      return <TrashIcon />;
+    default:
+      return null;
+  }
 }
 
 function HomeTile({
   tile,
   lifted,
+  sourceHidden = false,
   onOpen,
   onOpenMenu,
 }: {
   tile: HomeTileView;
   lifted: boolean;
+  sourceHidden?: boolean;
   onOpen: () => void;
   onOpenMenu: (tile: HomeTileView, el: HTMLElement) => void;
 }) {
@@ -362,8 +431,10 @@ function HomeTile({
         : tile.state === HomeTileState.DISCONNECTED
           ? " is-disc"
           : "";
-  const cls = "home-tile" + stateCls + (lifted ? " is-lifted" : "");
-  const a11y = textOf(tile.a11yLabel) || textOf(tile.title);
+  const cls = "home-tile" + stateCls + (lifted ? " is-lifted" : "") + (sourceHidden ? " is-source-hidden" : "");
+  const statusStr = renderText(tile.statusText);
+  const titleStr = renderText(tile.title);
+  const a11y = renderText(tile.a11yLabel) || titleStr;
 
   return (
     <button
@@ -381,9 +452,9 @@ function HomeTile({
         <span className="tile-ic">
           <AgentMark agent={tile.cli} named />
         </span>
-        <span>{textOf(tile.statusText)}</span>
+        <span>{statusStr}</span>
       </div>
-      <b className="tile-title">{textOf(tile.title)}</b>
+      <b className="tile-title">{titleStr}</b>
     </button>
   );
 }
@@ -396,18 +467,19 @@ function TileMenuPopover({
   onRequestEnd,
   onClose,
 }: {
-  active: ActiveTileMenu;
+  active: ActiveSessionListMenu;
   remote?: Remote;
   onOpenTerminal: (sessionId: string) => void;
   onRequestRename: (sessionId: string) => void;
   onRequestEnd: (sessionId: string) => void;
   onClose: () => void;
 }) {
-  const rootRef = useRef(null as HTMLDivElement | null);
-  const popRef = useRef(null as HTMLDivElement | null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
+  const gap = active.tile ? 12 : 6;
   const [pos, setPos] = useState({
     left: Math.max(16, active.rect.left),
-    top: active.rect.bottom + 12,
+    top: active.rect.bottom + gap,
   });
 
   useEscape(onClose);
@@ -418,23 +490,58 @@ function TileMenuPopover({
     if (typeof window === "undefined") return;
     const popW = popRef.current?.offsetWidth || 236;
     const popH = popRef.current?.offsetHeight || 196;
-    const left = Math.max(16, Math.min(active.rect.left, window.innerWidth - popW - 16));
+    const margin = active.tile ? 16 : 8;
+    const left = Math.max(margin, Math.min(active.rect.left, window.innerWidth - popW - margin));
     const roomBelow = window.innerHeight - active.rect.bottom - 24;
-    const top = roomBelow < popH && active.rect.top > popH + 24 ? active.rect.top - popH - 12 : active.rect.bottom + 12;
-    setPos({ left, top: Math.max(16, top) });
-  }, [active]);
+    const top = roomBelow < popH && active.rect.top > popH + 24 ? active.rect.top - popH - gap : active.rect.bottom + gap;
+    setPos({ left, top: Math.max(margin, top) });
+  }, [active, gap]);
 
   const host = remote ? getCoreHost(remote) : undefined;
-  const sessionVm = host?.viewSession(active.tile.sessionId);
-  const items = sessionVm?.actions?.menuItems ?? [];
-  const renameItem = items.find((m) => { return m.kind === SessionMenuItemKind.RENAME; });
-  const forkItem = items.find((m) => { return m.kind === SessionMenuItemKind.FORK; });
-  const endItem = items.find((m) => { return m.kind === SessionMenuItemKind.END_SESSION; });
-  const showTerminal = !sessionVm?.header?.exited;
+  const items = active.menuItems;
+
+  const triggerItem = (item: SessionMenuItemView) => {
+    if (!item.enabled || item.busy) return;
+    if (!item.keepMenuOpen) onClose();
+    switch (item.kind) {
+      case SessionMenuItemKind.GO_TERMINAL:
+        onOpenTerminal(active.sessionId);
+        break;
+      case SessionMenuItemKind.RENAME:
+        onRequestRename(active.sessionId);
+        break;
+      case SessionMenuItemKind.FORK:
+        host?.sessionSimpleCommand(active.sessionId, SessionSimpleCommandKind.FORK);
+        break;
+      case SessionMenuItemKind.ABANDON_FORK:
+        if (item.slotKey) host?.sessionAbandonCommand(active.sessionId, item.slotKey);
+        break;
+      case SessionMenuItemKind.INTERRUPT:
+        host?.sessionSimpleCommand(active.sessionId, SessionSimpleCommandKind.INTERRUPT);
+        break;
+      case SessionMenuItemKind.END_SESSION:
+        onRequestEnd(active.sessionId);
+        break;
+    }
+  };
 
   return (
-    <div ref={rootRef} className="overlay tile-menu-overlay">
+    <div ref={rootRef} className={active.tile ? "overlay tile-menu-overlay" : "overlay tile-menu-overlay anchored-menu"}>
       <div className="dim" onClick={onClose} />
+      {active.tile && (
+        <div
+          className="tile-lift-slot"
+          style={{
+            left: `${active.rect.left}px`,
+            top: `${active.rect.top}px`,
+            width: `${active.rect.width}px`,
+            height: `${active.rect.height}px`,
+          }}
+          aria-hidden="true"
+        >
+          <HomeTile tile={active.tile} lifted onOpen={onClose} onOpenMenu={() => undefined} />
+        </div>
+      )}
       <div
         ref={popRef}
         className="tile-pop"
@@ -442,64 +549,31 @@ function TileMenuPopover({
         role="dialog"
         aria-modal="true"
       >
-        {showTerminal && (
-          <button
-            type="button"
-            className="tile-pop-mi"
-            onClick={() => {
-              onClose();
-              onOpenTerminal(active.tile.sessionId);
-            }}
-          >
-            <span>{t("session.go_terminal")}</span>
-            <TerminalIcon />
-          </button>
-        )}
-        {renameItem && (
-          <button
-            type="button"
-            className="tile-pop-mi"
-            disabled={!renameItem.enabled || renameItem.busy}
-            onClick={() => {
-              onClose();
-              onRequestRename(active.tile.sessionId);
-            }}
-          >
-            <span>{t("session.rename")}</span>
-            <SquarePen />
-          </button>
-        )}
-        {forkItem && (
-          <button
-            type="button"
-            className="tile-pop-mi"
-            disabled={!forkItem.enabled || forkItem.busy}
-            onClick={() => {
-              onClose();
-              host?.sessionSimpleCommand(active.tile.sessionId, SessionSimpleCommandKind.FORK);
-            }}
-          >
-            <span>{t("session.fork")}</span>
-            <GitForkIcon />
-          </button>
-        )}
-        {endItem && (
-          <>
-            <div className="tile-pop-sep" />
-            <button
-              type="button"
-              className="tile-pop-mi danger"
-              disabled={!endItem.enabled || endItem.busy}
-              onClick={() => {
-                onClose();
-                onRequestEnd(active.tile.sessionId);
-              }}
-            >
-              <span>{t("session.end_action")}</span>
-              <TrashIcon />
-            </button>
-          </>
-        )}
+        {items.map((item, idx) => {
+          const showSep = idx > 0 && item.group !== items[idx - 1].group;
+          const rowKey = `${item.kind}-${idx}`;
+          const wrapCls = "tile-pop-item-wrap";
+          const noteCls = item.noteError ? "red" : undefined;
+          const label = renderText(item.label);
+          const note = renderText(item.noteText);
+          return (
+            <div key={rowKey} className={wrapCls}>
+              {showSep && <div className="tile-pop-sep" />}
+              <button
+                type="button"
+                className={item.danger ? "tile-pop-mi danger" : "tile-pop-mi"}
+                disabled={!item.enabled || item.busy}
+                onClick={() => triggerItem(item)}
+              >
+                <span className="tile-pop-lbl">
+                  <span>{label}</span>
+                  {note && <small className={noteCls}>{note}</small>}
+                </span>
+                {listMenuItemIcon(item.kind)}
+              </button>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -525,12 +599,12 @@ export function HomeView(p: {
 }) {
   const { vm, remote } = p;
   const [scopeOpen, setScopeOpen] = useState(false);
-  const [tileMenu, setTileMenu] = useState(undefined as ActiveTileMenu | undefined);
+  const [tileMenu, setTileMenu] = useState<ActiveSessionListMenu | undefined>(undefined);
   const [renamingSid, setRenamingSid] = useState("");
   const [endingSid, setEndingSid] = useState("");
 
-  const scopeTitle = textOf(vm.scopeTitle) || t("home.all_projects");
-  const subVal = textOf(vm.subtitle);
+  const scopeTitle = renderText(vm.scopeTitle);
+  const subVal = renderText(vm.subtitle);
   const showDetails = vm.subtitleDetailsAction;
   const isOfflineSub = Boolean(vm.connection && vm.connection.state !== ConnState.CONNECTED && !vm.subtitleIsConnecting);
   const hasTiles = Boolean(vm.tiles.length);
@@ -539,19 +613,18 @@ export function HomeView(p: {
   const host = remote ? getCoreHost(remote) : undefined;
   const renamingVm = host && renamingSid ? host.viewSession(renamingSid) : undefined;
   const endingVm = host && endingSid ? host.viewSession(endingSid) : undefined;
+  const endConfirmBody = endingVm ? renderText(endingVm.actions?.endConfirmNote) : "";
 
   const openTileMenu = (tile: HomeTileView, el: HTMLElement) => {
+    if (tile.menuItems.length === 0) return;
     const r = el.getBoundingClientRect();
-    setTileMenu({ tile, rect: { left: r.left, top: r.top, bottom: r.bottom, width: r.width } });
+    setTileMenu({
+      sessionId: tile.sessionId,
+      menuItems: tile.menuItems,
+      tile,
+      rect: { left: r.left, top: r.top, bottom: r.bottom, width: r.width, height: r.height },
+    });
   };
-
-  const endConfirmBody = endingVm
-    ? textOf(endingVm.actions?.endConfirmNote) ||
-      t("session.end_note", {
-        name: textOf(endingVm.header?.computerName),
-        agent: endingVm.header?.agentName || "",
-      })
-    : "";
 
   return (
     <div className="page home-page">
@@ -593,23 +666,22 @@ export function HomeView(p: {
         {vm.canFilter && <FilterBar query={vm.filterQuery} onChange={p.onSetFilter} />}
         {hasTiles && (
           <div className="tile-grid">
-            {vm.tiles.map((tile) => {
-              return (
-                <HomeTile
-                  key={tile.sessionId}
-                  tile={tile}
-                  lifted={tileMenu?.tile.sessionId === tile.sessionId}
-                  onOpen={() => { p.onOpenSession(tile.sessionId); }}
-                  onOpenMenu={openTileMenu}
-                />
-              );
-            })}
+            {vm.tiles.map((tile) => (
+              <HomeTile
+                key={tile.sessionId}
+                tile={tile}
+                lifted={false}
+                sourceHidden={tileMenu?.tile?.sessionId === tile.sessionId}
+                onOpen={() => { p.onOpenSession(tile.sessionId); }}
+                onOpenMenu={openTileMenu}
+              />
+            ))}
           </div>
         )}
         {showEmpty && (
           <HomeEmpty
-            headingText={textOf(vm.headline?.title)}
-            subText={textOf(vm.headline?.sub)}
+            headingText={renderText(vm.headline?.title)}
+            subText={renderText(vm.headline?.sub)}
             empty={vm.empty}
             onAddDevice={p.onAddDevice}
             onRetry={p.onRetryLoad}
@@ -716,6 +788,7 @@ export function Home({ remote, go }: { remote: Remote; go: Go }) {
 /** Pure desktop Sidebar view driven by HomeViewModel. */
 export function SidebarView(p: {
   vm: HomeViewModel;
+  remote?: Remote;
   selected?: string;
   tasks?: boolean;
   scheduleSidebar?: ReactNode;
@@ -726,6 +799,7 @@ export function SidebarView(p: {
   onSelectScope: (scopeKey: string) => void;
   onSetFilter: (query: string) => void;
   onSelectSession: (sessionId: string) => void;
+  onOpenSessionTerminal?: (sessionId: string) => void;
   onNewTask: () => void;
   onNewSchedule?: () => void;
   onToggleTasks: (showTasks: boolean) => void;
@@ -736,13 +810,16 @@ export function SidebarView(p: {
   onRetryLoad: () => void;
   banners?: ReactNode;
 }) {
-  const { vm, selected, tasks = false } = p;
+  const { vm, remote, selected, tasks = false } = p;
   const [scopeOpen, setScopeOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const scopeBtn = useRef(null as HTMLButtonElement | null);
-  const scopeTitle = textOf(vm.scopeTitle) || t("home.all_projects");
-  const connText = textOf(vm.connection?.sidebarBadgeText);
-  const fresh = useFresh(vm.running.map((r) => { return r.sessionId; }), vm.headline?.kind !== HeadlineKind.UNSPECIFIED);
+  const [rowMenu, setRowMenu] = useState<ActiveSessionListMenu | undefined>(undefined);
+  const [renamingSid, setRenamingSid] = useState("");
+  const [endingSid, setEndingSid] = useState("");
+  const scopeBtn = useRef<HTMLButtonElement>(null);
+  const scopeTitle = renderText(vm.scopeTitle);
+  const connText = renderText(vm.connection?.sidebarBadgeText);
+  const fresh = useFresh(vm.running.map((r) => r.sessionId), vm.headline?.kind !== HeadlineKind.UNSPECIFIED);
 
   const showInlineFilter = !tasks && (searchOpen || Boolean(vm.filterQuery));
   const canShowSearchBtn = Boolean(vm.canFilter || vm.attention.length || vm.running.length || vm.endedGroups.length);
@@ -750,7 +827,22 @@ export function SidebarView(p: {
 
   const sessionsDot = vm.sessionsTabDot;
   const schedulesDot = vm.schedulesTabDot;
-  const waitingHeading = textOf(vm.waitingSectionTitle);
+  const waitingHeading = renderText(vm.waitingSectionTitle);
+
+  const host = remote ? getCoreHost(remote) : undefined;
+  const renamingVm = host && renamingSid ? host.viewSession(renamingSid) : undefined;
+  const endingVm = host && endingSid ? host.viewSession(endingSid) : undefined;
+  const endConfirmBody = endingVm ? renderText(endingVm.actions?.endConfirmNote) : "";
+
+  const openRowMenu = (sessionId: string, menuItems: readonly SessionMenuItemView[], el: HTMLElement) => {
+    if (menuItems.length === 0) return;
+    const r = el.getBoundingClientRect();
+    setRowMenu({
+      sessionId,
+      menuItems,
+      rect: { left: r.left, top: r.top, bottom: r.bottom, width: r.width, height: r.height },
+    });
+  };
 
   let topContent: ReactNode;
   if (tasks) {
@@ -781,7 +873,7 @@ export function SidebarView(p: {
           className={"scp" + (scopeOpen ? " open" : "")}
           disabled={!vm.scopeSelectable}
           aria-label={t("home.scope_label", { name: scopeTitle })}
-          onClick={() => { if (vm.scopeSelectable) setScopeOpen((o) => { return !o; }); }}
+          onClick={() => { if (vm.scopeSelectable) setScopeOpen((o) => !o); }}
         >
           <b>{scopeTitle}</b>
           {vm.scopeSelectable && <ChevronDown />}
@@ -813,37 +905,35 @@ export function SidebarView(p: {
           {p.banners}
           {Boolean(vm.attention.length) && (
             <>
-              <div className="sec">{waitingHeading}</div>
-              {vm.attention.map((row) => {
-                return (
-                  <AttentionSidebarRow
-                    key={row.sessionId}
-                    row={row}
-                    selected={selected ? selected === row.sessionId : row.selected}
-                    onSelect={() => { p.onSelectSession(row.sessionId); }}
-                  />
-                );
-              })}
+              {Boolean(waitingHeading) && <div className="sec">{waitingHeading}</div>}
+              {vm.attention.map((row) => (
+                <AttentionSidebarRow
+                  key={row.sessionId}
+                  row={row}
+                  selected={selected ? selected === row.sessionId : row.selected}
+                  onSelect={() => { p.onSelectSession(row.sessionId); }}
+                  onOpenMenu={openRowMenu}
+                />
+              ))}
             </>
           )}
           {Boolean(vm.running.length) && (
             <>
               <div className="sec">{t("home.live")}</div>
-              {vm.running.map((row, idx) => {
-                return (
-                  <SessionRow
-                    key={row.sessionId}
-                    row={selected ? { ...row, selected: row.sessionId === selected } : row}
-                    last={idx === vm.running.length - 1}
-                    fresh={fresh(row.sessionId)}
-                    onSelect={() => { p.onSelectSession(row.sessionId); }}
-                  />
-                );
-              })}
+              {vm.running.map((row, idx) => (
+                <SessionRow
+                  key={row.sessionId}
+                  row={selected ? { ...row, selected: row.sessionId === selected } : row}
+                  last={idx === vm.running.length - 1}
+                  fresh={fresh(row.sessionId)}
+                  onSelect={() => { p.onSelectSession(row.sessionId); }}
+                  onOpenMenu={openRowMenu}
+                />
+              ))}
             </>
           )}
           {!vm.filterQuery && vm.attention.length === 0 && vm.running.length === 0 && vm.endedGroups.length === 0 && vm.empty?.message && (
-            <div className={vm.empty.kind === HomeEmptyKind.LOADING ? "home-note late" : "home-note"}>{textOf(vm.empty.message)}</div>
+            <div className={vm.empty.kind === HomeEmptyKind.LOADING ? "home-note late" : "home-note"}>{renderText(vm.empty.message)}</div>
           )}
           <EndedGroups groups={vm.endedGroups} onOpenSession={p.onSelectSession} />
           <TailRow tail={vm.endedTail} onLoadMore={p.onLoadMoreEnded} onRetry={p.onRetryLoad} />
@@ -867,6 +957,38 @@ export function SidebarView(p: {
         <button type="button" className={"ib" + (p.settingsActive ? " on" : "")} aria-label={t("common.settings")} onClick={p.onOpenSettings}><Settings /></button>
       </div>
       {scopeOpen && <ScopeMenuSheet rows={vm.scopeMenu} anchor={scopeBtn} onSelectScope={p.onSelectScope} onManageProjects={p.onManageProjects} onClose={() => { setScopeOpen(false); }} />}
+      {rowMenu && (
+        <TileMenuPopover
+          active={rowMenu}
+          remote={remote}
+          onOpenTerminal={p.onOpenSessionTerminal ?? p.onSelectSession}
+          onRequestRename={(sid) => { setRenamingSid(sid); }}
+          onRequestEnd={(sid) => { setEndingSid(sid); }}
+          onClose={() => { setRowMenu(undefined); }}
+        />
+      )}
+      {renamingSid && host && (
+        <RenameDialog
+          header={renamingVm?.header}
+          actions={renamingVm?.actions}
+          onClose={() => { setRenamingSid(""); }}
+          onRename={(newTitle) => { host.sessionRename(renamingSid, newTitle); }}
+        />
+      )}
+      {endingSid && host && (
+        <Alert
+          title={t("session.end_title")}
+          text={endConfirmBody}
+          ok={t("session.end")}
+          danger
+          onCancel={() => { setEndingSid(""); }}
+          onOk={() => {
+            const sid = endingSid;
+            setEndingSid("");
+            host.sessionSimpleCommand(sid, SessionSimpleCommandKind.STOP);
+          }}
+        />
+      )}
     </aside>
   );
 }
@@ -888,6 +1010,7 @@ export function Sidebar({ remote, selected, project, active = "sessions", select
     <>
       <SidebarView
         vm={vm}
+        remote={remote}
         selected={selected}
         tasks={showTasks}
         scheduleSidebar={showTasks ? <SchedulesPage remote={remote} go={go} sidebar selected={selectedTask} /> : undefined}
@@ -898,6 +1021,10 @@ export function Sidebar({ remote, selected, project, active = "sessions", select
         onSelectScope={(scopeKey) => { host.homeSetScope(scopeKey); if (project !== undefined) go(""); }}
         onSetFilter={host.homeSetFilter}
         onSelectSession={(sid) => { go("s/" + encodeURIComponent(sid)); }}
+        onOpenSessionTerminal={(sid) => {
+          remote.termFirst.add(sid);
+          go("s/" + encodeURIComponent(sid));
+        }}
         onNewTask={() => { go(activeScope ? "p/" + encodeURIComponent(activeScope) : ""); }}
         onNewSchedule={() => { go("tasks/new"); }}
         onToggleTasks={(on) => { go(on ? "tasks" : ""); }}
@@ -929,8 +1056,8 @@ export function WideHome({ remote, go, project }: { remote: Remote; go: Go; proj
   }, [draftKey, scopedProject, newVm.drafting, hiddenNotice?.active]);
 
   if (!homeVm.canStart) {
-    const blocking = homeVm.banners.filter((b) => { return b.blocksLoadingSkeleton; });
-    const loadBanners = homeVm.banners.filter((b) => { return b.showInEmpty; });
+    const blocking = homeVm.banners.filter((b) => b.blocksLoadingSkeleton);
+    const loadBanners = homeVm.banners.filter((b) => b.showInEmpty);
     const onEmptyBannerAction = (act: BannerAction) => {
       if (act === BannerAction.RETRY_LOAD) host.homeRetryLoad();
       else if (act === BannerAction.OPEN_SECURITY) go("settings/security");
@@ -945,8 +1072,8 @@ export function WideHome({ remote, go, project }: { remote: Remote; go: Go; proj
         <div className="wstart">
           <div className="home-banners"><CoreBanners banners={loadBanners} onAction={onEmptyBannerAction} /></div>
           <HomeEmpty
-            headingText={textOf(homeVm.headline?.title)}
-            subText={textOf(homeVm.headline?.sub)}
+            headingText={renderText(homeVm.headline?.title)}
+            subText={renderText(homeVm.headline?.sub)}
             empty={homeVm.empty}
             onAddDevice={openDevices}
             onRetry={retryHome}

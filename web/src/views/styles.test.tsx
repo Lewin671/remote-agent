@@ -92,7 +92,7 @@ it("keeps the running ring still when the system asks for less motion", () => {
   expect(css).toContain("@media (prefers-reduced-motion: reduce) { .ic.spin { animation: none; } }");
 });
 
-it("sizes shared controls to the Deep Blue spec (26/54 groups, 50 buttons, 60 bottom bar, 7px tab dots)", () => {
+it("sizes shared controls to the design tokens (26/54 groups, 50 buttons, 60 bottom bar, 7px tab dots)", () => {
   document.body.innerHTML = [
     '<div class="phone"><div class="page home-page">',
     '<div class="grp"><div class="row">外观</div></div>',

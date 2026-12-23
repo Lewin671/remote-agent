@@ -53,7 +53,7 @@ test.skipIf(!process.env.RA_TRANSPORT_WEB)("serve the real Web Remote RPC path",
      if (cmd.kind.value.allow) {
       const dock = host.viewSession(q.session).dock;
       const ver = dock?.detail.case === "approval" ? dock.detail.value.dockActions?.bodyVersion ?? "" : "";
-      if (ver) host.sessionReportApprovalLayout(q.session, cmd.kind.value.approvalId, false, false, ver, true, false, true);
+      if (ver) host.sessionReportApprovalLayout(q.session, cmd.kind.value.approvalId, false, ver, true, false, true);
      }
      host.sessionResolveApproval(q.session, cmd.kind.value.approvalId, cmd.kind.value.allow, cmd.kind.value.always, cmd.kind.value.message);
      break;

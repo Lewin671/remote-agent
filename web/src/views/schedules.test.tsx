@@ -1135,7 +1135,8 @@ it.each(["light", "dark"])("aligns the inline attention callout, compact recover
   expect(host.querySelector(".schedule-recovery")).toBeNull();
   expect(card.parentElement).toBe(column);
   expect(spec.parentElement).toBe(column);
-  expect(callout.nextElementSibling).toBe(card);
+  expect(callout.nextElementSibling?.classList.contains("label")).toBe(true);
+  expect(callout.nextElementSibling?.nextElementSibling).toBe(card);
   const alertStyle = getComputedStyle(callout);
   const recoverStyle = getComputedStyle(recover);
   const cardStyle = getComputedStyle(card);
@@ -1227,18 +1228,18 @@ it("keeps wide sidebar rows compact and deduplicated without redundant banners, 
   expect(onceRow.querySelector(".row1 > span")?.textContent).toMatch(/\d/);
   expect(onceRow.querySelector(".pv")?.textContent).toBe(message("schedule.opens_new_conversation"));
 
-  // Detail for stopped task with 6 earlier runs: shows cadence in header subtitle (not triple "已停下") and all 6 earlier runs without "查看全部 6 次".
+  // Detail for stopped task with 6 earlier runs: shows stopped lead + cadence + machine in subtitle and all 6 earlier runs without "查看全部 6 次".
   await act(async () => root!.render(<ScheduleDetail remote={r} machineId="mac" id="t-stop" go={() => {}} onBack={() => {}} />));
   await settle();
-  expect(host.querySelector(".navbar .title span")?.textContent).toBe("每 10 分钟");
+  expect(host.querySelector(".navbar .title > span")?.textContent).toBe(`${message("schedule.stopped")} · 每 10 分钟 · MacBook`);
   expect(host.querySelectorAll(".schedule-run")).toHaveLength(6);
   expect(host.querySelector(".schedule-runs .schedule-more")).toBeNull();
 
   // Detail for 6-line prompt (<= 7-line hysteresis) & one-shot schedule: shows full prompt with no expand button and deduplicated one-shot subtitle.
   await act(async () => root!.render(<ScheduleDetail remote={r} machineId="mac" id="t-once" go={() => {}} onBack={() => {}} />));
   await settle();
-  expect(host.querySelector(".navbar .title span")?.textContent).not.toContain("下次");
-  expect(host.querySelector(".schedule-spec .schedule-expand")).toBeNull();
+  expect(host.querySelector(".navbar .title > span")?.textContent).not.toContain("下次");
+  expect(host.querySelector(".schedule-prompt-card .schedule-expand")).toBeNull();
   expect(host.querySelector(".schedule-empty-run")?.textContent).toContain(message("schedule.has_not_run_yet"));
 
   // Detail for zoned daily task still displays full timezone in specification row.

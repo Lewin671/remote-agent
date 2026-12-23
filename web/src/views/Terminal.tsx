@@ -624,7 +624,7 @@ export function TerminalView({
       {/* Top toolbar strip outside the terminal viewport: LIVE/history size bar, or non-blocking status capsule / failed bar. */}
       {(toolbarText || fitLabel) && (
         <div className="ttool">
-          <div className="tchip glass">
+          <div className="tchip">
             <span>{toolbarText}</span>
             {fitLabel && <button onClick={toggleFit}>{ui?.fitted ? fitLabel : <><Maximize2 /> {fitLabel}</>}</button>}
           </div>
@@ -755,7 +755,7 @@ export function TerminalView({
               </button>
             ))}
             <button
-              className={kbOpen ? ["kb", "on"].join(" ") : "kb"}
+              className={kbOpen ? "kb on" : "kb"}
               onClick={toggleKeyboard}
               disabled={!live}
               aria-pressed={kbOpen}

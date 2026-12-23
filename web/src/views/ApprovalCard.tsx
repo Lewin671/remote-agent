@@ -7,7 +7,7 @@ import * as i18n from "../i18n";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AgentMark } from "../agent-mark";
-import { renderText as textOf } from "../core/text";
+import { renderText } from "../core/text";
 import {
   type ApprovalActionsView,
   type SessionCommandState,
@@ -60,14 +60,13 @@ export interface ApprovalCardProps {
   /** A docked card's head in place of the card's own: the dock's line,
    * which says what else waits and folds it. */
   head?: ReactNode;
-  /** Report discrete layout measurements (and optional Home expand/collapse toggle) to Core. */
+  /** Report discrete layout measurements to Core. */
   onReportLayout?: (
     approvalId: string,
     bodyVersion: string,
     measured: boolean,
     overflows: boolean,
     atBottom: boolean,
-    expanded?: boolean,
   ) => void;
   /** Writing a reason, which keeps a docked card open whatever the room. */
   onDenying?: (open: boolean) => void;
@@ -106,26 +105,24 @@ export function ApprovalCard({
 }: ApprovalCardProps) {
   const [localReason, setLocalReason] = useState("");
   const [shortViewport, setShortViewport] = useState(false);
-  const scrollRef = useRef(null as HTMLDivElement | null);
-  const cmd = useRef(null as HTMLPreElement | null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const cmd = useRef<HTMLPreElement>(null);
   const [lines, setLines] = useState(() => linesOf(null, "❯ " + body));
   const lastReport = useRef("");
 
   const bodyVersion = actions?.bodyVersion ?? "";
   const denying = !!actions?.showDenyForm;
   const submitted = !!actions?.showSubmitted;
-  const showFullCommand = !!actions?.showFullCommand;
   const needScrollToView = !!actions?.needScrollToView;
   const clamped = !docked && !!actions?.showExpand;
-  const showCollapse = !!actions?.showCollapse;
 
   const emitLayout = useCallback(
-    (aid: string, ver: string, measured: boolean, overflows: boolean, atBottom: boolean, expanded?: boolean) => {
+    (aid: string, ver: string, measured: boolean, overflows: boolean, atBottom: boolean) => {
       if (!ver || !onReportLayout) return;
-      const key = `${aid}|${ver}|${measured ? 1 : 0}|${overflows ? 1 : 0}|${atBottom ? 1 : 0}|${expanded === undefined ? "-" : expanded ? 1 : 0}`;
-      if (expanded === undefined && lastReport.current === key) return;
+      const key = `${aid}|${ver}|${measured ? 1 : 0}|${overflows ? 1 : 0}|${atBottom ? 1 : 0}`;
+      if (lastReport.current === key) return;
       lastReport.current = key;
-      onReportLayout(aid, ver, measured, overflows, atBottom, expanded);
+      onReportLayout(aid, ver, measured, overflows, atBottom);
     },
     [onReportLayout],
   );
@@ -205,7 +202,7 @@ export function ApprovalCard({
 
   const cmdBusy = !!command?.busy;
   const cmdFailed = !!command?.failed;
-  const resultMsg = textOf(command?.resultText);
+  const resultMsg = renderText(command?.resultText);
 
   let leadIcon: ReactNode = <i />;
   if (agent) {
@@ -267,11 +264,6 @@ export function ApprovalCard({
     measureScroll();
   };
 
-  const setExpanded = (expanded: boolean) => {
-    if (!bodyVersion) return;
-    emitLayout(approvalId, bodyVersion, true, true, false, expanded);
-  };
-
   const more = Math.max(0, lines - CARD_LINES);
   const clamp = clamped ? CARD_LINES : 0;
 
@@ -283,12 +275,6 @@ export function ApprovalCard({
       </pre>
       {clamped && more > 0 && (
         <div className="ml">{i18n.t("markdown.ios_hidden_lines", { count: more })}</div>
-      )}
-      {!clamped && showCollapse && (
-        <div className="ml">
-          {i18n.t("markdown.line_count", { count: lines })}
-          <button aria-expanded onClick={() => setExpanded(false)}>{i18n.t("markdown.collapse")}</button>
-        </div>
       )}
       {truncated && <div className="ml red">{i18n.t("approval.truncated")}</div>}
       {!denying && description && <div className="y">{description}</div>}
@@ -345,17 +331,11 @@ export function ApprovalCard({
           <button className="btn" disabled={locked} onClick={() => onDenying?.(true)}>
             {i18n.t("approval.deny")}
           </button>
-          {showFullCommand && (
-            <button className="btn pri" aria-expanded={false} onClick={() => setExpanded(true)}>
-              {i18n.t("approval.full_command")}
-            </button>
-          )}
-          {needScrollToView && (
+          {needScrollToView ? (
             <button className="btn pri" disabled={locked} onClick={scrollToBottom}>
               {i18n.t("approval.scroll_to_view")}
             </button>
-          )}
-          {!showFullCommand && !needScrollToView && (
+          ) : (
             <button className="btn pri" disabled={!actions?.allowEnabled} onClick={() => submit(true, "", false)}>
               {i18n.t("approval.allow")}
             </button>
@@ -367,11 +347,6 @@ export function ApprovalCard({
           <button onClick={() => submit(true, "", true)}>
             {alwaysLabel}
           </button>
-        </div>
-      )}
-      {denying && clamped && (
-        <div className="ml">
-          <button onClick={() => setExpanded(true)}>{i18n.t("approval.full_command")}</button>
         </div>
       )}
     </>

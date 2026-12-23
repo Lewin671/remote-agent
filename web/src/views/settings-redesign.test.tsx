@@ -14,6 +14,7 @@ import {
 } from "../gen/remoteagent/core/v1/machine_view_pb";
 import { ManageProjectsViewSchema } from "../gen/remoteagent/core/v1/project_view_pb";
 import {
+  AppearanceViewSchema,
   AttachmentStorageViewSchema,
   ClientDetailViewModelSchema,
   ClientRowViewSchema,
@@ -34,6 +35,8 @@ import {
   ModeChoiceViewSchema,
   NotificationPermissionState,
   NotificationsViewSchema,
+  PaletteChoiceViewSchema,
+  PalettePreference,
   PushPrefsAppliedEventSchema,
   QuotaSizeChoiceViewSchema,
   SettingsViewModelSchema,
@@ -76,12 +79,30 @@ afterEach(() => {
 });
 
 const lit = (literal: string) => create(TextSchema, { literal });
-const settingsProps = (vm: ReturnType<typeof create<typeof SettingsViewModelSchema>>, go = vi.fn(), onOpenConnCheck = vi.fn()) => (
+const makeAppearance = (selected = PalettePreference.BLUE) =>
+  create(AppearanceViewSchema, {
+    palette: selected,
+    paletteRowLabel: lit(message("settings.palette")),
+    paletteChoices: [
+      create(PaletteChoiceViewSchema, { palette: PalettePreference.BLUE, id: "blue", label: lit(message("settings.palette_blue")), selected: selected === PalettePreference.BLUE }),
+      create(PaletteChoiceViewSchema, { palette: PalettePreference.TEAL, id: "teal", label: lit(message("settings.palette_teal")), selected: selected === PalettePreference.TEAL }),
+      create(PaletteChoiceViewSchema, { palette: PalettePreference.GREEN, id: "green", label: lit(message("settings.palette_green")), selected: selected === PalettePreference.GREEN }),
+      create(PaletteChoiceViewSchema, { palette: PalettePreference.GRAY, id: "gray", label: lit(message("settings.palette_gray")), selected: selected === PalettePreference.GRAY }),
+      create(PaletteChoiceViewSchema, { palette: PalettePreference.WINE, id: "wine", label: lit(message("settings.palette_wine")), selected: selected === PalettePreference.WINE }),
+    ],
+  });
+const settingsProps = (
+  vm: ReturnType<typeof create<typeof SettingsViewModelSchema>>,
+  go = vi.fn(),
+  onOpenConnCheck = vi.fn(),
+  onSetPalette = vi.fn(),
+) => (
   <SettingsScreenView
     vm={vm}
     go={go}
     onCheckForUpdates={vi.fn()}
     onSetTheme={vi.fn()}
+    onSetPalette={onSetPalette}
     onOpenConnCheck={onOpenConnCheck}
     onOpenLeave={vi.fn()}
   />
@@ -118,6 +139,7 @@ describe("Settings home redesign (4 groups + separated danger card)", () => {
           isManager: true,
           canAddDevice: true,
           canExitAccount: true,
+          appearance: makeAppearance(),
           machineCountText: lit(message("settings.machine_count", { count: 4 })),
           machines: [
             create(MachineListCardViewSchema, {
@@ -829,11 +851,19 @@ describe("Stylesheet invariants (46px/34px alignment, desktop 640px pane, 200% w
     expect(css).toMatch(/\.cli-sw-row\.locked\s+\.sw\s*\{[^}]*opacity:\s*\.4/);
   });
 
-  it("renders five palette swatches under This Device > Appearance in exact order and updates ra-palette immediately on click", async () => {
-    await mountAsync(settingsProps(create(SettingsViewModelSchema, { online: true, hasAccount: true })));
+  it("renders five palette swatches from Core paletteChoices in exact order and forwards selection to Core", async () => {
+    const onSetPalette = vi.fn();
+    await mountAsync(
+      settingsProps(
+        create(SettingsViewModelSchema, { online: true, hasAccount: true, appearance: makeAppearance() }),
+        vi.fn(),
+        vi.fn(),
+        onSetPalette,
+      ),
+    );
     const swatches = [...host.querySelectorAll<HTMLButtonElement>(".pal-row button.pal-swatch")];
-    expect(swatches.map((b) => { return b.dataset.paletteChoice; })).toEqual(["blue", "teal", "green", "gray", "wine"]);
-    expect(swatches.map((b) => { return b.getAttribute("aria-label"); })).toEqual([
+    expect(swatches.map((b) => b.dataset.paletteChoice)).toEqual(["blue", "teal", "green", "gray", "wine"]);
+    expect(swatches.map((b) => b.getAttribute("aria-label"))).toEqual([
       message("settings.palette_blue"),
       message("settings.palette_teal"),
       message("settings.palette_green"),
@@ -844,8 +874,7 @@ describe("Stylesheet invariants (46px/34px alignment, desktop 640px pane, 200% w
     await act(async () => {
       swatches[4].click();
     });
-    expect(localStorage.getItem("ra-palette")).toBe("wine");
-    expect(document.documentElement.dataset.palette).toBe("wine");
+    expect(onSetPalette).toHaveBeenCalledWith(PalettePreference.WINE);
   });
 });
 

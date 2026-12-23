@@ -132,7 +132,7 @@ export function SessionPage({
   );
   const onReportApprovalLayout = useCallback(
     (approvalId: string, isPage: boolean, bodyVersion: string, measured: boolean, overflows: boolean, atBottom: boolean) =>
-      host.sessionReportApprovalLayout(sessionId, approvalId, false, isPage, bodyVersion, measured, overflows, atBottom),
+      host.sessionReportApprovalLayout(sessionId, approvalId, isPage, bodyVersion, measured, overflows, atBottom),
     [host, sessionId],
   );
   const onSetDockFold = useCallback(

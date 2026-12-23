@@ -140,7 +140,7 @@ function HostDock({
   const vm = useSessionView(host, sid);
   const handleReportApprovalLayout = useCallback(
     (approvalId: string, isPage: boolean, bodyVersion: string, measured: boolean, overflows: boolean, atBottom: boolean) =>
-      host.sessionReportApprovalLayout(sid, approvalId, false, isPage, bodyVersion, measured, overflows, atBottom),
+      host.sessionReportApprovalLayout(sid, approvalId, isPage, bodyVersion, measured, overflows, atBottom),
     [host, sid],
   );
   return (

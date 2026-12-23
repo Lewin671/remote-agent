@@ -39,7 +39,7 @@ import {
   type AppRootViewModel, type ExitConfirmView, type HandoffViewModel, type OnboardingViewModel,
 } from "../gen/remoteagent/core/v1/security_view_pb";
 import {
-  ScheduleBoolActionSchema, ScheduleCacheLoadedEventSchema, ScheduleCacheWrittenEventSchema,
+  ScheduleCacheLoadedEventSchema, ScheduleCacheWrittenEventSchema,
   ScheduleFormBoolActionSchema, ScheduleFormOpenActionSchema, ScheduleSeenLoadedEventSchema,
   type ScheduleFormMode,
 } from "../gen/remoteagent/core/v1/schedules_view_pb";
@@ -62,7 +62,6 @@ const ACCOUNT_LOCAL_STORAGE_KEYS = [
   SCOPE_STORAGE_KEY,
   CONN_QUALITY_STORAGE_KEY,
   "ra-push",
-  "schedule-ended-open",
 ] as const;
 
 const ACCOUNT_LOCAL_STORAGE_PREFIXES = [
@@ -402,12 +401,6 @@ export class HostStorageBridge {
     }
   }
 
-  restoreScheduleEndedPref(): void {
-    try {
-      if (localStorage.getItem("schedule-ended-open") === "true") this.scheduleToggleEnded(true);
-    } catch { /* ignore */ }
-  }
-
   externalLogout(): void {
     this.blockCacheWrites();
     this.secExec?.clearKeyCache();
@@ -415,11 +408,6 @@ export class HostStorageBridge {
   }
 
   // --- Stateful Schedule Form & Focus Helpers ---
-
-  scheduleToggleEnded(open?: boolean): void {
-    this.host.dispatchSchedules({ case: "scheduleToggleEnded", value: create(ScheduleBoolActionSchema, open === undefined ? {} : { value: open }) });
-    try { localStorage.setItem("schedule-ended-open", String(this.host.viewSchedules().endedExpanded)); } catch {}
-  }
 
   scheduleFormOpen(
     mode: ScheduleFormMode,

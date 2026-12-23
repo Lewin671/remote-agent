@@ -41,9 +41,8 @@ import {
   type CoreHost,
   type Go,
 } from "../core/host";
-import { renderText as textOf } from "../core/text";
+import { renderText } from "../core/text";
 import type { Remote } from "../remote";
-import { getPalette, PALETTES, setPalette, type Palette } from "../theme";
 import { DeviceActions, useDeviceActionSucceeded } from "./DeviceManagement";
 import { RejoinButton } from "../Rejoin";
 import { applyUpdate, useUpdate } from "../update";
@@ -73,76 +72,21 @@ export {
 } from "./MachineSettings";
 export { LicensesPage } from "./Licenses";
 
-const renderText = textOf;
-
-const PALETTE_PREF_BY_ID: Record<Palette, PalettePreference> = {
-  blue: PalettePreference.BLUE,
-  teal: PalettePreference.TEAL,
-  green: PalettePreference.GREEN,
-  gray: PalettePreference.GRAY,
-  wine: PalettePreference.WINE,
-};
-
-function paletteNameFor(id: Palette): string {
-  switch (id) {
-    case "teal":
-      return l10n.t("settings.palette_teal");
-    case "green":
-      return l10n.t("settings.palette_green");
-    case "gray":
-      return l10n.t("settings.palette_gray");
-    case "wine":
-      return l10n.t("settings.palette_wine");
-    default:
-      return l10n.t("settings.palette_blue");
-  }
-}
-
-function isValidPaletteId(id: string): id is Palette {
-  return (PALETTES as readonly string[]).includes(id);
-}
-
 function PaletteSwatches({
-  choices,
-  selectedPref,
+  choices = [],
   heading,
   onSelect,
 }: {
   choices?: readonly PaletteChoiceView[];
-  selectedPref?: PalettePreference;
   heading: string;
-  onSelect: (palette: PalettePreference, id: Palette) => void;
+  onSelect?: (palette: PalettePreference) => void;
 }) {
-  const activeLocal = getPalette();
-  const resolved =
-    choices && choices.length > 0
-      ? choices.map((c) => {
-          const id: Palette = isValidPaletteId(c.id) ? c.id : PALETTES[0];
-          return {
-            id,
-            palette: c.palette,
-            spoken: textOf(c.label) || paletteNameFor(id),
-            selected: c.selected,
-          };
-        })
-      : PALETTES.map((id) => {
-          const pref = PALETTE_PREF_BY_ID[id];
-          const sel =
-            selectedPref !== undefined && selectedPref !== PalettePreference.UNSPECIFIED
-              ? selectedPref === pref
-              : activeLocal === id;
-          return {
-            id,
-            palette: pref,
-            spoken: paletteNameFor(id),
-            selected: sel,
-          };
-        });
   return (
     <div className="pal-swatches" role="radiogroup" aria-label={heading}>
-      {resolved.map((c) => {
-        const btnCls = c.selected ? ["pal-swatch", "on"].join(" ") : "pal-swatch";
-        const dotCls = ["pal-dot", "pal-" + c.id].join(" ");
+      {choices.map((c) => {
+        const btnClass = c.selected ? "pal-swatch on" : "pal-swatch";
+        const dotClass = `pal-dot pal-${c.id}`;
+        const spoken = renderText(c.label);
         return (
           <button
             key={c.id}
@@ -150,14 +94,12 @@ function PaletteSwatches({
             role="radio"
             aria-checked={c.selected}
             data-palette-choice={c.id}
-            className={btnCls}
-            onClick={() => {
-              onSelect(c.palette, c.id);
-            }}
-            aria-label={c.spoken}
-            title={c.spoken}
+            className={btnClass}
+            onClick={() => onSelect?.(c.palette)}
+            aria-label={spoken}
+            title={spoken}
           >
-            <i className={dotCls} aria-hidden="true" />
+            <i className={dotClass} aria-hidden="true" />
           </button>
         );
       })}
@@ -436,18 +378,11 @@ export function SettingsScreenView({
           <ThemeSeg value={vm.appearance?.theme ?? ThemePreference.AUTO} onChange={onSetTheme} />
         </div>
         <div className="row pal-row">
-          <span className="row-name">{textOf(vm.appearance?.paletteRowLabel) || l10n.t("settings.palette")}</span>
+          <span className="row-name">{renderText(vm.appearance?.paletteRowLabel)}</span>
           <PaletteSwatches
             choices={vm.appearance?.paletteChoices}
-            selectedPref={vm.appearance?.palette}
-            heading={textOf(vm.appearance?.paletteRowLabel) || l10n.t("settings.palette")}
-            onSelect={(pal, id) => {
-              if (onSetPalette) {
-                onSetPalette(pal);
-              } else {
-                setPalette(id);
-              }
-            }}
+            heading={renderText(vm.appearance?.paletteRowLabel)}
+            onSelect={onSetPalette}
           />
         </div>
         <div className="row">

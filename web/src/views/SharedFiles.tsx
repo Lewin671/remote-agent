@@ -274,21 +274,21 @@ function useLocalMediaThumb(
   return thumbUrl;
 }
 
-function tileAppearance(kind: SharedFileKind): { cls: string; icon: ReactElement } {
+function tileIcon(kind: SharedFileKind): ReactElement {
   switch (kind) {
     case SharedFileKind.VIDEO:
-      return { cls: "v", icon: <VideoIcon /> };
+      return <VideoIcon />;
     case SharedFileKind.IMAGE:
-      return { cls: "p", icon: <ImageIcon /> };
+      return <ImageIcon />;
     case SharedFileKind.AUDIO:
-      return { cls: "d", icon: <MusicIcon /> };
+      return <MusicIcon />;
     case SharedFileKind.ARCHIVE:
-      return { cls: "z", icon: <FileArchiveIcon /> };
+      return <FileArchiveIcon />;
     case SharedFileKind.PDF:
     case SharedFileKind.DOC:
-      return { cls: "d", icon: <FileTextIcon /> };
+      return <FileTextIcon />;
     default:
-      return { cls: "d", icon: <FileIcon /> };
+      return <FileIcon />;
   }
 }
 
@@ -310,7 +310,7 @@ function CardVisuals({
 }) {
   const nameHead = file.nameHead || file.displayName;
   const nameTail = file.nameTail;
-  const { cls, icon } = tileAppearance(file.kind);
+  const icon = tileIcon(file.kind);
   const showThumb = file.status === SharedFileCardStatus.DOWNLOADED && !!thumbUrl;
   const isVideo = file.kind === SharedFileKind.VIDEO;
   const ringDash = `${Math.max(2, file.progress * 81.68).toFixed(1)} 82`;
@@ -324,7 +324,7 @@ function CardVisuals({
           {isVideo && <PlayIcon />}
         </span>
       ) : (
-        <span className={"sf-tile " + cls}>{icon}</span>
+        <span className="sf-tile">{icon}</span>
       )}
       <div className="sf-fi">
         <div className="sf-fn">
@@ -514,7 +514,7 @@ export function SharedFileCard({
   const wide = useWide();
 
   const suppressNextClick = useRef(false);
-  const cardRef = useRef(null as HTMLDivElement | null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const longPressTimer = useRef(undefined as ReturnType<typeof setTimeout> | undefined);
   const pressOrigin = useRef(undefined as { x: number; y: number } | undefined);
   const [menuState, setMenuState] = useState(undefined as { rect: DOMRect } | undefined);

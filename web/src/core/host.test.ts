@@ -1275,7 +1275,6 @@ test("clearAccountCaches removes all account-scoped localStorage keys while pres
     localStorage.setItem("ra-scope", "mac:1");
     localStorage.setItem("ra-conn-quality-v1", '{"v":1,"days":[]}');
     localStorage.setItem("ra-push", JSON.stringify({ attention: true, turns: true, scheduled: true }));
-    localStorage.setItem("schedule-ended-open", "true");
     localStorage.setItem("ra-usage-cache:https://example.com|dev-1:mac-1:1", "AQID");
     localStorage.setItem("ra-usage-cache:https://example.com|dev-1:mac-1:2", "BAUG");
     localStorage.setItem('ra-schedule-seen:["https://example.com","dev-1","mac-1"]', '["[\\"t1\\",\\"r1\\"]"]');
@@ -1316,7 +1315,6 @@ test("clearAccountCaches removes all account-scoped localStorage keys while pres
     expect(localStorage.getItem("ra-scope")).toBeNull();
     expect(localStorage.getItem("ra-conn-quality-v1")).toBeNull();
     expect(localStorage.getItem("ra-push")).toBeNull();
-    expect(localStorage.getItem("schedule-ended-open")).toBeNull();
     expect(localStorage.getItem("ra-usage-cache:https://example.com|dev-1:mac-1:1")).toBeNull();
     expect(localStorage.getItem("ra-usage-cache:https://example.com|dev-1:mac-1:2")).toBeNull();
     expect(localStorage.getItem('ra-schedule-seen:["https://example.com","dev-1","mac-1"]')).toBeNull();
