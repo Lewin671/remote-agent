@@ -351,7 +351,6 @@ export interface MessageArgs {
   "home.add_device": { [name: string]: never };
   "home.add_via_manager": { name: string };
   "home.all_projects": { [name: string]: never };
-  "home.check_failed_banner": { agent: string; machine: string };
   "home.choose_scope": { [name: string]: never };
   "home.clear_filter": { [name: string]: never };
   "home.compat_web_notice": { [name: string]: never };
@@ -2325,7 +2324,6 @@ export const defaultMessages = {
   "home.add_device": "添加设备",
   "home.add_via_manager": "还没有电脑。在管理端（{name}）上打开「设置 › 添加设备」，把电脑加进来。",
   "home.all_projects": "全部项目",
-  "home.check_failed_banner": "{machine} 上的 {agent} 新版本没有通过自动检查，部分功能可能不正常。更新 remote-agent 后会重新检查；想看原因，在那台电脑上运行 remote-agent doctor。",
   "home.choose_scope": "看哪个项目",
   "home.clear_filter": "清空筛选",
   "home.compat_web_notice": "正在使用旧版兼容网页；电脑端升级后可切回最新版",

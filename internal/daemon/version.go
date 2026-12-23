@@ -2,6 +2,7 @@ package daemon
 
 import (
 	"encoding/json"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
@@ -53,4 +54,43 @@ func (d *Daemon) Version(k pb.Agent) string {
 		return ""
 	}
 	return a.Version()
+}
+
+func versionWarnedPath(dir string) string {
+	return filepath.Join(dir, "version-warned.json")
+}
+
+func readWarnedVersions(dir string) map[string]string {
+	warned := map[string]string{}
+	if b, err := os.ReadFile(versionWarnedPath(dir)); err == nil {
+		_ = json.Unmarshal(b, &warned)
+	}
+	return warned
+}
+
+// warnUncheckedVersions logs each unverified CLI version once per state
+// directory so routine daemon restarts do not repeat the same warning.
+func (d *Daemon) warnUncheckedVersions() {
+	warned := readWarnedVersions(d.dir)
+	dirty := false
+	for _, a := range d.agents {
+		if a.Bin() == "" {
+			continue
+		}
+		v := a.Version()
+		if v == "" || d.verified(a) {
+			continue
+		}
+		if warned[a.ID()] == v {
+			continue
+		}
+		slog.Warn("this CLI version has not been checked with remote-agent; run `remote-agent doctor`", "agent", a.Name(), "version", v)
+		warned[a.ID()] = v
+		dirty = true
+	}
+	if dirty {
+		if b, err := json.Marshal(warned); err == nil {
+			_ = writeFileAtomic(versionWarnedPath(d.dir), b)
+		}
+	}
 }

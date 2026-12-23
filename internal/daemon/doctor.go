@@ -25,10 +25,6 @@ func (d *Daemon) Checkable(k pb.Agent) (agent.Checkable, bool) {
 	return chk, ok
 }
 
-// ErrChecksFailed means doctor ran and the installed CLI does not behave as
-// remote-agent expects. Any other error of the check says nothing about it.
-var ErrChecksFailed = errors.New("some checks failed")
-
 // errNotShown: the model did not do what a step asked it to, which says
 // nothing about the CLI.
 var errNotShown = errors.New("the model did not bring it up")

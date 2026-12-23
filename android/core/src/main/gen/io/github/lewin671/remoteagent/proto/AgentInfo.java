@@ -372,50 +372,6 @@ public  final class AgentInfo extends
     unreadContent_ = false;
   }
 
-  public static final int CHECK_FAILED_FIELD_NUMBER = 8;
-  private boolean checkFailed_;
-  /**
-   * <pre>
-   * The daemon ran doctor on this unverified version by itself, twice, and it
-   * failed: some features may not work. Cleared when this version is
-   * verified, or when either version changes.
-   * </pre>
-   *
-   * <code>bool check_failed = 8 [json_name = "checkFailed"];</code>
-   * @return The checkFailed.
-   */
-  @java.lang.Override
-  public boolean getCheckFailed() {
-    return checkFailed_;
-  }
-  /**
-   * <pre>
-   * The daemon ran doctor on this unverified version by itself, twice, and it
-   * failed: some features may not work. Cleared when this version is
-   * verified, or when either version changes.
-   * </pre>
-   *
-   * <code>bool check_failed = 8 [json_name = "checkFailed"];</code>
-   * @param value The checkFailed to set.
-   */
-  private void setCheckFailed(boolean value) {
-    
-    checkFailed_ = value;
-  }
-  /**
-   * <pre>
-   * The daemon ran doctor on this unverified version by itself, twice, and it
-   * failed: some features may not work. Cleared when this version is
-   * verified, or when either version changes.
-   * </pre>
-   *
-   * <code>bool check_failed = 8 [json_name = "checkFailed"];</code>
-   */
-  private void clearCheckFailed() {
-
-    checkFailed_ = false;
-  }
-
   public static io.github.lewin671.remoteagent.proto.AgentInfo parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -887,52 +843,6 @@ public  final class AgentInfo extends
       return this;
     }
 
-    /**
-     * <pre>
-     * The daemon ran doctor on this unverified version by itself, twice, and it
-     * failed: some features may not work. Cleared when this version is
-     * verified, or when either version changes.
-     * </pre>
-     *
-     * <code>bool check_failed = 8 [json_name = "checkFailed"];</code>
-     * @return The checkFailed.
-     */
-    @java.lang.Override
-    public boolean getCheckFailed() {
-      return instance.getCheckFailed();
-    }
-    /**
-     * <pre>
-     * The daemon ran doctor on this unverified version by itself, twice, and it
-     * failed: some features may not work. Cleared when this version is
-     * verified, or when either version changes.
-     * </pre>
-     *
-     * <code>bool check_failed = 8 [json_name = "checkFailed"];</code>
-     * @param value The checkFailed to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCheckFailed(boolean value) {
-      copyOnWrite();
-      instance.setCheckFailed(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * The daemon ran doctor on this unverified version by itself, twice, and it
-     * failed: some features may not work. Cleared when this version is
-     * verified, or when either version changes.
-     * </pre>
-     *
-     * <code>bool check_failed = 8 [json_name = "checkFailed"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCheckFailed() {
-      copyOnWrite();
-      instance.clearCheckFailed();
-      return this;
-    }
-
     // @@protoc_insertion_point(builder_scope:remoteagent.v1.AgentInfo)
   }
   @java.lang.Override
@@ -956,11 +866,10 @@ public  final class AgentInfo extends
             "defaultModeSource_",
             "defaultModeVaries_",
             "unreadContent_",
-            "checkFailed_",
           };
           java.lang.String info =
-              "\u0000\b\u0000\u0000\u0001\b\b\u0000\u0000\u0000\u0001\f\u0002\u0208\u0003\u0007" +
-              "\u0004\f\u0005\f\u0006\u0007\u0007\u0007\b\u0007";
+              "\u0000\u0007\u0000\u0000\u0001\u0007\u0007\u0000\u0000\u0000\u0001\f\u0002\u0208" +
+              "\u0003\u0007\u0004\f\u0005\f\u0006\u0007\u0007\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

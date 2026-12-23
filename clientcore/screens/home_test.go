@@ -1217,16 +1217,13 @@ func TestBuildDirPickerStateAndConfirmLabel(t *testing.T) {
 	}
 }
 
-// The daemon says a CLI's content could not be read, or that its version
-// failed the check; Home warns once per reachable machine and enabled CLI.
-// The shells key banners by kind.
-func TestBuildHomeCLIBanners(t *testing.T) {
+// The daemon says a CLI's content could not be read; Home warns once per
+// reachable machine and enabled CLI. The shells key banners by kind.
+func TestBuildHomeUnreadContentBanners(t *testing.T) {
 	up := true
 	down := false
 	claude := &v1.AgentInfo{Agent: v1.Agent_AGENT_CLAUDE, UnreadContent: true}
 	codex := &v1.AgentInfo{Agent: v1.Agent_AGENT_CODEX, UnreadContent: true}
-	failed := &v1.AgentInfo{Agent: v1.Agent_AGENT_CLAUDE, CheckFailed: true}
-	both := &v1.AgentInfo{Agent: v1.Agent_AGENT_CLAUDE, CheckFailed: true, UnreadContent: true}
 	for _, c := range []struct {
 		name     string
 		machines []*lists.Machine
@@ -1235,9 +1232,6 @@ func TestBuildHomeCLIBanners(t *testing.T) {
 		{"reachable machine", []*lists.Machine{{ID: "m1", Reachable: &up, Meta: &v1.MachineMeta{Hostname: "dev-box", Agents: []*v1.AgentInfo{claude}}}}, []string{"unread_content:m1:claude"}},
 		{"offline machine", []*lists.Machine{{ID: "m1", Reachable: &down, Meta: &v1.MachineMeta{Agents: []*v1.AgentInfo{claude}}}}, nil},
 		{"disabled CLI", []*lists.Machine{{ID: "m1", Reachable: &up, Meta: &v1.MachineMeta{Agents: []*v1.AgentInfo{claude, codex}, DisabledAgents: []v1.Agent{v1.Agent_AGENT_CLAUDE}}}}, []string{"unread_content:m1:codex"}},
-		{"failed check", []*lists.Machine{{ID: "m1", Reachable: &up, Meta: &v1.MachineMeta{Agents: []*v1.AgentInfo{failed, codex}}}}, []string{"unread_content:m1:codex", "check_failed:m1:claude"}},
-		{"failed check offline", []*lists.Machine{{ID: "m1", Reachable: &down, Meta: &v1.MachineMeta{Agents: []*v1.AgentInfo{failed}}}}, nil},
-		{"unread content says more than a failed check", []*lists.Machine{{ID: "m1", Reachable: &up, Meta: &v1.MachineMeta{Agents: []*v1.AgentInfo{both}}}}, []string{"unread_content:m1:claude"}},
 		{"nothing unread", []*lists.Machine{{ID: "m1", Reachable: &up, Meta: &v1.MachineMeta{Agents: []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CLAUDE}}}}}, nil},
 		{"each machine and CLI once", []*lists.Machine{
 			{ID: "m1", Reachable: &up, Meta: &v1.MachineMeta{Agents: []*v1.AgentInfo{claude, codex, claude}}},
@@ -1250,10 +1244,9 @@ func TestBuildHomeCLIBanners(t *testing.T) {
 			st.World.Machines = c.machines
 			var got []string
 			for _, b := range BuildHome(st, 30).GetBanners() {
-				key := map[string]string{"unread_content": text.KeyHomeUnreadContentBanner, "check_failed": text.KeyHomeCheckFailedBanner}[strings.Split(b.GetKind(), ":")[0]]
-				if key != "" {
+				if strings.HasPrefix(b.GetKind(), "unread_content") {
 					got = append(got, b.GetKind())
-					if !b.GetWarnTone() || b.GetErrorTone() || !b.GetShowInSidebar() || b.GetText().GetKey() != key {
+					if !b.GetWarnTone() || b.GetErrorTone() || !b.GetShowInSidebar() || b.GetText().GetKey() != text.KeyHomeUnreadContentBanner {
 						t.Fatalf("banner = %+v", b)
 					}
 				}

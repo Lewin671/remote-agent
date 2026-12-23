@@ -15,7 +15,7 @@ MVP（[scope.md](scope.md) 里「做」的全部内容）已经完成，四端�
 | Codex | 全部操作可用，真实 CLI 走过（[记录](archive/acceptance-notes-through-2026-11.md#2-本地和端到端p0-到-p2)）；0.166.0 通过 `remote-agent doctor` | 「待确认 › Codex 待实测」 |
 | Claude Code | 和 Codex 同等的全部操作，另有账户额度；2.1.354 通过 `doctor`，端到端见[记录](acceptance-notes.md#适配-claude-code-21354-的端到端验收2026-12-22) | 「待确认 › Claude Code 待实测」 |
 | Antigravity | 三端多 CLI 界面和 daemon 已整合（[architecture §19](architecture.md#19-接入-antigravity)），1.6.3 通过 `doctor` | 源会话退出后的 MCP 定时派发、API 计费来源、`send_file` 的自然发现和远程审批 |
-| CLI 升级 | daemon 自动检查没验证过的版本，失败时首页提醒（[architecture §14](architecture-cli-usage.md)） | 检查覆盖不到的功能：图片、压缩、分叉、恢复、审批 |
+| CLI 升级 | 没验证过的版本在电脑页标出，由用户运行 `doctor`（[architecture §14](architecture-cli-usage.md)） | 检查覆盖不到的功能：图片、压缩、分叉、恢复、审批 |
 | server 和端到端加密 | 登记、密文存储转发、配对、推送、图片配额、多账户；抗量子 v4 安全状态（[设计](post-quantum-draft.md)、[验收](acceptance-notes.md#抗量子能力版v3-账户原地升级到-v4-的隔离端到端验收2026-12-20)） | 多账户由别人走一遍「试用」；恢复完成与管理权交接的端到端；Go 标准库公开 `crypto/mldsa` 后替换 `circl` 子包，并重新评估被攻破成员设备的边界 |
 | 网页、Android、iOS | 界面稿 [client-v68](design/client-v68.html) 的画面；最近一次三端验收见[记录](acceptance-notes.md#新配色审批卡与宽屏表面的界面验收2026-12-22) | iOS 没有系统推送和在通知里审批（[ios-client](ios-client.md#还不能做的)）；下面两组「小缺口」 |
 | 会话历史 | 三端共同规则、E2EE 历史快照与向上分页（[契约](architecture-daemon-schedules.md#客户端状态推导的共同规则)） | 真实长会话下的快照恢复、向上分页和断线补齐 |
@@ -30,10 +30,9 @@ MVP（[scope.md](scope.md) 里「做」的全部内容）已经完成，四端�
 按顺序做：
 
 1. **推送送达**。2026-10-02 起 Android 只检查、不请求通知权限，Android 13 及以上默认收不到推送。改为打开 App 时请求一次，并让 `notify_user` 在没有设备登记推送时告诉 agent。验收标准：用户的手机更新后中继上有它的 FCM 登记，一次审批和一次 `notify_user` 都在手机上弹出
-2. **CLI 升级自动检查**，规则见 [architecture §14](architecture-cli-usage.md)。验收标准：下一次真实升级后 daemon 自己跑完检查，结果和手动 `doctor` 一致
-3. **偶发失败的测试**。余项：iOS 给「drain 时正在执行的操作被提升」补测试，`PriorityEscalatingSerialQueue.drain()` 的 DEBUG/Release 两份加锁代码合一；Go `TestLateProbePreservesEstablishedRealPionSession`、Android `DirectTransportTest`、iOS `DirectEngineBehaviorTests` 在负载高时的偶发超时。验收标准：找到依赖真实时间的等待并改为按事件或可控时钟推进，在并行负载下连跑 20 次不失败
-4. **清理被登录 shell 取代的机制**。客户端开的会话由登录 shell 现算环境（[architecture §6](architecture.md#6-接入-codex)），`agent.env`、`daemon.sh install` 写进服务的 `PATH`、用户自己的 `~/.local/shims` 包装脚本都是在那之前补环境用的。确认从手机新开的会话能直接用到新装的命令和升级过的 CLI 后，删掉 daemon 读 `agent.env` 和 install 写 `PATH` 的逻辑，并同步 README 和 architecture §6
-5. **共享核心迁移的遗留**（迁移本身已于 2026-12-04 收尾，不再开新批次；体积上限见 [architecture · 体积与性能预算](architecture.md#体积与性能预算)），碰到相关改动时一起做：
+2. **偶发失败的测试**。余项：iOS 给「drain 时正在执行的操作被提升」补测试，`PriorityEscalatingSerialQueue.drain()` 的 DEBUG/Release 两份加锁代码合一；Go `TestLateProbePreservesEstablishedRealPionSession`、Android `DirectTransportTest`、iOS `DirectEngineBehaviorTests` 在负载高时的偶发超时。验收标准：找到依赖真实时间的等待并改为按事件或可控时钟推进，在并行负载下连跑 20 次不失败
+3. **清理被登录 shell 取代的机制**。客户端开的会话由登录 shell 现算环境（[architecture §6](architecture.md#6-接入-codex)），`agent.env`、`daemon.sh install` 写进服务的 `PATH`、用户自己的 `~/.local/shims` 包装脚本都是在那之前补环境用的。确认从手机新开的会话能直接用到新装的命令和升级过的 CLI 后，删掉 daemon 读 `agent.env` 和 install 写 `PATH` 的逻辑，并同步 README 和 architecture §6
+4. **共享核心迁移的遗留**（迁移本身已于 2026-12-04 收尾，不再开新批次；体积上限见 [architecture · 体积与性能预算](architecture.md#体积与性能预算)），碰到相关改动时一起做：
    - 测试：屏幕金样全部从 `seedDemoWorld` 起步，不覆盖真实中继路径，`sync_reconnect_catchup` 名不副实；网页还有二十多个测试文件依赖 `web/src/dev/demo.ts` 假中继；直连大文件吞吐测量与 Android 加解密基准需按生产路径补回；iOS 集成测试的机器节点以客户端核心启动，核心若要求自身必须是 Client 需改用 Go 夹具；`TerminalView` 不带 header 的兜底只剩测试在用
    - 行为：退出前检查的「管理端/未完成操作」应取存储与内存的并集；Android 判断可重试的引导失败借用了 `canReset`，应改为视图模型里明确的标志；补发的安全状态 effect 没有经过文案装饰；推送独立退订仍由壳自己拼请求；中继断开时聊天底部卡片把原因说成电脑合盖睡眠或 daemon 没在运行；桌面网页断线时首页主区域一直是「读取中」骨架；iOS 会话页压入其他页时 `onDisappear` 会停掉新建会话翻页；最后一步提问答完后若 CLI 实际没接受，界面停在「已回答」没有退路
    - 结构：草稿和目录选择按 key 区分（宽屏双栏和多弹层会串状态）；壳里按显示文字做逻辑的地方改成结构化字段

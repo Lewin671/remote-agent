@@ -1,14 +1,12 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"flag"
 	"fmt"
 	"log/slog"
 	"os"
-	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"strings"
@@ -21,65 +19,6 @@ import (
 	"github.com/Lewin671/remote-agent/internal/tmux"
 	"github.com/Lewin671/remote-agent/internal/updater"
 )
-
-// exitChecksFailed is doctor's exit status when a CLI does not work as
-// expected, apart from 1 for a check that could not be made.
-const exitChecksFailed = 3
-
-func doctorSocket(pid int) string { return fmt.Sprintf("ra-doctor-%d", pid) }
-
-// checkVersion runs doctor for one CLI in a process of its own, for the
-// daemon: nothing a check does or leaves behind reaches the daemon's state.
-// agents are the CLIs the daemon was given; doctor needs the required one to
-// start, whichever it checks.
-func checkVersion(ctx context.Context, agents map[pb.Agent]daemon.AgentConfig, cliID, bin string) error {
-	exe, err := os.Executable()
-	if err != nil {
-		return err
-	}
-	return runCheck(ctx, exec.CommandContext(ctx, exe, checkArgs(agents, cliID, bin)...))
-}
-
-func checkArgs(agents map[pb.Agent]daemon.AgentConfig, cliID, bin string) []string {
-	args := []string{"doctor", cliID}
-	for _, spec := range daemon.RegisteredAgents {
-		b := agents[spec.Kind].Bin
-		if spec.ID == cliID {
-			b = bin
-		}
-		if b != "" {
-			args = append(args, "--"+spec.ID+"="+b)
-		}
-	}
-	return args
-}
-
-// runCheck runs doctor and says what it printed about what went wrong.
-func runCheck(ctx context.Context, cmd *exec.Cmd) error {
-	var out, stderr bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &out, &stderr
-	// Let doctor end its session itself, but do not hold up the daemon.
-	cmd.Cancel = func() error { return cmd.Process.Signal(syscall.SIGTERM) }
-	cmd.WaitDelay = 5 * time.Second
-	err := cmd.Run()
-	if ctx.Err() != nil && cmd.Process != nil {
-		_, _ = (&tmux.Client{Socket: doctorSocket(cmd.Process.Pid)}).Run("kill-server")
-	}
-	var exit *exec.ExitError
-	if !errors.As(err, &exit) {
-		return err
-	}
-	if exit.ExitCode() != exitChecksFailed {
-		return fmt.Errorf("%w: %s", err, strings.TrimSpace(stderr.String()))
-	}
-	var failed []string
-	for l := range strings.Lines(out.String()) {
-		if strings.Contains(l, "✗") {
-			failed = append(failed, strings.Join(strings.Fields(l), " "))
-		}
-	}
-	return fmt.Errorf("%w: %s", daemon.ErrChecksFailed, strings.Join(failed, "; "))
-}
 
 // runDoctor checks the installed CLIs against what remote-agent relies
 // on, with a private daemon, state directory and tmux socket, so the
@@ -106,7 +45,7 @@ func runDoctor(args []string) error {
 	if err := paths.EnsureDir(work); err != nil {
 		return err
 	}
-	tc := &tmux.Client{Socket: doctorSocket(os.Getpid())}
+	tc := &tmux.Client{Socket: fmt.Sprintf("ra-doctor-%d", os.Getpid())}
 	agentBins := make(map[string]string)
 	for id, flagVal := range agentFlags {
 		agentBins[id] = *flagVal
@@ -196,7 +135,7 @@ func runDoctor(args []string) error {
 		fmt.Printf("All checks passed for %s; marked as verified.\n", strings.Join(passed, ", "))
 	}
 	if failed {
-		return daemon.ErrChecksFailed
+		return errors.New("some checks failed")
 	}
 	return nil
 }

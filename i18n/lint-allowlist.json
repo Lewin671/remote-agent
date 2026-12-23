@@ -5851,11 +5851,6 @@
   },
   {
     "path": "internal/daemon/doctor.go",
-    "literal": "some checks failed",
-    "reason": "Console output of the remote-agent doctor developer check, English like the rest of the command; never shown in a client."
-  },
-  {
-    "path": "internal/daemon/doctor.go",
     "literal": "the model did not bring it up",
     "reason": "Console output of the remote-agent doctor developer check, English like the rest of the command; never shown in a client."
   },

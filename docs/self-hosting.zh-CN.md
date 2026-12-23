@@ -117,7 +117,7 @@ remote-agent account join --server https://ra.example.com --code "1234 5678"
 
 - 从手机或网页新开的会话由你自己的登录 shell 启动（加载 `.zshrc`、`.profile` 等），环境每次现算：升级 nvm、装新命令、`codex`/`claude` 换了位置都在下一个会话生效，不用重新安装服务。
 - CLI 需要的环境变量（比如代理）写进 `~/.remote-agent/agent.env`，一行一个 `KEY=VALUE`；这里设置的值会覆盖 shell 配置算出来的结果。
-- 升级 Codex、Claude Code 或 Antigravity 之后，后台服务会在十分钟左右自己检查新版本和 remote-agent 是否仍然配合正常，不正常时首页会提醒。检查是一个很短的真实会话，会用掉一点模型额度；没通过的版本隔一小时再查一次，不会反复查，在设置里停用的 CLI 不查。想马上检查，或看是哪一项没通过，运行 `remote-agent doctor`。
+- 升级 Codex 或 Claude Code 之后运行 `remote-agent doctor`，检查它和 remote-agent 是否仍然配合正常。它会启动一个很短的真实会话，所以会用掉一点模型额度。
 - 后台服务记住的是安装它时那个 shell 的 `PATH`，daemon 自己据此找 `codex`/`claude`（`doctor` 用它，版本检查跟着会话实际跑的那个）。从终端开的会话跑的是那个终端的 `PATH` 里找到的 CLI，找不到就不启动。`tmux` 换了位置，或想让 daemon 找到另一个 `codex`/`claude`，就重新运行一次 `remote-agent-service install`。
 - Linux 上，用户服务在你退出登录后会停止，除非打开 lingering：`loginctl enable-linger "$USER"`。
 - `~/.remote-agent/account.json` 保存着这台电脑的密钥。请妥善保管；丢掉所有设备和恢复码后，中继上的数据就无法解密。

@@ -30,7 +30,7 @@
 | `remote-agent session send [--queue] [--swarm] ID TEXT` | 不进入会话，直接发消息（`-` 从标准输入读取；`--queue` 等当前轮结束；`--swarm` 仅 `agy` 会话可用，单次发起 Swarm） |
 | `remote-agent session events ID -f [--json]` | 持续查看会话事件（审批、答问、切模型/模式、停止/恢复/fork 等见 `remote-agent session help`） |
 | `remote-agent schedule OPERATION` | 管理这台电脑上的持久定时任务（见 `remote-agent schedule help`） |
-| `remote-agent doctor` | 检查已安装的 CLI 是否符合 remote-agent 的预期。CLI 升级后 daemon 会自己跑一次；退出码 3 表示有检查没通过，1 表示没查成 |
+| `remote-agent doctor` | 检查已安装的 CLI 是否符合 remote-agent 的预期。升级 Codex、Claude Code 或 Antigravity 后运行一次，会用掉一点模型额度 |
 | `remote-agent account join --server URL --code CODE` | 用当前管理端显示的配对码加入账户 |
 | `remote-agent account secret` | 打印保留的 root 备份材料；不能授权新设备、恢复管理权或让当前客户端读取已弃用的历史 |
 

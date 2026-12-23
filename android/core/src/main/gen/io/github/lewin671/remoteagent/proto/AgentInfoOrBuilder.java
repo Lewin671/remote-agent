@@ -110,16 +110,4 @@ public interface AgentInfoOrBuilder extends
    * @return The unreadContent.
    */
   boolean getUnreadContent();
-
-  /**
-   * <pre>
-   * The daemon ran doctor on this unverified version by itself, twice, and it
-   * failed: some features may not work. Cleared when this version is
-   * verified, or when either version changes.
-   * </pre>
-   *
-   * <code>bool check_failed = 8 [json_name = "checkFailed"];</code>
-   * @return The checkFailed.
-   */
-  boolean getCheckFailed();
 }

@@ -710,10 +710,6 @@ type AgentInfo struct {
 	// view shows everything). The daemon clears it when either version
 	// changes. Bookkeeping records the parser does not know do not set it.
 	UnreadContent bool `protobuf:"varint,7,opt,name=unread_content,json=unreadContent,proto3" json:"unread_content,omitempty"`
-	// The daemon ran doctor on this unverified version by itself, twice, and it
-	// failed: some features may not work. Cleared when this version is
-	// verified, or when either version changes.
-	CheckFailed   bool `protobuf:"varint,8,opt,name=check_failed,json=checkFailed,proto3" json:"check_failed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -793,13 +789,6 @@ func (x *AgentInfo) GetDefaultModeVaries() bool {
 func (x *AgentInfo) GetUnreadContent() bool {
 	if x != nil {
 		return x.UnreadContent
-	}
-	return false
-}
-
-func (x *AgentInfo) GetCheckFailed() bool {
-	if x != nil {
-		return x.CheckFailed
 	}
 	return false
 }
@@ -5122,7 +5111,7 @@ const file_remoteagent_v1_remote_proto_rawDesc = "" +
 	"\fresets_at_ms\x18\x03 \x01(\x03R\n" +
 	"resetsAtMs\x12%\n" +
 	"\x0ewindow_minutes\x18\x04 \x01(\x03R\rwindowMinutesB\x0f\n" +
-	"\r_used_percent\"\xfc\x02\n" +
+	"\r_used_percent\"\xed\x02\n" +
 	"\tAgentInfo\x12+\n" +
 	"\x05agent\x18\x01 \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\tR\aversion\x12\x1a\n" +
@@ -5130,8 +5119,7 @@ const file_remoteagent_v1_remote_proto_rawDesc = "" +
 	"\fdefault_mode\x18\x04 \x01(\x0e2\x1c.remoteagent.v1.ApprovalModeR\vdefaultMode\x12Q\n" +
 	"\x13default_mode_source\x18\x05 \x01(\x0e2!.remoteagent.v1.DefaultModeSourceR\x11defaultModeSource\x12.\n" +
 	"\x13default_mode_varies\x18\x06 \x01(\bR\x11defaultModeVaries\x12%\n" +
-	"\x0eunread_content\x18\a \x01(\bR\runreadContent\x12!\n" +
-	"\fcheck_failed\x18\b \x01(\bR\vcheckFailed\"\xb0\x14\n" +
+	"\x0eunread_content\x18\a \x01(\bR\runreadContentJ\x04\b\b\x10\tR\fcheck_failed\"\xb0\x14\n" +
 	"\aCommand\x121\n" +
 	"\x04send\x18\x01 \x01(\v2\x1b.remoteagent.v1.SendRequestH\x00R\x04send\x12@\n" +
 	"\tinterrupt\x18\x02 \x01(\v2 .remoteagent.v1.InterruptRequestH\x00R\tinterrupt\x12S\n" +
