@@ -149,6 +149,20 @@ type fakeClaude struct {
 	wrap       int    // wrap question and plan text after this many characters
 	planText   string // the plan prompt as drawn, if set
 	background string // appended to the mode line
+	late       int    // each Shift+Tab shows this many captures after the one before
+	lost       int    // writes of which only the first Shift+Tab is taken
+	owed       int    // Shift+Tabs still to show
+	captures   int
+}
+
+func (f *fakeClaude) nextMode() {
+	for {
+		f.mode = (f.mode + 1) % len(cycle)
+		if (cycle[f.mode] == "bypassPermissions" && f.noBypass) || (cycle[f.mode] == "auto" && f.noAuto) {
+			continue
+		}
+		return
+	}
 }
 
 func (*fakeClaude) Context() context.Context { return context.Background() }
@@ -249,7 +263,17 @@ func (f *fakeClaude) draw() {
 	f.screen = b.String()
 }
 
-func (f *fakeClaude) Capture() (string, error) { f.draw(); return f.screen, nil }
+func (f *fakeClaude) Capture() (string, error) {
+	if f.owed > 0 {
+		if f.captures++; f.captures > f.late {
+			f.captures = 0
+			f.owed--
+			f.nextMode()
+		}
+	}
+	f.draw()
+	return f.screen, nil
+}
 
 func (f *fakeClaude) mustCapture() string { f.draw(); return f.screen }
 
@@ -328,14 +352,16 @@ func (f *fakeClaude) Write(b []byte) error {
 	case f.plan:
 		f.plan = false
 	case k != "" && strings.Count(k, agent.KeyBTab)*len(agent.KeyBTab) == len(k):
-		for range strings.Count(k, agent.KeyBTab) {
-			for {
-				f.mode = (f.mode + 1) % len(cycle)
-				if (cycle[f.mode] == "bypassPermissions" && f.noBypass) || (cycle[f.mode] == "auto" && f.noAuto) {
-					continue
-				}
-				break
-			}
+		n := strings.Count(k, agent.KeyBTab)
+		switch {
+		case f.late > 0:
+			f.owed, f.captures, n = f.owed+n, 0, 0
+		case f.lost > 0:
+			f.lost--
+			n = 1
+		}
+		for range n {
+			f.nextMode()
 		}
 	case k == "/model" || k == "/plan":
 		f.typed = k
@@ -358,6 +384,7 @@ var (
 	factsHaiku   = agent.ModeFacts{Model: "claude-haiku-4-5-20251001"}                   // no bypass, no auto
 	factsSonnet  = agent.ModeFacts{FullAccess: true, Model: "claude-sonnet-5-5"}         // everything
 	factsUnknown = agent.ModeFacts{FullAccess: true}                                     // auto not known
+	factsAsk     = agent.ModeFacts{Model: "claude-sonnet-5-5"}                           // auto, no bypass
 	factsBypass  = agent.ModeFacts{FullAccess: true, Model: "claude-haiku-4-5-20251001"} // bypass, no auto
 )
 
@@ -742,6 +769,17 @@ func testSetModeIdleBurst(t *testing.T) {
 		{"auto unknown, on offer: plan → ask", &fakeClaude{}, "plan", pb.ApprovalMode_APPROVAL_MODE_ASK, factsUnknown, []string{bt(2), bt(1)}, "default", nil},
 		{"auto unknown, not on offer: plan → ask", &fakeClaude{noAuto: true}, "plan", pb.ApprovalMode_APPROVAL_MODE_ASK, factsUnknown, []string{bt(2)}, "default", nil},
 		{"auto unknown, not on offer: default → auto", &fakeClaude{noAuto: true}, "default", pb.ApprovalMode_APPROVAL_MODE_AUTO, factsUnknown, []string{bt(4)}, "default", agent.ErrUnsupported},
+		// Each press shows a while after the one before, the first included.
+		{"late presses: plan → ask", &fakeClaude{noBypass: true, late: 6}, "plan", pb.ApprovalMode_APPROVAL_MODE_ASK, factsAsk, []string{bt(2)}, "default", nil},
+		{"late presses, two on the way: plan → ask", &fakeClaude{late: 6}, "plan", pb.ApprovalMode_APPROVAL_MODE_ASK, factsSonnet, []string{bt(3)}, "default", nil},
+		{"late presses: default → auto", &fakeClaude{late: 6}, "default", pb.ApprovalMode_APPROVAL_MODE_AUTO, factsSonnet, []string{bt(4)}, "auto", nil},
+		{"late presses, not on offer: default → auto", &fakeClaude{noAuto: true, late: 6}, "default", pb.ApprovalMode_APPROVAL_MODE_AUTO, factsSonnet, []string{bt(4)}, "default", agent.ErrUnsupported},
+		{"lost presses: plan → ask", &fakeClaude{noBypass: true, lost: 1}, "plan", pb.ApprovalMode_APPROVAL_MODE_ASK, factsAsk, []string{bt(2), bt(1)}, "default", nil},
+		// The model takes auto, but it is not on offer just now.
+		{"no auto after all: plan → ask", &fakeClaude{noBypass: true, noAuto: true}, "plan", pb.ApprovalMode_APPROVAL_MODE_ASK, factsAsk, []string{bt(2), "/plan", agent.KeyEnter, bt(1)}, "default", nil},
+		{"no auto after all: default → auto", &fakeClaude{noAuto: true}, "default", pb.ApprovalMode_APPROVAL_MODE_AUTO, factsSonnet, []string{bt(4)}, "default", agent.ErrUnsupported},
+		{"no auto after all, target from plan", &fakeClaude{noAuto: true}, "plan", pb.ApprovalMode_APPROVAL_MODE_AUTO, factsSonnet, []string{bt(2), "/plan", agent.KeyEnter}, "plan", agent.ErrUnsupported},
+		{"neither on the way after all: plan → ask", &fakeClaude{noBypass: true, noAuto: true}, "plan", pb.ApprovalMode_APPROVAL_MODE_ASK, factsSonnet, []string{bt(3), bt(1)}, "default", nil},
 	} {
 		c.f.mode = index(c.from)
 		err := a.SetMode(c.f, c.to, false, c.facts)

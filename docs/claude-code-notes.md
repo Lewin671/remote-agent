@@ -229,6 +229,7 @@
 - Claude Code 也会自己把长命令转到后台（2.1.285，haiku 并行跑 `sleep 45` 实测）：Bash 调用随即返回，结果正文以 `Command running in background with ID:` 开头，调用的输入里只有命令、没有 `run_in_background`，所以只能从结果看出它转到了后台
 - 后台工作结束时，Claude Code 自己发起新的一轮：transcript 先有 `queue-operation`，再有一条正文为 `<task-notification>…` 的用户记录，`origin.kind` 为 `task-notification`、`promptSource` 为 `system`，然后模型回复，以 `turn_duration` 结束
 - Shift+Tab 一次连续写入多个（`tmux send-keys -H` 一次发三个 `\e[Z`）：全部生效，模式行直接显示走完三步后的模式
+- 连续写入的几次 Shift+Tab 偶尔不是一起显示的：2.1.354 上从 Plan 切回 manual（中途经过 auto）约五十次里有两次，daemon 连续三次读到的模式既不是目标、也没有回到原处。没有抓到当时的画面，分不清是后一次按键晚到还是 auto 当时不可用而多走了一步；daemon 两种都处理（`internal/claude/control.go` 的 `burst`）
 
 ## 11. 压缩、恢复和分叉
 

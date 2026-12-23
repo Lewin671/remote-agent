@@ -672,55 +672,125 @@ func enterPlan(t agent.Term) error {
 // The presses are counted from what offer knows. When whether auto is on
 // offer is not known, it is counted as not: pressing too few can land on
 // it, which then shows it is on offer, and the missing presses follow at
-// once (architecture §16); pressing too many cannot happen. A target that
-// turns out not to be on offer is left for the mode it started in.
+// once (architecture §16). A mode counted by the model's row may not be on
+// offer after all, which goes too far; that says nothing about the target. A
+// target that turns out not to be on offer is left for the mode it started
+// in.
 func burst(t agent.Term, start, want string, offer map[string]bool) error {
 	return burstDepth(t, start, want, offer, 0)
 }
 
 func burstDepth(t agent.Term, start, want string, offer map[string]bool, depth int) error {
-	count := func(from string) int {
-		n := 0
-		for i := index(from) + 1; ; i++ {
-			m := cycle[i%len(cycle)]
-			if offer[m] || m == want {
-				n++
-			}
-			if m == want {
-				return n
-			}
+	// back leaves m, which may be a looser mode, for the one it started in.
+	back := func(m string) {
+		switch {
+		case m == start:
+		case start == "plan":
+			_ = enterPlan(t)
+		case depth < 1:
+			_ = burstDepth(t, m, start, offer, depth+1)
 		}
 	}
 	cur := start
-	for try := 0; try < 3; try++ {
-		n := count(cur)
+	for try := 0; try < 4; try++ {
+		n := presses(cur, want, offer)
 		slog.Info("switching the permission mode in one write", "from", cur, "to", want, "presses", n)
 		if err := t.Write([]byte(strings.Repeat(agent.KeyBTab, n))); err != nil {
 			return err
 		}
-		m, err := settledMode(t)
+		m, err := modeAfter(t, cur, want, n, offer)
 		if err != nil {
 			return err
 		}
-		if m == want {
+		switch {
+		case m == want:
 			return nil
-		}
-		if _, known := offer[m]; !known || !offer[m] {
+		case !offer[m]:
 			// Counted as not on offer, but it is: go on at once.
 			offer[m] = true
 			cur = m
-			continue
-		}
-		// The target was skipped: it is not on offer.
-		if start == "plan" {
-			_ = enterPlan(t)
-		} else if m != start && depth < 1 {
+		case between(cur, m, want):
+			cur = m // some presses were lost
+		case want == "auto" || want == "bypassPermissions":
+			// The target was skipped: it is not on offer.
 			offer[want] = false
-			_ = burstDepth(t, m, start, offer, depth+1)
+			back(m)
+			return modeRejection(t, start, want, fmt.Errorf("%w: %s is not on offer in this session", agent.ErrUnsupported, want))
+		default:
+			// Too far, or all the way round, although the target is always
+			// on offer: a mode counted on the way is not. Counted without
+			// it, it shows if that was wrong.
+			for _, o := range []string{"bypassPermissions", "auto"} {
+				if between(cur, o, want) {
+					offer[o] = false
+				}
+			}
+			if cur = m; start == "plan" && m != "plan" {
+				if err := enterPlan(t); err != nil {
+					return err
+				}
+				cur = "plan"
+			}
 		}
-		return modeRejection(t, start, want, fmt.Errorf("%w: %s is not on offer in this session", agent.ErrUnsupported, want))
 	}
-	return errors.New("the permission mode did not settle")
+	back(cur)
+	return modeRejection(t, start, want, errors.New("the permission mode did not settle"))
+}
+
+// presses is how many Shift+Tabs lead from one mode to another, with the
+// modes on offer.
+func presses(from, to string, offer map[string]bool) int {
+	n := 0
+	for i := index(from) + 1; ; i++ {
+		m := cycle[i%len(cycle)]
+		if offer[m] || m == to {
+			n++
+		}
+		if m == to {
+			return n
+		}
+	}
+}
+
+// between reports whether Shift+Tab passes mode m on the way from one mode
+// to another.
+func between(from, m, to string) bool {
+	for i := index(from) + 1; cycle[i%len(cycle)] != to; i++ {
+		if cycle[i%len(cycle)] == m {
+			return true
+		}
+	}
+	return false
+}
+
+// modeLag is how long a mode must hold to be the last one, when presses
+// written may still be taken in: they can show one by one.
+const modeLag = 2 * time.Second
+
+// modeAfter is the mode that n presses written in cur have led to. The
+// target, and a mode that takes all n to reach, are the last as soon as they
+// are steady; any other may be one passed on the way.
+func modeAfter(t agent.Term, cur, want string, n int, offer map[string]bool) (string, error) {
+	last, same, since := "", 0, time.Now()
+	deadline := since.Add(agent.MenuWait + modeLag)
+	for {
+		if scr, _, err := screenNow(t); err == nil && scr.ComposerReady && scr.Mode != "" {
+			if scr.Mode != last {
+				last, same, since = scr.Mode, 0, time.Now()
+			}
+			same++
+			all := last == want || last != cur && presses(cur, last, offer) == n
+			if same >= 3 && (all || time.Since(since) >= modeLag) {
+				return last, nil
+			}
+		}
+		if time.Now().After(deadline) {
+			return "", errors.New("timed out waiting for the permission mode")
+		}
+		if err := agent.Wait(t, 100*time.Millisecond); err != nil {
+			return "", err
+		}
+	}
 }
 
 // settledMode waits for the mode line to show the same mode three times
