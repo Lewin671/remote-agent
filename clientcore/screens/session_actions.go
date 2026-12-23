@@ -649,7 +649,6 @@ func appendSharedSessionActionMenuItems(
 				Group:   1,
 				Label:   text.Msg(text.KeySessionInterruptTurn),
 				Enabled: !g.forking,
-				Danger:  true,
 			})
 		} else if isCommandBusy(g.interruptCmd) {
 			items = append(items, &corev1.SessionMenuItemView{
@@ -658,7 +657,6 @@ func appendSharedSessionActionMenuItems(
 				Label:   text.Msg(text.KeySessionInterruptTurn),
 				Enabled: false,
 				Busy:    true,
-				Danger:  true,
 			})
 		} else if g.displayStatus != corev1.SessionDisplayStatus_SESSION_DISPLAY_STATUS_IDLE {
 			// Nothing to interrupt in an idle session. While its state is still

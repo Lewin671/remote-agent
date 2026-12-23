@@ -2424,8 +2424,8 @@ func TestSessionComposerGatingAndInterruptError(t *testing.T) {
 			break
 		}
 	}
-	if intMenu == nil || intMenu.GetEnabled() || !intMenu.GetBusy() || !intMenu.GetDanger() || intMenu.GetNoteText() != nil {
-		t.Fatalf("expected busy interrupt menu item (enabled=false busy=true danger=true note=nil), got %+v", intMenu)
+	if intMenu == nil || intMenu.GetEnabled() || !intMenu.GetBusy() || intMenu.GetDanger() || intMenu.GetNoteText() != nil {
+		t.Fatalf("expected busy interrupt menu item (enabled=false busy=true danger=false note=nil), got %+v", intMenu)
 	}
 
 	// Settle INTERRUPT failed -> CanInterrupt becomes true again and InterruptError carries session.interrupt_failed.

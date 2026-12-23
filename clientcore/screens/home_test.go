@@ -1627,6 +1627,10 @@ func TestBuildHomeTileAndSidebarMenuItemsAndDisconnectedWaiting(t *testing.T) {
 	summarizeMenu := func(items []*corev1.SessionMenuItemView) []string {
 		out := make([]string, 0, len(items))
 		for _, it := range items {
+			wantDanger := it.GetKind() == corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_END_SESSION
+			if it.GetDanger() != wantDanger {
+				t.Fatalf("menu item %v danger=%v, want %v", it.GetKind(), it.GetDanger(), wantDanger)
+			}
 			state := "off"
 			if it.GetEnabled() {
 				state = "on"
