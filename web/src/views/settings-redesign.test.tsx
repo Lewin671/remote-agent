@@ -182,10 +182,15 @@ describe("Settings home redesign (4 groups + separated danger card)", () => {
     expect(onOpenConnCheck).toHaveBeenCalledTimes(1);
 
     const radios = [...host.querySelectorAll<HTMLButtonElement>('[role="radiogroup"] [role="radio"]')];
-    expect(radios.map((x) => x.textContent)).toEqual([
+    expect(radios.map((x) => { return x.textContent || x.getAttribute("aria-label"); })).toEqual([
       message("settings.theme_auto"),
       message("settings.light"),
       message("settings.dark"),
+      message("settings.palette_blue"),
+      message("settings.palette_teal"),
+      message("settings.palette_green"),
+      message("settings.palette_gray"),
+      message("settings.palette_wine"),
       message("settings.running_send_steer"),
       message("settings.running_send_queue"),
     ]);
@@ -822,6 +827,25 @@ describe("Stylesheet invariants (46px/34px alignment, desktop 640px pane, 200% w
     expect(css).toMatch(/@container\s*\(max-width:\s*21rem\)/);
     expect(css).toMatch(/\.nowrap\s*\{[^}]*white-space:\s*nowrap/);
     expect(css).toMatch(/\.cli-sw-row\.locked\s+\.sw\s*\{[^}]*opacity:\s*\.4/);
+  });
+
+  it("renders five palette swatches under This Device > Appearance in exact order and updates ra-palette immediately on click", async () => {
+    await mountAsync(settingsProps(create(SettingsViewModelSchema, { online: true, hasAccount: true })));
+    const swatches = [...host.querySelectorAll<HTMLButtonElement>(".pal-row button.pal-swatch")];
+    expect(swatches.map((b) => { return b.dataset.paletteChoice; })).toEqual(["blue", "teal", "green", "gray", "wine"]);
+    expect(swatches.map((b) => { return b.getAttribute("aria-label"); })).toEqual([
+      message("settings.palette_blue"),
+      message("settings.palette_teal"),
+      message("settings.palette_green"),
+      message("settings.palette_gray"),
+      message("settings.palette_wine"),
+    ]);
+    expect(swatches[0].getAttribute("aria-checked")).toBe("true");
+    await act(async () => {
+      swatches[4].click();
+    });
+    expect(localStorage.getItem("ra-palette")).toBe("wine");
+    expect(document.documentElement.dataset.palette).toBe("wine");
   });
 });
 

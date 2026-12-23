@@ -110,7 +110,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 /* ---------- glass: small pieces floating over the content (§4 材质) ---------- */
 .glass { position: relative; background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%);
   border: 0; box-shadow: var(--drop); }
-.glass::after, .gbtn::after, .navbar button.back::after, .navbar button.more::after, .grp::after, .list::after, .home-tile::after, .tile-pop::after, .banner::after, .ms-alert::after, .side::after, .desk .wstart .wbox::after, .tc::after, .endcard::after, .newmsg::after {
+.glass::after, .gbtn::after, .navbar button.back::after, .navbar button.more::after, .grp::after, .list::after, .home-tile::after, .tile-pop::after, .banner::after, .ms-alert::after, .side::after, .desk .wstart .wbox::after, .tc::after, .endcard::after, .newmsg::after, .mc-grid .mc::after, .set-empty-card::after, .addrow::after, .rings-card::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; padding: .5px; pointer-events: none;
   background: var(--rim-grad);
   -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
@@ -141,10 +141,10 @@ h1, h2, h3 { font-weight: var(--w7); }
 
 /* Press feedback: 0.96 scale on round buttons, capsules, buttons and tiles
    (degrades to scale(1) + color change under prefers-reduced-motion); rows take --sel. */
-:is(.gbtn, .navbar button.back, .navbar button.more, .fbtn, .ib, .btn, .fab, .tabs button, .gcap, .tok, .mini, .scp, .addrow, .home-tile) {
+:is(.gbtn, .navbar button.back, .navbar button.more, .fbtn, .ib, .btn, .fab, .tabs button, .gcap, .tok, .mini, .scp, .addrow, .home-tile, .mc-grid .mc) {
   transition: transform var(--m-fast) var(--ease-out), background-color var(--m-fast) var(--ease-out), color var(--m-fast) var(--ease-out), opacity var(--m-fast) var(--ease-out);
 }
-:is(.gbtn, .navbar button.back, .navbar button.more, .fbtn, .ib, .btn, .fab, .tabs button, .gcap, .tok, .mini, .scp, .addrow, .home-tile):active:not(:disabled) {
+:is(.gbtn, .navbar button.back, .navbar button.more, .fbtn, .ib, .btn, .fab, .tabs button, .gcap, .tok, .mini, .scp, .addrow, .home-tile, .mc-grid .mc):active:not(:disabled) {
   transform: scale(var(--m-scale));
 }
 :is(.gbtn, .navbar button.back, .navbar button.more, .fbtn, .ib, .btn:not(.pri):not(.danger), .tabs button, .gcap, .tok, .mini, .scp):active:not(:disabled) {
@@ -1180,11 +1180,11 @@ h1, h2, h3 { font-weight: var(--w7); }
 .row.help .link { margin-left: 8px; font-size: 13px; }
 .qrow .l { display: flex; align-items: baseline; gap: 8px; font-size: 15px; min-width: 0; }
 .qrow .l b { font-weight: var(--w6); flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.addrow { margin: 0 16px; width: calc(100% - 32px); height: 52px; border-radius: 18px; background: var(--card); display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--link); font-size: 17px; font-weight: var(--w6); }
+.addrow { position: relative; margin: 0 16px; width: calc(100% - 32px); height: 50px; border-radius: 25px; background: var(--card); display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--link); font-size: 17px; font-weight: var(--w6); }
 .addrow > .ic { font-size: 20px; }
 /* 账户额度: a window a row, what is left, a bar of it, when it resets. */
-.qrow { padding: 12px 16px 12px 18px; position: relative; }
-.qrow + .qrow::before { content: ""; position: absolute; top: 0; left: 18px; right: 0; border-top: .5px solid var(--hair); }
+.qrow { padding: 12px 16px; position: relative; }
+.qrow + .qrow::before { content: ""; position: absolute; top: 0; left: 16px; right: 16px; border-top: .5px solid var(--hair); }
 .qrow > b { font-size: 17px; font-weight: var(--w6); }
 .qrow .l .n { font-size: 15px; color: var(--ink2); flex: none; }
 .qrow .rs { font-size: 13px; color: var(--ink2); margin-top: 6px; overflow-wrap: anywhere; }
@@ -1878,11 +1878,11 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .navbar .title { flex-direction: row; align-items: baseline; gap: 10px; text-align: left; justify-content: flex-start; }
 .desk .navbar .title b { font-size: 15px; letter-spacing: -.02em; max-width: 60%; }
 .desk .navbar .title span { font-size: 12px; margin-top: 0; }
-.desk .large { padding: 20px 32px 8px; }
-.desk .large h3 { font-size: 28px; line-height: 1.2; letter-spacing: -.02em; }
-.desk .label { padding: 24px 32px 8px; font-size: 13px; }
-.desk .gf, .desk .txt { padding-inline: 32px; }
-.desk .foot { padding-inline: 32px; text-align: left; }
+.desk .large { padding: 26px 24px 8px; }
+.desk .large h3 { font-size: 28px; line-height: 1.2; letter-spacing: -.01em; }
+.desk .label { padding: 24px 24px 8px; font-size: 13px; }
+.desk .gf, .desk .txt { padding-inline: 24px; }
+.desk .foot { padding-inline: 24px; text-align: left; }
 .desk .body.set { padding-top: 0; padding-bottom: 32px; }
 .desk .set-banners { margin: 8px 16px 0; }
 .desk .banner { border-radius: 10px; padding: 4px 8px 4px 16px; min-height: 40px; }
@@ -1899,7 +1899,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .qrow .l { font-size: 13px; }
 .desk .qrow .l .n { font-size: 13px; }
 .desk .bar { height: 4px; }
-.desk .addrow { margin: 0 16px; width: calc(100% - 32px); height: 44px; border-radius: 14px; font-size: 15px; }
+.desk .addrow { margin: 0 16px; width: calc(100% - 32px); height: 46px; border-radius: 16px; font-size: 15px; }
 .desk .sw { width: 40px; height: 24px; border-radius: 12px; }
 .desk .sw::after { width: 20px; height: 20px; right: 2px; top: 2px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
 .desk .sw.off::after { right: auto; left: 2px; }
@@ -1909,8 +1909,6 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .recovery-code { border-radius: 14px; margin-inline: 16px; }
 .desk .txt { font-size: 13px; }
 .desk .hint, .desk .fl { font-size: 13px; }
-/* Grouped pages share --card on the wall-wide backdrop. */
-.desk :is(.page.set, .body.settings, .schedule-detail, .schedule-create) :is(.grp, .rings-card, .ms-card, .mc-grid .mc, .addrow, .stor-card):not(:is(.sheet, .pop, .dialog) *) { box-shadow: 0 0 0 .5px var(--hair); }
 /* Schedules: cards 14, text 15. */
 .desk .schedule-attention { margin: 10px 16px 0; padding: 10px 12px 10px 16px; border-radius: 14px; font-size: 13px; }
 .desk .schedule-attention-msg > .mark { margin-top: 5px; }
@@ -2969,9 +2967,9 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 
 /* ---------- Settings & Computer Page Redesign ---------- */
 .set .grp, .rings-card { container-type: inline-size; }
-.body.set .label, .page.set > .body .label { padding: 20px 32px 6px; }
+.body.set .label, .page.set > .body .label { padding: 22px 24px 8px; }
 .body.set .label:first-child, .page.set > .body .label:first-child { padding-top: 8px; }
-.body.set .gf, .page.set > .body .gf { padding-inline: 32px; margin-top: 6px; margin-bottom: 12px; }
+.body.set .gf, .page.set > .body .gf { padding-inline: 24px; margin-top: 6px; margin-bottom: 12px; }
 .label .lbl-meta { font-size: 13px; color: var(--ink2); font-weight: 400; }
 .grp.mt { margin-top: 16px; }
 
@@ -2996,8 +2994,24 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .set .row { padding: 8px 16px; min-height: 46px; font-size: 15px; }
 .desk .set .row.has-ic + .row.has-ic::before { left: 46px; }
 .desk .set .row .v { font-size: 15px; }
-.desk .body.set .label, .desk .page.set > .body .label { padding: 20px 32px 6px; font-size: 13px; }
-.desk .body.set .gf, .desk .page.set > .body .gf { padding-inline: 32px; }
+.desk .body.set .label, .desk .page.set > .body .label { padding: 22px 24px 8px; font-size: 13px; }
+.desk .body.set .gf, .desk .page.set > .body .gf { padding-inline: 24px; }
+
+/* Five-palette picker row under 本机 › 外观 (design.md §7):
+   phone 28px circle / 44px touch target; wide 22px circle / 34px touch target; selected 2px --ink ring. */
+.pal-swatches { margin: 0 -8px 0 auto; display: flex; align-items: center; flex-wrap: wrap; flex: none; }
+.pal-swatch { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.pal-dot { display: block; width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.4); transition: transform var(--m-fast) var(--ease-out); }
+.pal-dot.pal-blue { background: var(--swatch-blue); }
+.pal-dot.pal-teal { background: var(--swatch-teal); }
+.pal-dot.pal-green { background: var(--swatch-green); }
+.pal-dot.pal-gray { background: var(--swatch-gray); }
+.pal-dot.pal-wine { background: var(--swatch-wine); }
+.pal-swatch.on .pal-dot { outline: 2px solid var(--ink); outline-offset: 2.5px; }
+.pal-swatch:active .pal-dot { transform: scale(var(--m-scale)); }
+.desk .pal-swatches { margin-right: -6px; }
+.desk .pal-swatch { width: 34px; height: 34px; }
+.desk .pal-dot { width: 22px; height: 22px; }
 .overlay > .sheet.conn-sheet > p.gf { padding: 0 12px; margin: 8px 0 0; font-size: 13px; }
 .desk .overlay > .sheet.conn-sheet > p.gf { padding: 10px 2px 0; margin: 0; font-size: 12px; }
 
@@ -3017,6 +3031,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .set-nav-sub .mark.run { width: 11px; height: 11px; }
 
 .set-empty-card {
+  position: relative;
   margin: 0 16px 12px;
   background: var(--card);
   border-radius: 26px;
@@ -3032,26 +3047,24 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 
 /* Settings Group 1: Plan B standalone computer cards */
 .mc-grid { margin: 0 16px 10px; display: flex; flex-direction: column; gap: 10px; }
-.desk .mc-grid.multi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+.desk .mc-grid.multi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
 .mc-grid .mc {
+  position: relative;
   width: 100%;
   text-align: left;
   background: var(--card);
   border-radius: 26px;
-  padding: 16px 18px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  transition: background-color var(--m-fast) var(--ease-out);
 }
-.mc-grid .mc.is-off, .mc-grid .mc.is-rem { background: transparent; box-shadow: inset 0 0 0 1px var(--hair); padding: 14px 18px; }
+.mc-grid .mc.is-off, .mc-grid .mc.is-rem { background: var(--card); box-shadow: none; }
 .desk .mc-grid .mc { border-radius: 16px; background: var(--card); padding: 13px 16px 14px; }
 .desk .mc-grid .mc.is-off, .desk .mc-grid .mc.is-rem { background: var(--card); box-shadow: none; }
 @media (hover: hover) {
-  .mc-grid .mc:hover { background: color-mix(in srgb, var(--card) 92%, var(--ink)); }
-  .mc-grid .mc.is-off:hover, .mc-grid .mc.is-rem:hover { background: var(--soft); }
+  .mc-grid .mc:hover { background: var(--sel); }
   .desk .mc-grid .mc:hover { background: var(--sel); }
 }
-.desk .mc-grid .mc:active { transform: scale(.98); }
 .mc-hd { display: flex; align-items: center; gap: 8px; width: 100%; }
 .mc-hd > .chev { color: var(--ink3); flex: none; font-size: 16px; }
 .mc-title-wrap { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; }
@@ -3123,26 +3136,27 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .mc-bar i { display: block; height: 100%; border-radius: 2px; background: var(--data); }
 .mc-bar.warn i { background: var(--wait-b); }
 .set .addrow { margin: 0 16px 12px; height: 50px; }
-.desk .set .addrow { height: 44px; background: var(--card); }
+.desk .set .addrow { height: 46px; background: var(--card); }
 .pri-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 44px; padding: 0 18px; border-radius: 12px;
-  background: var(--pri); color: var(--pri-ink); font-size: 15px; font-weight: var(--w6);
+  min-height: 50px; padding: 0 22px; border-radius: 25px;
+  background: var(--pri); color: var(--pri-ink); font-size: 16px; font-weight: var(--w6);
 }
-.desk .pri-btn { min-height: 34px; border-radius: 8px; font-size: 14px; padding: 0 14px; }
+.desk .pri-btn { min-height: 36px; border-radius: 18px; font-size: 14px; padding: 0 16px; }
 
 /* Computer Page: Module 0 status overview rings card */
 .rings-card {
+  position: relative;
   display: block;
   width: calc(100% - 32px);
   margin: 4px 16px 0;
   background: var(--card);
-  border-radius: 18px;
-  padding: 12px 16px 14px;
+  border-radius: 26px;
+  padding: 14px 16px 16px;
   text-align: left;
   transition: background-color var(--m-fast) var(--ease-out);
 }
-.desk .rings-card { background: var(--card); border-radius: 14px; }
+.desk .rings-card { background: var(--card); border-radius: 16px; }
 @media (hover: hover) {
   .rings-card:not(:disabled):hover { background: color-mix(in srgb, var(--card) 92%, var(--ink)); }
   .desk .rings-card:not(:disabled):hover { background: var(--sel); }
