@@ -1,4 +1,5 @@
 import * as l10n from "../i18n";
+import { RoundCheck } from "../ui";
 export function PersistenceResult({ persisted }: { persisted: boolean }) {
   return (
     <p className="txt" role="status">
@@ -24,11 +25,7 @@ export function CodeBackup({
       <p className="gf">{l10n.t("security.save_the_recovery_code_offline_anyone_with_it_can")}</p>
       <div className="grp">
         <label className="row backup-check">
-          <input
-            type="checkbox"
-            checked={saved}
-            onChange={(e) => onSaved(e.target.checked)}
-          />
+          <RoundCheck checked={saved} onChange={onSaved} />
           {l10n.t("security.i_saved_the_new_recovery_code_offline")}</label>
       </div>
     </>

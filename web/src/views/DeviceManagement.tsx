@@ -14,7 +14,7 @@ import {
 } from "../core/host";
 import { renderText as fmt } from "../core/text";
 import { errorText, type Remote } from "../remote";
-import { Alert, Banner, NavBar } from "../ui";
+import { Alert, Banner, NavBar, RoundCheck } from "../ui";
 
 export function useDeviceActionSucceeded(id: string, succeededSeq: bigint | undefined, onRemoved?: () => void) {
   const seq = succeededSeq ?? 0n;
@@ -233,12 +233,11 @@ export function PairCodePage({
                   <>
                     <div className="grp">
                       <label className="row backup-check">
-                        <input
-                          type="checkbox"
+                        <RoundCheck
                           checked={vm.sasConfirmedChecked}
-                          onChange={(e) =>
+                          onChange={(checked) =>
                             host.addDeviceAction(AddDeviceActionKind.SET_SAS_CONFIRMED, {
-                              flag: e.target.checked,
+                              flag: checked,
                             })
                           }
                         />
@@ -257,13 +256,12 @@ export function PairCodePage({
                           const detail = fmt(c.subtitle);
                           return (
                             <label key={c.deviceId} className="row backup-check">
-                              <input
-                                type="checkbox"
+                              <RoundCheck
                                 checked={c.selected}
-                                onChange={(e) =>
+                                onChange={(checked) =>
                                   host.addDeviceAction(AddDeviceActionKind.TOGGLE_REMOVE_CANDIDATE, {
                                     deviceId: c.deviceId,
-                                    flag: e.target.checked,
+                                    flag: checked,
                                   })
                                 }
                               />

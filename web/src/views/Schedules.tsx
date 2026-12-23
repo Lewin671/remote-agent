@@ -20,7 +20,7 @@ import {
 import { renderText } from "../core/text";
 import { Markdown } from "../markdown";
 import { type Remote } from "../remote";
-import { Alert, Banner, Exp, GlassButton, NavBar, Segmented, Sheet, Switch, useDialogFocus, useEscape, useOverlayExit } from "../ui";
+import { Alert, Banner, Exp, GlassButton, NavBar, RoundCheck, Segmented, Sheet, Switch, useDialogFocus, useEscape, useOverlayExit } from "../ui";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Ellipsis, ExclamationMark, LoaderCircle, Repeat, Settings as SettingsIcon, X } from "../icons";
 import { ConnCheck } from "./ConnCheck";
 import { OrchestratorControls, OrchestratorRoleEditor, type ModelSelectionPatch, type OrchestratorRole } from "./NewTaskModels";
@@ -784,7 +784,7 @@ export function TimingSheetView({ draft, mutation, editable = true, onUpdate, on
           </>
         )}
         {kind === ScheduleTimingKind.DAILY && (
-          <label className="check-field">{t("schedule.weekdays_only")}<input type="checkbox" disabled={controlsDisabled} checked={draft.workdays} onChange={(e) => onUpdate({ workdays: e.target.checked })} /></label>
+          <label className="check-field">{t("schedule.weekdays_only")}<RoundCheck disabled={controlsDisabled} checked={draft.workdays} onChange={(workdays) => onUpdate({ workdays })} /></label>
         )}
         {kind === ScheduleTimingKind.WEEKLY && (
           <div className="weekdays">

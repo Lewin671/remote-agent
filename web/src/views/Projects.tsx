@@ -101,11 +101,9 @@ export function ProjectList({ listing, onSearch, item, onNew }: { listing: Proje
 
 /** Core-driven directory picker sheet for adding a project. */
 export function DirPickerSheet({ picker, fixedMachine, title, onNavigate, onConfirm, onBack, onClose }: { picker: DirPickerView; fixedMachine?: string; title?: string; onNavigate: (machineId: string, path: string) => void; onConfirm: (path: string) => void; onBack?: () => void; onClose: () => void }) {
-  const [initialPath] = useState(() => `${picker.machineId}:${picker.currentPath}`);
-  const dirty = picker.canConfirm && `${picker.machineId}:${picker.currentPath}` !== initialPath;
-  const fixedEntry = fixedMachine ? picker.machines.find((x) => { return x.machineId === fixedMachine; }) : undefined;
+  const fixedEntry = fixedMachine ? picker.machines.find((x) => x.machineId === fixedMachine) : undefined;
   return (
-    <Sheet onClose={onClose} dirty={dirty} title={title ?? t("projects.new_choose_directory")} back={onBack}>
+    <Sheet onClose={onClose} title={title ?? t("projects.new_choose_directory")} back={onBack}>
       {fixedEntry ? (
         <div className="seg machines"><button type="button" className="on" disabled>{fixedEntry.name}</button></div>
       ) : !fixedMachine && picker.machines.length > 1 && (

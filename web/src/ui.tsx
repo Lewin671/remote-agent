@@ -7,7 +7,7 @@ import { renderText } from "./core/text";
 import { useExit, useKnob, useMarkSwap } from "./motion";
 import type { Tone } from "./model";
 import type { Remote } from "./remote";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, CloudOff, ExclamationMark, LoaderCircle, WifiOff, X } from "./icons";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, CloudOff, ExclamationMark, LoaderCircle, WifiOff, X } from "./icons";
 
 const NOOP_SUB = () => () => {};
 const NOOP_SNAP = () => 0;
@@ -323,6 +323,30 @@ export function useEscape(fn: () => void, enabled = true) {
  * no such control the layer is a dialog in the middle. */
 export function anchorOf(selector: string): RefObject<HTMLElement | null> {
   return { get current() { return document.querySelector<HTMLElement>(selector); } };
+}
+
+export function RoundCheck({
+  checked,
+  disabled,
+  onChange,
+}: {
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <span className="rcheck">
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <span className="rcheck-dot" aria-hidden="true">
+        <Check />
+      </span>
+    </span>
+  );
 }
 
 export function Alert({

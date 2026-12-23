@@ -52,8 +52,20 @@ function cellHeight(t: XTerm): number {
   return (t.options.fontSize ?? 12) * 1.2;
 }
 
-// Special keys for phones, in two rows as in the mockup: the arrows and
-// Enter first, then Tab, Ctrl+C and the keyboard. None hides in a scroll.
+/** Columns that fit inside the inner terminal pane (.tpan) without clipping at the right edge. */
+export function fitTerminalCols(paneWidth: number, charWidth: number): number {
+  if (paneWidth <= 0 || charWidth <= 0) return 0;
+  return Math.floor(paneWidth / charWidth);
+}
+
+/** Font size (in 0.1px steps) that fits `cols` columns inside `paneWidth`. */
+export function scaleTerminalFontSize(paneWidth: number, cols: number, ratio: number, fitted: boolean): number {
+  if (paneWidth <= 0 || cols <= 0 || ratio <= 0) return 12;
+  return Math.max(6, Math.min(fitted ? 12 : 14, Math.floor((10 * paneWidth) / (cols * ratio)) / 10));
+}
+
+// Special keys for touch screens, in two rows: Esc, arrows and Enter first,
+// then Tab, Ctrl+C and the keyboard toggle. None hides in a scroll.
 function keys(): [ReactNode, string, string][] { return [
   ["Esc", "\x1b", "Esc"],
   [<ArrowLeft />, "\x1b[D", i18n.t("terminal.left")],
@@ -156,14 +168,14 @@ export function TerminalView({
   const pictured = useRef(false);
   const released = useRef(false);
 
-  // Scale the font so the whole width of the tmux window fits.
+  // Scale the font so the whole width of the tmux window fits inside .tpan.
   const scale = () => {
     if (document.hidden) return;
     const t = term.current;
-    const el = box.current;
-    if (!t || !el) return;
-    const width = (viewport.current?.width ?? el.clientWidth) - 12;
-    const fs = Math.max(6, Math.min(historyRef.current.ui?.fitted ? 12 : 14, Math.floor((10 * width) / (size.current.cols * charRatio())) / 10));
+    const paneEl = pan.current;
+    if (!t || !paneEl) return;
+    const width = paneEl.clientWidth || viewport.current?.width || 0;
+    const fs = scaleTerminalFontSize(width, size.current.cols, charRatio(), !!historyRef.current.ui?.fitted);
     if (t.options.fontSize !== fs) t.options.fontSize = fs;
   };
 
@@ -183,9 +195,8 @@ export function TerminalView({
     });
     term.current = t;
     t.attachCustomWheelEventHandler(() => false);
-    // Read the pane once before xterm writes its DOM. Subsequent dimensions
-    // come from layout notifications, not reads after changing font size.
-    viewport.current = { width: box.current!.clientWidth, height: box.current!.clientHeight };
+    // Read the inner pane width (.tpan) and outer box height (.term) once before xterm writes its DOM.
+    viewport.current = { width: pan.current!.clientWidth, height: box.current!.clientHeight };
     const hostEl = host.current!;
     t.open(hostEl);
     const onFocusIn = () => { setKbOpen(true); };
@@ -221,7 +232,7 @@ export function TerminalView({
         const margin = isLive ? `${Math.min(0, paneHeight - screenHeight)}px` : "0px";
         if (screen.style.marginTop !== margin) screen.style.marginTop = margin;
       }
-      const now = viewport.current?.width ?? width;
+      const now = pan.current?.clientWidth || viewport.current?.width || width;
       if (now === width) return;
       width = now;
       clearTimeout(refit);
@@ -230,10 +241,21 @@ export function TerminalView({
     const sized = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const border = entry.borderBoxSize?.[0];
-        const inlineSize = border?.inlineSize ?? entry.contentRect.width;
         const blockSize = border?.blockSize ?? entry.contentRect.height;
-        if (entry.target === box.current) viewport.current = { width: Math.round(inlineSize), height: Math.round(blockSize) };
-        if (entry.target === pan.current) paneHeight = Math.round(entry.contentRect.height);
+        if (entry.target === box.current) {
+          viewport.current = {
+            width: pan.current?.clientWidth || viewport.current?.width || Math.round(entry.contentRect.width),
+            height: Math.round(blockSize),
+          };
+        }
+        if (entry.target === pan.current) {
+          paneHeight = Math.round(entry.contentRect.height);
+          const panWidth = pan.current?.clientWidth || Math.round(entry.contentRect.width);
+          viewport.current = {
+            width: panWidth,
+            height: viewport.current?.height ?? box.current?.clientHeight ?? 0,
+          };
+        }
         if (entry.target === host.current) screenHeight = Math.round(blockSize);
       }
       // A font change resizes the screen and produces another notification
@@ -551,17 +573,18 @@ export function TerminalView({
   const fit = () => {
     if (document.hidden) return;
     const el = box.current;
-    if (!el) return;
-    // At a readable size, how much fits here. Read live clientWidth/clientHeight
-    // first because .ttool mounts when entering LIVE before ResizeObserver fires,
-    // and use the live xterm cell height so fitted rows never exceed the pane.
+    const paneEl = pan.current;
+    if (!el || !paneEl) return;
+    // At a readable size, how much fits here. Read live .tpan clientWidth directly
+    // so horizontal padding on .term never clips columns on the right, and use
+    // the live xterm cell height so fitted rows never exceed the pane.
     const fs = 12;
     const t = term.current;
     const measured = t ? cellHeight(t) * (fs / (t.options.fontSize ?? fs)) : fs * 1.2;
     const rowH = Math.max(fs * 1.2, measured);
-    const w = el.clientWidth || viewport.current?.width || 0;
+    const w = paneEl.clientWidth || viewport.current?.width || 0;
     const h = el.clientHeight || viewport.current?.height || 0;
-    const cols = Math.floor((w - 12) / (fs * charRatio()));
+    const cols = fitTerminalCols(w, fs * charRatio());
     const rows = Math.floor((h - 12) / rowH);
     if (cols < 20 || rows < 5) return;
     if (cols === size.current.cols && rows === size.current.rows && historyRef.current.ui?.fitted) return;

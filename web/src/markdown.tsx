@@ -141,18 +141,20 @@ function Code({ lang, text, name }: { lang: string; text: string; name: string }
   const diff = lang === "diff" || lang === "patch";
   return (
     <div className="cb" data-lang={lang || undefined}>
-      <pre>
-        <span className="cbt">
-          {diff
-            ? shown.map((l, i) => (
-                <span key={i} className={diffLine(l)}>
-                  {i > 0 && "\n"}
-                  {l}
-                </span>
-              ))
-            : shown.join("\n")}
-        </span>
-      </pre>
+      <div className="cb-mask">
+        <pre>
+          <span className="cbt">
+            {diff
+              ? shown.map((l, i) => (
+                  <span key={i} className={diffLine(l)}>
+                    {i > 0 && "\n"}
+                    {l}
+                  </span>
+                ))
+              : shown.join("\n")}
+          </span>
+        </pre>
+      </div>
       <CopyButton text={text} />
       {long && (
         <button className="cbmore" onClick={() => setOpen(!open)} aria-expanded={open}>

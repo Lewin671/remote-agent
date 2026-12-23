@@ -7,7 +7,7 @@ import { DemoRemote } from "../dev/demo";
 import { getCoreHost, TerminalStateReason } from "../core/host";
 import { TimerKind } from "../gen/remoteagent/core/v1/app_pb";
 import { TermConfirmKind, TerminalOpenError, type Remote } from "../remote";
-import { TerminalView } from "./Terminal";
+import { fitTerminalCols, scaleTerminalFontSize, TerminalView } from "./Terminal";
 
 const terminal = vi.hoisted(() => ({ writes: vi.fn(), resize: vi.fn(), appCursor: false, dataHandler: undefined as ((s: string) => void) | undefined }));
 vi.mock("@xterm/xterm", () => ({ Terminal: class {
@@ -676,4 +676,44 @@ it("falls back to contentRect when ResizeObserver entries omit borderBoxSize", a
       );
     }
   }).not.toThrow();
+});
+
+it("measures fit columns from .tpan visible width so cols * charWidth never exceeds the visible pane", async () => {
+  for (const paneWidth of [280, 342, 366, 390, 616, 1024]) {
+    for (const charWidth of [6.8, 7.2, 7.23, 8.4]) {
+      const cols = fitTerminalCols(paneWidth, charWidth);
+      expect(cols * charWidth).toBeLessThanOrEqual(paneWidth);
+      const ratio = charWidth / 12;
+      const fs = scaleTerminalFontSize(paneWidth, cols, ratio, true);
+      expect(cols * fs * ratio).toBeLessThanOrEqual(paneWidth + 1e-9);
+    }
+  }
+
+  // On a 390px phone, .term is 390px wide while inner .tpan is 366px (12px padding on each side).
+  vi.useFakeTimers();
+  vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
+    return this.classList.contains("tpan") ? 366 : 390;
+  });
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(480);
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  const remote = track(DemoRemote.create(new URLSearchParams()));
+  remote.start();
+  let frame!: Parameters<Remote["openTerminal"]>[1];
+  const sendResize = vi.fn();
+  vi.spyOn(remote, "openTerminal").mockImplementation(async (_sid, receive) => {
+    frame = receive;
+    return { close: vi.fn(), sendInput: vi.fn(), sendResize, sendHistory: vi.fn() };
+  });
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () => root!.render(<TerminalView remote={remote} session={demoSessions(remote).get("s-run")!} />));
+  await act(async () => {
+    await frame({ kind: { case: "snapshot", value: { cols: 80, rows: 24, data: new Uint8Array([65]) } } } as never);
+  });
+  expect(sendResize).toHaveBeenCalled();
+  const [cols] = sendResize.mock.calls.at(-1) as [number, number];
+  // Fallback charRatio in happy-dom without canvas layout is 0.6 -> charWidth = 12 * 0.6 = 7.2px.
+  expect(cols * 7.2).toBeLessThanOrEqual(366);
 });

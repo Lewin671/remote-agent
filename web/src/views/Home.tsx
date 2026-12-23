@@ -867,17 +867,22 @@ export function SidebarView(p: {
   } else {
     topContent = (
       <>
-        <button
-          ref={scopeBtn}
-          type="button"
-          className={"scp" + (scopeOpen ? " open" : "")}
-          disabled={!vm.scopeSelectable}
-          aria-label={t("home.scope_label", { name: scopeTitle })}
-          onClick={() => { if (vm.scopeSelectable) setScopeOpen((o) => !o); }}
-        >
-          <b>{scopeTitle}</b>
-          {vm.scopeSelectable && <ChevronDown />}
-        </button>
+        {vm.scopeSelectable ? (
+          <button
+            ref={scopeBtn}
+            type="button"
+            className={"scp" + (scopeOpen ? " open" : "")}
+            aria-label={t("home.scope_label", { name: scopeTitle })}
+            onClick={() => { setScopeOpen((o) => !o); }}
+          >
+            <b>{scopeTitle}</b>
+            <ChevronDown />
+          </button>
+        ) : (
+          <div className="scp static">
+            <b>{scopeTitle}</b>
+          </div>
+        )}
         <div className="sp" />
         {canShowSearchBtn && (
           <button

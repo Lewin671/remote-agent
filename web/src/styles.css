@@ -1,16 +1,15 @@
-/* The interface as docs/design-system.md and docs/design-components.md
-   describe it. Colors come from palettes.generated.css (five palettes x
-   light, dark, and system auto); text to read is ink or ink2 only. Sizes
-   34 / 22 / 20 / 17 / 15 / 13 / 12, 10.5 for the tab labels (§3); radii and
-   spacing as §4 lists them. One primary button a screen; dark (--term) only
-   for the terminal and full-screen media viewers; glass only on small
-   floating pieces. */
-/* Type (design-system §3). Apple devices use SF and PingFang, whose
-   heaviest Chinese weight is Semibold. Elsewhere Chinese comes from Noto
-   Sans CJK and the like, which draw each weight heavier, so main.tsx marks
-   those pages with data-weights="shifted" and every weight falls one step;
-   "RA Latin" registers each Inter file at the lowered weight so Latin text
-   keeps its nominal weight. Fonts and their SIL OFL texts: /fonts/. */
+/* The web client stylesheet. Colors and page walls come from
+   palettes.generated.css (five palettes x light, dark, and system auto);
+   text to read is --ink or --ink2 only. Type scale 34 / 22 / 20 / 17 / 15 /
+   13 / 12, 10.5 for tab labels; at most one --pri button per screen; dark
+   (--term / .on-dark) only for the terminal and full-screen media viewers;
+   backdrop blur only on small floating glass controls. */
+/* Typography. Apple devices use SF and PingFang, whose heaviest Chinese
+   weight is Semibold. Elsewhere Chinese comes from Noto Sans CJK and the
+   like, which draw each weight heavier, so main.tsx marks those pages with
+   data-weights="shifted" and every weight falls one step; "RA Latin"
+   registers each Inter file at the lowered weight so Latin text keeps its
+   nominal weight. Fonts and their SIL OFL texts: /fonts/. */
 @font-face { font-family: "RA Latin"; src: url(/fonts/Inter-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0000-024F, U+2000-206F, U+20AC, U+2122, U+2190-2199, U+2212; }
 @font-face { font-family: "RA Latin"; src: url(/fonts/Inter-Medium.woff2) format("woff2"); font-weight: 450; font-display: swap; unicode-range: U+0000-024F, U+2000-206F, U+20AC, U+2122, U+2190-2199, U+2212; }
 @font-face { font-family: "RA Latin"; src: url(/fonts/Inter-SemiBold.woff2) format("woff2"); font-weight: 500; font-display: swap; unicode-range: U+0000-024F, U+2000-206F, U+20AC, U+2122, U+2190-2199, U+2212; }
@@ -23,11 +22,10 @@
   --mono: ui-monospace, "SF Mono", Menlo, "JetBrains Mono", monospace;
 }
 :root {
-  /* Motion (design-system §4 动效): three durations, one curve. A thing
-     goes in 0.8 of the time it takes to come, on ease-in. --m-size is how
-     long a height takes to change and --m-dy / --m-dy-lg how far a thing
-     rises as it comes; all three are 0 when the system asks for less motion,
-     which also cuts every duration to a fade of 120ms at most. */
+  /* Motion: three durations, one curve. Exit takes 0.8 of entrance on ease-in.
+     --m-size is height transition duration and --m-dy / --m-dy-lg entrance
+     travel; all three drop to 0 under prefers-reduced-motion, which caps
+     durations at a 120ms fade. */
   --m-fast: 120ms; --m-base: 200ms; --m-slow: 280ms;
   --m-fast-out: 96ms; --m-base-out: 160ms; --m-slow-out: 224ms;
   --m-size: var(--m-base); --m-dy: 8px; --m-dy-lg: 12px; --m-slide: 100%; --m-scale: .96;
@@ -94,12 +92,12 @@ h1, h2, h3 { font-weight: var(--w7); }
 /* A whole-page state: its title at 22, what to do under it. */
 .et { font-size: 22px; font-weight: var(--w7); letter-spacing: -.02em; }
 .empty { color: var(--ink2); font-size: 13px; padding: 8px 16px; margin: 0; }
-/* A text action: blue, no fill (design-system §6 按钮); red when it destroys. */
+/* A text action: --link, no fill; --red when destructive. */
 .link { color: var(--link); min-height: 32px; }
 .link:disabled { opacity: .4; }
 .link.mid { align-self: center; font-size: 15px; min-height: 44px; }
 
-/* ---------- state graphics (design-system §2): drawn, not icons ---------- */
+/* ---------- state graphics: drawn shapes, not icons ---------- */
 .mark { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; }
 .mark.wait { background: var(--wait-b); }
 .mark.off { background: var(--faint); }
@@ -143,13 +141,13 @@ h1, h2, h3 { font-weight: var(--w7); }
 
 /* Press feedback: 0.96 scale on round buttons, capsules, buttons and tiles
    (degrades to scale(1) + color change under prefers-reduced-motion); rows take --sel. */
-:is(.gbtn, .navbar button.back, .navbar button.more, .fbtn, .ib, .btn, .fab, .tabs button, .tok, .mini, .scp, .addrow, .home-tile, .mc-grid .mc) {
+:is(.gbtn, .navbar button.back, .navbar button.more, .fbtn, .ib, .btn, .fab, .tabs button, .tok, .mini, button.scp, .addrow, .home-tile, .mc-grid .mc) {
   transition: transform var(--m-fast) var(--ease-out), background-color var(--m-fast) var(--ease-out), color var(--m-fast) var(--ease-out), opacity var(--m-fast) var(--ease-out);
 }
-:is(.gbtn, .navbar button.back, .navbar button.more, .fbtn, .ib, .btn, .fab, .tabs button, .tok, .mini, .scp, .addrow, .home-tile, .mc-grid .mc):active:not(:disabled) {
+:is(.gbtn, .navbar button.back, .navbar button.more, .fbtn, .ib, .btn, .fab, .tabs button, .tok, .mini, button.scp, .addrow, .home-tile, .mc-grid .mc):active:not(:disabled) {
   transform: scale(var(--m-scale));
 }
-:is(.gbtn, .navbar button.back, .navbar button.more, .fbtn, .ib, .btn:not(.pri):not(.danger), .tabs button, .tok, .mini, .scp):active:not(:disabled) {
+:is(.gbtn, .navbar button.back, .navbar button.more, .fbtn, .ib, .btn:not(.pri):not(.danger), .tabs button, .tok, .mini, button.scp):active:not(:disabled) {
   background-color: var(--sel);
 }
 .fab.glass:active:not(:disabled) { background-color: var(--sel); }
@@ -507,7 +505,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .tool.now code { color: var(--ink); }
 .tool.now > .sp { flex: none; width: 14px; display: flex; align-items: center; justify-content: center; }
 
-/* A reply's Markdown, as docs/design-system.md §7 draws it. */
+/* A reply's Markdown: block rhythm, inline code, tables and code blocks. */
 .ai { margin: 0 0 12px; font-size: 17px; line-height: 1.55; overflow-wrap: anywhere; }
 .ai.commentary { color: var(--ink2); }
 .ai :where(p, ul, ol, pre, blockquote, hr) { margin: 0; }
@@ -549,14 +547,17 @@ h1, h2, h3 { font-weight: var(--w7); }
 .ai .mdmath { white-space: pre-wrap; background: var(--soft); border-radius: 6px; padding-inline: 2px; overflow-wrap: anywhere; }
 /* A code block: --code fill, 14 round, text in --ink, diff +/- in --green-ink / --red. */
 .cb { position: relative; background: var(--code); border-radius: 14px; }
+/* Fade out text itself in the top-right 44x40 corner behind the copy button
+   instead of painting an opaque/translucent patch over semi-transparent --code. */
+.cb-mask {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 40px, #000 40px), linear-gradient(to left, transparent 0, transparent 32px, #000 48px);
+  mask-image: linear-gradient(to bottom, transparent 0, transparent 40px, #000 40px), linear-gradient(to left, transparent 0, transparent 32px, #000 48px);
+}
 .cb pre { padding: 12px 15px; font: 13.5px/1.6 var(--mono); color: var(--ink); overflow-x: auto; white-space: pre; scrollbar-width: none; }
 .cb .cbt { display: inline-block; padding-right: 32px; }
 .cb .add { color: var(--green-ink); }
 .cb .del { color: var(--red); }
-/* 44 to touch, though a one-line block is lower: the code under the icon
-   fades out over the block's own height only. */
 .cp { position: absolute; top: 0; right: 0; width: 44px; height: 44px; color: var(--ink2); font-size: 16px; }
-.cp::before { content: ""; position: absolute; inset: 0 0 auto; height: 40px; border-radius: 0 14px 14px 0; background: linear-gradient(to right, transparent, var(--code) 40%); }
 .cp > .ic { position: absolute; top: 11px; right: 12px; }
 .cp:hover { color: var(--ink); }
 .cbmore { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; padding: 0 14px; font-size: 13px; font-weight: var(--w6); color: var(--link); }
@@ -578,7 +579,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .ai .mdcell { min-width: 34px; max-width: 240px; white-space: normal; overflow-wrap: break-word; }
 .ai .mdcell.nowrap { white-space: nowrap; max-width: none; }
 .ai .num { text-align: right; font-variant-numeric: tabular-nums; }
-/* Icons are Lucide's (design-system §5): as tall as the text they sit in and in its color. */
+/* Icons come from Lucide, sized to 1em of the surrounding text and drawn in currentColor. */
 .ic { width: 1em; height: 1em; flex: none; vertical-align: -.125em; }
 .ic.spin { animation: spin .9s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .ic.spin { animation: none; } }
@@ -593,8 +594,8 @@ h1, h2, h3 { font-weight: var(--w7); }
 .cbar > .banner { margin: 8px 8px 0; }
 .draft-wait-note { font-size: 12px; color: var(--ink2); padding: 6px 14px 0; line-height: 1.35; }
 
-/* Form A pending messages in the chat stream: soft right-aligned bubbles with
-   hairline dividers and an explicit monochrome status + action row underneath. */
+/* Pending messages in the chat stream: soft right-aligned bubbles with
+   --hair border and a status dot + action row underneath. */
 .pstream { display: flex; flex-direction: column; gap: 16px; margin: 8px 0 8px; }
 .pstream-grp { display: flex; flex-direction: column; gap: 16px; }
 .stream-rule { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--ink3); margin: 2px 0 -2px; white-space: nowrap; }
@@ -607,8 +608,6 @@ h1, h2, h3 { font-weight: var(--w7); }
 .pstream-bub { max-width: 84%; border-radius: 20px; padding: 10px 15px; font-size: 16px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere;
   background: color-mix(in srgb, var(--soft) 70%, transparent); color: color-mix(in srgb, var(--ink) 88%, transparent); box-shadow: inset 0 0 0 .5px var(--hair); }
 .pstream-bub.dimtxt { color: var(--ink2); }
-.pstream-item.is-red .pstream-bub { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--red) 48%, transparent); }
-.pstream-item.is-orange .pstream-bub { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wait-ink) 42%, transparent); }
 .pstream-thumbs { margin-bottom: 6px; }
 .pstream-thumbs .pics { justify-content: flex-end; margin: 0; }
 .pstream-files { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-bottom: 6px; }
@@ -679,11 +678,10 @@ h1, h2, h3 { font-weight: var(--w7); }
 .dialog .btns.stack { flex-direction: column; }
 .dialog .btns.stack .btn { width: 100%; }
 
-/* The dock (§6 停靠区): what waits, above the input, in the dark card's
-   shell. Open, its head is one line 「● 类型　元信息　收起」; the content
-   scrolls within about 60% of the chat column (240 at the least, within
-   the room the column leaves it, --content-max set by Dock) and the
-   actions stay in view. Folded, it is one dark line. */
+/* The dock: what waits above the input in a --dock card. Open, its head is
+   one line with leading CLI icon, title, meta and collapse; the content
+   scrolls within ~60% of the chat column (at least 240px, --content-max set
+   by Dock) while the actions stay visible. Folded, it is one pill line. */
 .dock { flex: none; margin: 0 12px 8px; }
 .dock > .tc { margin: 0; }
 .tc > .pending-content { display: flex; flex-direction: column; min-height: 0; flex: 0 1 auto; }
@@ -727,7 +725,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .tc .opt.on:has(.box) small { color: var(--ink2); }
 .tc .opt .tag { flex: none; font-size: 12px; font-weight: var(--w6); padding: 2px 8px; border-radius: 999px; background: var(--sel); color: var(--ink); }
 .tc .opt.on:not(:has(.box)) .tag { background: color-mix(in srgb, var(--pri-ink) 16%, transparent); color: color-mix(in srgb, var(--pri-ink) 66%, transparent); }
-.tc .opt .box { width: 20px; height: 20px; border-radius: 6px; box-shadow: inset 0 0 0 1.5px var(--ink3); flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
+.tc .opt .box { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ink3); flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 13.5px; }
 .tc .opt.on .box { background: var(--pri); color: var(--pri-ink); box-shadow: none; }
 .tc .opt > .ck { flex: none; font-size: 18px; }
 .tc .st { margin-top: 10px; padding-inline: 4px; font-size: 15px; color: var(--ink2); display: flex; align-items: center; gap: 8px; }
@@ -739,15 +737,14 @@ h1, h2, h3 { font-weight: var(--w7); }
 .tc .plan .mdh { font-weight: var(--w6); }
 .tc .plan .cb { background: var(--soft); }
 .tc .plan .cb pre { color: var(--ink); }
-.tc .plan .cp::before { background: none; }
 .tc code { font-size: 13px; background: var(--soft); border-radius: 6px; padding: 1px 5px; }
 .tc pre code, .tc .cmd code { background: none; padding: 0; }
 .tc .banner { background: var(--soft); color: var(--ink2); margin-top: 12px; }
 .tc .banner.err { color: var(--red); }
 .tc .banner button { color: var(--link); }
 .tc .btns + .btns { margin-top: 8px; }
-/* Pages for what the dock has no room for: the dark card at the bottom
-   of a paper page, its content scrolling over the buttons. */
+/* Dedicated page for an item expanded from the dock: --dock card anchored
+   at the bottom of the page wall, its content scrolling above the buttons. */
 .dpage > .tc { margin: auto 12px max(12px, env(safe-area-inset-bottom)); min-height: 0; flex: 0 1 auto; box-shadow: var(--drop); }
 .dpage .pending-content { max-height: none; }
 /* The whole plan: its choices fixed at the bottom of the page. */
@@ -768,7 +765,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 /* Gray with red words: a secondary choice that removes or ends something. */
 .btn.sm { min-height: 38px; border-radius: 19px; font-size: 15px; padding: 6px 18px; }
 .btn:disabled, .btn.dis { opacity: .4; }
-/* An input field: a filled block, 18 round, 17 text. */
+/* An input field: a --soft block, 12 round, 17 text. */
 .field { display: block; width: 100%; background: var(--soft); border: 0; border-radius: 12px; padding: 15px 16px; font-size: 17px; line-height: 1.4; color: var(--ink); outline: none; resize: none; overflow-wrap: anywhere; }
 .field:focus-visible { box-shadow: 0 0 0 1.5px var(--link); }
 .field small { display: block; font-size: 13px; color: var(--ink2); margin-bottom: 2px; }
@@ -1032,6 +1029,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .dialog .btn { border-radius: 23px; min-height: 46px; font-size: 16.5px; }
 .dialog h5 { margin: 0; font-size: 18.5px; line-height: 1.32; font-weight: var(--w7); color: var(--ink); }
 .dialog p { font-size: 15px; line-height: 1.52; color: var(--ink2); margin: 8px 0 18px; }
+.dialog > h5 + .btns { margin-top: 20px; }
 .dialog.rename .field { margin: 14px 0 0; background: var(--soft); }
 .dialog.rename p { font-size: 13px; margin: 8px 4px 16px; }
 /* ⋯ menus: what it is about in bold at the top, then groups of rows. */
@@ -1171,10 +1169,8 @@ h1, h2, h3 { font-weight: var(--w7); }
 .sw.off { background: var(--sel); }
 .sw.off::after { right: auto; left: 2px; }
 .sw:disabled { opacity: .4; }
-/* The 「连接」 group (design-system §6): a status row (state graphic, state
-   word in ink2, the purposes that go direct on the right, a reason under the
-   word) and a speed row for each measurement. Long text wraps; the value of a
-   speed row moves under its name when it does not fit, at the same size. */
+/* The 「连接」 group: a status row (state graphic, state word in --ink2,
+   direct purposes on the right, reason below) and a speed row per measurement. */
 /* The state graphic is a flex child, not absolutely positioned: the row's own
    left padding then places it in every context (.set, .sheet, .desk each
    override the row padding), and the text always sits after it. */
@@ -1185,8 +1181,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .row.dx .v.dx-rtt { flex: none; margin-left: auto; font-size: 15px; color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* A note under a group, from where the rows' text starts. */
 .gf { font-size: 13px; line-height: 1.45; color: var(--ink2); padding: 0 24px; margin: -4px 0 16px; overflow-wrap: anywhere; }
-/* A thin bar of what is left: ink on fill2, orange at 20% and below,
-   gray once the reading is old. */
+/* Quota progress bar: --data on --soft, --wait-b when low, --faint when stale. */
 .bar { display: block; height: 4px; border-radius: 2px; background: var(--soft); overflow: hidden; margin-top: 6px; }
 .bar i { display: block; height: 100%; background: var(--data); border-radius: 2px; }
 .qrow.warn .bar i { background: var(--wait-b); }
@@ -1252,10 +1247,9 @@ h1, h2, h3 { font-weight: var(--w7); }
 .mini > .ic { font-size: 16px; }
 .mini:disabled { opacity: .4; }
 .scp { height: 34px; border-radius: 10px; background: transparent; display: inline-flex; align-items: center; gap: 4px; padding: 0 10px; margin-left: -10px; font-size: 19px; font-weight: var(--w7); color: var(--ink); min-width: 0; max-width: calc(100% + 10px); position: relative; }
-.scp::before { content: ""; position: absolute; inset: -4px 0; }
+button.scp::before { content: ""; position: absolute; inset: -4px 0; }
 .scp > b { font-weight: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .scp > .ic:last-child { font-size: 17px; color: var(--ink); flex: none; }
-.scp:disabled { opacity: 1; }
 .scp.open { background: var(--sel); }
 .side-top .find { margin: 0; width: 100%; height: 34px; border-radius: 17px; font-size: 13.5px; padding: 0 4px 0 11px; }
 .side-top .find .x { width: 26px; height: 26px; }
@@ -1299,10 +1293,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .ib { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; position: relative; flex: none; font-size: 19px; color: var(--ink); }
 .ib::before { content: ""; position: absolute; inset: -6px; }
 .ib.on, .ib.open, .ib[aria-expanded="true"], .navbar button.more:is(.open, [aria-expanded="true"]) { background: var(--sel); }
-/* The main area: a level 1 sheet of 12 round on the window, a hairline for
-   its edge. Its toolbar is 52 high with no rule under it; the rule appears
-   once the content has scrolled under it (App sets data-scrolled) and is
-   drawn over the content, so it takes no room. */
+/* Wide main area: sits directly on --wall-wide with no panel border or extra surface. */
 .dm { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: transparent; position: relative; }
 .dm > .body { flex: 1; }
 .dm .navbar .back:empty { display: none; }
@@ -1357,7 +1348,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .desk .termview::before { display: none; }
 .desk .ttool { padding: 8px 12px 6px; min-height: 56px; }
 .desk .ttool.tstrip, .desk .ttool.tstrip-bar { padding: 8px 12px 6px; }
-.desk .tchip { flex: none; height: 28px; border-radius: 14px; padding: 0 4px 0 12px; font-size: 12px; background: rgba(255,255,255,.1); border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.desk .tchip { flex: none; height: 28px; border-radius: 14px; padding: 0 4px 0 12px; font-size: 12px; background: var(--soft); border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .desk .tchip button { min-height: 28px; }
 /* The ⋯ menu by its button: what a phone shows as a bottom sheet. */
 .pop.menu-pop { left: auto; right: 12px; top: 44px; width: 320px; }
@@ -1552,7 +1543,7 @@ input.field { margin: 0; }
 .pair-wait-actions .btn { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: center; }
 
 
-/* v8: project settings, pending inputs, compact tools and large text. */
+/* Quota value rows and wide 640px settings column. */
 .row.quota-line .v { flex: 0 1 auto; min-width: 0; justify-content: flex-end; text-align: right; white-space: normal; }
 /* One setting's values: the segmented control, at the row's end. */
 /* Settings-type pages (设置, 设备, 电脑, 客户端, 额度, 项目管理): on a wide
@@ -1587,7 +1578,15 @@ input.field { margin: 0; }
 .txt b { color: var(--ink); font-weight: 600; }
 .recovery-code { margin: 0 16px 12px; background: var(--card); color: var(--ink); border-radius: 12px; padding: 14px 16px; font: 15px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
 .row.backup-check { gap: 10px; font-size: 15px; cursor: pointer; }
-.row.backup-check input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--ink); }
+/* Shared 22px round checkbox: unchecked 1.5px --ink3 ring, checked --pri fill with --pri-ink check, keyboard focus ring. */
+.rcheck { position: relative; display: inline-flex; width: 22px; height: 22px; flex: none; vertical-align: middle; }
+.rcheck > input[type="checkbox"] { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; opacity: 0; cursor: inherit; }
+.rcheck-dot { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ink3); display: inline-flex; align-items: center; justify-content: center; font-size: 13.5px; color: transparent; pointer-events: none;
+  transition: background-color var(--m-fast) var(--ease-out), color var(--m-fast) var(--ease-out), box-shadow var(--m-fast) var(--ease-out); }
+.rcheck-dot > .ic { stroke-width: 2.6; }
+.rcheck > input[type="checkbox"]:checked + .rcheck-dot { background: var(--pri); color: var(--pri-ink); box-shadow: none; }
+.rcheck > input[type="checkbox"]:focus-visible + .rcheck-dot { outline: 2px solid var(--link); outline-offset: 2px; }
+.rcheck > input[type="checkbox"]:disabled + .rcheck-dot { opacity: .4; }
 .security-qr { display: block; width: 188px; height: 188px; margin: 6px auto 0; background: #fff; padding: 18px; border-radius: 24px; }
 .pair-code { font: 600 40px/1.1 var(--mono); letter-spacing: .06em; text-align: center; margin-top: 22px; font-variant-numeric: tabular-nums; }
 .pcs { text-align: center; font-size: 13px; color: var(--ink2); margin: 6px 0 14px; }
@@ -1835,9 +1834,8 @@ input.field { margin: 0; }
 /* 什么时候: the kind in a segmented control, then its fields. */
 .timing-sheet .seg.full { margin-bottom: 12px; }
 .schedule-inputs label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink2); margin-bottom: 12px; }
-.schedule-inputs input, .schedule-inputs select { min-width: 0; width: 100%; min-height: 48px; border: 0; border-radius: 18px; background: var(--group); color: var(--ink); padding: 8px 16px; font: inherit; font-size: 17px; outline: none; }
-.schedule-inputs .check-field { flex-direction: row; align-items: center; justify-content: space-between; min-height: 44px; font-size: 17px; color: var(--ink); }
-.schedule-inputs input[type=checkbox] { width: 24px; min-height: 24px; accent-color: var(--green); }
+.schedule-inputs input:not([type="checkbox"]), .schedule-inputs select { min-width: 0; width: 100%; min-height: 48px; border: 0; border-radius: 18px; background: var(--group); color: var(--ink); padding: 8px 16px; font: inherit; font-size: 17px; outline: none; }
+.schedule-inputs .check-field { flex-direction: row; align-items: center; justify-content: space-between; min-height: 44px; font-size: 17px; color: var(--ink); cursor: pointer; }
 .weekdays { display: flex; flex-wrap: wrap; gap: 0; padding: 3px; margin-bottom: 12px; border-radius: 18px; background: var(--sel); }
 .weekdays button { flex: 1; min-width: 44px; min-height: 38px; border-radius: 16px; font-size: 13px; color: var(--ink2); }
 .weekdays .on { color: var(--ink); background: var(--seg-on); font-weight: var(--w6); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
@@ -1847,7 +1845,7 @@ input.field { margin: 0; }
 .schedule-strip > span:first-of-type { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .schedule-strip .act { flex: none; display: flex; align-items: center; color: var(--link); font-weight: var(--w6); }
 
-/* ---------- motion (design-system §4 动效) ----------
+/* ---------- motion ----------
    Tokens are at the top of this file. Entrances are animations played once
    when the element is inserted; exits are played by motion.tsx on an inert
    copy (.mo-ghost) left where the element was; sizes and slides that need
@@ -1924,9 +1922,8 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
    in 4s), the controls' look under a pointer and a key, and the surfaces
    of what floats. */
 
-/* Pages: a toolbar of 52, then one column of 640 whose cards sit 16 in and
-   whose text sits 16 inside a card, so the page title, a group's name and a
-   row's words stand on one line, 32 from the column's edge. */
+/* Pages on wide: a 58px header, then one 640px column whose cards sit 16px in
+   and whose text sits 16px inside a card (32px from the column edge). */
 .desk .navbar { min-height: 58px; padding: 0 16px; gap: 8px; }
 .desk .navbar :is(.back, .more) { width: 34px; height: 34px; font-size: 19px; }
 :root .desk .navbar button:is(.back, .more),
@@ -1952,7 +1949,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .page > .navbar + .schedule-detail-body > .schedule-detail-content > .sd-head + * { margin-top: 0; padding-top: 0; }
 .desk .page > .navbar + .body > .label:first-child { padding-top: 0; margin-top: 0; }
 .desk .set-banners { margin: 8px 16px 0; }
-.desk .banner { border-radius: 10px; padding: 4px 8px 4px 16px; min-height: 40px; }
+.desk .banner { border-radius: 16px; padding: 4px 8px 4px 16px; min-height: 40px; }
 .desk .grp, .desk .list { border-radius: 16px; }
 .desk .row { padding: 0 16px; min-height: 46px; font-size: 15px; gap: 12px; }
 .desk .row + .row::before { left: 16px; right: 16px; }
@@ -2099,7 +2096,6 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .cb pre { padding: 13px 17px; font-size: 13px; line-height: 1.65; }
 .desk .cb .cbt { padding-right: 28px; }
 .desk .cp { top: 4px; right: 4px; width: 32px; height: 32px; border-radius: 8px; }
-.desk .cp::before { display: none; }
 .desk .cp > .ic { top: 8px; right: 8px; }
 /* A path gives way in the middle: its start and its last piece stay. */
 .desk .pth { display: inline-flex; max-width: 100%; min-width: 0; vertical-align: bottom; }
@@ -2138,8 +2134,8 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
   .desk :is(.link, .sec-act, .banner button, .me small button, .schedule-more, .schedule-expand, .cbmore, .conn button, .tc .lk, .tc .ml button, .sheet-head > .side-act):hover:not(:disabled) { background: var(--sel); }
   .desk .cbmore:hover { background: var(--sel); }
   .desk .seg button:not(.on):hover:not(:disabled) { color: var(--ink); }
-  .desk .scp:hover { background: var(--sel); }
-  .desk .scp.open:hover { background: var(--pop); }
+  .desk button.scp:hover { background: var(--sel); }
+  .desk button.scp.open:hover { background: var(--pop); }
   .desk .mini:hover:not(:disabled) { background: color-mix(in srgb, var(--pop), var(--ink) 6%); }
   .desk .btn:hover:not(:disabled, .pri, .danger) { background: color-mix(in srgb, var(--sel), var(--ink) 6%); }
   .desk .btn.pri:hover:not(:disabled) { background: color-mix(in srgb, var(--pri), var(--pri-ink) 6%); }
@@ -2158,7 +2154,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 }
 .desk :is(.sess, .old, .pr, .row, .plist .pi, .list .mi, .more-row, .tail):active:not(.sel, :disabled, .help) { background: var(--sel); }
 .desk :is(.ib, .gbtn, .fbtn, .back, .more, .dots, .x, .cp):active:not(:disabled) { background: var(--sel); }
-.desk :is(.btn, .mini, .tok, .seg button, .cm-plus, .snd, .scp, .addrow):active:not(:disabled) { transform: scale(var(--m-scale)); }
+.desk :is(.btn, .mini, .tok, .seg button, .cm-plus, .snd, button.scp, .addrow):active:not(:disabled) { transform: scale(var(--m-scale)); }
 .desk .btn.pri:active:not(:disabled), .desk .snd:active:not(:disabled) { background: color-mix(in srgb, var(--pri), var(--pri-ink) 12%); }
 
 /* The segmented control: a recessed track, the picked part on --seg-on. */
@@ -2168,8 +2164,8 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .weekdays { background: var(--soft); }
 .desk .weekdays .on { box-shadow: 0 0 0 .5px var(--hair), 0 1px 3px rgba(0,0,0,.18); }
 
-/* What floats: level 3, one hairline and one shadow (elev) for every sheet,
-   dialog, menu and popover. A dialog is 18 round, a menu 14. */
+/* Floating overlays on wide: --pop surface with 0.5px specular rim and --drop
+   shadow. Centered sheets and dialogs use radius 20; anchored menus use 14. */
 .desk .dim { background: var(--scrim); }
 .desk .sheet { background: var(--pop); border-radius: 20px; box-shadow: var(--drop); padding: 16px; }
 .desk .dialog { border-radius: 20px; padding: 22px 22px 18px; width: min(432px, calc(100% - 64px)); }
@@ -2206,7 +2202,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .plist .pi b { font-size: 15px; }
 .desk .plist .pi small { font-size: 12px; }
 .desk .ctxbox { border-radius: 14px; padding: 12px 16px; }
-.desk .schedule-inputs input, .desk .schedule-inputs select { min-height: 40px; border-radius: 10px; font-size: 15px; }
+.desk .schedule-inputs input:not([type="checkbox"]), .desk .schedule-inputs select { min-height: 40px; border-radius: 10px; font-size: 15px; }
 .desk .menu-info { padding: 4px 8px 12px; }
 /* A choice made from a control, and the ⋯ menu: a menu, not a card of rows.
    Items are 32 high and 8 round, groups are told apart by a hairline. */
@@ -2280,7 +2276,6 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 /* A row at the edge of a clipped card or menu draws its ring inside itself. */
 .desk :is(.row, .mi, .pi, .schedule-line):focus-visible { outline-offset: -2px; }
 .desk .schedule-inputs :is(input:not([type="checkbox"]), select):focus-visible { box-shadow: inset 0 0 0 1px var(--ink3); }
-.desk .schedule-inputs input[type="checkbox"]:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 @media (hover: hover) {
   .desk .sw:hover:not(:disabled) { filter: brightness(1.1); }
   .desk :is(.pending-sum, .pending-action):hover { opacity: .76; }
@@ -2475,7 +2470,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .ms-fail-card .bs { display: flex; margin: 14px -16px 0; border-top: .5px solid var(--hair); }
 .ms-fail-card .bs button { flex: 1; min-height: 46px; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 17px; line-height: 1.2; color: var(--link); }
 .ms-fail-card .bs button + button { border-left: .5px solid var(--hair); font-weight: var(--w6); }
-/* A wide window's cards are a step less round (design-system §4). */
+/* Wide computer status cards use 14px radius. */
 .desk :is(.ms-card, .ms-alert, .ms-fail-card) { border-radius: 14px; }
 
 /* A rem threshold responds to enlarged text inside both mobile and desktop columns. */
@@ -2486,7 +2481,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
   .ms-xl small { display: inline-block; }
 }
 
-/* ---------- v63 additions: inline question, direct chip/popover, 4-block diag, sheet drag, deny polish ---------- */
+/* ---------- Dock deny form & heading balance ---------- */
 .tc h4, .sheet-head > b { text-wrap: balance; }
 .tc .inp:focus-visible { box-shadow: inset 0 0 0 1px var(--ink3); }
 .tc .deny-err { margin-top: 8px; padding-inline: 4px; font-size: 13px; color: var(--red); overflow-wrap: anywhere; }
@@ -3105,7 +3100,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .set-empty-card p { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink2); }
 .set-empty-card .pri-btn { margin-top: 14px; }
 
-/* Settings Group 1: Plan B standalone computer cards */
+/* Settings Group 1: standalone computer cards (single column on phone, two columns on wide) */
 .mc-grid { margin: 0 16px 10px; display: flex; flex-direction: column; gap: 10px; }
 .desk .mc-grid.multi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
 .mc-grid .mc {
@@ -3204,7 +3199,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 }
 .desk .pri-btn { min-height: 36px; border-radius: 18px; font-size: 14px; padding: 0 16px; }
 
-/* Computer Page: Module 0 status overview rings card */
+/* Computer Page: status overview rings card */
 .rings-card {
   position: relative;
   display: block;
