@@ -168,6 +168,7 @@ function HeroSection({
 }
 
 function MetricStrip({
+  secondary = false,
   label,
   unit,
   strip,
@@ -178,6 +179,7 @@ function MetricStrip({
   height,
   noSampleA11y,
 }: {
+  secondary?: boolean;
   label: string;
   unit?: string;
   strip: UsageMetricStripView | undefined;
@@ -188,9 +190,10 @@ function MetricStrip({
   height: number;
   noSampleA11y: string;
 }) {
+  const stripCls = secondary ? ["u-strip", "sec-tone"].join(" ") : "u-strip";
   if (!strip || !strip.hasRange) {
     return (
-      <div className="u-strip">
+      <div className={stripCls}>
         <div className="u-strip-h">
           <span>{label}</span>
           <b className="na" aria-label={noSampleA11y}>
@@ -220,7 +223,7 @@ function MetricStrip({
       : null;
 
   return (
-    <div className="u-strip">
+    <div className={stripCls}>
       <div className="u-strip-h">
         <span>{label}</span>
         <b className={strip.hasValue ? undefined : "na"} aria-label={strip.hasValue ? undefined : noSampleA11y}>
@@ -440,18 +443,18 @@ function BarAndStripsSection({
             const x = i * bw + gap / 2;
             const w = Math.max(1, bw - gap);
             const allH = Math.max(1.5, (allTok / yMax) * barInnerH);
-            const dim = scrubbing && scrubIdx !== i ? " dim" : "";
+            const active = scrubbing && scrubIdx === i ? " active" : "";
             const selTok = Number(b.selectedTokens);
             const selH = selTok > 0 ? Math.max(1.5, (selTok / yMax) * barInnerH) : 0;
             if (hasSelected) {
               return (
                 <g key={i}>
-                  <rect className={`u-bar ghost${dim}`} x={x} y={barH - allH} width={w} height={allH} rx={1.5} />
-                  {selH > 0 && <rect className={`u-bar${dim}`} x={x} y={barH - selH} width={w} height={selH} rx={1.5} />}
+                  <rect className="u-bar ghost" x={x} y={barH - allH} width={w} height={allH} rx={1.5} />
+                  {selH > 0 && <rect className={`u-bar${active}`} x={x} y={barH - selH} width={w} height={selH} rx={1.5} />}
                 </g>
               );
             }
-            return <rect key={i} className={`u-bar${dim}`} x={x} y={barH - allH} width={w} height={allH} rx={1.5} />;
+            return <rect key={i} className={`u-bar${active}`} x={x} y={barH - allH} width={w} height={allH} rx={1.5} />;
           })}
         {yMax > 0 && (
           <>
@@ -474,6 +477,7 @@ function BarAndStripsSection({
         noSampleA11y={noSampleA11y}
       />
       <MetricStrip
+        secondary
         label={t("usage.strip_speed", undefined, locale)}
         unit={t("usage.kpi_unit_toks", undefined, locale)}
         strip={vm.outputSpeedStrip}
@@ -485,6 +489,7 @@ function BarAndStripsSection({
         noSampleA11y={noSampleA11y}
       />
       <MetricStrip
+        secondary
         label={t("usage.strip_ttft", undefined, locale)}
         strip={vm.ttftStrip}
         locale={locale}
@@ -548,41 +553,43 @@ function ModelTableSection({
         })}
       </div>
 
-      {vm.rows.map((row) => {
-        const deltaStr = renderText(row.deltaText, locale);
-        return (
-          <button
-            key={row.seriesKey}
-            type="button"
-            className={row.selected ? "u-trow sel" : "u-trow"}
-            aria-pressed={row.selected}
-            onClick={() => onRowClick(row)}
-          >
-            <div className="u-l1">
-              <AgentMark agent={row.agent} name={row.agentName} />
-              <span className="nm" title={row.model}>
-                {middleEllipsis(row.model, nameMax)}
-              </span>
-              {deltaStr && <span className="dl">{deltaStr}</span>}
-            </div>
-            <div className="u-cols u-l2">
-              <div className="u-sh" aria-hidden="true">
-                <i style={{ width: `${Math.max(0, Math.min(100, row.shareRatio * 100)).toFixed(2)}%` }} />
+      <div className="u-tbody">
+        {vm.rows.map((row) => {
+          const deltaStr = renderText(row.deltaText, locale);
+          return (
+            <button
+              key={row.seriesKey}
+              type="button"
+              className={row.selected ? "u-trow sel" : "u-trow"}
+              aria-pressed={row.selected}
+              onClick={() => onRowClick(row)}
+            >
+              <div className="u-l1">
+                <AgentMark agent={row.agent} name={row.agentName} />
+                <span className="nm" title={row.model}>
+                  {middleEllipsis(row.model, nameMax)}
+                </span>
+                {deltaStr && <span className="dl">{deltaStr}</span>}
               </div>
-              <span className="tk">{renderText(row.totalTokensText, locale)}</span>
-              <span className={row.cacheHitText ? undefined : "na"} aria-label={row.cacheHitText ? undefined : noSampleA11y}>
-                {renderText(row.cacheHitText, locale) || "–"}
-              </span>
-              <span className={row.speedText ? undefined : "na"} aria-label={row.speedText ? undefined : noSampleA11y}>
-                {renderText(row.speedText, locale) || "–"}
-              </span>
-              <span className={row.ttftText ? undefined : "na"} aria-label={row.ttftText ? undefined : noSampleA11y}>
-                {renderText(row.ttftText, locale) || "–"}
-              </span>
-            </div>
-          </button>
-        );
-      })}
+              <div className="u-cols u-l2">
+                <div className="u-sh" aria-hidden="true">
+                  <i style={{ width: `${Math.max(0, Math.min(100, row.shareRatio * 100)).toFixed(2)}%` }} />
+                </div>
+                <span className="tk">{renderText(row.totalTokensText, locale)}</span>
+                <span className={row.cacheHitText ? undefined : "na"} aria-label={row.cacheHitText ? undefined : noSampleA11y}>
+                  {renderText(row.cacheHitText, locale) || "–"}
+                </span>
+                <span className={row.speedText ? undefined : "na"} aria-label={row.speedText ? undefined : noSampleA11y}>
+                  {renderText(row.speedText, locale) || "–"}
+                </span>
+                <span className={row.ttftText ? undefined : "na"} aria-label={row.ttftText ? undefined : noSampleA11y}>
+                  {renderText(row.ttftText, locale) || "–"}
+                </span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
 
       <div className="u-foot">
         <p>{t("usage.footer_note", undefined, locale)}</p>

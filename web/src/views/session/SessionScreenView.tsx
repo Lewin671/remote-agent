@@ -419,7 +419,7 @@ export function SessionScreenView({
   const renderSeg = () => {
     return (
       <ViewSwitch
-        className={"seg" + (tab === "term" && !wide ? " ondark" : "")}
+        className="seg"
         tabs={tabs}
         tab={tab}
         inactive={exited}

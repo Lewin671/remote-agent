@@ -591,7 +591,7 @@ describe("golden SessionScreenView layout and interaction", () => {
     );
     expect(host.querySelector(".tbar button")).toBeNull();
     expect(host.textContent).toContain("One-shot deploy check");
-    expect(host.querySelector(".schedule-line.attention .mark.wait")).toBeTruthy();
+    expect(host.querySelector(".sched-tile.is-wt")).toBeTruthy();
     expect(host.querySelector(".sec-act")).toBeNull();
     mount(
       <SchedulesListView
@@ -610,7 +610,7 @@ describe("golden SessionScreenView layout and interaction", () => {
     );
     act(() => host.querySelector<HTMLButtonElement>(".sec-act")!.click());
     expect(onMarkAllRead).toHaveBeenCalledTimes(1);
-    act(() => host.querySelector<HTMLButtonElement>(".schedule-line")!.click());
+    act(() => host.querySelector<HTMLButtonElement>(".sched-tile")!.click());
     expect(onSelectTask).toHaveBeenCalledWith("m1", "t-att");
 
     const detailVm = goldenView(schedulesInboxDetailGolden as GoldenDoc, "scheduleDetail_4");

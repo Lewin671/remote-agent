@@ -785,19 +785,12 @@ it("counts unread notifications in the wide sidebar's schedules entry too", asyn
   expect(host.querySelector('.sfoot [aria-label="有新结果"]')).not.toBeNull();
 });
 
-it("leaves new-schedule to the bottom row and remembers the ended group on this device", async () => {
+it("leaves new-schedule to the bottom row and lists ended tasks as plain date-grouped rows", async () => {
   const r = remote([task({ id: "done", status: "completed" })]);
   await mount(<SchedulesPage remote={r} go={() => {}} />);
   expect(host.querySelector(".large button")).toBeNull();
   expect(host.querySelector(".task-new")).toBeNull();
-  expect(host.querySelectorAll(".schedule-line")).toHaveLength(0);
-  expect(host.querySelector(".schedule-ended span")?.textContent).toBe("已结束 1");
-  await click(/已结束/);
-  expect(host.querySelectorAll(".schedule-line")).toHaveLength(1);
-  expect(localStorage.getItem("schedule-ended-open")).toBe("true");
-  await act(async () => root!.render(<SchedulesPage key="remount" remote={r} go={() => {}} />));
-  await settle();
-  expect(host.querySelectorAll(".schedule-line")).toHaveLength(1);
+  expect(host.querySelectorAll(".sched-ended-row")).toHaveLength(1);
 });
 
 it("shows five recent runs before settings and expands all history on request", async () => {
@@ -1006,14 +999,14 @@ it("marks only the recent group read, retains the attention dot, and exposes key
   await setTasks(r, [t0, t1, t2]);
   const go = vi.fn();
   await mount(<SchedulesPage remote={r} go={go} />);
-  expect(host.querySelector('.attention .gut [aria-label="需要你处理"]')).not.toBeNull();
-  expect(host.querySelector(".attention .pv strong")?.textContent).toBe(message("schedule.stopped"));
-  expect(host.querySelector(".attention .pv")?.textContent).toBe(`${message("schedule.stopped")} · ${message("schedule.execution_failed")}`);
-  expect(host.querySelector(".hl-sub")?.textContent).toBe("另有 2 个新结果");
-  expect(host.querySelectorAll(".attention .mark")).toHaveLength(1);
+  expect(host.querySelector(".sched-tile.is-wt")).not.toBeNull();
+  expect(host.querySelector(".sched-tile.is-wt .sched-st-txt.warn")?.textContent).toBe(message("schedule.stopped"));
+  expect(host.querySelector(".sched-tile.is-wt .sched-body")?.textContent).toBe(message("schedule.execution_failed"));
+  expect(host.querySelector(".home-sub span")?.textContent).toBe("1 个停下了，2 个有新结果");
+  expect(host.querySelectorAll(".sched-tile .tab-dot.unread")).toHaveLength(2);
   await click(message("schedule.mark_all_as_read"));
   const vmAfter = core.viewSchedules();
-  expect(host.querySelector('.attention .gut [aria-label="需要你处理"]')).not.toBeNull();
+  expect(host.querySelector(".sched-tile.is-wt")).not.toBeNull();
   expect([...vmAfter.fresh, ...vmAfter.upcoming].filter((x) => x.hasUnread)).toHaveLength(0);
   expect(button(message("schedule.mark_all_as_read"))).toBeUndefined();
   const unread = host.querySelector<HTMLButtonElement>('.schedule-read-action[aria-label="标为未读"]')!;
@@ -1147,19 +1140,19 @@ it.each(["light", "dark"])("aligns the inline attention callout, compact recover
   const recoverStyle = getComputedStyle(recover);
   const cardStyle = getComputedStyle(card);
   const specStyle = getComputedStyle(spec);
-  expect(getComputedStyle(column).maxWidth).toBe("760px");
+  expect(getComputedStyle(column).maxWidth).toBe("640px");
   expect(alertStyle.marginLeft).toBe(cardStyle.marginLeft);
   expect(alertStyle.marginRight).toBe(cardStyle.marginRight);
   expect(specStyle.marginLeft).toBe(cardStyle.marginLeft);
   expect(specStyle.marginRight).toBe(cardStyle.marginRight);
   expect(alertStyle.paddingLeft).toBe(cardStyle.paddingLeft);
-  expect(alertStyle.borderRadius).toBe("14px");
-  expect(cardStyle.borderRadius).toBe("14px");
+  expect(alertStyle.borderRadius).toBe("16px");
+  expect(cardStyle.borderRadius).toBe("16px");
   expect(recoverStyle.flexGrow).toBe("0");
-  expect(recoverStyle.borderRadius).toBe("8px");
+  expect(recoverStyle.borderRadius).toBe("17px");
   expect(alertStyle.backgroundColor).not.toBe(getComputedStyle(column.parentElement!).backgroundColor);
-  expect(alertStyle.fontSize).toBe("13px");
-  expect(alertStyle.color).toBe(getComputedStyle(document.documentElement).getPropertyValue("--wait-ink").trim());
+  expect(alertStyle.fontSize).toBe("14px");
+  expect(callout.querySelector(".ban-ic.is-wt")).not.toBeNull();
   delete document.documentElement.dataset.theme;
 });
 
@@ -1169,8 +1162,8 @@ it("opens a running task's conversation, and its settings only when there is non
   await setTasks(r, [task({ id: "t-run", runs: [], active_run: active("s-now") })]);
   const go = vi.fn(), open = vi.spyOn(getCoreHost(r), "scheduleDetailOpenRun");
   await mount(<SchedulesPage remote={r} go={go} />);
-  const row = () => host.querySelector<HTMLButtonElement>(".schedule-line.running")!;
-  expect(row().querySelector(".mark.run")).not.toBeNull();
+  const row = () => host.querySelector<HTMLButtonElement>(".sched-tile.is-on")!;
+  expect(row()).not.toBeNull();
   await act(async () => row().click());
   expect(open).toHaveBeenCalledWith("mac", "t-run", "now");
   open.mockClear();

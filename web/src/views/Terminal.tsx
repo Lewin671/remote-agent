@@ -94,6 +94,7 @@ export function TerminalView({
   const viewport = useRef<{ width: number; height: number }>(undefined);
   const resizeRef = useRef(() => {});
   const [draftCopied, setDraftCopied] = useState(false);
+  const [kbOpen, setKbOpen] = useState(false);
   const terminalIdRef = useRef("");
   if (!terminalIdRef.current) terminalIdRef.current = `term-${++nextTerminalStreamId}`;
   const terminalId = terminalIdRef.current;
@@ -184,7 +185,12 @@ export function TerminalView({
     // Read the pane once before xterm writes its DOM. Subsequent dimensions
     // come from layout notifications, not reads after changing font size.
     viewport.current = { width: box.current!.clientWidth, height: box.current!.clientHeight };
-    t.open(host.current!);
+    const hostEl = host.current!;
+    t.open(hostEl);
+    const onFocusIn = () => { setKbOpen(true); };
+    const onFocusOut = () => { setKbOpen(false); };
+    hostEl.addEventListener("focusin", onFocusIn);
+    hostEl.addEventListener("focusout", onFocusOut);
     const typed = t.onData((d) => {
       if (historyRef.current.phase !== TerminalHistoryPhase.OPEN && historyRef.current.ui?.phase === TerminalUiPhase.LIVE) {
         conn.current?.sendInput(enc.encode(d));
@@ -239,6 +245,8 @@ export function TerminalView({
     sized.observe(host.current!);
     sized.observe(pan.current!);
     return () => {
+      hostEl.removeEventListener("focusin", onFocusIn);
+      hostEl.removeEventListener("focusout", onFocusOut);
       resizeRef.current = () => {};
       typed.dispose();
       sized.disconnect();
@@ -531,6 +539,13 @@ export function TerminalView({
     if (historyRef.current.phase !== TerminalHistoryPhase.IDLE) leaveReading();
     term.current?.focus();
   };
+  const toggleKeyboard = () => {
+    if (kbOpen) {
+      term.current?.blur();
+      return;
+    }
+    openKeyboard();
+  };
 
   const fit = () => {
     if (document.hidden) return;
@@ -738,8 +753,16 @@ export function TerminalView({
                 {label}
               </button>
             ))}
-            <button className="kb" onClick={openKeyboard} disabled={!live} aria-label={i18n.t("terminal.keyboard")}>
-              <Keyboard /> {i18n.t("terminal.keyboard")}</button>
+            <button
+              className={kbOpen ? ["kb", "on"].join(" ") : "kb"}
+              onClick={toggleKeyboard}
+              disabled={!live}
+              aria-pressed={kbOpen}
+              aria-label={i18n.t("terminal.keyboard")}
+              title={i18n.t("terminal.keyboard")}
+            >
+              <Keyboard />
+            </button>
           </div>
         </div>
       )}

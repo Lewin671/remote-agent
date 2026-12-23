@@ -200,7 +200,6 @@ export function SessionHeader({
           <Ellipsis />
         </button>
       }
-      className={tab === "term" ? "dark" : ""}
     />
   );
 }

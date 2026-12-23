@@ -1,32 +1,35 @@
 import * as l10n from "../i18n";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AgentMark } from "../agent-mark";
 import { Agent, ApprovalMode } from "../gen/remoteagent/v1/event_pb";
 import {
   ScheduleDisplayGroup, ScheduleFormMode, ScheduleFormNoticeKind, ScheduleFormNoticeSeverity,
   ScheduleIntervalUnit, ScheduleMenuItemKind, ScheduleOperationKind, ScheduleRunStatus,
-  ScheduleTargetType, ScheduleTimingEnd, ScheduleTimingKind,
+  ScheduleTargetType, ScheduleTileKind, ScheduleTileSpan, ScheduleTimingEnd, ScheduleTimingKind,
+  type ScheduleEndedGroupView, type ScheduleEndedRowView,
   type ScheduleFormViewModel, type ScheduleMutationView, type ScheduleResultCardView,
   type ScheduleDetailViewModel, type ScheduleSessionStripViewModel, type SchedulesViewModel,
-  type ScheduleTaskActionsView, type ScheduleTaskItemView, type ScheduleTimingDraftView,
+  type ScheduleTaskActionsView, type ScheduleTaskItemView, type ScheduleTileView, type ScheduleTimingDraftView,
 } from "../gen/remoteagent/core/v1/schedules_view_pb";
-import { ConnState } from "../gen/remoteagent/core/v1/home_view_pb";
 import { NewSessionModelPanelState, OrchestratorPanelMode } from "../gen/remoteagent/core/v1/new_session_view_pb";
 import type { Text } from "../gen/remoteagent/core/v1/text_pb";
 import {
   routeForMachineCli, routeForMachineSettings, routeForSession, routeForTask, useCoreHost, useProjectView, useScheduleDetailView,
   useScheduleFormView, useScheduleSessionStripView, useSchedulesView, type CoreHost, type Go,
 } from "../core/host";
-import { renderText } from "../core/text";
+import { renderText as textOf } from "../core/text";
 import { Markdown } from "../markdown";
 import { type Remote } from "../remote";
-import { Alert, Banner, CountTitle, Exp, NavBar, Segmented, Sheet, Switch, useDialogFocus, useEscape, useOverlayExit } from "../ui";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Ellipsis, LoaderCircle, Repeat, X } from "../icons";
+import { Alert, Banner, Exp, GlassButton, NavBar, Segmented, Sheet, Switch, useDialogFocus, useEscape, useOverlayExit } from "../ui";
+import { AlertIcon, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Ellipsis, LoaderCircle, Repeat, Settings as SettingsIcon, X } from "../icons";
+import { ConnCheck } from "./ConnCheck";
 import { OrchestratorControls, OrchestratorRoleEditor, type ModelSelectionPatch, type OrchestratorRole } from "./NewTaskModels";
 import { DirPickerSheet, ProjectItem, ProjectList } from "./Projects";
 import { ScheduleMessageEditor, ScheduleMutationBanner, ScheduleText, ScheduleTextarea } from "./ScheduleText";
 
 const { t } = l10n;
-const str = renderText;
+const renderText = textOf;
+const str = textOf;
 const KEY_FREQ_IN_ZONE = "schedule.frequency_in_zone";
 const KEY_NEXT = "schedule.next";
 const KEY_ONCE_AT = "schedule.once_at";
@@ -228,113 +231,438 @@ const ROW: Partial<Record<ScheduleDisplayGroup, { cls: string; mark?: string; la
   [ScheduleDisplayGroup.ENDED]: { cls: "ended" },
 };
 
+const TILE_LONG_PRESS_MS = 420;
+
+function ScheduleCliIcon({ cli }: { cli: Agent }) {
+  if (cli !== Agent.UNSPECIFIED) {
+    return <AgentMark agent={cli} named />;
+  }
+  return <Clock />;
+}
+
 export function ScheduleItemRow({ item, last = false, selected = false, actions }: {
   item: ScheduleTaskItemView; last?: boolean; selected?: boolean; actions: ScheduleListActions;
 }) {
-  const wrap = useRef<HTMLDivElement>(null);
+  const wrap = useRef(null as HTMLDivElement | null);
   const [menuOpen, setMenuOpen] = useState(false);
   const isSelected = item.selected || selected;
-  const time = str(item.timeText), lead = str(item.lead), preview = str(item.preview), meta = str(item.metadata);
+  const time = str(item.timeText), lead = str(item.lead), preview = str(item.preview);
   const run = item.activeRun, look = ROW[item.group];
   const canMark = !!item.actions?.canMarkRead || !!item.actions?.canMarkUnread;
+  const icTone = item.group === ScheduleDisplayGroup.ATTENTION ? " is-wt" : item.group === ScheduleDisplayGroup.RUNNING ? " is-on" : "";
+  const rowCls = ["sess", "schedule-line", look?.cls ?? "", item.paused ? "paused" : "", isSelected ? "sel" : "", last ? "last" : ""].filter(Boolean).join(" ");
   return (
-    <div className={"schedule-row-wrap" + (isSelected ? " schedule-selected" : "")} ref={wrap}>
-      <button className={"sess schedule-line " + (look?.cls ?? "") + (item.paused ? " paused" : "") + (isSelected ? " sel" : "") + (last ? " last" : "")}
+    <div className={isSelected ? ["schedule-row-wrap", "schedule-selected"].join(" ") : "schedule-row-wrap"} ref={wrap}>
+      <button className={rowCls}
         onContextMenu={(e) => { if (matchMedia("(min-width: 900px)").matches) { e.preventDefault(); setMenuOpen(true); } }}
-        onClick={() => (run?.canOpenSession ? actions.onOpenRun(item.machineId, item.taskId, run.runId, run.sessionId) : actions.onSelectTask(item.machineId, item.taskId))}>
-        <span className="gut">{look?.mark && <i className={"mark " + look.mark} role="img" aria-label={look.label?.()} />}</span>
+        onClick={() => { return run?.canOpenSession ? actions.onOpenRun(item.machineId, item.taskId, run.runId, run.sessionId) : actions.onSelectTask(item.machineId, item.taskId); }}>
+        <span className={"sr-ic" + icTone} aria-label={look?.label?.()}>
+          <ScheduleCliIcon cli={item.cli} />
+        </span>
         <span className="sm">
-          <span className="row1"><b>{item.title}</b>{item.repeats && <i className="repeats" role="img" aria-label={t("schedule.repeats")}><Repeat /></i>}{time && <span>{time}</span>}</span>
+          <span className="row1"><b>{item.title}</b>{item.repeats && <i className="sched-rep" role="img" aria-label={t("schedule.repeats")}><Repeat /></i>}{time && <span>{time}</span>}</span>
           {(lead || preview) && <span className="pv">{lead && <strong>{lead}</strong>}{lead && preview && " · "}{preview}</span>}
-          {meta && <span className="mc">{meta}</span>}
         </span>
       </button>
       {canMark && (
         <button className="schedule-read-action" aria-label={item.hasUnread ? t("schedule.mark_as_read") : t("schedule.mark_as_unread")}
-          onClick={() => (item.hasUnread ? actions.onMarkRead(item.machineId, item.taskId) : actions.onMarkUnread(item.machineId, item.taskId, isSelected))}>
+          onClick={() => { return item.hasUnread ? actions.onMarkRead(item.machineId, item.taskId) : actions.onMarkUnread(item.machineId, item.taskId, isSelected); }}>
           {item.hasUnread ? t("schedule.mark_as_read") : t("schedule.mark_as_unread")}
         </button>
       )}
       {menuOpen && (
-        <ScheduleMenu title={item.title} subtitle={str(item.menuSubtitle)} actions={item.actions} anchor={wrap} onClose={() => setMenuOpen(false)}
-          onOperate={(op) => actions.onOperate(item.machineId, item.taskId, op)}
-          onMarkRead={() => actions.onMarkRead(item.machineId, item.taskId)}
-          onMarkUnread={() => actions.onMarkUnread(item.machineId, item.taskId, isSelected)} />
+        <ScheduleMenu title={item.title} subtitle={str(item.menuSubtitle)} actions={item.actions} anchor={wrap} onClose={() => { setMenuOpen(false); }}
+          onOperate={(op) => { actions.onOperate(item.machineId, item.taskId, op); }}
+          onMarkRead={() => { actions.onMarkRead(item.machineId, item.taskId); }}
+          onMarkUnread={() => { actions.onMarkUnread(item.machineId, item.taskId, isSelected); }} />
       )}
     </div>
   );
 }
 
-export function SchedulesListView({ vm, sidebar = false, selected, actions }: {
-  vm: SchedulesViewModel; sidebar?: boolean; selected?: string; actions: ScheduleListActions;
+function ScheduleTileCard({ tile, selected = false, actions }: {
+  tile: ScheduleTileView; selected?: boolean; actions: ScheduleListActions;
 }) {
-  const rows = (items: ScheduleTaskItemView[]) => items.map((item, i) => (
-    <ScheduleItemRow key={`${item.machineId}/${item.taskId}`} item={item} last={i === items.length - 1} selected={selected === routeForTask(item.machineId, item.taskId)} actions={actions} />
-  ));
+  const wrap = useRef(null as HTMLDivElement | null);
+  const timerRef = useRef(undefined as ReturnType<typeof setTimeout> | undefined);
+  const startRef = useRef(null as { x: number; y: number } | null);
+  const consumedRef = useRef(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  const connected = vm.connection?.state === ConnState.CONNECTED;
-  const headlineStr = connected ? str(vm.headline?.title) : "";
-  const subTitle = connected ? str(vm.headline?.sub) : "";
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const clearPress = () => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = undefined;
+    }
+    startRef.current = null;
+  };
+
+  const isSelected = tile.selected || selected;
+  const isFull = tile.span === ScheduleTileSpan.FULL;
+  const isStopped = tile.kind === ScheduleTileKind.STOPPED;
+  const isRunning = tile.kind === ScheduleTileKind.RUNNING;
+  const isNewResult = tile.kind === ScheduleTileKind.NEW_RESULT;
+  const statusStr = str(tile.statusText);
+  const timeStr = str(tile.timeText);
+  const bodyStr = str(tile.bodyText);
+  const a11yStr = str(tile.a11yLabel) || tile.title;
+  const run = tile.activeRun;
+  const canMark = !!tile.actions?.canMarkRead || !!tile.actions?.canMarkUnread;
+  const hasUnread = !!tile.actions?.canMarkRead || tile.showUnreadDot;
+
+  const cls = [
+    "home-tile",
+    "sched-tile",
+    isFull ? "span-full" : "span-half",
+    isStopped ? "is-wt" : "",
+    isRunning ? "is-on" : "",
+    menuOpen ? "is-lifted" : "",
+  ].filter(Boolean).join(" ");
+
+  return (
+    <div className={isFull ? ["sched-tile-wrap", "span-full"].join(" ") : "sched-tile-wrap"} ref={wrap}>
+      <button
+        aria-label={a11yStr}
+        type="button"
+        className={cls}
+        onPointerDown={(e) => {
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          consumedRef.current = false;
+          if (e.pointerType === "mouse") return;
+          startRef.current = { x: e.clientX, y: e.clientY };
+          clearTimeout(timerRef.current);
+          timerRef.current = setTimeout(() => {
+            timerRef.current = undefined;
+            consumedRef.current = true;
+            setMenuOpen(true);
+          }, TILE_LONG_PRESS_MS);
+        }}
+        onPointerMove={(e) => {
+          const s = startRef.current;
+          if (!s || !timerRef.current) return;
+          if (Math.hypot(e.clientX - s.x, e.clientY - s.y) > 10) clearPress();
+        }}
+        onPointerUp={clearPress}
+        onPointerCancel={clearPress}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          clearPress();
+          setMenuOpen(true);
+        }}
+        onClick={() => {
+          if (consumedRef.current) {
+            consumedRef.current = false;
+            return;
+          }
+          if (run?.canOpenSession) {
+            actions.onOpenRun(tile.machineId, tile.taskId, run.runId, run.sessionId);
+          } else {
+            actions.onSelectTask(tile.machineId, tile.taskId);
+          }
+        }}
+      >
+        <span className="tile-st">
+          <span className="tile-ic">
+            <ScheduleCliIcon cli={tile.cli} />
+          </span>
+          {tile.showUnreadDot && <i className="tab-dot unread" aria-hidden="true" />}
+          <span className={isStopped ? ["sched-st-txt", "warn"].join(" ") : "sched-st-txt"}>{statusStr || (!isFull ? timeStr : "")}</span>
+          {isFull && timeStr && <time className="sched-time">{timeStr}</time>}
+        </span>
+        {isFull ? (
+          <>
+            <span className="sched-ttl">
+              <span className="tile-title">{tile.title}</span>
+              {tile.repeats && <i className="sched-rep" role="img" aria-label={t("schedule.repeats")}><Repeat /></i>}
+            </span>
+            {bodyStr && <span className={isNewResult ? ["sched-body", "clamp3"].join(" ") : "sched-body"}>{bodyStr}</span>}
+          </>
+        ) : (
+          <span className="tile-title">
+            {tile.title}
+            {tile.repeats && <i className="sched-rep inline" role="img" aria-label={t("schedule.repeats")}> <Repeat /></i>}
+          </span>
+        )}
+      </button>
+      {canMark && (
+        <button className="schedule-read-action" aria-label={hasUnread ? t("schedule.mark_as_read") : t("schedule.mark_as_unread")}
+          onClick={() => { return hasUnread ? actions.onMarkRead(tile.machineId, tile.taskId) : actions.onMarkUnread(tile.machineId, tile.taskId, isSelected); }}>
+          {hasUnread ? t("schedule.mark_as_read") : t("schedule.mark_as_unread")}
+        </button>
+      )}
+      {menuOpen && (
+        <ScheduleMenu title={tile.title} subtitle={str(tile.menuSubtitle)} actions={tile.actions} anchor={wrap} onClose={() => { setMenuOpen(false); }}
+          onOperate={(op) => { actions.onOperate(tile.machineId, tile.taskId, op); }}
+          onMarkRead={() => { actions.onMarkRead(tile.machineId, tile.taskId); }}
+          onMarkUnread={() => { actions.onMarkUnread(tile.machineId, tile.taskId, isSelected); }} />
+      )}
+    </div>
+  );
+}
+
+function SchedulePlainEndedRow({ row, selected = false, actions }: {
+  row: ScheduleEndedRowView; selected?: boolean; actions: ScheduleListActions;
+}) {
+  const wrap = useRef(null as HTMLDivElement | null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const isSelected = row.selected || selected;
+  const time = str(row.timeText);
+  const cls = isSelected ? ["old", "sched-ended-row", "sel"].join(" ") : ["old", "sched-ended-row"].join(" ");
+  return (
+    <div className="schedule-row-wrap" ref={wrap}>
+      <button
+        type="button"
+        className={cls}
+        onContextMenu={(e) => {
+          if (row.actions?.menuItems.length) {
+            e.preventDefault();
+            setMenuOpen(true);
+          }
+        }}
+        onClick={() => { actions.onSelectTask(row.machineId, row.taskId); }}
+      >
+        <span className="sm">
+          <span>{row.title}</span>
+          {time && <span>{time}</span>}
+        </span>
+      </button>
+      {menuOpen && (
+        <ScheduleMenu title={row.title} subtitle={str(row.menuSubtitle)} actions={row.actions} anchor={wrap} onClose={() => { setMenuOpen(false); }}
+          onOperate={(op) => { actions.onOperate(row.machineId, row.taskId, op); }}
+          onMarkRead={() => { actions.onMarkRead(row.machineId, row.taskId); }}
+          onMarkUnread={() => { actions.onMarkUnread(row.machineId, row.taskId, isSelected); }} />
+      )}
+    </div>
+  );
+}
+
+function fallbackTilesFromLegacyLists(vm: SchedulesViewModel): ScheduleTileView[] {
+  const mapItem = (it: ScheduleTaskItemView, span: ScheduleTileSpan, kind: ScheduleTileKind): ScheduleTileView => {
+    return {
+      $typeName: "remoteagent.core.v1.ScheduleTileView",
+      machineId: it.machineId,
+      taskId: it.taskId,
+      title: it.title,
+      span,
+      kind,
+      cli: it.cli,
+      repeats: it.repeats,
+      showUnreadDot: kind === ScheduleTileKind.NEW_RESULT && it.hasUnread,
+      paused: it.paused,
+      disconnected: false,
+      selected: it.selected,
+      statusText: it.lead ?? it.timeText,
+      timeText: it.lead ? it.timeText : undefined,
+      bodyText: it.preview,
+      activeRun: it.activeRun,
+      actions: it.actions,
+      menuSubtitle: it.menuSubtitle,
+    };
+  };
+  return [
+    ...vm.attention.map((it) => { return mapItem(it, ScheduleTileSpan.FULL, ScheduleTileKind.STOPPED); }),
+    ...vm.running.map((it) => { return mapItem(it, ScheduleTileSpan.FULL, ScheduleTileKind.RUNNING); }),
+    ...vm.fresh.map((it) => { return mapItem(it, ScheduleTileSpan.FULL, ScheduleTileKind.NEW_RESULT); }),
+    ...vm.upcoming.map((it) => { return mapItem(it, ScheduleTileSpan.HALF, ScheduleTileKind.UPCOMING); }),
+  ];
+}
+
+export function SchedulesListView({ vm, sidebar = false, selected, actions, onOpenSettings, onOpenConnCheck }: {
+  vm: SchedulesViewModel;
+  sidebar?: boolean;
+  selected?: string;
+  actions: ScheduleListActions;
+  onOpenSettings?: () => void;
+  onOpenConnCheck?: () => void;
+}) {
+  const rows = (items: ScheduleTaskItemView[]) => {
+    return items.map((item, i) => {
+      return (
+        <ScheduleItemRow
+          key={`${item.machineId}/${item.taskId}`}
+          item={item}
+          last={i === items.length - 1}
+          selected={selected === routeForTask(item.machineId, item.taskId)}
+          actions={actions}
+        />
+      );
+    });
+  };
+
   const unsupportedStr = str(vm.unsupportedNotice);
   const offlineStr = str(vm.offlineNotice);
   const emptyHintStr = str(vm.emptyHint);
   const endedLabelStr = str(vm.endedLabel);
   const now = [...vm.attention, ...vm.running];
 
-  const list = (
-    <div className="schedule-list">
+  const bannersNode = (
+    <>
       {vm.machineErrors.map((err) => {
         const errStr = str(err.error);
         return (
-          <Banner key={err.machineId} kind="err" action={err.canRetry ? t("common.retry") : undefined} onAction={err.canRetry ? () => actions.onRetryMachine(err.machineId) : undefined}>
+          <Banner key={err.machineId} kind="err" action={err.canRetry ? t("common.retry") : undefined} onAction={err.canRetry ? () => { actions.onRetryMachine(err.machineId); } : undefined}>
             {errStr}
           </Banner>
         );
       })}
       {!vm.anyMachineSupported && unsupportedStr && <Banner kind="warn">{unsupportedStr}</Banner>}
       {offlineStr && <Banner>{offlineStr}</Banner>}
-      {vm.loading && <p className="home-note" data-late="1"><LoaderCircle className="spin" />{t("schedule.reading_tasks")}</p>}
-      {!sidebar && vm.showEmptyHint && emptyHintStr && <p className="home-note">{emptyHintStr}</p>}
-      {now.length > 0 && <section className="schedule-group now">{rows(now)}</section>}
-      {vm.fresh.length > 0 && (
-        <section className="schedule-group">
-          <div className="sec">
-            {t("schedule.new_results_schedules")}
-            {vm.canMarkAllRead && <button className="sec-act" onClick={actions.onMarkAllRead}>{t("schedule.mark_all_as_read")}</button>}
-          </div>
-          {rows(vm.fresh)}
-        </section>
-      )}
-      {vm.upcoming.length > 0 && (
-        <section className="schedule-group">
-          <div className="sec">{t("schedule.up_next")}</div>
-          {rows(vm.upcoming)}
-        </section>
-      )}
-      {Boolean(vm.ended.length) && (
-        <section className="schedule-group">
-          <button className="tail schedule-ended" aria-expanded={vm.endedExpanded} onClick={actions.onToggleEnded}>
-            <span>{endedLabelStr}</span>
-            <Exp up={vm.endedExpanded} />
-          </button>
-          {vm.endedExpanded && rows(vm.ended)}
-        </section>
-      )}
-    </div>
+    </>
   );
 
-  const title = (() => {
-    const emptyLoading = vm.loading && now.length + vm.fresh.length + vm.upcoming.length + vm.ended.length === 0;
-    return (!emptyLoading && headlineStr) || t("home.schedules_tab");
-  })();
-  if (sidebar) { return <div className="scroll schedule-sidebar">{list}</div>; }
+  const renderEndedGroups = (groups: ScheduleEndedGroupView[]) => {
+    return groups.map((g) => {
+      const lbl = str(g.label);
+      return (
+        <section className="schedule-ended-group" key={g.groupKey}>
+          {lbl && <div className="sec d">{lbl}</div>}
+          {g.items.map((row) => {
+            return (
+              <SchedulePlainEndedRow
+                key={`${row.machineId}/${row.taskId}`}
+                row={row}
+                selected={selected === routeForTask(row.machineId, row.taskId)}
+                actions={actions}
+              />
+            );
+          })}
+        </section>
+      );
+    });
+  };
+
+  if (sidebar) {
+    return (
+      <div className="scroll schedule-sidebar">
+        <div className="schedule-list">
+          {bannersNode}
+          {vm.loading && <p className="home-note" data-late="1"><LoaderCircle className="spin" />{t("schedule.reading_tasks")}</p>}
+          {0 < now.length && <section className="schedule-group now">{rows(now)}</section>}
+          {0 < vm.fresh.length && (
+            <section className="schedule-group">
+              <div className="sec">
+                {t("schedule.new_results_schedules")}
+                {vm.canMarkAllRead && <button className="sec-act" onClick={actions.onMarkAllRead}>{t("schedule.mark_all_as_read")}</button>}
+              </div>
+              {rows(vm.fresh)}
+            </section>
+          )}
+          {0 < vm.upcoming.length && (
+            <section className="schedule-group">
+              <div className="sec">{t("schedule.up_next")}</div>
+              {rows(vm.upcoming)}
+            </section>
+          )}
+          {0 < vm.endedGroups.length
+            ? renderEndedGroups(vm.endedGroups)
+            : Boolean(vm.ended.length) && (
+                <section className="schedule-group">
+                  <button className="tail schedule-ended" aria-expanded={vm.endedExpanded} onClick={actions.onToggleEnded}>
+                    <span>{endedLabelStr}</span>
+                    <Exp up={vm.endedExpanded} />
+                  </button>
+                  {vm.endedExpanded && rows(vm.ended)}
+                </section>
+              )}
+        </div>
+      </div>
+    );
+  }
+
+  const tiles = 0 < vm.tiles.length ? vm.tiles : fallbackTilesFromLegacyLists(vm);
+  const subVal = str(vm.subtitle) || str(vm.headline?.sub);
+  const hasEndedGroups = 0 < vm.endedGroups.length;
+  const hasAnyItems = 0 < tiles.length || hasEndedGroups || 0 < vm.ended.length;
+  const hasBanners = 0 < vm.machineErrors.length || (!vm.anyMachineSupported && Boolean(unsupportedStr)) || Boolean(offlineStr);
+
   return (
     <div className="page schedules-page">
-      <div className="body under-bar">
-        <div className="tbar"><span className="tsp" /></div>
-        <CountTitle text={title} count={vm.headline?.highlightCount} />
-        {subTitle && <div className="hl-sub">{subTitle}</div>}
-        {list}
+      <header className="home-top">
+        <div className="home-head">
+          <div className="home-scope">
+            <h1>{t("home.schedules_tab")}</h1>
+          </div>
+          {(subVal || vm.canMarkAllRead) && (
+            <div className="home-sub">
+              {vm.subtitleIsConnecting && <LoaderCircle className="spin" />}
+              {subVal && <span>{subVal}</span>}
+              {vm.subtitleDetailsAction && onOpenConnCheck && (
+                <button type="button" className="home-sub-act" onClick={onOpenConnCheck}>
+                  {t("common.details")}
+                </button>
+              )}
+              {vm.canMarkAllRead && (
+                <button type="button" className={["home-sub-act", "sec-act"].join(" ")} onClick={actions.onMarkAllRead}>
+                  {t("schedule.mark_all_as_read")}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+        {onOpenSettings && (
+          <GlassButton label={t("common.settings")} onClick={onOpenSettings}>
+            <SettingsIcon />
+          </GlassButton>
+        )}
+      </header>
+      <div className="home-flow">
+        {hasBanners && <div className="home-banners">{bannersNode}</div>}
+        {vm.loading && !hasAnyItems && (
+          <p className="home-note" data-late="1"><LoaderCircle className="spin" />{t("schedule.reading_tasks")}</p>
+        )}
+        {!vm.loading && !hasAnyItems && (vm.showEmptyHint || Boolean(emptyHintStr)) && (
+          <div className="home-empty">
+            <b>{t("schedule.no_scheduled_tasks_yet")}</b>
+            {emptyHintStr && <p>{emptyHintStr}</p>}
+          </div>
+        )}
+        {0 < tiles.length && (
+          <div className="tile-grid">
+            {tiles.map((tile) => {
+              return (
+                <ScheduleTileCard
+                  key={`${tile.machineId}/${tile.taskId}`}
+                  tile={tile}
+                  selected={selected === routeForTask(tile.machineId, tile.taskId)}
+                  actions={actions}
+                />
+              );
+            })}
+          </div>
+        )}
+        {hasEndedGroups
+          ? renderEndedGroups(vm.endedGroups)
+          : Boolean(vm.ended.length) && (
+              <section className="schedule-ended-group">
+                {endedLabelStr && <div className="sec d">{endedLabelStr}</div>}
+                {vm.ended.map((it) => {
+                  return (
+                    <SchedulePlainEndedRow
+                      key={`${it.machineId}/${it.taskId}`}
+                      row={{
+                        $typeName: "remoteagent.core.v1.ScheduleEndedRowView",
+                        machineId: it.machineId,
+                        taskId: it.taskId,
+                        title: it.title,
+                        timeText: it.timeText,
+                        selected: it.selected,
+                        repeats: it.repeats,
+                        actions: it.actions,
+                        menuSubtitle: it.menuSubtitle,
+                      }}
+                      selected={selected === routeForTask(it.machineId, it.taskId)}
+                      actions={actions}
+                    />
+                  );
+                })}
+              </section>
+            )}
       </div>
     </div>
   );
@@ -344,6 +672,7 @@ export function SchedulesPage({ remote, go, sidebar = false, selected }: { remot
   const host = useCoreHost(remote, go);
   const vm = useSchedulesView(host);
   const [rearmKey, setRearmKey] = useState("");
+  const [connCheckOpen, setConnCheckOpen] = useState(false);
   const rearmForm = useScheduleFormView(host, rearmKey);
 
   useEffect(() => {
@@ -366,7 +695,15 @@ export function SchedulesPage({ remote, go, sidebar = false, selected }: { remot
   };
   return (
     <>
-      <SchedulesListView vm={vm} sidebar={sidebar} selected={selected} actions={actions} />
+      <SchedulesListView
+        vm={vm}
+        sidebar={sidebar}
+        selected={selected}
+        actions={actions}
+        onOpenSettings={!sidebar ? () => { go("settings"); } : undefined}
+        onOpenConnCheck={() => { setConnCheckOpen(true); }}
+      />
+      {connCheckOpen && <ConnCheck remote={remote} onClose={() => { setConnCheckOpen(false); }} />}
       {rearmKey && rearmForm.open && rearmForm.mode === ScheduleFormMode.EDIT_TIMING && rearmForm.timing && (
         <TimingSheetForm host={host} form={rearmForm} onClose={() => { host.scheduleFormClose(rearmForm.formKey, true); setRearmKey(""); }} />
       )}
@@ -994,7 +1331,9 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
           {vm.attention?.show && (
             <div className="schedule-attention" role="status">
               <span className="schedule-attention-msg">
-                <i className="mark wait" aria-hidden="true" />
+                <span className="ban-ic is-wt" aria-hidden="true">
+                  <AlertIcon />
+                </span>
                 <span>{attnMsgStr}</span>
               </span>
               {(showEnableCli || showRecover) && (
@@ -1033,14 +1372,13 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
           {Boolean(vm.earlierGroups.length) && (
             <section className="schedule-history">
               <div className="label">{t("schedule.earlier")}<span>{earlierCountStr}</span></div>
-              <div className="grp schedule-runs">
+              <div className="schedule-runs">
                 {vm.earlierGroups.map((g) => {
                   if (g.foldedQuiet && !g.expanded) {
                     const foldedTitleStr = str(g.foldedTitle);
                     const foldedSumStr = str(g.foldedSummary);
                     return (
-                      <button key={g.groupKey} className="row schedule-run" onClick={() => actions.onToggleQuietGroup(g.groupKey)}>
-                        <span className="schedule-lead" />
+                      <button key={g.groupKey} className="schedule-run" onClick={() => actions.onToggleQuietGroup(g.groupKey)}>
                         <span className="schedule-run-text"><span className="quiet">{foldedTitleStr}</span><small>{foldedSumStr}</small></span>
                         <Exp up={g.expanded} />
                       </button>
@@ -1050,16 +1388,19 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
                     const runTimeStr = str(r.timeText);
                     const runSumStr = str(r.summaryText);
                     const isFailed = r.status === ScheduleRunStatus.FAILED || r.status === ScheduleRunStatus.CANCELLED || r.status === ScheduleRunStatus.INTERRUPTED;
+                    const runCls = isFailed ? ["schedule-run", "failed"].join(" ") : "schedule-run";
                     return (
-                      <button key={r.runId} className={"row schedule-run" + (isFailed ? " failed" : "")} disabled={!r.canOpenSession} onClick={() => r.canOpenSession && actions.onOpenRun(r.runId)}>
-                        <span className="schedule-lead">{r.unreadOnEntry ? unreadDot(t("schedule.unread_on_entry")) : runStatusIcon(r.status, r.manual)}</span>
-                        <span className="schedule-run-text"><time>{runTimeStr}</time><small className={r.notified ? "" : "quiet"}>{runSumStr}</small></span>
-                        {r.canOpenSession && <ChevronRight />}
+                      <button key={r.runId} className={runCls} disabled={!r.canOpenSession} onClick={() => r.canOpenSession && actions.onOpenRun(r.runId)}>
+                        <span className="schedule-run-head">
+                          {r.unreadOnEntry ? unreadDot(t("schedule.unread_on_entry")) : isFailed ? runStatusIcon(r.status, r.manual) : null}
+                          <time>{runTimeStr}</time>
+                        </span>
+                        <small className={r.notified ? "" : "quiet"}>{runSumStr}</small>
                       </button>
                     );
                   });
                 })}
-                {vm.hasMoreEarlierRuns && !vm.showAllRuns && <button className="row act schedule-more" onClick={actions.onShowAllRuns}>{viewAllStr}</button>}
+                {vm.hasMoreEarlierRuns && !vm.showAllRuns && <button className="schedule-more" onClick={actions.onShowAllRuns}>{viewAllStr}</button>}
               </div>
             </section>
           )}

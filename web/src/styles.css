@@ -51,17 +51,20 @@
   --rim-grad: linear-gradient(165deg, var(--r1), var(--r2) 32%, var(--r3) 68%, var(--r4));
   --drop: 0 18px 40px -20px color-mix(in srgb, var(--ink) 32%, transparent), 0 0 0 .5px var(--hair);
   --tile-shadow: 0 12px 26px -14px color-mix(in srgb, var(--ink) 38%, transparent);
+  --scrim: color-mix(in oklab, var(--term) 22%, transparent);
 }
 :root[data-theme="dark"] {
   --r1: rgba(255,255,255,.5); --r2: rgba(255,255,255,.13); --r3: rgba(255,255,255,.06); --r4: rgba(255,255,255,.2);
   --drop: 0 18px 40px -18px rgba(0,4,20,.55);
   --tile-shadow: 0 14px 28px -16px rgba(0,4,20,.7);
+  --scrim: color-mix(in oklab, var(--term) 58%, transparent);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --r1: rgba(255,255,255,.5); --r2: rgba(255,255,255,.13); --r3: rgba(255,255,255,.06); --r4: rgba(255,255,255,.2);
     --drop: 0 18px 40px -18px rgba(0,4,20,.55);
     --tile-shadow: 0 14px 28px -16px rgba(0,4,20,.7);
+    --scrim: color-mix(in oklab, var(--term) 58%, transparent);
   }
 }
 
@@ -110,13 +113,13 @@ h1, h2, h3 { font-weight: var(--w7); }
 /* ---------- glass: small pieces floating over the content (§4 材质) ---------- */
 .glass { position: relative; background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%);
   border: 0; box-shadow: var(--drop); }
-.glass::after, .gbtn::after, .navbar button.back::after, .navbar button.more::after, .grp::after, .list::after, .home-tile::after, .tile-pop::after, .banner::after, .ms-alert::after, .side::after, .desk .wstart .wbox::after, .tc::after, .endcard::after, .newmsg::after, .mc-grid .mc::after, .set-empty-card::after, .addrow::after, .rings-card::after {
+.glass::after, .gbtn::after, .navbar button.back::after, .navbar button.more::after, .grp::after, .list::after, .home-tile::after, .tile-pop::after, .banner::after, .ms-alert::after, .side::after, .desk .wstart .wbox::after, .tc::after, .endcard::after, .newmsg::after, .mc-grid .mc::after, .set-empty-card::after, .addrow::after, .rings-card::after, .sheet::after, .pop::after, .dialog::after, .composer-picker::after, .pbox::after, .schedule-attention::after, .schedule-result::after, .schedule-body > .field::after, .appmark::after, .u-tbody::after, .u-empty::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; padding: .5px; pointer-events: none;
   background: var(--rim-grad);
   -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
-:is(.composer-picker, .desk .pop, .desk .sheet.anchored) :is(.grp, .list)::after { display: none; }
+:is(.sheet, .pop, .composer-picker, .desk .pop, .desk .sheet.anchored) :is(.grp, .list)::after { display: none; }
 /* Asked for less transparency, or with no blur to draw: an opaque surface
    a level above the page, keeping the hairline and the shadow. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass { background: var(--pop); } }
@@ -200,9 +203,6 @@ h1, h2, h3 { font-weight: var(--w7); }
 .navbar .title { flex: 1; text-align: center; min-width: 0; display: flex; flex-direction: column; align-items: center; }
 .navbar .title b { display: block; font-size: 17px; font-weight: var(--w6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .navbar .title span { font-size: 13px; color: var(--ink2); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; max-width: 100%; margin-top: 1px; }
-.navbar.dark { background: var(--term); color: #f5f5f7; }
-.navbar.dark button.back, .navbar.dark button.more { background: rgba(60,60,64,.6); border-color: rgba(255,255,255,.13); color: #f5f5f7; box-shadow: 0 6px 24px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.1); }
-.navbar.dark .title span { color: rgba(245,245,247,.62); }
 
 /* The link to the server, apart from session state: a --soft pill strip. */
 .connbar { flex: none; margin: 0 16px 8px; min-height: 40px; border-radius: 20px; padding: 0 8px 0 14px; display: flex; gap: 8px; align-items: center; font-size: 13.5px; color: var(--ink);
@@ -401,10 +401,6 @@ h1, h2, h3 { font-weight: var(--w7); }
 .seg .n { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--wait-b); }
 .seg.full { display: flex; flex: 1; }
 .seg.wrap { flex-wrap: wrap; border-radius: 18px; }
-.seg.dark { background: rgba(255,255,255,.15); }
-.seg.dark button { color: rgba(245,245,247,.7); }
-.seg.dark .on { color: #fff; }
-.seg.dark > .mo-knob { background: rgba(255,255,255,.22); }
 
 /* ---------- session (design.md §6 会话页) ---------- */
 .session { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; flex: 1; background-color: var(--base); background-image: var(--noise), var(--wall-read); }
@@ -765,8 +761,9 @@ h1, h2, h3 { font-weight: var(--w7); }
 .endcard .btn { border-radius: 25px; }
 .desk .endcard .btn { border-radius: 18px; }
 
-/* ---------- terminal: dark on the whole screen in either theme ---------- */
-.termview { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--term); color: #e8e8ed; min-height: 0; position: relative; }
+/* ---------- terminal: always dark --term in both light and dark themes ---------- */
+.termview { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--term); color: #e6ecf8; min-height: 0; position: relative; border-radius: 26px 26px 0 0; overflow: hidden; box-shadow: 0 -12px 32px -14px rgba(4,10,28,.45); }
+.termview::before { content: ""; position: absolute; inset: 0 0 auto; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,.22), rgba(255,255,255,.1) 50%, rgba(255,255,255,.18)); pointer-events: none; z-index: 2; }
 /* The size capsule over the terminal: what it is fitted to, and 还原 / 适配. */
 .ttool { flex: none; display: flex; align-items: center; padding: 4px 16px 8px; min-height: 54px; min-width: 0; }
 .tchip { flex: 1; min-width: 0; height: 38px; border-radius: 19px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 14px; font-size: 13px; color: rgba(245,245,247,.75); white-space: nowrap; }
@@ -819,12 +816,17 @@ h1, h2, h3 { font-weight: var(--w7); }
 .tstate .btns { margin-top: 14px; }
 .tstate .btn { background: rgba(255,255,255,.13); color: #f5f5f7; }
 .tstate .btn.pri { background: #f5f5f7; color: #000; }
-/* The key bar: a glass capsule of two rows, every key at least 44×44. */
-.keys { flex: none; display: flex; flex-direction: column; gap: 4px; margin: 4px 12px max(12px, env(safe-area-inset-bottom)); padding: 7px; border-radius: 27px; }
+/* The key bar: a floating glass capsule over the dark terminal; Keyboard uses soft / sel, never bright white. */
+.keys { flex: none; display: flex; flex-direction: column; gap: 4px; margin: 4px 12px max(16px, env(safe-area-inset-bottom)); padding: 6px; border-radius: 24px;
+  background: rgba(16, 28, 52, .62); -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%);
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.28), inset 0 0 0 .5px rgba(255,255,255,.14), 0 16px 34px -14px rgba(0,4,18,.75); }
+.keys::after { display: none; }
 .keyrow { display: flex; gap: 4px; }
-.keys button { flex: 1; min-width: 44px; height: 44px; border-radius: 22px; color: #f5f5f7; font: 13px var(--mono); display: flex; align-items: center; justify-content: center; gap: 6px; }
+.keys button { flex: 1; min-width: 44px; height: 40px; border-radius: 20px; color: #eef3fc; font: var(--w6) 13px var(--mono); display: flex; align-items: center; justify-content: center; gap: 6px; }
+.keys button:active:not(:disabled) { background: rgba(205, 226, 255, .24); }
 .keys button > .ic { font-size: 18px; }
-.keys button.kb { flex: 1.5; background: #f5f5f7; color: #000; font: var(--w6) 13px var(--sans); }
+.keys button.kb { flex: none; width: 52px; background: rgba(205, 226, 255, .15); color: #eef3fc; font: var(--w6) 13px var(--sans); }
+.keys button.kb.on { background: rgba(205, 226, 255, .26); color: #fff; }
 .keys.off { opacity: .4; }
 /* While reading, the live screen is hidden but keeps streaming behind. */
 .term.reading > div:first-child { visibility: hidden; }
@@ -845,28 +847,31 @@ h1, h2, h3 { font-weight: var(--w7); }
 .tpill .ic { font-size: 15px; }
 .tpill i { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--tile-on) 78%, var(--go-a)); }
 
-/* ---------- sheets and dialogs (design-system §6 弹层与对话框) ---------- */
+/* ---------- sheets and dialogs (design.md §8 弹层, answers.md #9–10) ---------- */
 .overlay { position: fixed; inset: 0; z-index: 50; }
-.dim { position: absolute; inset: 0; background: rgba(0,0,0,.3); }
-/* A bottom sheet: gray, its top corners 38, a grab handle; what is in it
-   sits in paper groups. Told apart from the page by the dim and the
-   corners, with no shadow. On a wide window it is centered. */
-.sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 88%; overflow-y: auto; background: var(--sheet); border-radius: 28px 28px 0 0;
-  padding: 8px 16px max(24px, env(safe-area-inset-bottom)); }
-/* In a wide window a sheet is a dialog in the middle of the window: nothing to drag, and an edge of its own where the dim barely shows on a black page. */
+.dim { position: absolute; inset: 0; background: var(--scrim); }
+/* A bottom sheet: --sheet fill, top corners 34, 0.5px specular rim, --group rounded-22 groups inside. */
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 88%; overflow-y: auto; background: var(--sheet); border-radius: 34px 34px 0 0;
+  padding: 8px 12px max(28px, env(safe-area-inset-bottom)); box-shadow: var(--drop); }
+/* In a wide window a sheet is a centered --pop dialog of radius 20, or an anchored radius-14 menu. */
 @media (min-width: 900px) {
   body { background-image: var(--noise), var(--wall-wide); }
-  .sheet { left: 50%; right: auto; width: 460px; transform: translate(-50%, -50%); bottom: auto; top: 50%; background: var(--pop); border-radius: 18px; max-height: 76%; padding-top: 20px; padding-bottom: 20px; box-shadow: var(--drop); }
+  .sheet { left: 50%; right: auto; width: 460px; transform: translate(-50%, -50%); bottom: auto; top: 50%; background: var(--pop); border-radius: 20px; max-height: 76%; padding-top: 20px; padding-bottom: 20px; box-shadow: var(--drop); }
   .sheet > .grab { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
-  /* A choice opened against the control it was made from: a menu, placed by the control's box. */
-  .sheet.anchored { transform: none; width: auto; min-width: 220px; max-width: 320px; max-height: 60%; padding: 8px; border-radius: 14px; }
+  /* A choice opened against the control it was made from: radius-14 popover, radius-8 items. */
+  .sheet.anchored { transform: none; width: auto; min-width: 240px; max-width: 320px; max-height: 68%; padding: 6px; border-radius: 14px; }
   .sheet.anchored > .sheet-head { display: none; }
-  .sheet.anchored .list { margin: 0; }
-  .sheet.anchored .list + .list { margin-top: 8px; }
-  .sheet.anchored > .menu-info { padding: 8px 10px 12px; }
+  .sheet.anchored .list { margin: 0; background: transparent; border-radius: 0; }
+  .sheet.anchored .list + .list { margin-top: 4px; padding-top: 4px; border-top: .5px solid var(--hair); }
+  .sheet.anchored .list .mi { min-height: 34px; border-radius: 8px; padding: 0 10px; font-size: 13.5px; }
+  .sheet.anchored .list .mi .mt { padding: 6px 0; }
+  .sheet.anchored .list .mi b { font-size: 13.5px; }
+  .sheet.anchored .list .mi .mv { font-size: 12.5px; }
+  .sheet.anchored .list .mi + .mi::before { display: none; }
+  .sheet.anchored > .menu-info { padding: 6px 10px 8px; margin-bottom: 4px; border-bottom: .5px solid var(--hair); }
   .overlay:has(> .sheet.anchored) > .dim { background: none; }
 }
-.grab { display: block; width: 36px; height: 5px; background: var(--ink3); border-radius: 3px; margin: 0 auto 16px; padding: 0; position: relative; }
+.grab { display: block; width: 36px; height: 4.5px; background: var(--faint); border-radius: 3px; margin: 0 auto 12px; padding: 0; position: relative; }
 /* 44 to touch, though the handle is thin. */
 .grab::before { content: ""; position: absolute; inset: -16px -20px -12px; }
 .sheet h4 { margin: 0 8px 14px; font-size: 17px; font-weight: var(--w6); }
@@ -999,18 +1004,17 @@ h1, h2, h3 { font-weight: var(--w7); }
 .ctxbox .ctxn { flex: 1; min-width: 0; }
 .ctxbox .btn { flex: none; }
 .ctxbox .bar.warn i { background: var(--wait-b); }
-/* A confirm dialog: centered, gray, 30 round and floating; the title in
-   ink, never red; 取消 on the left, the confirming button on the right. */
-.dialog { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(340px, calc(100% - 64px)); background: var(--pop); border-radius: 24px; padding: 22px 20px 16px; box-shadow: var(--drop); }
-.dialog .btn { border-radius: 25px; min-height: 50px; }
-.dialog h5 { margin: 0; font-size: 17px; font-weight: var(--w6); color: var(--ink); }
-.dialog p { font-size: 15px; line-height: 1.45; color: var(--ink2); margin: 6px 0 18px; }
+/* A confirm dialog: centered --pop card, 0.5px specular rim, 26 round on phone / 20 on wide. */
+.dialog { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(340px, calc(100% - 56px)); background: var(--pop); border-radius: 26px; padding: 22px 18px 16px; box-shadow: var(--drop); }
+.dialog .btn { border-radius: 23px; min-height: 46px; font-size: 16.5px; }
+.dialog h5 { margin: 0; font-size: 18.5px; line-height: 1.32; font-weight: var(--w7); color: var(--ink); }
+.dialog p { font-size: 15px; line-height: 1.52; color: var(--ink2); margin: 8px 0 18px; }
 .dialog.rename .field { margin: 14px 0 0; background: var(--soft); }
 .dialog.rename p { font-size: 13px; margin: 8px 4px 16px; }
 /* ⋯ menus: what it is about in bold at the top, then groups of rows. */
-.menu-info { padding: 0 8px 16px; font-size: 13px; color: var(--ink2); line-height: 1.5; overflow-wrap: anywhere; }
-.menu-info b { display: block; font-size: 17px; font-weight: var(--w6); color: var(--ink); }
-.menu-info .mono { color: var(--ink2); }
+.menu-info { padding: 0 12px 12px; font-size: 13px; color: var(--ink2); line-height: 1.45; overflow-wrap: anywhere; }
+.menu-info b { display: block; font-size: 16px; font-weight: var(--w6); color: var(--ink); }
+.menu-info .mono { font-family: var(--sans); color: var(--ink2); }
 .menu .list .mi.danger { color: var(--red); }
 .menu .list .mi .md.err { color: var(--red); }
 .menu .list .mi.busy { color: var(--ink2); }
@@ -1323,10 +1327,11 @@ h1, h2, h3 { font-weight: var(--w7); }
 .desk .session > :is(.connbar, .schedule-strip),
 .desk .p-chat :is(.cbar, .dock, .endcard, .toast) { width: min(720px, calc(100% - 48px)); margin-inline: auto; }
 .desk .p-chat .chat { padding-inline: max(24px, calc((100% - 720px) / 2)); }
-/* The terminal: a dark rounded panel set in the main area. */
-.desk .tcol { padding: 0 24px 16px; }
-.desk .p-split .tcol { padding-left: 0; }
-.desk .termview { border-radius: 14px; overflow: hidden; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.1); }
+/* The terminal: a dark rounded-16 panel set 8px from the window edges, top flush below 58px .dh. */
+.desk .tcol { padding: 0 8px 8px 8px; }
+.desk .p-split .tcol { padding: 0 8px 8px 0; }
+.desk .termview { border-radius: 16px; overflow: hidden; box-shadow: var(--drop), inset 0 .5px 0 rgba(255,255,255,.18); }
+.desk .termview::before { display: none; }
 .desk .ttool { padding: 8px 12px 6px; min-height: 56px; }
 .desk .ttool.tstrip, .desk .ttool.tstrip-bar { padding: 8px 12px 6px; }
 .desk .tchip { flex: none; height: 28px; border-radius: 14px; padding: 0 4px 0 12px; font-size: 12px; background: rgba(255,255,255,.1); border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -1549,7 +1554,10 @@ input.field { margin: 0; }
    the phone's sheet holds. */
 .pop-back { position: fixed; inset: 0; z-index: 20; }
 /* Inside the sidebar, which clips: the popover takes its width, never more. */
-.pop { position: absolute; left: 4px; right: 4px; top: 44px; max-height: calc(100% - 140px); overflow-y: auto; background: var(--pop); border-radius: 18px; box-shadow: var(--drop); padding: 8px; z-index: 21; font-size: 15px; }
+.pop { position: absolute; left: 4px; right: 4px; top: 44px; max-height: calc(100% - 140px); overflow-y: auto; background: var(--pop); border-radius: 26px; box-shadow: var(--drop); padding: 6px; z-index: 21; font-size: 15px; }
+.desk .pop { border-radius: 14px; padding: 6px; }
+.desk .pop .plist .pi { min-height: 36px; border-radius: 8px; padding: 6px 10px; font-size: 13.5px; }
+.desk .pop .plist .pi + .pi::before { display: none; }
 .pop .plist .pi { min-height: 44px; font-size: 15px; }
 .pop .plist .pi b { font-size: 15px; }
 .pop .plist .pi small { font-size: 12px; }
@@ -1586,28 +1594,28 @@ input.field { margin: 0; }
   background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 .5px var(--hair); }
 .startup p { margin: 0; font-size: 13px; color: var(--ink2); }
 .startup a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 999px; background: var(--soft); color: inherit; font-size: 14px; font-weight: var(--w5); }
-.account-entry { background-color: var(--base); background-image: var(--noise), var(--wall-home); justify-content: space-between; gap: 28px; padding: max(24px, env(safe-area-inset-top)) 0 max(24px, env(safe-area-inset-bottom)); }
-.entry-hero { padding: 28px 24px 0; }
-.appmark { width: 56px; height: 56px; border-radius: 14px; display: grid; place-items: center; background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 .5px var(--hair); }
-.entry-hero .hl { padding: 18px 0 0; }
-.entry-hero .hl-sub { padding: 8px 0 0; margin: 0; }
+.account-entry { background-color: var(--base); background-image: var(--noise), var(--wall-home); justify-content: space-between; gap: 28px; padding: max(24px, env(safe-area-inset-top)) 0 max(36px, env(safe-area-inset-bottom)); }
+.entry-hero { padding: 92px 32px 0; text-align: center; }
+.appmark { position: relative; width: 58px; height: 58px; border-radius: 16px; margin: 0 auto; display: grid; place-items: center; background: var(--card); color: var(--ink); box-shadow: var(--drop); }
+.entry-hero .hl { padding: 16px 0 0; font-size: 28px; text-align: center; }
+.entry-hero .hl-sub { padding: 8px 0 0; margin: 0; font-size: 15.5px; line-height: 1.52; text-align: center; text-wrap: balance; }
 .entry-actions { display: flex; flex-direction: column; }
 .account-entry .entry-row { padding-top: 12px; padding-bottom: 12px; transition: background-color var(--m-fast) var(--ease-out); }
 .account-entry .entry-row:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
-.entry-note { margin: 12px 0 0; text-align: center; }
+.entry-note { margin: 14px 0 0; text-align: center; }
 @media (min-width: 900px) {
-  .account-entry { max-width: none; width: 100%; min-height: 100%; margin: 0; background-color: var(--base); background-image: var(--noise), var(--wall-wide); align-items: center; justify-content: center; padding: 32px 24px; gap: 0; }
+  .account-entry { max-width: none; width: 100%; min-height: 100%; margin: 0; background-color: var(--base); background-image: var(--noise), var(--wall-wide); align-items: center; justify-content: center; padding: 32px 24px; gap: 28px; }
   .account-entry > * { width: min(400px, 100%); }
-  .account-entry .entry-hero { background: var(--card); border-radius: 18px 18px 0 0; box-shadow: inset 0 .5px 0 var(--hair), inset .5px 0 0 var(--hair), inset -.5px 0 0 var(--hair); padding: 28px 24px 20px; }
-  .account-entry .appmark { width: 52px; height: 52px; border-radius: 12px; background: var(--soft); box-shadow: inset 0 0 0 .5px var(--hair); }
-  .account-entry .hl { font-size: 28px; padding-top: 16px; }
+  .account-entry .entry-hero { padding: 0 12px; }
+  .account-entry .appmark { width: 54px; height: 54px; border-radius: 15px; }
+  .account-entry .hl { font-size: 26px; padding-top: 16px; }
   .account-entry .hl-sub { font-size: 15px; }
-  .account-entry .entry-actions { background: var(--card); border-radius: 0 0 18px 18px; box-shadow: inset 0 -.5px 0 var(--hair), inset .5px 0 0 var(--hair), inset -.5px 0 0 var(--hair); padding: 0 16px 20px; }
-  .account-entry .grp { margin: 0; border-radius: 14px; background: var(--soft); }
-  .account-entry .entry-row { padding: 11px 14px; min-height: 44px; font-size: 15px; }
+  .account-entry .entry-actions { padding: 0; }
+  .account-entry .grp { margin: 0; border-radius: 16px; background: var(--card); }
+  .account-entry .entry-row { padding: 11px 16px; min-height: 48px; font-size: 15px; }
   .account-entry .entry-row:hover { background: var(--sel); }
-  .account-entry .entry-row + .entry-row::before { left: 14px; border-top-color: var(--hair); }
-  .account-entry .entry-note { font-size: 12px; margin-top: 14px; }
+  .account-entry .entry-row + .entry-row::before { left: 16px; right: 16px; border-top-color: var(--hair); }
+  .account-entry .entry-note { font-size: 13px; margin-top: 14px; }
 }
 
 /* Labels in other languages need more room than the Chinese layout. Keep the
@@ -1632,104 +1640,118 @@ input.field { margin: 0; }
 .schedule-name:not(:lang(zh)) input:placeholder-shown::placeholder { color: transparent; }
 .schedule-name:not(:lang(zh)):has(input:placeholder-shown)::after { content: attr(data-name-hint); display: block; font-size: 13px; color: var(--ink2); margin-top: 4px; }
 
-/* ---------- 定时 (design-system §6 定时列表, client-v58 #schedules) ---------- */
-/* The phone's list: no buttons at the top, only the fade; a sentence. */
+/* ---------- 定时 (design.md §8 定时, answers.md #2–5) ---------- */
 .tbar .tsp { height: 44px; }
 .schedules-page > .body > .connbar { margin-top: 0; }
 .schedule-list > .banner { margin: 10px 16px 0; }
 .schedule-list > .home-note { margin: 0; }
 .schedule-group > .sec { padding-top: 26px; min-height: 44px; align-items: center; }
-.sec .sec-act { margin-left: auto; color: var(--link); font-size: 15px; font-weight: 400; min-height: 44px; }
-/* Rows of the session list, the state in the same leading column. A stopped
-   task keeps its orange to the dot; a result is read in ink, three lines of
-   it; what runs next is quieter, one line. */
-.schedule-group.now { padding-top: 14px; }
-.sess.schedule-line .sm { padding-bottom: 14px; }
-.sess.schedule-line .mc { display: block; }
-/* The repeat icon follows the title, which only shrinks; the time stays at the right. */
+.sec .sec-act { margin-left: auto; color: var(--link); font-size: 15px; font-weight: var(--w5); min-height: 44px; }
+
+/* Phone schedule tiles: full-span (stopped / running / new result / last unfinished) & half-span (upcoming, 106px). */
+.sched-tile-wrap { display: flex; min-width: 0; position: relative; }
+.sched-tile-wrap.span-full { grid-column: 1 / -1; }
+.sched-tile { width: 100%; }
+.sched-tile.span-full { min-height: 0; height: auto; padding: 12px 15px 13px; gap: 6px; justify-content: flex-start; }
+.sched-tile .tile-st > .sched-st-txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.sched-tile .tile-st > .sched-st-txt.warn { color: var(--wait-ink); font-weight: var(--w6); }
+.sched-tile .tile-st > .sched-time { margin-left: auto; font-size: 13px; color: var(--ink2); flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sched-tile.is-on .tile-st > .sched-time { color: var(--on-ink2); }
+.sched-ttl { display: flex; align-items: center; gap: 5px; width: 100%; min-width: 0; }
+.sched-ttl > .tile-title { width: auto; flex: 0 1 auto; -webkit-line-clamp: 1; line-clamp: 1; text-wrap: pretty; }
+.sched-rep { flex: none; display: inline-flex; align-items: center; font-size: 14px; color: var(--ink2); }
+.sched-rep.inline { vertical-align: -2px; margin-left: 2px; }
+.home-tile.is-on .sched-rep { color: var(--on-ink2); }
+.desk .sched-rep, .side .sched-rep { font-size: 12px; }
+.sched-body { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-size: 13.5px; line-height: 1.42; color: var(--ink2); width: 100%; overflow-wrap: anywhere; }
+.sched-body.clamp3 { -webkit-line-clamp: 3; line-clamp: 3; }
+.sched-tile.is-wt .sched-body { color: var(--ink); }
+.sched-tile.is-on .sched-body { color: var(--on-ink2); }
+@container (max-width: 17rem) {
+  .sched-ttl > .tile-title, .sched-body, .sched-body.clamp3 { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
+}
+
+/* Wide sidebar schedule rows */
+.schedule-group.now { padding-top: 8px; }
+.sess.schedule-line .row1 { align-items: center; gap: 5px; }
 .sess.schedule-line .row1 b { flex: 0 1 auto; }
 .sess.schedule-line .row1 > span { margin-left: auto; }
-.sess.schedule-line .repeats { flex: none; display: flex; align-self: center; margin-left: -5px; font-size: 13px; color: var(--ink2); }
-.side .sess.schedule-line .repeats { font-size: 11px; }
 .sess.schedule-line .pv strong { font-weight: var(--w5); color: var(--ink); }
 .sess.schedule-line.attention .pv strong { font-weight: var(--w6); }
-.sess.schedule-line.fresh .pv { -webkit-line-clamp: 3; line-clamp: 3; line-height: 1.5; margin-top: 4px; color: var(--ink); }
-.sess.schedule-line:is(.running, .upcoming) .row1 b { font-weight: var(--w5); }
+.sess.schedule-line.fresh .pv { -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.4; margin-top: 2px; color: var(--ink2); }
 .sess.schedule-line:is(.running, .upcoming) .pv { -webkit-line-clamp: 1; line-clamp: 1; overflow-wrap: anywhere; }
 .sess.schedule-line.paused .row1 b { color: var(--ink2); }
-.sess.schedule-line.ended > .gut { display: none; }
-.sess.schedule-line.ended .sm { padding: 12px 24px 12px 0; }
-.sess.schedule-line.ended .row1 b { font-weight: 400; }
 .schedule-row-wrap { position: relative; }
 .schedule-read-action { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .schedule-read-action:focus-visible { inset: auto 16px 4px auto; width: auto; height: 44px; clip-path: none; background: var(--base); color: var(--link); padding: 8px; z-index: 1; border-radius: 14px; }
 .schedule-ended { display: flex; align-items: center; gap: 2px; min-height: 44px; margin-top: 12px; }
-.schedule-new-badge { display: inline-block; width: 9px; height: 9px; flex: none; background: var(--link); border-radius: 50%; }
+.schedule-new-badge { display: inline-block; width: 7px; height: 7px; flex: none; background: var(--link); border-radius: 50%; }
 .schedule-selection-empty { font-size: 15px; }
-/* The wide sidebar: the same groups as rows, the dot at their head. */
-.side .schedule-sidebar { padding-top: 6px; }
-.side .schedule-group > .sec { padding: 14px 12px 4px; min-height: 0; font-size: 12px; color: var(--ink2); }
-.side .schedule-group.now { padding-top: 0; }
-.side .sec .sec-act { font-size: 12px; min-height: 28px; }
-.side .schedule-list > .home-note { padding: 6px 12px 0; font-size: 12px; line-height: 1.5; }
-.side .schedule-list > .banner { margin: 4px 4px 8px; }
-.side .sess.schedule-line .sm { padding: 0; }
-.side .sess.schedule-line.fresh .pv { -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.4; margin-top: 2px; }
-.side .schedule-ended { padding: 10px 12px; margin: 4px 0 0; font-size: 12px; }
+.side .schedule-sidebar { padding-top: 2px; }
+.side .schedule-group > .sec { padding: 15px 10px 5px; min-height: 0; font-size: 12px; font-weight: var(--w6); color: var(--ink2); }
+.side .schedule-group.now { padding-top: 4px; }
+.side .sec .sec-act { font-size: 12px; min-height: 24px; }
+.side .schedule-list > .home-note { padding: 6px 10px 0; font-size: 12px; line-height: 1.5; }
+.side .schedule-list > .banner { margin: 4px 2px 8px; }
+.side .sess.schedule-line .sm { padding: 0; border-bottom: 0; }
+.side .schedule-ended-group > .sec.d { padding: 15px 10px 5px; font-size: 12px; }
+.side .schedule-ended-group .old { min-height: 34px; padding: 0 10px; border-radius: 8px; }
+.side .schedule-ended-group .old .sm > span:first-child { font-size: 14px; }
+.side .schedule-ended-group .old .sm > span:last-child { font-size: 12px; }
+.side .schedule-ended { padding: 8px 10px; margin: 4px 0 0; font-size: 12px; }
 .schedule-choices .sess { padding-left: 12px; }
 
-/* A task's page: inline attention callout, what runs, the latest result,
-   a de-boxed earlier timeline, and one unified specification card, in one
-   column of at most 760. */
+/* Schedule detail & create: strict 3 left edges (16 card, 24 page text/plain rows, 32 in-card text), 640 column on wide. */
+.schedule-detail, .schedule-create { background-color: var(--base); background-image: var(--noise), var(--wall-read); }
+.desk :is(.schedule-detail, .schedule-create) { background: transparent; }
 .schedule-detail > .body { padding-bottom: 32px; }
-.schedule-detail-content { width: 100%; max-width: 760px; margin-inline: auto; display: flow-root; }
+.schedule-detail-content { width: 100%; max-width: 640px; margin-inline: auto; display: flow-root; }
 .schedule-detail-content > .banner { margin: 10px 16px 0; }
-.schedule-attention { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; margin: 10px 16px 0; padding: 12px 14px 12px 18px; border-radius: 18px; background: var(--card); color: var(--wait-ink); box-shadow: inset 0 0 0 .5px var(--hair); font-size: 14px; line-height: 1.45; }
-.schedule-attention-msg { flex: 1 1 220px; min-width: 0; display: flex; align-items: flex-start; gap: 10px; }
-.schedule-attention-msg > .mark { width: 8px; height: 8px; margin-top: 6px; flex: none; }
-.schedule-attention-msg > span { min-width: 0; overflow-wrap: anywhere; }
+.schedule-attention { position: relative; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; margin: 10px 16px 0; padding: 14px 16px; border-radius: 22px; background: var(--card); color: var(--ink); font-size: 14.5px; line-height: 1.45; }
+.schedule-attention-msg { flex: 1 1 220px; min-width: 0; display: flex; align-items: center; gap: 11px; }
+.schedule-attention-msg > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .schedule-attention-acts { flex: none; margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .schedule-attention-acts > .link { font-size: 14px; font-weight: var(--w5); padding: 0 6px; border-radius: 6px; white-space: nowrap; }
-.btn.sm.schedule-recover-btn { flex: none; width: auto; position: relative; min-height: 36px; padding: 0 16px; border-radius: 18px; font-size: 14px; white-space: nowrap; }
+.btn.sm.schedule-recover-btn { flex: none; width: auto; position: relative; min-height: 42px; padding: 0 18px; border-radius: 21px; font-size: 15px; white-space: nowrap; }
 .btn.sm.schedule-recover-btn::before { content: ""; position: absolute; inset: -4px 0; }
-.schedule-more { display: block; margin: 8px 16px 0; min-height: 44px; color: var(--link); font-size: 15px; }
-.schedule-result { margin: 12px 16px 0; padding: 16px 18px; background: var(--card); border-radius: 20px; box-shadow: inset 0 0 0 .5px var(--hair); min-width: 0; }
-.schedule-result-head { display: flex; align-items: center; gap: 8px; min-height: 24px; font-size: 13px; color: var(--ink2); }
+.schedule-more { display: block; margin: 4px 24px 0; min-height: 40px; color: var(--link); font-size: 14.5px; text-align: left; }
+.schedule-result { position: relative; margin: 12px 16px 0; padding: 15px 16px 16px; background: var(--card); border-radius: 26px; min-width: 0; }
+.schedule-result-head { display: flex; align-items: center; gap: 7px; min-height: 24px; font-size: 13.5px; color: var(--ink2); }
+.schedule-result-head > .mark.unread { width: 7px; height: 7px; }
 .schedule-result-head > span > .spin { width: 13px; height: 13px; margin-right: 7px; vertical-align: -2px; }
-.schedule-result-head > button { margin: -10px 0 -10px auto; display: flex; align-items: center; min-height: 44px; color: var(--link); font-size: 15px; flex: none; padding: 0 6px; border-radius: 8px; }
+.schedule-result-head > button { margin: -10px 0 -10px auto; display: flex; align-items: center; min-height: 44px; color: var(--link); font-weight: var(--w6); font-size: 14.5px; flex: none; padding: 0 6px; border-radius: 8px; }
 .schedule-result-head > button > .ic { font-size: 16px; }
-.schedule-result h4 { margin: 8px 0 0; font-size: 17px; font-weight: var(--w6); line-height: 1.4; overflow-wrap: anywhere; }
-.schedule-result .ai { margin: 10px 0 0; }
+.schedule-result h4 { margin: 8px 0 0; font-size: 16.5px; font-weight: var(--w6); line-height: 1.35; overflow-wrap: anywhere; }
+.schedule-result .ai { margin: 8px 0 0; }
 .schedule-result .ai:empty { display: none; }
 .schedule-result .ai > [hidden] { display: none !important; }
 .schedule-result .ai > .schedule-first-block-clipped { max-height: var(--schedule-result-limit, none); overflow: hidden; }
-.schedule-expand { display: flex; align-items: center; gap: 2px; min-height: 44px; margin-bottom: -10px; font-size: 15px; color: var(--link); }
+.schedule-expand { display: inline-flex; align-items: center; gap: 3px; min-height: 40px; margin-top: 4px; margin-bottom: -8px; font-size: 14.5px; font-weight: var(--w5); color: var(--link); }
 .schedule-running { padding-block: 14px; }
 .schedule-running .spin { color: var(--ink); }
-.schedule-empty-run { display: flex; align-items: center; gap: 8px; margin: 14px 22px 2px; color: var(--ink2); font-size: 15px; }
+.schedule-empty-run { display: flex; align-items: center; gap: 8px; margin: 14px 24px 2px; color: var(--ink2); font-size: 15px; }
 .schedule-empty-run > .ic { font-size: 15px; color: var(--ink3); flex: none; }
-.schedule-history > .label { padding: 22px 32px 8px; }
-.schedule-runs > .schedule-run { padding-block: 10px; min-height: 44px; align-items: flex-start; gap: 10px; }
-.schedule-runs > .row + .row::before { left: 42px; }
-.schedule-runs > .schedule-more { margin: 0; padding: 0 16px 0 42px; font-size: 15px; }
-/* No run here has a mark: the gutter goes too, and the text starts where the card's other rows do. */
-.schedule-runs:not(:has(.schedule-lead > *)) .schedule-lead { display: none; }
-.schedule-runs:not(:has(.schedule-lead > *)) > .row + .row::before { left: 18px; }
-.schedule-runs:not(:has(.schedule-lead > *)) > .schedule-more { padding-left: 18px; }
-.schedule-run .schedule-lead { width: 14px; flex: none; display: flex; align-items: center; justify-content: center; padding-top: 3px; color: var(--ink3); font-size: 13px; }
-.schedule-run.failed .schedule-lead { color: var(--wait-ink); }
-.schedule-run .schedule-lead > .mark { width: 7px; height: 7px; }
-.schedule-run .schedule-run-text { flex: 1; min-width: 0; display: block; }
-.schedule-run time { display: block; font-size: 12px; color: var(--ink2); }
-.schedule-run small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin-top: 1px; font-size: 15px; line-height: 1.4; color: var(--ink); }
-.schedule-run .quiet { display: block; font-size: 15px; color: var(--ink2); }
-.schedule-run .quiet + small { font-size: 13px; color: var(--ink2); -webkit-line-clamp: 1; line-clamp: 1; }
-.schedule-run > .ic { align-self: center; color: var(--ink3); font-size: 16px; }
-.schedule-spec { margin: 18px 16px 12px; box-shadow: inset 0 0 0 .5px var(--hair); }
-.schedule-spec-prompt { padding: 14px 18px 16px; border-bottom: .5px solid var(--hair); }
+
+/* Plain-text "Earlier" runs directly on the wall (answers.md #5: no card on phone or wide, only unread dot). */
+.schedule-history > .label { padding: 20px 24px 6px; }
+.schedule-runs { display: flex; flex-direction: column; padding: 0 24px; }
+.schedule-run { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 8px 8px; margin: 0 -8px; border-radius: 10px; text-align: left; }
+.schedule-run:active:not(:disabled) { background: var(--sel); }
+@media (hover: hover) { .schedule-run:hover:not(:disabled) { background: var(--sel); } }
+.schedule-run:disabled { opacity: 1; cursor: default; }
+.schedule-run-head { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--ink2); }
+.schedule-run-head > .mark.unread { width: 7px; height: 7px; }
+.schedule-run-head > .ic { font-size: 13px; color: var(--wait-ink); }
+.schedule-run time { font-size: 13.5px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.schedule-run small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-size: 15px; line-height: 1.4; color: var(--ink); }
+.schedule-run small.quiet, .schedule-run .quiet { font-size: 15px; color: var(--ink2); }
+.schedule-runs > .schedule-more { margin: 2px 0 0; padding: 6px 0; min-height: 38px; font-size: 14.5px; }
+
+.schedule-spec { margin: 18px 16px 12px; }
+.schedule-spec-prompt { padding: 14px 16px 16px; border-bottom: .5px solid var(--hair); }
 .schedule-spec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: 13px; color: var(--ink2); }
 .schedule-spec-head > .link { font-size: 15px; min-height: 36px; margin: -8px -6px -8px 0; padding: 0 6px; border-radius: 6px; }
-.schedule-text { font-size: 17px; line-height: 1.48; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.schedule-text { font-size: 16.5px; line-height: 1.48; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
 .schedule-text-content { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
 .schedule-text.expanded > .schedule-text-content { display: block; }
 .schedule-text-meta { display: flex; align-items: center; gap: 4px; min-height: 44px; font-size: 13px; color: var(--ink2); }
@@ -1741,20 +1763,22 @@ input.field { margin: 0; }
 .schedule-field > .chev { margin-left: -4px; }
 .schedule-field .seg { margin-left: auto; flex-wrap: wrap; border-radius: 18px; }
 .foot { margin: 8px 0 0; padding: 0 24px; font-size: 13px; line-height: 1.45; color: var(--ink2); text-align: center; overflow-wrap: anywhere; }
-.schedule-detail-content > .foot { padding: 0 32px; text-align: left; }
-/* On a wide window the page's top is a toolbar of one line, as a session's is. */
+.schedule-detail-content > .foot { padding: 0 24px; text-align: left; }
+/* On a wide window the page's top is a 58px toolbar of one line, matching .dh. */
 @media (min-width: 900px) {
-  .dm > .schedules-page > .navbar { min-height: 52px; padding: 0 12px 0 24px; }
+  .dm > .schedules-page > .navbar { min-height: 58px; padding: 0 16px 0 26px; }
   .dm > .schedules-page > .navbar .back { display: none; }
   .dm > .schedules-page > .navbar .title { flex-direction: row; align-items: baseline; gap: 10px; text-align: left; }
-  .dm > .schedules-page > .navbar .title b { font-size: 15px; max-width: 60%; }
+  .dm > .schedules-page > .navbar .title b { font-size: 16px; max-width: 60%; }
   .dm > .schedules-page > .navbar .title span { font-size: 13px; }
-  .dm > .schedules-page > .navbar button.more { width: 34px; height: 34px; background: var(--soft); border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .dm > .schedules-page > .navbar button.more { width: 34px; height: 34px; background: transparent; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .dm > .schedules-page > .navbar button.more::after { display: none; }
+  .dm > .schedules-page > .navbar button.more:hover { background: var(--soft); }
 }
 
 /* 新定时: the whole-page sheet; from a conversation, a sheet. */
 .schedule-body { padding-block: 12px 24px; }
-.schedule-body > .field { width: auto; margin: 0 16px 12px; background: var(--card); border-radius: 18px; }
+.schedule-body > .field { position: relative; width: auto; margin: 0 16px 12px; padding: 14px 16px; background: var(--card); border-radius: 26px; }
 .sheet .schedule-body > .field { background: var(--group); }
 .schedule-body > .banner { margin: 0 16px 12px; }
 .schedule-body > .grp { margin-bottom: 12px; }
@@ -1909,31 +1933,31 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .recovery-code { border-radius: 14px; margin-inline: 16px; }
 .desk .txt { font-size: 13px; }
 .desk .hint, .desk .fl { font-size: 13px; }
-/* Schedules: cards 14, text 15. */
-.desk .schedule-attention { margin: 10px 16px 0; padding: 10px 12px 10px 16px; border-radius: 14px; font-size: 13px; }
-.desk .schedule-attention-msg > .mark { margin-top: 5px; }
-.desk .schedule-attention-acts > .link { font-size: 13px; min-height: 28px; }
-.desk .btn.sm.schedule-recover-btn { min-height: 30px; padding: 0 14px; border-radius: 8px; font-size: 13px; }
-.desk .schedule-result { margin: 10px 16px 0; padding: 16px; border-radius: 14px; }
+/* Schedules on wide: 640 column, radius-16 cards, plain-text horizontal "Earlier" rows. */
+.desk .schedule-attention { margin: 10px 16px 0; padding: 12px 16px; border-radius: 16px; font-size: 14px; }
+.desk .schedule-attention-acts > .link { font-size: 13.5px; min-height: 30px; }
+.desk .btn.sm.schedule-recover-btn { min-height: 34px; padding: 0 16px; border-radius: 17px; font-size: 13.5px; }
+.desk .schedule-result { margin: 10px 16px 0; padding: 16px; border-radius: 16px; }
 .desk .schedule-result.schedule-running { padding-block: 12px; }
-.desk .schedule-result-head { font-size: 12px; }
-.desk .schedule-result-head > button { font-size: 13px; min-height: 32px; margin: -6px -4px -6px auto; }
-.desk .schedule-result h4 { font-size: 15px; }
-.desk .schedule-empty-run { margin: 12px 20px 0; font-size: 13px; }
-.desk .schedule-history > .label { padding: 18px 32px 6px; font-size: 12px; }
-.desk .schedule-runs > .schedule-run { padding-block: 8px; min-height: 38px; }
-.desk .schedule-runs > .schedule-more { min-height: 36px; font-size: 13px; }
-.desk .schedule-run small { font-size: 13px; }
-.desk .schedule-run .quiet { font-size: 13px; }
-.desk .schedule-spec { margin: 16px 16px 12px; border-radius: 14px; }
+.desk .schedule-result-head { font-size: 12.5px; }
+.desk .schedule-result-head > button { font-size: 13.5px; min-height: 32px; margin: -6px -4px -6px auto; }
+.desk .schedule-result h4 { font-size: 15.5px; }
+.desk .schedule-empty-run { margin: 12px 24px 0; font-size: 13.5px; }
+.desk .schedule-history > .label { padding: 18px 24px 6px; font-size: 12.5px; }
+.desk .schedule-run { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; padding: 7px 8px; }
+.desk .schedule-run-head { flex: none; font-size: 13.5px; }
+.desk .schedule-run small { font-size: 14.5px; text-align: right; -webkit-line-clamp: 1; line-clamp: 1; min-width: 0; }
+.desk .schedule-run .quiet { font-size: 14px; }
+.desk .schedule-runs > .schedule-more { min-height: 34px; font-size: 13.5px; }
+.desk .schedule-spec { margin: 16px 16px 12px; border-radius: 16px; }
 .desk .schedule-spec-prompt { padding: 12px 16px 14px; }
 .desk .schedule-spec-head { font-size: 12px; margin-bottom: 6px; }
 .desk .schedule-spec-head > .link { font-size: 13px; min-height: 28px; margin: -4px -6px -4px 0; }
 .desk .schedule-spec-prompt .schedule-expand { min-height: 32px; margin-top: 4px; margin-bottom: -6px; font-size: 13px; }
-.desk .schedule-spec-rows > .row { min-height: 42px; font-size: 14px; }
+.desk .schedule-spec-rows > .row { min-height: 46px; font-size: 14.5px; }
 .desk .schedule-spec-rows > .row .v { font-size: 14px; }
 .desk .schedule-text { font-size: 15px; line-height: 1.55; }
-.desk .schedule-detail-content > .foot { padding-inline: 32px; }
+.desk .schedule-detail-content > .foot { padding-inline: 24px; }
 .desk .schedule-selection-empty { flex-direction: column; gap: 16px; font-size: 15px; }
 .desk .schedule-selection-empty .btn { flex: none; }
 .desk .schedule-zero-empty { gap: 8px; }
@@ -2101,12 +2125,13 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 
 /* What floats: level 3, one hairline and one shadow (elev) for every sheet,
    dialog, menu and popover. A dialog is 18 round, a menu 14. */
-.desk .dim { background: rgba(0,0,0,.4); }
-.desk .sheet { background: var(--pop); border-radius: 18px; box-shadow: var(--drop); padding: 16px; }
-.desk .dialog { border-radius: 18px; padding: 20px 20px 16px; width: min(360px, calc(100% - 64px)); }
-.desk .dialog h5 { font-size: 15px; letter-spacing: -.02em; }
-.desk .dialog p { font-size: 13px; line-height: 1.45; margin: 8px 0 16px; }
-.desk .dialog .btns { justify-content: flex-end; }
+.desk .dim { background: var(--scrim); }
+.desk .sheet { background: var(--pop); border-radius: 20px; box-shadow: var(--drop); padding: 16px; }
+.desk .dialog { border-radius: 20px; padding: 22px 22px 18px; width: min(432px, calc(100% - 64px)); }
+.desk .dialog h5 { font-size: 17px; font-weight: var(--w7); letter-spacing: -.01em; }
+.desk .dialog p { font-size: 14px; line-height: 1.55; margin: 8px 0 18px; }
+.desk .dialog .btns { justify-content: flex-end; gap: 9px; }
+.desk .dialog .btns:not(.stack) .btn { flex: none; min-height: 36px; padding: 0 18px; border-radius: 18px; font-size: 14px; }
 .desk .dialog .btn { flex: none; min-width: 72px; }
 .desk .sheet-head { min-height: 32px; margin: 0 0 12px; gap: 8px; }
 .desk .sheet-head > b { text-align: left; font-size: 15px; letter-spacing: -.02em; }
@@ -2169,7 +2194,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
    glass is the surface it belongs to. */
 .desk .glass { background: var(--glass); }
 .desk .cbar { background: var(--soft); }
-.desk .schedule-body > .field { background: var(--card); box-shadow: inset 0 0 0 .5px var(--hair); }
+.desk .schedule-body > .field { background: var(--card); border-radius: 16px; box-shadow: none; }
 .desk .cbar:focus-within, .desk .schedule-body > .field:focus-within { box-shadow: inset 0 0 0 1px var(--hair); }
 .desk .termview .glass, .desk .tchip.glass, .desk .viewer .glass, .desk .lightbox .glass { background: rgba(60,60,64,.6); color: #f5f5f7; }
 /* 新定时 on a wide window is a page of the same one column of 640. */
@@ -2781,8 +2806,8 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
   stroke-linejoin: round;
 }
 .u-bar { fill: var(--data); }
-.u-bar.ghost { fill: var(--sel); }
-.u-bar.dim { opacity: .28; }
+.u-bar.active { fill: var(--ink); }
+.u-bar.ghost { fill: var(--soft); }
 .u-strip { margin-top: 12px; }
 .u-strip-h {
   display: flex;
@@ -2796,17 +2821,19 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .u-strip-h em { margin-left: auto; font-style: normal; font-size: 11px; color: var(--ink2); }
 .u-ln {
   fill: none;
-  stroke: var(--ink);
+  stroke: var(--data);
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.u-strip.sec-tone .u-ln { stroke: var(--ink2); }
 .u-ln.back {
   stroke: var(--faint);
   stroke-width: 1.2;
 }
-.u-dot { fill: var(--ink); }
-.u-ring { fill: var(--u-bg); stroke: var(--ink); stroke-width: 1.6; }
+.u-dot { fill: var(--data); }
+.u-strip.sec-tone .u-dot { fill: var(--ink2); }
+.u-ring { fill: var(--base); stroke: var(--ink); stroke-width: 1.6; }
 .u-cursor {
   position: absolute;
   top: 0;
@@ -2872,30 +2899,37 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
   color: var(--ink);
   font-weight: var(--w6);
 }
+.u-tbody {
+  position: relative;
+  margin: 6px 12px 0;
+  padding: 4px;
+  background: var(--card);
+  border-radius: 26px;
+}
+.u-two .u-tbody { margin: 6px 0 0; border-radius: 16px; }
 .u-trow {
   display: block;
   width: 100%;
   text-align: left;
-  padding: 9px 16px 10px;
+  padding: 9px 12px 10px;
+  border-radius: 20px;
   cursor: pointer;
   position: relative;
 }
-.u-two .u-trow { padding: 9px 12px 10px; }
+.u-two .u-trow { padding: 9px 10px 10px; border-radius: 11px; }
 .u-trow + .u-trow::before {
   content: "";
   position: absolute;
-  left: 16px;
-  right: 16px;
+  left: 12px;
+  right: 12px;
   top: 0;
   border-top: .5px solid var(--hair);
 }
-.u-two .u-trow + .u-trow::before { left: 12px; right: 12px; }
-.u-trow.sel { background: var(--soft); }
-.u-two .u-trow.sel { border-radius: 10px; }
+.u-two .u-trow + .u-trow::before { left: 10px; right: 10px; }
+.u-trow.sel { background: var(--sel); }
 .u-trow.sel::before, .u-trow.sel + .u-trow::before { display: none; }
 @media (hover: hover) {
-  .u-trow:hover:not(.sel) { background: color-mix(in srgb, var(--soft) 55%, transparent); }
-  .u-two .u-trow:hover:not(.sel) { border-radius: 10px; }
+  .u-trow:hover:not(.sel) { background: var(--soft); }
 }
 .u-l1 {
   display: flex;
@@ -2943,15 +2977,14 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
   height: 100%;
   min-width: 2px;
   border-radius: 1.5px;
-  background: var(--ink2);
+  background: var(--data);
 }
 .u-trow.sel .u-sh i { background: var(--ink); }
 .u-foot {
-  padding: 14px 16px 6px;
-  font-size: 11.5px;
+  padding: 12px 16px 6px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--ink2);
-  border-top: .5px solid var(--hair);
 }
 .u-two .u-foot { padding: 14px 12px 0; }
 .u-foot p { margin: 0; }
