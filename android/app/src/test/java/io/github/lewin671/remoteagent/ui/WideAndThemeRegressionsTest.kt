@@ -8,6 +8,7 @@ import android.graphics.Typeface
 import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,6 +38,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -62,6 +64,7 @@ import io.github.lewin671.remoteagent.core.RemoteState
 import io.github.lewin671.remoteagent.core.flushMailboxForTest
 import io.github.lewin671.remoteagent.core.showForTest
 import io.github.lewin671.remoteagent.core.proto.AgentOptionView
+import io.github.lewin671.remoteagent.core.proto.ApprovalActionsView
 import io.github.lewin671.remoteagent.core.proto.AttachmentDraftItemView
 import io.github.lewin671.remoteagent.core.proto.AttachmentDraftView
 import io.github.lewin671.remoteagent.core.proto.AttachmentItemKind
@@ -78,7 +81,16 @@ import io.github.lewin671.remoteagent.core.proto.QuotaTone
 import io.github.lewin671.remoteagent.core.proto.ScheduleDetailViewModel
 import io.github.lewin671.remoteagent.core.proto.ScheduleMachineErrorView
 import io.github.lewin671.remoteagent.core.proto.SchedulesViewModel
+import io.github.lewin671.remoteagent.core.proto.SessionApprovalDockView
 import io.github.lewin671.remoteagent.core.proto.SessionCapabilitiesView
+import io.github.lewin671.remoteagent.core.proto.SessionDockKind
+import io.github.lewin671.remoteagent.core.proto.SessionDockView
+import io.github.lewin671.remoteagent.core.proto.SessionPlanChoiceOptionView
+import io.github.lewin671.remoteagent.core.proto.SessionPlanDockView
+import io.github.lewin671.remoteagent.core.proto.SessionQuestionDockView
+import io.github.lewin671.remoteagent.core.proto.SessionQuestionOptionView
+import io.github.lewin671.remoteagent.core.proto.SessionQuestionStepView
+import io.github.lewin671.remoteagent.core.proto.SessionViewModel
 import io.github.lewin671.remoteagent.core.proto.TerminalHistoryPhase
 import io.github.lewin671.remoteagent.core.proto.TerminalHistoryRun
 import io.github.lewin671.remoteagent.core.proto.Text
@@ -87,6 +99,7 @@ import io.github.lewin671.remoteagent.proto.Agent
 import io.github.lewin671.remoteagent.proto.DiskStatus
 import io.github.lewin671.remoteagent.proto.MachineCapabilities
 import io.github.lewin671.remoteagent.proto.MachineMeta
+import io.github.lewin671.remoteagent.proto.PlanChoice
 import io.github.lewin671.remoteagent.proto.ResourcePressure
 import io.github.lewin671.remoteagent.term.TerminalHistoryReader
 import io.github.lewin671.remoteagent.term.TerminalHistoryState
@@ -631,5 +644,331 @@ class WideAndThemeRegressionsTest {
 
         val clearAlpha = ((bmp.getPixel(wPx / 2, (botSolidY + 2).toInt()) ushr 24) and 0xFF) / 255f
         assertEquals(0.0f, clearAlpha, 0.01f)
+    }
+
+    /** #134: WidePromptHeading aligns all words on the same row to identical text baselines (<= 0.5px) whether machineSelectable is true or false. */
+    @Test
+    fun widePromptHeadingAlignsAllTextBaselinesWithinHalfPxWhetherMachineSelectableOrNot() {
+        var selectable by mutableStateOf(false)
+        ui.setContent {
+            RaTheme(ThemeMode.DARK) {
+                CompositionLocalProvider(LocalMessageLocale provides "zh-CN") {
+                    Box(Modifier.width(860.dp)) {
+                        WidePromptHeading(
+                            machineName = "MacBook",
+                            machineSelectable = selectable,
+                            projectName = "remote-agent",
+                            cliName = "Antigravity",
+                            onPickMachine = {},
+                            onPickProject = {},
+                            onPickCli = {},
+                        )
+                    }
+                }
+            }
+        }
+
+        fun assertBaselinesAligned(caseName: String) {
+            ui.waitForIdle()
+            val words = listOf("在", "MacBook", "的", "remote-agent", "用", "Antigravity")
+            val baselines = words.map { word ->
+                val node = ui.onNodeWithText(word, useUnmergedTree = true).fetchSemanticsNode()
+                val layouts = mutableListOf<TextLayoutResult>()
+                val ok = node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+                assertTrue("Missing TextLayoutResult for '$word' ($caseName): $ok", layouts.isNotEmpty())
+                word to (node.boundsInRoot.top + layouts.first().firstBaseline)
+            }
+            val minB = baselines.minOf { it.second }
+            val maxB = baselines.maxOf { it.second }
+            assertTrue(
+                "Expected text baselines within 0.5px ($caseName), got delta=${maxB - minB}: $baselines",
+                maxB - minB <= 0.5f,
+            )
+        }
+
+        assertBaselinesAligned("machineSelectable=false")
+        ui.runOnIdle { selectable = true }
+        assertBaselinesAligned("machineSelectable=true")
+    }
+
+    /** #137: Pressing Enter (plain or Ctrl+Enter) while IME Pinyin composition is active never triggers send/submit. */
+    @Test
+    fun imeComposingEnterNeverSubmitsInComposerOrApprovalDenyField() {
+        var composerText by mutableStateOf("")
+        var composerSendCount = 0
+        var denyText by mutableStateOf("")
+        var denySubmitCount = 0
+        var composeHostView: View? = null
+
+        ui.setContent {
+            composeHostView = androidx.compose.ui.platform.LocalView.current
+            RaTheme(ThemeMode.DARK) {
+                CompositionLocalProvider(LocalMessageLocale provides "zh-CN") {
+                    Column(Modifier.width(680.dp)) {
+                        ComposeBox(
+                            text = composerText,
+                            onText = { composerText = it },
+                            placeholder = "要做什么",
+                            canSend = true,
+                            onSend = { composerSendCount++ },
+                            onPlus = {},
+                            modifier = Modifier.testTag("ime-composer"),
+                            tools = {},
+                        )
+                        CardField(
+                            value = denyText,
+                            onValue = { denyText = it },
+                            placeholder = "拒绝原因",
+                            modifier = Modifier.testTag("ime-deny"),
+                            onSubmit = { denySubmitCount++ },
+                        )
+                    }
+                }
+            }
+        }
+        ui.waitForIdle()
+
+        // 1. Test New-Task / Session ComposeBox during active Pinyin composition
+        val fields = ui.onAllNodes(hasSetTextAction())
+        fields[0].performClick()
+        ui.waitForIdle()
+
+        lateinit var ic: android.view.inputmethod.InputConnection
+        ui.runOnUiThread {
+            ic = checkNotNull(composeHostView?.onCreateInputConnection(EditorInfo())) {
+                "Expected active InputConnection for focused BasicTextField"
+            }
+            assertTrue(ic.setComposingText("nihao", 1))
+        }
+        ui.waitForIdle()
+        assertEquals("nihao", composerText)
+
+        // Neither Ctrl+Enter nor plain Enter may send while composing Pinyin
+        fields[0].performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.Enter) } }
+        ui.waitForIdle()
+        assertEquals("Ctrl+Enter must not send while IME composition is active", 0, composerSendCount)
+
+        ui.runOnUiThread { assertTrue(ic.setComposingText("nihao", 1)) }
+        ui.waitForIdle()
+        fields[0].performKeyInput { pressKey(Key.Enter) }
+        ui.waitForIdle()
+        assertEquals("Plain Enter must not send while IME composition is active", 0, composerSendCount)
+
+        // Commit composed Chinese characters; now Ctrl+Enter sends cleanly while plain Enter still does not auto-send
+        ui.runOnUiThread {
+            assertTrue(ic.setComposingText("nihao", 1))
+            assertTrue(ic.commitText("你好", 1))
+        }
+        ui.waitForIdle()
+        assertTrue(composerText.endsWith("你好"))
+        fields[0].performKeyInput { pressKey(Key.Enter) }
+        assertEquals(0, composerSendCount)
+        fields[0].performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.Enter) } }
+        assertEquals(1, composerSendCount)
+
+        // 2. Test CardField (where plain Enter submits when not composing, but MUST NOT submit while composing Pinyin)
+        fields[1].performClick()
+        ui.waitForIdle()
+        ui.runOnUiThread {
+            ic = checkNotNull(composeHostView?.onCreateInputConnection(EditorInfo()))
+            assertTrue(ic.setComposingText("weixian", 1))
+        }
+        ui.waitForIdle()
+        fields[1].performKeyInput { pressKey(Key.Enter) }
+        assertEquals("CardField must not submit while IME composition is active", 0, denySubmitCount)
+
+        ui.runOnUiThread { assertTrue(ic.commitText("危险", 1)) }
+        ui.waitForIdle()
+        fields[1].performKeyInput { pressKey(Key.Enter) }
+        assertEquals(1, denySubmitCount)
+    }
+
+    /** #140: Wide Approval, Question, and Plan dock buttons right-align at 132x40dp (44dp touch), primary rightmost, wrap when many. */
+    @Test
+    fun wideApprovalQuestionAndPlanDockButtonsAlignRightAt132x40With44TouchAndWrap() {
+        val approvalDock = SessionDockView.newBuilder()
+            .setHasItem(true)
+            .setKind(SessionDockKind.SESSION_DOCK_KIND_APPROVAL)
+            .setTitle(lit("审批"))
+            .setApproval(
+                SessionApprovalDockView.newBuilder()
+                    .setApprovalId("ap-1")
+                    .setBody("go test ./...")
+                    .setDockActions(ApprovalActionsView.newBuilder().setAllowEnabled(true)),
+            )
+            .build()
+        val questionDock = SessionDockView.newBuilder()
+            .setHasItem(true)
+            .setKind(SessionDockKind.SESSION_DOCK_KIND_QUESTION)
+            .setTitle(lit("提问"))
+            .setQuestion(
+                SessionQuestionDockView.newBuilder()
+                    .setQuestionId("q-1")
+                    .setCanSubmitMulti(true)
+                    .setSubmitButtonLabel(lit("提交回答"))
+                    .setQuestion(
+                        SessionQuestionStepView.newBuilder()
+                            .setQuestionText("请选择要启用的检查项")
+                            .setMultiSelect(true)
+                            .addOptions(SessionQuestionOptionView.newBuilder().setOptionNum(1).setLabel("单元测试")),
+                    ),
+            )
+            .build()
+        val planWrapDock = SessionDockView.newBuilder()
+            .setHasItem(true)
+            .setKind(SessionDockKind.SESSION_DOCK_KIND_PLAN)
+            .setTitle(lit("计划"))
+            .setPlan(
+                SessionPlanDockView.newBuilder()
+                    .setPlainPreview("1. 更新布局\n2. 跑通单测")
+                    .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_KEEP_PLANNING).setLabel(lit("继续规划")))
+                    .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_KEEP_PLANNING).setLabel(lit("补充测试")))
+                    .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_KEEP_PLANNING).setLabel(lit("只改文档")))
+                    .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_IMPLEMENT).setLabel(lit("开始实施")).setRecommended(true)),
+            )
+            .build()
+
+        var dock by mutableStateOf(approvalDock)
+        var boxWidth by mutableStateOf(720.dp)
+        ui.setContent {
+            RaTheme(ThemeMode.DARK) {
+                CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav, LocalMessageLocale provides "zh-CN") {
+                    Box(Modifier.width(boxWidth).testTag("dock-host")) {
+                        SessionDock(
+                            vm = SessionViewModel.newBuilder().setSessionId("s-dock").setDock(dock).build(),
+                            onTerminal = {},
+                            onPlan = {},
+                            onQuestion = {},
+                            onApproval = {},
+                        )
+                    }
+                }
+            }
+        }
+        ui.waitForIdle()
+        val density = ui.activity.resources.displayMetrics.density
+
+        // 1. ApprovalDock: right-aligned, primary ("允许") rightmost, both 132dp wide, 44dp touch height, 40dp visual pill height
+        val hostRight = ui.onNodeWithTag("dock-host").fetchSemanticsNode().boundsInRoot.right
+        val denyBounds = ui.onNodeWithText("拒绝").fetchSemanticsNode().boundsInRoot
+        val allowBounds = ui.onNodeWithText("允许").fetchSemanticsNode().boundsInRoot
+        assertEquals(132f, denyBounds.width / density, 1.0f)
+        assertEquals(132f, allowBounds.width / density, 1.0f)
+        assertEquals(44f, denyBounds.height / density, 1.0f)
+        assertEquals(44f, allowBounds.height / density, 1.0f)
+        assertTrue("Primary '允许' must sit to the right of '拒绝': deny=$denyBounds allow=$allowBounds", allowBounds.left > denyBounds.right)
+        assertTrue("Buttons must right-align instead of stretching across left half: deny=$denyBounds hostRight=$hostRight", denyBounds.left > hostRight * 0.45f)
+
+        val pills = ui.onAllNodesWithTag("card-button-pill", useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals(2, pills.size)
+        pills.forEach { pill ->
+            assertEquals(132f, pill.boundsInRoot.width / density, 1.0f)
+            assertEquals(40f, pill.boundsInRoot.height / density, 1.0f)
+        }
+
+        // 2. QuestionDock (multiSelect): right-aligned 132x40 (44 touch)
+        ui.runOnIdle { dock = questionDock }
+        ui.waitForIdle()
+        val submitBounds = ui.onNodeWithText("提交回答").fetchSemanticsNode().boundsInRoot
+        assertEquals(132f, submitBounds.width / density, 1.0f)
+        assertEquals(44f, submitBounds.height / density, 1.0f)
+        assertTrue("Multi-select submit button must right-align on wide: $submitBounds", submitBounds.left > hostRight * 0.65f)
+
+        // 3. PlanDock with 4 choices inside 460dp width: wraps downward, keeps 132dp width, primary ("开始实施") last/rightmost
+        ui.runOnIdle {
+            boxWidth = 460.dp
+            dock = planWrapDock
+        }
+        ui.waitForIdle()
+        val keepBounds = ui.onNodeWithText("继续规划").fetchSemanticsNode().boundsInRoot
+        val implBounds = ui.onNodeWithText("开始实施").fetchSemanticsNode().boundsInRoot
+        assertEquals(132f, keepBounds.width / density, 1.0f)
+        assertEquals(132f, implBounds.width / density, 1.0f)
+        assertTrue("Expected 4 x 132dp buttons in 460dp card to wrap downward: first=$keepBounds impl=$implBounds", implBounds.top > keepBounds.bottom)
+    }
+
+    /** #140 (phone invariant): On phone width (< 840dp), ApprovalDock buttons still stretch full width at 50dp height. */
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-xxhdpi")
+    fun phoneApprovalDockButtonsRemainFullWidthAt50Dp() {
+        val approvalDock = SessionDockView.newBuilder()
+            .setHasItem(true)
+            .setKind(SessionDockKind.SESSION_DOCK_KIND_APPROVAL)
+            .setTitle(lit("审批"))
+            .setApproval(
+                SessionApprovalDockView.newBuilder()
+                    .setApprovalId("ap-phone")
+                    .setBody("go test ./...")
+                    .setDockActions(ApprovalActionsView.newBuilder().setAllowEnabled(true)),
+            )
+            .build()
+        ui.setContent {
+            RaTheme(ThemeMode.DARK) {
+                CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav, LocalMessageLocale provides "zh-CN") {
+                    SessionDock(
+                        vm = SessionViewModel.newBuilder().setSessionId("s-phone").setDock(approvalDock).build(),
+                        onTerminal = {},
+                        onPlan = {},
+                        onQuestion = {},
+                        onApproval = {},
+                    )
+                }
+            }
+        }
+        ui.waitForIdle()
+        val density = ui.activity.resources.displayMetrics.density
+        val denyBounds = ui.onNodeWithText("拒绝").fetchSemanticsNode().boundsInRoot
+        val allowBounds = ui.onNodeWithText("允许").fetchSemanticsNode().boundsInRoot
+        assertEquals(denyBounds.width / density, allowBounds.width / density, 1.0f)
+        assertTrue("Phone button should stretch beyond 150dp, got ${allowBounds.width / density}dp", (allowBounds.width / density) > 155f)
+        assertEquals(50f, allowBounds.height / density, 1.0f)
+        assertTrue("Phone left button should start near card's left edge: $denyBounds", (denyBounds.left / density) < 40f)
+    }
+
+    /** #141: Wide new-session composer maintains 10dp vertical spacing between the prompt text and the attachment strip below it. */
+    @Test
+    fun wideNewSessionPromptFieldAndAttachmentStripMaintain10DpSpacing() {
+        val nsVm = NewSessionViewModel.newBuilder()
+            .setProjectKey("p1")
+            .setProjectName(lit("remote-agent"))
+            .setMachineName("MacBook")
+            .setCanStart(true)
+            .setSupportsFiles(true)
+            .setConfig(NewSessionConfig.newBuilder().setMachineId("m1").setAgent(Agent.AGENT_ANTIGRAVITY))
+            .setDraft(
+                AttachmentDraftView.newBuilder()
+                    .setCanAttach(true)
+                    .setCanPickFiles(true)
+                    .addFileChips(
+                        AttachmentDraftItemView.newBuilder()
+                            .setItemId("att-gap")
+                            .setKind(AttachmentItemKind.ATTACHMENT_ITEM_KIND_FILE)
+                            .setState(AttachmentItemState.ATTACHMENT_ITEM_STATE_READY)
+                            .setDisplayName("architecture-spec.pdf")
+                            .setNameHead("architecture-spec")
+                            .setNameTail(".pdf")
+                            .setCanRemove(true),
+                    ),
+            )
+            .build()
+
+        ui.setContent {
+            RaTheme(ThemeMode.DARK) {
+                CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav, LocalMessageLocale provides "zh-CN") {
+                    NewSessionBox(
+                        view = nsVm,
+                        focus = false,
+                        onProject = {},
+                        wideLanding = true,
+                    )
+                }
+            }
+        }
+        ui.waitForIdle()
+        val density = ui.activity.resources.displayMetrics.density
+        val promptBottom = ui.onNodeWithText("要做什么", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.bottom
+        val attachmentTop = ui.onNodeWithTag("new-session-attachment-slot", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top
+        val gapDp = (attachmentTop - promptBottom) / density
+        assertEquals("Expected 10dp gap between prompt text and attachment strip", 10f, gapDp, 1.0f)
     }
 }

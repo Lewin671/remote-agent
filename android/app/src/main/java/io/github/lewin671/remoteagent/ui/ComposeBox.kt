@@ -35,14 +35,19 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -217,29 +222,55 @@ fun ComposeBox(
         contentAlignment = Alignment.TopCenter,
     ) {
         Box(Modifier.widthIn(max = maxWidth).fillMaxWidth()) {
+            var tfvState by remember {
+                mutableStateOf(TextFieldValue(text = text, selection = TextRange(text.length)))
+            }
+            val tfv = if (tfvState.text != text) {
+                TextFieldValue(text = text, selection = TextRange(text.length))
+            } else {
+                tfvState
+            }
+            SideEffect {
+                if (tfv != tfvState) {
+                    tfvState = tfv
+                }
+            }
+            var lastText by remember(text) { mutableStateOf(text) }
+            val isComposing = tfv.composition != null
+
             val field: @Composable (Modifier, Int) -> Unit = { m, lines ->
                 BasicTextField(
-                    text, onText,
-                    m.then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+                    value = tfv,
+                    onValueChange = { nextValue ->
+                        tfvState = nextValue
+                        val textChanged = lastText != nextValue.text
+                        lastText = nextValue.text
+                        if (textChanged) {
+                            onText(nextValue.text)
+                        }
+                    },
+                    modifier = m.then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                         .onFocusChanged { onFocus(it.isFocused) }
                         .onPreviewKeyEvent { ev ->
                             if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            val isEnter = ev.key == Key.Enter || ev.key == Key.NumPadEnter
+                            if (isComposing && isEnter) return@onPreviewKeyEvent false
                             when {
-                                ev.key == Key.Enter && ev.isAltPressed && !ev.isCtrlPressed && !ev.isMetaPressed && onAlternateSend != null -> {
+                                isEnter && ev.isAltPressed && !ev.isCtrlPressed && !ev.isMetaPressed && onAlternateSend != null -> {
                                     if (canSend) {
                                         menu.close()
                                         onAlternateSend()
                                     }
                                     true
                                 }
-                                ev.key == Key.Enter && (ev.isCtrlPressed || ev.isMetaPressed) && !ev.isAltPressed && !interrupt -> {
+                                isEnter && (ev.isCtrlPressed || ev.isMetaPressed) && !ev.isAltPressed && !interrupt -> {
                                     if (canSend) {
                                         menu.close()
                                         onSend()
                                     }
                                     true
                                 }
-                                ev.key == Key.DirectionUp && !hasDraft && !ev.isAltPressed && !ev.isCtrlPressed && !ev.isMetaPressed && !ev.isShiftPressed && onEditLatest != null -> {
+                                ev.key == Key.DirectionUp && !hasDraft && !isComposing && !ev.isAltPressed && !ev.isCtrlPressed && !ev.isMetaPressed && !ev.isShiftPressed && onEditLatest != null -> {
                                     onEditLatest()
                                     true
                                 }
@@ -447,7 +478,7 @@ private fun NewSessionComposerLayout(
     Layout(
         content = {
             Box(Modifier.fillMaxWidth()) { field() }
-            Box(Modifier.fillMaxWidth()) { top() }
+            Box(Modifier.fillMaxWidth().testTag("new-session-attachment-slot")) { top() }
             Box(Modifier.fillMaxWidth()) { bottomRow() }
         },
         modifier = Modifier.fillMaxWidth(),
@@ -460,27 +491,31 @@ private fun NewSessionComposerLayout(
             constraints.maxHeight
         }
         val fieldPlaceable = measurables[0].measure(slotConstraints.copy(maxHeight = fieldMaxPx))
+        // Combined with the prompt field's 2dp bottom padding, 8dp here yields a 10dp gap between
+        // the prompt text and the attachment strip whenever attachments are present.
+        val candidateGapPx = 8.dp.roundToPx()
         val capPx = maxTopHeight.roundToPx()
         val topMaxPx = if (constraints.hasBoundedHeight) {
-            val remaining = (constraints.maxHeight - fieldPlaceable.height - bottomPlaceable.height).coerceAtLeast(0)
+            val remaining = (constraints.maxHeight - fieldPlaceable.height - bottomPlaceable.height - candidateGapPx).coerceAtLeast(0)
             val ratioCap = (constraints.maxHeight * maxTopRatio).toInt().coerceAtLeast(0)
             minOf(remaining, capPx, ratioCap)
         } else {
             capPx
         }
         val topPlaceable = measurables[1].measure(slotConstraints.copy(maxHeight = topMaxPx))
+        val topGapPx = if (topPlaceable.height > 0) candidateGapPx else 0
         val width = if (constraints.hasBoundedWidth) {
             constraints.maxWidth
         } else {
             maxOf(fieldPlaceable.width, topPlaceable.width, bottomPlaceable.width)
         }
-        val height = (fieldPlaceable.height + topPlaceable.height + bottomPlaceable.height).let { total ->
+        val height = (fieldPlaceable.height + topGapPx + topPlaceable.height + bottomPlaceable.height).let { total ->
             if (constraints.hasBoundedHeight) total.coerceAtMost(constraints.maxHeight) else total
         }
         layout(width, height) {
             fieldPlaceable.placeRelative(0, 0)
-            topPlaceable.placeRelative(0, fieldPlaceable.height)
-            bottomPlaceable.placeRelative(0, fieldPlaceable.height + topPlaceable.height)
+            topPlaceable.placeRelative(0, fieldPlaceable.height + topGapPx)
+            bottomPlaceable.placeRelative(0, fieldPlaceable.height + topGapPx + topPlaceable.height)
         }
     }
 }

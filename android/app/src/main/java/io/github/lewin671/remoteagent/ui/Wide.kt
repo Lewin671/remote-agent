@@ -295,24 +295,31 @@ internal fun WidePromptHeading(
                     enabled = machineSelectable,
                     style = headingStyle,
                     onClick = onPickMachine,
+                    modifier = Modifier.alignByBaseline(),
                 )
                 "\u0002" -> WidePromptChip(
                     value = projectName,
                     enabled = true,
                     style = headingStyle,
                     onClick = onPickProject,
+                    modifier = Modifier.alignByBaseline(),
                 )
                 "\u0003" -> WidePromptChip(
                     value = cliName,
                     enabled = true,
                     style = headingStyle,
                     onClick = onPickCli,
-                    modifier = cliModifier,
+                    modifier = cliModifier.alignByBaseline(),
                 )
                 else -> {
                     val trimmed = tok.trim()
                     if (trimmed.isNotEmpty()) {
-                        Text(trimmed, style = headingStyle, color = p.ink2)
+                        Text(
+                            trimmed,
+                            style = headingStyle,
+                            color = p.ink2,
+                            modifier = Modifier.alignByBaseline(),
+                        )
                     }
                 }
             }

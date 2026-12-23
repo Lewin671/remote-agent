@@ -452,22 +452,28 @@ internal fun QuestionBody(
         }
     }
     if (part != 1) {
-        if (cur.multiSelect && !(failed && cmd.frozen)) {
-            CardButton(
-                uiText(q.submitButtonLabel),
-                { remote.answerQuestion(sid, q.questionId, optionNums = pickedMulti) },
-                Modifier.fillMaxWidth().padding(top = 16.dp),
-                primary = true,
-                enabled = q.canSubmitMulti,
-            )
-        }
-        if (failed && cmd.canRetry && cmd.slotKey.isNotEmpty()) {
-            CardButton(
-                copy(UiMessages.commonRetry()),
-                { remote.retrySessionCommand(sid, cmd.slotKey) },
-                Modifier.fillMaxWidth().padding(top = 16.dp),
-                primary = true,
-            )
+        val showSubmitMulti = cur.multiSelect && !(failed && cmd.frozen)
+        val showRetry = failed && cmd.canRetry && cmd.slotKey.isNotEmpty()
+        if (showSubmitMulti || showRetry) {
+            DockButtonRow(Modifier.padding(top = 16.dp)) { btnMod ->
+                if (showSubmitMulti) {
+                    CardButton(
+                        uiText(q.submitButtonLabel),
+                        { remote.answerQuestion(sid, q.questionId, optionNums = pickedMulti) },
+                        btnMod,
+                        primary = !showRetry,
+                        enabled = q.canSubmitMulti,
+                    )
+                }
+                if (showRetry) {
+                    CardButton(
+                        copy(UiMessages.commonRetry()),
+                        { remote.retrySessionCommand(sid, cmd.slotKey) },
+                        btnMod,
+                        primary = true,
+                    )
+                }
+            }
         }
         Row(
             Modifier.fillMaxWidth().cardText().padding(top = if (cur.multiSelect) 4.dp else 8.dp),
@@ -588,7 +594,7 @@ internal fun PlanButtons(
 
     @Composable
     fun Choice(text: String, onClick: () -> Unit, modifier: Modifier, primary: Boolean = false, enabled: Boolean = true) =
-        if (onCard) CardButton(text, onClick, modifier, primary, enabled)
+        if (onCard || wideWindow()) CardButton(text, onClick, modifier, primary, enabled)
         else PillButton(text, onClick, modifier, if (primary) ButtonKind.INK else ButtonKind.SECONDARY, enabled)
 
     @Composable
@@ -597,11 +603,14 @@ internal fun PlanButtons(
         else Notice(text, Modifier.padding(top = 10.dp), NoticeTone.ERROR, action = action, onAction = onAction, actionEnabled = actionEnabled)
 
     val mainRow = plan.choicesList.filter { !it.fullOnly }
+    val orderedMainRow = if (wideWindow()) mainRow.sortedBy { it.recommended } else mainRow
     val fullChoices = if (full) plan.choicesList.filter { it.fullOnly } else emptyList()
 
-    Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        mainRow.forEach { opt ->
-            Choice(uiText(opt.label), { answer(opt.choice) }, Modifier.weight(1f), primary = opt.recommended, enabled = !dock.locked)
+    if (orderedMainRow.isNotEmpty()) {
+        DockButtonRow(Modifier.padding(top = 16.dp)) { btnMod ->
+            orderedMainRow.forEach { opt ->
+                Choice(uiText(opt.label), { answer(opt.choice) }, btnMod, primary = opt.recommended, enabled = !dock.locked)
+            }
         }
     }
     if (!dock.locked) {
@@ -628,12 +637,14 @@ internal fun PlanButtons(
         }
         PlanRecoveryLayout.PLAN_RECOVERY_LAYOUT_ACTION_ROW -> {
             if (resultText.isNotEmpty()) Note(resultText)
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (plan.showAbandon) {
-                    Choice(copy(UiMessages.newSessionAndroidAbandon()), { remote.abandonSessionCommand(sid, cmd.slotKey) }, Modifier.weight(1f), enabled = plan.abandonEnabled)
-                }
-                if (plan.showRetry) {
-                    Choice(copy(UiMessages.commonRetry()), { remote.retrySessionCommand(sid, cmd.slotKey) }, Modifier.weight(1f), primary = true, enabled = plan.retryEnabled)
+            if (plan.showAbandon || plan.showRetry) {
+                DockButtonRow(Modifier.padding(top = 12.dp)) { btnMod ->
+                    if (plan.showAbandon) {
+                        Choice(copy(UiMessages.newSessionAndroidAbandon()), { remote.abandonSessionCommand(sid, cmd.slotKey) }, btnMod, enabled = plan.abandonEnabled)
+                    }
+                    if (plan.showRetry) {
+                        Choice(copy(UiMessages.commonRetry()), { remote.retrySessionCommand(sid, cmd.slotKey) }, btnMod, primary = true, enabled = plan.retryEnabled)
+                    }
                 }
             }
         }
@@ -660,7 +671,9 @@ private fun PopupDock(sid: String, dock: SessionDockView, agent: Agent, onTermin
         },
     ) {
         if (popup.canGoTerminal) {
-            CardButton(copy(UiMessages.dockHandleTerminal()), onTerminal, Modifier.fillMaxWidth().padding(top = 16.dp), primary = true)
+            DockButtonRow(Modifier.padding(top = 16.dp)) { btnMod ->
+                CardButton(copy(UiMessages.dockHandleTerminal()), onTerminal, btnMod, primary = true)
+            }
         }
     }
 }

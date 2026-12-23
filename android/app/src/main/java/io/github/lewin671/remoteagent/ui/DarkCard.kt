@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.*
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
@@ -187,20 +188,57 @@ fun CommandBlock(text: String, modifier: Modifier = Modifier, maxLines: Int = In
     }
 }
 
-/** A pill button on the dock card: `50dp` tall on phones (`36dp` visual height inside a `>= 48dp` touch target on wide), `pri` or `soft`. */
+internal val WideDockButtonWidth = 132.dp
+internal val WideDockButtonVisualHeight = 40.dp
+internal val WideDockButtonTouchHeight = 44.dp
+
+/**
+ * Shared dock action row (#140):
+ * - Phones (`!wideWindow()`): buttons stretch evenly across the full card width (`Modifier.weight(1f)`).
+ * - Wide (`wideWindow()`): right-aligned, equal `132dp` width (`40dp` visual / `44dp` touch), primary
+ *   button on the far right, wrapping downward when more buttons are present than fit on one line.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun DockButtonRow(
+    modifier: Modifier = Modifier,
+    fillMaxWidthOnWide: Boolean = true,
+    content: @Composable (buttonModifier: Modifier) -> Unit,
+) {
+    if (wideWindow()) {
+        FlowRow(
+            modifier = if (fillMaxWidthOnWide) modifier.fillMaxWidth() else modifier,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            content(Modifier.width(WideDockButtonWidth))
+        }
+    } else {
+        Row(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            content(Modifier.weight(1f))
+        }
+    }
+}
+
+/** A pill button on the dock card: `50dp` tall on phones (`40dp` visual height inside a `44dp` touch target on wide), `pri` or `soft`. */
 @Composable
 fun CardButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false, enabled: Boolean = true) {
     val wide = wideWindow()
-    val visualH = if (wide) 36.dp else 50.dp
-    val touchH = if (wide) 48.dp else 50.dp
+    val visualH = if (wide) WideDockButtonVisualHeight else 50.dp
+    val touchH = if (wide) WideDockButtonTouchHeight else 50.dp
     Box(
         modifier
+            .heightIn(min = touchH)
             .disabledAlpha(enabled)
             .scaleClickable(enabled = enabled, shape = Radii.Pill, minTouchSize = touchH, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier
+                .testTag("card-button-pill")
                 .fillMaxWidth()
                 .heightIn(min = visualH)
                 .clip(Radii.Pill)
@@ -225,17 +263,41 @@ fun CardField(
     onSubmit: (() -> Unit)? = null,
     onCancel: (() -> Unit)? = null,
 ) {
+    var tfvState by remember {
+        mutableStateOf(TextFieldValue(text = value, selection = TextRange(value.length)))
+    }
+    val tfv = if (tfvState.text != value) {
+        TextFieldValue(text = value, selection = TextRange(value.length))
+    } else {
+        tfvState
+    }
+    SideEffect {
+        if (tfv != tfvState) {
+            tfvState = tfv
+        }
+    }
+    var lastText by remember(value) { mutableStateOf(value) }
+    val isComposing = tfv.composition != null
+
     BasicTextField(
-        value, onValue,
-        modifier.fillMaxWidth()
+        value = tfv,
+        onValueChange = { nextValue ->
+            tfvState = nextValue
+            val changed = lastText != nextValue.text
+            lastText = nextValue.text
+            if (changed) onValue(nextValue.text)
+        },
+        modifier = modifier.fillMaxWidth()
             .onPreviewKeyEvent { ev ->
                 if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                val isEnter = ev.key == Key.Enter || ev.key == Key.NumPadEnter
+                if (isComposing && isEnter) return@onPreviewKeyEvent false
                 when {
-                    ev.key == Key.Escape && onCancel != null -> {
+                    ev.key == Key.Escape && !isComposing && onCancel != null -> {
                         onCancel()
                         true
                     }
-                    ev.key == Key.Enter && (!ev.isShiftPressed || ev.isCtrlPressed || ev.isMetaPressed) && onSubmit != null -> {
+                    isEnter && (!ev.isShiftPressed || ev.isCtrlPressed || ev.isMetaPressed) && onSubmit != null -> {
                         onSubmit()
                         true
                     }
@@ -376,14 +438,14 @@ fun ApprovalButtons(
             onSubmit = { if (actions.denySubmitEnabled) submitDeny() },
             onCancel = { if (!sendingDeny) onDenying(false) },
         )
-        Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CardButton(copy(UiMessages.commonCancel()), { onDenying(false) }, Modifier.weight(1f), enabled = !sendingDeny)
+        DockButtonRow(Modifier.padding(top = 16.dp)) { btnMod ->
+            CardButton(copy(UiMessages.commonCancel()), { onDenying(false) }, btnMod, enabled = !sendingDeny)
             val denyBtnLabel = when {
                 sendingDeny -> copy(UiMessages.approvalDenying())
                 failedDeny -> copy(UiMessages.approvalRetryDeny())
                 else -> copy(UiMessages.approvalDeny())
             }
-            CardButton(denyBtnLabel, submitDeny, Modifier.weight(1f), primary = true, enabled = actions.denySubmitEnabled)
+            CardButton(denyBtnLabel, submitDeny, btnMod, primary = true, enabled = actions.denySubmitEnabled)
         }
         if (failedDeny) {
             val msg = d.cmdState?.let { uiText(it.resultText) }.orEmpty()
@@ -391,17 +453,44 @@ fun ApprovalButtons(
         }
         return
     }
-    Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        CardButton(copy(UiMessages.approvalDeny()), { onDenying(true) }, Modifier.weight(1f), enabled = !locked)
-        when {
-            actions.needScrollToView -> CardButton(copy(UiMessages.approvalScrollToView()), onScrollToBottom, Modifier.weight(1f), primary = true, enabled = !locked)
-            else -> CardButton(copy(UiMessages.approvalAllow()), { if (actions.allowEnabled) d.resolve(true) }, Modifier.weight(1f), primary = true, enabled = actions.allowEnabled)
+    if (wideWindow() && actions.showAlwaysAllow) {
+        Row(
+            Modifier.fillMaxWidth().padding(top = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Box(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = 44.dp)
+                    .clickable(role = Role.Button) {
+                        if (actions.allowEnabled && actions.showAlwaysAllow) d.resolve(true, always = true)
+                    },
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(alwaysLabel, style = T.s13, color = CardInk.link)
+            }
+            DockButtonRow(fillMaxWidthOnWide = false) { btnMod ->
+                CardButton(copy(UiMessages.approvalDeny()), { onDenying(true) }, btnMod, enabled = !locked)
+                when {
+                    actions.needScrollToView -> CardButton(copy(UiMessages.approvalScrollToView()), onScrollToBottom, btnMod, primary = true, enabled = !locked)
+                    else -> CardButton(copy(UiMessages.approvalAllow()), { if (actions.allowEnabled) d.resolve(true) }, btnMod, primary = true, enabled = actions.allowEnabled)
+                }
+            }
         }
+    } else {
+        DockButtonRow(Modifier.padding(top = 16.dp)) { btnMod ->
+            CardButton(copy(UiMessages.approvalDeny()), { onDenying(true) }, btnMod, enabled = !locked)
+            when {
+                actions.needScrollToView -> CardButton(copy(UiMessages.approvalScrollToView()), onScrollToBottom, btnMod, primary = true, enabled = !locked)
+                else -> CardButton(copy(UiMessages.approvalAllow()), { if (actions.allowEnabled) d.resolve(true) }, btnMod, primary = true, enabled = actions.allowEnabled)
+            }
+        }
+        if (actions.showAlwaysAllow) Box(
+            Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(top = 4.dp).clickable(role = Role.Button) {
+                if (actions.allowEnabled && actions.showAlwaysAllow) d.resolve(true, always = true)
+            },
+            contentAlignment = Alignment.Center,
+        ) { Text(alwaysLabel, style = T.s15, color = CardInk.link) }
     }
-    if (actions.showAlwaysAllow) Box(
-        Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(top = 4.dp).clickable(role = Role.Button) {
-            if (actions.allowEnabled && actions.showAlwaysAllow) d.resolve(true, always = true)
-        },
-        contentAlignment = Alignment.Center,
-    ) { Text(alwaysLabel, style = T.s15, color = CardInk.link) }
 }
