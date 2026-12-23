@@ -294,54 +294,59 @@ private func sessionContextMenuItems(
     ForEach(Array(menuItems.enumerated()), id: \.offset) { _, item in
         let disabled = !item.enabled || item.busy
         let labelText = item.label.rendered()
-        switch item.kind {
-        case .goTerminal:
-            Button {
-                actions.onOpenTerminal(sessionID)
-            } label: {
-                Label(labelText, systemImage: "terminal")
+        // The app's tint would draw every icon in the link blue. The system draws the words, so each icon takes the
+        // system's colour for them.
+        Group {
+            switch item.kind {
+            case .goTerminal:
+                Button {
+                    actions.onOpenTerminal(sessionID)
+                } label: {
+                    Label(labelText, systemImage: "terminal")
+                }
+                .disabled(disabled)
+            case .rename:
+                Button {
+                    actions.onRename(sessionID, title)
+                } label: {
+                    Label(labelText, systemImage: "pencil")
+                }
+                .disabled(disabled)
+            case .interrupt:
+                Button(role: item.danger ? .destructive : nil) {
+                    actions.onInterrupt(sessionID)
+                } label: {
+                    Label(labelText, systemImage: "square")
+                }
+                .disabled(disabled)
+            case .fork:
+                Button {
+                    actions.onFork(sessionID)
+                } label: {
+                    Label(labelText, systemImage: "arrow.triangle.branch")
+                }
+                .disabled(disabled)
+            case .abandonFork:
+                let slotKey = item.slotKey
+                Button {
+                    actions.onAbandonFork(sessionID, slotKey)
+                } label: {
+                    Label(labelText, systemImage: "xmark")
+                }
+                .disabled(disabled || slotKey.isEmpty)
+            case .endSession:
+                Divider()
+                Button(role: item.danger ? .destructive : nil) {
+                    actions.onEnd(sessionID, title)
+                } label: {
+                    Label(labelText, systemImage: "xmark.circle")
+                }
+                .disabled(disabled)
+            case .mode, .model, .context, .projectSettings, .schedule, .unspecified, .UNRECOGNIZED:
+                EmptyView()
             }
-            .disabled(disabled)
-        case .rename:
-            Button {
-                actions.onRename(sessionID, title)
-            } label: {
-                Label(labelText, systemImage: "pencil")
-            }
-            .disabled(disabled)
-        case .interrupt:
-            Button(role: item.danger ? .destructive : nil) {
-                actions.onInterrupt(sessionID)
-            } label: {
-                Label(labelText, systemImage: "square")
-            }
-            .disabled(disabled)
-        case .fork:
-            Button {
-                actions.onFork(sessionID)
-            } label: {
-                Label(labelText, systemImage: "arrow.triangle.branch")
-            }
-            .disabled(disabled)
-        case .abandonFork:
-            let slotKey = item.slotKey
-            Button {
-                actions.onAbandonFork(sessionID, slotKey)
-            } label: {
-                Label(labelText, systemImage: "xmark")
-            }
-            .disabled(disabled || slotKey.isEmpty)
-        case .endSession:
-            Divider()
-            Button(role: item.danger ? .destructive : nil) {
-                actions.onEnd(sessionID, title)
-            } label: {
-                Label(labelText, systemImage: "xmark.circle")
-            }
-            .disabled(disabled)
-        case .mode, .model, .context, .projectSettings, .schedule, .unspecified, .UNRECOGNIZED:
-            EmptyView()
         }
+        .tint(disabled ? Color(.tertiaryLabel) : item.danger ? Color(.systemRed) : Color(.label))
     }
 }
 

@@ -663,8 +663,8 @@ struct ScheduleTileButton: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var halfPressed = false
-    @State private var halfMenuOpen = false
+    @State private var pressed = false
+    @State private var menuOpen = false
 
     var circleTone: TileCircleTone {
         switch tile.kind {
@@ -689,83 +689,66 @@ struct ScheduleTileButton: View {
     var body: some View {
         let spoken = spokenLabel
         let running = isRunningSurface
-        let hasMenu = tile.actions.menuItems.contains(where: \.enabled)
 
-        Group {
-            if tile.span == .half {
-                // Two half-width tiles share one SwiftUI List row (`case .pair`), where SwiftUI's
-                // row-level `.contextMenu` bridge collapses both menus to the left child.
-                // Attach a per-tile UIKit `UIContextMenuInteraction` so each half-tile hit-tests,
-                // lifts, and opens its own exact native `UIMenu` independently.
-                HomeTileCardSurface(
-                    agent: tile.cli,
+        // Two half-width tiles share one List row (`case .pair`), where the row's `.contextMenu` belongs to the left
+        // one, and a full-width tile's lifts the whole row with a square of the wall around the card. So each tile
+        // has its own `UIContextMenuInteraction`, which lifts exactly the card.
+        ScheduleTileSurface(tile: tile, tone: circleTone, isRunningSurface: running)
+            .opacity(menuOpen ? 0.01 : 1)
+            .scaleEffect(pressed && !reduceMotion ? 0.96 : 1)
+            .animation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.78), value: pressed)
+            .overlay {
+                ScheduleTileInteractionOverlay(
+                    tile: tile,
                     tone: circleTone,
                     isRunningSurface: running,
-                    statusText: tile.statusText.rendered(),
-                    titleText: tile.title,
-                    repeats: tile.repeats
+                    colorScheme: colorScheme,
+                    dynamicTypeSize: dynamicTypeSize,
+                    onPressChanged: { pressed = $0 },
+                    onMenuOpenChanged: { menuOpen = $0 },
+                    onOpen: onOpen,
+                    onMenuAction: onMenuAction
                 )
-                .opacity(halfMenuOpen ? 0.01 : 1)
-                .scaleEffect(halfPressed && !reduceMotion ? 0.96 : 1)
-                .animation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.78), value: halfPressed)
-                .overlay {
-                    ScheduleHalfTileInteractionOverlay(
-                        tile: tile,
-                        tone: circleTone,
-                        isRunningSurface: running,
-                        colorScheme: colorScheme,
-                        dynamicTypeSize: dynamicTypeSize,
-                        onPressChanged: { halfPressed = $0 },
-                        onMenuOpenChanged: { halfMenuOpen = $0 },
-                        onOpen: onOpen,
-                        onMenuAction: onMenuAction
-                    )
+            }
+            .accessibilityAction(.default, onOpen)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spoken)
+            .accessibilityAddTraits(.isButton)
+            // VoiceOver doesn't offer the UIKit menu, so its items are the tile's own actions.
+            .accessibilityActions {
+                ForEach(Array(tile.actions.menuItems.enumerated()), id: \.offset) { _, item in
+                    if item.enabled {
+                        Button(item.label.rendered()) { onMenuAction(item.kind) }
+                    }
                 }
-                .accessibilityAction(.default, onOpen)
-            } else {
-                Button(action: onOpen) {
-                    ScheduleFullTileSurface(tile: tile, tone: circleTone, isRunningSurface: running)
-                }
-                .buttonStyle(PressScale())
-                .modifier(OptionalScheduleContextMenu(
-                    menuItems: tile.actions.menuItems,
-                    enabled: hasMenu,
-                    onAction: onMenuAction
-                ))
             }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spoken)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityActions {
-            if tile.actions.canMarkRead {
-                Button(L10n.scheduleIosRead()) { onMenuAction(.markRead) }
-            }
-            if tile.actions.canMarkUnread {
-                Button(L10n.scheduleIosUnread()) { onMenuAction(.markUnread) }
-            }
-        }
-        .accessibilityIdentifier(schedTileIDPrefix + tile.taskID)
+            .accessibilityIdentifier(schedTileIDPrefix + tile.taskID)
     }
 }
 
-private struct OptionalScheduleContextMenu: ViewModifier {
-    let menuItems: [PBScheduleMenuItemView]
-    let enabled: Bool
-    let onAction: (PBScheduleMenuItemKind) -> Void
+/// The card of a schedule: two to a row, or one with its summary.
+private struct ScheduleTileSurface: View {
+    let tile: PBScheduleTileView
+    let tone: TileCircleTone
+    let isRunningSurface: Bool
 
-    func body(content: Content) -> some View {
-        if !enabled {
-            content
+    var body: some View {
+        if tile.span == .half {
+            HomeTileCardSurface(
+                agent: tile.cli,
+                tone: tone,
+                isRunningSurface: isRunningSurface,
+                statusText: tile.statusText.rendered(),
+                titleText: tile.title,
+                repeats: tile.repeats
+            )
         } else {
-            content.contextMenu {
-                scheduleContextMenuItems(menuItems, onAction: onAction)
-            }
+            ScheduleFullTileSurface(tile: tile, tone: tone, isRunningSurface: isRunningSurface)
         }
     }
 }
 
-private struct ScheduleHalfTileInteractionOverlay: UIViewRepresentable {
+private struct ScheduleTileInteractionOverlay: UIViewRepresentable {
     let tile: PBScheduleTileView
     let tone: TileCircleTone
     let isRunningSurface: Bool
@@ -776,19 +759,19 @@ private struct ScheduleHalfTileInteractionOverlay: UIViewRepresentable {
     let onOpen: () -> Void
     let onMenuAction: (PBScheduleMenuItemKind) -> Void
 
-    func makeUIView(context: Context) -> HalfTileOverlayView {
-        let view = HalfTileOverlayView()
+    func makeUIView(context: Context) -> ScheduleTileOverlayView {
+        let view = ScheduleTileOverlayView()
         view.configure(with: self)
         return view
     }
 
-    func updateUIView(_ uiView: HalfTileOverlayView, context: Context) {
+    func updateUIView(_ uiView: ScheduleTileOverlayView, context: Context) {
         uiView.configure(with: self)
     }
 }
 
 @MainActor
-private final class HalfTileOverlayView: UIView, UIContextMenuInteractionDelegate, UIGestureRecognizerDelegate {
+private final class ScheduleTileOverlayView: UIView, UIContextMenuInteractionDelegate, UIGestureRecognizerDelegate {
     private var tile = PBScheduleTileView()
     private var tone: TileCircleTone = .idle
     private var isRunningSurface = false
@@ -818,7 +801,7 @@ private final class HalfTileOverlayView: UIView, UIContextMenuInteractionDelegat
         fatalError()
     }
 
-    func configure(with spec: ScheduleHalfTileInteractionOverlay) {
+    func configure(with spec: ScheduleTileInteractionOverlay) {
         tile = spec.tile
         tone = spec.tone
         isRunningSurface = spec.isRunningSurface
@@ -940,7 +923,7 @@ private final class HalfTileOverlayView: UIView, UIContextMenuInteractionDelegat
             case .markRead:
                 icon = UIImage(systemName: "checkmark")
             case .markUnread:
-                icon = UIImage(systemName: "circle.fill")
+                icon = UIImage(systemName: "circlebadge.fill")
             case .pause:
                 icon = UIImage(systemName: "pause")
             case .resume:
@@ -962,14 +945,7 @@ private final class HalfTileOverlayView: UIView, UIContextMenuInteractionDelegat
     private func makeTargetedPreview() -> UITargetedPreview? {
         guard window != nil, bounds.width > 1, bounds.height > 1 else { return nil }
         let cardShape = RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
-        let cardView = HomeTileCardSurface(
-            agent: tile.cli,
-            tone: tone,
-            isRunningSurface: isRunningSurface,
-            statusText: tile.statusText.rendered(),
-            titleText: tile.title,
-            repeats: tile.repeats
-        )
+        let cardView = ScheduleTileSurface(tile: tile, tone: tone, isRunningSurface: isRunningSurface)
         .background {
             if !isRunningSurface {
                 cardShape.fill(DS.base)
@@ -1256,22 +1232,26 @@ private func scheduleContextMenuItems(
     ForEach(Array(items.enumerated()), id: \.offset) { _, item in
         if item.enabled {
             let label = item.label.rendered()
-            switch item.kind {
-            case .runNow:
-                Button { onAction(.runNow) } label: { Label(label, systemImage: "play") }
-            case .markRead:
-                Button { onAction(.markRead) } label: { Label(label, systemImage: "checkmark") }
-            case .markUnread:
-                Button { onAction(.markUnread) } label: { Label(label, systemImage: "circle.fill") }
-            case .pause:
-                Button { onAction(.pause) } label: { Label(label, systemImage: "pause") }
-            case .resume:
-                Button { onAction(.resume) } label: { Label(label, systemImage: "play") }
-            case .delete:
-                Button(role: .destructive) { onAction(.delete) } label: { Label(label, systemImage: "trash") }
-            case .unspecified, .UNRECOGNIZED:
-                EmptyView()
+            // The app's tint would draw every icon in the link blue; `sessionContextMenuItems` says why these colours.
+            Group {
+                switch item.kind {
+                case .runNow:
+                    Button { onAction(.runNow) } label: { Label(label, systemImage: "play") }
+                case .markRead:
+                    Button { onAction(.markRead) } label: { Label(label, systemImage: "checkmark") }
+                case .markUnread:
+                    Button { onAction(.markUnread) } label: { Label(label, systemImage: "circlebadge.fill") }
+                case .pause:
+                    Button { onAction(.pause) } label: { Label(label, systemImage: "pause") }
+                case .resume:
+                    Button { onAction(.resume) } label: { Label(label, systemImage: "play") }
+                case .delete:
+                    Button(role: .destructive) { onAction(.delete) } label: { Label(label, systemImage: "trash") }
+                case .unspecified, .UNRECOGNIZED:
+                    EmptyView()
+                }
             }
+            .tint(item.kind == .delete ? Color(.systemRed) : Color(.label))
         }
     }
 }
