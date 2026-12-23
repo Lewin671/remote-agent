@@ -5,6 +5,7 @@
 import Foundation
 import Observation
 import QuartzCore
+import RACore
 import RAProto
 import SwiftUI
 import UIKit
@@ -70,6 +71,16 @@ extension PaletteId {
         case .gray: self = .gray
         case .wine: self = .wine
         default: self = .blue
+        }
+    }
+
+    var localizedLabel: String {
+        switch self {
+        case .blue: L10n.settingsPaletteBlue()
+        case .teal: L10n.settingsPaletteTeal()
+        case .green: L10n.settingsPaletteGreen()
+        case .gray: L10n.settingsPaletteGray()
+        case .wine: L10n.settingsPaletteWine()
         }
     }
 }

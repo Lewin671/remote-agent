@@ -369,5 +369,42 @@ import UIKit
             render(QuotaScreenContent(vm: vm))
         }
     }
+
+    @Test func paletteSwatchRowFollowsFivePaletteOrderAndSwitchesIndependently() {
+        let defaultsAppearance = PBAppearanceView()
+        let fallbackItems = PaletteSwatchRow.items(from: defaultsAppearance)
+        #expect(fallbackItems.map(\.id) == [.blue, .teal, .green, .gray, .wine])
+        #expect(fallbackItems.allSatisfy { !$0.label.isEmpty })
+
+        let goldenVMs = ScreenGoldens.settingsAll("settings_overview")
+        if let first = goldenVMs.first, !first.appearance.paletteChoices.isEmpty {
+            let coreItems = PaletteSwatchRow.items(from: first.appearance)
+            #expect(coreItems.map(\.id) == [.blue, .teal, .green, .gray, .wine])
+        }
+
+        for pal in PaletteId.allCases {
+            render(
+                GroupCard {
+                    PaletteSwatchRow(
+                        appearance: defaultsAppearance,
+                        selectedPalette: pal,
+                        onSelect: { _ in }
+                    )
+                },
+                width: 390
+            )
+            render(
+                GroupCard {
+                    PaletteSwatchRow(
+                        appearance: defaultsAppearance,
+                        selectedPalette: pal,
+                        onSelect: { _ in }
+                    )
+                }
+                .environment(\.horizontalSizeClass, .regular),
+                width: 640
+            )
+        }
+    }
 }
 #endif

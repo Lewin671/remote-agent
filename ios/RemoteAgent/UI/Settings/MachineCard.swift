@@ -123,7 +123,7 @@ struct MachineCard: View {
             }
             .contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressScale())
         .contextMenu {
             Button(L10n.settingsAccountQuota()) { nav.open(.quota(machine: id)) }
             Button(L10n.homeConnectionCheck()) { nav.open(.connectionCheck) }

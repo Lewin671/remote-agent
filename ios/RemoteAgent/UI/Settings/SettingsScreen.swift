@@ -2,10 +2,13 @@ import RACore
 import RAProto
 import SwiftUI
 
+private let paletteSwatchIdPrefix = "palette-swatch-"
+
 /// 设置, 4 groups (`电脑` / `本机` / `账户与设备` / `关于`) + separated bottom danger card.
 /// Keeps iOS Store-compliant Privacy Policy, Support Feedback, and Account Deletion links.
 struct SettingsScreen: View {
     @Environment(AppModel.self) private var model
+    @Environment(SettingsStore.self) private var settingsStore
     @Environment(AccountContext.self) private var context
     @Environment(Navigator.self) private var nav
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -114,7 +117,7 @@ struct SettingsScreen: View {
                             in: Capsule()
                         )
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressScale())
                     .padding(.top, 8)
                 }
             }
@@ -167,7 +170,7 @@ struct SettingsScreen: View {
                     .background { CardGround(shape: RoundedRectangle(cornerRadius: wide ? DS.Radius.wide : DS.Radius.card, style: .continuous)) }
                     .contentShape(RoundedRectangle(cornerRadius: wide ? DS.Radius.wide : DS.Radius.card, style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressScale())
                 .padding(.horizontal, 16)
                 .padding(.bottom, 12)
             } else {
@@ -190,6 +193,7 @@ struct SettingsScreen: View {
                 nav.open(.notifications)
             }
             themeRow(vm)
+            paletteRow(vm)
             let cacheSummary = vm.localStorage.summaryText.rendered()
             GRow(L10n.settingsLocalCache(), value: cacheSummary.isEmpty ? nil : cacheSummary, chevron: true) {
                 nav.open(.imageStorage)
@@ -275,6 +279,104 @@ struct SettingsScreen: View {
         }
         .padding(.horizontal, 14)
         .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+    }
+
+    @ViewBuilder private func paletteRow(_ vm: PBSettingsViewModel) -> some View {
+        PaletteSwatchRow(
+            appearance: vm.appearance,
+            selectedPalette: settingsStore.settings.palette
+        ) { picked in
+            settingsStore.update { $0.palette = picked }
+            context.dispatch { $0.settings.setPalettePref.palette = picked.pbPreference }
+        }
+    }
+}
+
+struct PaletteSwatchItem: Equatable, Sendable {
+    let id: PaletteId
+    let label: String
+}
+
+/// Five-palette swatch picker row (`design.md` §7; `home.html` `.sw`):
+/// 深海蓝, 青蓝, 松绿, 石墨, 酒红 — 28 pt dot / 44 pt hit target on phone (22 / 34×44 on wide),
+/// 2 pt `DS.ink` outer ring with 2.5 pt gap when selected.
+struct PaletteSwatchRow: View {
+    let appearance: PBAppearanceView
+    let selectedPalette: PaletteId
+    let onSelect: (PaletteId) -> Void
+
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    static func items(from appearance: PBAppearanceView) -> [PaletteSwatchItem] {
+        if !appearance.paletteChoices.isEmpty {
+            return appearance.paletteChoices.map { choice in
+                let pal = PaletteId(choice.palette)
+                let text = choice.label.rendered()
+                return PaletteSwatchItem(id: pal, label: text.isEmpty ? pal.localizedLabel : text)
+            }
+        }
+        return PaletteId.allCases.map { PaletteSwatchItem(id: $0, label: $0.localizedLabel) }
+    }
+
+    var body: some View {
+        let wide = sizeClass == .regular
+        let title = appearance.paletteRowLabel.rendered().or(L10n.settingsPalette())
+        let swatches = Self.items(from: appearance)
+        let dotSize: CGFloat = wide ? 22 : 28
+        let cellWidth: CGFloat = wide ? 34 : 44
+        let trailingNudge: CGFloat = wide ? -6 : -7
+        let picker = HStack(spacing: 0) {
+            ForEach(swatches, id: \.id) { item in
+                let isSelected = item.id == selectedPalette
+                Button {
+                    onSelect(item.id)
+                } label: {
+                    ZStack {
+                        Circle()
+                            .fill(DS.swatchGradient(item.id))
+                            .frame(width: dotSize, height: dotSize)
+                            .overlay {
+                                Circle().strokeBorder(Color.white.opacity(0.4), lineWidth: 0.5)
+                            }
+                        if isSelected {
+                            Circle()
+                                .strokeBorder(DS.ink, lineWidth: 2)
+                                .frame(width: dotSize + 9, height: dotSize + 9)
+                        }
+                    }
+                    .frame(width: cellWidth, height: DS.minHit)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PressScale())
+                .accessibilityIdentifier(paletteSwatchIdPrefix + item.id.rawValue)
+                .accessibilityLabel(item.label)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .padding(.trailing, trailingNudge)
+
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                Text(title)
+                    .font(.system(size: wide ? 14.5 : 17))
+                    .ink(DS.ink)
+                    .lineLimit(1)
+                    .fixedSize()
+                Spacer(minLength: 10)
+                picker
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: wide ? 14.5 : 17))
+                    .ink(DS.ink)
+                    .padding(.top, 8)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    picker.padding(.trailing, -trailingNudge)
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity, minHeight: wide ? 46 : 54, alignment: .leading)
     }
 }
 
