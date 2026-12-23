@@ -188,20 +188,30 @@ fun ComposeBox(
     tools: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null,
 ) {
     val p = pal
+    val wide = wideWindow()
     val menu = remember { ComposerPicker() }
     ComposerPickerBack(menu)
     val useTwoRow = tools == null && (text.length > 20 || text.contains('\n'))
     val interrupt = !hasDraft && onInterrupt != null
     val on = if (interrupt) canInterrupt else canSend
     val hasAltAction = tools == null && !interrupt && canSend && onAlternateSend != null && alternateSendLabel.isNotEmpty()
-    val shape = if (tools != null || useTwoRow || waitNote.isNotEmpty()) Radii.R24 else RoundedCornerShape(27.dp)
+    val barMinH = if (wide) 48.dp else 54.dp
+    val pillRadius = if (wide) 24.dp else 27.dp
+    val shape = if (tools != null || useTwoRow || waitNote.isNotEmpty()) Radii.R24 else RoundedCornerShape(pillRadius)
+    val inputTextStyle = if (wide && tools == null) T.s15 else T.s17
 
     LaunchedEffect(hasAltAction) {
         if (!hasAltAction && menu.open == "send") menu.close()
     }
 
-    Box(modifier.fillMaxWidth().composerPickerEvents(menu), contentAlignment = Alignment.TopCenter) {
-        Box(Modifier.widthIn(max = ChatMax).fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 12.dp)) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .padding(start = if (wide) 16.dp else 12.dp, end = if (wide) 16.dp else 12.dp, top = 4.dp, bottom = if (wide) 18.dp else 12.dp)
+            .composerPickerEvents(menu),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Box(Modifier.widthIn(max = ChatMax).fillMaxWidth()) {
             val field: @Composable (Modifier, Int) -> Unit = { m, lines ->
                 BasicTextField(
                     text, onText,
@@ -231,12 +241,12 @@ fun ComposeBox(
                                 else -> false
                             }
                         },
-                    textStyle = T.s17.copy(color = p.ink),
+                    textStyle = inputTextStyle.copy(color = p.ink),
                     cursorBrush = SolidColor(p.link),
                     maxLines = lines,
                     decorationBox = { inner ->
                         Box {
-                            if (text.isEmpty()) Text(placeholder, style = T.s17, color = p.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (text.isEmpty()) Text(placeholder, style = inputTextStyle, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             inner()
                         }
                     },
@@ -297,15 +307,17 @@ fun ComposeBox(
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 54.dp)
+                        .heightIn(min = barMinH)
                         .clip(shape)
                         .background(p.soft)
                         .animateContentSize(Motion.enter(Motion.BASE), Alignment.BottomCenter),
                 ) {
+                    val padH = if (wide) 6.dp else 7.dp
+                    val padV = if (wide) 6.dp else 7.dp
                     Box(
                         Modifier
                             .fillMaxWidth()
-                            .padding(start = 7.dp, end = 7.dp, top = if (useTwoRow) 10.dp else 7.dp, bottom = 7.dp),
+                            .padding(start = padH, end = padH, top = if (useTwoRow) 10.dp else padV, bottom = padV),
                     ) {
                         ComposerDraftedLayout(
                             maxTopHeight = maxDraftHeight,
@@ -336,10 +348,11 @@ fun ComposeBox(
                                     useTwoRow = useTwoRow,
                                     attach = { AttachButton(onPlus, onPlusBlocked, onFile, plusEnabled, fileMetadataNotice, menu) },
                                     field = {
+                                        val singleRowMinH = if (wide) 36.dp else 40.dp
                                         val fieldMod = if (useTwoRow) {
                                             Modifier.fillMaxWidth().heightIn(min = 32.dp).padding(horizontal = 8.dp, vertical = 2.dp)
                                         } else {
-                                            Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(horizontal = 4.dp, vertical = 8.dp)
+                                            Modifier.fillMaxWidth().heightIn(min = singleRowMinH).padding(horizontal = 4.dp, vertical = if (wide) 7.dp else 8.dp)
                                         }
                                         field(fieldMod, 6)
                                     },
@@ -551,6 +564,9 @@ private fun SendButton(
 ) {
     val copy = uiText()
     val p = pal
+    val wide = wideWindow()
+    val circleSize = if (wide) 36.dp else 40.dp
+    val touchSize = if (wide) 40.dp else 44.dp
     val view = LocalView.current
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -563,8 +579,8 @@ private fun SendButton(
     val desc = if (interrupt) copy(UiMessages.sessionInterruptTurn()) else sendLabel
 
     Box(
-        // Keep the touch target fixed while only the 40dp circle shrinks on press.
-        Modifier.size(44.dp)
+        // Keep the touch target fixed while only the visual circle shrinks on press.
+        Modifier.size(touchSize)
             .onGloballyPositioned { menu.send = it.boundsInWindow() }
             .disabledAlpha(!interrupt || on)
             .graphicsLayer { alpha = if (demoted && !interrupt) 0.5f else 1f }
@@ -587,29 +603,37 @@ private fun SendButton(
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier.size(40.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(CircleShape)
+            Modifier.size(circleSize).graphicsLayer { scaleX = scale; scaleY = scale }.clip(CircleShape)
                 .background(bg).indication(source, LocalIndication.current),
             contentAlignment = Alignment.Center,
         ) {
             Crossfade(interrupt, animationSpec = Motion.fadeInSpec(Motion.FAST), label = "send-icon") { stop ->
-                if (stop) Ic(Lucide.Square, 14.dp, fg) else Ic(Lucide.ArrowUp, 20.dp, fg)
+                if (stop) {
+                    Box(Modifier.size(if (wide) 12.dp else 13.dp).clip(RoundedCornerShape(3.5.dp)).background(fg))
+                } else {
+                    Ic(Lucide.ArrowUp, if (wide) 19.dp else 20.dp, fg)
+                }
             }
         }
         if (open) {
             val altSend = onAlternateSend!!
+            val popShape = if (wide) Radii.R14 else Radii.R26
+            val itemShape = if (wide) Radii.R10 else Radii.R18
             ComposerMenuPopup(menu, AboveEndProvider(gap)) {
                 Column(
                     Modifier
                         .padding(12.dp)
-                        .floating(p, Radii.R24)
-                        .glass(p, Radii.R24)
+                        .floating(p, popShape)
+                        .clip(popShape)
+                        .background(p.pop)
+                        .rim(p.dark, popShape)
                         .padding(6.dp)
                         .testTag("alt-send-menu"),
                 ) {
                     Row(
                         Modifier
                             .heightIn(min = 44.dp)
-                            .clip(Radii.R18)
+                            .clip(itemShape)
                             .clickable(role = Role.Button, onClick = altSend)
                             .padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -623,8 +647,8 @@ private fun SendButton(
 }
 
 /**
- * ＋ (design-system §6 输入框): a fill circle, 40. It opens the library at
- * once, or, when the computer takes files ([onFile]), a glass menu above it.
+ * ＋ (`home.html` `.inp span`): `40dp` on phone / `36dp` on wide. Opens the media picker directly,
+ * or, when the computer accepts files ([onFile]), a `pop` menu above it.
  */
 @Composable
 private fun AttachButton(
@@ -637,11 +661,13 @@ private fun AttachButton(
 ) {
     val copy = uiText()
     val p = pal
+    val wide = wideWindow()
+    val btnSize = if (wide) 36.dp else 40.dp
     val open = menu.open == "attach"
     val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
     val label = if (onFile != null) copy(UiMessages.newSessionIosAttach()) else copy(UiMessages.imageAdd())
     Box(
-        Modifier.size(40.dp).onGloballyPositioned { menu.attach = it.boundsInWindow() }.disabledAlpha(enabled).clip(CircleShape).background(if (open) p.sel else Color.Transparent)
+        Modifier.size(btnSize).onGloballyPositioned { menu.attach = it.boundsInWindow() }.disabledAlpha(enabled).clip(CircleShape).background(if (open) p.sel else Color.Transparent)
             .clickable(enabled = enabled || onPlusBlocked != null, role = Role.Button, onClickLabel = label) {
                 if (!enabled) onPlusBlocked?.invoke()
                 else if (onFile != null) menu.toggle("attach")
@@ -650,23 +676,35 @@ private fun AttachButton(
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Ic(Lucide.Plus, 22.dp, p.ink)
+        Ic(Lucide.Plus, if (wide) 19.dp else 22.dp, p.ink)
         if (open && onFile != null) ComposerMenuPopup(menu, AboveProvider(gap)) {
             AttachMenu(onMedia = { menu.close(); onPlus() }, onFile = { menu.close(); onFile() }, fileMetadataNotice = fileMetadataNotice)
         }
     }
 }
 
-/** The ＋ menu when the computer takes files: 照片和视频, 文件, and that files go as they are. */
+/** The ＋ menu when the computer takes files: `照片和视频`, `文件`, and that files go as they are. */
 @Composable
 private fun AttachMenu(onMedia: () -> Unit, onFile: () -> Unit, fileMetadataNotice: String) {
     val copy = uiText()
     val p = pal
-    Column(Modifier.padding(12.dp).width(248.dp).floating(p, Radii.R24).glass(p, Radii.R24).padding(6.dp)) {
+    val wide = wideWindow()
+    val popShape = if (wide) Radii.R14 else Radii.R26
+    val itemShape = if (wide) Radii.R10 else Radii.R18
+    Column(
+        Modifier
+            .padding(12.dp)
+            .width(248.dp)
+            .floating(p, popShape)
+            .clip(popShape)
+            .background(p.pop)
+            .rim(p.dark, popShape)
+            .padding(6.dp),
+    ) {
         listOf(Triple(Lucide.Image, copy(UiMessages.attachmentPhotosVideos()), onMedia), Triple(Lucide.File, copy(UiMessages.attachmentFile()), onFile)).forEachIndexed { i, (icon, label, action) ->
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp).then(if (i > 0) Modifier.topLine(p.hair) else Modifier)
-                    .clip(Radii.R18).clickable(role = Role.Button, onClick = action).padding(horizontal = 12.dp),
+                    .clip(itemShape).clickable(role = Role.Button, onClick = action).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {

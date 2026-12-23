@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,8 +62,8 @@ import io.github.lewin671.remoteagent.core.proto.SessionNotifyReceiptItem
 import io.github.lewin671.remoteagent.core.proto.SessionTimelineItem
 import io.github.lewin671.remoteagent.core.proto.SessionToolStatus
 
-/** Side gutter of rows inside a chat (design-system §3). */
-val ChatSide = 16.dp
+/** Side gutter of rows inside a chat (`home.html` `.msg{inset:178px 20px auto}`). */
+val ChatSide = 20.dp
 
 @Composable
 fun MeBubble(
@@ -77,21 +78,23 @@ fun MeBubble(
     richText: AnnotatedString? = null,
 ) {
     val p = pal
+    val wide = wideWindow()
     val body = richText ?: text?.let { AnnotatedString(it) }
     var expanded by remember(body) { mutableStateOf(false) }
     var long by remember(body) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(horizontal = ChatSide, vertical = 8.dp), horizontalAlignment = Alignment.End) {
         top?.invoke()
         if (body != null) Box(Modifier.fillMaxWidth(0.84f), contentAlignment = Alignment.CenterEnd) {
-            val shape = Radii.R22
+            val shape = if (wide) Radii.R18 else RoundedCornerShape(21.dp)
             Box(
                 Modifier.clip(shape).background(if (failed) p.sel else p.soft)
-                    .then(if (failed) Modifier.border(1.5.dp, p.red, shape) else Modifier).padding(horizontal = 16.dp, vertical = 10.dp),
+                    .then(if (failed) Modifier.border(1.5.dp, p.red, shape) else Modifier)
+                    .padding(horizontal = if (wide) 15.dp else 16.dp, vertical = if (wide) 7.dp else 8.dp),
             ) {
                 SelectionContainer {
                     Text(
                         body,
-                        style = T.s17,
+                        style = if (wide) T.s15.copy(lineHeight = 23.5.sp) else T.s17,
                         color = p.ink,
                         maxLines = if (foldScheduled && !expanded) 6 else Int.MAX_VALUE,
                         overflow = TextOverflow.Ellipsis,
@@ -199,19 +202,24 @@ fun ToolLine(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val p = pal
+    val wide = wideWindow()
+    val titleStyle = when {
+        bold && wide -> T.s13
+        bold -> T.s14
+        else -> T.mono13
+    }
     Row(
         modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(vertical = 5.dp).heightIn(min = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Mark(mark, markColor, 15.dp)
-        Spacer(Modifier.width(8.dp))
+        Mark(mark, markColor, 16.dp)
+        Spacer(Modifier.width(7.dp))
         Row(
             Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(if (trailing != null) 4.dp else 8.dp),
         ) {
-            if (bold) Text(title, style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            else Text(title, style = T.mono13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(title, style = titleStyle, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             trailing?.invoke()
         }
         if (meta.isNotEmpty()) {
@@ -377,7 +385,7 @@ internal fun TimelineItemView(
             Column(Modifier.padding(horizontal = ChatSide).animateContentSize(Motion.enter(Motion.BASE))) {
                 ToolLine(
                     groupIcon,
-                    p.ink3,
+                    p.ink2,
                     uiText(g.summary),
                     onClick = { expanded = !expanded },
                     bold = true,
@@ -450,7 +458,7 @@ internal fun TimelineItemView(
                         n.kind == SessionNoteKind.SESSION_NOTE_KIND_INTERRUPTED -> Lucide.Minus
                         else -> Lucide.Check
                     },
-                    p.ink3,
+                    p.ink2,
                     uiText(n.text),
                     Modifier.padding(horizontal = ChatSide),
                     meta = meta,

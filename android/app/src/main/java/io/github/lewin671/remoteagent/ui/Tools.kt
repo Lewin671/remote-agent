@@ -59,12 +59,12 @@ fun ExpandableTool(
             .clickable(role = Role.Button) { if (onToggle != null) onToggle() else saved = !saved },
     ) {
         preview()
-        if (open) Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.card)) {
+        if (open) Box(Modifier.fillMaxWidth().clip(Radii.R14).background(p.code)) {
             SelectionContainer {
                 Text(
                     text,
                     style = T.mono13.copy(lineHeight = 19.5.sp),
-                    color = textColor ?: p.ink2,
+                    color = textColor ?: p.ink,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).heightIn(max = maxHeight)
                         .verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 44.dp),
                 )
@@ -112,7 +112,7 @@ internal fun ToolCallRow(
         }
         SessionToolStatus.SESSION_TOOL_STATUS_UNCONFIRMED -> {
             ExpandableTool(rowKey, body, modifier, textColor = p.ink2, expanded = expanded, onToggle = onToggle) {
-                ToolLine(Lucide.LoaderCircle, p.ink3, runningTitle, meta = statusLabel)
+                ToolLine(Lucide.LoaderCircle, p.ink2, runningTitle, meta = statusLabel)
             }
         }
         SessionToolStatus.SESSION_TOOL_STATUS_BACKGROUND -> {
@@ -123,7 +123,7 @@ internal fun ToolCallRow(
                 decision.takeIf { it.isNotEmpty() },
             ).joinToString(" · ")
             ExpandableTool(rowKey, body, modifier, textColor = p.ink2, expanded = expanded, onToggle = onToggle) {
-                ToolLine(Lucide.LoaderCircle, p.ink3, if (generic) copy(UiMessages.toolsBackground()) else title, meta = meta)
+                ToolLine(Lucide.LoaderCircle, p.ink2, if (generic) copy(UiMessages.toolsBackground()) else title, meta = meta)
             }
         }
         else -> {
@@ -133,7 +133,7 @@ internal fun ToolCallRow(
                 ExpandableTool(rowKey, body, Modifier, expanded = expanded, onToggle = onToggle) {
                     ToolLine(
                         if (ok) Lucide.Check else Lucide.X,
-                        p.ink3,
+                        p.ink2,
                         tool.title.lines().firstOrNull().orEmpty(),
                         meta = meta,
                         metaColor = if (tool.hasDecisionLabel() && !tool.decisionAllowed) p.red else p.ink2,
@@ -149,11 +149,17 @@ internal fun ToolCallRow(
 private fun NowRow(title: String, meta: String, spin: Boolean) {
     val p = pal
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(Radii.R18).background(p.card).padding(horizontal = 14.dp, vertical = 12.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .clip(Radii.R18)
+            .background(p.groupSurface())
+            .rim(p.dark, Radii.R18)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (spin) Spinner(p.ink2, size = 15.dp) else Mark(Lucide.LoaderCircle, p.ink3, 15.dp)
+        if (spin) Spinner(p.ink2, size = 16.dp) else Mark(Lucide.LoaderCircle, p.ink2, 16.dp)
         Text(title, style = T.mono13, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (meta.isNotEmpty()) Text(meta, style = T.s13, color = p.ink2, maxLines = 1)
     }

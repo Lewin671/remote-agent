@@ -338,12 +338,16 @@ fun Segmented(
     dot: Int = -1,
     dark: Boolean = false,
     equalWidth: Boolean = true,
+    compact: Boolean = false,
 ) {
     val tp = if (dark) pal.darkTokens else pal
     val bounds = remember { mutableStateMapOf<Int, IntRange>() }
+    val trackH = if (compact) 34.dp else 36.dp
+    val itemH = if (compact) 28.dp else 30.dp
+    val textStyle = if (compact) T.s13b else T.s14b
     Box(
         modifier
-            .heightIn(min = 36.dp)
+            .heightIn(min = trackH)
             .clip(Radii.Pill)
             .background(tp.soft)
             .padding(3.dp),
@@ -369,7 +373,7 @@ fun Segmented(
                 val interaction = remember(i) { MutableInteractionSource() }
                 Row(
                     (if (equalWidth) Modifier.weight(1f) else Modifier)
-                        .heightIn(min = 30.dp)
+                        .heightIn(min = itemH)
                         .segmentBounds(bounds, i)
                         .clip(Radii.Pill)
                         .selectable(
@@ -379,11 +383,11 @@ fun Segmented(
                             enabled = ok,
                             role = Role.Tab,
                         ) { onSelect(i) }
-                        .padding(horizontal = 13.dp),
+                        .padding(horizontal = if (compact) 12.dp else 13.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
                 ) {
-                    Text(title, style = T.s14b, color = shown, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(title, style = textStyle, color = shown, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (i == dot) {
                         Spacer(Modifier.width(5.dp))
                         Box(Modifier.size(7.dp).clip(CircleShape).background(tp.waitB))
@@ -594,7 +598,7 @@ fun InputField(
         singleLine = singleLine,
         decorationBox = { inner ->
             FieldBox {
-                if (value.isEmpty()) Text(placeholder, style = T.s17, color = p.ink3)
+                if (value.isEmpty()) Text(placeholder, style = T.s17, color = p.ink2)
                 inner()
             }
         },

@@ -38,6 +38,7 @@ import io.github.lewin671.remoteagent.core.proto.AttentionCardView
 import io.github.lewin671.remoteagent.core.proto.HomeFocusPhase
 import io.github.lewin671.remoteagent.core.proto.HomeQuestionCardView
 import io.github.lewin671.remoteagent.core.proto.SessionCommandState
+import io.github.lewin671.remoteagent.proto.Agent
 import kotlinx.coroutines.delay
 
 /*
@@ -78,11 +79,11 @@ object CardInk {
 /** The words on the card sit 2 further in than its blocks (`home.html` `.dock`: padding 14dp, `.hd`/`p`: 0 2dp). */
 fun Modifier.cardText(): Modifier = padding(horizontal = 2.dp)
 
-/** The docked card's own opaque surface (`dock`), highlight rim and drop shadow (`home.html` `.dock.g`). */
+/** The docked card's own opaque surface (`dock`), highlight rim and outer drop shadow (`home.html` `.dock.g`). */
 @Composable
 internal fun Modifier.cardSurface(shape: Shape): Modifier {
     val p = pal
-    return shadow(16.dp, shape, clip = false, ambientColor = p.dropShadow, spotColor = p.dropShadow)
+    return floating(p, shape)
         .clip(shape)
         .background(p.dock)
         .rim(p.dark, shape)
@@ -99,18 +100,36 @@ fun DarkCard(modifier: Modifier = Modifier, float: Boolean = false, content: @Co
     )
 }
 
-/** The card's head: the orange dot, what kind of thing waits (13 / 600), and at the right [right], orange when [hot]. */
+/**
+ * The card's head (`home.html` `.dock .hd`): a `26dp` orange `wait` CLI circle, what kind of thing
+ * waits (`16 / 600` on phone, `15 / 600` on wide), and at the right [right] (`14` on phone, `13` on
+ * wide), `waitInk` when [hot].
+ */
 @Composable
-fun DarkCardHead(kind: String, right: String = "", hot: Boolean = false, trailing: (@Composable () -> Unit)? = null) {
+fun DarkCardHead(
+    kind: String,
+    right: String = "",
+    hot: Boolean = false,
+    agent: Agent = Agent.AGENT_UNSPECIFIED,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val wide = wideWindow()
     val kindRow: @Composable (Modifier) -> Unit = { m ->
         Row(m, verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(CardInk.dot))
-            Spacer(Modifier.width(7.dp))
-            Text(kind, style = T.s13b, color = CardInk.text)
+            CliCircleBadge(agent, CliBadgeTone.WAITING, size = 26.dp, iconSize = 15.dp)
+            Spacer(Modifier.width(9.dp))
+            Text(kind, style = if (wide) T.s15b else T.s16b, color = CardInk.text)
         }
     }
     val rightText: @Composable () -> Unit = {
-        if (right.isNotEmpty()) Text(right, style = T.s13, color = if (hot) CardInk.hot else CardInk.text2, textAlign = TextAlign.End)
+        if (right.isNotEmpty()) {
+            Text(
+                right,
+                style = if (wide) T.s13 else T.s14,
+                color = if (hot) CardInk.hot else CardInk.text2,
+                textAlign = TextAlign.End,
+            )
+        }
     }
     // Keep the compact row when its actual contents fit. Otherwise give the
     // title a full row; metadata and actions remain together below it.
@@ -123,7 +142,7 @@ fun DarkCardHead(kind: String, right: String = "", hot: Boolean = false, trailin
                 trailing?.invoke()
             }
         },
-        modifier = Modifier.fillMaxWidth().cardText().padding(top = 4.dp),
+        modifier = Modifier.fillMaxWidth().cardText().padding(top = 2.dp),
     ) { measurables, constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val kind = measurables[0].measure(loose)
@@ -227,7 +246,7 @@ fun CardField(
         maxLines = 4,
         decorationBox = { inner ->
             Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(Radii.R12).background(CardInk.field).padding(horizontal = 14.dp, vertical = 13.dp)) {
-                if (value.isEmpty()) Text(placeholder, style = T.s17, color = CardInk.text2.copy(alpha = .5f))
+                if (value.isEmpty()) Text(placeholder, style = T.s17, color = CardInk.text2)
                 inner()
             }
         },
@@ -244,20 +263,20 @@ fun DarkCardLine(
     status: String,
     modifier: Modifier = Modifier,
     error: Boolean = false,
+    agent: Agent = Agent.AGENT_UNSPECIFIED,
     retry: (() -> Unit)? = null,
     abandon: (() -> Unit)? = null,
 ) {
     val copy = uiText()
-    val p = pal
     Row(
         modifier.fillMaxWidth().cardSurface(if (wideWindow()) Radii.R22 else Radii.R28).heightIn(min = 48.dp)
-            .padding(start = 16.dp, end = if (retry != null || abandon != null) 6.dp else 16.dp, top = 6.dp, bottom = 6.dp)
+            .padding(start = 14.dp, end = if (retry != null || abandon != null) 6.dp else 16.dp, top = 6.dp, bottom = 6.dp)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(CardInk.dot))
-        Spacer(Modifier.width(7.dp))
-        Text(kind, style = T.s13b, color = CardInk.text, maxLines = 1)
+        CliCircleBadge(agent, CliBadgeTone.WAITING, size = 24.dp, iconSize = 14.dp)
+        Spacer(Modifier.width(8.dp))
+        Text(kind, style = T.s14b, color = CardInk.text, maxLines = 1)
         Spacer(Modifier.width(8.dp))
         Text(status, style = T.s13, color = if (error) CardInk.red else CardInk.text2, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (retry != null) Box(Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = retry).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
@@ -322,12 +341,12 @@ fun rememberApprovalReply(
  * The one line a submitted approval shrinks to: rendered directly from Core's [SessionCommandState.resultText].
  */
 @Composable
-fun ApprovalSubmitted(kind: String, d: ApprovalReply, modifier: Modifier = Modifier) {
+fun ApprovalSubmitted(kind: String, d: ApprovalReply, modifier: Modifier = Modifier, agent: Agent = Agent.AGENT_UNSPECIFIED) {
     val st = d.cmdState
     val status = st?.let { uiText(it.resultText) }.orEmpty()
     val retry: (() -> Unit)? = if (d.failed && st?.canRetry == true) d.retryAction else null
     val abandon: (() -> Unit)? = if (d.failed && st?.canAbandon == true) d.abandonAction else null
-    DarkCardLine(kind, status, modifier, error = d.failed, retry = retry, abandon = abandon)
+    DarkCardLine(kind, status, modifier, error = d.failed, agent = agent, retry = retry, abandon = abandon)
 }
 
 /**

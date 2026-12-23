@@ -58,6 +58,7 @@ import io.github.lewin671.remoteagent.core.proto.SessionApprovalDockView
 import io.github.lewin671.remoteagent.core.proto.SessionDockKind
 import io.github.lewin671.remoteagent.core.proto.SessionDockView
 import io.github.lewin671.remoteagent.core.proto.SessionViewModel
+import io.github.lewin671.remoteagent.proto.Agent
 import io.github.lewin671.remoteagent.proto.PlanChoice
 
 val LocalDockMax = androidx.compose.runtime.compositionLocalOf { 240.dp }
@@ -70,30 +71,35 @@ internal fun <S> androidx.compose.animation.AnimatedContentTransitionScope<S>.do
 
 @Composable
 fun DockShell(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        Box(Modifier.widthIn(max = ChatMax).fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) { content() }
+    val wide = wideWindow()
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = if (wide) 16.dp else 12.dp, end = if (wide) 16.dp else 12.dp, bottom = 8.dp),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Box(Modifier.widthIn(max = ChatMax).fillMaxWidth()) { content() }
     }
 }
 
 @Composable
-private fun DockLine(label: String, rest: String, onOpen: () -> Unit) {
+private fun DockLine(label: String, rest: String, agent: Agent, onOpen: () -> Unit) {
     val copy = uiText()
-    val p = pal
     val shape = if (wideWindow()) Radii.R22 else Radii.R28
     Row(
         Modifier.fillMaxWidth().cardSurface(shape)
             .heightIn(min = 48.dp).scaleClickable(shape = shape, onClickLabel = copy(UiMessages.dockHandle()), onClick = onOpen)
-            .padding(start = 16.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(CardInk.dot))
+        CliCircleBadge(agent, CliBadgeTone.WAITING, size = 24.dp, iconSize = 14.dp)
         Text(
             buildAnnotatedString {
-                withStyle(SpanStyle(color = CardInk.text, fontWeight = T.s13b.fontWeight)) { append(label) }
+                withStyle(SpanStyle(color = CardInk.text, fontWeight = T.s14b.fontWeight)) { append(label) }
                 if (rest.isNotEmpty()) withStyle(SpanStyle(color = CardInk.text2)) { append(" · $rest") }
             },
-            style = T.s13,
+            style = T.s14,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -156,7 +162,7 @@ internal fun SessionDock(
 
     if (externalText.isNotEmpty()) {
         DockShell {
-            DarkCardLine(externalText, "")
+            DarkCardLine(externalText, "", agent = vm.header.agent)
         }
     }
     if (!dock.hasItem) {
@@ -187,7 +193,7 @@ internal fun SessionDock(
         SessionDockKind.SESSION_DOCK_KIND_PLAN ->
             PlanDock(sid = sid, vm = vm, onOpenChange = onOpenChange, onFull = onPlan)
         SessionDockKind.SESSION_DOCK_KIND_TERMINAL_POPUP ->
-            PopupDock(sid, dock, onTerminal, onOpenChange = onOpenChange)
+            PopupDock(sid, dock, vm.header.agent, onTerminal, onOpenChange = onOpenChange)
         else -> {}
     }
 }
@@ -196,6 +202,7 @@ internal fun SessionDock(
 private fun PendingCoreDock(
     sid: String,
     dock: SessionDockView,
+    agent: Agent = Agent.AGENT_UNSPECIFIED,
     headExtra: (@Composable () -> Unit)? = null,
     scrollState: ScrollState = rememberScrollState(),
     scrollMinHeight: androidx.compose.ui.unit.Dp = 0.dp,
@@ -233,9 +240,9 @@ private fun PendingCoreDock(
     }
     AnimatedContent(open, transitionSpec = { dockSwap() }, label = "dock-fold") { isOpen ->
         DockShell {
-            if (!isOpen) DockLine(label, rest, toggle)
+            if (!isOpen) DockLine(label, rest, agent, toggle)
             else DarkCard(float = true) {
-                DarkCardHead(label, rest, hot = dock.urgent, trailing = {
+                DarkCardHead(label, rest, hot = dock.urgent, agent = agent, trailing = {
                     headExtra?.invoke()
                     CardLink(copy(UiMessages.markdownCollapse()), toggle, up = true)
                 })
@@ -320,10 +327,11 @@ internal fun ApprovalDock(
     }
 
     AnimatedContent(showCompactSubmitted, transitionSpec = { dockSwap() }, label = "approval-answered") { submitted ->
-        if (submitted) DockShell { ApprovalSubmitted(uiText(dock.title), d) }
+        if (submitted) DockShell { ApprovalSubmitted(uiText(dock.title), d, agent = vm.header.agent) }
         else PendingCoreDock(
             sid,
             dock,
+            agent = vm.header.agent,
             headExtra = if (actions.showExpand) {
                 { CardLink(copy(UiMessages.markdownExpand()), { onFull(a.approvalId) }) }
             } else null,
@@ -484,6 +492,7 @@ private fun QuestionDock(sid: String, vm: SessionViewModel, onTerminal: () -> Un
     PendingCoreDock(
         sid,
         vm.dock,
+        agent = vm.header.agent,
         onOpenChange = onOpenChange,
         body = { QuestionBody(sid, vm, onTerminal, full = false, onLong = { onQuestion(q.questionId) }, part = 1) },
     ) {
@@ -523,7 +532,7 @@ fun QuestionPage(sid: String, qid: String) {
             nav.sessionTerminal(sid)
         }
         DarkCard(Modifier.weight(1f, fill = false).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) {
-            DarkCardHead(uiText(vm.dock.title), uiText(vm.dock.question.progressText))
+            DarkCardHead(uiText(vm.dock.title), uiText(vm.dock.question.progressText), agent = vm.header.agent)
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 QuestionBody(sid, vm, toTerminal, full = true, part = 1)
             }
@@ -541,6 +550,7 @@ internal fun PlanDock(sid: String, vm: SessionViewModel, onOpenChange: (Boolean)
     PendingCoreDock(
         sid,
         dock,
+        agent = vm.header.agent,
         headExtra = { CardLink(copy(UiMessages.markdownExpand()), onFull) },
         onOpenChange = onOpenChange,
         body = {
@@ -638,7 +648,7 @@ internal fun PlanButtons(
 }
 
 @Composable
-private fun PopupDock(sid: String, dock: SessionDockView, onTerminal: () -> Unit, onOpenChange: (Boolean) -> Unit = {}) {
+private fun PopupDock(sid: String, dock: SessionDockView, agent: Agent, onTerminal: () -> Unit, onOpenChange: (Boolean) -> Unit = {}) {
     val copy = uiText()
     val popup = dock.terminalPopup
     // dock.title, dock.summary and popup.popupTitle are the same fixed sentence (core always
@@ -647,6 +657,7 @@ private fun PopupDock(sid: String, dock: SessionDockView, onTerminal: () -> Unit
     PendingCoreDock(
         sid,
         dock.toBuilder().clearSummary().build(),
+        agent = agent,
         onOpenChange = onOpenChange,
         body = {
             if (popup.hasHint()) {

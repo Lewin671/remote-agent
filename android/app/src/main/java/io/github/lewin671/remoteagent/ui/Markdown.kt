@@ -163,7 +163,12 @@ private fun AnnotatedString.Builder.appendSpans(spans: List<MarkdownSpan>, p: Pa
         MarkdownSpan.KindCase.LINK -> {
             val href = s.link.href
             if (isWebHref(href)) {
-                withLink(LinkAnnotation.Url(href, TextLinkStyles(SpanStyle(color = p.link)))) { append(s.link.text) }
+                withLink(
+                    LinkAnnotation.Url(
+                        href,
+                        TextLinkStyles(SpanStyle(color = p.link, textDecoration = TextDecoration.Underline)),
+                    ),
+                ) { append(s.link.text) }
             } else {
                 append(s.link.text)
             }
@@ -306,6 +311,9 @@ internal fun ScheduleResultMarkdown(doc: MarkdownDocument) {
 @Composable
 private fun Blocks(blocks: List<MarkdownBlock>, color: Color, place: Place, level: Int = 0, bleed: Dp = 0.dp, afterText: Boolean = false) {
     val p = pal
+    val wide = wideWindow()
+    val bodyStyle = if (wide) T.s15.copy(lineHeight = 24.3.sp) else T.chat
+    val inlineCodeSize = if (wide) 13.5.sp else CHAT_CODE
     val rows = remember(blocks, place, afterText) { spaced(blocks, place, afterText) }
     Column {
         for ((gap, b) in rows) {
@@ -313,7 +321,7 @@ private fun Blocks(blocks: List<MarkdownBlock>, color: Color, place: Place, leve
             when (b.kindCase) {
                 MarkdownBlock.KindCase.PARAGRAPH -> {
                     val para = b.paragraph
-                    RichText(remember(para, p) { richLines(para.linesList, p, CHAT_CODE) }, T.chat.copy(color = color), codeSize = CHAT_CODE)
+                    RichText(remember(para, p, inlineCodeSize) { richLines(para.linesList, p, inlineCodeSize) }, bodyStyle.copy(color = color), codeSize = inlineCodeSize)
                 }
                 MarkdownBlock.KindCase.HEADING -> {
                     val h = b.heading
@@ -343,7 +351,9 @@ private fun Blocks(blocks: List<MarkdownBlock>, color: Color, place: Place, leve
 @Composable
 private fun Items(list: MarkdownList, color: Color, level: Int) {
     val p = pal
-    val body = T.chat
+    val wide = wideWindow()
+    val body = if (wide) T.s15.copy(lineHeight = 24.3.sp) else T.chat
+    val inlineCodeSize = if (wide) 13.5.sp else CHAT_CODE
     val gutter = if (list.ordered && list.start + list.itemsCount - 1 >= 10) 28.dp else 20.dp
     val line = with(LocalDensity.current) { body.lineHeight.toDp() }
     val between = if (list.loose) 8.dp else 4.dp
@@ -369,7 +379,7 @@ private fun Items(list: MarkdownList, color: Color, level: Int) {
                 }
                 val hasText = item.linesCount > 0
                 Column(Modifier.weight(1f)) {
-                    if (hasText) RichText(remember(item, p) { richLines(item.linesList, p) }, body.copy(color = ink))
+                    if (hasText) RichText(remember(item, p, inlineCodeSize) { richLines(item.linesList, p, inlineCodeSize) }, body.copy(color = ink), codeSize = inlineCodeSize)
                     Blocks(item.childrenList, ink, Place.ITEM, level + 1, afterText = hasText)
                 }
             }
@@ -386,7 +396,7 @@ fun RichText(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modif
         text, style = style, maxLines = maxLines, onTextLayout = { layout = it },
         modifier = if (codes.isEmpty()) modifier else modifier.drawBehind {
             val l = layout ?: return@drawBehind
-            val padX = 4.dp.toPx()
+            val padX = 5.dp.toPx()
             val half = codeSize.toPx() * 0.72f
             for (a in codes) {
                 if (a.end <= a.start || a.end > l.layoutInput.text.length) continue
@@ -397,23 +407,126 @@ fun RichText(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modif
                     val x0 = l.getBoundingBox(s).left
                     val x1 = l.getBoundingBox(e - 1).right
                     val mid = (l.getLineTop(line) + l.getLineBottom(line)) / 2
-                    drawRoundRect(bg, Offset(x0 - padX, mid - half), Size(x1 - x0 + padX * 2, half * 2), CornerRadius(4.dp.toPx()))
+                    drawRoundRect(bg, Offset(x0 - padX, mid - half), Size(x1 - x0 + padX * 2, half * 2), CornerRadius(6.dp.toPx()))
                 }
             }
         },
     )
 }
 
-internal fun codeText(lines: List<String>, diff: Boolean, added: Color, removed: Color): AnnotatedString = buildAnnotatedString {
+private val MonochromeKeywords = setOf(
+    "as", "async", "await", "break", "case", "catch", "chan", "class", "const", "continue",
+    "def", "default", "defer", "elif", "else", "enum", "export", "false", "finally", "fn",
+    "for", "from", "fun", "func", "function", "go", "if", "impl", "import", "in", "interface",
+    "internal", "is", "let", "loop", "map", "match", "mut", "nil", "null", "object", "override",
+    "package", "private", "protected", "pub", "raise", "return", "select", "struct", "suspend",
+    "switch", "throw", "throws", "trait", "true", "try", "type", "val", "var", "when", "while",
+)
+
+private fun Char.isIdentStart(): Boolean = this in 'a'..'z' || this in 'A'..'Z' || this == '_'
+private fun Char.isIdentPart(): Boolean = isIdentStart() || this in '0'..'9'
+
+private fun AnnotatedString.Builder.appendMonochromeLine(
+    line: String,
+    inBlockCommentInit: Boolean,
+    comment: Color?,
+    keyword: Color?,
+    hashComments: Boolean,
+): Boolean {
+    var inBlock = inBlockCommentInit
+    var i = 0
+    val n = line.length
+    while (i < n) {
+        if (inBlock) {
+            val close = line.indexOf("*/", i)
+            if (close < 0) {
+                if (comment != null) withStyle(SpanStyle(color = comment)) { append(line, i, n) }
+                else append(line, i, n)
+                return true
+            }
+            val end = close + 2
+            if (comment != null) withStyle(SpanStyle(color = comment)) { append(line, i, end) }
+            else append(line, i, end)
+            inBlock = false
+            i = end
+            continue
+        }
+        val ch = line[i]
+        if (ch == '/' && i + 1 < n && line[i + 1] == '/') {
+            if (comment != null) withStyle(SpanStyle(color = comment)) { append(line, i, n) }
+            else append(line, i, n)
+            return false
+        }
+        if (ch == '/' && i + 1 < n && line[i + 1] == '*') {
+            inBlock = true
+            continue
+        }
+        if (hashComments && ch == '#' && (i == 0 || line[i - 1].isWhitespace()) && !(i + 1 < n && line[i + 1] == '[')) {
+            if (comment != null) withStyle(SpanStyle(color = comment)) { append(line, i, n) }
+            else append(line, i, n)
+            return false
+        }
+        if (ch == '"' || ch == '\'' || ch == '`') {
+            var j = i + 1
+            while (j < n) {
+                if (line[j] == '\\' && ch != '`') {
+                    j += 2
+                    continue
+                }
+                if (line[j] == ch) {
+                    j++
+                    break
+                }
+                j++
+            }
+            append(line, i, j.coerceAtMost(n))
+            i = j.coerceAtMost(n)
+            continue
+        }
+        if (ch.isIdentStart()) {
+            var j = i + 1
+            while (j < n && line[j].isIdentPart()) j++
+            val word = line.substring(i, j)
+            if (keyword != null && word in MonochromeKeywords) {
+                withStyle(SpanStyle(color = keyword)) { append(word) }
+            } else {
+                append(word)
+            }
+            i = j
+            continue
+        }
+        append(ch)
+        i++
+    }
+    return inBlock
+}
+
+internal fun codeText(
+    lines: List<String>,
+    diff: Boolean,
+    added: Color,
+    removed: Color,
+    comment: Color? = null,
+    keyword: Color? = null,
+    lang: String = "",
+): AnnotatedString = buildAnnotatedString {
+    val highlight = !diff && (comment != null || keyword != null)
+    val hashComments = lang.lowercase() !in setOf("c", "cpp", "c++", "cc", "cxx", "h", "hpp", "cs", "csharp", "css", "html", "markdown", "md")
+    var inBlockComment = false
     lines.forEachIndexed { i, l ->
         if (i > 0) append('\n')
-        val color = when {
-            !diff -> null
-            l.startsWith("+") && !fileHeader(l, '+') -> added
-            l.startsWith("-") && !fileHeader(l, '-') -> removed
-            else -> null
+        if (diff) {
+            val color = when {
+                l.startsWith("+") && !fileHeader(l, '+') -> added
+                l.startsWith("-") && !fileHeader(l, '-') -> removed
+                else -> null
+            }
+            if (color != null) withStyle(SpanStyle(color = color)) { append(l) } else append(l)
+        } else if (highlight) {
+            inBlockComment = appendMonochromeLine(l, inBlockComment, comment, keyword, hashComments)
+        } else {
+            append(l)
         }
-        if (color != null) withStyle(SpanStyle(color = color)) { append(l) } else append(l)
     }
 }
 
@@ -425,12 +538,22 @@ private fun ReplyCode(b: MarkdownCodeBlock) {
     val long = lines.size > FOLD_OVER
     var open by rememberSaveable { mutableStateOf(false) }
     val diff = b.lang == "diff" || b.lang == "patch"
-    val shown = remember(lines, open, diff, p) { codeText(if (long && !open) lines.take(FOLD_SHOWN) else lines, diff, p.greenInk, p.red) }
+    val shown = remember(lines, open, diff, b.lang, p) {
+        codeText(
+            if (long && !open) lines.take(FOLD_SHOWN) else lines,
+            diff,
+            p.greenInk,
+            p.red,
+            comment = p.ink2,
+            keyword = p.link,
+            lang = b.lang,
+        )
+    }
     Box(Modifier.fillMaxWidth().clip(Radii.R14).background(p.code)) {
         Column {
             Text(
-                shown, style = T.mono13.copy(lineHeight = 19.5.sp), color = p.ink2, softWrap = false,
-                modifier = Modifier.horizontalScroll(rememberScrollState()).padding(start = 14.dp, end = 46.dp, top = 10.dp, bottom = 10.dp),
+                shown, style = T.mono13.copy(lineHeight = 20.5.sp), color = p.ink, softWrap = false,
+                modifier = Modifier.horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 46.dp, top = 12.dp, bottom = 12.dp),
             )
             if (long) Row(
                 Modifier.fillMaxWidth().heightIn(min = 44.dp).tap { open = !open }.padding(horizontal = 14.dp),

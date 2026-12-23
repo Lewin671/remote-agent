@@ -20,12 +20,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -197,41 +199,119 @@ fun SessionScreen(sid: String) {
 
     val hasTerminal = header.capabilities.terminalAvailable
     val wide = wideWindow()
+    val embeddedWide = wide && LocalWallDrawn.current
     val term = tab == 1 && hasTerminal
     val both = tab == 2 && wide && hasTerminal
     BackHandler { if (term) tab = 0 else nav.back() }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val compactTerminal = term && landscape && WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    LightSystemBarIcons(term && !p.dark)
+    val compactTerminal = term && !wide && landscape && WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val selectTab: (Int) -> Unit = { next ->
+        tab = next
+        viewPrefs.edit().putInt("tab", next).apply()
+    }
+    val outerInsets = if (term && !wide) {
+        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+    } else {
+        WindowInsets.safeDrawing
+    }
 
-    Column(Modifier.fillMaxSize().then(if (term) Modifier.background(p.term) else Modifier.pageWall(WallKind.READ)).windowInsetsPadding(WindowInsets.safeDrawing)) {
-        if (!compactTerminal) SessionTopBar(sid, vm = vm, dark = term)
-        if (!compactTerminal) Segmented(
-            if (wide) listOf(copy(UiMessages.sessionChat()), copy(UiMessages.sessionTerminal()), copy(UiMessages.sessionSplit()))
-            else listOf(copy(UiMessages.sessionChat()), copy(UiMessages.sessionTerminal())),
-            if (term) 1 else if (both) 2 else 0,
-            {
-                tab = it
-                viewPrefs.edit().putInt("tab", it).apply()
-            },
-            Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp).widthIn(min = 188.dp).width(IntrinsicSize.Max),
-            enabled = { it == 0 || hasTerminal },
-            dot = if (header.status == SessionDisplayStatus.SESSION_DISPLAY_STATUS_POPUP) 1 else -1,
-            dark = term,
-        )
-        ConnStrip(connView, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
-        if (!term) SessionScheduleStrip(sid, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
+    Column(
+        Modifier
+            .fillMaxSize()
+            .pageWall(WallKind.READ)
+            .windowInsetsPadding(outerInsets),
+    ) {
+        if (!compactTerminal) {
+            SessionTopBar(
+                sid = sid,
+                vm = vm,
+                embeddedWide = embeddedWide,
+                wideTab = when {
+                    both -> 1
+                    term -> 2
+                    else -> 0
+                },
+                hasTerminal = hasTerminal,
+                onSelectWideSegment = { seg ->
+                    selectTab(
+                        when (seg) {
+                            1 -> 2
+                            2 -> 1
+                            else -> 0
+                        },
+                    )
+                },
+            )
+        }
+        if (!compactTerminal && !embeddedWide) {
+            val segments = if (wide) {
+                listOf(copy(UiMessages.sessionChat()), copy(UiMessages.sessionSplit()), copy(UiMessages.sessionTerminal()))
+            } else {
+                listOf(copy(UiMessages.sessionChat()), copy(UiMessages.sessionTerminal()))
+            }
+            val selectedSeg = if (wide) {
+                when {
+                    both -> 1
+                    term -> 2
+                    else -> 0
+                }
+            } else if (term) 1 else 0
+            val popupSeg = if (header.status == SessionDisplayStatus.SESSION_DISPLAY_STATUS_POPUP) {
+                if (wide) 2 else 1
+            } else -1
+            Segmented(
+                segments,
+                selectedSeg,
+                { seg ->
+                    if (wide) {
+                        selectTab(when (seg) { 1 -> 2; 2 -> 1; else -> 0 })
+                    } else {
+                        selectTab(seg)
+                    }
+                },
+                Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(top = 8.dp)
+                    .widthIn(min = 178.dp)
+                    .width(IntrinsicSize.Max),
+                enabled = { it == 0 || hasTerminal },
+                dot = popupSeg,
+            )
+        }
+        val stripMod = if (embeddedWide) {
+            Modifier.widthIn(max = ChatMax).align(Alignment.CenterHorizontally).padding(start = 16.dp, end = 16.dp, top = 4.dp)
+        } else {
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)
+        }
+        ConnStrip(connView, stripMod)
+        if (!term) SessionScheduleStrip(sid, stripMod)
         if (term) {
+            val termMod = if (wide) {
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
+                    .clip(Radii.R16)
+                    .background(p.term)
+            } else {
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(top = if (compactTerminal) 0.dp else 10.dp)
+                    .clip(if (compactTerminal) RoundedCornerShape(0.dp) else Radii.termPhone)
+                    .background(p.term)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+            }
             TerminalPane(
                 remote,
                 sid,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier = termMod,
                 compact = compactTerminal,
             )
         } else {
             Row(Modifier.weight(1f)) {
                 Column(Modifier.weight(1f)) {
-                    val note = Modifier.padding(horizontal = 20.dp)
+                    val note = Modifier.padding(horizontal = ChatSide)
                     val tl = vm.timeline
                     if (tl.hasHistoryNotice()) {
                         Hint(uiText(tl.historyNotice), note, inset = 0.dp)
@@ -240,7 +320,7 @@ fun SessionScreen(sid: String) {
                         sid = sid,
                         vm = vm,
                         modifier = Modifier.weight(1f),
-                        onTerminal = { tab = 1 },
+                        onTerminal = { selectTab(1) },
                         onLoadEarlierWindow = { auto, firstSeq -> remote.loadEarlierSessionHistory(sid, auto, firstSeq) },
                         onRetryHistory = { remote.retrySessionLoad(sid) },
                         onToggleGroup = { gid ->
@@ -254,26 +334,15 @@ fun SessionScreen(sid: String) {
                 if (both) TerminalPane(
                     remote,
                     sid,
-                    modifier = Modifier.weight(1f).fillMaxHeight().padding(end = 8.dp, bottom = 8.dp).clip(Radii.R16).background(p.term),
+                    modifier = Modifier
+                        .widthIn(max = 552.dp)
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .padding(end = 8.dp, bottom = 8.dp)
+                        .clip(Radii.R16)
+                        .background(p.term),
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun LightSystemBarIcons(on: Boolean) {
-    val view = LocalView.current
-    val dark = pal.dark
-    androidx.compose.runtime.DisposableEffect(on, dark) {
-        val window = generateSequence(view.context) { (it as? android.content.ContextWrapper)?.baseContext }
-            .filterIsInstance<android.app.Activity>().firstOrNull()?.window
-        val bars = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
-        bars?.isAppearanceLightStatusBars = !on && !dark
-        bars?.isAppearanceLightNavigationBars = !on && !dark
-        onDispose {
-            bars?.isAppearanceLightStatusBars = !dark
-            bars?.isAppearanceLightNavigationBars = !dark
         }
     }
 }
@@ -282,7 +351,10 @@ private fun LightSystemBarIcons(on: Boolean) {
 private fun SessionTopBar(
     sid: String,
     vm: SessionViewModel,
-    dark: Boolean,
+    embeddedWide: Boolean = false,
+    wideTab: Int = 0,
+    hasTerminal: Boolean = false,
+    onSelectWideSegment: (Int) -> Unit = {},
 ) {
     val copy = uiText()
     val p = pal
@@ -318,70 +390,129 @@ private fun SessionTopBar(
     } else null
 
     val taskOwned = header.taskOwned
-    BackHandler(enabled = taskOwned && !dark) { nav.leaveRun(header.machineId, header.scheduledTaskId) }
+    BackHandler(enabled = taskOwned) { nav.leaveRun(header.machineId, header.scheduledTaskId) }
     val back = { if (taskOwned) nav.leaveRun(header.machineId, header.scheduledTaskId) else nav.back() }
 
     val chip = if (header.hasDirectChip()) header.directChip else null
-    val canKeepDirect = !dark && chip?.canKeepPopoverOpen == true
+    val canKeepDirect = chip?.canKeepPopoverOpen == true
     val directActive = chip?.active == true
     var directOpen by remember(sid) { mutableStateOf(false) }
     LaunchedEffect(canKeepDirect) {
         if (!canKeepDirect) directOpen = false
     }
-    val showDirectBadge = !dark && (chip?.visible == true || directOpen)
+    val showDirectBadge = chip?.visible == true || directOpen
     val computer = uiText(header.computerName)
 
     Box(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            GlassButton(Lucide.ChevronLeft, uiText(UiMessages.commonBack()), back, dark = dark)
-            Column(
-                Modifier.weight(1f)
-                    .heightIn(min = 44.dp)
-                    .then(
-                        if (showDirectBadge) {
-                            Modifier
-                                .clickable(role = Role.Button, onClickLabel = copy(UiMessages.transportPopoverA11Y())) {
-                                    directOpen = !directOpen
-                                }
-                                .semantics { contentDescription = copy(UiMessages.transportPopoverA11Y()) }
-                        } else Modifier,
-                    ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+        if (embeddedWide) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 58.dp)
+                    .padding(start = 26.dp, end = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                val tp = if (dark) p.darkTokens else p
-                Text(uiText(header.title), style = T.s17b, color = tp.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val sub = tp.ink2
-                    statusMarkKind(header.status, offlineAsIdle = false)?.let { mk ->
-                        StatusMark(mk, size = 7.dp, color = if (dark && mk != MarkKind.WAITING) tp.ink2 else null)
-                        Spacer(Modifier.width(5.dp))
-                    }
-                    if (rich != null) Text(rich, style = T.s12, color = sub, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    else Text(subtitleText, style = T.s12, color = sub, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    AnimatedVisibility(
-                        visible = showDirectBadge,
-                        enter = fadeIn(tween(200)),
-                        exit = fadeOut(tween(160)),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(" · ", style = T.s12, color = sub)
-                            Ic(Lucide.Zap, 12.dp, sub)
-                            Spacer(Modifier.width(3.dp))
-                            Text(chip?.let { uiText(it.labelText) }.orEmpty(), style = T.s12, color = sub, maxLines = 1)
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = 44.dp)
+                        .then(
+                            if (showDirectBadge) {
+                                Modifier
+                                    .clickable(role = Role.Button, onClickLabel = copy(UiMessages.transportPopoverA11Y())) {
+                                        directOpen = !directOpen
+                                    }
+                                    .semantics { contentDescription = copy(UiMessages.transportPopoverA11Y()) }
+                            } else Modifier,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        uiText(header.title),
+                        style = T.s16b,
+                        color = p.ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val sub = p.ink2
+                        if (rich != null) Text(rich, style = T.s13, color = sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        else Text(subtitleText, style = T.s13, color = sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        AnimatedVisibility(
+                            visible = showDirectBadge,
+                            enter = fadeIn(tween(200)),
+                            exit = fadeOut(tween(160)),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(" · ", style = T.s13, color = sub)
+                                Ic(Lucide.Zap, 13.dp, sub)
+                                Spacer(Modifier.width(3.dp))
+                                Text(chip?.let { uiText(it.labelText) }.orEmpty(), style = T.s13, color = sub, maxLines = 1)
+                            }
                         }
                     }
                 }
+                Segmented(
+                    listOf(copy(UiMessages.sessionChat()), copy(UiMessages.sessionSplit()), copy(UiMessages.sessionTerminal())),
+                    wideTab,
+                    onSelectWideSegment,
+                    enabled = { it == 0 || hasTerminal },
+                    dot = if (header.status == SessionDisplayStatus.SESSION_DISPLAY_STATUS_POPUP) 2 else -1,
+                    equalWidth = false,
+                    compact = true,
+                )
+                GlassButton(Lucide.Ellipsis, copy(UiMessages.commonAndroidMore()), { menu = true }, dot = high, compact = true)
             }
-            GlassButton(Lucide.Ellipsis, copy(UiMessages.commonAndroidMore()), { menu = true }, dot = high, dark = dark)
+        } else {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                GlassButton(Lucide.ChevronLeft, uiText(UiMessages.commonBack()), back)
+                Column(
+                    Modifier.weight(1f)
+                        .heightIn(min = 48.dp)
+                        .then(
+                            if (showDirectBadge) {
+                                Modifier
+                                    .clickable(role = Role.Button, onClickLabel = copy(UiMessages.transportPopoverA11Y())) {
+                                        directOpen = !directOpen
+                                    }
+                                    .semantics { contentDescription = copy(UiMessages.transportPopoverA11Y()) }
+                            } else Modifier,
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(uiText(header.title), style = T.s17b, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val sub = p.ink2
+                        if (rich != null) Text(rich, style = T.s13, color = sub, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        else Text(subtitleText, style = T.s13, color = sub, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        AnimatedVisibility(
+                            visible = showDirectBadge,
+                            enter = fadeIn(tween(200)),
+                            exit = fadeOut(tween(160)),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(" · ", style = T.s13, color = sub)
+                                Ic(Lucide.Zap, 12.dp, sub)
+                                Spacer(Modifier.width(3.dp))
+                                Text(chip?.let { uiText(it.labelText) }.orEmpty(), style = T.s13, color = sub, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+                GlassButton(Lucide.Ellipsis, copy(UiMessages.commonAndroidMore()), { menu = true }, dot = high)
+            }
         }
-        if (directOpen && !dark && chip != null) {
+        if (directOpen && chip != null) {
             Popup(
-                alignment = Alignment.TopCenter,
+                alignment = if (embeddedWide) Alignment.TopStart else Alignment.TopCenter,
                 onDismissRequest = { directOpen = false },
                 properties = PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true),
             ) {
@@ -685,16 +816,20 @@ internal fun ChatPane(
                     )
                 }
                 CompositionLocalProvider(LocalChat provides chatCtx) {
-                    // The same column as the composer and the docks under it (design-system §6 宽屏 会话); the
-                    // list itself is as wide as the pane, so it scrolls from the margins as well.
-                    val column = remember(density) { ColumnPadding(ChatMax, density, top = 12.dp) }
+                    // On wide windows (`home.html` `.col{width:720px}`), account for each row's
+                    // `ChatSide` (`20dp`) padding so inner messages and bubbles span `720dp`, flush
+                    // with the `720dp` dock and composer underneath.
+                    val column = remember(density) { ColumnPadding(ChatMax + ChatSide * 2, density, top = 12.dp) }
                     LazyColumn(
                         state = list,
-                        modifier = Modifier.fillMaxSize().layout { measurable, constraints ->
-                            column.width = constraints.maxWidth
-                            val placeable = measurable.measure(constraints)
-                            layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-                        },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .scrollEdgeFades(list)
+                            .layout { measurable, constraints ->
+                                column.width = constraints.maxWidth
+                                val placeable = measurable.measure(constraints)
+                                layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                            },
                         contentPadding = column,
                     ) {
                         if (showTopEarlierRow) {
@@ -916,7 +1051,6 @@ private fun BottomArea(
                     { remote.sessionSimpleCommand(sid, SessionSimpleCommandKind.SESSION_SIMPLE_COMMAND_KIND_RESUME) },
                     Modifier.fillMaxWidth().padding(top = 14.dp),
                     if (card.resumePrimary) ButtonKind.INK else ButtonKind.SECONDARY,
-                    shape = Radii.R12,
                 )
             }
             if (err.isNotEmpty()) {
@@ -967,14 +1101,17 @@ private fun EndCard(
     actions: @Composable () -> Unit,
 ) {
     val p = pal
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+    val wide = wideWindow()
+    val shape = if (wide) Radii.R22 else Radii.R28
+    Box(Modifier.fillMaxWidth().padding(horizontal = if (wide) 16.dp else 12.dp), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = ChatMax).fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp)
-                .clip(Radii.R28)
+                .padding(top = 6.dp, bottom = 12.dp)
+                .floating(p, shape)
+                .clip(shape)
                 .background(p.dock)
-                .rim(p.dark, Radii.R28)
-                .padding(14.dp),
+                .rim(p.dark, shape)
+                .padding(if (wide) 12.dp else 14.dp),
         ) {
             // The card's 24 less a 12 margin is the button's 12; the words sit 16 in.
             Row(Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

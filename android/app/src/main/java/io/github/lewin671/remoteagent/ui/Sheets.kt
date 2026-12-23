@@ -478,7 +478,7 @@ fun ApprovalPage(sid: String, aid: String) {
         val bodyVersion = actions.bodyVersion
         val card = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)
         if (actions.showSubmitted) {
-            ApprovalSubmitted(uiText(dock.title), decision, card)
+            ApprovalSubmitted(uiText(dock.title), decision, card, agent = vm.header.agent)
             return@PageScaffold
         }
         val scrollState = key(a.approvalId, bodyVersion) { rememberScrollState() }
@@ -499,7 +499,7 @@ fun ApprovalPage(sid: String, aid: String) {
             }
         }
         DarkCard(Modifier.weight(1f, fill = false).then(card)) {
-            DarkCardHead(uiText(dock.title), uiText(dock.timeLeftPlain))
+            DarkCardHead(uiText(dock.title), uiText(dock.timeLeftPlain), agent = vm.header.agent)
             if (dock.isSkeleton) {
                 Text(copy(UiMessages.sessionSkeleton()), style = T.s15, color = CardInk.text2, modifier = Modifier.padding(top = 12.dp))
                 return@DarkCard
