@@ -548,7 +548,7 @@ internal fun HistoryPill(newOutput: Boolean, onLeave: () -> Unit, modifier: Modi
     val dp = p.darkTokens
     Row(
         modifier
-            .glass(p, Radii.Pill, dark = true)
+            .glass(p, Radii.Pill, dark = true, solid = true)
             .scaleClickable(shape = Radii.Pill, minTouchSize = 44.dp, onClick = onLeave)
             .padding(horizontal = 15.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -199,17 +199,18 @@ private class OuterShadowNode(
 }
 
 /**
- * Floating glass surface in [shape]: translucent `glass` (or opaque `pop` when [reduceTransparency]
- * is active) with a 0.5dp specular highlight rim and outer-only same-hue drop shadow.
+ * Floating glass surface in [shape]: translucent `glass` with a 0.5dp specular highlight rim and
+ * outer-only same-hue drop shadow. [solid] fills it with opaque `pop` instead, when the system asks
+ * for less transparency and wherever text scrolls under it, which Android cannot blur.
  */
 fun Modifier.glass(
     p: PaletteTokens,
     shape: Shape,
     dark: Boolean = false,
-    reduceTransparency: Boolean = Motion.reduceTransparency,
+    solid: Boolean = Motion.reduceTransparency,
 ): Modifier {
     val tp = if (dark) p.darkTokens else p
-    val fill = if (reduceTransparency) tp.pop else tp.glass
+    val fill = if (solid) tp.pop else tp.glass
     return outerShadow(
         color = tp.dropShadow.copy(alpha = if (tp.dark) 0.55f else 0.42f),
         blurRadius = 20.dp,
@@ -330,7 +331,7 @@ fun SidebarIconButton(
     }
 }
 
-/** A glass capsule (`>= 48dp` touch height, `0.96f` press scale when interactive). */
+/** A capsule floating over the conversation (`>= 48dp` touch height, `0.96f` press scale when interactive). */
 @Composable
 fun GlassCapsule(
     onClick: (() -> Unit)?,
@@ -339,7 +340,6 @@ fun GlassCapsule(
     content: @Composable RowScope.() -> Unit,
 ) {
     val p = pal
-    val reduce = LocalReduceTransparency.current
     val interactive = if (onClick != null) {
         Modifier.scaleClickable(shape = Radii.Pill, minTouchSize = 48.dp, onClickLabel = onClickLabel, onClick = onClick)
     } else {
@@ -348,7 +348,7 @@ fun GlassCapsule(
     Row(
         modifier
             .then(interactive)
-            .glass(p, Radii.Pill, reduceTransparency = reduce)
+            .glass(p, Radii.Pill, solid = true)
             .padding(start = 12.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         content = content,

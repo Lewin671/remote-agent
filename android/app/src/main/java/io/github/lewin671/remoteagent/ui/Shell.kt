@@ -237,7 +237,7 @@ fun BottomBar(
                 Modifier
                     .heightIn(min = 60.dp)
                     .pressScale(tabsInteraction, Radii.Pill, p.sel)
-                    .glass(p, Radii.Pill, reduceTransparency = reduce)
+                    .glass(p, Radii.Pill, solid = reduce)
                     .padding(4.dp)
                     .selectableGroup(),
                 verticalAlignment = Alignment.CenterVertically,

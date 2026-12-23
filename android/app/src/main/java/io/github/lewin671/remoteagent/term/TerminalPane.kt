@@ -418,7 +418,7 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
             if (history.visible && !history.entered) {
                 // The first page is on its way, or failed: the live screen stays, with one grey
                 // line over it, and its retry captures the terminal again from scratch.
-                HistoryStatusLine(history, onRetry = { term.retryHistory() }, modifier = Modifier.align(Alignment.TopStart))
+                HistoryStatusLine(history, onRetry = { term.retryHistory() }, modifier = Modifier.align(Alignment.TopStart).fillMaxWidth().background(p.term))
             }
             if (history.entered) {
                 val palette = term.session.emulator?.mColors?.mCurrentColors ?: TerminalColors.COLOR_SCHEME.mDefaultColors
@@ -631,7 +631,7 @@ internal fun TerminalStatusOverlay(
             }
             TerminalUiPhase.TERMINAL_UI_PHASE_CONFIRM_REBUILD -> {
                 Column(
-                    Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth().glass(p, Radii.R28, dark = true).padding(18.dp),
+                    Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth().glass(p, Radii.R28, dark = true, solid = true).padding(18.dp),
                 ) {
                     Text(ui.statusTitle?.let { uiText(it) } ?: "", style = T.s17b, color = dp.ink)
                     Text(

@@ -147,7 +147,7 @@ fun InkFab(
                 if (primary) {
                     Modifier.liftShadow(p, Radii.Pill, enabled).clip(Radii.Pill).background(p.pri)
                 } else {
-                    Modifier.glass(p, Radii.Pill, reduceTransparency = reduce)
+                    Modifier.glass(p, Radii.Pill, solid = reduce)
                 },
             )
             .padding(start = 20.dp, end = 25.dp),
