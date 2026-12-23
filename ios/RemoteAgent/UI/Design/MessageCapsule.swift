@@ -258,6 +258,7 @@ struct MessageCard<Below: View, Accessories: View>: View {
     /// Names the field for VoiceOver; `identifier` for a script.
     let label: String
     var identifier = ""
+    var minTextHeight: CGFloat = 0
     let focus: FocusState<Bool>.Binding
     @ViewBuilder let below: Below
     @ViewBuilder let accessories: Accessories
@@ -273,7 +274,7 @@ struct MessageCard<Below: View, Accessories: View>: View {
                 .accessibilityLabel(label)
                 .accessibilityIdentifier(identifier)
                 .padding(.horizontal, 12).padding(.top, 12).padding(.bottom, 6)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: minTextHeight > 0 ? minTextHeight : nil, alignment: .topLeading)
                 .contentShape(Rectangle())
                 .onTapGesture { focus.wrappedValue = true }
             below

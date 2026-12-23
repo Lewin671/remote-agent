@@ -297,6 +297,33 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
             .environment(nav)
         )
 
+        // Dynamic Type 200% single-column Home tiles & wide sidebar Home render without overflow.
+        render(
+            HomeContent(
+                home: home,
+                allAttention: .constant(false),
+                allRunning: .constant(false),
+                filterText: .constant("")
+            )
+            .environment(\.dynamicTypeSize, .accessibility2)
+            .environment(context)
+            .environment(model)
+            .environment(nav)
+        )
+        render(
+            HomeContent(
+                home: home,
+                activeSessionID: home.tiles.first?.sessionID,
+                allAttention: .constant(false),
+                allRunning: .constant(false),
+                filterText: .constant("")
+            )
+            .environment(\.sidebarCreate, SidebarCreate(enabled: true, action: {}))
+            .environment(context)
+            .environment(model)
+            .environment(nav)
+        )
+
         let manage = ScreenGoldens.manageProjects("project_manage_detail")
         #expect(!manage.listing.pinned.isEmpty || !manage.listing.others.isEmpty)
         render(

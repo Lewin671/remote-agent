@@ -65,19 +65,49 @@ struct SessionRowLayout: View {
     }
 }
 
-/// An ended session: one line, the title (17, 400) and at the right when it ended; no graphic, the date group says it ended.
+/// An ended session: one line directly on the page wall (`home.html` `.li div`), 45 pt tall,
+/// title 16.5 pt `DS.ink`, trailing time 14.5 pt `DS.ink2`, 24 pt leading/trailing, no card or separator.
 struct EndedRowLayout: View {
     let title: String
     let right: String
-    var last = false
+    var repeats = false
+    @ScaledMetric(relativeTo: .body) private var titleSize: CGFloat = 16.5
+    @ScaledMetric(relativeTo: .subheadline) private var timeSize: CGFloat = 14.5
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        TitleAndTime(title: title, time: right, weight: .regular)
-            .padding(.vertical, 10)
-            .padding(.trailing, DS.Space.page)
-            .frame(maxWidth: .infinity, minHeight: 45, alignment: .leading)
-            .padding(.leading, DS.Space.page)
-            .contentShape(Rectangle())
+        let name = HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text(title)
+                .font(.system(size: titleSize, weight: .regular))
+                .foregroundStyle(DS.ink)
+            if repeats {
+                SymbolImage("repeat", size: 13, color: DS.ink2, label: L10n.scheduleRepeats())
+            }
+        }
+        let when = Text(right)
+            .font(.system(size: timeSize, weight: .regular))
+            .foregroundStyle(DS.ink2)
+        Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 2) {
+                    name
+                    if !right.isEmpty {
+                        when.frame(maxWidth: .infinity, alignment: .trailing)
+                    }
+                }
+            } else {
+                HStack(alignment: .center, spacing: 12) {
+                    name.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                    if !right.isEmpty {
+                        when.lineLimit(1).fixedSize()
+                    }
+                }
+            }
+        }
+        .padding(.vertical, 8)
+        .padding(.horizontal, DS.Space.page)
+        .frame(maxWidth: .infinity, minHeight: 45, alignment: .leading)
+        .contentShape(Rectangle())
     }
 }
 
@@ -119,7 +149,7 @@ struct RowSeparator: View {
     }
 }
 
-/// A section title: 进行中 (15 / 600, `ink`), or a date group (13, `ink2`, `dated`).
+/// A section title: 进行中 (15 / 600, `ink`), or a date group (14 / 600, `ink2`, `dated`).
 struct SectionTitle: View {
     let title: String
     var dated = false
@@ -135,58 +165,139 @@ struct SectionTitle: View {
     }
 }
 
-/// One row of the grey list of what waits (design-system §6 「等你的事」):
-/// the orange dot, the title (17 / 600), then the type word (`ink2`,
-/// 600) · the summary (15, `ink2`), and › at the end. `first` and `last`
-/// round the list's corners; rows between have a hairline from the text.
-struct PendingRowLayout: View {
-    let title: String
-    let kind: String
-    let summary: String
-    var first = true
-    var last = true
+// MARK: - Tile CLI Circle & Equal-Height Two-Column Tile Grid
+
+enum TileCircleTone: Equatable, Sendable {
+    case waiting
+    case running
+    case idle
+}
+
+/// Circular CLI badge used on Home/Schedule tiles (`30 pt` circle, `16 pt` glyph) and wide sidebar rows
+/// (`28 pt` circle, `15 pt` glyph; in dark mode `sidebarRunning` uses a white circle with palette-tinted glyph).
+struct TileCliCircle: View {
+    let agent: PBAgent
+    let tone: TileCircleTone
+    var size: CGFloat = 30
+    var glyphSize: CGFloat = 16
+    var sidebarStyle = false
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        HStack(spacing: 12) {
-            StatusMark(.waiting)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.headline).foregroundStyle(DS.ink).lineLimit(1)
-                (Text(kind).fontWeight(.semibold).foregroundStyle(DS.ink2) + Text(summary.isEmpty ? "" : " · " + summary))
-                    .font(.subheadline).foregroundStyle(DS.ink2).lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(DS.ink3).accessibilityHidden(true)
+        let dark = scheme == .dark
+        let fg: Color = switch tone {
+        case .waiting:
+            .white
+        case .running:
+            (sidebarStyle && dark) ? DS.tokens(dark: false).link : .white
+        case .idle:
+            DS.ink2
         }
-        .padding(.vertical, 12).padding(.leading, 18).padding(.trailing, 14)
-        .frame(minHeight: DS.minHit)
-        .contentShape(Rectangle())
-        .pendingListSegment(first: first, last: last)
+        ZStack {
+            switch tone {
+            case .waiting:
+                Circle().fill(DS.waitGradient)
+            case .running:
+                if sidebarStyle && dark {
+                    Circle().fill(Color.white)
+                } else {
+                    Circle().fill(DS.goGradient)
+                }
+            case .idle:
+                Circle().fill(DS.soft)
+            }
+            if let glyph = AgentGlyph(agent) {
+                AgentMarkShape(glyph: glyph)
+                    .fill(fg)
+                    .frame(width: glyphSize, height: glyphSize)
+            } else {
+                AppMark.view(size: glyphSize * 0.72, color: fg)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 
-/// The last row of the grey list: 「还有 N 件」 in blue.
-struct PendingMoreRow: View {
-    let text: String
+enum TileGridSpan: Sendable {
+    case half
+    case full
+}
 
-    var body: some View {
-        Text(text).font(.subheadline).foregroundStyle(DS.link)
-            .padding(.leading, 39).padding(.vertical, 10)
-            .frame(maxWidth: .infinity, minHeight: DS.minHit, alignment: .leading)
-            .contentShape(Rectangle())
-            .pendingListSegment(first: false, last: true)
-    }
+private struct TileGridSpanKey: LayoutValueKey {
+    static let defaultValue: TileGridSpan = .half
 }
 
 extension View {
-    func pendingListSegment(first: Bool, last: Bool) -> some View {
-        let r = DS.Radius.group
-        return background(
-            DS.card,
-            in: UnevenRoundedRectangle(
-                topLeadingRadius: first ? r : 0, bottomLeadingRadius: last ? r : 0, bottomTrailingRadius: last ? r : 0,
-                topTrailingRadius: first ? r : 0, style: .continuous)
-        )
-        .overlay(alignment: .top) { if !first { RowSeparator().padding(.leading, 39) } }
-        .padding(.horizontal, DS.Space.card)
+    /// Marks whether a tile occupies one column (`.half`, default) or spans both columns (`.full`, e.g. active schedule tiles).
+    func tileGridSpan(_ span: TileGridSpan) -> some View {
+        layoutValue(key: TileGridSpanKey.self, value: span)
+    }
+}
+
+/// Two-column equal-width, equal-row-height tile grid (`design.md` §3, §4).
+/// Automatically collapses to 1 column when `columns == 1` (e.g. Dynamic Type ≥150%),
+/// and supports `.tileGridSpan(.full)` for full-width schedule cards.
+struct TileGridLayout: Layout {
+    var columns: Int = 2
+    var spacing: CGFloat = 10
+    var minRowHeight: CGFloat = 106
+
+    private struct PlacedItem {
+        let index: Int
+        let frame: CGRect
+    }
+
+    private func compute(in width: CGFloat, subviews: Subviews) -> (items: [PlacedItem], totalHeight: CGFloat) {
+        guard !subviews.isEmpty else { return ([], 0) }
+        let cols = max(1, columns)
+        let colWidth = cols == 1 ? width : max(0, (width - spacing * CGFloat(cols - 1)) / CGFloat(cols))
+        var placed: [PlacedItem] = []
+        placed.reserveCapacity(subviews.count)
+
+        var y: CGFloat = 0
+        var i = 0
+        while i < subviews.count {
+            let span = subviews[i][TileGridSpanKey.self]
+            if cols == 1 || span == .full {
+                let h = max(minRowHeight, subviews[i].sizeThatFits(ProposedViewSize(width: width, height: nil)).height)
+                placed.append(PlacedItem(index: i, frame: CGRect(x: 0, y: y, width: width, height: h)))
+                y += h + spacing
+                i += 1
+            } else if i + 1 < subviews.count && subviews[i + 1][TileGridSpanKey.self] == .half {
+                let h0 = subviews[i].sizeThatFits(ProposedViewSize(width: colWidth, height: nil)).height
+                let h1 = subviews[i + 1].sizeThatFits(ProposedViewSize(width: colWidth, height: nil)).height
+                let rowH = max(minRowHeight, max(h0, h1))
+                placed.append(PlacedItem(index: i, frame: CGRect(x: 0, y: y, width: colWidth, height: rowH)))
+                placed.append(PlacedItem(index: i + 1, frame: CGRect(x: colWidth + spacing, y: y, width: colWidth, height: rowH)))
+                y += rowH + spacing
+                i += 2
+            } else {
+                let h0 = max(minRowHeight, subviews[i].sizeThatFits(ProposedViewSize(width: colWidth, height: nil)).height)
+                placed.append(PlacedItem(index: i, frame: CGRect(x: 0, y: y, width: colWidth, height: h0)))
+                y += h0 + spacing
+                i += 1
+            }
+        }
+        let totalH = max(0, y - spacing)
+        return (placed, totalH)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = max(0, proposal.width ?? 360)
+        let (_, totalHeight) = compute(in: width, subviews: subviews)
+        return CGSize(width: width, height: totalHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let (items, _) = compute(in: bounds.width, subviews: subviews)
+        for item in items {
+            let origin = CGPoint(x: bounds.minX + item.frame.minX, y: bounds.minY + item.frame.minY)
+            subviews[item.index].place(
+                at: origin,
+                anchor: .topLeading,
+                proposal: ProposedViewSize(width: item.frame.width, height: item.frame.height)
+            )
+        }
     }
 }

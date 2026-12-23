@@ -35,7 +35,7 @@ struct PageWall: View {
 
     var body: some View {
         if sidebar != nil {
-            DS.side.ignoresSafeArea()
+            Color.clear
         } else if width == .regular {
             if !hasWindowWall {
                 Wall(.wide)
@@ -46,6 +46,58 @@ struct PageWall: View {
             }
         } else {
             Wall(kind)
+        }
+    }
+}
+
+/// Clears UIKit's default opaque `systemBackground` on the enclosing `UIHostingController` and
+/// `UINavigationController` views so a wide window's single `Wall(.wide)` shows through without
+/// black or white system background blocks.
+struct ClearNavigationBackground: UIViewRepresentable {
+    func makeUIView(context: Context) -> ClearContainerProbeView {
+        ClearContainerProbeView()
+    }
+
+    func updateUIView(_ uiView: ClearContainerProbeView, context: Context) {
+        uiView.clearAncestors()
+    }
+}
+
+final class ClearContainerProbeView: UIView {
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isHidden = true
+        isUserInteractionEnabled = false
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        clearAncestors()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        clearAncestors()
+    }
+
+    func clearAncestors() {
+        var responder: UIResponder? = self
+        while let current = responder {
+            if let vc = current as? UIViewController {
+                vc.view.isOpaque = false
+                vc.view.backgroundColor = .clear
+                if let nav = vc.navigationController {
+                    nav.view.isOpaque = false
+                    nav.view.backgroundColor = .clear
+                    break
+                }
+            }
+            responder = current.next
         }
     }
 }

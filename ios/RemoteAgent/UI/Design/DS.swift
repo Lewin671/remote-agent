@@ -178,6 +178,7 @@ enum DS {
     // MARK: Layout & geometry (design.md §3)
 
     enum Space {
+        static let grid: CGFloat = 10
         static let m: CGFloat = 12
         static let l: CGFloat = 16
         static let xl: CGFloat = 20
@@ -283,7 +284,7 @@ private struct SpecularRim<S: InsettableShape>: ViewModifier {
     func body(content: Content) -> some View {
         let stops: [Gradient.Stop] = scheme == .dark
             ? [
-                .init(color: .white.opacity(0.45), location: 0),
+                .init(color: .white.opacity(0.50), location: 0),
                 .init(color: .white.opacity(0.13), location: 0.32),
                 .init(color: .white.opacity(0.06), location: 0.68),
                 .init(color: .white.opacity(0.20), location: 1),

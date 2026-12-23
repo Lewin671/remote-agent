@@ -8,6 +8,7 @@ import SwiftUI
 
 struct HomeDiskReminders: View {
     let reminders: [PBDiskReminderView]
+    var horizontalInset: CGFloat = DS.Space.card
     @Environment(Navigator.self) private var nav
 
     var body: some View {
@@ -26,7 +27,7 @@ struct HomeDiskReminders: View {
                     .accessibilityIdentifier("disk-reminder-\(r.machineID)")
                 }
             }
-            .padding(.horizontal, DS.Space.card).padding(.top, 12)
+            .padding(.horizontal, horizontalInset)
         }
     }
 }

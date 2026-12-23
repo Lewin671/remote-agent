@@ -173,6 +173,7 @@ enum LaunchDriver {
         if let demo {
             let remote = Demo.remote()
             var world = Demo.world(demo)
+            HomeLaunch.tweakWorld(&world)
             if args.contains("-demoRemoved") { world.removed = true }
             switch value("-demoLink") {
             case "waiting": world.connection = .connecting

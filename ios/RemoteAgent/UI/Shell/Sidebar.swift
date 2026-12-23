@@ -1,9 +1,6 @@
+// Wide window floating sidebar controls & empty main-area composer (`design.md` §5; `home.html` `.sd`, `.fb`, `.ask`).
 import RACore
-// The wide window's sidebar (design-system §6 「宽屏」): the first-level
-// page drawn on the grey window, 新任务 or 新定时 as a small ink button at
-// its top, and at its bottom 会话 / 定时 as a segmented control beside the
-// gear. What it opens fills the main area beside it; with nothing chosen
-// that area says what to do.
+import RAProto
 import SwiftUI
 
 /// 新任务 or 新定时 at the top of the sidebar, in place of the phone's floating button.
@@ -17,57 +14,313 @@ extension EnvironmentValues {
     @Entry var sidebarCreate: SidebarCreate?
 }
 
-/// The small button at the top of the sidebar: on the raised surface (level 3), in ink words. The wide screen's one ink button is the waiting card's, or the message box's.
+/// The 32 pt `DS.soft` capsule button at the top-right of the wide sidebar (`home.html` `.nt`).
 struct SidebarCreateButton: View {
     let create: SidebarCreate
     let schedules: Bool
 
     var body: some View {
         Button(action: create.action) {
-            Label(schedules ? L10n.homeNewSchedule() : L10n.homeNewTask(), systemImage: schedules ? "plus" : "square.and.pencil")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(DS.ink)
-                .padding(.leading, 10).padding(.trailing, 12)
-                .frame(minHeight: 32)
-                .background(DS.soft, in: Capsule())
-                .frame(minHeight: DS.minHit)
-                .contentShape(Rectangle())
+            HStack(spacing: 6) {
+                Image(systemName: schedules ? "plus" : "square.and.pencil")
+                    .font(.system(size: 14, weight: .semibold))
+                Text(schedules ? L10n.homeNewSchedule() : L10n.homeNewTask())
+                    .font(.system(size: 13, weight: .semibold))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(DS.ink)
+            .padding(.leading, 10)
+            .padding(.trailing, 12)
+            .frame(height: 32)
+            .background(DS.soft, in: Capsule())
+            .frame(minHeight: DS.minHit)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(PressStyle())
+        .buttonStyle(PressScale())
         .disabled(!create.enabled)
         .opacity(create.enabled ? 1 : 0.4)
         .accessibilityIdentifier("new-button")
     }
 }
 
-/// 会话 / 定时 and the gear at the bottom of the sidebar.
+private let sidebarGearSymbol = "gearshape"
+private let sidebarSettingsID = "settings-button"
+
+/// 会话 / 定时 segmented control (`34 pt`, with 7 pt unselected indicator dot) + bare `34 pt` gear icon
+/// (`answers.md` #12: no circular background or specular rim inside the glass sidebar)
+/// at the bottom of the floating wide sidebar (`home.html` `.fb`), plus an optional connection strip when offline.
 struct SidebarFooter: View {
     @Binding var tab: MainTab
+    var sessionsDot: PBCoreTabDotKind = .none
+    var schedulesDot: PBCoreTabDotKind = .none
+    var statusView: PBCoreConnectionStatusView = PBCoreConnectionStatusView()
+    var connection: PBConnectionViewModel = PBConnectionViewModel()
     @Environment(Navigator.self) private var nav
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var still
+    @Namespace private var slider
+    @State private var details = false
+
+    private var disconnectedBadge: String {
+        guard statusView.state != .connected && statusView.state != .unspecified else { return "" }
+        return statusView.sidebarBadgeText.rendered().or(statusView.badgeText.rendered())
+    }
 
     var body: some View {
-        HStack(spacing: 10) {
-            GlassSegmented(items: [L10n.homeSessionsTab(), L10n.homeSchedulesTab()], selected: Binding(get: { tab == .home ? 0 : 1 }, set: { i in
-                let next: MainTab = i == 0 ? .home : .schedules
-                guard next != tab else { return }
-                tab = next
-                nav.path.removeAll()
-            }))
-            Spacer(minLength: 0)
-            GlassIconButton("gearshape", label: L10n.commonSettings()) { nav.open(.settings) }
+        VStack(spacing: 6) {
+            let badge = disconnectedBadge
+            if !badge.isEmpty {
+                Button {
+                    details = true
+                } label: {
+                    HStack(spacing: 7) {
+                        if statusView.state == .connecting || statusView.state == .reconnecting {
+                            ProgressView().controlSize(.mini).tint(DS.ink2)
+                        } else {
+                            Circle().fill(DS.waitB).frame(width: 7, height: 7)
+                        }
+                        Text(badge)
+                            .font(.system(size: 12.5, weight: .medium))
+                            .foregroundStyle(DS.ink)
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(L10n.commonDetails())
+                            .font(.system(size: 12.5, weight: .semibold))
+                            .foregroundStyle(DS.link)
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(height: 32)
+                    .background(DS.soft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PressScale())
+            }
+
+            HStack(spacing: 6) {
+                HStack(spacing: 0) {
+                    segment(.home, label: L10n.homeSessionsTab(), dot: sessionsDot)
+                    segment(.schedules, label: L10n.homeSchedulesTab(), dot: schedulesDot)
+                }
+                .padding(3)
+                .frame(maxWidth: .infinity)
+                .frame(height: 34)
+                .background(DS.soft, in: Capsule())
+
+                Button {
+                    nav.open(.settings)
+                } label: {
+                    Image(systemName: sidebarGearSymbol)
+                        .font(.system(size: 18, weight: .medium))
+                        .foregroundStyle(DS.ink)
+                        .frame(width: 34, height: 34)
+                        .frame(minWidth: DS.minHit, minHeight: DS.minHit)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressScale())
+                .accessibilityLabel(L10n.commonSettings())
+                .accessibilityIdentifier(sidebarSettingsID)
+            }
         }
-        .padding(.horizontal, DS.Space.card).padding(.top, 4).padding(.bottom, 8)
+        .padding(.horizontal, 8)
+        .padding(.top, 4)
+        .padding(.bottom, 8)
+        .kitSheet(isPresented: $details) {
+            ServerDetails(connection: connection) { details = false }
+        }
+    }
+
+    private func segment(_ which: MainTab, label: String, dot: PBCoreTabDotKind) -> some View {
+        let on = tab == which
+        return Button {
+            guard !on else { return }
+            Haptics.selection()
+            withAnimation(still ? nil : Motion.enter()) {
+                tab = which
+                nav.path.removeAll()
+            }
+        } label: {
+            HStack(spacing: 5) {
+                Text(label)
+                    .font(.system(size: 13, weight: .semibold))
+                if !on && dot != .none {
+                    TabIndicatorDot(kind: dot)
+                }
+            }
+            .foregroundStyle(on ? DS.ink : DS.ink2)
+            .frame(maxWidth: .infinity, minHeight: 28)
+            .background {
+                if on {
+                    Capsule()
+                        .fill(DS.segOn)
+                        .overlay {
+                            if scheme == .dark {
+                                Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 0.5)
+                            }
+                        }
+                        .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.14), radius: 3, y: 1.5)
+                        .matchedGeometryEffect(id: "sidebar-tab", in: slider)
+                }
+            }
+            .contentShape(Capsule())
+            .frame(minHeight: DS.minHit)
+        }
+        .buttonStyle(PressScale())
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+        .accessibilityIdentifier("tab-" + which.rawValue)
     }
 }
 
-/// The main area with nothing chosen in the sidebar.
+/// The main area on a wide window when nothing is pushed in the detail `NavigationStack`:
+/// - On `.home` with an available project and online computer: inline new-task composer (`home.html` `wHome`).
+/// - Otherwise: clean centred empty state (`添加设备` / `选一个定时任务`).
 struct WideEmpty: View {
     let tab: MainTab
+    @Environment(Navigator.self) private var nav
+    @Environment(AccountContext.self) private var context
+    @State private var selectedKey = ""
+    @State private var selectedMachine: String?
+    @State private var modelOpen = false
+    @State private var settings: ProjectSettingsRequest?
+    @State private var picking = false
+    @State private var browsing = false
+
+    private func defaultProjectKey(from home: PBCoreHomeViewModel) -> String {
+        if !home.scopeKey.isEmpty { return home.scopeKey }
+        if let pinned = home.sidebarProjects.pinned.first?.key, !pinned.isEmpty { return pinned }
+        if let other = home.sidebarProjects.others.first?.key, !other.isEmpty { return other }
+        if let menu = home.scopeMenu.first(where: { !$0.allProjects && !$0.key.isEmpty })?.key { return menu }
+        return ""
+    }
 
     var body: some View {
-        Text(tab == .schedules ? L10n.homeIosChooseTask() : L10n.homeIosChooseSession())
-            .font(.subheadline).foregroundStyle(DS.ink2)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .toolbar(.hidden, for: .navigationBar)
+        let home = context.core.home
+        let resolvedKey = selectedKey.isEmpty ? defaultProjectKey(from: home) : selectedKey
+        Group {
+            if tab == .schedules {
+                Text(L10n.homeIosChooseTask())
+                    .font(.subheadline)
+                    .foregroundStyle(DS.ink2)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if home.canStart && !resolvedKey.isEmpty {
+                NewSessionBox(
+                    key: resolvedKey,
+                    focus: false,
+                    onMachine: { settings = ProjectSettingsRequest(page: .machine) },
+                    onMachineSettings: { id in nav.open(.machine(id: id)) },
+                    onEnableAgent: { id, agent in
+                        nav.open(.machine(id: id, initialCliAgent: MachineScreenContent<EmptyView>.agentSlug(agent)))
+                    },
+                    onMachineStatus: { id in nav.open(.machineStatus(id: id)) },
+                    sheet: NewTaskChrome(
+                        modelOpen: $modelOpen,
+                        wideInline: true,
+                        onMachine: { settings = ProjectSettingsRequest(page: .machine) },
+                        onProject: { picking = true },
+                        onClose: {}
+                    )
+                )
+                .task(id: "\(resolvedKey):\(selectedMachine ?? "")") {
+                    await context.coreHost.showNewSession(projectKey: resolvedKey)
+                    if let selectedMachine, !selectedMachine.isEmpty {
+                        await context.coreHost.dispatch(PBCoreEvent.with {
+                            $0.navigation.newSessionSelectMachine.machineID = selectedMachine
+                        })
+                    }
+                }
+            } else {
+                wideFallbackEmpty(home: home)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { ClearNavigationBackground() }
+        .toolbar(.hidden, for: .navigationBar)
+        .onChange(of: home.scopeKey) { _, next in
+            if !next.isEmpty {
+                selectedKey = next
+                selectedMachine = nil
+            }
+        }
+        .kitSheet(item: $settings) { request in
+            CoreProjectSettingsSheet(open: request.page) { settings = nil }
+        }
+        .kitSheet(isPresented: $picking, size: .large, onDismiss: { browsing = false }) {
+            Group {
+                if browsing {
+                    SheetHead(L10n.projectsNewChooseDirectory(), onBack: { browsing = false })
+                    CoreDirPicker(pickerKey: "wide-new-task", forNewTask: true) { pickedMachine, path in
+                        choose(path, on: pickedMachine)
+                    }
+                } else {
+                    SheetHead(L10n.newSessionIosWhere(), action: L10n.commonCancel(), onAction: { picking = false })
+                    CoreProjectPickList(
+                        listing: context.core.manageProjects.listing,
+                        onSearch: { q in context.dispatch { $0.navigation.projectSetSearch.query = q } },
+                        onPick: { choose($0, on: nil) },
+                        onNew: { browsing = true }
+                    )
+                }
+            }
+            .task { await context.coreHost.setManageActive(true) }
+            .onDisappear { Task { await context.coreHost.setManageActive(false) } }
+        }
+    }
+
+    @ViewBuilder
+    private func wideFallbackEmpty(home: PBCoreHomeViewModel) -> some View {
+        let empty = home.empty
+        if empty.kind == .loading {
+            ProgressView().tint(DS.ink2)
+        } else if empty.kind != .none && empty.kind != .unspecified {
+            VStack(spacing: 0) {
+                Text(home.headline.title.rendered().or(L10n.homeNoSessions()))
+                    .font(.system(size: 24, weight: .semibold))
+                    .foregroundStyle(DS.ink)
+                    .multilineTextAlignment(.center)
+                let msg = empty.message.rendered()
+                if !msg.isEmpty {
+                    Text(msg)
+                        .font(.system(size: 16.5))
+                        .lineSpacing(4)
+                        .foregroundStyle(DS.ink2)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 8)
+                }
+                if empty.canAddDevice {
+                    Btn(L10n.homeAddDevice(), kind: .primary, fill: false) {
+                        nav.open(.addDevice())
+                    }
+                    .padding(.top, 20)
+                } else if empty.canRetry {
+                    Btn(L10n.commonRetry(), kind: .secondary, fill: false) {
+                        context.dispatch { $0.navigation.homeRetryLoad = PBCoreHomeRetryLoadAction() }
+                    }
+                    .padding(.top, 20)
+                }
+            }
+            .frame(maxWidth: 460)
+            .padding(32)
+        } else {
+            Text(L10n.homeIosChooseSession())
+                .font(.subheadline)
+                .foregroundStyle(DS.ink2)
+        }
+    }
+
+    private func choose(_ next: String, on nextMachine: String?) {
+        picking = false
+        browsing = false
+        selectedKey = next
+        selectedMachine = nextMachine
+        Task {
+            await context.coreHost.dispatch(PBCoreEvent.with {
+                $0.navigation.newSessionSelectProject.projectKey = next
+            })
+            if let nextMachine, !nextMachine.isEmpty {
+                await context.coreHost.dispatch(PBCoreEvent.with {
+                    $0.navigation.newSessionSelectMachine.machineID = nextMachine
+                })
+            }
+        }
     }
 }

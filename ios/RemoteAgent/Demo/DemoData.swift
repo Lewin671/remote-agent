@@ -174,6 +174,7 @@ enum Demo {
     private static func session(
         _ id: String, _ machine: String, _ cwd: String, _ title: String, now: Int64, status: PBSessionStatus = .idle,
         agent: PBAgent = .codex, approvals: Int32 = 0, questions: Int32 = 0, plan: Bool = false, preview: String = "",
+        previewKind: PBSessionPreviewKind = .unspecified,
         updated: Int64? = nil, created: Int64? = nil, mode: PBApprovalMode = .ask, detail: String = "", context: Int64 = 0,
         queued: Int32 = 0, model: String? = nil, effort: String? = nil, contextWindow: Int64? = nil,
         modeLocked: Bool = false, fullAccessUnavailable: Bool = false
@@ -192,6 +193,7 @@ enum Demo {
             $0.pendingQuestions = questions
             $0.planOpen = plan
             $0.preview = preview
+            $0.previewKind = previewKind
             $0.createdAt = ts(created ?? now - 3_600_000)
             $0.mode = mode
             $0.modeLocked = modeLocked
@@ -410,7 +412,7 @@ enum Demo {
         var s = DemoWorld()
         s.machines = keyed([quotaMac(now), machine("vps", "VPS-dev", now: now), machine("imac", "iMac", now: now, online: false)], by: \.machineID)
         s.sessions = keyed([
-            session("run", "mac", foo, "修复登录超时", now: now, status: .running, preview: "正在执行 go test ./auth/...", updated: now - 20_000, created: now - 60_000, context: 87_000),
+            session("run", "mac", foo, "修复登录超时", now: now, status: .running, preview: "go test ./auth/...", previewKind: .toolRunning, updated: now - 20_000, created: now - 60_000, context: 87_000),
             session("doc", "mac", foo, "补充接口文档", now: now, agent: .claude, preview: "已补充 12 个接口的说明，要生成 OpenAPI 吗？", updated: at(8, 12, now: now), created: at(8, 12, now: now)),
             session("s-agy", "mac", home + "/Code/web", "梳理状态栏组件", now: now, agent: .antigravity, preview: "状态栏和抽屉入口已合并。", updated: now - 18 * 60_000, created: now - 30 * 60_000, context: 294_000, model: "gemini-3.1-pro", effort: "high", contextWindow: 1_048_000, fullAccessUnavailable: true),
             session("s-agy-full", "mac", home + "/Code/web", "批量格式化配置", now: now, agent: .antigravity, preview: "已完成所有配置文件的格式化。", updated: now - 19 * 60_000, created: now - 40 * 60_000, mode: .fullAccess, context: 120_000, model: "gemini-3-flash", effort: "medium", contextWindow: 1_048_000, modeLocked: true),

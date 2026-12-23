@@ -149,6 +149,11 @@ final class SettingsStore {
     }
 
     static func applyWindowAppearance(_ theme: PBThemePreference) {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-noAnimations") {
+            UIView.setAnimationsEnabled(false)
+        }
+        #endif
         let style = theme.interfaceStyle
         UIView.performWithoutAnimation {
             CATransaction.begin()
@@ -158,6 +163,11 @@ final class SettingsStore {
                 for window in windowScene.windows where window.overrideUserInterfaceStyle != style {
                     window.overrideUserInterfaceStyle = style
                 }
+                #if DEBUG
+                if ProcessInfo.processInfo.arguments.contains("-landscape") {
+                    windowScene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
+                }
+                #endif
             }
             CATransaction.commit()
         }

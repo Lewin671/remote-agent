@@ -105,16 +105,22 @@ private struct FloatingBar<Bar: View>: ViewModifier {
 
 /// Alpha mask aligned to the safe-area boundary created by `.safeAreaInset`:
 /// 100% opaque inside the safe scroll viewport so resting first/last rows stay crisp,
-/// and smoothly fading to 0% over `depth` pt into the bar's inset region.
+/// and smoothly fading to 0% over `depth` pt into the bar's inset region without clipping
+/// the opposite safe-area inset.
 struct FloatingEdgeMask: View {
     let edge: VerticalEdge
     var depth: CGFloat = 28
 
     var body: some View {
         GeometryReader { geo in
-            let inset = edge == .top ? geo.safeAreaInsets.top : geo.safeAreaInsets.bottom
+            let topInset = geo.safeAreaInsets.top
+            let bottomInset = geo.safeAreaInsets.bottom
+            let totalH = geo.size.height + topInset + bottomInset
+            let inset = edge == .top ? topInset : bottomInset
             if inset <= 0 {
-                Color.black.ignoresSafeArea()
+                Color.black
+                    .frame(width: geo.size.width, height: totalH)
+                    .offset(y: -topInset)
             } else {
                 let fade = min(depth, inset)
                 let clearRun = max(0, inset - fade)
@@ -130,12 +136,14 @@ struct FloatingEdgeMask: View {
                         )
                         .frame(height: fade)
                         Color.black
+                            .frame(height: max(0, geo.size.height + bottomInset))
                     }
-                    .padding(.top, -inset)
-                    .ignoresSafeArea(edges: .bottom)
+                    .frame(width: geo.size.width, height: totalH)
+                    .offset(y: -topInset)
                 } else {
                     VStack(spacing: 0) {
                         Color.black
+                            .frame(height: max(0, topInset + geo.size.height))
                         LinearGradient(
                             colors: [.black, .black.opacity(0)],
                             startPoint: .top,
@@ -146,8 +154,8 @@ struct FloatingEdgeMask: View {
                             Color.clear.frame(height: clearRun)
                         }
                     }
-                    .padding(.bottom, -inset)
-                    .ignoresSafeArea(edges: .top)
+                    .frame(width: geo.size.width, height: totalH)
+                    .offset(y: -topInset)
                 }
             }
         }

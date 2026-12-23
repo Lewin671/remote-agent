@@ -322,17 +322,38 @@ struct MainView: View {
     }
 
     @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
+        let _ = DS.palette
         @Bindable var nav = nav
         Group {
             if width == .regular {
-                // Wide (`design.md` §2, §5): one `wallWide` drawn across the entire window.
-                NavigationSplitView {
+                // Wide (`design.md` §2, §5; `home.html` `.w`, `.sd`, `.mn`):
+                // One `wallWide` drawn across the entire window, a floating 292 pt `DS.side` glass
+                // sidebar inset 8 pt on the left with radius 16, and the main detail stack directly
+                // on the wall with no split-view border or divider chrome.
+                let sideShape = RoundedRectangle(cornerRadius: DS.Radius.wide, style: .continuous)
+                HStack(spacing: 0) {
                     FirstLevel(sidebar: true)
                         .environment(\.horizontalSizeClass, .regular)
-                        .navigationSplitViewColumnWidth(min: 292, ideal: 308, max: 320)
-                } detail: {
+                        .frame(width: 292)
+                        .frame(maxHeight: .infinity)
+                        .background {
+                            if reduceTransparency {
+                                sideShape.fill(DS.pop)
+                                    .overlay { sideShape.strokeBorder(DS.hair, lineWidth: 0.5) }
+                            } else {
+                                sideShape.fill(DS.side)
+                                    .specularRim(sideShape)
+                            }
+                        }
+                        .clipShape(sideShape)
+                        .floatShadow()
+                        .padding(.leading, 8)
+                        .padding(.top, 4)
+                        .padding(.bottom, 8)
+
                     NavigationStack(path: $nav.path) {
                         WideEmpty(tab: nav.tab)
                             .navigationDestination(for: Route.self) { route in
@@ -341,11 +362,12 @@ struct MainView: View {
                                     .environment(\.page, route)
                                     .environment(\.isPushedOverDetailRoot, !isRoot)
                                     .navigationBarBackButtonHidden(isRoot)
+                                    .background { ClearNavigationBackground() }
                             }
                     }
+                    .scrollContentBackground(.hidden)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .navigationSplitViewStyle(.balanced)
-                .scrollContentBackground(.hidden)
                 .environment(\.hasWindowWall, true)
                 .background { Wall(.wide) }
             } else {
@@ -461,6 +483,8 @@ private struct FirstLevel: View {
         let waiting = Int(home.waitingTotal)
         let schedules = context.core.schedules
         let canCreate = nav.tab == .home ? home.canStart : schedules.canCreate
+        let sessionsDot = home.sessionsTabDot
+        let schedulesDot = schedules.schedulesTabDot
         Group {
             switch nav.tab {
             case .home: HomeScreen(onStartFirst: { create(home) })
@@ -472,19 +496,20 @@ private struct FirstLevel: View {
         .environment(\.sidebarCreate, sidebar ? SidebarCreate(enabled: canCreate) { create(home) } : nil)
         .floatingBar(.bottom) {
             if sidebar {
-                SidebarFooter(tab: $nav.tab)
+                SidebarFooter(
+                    tab: $nav.tab,
+                    sessionsDot: sessionsDot,
+                    schedulesDot: schedulesDot,
+                    statusView: home.connection,
+                    connection: context.core.connection
+                )
             } else {
-                let sessionsDot = home.sessionsTabDot != .none ? home.sessionsTabDot : schedules.sessionsTabDot
-                let schedulesDot = schedules.schedulesTabDot != .none ? schedules.schedulesTabDot : home.schedulesTabDot
-                let schedulesEmpty = schedules.attention.isEmpty && schedules.running.isEmpty && schedules.fresh.isEmpty && schedules.upcoming.isEmpty
-                let primaryCreate = nav.tab == .home
-                    ? (home.newTaskPrimary || (home.tiles.isEmpty && home.attention.isEmpty && home.running.isEmpty))
-                    : schedulesEmpty
+                let primaryCreate = nav.tab == .home ? home.newTaskPrimary : schedules.newSchedulePrimary
                 BottomBar(
                     tab: $nav.tab,
                     badges: [
                         .home: TabBadge(count: waiting, dotKind: sessionsDot, unit: .sessions),
-                        .schedules: TabBadge(count: Int(schedules.attentionCount), dot: schedules.hasNewResults_p, dotKind: schedulesDot, unit: .tasks),
+                        .schedules: TabBadge(count: Int(schedules.attentionCount), dotKind: schedulesDot, unit: .tasks),
                     ],
                     canCreate: canCreate,
                     primaryCreate: primaryCreate,
@@ -492,9 +517,7 @@ private struct FirstLevel: View {
             }
         }
         .background {
-            if sidebar {
-                DS.side.ignoresSafeArea()
-            } else {
+            if !sidebar {
                 PageWall(kind: .home)
             }
         }
@@ -534,13 +557,18 @@ private struct FirstLevel: View {
         }
     }
 
-    /// 新定时 opens its page. 新任务 starts in the scope's project; under every project it asks which first.
+    /// 新定时 opens its page. 新任务 starts in the scope's project (or reveals `WideEmpty`'s inline composer on wide); under every project on phone it asks which first.
     private func create(_ home: PBCoreHomeViewModel) {
         switch nav.tab {
         case .schedules:
             newSchedule = true
         case .home:
-            if !home.scopeKey.isEmpty {
+            let hasAnyProject = !home.scopeKey.isEmpty
+                || !home.sidebarProjects.pinned.isEmpty
+                || !home.sidebarProjects.others.isEmpty
+            if sidebar && hasAnyProject {
+                nav.open(.home)
+            } else if !home.scopeKey.isEmpty {
                 newTask = NewTaskTarget(key: home.scopeKey)
             } else {
                 pick = true

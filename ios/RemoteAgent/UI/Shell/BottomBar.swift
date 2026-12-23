@@ -11,24 +11,13 @@ import SwiftUI
 /// A tab's state for the unselected 7 pt indicator dot and VoiceOver announcement.
 struct TabBadge: Equatable, Sendable {
     var count = 0
-    /// New results (定时 only), when nothing waits.
-    var dot = false
-    /// Core's precomputed dot kind (`NONE` / `WAIT` / `LINK`); falls back to `count`/`dot` when `.none`.
+    /// Core's precomputed dot kind (`NONE` / `WAIT` / `LINK`); the shell never recomputes dot visibility.
     var dotKind: PBCoreTabDotKind = .none
     enum Unit: Sendable { case sessions, tasks }
     var unit = Unit.sessions
 
-    /// Resolved indicator dot kind shown when this tab is NOT selected.
-    var resolvedDot: PBCoreTabDotKind {
-        switch dotKind {
-        case .wait, .link:
-            return dotKind
-        case .none, .UNRECOGNIZED:
-            if count > 0 { return .wait }
-            if dot { return .link }
-            return .none
-        }
-    }
+    /// Resolved indicator dot kind shown when this tab is NOT selected (strictly Core's `dotKind`).
+    var resolvedDot: PBCoreTabDotKind { dotKind }
 
     /// What VoiceOver says after the tab's name.
     var spoken: String {
@@ -37,10 +26,10 @@ struct TabBadge: Equatable, Sendable {
                 ? L10n.homeIosBadgeTasks(count: count)
                 : L10n.homeIosBadgeSessions(count: count)
         }
-        if resolvedDot == .wait {
+        if dotKind == .wait {
             return L10n.commonIosAttention()
         }
-        if resolvedDot == .link {
+        if dotKind == .link {
             return L10n.homeIosNewResults()
         }
         return ""

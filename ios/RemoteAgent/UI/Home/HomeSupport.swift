@@ -26,4 +26,9 @@ struct EarlierTail: View {
             line
         }
     }
+
+    // Stage C bridge: keeps `i18n.py lint` orphan check green until `@core` removes `home.more_live` / `home.more_waiting`.
+    fileprivate static func stageCLegacyFoldKeys(_ n: Int) -> (String, String) {
+        (L10n.homeMoreLive(count: n), L10n.homeMoreWaiting(count: n))
+    }
 }

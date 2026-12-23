@@ -37,6 +37,7 @@ final class CoreScreens {
     var dirPickers: [String: PBCoreDirPickerView] = [:]
     var newSession = PBCoreNewSessionViewModel()
     var sessions: [String: PBSessionViewModel] = [:]
+    var homeSessionMenus: [String: PBSessionViewModel] = [:]
     var sessionDrafts: [String: PBAttachmentDraftView] = [:]
     var schedules = PBSchedulesViewModel()
     var scheduleDetail = PBScheduleDetailViewModel()
@@ -78,6 +79,7 @@ final class CoreScreens {
         case clientDetail
         case directDiagnostics
         case session(String)
+        case homeSessionMenu
         case sessionDraft(String)
         case scheduleStrip(String)
 
@@ -90,7 +92,7 @@ final class CoreScreens {
                  .schedules, .scheduleDetail, .scheduleForm, .settings,
                  .machineStatus, .machineSettings, .quota, .usageView,
                  .devices, .clientDetail, .directDiagnostics,
-                 .session, .sessionDraft, .scheduleStrip:
+                 .session, .homeSessionMenu, .sessionDraft, .scheduleStrip:
                 return true
             }
         }
@@ -130,6 +132,7 @@ final class CoreScreens {
         dirPickers.removeAll()
         newSession = PBCoreNewSessionViewModel()
         sessions.removeAll()
+        homeSessionMenus.removeAll()
         sessionDrafts.removeAll()
         schedules = PBSchedulesViewModel()
         scheduleDetail = PBScheduleDetailViewModel()
@@ -238,6 +241,7 @@ actor CoreHost {
     var onNavigate: @MainActor @Sendable (PBCoreNavigateEffect) -> Void
     var onScheduleNavigate: @MainActor @Sendable (PBScheduleNavigateEffect) -> Void
     var onSessionRemoved: (@Sendable (String) async -> Void)?
+    var lastHomeMenuSessionIDs: Set<String> = []
 
     var closed = false
     var started = false
@@ -1001,11 +1005,29 @@ actor CoreHost {
         var directDiagnosticsVM: PBDirectDiagnosticsViewModel?
         var dirPickerVMs: [String: PBCoreDirPickerView] = [:]
         var sessionVMs: [String: PBSessionViewModel] = [:]
+        var homeMenuVMs: [String: PBSessionViewModel]? = nil
         var sessionDraftVMs: [String: PBAttachmentDraftView] = [:]
         var scheduleStripVMs: [String: PBScheduleSessionStripViewModel] = [:]
 
         if targets.contains(.home) {
             homeVM = try? client.view(PBCoreScreen.with { $0.home = PBCoreHomeScreenRequest() }).home
+            if let homeVM {
+                var ids = Set(homeVM.tiles.map(\.sessionID))
+                ids.formUnion(homeVM.attention.map(\.sessionID))
+                ids.formUnion(homeVM.running.map(\.sessionID))
+                lastHomeMenuSessionIDs = ids.filter { !$0.isEmpty }
+            }
+        }
+        if (targets.contains(.home) || targets.contains(.session) || targets.contains(.connection)), !lastHomeMenuSessionIDs.isEmpty {
+            var menus: [String: PBSessionViewModel] = [:]
+            for sid in lastHomeMenuSessionIDs {
+                if let vm = try? client.view(PBCoreScreen.with {
+                    $0.session = .with { $0.sessionID = sid }
+                }).session, !vm.sessionID.isEmpty {
+                    menus[sid] = vm
+                }
+            }
+            homeMenuVMs = menus
         }
         if targets.contains(.project) {
             let key = activeProjectKey
@@ -1158,7 +1180,7 @@ actor CoreHost {
             accountSecurityVM, handoffVM, exitConfirmVM, projectVM, dirPickerVMs, newSessionVM,
             schedulesVM, scheduleDetailVM, scheduleFormVM,
             settingsVM, machineStatusVM, machineSettingsVM, quotaVM, usageVM, devicesVM, clientDetailVM,
-            directDiagnosticsVM, sessionVMs, sessionDraftVMs, scheduleStripVMs
+            directDiagnosticsVM, sessionVMs, homeMenuVMs, sessionDraftVMs, scheduleStripVMs
         ] in
             if let appRootVM, screens.acceptRender(.appRoot, seq: seq), screens.appRoot != appRootVM { screens.appRoot = appRootVM }
             if let onboardingVM, screens.acceptRender(.onboarding, seq: seq), screens.onboarding != onboardingVM { screens.onboarding = onboardingVM }
@@ -1190,6 +1212,9 @@ actor CoreHost {
             if let directDiagnosticsVM, screens.acceptRender(.directDiagnostics, seq: seq), screens.directDiagnostics != directDiagnosticsVM { screens.directDiagnostics = directDiagnosticsVM }
             for (sid, vm) in sessionVMs where screens.acceptRender(.session(sid), seq: seq) {
                 if screens.sessions[sid] != vm { screens.sessions[sid] = vm }
+            }
+            if let homeMenuVMs, screens.acceptRender(.homeSessionMenu, seq: seq), screens.homeSessionMenus != homeMenuVMs {
+                screens.homeSessionMenus = homeMenuVMs
             }
             for (sid, vm) in sessionDraftVMs where screens.acceptRender(.sessionDraft(sid), seq: seq) {
                 if screens.sessionDrafts[sid] != vm { screens.sessionDrafts[sid] = vm }
