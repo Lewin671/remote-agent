@@ -20,7 +20,7 @@ struct HomeScreen: View {
     @State private var menu = ["scope", "browse"].contains(HomeLaunch.value("-homeSheet"))
     @State private var browsing = HomeLaunch.value("-homeSheet") == "browse"
     @State private var filterText = HomeLaunch.value("-homeFilter") ?? ""
-    @State private var renameSessionID: String?
+    @State private var renameTarget: EndSessionTarget?
     @State private var endTarget: EndSessionTarget?
 
     private var activeRouteSessionID: String? {
@@ -37,9 +37,8 @@ struct HomeScreen: View {
             onOpenTerminal: { sid in
                 nav.open(.session(id: sid, terminal: true))
             },
-            onRename: { sid in
-                Task { await context.coreHost.openSession(sid, refreshModels: false) }
-                renameSessionID = sid
+            onRename: { sid, title in
+                renameTarget = EndSessionTarget(id: sid, title: title)
             },
             onInterrupt: { sid in
                 Task { await context.coreHost.sessionSimpleCommand(sessionID: sid, kind: .interrupt) }
@@ -94,10 +93,12 @@ struct HomeScreen: View {
         }
         .sessionRename(
             isPresented: Binding(
-                get: { renameSessionID != nil },
-                set: { if !$0 { renameSessionID = nil } }
+                get: { renameTarget != nil },
+                set: { if !$0 { renameTarget = nil } }
             ),
-            sessionID: renameSessionID ?? ""
+            sessionID: renameTarget?.id ?? "",
+            fallbackTitle: renameTarget?.title ?? "",
+            watchSession: true
         )
         .confirm(
             isPresented: Binding(
@@ -293,15 +294,19 @@ struct HomeContent: View {
 
     // MARK: - Wide Sidebar Home
 
+    static func sidebarVisibleBanners(_ home: PBCoreHomeViewModel) -> [PBCoreBannerView] {
+        home.banners
+    }
+
     private var sidebarBody: some View {
-        let sidebarBanners = home.banners.filter(\.showInSidebar)
+        let sidebarBanners = Self.sidebarVisibleBanners(home)
         let showFilterBar = sidebarSearchOpen || !filterText.isEmpty
         return VStack(spacing: 0) {
             if let create = sidebarCreate {
                 SidebarHomeHeader(
                     scopeSelectable: home.scopeSelectable,
                     scopeTitle: home.scopeTitle.rendered(),
-                    canSearch: home.canFilter || !home.tiles.isEmpty || !home.endedGroups.isEmpty || !filterText.isEmpty,
+                    canSearch: home.canFilter || !filterText.isEmpty || sidebarSearchOpen,
                     searchOpen: showFilterBar,
                     create: create,
                     onScope: onOpenScope,
@@ -318,10 +323,18 @@ struct HomeContent: View {
                 )
             }
             if showFilterBar {
-                FilterField(text: $filterText)
-                    .padding(.horizontal, 8)
-                    .padding(.bottom, 6)
-                    .accessibilityIdentifier("title-filter")
+                FilterField(
+                    text: $filterText,
+                    autoFocus: sidebarSearchOpen,
+                    onDismissEmpty: {
+                        withAnimation(reduceMotion ? nil : Motion.enter(Motion.fast)) {
+                            sidebarSearchOpen = false
+                        }
+                    }
+                )
+                .padding(.horizontal, 8)
+                .padding(.bottom, 6)
+                .accessibilityIdentifier("title-filter")
             }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
@@ -394,7 +407,7 @@ struct HomeContent: View {
             }
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.immediately)
-            .edgeFadeMask(.bottom, depth: 20)
+            .edgeFadeMask(.bottom, depth: ScrollEdgeFadeCurve.minDepth)
         }
     }
 
@@ -481,7 +494,7 @@ private struct PhoneHeaderInset: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .edgeFadeMask(.top, depth: 20)
+            .edgeFadeMask(.top, depth: ScrollEdgeFadeCurve.minDepth)
             .safeAreaInset(edge: .top, spacing: 0) {
                 HomePhoneHeader(home: home, connection: connection, onScope: onScope)
             }
@@ -526,6 +539,7 @@ private struct SidebarHomeHeader: View {
     let create: SidebarCreate
     let onScope: () -> Void
     let onToggleSearch: () -> Void
+    @Environment(\.wideSidebarControl) private var wideSidebarControl
 
     var body: some View {
         HStack(spacing: 2) {
@@ -575,9 +589,12 @@ private struct SidebarHomeHeader: View {
             }
 
             SidebarCreateButton(create: create, schedules: false)
+            if let ctrl = wideSidebarControl, !ctrl.isCollapsed {
+                SidebarToggleButton(isCollapsed: false, action: ctrl.toggle)
+            }
         }
         .padding(.leading, 18)
-        .padding(.trailing, 8)
+        .padding(.trailing, 4)
         .padding(.top, 6)
         .padding(.bottom, 2)
     }

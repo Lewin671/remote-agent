@@ -263,6 +263,7 @@ struct MessageCard<Below: View, Accessories: View>: View {
     var identifier = ""
     var minTextHeight: CGFloat = 0
     let focus: FocusState<Bool>.Binding
+    var onReturnSubmit: (() -> Void)? = nil
     @ViewBuilder let below: Below
     @ViewBuilder let accessories: Accessories
 
@@ -276,6 +277,13 @@ struct MessageCard<Below: View, Accessories: View>: View {
                 .focused(focus)
                 .accessibilityLabel(label)
                 .accessibilityIdentifier(identifier)
+                .onKeyPress(.return, phases: .down) { press in
+                    guard let onReturnSubmit, !press.modifiers.contains(.shift) else {
+                        return .ignored
+                    }
+                    onReturnSubmit()
+                    return .handled
+                }
                 .padding(.horizontal, 12).padding(.top, 12).padding(.bottom, 6)
                 .frame(maxWidth: .infinity, minHeight: minTextHeight > 0 ? minTextHeight : nil, alignment: .topLeading)
                 .contentShape(Rectangle())

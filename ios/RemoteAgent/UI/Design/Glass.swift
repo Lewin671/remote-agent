@@ -82,8 +82,8 @@ extension View {
 
     /// Floats `bar` over the top or bottom edge of the scrolling content, masking `self` to fade to transparent
     /// where content passes behind `bar` so the gradient wall underneath shows with no seam.
-    func floatingBar<Bar: View>(_ edge: VerticalEdge, @ViewBuilder bar: () -> Bar) -> some View {
-        modifier(FloatingBar(edge: edge, bar: bar()))
+    func floatingBar<Bar: View>(_ edge: VerticalEdge, depth: CGFloat = 28, @ViewBuilder bar: () -> Bar) -> some View {
+        modifier(FloatingBar(edge: edge, depth: depth, bar: bar()))
     }
 
     /// Alpha-masks the top or bottom edge of a scrolling view where it passes under a safe-area inset bar or dock.
@@ -94,24 +94,26 @@ extension View {
 
 private struct FloatingBar<Bar: View>: ViewModifier {
     let edge: VerticalEdge
+    let depth: CGFloat
     let bar: Bar
 
     func body(content: Content) -> some View {
         content
-            .edgeFadeMask(edge)
+            .edgeFadeMask(edge, depth: depth)
             .safeAreaInset(edge: edge, spacing: 0) { bar }
     }
 }
 
 /// Alpha mask aligned to the safe-area boundary created by `.safeAreaInset`:
 /// 100% opaque inside the safe scroll viewport so resting first/last rows stay crisp,
-/// and smoothly fading to 0% over `depth` pt into the bar's inset region without clipping
-/// the opposite safe-area inset.
+/// and smoothly fading to 0% over at least 24 pt (`ScrollEdgeFadeCurve`) so neither start nor end
+/// shows a visible crease.
 struct FloatingEdgeMask: View {
     let edge: VerticalEdge
     var depth: CGFloat = 28
 
     var body: some View {
+        let clampedDepth = max(ScrollEdgeFadeCurve.minDepth, depth)
         GeometryReader { geo in
             let topInset = geo.safeAreaInsets.top
             let bottomInset = geo.safeAreaInsets.bottom
@@ -122,37 +124,29 @@ struct FloatingEdgeMask: View {
                     .frame(width: geo.size.width, height: totalH)
                     .offset(y: -topInset)
             } else {
-                let fade = min(depth, inset)
+                let fade = min(clampedDepth, inset)
                 let clearRun = max(0, inset - fade)
                 if edge == .top {
                     VStack(spacing: 0) {
                         if clearRun > 0 {
                             Color.clear.frame(height: clearRun)
                         }
-                        LinearGradient(
-                            colors: [.black.opacity(0), .black],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                        .frame(height: fade)
+                        ScrollEdgeFadeCurve.gradient(from: .bottom, to: .top)
+                            .frame(height: fade)
                         Color.black
                             .frame(height: max(0, geo.size.height + bottomInset))
                     }
                     .frame(width: geo.size.width, height: totalH)
                     .offset(y: -topInset)
                 } else {
-                    let fadeAbove = min(depth, max(0, geo.size.height))
+                    let fadeAbove = min(clampedDepth, max(0, geo.size.height))
                     let solidH = max(0, topInset + geo.size.height - fadeAbove)
                     VStack(spacing: 0) {
                         Color.black
                             .frame(height: solidH)
                         if fadeAbove > 0 {
-                            LinearGradient(
-                                colors: [.black, .black.opacity(0)],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                            .frame(height: fadeAbove)
+                            ScrollEdgeFadeCurve.gradient(from: .top, to: .bottom)
+                                .frame(height: fadeAbove)
                         }
                         Color.clear
                             .frame(height: bottomInset)

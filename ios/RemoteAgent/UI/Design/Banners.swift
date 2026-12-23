@@ -26,11 +26,7 @@ struct Banner: View {
         let ink: Color = tone == .error ? DS.red : DS.ink
         HStack(spacing: 10) {
             if tone == .warn {
-                ZStack {
-                    Circle().fill(DS.waitGradient)
-                    Mark(icon ?? "exclamationmark", color: .white, size: 12, relativeTo: .footnote)
-                }
-                .frame(width: 24, height: 24)
+                WaitAlertBadge(symbol: icon)
             } else if let icon {
                 Mark(icon, color: tone == .error ? DS.red : DS.ink2, size: 13, relativeTo: .footnote)
             }

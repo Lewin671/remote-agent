@@ -323,36 +323,52 @@ struct MainView: View {
 
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private func toggleWideSidebar() {
+        let next = !model.settings.settings.wideSidebarCollapsed
+        if reduceMotion {
+            model.settings.setWideSidebarCollapsed(next)
+        } else {
+            withAnimation(.easeInOut(duration: 0.28)) {
+                model.settings.setWideSidebarCollapsed(next)
+            }
+        }
+    }
 
     var body: some View {
         let _ = DS.palette
+        let sidebarCollapsed = model.settings.settings.wideSidebarCollapsed
         @Bindable var nav = nav
         Group {
             if width == .regular {
                 // Wide layout:
-                // One `wallWide` drawn across the entire window, a floating 292 pt `DS.side` glass
-                // sidebar inset 8 pt on the left with radius 16, and the main detail stack directly
+                // One `wallWide` drawn across the entire window, a collapsible floating 292 pt `DS.side`
+                // glass sidebar inset 8 pt on the left with radius 16, and the main detail stack directly
                 // on the wall with no split-view border or divider chrome.
                 let sideShape = RoundedRectangle(cornerRadius: DS.Radius.wide, style: .continuous)
                 HStack(spacing: 0) {
-                    FirstLevel(sidebar: true)
-                        .environment(\.horizontalSizeClass, .regular)
-                        .frame(width: 292)
-                        .frame(maxHeight: .infinity)
-                        .background {
-                            if reduceTransparency {
-                                sideShape.fill(DS.pop)
-                                    .overlay { sideShape.strokeBorder(DS.hair, lineWidth: 0.5) }
-                            } else {
-                                sideShape.fill(DS.side)
-                                    .specularRim(sideShape)
+                    if !sidebarCollapsed {
+                        FirstLevel(sidebar: true)
+                            .environment(\.horizontalSizeClass, .regular)
+                            .frame(width: 292)
+                            .frame(maxHeight: .infinity)
+                            .background {
+                                if reduceTransparency {
+                                    sideShape.fill(DS.pop)
+                                        .overlay { sideShape.strokeBorder(DS.hair, lineWidth: 0.5) }
+                                } else {
+                                    sideShape.fill(DS.side)
+                                        .specularRim(sideShape)
+                                }
                             }
-                        }
-                        .clipShape(sideShape)
-                        .floatShadow(in: sideShape, outsideOnly: !reduceTransparency)
-                        .padding(.leading, 8)
-                        .padding(.top, 4)
-                        .padding(.bottom, 8)
+                            .clipShape(sideShape)
+                            .floatShadow(in: sideShape, outsideOnly: !reduceTransparency)
+                            .padding(.leading, 8)
+                            .padding(.top, 4)
+                            .padding(.bottom, 8)
+                            .transition(.move(edge: .leading).combined(with: .opacity))
+                    }
 
                     NavigationStack(path: $nav.path) {
                         WideEmpty(tab: nav.tab)
@@ -362,14 +378,30 @@ struct MainView: View {
                                     .environment(\.page, route)
                                     .environment(\.isPushedOverDetailRoot, !isRoot)
                                     .navigationBarBackButtonHidden(isRoot)
+                                    .toolbar {
+                                        if sidebarCollapsed {
+                                            ToolbarItem(placement: .topBarLeading) {
+                                                SidebarToggleButton(isCollapsed: true, action: toggleWideSidebar)
+                                            }
+                                        }
+                                    }
                                     .background { ClearNavigationBackground() }
                             }
                     }
                     .scrollContentBackground(.hidden)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                .environment(\.wideSidebarControl, WideSidebarControl(isCollapsed: sidebarCollapsed, toggle: toggleWideSidebar))
                 .environment(\.hasWindowWall, true)
-                .background { Wall(.wide) }
+                .background {
+                    Wall(.wide)
+                    Button(action: toggleWideSidebar) { EmptyView() }
+                        .keyboardShortcut("s", modifiers: [.control, .command])
+                        .frame(width: 0, height: 0)
+                        .opacity(0)
+                        .accessibilityHidden(true)
+                }
+                .debugSignal("sidebar.toggle") { toggleWideSidebar() }
             } else {
                 NavigationStack(path: $nav.path) {
                     FirstLevel()
@@ -494,7 +526,7 @@ private struct FirstLevel: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Nothing can be started out of reach of the server, nor without a computer to run it.
         .environment(\.sidebarCreate, sidebar ? SidebarCreate(enabled: canCreate) { create(home) } : nil)
-        .floatingBar(.bottom) {
+        .floatingBar(.bottom, depth: sidebar ? ScrollEdgeFadeCurve.minDepth : ScrollEdgeFadeCurve.mainListBottomDepth) {
             if sidebar {
                 SidebarFooter(
                     tab: $nav.tab,

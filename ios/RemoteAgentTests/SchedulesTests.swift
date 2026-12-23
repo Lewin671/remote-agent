@@ -272,6 +272,61 @@ import UIKit
         host.view.setNeedsLayout()
         host.view.layoutIfNeeded()
     }
+
+    @Test func keepDateAndTimeTogetherUsesStaticNonBreakingSpaceAndDetailButtonsMeet44Pt() {
+        #expect(keepDateAndTimeTogether("创建于 2026-10-01 09:30") == "创建于 2026-10-01\u{00A0}09:30")
+        #expect(keepDateAndTimeTogether("2026-10-01   7:05 运行") == "2026-10-01\u{00A0}7:05 运行")
+
+        for button in [
+            ScheduleHeaderActionButton(title: L10n.toolsIosEdit(), action: {}),
+            ScheduleHeaderActionButton(title: L10n.homeIosNewResults(), action: {}),
+            ScheduleHeaderActionButton(title: L10n.scheduleMarkAllAsRead(), fontSize: 12, weight: .medium, textStyle: .caption, action: {}),
+        ] {
+            let size = UIHostingController(rootView: button).sizeThatFits(in: CGSize(width: 300, height: 200))
+            #expect(size.width >= 43.5 && size.height >= 43.5)
+        }
+
+        let detail = PBScheduleDetailViewModel.with {
+            $0.found = true
+            $0.title = "每日回归"
+            $0.message = "跑全量回归测试"
+            $0.actions = .with { $0.canEditDefinition = true }
+            $0.resultCard = .with {
+                $0.hasResult_p = true
+                $0.hasNewerResult_p = true
+                $0.runID = "r1"
+            }
+        }
+        render(ScheduleDetailContent(vm: detail, connectionBar: { EmptyView() }))
+
+        // Render SchedulesContent with both `canMarkRead` and `canMarkUnread` on full tiles and ended rows.
+        let listVM = PBSchedulesViewModel.with {
+            $0.canMarkAllRead = true
+            $0.tiles = [
+                .with {
+                    $0.machineID = "mac"; $0.taskID = "t-read"; $0.span = .full; $0.kind = .newResult
+                    $0.title = "未读任务"; $0.actions = .with { $0.canMarkRead = true }
+                },
+                .with {
+                    $0.machineID = "mac"; $0.taskID = "t-unread"; $0.span = .full; $0.kind = .stopped
+                    $0.title = "已读任务"; $0.actions = .with { $0.canMarkUnread = true }
+                },
+            ]
+            $0.endedGroups = [
+                .with {
+                    $0.groupKey = "today"
+                    $0.label = .with { $0.literal = "今天" }
+                    $0.items = [
+                        .with {
+                            $0.machineID = "mac"; $0.taskID = "e-unread"; $0.title = "已结束任务"
+                            $0.actions = .with { $0.canMarkUnread = true }
+                        },
+                    ]
+                },
+            ]
+        }
+        render(SchedulesContent(vm: listVM, connectionBar: { EmptyView() }).environment(Navigator()))
+    }
 }
 
 @MainActor @Observable private final class ScheduledJumpProbe {

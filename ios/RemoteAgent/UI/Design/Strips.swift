@@ -143,14 +143,7 @@ struct GlassStrip: View {
             if spinning {
                 ProgressView().controlSize(.mini).tint(DS.ink2)
             } else if tone == .attention {
-                ZStack {
-                    Circle().fill(DS.waitGradient)
-                    Image(systemName: symbol ?? "exclamationmark")
-                        .scaledFont(11, weight: .bold, relativeTo: .caption2)
-                        .foregroundStyle(.white)
-                }
-                .frame(width: 22, height: 22)
-                .accessibilityHidden(true)
+                WaitAlertBadge(symbol: symbol, size: 22)
             } else if let symbol {
                 Image(systemName: symbol)
                     .foregroundStyle(tone == .error ? DS.red : DS.ink2)

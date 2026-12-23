@@ -267,15 +267,8 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 0)
                     if vm.resultCard.hasNewerResult_p {
-                        Button(action: onShowLatestResult) {
-                            Text(L10n.homeIosNewResults())
-                                .scaledFont(14, weight: .semibold, relativeTo: .subheadline)
-                                .ink(DS.link)
-                                .padding(.vertical, 8)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(PressStyle())
-                        .padding(.vertical, -8)
+                        ScheduleHeaderActionButton(title: L10n.homeIosNewResults(), action: onShowLatestResult)
+                            .padding(.vertical, -13)
                     }
                 }
                 .padding(.init(top: 16, leading: DS.Space.page, bottom: 6, trailing: DS.Space.page))
@@ -296,17 +289,12 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                     .ink(DS.ink2)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
-                Button(action: onEditMessage) {
-                    Text(L10n.toolsIosEdit())
-                        .scaledFont(14, weight: .semibold, relativeTo: .subheadline)
-                        .ink(DS.link)
-                        .padding(.vertical, 8)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(PressStyle())
-                .disabled(!a.canEditDefinition)
-                .opacity(a.canEditDefinition ? 1 : 0.45)
-                .padding(.vertical, -8)
+                ScheduleHeaderActionButton(
+                    title: L10n.toolsIosEdit(),
+                    enabled: a.canEditDefinition,
+                    action: onEditMessage
+                )
+                .padding(.vertical, -13)
             }
             .padding(.init(top: 22, leading: DS.Space.page, bottom: 6, trailing: DS.Space.page))
             GroupCard {
@@ -546,11 +534,40 @@ private struct ScheduleRenameDialog: ViewModifier {
     }
 }
 
+private let scheduleDateAndTimeRegex: NSRegularExpression = {
+    try! NSRegularExpression(pattern: #"(\S)\s+(\d{1,2}:\d{2})"#)
+}()
+
+/// Trailing header text button (`编辑`, `有新结果`, sidebar `全部标为已读`) with a guaranteed >= 44 × 44 pt touch target.
+struct ScheduleHeaderActionButton: View {
+    let title: String
+    var fontSize: CGFloat = 14
+    var weight: Font.Weight = .semibold
+    var textStyle: Font.TextStyle = .subheadline
+    var enabled = true
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .scaledFont(fontSize, weight: weight, relativeTo: textStyle)
+                .foregroundStyle(DS.link)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.leading, 8)
+                .frame(minWidth: DS.minHit, minHeight: DS.minHit, alignment: .trailing)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressStyle())
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.45)
+    }
+}
+
 /// Prevents line breaks inside `date HH:MM` segments in schedule creation footers.
-private func keepDateAndTimeTogether(_ text: String) -> String {
-    guard let regex = try? NSRegularExpression(pattern: #"(\S)\s+(\d{1,2}:\d{2})"#) else { return text }
+func keepDateAndTimeTogether(_ text: String) -> String {
     let range = NSRange(text.startIndex..<text.endIndex, in: text)
-    return regex.stringByReplacingMatches(in: text, options: [], range: range, withTemplate: "$1\u{00A0}$2")
+    return scheduleDateAndTimeRegex.stringByReplacingMatches(in: text, options: [], range: range, withTemplate: "$1\u{00A0}$2")
 }
 
 struct ScheduleRecoveryNotice: View {
@@ -568,12 +585,7 @@ struct ScheduleRecoveryNotice: View {
         VStack(alignment: .leading, spacing: 12) {
             if wide {
                 HStack(alignment: .center, spacing: 14) {
-                    ZStack {
-                        Circle().fill(DS.waitGradient)
-                        Image(systemName: "exclamationmark").scaledFont(13, weight: .bold, relativeTo: .footnote).foregroundStyle(.white)
-                    }
-                    .frame(width: 28, height: 28)
-                    .accessibilityHidden(true)
+                    WaitAlertBadge()
                     Text(text).scaledFont(14.5, relativeTo: .subheadline).ink(DS.ink).frame(maxWidth: .infinity, alignment: .leading)
                     if let recovery {
                         Button(action: action) {
@@ -599,13 +611,8 @@ struct ScheduleRecoveryNotice: View {
             } else {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .top, spacing: 11) {
-                        ZStack {
-                            Circle().fill(DS.waitGradient)
-                            Image(systemName: "exclamationmark").scaledFont(13, weight: .bold, relativeTo: .footnote).foregroundStyle(.white)
-                        }
-                        .frame(width: 28, height: 28)
-                        .padding(.top, 1)
-                        .accessibilityHidden(true)
+                        WaitAlertBadge()
+                            .padding(.top, 1)
                         Text(text)
                             .scaledFont(14.5, relativeTo: .subheadline)
                             .lineSpacing(2)

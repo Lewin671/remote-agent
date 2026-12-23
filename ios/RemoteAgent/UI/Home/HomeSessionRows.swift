@@ -14,7 +14,7 @@ extension PBCoreEndedRowView { var listID: String { "end:\(sessionID)" } }
 /// Callbacks for long-press context menu actions on an active session tile or sidebar row.
 struct HomeSessionContextActions: Sendable {
     var onOpenTerminal: @MainActor @Sendable (String) -> Void = { _ in }
-    var onRename: @MainActor @Sendable (String) -> Void = { _ in }
+    var onRename: @MainActor @Sendable (_ sessionID: String, _ title: String) -> Void = { _, _ in }
     var onInterrupt: @MainActor @Sendable (String) -> Void = { _ in }
     var onFork: @MainActor @Sendable (String) -> Void = { _ in }
     var onAbandonFork: @MainActor @Sendable (_ sessionID: String, _ slotKey: String) -> Void = { _, _ in }
@@ -280,16 +280,16 @@ private func sessionContextMenuItems(
             .disabled(disabled)
         case .rename:
             Button {
-                actions.onRename(sessionID)
+                actions.onRename(sessionID, title)
             } label: {
                 Label(labelText, systemImage: "pencil")
             }
             .disabled(disabled)
         case .interrupt:
-            Button {
+            Button(role: item.danger ? .destructive : nil) {
                 actions.onInterrupt(sessionID)
             } label: {
-                Label(labelText, systemImage: "stop.circle")
+                Label(labelText, systemImage: "square")
             }
             .disabled(disabled)
         case .fork:
@@ -309,7 +309,7 @@ private func sessionContextMenuItems(
             .disabled(disabled || slotKey.isEmpty)
         case .endSession:
             Divider()
-            Button(role: .destructive) {
+            Button(role: item.danger ? .destructive : nil) {
                 actions.onEnd(sessionID, title)
             } label: {
                 Label(labelText, systemImage: "xmark.circle")

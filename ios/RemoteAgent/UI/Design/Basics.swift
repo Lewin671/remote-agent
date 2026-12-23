@@ -230,11 +230,41 @@ struct StartupShell: View {
 
 // MARK: - Scroll edge fades
 
+/// Canonical 5-segment ease-in-out scroll edge fade curve shared across Home, Schedules, Session, and sheets:
+/// 0% -> 1.0, 20% -> 0.90, 40% -> 0.65, 60% -> 0.35, 80% -> 0.10, 100% -> 0.0.
+enum ScrollEdgeFadeCurve {
+    static let minDepth: CGFloat = 24
+    static let mainListBottomDepth: CGFloat = 56
+    static let mainListBottomClearGap: CGFloat = 4
+
+    static let stops: [(location: CGFloat, alpha: Double)] = [
+        (0.0, 1.00),
+        (0.2, 0.90),
+        (0.4, 0.65),
+        (0.6, 0.35),
+        (0.8, 0.10),
+        (1.0, 0.00),
+    ]
+
+    /// Builds an alpha-mask gradient from the opaque interior (`startPoint`) toward the masked edge (`endPoint`),
+    /// scaled by `progress` (`1` = full fade to `0`, `0` = completely opaque at rest).
+    static func gradient(from startPoint: UnitPoint, to endPoint: UnitPoint, progress: CGFloat = 1) -> LinearGradient {
+        let t = Double(min(max(progress, 0), 1))
+        let gradientStops = stops.map { stop in
+            Gradient.Stop(
+                color: .black.opacity(1.0 - t * (1.0 - stop.alpha)),
+                location: stop.location
+            )
+        }
+        return LinearGradient(stops: gradientStops, startPoint: startPoint, endPoint: endPoint)
+    }
+}
+
 /// Where a scrolling region is cut by the bar above or below it, its content fades into the surface it is on
-/// instead of ending in a hard line (design-system §4 材质), over 24 pt. An edge fades only while there is
-/// content past it, so a list at rest keeps its first and last rows whole. Before iOS 18 it does not fade.
+/// instead of ending in a hard line, using `ScrollEdgeFadeCurve` over at least 24 pt. An edge fades only while
+/// there is content past it, so a list at rest keeps its first and last rows whole. Before iOS 18 it does not fade.
 private struct ScrollEdgeFades: ViewModifier {
-    private static let depth: CGFloat = 24
+    private static let depth: CGFloat = ScrollEdgeFadeCurve.minDepth
     @State private var before: CGFloat = 0
     @State private var after: CGFloat = 0
 
@@ -249,11 +279,19 @@ private struct ScrollEdgeFades: ViewModifier {
                 }
                 .mask {
                     VStack(spacing: 0) {
-                        LinearGradient(colors: [.black.opacity(1 - min(max(before / Self.depth, 0), 1)), .black], startPoint: .top, endPoint: .bottom)
-                            .frame(height: Self.depth)
+                        ScrollEdgeFadeCurve.gradient(
+                            from: .bottom,
+                            to: .top,
+                            progress: min(max(before / Self.depth, 0), 1)
+                        )
+                        .frame(height: Self.depth)
                         Rectangle()
-                        LinearGradient(colors: [.black, .black.opacity(1 - min(max(after / Self.depth, 0), 1))], startPoint: .top, endPoint: .bottom)
-                            .frame(height: Self.depth)
+                        ScrollEdgeFadeCurve.gradient(
+                            from: .top,
+                            to: .bottom,
+                            progress: min(max(after / Self.depth, 0), 1)
+                        )
+                        .frame(height: Self.depth)
                     }
                 }
         } else {
@@ -268,7 +306,8 @@ extension View {
 }
 
 /// Left-aligned wrapping flow layout that aligns items within each row by first-text baseline
-/// (or vertical centre when `baselineAligned` is false).
+/// (or vertical centre when `baselineAligned` is false) and constrains oversized items to the row width
+/// so single-line tokens truncate at the trailing edge instead of overflowing.
 struct FlowRowLayout: Layout {
     var spacing: CGFloat = 6
     var lineSpacing: CGFloat = 2
@@ -281,9 +320,18 @@ struct FlowRowLayout: Layout {
         let descent: CGFloat
     }
 
-    private func measure(_ sub: LayoutSubview) -> MeasuredItem {
-        let dims = sub.dimensions(in: .unspecified)
-        let size = CGSize(width: dims.width, height: dims.height)
+    private func measure(_ sub: LayoutSubview, maxWidth: CGFloat) -> MeasuredItem {
+        let idealDims = sub.dimensions(in: .unspecified)
+        let dims: ViewDimensions
+        let clampedWidth: CGFloat
+        if maxWidth.isFinite, maxWidth > 0, idealDims.width > maxWidth {
+            dims = sub.dimensions(in: ProposedViewSize(width: maxWidth, height: nil))
+            clampedWidth = min(dims.width, maxWidth)
+        } else {
+            dims = idealDims
+            clampedWidth = idealDims.width
+        }
+        let size = CGSize(width: clampedWidth, height: dims.height)
         let rawAscent = dims[.firstTextBaseline]
         let ascent = (baselineAligned && rawAscent.isFinite && rawAscent > 0 && rawAscent <= size.height)
             ? rawAscent
@@ -296,7 +344,7 @@ struct FlowRowLayout: Layout {
         var current: [MeasuredItem] = []
         var x: CGFloat = 0
         for sub in subviews {
-            let item = measure(sub)
+            let item = measure(sub, maxWidth: maxWidth)
             if !current.isEmpty && x + spacing + item.size.width > maxWidth {
                 result.append(current)
                 current = [item]
@@ -335,8 +383,11 @@ struct FlowRowLayout: Layout {
             if idx > 0 { totalHeight += lineSpacing }
             totalHeight += m.height
         }
-        let finalWidth = (baselineAligned && maxWidth.isFinite) ? maxWidth : usedWidth
-        return CGSize(width: finalWidth, height: totalHeight)
+        if maxWidth.isFinite {
+            let finalWidth = baselineAligned ? maxWidth : min(usedWidth, maxWidth)
+            return CGSize(width: finalWidth, height: totalHeight)
+        }
+        return CGSize(width: usedWidth, height: totalHeight)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

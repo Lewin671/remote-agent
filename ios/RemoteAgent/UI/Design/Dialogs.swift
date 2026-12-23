@@ -147,6 +147,7 @@ private struct InputDialog: View {
     let filter: ((String) -> String)?
     let onDismiss: () -> Void
     let running: Bool
+    let canSubmit: Bool
     let errorMessage: String
     let submitAction: (String) -> Void
     /// Says whether the dialog may be left now: not while it saves.
@@ -158,12 +159,12 @@ private struct InputDialog: View {
 
     private func typed(_ new: String) {
         var kept = filter?(new) ?? new
-        if kept.count > limit { kept = String(kept.prefix(limit)) }
+        if limit > 0, kept.count > limit { kept = String(kept.prefix(limit)) }
         if kept != new { value = kept }
     }
 
     private func submit() {
-        guard !running else { return }
+        guard canSubmit && !running else { return }
         submitAction(value)
     }
 
@@ -174,9 +175,12 @@ private struct InputDialog: View {
             // The keyboard comes up with the dialog: there is nothing else to do in it.
             InputField(
                 text: $value, placeholder: placeholder, lines: lines, focusOnAppear: true,
-                onSubmit: lines.upperBound == 1 ? { if !running { submit() } } : nil
+                onSubmit: lines.upperBound == 1 ? { if canSubmit && !running { submit() } } : nil
             )
             .onChange(of: value) { _, new in typed(new) }
+            .onChange(of: limit) { _, newLimit in
+                if newLimit > 0 { typed(value) }
+            }
             .padding(.bottom, 8)
             if !errorMessage.isEmpty {
                 Text(errorMessage).font(.subheadline).ink(DS.red).multilineTextAlignment(.center).padding(.bottom, 8)
@@ -185,7 +189,7 @@ private struct InputDialog: View {
             }
             Btns {
                 Btn(L10n.commonCancel(), enabled: !running, action: onDismiss)
-                Btn(running ? L10n.commonIosSaving() : (confirm ?? L10n.commonSave()), kind: .primary, enabled: !running, action: submit)
+                Btn(running ? L10n.commonIosSaving() : (confirm ?? L10n.commonSave()), kind: .primary, enabled: canSubmit && !running, action: submit)
             }
             .padding(.top, 8)
         }
@@ -221,6 +225,7 @@ private struct InputAlert: ViewModifier {
     let debugSignal: String?
     let debugText: () -> String
     let running: Bool
+    let canSubmit: Bool
     let error: String
     let submit: (String) -> Void
     @State private var busy = false
@@ -229,7 +234,7 @@ private struct InputAlert: ViewModifier {
         content.modifier(OverlayCover(isPresented: $isPresented, alignment: .center, canDismiss: { !busy }) {
             InputDialog(
                 title: title, placeholder: placeholder, confirm: confirm, text: text, limit: limit, lines: lines,
-                filter: filter, onDismiss: { isPresented = false }, running: running, errorMessage: error,
+                filter: filter, onDismiss: { isPresented = false }, running: running, canSubmit: canSubmit, errorMessage: error,
                 submitAction: submit, busy: $busy, debugSignal: debugSignal, debugText: debugText, value: initial)
         })
     }
@@ -322,12 +327,12 @@ extension View {
         isPresented: Binding<Bool>, title: String, initial: String = "", placeholder: String, confirm: String? = nil,
         text: String? = nil, limit: Int = 40, lines: ClosedRange<Int> = 1...4,
         filter: ((String) -> String)? = nil, debugSignal: String? = nil, debugText: @escaping () -> String = { "" },
-        running: Bool, error: String, submit: @escaping (String) -> Void
+        running: Bool, canSubmit: Bool = true, error: String, submit: @escaping (String) -> Void
     ) -> some View {
         modifier(InputAlert(
             isPresented: isPresented, title: title, initial: initial, placeholder: placeholder, confirm: confirm,
             text: text, limit: limit, lines: lines, filter: filter, debugSignal: debugSignal, debugText: debugText,
-            running: running, error: error, submit: submit))
+            running: running, canSubmit: canSubmit, error: error, submit: submit))
     }
 
     /// A ⋯ menu of `actions` as the system's bottom sheet (`menuSheet`), `info`

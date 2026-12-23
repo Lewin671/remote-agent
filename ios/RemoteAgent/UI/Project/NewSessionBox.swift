@@ -185,12 +185,19 @@ struct NewSessionContent: View {
         .onChange(of: text) { _, next in
             onPromptChanged(next)
         }
+        .background {
+            Button(L10n.newSessionIosStart(), action: onSubmit)
+                .keyboardShortcut(.return, modifiers: .command)
+                .disabled(!canSend)
+                .opacity(0)
+                .accessibilityHidden(true)
+        }
         .debugSignal("project.start") { onSubmit() }
         .debugSignal("project.agent") {
             let agents = vm.availableAgents.map(\.agent)
-            if let other = agents.first(where: { $0 != vm.config.agent }) {
-                onSelectAgent(other)
-            }
+            guard !agents.isEmpty else { return }
+            let idx = agents.firstIndex(of: vm.config.agent) ?? -1
+            onSelectAgent(agents[(idx + 1) % agents.count])
         }
         .task {
             #if DEBUG
@@ -320,7 +327,13 @@ struct NewSessionContent: View {
                             label: L10n.newSessionIosPromptLabel(),
                             identifier: newSessionFieldID,
                             minTextHeight: 52,
-                            focus: $focused
+                            focus: $focused,
+                            onReturnSubmit: {
+                                if canSend {
+                                    focused = false
+                                    onSubmit()
+                                }
+                            }
                         ) {
                             if let images { images.strip(focus: $focused) }
                         } accessories: {
@@ -372,7 +385,13 @@ struct NewSessionContent: View {
                         placeholder: taskPlaceholder,
                         label: L10n.newSessionIosPromptLabel(),
                         identifier: "new-session-text",
-                        focus: $focused
+                        focus: $focused,
+                        onReturnSubmit: {
+                            if canSend {
+                                focused = false
+                                onSubmit()
+                            }
+                        }
                     ) {
                         if let images { images.strip(focus: $focused) }
                     } accessories: {

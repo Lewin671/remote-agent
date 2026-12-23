@@ -219,15 +219,23 @@ struct SchedulesContent<ConnectionView: View>: View {
                                     )
                                 }
                             )
+                            .padding(.bottom, 8)
                             .listRowInsets(EdgeInsets(top: 0, leading: DS.Space.card, bottom: 0, trailing: DS.Space.card))
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
-                            .modifier(ScheduleTileSwipeReadModifier(
-                                enabled: tile.span != .half && tile.actions.canMarkRead,
+                            .modifier(ScheduleSwipeReadUnreadModifier(
+                                canMarkRead: tile.span != .half && tile.actions.canMarkRead,
+                                canMarkUnread: tile.span != .half && tile.actions.canMarkUnread,
                                 onMarkRead: {
                                     onMenuAction(
                                         ScheduleTaskContextTarget(machineID: tile.machineID, taskID: tile.taskID),
                                         .markRead
+                                    )
+                                },
+                                onMarkUnread: {
+                                    onMenuAction(
+                                        ScheduleTaskContextTarget(machineID: tile.machineID, taskID: tile.taskID),
+                                        .markUnread
                                     )
                                 }
                             ))
@@ -244,6 +252,7 @@ struct SchedulesContent<ConnectionView: View>: View {
                                     }
                                 )
                             }
+                            .padding(.bottom, 8)
                             .listRowInsets(EdgeInsets(top: 0, leading: DS.Space.card, bottom: 0, trailing: DS.Space.card))
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
@@ -270,16 +279,46 @@ struct SchedulesContent<ConnectionView: View>: View {
                                     }
                                 )
                             }
+                            .padding(.bottom, 8)
                             .listRowInsets(EdgeInsets(top: 0, leading: DS.Space.card, bottom: 0, trailing: DS.Space.card))
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                         }
                     }
-                    if !vm.endedGroups.isEmpty {
-                        phoneEndedGroups
+                    ForEach(vm.endedGroups, id: \.groupKey) { group in
+                        Text(group.label.rendered())
+                            .scaledFont(14, weight: .semibold, relativeTo: .subheadline)
+                            .foregroundStyle(DS.ink2)
+                            .padding(.horizontal, DS.Space.page)
+                            .padding(.top, 10)
+                            .padding(.bottom, 4)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityAddTraits(.isHeader)
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
+                        ForEach(group.items, id: \.endedRowID) { row in
+                            phoneEndedRow(row)
+                                .listRowInsets(EdgeInsets())
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                                .modifier(ScheduleSwipeReadUnreadModifier(
+                                    canMarkRead: row.actions.canMarkRead,
+                                    canMarkUnread: row.actions.canMarkUnread,
+                                    onMarkRead: {
+                                        onMenuAction(
+                                            ScheduleTaskContextTarget(machineID: row.machineID, taskID: row.taskID),
+                                            .markRead
+                                        )
+                                    },
+                                    onMarkUnread: {
+                                        onMenuAction(
+                                            ScheduleTaskContextTarget(machineID: row.machineID, taskID: row.taskID),
+                                            .markUnread
+                                        )
+                                    }
+                                ))
+                        }
                     }
                     Color.clear
                         .frame(height: 24)
@@ -288,16 +327,15 @@ struct SchedulesContent<ConnectionView: View>: View {
                         .listRowSeparator(.hidden)
                 }
                 .listStyle(.plain)
-                .listRowSpacing(8)
+                .listRowSpacing(0)
                 .environment(\.defaultMinListRowHeight, 0)
                 .scrollContentBackground(.hidden)
             }
         }
-        .edgeFadeMask(.top, depth: 20)
+        .edgeFadeMask(.top, depth: ScrollEdgeFadeCurve.minDepth)
         .safeAreaInset(edge: .top, spacing: 0) {
             phoneHeader
         }
-        .mask { FloatingEdgeMask(edge: .bottom, depth: 28) }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background { PageWall(kind: .home) }
         .tint(DS.link)
@@ -370,77 +408,69 @@ struct SchedulesContent<ConnectionView: View>: View {
         .frame(maxWidth: .infinity)
     }
 
-    private var phoneEndedGroups: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(vm.endedGroups, id: \.groupKey) { group in
-                Text(group.label.rendered())
-                    .scaledFont(14, weight: .semibold, relativeTo: .subheadline)
-                    .foregroundStyle(DS.ink2)
-                    .padding(.horizontal, DS.Space.page)
-                    .padding(.top, 14)
-                    .padding(.bottom, 4)
-                    .accessibilityAddTraits(.isHeader)
-                ForEach(group.items, id: \.endedRowID) { row in
-                    Button {
-                        onOpenEndedRow(row)
-                    } label: {
-                        HStack(spacing: 8) {
-                            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Text(row.title)
-                                    .scaledFont(16.5, relativeTo: .body)
-                                    .foregroundStyle(DS.ink)
-                                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-                                if row.repeats {
-                                    Image(systemName: "repeat")
-                                        .scaledFont(12.5, weight: .semibold, relativeTo: .caption)
-                                        .foregroundStyle(DS.ink2)
-                                        .accessibilityLabel(L10n.scheduleRepeats())
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            let time = row.timeText.rendered()
-                            if !time.isEmpty {
-                                Text(time)
-                                    .scaledFont(14.5, relativeTo: .subheadline)
-                                    .foregroundStyle(DS.ink2)
-                                    .lineLimit(1)
-                                    .fixedSize()
-                            }
-                        }
-                        .padding(.horizontal, DS.Space.page)
-                        .padding(.vertical, 6)
-                        .frame(minHeight: 45)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(RowPressStyle())
-                    .contextMenu {
-                        scheduleContextMenuItems(row.actions.menuItems) { kind in
-                            onMenuAction(
-                                ScheduleTaskContextTarget(machineID: row.machineID, taskID: row.taskID),
-                                kind
-                            )
-                        }
+    private func phoneEndedRow(_ row: PBScheduleEndedRowView) -> some View {
+        Button {
+            onOpenEndedRow(row)
+        } label: {
+            HStack(spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(row.title)
+                        .scaledFont(16.5, relativeTo: .body)
+                        .foregroundStyle(DS.ink)
+                        .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                    if row.repeats {
+                        Image(systemName: "repeat")
+                            .scaledFont(12.5, weight: .semibold, relativeTo: .caption)
+                            .foregroundStyle(DS.ink2)
+                            .accessibilityLabel(L10n.scheduleRepeats())
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                let time = row.timeText.rendered()
+                if !time.isEmpty {
+                    Text(time)
+                        .scaledFont(14.5, relativeTo: .subheadline)
+                        .foregroundStyle(DS.ink2)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+            }
+            .padding(.horizontal, DS.Space.page)
+            .padding(.vertical, 6)
+            .frame(minHeight: 45)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(RowPressStyle())
+        .contextMenu {
+            scheduleContextMenuItems(row.actions.menuItems) { kind in
+                onMenuAction(
+                    ScheduleTaskContextTarget(machineID: row.machineID, taskID: row.taskID),
+                    kind
+                )
             }
         }
     }
 
     // MARK: Wide Floating Sidebar
 
+    @Environment(\.wideSidebarControl) private var wideSidebarControl
+
     private func wideSidebarBody(_ create: SidebarCreate) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 4) {
+                HStack(spacing: 2) {
                     Text(L10n.homeSchedulesTab())
                         .scaledFont(19, weight: .bold, relativeTo: .title3)
                         .foregroundStyle(DS.ink)
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 4)
                     SidebarCreateButton(create: create, schedules: true)
+                    if let ctrl = wideSidebarControl, !ctrl.isCollapsed {
+                        SidebarToggleButton(isCollapsed: false, action: ctrl.toggle)
+                    }
                 }
                 .padding(.leading, 10)
-                .padding(.trailing, 2)
+                .padding(.trailing, 0)
                 .frame(minHeight: 44)
                 .padding(.bottom, 2)
 
@@ -565,10 +595,14 @@ struct SchedulesContent<ConnectionView: View>: View {
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 6)
             if let actionTitle {
-                Button(actionTitle, action: onAction)
-                    .scaledFont(12, weight: .medium, relativeTo: .caption)
-                    .foregroundStyle(DS.link)
-                    .buttonStyle(.plain)
+                ScheduleHeaderActionButton(
+                    title: actionTitle,
+                    fontSize: 12,
+                    weight: .medium,
+                    textStyle: .caption,
+                    action: onAction
+                )
+                .padding(.vertical, -14)
             }
         }
         .padding(.horizontal, 10)
@@ -577,18 +611,37 @@ struct SchedulesContent<ConnectionView: View>: View {
     }
 }
 
-private struct ScheduleTileSwipeReadModifier: ViewModifier {
-    let enabled: Bool
+struct ScheduleSwipeReadUnreadModifier: ViewModifier {
+    let canMarkRead: Bool
+    let canMarkUnread: Bool
     let onMarkRead: () -> Void
+    let onMarkUnread: () -> Void
 
     func body(content: Content) -> some View {
-        if enabled {
-            content.swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                Button(action: onMarkRead) {
-                    Label(L10n.scheduleIosRead(), systemImage: "checkmark")
+        if canMarkRead || canMarkUnread {
+            content
+                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                    if canMarkRead {
+                        Button(action: onMarkRead) {
+                            Label(L10n.scheduleIosRead(), systemImage: "checkmark")
+                        }
+                        .tint(DS.link)
+                    }
+                    if canMarkUnread {
+                        Button(action: onMarkUnread) {
+                            Text(L10n.scheduleIosUnread())
+                        }
+                        .tint(DS.link)
+                    }
                 }
-                .tint(DS.link)
-            }
+                .accessibilityActions {
+                    if canMarkRead {
+                        Button(L10n.scheduleMarkAsRead(), action: onMarkRead)
+                    }
+                    if canMarkUnread {
+                        Button(L10n.scheduleMarkAsUnread(), action: onMarkUnread)
+                    }
+                }
         } else {
             content
         }

@@ -267,39 +267,78 @@ struct SessionModelSheet: View {
 
 // MARK: Renaming
 
+struct SessionRenameDialogState: Equatable {
+    let initialTitle: String
+    let limit: Int
+    let canSubmit: Bool
+
+    init(vm: PBSessionViewModel?, fallbackTitle: String) {
+        let found = vm?.header.found == true
+        let maxLen = Int(vm?.actions.renameMaxCodePoints ?? 0)
+        let baseTitle = found
+            ? vm!.header.title.rendered().trimmingCharacters(in: .whitespacesAndNewlines)
+            : fallbackTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.limit = maxLen
+        self.initialTitle = titleInput(baseTitle, limit: maxLen)
+        self.canSubmit = found
+    }
+
+    func filter(_ typed: String) -> String {
+        let filtered = titleInput(typed, limit: limit)
+        if limit > 0, filtered.count > limit {
+            return String(filtered.prefix(limit))
+        }
+        return filtered
+    }
+}
+
 private struct SessionRename: ViewModifier {
     @Binding var isPresented: Bool
     let sessionID: String
+    let fallbackTitle: String
+    let watchSession: Bool
     @Environment(AccountContext.self) private var context
     @State private var initialSucceededSeq: UInt64?
 
     func body(content: Content) -> some View {
         let vm = context.core.sessions[sessionID]
-        let rawTitle = vm?.header.found == true ? vm!.header.title.rendered().trimmingCharacters(in: .whitespacesAndNewlines) : ""
+        let state = SessionRenameDialogState(vm: vm, fallbackTitle: fallbackTitle)
         let actions = vm?.actions
         let cmd = actions?.rename ?? PBCoreSessionCommandState()
-        let maxLen = Int(actions?.renameMaxCodePoints ?? 0)
         let running = cmd.isRunning
         let errorText = actions?.hasRenameErrorText == true ? actions!.renameErrorText.rendered() : ""
         content
             .inputAlert(
                 isPresented: $isPresented,
                 title: L10n.sessionRenameTitle(),
-                initial: titleInput(rawTitle, limit: maxLen),
+                initial: state.initialTitle,
                 placeholder: L10n.sessionIosTitleField(),
                 text: L10n.sessionAutoTitleHint(),
-                limit: maxLen,
+                limit: state.limit,
                 lines: 1...1,
-                filter: { titleInput($0, limit: maxLen) },
+                filter: { state.filter($0) },
                 debugSignal: "session.rename.save",
                 debugText: { SessionDebug.text },
                 running: running,
+                canSubmit: state.canSubmit,
                 error: errorText
             ) { title in
                 if initialSucceededSeq == nil { initialSucceededSeq = cmd.succeededSeq }
                 let host = context.coreHost
                 let sid = sessionID
                 Task { await host.renameSession(sessionID: sid, title: title) }
+            }
+            .task(id: isPresented && watchSession ? sessionID : "") {
+                guard isPresented, watchSession, !sessionID.isEmpty else { return }
+                await context.coreHost.openSession(sessionID, refreshModels: false)
+                let token = await context.coreHost.acquireSessionWatch(sessionID)
+                defer {
+                    let host = context.coreHost
+                    Task { await host.releaseSessionWatch(token) }
+                }
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(3600))
+                }
             }
             .onChange(of: isPresented) { _, shown in
                 initialSucceededSeq = shown ? cmd.succeededSeq : nil
@@ -315,7 +354,17 @@ private struct SessionRename: ViewModifier {
 
 extension View {
     /// 重命名会话 over this view.
-    func sessionRename(isPresented: Binding<Bool>, sessionID: String) -> some View {
-        modifier(SessionRename(isPresented: isPresented, sessionID: sessionID))
+    func sessionRename(
+        isPresented: Binding<Bool>,
+        sessionID: String,
+        fallbackTitle: String = "",
+        watchSession: Bool = false
+    ) -> some View {
+        modifier(SessionRename(
+            isPresented: isPresented,
+            sessionID: sessionID,
+            fallbackTitle: fallbackTitle,
+            watchSession: watchSession
+        ))
     }
 }

@@ -140,11 +140,7 @@ struct MachineCard: View {
             let text = alert.text.rendered()
             if !text.isEmpty {
                 HStack(spacing: 8) {
-                    ZStack {
-                        Circle().fill(DS.waitGradient)
-                        SymbolImage(alert.kind == .diskLow ? "internaldrive" : "exclamationmark", size: 12, color: .white, relativeTo: .footnote)
-                    }
-                    .frame(width: 22, height: 22)
+                    WaitAlertBadge(symbol: alert.kind == .diskLow ? "internaldrive" : nil, size: 22)
                     Text(text)
                         .font(.footnote.weight(.medium))
                         .foregroundStyle(DS.ink)

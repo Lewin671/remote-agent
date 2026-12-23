@@ -149,14 +149,7 @@ struct Notice: View {
     private func message(_ ink: Color) -> some View {
         HStack(spacing: 10) {
             if tone == .attention {
-                ZStack {
-                    Circle().fill(DS.waitGradient)
-                    Image(systemName: symbol ?? "exclamationmark")
-                        .scaledFont(12, weight: .bold, relativeTo: .caption)
-                        .foregroundStyle(.white)
-                }
-                .frame(width: 24, height: 24)
-                .accessibilityHidden(true)
+                WaitAlertBadge(symbol: symbol)
             } else if let symbol {
                 Image(systemName: symbol)
                     .foregroundStyle(tone == .error ? DS.red : DS.ink2)
@@ -180,6 +173,8 @@ struct Notice: View {
 struct FilterField: View {
     @Binding var text: String
     var prompt: String? = nil
+    var autoFocus = false
+    var onDismissEmpty: (() -> Void)? = nil
     var resolvedPrompt: String { prompt ?? L10n.homeFilterTitle() }
     @FocusState private var focused: Bool
 
@@ -194,13 +189,23 @@ struct FilterField: View {
                 .foregroundStyle(DS.ink)
                 .tint(DS.link)
                 .accessibilityLabel(resolvedPrompt)
-            if !text.isEmpty {
-                Button {
+                .onKeyPress(.escape) {
                     text = ""
+                    onDismissEmpty?()
+                    return .handled
+                }
+            if !text.isEmpty || onDismissEmpty != nil {
+                Button {
+                    if !text.isEmpty {
+                        text = ""
+                    } else {
+                        focused = false
+                        onDismissEmpty?()
+                    }
                 } label: {
-                    Image(systemName: "xmark.circle.fill")
+                    Image(systemName: !text.isEmpty ? "xmark.circle.fill" : "xmark")
                         .foregroundStyle(DS.ink2)
-                        .frame(minWidth: DS.minHit, minHeight: 40)
+                        .frame(minWidth: DS.minHit, minHeight: DS.minHit)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressScale())
@@ -215,5 +220,13 @@ struct FilterField: View {
         .frame(minHeight: DS.minHit)
         .contentShape(Capsule())
         .onTapGesture { focused = true }
+        .onAppear {
+            if autoFocus { focused = true }
+        }
+        .onChange(of: focused) { _, isFocused in
+            if !isFocused && text.isEmpty {
+                onDismissEmpty?()
+            }
+        }
     }
 }

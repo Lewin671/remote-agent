@@ -304,11 +304,11 @@ struct MainTabHeader: View {
                                     .foregroundStyle(DS.link)
                                     .lineLimit(1)
                                     .fixedSize()
-                                    .padding(.vertical, 10)
+                                    .frame(minWidth: DS.minHit, minHeight: DS.minHit, alignment: .leading)
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(PressStyle())
-                            .padding(.vertical, -10)
+                            .padding(.vertical, -11)
                         }
                         if let trailingActionTitle {
                             Spacer(minLength: 4)
@@ -318,11 +318,11 @@ struct MainTabHeader: View {
                                     .foregroundStyle(DS.link)
                                     .lineLimit(1)
                                     .fixedSize()
-                                    .padding(.vertical, 10)
+                                    .frame(minWidth: DS.minHit, minHeight: DS.minHit, alignment: .trailing)
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(PressStyle())
-                            .padding(.vertical, -10)
+                            .padding(.vertical, -11)
                         }
                     }
                     .frame(minHeight: 22, alignment: .leading)

@@ -9,9 +9,37 @@ struct SidebarCreate {
     var action: () -> Void
 }
 
+/// Controls the collapsible floating wide sidebar (`⌃⌘S` or `sidebar.left` button).
+struct WideSidebarControl {
+    var isCollapsed: Bool
+    var toggle: () -> Void
+}
+
 extension EnvironmentValues {
     /// Set on a first-level page drawn as the sidebar.
     @Entry var sidebarCreate: SidebarCreate?
+    /// Set across the wide split window so both the sidebar header and collapsed detail header can toggle it.
+    @Entry var wideSidebarControl: WideSidebarControl?
+}
+
+/// 44 × 44 pt `sidebar.left` button: top-right of the floating sidebar when expanded,
+/// top-left of the detail pane header when collapsed.
+struct SidebarToggleButton: View {
+    let isCollapsed: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "sidebar.left")
+                .scaledFont(16.5, weight: .medium, relativeTo: .body)
+                .foregroundStyle(DS.ink)
+                .frame(width: DS.minHit, height: DS.minHit)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressScale())
+        .accessibilityValue(isCollapsed ? L10n.projectsIosCollapsed() : L10n.projectsIosExpanded())
+        .accessibilityIdentifier("sidebar-toggle")
+    }
 }
 
 /// The 32 pt `DS.soft` capsule button at the top-right of the wide sidebar.
@@ -182,6 +210,7 @@ struct WideEmpty: View {
     let tab: MainTab
     @Environment(Navigator.self) private var nav
     @Environment(AccountContext.self) private var context
+    @Environment(\.wideSidebarControl) private var wideSidebarControl
     @State private var selectedKey = ""
     @State private var selectedMachine: String?
     @State private var modelOpen = false
@@ -197,6 +226,10 @@ struct WideEmpty: View {
         return ""
     }
 
+    static func showsInlineNewSession(tab: MainTab, resolvedProjectKey: String) -> Bool {
+        tab == .home && !resolvedProjectKey.isEmpty
+    }
+
     var body: some View {
         let home = context.core.home
         let resolvedKey = selectedKey.isEmpty ? defaultProjectKey(from: home) : selectedKey
@@ -206,7 +239,7 @@ struct WideEmpty: View {
                     .font(.subheadline)
                     .foregroundStyle(DS.ink2)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if home.canStart && !resolvedKey.isEmpty {
+            } else if Self.showsInlineNewSession(tab: tab, resolvedProjectKey: resolvedKey) {
                 NewSessionBox(
                     key: resolvedKey,
                     focus: false,
@@ -237,6 +270,13 @@ struct WideEmpty: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .topLeading) {
+            if let ctrl = wideSidebarControl, ctrl.isCollapsed {
+                SidebarToggleButton(isCollapsed: true, action: ctrl.toggle)
+                    .padding(.leading, 12)
+                    .padding(.top, 6)
+            }
+        }
         .background { ClearNavigationBackground() }
         .toolbar(.hidden, for: .navigationBar)
         .onChange(of: home.scopeKey) { _, next in

@@ -154,7 +154,21 @@ enum Demo {
                 meta.home = home
                 meta.os = "darwin"
                 meta.protocolVersion = peerProtocolVersion
-                meta.capabilities = .with { $0.approvalAlways = true; $0.scheduledTasks = true; $0.machineStatus = true; $0.usageStats = true }
+                meta.capabilities = .with {
+                    $0.imageUpload = true
+                    $0.maxImagesPerMessage = 5
+                    $0.maxUploadBytes = 20_000_000
+                    $0.approvalAlways = true
+                    $0.scheduledTasks = true
+                    $0.fileUpload = true
+                    $0.maxFileUploadBytes = 50_000_000
+                    $0.maxFilesPerMessage = 5
+                    $0.sharedFiles = true
+                    $0.maxSharedFileBytes = 50_000_000
+                    $0.machineStatus = true
+                    $0.usageStats = true
+                    $0.agySwarm = true
+                }
                 meta.diskStatus = .with { $0.totalBytes = 460_000_000_000; $0.availableBytes = 42_000_000_000; $0.pressure = .normal }
                 // The project a cleanup session starts in: the one used last.
                 meta.projects = [.with { $0.path = foo; $0.latestCreatedMs = now - 3_600_000 }]
@@ -430,7 +444,15 @@ enum Demo {
             client("b71c00000000b71c", now: now, name: "我的手机", platform: "android", description: "Android 16 · Pixel 9", ageMs: 3_600_000, seenMs: 40 * 60_000),
             client("a8f200000000a8f2", now: now, platform: "web", description: "Chrome · macOS", ageMs: 9 * 86_400_000, seenMs: 2 * 86_400_000),
         ], by: \.deviceID)
-        s.prefs = prefs(pinned: [foo])
+        var p = prefs(pinned: [foo])
+        p.prefs.settings = [
+            .with {
+                $0.path = home + "/Code/web"
+                $0.machineID = "mac"
+                $0.agent = .antigravity
+            },
+        ]
+        s.prefs = p
         return s
     }
 

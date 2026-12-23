@@ -78,6 +78,7 @@ extension PaletteId {
 struct LocalSettings: Equatable, Sendable {
     var theme: PBThemePreference = .auto
     var palette: PaletteId = .defaultPalette
+    var wideSidebarCollapsed = false
 }
 
 /// Reads and writes `LocalSettings`; views that read `settings` are redrawn when it changes.
@@ -90,6 +91,7 @@ final class SettingsStore {
     private enum Key {
         static let theme = "settings.theme"
         static let palette = "settings.palette"
+        static let wideSidebarCollapsed = "settings.wideSidebarCollapsed"
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -134,12 +136,23 @@ final class SettingsStore {
         if paletteChanged {
             defaults.set(next.palette.rawValue, forKey: Key.palette)
         }
+        if next.wideSidebarCollapsed != settings.wideSidebarCollapsed {
+            defaults.set(next.wideSidebarCollapsed, forKey: Key.wideSidebarCollapsed)
+        }
+    }
+
+    /// Updates and persists the wide sidebar collapsed preference without disabling caller animations.
+    func setWideSidebarCollapsed(_ collapsed: Bool) {
+        guard settings.wideSidebarCollapsed != collapsed else { return }
+        settings.wideSidebarCollapsed = collapsed
+        defaults.set(collapsed, forKey: Key.wideSidebarCollapsed)
     }
 
     /// Back to the defaults, as on logging out.
     func clear() {
         defaults.removeObject(forKey: Key.theme)
         defaults.removeObject(forKey: Key.palette)
+        defaults.removeObject(forKey: Key.wideSidebarCollapsed)
         var tx = Transaction()
         tx.disablesAnimations = true
         withTransaction(tx) {
@@ -177,7 +190,8 @@ final class SettingsStore {
     private static func read(_ d: UserDefaults) -> LocalSettings {
         LocalSettings(
             theme: d.string(forKey: Key.theme).map(PBThemePreference.init(storageValue:)) ?? .auto,
-            palette: PaletteId.resolve(d.string(forKey: Key.palette))
+            palette: PaletteId.resolve(d.string(forKey: Key.palette)),
+            wideSidebarCollapsed: d.bool(forKey: Key.wideSidebarCollapsed)
         )
     }
 }

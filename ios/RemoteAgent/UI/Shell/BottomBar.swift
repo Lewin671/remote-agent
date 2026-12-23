@@ -68,7 +68,7 @@ struct BottomBar: View {
             .accessibilityIdentifier("new-button")
         }
         .padding(.horizontal, 16)
-        .padding(.top, 8)
+        .padding(.top, ScrollEdgeFadeCurve.mainListBottomClearGap)
         .padding(.bottom, 8)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }

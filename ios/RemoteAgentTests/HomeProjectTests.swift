@@ -557,6 +557,232 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         #expect(loadMoreCalls.items.count == 1)
     }
 
+    @Test func homeTileRenamePreservesFallbackTitleAndTypedTextWhileSessionArrivesLate() async throws {
+        await WindowTestGate.shared.acquire()
+        defer { WindowTestGate.shared.release() }
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+
+        // Before `PBSessionViewModel` arrives (`vm == nil`), fallback tile title must be preserved,
+        // `canSubmit` must stay false, and `limit == 0` must not truncate typed input to empty.
+        let pendingState = SessionRenameDialogState(vm: nil, fallbackTitle: "  重构 API 层  ")
+        #expect(pendingState.initialTitle == "重构 API 层")
+        #expect(pendingState.limit == 0)
+        #expect(!pendingState.canSubmit)
+        #expect(pendingState.filter("重构 API 层 v2") == "重构 API 层 v2")
+
+        let defaults = UserDefaults(suiteName: "home-rename-late-" + UUID().uuidString)!
+        defer { defaults.removePersistentDomain(forName: "home-rename-late") }
+        let model = AppModel(settings: SettingsStore(defaults: defaults))
+        let remote = Demo.remote()
+        model.showDemo(account: Demo.account, remote: remote, world: Demo.world(.everyday))
+        defer { ImageCenter.remove(remote) }
+        let context = try #require(model.context)
+
+        struct Probe: View {
+            @State private var open = true
+            var body: some View {
+                Color.clear
+                    .sessionRename(
+                        isPresented: $open,
+                        sessionID: "unloaded-session-id",
+                        fallbackTitle: "重构 API 层",
+                        watchSession: false
+                    )
+            }
+        }
+
+        let host = UIHostingController(rootView: Probe().environment(context))
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        window.rootViewController = host
+        window.isHidden = false
+        defer {
+            host.presentedViewController?.dismiss(animated: false)
+            window.isHidden = true
+        }
+
+        func findTextViews(_ root: UIView) -> [UITextView] {
+            var out: [UITextView] = []
+            if let tv = root as? UITextView { out.append(tv) }
+            for sub in root.subviews { out += findTextViews(sub) }
+            return out
+        }
+        func findTextFields(_ root: UIView) -> [UITextField] {
+            var out: [UITextField] = []
+            if let tf = root as? UITextField { out.append(tf) }
+            for sub in root.subviews { out += findTextFields(sub) }
+            return out
+        }
+
+        var presentedRoot: UIView?
+        try await waitForLayout {
+            host.view.layoutIfNeeded()
+            presentedRoot = host.presentedViewController?.view
+            guard let root = presentedRoot else { return false }
+            root.layoutIfNeeded()
+            return !findTextFields(root).isEmpty || !findTextViews(root).isEmpty
+        }
+
+        let dialogView = try #require(presentedRoot)
+        if let tf = findTextFields(dialogView).first {
+            #expect(tf.text == "重构 API 层")
+            tf.text = "重构 API 层 v2"
+            tf.sendActions(for: .editingChanged)
+            dialogView.layoutIfNeeded()
+            #expect(tf.text == "重构 API 层 v2")
+        } else if let tv = findTextViews(dialogView).first {
+            #expect(tv.text == "重构 API 层")
+            tv.text = "重构 API 层 v2"
+            tv.delegate?.textViewDidChange?(tv)
+            dialogView.layoutIfNeeded()
+            #expect(tv.text == "重构 API 层 v2")
+        }
+
+        // Once session data arrives, `canSubmit` turns true and the real code-point cap applies.
+        let arrivedVM = PBSessionViewModel.with {
+            $0.header = .with {
+                $0.found = true
+                $0.title = .with { $0.literal = "重构 API 层" }
+            }
+            $0.actions = .with {
+                $0.renameMaxCodePoints = 10
+            }
+        }
+        let readyState = SessionRenameDialogState(vm: arrivedVM, fallbackTitle: "重构 API 层")
+        #expect(readyState.canSubmit)
+        #expect(readyState.limit == 10)
+        #expect(readyState.filter("1234567890ABC") == "1234567890")
+    }
+
+    @Test func wideSidebarCollapsePersistsAndWideHomeKeepsNoticesAndOfflineComposer() async throws {
+        await WindowTestGate.shared.acquire()
+        defer { WindowTestGate.shared.release() }
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+
+        let suiteName = "wide-sidebar-persist-" + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store1 = SettingsStore(defaults: defaults)
+        #expect(!store1.settings.wideSidebarCollapsed)
+        store1.setWideSidebarCollapsed(true)
+        #expect(store1.settings.wideSidebarCollapsed)
+
+        let store2 = SettingsStore(defaults: defaults)
+        #expect(store2.settings.wideSidebarCollapsed, "Collapsed sidebar preference must persist across launches")
+        store2.setWideSidebarCollapsed(false)
+        #expect(!SettingsStore(defaults: defaults).settings.wideSidebarCollapsed)
+
+        let toggleSize = UIHostingController(rootView: SidebarToggleButton(isCollapsed: false, action: {}))
+            .sizeThatFits(in: CGSize(width: 200, height: 200))
+        #expect(toggleSize.width >= 43.5 && toggleSize.height >= 43.5)
+
+        // Wide sidebar must keep banners even when `showInSidebar` is false (e.g. prefs load failed retry),
+        // and `WideEmpty` must keep `NewSessionBox` visible when a project exists even while computers are offline.
+        let model = AppModel(settings: store2)
+        let remote = Demo.remote()
+        model.showDemo(account: Demo.account, remote: remote, world: Demo.world(.everyday))
+        defer { ImageCenter.remove(remote) }
+        let context = try #require(model.context)
+        let nav = Navigator()
+        var home = PBCoreHomeViewModel()
+        home.canStart = false
+        home.scopeKey = "/Users/me/Code/foo"
+        home.scopeTitle = .with { $0.literal = "foo" }
+        home.banners = [
+            .with {
+                $0.kind = "prefs_load_failed"
+                $0.errorTone = true
+                $0.showInSidebar = false
+                $0.text = .with { $0.literal = "项目读取失败" }
+                $0.actionLabel = .with { $0.literal = "重试" }
+                $0.action = .retryLoad
+            },
+        ]
+        var settings = PBSettingsViewModel()
+        settings.diskReminders = [
+            .with {
+                $0.machineID = "mac"
+                $0.title = .with { $0.literal = "MacBook 磁盘仅剩 8 GB" }
+                $0.detail = .with { $0.literal = "查看占用" }
+            },
+        ]
+        context.core.home = home
+        context.core.settings = settings
+
+        #expect(HomeContent.sidebarVisibleBanners(home).map(\.kind) == ["prefs_load_failed"])
+        #expect(WideEmpty.showsInlineNewSession(tab: .home, resolvedProjectKey: home.scopeKey))
+        #expect(!WideEmpty.showsInlineNewSession(tab: .home, resolvedProjectKey: ""))
+        #expect(!WideEmpty.showsInlineNewSession(tab: .schedules, resolvedProjectKey: home.scopeKey))
+
+        let sidebarHost = UIHostingController(
+            rootView: HomeContent(
+                home: home,
+                settings: settings,
+                filterText: .constant("")
+            )
+            .environment(\.sidebarCreate, SidebarCreate(enabled: false, action: {}))
+            .environment(\.wideSidebarControl, WideSidebarControl(isCollapsed: false, toggle: {}))
+            .environment(context)
+            .environment(model)
+            .environment(nav)
+        )
+        sidebarHost.view.frame = CGRect(x: 0, y: 0, width: 292, height: 768)
+        sidebarHost.view.setNeedsLayout()
+        sidebarHost.view.layoutIfNeeded()
+
+        let wideEmptyHost = UIHostingController(
+            rootView: WideEmpty(tab: .home)
+                .environment(\.horizontalSizeClass, .regular)
+                .environment(\.wideSidebarControl, WideSidebarControl(isCollapsed: true, toggle: {}))
+                .environment(context)
+                .environment(model)
+                .environment(nav)
+        )
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 1024, height: 768)
+        window.rootViewController = wideEmptyHost
+        window.isHidden = false
+        defer { window.isHidden = true }
+
+        func hasComposerInput(_ view: UIView) -> Bool {
+            if view is UITextField || view is UITextView { return true }
+            return view.subviews.contains(where: hasComposerInput)
+        }
+        try await waitForLayout {
+            wideEmptyHost.view.layoutIfNeeded()
+            return hasComposerInput(wideEmptyHost.view)
+        }
+        #expect(hasComposerInput(wideEmptyHost.view))
+    }
+
+    @Test func wideNewTaskSentenceClamps60CharProjectNameWithinNarrowSplitWidth() {
+        let longName = String(repeating: "超长项目名测试", count: 10) // 70 chars (> 60)
+        let vm = PBCoreNewSessionViewModel.with {
+            $0.projectKey = "/Users/me/Code/" + longName
+            $0.projectName = .with { $0.literal = longName }
+            $0.machineSelectable = true
+            $0.machineName = "MacBook-Pro"
+            $0.config.agent = .codex
+            $0.availableAgents = [
+                .with { $0.agent = .codex; $0.displayName = "Codex"; $0.selected = true },
+                .with { $0.agent = .claude; $0.displayName = "Claude Code" },
+            ]
+        }
+        let host = UIHostingController(
+            rootView: WideNewTaskSentence(
+                vm: vm,
+                onMachine: {},
+                onProject: {},
+                onSelectAgent: { _ in }
+            )
+            .frame(width: 320)
+        )
+        let fitted = host.sizeThatFits(in: CGSize(width: 320, height: 600))
+        #expect(fitted.width <= 320.5, "60+ char project name must truncate within row width instead of overflowing")
+        #expect(fitted.height > 40)
+    }
+
     private func render<V: View>(_ view: V) {
         let host = UIHostingController(rootView: view)
         let size = host.sizeThatFits(in: CGSize(width: 390, height: 1200))

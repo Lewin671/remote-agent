@@ -106,6 +106,29 @@ private extension RGBA {
             #expect(translucent.opacity < 1)
         }
     }
+
+    @Test func scrollEdgeFadeCurveUsesFiveSegmentEaseAnd56PtMainBottomDepth() {
+        #expect(ScrollEdgeFadeCurve.mainListBottomDepth == 56)
+        #expect(ScrollEdgeFadeCurve.mainListBottomClearGap == 4)
+        #expect(ScrollEdgeFadeCurve.minDepth == 24)
+        #expect(ScrollEdgeFadeCurve.stops.count == 6)
+        let expected: [(CGFloat, Double)] = [
+            (0.0, 1.00),
+            (0.2, 0.90),
+            (0.4, 0.65),
+            (0.6, 0.35),
+            (0.8, 0.10),
+            (1.0, 0.00),
+        ]
+        for (actual, want) in zip(ScrollEdgeFadeCurve.stops, expected) {
+            #expect(abs(actual.location - want.0) < 1e-6)
+            #expect(abs(actual.alpha - want.1) < 1e-6)
+        }
+
+        let badgeHost = UIHostingController(rootView: WaitAlertBadge())
+        let badgeSize = badgeHost.sizeThatFits(in: CGSize(width: 100, height: 100))
+        #expect(abs(badgeSize.width - 28) < 0.5 && abs(badgeSize.height - 28) < 0.5)
+    }
 }
 
 @Suite struct AfterDismissTests {

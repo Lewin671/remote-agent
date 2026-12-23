@@ -124,3 +124,45 @@ struct Avatar: View {
             .accessibilityHidden(true)
     }
 }
+
+/// Orange attention circle (`28pt` default) with a drawn `!` centered horizontally and vertically
+/// (`13pt` total height, `2.4pt` stroke width at `28pt`), or a custom SF Symbol when `symbol` is
+/// non-nil and not `"exclamationmark"`.
+struct WaitAlertBadge: View {
+    private let symbol: String?
+    private let baseSize: CGFloat
+    @ScaledMetric private var side: CGFloat
+
+    init(symbol: String? = nil, size: CGFloat = 28) {
+        self.symbol = symbol
+        self.baseSize = size
+        self._side = ScaledMetric(wrappedValue: size, relativeTo: .subheadline)
+    }
+
+    var body: some View {
+        let d = min(max(side, baseSize), baseSize * 1.35)
+        ZStack {
+            Circle().fill(DS.waitGradient)
+            if let symbol, symbol != "exclamationmark" {
+                Image(systemName: symbol)
+                    .font(.system(size: d * 13 / 28, weight: .semibold))
+                    .foregroundStyle(.white)
+            } else {
+                Canvas { ctx, size in
+                    let k = min(size.width, size.height) / 28.0
+                    let cx = size.width / 2
+                    let cy = size.height / 2
+                    var stem = Path()
+                    stem.move(to: CGPoint(x: cx, y: cy - 5.3 * k))
+                    stem.addLine(to: CGPoint(x: cx, y: cy + 0.8 * k))
+                    ctx.stroke(stem, with: .color(.white), style: StrokeStyle(lineWidth: 2.4 * k, lineCap: .round))
+                    let dotR = 1.2 * k
+                    let dotRect = CGRect(x: cx - dotR, y: cy + 5.3 * k - dotR, width: dotR * 2, height: dotR * 2)
+                    ctx.fill(Path(ellipseIn: dotRect), with: .color(.white))
+                }
+            }
+        }
+        .frame(width: d, height: d)
+        .accessibilityHidden(true)
+    }
+}
