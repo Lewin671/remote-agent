@@ -935,7 +935,7 @@ export function ClientDetailScreenView({
             aria-label={l10n.t("settings.client_name")}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.nativeEvent.isComposing && !renameSaving) onUpdateName(draft, false);
+              if (e.key === "Enter" && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229 && !renameSaving) onUpdateName(draft, false);
             }}
           />
           <div className="hint">{l10n.t("settings.names_sync_encrypted_the_server_cannot_read_them_leave")}</div>

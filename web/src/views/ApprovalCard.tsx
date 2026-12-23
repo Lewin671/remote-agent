@@ -14,6 +14,7 @@ import {
 } from "../gen/remoteagent/core/v1/home_view_pb";
 import { type Agent } from "../gen/remoteagent/v1/event_pb";
 import { LoaderCircle } from "../icons";
+import { isImeComposing } from "../ui";
 import { approvalNeedsScroll, isApprovalAtBottom, isShortApprovalViewport } from "./approval-scroll";
 
 export interface ApprovalCardProps {
@@ -239,7 +240,7 @@ export function ApprovalCard({
               if (e.key === "Escape") {
                 e.preventDefault();
                 if (cancelDenyEnabled) onDenying?.(false);
-              } else if (e.key === "Enter" && !e.nativeEvent.isComposing && (!e.shiftKey || e.metaKey || e.ctrlKey)) {
+              } else if (e.key === "Enter" && !isImeComposing(e) && (!e.shiftKey || e.metaKey || e.ctrlKey)) {
                 e.preventDefault();
                 if (denySubmitEnabled) submitDeny();
               }

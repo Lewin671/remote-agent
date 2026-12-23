@@ -22,7 +22,7 @@ import { Agent } from "../gen/remoteagent/v1/event_pb";
 import { ArrowUp, Check, ChevronDown, ChevronRight, X } from "../icons";
 import { useKeyboardDismiss } from "../keyboard";
 import type { Remote } from "../remote";
-import { anchorOf, Banner, sendKeys, Sheet, StateMark, usePointerFine } from "../ui";
+import { anchorOf, Banner, isImeComposing, sendKeys, Sheet, StateMark, usePointerFine } from "../ui";
 import { AttachButton, TrayView, useDropPaste } from "./Attach";
 import { useAutoGrow } from "./Composer";
 import { ComposerPicker, keepComposerFocus } from "./ComposerPicker";
@@ -165,7 +165,7 @@ export function NewBoxView(p: {
         onSetPrompt(val);
       }}
       onBlur={() => p.onBlurPrompt?.()}
-      onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }}
+      onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !isImeComposing(e)) { e.preventDefault(); submit(); } }}
       aria-label={t("new_session.first_message")}
     />
   );

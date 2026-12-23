@@ -20,7 +20,7 @@ import type { SessionComposerView } from "../gen/remoteagent/core/v1/session_vie
 import { SendMode } from "../gen/remoteagent/v1/event_pb";
 import { ArrowUp, Square } from "../icons";
 import { easeBetween, easing, heightNow, stopEasing, Swap } from "../motion";
-import { Alert, Banner, queueKeys, sendKeys, usePointerFine } from "../ui";
+import { Alert, Banner, isImeComposing, queueKeys, sendKeys, usePointerFine } from "../ui";
 import { keepComposerFocus, useComposerMenuDismiss } from "./ComposerPicker";
 
 /** The draft grows to about six lines (17 / 1.4, and its padding), then
@@ -287,10 +287,11 @@ export function Composer({
           onBlur={() => onFocusChange?.(false)}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) {
+            if (isImeComposing(e)) return;
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
               e.preventDefault();
               submit(false, defaultMode);
-            } else if (e.key === "Enter" && e.altKey && altMode !== SendMode.UNSPECIFIED && !e.nativeEvent.isComposing) {
+            } else if (e.key === "Enter" && e.altKey && altMode !== SendMode.UNSPECIFIED) {
               e.preventDefault();
               submit(false, altMode);
             } else if (
@@ -300,7 +301,6 @@ export function Composer({
               !e.ctrlKey &&
               !e.metaKey &&
               !e.shiftKey &&
-              !e.nativeEvent.isComposing &&
               onEditLatest
             ) {
               e.preventDefault();

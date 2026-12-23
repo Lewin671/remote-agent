@@ -68,6 +68,70 @@ it("uses Alt+Enter for queue and Ctrl+Enter for steer while running", async () =
   expect(seen).toEqual([SendMode.QUEUE, SendMode.STEER]);
 });
 
+it("does not submit session messages or new tasks on Enter while IME Pinyin composition is active (isComposing or keyCode 229)", async () => {
+  const r = demo();
+  const sent: string[] = [];
+  const orig = r.command.bind(r);
+  vi.spyOn(r, "command").mockImplementation((sid, cmd, slot) => {
+    if (cmd?.case === "send") sent.push(cmd.value.text ?? "");
+    return orig(sid, cmd, slot);
+  });
+
+  // 1. Session composer: bare Enter, composing Cmd/Ctrl/Alt+Enter, and Safari keyCode 229 must never send.
+  await mount(<SessionPage remote={r} sessionId="s-idle" onBack={() => undefined} wide={false} />);
+  const chatInput = host.querySelector<HTMLTextAreaElement>('textarea[aria-label="消息"]')!;
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(chatInput, "ceshi");
+    chatInput.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  for (const init of [
+    { key: "Enter", isComposing: true },
+    { key: "Enter", isComposing: false },
+    { key: "Enter", metaKey: true, isComposing: true },
+    { key: "Enter", ctrlKey: true, isComposing: true },
+    { key: "Enter", altKey: true, isComposing: true },
+    { key: "Enter", metaKey: true, isComposing: false, keyCode: 229 },
+  ]) {
+    await act(async () => {
+      chatInput.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
+    });
+  }
+  expect(sent).toEqual([]);
+  // Once Pinyin composition finishes, Cmd+Enter sends normally.
+  await act(async () => {
+    chatInput.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Enter", metaKey: true }));
+  });
+  expect(sent).toEqual(["ceshi"]);
+
+  // 2. New-task composer (NewBox): bare Enter, composing Cmd/Ctrl+Enter, and Safari keyCode 229 must never start a session.
+  act(() => root?.unmount());
+  host.remove();
+  const startedSpy = vi.spyOn(getCoreHost(r), "newSessionSubmit");
+  await mount(<NewBox remote={r} projectKey="/Users/me/Code/foo" go={() => undefined} variant="start" fixed />);
+  const newInput = host.querySelector<HTMLTextAreaElement>('textarea[aria-label="新会话的第一句话"]')!;
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(newInput, "xinrenwu");
+    newInput.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  for (const init of [
+    { key: "Enter", isComposing: true },
+    { key: "Enter", isComposing: false },
+    { key: "Enter", metaKey: true, isComposing: true },
+    { key: "Enter", ctrlKey: true, isComposing: true },
+    { key: "Enter", metaKey: true, isComposing: false, keyCode: 229 },
+  ]) {
+    await act(async () => {
+      newInput.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
+    });
+  }
+  expect(startedSpy).not.toHaveBeenCalled();
+  // Once Pinyin composition finishes, Cmd+Enter starts the session.
+  await act(async () => {
+    newInput.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Enter", metaKey: true }));
+  });
+  expect(startedSpy).toHaveBeenCalledTimes(1);
+});
+
 it("offers always-allow button and emits onResolve when clicked", async () => {
   const onResolve = vi.fn();
   await mount(

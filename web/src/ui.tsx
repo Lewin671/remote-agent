@@ -12,6 +12,12 @@ import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, CloudO
 const NOOP_SUB = () => () => {};
 const NOOP_SNAP = () => 0;
 
+/** True while an input method is composing Pinyin/kana, including Safari/WebKit's
+ *  trailing Enter keydown where isComposing already cleared to false with keyCode 229. */
+export function isImeComposing(e: { nativeEvent: { isComposing?: boolean; keyCode?: number } }): boolean {
+  return Boolean(e.nativeEvent.isComposing) || e.nativeEvent.keyCode === 229;
+}
+
 export function useRemote(remote?: Remote) {
   useSyncExternalStore(remote?.subscribe ?? NOOP_SUB, remote?.snapshot ?? NOOP_SNAP);
 }
