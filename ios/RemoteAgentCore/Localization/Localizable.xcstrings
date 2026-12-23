@@ -4778,7 +4778,7 @@
         "en": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Approved plan execution"
+            "value": "Approve plan"
           }
         },
         "zh-Hans": {
@@ -10182,7 +10182,7 @@
         "en": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Plan awaiting approval"
+            "value": "Plan to review"
           }
         },
         "zh-Hans": {
@@ -10308,7 +10308,7 @@
         "en": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Permission requested"
+            "value": "Needs approval"
           }
         },
         "zh-Hans": {
@@ -17086,7 +17086,7 @@
         "en": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Quota lookup is not supported yet"
+            "value": "Quota not supported yet"
           }
         },
         "zh-Hans": {
@@ -29874,7 +29874,7 @@
         "en": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Automatically end idle sessions"
+            "value": "End idle sessions"
           }
         },
         "zh-Hans": {

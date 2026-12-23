@@ -269,7 +269,7 @@
     <string name="dock_other_terminal" formatted="false">"Other answer: go to terminal"</string>
     <string name="dock_plan_clear_record" formatted="false">"Execute plan with cleared context"</string>
     <string name="dock_plan_full" formatted="false">"Full plan"</string>
-    <string name="dock_plan_implement_record" formatted="false">"Approved plan execution"</string>
+    <string name="dock_plan_implement_record" formatted="false">"Approve plan"</string>
     <string name="dock_plan_keep" formatted="false">"Keep planning"</string>
     <string name="dock_plan_title">"%1$s · Plan awaiting approval"</string>
     <string name="dock_plan_unread" formatted="false">"The plan has not loaded yet. View it in the terminal."</string>
@@ -574,14 +574,14 @@
     <string name="list_state_new_session" formatted="false">"New session"</string>
     <string name="list_state_no_message" formatted="false">"No messages yet"</string>
     <string name="list_state_offline" formatted="false">"Computer offline"</string>
-    <string name="list_state_plan" formatted="false">"Plan awaiting approval"</string>
+    <string name="list_state_plan" formatted="false">"Plan to review"</string>
     <string name="list_state_popup" formatted="false">"Terminal popup"</string>
     <string name="list_state_popup_short" formatted="false">"Terminal popup"</string>
     <string name="list_state_question" formatted="false">"Awaiting your answer"</string>
     <string name="list_state_request_command">"Request to run %1$s"</string>
     <string name="list_state_request_command_plain" formatted="false">"Request to run"</string>
     <string name="list_state_request_permission">"Permission request · %1$s"</string>
-    <string name="list_state_request_permission_plain" formatted="false">"Permission requested"</string>
+    <string name="list_state_request_permission_plain" formatted="false">"Needs approval"</string>
     <string name="list_state_running" formatted="false">"Running"</string>
     <string name="list_state_starting" formatted="false">"Starting"</string>
     <string name="list_state_starting_short" formatted="false">"Starting"</string>
@@ -984,7 +984,7 @@
     </plurals>
     <string name="quota_previously">"Previously %1$s"</string>
     <string name="quota_previously_reset_time_passed_but_quota_recovery_is_unconfirmed">"Previously %1$s; reset time passed, but quota recovery is unconfirmed"</string>
-    <string name="quota_quota_lookup_is_not_supported_yet" formatted="false">"Quota lookup is not supported yet"</string>
+    <string name="quota_quota_lookup_is_not_supported_yet" formatted="false">"Quota not supported yet"</string>
     <string name="quota_quota_not_available_yet" formatted="false">"Quota not available yet"</string>
     <string name="quota_received">"Last received %1$s"</string>
     <string name="quota_received_date">"Last received %2$d/%1$d %3$s"</string>
@@ -1766,7 +1766,7 @@
     <string name="settings_approval_timeout" formatted="false">"Approval timeout"</string>
     <string name="settings_attachment_storage" formatted="false">"Attachment storage"</string>
     <string name="settings_attachments_are_stored_on_this_computer_session_files_remain" formatted="false">"Attachments are stored on this computer. Session files remain until the session ends; images being sent or used in execution are not cleared. The preview cache is limited to 150 MiB and reclaimed automatically."</string>
-    <string name="settings_automatically_end_idle_sessions" formatted="false">"Automatically end idle sessions"</string>
+    <string name="settings_automatically_end_idle_sessions" formatted="false">"End idle sessions"</string>
     <string name="settings_can_clear">"Can clear %1$s"</string>
     <string name="settings_can_free">"Can free %1$s"</string>
     <string name="settings_cannot_sign_in_to_the_relay_right_now" formatted="false">"Cannot sign in to the relay right now"</string>

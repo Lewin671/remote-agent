@@ -120,7 +120,7 @@
     "zh-CN": "电脑离线"
   },
   {
-    "en": "Plan awaiting approval",
+    "en": "Plan to review",
     "key": "list_state.plan",
     "notes": "会话列表状态词及计划预览，紧凑一行。 无变量。",
     "params": {},
@@ -290,7 +290,7 @@
     "zh-CN": "请求执行"
   },
   {
-    "en": "Permission requested",
+    "en": "Needs approval",
     "key": "list_state.request_permission_plain",
     "notes": "权限审批无具体工具名时的标题。无变量。",
     "params": {},

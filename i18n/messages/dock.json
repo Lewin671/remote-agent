@@ -383,7 +383,7 @@
     "zh-CN": "计划全文"
   },
   {
-    "en": "Approved plan execution",
+    "en": "Approve plan",
     "key": "dock.plan_implement_record",
     "notes": "停靠区及完整页中的提问/计划操作或状态。可视短标签/状态提示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
     "params": {},

@@ -2561,7 +2561,7 @@
   {
     "key": "settings.automatically_end_idle_sessions",
     "zh-CN": "空闲自动结束会话",
-    "en": "Automatically end idle sessions",
+    "en": "End idle sessions",
     "notes": "Settings 页面或对应功能的无障碍/标题/字段提示。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
     "params": {},
     "platforms": [

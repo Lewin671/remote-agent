@@ -40,7 +40,7 @@ export const selectionEnabled = false as const;
 export const swNotifyMessages = {
   "en": {
     "list_state.request_command_plain": "Request to run",
-    "list_state.request_permission_plain": "Permission requested",
+    "list_state.request_permission_plain": "Needs approval",
     "machine_status.home_warning": "Disk space is low",
     "machine_status.notify_critical": "{computer} disk is almost full, only {size} left",
     "machine_status.notify_critical_body": "Clean up now or sessions may not start.",
