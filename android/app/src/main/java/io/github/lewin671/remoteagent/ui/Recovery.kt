@@ -289,7 +289,7 @@ fun RecoverScreen(
                 ) {
                     Notice(statusHint, Modifier.padding(vertical = 8.dp), bannerTone(rec.statusTone))
                 } else {
-                    Hint(statusHint, Modifier.padding(vertical = 8.dp))
+                    Prose(statusHint, Modifier.padding(top = 8.dp, bottom = 12.dp))
                 }
             }
             if (inForm) {
@@ -351,7 +351,7 @@ fun CreateAccountScreen(
             when {
                 backup -> RecoveryCodeFigure(cv.recoveryCode, copy(UiMessages.securityRecoveryCodeShownOnlyOnce()))
                 cv.hasResumed() -> Notice(uiText(cv.resumed.text), tone = bannerTone(cv.resumed.tone))
-                else -> Prose(copy(UiMessages.securityAndroidThisPhoneWillBecomeTheManagingClientTheAccountRoot()))
+                else -> Prose(copy(UiMessages.securityAndroidThisPhoneWillBecomeTheManagingClientTheAccountRoot()), Modifier.padding(top = 8.dp))
             }
             Spacer(Modifier.height(12.dp))
             if (!begun) {
