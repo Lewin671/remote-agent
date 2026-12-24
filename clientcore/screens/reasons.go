@@ -305,7 +305,7 @@ func SecurityWorkflowReasonText(r security.WorkflowReason, rawFallback string) *
 	case security.WorkflowReasonSuccessUncertain:
 		return text.Msg(text.KeySecuritySuccessIsUncertainConnectionLost)
 	case security.WorkflowReasonSetupTokenRequired:
-		return text.Msg(text.KeySecuritySetupTokenOptionalWithOpenRegistration)
+		return text.Msg(text.KeySecurityThisServerRequiresASetupToken)
 	case security.WorkflowReasonRecoveryNotReady:
 		return text.Msg(text.KeySecurityRecoveryRequestPending)
 	case security.WorkflowReasonRecoveryRejected:

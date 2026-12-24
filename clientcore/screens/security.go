@@ -76,6 +76,7 @@ type SecurityUIState struct {
 	CreateBusy             bool
 	CreateBanner           SecurityBannerState
 	CreateMissingCodeAck   bool
+	CreateTokenAgain       bool
 
 	JoinStep                corev1.JoinPairingStep
 	JoinExistingRepair      bool
@@ -444,9 +445,17 @@ func buildCreateAccountView(ui *SecurityUIState, pendingOp *corev1.SecurityPendi
 		server = pendingOp.Server
 	}
 	canSubmit := !ui.CreateBusy
+	var resumed SecurityBannerState
 	switch step {
 	case corev1.CreateAccountStep_CREATE_ACCOUNT_STEP_FORM:
 		canSubmit = canSubmit && strings.TrimSpace(server) != ""
+		if hasPendingCreate && pendingOp.CodeSaved {
+			resumed = makeBanner(corev1.SecurityBannerTone_SECURITY_BANNER_TONE_INFO, text.Msg(text.KeySecurityRecoveryCodeSavedFinishCreatingTheAccount), corev1.SecurityBannerAction_SECURITY_BANNER_ACTION_NONE)
+		} else if hasPendingCreate {
+			resumed = makeBanner(corev1.SecurityBannerTone_SECURITY_BANNER_TONE_WARN, text.Msg(text.KeySecurityCreationUnfinishedRecoveryCodeNotSaved), corev1.SecurityBannerAction_SECURITY_BANNER_ACTION_NONE)
+		}
+	case corev1.CreateAccountStep_CREATE_ACCOUNT_STEP_MISSING_CODE_ACK:
+		resumed = makeBanner(corev1.SecurityBannerTone_SECURITY_BANNER_TONE_WARN, text.Msg(text.KeySecurityAccountCreatedRecoveryCodeNotSaved), corev1.SecurityBannerAction_SECURITY_BANNER_ACTION_NONE)
 	case corev1.CreateAccountStep_CREATE_ACCOUNT_STEP_BACKUP_CODE:
 		canSubmit = canSubmit && ui.CreateCodeSaved
 	}
@@ -463,6 +472,9 @@ func buildCreateAccountView(ui *SecurityUIState, pendingOp *corev1.SecurityPendi
 		Banner:               buildSecurityBanner(ui.CreateBanner),
 		ShowSetupReset:       hasPendingCreate || bootKind == corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_PENDING_CREATE,
 		HasPendingCreate:     hasPendingCreate,
+		ShowSetupToken: step == corev1.CreateAccountStep_CREATE_ACCOUNT_STEP_FORM ||
+			step == corev1.CreateAccountStep_CREATE_ACCOUNT_STEP_BACKUP_CODE && (ui.CreateTokenAgain || ui.CreateBanner.Visible),
+		Resumed: buildSecurityBanner(resumed),
 	}
 }
 
@@ -618,15 +630,6 @@ func BuildAddDevice(ui *SecurityUIState, vc SecurityViewContext) *corev1.AddDevi
 		Busy:                ui.AddBusy,
 		Banner:              buildSecurityBanner(ui.AddBanner),
 	}
-	if ui.AddReplacesDeviceID != "" {
-		name := ui.AddReplacesMachineName
-		if name == "" && vc.MachineDisplayName != nil {
-			name = vc.MachineDisplayName(ui.AddReplacesDeviceID)
-		}
-		if name != "" {
-			vm.ReplacesMachineName = text.Plain(name)
-		}
-	}
 	if !isManager {
 		vm.Step = corev1.AddDeviceStep_ADD_DEVICE_STEP_NOT_MANAGER
 		vm.NonManagerHint = text.Msg(text.KeySecurityAddOnAuthority, text.ArgText("name", coalesceMsg(vc.ManagerDisplay, text.Msg(text.KeySecurityClient))))
@@ -638,6 +641,21 @@ func BuildAddDevice(ui *SecurityUIState, vc SecurityViewContext) *corev1.AddDevi
 		step = corev1.AddDeviceStep_ADD_DEVICE_STEP_IDLE
 	}
 	vm.Step = step
+	switch step {
+	case corev1.AddDeviceStep_ADD_DEVICE_STEP_IDLE, corev1.AddDeviceStep_ADD_DEVICE_STEP_GENERATING, corev1.AddDeviceStep_ADD_DEVICE_STEP_WAITING_JOINER, corev1.AddDeviceStep_ADD_DEVICE_STEP_FAILED:
+		vm.HowTo = text.Msg(text.KeySecurityComputerRunRemoteAgentAccountJoinAndEnterThe)
+		if ui.AddReplacesDeviceID != "" {
+			name := ui.AddReplacesMachineName
+			if name == "" && vc.MachineDisplayName != nil {
+				name = vc.MachineDisplayName(ui.AddReplacesDeviceID)
+			}
+			nameText := text.Msg(text.KeyCommonUnknownComputer)
+			if name != "" {
+				nameText = text.Plain(name)
+			}
+			vm.HowTo = text.Msg(text.KeySecurityOnTheOriginalComputerRunAccountJoin, text.ArgText("name", nameText))
+		}
+	}
 	if ui.AddExpiresMs > 0 {
 		vm.ValidUntilText = text.Msg(text.KeySecurityPairValidUntil, text.ArgTimestamp("time", ui.AddExpiresMs, corev1.TimestampStyle_TIMESTAMP_STYLE_TIME))
 	}
@@ -668,7 +686,6 @@ func BuildAddDevice(ui *SecurityUIState, vc SecurityViewContext) *corev1.AddDevi
 	vm.CanGenerate = !ui.AddBusy && (step == corev1.AddDeviceStep_ADD_DEVICE_STEP_IDLE || step == corev1.AddDeviceStep_ADD_DEVICE_STEP_DONE || step == corev1.AddDeviceStep_ADD_DEVICE_STEP_FAILED)
 	vm.CanApprove = !ui.AddBusy && step == corev1.AddDeviceStep_ADD_DEVICE_STEP_COMPARE_SAS && ui.AddSASConfirmed && len(ui.AddSASEmoji) > 0
 	vm.CanCancel = !ui.AddBusy && (step == corev1.AddDeviceStep_ADD_DEVICE_STEP_WAITING_JOINER || step == corev1.AddDeviceStep_ADD_DEVICE_STEP_COMPARE_SAS)
-	vm.CanRetry = !ui.AddBusy && (step == corev1.AddDeviceStep_ADD_DEVICE_STEP_FAILED || step == corev1.AddDeviceStep_ADD_DEVICE_STEP_DELIVERING)
 	return vm
 }
 
@@ -994,8 +1011,11 @@ func BuildExitConfirm(ui *SecurityUIState) *corev1.ExitConfirmView {
 	ex := ui.Exit
 	busy := ex.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CHECKING || ex.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING
 	title := text.Msg(text.KeySecurityExitAndDeleteLocalKeys)
-	if ex.Intent == corev1.ExitIntentKind_EXIT_INTENT_KIND_REJOIN_PAIRING {
+	switch ex.Intent {
+	case corev1.ExitIntentKind_EXIT_INTENT_KIND_REJOIN_PAIRING:
 		title = text.Msg(text.KeySecurityDeleteLocalKeysAndRejoin)
+	case corev1.ExitIntentKind_EXIT_INTENT_KIND_SETUP_RESET:
+		title = text.Msg(text.KeySecurityExitAndStartOverAsk)
 	}
 	var confirmLabel *corev1.Text
 	switch {
@@ -1033,6 +1053,11 @@ func BuildExitConfirm(ui *SecurityUIState) *corev1.ExitConfirmView {
 	case ExitRiskUnfinishedJoin:
 		vm.WarningBody = text.Msg(text.KeySecurityThisDeviceHasAnUnfinishedJoinRequestDeletingIt)
 	case ExitRiskUnresolvedSecurityOp:
+		if ui.Status != nil && security.SummaryOpKind(ui.Status.PendingOp) == security.PendingOpKindCreate && security.SummaryOpPhase(ui.Status.PendingOp) != security.PendingOpPhasePublished {
+			// No account yet: there is nothing to go back to, and a new one brings a new code.
+			vm.WarningBody = text.Msg(text.KeySecurityTheUnfinishedAccountIsDeletedFromThisDevice)
+			break
+		}
 		vm.WarningBody = coalesceMsg(ex.AdviceMessage, text.Msg(text.KeySecurityTheSecurityOperationSOutcomeIsUnverifiedContinueThe))
 	case ExitRiskOnlyManager:
 		vm.WarningBody = coalesceMsg(ex.AdviceMessage, text.Msg(text.KeySecurityThisDeviceIsTheOnlyManagingClientTransferManagement))

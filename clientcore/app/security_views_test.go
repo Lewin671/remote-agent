@@ -5,6 +5,7 @@ import (
 	"crypto/ecdh"
 	"crypto/ed25519"
 	"crypto/rand"
+	"errors"
 	"slices"
 	"testing"
 
@@ -702,7 +703,7 @@ func TestTwoPhaseExitRiskReCheckAndFullIsolationReset(t *testing.T) {
 		}}},
 	})
 	prev, sctx := c.m.sync.BeginStep()
-	c.m.sync.ScheduleAppTimer(sctx, corev1.TimerKind_TIMER_KIND_SESSION_UNDO, "sess-a-1", 5000)
+	c.m.sync.ScheduleAppTimer(sctx, corev1.TimerKind_TIMER_KIND_SESSION_STEER_GRACE, "sess-a-1", 5000)
 	c.m.sync.EndStep(prev, sctx)
 
 	// 2. Request exit (LEAVE_ACCOUNT) -> checkExitAdviceOp re-reads storage -> ONLY_MANAGER (sole managing client).
@@ -857,13 +858,13 @@ func TestTwoPhaseExitRiskReCheckAndFullIsolationReset(t *testing.T) {
 			AccountCachesCleared: &corev1.AccountCachesClearedEvent{OpId: cacheEff.OpId},
 		}}},
 	})
-	canceledUndo := false
+	canceledGrace := false
 	for _, eff := range resetBatch.Effects {
-		if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil && ct.Kind == corev1.TimerKind_TIMER_KIND_SESSION_UNDO && ct.Key == "sess-a-1" {
-			canceledUndo = true
+		if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil && ct.Kind == corev1.TimerKind_TIMER_KIND_SESSION_STEER_GRACE && ct.Key == "sess-a-1" {
+			canceledGrace = true
 		}
 	}
-	if !canceledUndo {
+	if !canceledGrace {
 		t.Fatal("in-place exit reset must emit CancelTimerEffect for Account A's active timers")
 	}
 	rtEff := findRuntimeChangedEffect(resetBatch)
@@ -936,7 +937,7 @@ func TestExternalLogoutResetsCoreInPlaceAndIsolatesNewAccount(t *testing.T) {
 		}}},
 	})
 	prev, sctx := c.m.sync.BeginStep()
-	c.m.sync.ScheduleAppTimer(sctx, corev1.TimerKind_TIMER_KIND_SESSION_UNDO, "sess-ext-a", 5000)
+	c.m.sync.ScheduleAppTimer(sctx, corev1.TimerKind_TIMER_KIND_SESSION_STEER_GRACE, "sess-ext-a", 5000)
 	c.m.sync.EndStep(prev, sctx)
 
 	// Another tab broadcasts logout -> ExternalLogoutEvent runs the exact same executeInPlaceExitReset path.
@@ -1786,6 +1787,31 @@ func TestAccountSecurityAndHandoffAndAddDeviceViewModels(t *testing.T) {
 	})
 	if !mustViewAddDevice(t, c).CanApprove {
 		t.Fatal("CanApprove must be true after SAS confirmed")
+	}
+
+	// What holds up a device already let in carries its own retry, unless only removing the unfinished pairing helps.
+	sc.ui.AddStep = corev1.AddDeviceStep_ADD_DEVICE_STEP_DELIVERING
+	for _, tc := range []struct {
+		meta security.WorkflowMeta
+		want corev1.SecurityBannerAction
+	}{
+		{security.WorkflowMeta{ErrRaw: "relay down"}, corev1.SecurityBannerAction_SECURITY_BANNER_ACTION_RETRY},
+		{security.WorkflowMeta{ErrReason: security.WorkflowReasonPairingDeliveryExpiredRemoveCandidate}, corev1.SecurityBannerAction_SECURITY_BANNER_ACTION_NONE},
+	} {
+		c.OnSecurityPollUpdate(security.PollUpdate{Kind: security.PollInitiatorDelivery, PairingID: "pair-1", Err: errors.New("held up"), Meta: tc.meta})
+		if b := mustViewAddDevice(t, c).GetBanner(); !b.GetVisible() || b.GetAction() != tc.want {
+			t.Fatalf("banner after %+v = %+v, want action %v", tc.meta, b, tc.want)
+		}
+	}
+	// With that pairing removed, the page starts over instead of repeating what went wrong.
+	for _, ev := range []*corev1.SecurityEvent{
+		{Event: &corev1.SecurityEvent_AddDeviceClose{AddDeviceClose: &corev1.AddDeviceCloseAction{}}},
+		{Event: &corev1.SecurityEvent_AddDeviceOpen{AddDeviceOpen: &corev1.AddDeviceOpenAction{}}},
+	} {
+		c.Dispatch(&corev1.Event{NowMs: 5350, Domain: &corev1.Event_Security{Security: ev}})
+	}
+	if vm := mustViewAddDevice(t, c); vm.Step != corev1.AddDeviceStep_ADD_DEVICE_STEP_IDLE || vm.GetBanner().GetVisible() {
+		t.Fatalf("reopened after the unfinished pairing was removed: %+v", vm)
 	}
 
 	// Non-manager AddDevice shows NOT_MANAGER with hint.
@@ -3439,7 +3465,7 @@ func TestBuildExitConfirmProjectionTable(t *testing.T) {
 			wantShow:       true,
 			wantConfirm:    true,
 			wantDismiss:    true,
-			wantTitleKey:   text.KeySecurityExitAndDeleteLocalKeys,
+			wantTitleKey:   text.KeySecurityExitAndStartOverAsk,
 			wantConfirmKey: text.KeySecurityConfirmExit,
 			wantBodyKey:    text.KeySecurityTheLocalAccountUnfinishedRegistrationAndSecurityOperationsWill,
 		},
@@ -3449,7 +3475,7 @@ func TestBuildExitConfirmProjectionTable(t *testing.T) {
 			wantShow:       true,
 			wantConfirm:    false,
 			wantDismiss:    false,
-			wantTitleKey:   text.KeySecurityExitAndDeleteLocalKeys,
+			wantTitleKey:   text.KeySecurityExitAndStartOverAsk,
 			wantConfirmKey: text.KeySecurityExiting,
 			wantBodyKey:    text.KeySecurityExitingDeletesLocalKeysYouWillNeedToPair,
 		},

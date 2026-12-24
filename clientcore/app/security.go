@@ -66,6 +66,16 @@ func warnBanner(t *corev1.Text) screens.SecurityBannerState {
 	return screens.SecurityBannerState{Visible: true, Tone: corev1.SecurityBannerTone_SECURITY_BANNER_TONE_WARN, Text: t}
 }
 
+// deliveryBanner says what holds up a device that was already let in. Trying again helps, unless the pairing itself is
+// over: then only removing the unfinished pairing does.
+func deliveryBanner(t *corev1.Text, meta security.WorkflowMeta) screens.SecurityBannerState {
+	b := warnBanner(t)
+	if meta.ErrReason != security.WorkflowReasonPairingCanceledRemoveCandidate && meta.ErrReason != security.WorkflowReasonPairingDeliveryExpiredRemoveCandidate {
+		b.Action = corev1.SecurityBannerAction_SECURITY_BANNER_ACTION_RETRY
+	}
+	return b
+}
+
 func infoBanner(t *corev1.Text) screens.SecurityBannerState {
 	return screens.SecurityBannerState{Visible: true, Tone: corev1.SecurityBannerTone_SECURITY_BANNER_TONE_INFO, Text: t}
 }
@@ -375,7 +385,7 @@ func (c *Core) OnSecurityPollUpdate(u security.PollUpdate) {
 				u.ErrCode == corev1.SecurityErrorCode_SECURITY_ERROR_CODE_CANCELED ||
 				u.ErrCode == corev1.SecurityErrorCode_SECURITY_ERROR_CODE_NOT_FOUND {
 				ui.AddStep = corev1.AddDeviceStep_ADD_DEVICE_STEP_FAILED
-				ui.AddBanner = errBanner(errTxt)
+				ui.AddBanner = errBannerAct(errTxt, corev1.SecurityBannerAction_SECURITY_BANNER_ACTION_RETRY)
 			} else {
 				ui.AddBanner = warnBanner(errTxt)
 			}
@@ -404,7 +414,7 @@ func (c *Core) OnSecurityPollUpdate(u security.PollUpdate) {
 	case security.PollInitiatorDelivery:
 		if u.Err != nil {
 			if ui.AddOpen && ui.AddStep == corev1.AddDeviceStep_ADD_DEVICE_STEP_DELIVERING {
-				ui.AddBanner = warnBanner(screens.SecurityWorkflowReasonText(u.Meta.ErrReason, u.Meta.ErrRaw))
+				ui.AddBanner = deliveryBanner(screens.SecurityWorkflowReasonText(u.Meta.ErrReason, u.Meta.ErrRaw), u.Meta)
 				sc.dirty.AddDevice = true
 			}
 			return
@@ -899,7 +909,7 @@ func (c *Core) prepareCreationOp(ctx *sync.StepContext, server string, persisted
 	c.runCreateOp(ctx, security.WorkflowRequest{Kind: security.WorkflowPrepareCreation, Server: server, StoragePersisted: persisted},
 		func(_ *sync.StepContext, res *security.WorkflowResult) []*corev1.Effect {
 			if res.RecoveryCode != "" {
-				ui.CreateRecoveryCode, ui.CreateCodeSaved = res.RecoveryCode, false
+				ui.CreateRecoveryCode, ui.CreateCodeSaved, ui.CreateTokenAgain = res.RecoveryCode, false, false
 			} else if res.ResumedDraft {
 				ui.CreateMissingCodeAck = res.Status != nil && isPublishedUnsavedOp(res.Status.PendingOp)
 			}
@@ -929,6 +939,8 @@ func (c *Core) handleOnboardingCreateSubmit(ctx *sync.StepContext, act *corev1.O
 	if ui.CreateBusy {
 		return nil
 	}
+	// Asked again after a failure, the setup token stays on the page while that attempt runs.
+	ui.CreateTokenAgain = ui.CreateTokenAgain || ui.CreateBanner.Visible
 	ui.CreateBanner = clearBanner
 	if act.ServerInput != "" {
 		ui.CreateServerInput = strings.TrimSpace(act.ServerInput)
@@ -1324,13 +1336,16 @@ func (c *Core) handleAddDeviceOpen(ctx *sync.StepContext, act *corev1.AddDeviceO
 	if act.WebOrigin != "" {
 		ui.AddWebOrigin = act.WebOrigin
 	}
-	if replacesChanged || ui.AddStep == corev1.AddDeviceStep_ADD_DEVICE_STEP_DONE || ui.AddStep == corev1.AddDeviceStep_ADD_DEVICE_STEP_FAILED {
+	delivering := ui.Status != nil && ui.Status.PendingOp != nil && ui.Status.PendingOp.HasDelivery
+	if replacesChanged || ui.AddStep == corev1.AddDeviceStep_ADD_DEVICE_STEP_DONE || ui.AddStep == corev1.AddDeviceStep_ADD_DEVICE_STEP_FAILED ||
+		// Since the page was left, the device got in, or its unfinished pairing was removed.
+		ui.AddStep == corev1.AddDeviceStep_ADD_DEVICE_STEP_DELIVERING && !ui.AddBusy && !delivering {
 		if ui.AddStep == corev1.AddDeviceStep_ADD_DEVICE_STEP_WAITING_JOINER || ui.AddStep == corev1.AddDeviceStep_ADD_DEVICE_STEP_COMPARE_SAS {
 			c.cancelActiveAddPairing(ctx, ui.AddPairingID)
 		}
 		c.resetAddDeviceSession()
 	}
-	if ui.Status != nil && ui.Status.PendingOp != nil && ui.Status.PendingOp.HasDelivery {
+	if delivering {
 		ui.AddStep = corev1.AddDeviceStep_ADD_DEVICE_STEP_DELIVERING
 		ui.AddPairingID = ui.Status.PendingOp.DeliveryPairingId
 		c.m.sync.EmitSecurityEffects(ctx, c.m.sync.SecurityEngine().StartInitiatorDeliveryPoll(c.m.sync.NowMs(), ui.AddPairingID))
@@ -1385,7 +1400,7 @@ func (c *Core) startAddDevicePairing(ctx *sync.StepContext) {
 		}
 		ui.AddBusy, sc.dirty.AddDevice = false, true
 		if !res.Ok {
-			ui.AddStep, ui.AddBanner = corev1.AddDeviceStep_ADD_DEVICE_STEP_FAILED, errBanner(errTxt)
+			ui.AddStep, ui.AddBanner = corev1.AddDeviceStep_ADD_DEVICE_STEP_FAILED, errBannerAct(errTxt, corev1.SecurityBannerAction_SECURITY_BANNER_ACTION_RETRY)
 			return nil
 		}
 		if res.Pairing != nil {
@@ -1499,7 +1514,7 @@ func (c *Core) handleAddDeviceAction(ctx *sync.StepContext, act *corev1.AddDevic
 					}
 					ui.AddBusy, sc.dirty.AddDevice = false, true
 					if !res.Ok {
-						ui.AddBanner = warnBanner(errTxt)
+						ui.AddBanner = deliveryBanner(errTxt, res.Meta)
 						return nil
 					}
 					if res.Pairing != nil && res.Pairing.Delivered {
