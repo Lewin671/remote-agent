@@ -202,7 +202,7 @@ function ApprovalDock({
     return (
       <div className="dock pending">
         <div className="tc line">
-          <div className="k">{i18n.t("session.skeleton")}</div>
+          <div className="k"><span className="said">{i18n.t("session.skeleton")}</span></div>
         </div>
       </div>
     );
@@ -419,9 +419,21 @@ function PlanButtons({
 
   if (dock.isSkeleton || plan.choices.length === 0) return <div className="muted">{i18n.t("session.skeleton")}</div>;
 
-  const fullChoices = full ? plan.choices.filter((c) => { return c.fullOnly; }) : [];
-  const mainChoices = plan.choices.filter((c) => { return !c.fullOnly; });
   const recovery = plan.recoveryLayout;
+  // An answer of which nobody knows whether it arrived: until it is sent again or given up, there is no other choice.
+  const choices = dock.locked && recovery === PlanRecoveryLayout.ACTION_ROW ? [] : plan.choices;
+  const fullChoices = full ? choices.filter((c) => { return c.fullOnly; }) : [];
+  const mainChoices = choices.filter((c) => { return !c.fullOnly; });
+  // Red words on the card itself; the page has no card under them, so they bring their own.
+  const failure = (action?: string, onAction?: () => void) => {
+    if (full) return <Banner kind="err" action={action} onAction={onAction}>{resultMsg}</Banner>;
+    return (
+      <div className="ml red" role="alert">
+        <span>{resultMsg}</span>
+        {action && <button disabled={!onAction} onClick={onAction}>{action}</button>}
+      </div>
+    );
+  };
 
   return (
     <>
@@ -434,37 +446,29 @@ function PlanButtons({
           ))}
         </div>
       )}
-      <div className="btns decide">
-        {mainChoices.map((c) => (
-          <button
-            key={c.choice}
-            className={"btn" + (c.recommended ? " pri" : "")}
-            disabled={dock.locked}
-            onClick={() => onAnswerPlan(c.choice)}
-          >
-            {renderText(c.label)}
-          </button>
-        ))}
-      </div>
-      {recovery === PlanRecoveryLayout.BANNER_ONLY && resultMsg && (
-        <Banner kind="err">{resultMsg}</Banner>
+      {mainChoices.length > 0 && (
+        <div className="btns decide">
+          {mainChoices.map((c) => (
+            <button
+              key={c.choice}
+              className={"btn" + (c.recommended ? " pri" : "")}
+              disabled={dock.locked}
+              onClick={() => onAnswerPlan(c.choice)}
+            >
+              {renderText(c.label)}
+            </button>
+          ))}
+        </div>
       )}
-      {recovery === PlanRecoveryLayout.INLINE_ACTION && resultMsg && (
-        <Banner
-          kind="err"
-          action={plan.showRetry ? i18n.t("common.retry") : i18n.t("new_session.android_abandon")}
-          onAction={
-            plan.showRetry
-              ? (plan.retryEnabled && onRetryCommand ? () => onRetryCommand(slotKey) : undefined)
-              : (plan.abandonEnabled ? () => onAbandonCommand(slotKey) : undefined)
-          }
-        >
-          {resultMsg}
-        </Banner>
-      )}
+      {recovery === PlanRecoveryLayout.BANNER_ONLY && resultMsg && failure()}
+      {recovery === PlanRecoveryLayout.INLINE_ACTION &&
+        resultMsg &&
+        (plan.showRetry
+          ? failure(i18n.t("common.retry"), plan.retryEnabled && onRetryCommand ? () => onRetryCommand(slotKey) : undefined)
+          : failure(i18n.t("new_session.android_abandon"), plan.abandonEnabled ? () => onAbandonCommand(slotKey) : undefined))}
       {recovery === PlanRecoveryLayout.ACTION_ROW && (
         <>
-          {resultMsg && <Banner kind="err">{resultMsg}</Banner>}
+          {resultMsg && failure()}
           <div className="btns decide">
             {plan.showAbandon && (
               <button type="button" className="btn" disabled={!plan.abandonEnabled} onClick={() => onAbandonCommand(slotKey)}>
@@ -652,7 +656,7 @@ export function Dock({
   const noticeBanner = externalNotice && (
     <div className="dock pending">
       <div className="tc line" role="status">
-        <div className="k"><i />{externalNotice}</div>
+        <div className="k"><DockLead agent={agent} /><span className="said">{externalNotice}</span></div>
       </div>
     </div>
   );

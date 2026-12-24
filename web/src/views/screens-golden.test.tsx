@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { type ScreenGoldenFile, ScreenGoldenFileSchema } from "../gen/remoteagent/core/golden/v1/golden_pb";
 import type { ViewModel } from "../gen/remoteagent/core/v1/app_pb";
 import { ScheduleFormMode, ScheduleOperationKind } from "../gen/remoteagent/core/v1/schedules_view_pb";
-import type { SessionViewModel } from "../gen/remoteagent/core/v1/session_view_pb";
+import { PlanRecoveryLayout, type SessionViewModel } from "../gen/remoteagent/core/v1/session_view_pb";
 import { MachinePollState, MachineUsageTab } from "../gen/remoteagent/core/v1/machine_view_pb";
 import { Agent } from "../gen/remoteagent/v1/event_pb";
 import { localeStore, t } from "../i18n";
@@ -458,6 +458,14 @@ describe("golden SessionScreenView layout and interaction", () => {
     expect(retryBtn).toBeTruthy();
     act(() => retryBtn.click());
     expect(onRetryCommand).toHaveBeenCalledWith("plan:s-qp");
+
+    // Whether the answer arrived is unknown: it is sent again or given up, not chosen anew.
+    const unsureVm = sessionGoldenView(sessionQuestionPlanGolden as GoldenDoc, "planUnknownFrozen");
+    unsureVm.dock!.locked = true;
+    if (unsureVm.dock!.detail.case !== "plan") throw new Error("no plan");
+    Object.assign(unsureVm.dock!.detail.value, { recoveryLayout: PlanRecoveryLayout.ACTION_ROW, showAbandon: true, abandonEnabled: true });
+    renderSessionGolden(unsureVm, { onAnswerQuestion, onRetryCommand, onAbandonCommand });
+    expect([...host.querySelectorAll(".pending .btn")].map((b) => b.textContent)).toEqual([t("new_session.android_abandon"), t("common.retry")]);
 
     const abandonedVm = sessionGoldenView(sessionQuestionPlanGolden as GoldenDoc, "planAbandoned");
     renderSessionGolden(abandonedVm, { onAnswerQuestion, onRetryCommand, onAbandonCommand });

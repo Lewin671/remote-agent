@@ -1936,11 +1936,6 @@
   },
   {
     "path": "web/src/views/Dock.tsx",
-    "literal": "btns decide",
-    "reason": "CSS class name, never rendered as user-visible text."
-  },
-  {
-    "path": "web/src/views/Dock.tsx",
     "literal": "${sid}|${dock.itemId}|${what}",
     "reason": "Interpolated composite label built solely from pre-localized i18n segments or dock keys."
   },

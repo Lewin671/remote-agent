@@ -107,7 +107,10 @@ struct CardNote: View {
     var body: some View {
         HStack(spacing: 12) {
             Text(text).font(.footnote).ink(DS.red).frame(maxWidth: .infinity, alignment: .leading)
-            if let action { TextAction(action, style: .footnote, enabled: actionEnabled, alignment: .trailing, action: onAction) }
+            if let action {
+                // 44 to the finger, not to the eye: its air is the card's own.
+                TextAction(action, style: .footnote, enabled: actionEnabled, alignment: .trailing, action: onAction).padding(.vertical, -8)
+            }
         }
         .cardText()
     }

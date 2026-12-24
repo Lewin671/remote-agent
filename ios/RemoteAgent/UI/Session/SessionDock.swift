@@ -702,17 +702,21 @@ struct PlanButtons: View {
 
     @ViewBuilder private var choices: some View {
         let locked = dock.locked
-        let mainChoices = plan.choices.filter { !$0.fullOnly }
-        let fullChoices = full ? plan.choices.filter { $0.fullOnly } : []
-        if full {
-            Btns {
-                ForEach(mainChoices, id: \.choice) { opt in
-                    Btn(opt.label.rendered(), kind: opt.recommended ? .primary : .secondary, enabled: !locked) { answer(opt.choice) }
+        // An answer of which nobody knows whether it arrived: until it is sent again or given up, there is no other choice.
+        let choices = locked && plan.recoveryLayout == .actionRow ? [] : plan.choices
+        let mainChoices = choices.filter { !$0.fullOnly }
+        let fullChoices = full ? choices.filter { $0.fullOnly } : []
+        if !mainChoices.isEmpty {
+            if full {
+                Btns {
+                    ForEach(mainChoices, id: \.choice) { opt in
+                        Btn(opt.label.rendered(), kind: opt.recommended ? .primary : .secondary, enabled: !locked) { answer(opt.choice) }
+                    }
                 }
-            }
-        } else {
-            DockActionsFlow {
-                darkChoices(mainChoices, locked: locked)
+            } else {
+                DockActionsFlow {
+                    darkChoices(mainChoices, locked: locked)
+                }
             }
         }
         if plan.hasNote {

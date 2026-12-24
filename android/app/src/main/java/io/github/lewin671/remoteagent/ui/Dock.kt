@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalFocusManager
@@ -120,10 +121,11 @@ fun CardLink(
     arrow: Boolean = true,
     lead: androidx.compose.ui.unit.Dp = 12.dp,
     enabled: Boolean = true,
+    style: androidx.compose.ui.text.TextStyle = T.s13,
 ) {
     val linkColor = if (enabled) CardInk.link else CardInk.text2.copy(alpha = 0.45f)
     Box(modifier.heightIn(min = 44.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(start = lead), contentAlignment = Alignment.CenterEnd) {
-        if (arrow) ArrowText(text, linkColor, T.s13, down = down, up = up) else Text(text, style = T.s13, color = linkColor)
+        if (arrow) ArrowText(text, linkColor, style, down = down, up = up) else Text(text, style = style, color = linkColor)
     }
 }
 
@@ -137,8 +139,15 @@ fun CardNote(
 ) {
     Row(modifier.fillMaxWidth().cardText().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = T.s13, color = CardInk.red, modifier = Modifier.weight(1f))
-        if (action != null) CardLink(action, onAction, arrow = false, enabled = actionEnabled)
+        if (action != null) CardLink(action, onAction, Modifier.overAir(8.dp), arrow = false, enabled = actionEnabled)
     }
+}
+
+/** 44 dp to the finger but not to the eye: [air] of it, above and below, lies over the card's own air. */
+private fun Modifier.overAir(air: androidx.compose.ui.unit.Dp) = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val out = air.roundToPx()
+    layout(placeable.width, placeable.height - 2 * out) { placeable.placeRelative(0, -out) }
 }
 
 @Composable
@@ -164,7 +173,7 @@ internal fun SessionDock(
 
     if (externalText.isNotEmpty()) {
         DockShell {
-            DarkCardLine(externalText, "", agent = vm.header.agent)
+            DarkCardLine("", externalText, agent = vm.header.agent)
         }
     }
     if (!dock.hasItem) {
@@ -459,7 +468,8 @@ internal fun QuestionBody(
     }
     if (part != 1) {
         // With the buttons, not after the options: a long list scrolls it out of sight.
-        if (failed && !answered && resultText.isNotEmpty()) {
+        val note = failed && !answered && resultText.isNotEmpty()
+        if (note) {
             CardNote(
                 resultText,
                 action = if (cmd.canAbandon && cmd.slotKey.isNotEmpty()) copy(UiMessages.newSessionAndroidAbandon()) else null,
@@ -470,7 +480,7 @@ internal fun QuestionBody(
         val showSubmitMulti = cur.multiSelect && !(failed && cmd.frozen)
         val showRetry = failed && cmd.canRetry && cmd.slotKey.isNotEmpty()
         if (showSubmitMulti || showRetry) {
-            DockButtonRow(Modifier.padding(top = 16.dp)) { btnMod ->
+            DockButtonRow(Modifier.padding(top = if (note) 8.dp else 16.dp)) { btnMod ->
                 if (showSubmitMulti) {
                     CardButton(
                         uiText(q.submitButtonLabel),
@@ -616,7 +626,9 @@ internal fun PlanButtons(
         if (onCard) CardNote(text, action = action, onAction = onAction, actionEnabled = actionEnabled)
         else Notice(text, Modifier.padding(top = 10.dp), NoticeTone.ERROR, action = action, onAction = onAction, actionEnabled = actionEnabled)
 
-    val mainRow = plan.choicesList.filter { !it.fullOnly }
+    // An answer of which nobody knows whether it arrived: until it is sent again or given up, there is no other choice.
+    val unsure = dock.locked && plan.recoveryLayout == PlanRecoveryLayout.PLAN_RECOVERY_LAYOUT_ACTION_ROW
+    val mainRow = if (unsure) emptyList() else plan.choicesList.filter { !it.fullOnly }
     val fullChoices = if (full) plan.choicesList.filter { it.fullOnly } else emptyList()
 
     if (mainRow.isNotEmpty()) {

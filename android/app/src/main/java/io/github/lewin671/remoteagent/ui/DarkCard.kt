@@ -373,37 +373,38 @@ fun CardField(
 }
 
 /**
- * A card shrunk to one line once it was answered (「已允许」「已拒绝」), or,
- * when the answer did not reach the computer, why, in red, and 重试.
+ * A card shrunk to one line: what was answered and how it stands, or, without a [kind], a word on what was handled
+ * elsewhere. When the answer did not reach the computer, 放弃 and 重试 end the line and the reason is under it, whole.
  */
 @Composable
 fun DarkCardLine(
     kind: String,
     status: String,
     modifier: Modifier = Modifier,
-    error: Boolean = false,
+    failed: Boolean = false,
     agent: Agent = Agent.AGENT_UNSPECIFIED,
     retry: (() -> Unit)? = null,
     abandon: (() -> Unit)? = null,
 ) {
     val copy = uiText()
-    Row(
+    Column(
         modifier.fillMaxWidth().cardSurface(if (wideWindow()) Radii.R22 else Radii.R28).heightIn(min = 48.dp)
-            .padding(start = 14.dp, end = if (retry != null || abandon != null) 6.dp else 16.dp, top = 6.dp, bottom = 6.dp)
+            .padding(horizontal = 16.dp, vertical = 6.dp)
             .semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.Center,
     ) {
-        CliCircleBadge(agent, CliBadgeTone.WAITING, size = 24.dp, iconSize = 14.dp)
-        Spacer(Modifier.width(8.dp))
-        Text(kind, style = T.s14b, color = CardInk.text, maxLines = 1)
-        Spacer(Modifier.width(8.dp))
-        Text(status, style = T.s13, color = if (error) CardInk.red else CardInk.text2, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (retry != null) Box(Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = retry).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
-            Text(copy(UiMessages.commonRetry()), style = T.s13b, color = CardInk.link)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CliCircleBadge(agent, CliBadgeTone.WAITING, size = 24.dp, iconSize = 14.dp)
+            Spacer(Modifier.width(8.dp))
+            if (kind.isNotEmpty()) Text(kind, style = T.s14b, color = CardInk.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = if (failed) Modifier.weight(1f) else Modifier.padding(end = 8.dp))
+            if (failed) {
+                if (abandon != null) CardLink(copy(UiMessages.newSessionAndroidAbandon()), abandon, arrow = false)
+                if (retry != null) CardLink(copy(UiMessages.commonRetry()), retry, arrow = false, lead = 18.dp, style = T.s13b)
+            } else {
+                Text(status, style = T.s13, color = CardInk.text2, textAlign = if (kind.isEmpty()) TextAlign.Start else TextAlign.End, modifier = Modifier.weight(1f))
+            }
         }
-        if (abandon != null) Box(Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = abandon).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
-            Text(copy(UiMessages.commonCancel()), style = T.s13, color = CardInk.link)
-        }
+        if (failed && status.isNotEmpty()) Text(status, style = T.s13, color = CardInk.red, modifier = Modifier.padding(bottom = 8.dp))
     }
 }
 
@@ -449,7 +450,7 @@ fun rememberApprovalReply(
 }
 
 /**
- * The one line a submitted approval shrinks to: rendered directly from Core's [SessionCommandState.resultText].
+ * What a submitted approval shrinks to: rendered directly from Core's [SessionCommandState.resultText].
  */
 @Composable
 fun ApprovalSubmitted(kind: String, d: ApprovalReply, modifier: Modifier = Modifier, agent: Agent = Agent.AGENT_UNSPECIFIED) {
@@ -457,7 +458,7 @@ fun ApprovalSubmitted(kind: String, d: ApprovalReply, modifier: Modifier = Modif
     val status = st?.let { uiText(it.resultText) }.orEmpty()
     val retry: (() -> Unit)? = if (d.failed && st?.canRetry == true) d.retryAction else null
     val abandon: (() -> Unit)? = if (d.failed && st?.canAbandon == true) d.abandonAction else null
-    DarkCardLine(kind, status, modifier, error = d.failed, agent = agent, retry = retry, abandon = abandon)
+    DarkCardLine(kind, status, modifier, failed = d.failed, agent = agent, retry = retry, abandon = abandon)
 }
 
 /**

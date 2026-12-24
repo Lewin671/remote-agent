@@ -359,10 +359,13 @@ h1, h2, h3 { font-weight: var(--w7); }
 .tc .btn.pri { background: var(--pri); color: var(--pri-ink); }
 /* Submitted: the card locks and shrinks to one line of where it stands. */
 .tc.line { flex-direction: row; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 999px; font-size: 15px; min-height: 48px; }
-.tc.line .k { flex: 1; font-size: 15px; font-weight: 400; color: var(--ink); }
-.tc.line .k > span { margin-left: 6px; white-space: nowrap; }
-.tc.line .k > span.red { color: var(--red) !important; }
-.tc.line > button { color: var(--link); min-height: 44px; flex: none; }
+.tc.line .k { flex: 1; font-size: 15px; }
+.tc.line .k > .said { margin-left: 0; white-space: normal; }
+.tc.line > button { color: var(--link); min-height: 44px; flex: none; font-size: 14px; }
+.tc.line > .strong { font-weight: var(--w6); }
+/* An answer that did not arrive: what to do ends the line, the reason is under it. */
+.tc.line.err { flex-wrap: wrap; gap: 0 18px; padding: 6px 16px 14px; border-radius: 28px; }
+.tc.line.err > .ml { flex: 1 0 100%; margin-top: 0; }
 /* On a wide window the card keeps to 480. */
 @media (min-width: 900px) { .tc { max-width: 480px; } }
 
@@ -737,9 +740,6 @@ h1, h2, h3 { font-weight: var(--w7); }
 .tc .ai { margin: 12px 0 0; }
 .tc code { font-size: 13px; background: var(--soft); border-radius: 6px; padding: 1px 5px; }
 .tc pre code, .tc .cmd code { background: none; padding: 0; }
-.tc .banner { background: var(--soft); margin-top: 12px; }
-.tc .banner:not(.err) { color: var(--ink2); }
-.tc .banner button { color: var(--link); }
 .tc .btns + .btns { margin-top: 8px; }
 /* Dedicated page for an item expanded from the dock: --dock card anchored
    at the bottom of the page wall, its content scrolling above the buttons. */
@@ -2058,6 +2058,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .sf-tile { border-radius: 6px; }
 .desk .tc { border-radius: 22px; }
 .desk .tc.line { border-radius: 20px; padding: 8px 16px; min-height: 42px; }
+.desk .tc.line.err { border-radius: 22px; padding: 2px 16px 12px; }
 .desk .tstate { border-radius: 14px; padding: 16px; }
 .desk .tstate b { font-size: 15px; }
 .desk .tstate p { font-size: 13px; }

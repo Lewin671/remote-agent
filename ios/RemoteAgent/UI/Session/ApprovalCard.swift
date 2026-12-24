@@ -184,44 +184,69 @@ struct ApprovalDecision: View {
     }
 }
 
-/// Submitted: one line rendered directly from Core's `PBCoreSessionCommandState.resultText`,
-/// with Retry / Cancel delegated to Core semantic actions.
+/// Submitted: one line rendered directly from Core's `PBCoreSessionCommandState.resultText`. When the answer did not
+/// reach the computer, 放弃 and 重试 (Core semantic actions) end that line and the reason is under it, whole.
 struct ApprovalSubmitted: View {
     let target: ApprovalTarget
     @Environment(AccountContext.self) private var context
     @Environment(\.sessionAgent) private var sessionAgent
 
     var body: some View {
-        let st = target.commandState
-        let failed = target.isFailed
         WaitingCard {
-            HStack(alignment: .center, spacing: 9) {
-                TileCliCircle(agent: sessionAgent, tone: .waiting, size: 22, glyphSize: 13)
-                Text(target.head).fontWeight(.semibold).foregroundStyle(DS.ink).lineLimit(1).layoutPriority(1)
-                Text(target.resultText)
-                    .foregroundStyle(failed ? DS.red : DS.ink2)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .multilineTextAlignment(.trailing)
-                if failed && st?.canRetry == true {
-                    LinkButton(L10n.commonRetry()) {
-                        let host = context.coreHost
-                        let target = target
-                        Task { await target.retry(host: host) }
+            Group {
+                if target.isFailed {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 9) {
+                                head.lineLimit(1).fixedSize()
+                                Spacer(minLength: 0)
+                                recovery
+                            }
+                            // The buttons are 44 to the finger; their air is the card's own.
+                            .padding(.vertical, -8)
+                            VStack(alignment: .leading, spacing: 0) {
+                                head
+                                recovery.padding(.bottom, -8)
+                            }
+                        }
+                        if !target.resultText.isEmpty {
+                            Text(target.resultText).foregroundStyle(DS.red).fixedSize(horizontal: false, vertical: true)
+                        }
                     }
-                    .fontWeight(.semibold)
-                }
-                if failed && st?.canAbandon == true {
-                    LinkButton(L10n.commonCancel()) {
-                        let host = context.coreHost
-                        let target = target
-                        Task { await target.abandon(host: host) }
+                } else {
+                    HStack(spacing: 9) {
+                        head.lineLimit(1).layoutPriority(1)
+                        Text(target.resultText)
+                            .foregroundStyle(DS.ink2)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                            .multilineTextAlignment(.trailing)
                     }
+                    .frame(minHeight: 24)
                 }
             }
             .font(.footnote)
             .cardText()
-            .frame(minHeight: 24)
             .accessibilityElement(children: .combine)
+        }
+    }
+
+    private var head: some View {
+        HStack(spacing: 9) {
+            TileCliCircle(agent: sessionAgent, tone: .waiting, size: 22, glyphSize: 13)
+            Text(target.head).scaledFont(14, weight: .semibold, relativeTo: .subheadline).foregroundStyle(DS.ink)
+        }
+    }
+
+    private var recovery: some View {
+        HStack(spacing: 18) {
+            let host = context.coreHost
+            let target = target
+            if target.commandState?.canAbandon == true {
+                LinkButton(L10n.newSessionAndroidAbandon()) { Task { await target.abandon(host: host) } }
+            }
+            if target.commandState?.canRetry == true {
+                LinkButton(L10n.commonRetry()) { Task { await target.retry(host: host) } }.fontWeight(.semibold)
+            }
         }
     }
 }

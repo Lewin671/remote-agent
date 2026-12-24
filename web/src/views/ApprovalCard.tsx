@@ -152,20 +152,22 @@ export function ApprovalCard({
     );
   }
 
+  // One line; when the answer did not reach the computer, what to do ends it and the reason is under it, whole.
   if (submitted) {
     return (
-      <div className="tc line" role="status">
+      <div className={"tc line" + (cmdFailed ? " err" : "")} role="status">
         <div className="k">
           {leadIcon}
           {kind}
-          <span className={cmdFailed ? "red" : ""}>{resultMsg}</span>
+          {!cmdFailed && <span>{resultMsg}</span>}
         </div>
-        {cmdFailed && command?.canRetry && onRetry && (
-          <button onClick={onRetry}>{i18n.t("common.retry")}</button>
-        )}
         {cmdFailed && command?.canAbandon && onAbandon && (
-          <button onClick={onAbandon}>{i18n.t("common.cancel")}</button>
+          <button onClick={onAbandon}>{i18n.t("new_session.android_abandon")}</button>
         )}
+        {cmdFailed && command?.canRetry && onRetry && (
+          <button className="strong" onClick={onRetry}>{i18n.t("common.retry")}</button>
+        )}
+        {cmdFailed && resultMsg && <div className="ml red">{resultMsg}</div>}
       </div>
     );
   }
