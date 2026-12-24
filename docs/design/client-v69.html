@@ -1952,7 +1952,7 @@ git status --short gen/</div>
       <div style="font-size:13px;color:var(--red);margin-top:8px" role="alert">没送到：连接中断，已保留你写的理由</div>
       <div class="bs"><button class="cb no">取消</button><button class="cb">重试拒绝</button></div>
     </div>
-    <p style="font-size:13px;line-height:1.55;color:var(--ink2);margin:10px 0 0">① 写理由期间命令仍保持 5 行且可点「看完整命令」展开；② 点「取消」在当前审批生命周期内暂存已写文字，再点「拒绝」原样带回；③ 断线或超时失败绝不清空理由；④ 横屏/200% 字号下键盘上方空间 &lt;220px 时整张卡转为全幅纵向滚动。</p>
+    <p style="font-size:13px;line-height:1.55;color:var(--ink2);margin:10px 0 0">① 写理由期间命令仍保持 5 行且可点「看完整命令」展开；② 点「取消」在当前审批生命周期内暂存已写文字，再点「拒绝」原样带回；③ 断线或超时失败绝不清空理由；④ 横屏或 200% 字号下键盘上方放不下时，手机 App 由命令让出高度、输入框和按钮始终看得见，网页是整张卡滚动。</p>
   </div>
 
   <div style="width:460px;max-width:100%;background:var(--s1);border-radius:20px;padding:16px;box-shadow:inset 0 0 0 .5px var(--sep)" id="reject-wide-dock">
@@ -2284,7 +2284,7 @@ go test ./internal/... -count=1 \
     <li>进会话时默认展开；点「收起」后这一项缩成一行：类型 + 摘要 + 「处理」，按事项记住，换成新的一项又默认展开；键盘弹出时只留这一行入口</li>
     <li>展开后卡头只有一行「● 类型　元信息　收起」，摘要只在收起时显示；内容最高约占会话内容区的 60%（至少 240），超出时卡里自己滚动，按钮固定在卡底；展开处理时收起聊天键盘，普通草稿保留</li>
     <li>审批先给命令再给说明，命令和计划正文都不单独限高；计划可以从卡头的「展开全文」进全文页，卡里放不下时点那一行进整页，整页的提交按钮固定在底部</li>
-    <li>在停靠区里写拒绝的说明时不收起，也不把命令压扁到两行：命令区保留至少 5 行（超出可上下滚动），下面紧跟输入框与「取消 / 拒绝」贴在键盘上方，聊天区让出高度</li>
+    <li>在停靠区里写拒绝的说明时不收起，也不把命令压扁到两行：命令区尽量保留 5 行（超出可上下滚动，地方不够时由它让出高度），下面紧跟输入框与「取消 / 拒绝」贴在键盘上方，聊天区让出高度</li>
   </ul>
   <h4>会话标题</h4>
   <ul>
@@ -4983,7 +4983,7 @@ go test ./internal/... -count=1 \
 .sx-schedules .res + .res { margin-top: 10px; }
 .sx-schedules .res .hd { display: flex; align-items: center; gap: 7px; font-size: 13.5px; color: var(--ink2); }
 .sx-schedules .res .hd a { margin-left: auto; color: var(--link); font-weight: 600; display: inline-flex; align-items: center; gap: 2px; }
-.sx-schedules .res .hd2 { font-size: 16.5px; font-weight: 600; line-height: 1.38; margin-top: 8px; }
+.sx-schedules .res .hd2 { font-size: 17px; font-weight: 600; line-height: 1.38; margin-top: 8px; }
 .sx-schedules .res .md { font-size: 15.5px; line-height: 1.55; color: var(--ink2); margin-top: 8px; }
 .sx-schedules .res .md p { margin: 0; } .sx-schedules .res .md > * + * { margin-top: 10px; }
 .sx-schedules .tbl { overflow-x: auto; scrollbar-width: none; }
@@ -5176,7 +5176,7 @@ go test ./internal/... -count=1 \
           <div class="ear-row"><div class="eh"><span>10月31日 08:01</span><svg class="ic" width="15" height="15"><use href="#lu-chevron-right"/></svg></div><p>单元测试通过，移动端布局仍需复查。</p></div>
           <div class="ear-quiet"><span>10月30日 · 1 次，没有通知</span><svg class="ic" width="15" height="15"><use href="#lu-chevron-down"/></svg></div>
         </div>
-        <div class="gl lr"><span>让 agent 做什么</span><a>编辑</a></div>
+        <div class="gl lr"><span>要做什么</span><a>编辑</a></div>
         <div class="desc">每天查看构建和测试结果，有变化时整理检查清单并通知我。</div>
         <div class="gl lr"><span>设置</span></div>
         <div class="grp">
@@ -5344,12 +5344,17 @@ go test ./internal/... -count=1 \
       <div class="sb"><span>09:41</span><i></i></div>
       <div class="tbar"><div class="gbtn"><svg class="ic" width="20" height="20"><use href="#lu-x"/></svg></div><div class="ttl"><b>新定时</b></div><div class="cb sm" style="flex:none;height:38px;padding:0 17px">创建</div></div>
       <div class="scroll" style="padding-bottom:40px">
-        <div class="field big"><label>让 agent 做什么</label>每天早上看一下构建和依赖安全公告，有重要变化就通知我。</div>
-        <div class="field"><label>任务名</label><span class="ph">留空就用消息的第一句</span></div>
+        <div class="gl lr"><span>要做什么</span></div>
+        <div class="grp">
+          <div class="mi" style="min-height:92px;align-items:flex-start;padding-top:14px"><span class="n" style="white-space:normal;line-height:1.45">每天早上看一下构建和依赖安全公告，有重要变化就通知我。</span></div>
+          <div class="mi"><span class="n">任务名</span><span class="v">每天早上看一下构建</span></div>
+        </div>
+        <div class="gl lr"><span>时间与通知</span></div>
         <div class="grp">
           <div class="mi"><span class="n">什么时候</span><span class="v">每天 08:00</span><svg class="ic chev" width="16" height="16"><use href="#lu-chevron-right"/></svg></div>
           <div class="mi"><span class="n">完成后通知</span><span class="sw"></span></div>
         </div>
+        <div class="gl lr"><span>运行方式</span></div>
         <div class="grp">
           <div class="mi"><span class="n">项目</span><span class="v">foo · MacBook</span><svg class="ic chev" width="16" height="16"><use href="#lu-chevron-right"/></svg></div>
           <div class="mi"><span class="n">CLI</span><span class="seg"><span>Codex</span><span>Claude Code</span><span class="on">Antigravity</span></span></div>
