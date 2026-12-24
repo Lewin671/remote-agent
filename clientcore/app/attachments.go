@@ -7,6 +7,7 @@ import (
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/attachments"
 	"github.com/Lewin671/remote-agent/clientcore/domain/blobtransfer"
+	"github.com/Lewin671/remote-agent/clientcore/domain/images"
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/sharedfiles"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
@@ -2264,17 +2265,12 @@ func (it *attItem) toOutboxSummary() *corev1.OutboxAttachmentSummary {
 		sizeText = text.Plain(sharedfiles.FormatFileSize(it.sizeBytes))
 	}
 	return &corev1.OutboxAttachmentSummary{
-		ItemId:       it.id,
-		Kind:         it.kind,
-		IsVideo:      it.isVideo,
-		DisplayName:  disp,
-		SizeBytes:    it.sizeBytes,
-		SizeText:     sizeText,
-		Width:        it.width,
-		Height:       it.height,
-		ThumbRef:     it.thumbRef,
-		RemoteId:     it.remoteID,
-		HasLocalCopy: !it.remoteOnly && it.hasLocalCopy(),
+		ItemId:             it.id,
+		Kind:               it.kind,
+		DisplayName:        disp,
+		SizeText:           sizeText,
+		ThumbRef:           it.thumbRef,
+		ClampedAspectRatio: images.ClampedAspectRatio(&v1.ImageRef{Width: it.width, Height: it.height}),
 	}
 }
 

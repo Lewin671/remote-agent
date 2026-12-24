@@ -34,7 +34,7 @@ func TestSyncStopCancelsPushAndDirectAppTimersWithoutOrphaningOtherAppTimers(t *
 		}}},
 	})
 
-	// Schedule push retry, direct sheet timers, debounced draft write, and an unrelated app timer (SESSION_UNDO).
+	// Schedule push retry, direct sheet timers, debounced draft write, and an unrelated app timer (SESSION_STEER_GRACE).
 	extra := c.m.ensureSettings()
 	me := extra.EnsureMachine("m-1")
 	var setupEffs []*corev1.Effect
@@ -43,7 +43,7 @@ func TestSyncStopCancelsPushAndDirectAppTimersWithoutOrphaningOtherAppTimers(t *
 		extra.PushRetryBackoffMs = 5_000
 		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_PUSH_RETRY, pushRetryTimerKey, 5_000)
 		c.setDirectTimer(ctx, &me.DirectTrying, true, directTryingPrefix, "m-1", 3_000)
-		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_SESSION_UNDO, "s-1", 5_000)
+		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_SESSION_STEER_GRACE, "s-1", 5_000)
 	})
 	mgr := c.m.ensureAttachments()
 	mgr.persistDrafts = true
@@ -64,7 +64,7 @@ func TestSyncStopCancelsPushAndDirectAppTimersWithoutOrphaningOtherAppTimers(t *
 		}}},
 	})
 
-	var sawPushCancel, sawDirectCancel, sawUndoCancel, sawDraftWrite bool
+	var sawPushCancel, sawDirectCancel, sawGraceCancel, sawDraftWrite bool
 	for _, eff := range stopBatch.GetEffects() {
 		if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil {
 			switch {
@@ -72,8 +72,8 @@ func TestSyncStopCancelsPushAndDirectAppTimersWithoutOrphaningOtherAppTimers(t *
 				sawPushCancel = true
 			case ct.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT && ct.Key == directTryingPrefix+"m-1":
 				sawDirectCancel = true
-			case ct.Kind == corev1.TimerKind_TIMER_KIND_SESSION_UNDO && ct.Key == "s-1":
-				sawUndoCancel = true
+			case ct.Kind == corev1.TimerKind_TIMER_KIND_SESSION_STEER_GRACE && ct.Key == "s-1":
+				sawGraceCancel = true
 			}
 		}
 		if eff.GetMedia().GetDraftStorageWrite() != nil {
@@ -89,11 +89,11 @@ func TestSyncStopCancelsPushAndDirectAppTimersWithoutOrphaningOtherAppTimers(t *
 	if !sawDraftWrite || d.writeDebouncePending {
 		t.Fatalf("expected STOP to flush debounced draft write (write=%v pending=%v)", sawDraftWrite, d.writeDebouncePending)
 	}
-	if sawUndoCancel || !c.m.sync.IsAppTimerActive(corev1.TimerKind_TIMER_KIND_SESSION_UNDO, "s-1") {
-		t.Fatalf("normal STOP must preserve app-owned SESSION_UNDO timer (cancel=%v active=%v)", sawUndoCancel, c.m.sync.IsAppTimerActive(corev1.TimerKind_TIMER_KIND_SESSION_UNDO, "s-1"))
+	if sawGraceCancel || !c.m.sync.IsAppTimerActive(corev1.TimerKind_TIMER_KIND_SESSION_STEER_GRACE, "s-1") {
+		t.Fatalf("normal STOP must preserve app-owned SESSION_STEER_GRACE timer (cancel=%v active=%v)", sawGraceCancel, c.m.sync.IsAppTimerActive(corev1.TimerKind_TIMER_KIND_SESSION_STEER_GRACE, "s-1"))
 	}
 
-	// Logout (StopAllForLogout) must cancel ALL timers including app-owned SESSION_UNDO.
+	// Logout (StopAllForLogout) must cancel ALL timers including app-owned SESSION_STEER_GRACE.
 	logoutBatch := c.Dispatch(&corev1.Event{
 		NowMs:  3_000,
 		MonoMs: 3_000,
@@ -101,15 +101,15 @@ func TestSyncStopCancelsPushAndDirectAppTimersWithoutOrphaningOtherAppTimers(t *
 			ExternalLogout: &corev1.ExternalLogoutEvent{},
 		}}},
 	})
-	sawLogoutUndoCancel := false
+	sawLogoutGraceCancel := false
 	for _, eff := range logoutBatch.GetEffects() {
 		if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil &&
-			ct.Kind == corev1.TimerKind_TIMER_KIND_SESSION_UNDO && ct.Key == "s-1" {
-			sawLogoutUndoCancel = true
+			ct.Kind == corev1.TimerKind_TIMER_KIND_SESSION_STEER_GRACE && ct.Key == "s-1" {
+			sawLogoutGraceCancel = true
 		}
 	}
-	if !sawLogoutUndoCancel {
-		t.Fatalf("expected StopAllForLogout to cancel app-owned SESSION_UNDO timer")
+	if !sawLogoutGraceCancel {
+		t.Fatalf("expected StopAllForLogout to cancel app-owned SESSION_STEER_GRACE timer")
 	}
 }
 

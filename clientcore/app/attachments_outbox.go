@@ -565,7 +565,7 @@ func (c *Core) restoreOutboxRecordFromPersisted(rec *corev1.PersistedOutboxRecor
 	}
 }
 
-// startOutboxResend handles Retry / Promote / Undo of a message with local attachments directly in Core.
+// startOutboxResend handles Retry / Promote of a message with local attachments directly in Core.
 func (c *Core) startOutboxResend(
 	ctx *sync.StepContext,
 	sid, machineID, sourceReqID, newReqID, msgText string,
@@ -910,9 +910,9 @@ func (c *Core) finalizeResendJob(ctx *sync.StepContext, job *attResendJob, image
 }
 
 // abortResendJob aborts an in-flight Core resend job (canceling commands/timers, emitting AbortBlobWrite,
-// and preventing SendRequest submission). When preserveOutbox is true (cancel-with-undo or put-back),
-// items are preserved in memory under reqID so undo/put-back can reuse the local copies; once undo expires
-// or put-back completes, normal pruning releases unreferenced local refs.
+// and preventing SendRequest submission). When preserveOutbox is true (put-back),
+// items are preserved in memory under reqID so the put-back can reuse the local copies; once it has
+// completed, normal pruning releases unreferenced local refs.
 func (c *Core) abortResendJob(ctx *sync.StepContext, reqID string, preserveOutbox bool, effects *[]*corev1.Effect) bool {
 	if c.m.attachments == nil || reqID == "" {
 		return false
@@ -1474,13 +1474,6 @@ func (c *Core) pruneSettledOutboxRecords(ctx *sync.StepContext, effects *[]*core
 					if ip.Detail != nil && ip.Detail.Reason == "exited" {
 						keep[ip.RequestId] = true
 					}
-				}
-			}
-		}
-		if ui.Undo != nil {
-			for _, it := range ui.Undo.Items {
-				if it != nil && it.SourceReqID != "" {
-					keep[it.SourceReqID] = true
 				}
 			}
 		}

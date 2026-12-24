@@ -189,28 +189,10 @@ func buildSessionPendingTray(p trayBuildParams) *corev1.SessionPendingTrayView {
 		if len(items) == 0 {
 			continue
 		}
-		tone := trayGroupTone(kind)
-		title := trayGroupTitle(kind, p.caps.Name)
-		headerText := title
-		if len(items) > 1 {
-			headerText = text.Msg(text.KeyQueueGroupCount, text.ArgText("title", title), text.Int("count", int64(len(items))))
-		}
-		if kind == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_QUEUE {
-			for i, it := range items {
-				it.QueueNumber = int32(i + 1)
-			}
-		}
-		if kind == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_FAILED ||
-			kind == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_UNSURE {
-			tray.FailedCount += int32(len(items))
-		}
 		canCancelAll := kind == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_PAUSED && len(items) > 1
 		tray.Groups = append(tray.Groups, &corev1.SessionTrayGroupView{
 			Kind:              kind,
-			Tone:              tone,
-			Title:             title,
-			HeaderText:        headerText,
-			TotalCount:        int32(len(items)),
+			Title:             trayGroupTitle(kind),
 			CanCancelAll:      canCancelAll,
 			CancelAllDisabled: canCancelAll && !p.onlineReady,
 			Items:             items,
@@ -218,22 +200,23 @@ func buildSessionPendingTray(p trayBuildParams) *corev1.SessionPendingTrayView {
 		tray.OrderedItems = append(tray.OrderedItems, items...)
 	}
 	tray.TotalCount = int32(len(tray.OrderedItems))
-	if tray.TotalCount > 3 {
-		tray.CollapsedVisibleCount = 2
-	} else {
-		tray.CollapsedVisibleCount = tray.TotalCount
-	}
-
-	if p.ui != nil && p.ui.Undo != nil && len(p.ui.Undo.Items) > 0 {
-		n := int32(len(p.ui.Undo.Items))
-		tray.Undo = &corev1.SessionTrayUndoView{
-			Visible: true,
-			Count:   n,
-			Label:   text.Msg(text.KeyQueueCanceledCount, text.Int("count", int64(n))),
-			CanUndo: p.onlineReady,
-		}
-	}
 	return tray
+}
+
+// trayRow is what a tray item's builder knows beyond the item itself: finalizeTrayItem turns it
+// into the words and the dot under the bubble, and into what can be done about the message.
+type trayRow struct {
+	activity       trayRowActivity
+	images, files  int32
+	source         *corev1.Text // who sent it, when it was not from here
+	agentName      string
+	waitReason     string       // why the terminal does not take it yet
+	reason         *corev1.Text // why it did not go
+	delivering     bool         // on its way into the running turn
+	inTurn         bool         // there is a running turn for it to go into
+	imagesWaitIdle bool         // pictures cannot join the running turn
+	fromCrash      bool         // left over from before the app was killed
+	skeleton       bool         // not fetched yet
 }
 
 type trayRowActivity uint8
@@ -276,8 +259,8 @@ func buildPendingInputTrayItem(p trayBuildParams, pi *projection.PendingInput, i
 	if itemText == "" && local != nil {
 		itemText = local.Text
 	}
-	foreignDimmed := itemText == "" && imgCount == 0 && fileCount == 0
-	hasLocalCopy := !foreignDimmed && ((imgCount == 0 && fileCount == 0) || local != nil)
+	unreadable := itemText == "" && imgCount == 0 && fileCount == 0
+	hasLocalCopy := !unreadable && ((imgCount == 0 && fileCount == 0) || local != nil)
 
 	origin := pi.Origin
 	if origin == nil && ip != nil && ip.Accepted != nil {
@@ -306,26 +289,31 @@ func buildPendingInputTrayItem(p trayBuildParams, pi *projection.PendingInput, i
 		SlotKey:                "send:" + p.sid + ":" + pi.RequestId,
 		Group:                  group,
 		Tone:                   trayGroupTone(group),
-		ShowSpinner:            (group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_STEER && waitReason == "") || !idle,
 		Text:                   itemText,
-		SourceLabel:            traySourceLabel(origin, acceptedMs, p.st, p.in.DeviceNames, p.in.ThisDeviceID, p.lm),
-		ForeignDimmed:          foreignDimmed,
-		AttachmentCount:        imgCount + fileCount,
+		Dimmed:                 unreadable,
 		ImageIds:               imgIDs,
 		FileIds:                fileIDs,
 		Mode:                   mode,
-		ReasonText:             reasonText,
 		CanCancel:              idle,
 		CanResume:              idle && group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_PAUSED,
 		CanPromote:             idle && p.caps.SteersDuringTurn && group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_QUEUE && hasLocalCopy && !imagesWaitIdle,
 		CanRestore:             idle && hasLocalCopy,
 		NetworkActionsDisabled: !p.onlineReady,
 		ServerBacked:           true,
-		IsSkeleton:             projection.IsSkeletonText(pi.RequestId) || projection.IsSkeletonText(itemText),
 		LocalAttachments:       localAtts,
-		IsHeld:                 pi.Held,
-		ImagesWaitIdle:         imagesWaitIdle,
-	}, activity, imgCount, fileCount, waitReason, p.caps.Name), true
+	}, trayRow{
+		activity:       activity,
+		images:         imgCount,
+		files:          fileCount,
+		source:         traySourceLabel(origin, acceptedMs, p.st, p.in.DeviceNames, p.in.ThisDeviceID, p.lm),
+		agentName:      p.caps.Name,
+		waitReason:     waitReason,
+		reason:         reasonText,
+		delivering:     waitReason == "" || !idle,
+		inTurn:         p.runningTurn,
+		imagesWaitIdle: imagesWaitIdle,
+		skeleton:       projection.IsSkeletonText(pi.RequestId) || projection.IsSkeletonText(itemText),
+	}), true
 }
 
 func buildTerminalInputTrayItem(p trayBuildParams, ip *projection.InputProjection, og *SessionOutgoingRecord) (*corev1.SessionTrayItemView, bool) {
@@ -396,10 +384,10 @@ func buildTerminalInputTrayItem(p trayBuildParams, ip *projection.InputProjectio
 		}
 	}
 
-	foreignDimmed := itemText == "" && imgCount == 0 && fileCount == 0
-	hasAllLocalBytes := !foreignDimmed && ((imgCount == 0 && fileCount == 0) || local != nil || og != nil)
+	unreadable := itemText == "" && imgCount == 0 && fileCount == 0
+	hasAllLocalBytes := !unreadable && ((imgCount == 0 && fileCount == 0) || local != nil || og != nil)
 	isOwnOrigin := origin == nil || origin.Kind != v1.OriginKind_ORIGIN_KIND_CLIENT || origin.DeviceId == "" || origin.DeviceId == p.in.ThisDeviceID
-	canRestore := !foreignDimmed && (hasAllLocalBytes || (isOwnOrigin && itemText != ""))
+	canRestore := !unreadable && (hasAllLocalBytes || (isOwnOrigin && itemText != ""))
 	expired := og != nil && og.Expired
 
 	var code string
@@ -418,17 +406,9 @@ func buildTerminalInputTrayItem(p trayBuildParams, ip *projection.InputProjectio
 		errText = og.ErrorText
 	}
 
-	var reasonText *corev1.Text
-	if group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_UNSURE {
-		if code != "" || errText != nil {
-			reasonText = trayFailureReasonText(p.caps.Name, code, errText)
-		} else if ip.Status == v1.InputStatus_INPUT_STATUS_NEEDS_TERMINAL {
-			reasonText = text.Msg(text.KeyComposerInputUnconfirmed)
-		} else {
-			reasonText = trayUnsureReasonText(og)
-		}
-	} else {
-		reasonText = trayFailureReasonText(p.caps.Name, code, errText)
+	reasonText := trayFailureReasonText(p.caps.Name, code, errText)
+	if group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_UNSURE && code == "" && errText == nil {
+		reasonText = text.Msg(text.KeyQueueUnconfirmedReason)
 	}
 
 	var localAtts []*corev1.OutboxAttachmentSummary
@@ -442,15 +422,11 @@ func buildTerminalInputTrayItem(p trayBuildParams, ip *projection.InputProjectio
 		SlotKey:                "send:" + p.sid + ":" + ip.RequestId,
 		Group:                  group,
 		Tone:                   trayGroupTone(group),
-		ShowSpinner:            false,
 		Text:                   itemText,
-		SourceLabel:            traySourceLabel(origin, acceptedMs, p.st, p.in.DeviceNames, p.in.ThisDeviceID, p.lm),
-		ForeignDimmed:          foreignDimmed,
-		AttachmentCount:        imgCount + fileCount,
+		Dimmed:                 unreadable,
 		ImageIds:               imgIDs,
 		FileIds:                fileIDs,
 		Mode:                   mode,
-		ReasonText:             reasonText,
 		CanCancel:              group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_FAILED,
 		CanRetry:               group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_FAILED && hasAllLocalBytes && !expired,
 		CanOpenTerminal:        group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_UNSURE,
@@ -458,10 +434,16 @@ func buildTerminalInputTrayItem(p trayBuildParams, ip *projection.InputProjectio
 		CanRestore:             canRestore,
 		NetworkActionsDisabled: !p.onlineReady,
 		ServerBacked:           false,
-		IsSkeleton:             projection.IsSkeletonText(ip.RequestId) || projection.IsSkeletonText(itemText),
 		LocalAttachments:       localAtts,
-		RestoredFromCrash:      og != nil && og.RestoredFromCrash,
-	}, trayActivityIdle, imgCount, fileCount, "", p.caps.Name), true
+	}, trayRow{
+		images:    imgCount,
+		files:     fileCount,
+		source:    traySourceLabel(origin, acceptedMs, p.st, p.in.DeviceNames, p.in.ThisDeviceID, p.lm),
+		agentName: p.caps.Name,
+		reason:    reasonText,
+		fromCrash: og != nil && og.RestoredFromCrash,
+		skeleton:  projection.IsSkeletonText(ip.RequestId) || projection.IsSkeletonText(itemText),
+	}), true
 }
 
 func buildLocalOutgoingTrayItem(p trayBuildParams, og *SessionOutgoingRecord) (*corev1.SessionTrayItemView, bool) {
@@ -475,16 +457,14 @@ func buildLocalOutgoingTrayItem(p trayBuildParams, og *SessionOutgoingRecord) (*
 		RequestId:              og.RequestID,
 		SlotKey:                og.SlotKey,
 		Text:                   og.Text,
-		AttachmentCount:        imgCount + fileCount,
 		ImageIds:               append([]string(nil), og.ImageIDs...),
 		FileIds:                append([]string(nil), og.FileIDs...),
 		Mode:                   mode,
 		NetworkActionsDisabled: !p.onlineReady,
 		ServerBacked:           false,
-		IsSkeleton:             projection.IsSkeletonText(og.RequestID) || projection.IsSkeletonText(og.Text),
 		LocalAttachments:       og.LocalAttachments,
-		RestoredFromCrash:      og.RestoredFromCrash,
 	}
+	row := trayRow{images: imgCount, files: fileCount, agentName: p.caps.Name, fromCrash: og.RestoredFromCrash}
 
 	switch og.State {
 	case OutgoingSending, OutgoingSent:
@@ -495,31 +475,35 @@ func buildLocalOutgoingTrayItem(p trayBuildParams, og *SessionOutgoingRecord) (*
 		}
 		item.Group = group
 		item.Tone = trayGroupTone(group)
-		item.ShowSpinner = true
-		item.ImagesWaitIdle = p.runningTurn && p.caps.ImagesNeedIdle && imgCount > 0 && group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_QUEUE
+		row.activity = trayActivitySending
+		row.delivering = true
+		row.imagesWaitIdle = p.runningTurn && p.caps.ImagesNeedIdle && imgCount > 0 && group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_QUEUE
 		if og.State == OutgoingSending && og.Resending {
 			item.CanCancel = true
 			item.CanRestore = true
 		}
-		return finalizeTrayItem(item, trayActivitySending, imgCount, fileCount, "", p.caps.Name), true
+		return finalizeTrayItem(item, row), true
 
 	case OutgoingFailed:
 		item.Group = corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_FAILED
 		item.Tone = corev1.SessionTrayTone_SESSION_TRAY_TONE_RED
-		item.ReasonText = trayFailureReasonText(p.caps.Name, og.ErrorCode, og.ErrorText)
+		row.reason = trayFailureReasonText(p.caps.Name, og.ErrorCode, og.ErrorText)
 		item.CanRetry = !og.Expired
 		item.CanCancel = true
 		item.CanRestore = true
-		return finalizeTrayItem(item, trayActivityIdle, imgCount, fileCount, "", p.caps.Name), true
+		return finalizeTrayItem(item, row), true
 
 	case OutgoingUnknown:
 		item.Group = corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_UNSURE
 		item.Tone = corev1.SessionTrayTone_SESSION_TRAY_TONE_ORANGE
-		item.ReasonText = trayUnsureReasonText(og)
+		row.reason = text.Msg(text.KeyQueueUnconfirmedReason)
+		if og.ErrorCode != "" || og.ErrorText != nil {
+			row.reason = trayFailureReasonText(p.caps.Name, og.ErrorCode, og.ErrorText)
+		}
 		item.CanOpenTerminal = true
 		item.CanIgnore = true
 		item.CanRestore = true
-		return finalizeTrayItem(item, trayActivityIdle, imgCount, fileCount, "", p.caps.Name), true
+		return finalizeTrayItem(item, row), true
 	}
 	return nil, false
 }
@@ -551,12 +535,19 @@ func buildStartPromptTrayItem(p trayBuildParams) *corev1.SessionTrayItemView {
 		Group:                  corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_WAIT_READY,
 		Tone:                   corev1.SessionTrayTone_SESSION_TRAY_TONE_NEUTRAL,
 		Text:                   p.ui.PendingStartPrompt.Text,
-		AttachmentCount:        imgCount + fileCount,
 		Mode:                   v1.SendMode_SEND_MODE_STEER,
 		NetworkActionsDisabled: !p.onlineReady,
 		ServerBacked:           false,
-		IsSkeleton:             projection.IsSkeletonText(reqID) || projection.IsSkeletonText(p.ui.PendingStartPrompt.Text),
-	}, trayActivityIdle, imgCount, fileCount, "", p.caps.Name)
+	}, trayRow{images: imgCount, files: fileCount, agentName: p.caps.Name})
+}
+
+// unsentText says that a message did not go, or may not have, and why.
+func unsentText(unsure bool, reason *corev1.Text) *corev1.Text {
+	said := text.KeyQueueGroupFailed
+	if unsure {
+		said = text.KeyQueueGroupUnsure
+	}
+	return text.JoinLiteral(" · ", text.Msg(said), reason)
 }
 
 func trayWaitReasonText(waitReason string) *corev1.Text {
@@ -572,25 +563,39 @@ func trayWaitReasonText(waitReason string) *corev1.Text {
 	}
 }
 
-func finalizeTrayItem(it *corev1.SessionTrayItemView, activity trayRowActivity, imgCount, fileCount int32, waitReason, agentName string) *corev1.SessionTrayItemView {
+func finalizeTrayItem(it *corev1.SessionTrayItemView, r trayRow) *corev1.SessionTrayItemView {
+	if r.skeleton {
+		return &corev1.SessionTrayItemView{
+			RequestId: it.RequestId, SlotKey: it.SlotKey, Group: it.Group, Tone: it.Tone, Mode: it.Mode,
+			BodyText: text.Msg(text.KeySessionSkeleton), Dimmed: true,
+		}
+	}
+	// What this device has a copy of is drawn above the bubble; what is left the bubble has to say.
+	images, files := r.images, r.files
+	for _, a := range it.LocalAttachments {
+		if a.Kind == corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_IMAGE {
+			images--
+		} else {
+			files--
+		}
+	}
+	images, files = max(images, 0), max(files, 0)
 	switch {
-	case it.IsSkeleton:
-		it.BodyText = text.Msg(text.KeySessionSkeleton)
 	case strings.TrimSpace(it.Text) != "":
 		it.BodyText = text.Plain(it.Text)
-	case it.ForeignDimmed:
+		it.ClipCount = images + files
+	case it.Dimmed:
 		it.BodyText = text.Msg(text.KeyQueueOtherMessage)
-	case imgCount > 0:
-		it.BodyText = text.Msg(text.KeyImageCount, text.Int("count", int64(imgCount)))
-	case fileCount > 0:
-		// File-only items rely on the attachment paperclip badge.
+	case images > 0:
+		it.BodyText = text.Msg(text.KeyImageCount, text.Int("count", int64(images)))
+		it.Dimmed = true
+		it.ClipCount = files
 	default:
-		it.BodyText = text.Msg(text.KeyQueueOtherMessage)
+		it.ClipCount = files
 	}
-	switch activity {
+	switch r.activity {
 	case trayActivityCanceling:
-		it.ActivityText = text.Msg(text.KeyQueueCanceling)
-		it.StatusText = it.ActivityText
+		it.StatusText = text.Msg(text.KeyQueueCanceling)
 		it.CanCancel = false
 		it.CanResume = false
 		it.CanRetry = false
@@ -599,36 +604,51 @@ func finalizeTrayItem(it *corev1.SessionTrayItemView, activity trayRowActivity, 
 		it.CanPromote = false
 		it.CanRestore = false
 	case trayActivitySending:
-		it.ActivityText = text.Msg(text.KeyQueueResuming)
-		it.StatusText = it.ActivityText
+		it.StatusText = text.Msg(text.KeyQueueResuming)
 	default:
 		switch it.Group {
 		case corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_STEER:
-			if wt := trayWaitReasonText(waitReason); wt != nil {
+			if wt := trayWaitReasonText(r.waitReason); wt != nil {
 				it.StatusText = wt
-			} else {
+			} else if r.inTurn {
 				it.StatusText = text.Msg(text.KeyQueueStatusSteer)
+			} else {
+				it.StatusText = text.Msg(text.KeyQueueResuming)
 			}
 		case corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_QUEUE:
-			if it.ImagesWaitIdle {
+			if r.imagesWaitIdle {
 				it.StatusText = text.Msg(text.KeyQueueStatusImageWaitIdle)
-			} else if wt := trayWaitReasonText(waitReason); wt != nil {
+			} else if wt := trayWaitReasonText(r.waitReason); wt != nil {
 				it.StatusText = wt
 			}
 		case corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_PAUSED:
 			// The hairline section divider already labels the paused group;
 			// leave per-item status quiet unless an active operation or reason is present.
 		case corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_FAILED:
-			it.StatusText = text.Msg(text.KeyQueueGroupFailed)
+			it.StatusText = unsentText(false, r.reason)
 		case corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_UNSURE:
-			it.StatusText = text.Msg(text.KeyQueueGroupUnsure)
+			it.StatusText = unsentText(true, r.reason)
 		case corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_WAIT_READY:
-			it.StatusText = text.Msg(text.KeyQueueGroupWaitReady, text.Str("agent", agentName))
+			it.StatusText = text.Msg(text.KeyQueueGroupWaitReady, text.Str("agent", r.agentName))
 		case corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_WAIT_ANSWER:
 			it.StatusText = text.Msg(text.KeyQueueGroupWaitAnswer)
 		}
 	}
-	it.HasExpandActions = it.CanPromote || it.CanRestore
+	unsure := it.Group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_UNSURE
+	if r.reason != nil && !unsure && it.Group != corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_FAILED {
+		it.StatusText = r.reason
+	}
+	switch {
+	case it.StatusText == nil || (r.imagesWaitIdle && it.Group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_QUEUE):
+	case r.delivering && it.Group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_STEER:
+		it.Dot = corev1.SessionTrayDot_SESSION_TRAY_DOT_PULSING
+	default:
+		it.Dot = corev1.SessionTrayDot_SESSION_TRAY_DOT_STILL
+	}
+	it.StatusText = text.JoinLiteral(" · ", r.source, it.StatusText)
+	// A message that may have reached the terminal is looked up there, not written again; one left over
+	// from before the app was killed can still be taken back.
+	it.CanRestore = it.CanRestore && (!unsure || r.fromCrash)
 	netOff := it.NetworkActionsDisabled
 	serverOff := it.ServerBacked && netOff
 	it.CancelDisabled = serverOff
@@ -681,24 +701,16 @@ func trayGroupTone(kind corev1.SessionTrayGroupKind) corev1.SessionTrayTone {
 	}
 }
 
-func trayGroupTitle(kind corev1.SessionTrayGroupKind, agentName string) *corev1.Text {
+// trayGroupTitle is the divider before the messages that do not go into the running turn; the
+// others follow the chat directly and say themselves where they stand.
+func trayGroupTitle(kind corev1.SessionTrayGroupKind) *corev1.Text {
 	switch kind {
-	case corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_FAILED:
-		return text.Msg(text.KeyQueueGroupFailed)
-	case corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_UNSURE:
-		return text.Msg(text.KeyQueueGroupUnsure)
-	case corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_WAIT_READY:
-		return text.Msg(text.KeyQueueGroupWaitReady, text.Str("agent", agentName))
-	case corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_WAIT_ANSWER:
-		return text.Msg(text.KeyQueueGroupWaitAnswer)
-	case corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_STEER:
-		return text.Msg(text.KeyQueueGroupSteer)
 	case corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_QUEUE:
-		return text.Msg(text.KeyQueueGroupQueue)
+		return text.Msg(text.KeyQueueDividerAfterTurn)
 	case corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_PAUSED:
 		return text.Msg(text.KeyQueueGroupPaused)
 	default:
-		return text.Msg(text.KeyQueueGroupSteer)
+		return nil
 	}
 }
 
@@ -731,23 +743,11 @@ func trayAttachments(local *LocalSentContent, ip *projection.InputProjection, pi
 func traySourceLabel(origin *v1.Origin, acceptedMs int64, st *State, devices map[string]string, thisDeviceID string, lm *lists.Machine) *corev1.Text {
 	if origin != nil && origin.ScheduledTaskId != "" {
 		if acceptedMs > 0 {
-			return text.Msg(text.KeyQueueScheduledTime, text.ArgTimestamp("time", acceptedMs, corev1.TimestampStyle_TIMESTAMP_STYLE_TIME))
+			return text.Msg(text.KeySessionScheduledAt, text.ArgTimestamp("time", acceptedMs, corev1.TimestampStyle_TIMESTAMP_STYLE_TIME))
 		}
 		return text.Msg(text.KeyQueueAndroidScheduled)
 	}
 	return originText(origin, st, devices, thisDeviceID, lm)
-}
-
-func trayUnsureReasonText(og *SessionOutgoingRecord) *corev1.Text {
-	if og != nil {
-		if og.ErrorText != nil {
-			return og.ErrorText
-		}
-		if og.ErrorCode != "" {
-			return trayFailureReasonText("", og.ErrorCode, nil)
-		}
-	}
-	return text.Msg(text.KeyQueueUnconfirmedReason)
 }
 
 func originText(o *v1.Origin, st *State, devices map[string]string, thisDeviceID string, lm *lists.Machine) *corev1.Text {

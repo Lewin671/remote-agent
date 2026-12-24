@@ -59,19 +59,17 @@ const (
 
 // SessionCancelIntent holds message content across a pending CancelInput command.
 type SessionCancelIntent struct {
-	Kind            CancelIntentKind
-	BatchID         string
-	SourceReqID     string
-	Text            string
-	ImageIDs        []string
-	FileIDs         []string
-	Mode            v1.SendMode
-	HasLocalContent bool
-	HasAttachments  bool
-	ReplaceDraft    bool
+	Kind           CancelIntentKind
+	SourceReqID    string
+	Text           string
+	ImageIDs       []string
+	FileIDs        []string
+	Mode           v1.SendMode
+	HasAttachments bool
+	ReplaceDraft   bool
 }
 
-// LocalSentContent retains local text/attachments for retry, promote, restore, and 5-second undo.
+// LocalSentContent retains local text/attachments for retry, promote and restore.
 type LocalSentContent struct {
 	RequestID        string
 	Text             string
@@ -79,21 +77,6 @@ type LocalSentContent struct {
 	FileIDs          []string
 	Mode             v1.SendMode
 	LocalAttachments []*corev1.OutboxAttachmentSummary
-}
-
-// SessionUndoItem records one canceled message that can be re-sent within the 5-second undo window.
-type SessionUndoItem struct {
-	SourceReqID string
-	Text        string
-	ImageIDs    []string
-	FileIDs     []string
-	Mode        v1.SendMode
-}
-
-// SessionUndoBatch holds the active 5-second undo batch for a session.
-type SessionUndoBatch struct {
-	BatchID string
-	Items   []*SessionUndoItem
 }
 
 // SessionOutgoingRecord tracks one outgoing user message from send until projection/dismissal.
@@ -140,8 +123,6 @@ type SessionReconcileKey struct {
 	DismissedLen     int
 	LocalContentsLen int
 	CancelIntentsLen int
-	UndoBatchID      string
-	UndoItemsLen     int
 	QuestionCompLen  int
 	SteerVisibleLen  int
 }
@@ -193,7 +174,6 @@ type SessionUIState struct {
 	OpeningWaiting                       bool
 	OpeningStage                         corev1.SessionOpeningStage
 	DockFolded                           map[string]bool
-	Undo                                 *SessionUndoBatch
 	QuestionIndexByID                    map[string]int32
 	PendingStartPrompt                   *PendingStartPrompt
 	LastApprovalSeq                      map[string]uint64
@@ -514,7 +494,7 @@ func trayFailureReasonText(agentName, rawCode string, errText *corev1.Text) *cor
 	case "write_failed":
 		return text.Msg(text.KeyComposerWriteFailed)
 	case "exited":
-		return text.Msg(text.KeySessionEndedMessageFailed)
+		return text.Msg(text.KeySessionEnded)
 	case "input_changed":
 		return text.Msg(text.KeyComposerNotWritten)
 	}

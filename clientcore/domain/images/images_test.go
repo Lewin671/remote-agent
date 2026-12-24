@@ -132,8 +132,8 @@ func TestCollectViewerImagesIncludesCollapsedScheduledGroupAndToolGroupSeqs(t *t
 			Kind: &corev1.SessionTimelineItem_ToolGroup{
 				ToolGroup: &corev1.SessionToolGroupItem{
 					Calls: []*corev1.SessionToolCallItem{
-						{Seq: 2, Title: "Read a.png"},
-						{Seq: 4, Title: "Read b.png"},
+						{Seq: 2},
+						{Seq: 4},
 					},
 				},
 			},

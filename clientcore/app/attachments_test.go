@@ -1478,8 +1478,8 @@ func TestAttachments_CrashRecovery_CoreResend_AndAutoPrune(t *testing.T) {
 			restoredItem = it
 		}
 	}
-	if restoredItem == nil || !restoredItem.RestoredFromCrash || len(restoredItem.LocalAttachments) != 1 || !restoredItem.CanRestore || restoredItem.CanRetry {
-		t.Fatalf("expected crash-restored unsure tray item (RestoredFromCrash=true, CanRestore=true, CanRetry=false), got %+v", restoredItem)
+	if restoredItem == nil || len(restoredItem.LocalAttachments) != 1 || !restoredItem.CanRestore || restoredItem.CanRetry {
+		t.Fatalf("expected crash-restored unsure tray item (CanRestore=true, CanRetry=false), got %+v", restoredItem)
 	}
 
 	// Simulate an InputStatus=FAILED projection for req-crashed-1 (or OutgoingFailed) -> now CanRetry=true -> Core-driven resend!
@@ -1995,7 +1995,7 @@ func TestAttachments_ResendWithMissingLocalItem_FailsCleanlyInsteadOfHanging(t *
 		if it.Group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_FAILED {
 			sawFailed = true
 		}
-		if it.GetActivityText().GetKey() == text.KeyQueueResuming {
+		if it.GetStatusText().GetKey() == text.KeyQueueResuming {
 			t.Fatalf("resend with missing local item must NOT stay stuck in SENDING: %+v", it)
 		}
 	}

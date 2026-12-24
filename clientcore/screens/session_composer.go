@@ -116,7 +116,7 @@ func buildSessionComposer(
 	case header.ComputerUnlinked:
 		out.DisabledReason = text.Msg(text.KeyErrorsRemoteControlExpiredControlAndNewUploadsArePaused)
 	case !header.ComputerOnline:
-		out.DisabledReason = text.Msg(text.KeyErrorsTheComputerIsOfflineTheCommandWasNotSent)
+		out.DisabledReason = text.Msg(text.KeyComposerConnectComputerSend)
 	}
 
 	switch {
@@ -161,7 +161,7 @@ func buildSessionComposer(
 		inputWait:     inputWait,
 		nowMs:         nowMs,
 	})
-	out.TrayVisible = out.PendingTray != nil && (out.PendingTray.TotalCount > 0 || (out.PendingTray.Undo != nil && out.PendingTray.Undo.Visible))
+	out.TrayVisible = out.PendingTray.GetTotalCount() > 0
 	out.ShowDisabledReason = !out.Enabled && out.DisabledReason != nil && !out.TrayVisible
 	out.RetainedAttachmentRequestIds = collectRetainedAttachmentIDs(in.Projection, ui)
 	out.CanSend = out.Enabled && out.Draft != nil && out.Draft.CanSend && !out.Draft.Sending && !out.Draft.Restoring
@@ -179,13 +179,6 @@ func collectRetainedAttachmentIDs(p *projection.State, ui *SessionUIState) []str
 		for _, og := range ui.Outgoing {
 			if og != nil && og.RequestID != "" && (len(og.ImageIDs) > 0 || len(og.FileIDs) > 0) {
 				set[og.RequestID] = true
-			}
-		}
-		if ui.Undo != nil {
-			for _, it := range ui.Undo.Items {
-				if it != nil && it.SourceReqID != "" && (len(it.ImageIDs) > 0 || len(it.FileIDs) > 0) {
-					set[it.SourceReqID] = true
-				}
 			}
 		}
 		for _, intent := range ui.CancelIntents {

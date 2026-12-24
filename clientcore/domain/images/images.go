@@ -159,14 +159,7 @@ func AspectRatio(ref *v1.ImageRef) float64 {
 
 // ClampedAspectRatio returns AspectRatio clamped to [0.4, 2.5] for thumbnail strip layout.
 func ClampedAspectRatio(ref *v1.ImageRef) float64 {
-	a := AspectRatio(ref)
-	if a < minClampedAspect {
-		return minClampedAspect
-	}
-	if a > maxClampedAspect {
-		return maxClampedAspect
-	}
-	return a
+	return min(max(AspectRatio(ref), minClampedAspect), maxClampedAspect)
 }
 
 // SizeText formats the image's pixel dimensions ("W × H"), preferring original dimensions

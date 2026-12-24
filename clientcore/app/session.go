@@ -234,7 +234,6 @@ func (c *Core) hasRetainedSessionUIState(sid string, ui *screens.SessionUIState)
 		len(ui.Outgoing) > 0 ||
 		len(ui.LocalContents) > 0 ||
 		len(ui.CancelIntents) > 0 ||
-		ui.Undo != nil ||
 		ui.PendingStartPrompt != nil ||
 		len(ui.ApprovalDenyOpen) > 0 ||
 		len(ui.ApprovalGate) > 0 ||
@@ -384,12 +383,6 @@ func computeSessionReconcileKey(snap world.SessionSnapshot, ui *screens.SessionU
 			outSig = (outSig ^ uint64(og.RequestID[i])) * 1099511628211
 		}
 	}
-	var undoID string
-	var undoLen int
-	if ui.Undo != nil {
-		undoID = ui.Undo.BatchID
-		undoLen = len(ui.Undo.Items)
-	}
 	return screens.SessionReconcileKey{
 		Valid:            true,
 		Found:            snap.Found,
@@ -402,8 +395,6 @@ func computeSessionReconcileKey(snap world.SessionSnapshot, ui *screens.SessionU
 		DismissedLen:     len(ui.DismissedInputIDs),
 		LocalContentsLen: len(ui.LocalContents),
 		CancelIntentsLen: len(ui.CancelIntents),
-		UndoBatchID:      undoID,
-		UndoItemsLen:     undoLen,
 		QuestionCompLen:  len(ui.QuestionCompleted),
 		SteerVisibleLen:  len(ui.SteerVisibleAfterMs),
 	}
@@ -712,13 +703,6 @@ func pruneSessionLocalContents(ui *screens.SessionUIState, userMsgReqs, activeIn
 	for _, intent := range ui.CancelIntents {
 		if intent != nil && intent.SourceReqID != "" {
 			keep[intent.SourceReqID] = true
-		}
-	}
-	if ui.Undo != nil {
-		for _, it := range ui.Undo.Items {
-			if it != nil && it.SourceReqID != "" {
-				keep[it.SourceReqID] = true
-			}
 		}
 	}
 	for reqID := range ui.LocalContents {
@@ -1362,12 +1346,6 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 		}
 		return c.handleCancelAllPaused(ctx, store, k.SessionCancelAllPaused.SessionId)
 
-	case *corev1.SessionEvent_SessionUndoCancel:
-		if k.SessionUndoCancel == nil || k.SessionUndoCancel.SessionId == "" {
-			return nil
-		}
-		return c.handleUndoCancel(ctx, store, k.SessionUndoCancel.SessionId)
-
 	case *corev1.SessionEvent_SessionSetQuestionIndex:
 		if k.SessionSetQuestionIndex == nil || k.SessionSetQuestionIndex.SessionId == "" || k.SessionSetQuestionIndex.QuestionId == "" {
 			return nil
@@ -1778,21 +1756,6 @@ func (c *Core) clearOutgoingAndSlot(ctx *sync.StepContext, store *sessionStore, 
 	}
 }
 
-func (c *Core) scheduleUndoBatch(ctx *sync.StepContext, ui *screens.SessionUIState, sid, batchID string, item *screens.SessionUndoItem) {
-	if ui == nil || item == nil {
-		return
-	}
-	if ui.Undo != nil && ui.Undo.BatchID == batchID {
-		ui.Undo.Items = append(ui.Undo.Items, item)
-	} else {
-		ui.Undo = &screens.SessionUndoBatch{
-			BatchID: batchID,
-			Items:   []*screens.SessionUndoItem{item},
-		}
-	}
-	c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_SESSION_UNDO, sid, 5000)
-}
-
 func (c *Core) resendTrayContent(
 	ctx *sync.StepContext,
 	store *sessionStore,
@@ -1830,7 +1793,6 @@ func (c *Core) handleCancelTrayItem(ctx *sync.StepContext, store *sessionStore, 
 	if item == nil || !item.CanCancel {
 		return nil
 	}
-	hasLocal := !item.ForeignDimmed && (item.Text != "" || len(item.ImageIds) > 0 || len(item.FileIds) > 0)
 	if !item.ServerBacked {
 		var effects []*corev1.Effect
 		c.abortResendJob(ctx, reqID, false, &effects)
@@ -1844,15 +1806,13 @@ func (c *Core) handleCancelTrayItem(ctx *sync.StepContext, store *sessionStore, 
 		return nil
 	}
 	ui.CancelIntents[reqID] = &screens.SessionCancelIntent{
-		Kind:            screens.CancelIntentCancel,
-		BatchID:         c.m.sync.NextID(ctx),
-		SourceReqID:     reqID,
-		Text:            item.Text,
-		ImageIDs:        append([]string(nil), item.ImageIds...),
-		FileIDs:         append([]string(nil), item.FileIds...),
-		Mode:            item.Mode,
-		HasLocalContent: hasLocal,
-		HasAttachments:  len(item.ImageIds) > 0 || len(item.FileIds) > 0,
+		Kind:           screens.CancelIntentCancel,
+		SourceReqID:    reqID,
+		Text:           item.Text,
+		ImageIDs:       append([]string(nil), item.ImageIds...),
+		FileIDs:        append([]string(nil), item.FileIds...),
+		Mode:           item.Mode,
+		HasAttachments: len(item.ImageIds) > 0 || len(item.FileIds) > 0,
 	}
 	c.submitCancelInput(ctx, store, ui, snap, sid, reqID)
 	return nil
@@ -1878,14 +1838,13 @@ func (c *Core) handlePromoteTrayItem(ctx *sync.StepContext, store *sessionStore,
 		return nil
 	}
 	ui.CancelIntents[reqID] = &screens.SessionCancelIntent{
-		Kind:            screens.CancelIntentPromote,
-		SourceReqID:     reqID,
-		Text:            item.Text,
-		ImageIDs:        append([]string(nil), item.ImageIds...),
-		FileIDs:         append([]string(nil), item.FileIds...),
-		Mode:            v1.SendMode_SEND_MODE_STEER,
-		HasLocalContent: true,
-		HasAttachments:  len(item.ImageIds) > 0 || len(item.FileIds) > 0,
+		Kind:           screens.CancelIntentPromote,
+		SourceReqID:    reqID,
+		Text:           item.Text,
+		ImageIDs:       append([]string(nil), item.ImageIds...),
+		FileIDs:        append([]string(nil), item.FileIds...),
+		Mode:           v1.SendMode_SEND_MODE_STEER,
+		HasAttachments: len(item.ImageIds) > 0 || len(item.FileIds) > 0,
 	}
 	c.submitCancelInput(ctx, store, ui, snap, sid, reqID)
 	return nil
@@ -1927,15 +1886,14 @@ func (c *Core) handleRestoreTrayItem(ctx *sync.StepContext, store *sessionStore,
 		return nil
 	}
 	ui.CancelIntents[reqID] = &screens.SessionCancelIntent{
-		Kind:            screens.CancelIntentRestore,
-		SourceReqID:     reqID,
-		Text:            item.Text,
-		ImageIDs:        append([]string(nil), item.ImageIds...),
-		FileIDs:         append([]string(nil), item.FileIds...),
-		Mode:            item.Mode,
-		HasLocalContent: true,
-		HasAttachments:  len(item.ImageIds) > 0 || len(item.FileIds) > 0,
-		ReplaceDraft:    replaceDraft,
+		Kind:           screens.CancelIntentRestore,
+		SourceReqID:    reqID,
+		Text:           item.Text,
+		ImageIDs:       append([]string(nil), item.ImageIds...),
+		FileIDs:        append([]string(nil), item.FileIds...),
+		Mode:           item.Mode,
+		HasAttachments: len(item.ImageIds) > 0 || len(item.FileIds) > 0,
+		ReplaceDraft:   replaceDraft,
 	}
 	c.submitCancelInput(ctx, store, ui, snap, sid, reqID)
 	return nil
@@ -1989,49 +1947,22 @@ func (c *Core) handleCancelAllPaused(ctx *sync.StepContext, store *sessionStore,
 	if len(pausedItems) == 0 {
 		return nil
 	}
-	batchID := c.m.sync.NextID(ctx)
 	for _, item := range pausedItems {
 		if item == nil || !item.CanCancel || !item.ServerBacked || item.NetworkActionsDisabled {
 			continue
 		}
-		hasLocal := !item.ForeignDimmed && (item.Text != "" || len(item.ImageIds) > 0 || len(item.FileIds) > 0)
 		ui.CancelIntents[item.RequestId] = &screens.SessionCancelIntent{
-			Kind:            screens.CancelIntentCancelAll,
-			BatchID:         batchID,
-			SourceReqID:     item.RequestId,
-			Text:            item.Text,
-			ImageIDs:        append([]string(nil), item.ImageIds...),
-			FileIDs:         append([]string(nil), item.FileIds...),
-			Mode:            item.Mode,
-			HasLocalContent: hasLocal,
-			HasAttachments:  len(item.ImageIds) > 0 || len(item.FileIds) > 0,
+			Kind:           screens.CancelIntentCancelAll,
+			SourceReqID:    item.RequestId,
+			Text:           item.Text,
+			ImageIDs:       append([]string(nil), item.ImageIds...),
+			FileIDs:        append([]string(nil), item.FileIds...),
+			Mode:           item.Mode,
+			HasAttachments: len(item.ImageIds) > 0 || len(item.FileIds) > 0,
 		}
 		c.submitCancelInput(ctx, store, ui, snap, sid, item.RequestId)
 	}
 	return nil
-}
-
-func (c *Core) handleUndoCancel(ctx *sync.StepContext, store *sessionStore, sid string) []*corev1.Effect {
-	ui, snap, tray, _ := c.findTrayViewAndItem(store, sid, "")
-	if ui.Undo == nil || len(ui.Undo.Items) == 0 || (tray != nil && tray.Offline) {
-		return nil
-	}
-	c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_SESSION_UNDO, sid)
-	items := ui.Undo.Items
-	ui.Undo = nil
-	machineID := c.sessionMachineID(sid, snap)
-	var outEffects []*corev1.Effect
-	for _, it := range items {
-		if it == nil {
-			continue
-		}
-		if effs := c.resendTrayContent(ctx, store, ui, sid, machineID, it.SourceReqID, it.Text, it.Mode, it.ImageIDs, it.FileIDs); len(effs) > 0 {
-			outEffects = append(outEffects, effs...)
-		}
-	}
-	pruneSessionLocalContents(ui, map[string]bool{}, activeInputSetFromSnap(snap, ui))
-	store.pendingDirty = true
-	return outEffects
 }
 
 func (c *Core) handleSessionTimerFired(ctx *sync.StepContext, store *sessionStore, ev *corev1.TimerFiredEvent) []*corev1.Effect {
@@ -2055,11 +1986,6 @@ func (c *Core) handleSessionTimerFired(ctx *sync.StepContext, store *sessionStor
 	sid := ev.Key
 	ui := store.ensureUI(sid)
 	switch ev.Kind {
-	case corev1.TimerKind_TIMER_KIND_SESSION_UNDO:
-		ui.Undo = nil
-		snap := c.m.sync.SessionSnapshot(sid)
-		reconcileSessionSnapshot(snap, ui)
-		store.pendingDirty = true
 	case corev1.TimerKind_TIMER_KIND_SESSION_STEER_GRACE:
 		nowMs := c.m.sync.NowMs()
 		ui.SteerGraceNextTargetMs = 0
@@ -2127,7 +2053,7 @@ func (c *Core) settleCancelInput(
 			}}),
 			)
 		case screens.CancelIntentCancel, screens.CancelIntentCancelAll:
-			// Deleting a pending item takes effect immediately without an undo bar.
+			// Deleting takes effect at once; there is nothing to do when it has gone through.
 		}
 		pruneSessionLocalContents(ui, map[string]bool{}, activeInputSetFromSnap(snap, ui))
 	})

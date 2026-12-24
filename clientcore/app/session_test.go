@@ -395,7 +395,7 @@ func TestSessionMissingLookupMismatchOfflineAndRichTimeline(t *testing.T) {
 	if err != nil {
 		t.Fatalf("View offline: %v", err)
 	}
-	if vmOff.GetSession().GetComposer().GetEnabled() || vmOff.GetSession().GetComposer().GetDisabledReason().GetKey() != "errors.the_computer_is_offline_the_command_was_not_sent" {
+	if vmOff.GetSession().GetComposer().GetEnabled() || vmOff.GetSession().GetComposer().GetDisabledReason().GetKey() != "composer.connect_computer_send" {
 		t.Fatalf("expected offline disabled composer, got %+v", vmOff.GetSession().GetComposer())
 	}
 
@@ -1150,7 +1150,7 @@ func TestStartupPromptLifecycleDeduplicatesAndWaitsForCLI(t *testing.T) {
 		t.Fatalf("step 1 expected empty timeline, got %+v", s0.GetTimeline().GetItems())
 	}
 	tray0 := s0.GetComposer().GetPendingTray()
-	if len(tray0.GetGroups()) != 1 || tray0.GetGroups()[0].GetKind() != corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_WAIT_READY || tray0.GetGroups()[0].GetTitle().GetKey() != text.KeyQueueGroupWaitReady {
+	if len(tray0.GetGroups()) != 1 || tray0.GetGroups()[0].GetKind() != corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_WAIT_READY || tray0.GetOrderedItems()[0].GetStatusText().GetKey() != text.KeyQueueGroupWaitReady {
 		t.Fatalf("step 1 expected WAIT_READY tray item, got %+v", tray0)
 	}
 
@@ -1197,10 +1197,10 @@ func TestStartupPromptLifecycleDeduplicatesAndWaitsForCLI(t *testing.T) {
 	if len(tray1.GetGroups()) != 1 || len(tray1.GetOrderedItems()) != 1 {
 		t.Fatalf("step 2 expected 1 pending tray item, got %+v", tray1)
 	}
-	if g := tray1.GetGroups()[0]; g.GetKind() != corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_WAIT_READY || g.GetTitle().GetKey() != text.KeyQueueGroupWaitReady {
-		t.Fatalf("step 2 expected group %q, got %+v", text.KeyQueueGroupWaitReady, g.GetTitle())
-	} else if args := g.GetTitle().GetArgs(); len(args) != 1 || args[0].GetStrValue() != "Antigravity" {
-		t.Fatalf("step 2 expected agent arg Antigravity, got %+v", g.GetTitle())
+	if g, status := tray1.GetGroups()[0], tray1.GetOrderedItems()[0].GetStatusText(); g.GetKind() != corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_WAIT_READY || status.GetKey() != text.KeyQueueGroupWaitReady {
+		t.Fatalf("step 2 expected %q under the message, got %+v", text.KeyQueueGroupWaitReady, g)
+	} else if args := status.GetArgs(); len(args) != 1 || args[0].GetStrValue() != "Antigravity" {
+		t.Fatalf("step 2 expected agent arg Antigravity, got %+v", status)
 	}
 	if !tray1.GetOrderedItems()[0].GetServerBacked() {
 		t.Fatalf("step 2 expected server-backed queued item replacing synthetic prompt")
@@ -1312,6 +1312,7 @@ func TestPendingTrayGroupingNumberingAndOrigin(t *testing.T) {
 		ThisDeviceID: "dev-self",
 		DeviceNames:  map[string]string{"dev-other": "MyPhone"},
 		Projection: &projection.State{
+			Running: true,
 			PendingInputs: []*projection.PendingInput{
 				{
 					RequestId: "r1",
@@ -1339,21 +1340,25 @@ func TestPendingTrayGroupingNumberingAndOrigin(t *testing.T) {
 	}
 	steerGroup := tray.GetGroups()[0]
 	if steerGroup.GetKind() != corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_STEER ||
-		steerGroup.GetHeaderText().GetKey() != text.KeyQueueGroupSteer ||
+		steerGroup.GetTitle() != nil ||
 		len(steerGroup.GetItems()) != 1 {
 		t.Fatalf("unexpected steer group: %+v", steerGroup)
 	}
-	if steerGroup.GetItems()[0].GetSourceLabel().GetLiteral() != "MyPhone" {
-		t.Fatalf("expected origin MyPhone on steer item, got %+v", steerGroup.GetItems()[0].GetSourceLabel())
+	if said := steerGroup.GetItems()[0].GetStatusText().GetJoin(); len(said) != 2 || said[0].GetLiteral() != "MyPhone" || said[1].GetKey() != text.KeyQueueStatusSteer {
+		t.Fatalf("expected who sent it, then where it stands, got %+v", steerGroup.GetItems()[0].GetStatusText())
 	}
 	queueGroup := tray.GetGroups()[1]
 	if queueGroup.GetKind() != corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_QUEUE ||
-		queueGroup.GetHeaderText().GetKey() != text.KeyQueueGroupCount ||
+		queueGroup.GetTitle().GetKey() != text.KeyQueueDividerAfterTurn ||
 		len(queueGroup.GetItems()) != 2 {
 		t.Fatalf("unexpected queue group: %+v", queueGroup)
 	}
-	if queueGroup.GetItems()[0].GetQueueNumber() != 1 || queueGroup.GetItems()[1].GetQueueNumber() != 2 {
-		t.Fatalf("expected queue numbers 1 and 2, got %d, %d", queueGroup.GetItems()[0].GetQueueNumber(), queueGroup.GetItems()[1].GetQueueNumber())
+
+	// With no turn to go into, it is simply on its way.
+	in.Projection.Running = false
+	vm = screens.BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s1"}, screens.NewSessionUIState())
+	if said := vm.GetComposer().GetPendingTray().GetGroups()[0].GetItems()[0].GetStatusText().GetJoin(); len(said) != 2 || said[1].GetKey() != text.KeyQueueResuming {
+		t.Fatalf("expected a message to an idle session to be sending, got %+v", said)
 	}
 }
 
@@ -1613,8 +1618,8 @@ func TestCreateSessionSeedsSessionBeforeStreamUpdatedAndLoadingHidesMissingText(
 	if agyVM.GetHeader().GetCapabilities().GetMaxFiles() != 4 || agyVM.GetHeader().GetCapabilities().GetMaxFileBytes() != 50*1024*1024 || !agyVM.GetHeader().GetCapabilities().GetCapabilitiesLoaded() {
 		t.Fatalf("unexpected capabilities: %+v", agyVM.GetHeader().GetCapabilities())
 	}
-	if items := agyVM.GetComposer().GetPendingTray().GetOrderedItems(); len(items) != 1 || !items[0].GetIsSkeleton() {
-		t.Fatalf("expected IsSkeleton=true on skeleton tray item, got %+v", items)
+	if items := agyVM.GetComposer().GetPendingTray().GetOrderedItems(); len(items) != 1 || items[0].GetBodyText().GetKey() != text.KeySessionSkeleton || !items[0].GetDimmed() || items[0].GetStatusText() != nil || items[0].GetCanCancel() {
+		t.Fatalf("expected only the placeholder on a tray item not fetched yet, got %+v", items)
 	}
 	if agyVM.GetComposer().GetSlashWarningTitle().GetKey() != text.KeyComposerSlashTitle || agyVM.GetComposer().GetSlashWarningText().GetKey() != text.KeyComposerSlashNote {
 		t.Fatalf("expected slash warning texts on composer")
