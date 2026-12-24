@@ -178,7 +178,7 @@ final class ComposerHitTests: XCTestCase {
             try checkAttachmentMenu(app, draft: draft)
             clearDraftImages(app)
         }
-        let sendAfter = app.buttons["session-send-after"].firstMatch
+        let sendAfter = app.buttons["改用「本轮结束后发」"].firstMatch
         let list = app.descendants(matching: .any).matching(identifier: "chat-list").firstMatch
         // Both states use the same multiline fixture. Sending clears each
         // draft before the next state; keyboard dismissal remains a real drag.
@@ -196,12 +196,12 @@ final class ComposerHitTests: XCTestCase {
                 let frame = try sendFrame(app, keyboardShown: scenario != .dismissed)
                 XCTAssertGreaterThanOrEqual(frame.width, minHit)
                 XCTAssertGreaterThanOrEqual(frame.height, minHit)
-                XCTAssertTrue(waitUntil(timeout: 15) { sendAfter.exists && sendAfter.isEnabled && sendAfter.isHittable })
-                XCTAssertGreaterThanOrEqual(sendAfter.frame.height, minHit)
-                if hit == .center { capture(app, name: "ios-send-open") }
-                let targetButton = hit == .center ? sendAfter : app.buttons["session-send"].firstMatch
                 if hit == .center {
-                    targetButton.tap()
+                    // Held down, the button offers the other moment to send at.
+                    point(app, frame, hit).press(forDuration: 0.8)
+                    XCTAssertTrue(present(sendAfter, timeout: 15))
+                    capture(app, name: "ios-send-open")
+                    sendAfter.tap()
                 } else {
                     point(app, frame, hit).tap()
                 }
@@ -209,7 +209,7 @@ final class ComposerHitTests: XCTestCase {
                 // asynchronously before draft.text clears.
                 let sent = waitForDraftCleared(field)
                 observations.append(Observation(scenario: scenario.rawValue, point: hit.rawValue,
-                    frame: [frame.minX, frame.minY, frame.width, frame.height], longPress: true, tap: sent))
+                    frame: [frame.minX, frame.minY, frame.width, frame.height], longPress: hit == .center, tap: sent))
                 XCTAssertTrue(sent, "\(scenario.rawValue) \(hit.rawValue) tap clears draft")
             }
             let shot = XCTAttachment(screenshot: app.screenshot())

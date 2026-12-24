@@ -519,7 +519,7 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
 
         // Pending Outbox for s-idle is restored into pending tray
         const restoredTray = host2.viewSession("s-idle").composer?.pendingTray?.orderedItems ?? [];
-        expect(restoredTray.some((it) => it.text === "send with image and file" && it.attachmentCount === 2)).toBe(true);
+        expect(restoredTray.some((it) => it.text === "send with image and file" && it.localAttachments.length === 2)).toBe(true);
       } finally {
         r2.dispose();
       }

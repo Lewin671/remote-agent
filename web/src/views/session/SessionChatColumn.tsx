@@ -8,28 +8,25 @@ import {
   type DraftCandidateEntry,
 } from "../../core/host";
 import { renderText } from "../../core/text";
-import type { AttachmentDraftView, OutboxAttachmentSummary } from "../../gen/remoteagent/core/v1/attachments_pb";
+import type { AttachmentDraftView } from "../../gen/remoteagent/core/v1/attachments_pb";
 import {
   SessionSimpleCommandKind,
-  SessionTrayGroupKind,
   type SessionBottomCardView,
   type SessionComposerView,
   type SessionViewModel,
 } from "../../gen/remoteagent/core/v1/session_view_pb";
 import { SendMode } from "../../gen/remoteagent/v1/event_pb";
 import { type PlanChoice } from "../../gen/remoteagent/v1/local_pb";
-import { canAnimate } from "../../motion";
 import { type Remote } from "../../remote";
 import { OverlayPortal, StateMark, useDialogFocus, useEscape, useOverlayExit } from "../../ui";
 import { AttachButton, TrayView, useDropPaste } from "../Attach";
 import { Composer } from "../Composer";
 import { Dock } from "../Dock";
-import { PendingTray } from "../Queue";
+import { PendingBubbles } from "../PendingBubbles";
 import { ChatBody } from "./SessionTimeline";
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -51,7 +48,6 @@ function useHeight(): [(el: HTMLElement | null) => void, number] {
   return [ref, h];
 }
 
-type OutboxMap = Map<string, readonly OutboxAttachmentSummary[]>;
 interface RetainedReason { id: string; reason: string; }
 type CardProps = React.HTMLAttributes<HTMLDivElement>;
 interface ComposerRefHolder { ref: RefObject<HTMLTextAreaElement | null>; }
@@ -66,7 +62,6 @@ interface SessionChatColumnProps {
   draft: string;
   draftView?: AttachmentDraftView;
   attachments?: AttachmentExecutor;
-  outboxAttachments: OutboxMap;
   retainedReasons: RetainedReason[];
   trayView?: ReactNode;
   attach?: ReactNode;
@@ -110,8 +105,7 @@ interface SessionChatColumnProps {
   onRetryTrayItem: (requestId: string) => void;
   onResumeTrayItem: (requestId: string) => void;
   onCancelAllPaused: () => void;
-  onUndoCancel: () => void;
-  onRestoreText?: (text: string, requestId?: string) => void;
+  onRestoreText?: (requestId: string) => void;
   onLoadEarlier: (auto?: boolean, windowFirstSeq?: bigint) => void;
   onRetrySession?: () => void;
   onExpandGroup: (groupId: string) => void;
@@ -129,7 +123,6 @@ export function SessionChatColumn({
   onDraft,
   draftView,
   attachments,
-  outboxAttachments,
   retainedReasons,
   trayView,
   attach,
@@ -175,23 +168,11 @@ export function SessionChatColumn({
   const header = vm.header;
   const dock = vm.dock;
   const composer = vm.composer;
-  const timeline = vm.timeline;
 
   const [colRef, colHeight] = useHeight();
-  const colNodeRef = useRef<HTMLDivElement | null>(null);
-  const setColRef = useCallback(
-    (el: HTMLDivElement | null) => {
-      colNodeRef.current = el;
-      colRef(el);
-    },
-    [colRef],
-  );
   const room = colHeight > 0 ? colHeight - 230 : Infinity;
 
   const [conflictEditId, setConflictEditId] = useState<string | null>(null);
-  const trayRowRefs = useRef(new Map<string, HTMLDivElement>());
-  const prevTraySnapRef = useRef<Array<{ id: string; text: string; top: number; left: number }>>([]);
-  const prevUserIDsRef = useRef<{ sid: string; ids: Set<string> }>({ sid: "", ids: new Set() });
   const pendingTray = composer?.pendingTray;
 
   useEffect(() => {
@@ -199,69 +180,6 @@ export function SessionChatColumn({
       setConflictEditId(null);
     }
   }, [conflictEditId, pendingTray?.orderedItems]);
-
-  useLayoutEffect(() => {
-    const items = timeline?.items ?? [];
-    const curUserIDs = new Set<string>();
-    const newUserMsgs: Array<{ id: string; reqId: string; text: string }> = [];
-    const prevSet = prevUserIDsRef.current.sid === sid ? prevUserIDsRef.current.ids : null;
-    for (const it of items) {
-      if (it.kind.case === "userMessage") {
-        curUserIDs.add(it.id);
-        if (prevSet && !prevSet.has(it.id)) {
-          newUserMsgs.push({
-            id: it.id,
-            reqId: it.kind.value.originRequestId,
-            text: it.kind.value.text.trim(),
-          });
-        }
-      }
-    }
-
-    const activeTrayIDs = new Set((pendingTray?.orderedItems ?? []).map((x) => x.requestId));
-    const colEl = colNodeRef.current;
-    const reduceMotion =
-      !canAnimate() ||
-      (typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-
-    if (prevSet && colEl && !reduceMotion && newUserMsgs.length > 0 && prevTraySnapRef.current.length > 0) {
-      for (const msg of newUserMsgs) {
-        const snap = prevTraySnapRef.current.find(
-          (s) =>
-            !activeTrayIDs.has(s.id) &&
-            ((msg.reqId && s.id === msg.reqId) || (!msg.reqId && msg.text && s.text === msg.text)),
-        );
-        if (!snap) continue;
-        const msgEl =
-          colEl.querySelector<HTMLElement>(`[data-msg-id="${CSS.escape(msg.id)}"] .mo-text`) ??
-          colEl.querySelector<HTMLElement>(`[data-msg-id="${CSS.escape(msg.id)}"]`);
-        if (!msgEl || typeof msgEl.animate !== "function") continue;
-        const to = msgEl.getBoundingClientRect();
-        if (to.height <= 0 && to.width <= 0) continue;
-        const dx = snap.left - to.left;
-        const dy = snap.top - to.top;
-        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
-          msgEl.animate(
-            [
-              { transform: `translate(${dx}px, ${dy}px) scale(.98)`, opacity: 0.78 },
-              { transform: "none", opacity: 1 },
-            ],
-            { duration: 200, easing: "cubic-bezier(.2, .8, .2, 1)" },
-          );
-        }
-      }
-    }
-
-    prevUserIDsRef.current = { sid, ids: curUserIDs };
-    const nextSnap: Array<{ id: string; text: string; top: number; left: number }> = [];
-    for (const it of pendingTray?.orderedItems ?? []) {
-      const el = trayRowRefs.current.get(it.requestId);
-      if (!el) continue;
-      const r = el.getBoundingClientRect();
-      nextSnap.push({ id: it.requestId, text: it.text.trim(), top: r.top, left: r.left });
-    }
-    prevTraySnapRef.current = nextSnap;
-  }, [sid, timeline?.items, pendingTray?.orderedItems, colRef]);
 
   const activeDraft = draftView ?? composer?.draft;
   let resolvedTrayView: ReactNode = trayView;
@@ -305,28 +223,21 @@ export function SessionChatColumn({
   );
 
   const handleEditLatest = useCallback(() => {
-    const ordered = pendingTray?.orderedItems ?? [];
-    for (let i = ordered.length - 1; i >= 0; i--) {
-      const it = ordered[i];
-      const editable = it.canRestore && !it.restoreDisabled && (it.group !== SessionTrayGroupKind.UNSURE || it.restoredFromCrash);
-      if (editable) {
-        performRestore(it.requestId, false);
-        return;
-      }
-    }
+    const latest = pendingTray?.orderedItems.filter((it) => it.canRestore && !it.restoreDisabled).at(-1);
+    if (latest) performRestore(latest.requestId, false);
   }, [pendingTray?.orderedItems, performRestore]);
 
   const pendingVersion = useMemo(() => {
     const items = pendingTray?.orderedItems ?? [];
     if (items.length === 0) return "";
     return items
-      .map((it) => `${it.requestId}:${it.group}:${it.statusText?.key ?? ""}:${it.reasonText?.key ?? ""}:${it.localAttachments.length}`)
+      .map((it) => `${it.requestId}:${it.group}:${renderText(it.statusText)}:${it.localAttachments.length}`)
       .join(",");
   }, [pendingTray?.orderedItems]);
 
   const pendingFooter = useMemo(
     () => (
-      <PendingTray
+      <PendingBubbles
         tray={pendingTray}
         attachments={attachments ?? host?.attachments}
         onTerminal={exited ? undefined : onToTerminal}
@@ -337,7 +248,6 @@ export function SessionChatColumn({
         onRetryItem={onRetryTrayItem}
         onResumeItem={onResumeTrayItem}
         onCancelAllPaused={onCancelAllPaused}
-        rowRefs={trayRowRefs}
       />
     ),
     [
@@ -357,13 +267,11 @@ export function SessionChatColumn({
   );
 
   return (
-    <div className="ccol" ref={setColRef}>
+    <div className="ccol" ref={colRef}>
       <ChatBody
         vm={vm}
         remote={remote}
         sent={sentCount}
-        attachments={attachments}
-        outboxAttachments={outboxAttachments}
         retainedReasons={retainedReasons}
         pendingFooter={pendingFooter}
         pendingVersion={pendingVersion}

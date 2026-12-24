@@ -4,7 +4,6 @@ import android.os.SystemClock
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Column
@@ -12,9 +11,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -22,10 +18,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -148,29 +142,28 @@ internal fun ComposerPopover(
     }
     if (available <= 0.dp) return
     val width = with(density) { (picker.composer.width - gap * 3).coerceAtLeast(0f).toDp() }.coerceAtMost(if (panel) 420.dp else 240.dp)
-    val shape = if (wideWindow()) Radii.R14 else Radii.R26
+    val shadow = with(density) { PopMenuShadow.toPx() }
     val position = object : PopupPositionProvider {
         override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
+            fun within(start: Float, size: Float, room: Int) = start.coerceIn(gap, (room - size - gap).coerceAtLeast(gap)).roundToInt()
+            // The window is taller than the card by the shadow under it.
+            val height = popupContentSize.height - shadow
             val left = if (panel) picker.composer.left + gap * 1.5f else anchor.left
-            val minEdge = gap.roundToInt()
-            val x = left.roundToInt().coerceIn(minEdge, (windowSize.width - popupContentSize.width - minEdge).coerceAtLeast(minEdge))
-            val y = if (below) {
-                (anchor.bottom + gap).roundToInt().coerceIn(minEdge, (windowSize.height - popupContentSize.height - minEdge).coerceAtLeast(minEdge))
-            } else {
-                (anchor.top - gap - popupContentSize.height).roundToInt()
-            }
-            return IntOffset(x, y)
+            return IntOffset(
+                within(left, popupContentSize.width.toFloat(), windowSize.width),
+                if (below) within(anchor.bottom + gap, height, windowSize.height) else (anchor.top - gap - height).roundToInt(),
+            )
         }
     }
+    val card = Modifier.width(width)
+        .heightIn(max = available.coerceAtMost(if (panel) 600.dp else available))
+        .semantics { paneTitle = title }.testTag(if (panel) "new-model-popover" else "new-agent-menu")
     ComposerMenuPopup(picker, position) {
         CompositionLocalProvider(LocalHintInset provides 12.dp, LocalOnSheet provides false) {
-            Column(Modifier.width(width)
-                .heightIn(max = available.coerceAtMost(if (panel) 600.dp else available))
-                .floating(p, shape)
-                .clip(shape).background(p.pop).rim(p.dark, shape)
-                .semantics { paneTitle = title }.testTag(if (panel) "new-model-popover" else "new-agent-menu")
-                .then(if (panel) Modifier else Modifier.verticalScroll(rememberScrollState()))
-                .padding(if (panel) 14.dp else 6.dp), content = content)
+            if (panel) {
+                val shape = if (wideWindow()) Radii.R14 else Radii.R26
+                Column(card.floating(p, shape).clip(shape).background(p.pop).rim(p.dark, shape).padding(14.dp), content = content)
+            } else PopMenu(card, content)
         }
     }
 }
@@ -178,6 +171,7 @@ internal fun ComposerPopover(
 /** Shared window policy for every small composer menu, including attachment and send choices. */
 @Composable
 internal fun ComposerMenuPopup(picker: ComposerPicker, position: PopupPositionProvider, content: @Composable () -> Unit) {
-    Popup(position, onDismissRequest = picker::dismissOutside,
-        properties = PopupProperties(focusable = false, dismissOnClickOutside = true), content = content)
+    Popup(position, onDismissRequest = picker::dismissOutside, properties = PopupProperties(focusable = false, dismissOnClickOutside = true)) {
+        PopMenuRoom(picker::close, content = content)
+    }
 }

@@ -368,10 +368,6 @@ sealed interface CoreHostMediaOps {
         setSession(SessionEvent.newBuilder().setSessionCancelAllPaused(SessionTraySessionAction.newBuilder().setSessionId(sessionId)))
     }
 
-    fun undoCancel(sessionId: String) = host.send {
-        setSession(SessionEvent.newBuilder().setSessionUndoCancel(SessionTraySessionAction.newBuilder().setSessionId(sessionId)))
-    }
-
     fun setSessionQuestionIndex(sessionId: String, questionId: String, questionIndex: Int) = host.send {
         setSession(SessionEvent.newBuilder().setSessionSetQuestionIndex(
             SessionQuestionStepAction.newBuilder()

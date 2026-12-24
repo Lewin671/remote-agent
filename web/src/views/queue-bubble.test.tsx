@@ -3,7 +3,7 @@ import { t as message } from "../i18n";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { create } from "@bufbuild/protobuf";
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import {
   AttachmentItemKind,
   OutboxAttachmentSummarySchema,
@@ -11,6 +11,7 @@ import {
 import {
   SessionComposerViewSchema,
   SessionPendingTrayViewSchema,
+  SessionTrayDot,
   SessionTrayGroupKind,
   SessionTrayGroupViewSchema,
   SessionTrayItemViewSchema,
@@ -22,7 +23,7 @@ import { InputStatus, SendMode } from "../gen/remoteagent/v1/event_pb";
 import { getCoreHost, sessionDraftScope } from "../core/host";
 import { DemoRemote } from "../dev/demo";
 import { Composer } from "./Composer";
-import { PendingTray } from "./Queue";
+import { PendingBubbles } from "./PendingBubbles";
 import { SessionPage } from "./Session";
 import { Settings } from "./Settings";
 
@@ -58,286 +59,121 @@ async function mountAsync(node: React.ReactNode) {
   await act(async () => root!.render(node));
 }
 
-it("renders Form A in-stream bubbles, hairline dividers, and explicit monochrome actions", () => {
-  const onCancelItem = vi.fn();
-  const onIgnoreItem = vi.fn();
-  const onPromoteItem = vi.fn();
-  const onRestoreItem = vi.fn();
-  const onRetryItem = vi.fn();
-  const onResumeItem = vi.fn();
-  const onCancelAllPaused = vi.fn();
+const words = (literal: string) => create(TextSchema, { literal });
+const waiting = (requestId: string, init: MessageInitShape<typeof SessionTrayItemViewSchema>) =>
+  create(SessionTrayItemViewSchema, { requestId, bodyText: words(requestId), ...init });
+const trayOf = (...groups: MessageInitShape<typeof SessionTrayGroupViewSchema>[]) => {
+  const made = groups.map((g) => create(SessionTrayGroupViewSchema, g));
+  const orderedItems = made.flatMap((g) => g.items);
+  return create(SessionPendingTrayViewSchema, { totalCount: orderedItems.length, orderedItems, groups: made });
+};
+const handlers = () => ({
+  onTerminal: vi.fn(),
+  onCancelItem: vi.fn(),
+  onIgnoreItem: vi.fn(),
+  onPromoteItem: vi.fn(),
+  onRestoreItem: vi.fn(),
+  onRetryItem: vi.fn(),
+  onResumeItem: vi.fn(),
+  onCancelAllPaused: vi.fn(),
+});
+const rowOf = (id: string) => host.querySelector<HTMLElement>(`[data-pending="${id}"]`)!;
+const labels = (row: Element) => [...row.querySelectorAll("button")].map((b) => b.textContent);
+const press = (row: Element, label: string) =>
+  act(() => [...row.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === label)!.click());
 
-  const steer = create(SessionTrayItemViewSchema, {
-    requestId: "m1",
-    group: SessionTrayGroupKind.STEER,
-    tone: SessionTrayTone.NEUTRAL,
-    showSpinner: true,
-    statusText: create(TextSchema, { key: "queue.status_steer" }),
-    text: "运行中插一句",
-    bodyText: create(TextSchema, { literal: "运行中插一句" }),
-    mode: SendMode.STEER,
-    canCancel: true,
-    canRestore: true,
-    serverBacked: true,
-  });
-  const steerBlocked = create(SessionTrayItemViewSchema, {
-    requestId: "m1b",
-    group: SessionTrayGroupKind.STEER,
-    tone: SessionTrayTone.NEUTRAL,
-    showSpinner: false,
-    statusText: create(TextSchema, { key: "queue.wait_terminal_draft" }),
-    text: "等终端清空",
-    bodyText: create(TextSchema, { literal: "等终端清空" }),
-    mode: SendMode.STEER,
-    canCancel: true,
-    canRestore: false,
-    serverBacked: true,
-  });
-  const queued = create(SessionTrayItemViewSchema, {
-    requestId: "m2",
-    group: SessionTrayGroupKind.QUEUE,
-    tone: SessionTrayTone.NEUTRAL,
-    queueNumber: 1,
-    text: "排队消息",
-    bodyText: create(TextSchema, { literal: "排队消息" }),
-    mode: SendMode.QUEUE,
-    canCancel: true,
-    canPromote: true,
-    canRestore: true,
-    serverBacked: true,
-    localAttachments: [
-      create(OutboxAttachmentSummarySchema, {
-        itemId: "f1",
-        kind: AttachmentItemKind.FILE,
-        displayName: "spec.md",
-      }),
-    ],
-  });
-  const queuedImageWait = create(SessionTrayItemViewSchema, {
-    requestId: "m2img",
-    group: SessionTrayGroupKind.QUEUE,
-    tone: SessionTrayTone.NEUTRAL,
-    queueNumber: 2,
-    imagesWaitIdle: true,
-    statusText: create(TextSchema, { key: "queue.status_image_wait_idle" }),
-    text: "带图排着",
-    bodyText: create(TextSchema, { literal: "带图排着" }),
-    mode: SendMode.QUEUE,
-    canCancel: true,
-    canPromote: false,
-    canRestore: true,
-    serverBacked: true,
-  });
-  const paused1 = create(SessionTrayItemViewSchema, {
-    requestId: "m3",
-    group: SessionTrayGroupKind.PAUSED,
-    tone: SessionTrayTone.NEUTRAL,
-    text: "Paused message",
-    bodyText: create(TextSchema, { literal: "Paused message" }),
-    mode: SendMode.QUEUE,
-    canCancel: true,
-    canResume: true,
-    canRestore: true,
-    serverBacked: true,
-  });
-
-  const tray = create(SessionPendingTrayViewSchema, {
-    totalCount: 5,
-    orderedItems: [steer, steerBlocked, queued, queuedImageWait, paused1],
-    groups: [
-      create(SessionTrayGroupViewSchema, {
-        kind: SessionTrayGroupKind.STEER,
-        tone: SessionTrayTone.NEUTRAL,
-        title: create(TextSchema, { key: "queue.group_steer" }),
-        totalCount: 2,
-        items: [steer, steerBlocked],
-      }),
-      create(SessionTrayGroupViewSchema, {
-        kind: SessionTrayGroupKind.QUEUE,
-        tone: SessionTrayTone.NEUTRAL,
-        title: create(TextSchema, { key: "queue.group_queue" }),
-        totalCount: 2,
-        items: [queued, queuedImageWait],
-      }),
-      create(SessionTrayGroupViewSchema, {
-        kind: SessionTrayGroupKind.PAUSED,
-        tone: SessionTrayTone.NEUTRAL,
-        title: create(TextSchema, { key: "queue.group_paused" }),
-        totalCount: 1,
-        canCancelAll: true,
-        items: [paused1],
-      }),
-    ],
-  });
-
+it("draws a waiting message as Core gives it: what it carries over its words, where it stands and its actions underneath", () => {
+  const on = handlers();
   render(
-    <PendingTray
-      tray={tray}
-      onCancelItem={onCancelItem}
-      onIgnoreItem={onIgnoreItem}
-      onPromoteItem={onPromoteItem}
-      onRestoreItem={onRestoreItem}
-      onRetryItem={onRetryItem}
-      onResumeItem={onResumeItem}
-      onCancelAllPaused={onCancelAllPaused}
+    <PendingBubbles
+      {...on}
+      tray={trayOf(
+        {
+          kind: SessionTrayGroupKind.STEER,
+          items: [
+            waiting("next", { dot: SessionTrayDot.PULSING, statusText: words("本步后插入"), canCancel: true, canRestore: true }),
+            waiting("held", { dot: SessionTrayDot.STILL, statusText: words("等终端清空"), canCancel: true }),
+          ],
+        },
+        {
+          kind: SessionTrayGroupKind.QUEUE,
+          title: words("本轮结束后"),
+          items: [
+            waiting("queued", {
+              canCancel: true,
+              canPromote: true,
+              canRestore: true,
+              localAttachments: [
+                create(OutboxAttachmentSummarySchema, { itemId: "f1", kind: AttachmentItemKind.FILE, displayName: "spec.md" }),
+                create(OutboxAttachmentSummarySchema, { itemId: "i1", kind: AttachmentItemKind.IMAGE, clampedAspectRatio: 1.5 }),
+              ],
+            }),
+          ],
+        },
+        {
+          kind: SessionTrayGroupKind.PAUSED,
+          title: words("已中断，先不发"),
+          canCancelAll: true,
+          items: [waiting("paused", { canCancel: true, canResume: true, canRestore: true })],
+        },
+      )}
     />,
   );
+  const [insert, send, edit, remove, all] = (["queue.send_now", "composer.send", "queue.edit", "queue.delete", "queue.cancel_all"] as const).map((k) => message(k));
 
-  const items = [...host.querySelectorAll<HTMLElement>(".pstream-item")];
-  expect(items).toHaveLength(5);
-  expect(host.querySelector(".ptray-undo")).toBeNull();
+  expect(rowOf("next").querySelector(".me-foot .st")?.textContent).toBe("本步后插入");
+  expect(rowOf("next").querySelector(".pdot.pulse")).toBeTruthy();
+  expect(labels(rowOf("next"))).toEqual([edit, remove]);
+  expect(rowOf("held").querySelector(".pdot:not(.pulse)")).toBeTruthy();
+  expect(labels(rowOf("held"))).toEqual([remove]);
 
-  // Steer head pulses; blocked steer uses static dot and hides Edit when canRestore=false
-  expect(items[0].querySelector(".pdot.pulse")).toBeTruthy();
-  expect(items[0].textContent).toContain(message("queue.status_steer"));
-  expect(items[1].querySelector(".pdot.pulse")).toBeNull();
-  expect(items[1].querySelector(".pdot")).toBeTruthy();
-  expect(items[1].textContent).toContain(message("queue.wait_terminal_draft"));
-  expect([...items[1].querySelectorAll("button")].some((b) => b.textContent?.includes(message("queue.edit")))).toBe(false);
+  expect([...rowOf("queued").children].map((c) => c.className.split(" ")[0])).toEqual(["pics", "file-chips", "bub", "me-foot"]);
+  expect(rowOf("queued").querySelector(".file-chip")?.textContent).toContain("spec.md");
+  expect(rowOf("queued").querySelector(".pdot")).toBeNull();
+  expect(labels(rowOf("queued"))).toEqual([insert, edit, remove]);
+  expect(labels(rowOf("paused"))).toEqual([send, edit, remove]);
 
-  // Queue divider + inline file chip + direct 立即插入 / 编辑 / 删除 buttons (no expand needed)
-  const rules = [...host.querySelectorAll(".stream-rule")];
-  expect(rules.map((r) => r.textContent)).toContain(message("queue.divider_after_turn"));
-  expect(items[2].querySelector(".pstream-file")?.textContent).toContain("spec.md");
-  const promoteBtn = [...items[2].querySelectorAll<HTMLButtonElement>("button")].find(
-    (b) => b.textContent === message("queue.send_now"),
-  )!;
-  act(() => promoteBtn.click());
-  expect(onPromoteItem).toHaveBeenCalledWith("m2");
+  const rules = [...host.querySelectorAll(".sep")];
+  expect(rules.map((r) => r.textContent)).toEqual(["本轮结束后", "已中断，先不发" + all]);
 
-  const editBtn = [...items[2].querySelectorAll<HTMLButtonElement>("button")].find(
-    (b) => b.textContent?.includes(message("queue.edit")),
-  )!;
-  act(() => editBtn.click());
-  expect(onRestoreItem).toHaveBeenCalledWith("m2");
-
-  // Image-wait-idle queued item hides 立即插入 and shows quiet status text without dot
-  expect(items[3].textContent).toContain(message("queue.status_image_wait_idle"));
-  expect(items[3].querySelector(".pdot")).toBeNull();
-  expect([...items[3].querySelectorAll("button")].some((b) => b.textContent === message("queue.send_now"))).toBe(false);
-
-  // Paused item: 发送 + 全部删除 on divider + 删除
-  const sendBtn = [...items[4].querySelectorAll<HTMLButtonElement>("button")].find(
-    (b) => b.textContent === message("composer.send"),
-  )!;
-  act(() => sendBtn.click());
-  expect(onResumeItem).toHaveBeenCalledWith("m3");
-
-  const deleteAllBtn = [...host.querySelectorAll<HTMLButtonElement>(".stream-rule button")].find(
-    (b) => b.textContent === message("queue.cancel_all"),
-  )!;
-  act(() => deleteAllBtn.click());
-  expect(onCancelAllPaused).toHaveBeenCalledTimes(1);
-
-  const deleteBtn = [...items[0].querySelectorAll<HTMLButtonElement>("button")].find(
-    (b) => b.textContent === message("queue.delete"),
-  )!;
-  act(() => deleteBtn.click());
-  expect(onCancelItem).toHaveBeenCalledWith("m1");
+  press(rowOf("queued"), insert);
+  expect(on.onPromoteItem).toHaveBeenCalledWith("queued");
+  press(rowOf("queued"), edit);
+  expect(on.onRestoreItem).toHaveBeenCalledWith("queued");
+  press(rowOf("paused"), send);
+  expect(on.onResumeItem).toHaveBeenCalledWith("paused");
+  press(rowOf("next"), remove);
+  expect(on.onCancelItem).toHaveBeenCalledWith("next");
+  press(rules[1], all);
+  expect(on.onCancelAllPaused).toHaveBeenCalledTimes(1);
 });
 
-it("renders failed and unsure bubbles with distinct actions and hides Edit on non-crash unsure", () => {
-  const onRetryItem = vi.fn();
-  const onIgnoreItem = vi.fn();
-  const onRestoreItem = vi.fn();
-  const onTerminal = vi.fn();
-
-  const failed = create(SessionTrayItemViewSchema, {
-    requestId: "req-fail",
-    slotKey: "send:s-qr:req-fail",
-    text: "failed text",
-    bodyText: create(TextSchema, { literal: "failed text" }),
-    statusText: create(TextSchema, { key: "queue.group_failed" }),
-    group: SessionTrayGroupKind.FAILED,
-    tone: SessionTrayTone.RED,
-    mode: SendMode.STEER,
-    canRetry: true,
-    canRestore: true,
-    canCancel: true,
-    reasonText: create(TextSchema, { literal: "disconnected" }),
-  });
-  const unsure = create(SessionTrayItemViewSchema, {
-    requestId: "req-unk",
-    slotKey: "send:s-qr:req-unk",
-    text: "unknown text",
-    bodyText: create(TextSchema, { literal: "unknown text" }),
-    statusText: create(TextSchema, { key: "queue.group_unsure" }),
-    group: SessionTrayGroupKind.UNSURE,
-    tone: SessionTrayTone.ORANGE,
-    mode: SendMode.QUEUE,
-    canOpenTerminal: true,
-    canIgnore: true,
-    canRestore: true,
-    restoredFromCrash: false,
-    reasonText: create(TextSchema, { literal: "unknown" }),
-  });
-  const unsureCrash = create(SessionTrayItemViewSchema, {
-    requestId: "req-crash",
-    slotKey: "send:s-qr:req-crash",
-    text: "crash text",
-    bodyText: create(TextSchema, { literal: "crash text" }),
-    statusText: create(TextSchema, { key: "queue.group_unsure" }),
-    group: SessionTrayGroupKind.UNSURE,
-    tone: SessionTrayTone.ORANGE,
-    mode: SendMode.QUEUE,
-    canOpenTerminal: true,
-    canIgnore: true,
-    canRestore: true,
-    restoredFromCrash: true,
-    reasonText: create(TextSchema, { literal: "restarted" }),
-  });
-
-  const tray = create(SessionPendingTrayViewSchema, {
-    totalCount: 3,
-    failedCount: 3,
-    orderedItems: [failed, unsure, unsureCrash],
-    groups: [
-      create(SessionTrayGroupViewSchema, {
-        kind: SessionTrayGroupKind.FAILED,
-        tone: SessionTrayTone.RED,
-        totalCount: 1,
-        items: [failed],
-      }),
-      create(SessionTrayGroupViewSchema, {
-        kind: SessionTrayGroupKind.UNSURE,
-        tone: SessionTrayTone.ORANGE,
-        totalCount: 2,
-        items: [unsure, unsureCrash],
-      }),
-    ],
-  });
-
+it("colours what went wrong and offers what Core allows for it", () => {
+  const on = handlers();
   render(
-    <PendingTray
-      tray={tray}
-      onTerminal={onTerminal}
-      onCancelItem={vi.fn()}
-      onIgnoreItem={onIgnoreItem}
-      onPromoteItem={vi.fn()}
-      onRestoreItem={onRestoreItem}
-      onRetryItem={onRetryItem}
-      onResumeItem={vi.fn()}
-      onCancelAllPaused={vi.fn()}
+    <PendingBubbles
+      {...on}
+      tray={trayOf({
+        kind: SessionTrayGroupKind.FAILED,
+        items: [
+          waiting("failed", { tone: SessionTrayTone.RED, dot: SessionTrayDot.STILL, statusText: words("没发出去"), canRetry: true, canRestore: true, canCancel: true }),
+          waiting("unsure", { tone: SessionTrayTone.ORANGE, dot: SessionTrayDot.STILL, statusText: words("可能没发出去"), canOpenTerminal: true, canIgnore: true }),
+        ],
+      })}
     />,
   );
+  const [retry, edit, remove, terminal, ignore] = (["common.retry", "queue.edit", "queue.delete", "session.go_terminal", "queue.ignore"] as const).map((k) => message(k));
+  expect(rowOf("failed").querySelector(".me-foot.err .st")?.textContent).toBe("没发出去");
+  expect(labels(rowOf("failed"))).toEqual([retry, edit, remove]);
+  expect(rowOf("unsure").querySelector(".me-foot.warn .st")?.textContent).toBe("可能没发出去");
+  expect(labels(rowOf("unsure"))).toEqual([terminal, ignore]);
 
-  const items = [...host.querySelectorAll<HTMLElement>(".pstream-item")];
-  expect(items[0].querySelector(".pstream-st.err")?.textContent).toContain("disconnected");
-  expect(items[1].querySelector(".pstream-st.warn")?.textContent).toContain("unknown");
-
-  // Unsure has 去终端 & 忽略, NEVER 删除, and hides 编辑 unless restoredFromCrash
-  expect([...items[1].querySelectorAll("button")].some((b) => b.textContent === message("queue.delete"))).toBe(false);
-  expect([...items[1].querySelectorAll("button")].some((b) => b.textContent?.includes(message("queue.edit")))).toBe(false);
-  expect([...items[2].querySelectorAll("button")].some((b) => b.textContent?.includes(message("queue.edit")))).toBe(true);
-
-  act(() => [...items[0].querySelectorAll("button")].find((b) => b.textContent === message("common.retry"))!.click());
-  expect(onRetryItem).toHaveBeenCalledWith("req-fail");
-  act(() => [...items[1].querySelectorAll("button")].find((b) => b.textContent === message("session.go_terminal"))!.click());
-  expect(onTerminal).toHaveBeenCalledTimes(1);
-  act(() => [...items[1].querySelectorAll("button")].find((b) => b.textContent === message("queue.ignore"))!.click());
-  expect(onIgnoreItem).toHaveBeenCalledWith("req-unk");
-  act(() => [...items[2].querySelectorAll("button")].find((b) => b.textContent?.includes(message("queue.edit")))!.click());
-  expect(onRestoreItem).toHaveBeenCalledWith("req-crash");
+  press(rowOf("failed"), retry);
+  expect(on.onRetryItem).toHaveBeenCalledWith("failed");
+  press(rowOf("unsure"), terminal);
+  expect(on.onTerminal).toHaveBeenCalledTimes(1);
+  press(rowOf("unsure"), ignore);
+  expect(on.onIgnoreItem).toHaveBeenCalledWith("unsure");
 });
 
 it("supports Composer long-press alternate popover, ArrowUp quick edit, and imagesWaitIdle note", () => {
@@ -457,7 +293,7 @@ it("shows 3-button draft-conflict dialog on Edit when composer is non-empty and 
     ta.dispatchEvent(new Event("input", { bubbles: true }));
   });
 
-  const firstItem = host.querySelector<HTMLElement>(".pstream-item")!;
+  const firstItem = host.querySelector<HTMLElement>("[data-pending]")!;
   const editBtn = [...firstItem.querySelectorAll<HTMLButtonElement>("button")].find(
     (b) => b.textContent?.includes(message("queue.edit")),
   )!;
@@ -485,7 +321,7 @@ it("shows 3-button draft-conflict dialog on Edit when composer is non-empty and 
   expect(core.viewAttachmentDraft(scope).draft?.text).not.toContain("current draft");
 
   // Now draft has restored item's text -> clicking Edit on another item and choosing Merge keeps both
-  const secondItem = host.querySelectorAll<HTMLElement>(".pstream-item")[1]!;
+  const secondItem = host.querySelectorAll<HTMLElement>("[data-pending]")[1]!;
   const secondEdit = [...secondItem.querySelectorAll<HTMLButtonElement>("button")].find(
     (b) => b.textContent?.includes(message("queue.edit")),
   )!;

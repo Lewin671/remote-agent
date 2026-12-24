@@ -10,6 +10,15 @@ export function keepComposerFocus(e: PointerEvent | MouseEvent) {
   if (document.activeElement instanceof HTMLTextAreaElement && document.activeElement.closest(".ntask, .cbar")) e.preventDefault();
 }
 
+/** A press on an empty part of a message box starts typing in it, like one on
+ * its text. What stands over the box (a viewer, a dialog) is not part of it. */
+export function pressToType(e: MouseEvent<HTMLElement>) {
+  const box = e.currentTarget, at = e.target as Element;
+  if (e.button !== 0 || !box.contains(at) || at.closest("button, textarea, input, a, audio, video, [role='menu']")) return;
+  e.preventDefault();
+  box.querySelector("textarea")?.focus();
+}
+
 export type ComposerAnchor = {
   anchor: RefObject<HTMLElement | null>;
   boundary: RefObject<HTMLElement | null>;

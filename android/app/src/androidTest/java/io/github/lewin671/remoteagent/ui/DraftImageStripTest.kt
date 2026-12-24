@@ -56,7 +56,7 @@ class DraftImageStripTest {
                 builder.addImages(item)
                 builder.addThumbs(item)
             }
-            if (viewerOpenIndex in ids.indices) {
+            if (viewerOpenIndex >= 0) {
                 builder.setImageViewer(
                     DraftImageViewerView.newBuilder()
                         .setOpen(true)
@@ -71,13 +71,12 @@ class DraftImageStripTest {
         var viewerIndex by mutableStateOf(-1)
         try {
             ui.setContent {
-                val draft = buildDraft(items, viewerIndex)
                 RaTheme(ThemeMode.LIGHT) {
                     Column(Modifier.fillMaxSize().background(Color(0xfff6f4ef)).padding(16.dp)) {
                         Text("草稿图片 · 点击区域验收")
                         Spacer(Modifier.height(24.dp))
                         AttachmentDraftStrip(
-                            draft = draft,
+                            draft = buildDraft(items),
                             scope = scope,
                             remote = remote,
                             onOpenViewer = { idx -> viewerIndex = idx },
@@ -85,9 +84,7 @@ class DraftImageStripTest {
                         )
                         ComposeBox("查看这些图片", {}, "消息", false, {}, {})
                     }
-                    if (draft.hasImageViewer() && draft.imageViewer.open) {
-                        DraftImageViewer(draft, scope, remote, onClose = { viewerIndex = -1 })
-                    }
+                    if (viewerIndex >= 0) DraftImageViewer(buildDraft(items, viewerIndex), scope, remote, onClose = { viewerIndex = -1 })
                 }
             }
             val first = ui.onNodeWithContentDescription("第 1 张，共 3 张")

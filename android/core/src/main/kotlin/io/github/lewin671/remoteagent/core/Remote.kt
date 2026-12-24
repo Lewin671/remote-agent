@@ -387,7 +387,6 @@ class Remote(
     fun retryTrayItem(sid: String, requestId: String) = coreHost.retryTrayItem(sid, requestId)
     fun resumeTrayItem(sid: String, requestId: String) = coreHost.resumeTrayItem(sid, requestId)
     fun cancelAllPaused(sid: String) = coreHost.cancelAllPaused(sid)
-    fun undoCancel(sid: String) = coreHost.undoCancel(sid)
     fun setSessionQuestionIndex(sid: String, questionId: String, index: Int) = coreHost.setSessionQuestionIndex(sid, questionId, index)
     fun loadEarlierSessionHistory(sid: String, auto: Boolean = false, windowFirstSeq: Long = 0L) = coreHost.loadEarlierSessionHistory(sid, auto, windowFirstSeq)
     fun editApprovalDeny(sid: String, approvalId: String, denyingOpen: Boolean) = coreHost.editApprovalDeny(sid, approvalId, denyingOpen)

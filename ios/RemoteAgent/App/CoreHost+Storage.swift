@@ -360,6 +360,16 @@ extension CoreHost {
         }
     }
 
+    func reportRunningSendPref(_ mode: PBRunningSendPreference, hydrate: Bool = false) async {
+        guard !closed else { return }
+        await dispatch {
+            $0.settings.setRunningSendPref = .with {
+                $0.mode = mode
+                $0.hydrate = hydrate
+            }
+        }
+    }
+
     func reportNotificationPref(supported: Bool) async {
         guard !closed else { return }
         await dispatch { $0.settings.setNotificationPref.supported = supported }

@@ -27,6 +27,8 @@ struct SwarmTogglePill: View {
                     .font(.footnote.weight(isOn ? .semibold : .medium))
                     .foregroundStyle(isOn ? DS.ink : DS.ink2)
                     .lineLimit(1)
+                    // The model's name beside it gives way.
+                    .fixedSize()
             }
             .padding(.horizontal, 10)
             .frame(height: 32)
@@ -42,18 +44,23 @@ struct SwarmTogglePill: View {
     }
 }
 
+/// The other moment a message can go at while a turn runs: held down on ↑, or ⌥↩.
+struct AlternateSend {
+    let label: String
+    let send: () -> Void
+}
+
 /// The box itself, without what it sends to.
-struct SessionComposeBox<Tray: View, Top: View>: View {
+struct SessionComposeBox<Top: View>: View {
     @Binding var text: String
     let placeholder: String
     let canSend: Bool
     let onSend: () -> Void
     let attach: AttachMenu
-    var onQueue: (() -> Void)?
+    var alternate: AlternateSend?
     var onInterrupt: (() -> Void)?
     var canInterrupt = false
     var hasDraft: Bool
-    var hasTray = false
     /// A pending card is open in the dock above: the ↑ / ■ button yields to it.
     var dockOpen = false
     var supportsSwarm = false
@@ -64,7 +71,6 @@ struct SessionComposeBox<Tray: View, Top: View>: View {
     var onToggleSwarm: (() -> Void)?
     var focus: FocusState<Bool>.Binding
     var sendHint = ""
-    @ViewBuilder var tray: Tray
     @ViewBuilder var top: Top
 
     private enum Kind { case interrupt, send }
@@ -72,9 +78,7 @@ struct SessionComposeBox<Tray: View, Top: View>: View {
         if !hasDraft, onInterrupt != nil { .interrupt } else { .send }
     }
 
-    private var twoRows: Bool {
-        (hasDraft && onQueue != nil) || text.contains("\n") || text.count > 20
-    }
+    private var twoRows: Bool { text.contains("\n") || text.count > 20 }
 
     private var button: some View {
         HStack(spacing: 6) {
@@ -88,29 +92,9 @@ struct SessionComposeBox<Tray: View, Top: View>: View {
                 )
                 .accessibilityIdentifier("session-swarm")
             }
-            if hasDraft, let onQueue {
-                Button(action: onQueue) {
-                    Text(L10n.composerSendAfter())
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(DS.ink)
-                        .lineLimit(1)
-                        .padding(.horizontal, 14)
-                        .frame(height: 36)
-                        .background(DS.sel, in: Capsule())
-                        .frame(minHeight: DS.minHit)
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(PressScale())
-                .disabled(!canSend)
-                .opacity(canSend ? 1 : 0.35)
-                .accessibilityIdentifier("session-send-after")
-                .accessibilityHint(sendHint)
-                .transition(.opacity)
-            }
             ZStack { choice.id(kind).transition(.opacity) }
                 .animation(Motion.enter(Motion.fast), value: kind)
         }
-        .animation(Motion.enter(Motion.fast), value: hasDraft && onQueue != nil)
     }
 
     @ViewBuilder private var choice: some View {
@@ -120,12 +104,29 @@ struct SessionComposeBox<Tray: View, Top: View>: View {
                 .disabled(!canInterrupt)
                 .accessibilityLabel(L10n.sessionInterrupt())
         } else {
-            Button(action: onSend) { InkCircle(symbol: "arrow.up", enabled: canSend, yielding: dockOpen) }
+            send
                 .buttonStyle(PressScale())
                 .disabled(!canSend)
                 .accessibilityLabel(L10n.composerSend())
                 .accessibilityIdentifier("session-send")
                 .accessibilityHint(sendHint)
+        }
+    }
+
+    @ViewBuilder private var send: some View {
+        let circle = InkCircle(symbol: "arrow.up", enabled: canSend, yielding: dockOpen)
+        if let alternate {
+            Menu {
+                Button(alternate.label, action: alternate.send)
+            } label: {
+                circle
+            } primaryAction: {
+                onSend()
+            }
+            .menuStyle(.button)
+            .accessibilityAction(named: alternate.label, alternate.send)
+        } else {
+            Button(action: onSend) { circle }
         }
     }
 
@@ -135,12 +136,9 @@ struct SessionComposeBox<Tray: View, Top: View>: View {
             placeholder: placeholder,
             label: L10n.composerMessage(),
             focus: focus,
-            heightChanges: "\(hasTray)\(twoRows)\(hasDraft)\(text)",
-            hasTray: hasTray,
+            heightChanges: "\(twoRows)\(hasDraft)\(text)",
             twoRows: twoRows
         ) {
-            tray
-        } top: {
             top
         } plus: {
             attach
@@ -150,8 +148,8 @@ struct SessionComposeBox<Tray: View, Top: View>: View {
         .background {
             Group {
                 Button(L10n.composerSend(), action: onSend).keyboardShortcut(.return, modifiers: .command).disabled(!canSend)
-                if let onQueue {
-                    Button(L10n.composerSendAfter(), action: onQueue).keyboardShortcut(.return, modifiers: .option).disabled(!canSend)
+                if let alternate {
+                    Button(alternate.label, action: alternate.send).keyboardShortcut(.return, modifiers: .option).disabled(!canSend)
                 }
             }
             .opacity(0).accessibilityHidden(true)
@@ -199,10 +197,7 @@ struct SessionComposer: View {
     let composer: PBSessionComposerView
     let actions: PBSessionActionsView
     var focus: FocusState<Bool>.Binding
-    var keyboardOpen = false
     var dockOpen = false
-    var maxTrayHeight: CGFloat = 340
-    var onTerminal: () -> Void = {}
     /// A message is being sent from this box, with or without attachments.
     var onSent: () -> Void = {}
     @Environment(AccountContext.self) private var context
@@ -235,6 +230,14 @@ struct SessionComposer: View {
         }
     }
 
+    private var alternate: AlternateSend? {
+        switch composer.alternateSendMode {
+        case .steer: AlternateSend(label: L10n.composerAltSteer()) { send(.steer) }
+        case .queue: AlternateSend(label: L10n.composerAltQueue()) { send(.queue) }
+        default: nil
+        }
+    }
+
     private func sendInterrupt() {
         Task {
             await context.coreHost.sessionSimpleCommand(sessionID: sessionID, kind: .interrupt)
@@ -258,8 +261,7 @@ struct SessionComposer: View {
             }
             return ""
         }()
-        let tray = composer.pendingTray
-        let showTray = composer.trayVisible
+        let waitNote = composer.imagesWaitIdle && composer.hasImagesWaitIdleText ? composer.imagesWaitIdleText.rendered() : ""
         VStack(spacing: 0) {
             SessionComposeBox(
                 text: Binding(get: { textSync.text }, set: { setDraftInput($0) }),
@@ -267,11 +269,10 @@ struct SessionComposer: View {
                 canSend: canSend,
                 onSend: { send(composer.defaultSendMode) },
                 attach: AttachMenu(images: images),
-                onQueue: composer.hasActiveTurn_p && composer.supportsQueueMode ? { send(.queue) } : nil,
+                alternate: alternate,
                 onInterrupt: composer.interruptVisible ? { sendInterrupt() } : nil,
                 canInterrupt: composer.canInterrupt,
                 hasDraft: hasDraft,
-                hasTray: showTray,
                 dockOpen: dockOpen,
                 supportsSwarm: composer.supportsSwarm,
                 swarmEnabled: composer.swarmEnabled,
@@ -287,22 +288,17 @@ struct SessionComposer: View {
                 focus: focus,
                 sendHint: sendHint
             ) {
-                PendingTrayView(
-                    sessionID: sessionID,
-                    tray: tray,
-                    keyboardOpen: keyboardOpen,
-                    maxHeight: maxTrayHeight,
-                    onTerminal: onTerminal
-                )
-            } top: {
+                if !waitNote.isEmpty {
+                    Text(waitNote).font(.footnote).foregroundStyle(DS.ink2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16).padding(.top, 10)
+                }
                 images.strip(focus: focus)
             }
             Color.clear.frame(height: 0)
                 .debugSignal("session.draft") { setDraftInput(SessionDebug.text) }
                 .debugSignal("session.send") { send(composer.defaultSendMode) }
-                .debugSignal("session.queue") {
-                    send((composer.hasActiveTurn_p && composer.supportsQueueMode) ? .queue : composer.defaultSendMode)
-                }
+                .debugSignal("session.queue") { alternate?.send() }
                 .debugSignal("session.interrupt") { sendInterrupt() }
             if !interruptError.isEmpty {
                 Notice(interruptError, tone: .error).padding(.horizontal, DS.Space.m).padding(.bottom, 6)

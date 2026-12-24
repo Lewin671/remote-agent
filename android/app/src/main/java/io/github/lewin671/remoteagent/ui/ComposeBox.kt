@@ -12,12 +12,14 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,7 +39,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,10 +59,12 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -76,26 +79,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
 
-/** Places a menu above the message box, aligned to the anchor's left (compensating [shadowPad] outer margin). */
-private class AboveProvider(private val gap: Int, private val shadowPad: Int = 0) : PopupPositionProvider {
+/** Over what opens it, level with its start or, at the [end], with an end [inset] into it. [shadow] is what the window leaves under the menu. */
+private class Above(private val gap: Int, private val shadow: Int, private val end: Boolean = false, private val inset: Int = 0) : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
-        val minX = -shadowPad
-        val maxX = (windowSize.width - popupContentSize.width + shadowPad).coerceAtLeast(minX)
+        val x = if (end) anchorBounds.right - inset - popupContentSize.width else anchorBounds.left
         return IntOffset(
-            (anchorBounds.left - shadowPad).coerceIn(minX, maxX),
-            (anchorBounds.top - popupContentSize.height - gap).coerceAtLeast(-shadowPad),
-        )
-    }
-}
-
-/** Places a menu above the right-hand send button, aligned to its right edge (compensating [shadowPad] outer margin). */
-private class AboveEndProvider(private val gap: Int, private val shadowPad: Int = 0) : PopupPositionProvider {
-    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
-        val minX = -shadowPad
-        val maxX = (windowSize.width - popupContentSize.width + shadowPad).coerceAtLeast(minX)
-        return IntOffset(
-            (anchorBounds.right - popupContentSize.width + shadowPad).coerceIn(minX, maxX),
-            (anchorBounds.top - popupContentSize.height - gap).coerceAtLeast(-shadowPad),
+            x.coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0)),
+            (anchorBounds.top - gap + shadow - popupContentSize.height).coerceAtLeast(0),
         )
     }
 }
@@ -208,6 +198,15 @@ fun ComposeBox(
     val wide = wideWindow()
     val menu = remember { ComposerPicker() }
     ComposerPickerBack(menu)
+    val focus = focusRequester ?: remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    // A press on an empty part of the box starts typing in it, like one on its text.
+    val startsTyping = Modifier.pointerInput(focus, keyboard) {
+        detectTapGestures(onTap = {
+            focus.requestFocus()
+            keyboard?.show()
+        })
+    }
     val useTwoRow = tools == null && (text.length > 20 || text.contains('\n'))
     val interrupt = !hasDraft && onInterrupt != null
     val on = if (interrupt) canInterrupt else canSend
@@ -235,7 +234,7 @@ fun ComposeBox(
                 BasicTextField(
                     value = text,
                     onValueChange = onText,
-                    modifier = m.then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+                    modifier = m.focusRequester(focus)
                         .onFocusChanged { onFocus(it.isFocused) }
                         .onPreviewKeyEvent { ev ->
                             if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -305,6 +304,7 @@ fun ComposeBox(
                         .clip(ntShape)
                         .background(p.dock)
                         .rim(p.dark, ntShape)
+                        .then(startsTyping)
                         .animateContentSize(Motion.enter(Motion.BASE), Alignment.BottomCenter)
                         .padding(start = 10.dp, end = 10.dp, top = 12.dp, bottom = 9.dp),
                 ) {
@@ -335,6 +335,7 @@ fun ComposeBox(
                         .heightIn(min = barMinH)
                         .clip(shape)
                         .background(p.soft)
+                        .then(startsTyping)
                         .animateContentSize(Motion.enter(Motion.BASE), Alignment.BottomCenter),
                 ) {
                     val padH = if (wide) 6.dp else 7.dp
@@ -606,7 +607,7 @@ private fun SendButton(
     val open = menu.open == "send" && onAlternateSend != null
     val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
     val visualInset = with(LocalDensity.current) { ((touchSize - circleSize) / 2).roundToPx() }
-    val shadowPad = with(LocalDensity.current) { 12.dp.roundToPx() } - visualInset
+    val shadow = with(LocalDensity.current) { PopMenuShadow.roundToPx() }
     val desc = if (interrupt) copy(UiMessages.sessionInterruptTurn()) else sendLabel
 
     Box(
@@ -648,29 +649,9 @@ private fun SendButton(
         }
         if (open) {
             val altSend = onAlternateSend!!
-            val popShape = if (wide) Radii.R14 else Radii.R26
-            val itemShape = if (wide) Radii.R10 else Radii.R18
-            ComposerMenuPopup(menu, AboveEndProvider(gap, shadowPad)) {
-                Column(
-                    Modifier
-                        .padding(12.dp)
-                        .testTag("alt-send-menu")
-                        .floating(p, popShape)
-                        .clip(popShape)
-                        .background(p.pop)
-                        .rim(p.dark, popShape)
-                        .padding(6.dp),
-                ) {
-                    Row(
-                        Modifier
-                            .heightIn(min = 44.dp)
-                            .clip(itemShape)
-                            .clickable(role = Role.Button, onClick = altSend)
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(alternateSendLabel, style = T.s15, color = p.ink, maxLines = 1)
-                    }
+            ComposerMenuPopup(menu, Above(gap, shadow, end = true, inset = visualInset)) {
+                PopMenu(Modifier.width(IntrinsicSize.Max).widthIn(min = 160.dp).testTag("alt-send-menu")) {
+                    PopMenuItem(alternateSendLabel, onClick = altSend)
                 }
             }
         }
@@ -696,7 +677,7 @@ private fun AttachButton(
     val btnSize = if (wide) 36.dp else 40.dp
     val open = menu.open == "attach"
     val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
-    val shadowPad = with(LocalDensity.current) { 12.dp.roundToPx() }
+    val shadow = with(LocalDensity.current) { PopMenuShadow.roundToPx() }
     val label = if (onFile != null) copy(UiMessages.newSessionIosAttach()) else copy(UiMessages.imageAdd())
     Box(
         Modifier.size(btnSize).onGloballyPositioned { menu.attach = it.boundsInWindow() }.disabledAlpha(enabled).clip(CircleShape).background(if (open) p.sel else Color.Transparent)
@@ -709,7 +690,7 @@ private fun AttachButton(
         contentAlignment = Alignment.Center,
     ) {
         Ic(Lucide.Plus, if (wide) 19.dp else 22.dp, p.ink)
-        if (open && onFile != null) ComposerMenuPopup(menu, AboveProvider(gap, shadowPad)) {
+        if (open && onFile != null) ComposerMenuPopup(menu, Above(gap, shadow)) {
             AttachMenu(onMedia = { menu.close(); onPlus() }, onFile = { menu.close(); onFile() }, fileMetadataNotice = fileMetadataNotice)
         }
     }
@@ -720,33 +701,11 @@ private fun AttachButton(
 private fun AttachMenu(onMedia: () -> Unit, onFile: () -> Unit, fileMetadataNotice: String) {
     val copy = uiText()
     val p = pal
-    val wide = wideWindow()
-    val popShape = if (wide) Radii.R14 else Radii.R26
-    val itemShape = if (wide) Radii.R10 else Radii.R18
-    Column(
-        Modifier
-            .padding(12.dp)
-            .width(248.dp)
-            .testTag("attach-menu-card")
-            .floating(p, popShape)
-            .clip(popShape)
-            .background(p.pop)
-            .rim(p.dark, popShape)
-            .padding(6.dp),
-    ) {
-        listOf(Triple(Lucide.Image, copy(UiMessages.attachmentPhotosVideos()), onMedia), Triple(Lucide.File, copy(UiMessages.attachmentFile()), onFile)).forEachIndexed { i, (icon, label, action) ->
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).then(if (i > 0) Modifier.topLine(p.hair) else Modifier)
-                    .clip(itemShape).clickable(role = Role.Button, onClick = action).padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Ic(icon, 22.dp, p.ink2)
-                Text(label, style = T.s17, color = p.ink)
-            }
-        }
+    PopMenu(Modifier.width(248.dp).testTag("attach-menu-card")) {
+        PopMenuItem(copy(UiMessages.attachmentPhotosVideos()), lead = { Ic(Lucide.Image, PopIcon, p.ink2) }, onClick = onMedia)
+        PopMenuItem(copy(UiMessages.attachmentFile()), lead = { Ic(Lucide.File, PopIcon, p.ink2) }, onClick = onFile)
         if (fileMetadataNotice.isNotEmpty()) {
-            Text(fileMetadataNotice, style = T.s13, color = p.ink2, modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp))
+            Text(fileMetadataNotice, style = T.s13, color = p.ink2, modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 8.dp))
         }
     }
 }

@@ -75,9 +75,20 @@ extension PaletteId {
     }
 }
 
+extension PBRunningSendPreference {
+    /// Normalizes `.unspecified` / unknown values to `.steer` (into the turn that runs).
+    var normalized: PBRunningSendPreference { self == .queue ? .queue : .steer }
+
+    var storageValue: String { self == .queue ? "queue" : "steer" }
+
+    init(storageValue: String?) { self = storageValue == "queue" ? .queue : .steer }
+}
+
 struct LocalSettings: Equatable, Sendable {
     var theme: PBThemePreference = .auto
     var palette: PaletteId = .defaultPalette
+    /// When ↑ sends a message while a turn runs.
+    var runningSend: PBRunningSendPreference = .steer
     var wideSidebarCollapsed = false
 }
 
@@ -91,6 +102,7 @@ final class SettingsStore {
     private enum Key {
         static let theme = "settings.theme"
         static let palette = "settings.palette"
+        static let runningSend = "settings.runningSend"
         static let wideSidebarCollapsed = "settings.wideSidebarCollapsed"
     }
 
@@ -118,9 +130,11 @@ final class SettingsStore {
         var next = settings
         change(&next)
         next.theme = next.theme.normalized
+        next.runningSend = next.runningSend.normalized
         guard next != settings else { return }
         let themeChanged = next.theme != settings.theme
         let paletteChanged = next.palette != settings.palette
+        let runningSendChanged = next.runningSend != settings.runningSend
         var tx = Transaction()
         tx.disablesAnimations = true
         withTransaction(tx) {
@@ -136,8 +150,20 @@ final class SettingsStore {
         if paletteChanged {
             defaults.set(next.palette.rawValue, forKey: Key.palette)
         }
+        if runningSendChanged {
+            defaults.set(next.runningSend.storageValue, forKey: Key.runningSend)
+        }
         if next.wideSidebarCollapsed != settings.wideSidebarCollapsed {
             defaults.set(next.wideSidebarCollapsed, forKey: Key.wideSidebarCollapsed)
+        }
+    }
+
+    /// Stores what the core asks to keep; a field it leaves unspecified stays as it is.
+    func keep(_ prefs: PBPersistClientPrefsEffect) {
+        update {
+            if prefs.theme != .unspecified { $0.theme = prefs.theme.normalized }
+            if prefs.palette != .unspecified { $0.palette = PaletteId(prefs.palette) }
+            if prefs.runningSendMode != .unspecified { $0.runningSend = prefs.runningSendMode }
         }
     }
 
@@ -152,6 +178,7 @@ final class SettingsStore {
     func clear() {
         defaults.removeObject(forKey: Key.theme)
         defaults.removeObject(forKey: Key.palette)
+        defaults.removeObject(forKey: Key.runningSend)
         defaults.removeObject(forKey: Key.wideSidebarCollapsed)
         var tx = Transaction()
         tx.disablesAnimations = true
@@ -191,6 +218,7 @@ final class SettingsStore {
         LocalSettings(
             theme: d.string(forKey: Key.theme).map(PBThemePreference.init(storageValue:)) ?? .auto,
             palette: PaletteId.resolve(d.string(forKey: Key.palette)),
+            runningSend: PBRunningSendPreference(storageValue: d.string(forKey: Key.runningSend)),
             wideSidebarCollapsed: d.bool(forKey: Key.wideSidebarCollapsed)
         )
     }

@@ -25,7 +25,6 @@ final class AccountContext {
     let memory = AccountMemory()
     let core: CoreScreens
     let coreHost: CoreHost
-    var dismissNewTask: (@MainActor () -> Void)?
     var dismissNewSchedule: (@MainActor () -> Void)?
     /// Set to `true` by `AppModel` when this account runtime is torn down so late SwiftUI teardown
     /// layout passes can distinguish an unloaded context from a missing-install bug on an active one.
@@ -644,14 +643,11 @@ final class AppModel {
         }
         await host.setSessionRemovedHandler(cleanup)
         await host.setPersistClientPrefsHandler { [weak self] eff in
-            guard eff.theme != .unspecified || eff.palette != .unspecified else { return }
-            self?.settings.update {
-                if eff.theme != .unspecified { $0.theme = eff.theme.normalized }
-                if eff.palette != .unspecified { $0.palette = PaletteId(eff.palette) }
-            }
+            self?.settings.keep(eff)
         }
         await host.reportAppearancePref(settings.settings.theme, hydrate: true)
         await host.reportPalettePref(settings.settings.palette.pbPreference, hydrate: true)
+        await host.reportRunningSendPref(settings.settings.runningSend, hydrate: true)
         await host.reportNotificationPref(supported: false)
         await host.setAttachmentHandlers(imageCenter.handlers())
         await host.configureAttachments(persistDrafts: !isDemo, persistOutbox: !isDemo, scanStorage: !isDemo)
@@ -816,15 +812,12 @@ final class AppModel {
             let host = ctx.coreHost
             let initialTheme = settings.settings.theme
             let initialPalette = settings.settings.palette.pbPreference
+            let initialRunningSend = settings.settings.runningSend
             Task { [weak self] in
                 await host.setAttachmentHandlers(imageCenter.handlers())
                 await host.setSharedFileHandlers(sharedCenter.handlers())
                 await host.setPersistClientPrefsHandler { eff in
-                    guard eff.theme != .unspecified || eff.palette != .unspecified else { return }
-                    self?.settings.update {
-                        if eff.theme != .unspecified { $0.theme = eff.theme.normalized }
-                        if eff.palette != .unspecified { $0.palette = PaletteId(eff.palette) }
-                    }
+                    self?.settings.keep(eff)
                 }
                 await host.configureAttachments(
                     persistDrafts: true,
@@ -840,6 +833,7 @@ final class AppModel {
                 )
                 await host.reportAppearancePref(initialTheme, hydrate: true)
                 await host.reportPalettePref(initialPalette, hydrate: true)
+                await host.reportRunningSendPref(initialRunningSend, hydrate: true)
                 await host.reportNotificationPref(supported: false)
             }
         }

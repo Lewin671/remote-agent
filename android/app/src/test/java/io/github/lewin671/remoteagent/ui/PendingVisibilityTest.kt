@@ -44,7 +44,7 @@ class PendingVisibilityTest {
         val composer = SessionComposerView.newBuilder().setEnabled(true).setHasActiveTurn(true)
         if (item != null) {
             val gKind = if (paused) SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_PAUSED else SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_QUEUE
-            val gKey = if (paused) UiMessages.queueGroupPaused().key else UiMessages.queueGroupQueue().key
+            val gKey = if (paused) UiMessages.queueGroupPaused().key else UiMessages.queueDividerAfterTurn().key
             composer.setTrayVisible(true)
             composer.setPendingTray(
                 SessionPendingTrayView.newBuilder()
@@ -53,10 +53,7 @@ class PendingVisibilityTest {
                     .addGroups(
                         SessionTrayGroupView.newBuilder()
                             .setKind(gKind)
-                            .setTone(SessionTrayTone.SESSION_TRAY_TONE_NEUTRAL)
                             .setTitle(Text.newBuilder().setKey(gKey))
-                            .setHeaderText(Text.newBuilder().setKey(gKey))
-                            .setTotalCount(1)
                             .addItems(item),
                     ),
             )
@@ -90,14 +87,12 @@ class PendingVisibilityTest {
             .setRequestId("queued")
             .setGroup(SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_QUEUE)
             .setTone(SessionTrayTone.SESSION_TRAY_TONE_NEUTRAL)
-            .setQueueNumber(1)
             .setText("Queued message line")
             .setBodyText(Text.newBuilder().setLiteral("Queued message line"))
             .setMode(SendMode.SEND_MODE_QUEUE)
             .setCanCancel(true)
             .setCanPromote(true)
             .setCanRestore(true)
-            .setHasExpandActions(true)
             .build()
         ui.runOnIdle { remote.showForTest(state, sessions = mapOf("s" to vmWithTray(queued, paused = false))) }
         ui.waitForIdle()
@@ -107,7 +102,6 @@ class PendingVisibilityTest {
         ui.onNodeWithText("删除").assertIsDisplayed()
         val paused = queued.toBuilder()
             .setGroup(SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_PAUSED)
-            .setQueueNumber(0)
             .setCanResume(true)
             .setCanPromote(false)
             .build()
@@ -117,32 +111,12 @@ class PendingVisibilityTest {
         ui.onNodeWithText("删除").assertIsDisplayed()
     }
 
-    @Test fun skeletonTrayItemRendersPlaceholderWithoutInteractiveControls() {
-        val skeleton = SessionTrayItemView.newBuilder()
-            .setRequestId("sk-1")
-            .setIsSkeleton(true)
-            .setGroup(SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_QUEUE)
-            .setCanCancel(true)
-            .setCanRetry(true)
-            .setBodyText(Text.newBuilder().setKey(UiMessages.sessionSkeleton().key))
-            .build()
-        val vm = vmWithTray(skeleton)
-        ui.setContent {
-            RaTheme(ThemeMode.LIGHT) {
-                PendingTray(tray = vm.composer.pendingTray)
-            }
-        }
-        ui.onNodeWithText("删除").assertDoesNotExist()
-        ui.onNodeWithText("重试").assertDoesNotExist()
-        ui.onNodeWithText(resolveCoreText(androidx.test.core.app.ApplicationProvider.getApplicationContext(), skeleton.bodyText)).assertIsDisplayed()
-    }
-
     @Test fun editWithNonEmptyDraftShowsConflictDialogAndSupportsMergeReplaceCancel() {
         val steer = SessionTrayItemView.newBuilder()
             .setRequestId("req-edit")
             .setGroup(SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_STEER)
             .setTone(SessionTrayTone.SESSION_TRAY_TONE_NEUTRAL)
-            .setShowSpinner(true)
+            .setDot(SessionTrayDot.SESSION_TRAY_DOT_PULSING)
             .setStatusText(Text.newBuilder().setKey(UiMessages.queueStatusSteer().key))
             .setText("待插入消息")
             .setBodyText(Text.newBuilder().setLiteral("待插入消息"))

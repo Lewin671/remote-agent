@@ -1011,13 +1011,6 @@ private final class FakeUploadDaemon: @unchecked Sendable {
         }
         let strip = ImageRenderer(content: ImageStrip(center: center, host: host, scope: .session("s1"), draft: draft).frame(width: 360))
         #expect(strip.uiImage != nil)
-
-        let outbox = OutboxAttachmentPreviews(center: center, attachments: [
-            .with { $0.itemID = "o1"; $0.kind = .image; $0.thumbRef = thumbRef },
-            .with { $0.itemID = "o2"; $0.kind = .file; $0.displayName = "spec.pdf"; $0.sizeText = .with { $0.literal = "1.2 MB" } },
-        ])
-        let outboxImg = ImageRenderer(content: outbox.frame(width: 320))
-        #expect(outboxImg.uiImage != nil)
         await host.closeAsync()
         ImageCenter.remove(remote)
     }

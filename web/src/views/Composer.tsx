@@ -21,7 +21,7 @@ import { SendMode } from "../gen/remoteagent/v1/event_pb";
 import { ArrowUp, Square } from "../icons";
 import { easeBetween, easing, heightNow, stopEasing, Swap } from "../motion";
 import { Alert, Banner, isImeComposing, queueKeys, sendKeys, usePointerFine } from "../ui";
-import { keepComposerFocus, useComposerMenuDismiss } from "./ComposerPicker";
+import { keepComposerFocus, pressToType, useComposerMenuDismiss } from "./ComposerPicker";
 
 /** The draft grows to about six lines (17 / 1.4, and its padding), then
  * scrolls inside. */
@@ -221,7 +221,7 @@ export function Composer({
   ) : (
     <div className="send-wrap" ref={sendWrapRef}>
       {altOpen && hasAltMode && (
-        <div className="alt-send-menu glass" role="menu">
+        <div className="alt-send-menu" role="menu">
           <button
             type="button"
             role="menuitem"
@@ -270,6 +270,7 @@ export function Composer({
     <div
       className={"cbar" + (offline ? " offline" : "") + (dropping ? " drop" : "")}
       data-drop-label={i18n.t("attachment.release_to_add")}
+      onMouseDown={pressToType}
       {...cardProps}
     >
       {trayView}

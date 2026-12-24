@@ -449,10 +449,10 @@ extension CoreHost {
         }
     }
 
-    func restoreTrayItem(sessionID: String, requestID: String) async {
+    func restoreTrayItem(sessionID: String, requestID: String, replaceDraft: Bool) async {
         guard !closed else { return }
         await dispatch {
-            $0.session.sessionRestoreTrayItem = .with { $0.sessionID = sessionID; $0.requestID = requestID }
+            $0.session.sessionRestoreTrayItem = .with { $0.sessionID = sessionID; $0.requestID = requestID; $0.replaceDraft = replaceDraft }
         }
     }
 
@@ -473,11 +473,6 @@ extension CoreHost {
     func cancelAllPaused(sessionID: String) async {
         guard !closed else { return }
         await dispatch { $0.session.sessionCancelAllPaused = .with { $0.sessionID = sessionID } }
-    }
-
-    func undoCancel(sessionID: String) async {
-        guard !closed else { return }
-        await dispatch { $0.session.sessionUndoCancel = .with { $0.sessionID = sessionID } }
     }
 
     func loadEarlierSessionHistory(_ sid: String, auto: Bool = false, windowFirstSeq: UInt64 = 0) async {
