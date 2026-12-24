@@ -65,6 +65,7 @@ const (
 	CommandRetryMaxAttempts           = 3
 	CommandUnavailableWindowMs int64  = 3_000
 	CommandUnavailableRetryMs  int64  = 250
+	CommandBusyRetryMs         int64  = 250
 	ProjectPrefsObjectID              = "project-prefs"
 	EntropyLowWater                   = 4
 	EntropyRefillCount         int32  = 16

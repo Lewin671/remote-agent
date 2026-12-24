@@ -804,6 +804,9 @@ func (e *Engine) finishCommandOutcome(ctx *StepContext, ev *cmdOutcome) {
 		cat := classifyDaemonOutcome(ev, priorBefore)
 		if cat == outcome.Unknown {
 			prep.Dispatch.PriorUnknown = true
+			if daemonBusy(ev) && e.retryBusyCommand(ctx, prep) {
+				return
+			}
 			e.settleCommand(ctx, prep, outcome.Unknown, ev.Result, errCodeUnknown, world.Reason{Kind: world.ReasonReplyUnverified}, false)
 			return
 		}
@@ -865,17 +868,13 @@ func (e *Engine) handleRetryableTransportOutcome(ctx *StepContext, prep *Prepare
 			}
 		}
 		if e.monoMs+CommandUnavailableRetryMs < prep.RecoveryUntilMs {
-			e.retryReqByTimer[prep.RequestID] = prep.RequestID
-			prep.RetryDeadlineMonoMs = e.monoMs + CommandUnavailableRetryMs
-			e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_COMMAND_RETRY, prep.RequestID, CommandUnavailableRetryMs)
+			e.scheduleCommandRetry(ctx, prep, CommandUnavailableRetryMs)
 			return
 		}
 	}
 	if ev.TransportCode == errCodeUnauthenticated && prep.AttemptCount < CommandRetryMaxAttempts {
 		prep.AttemptCount++
-		e.retryReqByTimer[prep.RequestID] = prep.RequestID
-		prep.RetryDeadlineMonoMs = e.monoMs + CommandUnavailableRetryMs
-		e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_COMMAND_RETRY, prep.RequestID, CommandUnavailableRetryMs)
+		e.scheduleCommandRetry(ctx, prep, CommandUnavailableRetryMs)
 		return
 	}
 	retryLimit := prep.DeadlineMs
@@ -884,10 +883,7 @@ func (e *Engine) handleRetryableTransportOutcome(ctx *StepContext, prep *Prepare
 	}
 	if isTransientRetryCode(ev.TransportCode) && prep.AttemptCount < CommandRetryMaxAttempts && e.nowMs+2_000 < retryLimit {
 		prep.AttemptCount++
-		wait := int64(1_000) * int64(prep.AttemptCount)
-		e.retryReqByTimer[prep.RequestID] = prep.RequestID
-		prep.RetryDeadlineMonoMs = e.monoMs + wait
-		e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_COMMAND_RETRY, prep.RequestID, wait)
+		e.scheduleCommandRetry(ctx, prep, int64(1_000)*int64(prep.AttemptCount))
 		return
 	}
 	var errReason world.Reason
@@ -897,6 +893,24 @@ func (e *Engine) handleRetryableTransportOutcome(ctx *StepContext, prep *Prepare
 		errReason = classifyTransportError(ev)
 	}
 	e.settleCommand(ctx, prep, outcome.Unknown, nil, errCodeUnknown, errReason, false)
+}
+
+// retryBusyCommand asks again after the computer had no free slot for the
+// command, and reports false once the attempts or the deadline are used up.
+func (e *Engine) retryBusyCommand(ctx *StepContext, prep *PreparedCommand) bool {
+	wait := CommandBusyRetryMs * int64(prep.AttemptCount+1)
+	if !e.running || prep.AttemptCount >= CommandRetryMaxAttempts || e.nowMs+wait >= prep.DeadlineMs {
+		return false
+	}
+	prep.AttemptCount++
+	e.scheduleCommandRetry(ctx, prep, wait)
+	return true
+}
+
+func (e *Engine) scheduleCommandRetry(ctx *StepContext, prep *PreparedCommand, wait int64) {
+	e.retryReqByTimer[prep.RequestID] = prep.RequestID
+	prep.RetryDeadlineMonoMs = e.monoMs + wait
+	e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_COMMAND_RETRY, prep.RequestID, wait)
 }
 
 func (e *Engine) onCommandRetryTimer(ctx *StepContext, key string) {
@@ -1079,6 +1093,16 @@ func classifyDaemonOutcome(ev *cmdOutcome, prior bool) outcome.Category {
 		Reason:       res.Reason,
 		ConflictKind: res.ConflictKind,
 	})
+}
+
+// daemonBusy tells whether the computer itself answered that it had no free
+// slot for the command. It recorded nothing, so the same request may be sent
+// again; it runs at most once.
+func daemonBusy(ev *cmdOutcome) bool {
+	res := ev.Result
+	return ev.Signed && ev.HashesMatch && ev.AttemptBound && res != nil &&
+		(ev.RouteWasDirect || ev.OuterMatchesInner) &&
+		res.Outcome == string(outcome.Unknown) && res.Reason == "busy"
 }
 
 func isTransientRetryCode(code string) bool {

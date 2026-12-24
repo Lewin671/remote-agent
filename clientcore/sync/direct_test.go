@@ -9,6 +9,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"slices"
 	"testing"
 
@@ -1146,6 +1147,97 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 	})
 	if coord.PendingTicketCount() != 0 {
 		t.Fatalf("expected SYNC_LIFECYCLE_KIND_STOP to clear all tickets, pending=%d", coord.PendingTicketCount())
+	}
+}
+
+// The computer answers unknown/busy when the session's slot stays taken, for
+// example by a snapshot of an open plan. It has not run the command, so the
+// same request must be sent again before the user is told anything failed.
+func TestDaemonBusyIsAskedAgainWithTheSameRequest(t *testing.T) {
+	h := newDirectSyncHarness(t)
+	const sid = "sess-busy"
+	h.connectMainAndList(sid)
+	h.driveDirectHandshake()
+	forward := func(effs []*corev1.Effect) (*corev1.RelayRpcEffect, *v1.ForwardRequest) {
+		t.Helper()
+		for _, r := range findRelayRpcs(effs) {
+			if r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+				req := &v1.ForwardRequest{}
+				if err := proto.Unmarshal(r.RequestBytes, req); err != nil {
+					t.Fatal(err)
+				}
+				return r, req
+			}
+		}
+		t.Fatalf("no relay leg in %+v", effs)
+		return nil, nil
+	}
+	answer := func(reqID string, effs []*corev1.Effect, result string) StepResult {
+		t.Helper()
+		op, req := forward(effs)
+		return h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+				RelayRpcResult: &corev1.RelayRpcResultEvent{
+					OpId:          op.OpId,
+					ResponseBytes: testrelay.MarshalForwardResp(req.AttemptId, result, "busy", h.sealCommandResult(reqID, sid, result, "busy")),
+				},
+			}}},
+		})
+	}
+	for _, freed := range []bool{true, false} {
+		reqID, ok, effs := h.submitAndDrain(SubmitCommandParams{
+			SlotKey:   fmt.Sprintf("slot-%v", freed),
+			MachineID: h.daemon.id,
+			SessionID: sid,
+			Command:   &v1.Command{Kind: &v1.Command_Interrupt{Interrupt: &v1.InterruptRequest{SessionId: sid}}},
+		})
+		direct := findDirectDcSend(effs)
+		if !ok || direct == nil {
+			t.Fatalf("expected both legs, got %+v", effs)
+		}
+		_, first := forward(effs)
+		h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+				DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{
+					PcId:        direct.PcId,
+					RawEnvelope: mustMarshal(h.sealCommandResult(reqID, sid, "unknown", "busy")),
+				},
+			}}},
+		})
+		res := answer(reqID, effs, "unknown")
+		for attempt := 1; ; attempt++ {
+			timer := findTimerEffect(res.Effects, corev1.TimerKind_TIMER_KIND_COMMAND_RETRY, reqID)
+			if timer == nil {
+				if freed || attempt != CommandRetryMaxAttempts+1 {
+					t.Fatalf("attempt %d: not asked again: %+v", attempt, res.Settled)
+				}
+				break
+			}
+			if len(res.Settled) != 0 {
+				t.Fatalf("attempt %d: settled while waiting: %+v", attempt, res.Settled)
+			}
+			h.now += timer.DelayMs
+			res = h.step(&corev1.Event{
+				Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+					TimerFired: &corev1.TimerFiredEvent{TimerId: timer.TimerId, Kind: timer.Kind, Key: timer.Key},
+				}}},
+			})
+			if _, again := forward(res.Effects); !proto.Equal(again.Command, first.Command) {
+				t.Fatalf("attempt %d: another request was sent", attempt)
+			}
+			if freed {
+				res = answer(reqID, res.Effects, "executed")
+				break
+			}
+			res = answer(reqID, res.Effects, "unknown")
+		}
+		want := outcome.Unknown
+		if freed {
+			want = outcome.Executed
+		}
+		if len(res.Settled) != 1 || res.Settled[0].RequestID != reqID || res.Settled[0].Category != want {
+			t.Fatalf("freed=%v: settled %+v", freed, res.Settled)
+		}
 	}
 }
 
