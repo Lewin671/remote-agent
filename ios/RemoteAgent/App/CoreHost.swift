@@ -32,7 +32,6 @@ final class CoreScreens {
     var exitConfirm = PBExitConfirmView()
     /// Monotonic edit sequence settled back from Core for onboarding fields (pairing code/server).
     var settledOnboardingEditSeq: UInt64 = 0
-    var projectDetail = PBCoreProjectDetailView()
     var manageProjects = PBCoreManageProjectsView()
     var dirPickers: [String: PBCoreDirPickerView] = [:]
     var newSession = PBCoreNewSessionViewModel()
@@ -62,7 +61,6 @@ final class CoreScreens {
         case accountSecurity
         case handoff
         case exitConfirm
-        case projectDetail
         case manageProjects
         case dirPicker(String)
         case newSession
@@ -86,7 +84,7 @@ final class CoreScreens {
             case .appRoot, .onboarding, .exitConfirm:
                 return false
             case .home, .connection, .addDevice, .accountSecurity, .handoff,
-                 .projectDetail, .manageProjects, .dirPicker, .newSession,
+                 .manageProjects, .dirPicker, .newSession,
                  .schedules, .scheduleDetail, .scheduleForm, .settings,
                  .machineStatus, .machineSettings, .quota, .usageView,
                  .devices, .clientDetail, .directDiagnostics,
@@ -125,7 +123,6 @@ final class CoreScreens {
         addDevice = PBAddDeviceViewModel()
         accountSecurity = PBAccountSecurityViewModel()
         handoff = PBHandoffViewModel()
-        projectDetail = PBCoreProjectDetailView()
         manageProjects = PBCoreManageProjectsView()
         dirPickers.removeAll()
         newSession = PBCoreNewSessionViewModel()
@@ -243,7 +240,6 @@ actor CoreHost {
     var started = false
     var foregrounded = false
 
-    var activeProjectKey = ""
     var activeNewSessionProjectKey = ""
     var activeManageMachineID = ""
     var manageSubscribers = 0
@@ -505,7 +501,6 @@ actor CoreHost {
         sessionWatchOrder.removeAll()
         scheduleStripWatches.removeAll()
         activeDirPickers.removeAll()
-        activeProjectKey = ""
         activeNewSessionProjectKey = ""
         activeManageMachineID = ""
         manageSubscribers = 0
@@ -1008,19 +1003,13 @@ actor CoreHost {
             homeVM = try? client.view(PBCoreScreen.with { $0.home = PBCoreHomeScreenRequest() }).home
         }
         if targets.contains(.project) {
-            let key = activeProjectKey
-            let manage = manageSubscribers > 0
-            if !key.isEmpty || manage {
-                projectVM = try? client.view(PBCoreScreen.with {
-                    $0.project = .with {
-                        $0.projectKey = key; $0.manage = manage; $0.machineID = activeManageMachineID
-                    }
-                }).project
+            if manageSubscribers > 0 {
+                projectVM = try? client.view(PBCoreScreen.with { $0.project.machineID = activeManageMachineID }).project
             }
             for pickerKey in Set(activeDirPickers.values) {
                 if let vm = try? client.view(PBCoreScreen.with {
                     $0.project = .with {
-                        $0.manage = true; $0.machineID = activeManageMachineID; $0.pickerKey = pickerKey
+                        $0.machineID = activeManageMachineID; $0.pickerKey = pickerKey
                     }
                 }).project, vm.hasManage {
                     dirPickerVMs[pickerKey] = vm.manage.dirPicker
@@ -1169,10 +1158,7 @@ actor CoreHost {
             if let addDeviceVM, screens.acceptRender(.addDevice, seq: seq), screens.addDevice != addDeviceVM { screens.addDevice = addDeviceVM }
             if let accountSecurityVM, screens.acceptRender(.accountSecurity, seq: seq), screens.accountSecurity != accountSecurityVM { screens.accountSecurity = accountSecurityVM }
             if let handoffVM, screens.acceptRender(.handoff, seq: seq), screens.handoff != handoffVM { screens.handoff = handoffVM }
-            if let projectVM {
-                if projectVM.hasDetail, screens.acceptRender(.projectDetail, seq: seq), screens.projectDetail != projectVM.detail { screens.projectDetail = projectVM.detail }
-                if projectVM.hasManage, screens.acceptRender(.manageProjects, seq: seq), screens.manageProjects != projectVM.manage { screens.manageProjects = projectVM.manage }
-            }
+            if let projectVM, screens.acceptRender(.manageProjects, seq: seq), screens.manageProjects != projectVM.manage { screens.manageProjects = projectVM.manage }
             for (pk, vm) in dirPickerVMs where screens.acceptRender(.dirPicker(pk), seq: seq) {
                 if screens.dirPickers[pk] != vm { screens.dirPickers[pk] = vm }
             }

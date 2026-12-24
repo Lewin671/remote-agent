@@ -13,6 +13,7 @@
 // keep a centred column there, which `Page(gray:)` does.
 import Observation
 import RACore
+import RAMarkdownUI
 import RAProto
 import SwiftUI
 import UIKit
@@ -28,13 +29,9 @@ enum Route: Hashable, Sendable {
     case settings
     /// A session; `terminal` opens it on its terminal.
     case session(id: String, terminal: Bool = false)
-    /// A project's page, which is where a session is started in it; `focusNew` brings the keyboard up in the new-session box.
-    case project(key: String, focusNew: Bool = false)
-    /// A folder chosen for a new project, to start its first session in.
-    case newProjectAt(machine: String, path: String)
-    /// 管理项目: pinned and hidden projects.
+    /// 项目管理: pinned and hidden projects.
     case manageProjects
-    /// 管理项目 filtered to a specific computer.
+    /// 项目管理 filtered to a specific computer.
     case machineProjects(id: String)
     /// An approval on a page of its own, as opened from a notification.
     case approval(session: String, approval: String)
@@ -64,14 +61,13 @@ enum Route: Hashable, Sendable {
     case notifications
     /// 连接检测.
     case connectionCheck
-    /// 附件存储 · 这台手机.
+    /// 本机缓存.
     case imageStorage
     /// 开源许可.
     case licenses
 
     /// The route as text, for `-demoRoute` and links: `session/<id>`,
-    /// `project/<path>`, `machine/<id>`, `devices`. A project's key is a
-    /// path and comes last, slashes and all.
+    /// `machine/<id>`, `devices`.
     var path: String {
         switch self {
         case .schedules: "schedules"
@@ -80,8 +76,6 @@ enum Route: Hashable, Sendable {
         case .home: "home"
         case .settings: "settings"
         case .session(let id, let terminal): (terminal ? "terminal/" : "session/") + id
-        case .project(let key, let focus): (focus ? "project-new/" : "project/") + key
-        case .newProjectAt(let machine, let path): "new-project/\(machine)/\(path)"
         case .manageProjects: "projects"
         case .machineProjects(let id): "projects/\(id)"
         case .approval(let sid, let aid): "approval/\(sid)/\(aid)"
@@ -137,11 +131,6 @@ enum Route: Hashable, Sendable {
         case ("settings", true): self = .settings
         case ("session", false): self = .session(id: rest)
         case ("terminal", false): self = .session(id: rest, terminal: true)
-        case ("project", false): self = .project(key: rest)
-        case ("project-new", false): self = .project(key: rest, focusNew: true)
-        case ("new-project", false):
-            guard let (machine, path) = two() else { return nil }
-            self = .newProjectAt(machine: machine, path: path)
         case ("projects", true): self = .manageProjects
         case ("projects", false): self = .machineProjects(id: rest)
         case ("approval", false):
@@ -203,6 +192,8 @@ final class Navigator {
     var path: [Route] = []
     /// The window is wide: the first-level page is a sidebar, and what it opens replaces the main area.
     var wide = false
+    /// 新任务 in a project: the page over everything on a phone, the main area of a wide window.
+    var newTask: NewTaskTarget? = HomeLaunch.value("-newTask").map { NewTaskTarget(key: $0) }
     /// Incremented when the user explicitly triggers "新任务" (button or `⌘N`) on a wide window so the right-hand composer focuses,
     /// without stealing focus on ordinary Home opens or tab switches.
     var wideNewTaskFocusTrigger = 0
@@ -215,6 +206,12 @@ final class Navigator {
     func requestWideNewTaskFocus() {
         open(.home)
         wideNewTaskFocusTrigger += 1
+    }
+
+    /// Opens 新任务 in `target`'s project.
+    func openNewTask(_ target: NewTaskTarget) {
+        newTask = target
+        if wide { requestWideNewTaskFocus() }
     }
 
     func consumeWideNewTaskFocus(_ token: Int) {
@@ -299,8 +296,6 @@ extension Route {
         case .home: HomeScreen()
         case .settings: SettingsScreen()
         case .session(let id, let terminal): SessionScreen(id: id, terminal: terminal)
-        case .project(let key, let focusNew): ProjectScreen(key: key, focusNew: focusNew)
-        case .newProjectAt(let machine, let path): NewProjectAtScreen(machine: machine, path: path)
         case .manageProjects: ManageProjectsScreen()
         case .machineProjects(let id): ManageProjectsScreen(initialMachineId: id)
         case .approval(let sid, let aid): ApprovalScreen(session: sid, approval: aid)
@@ -432,7 +427,19 @@ struct MainView: View {
                 }
             }
         }
-        .onChange(of: width, initial: true) { _, w in nav.wide = w == .regular }
+        .onChange(of: width, initial: true) { _, w in
+            nav.wide = w == .regular
+            // A narrowed window opens 新任务 over the page only when it was what the main area showed.
+            if !nav.wide, !nav.path.isEmpty { nav.newTask = nil }
+        }
+        // Over whichever page is on top; a wide window has it in its main area.
+        .sheet(item: width == .regular ? .constant(nil) : $nav.newTask) { target in
+            NavigationStack {
+                NewTaskScreen(key: target.key, machine: target.machine) { nav.newTask = nil }
+            }
+            .sheetSurface()
+            .presentationDetents([.large])
+        }
         .tint(DS.link)
         // Goes where a tap would, for a script: to the route written to `debug.route` (debug builds).
         .debugSignal("app.open") {
@@ -443,14 +450,14 @@ struct MainView: View {
             let ctx = context
             let navigator = self.nav
             await ctx.coreHost.setUILocale(MessageLocale.current)
-            await ctx.coreHost.setNavigateHandler { [weak ctx, weak navigator] effect in
-                guard let ctx, let navigator else { return }
+            await ctx.coreHost.setNavigateHandler { [weak navigator] effect in
+                guard let navigator else { return }
                 switch effect.route {
                 case .session:
-                    ctx.dismissNewTask?()
+                    if !navigator.wide { navigator.newTask = nil }
                     navigator.open(.session(id: effect.sessionID))
                 case .project:
-                    navigator.open(.project(key: effect.projectKey))
+                    navigator.openNewTask(NewTaskTarget(key: effect.projectKey, machine: effect.machineID))
                 case .unspecified, .UNRECOGNIZED:
                     break
                 }
@@ -505,6 +512,7 @@ struct MainView: View {
         }
         .environment(nav)
         .environment(context)
+        .markdownTheme(DS.markdown(wide: width == .regular))
     }
 }
 
@@ -527,8 +535,7 @@ private struct FirstLevel: View {
     @State private var pick = ["pick", "pickBrowse"].contains(HomeLaunch.value("-homeSheet"))
     @State private var pickBrowsing = HomeLaunch.value("-homeSheet") == "pickBrowse"
     @State private var newSchedule = HomeLaunch.value("-homeSheet") == "newSchedule"
-    /// The project 新任务 is open in, and the one chosen in the list of projects, opened once that list has gone.
-    @State private var newTask: NewTaskTarget? = HomeLaunch.value("-newTask").map { NewTaskTarget(key: $0) }
+    /// The project chosen in the list of projects, opened once that list has gone.
     @State private var chosen: NewTaskTarget?
 
     var body: some View {
@@ -543,7 +550,7 @@ private struct FirstLevel: View {
         let schedulesDot = home.schedulesTabDot
         Group {
             switch nav.tab {
-            case .home: HomeScreen(onStartFirst: { create(home) })
+            case .home: HomeScreen()
             case .schedules: SchedulesScreen()
             }
         }
@@ -587,27 +594,15 @@ private struct FirstLevel: View {
         // The bar stays at the bottom when a dialog over the page brings the keyboard up.
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .toolbar(.hidden, for: .navigationBar)
-        .kitSheet(isPresented: $pick, size: pickBrowsing || home.sidebarProjects.canSearch ? .large : .fit, onDismiss: {
+        .kitSheet(isPresented: $pick, size: home.sidebarProjects.pickerSize(browsing: pickBrowsing), onDismiss: {
             pickBrowsing = false
-            if let chosen { newTask = chosen }
+            if let chosen { nav.openNewTask(chosen) }
             chosen = nil
         }) {
-            PickProjectSheet(browsing: $pickBrowsing, onClose: { pick = false }) { target in
+            PickProjectSheet(pickerKey: "pick-project", browsing: $pickBrowsing, onClose: { pick = false }) { target in
                 chosen = target
                 pick = false
             }
-        }
-        .sheet(item: $newTask) { target in
-            NavigationStack {
-                NewTaskScreen(key: target.key, machine: target.machine, onClose: { newTask = nil }) { sid in
-                    newTask = nil
-                    nav.open(.session(id: sid))
-                }
-            }
-            .onAppear { context.dismissNewTask = { newTask = nil } }
-            .onDisappear { context.dismissNewTask = nil }
-            .sheetSurface()
-            .presentationDetents([.large])
         }
         .sheet(isPresented: $newSchedule) {
             NavigationStack {
@@ -632,7 +627,7 @@ private struct FirstLevel: View {
             if sidebar && hasAnyProject {
                 nav.requestWideNewTaskFocus()
             } else if !home.scopeKey.isEmpty {
-                newTask = NewTaskTarget(key: home.scopeKey)
+                nav.openNewTask(NewTaskTarget(key: home.scopeKey))
             } else {
                 pick = true
             }

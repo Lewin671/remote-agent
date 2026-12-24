@@ -6,10 +6,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useCoreHost, useProjectView, type Go } from "../core/host";
 import { renderText } from "../core/text";
 import { BannerAction, type BannerView, type ProjectListingView, type ProjectRowView } from "../gen/remoteagent/core/v1/home_view_pb";
-import type { DirPickerView, HiddenProjectNoticeView, ManageProjectsView } from "../gen/remoteagent/core/v1/project_view_pb";
+import type { DirPickerView, ManageProjectsView } from "../gen/remoteagent/core/v1/project_view_pb";
 import type { Remote } from "../remote";
 import { ActionSheet, Alert, Avatar, Banner, NavBar, PathText, Segmented, Sheet, StateMark } from "../ui";
-import { Ellipsis, Laptop, LoaderCircle, Plus, Search, X } from "../icons";
+import { Ellipsis, LoaderCircle, Plus, Search, X } from "../icons";
 import { DirBrowserView } from "./DirBrowser";
 
 /** Core-driven banners shared by Home and ManageProjects. */
@@ -99,14 +99,11 @@ export function ProjectList({ listing, onSearch, item, onNew }: { listing: Proje
   );
 }
 
-/** Core-driven directory picker sheet for adding a project. */
-export function DirPickerSheet({ picker, fixedMachine, title, onNavigate, onConfirm, onBack, onClose }: { picker: DirPickerView; fixedMachine?: string; title?: string; onNavigate: (machineId: string, path: string) => void; onConfirm: (path: string) => void; onBack?: () => void; onClose: () => void }) {
-  const fixedEntry = fixedMachine ? picker.machines.find((x) => x.machineId === fixedMachine) : undefined;
+/** The folders to choose a new project from. As the first step of a sheet it is cancelled; behind another step it goes back. */
+export function DirPickerSheet({ picker, fixedMachine, onNavigate, onConfirm, onBack, onClose }: { picker: DirPickerView; fixedMachine?: string; onNavigate: (machineId: string, path: string) => void; onConfirm: (path: string) => void; onBack?: () => void; onClose: () => void }) {
   return (
-    <Sheet onClose={onClose} title={title ?? t("projects.new_choose_directory")} back={onBack}>
-      {fixedEntry ? (
-        <div className="seg machines"><button type="button" className="on" disabled>{fixedEntry.name}</button></div>
-      ) : !fixedMachine && picker.machines.length > 1 && (
+    <Sheet onClose={onClose} title={t("projects.new_choose_directory")} back={onBack} action={onBack ? undefined : { label: t("common.cancel"), onClick: onClose }}>
+      {!fixedMachine && picker.machines.length > 1 && (
         <Segmented className="full machines" label={t("common.machine")} value={picker.machineId || undefined} onChange={(id) => onNavigate(id, "")} options={picker.machines.map((x) => ({ value: x.machineId, disabled: !x.online, label: <><StateMark kind={x.online ? "online" : "off"} />{x.name}</> }))} />
       )}
       {!picker.showBrowser ? <div className="hint">{renderText(picker.statusNote)}</div> : (
@@ -137,17 +134,9 @@ export function ManageProjectsScreen(p: { vm: ManageProjectsView; onSearch: (que
       <div className="body">
         <div className="manage">
           {vm.filterMachineId && (
-            <div className="proj-filter-bar">
-              <span className="proj-filter-pill">
-                <Laptop />
-                <span>{t("projects.filter_machine_subtitle", { name: filterName })}</span>
-              </span>
-              {p.onResetFilter && (
-                <button type="button" className="link" onClick={p.onResetFilter}>
-                  {t("projects.filter_show_all")}
-                </button>
-              )}
-            </div>
+            <Banner action={p.onResetFilter && t("projects.filter_show_all")} onAction={p.onResetFilter}>
+              {t("projects.filter_machine_subtitle", { name: filterName })}
+            </Banner>
           )}
           <CoreBanners banners={vm.banners} onAction={onBannerAction} />
           {vm.listing && (
@@ -200,7 +189,7 @@ const MANAGE_PICKER_KEY = "manage";
 /** 项目管理: connected to CoreHost. */
 export function ManagePage({ remote, machineId = "", go, onBack }: { remote: Remote; machineId?: string; go: Go; onBack: () => void }) {
   const host = useCoreHost(remote, go);
-  const manage = useProjectView(host, "", true, machineId, MANAGE_PICKER_KEY).manage;
+  const manage = useProjectView(host, machineId, MANAGE_PICKER_KEY).manage;
   if (!manage) return null;
   return (
     <ManageProjectsScreen
@@ -219,18 +208,5 @@ export function ManagePage({ remote, machineId = "", go, onBack }: { remote: Rem
       onResetFilter={machineId ? () => go("projects", true) : undefined}
       onBack={onBack}
     />
-  );
-}
-
-/** On the page of a project that is off the list: one tap lists it again. */
-export function RemovedNotice({ notice, onReadd }: { notice?: HiddenProjectNoticeView; onReadd: () => void }) {
-  if (!notice?.active) return null;
-  return (
-    <>
-      <Banner action={notice.busy ? t("projects.adding") : t("projects.add_again")} onAction={notice.actionEnabled && !notice.busy ? onReadd : undefined}>
-        {renderText(notice.text) || t("projects.removed")}
-      </Banner>
-      {notice.error && <Banner kind="err">{renderText(notice.error)}</Banner>}
-    </>
   );
 }

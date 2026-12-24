@@ -16,7 +16,6 @@ struct CoreDirPicker: View {
     let pickerKey: String
     var machine: String? = nil
     var onPage: Bool = false
-    var forNewTask: Bool = false
     let onChosen: (_ machine: String, _ path: String) -> Void
     @Environment(AccountContext.self) private var context
 
@@ -31,7 +30,6 @@ struct CoreDirPicker: View {
                     $0.navigation.projectOpenDirPicker = .with {
                         $0.machineID = next
                         $0.path = ""
-                        $0.forNewTask = forNewTask
                         $0.pickerKey = pickerKey
                     }
                 }
@@ -56,10 +54,7 @@ struct CoreDirPicker: View {
             },
             onConfirm: {
                 Haptics.confirm()
-                let chosenMachine = picker.machineID
-                let chosenPath = picker.currentPath
-                context.dispatch { $0.navigation.projectCloseDirPicker = .with { $0.pickerKey = pickerKey } }
-                onChosen(chosenMachine, chosenPath)
+                choose(picker)
             }
         )
         .task(id: "\(pickerKey)|\(machine ?? "")") {
@@ -69,7 +64,6 @@ struct CoreDirPicker: View {
                 $0.navigation.projectOpenDirPicker = .with {
                     $0.machineID = machine ?? ""
                     $0.path = initialPath
-                    $0.forNewTask = forNewTask
                     $0.pickerKey = pickerKey
                 }
             }
@@ -108,13 +102,19 @@ struct CoreDirPicker: View {
             }
         }
         .debugSignal("dir.choose") {
-            if picker.canConfirm {
-                let m = picker.machineID
-                let p = picker.currentPath
-                context.dispatch { $0.navigation.projectCloseDirPicker = .with { $0.pickerKey = pickerKey } }
-                onChosen(m, p)
+            if picker.canConfirm { choose(picker) }
+        }
+    }
+
+    /// A folder that is chosen is a project from then on, listed here and on the account's other clients.
+    private func choose(_ picker: PBCoreDirPickerView) {
+        context.dispatch {
+            $0.navigation.projectAdd = .with {
+                $0.path = picker.currentPath
+                $0.pickerKey = pickerKey
             }
         }
+        onChosen(picker.machineID, picker.currentPath)
     }
 }
 
@@ -153,10 +153,10 @@ struct CoreDirPickerContent: View {
         let errorText = picker.error.rendered()
         let statusNote = picker.statusNote.rendered()
         if !picker.showBrowser {
-            if picker.loading {
-                LoadingRow(inset: 0)
+            if picker.loading || !picker.open {
+                LoadingRow()
             } else {
-                Banner(statusNote, tone: .warn)
+                Banner(statusNote)
             }
         } else {
             if !picker.crumbs.isEmpty { crumbs }
@@ -164,21 +164,23 @@ struct CoreDirPickerContent: View {
                 Banner(errorText, tone: .error, action: L10n.commonRetry(), onAction: onRetry)
                     .padding(.bottom, 8)
             }
-            if !statusNote.isEmpty {
-                Text(statusNote).font(.subheadline).ink(DS.ink2).padding(.horizontal, DS.Space.sheetText).padding(.vertical, 8)
-            }
             ScrollView {
                 SheetGroup {
                     if !picker.parentPath.isEmpty {
-                        ListItem(L10n.projectsParentDirectory(), last: picker.dirs.isEmpty, icon: "chevron.left") {
+                        ListItem(L10n.projectsParentDirectory(), last: picker.dirs.isEmpty && statusNote.isEmpty, icon: "chevron.left") {
                             onNavigate(picker.parentPath)
                         }
                     }
                     ForEach(Array(picker.dirs.enumerated()), id: \.element.path) { idx, dir in
-                        ListItem(dir.name, last: idx == picker.dirs.count - 1) {
+                        ListItem(dir.name, last: idx == picker.dirs.count - 1 && statusNote.isEmpty) {
                             onNavigate(dir.path)
                         }
-                        .trailing { Arrow(DS.ink2, style: .body) }
+                        .trailing { Arrow(DS.ink3) }
+                    }
+                    if !statusNote.isEmpty {
+                        Text(statusNote).font(.footnote).ink(DS.ink2)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, DS.Space.card).padding(.vertical, 14)
                     }
                 }
                 .opacity(picker.loading ? 0.45 : 1)

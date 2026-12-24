@@ -315,7 +315,7 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
                 .environment(nav)
             )
 
-            let manage = ScreenGoldens.manageProjects("project_manage_detail")
+            let manage = ScreenGoldens.manageProjects("project_manage")
             #expect(!manage.listing.pinned.isEmpty || !manage.listing.others.isEmpty)
             render(
                 ManageProjectsContent(manage: manage)
@@ -324,27 +324,8 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
                     .environment(nav)
             )
 
-            let detail = ScreenGoldens.projectDetail("project_manage_detail")
-            #expect(!detail.key.isEmpty)
             let ns = ScreenGoldens.newSession("new_session_lifecycle")
             #expect(!ns.projectKey.isEmpty)
-            var showEnded = false
-            var folded = false
-            var text = ns.prompt
-            render(
-                ProjectDetailContent(
-                    detail: detail,
-                    newSession: ns,
-                    showEnded: Binding(get: { showEnded }, set: { showEnded = $0 }),
-                    scrolledAway: Binding(get: { folded }, set: { folded = $0 })
-                ) {
-                    NewSessionContent(vm: ns, text: Binding(get: { text }, set: { text = $0 }))
-                }
-                .environment(context)
-                .environment(model)
-                .environment(nav)
-            )
-
             render(
                 NewTaskModelPanel(
                     vm: ns,

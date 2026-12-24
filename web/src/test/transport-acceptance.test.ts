@@ -29,10 +29,10 @@ test.skipIf(!process.env.RA_TRANSPORT_WEB)("serve the real Web Remote RPC path",
   host.projectOpenDirPicker(false, machine, "/", key);
   try {
    await waitForScreen(host, ScreenTarget.PROJECT, () => {
-    const dp = host.viewProject("", true, "", key).manage?.dirPicker;
+    const dp = host.viewProject("", key).manage?.dirPicker;
     return !!dp?.open && !dp.loading;
    });
-   const dp = host.viewProject("", true, "", key).manage?.dirPicker;
+   const dp = host.viewProject("", key).manage?.dirPicker;
    if (dp?.error) throw Error(dp.error.literal || dp.error.key || "read probe failed");
   } finally {
    host.projectCloseDirPicker(key);

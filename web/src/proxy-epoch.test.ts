@@ -54,10 +54,10 @@ test.each([true,false])("proxy-only command uses effective API origin (cached=%s
   expect(apiBase(r.account.server)).toBe(page);
   host.projectOpenDirPicker(false, r.machine, "/", "epoch-probe");
   await waitForScreen(host, ScreenTarget.PROJECT, () => {
-   const dp = host.viewProject("", true, "", "epoch-probe").manage?.dirPicker;
+   const dp = host.viewProject("", "epoch-probe").manage?.dirPicker;
    return !!dp?.open && !dp.loading;
   });
-  const dp = host.viewProject("", true, "", "epoch-probe").manage?.dirPicker;
+  const dp = host.viewProject("", "epoch-probe").manage?.dirPicker;
   expect(dp?.error).toBeUndefined();
   expect(dp?.currentPath).toBe("/home/dev");
   host.projectCloseDirPicker("epoch-probe");

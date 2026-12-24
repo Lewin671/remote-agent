@@ -4,10 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -37,7 +39,7 @@ fun CoreProjectRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val name = uiText(pr.name)
-            ProjectAvatar(name, 28)
+            ProjectAvatar(name, 34)
             Column(Modifier.weight(1f)) {
                 Text(name, style = T.s17b, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(uiText(pr.subtitle), style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -59,9 +61,13 @@ fun CoreProjectRow(
     }
 }
 
+/** The arrow of a project row that leads to the next step, where [ListItem] has it. The card leaves room at its end for 44 dp buttons. */
+@Composable
+fun ProjectRowArrow() = Box(Modifier.padding(start = 8.dp, end = 12.dp)) { Arrow(pal.ink3, T.s15) }
+
 /**
  * The projects list driven by Core's [ProjectListingView]: pinned then others, search when
- * [ProjectListingView.canSearch] is true, empty match notice, and New Project + optional footer.
+ * [ProjectListingView.canSearch] is true, empty match notice, and New Project.
  */
 @Composable
 fun CoreProjectList(
@@ -70,7 +76,6 @@ fun CoreProjectList(
     onNew: () -> Unit,
     card: Color = pal.groupSurface(),
     first: (@Composable () -> Unit)? = null,
-    foot: (@Composable () -> Unit)? = null,
     row: @Composable (ProjectRowView) -> Unit,
 ) {
     val p = pal
@@ -90,15 +95,18 @@ fun CoreProjectList(
     }
     @Composable
     fun Card(rows: List<@Composable () -> Unit>) {
-        val shape = if (LocalOnSheet.current) Radii.R22 else Radii.R26
+        val sheet = LocalOnSheet.current
+        val shape = if (sheet) Radii.R22 else if (wideWindow()) Radii.R16 else Radii.R26
         Column(
-            Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(shape).background(card).padding(start = 16.dp, end = 4.dp),
+            Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(shape).background(card)
+                .then(if (sheet) Modifier else Modifier.rim(p.dark, shape)).padding(start = 16.dp, end = 4.dp),
         ) {
-            rows.forEachIndexed { i, r -> Box(if (i > 0) Modifier.topLine(p.hair, start = 0.dp, end = 12.dp) else Modifier) { r() } }
+            rows.forEachIndexed { i, r -> Box(if (i > 0) Modifier.topLine(p.hair, start = 46.dp, end = 12.dp) else Modifier) { r() } }
         }
     }
+    // The card before a title has left 12 of the room over it.
     @Composable
-    fun Title(text: String) = Text(text, style = T.s13, color = p.ink2, modifier = Modifier.padding(start = 8.dp, top = 2.dp, bottom = 6.dp))
+    fun Title(text: String) = if (LocalOnSheet.current) Prose(text, Modifier.padding(top = 4.dp, bottom = 6.dp), T.s13b) else SectionLabel(text)
 
     if (listing.canSearch) FilterField(search, { search = it; onSearch(it) }, Modifier.padding(bottom = 12.dp), placeholder = uiText(UiMessages.projectsSearch()))
     if (!listing.searching && first != null) Card(listOf(first))
@@ -108,19 +116,17 @@ fun CoreProjectList(
     if (listing.othersCount > 0) Card(listing.othersList.map { pr -> @Composable { row(pr) } })
     if (listing.emptyMatch.isCoreTextNotEmpty()) Hint(uiText(listing.emptyMatch), Modifier.padding(bottom = 12.dp))
     Card(
-        listOfNotNull(
-            @Composable {
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onNew),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) { Ic(Lucide.Plus, 20.dp, p.link) }
-                    Text(uiText(UiMessages.projectsNew()), style = T.s17, color = p.link)
-                }
-            },
-            foot,
-        ),
+        listOf {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onNew),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                // As wide as the avatars, so that the words start where the names do.
+                Box(Modifier.width(34.dp), contentAlignment = Alignment.Center) { Ic(Lucide.Plus, 20.dp, p.link) }
+                Text(uiText(UiMessages.projectsNew()), style = T.s17b, color = p.link)
+            }
+        },
     )
 }
 
@@ -147,7 +153,7 @@ fun ManageProjectsScreen(machineId: String = "") {
     val remote = LocalRemote.current
     val nav = LocalNav.current
     var activeMachineId by remember(machineId) { mutableStateOf(machineId) }
-    val initialView = remember(remote, activeMachineId) { remote.coreHost.snapshotProjectView(manage = true, machineId = activeMachineId) }
+    val initialView = remember(remote, activeMachineId) { remote.coreHost.snapshotProjectView(activeMachineId) }
     val rawView by remote.projectView.collectAsState()
     val projectView = if (rawView.hasManage() && rawView.manage.filterMachineId == activeMachineId) rawView else initialView
     val dirPicker by remember(remote) { remote.coreHost.watchDirPicker(MANAGE_PICKER_KEY) }
@@ -193,35 +199,24 @@ internal fun ManageProjectsScreenContent(
         uiText(UiMessages.projectsFilterMachineSubtitle(manage.filterMachineName.ifEmpty { manage.filterMachineId }))
     } else null
 
-    PageScaffold(uiText(UiMessages.homeManageProjects()), subtitle = filterLabel) {
+    PageScaffold(uiText(UiMessages.projectsManage())) {
         // Read after PageScaffold's own GroupedSurface is installed, not before it, so the page's
         // own grey/white cards match the rest of a grouped page even called without that wrapper.
         val p = pal
+        val listState = rememberLazyListState()
         LazyColumn(
-            Modifier.weight(1f).padding(horizontal = 16.dp).testTag("manage-projects-list"),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp),
+            Modifier.weight(1f).scrollEdgeFades(listState).padding(horizontal = 16.dp).testTag("manage-projects-list"),
+            listState,
+            contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
         ) {
             if (filterLabel != null) {
                 item(key = "machine-filter") {
-                    Row(
-                        Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            filterLabel,
-                            style = T.s13,
-                            color = p.ink2,
-                            modifier = Modifier.weight(1f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        TextAction(
-                            uiText(UiMessages.projectsFilterShowAll()),
-                            onClick = onShowAllMachines,
-                            style = T.s13b,
-                        )
-                    }
+                    Notice(
+                        filterLabel,
+                        Modifier.padding(bottom = 12.dp),
+                        action = uiText(UiMessages.projectsFilterShowAll()),
+                        onAction = onShowAllMachines,
+                    )
                 }
             }
             if (manage.bannersCount > 0) {
@@ -239,37 +234,40 @@ internal fun ManageProjectsScreenContent(
                 }
             }
             item(key = "list") {
-                CoreProjectList(
-                    manage.listing,
-                    onSearch = onSearch,
-                    onNew = { onOpenDirPicker(); adding = true },
-                    card = p.card,
-                ) { pr ->
-                    CoreProjectRow(
-                        pr,
-                        onClick = { onSelectProject(pr.key) },
-                        clickLabel = uiText(UiMessages.projectsAndroidViewHome()),
-                        onRetry = { onRetrySave(pr.key) },
-                    ) {
-                        val name = uiText(pr.name)
-                        Box(
-                            Modifier.size(44.dp).clickable(enabled = !pr.syncing) { menu = pr },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Ic(Lucide.Ellipsis, 20.dp, if (manage.canEdit) p.link else p.ink3, contentDescription = uiText(UiMessages.projectsManageNamed(name = name)))
+                // The list keeps 16 from the screen for its cards, so words between them start 8 further in.
+                CompositionLocalProvider(LocalHintInset provides 8.dp) {
+                    Column {
+                        CoreProjectList(
+                            manage.listing,
+                            onSearch = onSearch,
+                            onNew = { onOpenDirPicker(); adding = true },
+                            card = p.card,
+                        ) { pr ->
+                            CoreProjectRow(
+                                pr,
+                                onClick = { onSelectProject(pr.key) },
+                                clickLabel = uiText(UiMessages.projectsAndroidViewHome()),
+                                onRetry = { onRetrySave(pr.key) },
+                            ) {
+                                val name = uiText(pr.name)
+                                Box(
+                                    Modifier.size(44.dp).alpha(if (pr.syncing) 0.4f else 1f).clickable(enabled = !pr.syncing) { menu = pr },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Ic(Lucide.Ellipsis, 20.dp, p.ink3, contentDescription = uiText(UiMessages.projectsManageNamed(name = name)))
+                                }
+                            }
                         }
+                        GroupNote(uiText(UiMessages.projectsRemoveNote()))
                     }
                 }
-            }
-            item(key = "remove-note") {
-                Hint(uiText(UiMessages.projectsRemoveNote()), Modifier.padding(vertical = 4.dp), inset = 8.dp)
             }
         }
     }
 
     menu?.let { pr ->
         ActionSheet(
-            info = { SheetInfo(uiText(pr.name), pr.shortPath, mono = true) },
+            info = { SheetInfo(uiText(pr.name), pr.shortPath) },
             groups = listOf(
                 listOf(
                     SheetAction(
@@ -297,7 +295,7 @@ internal fun ManageProjectsScreenContent(
     if (adding) Sheet({ onCloseDirPicker(); adding = false }, scroll = false) {
         CoreDirPickerBody(
             dirPicker,
-            onBack = { onCloseDirPicker(); adding = false },
+            onCancel = { onCloseDirPicker(); adding = false },
         ) { _, path ->
             onAddProject(path)
             adding = false

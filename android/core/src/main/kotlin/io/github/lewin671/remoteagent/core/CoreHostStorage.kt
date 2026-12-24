@@ -205,21 +205,11 @@ sealed interface CoreHostStorageOps {
         extract = { if (it.viewCase == ViewModel.ViewCase.SCHEDULE_DETAIL) it.scheduleDetail else null },
     )
 
-    fun snapshotProjectView(manage: Boolean = true, machineId: String = "", projectKey: String = ""): ProjectViewModel = host.snapshotSlot(
+    fun snapshotProjectView(machineId: String = ""): ProjectViewModel = host.snapshotSlot(
         ScreenTarget.SCREEN_TARGET_PROJECT,
         host.projectSlot,
-        matches = {
-            if (!manage) it.hasDetail() && it.detail.key == projectKey
-            else it.hasManage() && it.manage.filterMachineId == machineId
-        },
-        screen = {
-            Screen.newBuilder().setProject(
-                ProjectScreenRequest.newBuilder()
-                    .setProjectKey(projectKey)
-                    .setManage(manage)
-                    .setMachineId(machineId),
-            ).build()
-        },
+        matches = { it.hasManage() && it.manage.filterMachineId == machineId },
+        screen = { Screen.newBuilder().setProject(ProjectScreenRequest.newBuilder().setMachineId(machineId)).build() },
         extract = { if (it.viewCase == ViewModel.ViewCase.PROJECT) it.project else null },
     )
 

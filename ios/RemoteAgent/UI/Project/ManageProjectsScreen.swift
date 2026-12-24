@@ -15,11 +15,6 @@ struct ManageProjectsScreen: View {
 
     var body: some View {
         let manage = context.core.manageProjects
-        let subtitle: String? = if !manage.filterMachineID.isEmpty {
-            L10n.projectsFilterMachineSubtitle(name: manage.filterMachineName.or(manage.filterMachineID))
-        } else {
-            nil
-        }
         ManageProjectsContent(
             manage: manage,
             forceElsewhere: HomeLaunch.flag("-projectsElsewhere") && !forceElsewhereDismissed,
@@ -59,12 +54,12 @@ struct ManageProjectsScreen: View {
             onAskRemove: { key in removingKey = key },
             onStartAdd: { adding = true }
         )
-        .navBar(L10n.projectsManage(), subtitle: subtitle)
+        .navBar(L10n.projectsManage())
         .actionMenu(isPresented: $menuShown, actions: menu.map { actions(manage, $0) } ?? []) {
             if let pr = menu {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(pr.name.rendered()).font(.body.weight(.semibold)).ink(DS.ink)
-                    Text(pr.shortPath).font(.footnote.monospaced()).ink(DS.ink2)
+                    Text(pr.shortPath).font(.footnote).ink(DS.ink2)
                 }
             }
         }
@@ -72,16 +67,8 @@ struct ManageProjectsScreen: View {
             context.dispatch { $0.navigation.projectToggleHide.projectKey = key }
         }
         .kitSheet(isPresented: $adding, size: .large) {
-            SheetHead(L10n.projectsNewChooseDirectory())
-            CoreDirPicker(pickerKey: "manage") { _, path in
-                context.dispatch {
-                    $0.navigation.projectAdd = .with {
-                        $0.path = path
-                        $0.pickerKey = "manage"
-                    }
-                }
-                adding = false
-            }
+            SheetHead(L10n.projectsNewChooseDirectory(), action: L10n.commonCancel()) { adding = false }
+            CoreDirPicker(pickerKey: "manage") { _, _ in adding = false }
         }
         .task(id: initialMachineId) {
             await context.coreHost.setManageActive(true, machineID: initialMachineId)
@@ -172,67 +159,58 @@ struct ManageProjectsContent: View {
 
     var body: some View {
         Page(gray: true) {
-            VStack(spacing: 0) {
-                ConnectionBar()
-                List {
-                    if !manage.filterMachineID.isEmpty || !visibleBanners.isEmpty || forceElsewhere { Section {
-                        if !manage.filterMachineID.isEmpty {
+            List {
+                Group {
+                    if !manage.filterMachineID.isEmpty {
+                        Banner(
+                            L10n.projectsFilterMachineSubtitle(name: manage.filterMachineName.or(manage.filterMachineID)),
+                            action: L10n.projectsFilterShowAll(),
+                            onAction: onShowAllMachines
+                        )
+                    }
+                    ForEach(visibleBanners, id: \.kind) { b in
+                        let msg = b.text.rendered()
+                        if !msg.isEmpty {
+                            let act = b.actionLabel.rendered()
+                            let clickable = !act.isEmpty && b.action != .unspecified
+                            let tone: BannerTone = b.errorTone ? .error : (b.warnTone ? .warn : .plain)
                             Banner(
-                                L10n.projectsFilterMachineSubtitle(name: manage.filterMachineName.or(manage.filterMachineID)),
-                                action: L10n.projectsFilterShowAll(),
-                                onAction: onShowAllMachines
+                                msg,
+                                tone: tone,
+                                action: clickable ? act : nil,
+                                onAction: clickable ? {
+                                    switch b.action {
+                                    case .retrySave: onRetrySave("")
+                                    case .retryLoad: onRetryLoad()
+                                    case .dismiss: onDismissChangedElsewhere()
+                                    default: break
+                                    }
+                                } : nil
                             )
                         }
-                        ForEach(visibleBanners, id: \.kind) { b in
-                            let msg = b.text.rendered()
-                            if !msg.isEmpty {
-                                let act = b.actionLabel.rendered()
-                                let clickable = !act.isEmpty && b.action != .unspecified
-                                let tone: BannerTone = b.errorTone ? .error : (b.warnTone ? .warn : .plain)
-                                Banner(
-                                    msg,
-                                    tone: tone,
-                                    action: clickable ? act : nil,
-                                    onAction: clickable ? {
-                                        switch b.action {
-                                        case .retrySave: onRetrySave("")
-                                        case .retryLoad: onRetryLoad()
-                                        case .dismiss: onDismissChangedElsewhere()
-                                        default: break
-                                        }
-                                    } : nil
-                                )
-                            }
-                        }
-                        if forceElsewhere && !manage.banners.contains(where: { $0.dismissible }) {
-                            Banner(L10n.projectsChangedElsewhere(), action: L10n.commonGotIt(), onAction: onDismissChangedElsewhere)
-                        }
                     }
-                    .listRowInsets(EdgeInsets(top: 4, leading: DS.Space.l, bottom: 4, trailing: DS.Space.l))
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear) }
-                    // The projects are one white card on `liftPage`, as the grouped lists of the other pages.
-                    Section {
-                        CoreProjectList(listing: manage.listing, onSearch: onSearch, onNew: onStartAdd) { pr in
-                            row(pr)
-                        }
+                    if forceElsewhere && !manage.banners.contains(where: { $0.dismissible }) {
+                        Banner(L10n.projectsChangedElsewhere(), action: L10n.commonGotIt(), onAction: onDismissChangedElsewhere)
                     }
-                    .listRowInsets(EdgeInsets(top: 0, leading: DS.Space.l, bottom: 0, trailing: DS.Space.l))
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(DS.card)
-                    Section {
-                        Hint(L10n.projectsRemoveNote())
-                    }
-                    .listRowInsets(EdgeInsets(top: 0, leading: DS.Space.l, bottom: 16, trailing: DS.Space.l))
+                }
+                .listRowInsets(EdgeInsets(top: 0, leading: DS.Space.card, bottom: 12, trailing: DS.Space.card))
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                CoreProjectList(listing: manage.listing, onSearch: onSearch, onNew: onStartAdd) { pr in
+                    row(pr)
+                }
+                Text(L10n.projectsRemoveNote()).font(.footnote).ink(DS.ink2)
+                    .listRowInsets(EdgeInsets(top: 8, leading: DS.Space.page, bottom: 20, trailing: DS.Space.page))
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
-                }
-                .listStyle(.insetGrouped)
-                .scrollContentBackground(.hidden)
-                .environment(\.defaultMinListRowHeight, 0)
-                .scrollDismissesKeyboard(.immediately)
-                .readableColumn()
             }
+            .listStyle(.plain)
+            .contentMargins(.top, 8, for: .scrollContent)
+            .scrollContentBackground(.hidden)
+            .environment(\.defaultMinListRowHeight, 0)
+            .scrollDismissesKeyboard(.immediately)
+            .readableColumn()
+            .pageScroll { ConnectionBar() }
         }
     }
 
@@ -245,7 +223,7 @@ struct ManageProjectsContent: View {
             action: { onOpenProject(pr.key) },
             trailing: { EmptyView() },
             accessory: {
-                IconButton("ellipsis", label: L10n.projectsManageNamed(name: pr.name.rendered()), size: 20) {
+                IconButton("ellipsis", label: L10n.projectsManageNamed(name: pr.name.rendered()), size: 20, color: DS.ink3) {
                     onOpenMenu(pr)
                 }
                 .disabled(pr.syncing)
@@ -267,6 +245,6 @@ struct ManageProjectsContent: View {
 
 #if DEBUG
 #Preview("Manage Projects") {
-    ManageProjectsContent(manage: ScreenGoldens.manageProjects("project_manage_detail"))
+    ManageProjectsContent(manage: ScreenGoldens.manageProjects("project_manage"))
 }
 #endif

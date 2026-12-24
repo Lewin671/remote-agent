@@ -1,5 +1,5 @@
 // 项目设置 backed directly by `PBCoreNewSessionViewModel` and `PBCoreNewSessionModelPanelView`
-// for ProjectScreen, NewTaskScreen, and SessionScreen.
+// for 新任务 and a session.
 import RACore
 import RAProto
 import SwiftUI
@@ -19,7 +19,6 @@ struct CoreProjectSettingsSheet: View {
     let onClose: () -> Void
     @Environment(AccountContext.self) private var context
     @State private var page: ProjectSettingsPage
-    @State private var allModels = false
     @State private var orchRole: OrchestratorRole? = nil
 
     init(open: ProjectSettingsPage = .main, onClose: @escaping () -> Void) {
@@ -75,18 +74,20 @@ struct CoreProjectSettingsSheet: View {
         panel: PBCoreNewSessionModelPanelView,
         blocked: String?
     ) -> some View {
-        SheetHead(L10n.projectsIosSettings(), action: L10n.commonDone(), onAction: onClose)
-        if let blocked { Banner(blocked).padding(.bottom, 10) }
-        if !vm.settled { Hint(L10n.newSessionReadingPrevious()) }
+        SheetHead(L10n.projectsSettings(), action: L10n.commonDone(), onAction: onClose)
+        if let blocked { Banner(blocked).padding(.bottom, 12) }
+        if !vm.settled { LoadingRow(L10n.newSessionReadingPrevious()) }
         saveErrorBanner(vm: vm)
         agentSelector(vm: vm, editable: blocked == nil && vm.settled)
         let sub = vm.orchestratorSummary.isEmpty ? vm.effortLabel : vm.orchestratorSummary
         let modelValue = sub.isEmpty
             ? vm.modelLabel.rendered()
             : "\(vm.modelLabel.rendered()) · \(sub)"
-        SheetGroup(inset: 0) {
+        SheetGroup {
             if panel.machineChoices.count > 1 {
+                let online = panel.machineChoices.first { $0.selected }?.online == true
                 GRow(L10n.commonMachine(), value: vm.machineName, chevron: true) { page = .machine }
+                    .valueLead { StatusMark(online ? .online : .off) }
                 RowSeparator().padding(.horizontal, 16)
             }
             GRow(L10n.modelsTitle(), value: modelValue, chevron: true) { page = .model }
@@ -99,30 +100,26 @@ struct CoreProjectSettingsSheet: View {
         blocked: String?,
         back: (() -> Void)?
     ) -> some View {
-        SheetHead(
-            L10n.commonMachine(),
-            action: L10n.commonDone(),
-            onAction: onClose,
-            onBack: back
-        )
-        if let blocked { Banner(blocked).padding(.bottom, 10) }
+        SheetHead(L10n.commonMachine(), action: back == nil ? L10n.commonDone() : nil, onAction: onClose, onBack: back)
+        if let blocked { Banner(blocked).padding(.bottom, 12) }
         SheetGroup {
             ForEach(Array(panel.machineChoices.enumerated()), id: \.element.machineID) { idx, choice in
-                let note = choice.note.rendered()
                 ListItem(
                     choice.name,
-                    desc: note.isEmpty ? nil : note,
+                    desc: choice.note.rendered(),
                     checked: choice.selected,
                     enabled: choice.online && blocked == nil && vm.settled,
-                    small: choice.disambiguator.isEmpty ? nil : choice.disambiguator,
+                    small: choice.disambiguator,
                     last: idx == panel.machineChoices.count - 1
                 ) {
                     Haptics.selection()
                     context.dispatch { $0.navigation.newSessionSelectMachine.machineID = choice.machineID }
                     if let back { back() } else { onClose() }
                 }
+                .trailing { StatusMark(choice.online ? .online : .off) }
             }
         }
+        Hint(L10n.newSessionChangeMachineHint())
     }
 
     @ViewBuilder private func modelPage(
@@ -133,33 +130,27 @@ struct CoreProjectSettingsSheet: View {
     ) -> some View {
         let controlsDisabled = !panel.panelEnabled || blocked != nil
         if let activeRole = orchRole, panel.hasOrchestrator, panel.orchestrator.mode == .dualRole {
-            SheetHead(
-                "Orchestrator",
-                action: L10n.commonDone(),
-                onAction: onClose,
-                onBack: { orchRole = nil }
-            )
-            if let blocked { Banner(blocked).padding(.bottom, 10) }
+            SheetHead("Orchestrator", onBack: { orchRole = nil })
+            if let blocked { Banner(blocked).padding(.bottom, 12) }
             saveErrorBanner(vm: vm)
-            ScrollView {
-                OrchestratorRoleEditorView(
-                    orch: panel.orchestrator,
-                    role: activeRole,
-                    onRoleChange: { orchRole = $0 },
-                    enabled: !controlsDisabled
-                ) { patch in
-                    dispatchModelPatch(patch)
-                }
-                .padding(.bottom, 8)
+            OrchestratorRoleEditorView(
+                orch: panel.orchestrator,
+                role: activeRole,
+                onRoleChange: { orchRole = $0 },
+                enabled: !controlsDisabled
+            ) { patch in
+                dispatchModelPatch(patch)
             }
         } else {
+            // With one computer the models are all there is to set, and the sheet keeps the name it was opened by.
+            let whole = open == .main && back == nil
             SheetHead(
-                L10n.modelsTitle(),
-                action: L10n.commonDone(),
+                whole ? L10n.projectsSettings() : L10n.modelsTitle(),
+                action: back == nil ? L10n.commonDone() : nil,
                 onAction: onClose,
                 onBack: back
             )
-            if let blocked { Banner(blocked).padding(.bottom, 10) }
+            if let blocked { Banner(blocked).padding(.bottom, 12) }
             saveErrorBanner(vm: vm)
             if back == nil {
                 agentSelector(vm: vm, editable: blocked == nil && vm.settled)
@@ -168,74 +159,29 @@ struct CoreProjectSettingsSheet: View {
             if !errText.isEmpty {
                 Banner(
                     errText,
-                    tone: .warn,
+                    tone: .error,
                     action: L10n.commonRetry(),
                     onAction: { context.dispatch { $0.navigation.newSessionRetryModels.projectKey = vm.projectKey } }
                 )
             }
             if panel.panelState == .loading {
-                LoadingRow(panel.loadingText.rendered(), inset: 0)
+                LoadingRow(panel.loadingText.rendered())
             } else if panel.panelState != .error {
-                choices(panel, enabled: !controlsDisabled)
-            }
-        }
-    }
-
-    /// 推理强度, the context window and the models, laid out as in a session's own settings.
-    @ViewBuilder private func choices(_ panel: PBCoreNewSessionModelPanelView, enabled: Bool) -> some View {
-        if panel.hasOrchestrator {
-            OrchestratorControlsView(
-                orch: panel.orchestrator,
-                enabled: enabled,
-                onOpenRole: { role in orchRole = role },
-                onSelectPreset: { slug in pickModel(slug: slug) }
-            )
-            .padding(.bottom, 8)
-        } else if panel.hasEffortNote {
-            Hint(panel.effortNote.rendered()).padding(.bottom, 12)
-        } else if !panel.effortChoices.isEmpty {
-            FieldLabel(panel.effortTitle.rendered())
-            ChoiceGrid(panel.effortChoices, selected: panel.selectedEffort, enabled: enabled) { effort in
-                Haptics.selection()
-                dispatchModelPatch(ModelSelectionPatch(effort: effort))
-            }
-            .padding(.bottom, 12)
-        }
-        if panel.supportsContextWindow {
-            let note = panel.contextNote.rendered()
-            if !panel.contextFixed {
-                FieldLabel(L10n.modelsContextWindow())
-                GlassSegmented(
-                    items: [L10n.modelsExtendedWindow(), L10n.modelsStandardWindow()],
-                    selected: Binding(
-                        get: { panel.standardContext ? 1 : 0 },
-                        set: { index in
-                            Haptics.selection()
-                            dispatchModelPatch(ModelSelectionPatch(standardContext: index == 1))
-                        }
-                    ),
-                    enabled: { _ in enabled },
-                    fullWidth: true
+                ModelChoices(
+                    enabled: !controlsDisabled, underItsTitle: !whole,
+                    orchestrator: panel.hasOrchestrator ? panel.orchestrator : nil,
+                    effortTitle: panel.effortTitle.rendered(), efforts: panel.effortChoices, selectedEffort: panel.selectedEffort,
+                    standardContext: panel.supportsContextWindow && !panel.contextFixed ? panel.standardContext : nil,
+                    defaultLabel: panel.defaultModelLabel.rendered(), defaultChecked: panel.defaultModelChecked, models: panel.models,
+                    notes: [
+                        panel.hasOrchestrator ? panel.orchestrator.fixedNote.rendered() : panel.effortNote.rendered(),
+                        panel.supportsContextWindow && panel.contextFixed ? panel.contextNote.rendered() : "",
+                    ],
+                    onOpenRole: { orchRole = $0 },
+                    onPick: dispatchModelPatch
                 )
-                .padding(.bottom, 12)
-            } else if !note.isEmpty {
-                Hint(note).padding(.bottom, 12)
+                .id(vm.config.agent)
             }
-        }
-        let shown = allModels ? panel.models : panel.models.filter { !$0.hiddenWhenFolded }
-        SheetGroup {
-            ListItem(panel.defaultModelLabel.rendered(), checked: panel.defaultModelChecked, enabled: enabled, last: shown.isEmpty) {
-                pickModel(slug: "")
-            }
-            ForEach(Array(shown.enumerated()), id: \.element.slug) { idx, m in
-                let hint = !m.checked && !m.trailingHint.isEmpty ? m.trailingHint : nil
-                ListItem(m.displayName.isEmpty ? m.slug : m.displayName, checked: m.checked, enabled: enabled, small: hint, last: idx == shown.count - 1) {
-                    pickModel(slug: m.slug)
-                }
-            }
-        }
-        if !allModels && shown.count < panel.models.count {
-            TextAction(L10n.modelsAll(), style: .body, arrow: true) { allModels = true }.padding(.leading, DS.Space.sheetText)
         }
     }
 
@@ -246,13 +192,13 @@ struct CoreProjectSettingsSheet: View {
                 let act = err.actionLabel.rendered()
                 Banner(
                     text,
-                    tone: .warn,
+                    tone: .error,
                     action: act.isEmpty ? nil : act,
                     onAction: act.isEmpty ? nil : {
                         context.dispatch { $0.navigation.newSessionRetrySaveConfig.projectKey = vm.projectKey }
                     }
                 )
-                .padding(.bottom, 10)
+                .padding(.bottom, 12)
             }
         }
     }
@@ -266,7 +212,6 @@ struct CoreProjectSettingsSheet: View {
                     get: { agents.firstIndex { $0.agent == vm.config.agent } ?? -1 },
                     set: { index in
                         Haptics.selection()
-                        allModels = false
                         orchRole = nil
                         context.dispatch { $0.navigation.newSessionSelectAgent.agent = agents[index].agent }
                     }
@@ -277,15 +222,6 @@ struct CoreProjectSettingsSheet: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel(L10n.newSessionCliPickerLabel())
             .padding(.bottom, 8)
-        }
-    }
-
-    private func pickModel(slug: String) {
-        Haptics.selection()
-        context.dispatch {
-            $0.navigation.newSessionSelectModel = .with {
-                $0.model = slug
-            }
         }
     }
 

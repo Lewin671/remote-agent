@@ -298,12 +298,6 @@ extension CoreHost {
         await renderTargets([.home, .connection])
     }
 
-    func showProject(key: String) async {
-        guard !closed else { return }
-        activeProjectKey = key
-        await renderTargets([.project, .newSession])
-    }
-
     func showNewSession(projectKey: String) async {
         guard !closed else { return }
         activeNewSessionProjectKey = projectKey

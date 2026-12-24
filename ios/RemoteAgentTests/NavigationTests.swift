@@ -7,8 +7,7 @@ import Testing
 @Suite(.timeLimit(.minutes(1))) struct NavigationTests {
     nonisolated static let routes: [Route] = [
         .home, .settings, .session(id: "abc"), .session(id: "abc", terminal: true),
-        .project(key: "/Users/me/Code/foo"), .project(key: "/Users/me/a b/项目?x=1&y", focusNew: true),
-        .newProjectAt(machine: "m1", path: "/srv/www/site"), .manageProjects, .machineProjects(id: "m1"),
+        .manageProjects, .machineProjects(id: "m1"),
         .approval(session: "s", approval: "A1"), .plan(session: "s"), .question(session: "s", question: "toolu_01/x"),
         .image(session: "s", seq: 18_446_744_073_709_551_615, index: 2), .devices,
         .machine(id: "m1"), .machine(id: "m1", initialDirect: true), .machine(id: "m1", initialCliAgent: "claude"),
@@ -25,7 +24,7 @@ import Testing
     }
 
     @Test func textThatIsNoRouteIsRefused() {
-        for text in ["", "nowhere", "session", "session/", "approval/s", "image/s/x/1", "image/s/1", "home/x", "new-project/m"] {
+        for text in ["", "nowhere", "session", "session/", "approval/s", "image/s/x/1", "image/s/1", "home/x"] {
             #expect(Route(path: text) == nil, "\(text)")
         }
     }
@@ -80,11 +79,21 @@ import Testing
         #expect(nav.path.last == .session(id: "new"))
         // A first-level page is the one showing when nothing is pushed.
         nav.open(.schedules)
-        nav.open(.home, from: .project(key: "/p"))
+        nav.open(.home, from: .manageProjects)
         #expect(nav.tab == .schedules)
         nav.open(.session(id: "s"), from: nil)
         #expect(nav.path == [.session(id: "s")])
         nav.back(from: nil)
         #expect(nav.path == [.session(id: "s")])
+    }
+
+    @Test func aNewTaskOpensOverThePageOnAPhoneAndInTheMainAreaOfAWideWindow() {
+        let nav = Navigator()
+        nav.open(.devices)
+        nav.openNewTask(NewTaskTarget(key: "/p", machine: "m"))
+        #expect(nav.newTask?.key == "/p" && nav.path == [.devices])
+        nav.wide = true
+        nav.openNewTask(NewTaskTarget(key: "/q"))
+        #expect(nav.newTask?.key == "/q" && nav.path.isEmpty)
     }
 }

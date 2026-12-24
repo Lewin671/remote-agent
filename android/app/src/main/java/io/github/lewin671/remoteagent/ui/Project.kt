@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -29,7 +27,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.lewin671.remoteagent.core.*
 import io.github.lewin671.remoteagent.core.proto.*
 import kotlinx.coroutines.Job
@@ -42,6 +39,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ProjectScreen(key: String, focus: Boolean) {
     val remote = LocalRemote.current
+    val nav = LocalNav.current
     val initialView = remember(remote, key) { remote.coreHost.snapshotNewSessionView(key) }
     LaunchedEffect(key) { remote.coreHost.openNewSession(key) }
     DisposableEffect(remote, key) { onDispose { remote.coreHost.closeNewSession(key) } }
@@ -57,7 +55,11 @@ fun ProjectScreen(key: String, focus: Boolean) {
             onProject = { picking = true },
         )
     }
-    if (picking) PickProjectSheet(home.sidebarProjects, onClose = { picking = false }, replace = true)
+    if (picking) PickProjectSheet(home.sidebarProjects, onClose = { picking = false }) {
+        picking = false
+        nav.back()
+        nav.projectNew(it)
+    }
 }
 
 /**
@@ -131,10 +133,13 @@ fun NewSessionBox(
         }
     }
 
-    // Where the keyboard leaves no room above the composer it goes before a picker opens there.
+    // Where the keyboard leaves no room above the composer it goes before a picker opens there. The model panel needs
+    // enough for its title, its controls and two models under them.
     val cramped = typingInShortWindow()
+    val modelRoom = with(density) { 308.dp.toPx() * fontScale.coerceAtLeast(1f) }
     fun togglePicker(name: String) {
-        if (cramped) afterKeyboard { picker.toggle(name) } else picker.toggle(name)
+        val opensCut = name == "model" && picker.open != name && ime.getBottom(density) > 0 && picker.composer.top - picker.top < modelRoom
+        if (cramped || opensCut) afterKeyboard { picker.toggle(name) } else picker.toggle(name)
     }
 
     LaunchedEffect(key, machine, cfg.agent) {
@@ -149,7 +154,7 @@ fun NewSessionBox(
 
     val noticesContent: @Composable (Modifier) -> Unit = { mod ->
         if (view.noticesCount > 0) {
-            Column(mod, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(mod, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (n in view.noticesList) {
                     NewSessionNoticeRow(
                         n = n,
@@ -300,18 +305,9 @@ fun NewSessionBox(
 
     if (picker.open == "agent") ComposerPopover(picker, uiText(UiMessages.newSessionCliPickerLabel()), panel = false, below = wideLanding) {
         view.availableAgentsList.forEach { opt ->
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(8.dp))
-                    .selectable(selected = opt.selected, role = Role.RadioButton, onClick = {
-                        picker.close()
-                        remote.coreHost.selectNewSessionAgent(opt.agent)
-                    }).padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                AgentMark(opt.agent, T.s17, p.ink)
-                Text(opt.displayName, style = T.s17, color = p.ink, modifier = Modifier.weight(1f))
-                if (opt.selected) Ic(Lucide.Check, 18.dp, p.link)
+            PopMenuItem(opt.displayName, lead = { AgentMark(opt.agent, PopIcon, pal.ink) }, checked = opt.selected) {
+                picker.close()
+                remote.coreHost.selectNewSessionAgent(opt.agent)
             }
         }
     }
@@ -339,7 +335,7 @@ fun NewSessionBox(
     }
 
     if (machineSheetOpen) Sheet({ machineSheetOpen = false }) {
-        SheetHead(uiText(UiMessages.commonMachine()), uiText(UiMessages.commonCancel()), { machineSheetOpen = false })
+        SheetHead(uiText(UiMessages.commonMachine()), uiText(UiMessages.commonDone()), { machineSheetOpen = false })
         MachineChoiceSheetBody(
             choices = view.modelPanel.machineChoicesList,
             editable = true,
@@ -364,66 +360,14 @@ private fun MachineChoiceSheetBody(
                 uiText(mc.note),
                 checked = mc.selected,
                 enabled = mc.online && editable,
-                small = mc.disambiguator.ifEmpty { null },
+                small = mc.disambiguator,
                 last = i == choices.lastIndex,
                 onClick = { onSelect(mc.machineId) },
                 trailing = { StatusMark(if (mc.online) MarkKind.ONLINE else MarkKind.OFF) },
             )
         }
     }
-    Hint(uiText(UiMessages.newSessionAndroidChangeMachineHint()))
-}
-
-@Composable
-private fun ProjectSettingsRow(
-    label: String,
-    value: String,
-    onClick: (() -> Unit)?,
-    dot: androidx.compose.ui.graphics.Color? = null,
-) {
-    val p = pal
-    if (LocalDensity.current.fontScale >= 1.8f) {
-        Column(
-            Modifier.fillMaxWidth().heightIn(min = 44.dp)
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-        ) {
-            Text(label, style = T.s13, color = p.ink2, maxLines = 1)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) {
-                if (dot != null) StatusMark(MarkKind.ONLINE, color = dot)
-                Text(
-                    value,
-                    style = T.s13,
-                    color = p.ink,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                    modifier = Modifier.padding(start = 8.dp).weight(1f, fill = false),
-                )
-                Spacer(Modifier.width(8.dp))
-                Arrow(p.ink3, ts(18.sp))
-            }
-        }
-        return
-    }
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 44.dp)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(label, style = T.s13, color = p.ink2, maxLines = 1, modifier = Modifier.widthIn(min = 36.dp).weight(1f))
-        if (dot != null) StatusMark(MarkKind.ONLINE, color = dot)
-        Text(
-            value,
-            style = T.s13,
-            color = p.ink,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = androidx.compose.ui.text.style.TextAlign.End,
-            modifier = Modifier.widthIn(max = 200.dp),
-        )
-        Arrow(p.ink3, ts(18.sp))
-    }
+    Hint(uiText(UiMessages.newSessionChangeMachineHint()))
 }
 
 /**
@@ -451,8 +395,30 @@ fun CoreProjectSettingsSheet(
     val shown = page.ifEmpty { root }
     val back: (() -> Unit)? = if (shown == root) null else ({ page = "" })
     val editable = blockedPrefsText == null && view.settled
-    val saveError = view.noticesList.firstOrNull { it.kind == NoticeKind.NOTICE_KIND_CONFIG_SAVE_ERROR }
     val agents = view.availableAgentsList
+    fun select(patch: ModelSelectionPatch) = remote.coreHost.selectNewSessionModel(
+        model = patch.model,
+        effort = patch.effort,
+        standardContext = patch.standardContext,
+        orchestratorPlannerModel = patch.orchestratorPlannerModel,
+        orchestratorPlannerEffort = patch.orchestratorPlannerEffort,
+        orchestratorExecutorModel = patch.orchestratorExecutorModel,
+        orchestratorExecutorEffort = patch.orchestratorExecutorEffort,
+    )
+
+    /** Why nothing here can be changed, and what did not get saved: under the head of every step. */
+    @Composable
+    fun notices() {
+        if (blockedPrefsText != null) Notice(blockedPrefsText, Modifier.padding(bottom = 12.dp))
+        val failed = view.noticesList.firstOrNull { it.kind == NoticeKind.NOTICE_KIND_CONFIG_SAVE_ERROR } ?: return
+        Notice(
+            uiText(failed.text),
+            Modifier.padding(bottom = 12.dp),
+            NoticeTone.ERROR,
+            action = uiText(failed.actionLabel).ifEmpty { null },
+            onAction = { remote.coreHost.retryNewSessionSaveConfig(projectKey) },
+        )
+    }
 
     @Composable
     fun agentSelector() {
@@ -461,7 +427,7 @@ fun CoreProjectSettingsSheet(
                 agents.map { it.displayName },
                 agents.indexOfFirst { it.selected }.coerceAtLeast(0),
                 { idx -> remote.coreHost.selectNewSessionAgent(agents[idx].agent) },
-                Modifier.padding(top = 6.dp, bottom = 10.dp).fillMaxWidth(),
+                Modifier.padding(top = 4.dp, bottom = 12.dp).fillMaxWidth(),
                 enabled = { editable },
             )
         }
@@ -470,39 +436,25 @@ fun CoreProjectSettingsSheet(
     Sheet(onClose) {
         when (shown) {
             "" -> {
-                SheetHead(uiText(UiMessages.projectsAndroidSettings()), uiText(UiMessages.commonDone()), onClose)
-                if (blockedPrefsText != null) Notice(blockedPrefsText)
-                if (!view.settled) Hint(uiText(UiMessages.newSessionReadingPrevious()))
-                if (saveError != null) Notice(
-                    uiText(saveError.text),
-                    tone = NoticeTone.WARN,
-                    action = uiText(saveError.actionLabel).ifEmpty { null },
-                    onAction = { remote.coreHost.retryNewSessionSaveConfig(projectKey) },
-                )
-                FieldLabel(uiText(UiMessages.newSessionAndroidNewSession()))
-                if (manyMachines) {
-                    val selectedOnline = panel.machineChoicesList.firstOrNull { it.selected }?.online == true
-                    SheetList {
-                        ProjectSettingsRow(
-                            uiText(UiMessages.commonMachine()),
-                            view.machineName,
-                            { page = "machine" },
-                            dot = if (selectedOnline) p.green else p.faint,
+                SheetHead(uiText(UiMessages.projectsSettings()), uiText(UiMessages.commonDone()), onClose)
+                notices()
+                if (!view.settled) LoadingRow(uiText(UiMessages.newSessionReadingPrevious()))
+                agentSelector()
+                val modelValue = listOf(uiText(view.modelLabel), view.orchestratorSummary.ifEmpty { view.effortLabel }).filter { it.isNotEmpty() }.joinToString(" · ")
+                GroupCard(rows = buildList {
+                    if (manyMachines) add {
+                        val online = panel.machineChoicesList.any { it.selected && it.online }
+                        GRow(
+                            uiText(UiMessages.commonMachine()), view.machineName, onClick = { page = "machine" }, chevron = true,
+                            valueLead = { StatusMark(if (online) MarkKind.ONLINE else MarkKind.OFF) },
                         )
                     }
-                }
-                agentSelector()
-                val modelValue = listOf(
-                    uiText(view.modelLabel).ifEmpty { uiText(UiMessages.newSessionDefaultModel()) },
-                    view.orchestratorSummary.ifEmpty { view.effortLabel },
-                ).filter { it.isNotEmpty() }.joinToString(" · ")
-                SheetList {
-                    ProjectSettingsRow(uiText(UiMessages.modelsTitle()), modelValue, { page = "model" })
-                }
+                    add { GRow(uiText(UiMessages.modelsTitle()), modelValue, onClick = { page = "model" }, chevron = true) }
+                })
             }
             "machine" -> {
-                SheetHead(uiText(UiMessages.commonMachine()), uiText(UiMessages.commonDone()), onClose, onBack = back)
-                if (blockedPrefsText != null) Notice(blockedPrefsText)
+                SheetHead(uiText(UiMessages.commonMachine()), if (back == null) uiText(UiMessages.commonDone()) else null, onClose, onBack = back)
+                notices()
                 MachineChoiceSheetBody(
                     choices = panel.machineChoicesList,
                     editable = editable,
@@ -513,83 +465,40 @@ fun CoreProjectSettingsSheet(
                 )
             }
             "model" -> {
-                val modelTitle = if (open.isEmpty() && back == null) UiMessages.projectsAndroidSettings() else UiMessages.modelsTitle()
-                SheetHead(uiText(modelTitle), uiText(UiMessages.commonDone()), onClose, onBack = back)
-                if (blockedPrefsText != null) Notice(blockedPrefsText)
-                if (saveError != null) Notice(
-                    uiText(saveError.text),
-                    tone = NoticeTone.WARN,
-                    action = uiText(saveError.actionLabel).ifEmpty { null },
-                    onAction = { remote.coreHost.retryNewSessionSaveConfig(projectKey) },
-                )
+                // With one computer the models are all there is to set, and the sheet keeps the name it was opened by.
+                val whole = open.isEmpty() && back == null
+                SheetHead(uiText(if (whole) UiMessages.projectsSettings() else UiMessages.modelsTitle()), if (back == null) uiText(UiMessages.commonDone()) else null, onClose, onBack = back)
+                notices()
                 if (back == null) agentSelector()
-                var allModels by remember(view.config.machineId, view.config.agent) { mutableStateOf(false) }
                 val controlsEnabled = editable && panel.panelEnabled
                 if (panel.modelsError.isCoreTextNotEmpty()) Notice(
                     uiText(panel.modelsError),
-                    tone = NoticeTone.WARN,
+                    Modifier.padding(bottom = 12.dp),
+                    NoticeTone.ERROR,
                     action = uiText(UiMessages.commonRetry()),
                     onAction = { remote.coreHost.retryNewSessionModels(projectKey) },
                 )
                 when (panel.panelState) {
-                    NewSessionModelPanelState.NEW_SESSION_MODEL_PANEL_STATE_LOADING -> Text(
-                        uiText(panel.loadingText),
-                        style = T.s13,
-                        color = p.ink2,
-                        modifier = Modifier.padding(vertical = 12.dp),
-                    )
+                    NewSessionModelPanelState.NEW_SESSION_MODEL_PANEL_STATE_LOADING -> LoadingRow(uiText(panel.loadingText))
                     NewSessionModelPanelState.NEW_SESSION_MODEL_PANEL_STATE_ERROR -> Unit
-                    else -> {
+                    else -> key(view.config.machineId, view.config.agent) {
                         val orch = if (panel.hasOrchestrator()) panel.orchestrator else null
-                        if (orch != null) {
-                            OrchestratorControls(
-                                orch = orch,
-                                enabled = controlsEnabled,
-                                onOpenRole = { role -> orchRole = role; page = "orch" },
-                                onSelectPreset = { slug -> remote.coreHost.selectNewSessionModel(model = slug) },
-                            )
-                        }
-                        val shownModels = if (allModels) panel.modelsList else panel.modelsList.filterNot { it.hiddenWhenFolded }
-                        SheetList {
-                            ListItem(
-                                uiText(panel.defaultModelLabel),
-                                checked = panel.defaultModelChecked,
-                                enabled = controlsEnabled,
-                                last = shownModels.isEmpty(),
-                                onClick = { remote.coreHost.selectNewSessionModel(model = "") },
-                            )
-                            shownModels.forEachIndexed { i, m ->
-                                ListItem(
-                                    m.displayName.ifEmpty { m.slug },
-                                    small = uiText(m.fixedEffortNote).ifEmpty { m.trailingHint.ifEmpty { null } },
-                                    checked = m.checked,
-                                    enabled = controlsEnabled,
-                                    last = i == shownModels.lastIndex,
-                                    onClick = { remote.coreHost.selectNewSessionModel(model = m.slug) },
-                                )
-                            }
-                        }
-                        if (!allModels && shownModels.size < panel.modelsCount) AllModels { allModels = true }
-                        if (orch == null) when {
-                            panel.effortNote.isCoreTextNotEmpty() -> Hint(uiText(panel.effortNote))
-                            panel.effortChoicesCount > 0 -> {
-                                FieldLabel(uiText(panel.effortTitle))
-                                ChoiceGrid(panel.effortChoicesList, panel.selectedEffort, controlsEnabled) { effort ->
-                                    remote.coreHost.selectNewSessionModel(effort = effort)
-                                }
-                            }
-                        }
-                        if (panel.supportsContextWindow) {
-                            FieldLabel(uiText(UiMessages.modelsContextWindow()))
-                            if (panel.contextFixed) Hint(uiText(panel.contextNote))
-                            else Segmented(
-                                listOf(uiText(UiMessages.modelsExtendedWindow()), uiText(UiMessages.modelsStandardWindow())),
-                                if (panel.standardContext) 1 else 0,
-                                { remote.coreHost.selectNewSessionModel(standardContext = it == 1) },
-                                Modifier.fillMaxWidth(),
-                                enabled = { controlsEnabled },
-                            )
-                        }
+                        val windowToChoose = panel.supportsContextWindow && !panel.contextFixed
+                        ModelChoices(
+                            enabled = controlsEnabled,
+                            underItsTitle = !whole,
+                            orchestrator = orch,
+                            effortTitle = uiText(panel.effortTitle),
+                            efforts = panel.effortChoicesList,
+                            selectedEffort = panel.selectedEffort,
+                            standardContext = if (windowToChoose) panel.standardContext else null,
+                            defaultLabel = uiText(panel.defaultModelLabel),
+                            defaultChecked = panel.defaultModelChecked,
+                            models = panel.modelsList,
+                            notes = listOf(uiText(orch?.fixedNote ?: panel.effortNote), if (panel.supportsContextWindow && panel.contextFixed) uiText(panel.contextNote) else ""),
+                            onOpenRole = { role -> orchRole = role; page = "orch" },
+                            onPick = ::select,
+                        )
                     }
                 }
             }
@@ -601,16 +510,7 @@ fun CoreProjectSettingsSheet(
                         role = orchRole,
                         onRoleChange = { orchRole = it },
                         enabled = editable && panel.panelEnabled,
-                        onSelect = { patch ->
-                            remote.coreHost.selectNewSessionModel(
-                                model = patch.model,
-                                effort = patch.effort,
-                                orchestratorPlannerModel = patch.orchestratorPlannerModel,
-                                orchestratorPlannerEffort = patch.orchestratorPlannerEffort,
-                                orchestratorExecutorModel = patch.orchestratorExecutorModel,
-                                orchestratorExecutorEffort = patch.orchestratorExecutorEffort,
-                            )
-                        },
+                        onSelect = ::select,
                     )
                 }
             }
@@ -624,29 +524,6 @@ internal fun NewSessionNoticeRow(
     onAction: (NoticeActionKind) -> Unit,
     onChooseOfflineMachine: (String) -> Unit,
 ) {
-    val p = pal
-    if (n.hasDraftChoices) {
-        Column(Modifier.fillMaxWidth().clip(Radii.R14).background(p.card).padding(horizontal = 12.dp, vertical = 9.dp)) {
-            if (n.draftTitle.isCoreTextNotEmpty()) Text(uiText(n.draftTitle), style = T.s13, color = p.waitInk)
-            if (n.draftSubtitle.isCoreTextNotEmpty()) Text(uiText(n.draftSubtitle), style = T.s12, color = p.ink2)
-            for (choice in n.draftChoicesList) {
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { onChooseOfflineMachine(choice.machineId) },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(uiText(choice.title), style = T.s15b, color = p.ink)
-                        Text(uiText(choice.note), style = T.s12, color = p.ink2)
-                    }
-                    Arrow(p.ink2, T.s15)
-                }
-            }
-            if (n.draftChoicesCount == 0 && n.draftNoneText.isCoreTextNotEmpty()) {
-                Text(uiText(n.draftNoneText), style = T.s12, color = p.ink2)
-            }
-        }
-        return
-    }
     val tone = when (n.severity) {
         NoticeSeverity.NOTICE_SEVERITY_ERROR -> NoticeTone.ERROR
         NoticeSeverity.NOTICE_SEVERITY_WARN -> NoticeTone.WARN
@@ -666,67 +543,91 @@ internal fun NewSessionNoticeRow(
         action = actionLabel,
         onAction = { onAction(n.action) },
     )
+    if (n.draftChoicesCount > 0) GroupCard(
+        rows = n.draftChoicesList.map { choice ->
+            { GRow(uiText(choice.title), sub = uiText(choice.note).ifEmpty { null }, action = true, onClick = { onChooseOfflineMachine(choice.machineId) }) }
+        },
+    )
 }
 
 private const val PICK_PROJECT_PICKER_KEY = "pick-project"
 private const val NEW_PROJECT_PICKER_KEY = "new-project"
 
-/**
- * 新会话 · 选项目 sheet from the new-session button on Home, driven by Core's [ProjectListingView].
- */
+/** No project at all, not just none that matches a search. */
+private val ProjectListingView.none get() = pinnedCount + othersCount == 0 && !searching && !loading
+
+/** 选项目 for a new task: a folder that is no project yet becomes one. */
 @Composable
-fun PickProjectSheet(
-    listing: ProjectListingView,
-    onClose: () -> Unit,
-    replace: Boolean = false,
-    onPickedOverride: ((String) -> Unit)? = null,
-) {
-    val nav = LocalNav.current
+fun PickProjectSheet(listing: ProjectListingView, onClose: () -> Unit, onPick: (String) -> Unit) {
     val remote = LocalRemote.current
     val dirPicker by remember(remote) { remote.coreHost.watchDirPicker(PICK_PROJECT_PICKER_KEY) }
         .collectAsState(initial = DirPickerView.getDefaultInstance())
-    var browsing by remember { mutableStateOf(false) }
+    PickProjectSheet(
+        listing,
+        dirPicker,
+        onSearch = { remote.coreHost.setProjectSearch(it) },
+        onBrowse = { remote.coreHost.openDirPicker(PICK_PROJECT_PICKER_KEY, forNewTask = true) },
+        onEndBrowse = { remote.coreHost.closeDirPicker(PICK_PROJECT_PICKER_KEY) },
+        onClose = onClose,
+        onPick = onPick,
+        onFolder = { _, path ->
+            onClose()
+            remote.coreHost.addProject(path, PICK_PROJECT_PICKER_KEY)
+        },
+    )
+}
+
+/**
+ * 选项目, and behind its 新项目… the folders. With no project yet there is nothing to choose from, so the folders come first.
+ * [machineFixed]: the folders are those of one computer, chosen before.
+ */
+@Composable
+internal fun PickProjectSheet(
+    listing: ProjectListingView,
+    dirPicker: DirPickerView,
+    onSearch: (String) -> Unit,
+    onBrowse: () -> Unit,
+    onEndBrowse: () -> Unit,
+    onClose: () -> Unit,
+    onPick: (String) -> Unit,
+    onFolder: (machine: String, path: String) -> Unit,
+    machineFixed: Boolean = false,
+) {
+    val folderFirst = remember { listing.none }
+    var browsing by remember { mutableStateOf(folderFirst) }
+    if (browsing) DisposableEffect(Unit) {
+        onBrowse()
+        onDispose { onEndBrowse() }
+    }
     Sheet(onClose, scroll = !browsing) {
-        if (!browsing) {
-            SheetHead(uiText(UiMessages.newSessionAndroidChooseProject()), uiText(UiMessages.commonCancel()), onClose)
-            CoreProjectList(
-                listing,
-                onSearch = { remote.coreHost.setProjectSearch(it) },
-                onNew = { remote.coreHost.openDirPicker(PICK_PROJECT_PICKER_KEY, forNewTask = true); browsing = true },
-            ) { pr ->
-                CoreProjectRow(
-                    pr,
-                    retryEnabled = false,
-                    onClick = {
-                        if (onPickedOverride != null) {
-                            onPickedOverride(pr.key)
-                        } else {
-                            onClose()
-                            if (replace) nav.back()
-                            nav.projectNew(pr.key)
-                        }
-                    },
-                ) { Arrow(pal.ink3, ts(18.sp)) }
-            }
-        } else {
+        if (browsing) {
             CoreDirPickerBody(
                 dirPicker,
-                onBack = { remote.coreHost.closeDirPicker(PICK_PROJECT_PICKER_KEY); browsing = false },
-            ) { _, path ->
-                onClose()
-                remote.coreHost.addProject(path, PICK_PROJECT_PICKER_KEY)
+                machineFixed = machineFixed,
+                onBack = if (folderFirst) null else ({ browsing = false }),
+                onCancel = onClose,
+                onChosen = onFolder,
+            )
+        } else {
+            SheetHead(uiText(UiMessages.projectsChoose()), uiText(UiMessages.commonCancel()), onClose)
+            CoreProjectList(listing, onSearch = onSearch, onNew = { browsing = true }) { pr ->
+                CoreProjectRow(pr, retryEnabled = false, onClick = { onPick(pr.key) }) { ProjectRowArrow() }
             }
         }
     }
 }
 
-/** Directory picker rendered from Core's [DirPickerView]. */
+/**
+ * Directory picker rendered from Core's [DirPickerView]. In a sheet it goes back to the step before ([onBack]), or is
+ * cancelled as the first one ([onCancel]); on a page, which has a bar of its own, neither.
+ */
 @Composable
 fun CoreDirPickerBody(
     picker: DirPickerView,
     modifier: Modifier = Modifier,
-    title: String = uiText(UiMessages.projectsNewChooseDirectory()),
+    machineFixed: Boolean = false,
     onBack: (() -> Unit)? = null,
+    onCancel: (() -> Unit)? = null,
     onChosen: (machine: String, path: String) -> Unit,
 ) {
     val remote = LocalRemote.current
@@ -737,10 +638,10 @@ fun CoreDirPickerBody(
         Modifier
     }
     Column(sheetHeightMod.then(modifier).fillMaxWidth()) {
-        if (onBack != null) SheetHead(title, null, null, onBack = onBack)
-        else if (title.isNotEmpty()) Text(title, style = T.s17b, color = p.ink, modifier = Modifier.padding(bottom = 10.dp))
+        if (onBack != null) SheetHead(uiText(UiMessages.projectsNewChooseDirectory()), onBack = onBack)
+        else if (onCancel != null) SheetHead(uiText(UiMessages.projectsNewChooseDirectory()), uiText(UiMessages.commonCancel()), onCancel)
 
-        if (picker.machinesCount > 1) {
+        if (!machineFixed && picker.machinesCount > 1) {
             MachineSegmented(
                 picker.machinesList.map { it.name },
                 picker.machinesList.map { it.online },
@@ -755,13 +656,9 @@ fun CoreDirPickerBody(
             )
         }
         when {
-            !picker.showBrowser && !picker.loading -> Notice(uiText(picker.statusNote), tone = NoticeTone.WARN)
-            !picker.showBrowser -> Text(
-                uiText(picker.statusNote),
-                style = T.s13,
-                color = p.ink2,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
-            )
+            !picker.open -> {}
+            !picker.showBrowser && !picker.loading -> Notice(uiText(picker.statusNote))
+            !picker.showBrowser -> LoadingRow(uiText(picker.statusNote))
             else -> {
                 if (picker.crumbsCount > 0) Text(
                     buildAnnotatedString {
@@ -783,28 +680,23 @@ fun CoreDirPickerBody(
                 )
                 if (picker.error.isCoreTextNotEmpty()) Notice(
                     uiText(picker.error),
-                    Modifier.padding(bottom = 8.dp),
+                    Modifier.padding(bottom = 12.dp),
                     NoticeTone.ERROR,
                     action = uiText(UiMessages.commonRetry()),
                     onAction = { remote.coreHost.navigateDirPicker(picker.pickerKey, picker.machineId, picker.currentPath) },
                 )
-                if (picker.statusNote.isCoreTextNotEmpty()) Text(
-                    uiText(picker.statusNote),
-                    style = T.s13,
-                    color = p.ink2,
-                    modifier = Modifier.padding(8.dp),
-                )
+                val note = uiText(picker.statusNote)
                 val listState = remember(picker.currentPath) { androidx.compose.foundation.lazy.LazyListState() }
                 val fillBrowserHeight = !(LocalOnSheet.current && wideWindow())
                 Box(Modifier.weight(1f, fill = fillBrowserHeight).fillMaxWidth().alpha(if (picker.loading) .45f else 1f)) {
-                    if (picker.parentPath.isNotEmpty() || picker.dirsCount > 0) LazyColumn(
+                    if (picker.parentPath.isNotEmpty() || picker.dirsCount > 0 || note.isNotEmpty()) LazyColumn(
                         Modifier.scrollEdgeFades(listState).clip(Radii.R22).background(p.groupSurface()),
                         state = listState,
                     ) {
                         if (picker.parentPath.isNotEmpty()) item(key = "..") {
                             ListItem(
                                 uiText(UiMessages.projectsParentDirectory()),
-                                last = picker.dirsCount == 0,
+                                last = picker.dirsCount == 0 && note.isEmpty(),
                                 onClick = if (picker.loading) null else ({ remote.coreHost.navigateDirPicker(picker.pickerKey, picker.machineId, picker.parentPath) }),
                                 icon = Lucide.ChevronLeft,
                             )
@@ -812,10 +704,13 @@ fun CoreDirPickerBody(
                         itemsIndexed(picker.dirsList, key = { _, entry -> entry.path }) { i, entry ->
                             ListItem(
                                 entry.name,
-                                last = i == picker.dirsCount - 1,
+                                last = i == picker.dirsCount - 1 && note.isEmpty(),
                                 onClick = if (picker.loading) null else ({ remote.coreHost.navigateDirPicker(picker.pickerKey, picker.machineId, entry.path) }),
-                                trailing = { Arrow(p.ink2, T.s15) },
+                                trailing = { Arrow(p.ink3, T.s15) },
                             )
+                        }
+                        if (note.isNotEmpty()) item(key = "note") {
+                            Text(note, style = T.s13, color = p.ink2, modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp))
                         }
                     }
                 }
@@ -843,8 +738,6 @@ fun NewProjectScreen() {
         CoreDirPickerBody(
             dirPicker,
             modifier = Modifier.weight(1f).padding(horizontal = 16.dp).padding(bottom = 8.dp),
-            title = "",
-            onBack = null,
         ) { machine, path ->
             if (machine.isNotEmpty()) {
                 CleanupDraft.take(machine)?.let { prompt ->

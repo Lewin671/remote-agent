@@ -13,7 +13,6 @@ struct CoreProjectRow<Trailing: View, Accessory: View>: View {
     private let trailing: Trailing
     private let accessory: Accessory
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.inSheetGroup) private var inGroup
 
     init(
         row: PBCoreProjectRowView,
@@ -76,7 +75,6 @@ struct CoreProjectRow<Trailing: View, Accessory: View>: View {
                 .padding(.top, -10)
             }
         }
-        .bottomLine(inGroup ? .clear : DS.hair, startInset: 46)
     }
 }
 
@@ -99,7 +97,8 @@ struct CoreProjectList<First: View, Row: View>: View {
     private let onNew: () -> Void
     private let first: First
     private let row: (PBCoreProjectRowView) -> Row
-    /// In a bottom sheet: each run of rows is a white card of radius 18 with a hairline between rows.
+    /// Each run of rows is a card of its own under its title: a `SheetGroup` in a bottom sheet, rows of the `List`
+    /// this is put in on a page, which swipe.
     private let sheet: Bool
     @State private var search = ""
 
@@ -124,9 +123,11 @@ struct CoreProjectList<First: View, Row: View>: View {
         let pinned = listing.pinned
         let others = listing.others
         let emptyMatch = listing.emptyMatch.rendered()
+        let titled = listing.titled && !pinned.isEmpty && !others.isEmpty
         if listing.canSearch {
-            FilterBox(text: $search, placeholder: L10n.projectsSearch(), inset: 0)
-                .padding(.bottom, 4)
+            FilterBox(text: $search, placeholder: L10n.projectsSearch(), inset: sheet ? 0 : DS.Space.card)
+                .padding(.bottom, sheet ? 0 : 12)
+                .modifier(ProjectListPlainRow())
                 .onChange(of: search) { _, q in
                     onSearch?(q)
                 }
@@ -141,42 +142,54 @@ struct CoreProjectList<First: View, Row: View>: View {
                     }
                 }
         }
-        if query.isEmpty {
-            if sheet && First.self != EmptyView.self { SheetGroup { first } } else { first }
+        // In a sheet a card is 12 under what is over it, and 6 under a title of its own.
+        let leads = sheet && query.isEmpty && First.self != EmptyView.self
+        if leads {
+            SheetGroup(inset: DS.Space.card) { first }.padding(.top, listing.canSearch ? 12 : 0)
+        } else if query.isEmpty {
+            first
         }
-        if listing.titled && !pinned.isEmpty && !others.isEmpty {
-            FieldLabel(L10n.projectsPinned())
-        }
-        rows(pinned)
-        if listing.titled && !pinned.isEmpty && !others.isEmpty {
-            FieldLabel(L10n.projectsOthers())
-        }
-        rows(others)
+        let above = leads || listing.canSearch
+        rows(pinned, title: titled ? L10n.projectsPinned() : nil, above: above)
+        rows(others, title: titled ? L10n.projectsOthers() : nil, above: above || !pinned.isEmpty, underCard: !pinned.isEmpty)
         if !emptyMatch.isEmpty {
-            Hint(emptyMatch).padding(.bottom, 8)
+            Hint(emptyMatch).padding(.horizontal, sheet ? 0 : DS.Space.page).padding(.bottom, 8).modifier(ProjectListPlainRow())
         }
-        if sheet { SheetGroup { newButton } } else { newButton }
+        if sheet {
+            SheetGroup(inset: DS.Space.card) { newButton }.padding(.top, above || !pinned.isEmpty || !others.isEmpty ? 12 : 0)
+        } else {
+            newButton.modifier(ProjectListCardRow(gap: 12))
+        }
     }
 
-    @ViewBuilder private func rows(_ list: [PBCoreProjectRowView]) -> some View {
-        if sheet {
-            if !list.isEmpty {
-                SheetGroup {
-                    ForEach(Array(list.enumerated()), id: \.element.key) { i, pr in
-                        if i > 0 { RowSeparator().padding(.leading, 34) }
-                        row(pr)
-                    }
+    @ViewBuilder private func rows(_ list: [PBCoreProjectRowView], title: String?, above: Bool, underCard: Bool = false) -> some View {
+        if list.isEmpty {
+            EmptyView()
+        } else if sheet {
+            if let title { FieldLabel(title) }
+            SheetGroup(inset: DS.Space.card) {
+                ForEach(Array(list.enumerated()), id: \.element.key) { i, pr in
+                    if i > 0 { RowSeparator().padding(.leading, 46) }
+                    row(pr)
                 }
             }
+            .padding(.top, title == nil && above ? 12 : 0)
         } else {
-            ForEach(list, id: \.key) { row($0) }
+            // The rows of a page's card leave nothing under it; every other card leaves 12.
+            if let title { GroupLabel(title).padding(.top, underCard ? 12 : 0).modifier(ProjectListPlainRow()) }
+            ForEach(Array(list.enumerated()), id: \.element.key) { i, pr in
+                row(pr)
+                    .overlay(alignment: .top) { if i > 0 { RowSeparator().padding(.leading, 46) } }
+                    .modifier(ProjectListCardRow(first: i == 0, last: i == list.count - 1))
+            }
         }
     }
 
     private var newButton: some View {
         Button(action: onNew) {
             HStack(spacing: 12) {
-                SymbolImage("plus", size: 18, color: DS.link, relativeTo: .subheadline).frame(width: 22)
+                // As wide as the avatars, so that the words start where the names do.
+                SymbolImage("plus", size: 18, color: DS.link, relativeTo: .subheadline).frame(width: 34)
                 Text(L10n.projectsNew()).font(.body.weight(.semibold)).ink(DS.link)
             }
             .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
@@ -194,6 +207,38 @@ extension CoreProjectList where First == EmptyView {
         @ViewBuilder row: @escaping (PBCoreProjectRowView) -> Row
     ) {
         self.init(listing: listing, onSearch: onSearch, onNew: onNew, sheet: sheet, first: { EmptyView() }, row: row)
+    }
+}
+
+/// A row of a page's `List` with its part of a card behind it, `gap` below what is above. A card the list drew
+/// itself would have a radius and margins of its own on the iPad, and no rim.
+private struct ProjectListCardRow: ViewModifier {
+    var first = true
+    var last = true
+    var gap: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.top, gap)
+            .listRowInsets(EdgeInsets(top: 0, leading: DS.Space.card * 2, bottom: 0, trailing: DS.Space.card * 2))
+            .listRowSeparator(.hidden)
+            .listRowBackground(
+                // The whole outline, cut where the next row goes on with it.
+                PageCardGround()
+                    .padding(.top, first ? 0 : -60).padding(.bottom, last ? 0 : -60)
+                    .clipped()
+                    .padding(.init(top: gap, leading: DS.Space.card, bottom: 0, trailing: DS.Space.card))
+            )
+    }
+}
+
+/// A row of a page's `List` that stands on the wall between the cards; in a sheet it changes nothing.
+private struct ProjectListPlainRow: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
     }
 }
 

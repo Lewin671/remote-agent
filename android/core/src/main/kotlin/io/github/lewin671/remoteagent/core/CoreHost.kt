@@ -253,14 +253,7 @@ class CoreHost(
 
     internal val projectSlot = registerScreen(
         ScreenTarget.SCREEN_TARGET_PROJECT, ProjectViewModel.getDefaultInstance(),
-        {
-            Screen.newBuilder().setProject(
-                ProjectScreenRequest.newBuilder()
-                    .setProjectKey("")
-                    .setManage(true)
-                    .setMachineId(projectMachineId),
-            ).build()
-        },
+        { Screen.newBuilder().setProject(ProjectScreenRequest.newBuilder().setMachineId(projectMachineId)).build() },
         { if (it.viewCase == ViewModel.ViewCase.PROJECT) it.project else null },
     )
     val projectView: StateFlow<ProjectViewModel> = projectSlot.flow.asStateFlow()
@@ -846,7 +839,7 @@ class CoreHost(
         if (pickerKey.isEmpty() || closed.get() || testOverrideViews) return
         val watcher = synchronized(dirPickerWatchers) { dirPickerWatchers[pickerKey] ?: return }
         val screen = Screen.newBuilder()
-            .setProject(ProjectScreenRequest.newBuilder().setManage(true).setPickerKey(pickerKey))
+            .setProject(ProjectScreenRequest.newBuilder().setPickerKey(pickerKey))
             .build()
         val vm = viewOnWorker(screen) ?: return
         if (vm.viewCase == ViewModel.ViewCase.PROJECT && vm.project.hasManage()) {

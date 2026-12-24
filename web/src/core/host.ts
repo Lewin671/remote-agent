@@ -1038,9 +1038,8 @@ export class CoreHost {
   viewHandoff(): HandoffViewModel { return this.cachedSingle(ScreenTarget.HANDOFF, "", "handoff", () => ({ case: "handoff", value: create(HandoffScreenRequestSchema, {}) })); }
   viewExitConfirm(): ExitConfirmView { return this.cachedSingle(ScreenTarget.EXIT_CONFIRM, "", "exitConfirm", () => ({ case: "exitConfirm", value: create(ExitConfirmScreenRequestSchema, {}) })); }
   viewHome(endedLimit = 0): HomeViewModel { return this.cachedMap(ScreenTarget.HOME, String(endedLimit), "home", () => ({ case: "home", value: create(HomeScreenRequestSchema, { endedLimit }) })); }
-  viewProject(projectKey: string, manage: boolean, machineId = "", pickerKey = ""): ProjectViewModel {
-    const k = `${projectKey}\0${manage ? 1 : 0}\0${machineId}\0${pickerKey}`;
-    return this.cachedMap(ScreenTarget.PROJECT, k, "project", () => ({ case: "project", value: create(ProjectScreenRequestSchema, { projectKey, manage, machineId, pickerKey }) }));
+  viewProject(machineId = "", pickerKey = ""): ProjectViewModel {
+    return this.cachedMap(ScreenTarget.PROJECT, `${machineId}\0${pickerKey}`, "project", () => ({ case: "project", value: create(ProjectScreenRequestSchema, { machineId, pickerKey }) }));
   }
   viewNewSession(projectKey = ""): NewSessionViewModel { return this.cachedMap(ScreenTarget.NEW_SESSION, projectKey, "newSession", () => ({ case: "newSession", value: create(NewSessionScreenRequestSchema, { projectKey }) })); }
   viewAttachmentDraft(scope: DraftScope): AttachmentDraftViewModel {
@@ -1337,7 +1336,7 @@ function useScreenVersion(host: CoreHost, target: ScreenTarget): number {
 }
 
 export const useHomeView = (host: CoreHost, endedLimit = 0): HomeViewModel => (useScreenVersion(host, ScreenTarget.HOME), host.viewHome(endedLimit));
-export const useProjectView = (host: CoreHost, projectKey: string, manage: boolean, machineId = "", pickerKey = ""): ProjectViewModel => (useScreenVersion(host, ScreenTarget.PROJECT), host.viewProject(projectKey, manage, machineId, pickerKey));
+export const useProjectView = (host: CoreHost, machineId = "", pickerKey = ""): ProjectViewModel => (useScreenVersion(host, ScreenTarget.PROJECT), host.viewProject(machineId, pickerKey));
 export const useNewSessionView = (host: CoreHost, projectKey = ""): NewSessionViewModel => (useScreenVersion(host, ScreenTarget.NEW_SESSION), host.viewNewSession(projectKey));
 export const useConnectionView = (host: CoreHost): ConnectionViewModel => (useScreenVersion(host, ScreenTarget.CONNECTION), host.viewConnection());
 export const useSchedulesView = (host: CoreHost, endedLimit = 0): SchedulesViewModel => (useScreenVersion(host, ScreenTarget.SCHEDULES), host.viewSchedules(endedLimit));

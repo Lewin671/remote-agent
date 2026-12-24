@@ -82,7 +82,7 @@ class ProjectTest {
 
     @Test
     fun rendersProjectManageGoldenView() {
-        val project = ScreenGoldenLoader.projectView("project_manage_detail", "managePinning")
+        val project = ScreenGoldenLoader.projectView("project_manage", "managePinning")
         remote.coreHost.showViewsForTest(project = project)
         ui.setContent {
             RaTheme(ThemeMode.LIGHT) {
@@ -145,15 +145,6 @@ class ProjectTest {
         ui.onNodeWithText("UNUSED_STATUS", substring = true).assertDoesNotExist()
         ui.onNodeWithText("Approval · Approval").assertIsDisplayed()
         ui.onNodeWithText("UNUSED_SUMMARY", substring = true).assertDoesNotExist()
-    }
-
-    @Test
-    fun projectDetailGoldenPopulatesHiddenNoticeAndMachineIds() {
-        val detail = ScreenGoldenLoader.projectView("project_manage_detail", "detailInitial").detail
-        assertTrue(detail.machineIdsList.isNotEmpty())
-        assertTrue(detail.machineNamesList.isNotEmpty())
-        assertTrue(detail.hiddenNotice.text.key.isNotEmpty())
-        assertTrue(detail.hiddenNotice.actionEnabled)
     }
 
     @Test
