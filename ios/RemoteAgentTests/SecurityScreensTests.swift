@@ -390,7 +390,7 @@ private enum SwiftUIViewInspector {
             #expect(!loading.types.contains("RemovedScreen"))
             #expect(!loading.types.contains("MainView"))
 
-            // 2. .bootstrapError renders ErrorRow with the Core error message and reset button.
+            // 2. .bootstrapError renders the centred failure page with the Core error message.
             let bootErr = inspectStage(.with {
                 $0.stage = .bootstrapError
                 $0.bootstrapError = .with {
@@ -399,7 +399,7 @@ private enum SwiftUIViewInspector {
                     $0.canReset = true
                 }
             })
-            #expect(bootErr.types.contains("ErrorRow"))
+            #expect(bootErr.types.contains("EmptyState"))
             #expect(bootErr.strings.contains("Keychain locked sentinel"))
             #expect(!bootErr.types.contains("StartupShell"))
 
