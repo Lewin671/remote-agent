@@ -1083,7 +1083,7 @@ func TestPrefsSyncingIgnoresStartSettingsSaves(t *testing.T) {
 			},
 		}, true, "/p")
 	})
-	if !e.w.PrefsSavingSettings["/p"] {
+	if len(e.prefsQueue) != 1 {
 		t.Fatal("expected the settings save to be queued")
 	}
 	if e.w.World.PrefsSyncing {

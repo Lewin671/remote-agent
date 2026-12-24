@@ -156,9 +156,7 @@ func (e *Engine) enqueuePrefsOp(ctx *StepContext, op *lists.FullPrefsOp, forSett
 		DraftKey:    draftKey,
 		Op:          op,
 	}
-	if forSettings {
-		e.w.PrefsSavingSettings[op.Path] = true
-	} else {
+	if !forSettings {
 		e.w.PrefsPendingPath[op.Path] = true
 	}
 	e.prefsQueue = append(e.prefsQueue, item)
@@ -318,7 +316,6 @@ func (e *Engine) finishPrefsOp(ctx *StepContext, errReason world.Reason) {
 	}
 
 	if done.ForSettings {
-		delete(e.w.PrefsSavingSettings, done.Path)
 		if !errReason.IsZero() {
 			e.w.PrefsSettingsError[done.Path] = errReason
 		} else {

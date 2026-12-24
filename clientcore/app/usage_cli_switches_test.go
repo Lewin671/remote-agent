@@ -5,6 +5,7 @@ import (
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
+	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"google.golang.org/protobuf/proto"
@@ -133,8 +134,8 @@ func TestCliSwitchesToggleConflictAndDraftFallback(t *testing.T) {
 		t.Fatalf("view machine settings: %v", err)
 	}
 	ms := msVM.GetMachineSettings()
-	if !ms.GetShowCliSwitches() || len(ms.GetCliVersions()) != 3 || !ms.GetCliVersions()[0].GetCanToggle() {
-		t.Fatalf("expected ShowCliSwitches & 3 toggleable versions, got show=%v versions=%+v", ms.GetShowCliSwitches(), ms.GetCliVersions())
+	if len(ms.GetCliVersions()) != 3 || !ms.GetCliVersions()[0].GetCanToggle() {
+		t.Fatalf("expected 3 toggleable versions, got %+v", ms.GetCliVersions())
 	}
 
 	// Toggle Claude OFF -> optimistic saving -> settled.
@@ -268,8 +269,8 @@ func TestCliSwitchesToggleConflictAndDraftFallback(t *testing.T) {
 		t.Fatal("expected GetSettings resync dispatch on toggle conflict")
 	}
 	msVM2, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_MachineSettings{MachineSettings: &corev1.MachineSettingsScreenRequest{MachineId: "m-1"}}})
-	if msVM2.GetMachineSettings().GetCliSwitchesConflictBanner() == nil {
-		t.Fatal("expected conflict banner on MachineSettings")
+	if ms := msVM2.GetMachineSettings(); ms.GetCliSwitchesBanner().GetKey() != text.KeySettingsCliSwitchesConflict || ms.GetCliSwitchesBannerIsError() {
+		t.Fatalf("expected the conflict, and not as an error, on MachineSettings, got %v", ms.GetCliSwitchesBanner())
 	}
 
 	// Simulate daemon reporting only Codex left enabled (Claude + Antigravity disabled):

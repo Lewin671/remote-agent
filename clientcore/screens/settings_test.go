@@ -1,6 +1,7 @@
 package screens
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
@@ -78,8 +79,8 @@ func TestBuildDevicesAndSettingsExcludeMachinesFromClientRows(t *testing.T) {
 		t.Fatalf("unfinished machine ManagementHint = %q, want %q", detail.GetManagementHint().GetKey(), text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode)
 	}
 
-	// Unfinished pairing with no Meta yet must still have a non-empty DisplayName
-	// (falling back to ShortId) so detail header and removal dialog never render blank.
+	// A pairing that never finished sent no name: it is left empty in the list and in its details, for shells to call it a
+	// new device rather than by its ID.
 	sv.Devices = append(sv.Devices, &world.SyncDevice{
 		DeviceID:   "4b5cb72cf559ecbf3593590a77aafc04",
 		Kind:       v1.DeviceKind_DEVICE_KIND_CLIENT,
@@ -87,8 +88,12 @@ func TestBuildDevicesAndSettingsExcludeMachinesFromClientRows(t *testing.T) {
 		Registered: false,
 	})
 	unnamedDetail := BuildClientDetail(st, sv, nil, "4b5cb72cf559ecbf3593590a77aafc04")
-	if !unnamedDetail.Found || unnamedDetail.DisplayName != "…fc04" || unnamedDetail.ShortId != "…fc04" {
-		t.Fatalf("expected unnamed unfinished pairing DisplayName to fall back to ShortId, got %+v", unnamedDetail)
+	if !unnamedDetail.Found || unnamedDetail.DisplayName != "" || unnamedDetail.ShortId != "…fc04" {
+		t.Fatalf("expected an unnamed unfinished pairing to have no DisplayName, got %+v", unnamedDetail)
+	}
+	rows := BuildDevices(st, sv, nil).UnfinishedPairings
+	if i := slices.IndexFunc(rows, func(r *corev1.ClientRowView) bool { return r.DeviceId == unnamedDetail.DeviceId }); i < 0 || rows[i].DisplayName != "" {
+		t.Fatalf("expected the unnamed unfinished pairing's row to have no DisplayName, got %+v", rows)
 	}
 	if unnamedDetail.AddedText != nil {
 		t.Fatalf("expected nil AddedText when CreatedMs == 0, got %+v", unnamedDetail.AddedText)
@@ -538,7 +543,7 @@ func TestMachineSettingsRedesignProjections(t *testing.T) {
 		t.Fatalf("expected non-authority explanation footer, got %+v", vm.Management.GetExplanationText())
 	}
 
-	projVM := BuildProject(st, "", true, 0, "1234567890abcdef")
+	projVM := BuildProject(st, "1234567890abcdef", "")
 	if projVM.GetManage().GetProjectCount() != 1 || projVM.GetManage().GetFilterMachineId() != "1234567890abcdef" {
 		t.Fatalf("expected filtered ManageProjects count=1, got %+v", projVM.GetManage())
 	}
@@ -1170,7 +1175,7 @@ func TestDeviceRemovalGatingAndConfirmTexts(t *testing.T) {
 			{"member_online", true, true, "c2", v1.DeviceKind_DEVICE_KIND_CLIENT, true, true, true, false, true, text.KeySettingsPairedClient, text.KeySettingsSetTheNameAndNotificationPreferencesOnThatDevice, text.KeySecurityRemoveDevice, text.KeySecurityRemovalImmediatelyStopsRemoteAccessFromThisDeviceThe},
 			{"member_offline", true, false, "c2", v1.DeviceKind_DEVICE_KIND_CLIENT, true, true, false, false, true, text.KeySettingsPairedClient, text.KeySettingsSetTheNameAndNotificationPreferencesOnThatDevice, "", ""},
 			{"non_mgr", false, true, "c2", v1.DeviceKind_DEVICE_KIND_CLIENT, true, true, false, false, true, text.KeySettingsPairedClient, text.KeySecurityManageOnAuthority, "", ""},
-			{"self", true, true, "c1", v1.DeviceKind_DEVICE_KIND_CLIENT, true, true, false, false, true, text.KeySettingsCurrent, text.KeySettingsNamesSyncEncryptedTheServerCannotReadThemLeave, "", ""},
+			{"self", true, true, "c1", v1.DeviceKind_DEVICE_KIND_CLIENT, true, true, false, false, true, text.KeySettingsCurrent, text.KeySettingsNamesSyncEncrypted, "", ""},
 			{"unfinished_trusted_online", true, true, "u1", v1.DeviceKind_DEVICE_KIND_CLIENT, true, false, true, true, false, text.KeySettingsUnfinishedPairing, text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode, text.KeySecurityRemoveUnfinishedPairing, text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode},
 			{"unfinished_untrusted_online", true, true, "u2", v1.DeviceKind_DEVICE_KIND_CLIENT, false, true, true, true, false, text.KeySettingsUnfinishedPairing, text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode, text.KeySecurityRemoveUnfinishedPairing, text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode},
 			{"unfinished_untrusted_offline", true, false, "u2", v1.DeviceKind_DEVICE_KIND_CLIENT, false, true, false, true, false, text.KeySettingsUnfinishedPairing, text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode, "", ""},
@@ -1736,7 +1741,6 @@ func TestMachineSettingsCliSwitchesCanToggleAndLeaseExpired(t *testing.T) {
 		savingAgent    v1.Agent
 		savePending    bool
 		leaseEndMs     int64
-		wantShow       bool
 		wantShowToggle []bool
 		wantCanToggle  []bool
 		wantFooterKey  string
@@ -1748,7 +1752,6 @@ func TestMachineSettingsCliSwitchesCanToggleAndLeaseExpired(t *testing.T) {
 			capSwitches:    true,
 			agents:         []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}, {Agent: v1.Agent_AGENT_CLAUDE}},
 			leaseEndMs:     now + 60_000,
-			wantShow:       true,
 			wantShowToggle: []bool{true, true},
 			wantCanToggle:  []bool{true, true},
 			wantFooterKey:  text.KeySettingsCliSwitchesFooter,
@@ -1760,7 +1763,6 @@ func TestMachineSettingsCliSwitchesCanToggleAndLeaseExpired(t *testing.T) {
 			agents:         []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}, {Agent: v1.Agent_AGENT_CLAUDE}},
 			disabled:       []v1.Agent{v1.Agent_AGENT_CLAUDE},
 			leaseEndMs:     now + 60_000,
-			wantShow:       true,
 			wantShowToggle: []bool{true, true},
 			wantCanToggle:  []bool{false, true},
 			wantFooterKey:  text.KeySettingsCliSwitchesFooter,
@@ -1772,7 +1774,6 @@ func TestMachineSettingsCliSwitchesCanToggleAndLeaseExpired(t *testing.T) {
 			agents:         []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}, {Agent: v1.Agent_AGENT_CLAUDE}},
 			savingAgent:    v1.Agent_AGENT_CODEX,
 			leaseEndMs:     now + 60_000,
-			wantShow:       true,
 			wantShowToggle: []bool{true, true},
 			wantCanToggle:  []bool{false, true},
 			wantFooterKey:  text.KeySettingsCliSwitchesFooter,
@@ -1784,7 +1785,6 @@ func TestMachineSettingsCliSwitchesCanToggleAndLeaseExpired(t *testing.T) {
 			agents:         []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}, {Agent: v1.Agent_AGENT_CLAUDE}},
 			savePending:    true,
 			leaseEndMs:     now + 60_000,
-			wantShow:       true,
 			wantShowToggle: []bool{true, true},
 			wantCanToggle:  []bool{false, false},
 			wantFooterKey:  text.KeySettingsCliSwitchesFooter,
@@ -1795,7 +1795,6 @@ func TestMachineSettingsCliSwitchesCanToggleAndLeaseExpired(t *testing.T) {
 			capSwitches:    true,
 			agents:         []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}, {Agent: v1.Agent_AGENT_CLAUDE}},
 			leaseEndMs:     now - 1,
-			wantShow:       true,
 			wantShowToggle: []bool{true, true},
 			wantCanToggle:  []bool{false, false},
 			wantFooterKey:  text.KeySettingsCliSwitchesLeaseExpiredFooter,
@@ -1806,7 +1805,6 @@ func TestMachineSettingsCliSwitchesCanToggleAndLeaseExpired(t *testing.T) {
 			capSwitches:    true,
 			agents:         []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}, {Agent: v1.Agent_AGENT_CLAUDE}},
 			leaseEndMs:     now + 60_000,
-			wantShow:       true,
 			wantShowToggle: []bool{true, true},
 			wantCanToggle:  []bool{false, false},
 			wantFooterKey:  text.KeySettingsCliSwitchesFooter,
@@ -1818,7 +1816,6 @@ func TestMachineSettingsCliSwitchesCanToggleAndLeaseExpired(t *testing.T) {
 			capSwitches:    true,
 			agents:         []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}},
 			leaseEndMs:     now - 1,
-			wantShow:       false,
 			wantShowToggle: []bool{false},
 			wantCanToggle:  []bool{false},
 			wantFooterKey:  "",
@@ -1852,9 +1849,6 @@ func TestMachineSettingsCliSwitchesCanToggleAndLeaseExpired(t *testing.T) {
 				}
 			}
 			vm := BuildMachineSettings(st, sv, extra, "m1")
-			if vm.ShowCliSwitches != tc.wantShow {
-				t.Fatalf("ShowCliSwitches=%v, want %v", vm.ShowCliSwitches, tc.wantShow)
-			}
 			if vm.GetCliSwitchesFooter().GetKey() != tc.wantFooterKey {
 				t.Fatalf("CliSwitchesFooter=%q, want %q", vm.GetCliSwitchesFooter().GetKey(), tc.wantFooterKey)
 			}
@@ -2084,7 +2078,7 @@ func TestBuildClientUpdateView(t *testing.T) {
 			wantHasUpdate:    true,
 			wantProtoChanged: false,
 			wantPrimaryKey:   text.KeySettingsAndroidDownloadAndInstallValue1,
-			wantPrimaryArg1:  "5.7 MiB",
+			wantPrimaryArg1:  "5.7 MB",
 		},
 		{
 			name:             "downloading_computes_mib_and_proto_mismatch",
@@ -2093,8 +2087,8 @@ func TestBuildClientUpdateView(t *testing.T) {
 			wantHasUpdate:    true,
 			wantProtoChanged: true,
 			wantPrimaryKey:   text.KeySettingsAndroidDownloadingValue1Value2,
-			wantPrimaryArg1:  "2.0 MiB",
-			wantPrimaryArg2:  "5.7 MiB",
+			wantPrimaryArg1:  "2.0 MB",
+			wantPrimaryArg2:  "5.7 MB",
 		},
 		{
 			name:              "ready_with_up_to_date_check",

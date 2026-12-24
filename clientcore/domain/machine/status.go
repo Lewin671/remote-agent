@@ -92,7 +92,7 @@ func FormatDecimalSize(bytes uint64) *corev1.Text {
 	return formatSize(bytes, false)
 }
 
-// FormatAttachmentSize formats uploaded image/file byte counts in MiB/GiB, with "< 0.1 MiB" for small non-zero values.
+// FormatAttachmentSize formats uploaded image/file byte counts in MB/GB, with "< 0.1 MB" for small non-zero values.
 func FormatAttachmentSize(bytes int64) *corev1.Text {
 	if bytes <= 0 {
 		return text.Msg(text.KeyMachineStatusSizeMb, text.Str("size", "0"))

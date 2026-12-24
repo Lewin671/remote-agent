@@ -2217,7 +2217,7 @@ func TestLocalStorageViewProjection(t *testing.T) {
 			initLS.ActionLabel, initLS.ConfirmTitle, initLS.ConfirmBody)
 	}
 
-	// Loaded 0 B: cannot clear, formats 0.0 MiB with default 256 MiB / 150 MiB limits.
+	// Loaded 0 B: cannot clear, formats 0 MB with default 256 MB / 150 MB limits.
 	b := c.Dispatch(&corev1.Event{
 		NowMs: 10_100,
 		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ReportLocalStorage{
@@ -2234,17 +2234,17 @@ func TestLocalStorageViewProjection(t *testing.T) {
 		t.Fatal("ReportLocalStorage must render SCREEN_TARGET_SETTINGS")
 	}
 	zeroLS := viewLS()
-	if zeroLS.CanClear || zeroLS.SummaryText.GetLiteral() != "0.0 MiB" {
+	if zeroLS.CanClear || zeroLS.SummaryText.GetLiteral() != "0 MB" {
 		t.Fatalf("0 B state: %+v", zeroLS)
 	}
-	if zeroLS.PendingText.GetJoin()[0].GetLiteral() != "0.0 MiB" || zeroLS.PendingText.GetJoin()[1].GetLiteral() != "256 MiB" {
+	if zeroLS.PendingText.GetJoin()[0].GetLiteral() != "0 MB" || zeroLS.PendingText.GetJoin()[1].GetLiteral() != "256 MB" {
 		t.Fatalf("0 B pending text: %+v", zeroLS.PendingText)
 	}
-	if zeroLS.CacheText.GetJoin()[0].GetLiteral() != "0.0 MiB" || zeroLS.CacheText.GetJoin()[1].GetLiteral() != "150 MiB" {
+	if zeroLS.CacheText.GetJoin()[0].GetLiteral() != "0 MB" || zeroLS.CacheText.GetJoin()[1].GetLiteral() != "150 MB" {
 		t.Fatalf("0 B cache text: %+v", zeroLS.CacheText)
 	}
 
-	// Tiny pending only (< 0.1 MiB): still cannot clear viewing cache.
+	// Tiny pending only (< 0.1 MB): still cannot clear viewing cache.
 	c.Dispatch(&corev1.Event{
 		NowMs: 10_200,
 		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ReportLocalStorage{
@@ -2271,16 +2271,16 @@ func TestLocalStorageViewProjection(t *testing.T) {
 		}}},
 	})
 	usedLS := viewLS()
-	if !usedLS.CanClear || usedLS.SummaryText.GetLiteral() != "59.5 MiB" {
+	if !usedLS.CanClear || usedLS.SummaryText.GetLiteral() != "59.5 MB" {
 		t.Fatalf("populated state: %+v", usedLS)
 	}
-	if usedLS.PendingText.GetJoin()[0].GetLiteral() != "3.2 MiB" || usedLS.PendingText.GetJoin()[1].GetLiteral() != "1 GiB" {
+	if usedLS.PendingText.GetJoin()[0].GetLiteral() != "3.2 MB" || usedLS.PendingText.GetJoin()[1].GetLiteral() != "1 GB" {
 		t.Fatalf("populated pending: %+v", usedLS.PendingText)
 	}
-	if usedLS.CacheText.GetJoin()[0].GetLiteral() != "32.0 MiB" || usedLS.CacheText.GetJoin()[1].GetLiteral() != "150 MiB" {
+	if usedLS.CacheText.GetJoin()[0].GetLiteral() != "32.0 MB" || usedLS.CacheText.GetJoin()[1].GetLiteral() != "150 MB" {
 		t.Fatalf("populated cache: %+v", usedLS.CacheText)
 	}
-	if usedLS.ReceivedText.GetLiteral() != "24.3 MiB" {
+	if usedLS.ReceivedText.GetLiteral() != "24.3 MB" {
 		t.Fatalf("populated received: %+v", usedLS.ReceivedText)
 	}
 

@@ -22,7 +22,6 @@ func BuildConnectionGroup(online bool, prefEnabled bool, report *corev1.DirectRo
 	}
 
 	view := &corev1.ConnectionGroupView{
-		ToggleVisible: true,
 		ToggleEnabled: online && report.Capable && !report.DaemonDisabled,
 		ToggleChecked: report.Capable && !report.DaemonDisabled && checked,
 		FooterText:    text.Msg(text.KeyTransportFooter),

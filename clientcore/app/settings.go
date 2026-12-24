@@ -264,13 +264,7 @@ func (c *Core) onOtherSettingsCmdSettled(sc sync.SettledCommand, meta cmdMeta, d
 			})
 		default:
 			me.SaveUnknown = false
-			if errTxt := screens.ReasonText(sc.ErrorReason); errTxt != nil {
-				me.SaveError = text.Msg(text.KeySettingsSaveError, text.ArgText("reason", errTxt))
-			} else if sc.ErrorCode != "" {
-				me.SaveError = text.Msg(text.KeySettingsSaveError, text.Str("reason", sc.ErrorCode))
-			} else {
-				me.SaveError = text.Msg(text.KeySettingsSaveError, text.Str("reason", "failed"))
-			}
+			me.SaveError = text.Msg(text.KeySettingsSaveError, failureReason(sc))
 		}
 		c.m.settingsDirty.MachineSettings = true
 	}
@@ -816,11 +810,6 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			for _, ag := range installed {
 				c.m.maybeFetchMachineConfig(ctx, id, ag)
 			}
-			if len(installed) == 0 && me.SelectedAgent != v1.Agent_AGENT_UNSPECIFIED {
-				c.m.maybeFetchMachineConfig(ctx, id, me.SelectedAgent)
-			}
-		} else {
-			c.m.maybeFetchMachineConfig(ctx, id, me.SelectedAgent)
 		}
 		if se := c.m.state.MachineSettings[id]; se == nil || (!se.Loading && !se.Loaded) {
 			c.submitGetSettings(ctx, id)
@@ -834,8 +823,6 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			return nil, true
 		}
 		s := a.MachineSettingsSelectAgent
-		me := extra.EnsureMachine(s.MachineId)
-		me.SelectedAgent = s.Agent
 		c.m.maybeFetchMachineConfig(ctx, s.MachineId, s.Agent)
 		c.m.settingsDirty.MachineSettings = true
 
@@ -984,7 +971,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		if !ok {
 			delete(me.ToggleSaving, agent)
 			delete(me.TogglePendingValue, agent)
-			me.ToggleBanner = text.Msg(text.KeySettingsCliSwitchesUpdateError)
+			me.ToggleBanner, me.ToggleFailed = text.Msg(text.KeySettingsCliSwitchesUpdateError, failureReason(sync.SettledCommand{})), true
 		} else if reqID != "" {
 			if me.ActiveToggleReqID == nil {
 				me.ActiveToggleReqID = make(map[v1.Agent]string)
@@ -1510,6 +1497,18 @@ func (c *Core) startDeviceManagementAction(
 	})
 }
 
+// failureReason is why a command was not carried out, for a message that says so.
+func failureReason(sc sync.SettledCommand) *corev1.TextArg {
+	switch t := screens.ReasonText(sc.ErrorReason); {
+	case t != nil:
+		return text.ArgText("reason", t)
+	case sc.ErrorCode != "":
+		return text.Str("reason", sc.ErrorCode)
+	default:
+		return text.ArgText("reason", text.Msg(text.KeyErrorsCommandFailed))
+	}
+}
+
 func (c *Core) dispatchUpdateSettings(ctx *sync.StepContext, machineID string, next *v1.DaemonSettings, cleanImages bool) {
 	extra := c.m.ensureSettings()
 	me := extra.EnsureMachine(machineID)
@@ -1532,7 +1531,7 @@ func (c *Core) dispatchUpdateSettings(ctx *sync.StepContext, machineID string, n
 	if !ok {
 		me.SavePending = false
 		me.CleaningImages = false
-		me.SaveError = text.Msg(text.KeySettingsSaveError, text.Str("reason", "offline"))
+		me.SaveError = text.Msg(text.KeySettingsSaveError, failureReason(sync.SettledCommand{}))
 		c.m.settingsDirty.MachineSettings = true
 		return
 	}
@@ -1713,18 +1712,6 @@ func (c *Core) onToggleMachineAgentSettled(sc sync.SettledCommand, meta cmdMeta,
 		}
 		me.ToggleBanner = nil
 
-		if !meta.toggleEnabled && me.SelectedAgent == meta.agent {
-			if mac := c.m.findMachine(meta.machineID); mac != nil {
-				enabled := lists.MachineAgents(mac.Meta)
-				if len(enabled) > 0 && enabled[0] != meta.agent {
-					me.SelectedAgent = enabled[0]
-					c.runSyncStep(&out, dirty, func(fetchCtx *sync.StepContext) {
-						c.m.maybeFetchMachineConfig(fetchCtx, meta.machineID, enabled[0])
-					})
-				}
-			}
-		}
-
 		c.m.settingsDirty.markAll()
 		dirty.Add(true, true, true)
 		c.m.markAllScheduleScreensDirty()
@@ -1738,12 +1725,12 @@ func (c *Core) onToggleMachineAgentSettled(sc sync.SettledCommand, meta cmdMeta,
 		sc.Category == outcome.Conflict ||
 		sc.Category == outcome.Unknown
 	if isConflict {
-		me.ToggleBanner = text.Msg(text.KeySettingsCliSwitchesConflict)
+		me.ToggleBanner, me.ToggleFailed = text.Msg(text.KeySettingsCliSwitchesConflict), false
 		c.runSyncStep(&out, dirty, func(ctx *sync.StepContext) {
 			c.submitGetSettings(ctx, meta.machineID)
 		})
 	} else {
-		me.ToggleBanner = text.Msg(text.KeySettingsCliSwitchesUpdateError)
+		me.ToggleBanner, me.ToggleFailed = text.Msg(text.KeySettingsCliSwitchesUpdateError, failureReason(sc)), true
 	}
 	c.m.settingsDirty.MachineSettings = true
 	return out

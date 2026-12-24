@@ -20,9 +20,8 @@ import (
 
 // MachineSettingsExtra holds per-machine transient and UI-owned settings state in Core.
 type MachineSettingsExtra struct {
-	SelectedAgent                                                          v1.Agent
 	ImageStorage                                                           *v1.ImageStorageUsage
-	SavePending, SaveUnknown, CleaningImages                               bool
+	SavePending, SaveUnknown, CleaningImages, ToggleFailed                 bool
 	ActiveSaveReqID                                                        string
 	SaveError, ToggleBanner, DirectPrefErr                                 *corev1.Text
 	ToggleSaving, TogglePendingValue                                       map[v1.Agent]bool
@@ -557,14 +556,15 @@ func buildClientRows(st *State, syncView *world.SyncState) (rows []*corev1.Clien
 	sorted := machine.SortClients(syncView.Devices, selfID)
 
 	for _, d := range sorted {
-		name := machine.ClientName(d)
-		if name == "" {
-			name = d.DeviceID
-		}
 		isSelf := d.DeviceID == selfID
 		isAuth := d.DeviceID == authID
 		member := d.Trusted || isSelf || isAuth
 		incomplete := ((member && !d.Registered) || (syncView.SecurityLoaded && !d.Trusted)) && !isSelf && !isAuth
+		// A pairing that never finished sent no name: shells call it a new device.
+		name := machine.ClientName(d)
+		if name == "" && !incomplete {
+			name = d.DeviceID
+		}
 
 		desc := machine.DefaultClientName(d)
 		shortID := machine.ShortID(d.DeviceID)
@@ -749,17 +749,20 @@ func formatLocalBytes(n int64) *corev1.Text {
 	if n >= 1 && n < 104_858 {
 		return text.Msg(text.KeySettingsLessThan01Mib)
 	}
-	if n >= 1<<30 {
-		return text.Plain(strconv.FormatFloat(float64(n)/(1<<30), 'f', 1, 64) + " GiB")
+	if n == 0 {
+		return text.Plain("0 MB")
 	}
-	return text.Plain(strconv.FormatFloat(float64(n)/(1<<20), 'f', 1, 64) + " MiB")
+	if n >= 1<<30 {
+		return text.Plain(strconv.FormatFloat(float64(n)/(1<<30), 'f', 1, 64) + " GB")
+	}
+	return text.Plain(strconv.FormatFloat(float64(n)/(1<<20), 'f', 1, 64) + " MB")
 }
 
 func formatWholeBinaryLimit(n int64) *corev1.Text {
 	if n >= 1<<30 && n%(1<<30) == 0 {
-		return text.Plain(strconv.FormatInt(n>>30, 10) + " GiB")
+		return text.Plain(strconv.FormatInt(n>>30, 10) + " GB")
 	}
-	return text.Plain(strconv.FormatInt(n>>20, 10) + " MiB")
+	return text.Plain(strconv.FormatInt(n>>20, 10) + " MB")
 }
 
 func buildLocalStorageView(s LocalStorageState) *corev1.LocalStorageView {
@@ -1067,12 +1070,12 @@ func buildConnCheckSummary(st *State, syncView *world.SyncState, cc ConnCheckSta
 	return out
 }
 
-func formatMiBText(bytes int64) string {
+func formatMBText(bytes int64) string {
 	if bytes < 0 {
 		bytes = 0
 	}
 	tenths := (bytes*10 + 524288) / 1048576
-	return strconv.FormatInt(tenths/10, 10) + "." + strconv.FormatInt(tenths%10, 10) + " MiB"
+	return strconv.FormatInt(tenths/10, 10) + "." + strconv.FormatInt(tenths%10, 10) + " MB"
 }
 
 func buildClientUpdateView(u UpdateState, clientProto uint32, nativeApp bool) *corev1.ClientUpdateView {
@@ -1105,8 +1108,8 @@ func buildClientUpdateView(u UpdateState, clientProto uint32, nativeApp bool) *c
 	switch {
 	case u.Downloading:
 		v.PrimaryActionLabel = text.Msg(text.KeySettingsAndroidDownloadingValue1Value2,
-			text.Str("value1", formatMiBText(u.DownloadedBytes)),
-			text.Str("value2", formatMiBText(u.TotalBytes)),
+			text.Str("value1", formatMBText(u.DownloadedBytes)),
+			text.Str("value2", formatMBText(u.TotalBytes)),
 		)
 	case v.DownloadedVersion != "":
 		v.PrimaryActionLabel = text.Msg(text.KeySettingsAndroidInstall)
@@ -1114,7 +1117,7 @@ func buildClientUpdateView(u UpdateState, clientProto uint32, nativeApp bool) *c
 		v.PrimaryActionLabel = text.Msg(text.KeySettingsAndroidDownloadAgain)
 		v.DownloadErrorText = text.Msg(text.KeySettingsAndroidCouldNotDownloadValue1, text.Str("value1", u.DownloadError))
 	case v.HasUpdate:
-		v.PrimaryActionLabel = text.Msg(text.KeySettingsAndroidDownloadAndInstallValue1, text.Str("value1", formatMiBText(u.TotalBytes)))
+		v.PrimaryActionLabel = text.Msg(text.KeySettingsAndroidDownloadAndInstallValue1, text.Str("value1", formatMBText(u.TotalBytes)))
 	}
 
 	switch {
@@ -1225,7 +1228,7 @@ func BuildSettings(st *State, syncView *world.SyncState, extra *SettingsExtra) *
 	var secSummary *corev1.Text
 	if isMgr {
 		secSummary = text.Msg(text.KeySecurityThisDeviceManagesTheAccount)
-	} else {
+	} else if authName != "" {
 		secSummary = text.Msg(text.KeySettingsSecuritySummaryNonAuthority, text.Str("name", authName))
 	}
 	vm.Security = &corev1.SecuritySummaryView{
@@ -1292,7 +1295,6 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 
 	vm := &corev1.MachineSettingsViewModel{
 		MachineId: machineID,
-		Unlinked:  unlinked,
 		AppOnline: onlineWorld,
 		IsManager: isMgr,
 	}
@@ -1496,8 +1498,7 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 	}
 	leaseExpired := syncView.SecurityLoaded && syncView.LeaseEndMs > 0 && st.Cal.NowMs > 0 && st.Cal.NowMs >= syncView.LeaseEndMs
 	hasCliSwitchesCap := m.Meta != nil && m.Meta.Capabilities != nil && m.Meta.Capabilities.CliSwitches
-	var showCliToggle bool
-	vm.ShowCliSwitches, showCliToggle = cliSwitchVisibility(hasCliSwitchesCap, len(installedAgents), len(versions))
+	showCliSwitches, showCliToggle := cliSwitchVisibility(hasCliSwitchesCap, len(installedAgents), len(versions))
 	cliSwitchesEditable := vm.Editable && !leaseExpired && !vm.SavePending
 	for _, info := range versions {
 		if info == nil {
@@ -1505,10 +1506,6 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 		}
 		eff := lists.EffectiveAgent(info.Agent)
 		cliName := lists.AgentInfo(info.Agent).Name
-		var unv *corev1.Text
-		if !info.Verified {
-			unv = text.Msg(text.KeySettingsUnverified)
-		}
 		isEnabled := !disabledMap[eff]
 		isLocked := enabledCount <= 1 && isEnabled
 		isSaving := mExtra != nil && mExtra.ToggleSaving[eff]
@@ -1519,7 +1516,6 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 			Name:              cliName,
 			Version:           info.Version,
 			Verified:          info.Verified,
-			UnverifiedLabel:   unv,
 			Enabled:           isEnabled,
 			LockedLastEnabled: isLocked,
 			Saving:            isSaving,
@@ -1532,7 +1528,7 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 			Defaults:          cliDef,
 		})
 	}
-	if vm.ShowCliSwitches {
+	if showCliSwitches {
 		if !vm.Online && vm.Member {
 			vm.CliSwitchesDisabledReason = text.Msg(text.KeySettingsCliSwitchesOfflineReason, text.Str("name", vm.Name))
 		}
@@ -1541,39 +1537,18 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 		} else {
 			vm.CliSwitchesFooter = text.Msg(text.KeySettingsCliSwitchesFooter)
 		}
-		if mExtra != nil && mExtra.ToggleBanner != nil {
-			vm.CliSwitchesConflictBanner = mExtra.ToggleBanner
+		if mExtra != nil {
+			vm.CliSwitchesBanner, vm.CliSwitchesBannerIsError = mExtra.ToggleBanner, mExtra.ToggleBanner != nil && mExtra.ToggleFailed
 		}
 	}
 
-	// Available CLIs for per-CLI defaults
-	agents := lists.MachineAgents(m.Meta)
-	if len(agents) == 0 {
-		agents = []v1.Agent{v1.Agent_AGENT_CODEX}
-	}
-	selAgent := agents[0]
-	if mExtra != nil && mExtra.SelectedAgent != v1.Agent_AGENT_UNSPECIFIED {
-		for _, a := range agents {
-			if a == mExtra.SelectedAgent {
-				selAgent = a
-				break
-			}
-		}
-	}
-	vm.AgentDefaults = buildAgentDefaultsView(st, m, ds, selAgent)
-
-	var timeoutSec int32
-	var idleMin int32
+	// Until the computer has said what it is set to there is nothing to choose from: its rows show no value.
 	var imgQuotaBytes int64
 	if ds != nil {
-		timeoutSec = ds.ApprovalTimeoutSeconds
-		idleMin = ds.IdleCloseMinutes
+		vm.ApprovalTimeoutChoices = machine.BuildTimeoutChoices(ds.ApprovalTimeoutSeconds)
+		vm.IdleCloseChoices = machine.BuildIdleCloseChoices(ds.IdleCloseMinutes)
 		imgQuotaBytes = ds.ImageUploadQuotaBytes
 	}
-	vm.SelectedApprovalTimeoutSeconds = timeoutSec
-	vm.ApprovalTimeoutChoices = machine.BuildTimeoutChoices(timeoutSec)
-	vm.SelectedIdleCloseMinutes = machine.IdleCloseValue(idleMin)
-	vm.IdleCloseChoices = machine.BuildIdleCloseChoices(idleMin)
 	vm.AttachmentStorage = buildAttachmentStorageView(imgQuotaBytes, mExtra, vm.Member && vm.ProtocolMismatch == 0)
 
 	// Projects on machine: align count with ManageProjects(machineId) filter
@@ -1650,7 +1625,6 @@ func buildAgentDefaultsView(st *State, m *lists.Machine, ds *v1.DaemonSettings, 
 	}
 
 	pickedModel := lists.FindModel(models, selModel)
-	shownModels := lists.ShownModels(models, pickedModel, false)
 	var defOrch *v1.OrchestratorSelection
 	if def != nil {
 		defOrch = def.Orchestrator
@@ -1675,14 +1649,13 @@ func buildAgentDefaultsView(st *State, m *lists.Machine, ds *v1.DaemonSettings, 
 			IsDefault: true,
 		},
 	}
-	for _, mod := range shownModels {
+	for _, mod := range models {
 		if mod == nil {
 			continue
 		}
 		modelChoices = append(modelChoices, &corev1.ModelChoiceView{
 			Id:       mod.Slug,
 			Label:    text.Plain(lists.ModelLabel(models, hasModels, mod.Slug, agent)),
-			Desc:     mod.Description,
 			Selected: selModel == mod.Slug || (lists.IsOrchestratorModel(mod) && lists.IsOrchestratorSlug(selModel)),
 		})
 	}
@@ -1717,7 +1690,7 @@ func buildAgentDefaultsView(st *State, m *lists.Machine, ds *v1.DaemonSettings, 
 	if cliDefaultModeLbl != nil && !dm.Varies {
 		followLbl = text.Msg(text.KeyModesDefaultNamed, text.ArgText("mode", cliDefaultModeLbl))
 	} else {
-		followLbl = text.Msg(text.KeySettingsFollowConfiguration, text.Str("value", info.Name))
+		followLbl = text.Msg(text.KeyNewSessionFollowCli)
 	}
 
 	autoUnavail := false
@@ -1725,9 +1698,9 @@ func buildAgentDefaultsView(st *State, m *lists.Machine, ds *v1.DaemonSettings, 
 	if lists.AutoUnavailable(models, hasModels, selModel) {
 		autoUnavail = true
 		if lists.AllAutoUnavailable(models) {
-			autoReason = text.Msg(text.KeyModesAccountNoAuto)
+			autoReason = text.Msg(text.KeyModesAccountUnsupported)
 		} else {
-			autoReason = text.Msg(text.KeyModesModelNoAuto)
+			autoReason = text.Msg(text.KeyModesModelUnsupported)
 		}
 	}
 
@@ -1758,18 +1731,16 @@ func buildAgentDefaultsView(st *State, m *lists.Machine, ds *v1.DaemonSettings, 
 	}
 
 	return &corev1.MachineAgentDefaultsView{
-		Agent:                 agent,
-		AgentName:             info.Name,
-		SelectedModel:         selModel,
-		SelectedModelLabel:    selModelLbl,
-		ModelChoices:          modelChoices,
-		SelectedEffort:        selEffort,
-		EffortChoices:         effortChoices,
-		SelectedMode:          selMode,
-		ModeChoices:           modeChoices,
-		AutoUnavailableNotice: autoReason,
-		FooterText:            text.Msg(text.KeySettingsNewProjectDefaultsSettings, text.Str("value", info.Name)),
-		Orchestrator:          orchPanel,
+		Agent:              agent,
+		AgentName:          info.Name,
+		SelectedModel:      selModel,
+		SelectedModelLabel: selModelLbl,
+		ModelChoices:       modelChoices,
+		SelectedEffort:     selEffort,
+		EffortChoices:      effortChoices,
+		SelectedMode:       selMode,
+		ModeChoices:        modeChoices,
+		Orchestrator:       orchPanel,
 	}
 }
 
@@ -1781,7 +1752,7 @@ func summarizeDefaultMode(_ *State, m *lists.Machine, agent v1.Agent, def *corev
 	if dm.Known && dm.Mode != v1.ApprovalMode_APPROVAL_MODE_UNSPECIFIED && !dm.Varies {
 		return modeNameText(dm.Mode), dm.Mode == v1.ApprovalMode_APPROVAL_MODE_FULL_ACCESS
 	}
-	return text.Msg(text.KeySettingsFollowConfiguration, text.Str("value", lists.AgentInfo(agent).Name)), false
+	return text.Msg(text.KeyNewSessionFollowCli), false
 }
 
 func sumEnabledUsageTokens(meta *v1.MachineMeta, snap *v1.UsageStatsResponse) uint64 {
@@ -1850,7 +1821,7 @@ func buildAttachmentStorageView(quotaBytes int64, extra *MachineSettingsExtra, a
 		SelectedQuotaBytes: quotaBytes,
 		QuotaChoices:       machine.BuildImageQuotaChoices(quotaBytes),
 		LimitLabel:         limitLbl,
-		FooterText:         text.Msg(text.KeySettingsAttachmentsAreStoredOnThisComputerSessionFilesRemain),
+		FooterText:         text.Msg(text.KeySettingsStoragePageFooter),
 	}
 	if !activeMember {
 		v.SummaryText = text.Plain("—")
@@ -2016,7 +1987,7 @@ func BuildClientDetail(st *State, syncView *world.SyncState, extra *SettingsExtr
 	}
 	vm.ShortId = machine.ShortID(deviceID)
 	vm.DisplayName = machine.ClientName(dev)
-	if vm.DisplayName == "" {
+	if vm.DisplayName == "" && !incomplete {
 		vm.DisplayName = vm.ShortId
 	}
 	vm.Description = vm.DefaultName
@@ -2025,7 +1996,7 @@ func BuildClientDetail(st *State, syncView *world.SyncState, extra *SettingsExtr
 		vm.RoleLabel = text.Msg(text.KeySettingsCurrent)
 		vm.LastUsedText = text.Msg(text.KeySettingsNow)
 		vm.ShowExitAction = true
-		vm.ManagementHint = text.Msg(text.KeySettingsNamesSyncEncryptedTheServerCannotReadThemLeave)
+		vm.ManagementHint = text.Msg(text.KeySettingsNamesSyncEncrypted)
 	} else {
 		if vm.IsAuthority {
 			vm.RoleLabel = text.Msg(text.KeySettingsManagingClient)

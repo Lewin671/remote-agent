@@ -36,7 +36,6 @@ type State struct {
 	PrefsPendingPath        map[string]bool
 	PrefsSaveErrorByPath    map[string]Reason
 	PrefsFailedOps          []lists.FullPrefsOp
-	PrefsSavingSettings     map[string]bool
 	PrefsSettingsError      map[string]Reason
 }
 
@@ -53,7 +52,6 @@ func (w *State) Init() {
 		World:                lists.World{Connection: lists.ConnConnecting},
 		PrefsPendingPath:     make(map[string]bool),
 		PrefsSaveErrorByPath: make(map[string]Reason),
-		PrefsSavingSettings:  make(map[string]bool),
 		PrefsSettingsError:   make(map[string]Reason),
 	}
 }
