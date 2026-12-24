@@ -14,11 +14,6 @@ extension View {
         }
     }
 
-    /// A 0.5 pt hairline at the top.
-    func topLine(_ color: Color = DS.hair) -> some View {
-        overlay(alignment: .top) { Rectangle().fill(color).frame(height: 0.5).accessibilityHidden(true) }
-    }
-
     /// Makes the element at least 44 × 44 to the finger without changing what is drawn (design-system §4).
     func hitTarget(minWidth: CGFloat = DS.minHit, minHeight: CGFloat = DS.minHit, alignment: Alignment = .center) -> some View {
         frame(minWidth: minWidth, minHeight: minHeight, alignment: alignment).contentShape(Rectangle())
@@ -76,6 +71,16 @@ struct Dot: View {
 
     var body: some View {
         Circle().fill(color).frame(width: size, height: size).accessibilityHidden(true)
+    }
+}
+
+/// Beside what has come and has not been read; `label` says so where nothing else does.
+struct UnreadDot: View {
+    var label = ""
+
+    var body: some View {
+        Circle().fill(DS.link).frame(width: 7, height: 7)
+            .accessibilityLabel(label).accessibilityHidden(label.isEmpty)
     }
 }
 
@@ -265,6 +270,7 @@ enum ScrollEdgeFadeCurve {
 /// there is content past it, so a list at rest keeps its first and last rows whole. Before iOS 18 it does not fade.
 private struct ScrollEdgeFades: ViewModifier {
     private static let depth: CGFloat = ScrollEdgeFadeCurve.minDepth
+    let top: Bool
     @State private var before: CGFloat = 0
     @State private var after: CGFloat = 0
 
@@ -284,7 +290,7 @@ private struct ScrollEdgeFades: ViewModifier {
                             ScrollEdgeFadeCurve.gradient(
                                 from: .bottom,
                                 to: .top,
-                                progress: min(max(before / Self.depth, 0), 1)
+                                progress: top ? min(max(before / Self.depth, 0), 1) : 0
                             )
                             .frame(height: edgeH)
                             Rectangle()
@@ -305,8 +311,9 @@ private struct ScrollEdgeFades: ViewModifier {
 }
 
 extension View {
-    /// The edges of a scroll view that content passes under fade into the surface behind it.
-    func scrollEdgeFades() -> some View { modifier(ScrollEdgeFades()) }
+    /// The edges of a scroll view that content passes under fade into the surface behind it; not the top one where
+    /// something is pinned there.
+    func scrollEdgeFades(top: Bool = true) -> some View { modifier(ScrollEdgeFades(top: top)) }
 }
 
 /// Left-aligned wrapping flow layout that aligns items within each row by first-text baseline

@@ -75,7 +75,9 @@ private struct OverlayStage<Overlay: View>: View {
     }
 }
 
-/// The card of a dialog: radius 24, at most 320 wide, 30 pt from the sides, with the shadow of what floats; it scrolls when text at a large size outgrows the screen.
+/// The card of a dialog: radius 26 (20 on a wide window), at most 340 wide (380), with the shadow of what floats; it
+/// scrolls when text at a large size outgrows the screen. What it says is set from the left, over buttons that share
+/// its width.
 struct DialogCard<Content: View>: View {
     private let content: Content
     @Environment(\.horizontalSizeClass) private var width
@@ -86,9 +88,9 @@ struct DialogCard<Content: View>: View {
         let wide = width == .regular
         let radius: CGFloat = wide ? 20 : DS.Radius.card
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        let card = VStack(spacing: 0) { content }
-            .padding(.init(top: 22, leading: wide ? 22 : 18, bottom: wide ? 18 : 16, trailing: wide ? 22 : 18))
-            .frame(maxWidth: wide ? 432 : 340)
+        let card = VStack(alignment: .leading, spacing: 0) { content }
+            .padding(.init(top: 22, leading: 20, bottom: 20, trailing: 20))
+            .frame(maxWidth: wide ? 380 : 340)
             .background(DS.pop, in: shape)
             .specularRim(shape)
             .floatShadow(in: shape)
@@ -96,6 +98,51 @@ struct DialogCard<Content: View>: View {
         ViewThatFits(in: .vertical) {
             card
             ScrollView { card }.scrollBounceBehavior(.basedOnSize)
+        }
+    }
+}
+
+/// What a dialog asks (17 semibold), what it means (15), and in red how it failed; 8 apart, and 18 over the buttons.
+struct DialogWords: View {
+    let title: String
+    var text = ""
+    var errorText = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.headline).ink(DS.ink).accessibilityAddTraits(.isHeader)
+            if !text.isEmpty { Text(text).font(.subheadline).ink(DS.ink2) }
+            if !errorText.isEmpty { Text(errorText).font(.subheadline).ink(DS.red) }
+        }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, text.isEmpty && errorText.isEmpty ? 20 : 18)
+    }
+}
+
+/// A dialog that asks for a few words: its title, the box, what is good to know about them or how saving them failed
+/// (13), and the buttons.
+struct InputDialogCard<Field: View, Buttons: View>: View {
+    let title: String
+    var note = ""
+    var errorText = ""
+    @ViewBuilder let field: Field
+    @ViewBuilder let buttons: Buttons
+
+    var body: some View {
+        let line = errorText.isEmpty ? note : errorText
+        DialogCard {
+            Text(title).font(.headline).ink(DS.ink).multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.bottom, 12)
+            field
+            if !line.isEmpty {
+                Text(line).font(.footnote).ink(errorText.isEmpty ? DS.ink2 : DS.red).multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 8)
+            }
+            Btns { buttons }.padding(.top, 16)
         }
     }
 }
@@ -142,7 +189,6 @@ private struct InputDialog: View {
     let confirm: String?
     let text: String?
     let limit: Int
-    let lines: ClosedRange<Int>
     /// What may be typed, as a title without line breaks; applied to every change.
     let filter: ((String) -> String)?
     let onDismiss: () -> Void
@@ -169,29 +215,16 @@ private struct InputDialog: View {
     }
 
     var body: some View {
-        DialogCard {
-            Text(title).font(.headline).ink(DS.ink).multilineTextAlignment(.center).padding(.bottom, 12)
-                .accessibilityAddTraits(.isHeader)
+        InputDialogCard(title: title, note: text ?? "", errorText: errorMessage) {
             // The keyboard comes up with the dialog: there is nothing else to do in it.
-            InputField(
-                text: $value, placeholder: placeholder, lines: lines, focusOnAppear: true,
-                onSubmit: lines.upperBound == 1 ? { if canSubmit && !running { submit() } } : nil
-            )
+            InputField(text: $value, placeholder: placeholder, focusOnAppear: true, onSubmit: submit)
             .onChange(of: value) { _, new in typed(new) }
             .onChange(of: limit) { _, newLimit in
                 if newLimit > 0 { typed(value) }
             }
-            .padding(.bottom, 8)
-            if !errorMessage.isEmpty {
-                Text(errorMessage).font(.subheadline).ink(DS.red).multilineTextAlignment(.center).padding(.bottom, 8)
-            } else if let text {
-                Text(text).font(.subheadline).ink(DS.ink2).multilineTextAlignment(.center).padding(.bottom, 8)
-            }
-            Btns {
-                Btn(L10n.commonCancel(), enabled: !running, action: onDismiss)
-                Btn(running ? L10n.commonIosSaving() : (confirm ?? L10n.commonSave()), kind: .primary, enabled: canSubmit && !running, action: submit)
-            }
-            .padding(.top, 8)
+        } buttons: {
+            Btn(L10n.commonCancel(), enabled: !running, action: onDismiss)
+            Btn(running ? L10n.commonIosSaving() : (confirm ?? L10n.commonSave()), kind: .primary, enabled: canSubmit && !running, action: submit)
         }
         .onChange(of: running, initial: true) { _, now in busy.wrappedValue = now }
         .modifier(DebugSave(name: debugSignal) {
@@ -220,7 +253,6 @@ private struct InputAlert: ViewModifier {
     let confirm: String?
     let text: String?
     let limit: Int
-    let lines: ClosedRange<Int>
     let filter: ((String) -> String)?
     let debugSignal: String?
     let debugText: () -> String
@@ -233,7 +265,7 @@ private struct InputAlert: ViewModifier {
     func body(content: Content) -> some View {
         content.modifier(OverlayCover(isPresented: $isPresented, alignment: .center, canDismiss: { !busy }) {
             InputDialog(
-                title: title, placeholder: placeholder, confirm: confirm, text: text, limit: limit, lines: lines,
+                title: title, placeholder: placeholder, confirm: confirm, text: text, limit: limit,
                 filter: filter, onDismiss: { isPresented = false }, running: running, canSubmit: canSubmit, errorMessage: error,
                 submitAction: submit, busy: $busy, debugSignal: debugSignal, debugText: debugText, value: initial)
         })
@@ -263,12 +295,13 @@ extension View {
     /// A confirmation: the title in the text colour, the danger is the
     /// button's. 取消 at the left, the action at the right, solid red when it
     /// deletes, removes, leaves, ends, or switches to full access.
-    func confirm(isPresented: Binding<Bool>, title: String, text: String, confirm: String, danger: Bool = false, onConfirm: @escaping () -> Void) -> some View {
+    func confirm(isPresented: Binding<Bool>, title: String, text: String = "", confirm: String, cancel: String = L10n.commonCancel(), danger: Bool = false, onConfirm: @escaping () -> Void) -> some View {
         self.confirm(
             isPresented: isPresented.wrappedValue,
             title: title,
             text: text,
             confirm: confirm,
+            cancel: cancel,
             danger: danger,
             onCancel: { isPresented.wrappedValue = false },
             onConfirm: {
@@ -278,6 +311,12 @@ extension View {
         )
     }
 
+    /// Asked before what was typed or changed is thrown away: everywhere in the same words.
+    func confirmDiscard(isPresented: Binding<Bool>, onConfirm: @escaping () -> Void) -> some View {
+        confirm(isPresented: isPresented, title: L10n.commonDiscardChangesTitle(), confirm: L10n.commonDiscardChanges(),
+                cancel: L10n.commonKeepEditing(), danger: true, onConfirm: onConfirm)
+    }
+
     /// Core-driven confirmation: tapping confirm ONLY calls `onConfirm` and NEVER invokes
     /// `onCancel`; cancel button, scrim tap, and escape gesture invoke `onCancel`.
     func confirm(
@@ -285,6 +324,7 @@ extension View {
         title: String,
         text: String,
         confirm: String,
+        cancel: String = L10n.commonCancel(),
         danger: Bool = false,
         busy: Bool = false,
         errorText: String = "",
@@ -300,24 +340,14 @@ extension View {
         )
         return modifier(OverlayCover(isPresented: dismissBinding, alignment: .center, canDismiss: { canDismiss && !busy }) {
             DialogCard {
-                Text(title).font(.headline).ink(DS.ink).multilineTextAlignment(.center)
-                    .padding(.bottom, text.isEmpty && errorText.isEmpty ? 16 : 6)
-                    .accessibilityAddTraits(.isHeader)
-                if !text.isEmpty {
-                    Text(text).font(.subheadline).ink(DS.ink2).multilineTextAlignment(.center)
-                        .padding(.bottom, errorText.isEmpty ? 14 : 8)
-                }
-                if !errorText.isEmpty {
-                    Text(errorText).font(.subheadline).ink(DS.red).multilineTextAlignment(.center).padding(.bottom, 12)
-                }
+                DialogWords(title: title, text: text, errorText: errorText)
                 Btns {
-                    Btn(L10n.commonCancel(), enabled: !busy) { onCancel() }
+                    Btn(cancel, enabled: !busy) { onCancel() }
                     Btn(confirm, kind: danger ? .danger : .primary, enabled: !busy) {
                         if danger { Haptics.destructive() } else { Haptics.confirm() }
                         onConfirm()
                     }
                 }
-                .padding(.top, 4)
             }
         })
     }
@@ -325,13 +355,13 @@ extension View {
     /// Input dialog whose busy/error state is owned externally (for Core semantic actions).
     func inputAlert(
         isPresented: Binding<Bool>, title: String, initial: String = "", placeholder: String, confirm: String? = nil,
-        text: String? = nil, limit: Int = 40, lines: ClosedRange<Int> = 1...4,
+        text: String? = nil, limit: Int = 40,
         filter: ((String) -> String)? = nil, debugSignal: String? = nil, debugText: @escaping () -> String = { "" },
         running: Bool, canSubmit: Bool = true, error: String, submit: @escaping (String) -> Void
     ) -> some View {
         modifier(InputAlert(
             isPresented: isPresented, title: title, initial: initial, placeholder: placeholder, confirm: confirm,
-            text: text, limit: limit, lines: lines, filter: filter, debugSignal: debugSignal, debugText: debugText,
+            text: text, limit: limit, filter: filter, debugSignal: debugSignal, debugText: debugText,
             running: running, canSubmit: canSubmit, error: error, submit: submit))
     }
 

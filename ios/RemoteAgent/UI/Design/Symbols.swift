@@ -39,6 +39,14 @@ struct SymbolImage: View {
     }
 }
 
+/// A title that may take two lines and, when the task repeats, its mark right after the last word —
+/// on whichever line that ends up. The mark is not spoken: whoever shows the title says it repeats.
+func markedTitle(_ title: String, repeats: Bool, mark: Font, color: Color) -> Text {
+    guard repeats else { return Text(verbatim: title) }
+    return Text(verbatim: title) + Text(verbatim: "\u{00A0}")
+        + Text(Image(systemName: "repeat")).font(mark).foregroundStyle(color)
+}
+
 /// A status mark beside its words; `Mark.progress` turns, still when the system asks for less motion.
 struct Mark: View {
     /// In progress: the turning ring.

@@ -5,16 +5,13 @@ import RAProto
 import SwiftUI
 
 /// A segmented control for the values of one setting: a `fill2` capsule, the chosen one a light slider (`paper`, mid grey in the dark), never ink.
-/// Where the values are CLIs, `marks` puts each one's mark before its name.
 struct SegPick: View {
     private let items: [String]
-    private let marks: [PBAgent]
     @Binding private var selected: Int
     @Environment(\.colorScheme) private var scheme
 
-    init(_ items: [String], marks: [PBAgent] = [], selected: Binding<Int>) {
+    init(_ items: [String], selected: Binding<Int>) {
         self.items = items
-        self.marks = marks
         _selected = selected
     }
 
@@ -36,8 +33,7 @@ struct SegPick: View {
                     Haptics.selection()
                 }
             } label: {
-                HStack(alignment: .firstTextBaseline, spacing: 0) {
-                    if marks.indices.contains(i) { AgentMark(marks[i], style: .subheadline, named: true) }
+                Group {
                     if stacked {
                         Text(items[i]).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                     } else {
@@ -83,46 +79,41 @@ struct SegPick: View {
     }
 }
 
-/// Choices laid out three to a row (推理强度); one to a row at accessibility text sizes.
-struct ChoiceGrid: View {
+/// A name and the few values it takes; the values go below the name when the row is too narrow for both.
+struct SegRow: View {
+    private let title: String
     private let items: [String]
-    private let selected: String?
-    private let label: (String) -> String
     private let enabled: Bool
-    private let onPick: (String) -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.colorScheme) private var scheme
+    @Binding private var selected: Int
+    @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.onSheetSurface) private var onSheet
 
-    init(_ items: [String], selected: String?, enabled: Bool = true, label: @escaping (String) -> String = { $0 }, onPick: @escaping (String) -> Void) {
+    init(_ title: String, _ items: [String], selected: Binding<Int>, enabled: Bool = true) {
+        self.title = title
         self.items = items
-        self.selected = selected
-        self.label = label
         self.enabled = enabled
-        self.onPick = onPick
+        _selected = selected
     }
 
     var body: some View {
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: typeSize.isAccessibilitySize ? 1 : 3)
-        LazyVGrid(columns: columns, spacing: 6) {
-            ForEach(items, id: \.self) { item in
-                let on = item == selected
-                let shape = Capsule()
-                Button {
-                    onPick(item)
-                } label: {
-                    Text(label(item)).font(on ? .subheadline.weight(.semibold) : .subheadline).ink(enabled ? DS.ink : DS.ink2)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 6)
-                        .frame(maxWidth: .infinity, minHeight: DS.minHit)
-                        .background(on ? DS.segOn : DS.soft, in: shape)
-                        .shadow(color: on ? DS.thumbShadow(dark: scheme == .dark) : .clear, radius: 2, y: 1)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(PressScale())
-                .disabled(!enabled)
-                .accessibilityAddTraits(on ? .isSelected : [])
+        let name = Text(title).font(.body).ink(DS.ink)
+        let pick = SegPick(items, selected: $selected).accessibilityLabel(title)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                name.lineLimit(1).fixedSize()
+                Spacer(minLength: 10)
+                pick
             }
+            VStack(alignment: .leading, spacing: 2) {
+                name.padding(.top, 11)
+                ScrollView(.horizontal, showsIndicators: false) { pick }
+            }
+            .padding(.bottom, 5)
         }
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity, minHeight: width == .regular ? 46 : onSheet ? 52 : 54, alignment: .leading)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.6)
     }
 }
 
@@ -149,7 +140,7 @@ struct ContextBox: View {
             VStack(alignment: .leading, spacing: 0) {
                 // Nearly full is the one case a count turns orange (design-system §1).
                 Text("\(percent)%").font(.title2.bold()).ink(warn ? DS.waitInk : DS.ink)
-                Text(detail).font(.subheadline).ink(DS.ink2)
+                Text(detail).font(.footnote).ink(DS.ink2)
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: 0)
@@ -157,7 +148,7 @@ struct ContextBox: View {
                 TextAction(action, color: enabled ? DS.link : DS.ink2, style: .body.weight(.semibold), enabled: enabled, alignment: .center, action: onAction)
             }
         }
-        .padding(12)
+        .padding(.horizontal, DS.Space.card).padding(.vertical, 14)
         .background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous)) }
     }
 }

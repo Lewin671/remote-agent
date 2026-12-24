@@ -127,10 +127,16 @@ private struct CapsuleInputLayout: Layout {
     }
 }
 
-/// The capsule. `tray` sits at the top of the card (`PendingTrayView`);
-/// `top` stands above the text (a draft's images and files);
+private extension View {
+    /// A tap on an empty part of a message box starts typing in it, like one on its text.
+    func startsTyping(_ focus: FocusState<Bool>.Binding) -> some View {
+        contentShape(Rectangle()).onTapGesture { focus.wrappedValue = true }
+    }
+}
+
+/// The capsule. `top` stands above the text (a draft's images and files);
 /// `plus` and `trailing` are the buttons at either end.
-struct MessageCapsule<Tray: View, Top: View, Plus: View, Trailing: View>: View {
+struct MessageCapsule<Top: View, Plus: View, Trailing: View>: View {
     @Binding var text: String
     let placeholder: String
     /// Names the field for VoiceOver; `identifier` for a script.
@@ -139,58 +145,18 @@ struct MessageCapsule<Tray: View, Top: View, Plus: View, Trailing: View>: View {
     let focus: FocusState<Bool>.Binding
     /// Changes when the capsule's height will: its height follows in 200 ms (§4 动效) instead of jumping.
     var heightChanges: AnyHashable = 0
-    var hasTray = false
     var twoRows = false
-    @ViewBuilder let tray: Tray
     @ViewBuilder let top: Top
     @ViewBuilder let plus: Plus
     @ViewBuilder let trailing: Trailing
     @Environment(\.horizontalSizeClass) private var width
 
-    init(
-        text: Binding<String>,
-        placeholder: String,
-        label: String,
-        identifier: String = "",
-        focus: FocusState<Bool>.Binding,
-        heightChanges: AnyHashable = 0,
-        hasTray: Bool = false,
-        twoRows: Bool = false,
-        @ViewBuilder tray: () -> Tray,
-        @ViewBuilder top: () -> Top,
-        @ViewBuilder plus: () -> Plus,
-        @ViewBuilder trailing: () -> Trailing
-    ) {
-        self._text = text
-        self.placeholder = placeholder
-        self.label = label
-        self.identifier = identifier
-        self.focus = focus
-        self.heightChanges = heightChanges
-        self.hasTray = hasTray
-        self.twoRows = twoRows
-        self.tray = tray()
-        self.top = top()
-        self.plus = plus()
-        self.trailing = trailing()
-    }
-
     var body: some View {
         let wide = width == .regular
         let minBarHeight: CGFloat = wide ? 48 : 54
-        let radius: CGFloat = (hasTray || twoRows) ? (wide ? 20 : DS.Radius.card) : (wide ? 24 : 27)
+        let radius: CGFloat = twoRows ? (wide ? 20 : DS.Radius.card) : (wide ? 24 : 27)
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         VStack(spacing: 0) {
-            tray
-                .clipShape(
-                    UnevenRoundedRectangle(
-                        topLeadingRadius: radius,
-                        bottomLeadingRadius: 0,
-                        bottomTrailingRadius: 0,
-                        topTrailingRadius: radius,
-                        style: .continuous
-                    )
-                )
             top
             CapsuleInputLayout(twoRows: twoRows) {
                 plus.dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -206,47 +172,16 @@ struct MessageCapsule<Tray: View, Top: View, Plus: View, Trailing: View>: View {
                 .padding(.top, twoRows ? 8 : (wide ? 10 : 13))
                 .padding(.bottom, twoRows ? 4 : (wide ? 10 : 13))
                 .frame(maxWidth: .infinity, minHeight: wide ? 40 : 46, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture { focus.wrappedValue = true }
                 trailing.dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
             .padding(.horizontal, 6).padding(.vertical, 4)
         }
         .frame(minHeight: minBarHeight)
+        .startsTyping(focus)
         .animation(Motion.enter(), value: heightChanges)
         .composerGlass(shape)
         .padding(.horizontal, DS.Space.m)
         .padding(.top, 4).padding(.bottom, 8)
-    }
-}
-
-extension MessageCapsule where Tray == EmptyView {
-    init(
-        text: Binding<String>,
-        placeholder: String,
-        label: String,
-        identifier: String = "",
-        focus: FocusState<Bool>.Binding,
-        heightChanges: AnyHashable = 0,
-        twoRows: Bool = false,
-        @ViewBuilder top: () -> Top,
-        @ViewBuilder plus: () -> Plus,
-        @ViewBuilder trailing: () -> Trailing
-    ) {
-        self.init(
-            text: text,
-            placeholder: placeholder,
-            label: label,
-            identifier: identifier,
-            focus: focus,
-            heightChanges: heightChanges,
-            hasTray: false,
-            twoRows: twoRows,
-            tray: { EmptyView() },
-            top: top,
-            plus: plus,
-            trailing: trailing
-        )
     }
 }
 
@@ -278,8 +213,6 @@ struct MessageCard<Below: View, Accessories: View>: View {
                 .accessibilityIdentifier(identifier)
                 .padding(.horizontal, 12).padding(.top, 12).padding(.bottom, 10)
                 .frame(maxWidth: .infinity, minHeight: minTextHeight > 0 ? minTextHeight : nil, alignment: .topLeading)
-                .contentShape(Rectangle())
-                .onTapGesture { focus.wrappedValue = true }
             below
             HStack(spacing: 2) {
                 accessories
@@ -288,6 +221,7 @@ struct MessageCard<Below: View, Accessories: View>: View {
         }
         .animation(Motion.enter(), value: text.isEmpty)
         .padding(6)
+        .startsTyping(focus)
         .background(DS.dock, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .specularRim(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .floatShadow(in: RoundedRectangle(cornerRadius: 22, style: .continuous))

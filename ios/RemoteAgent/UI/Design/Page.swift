@@ -144,18 +144,23 @@ struct CardGround<S: InsettableShape>: View {
     }
 }
 
+/// The surface of a card standing on a page, for one that is not a `GroupCard`.
+struct PageCardGround: View {
+    @Environment(\.horizontalSizeClass) private var width
+
+    var body: some View { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.page(width), style: .continuous)) }
+}
+
 /// The middle of the navigation bar: the title on one line and an optional second line for status.
 struct NavTitle: View {
     private let title: String
     private let subtitle: String?
     private let dot: Color?
-    private let subtitleColor: Color
 
-    init(_ title: String, subtitle: String? = nil, dot: Color? = nil, subtitleColor: Color? = nil) {
+    init(_ title: String, subtitle: String? = nil, dot: Color? = nil) {
         self.title = title
         self.subtitle = subtitle
         self.dot = dot
-        self.subtitleColor = subtitleColor ?? DS.ink2
     }
 
     var body: some View {
@@ -164,7 +169,7 @@ struct NavTitle: View {
             if let subtitle {
                 HStack(spacing: 5) {
                     if let dot { Dot(dot) }
-                    Text(subtitle).font(.footnote).ink(subtitleColor).lineLimit(1)
+                    Text(subtitle).font(.footnote).ink(DS.ink2).lineLimit(1)
                 }
             }
         }
@@ -194,19 +199,39 @@ extension View {
     /// The navigation bar of a pushed page: transparent background over the wall, centred title/subtitle, and optional ⋯.
     func navBar(
         _ title: String, subtitle: String? = nil, dot: Color? = nil,
-        subtitleColor: Color? = nil, onMore: (() -> Void)? = nil
+        onMore: (() -> Void)? = nil
     ) -> some View {
         navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    NavTitle(title, subtitle: subtitle, dot: dot, subtitleColor: subtitleColor)
+                    NavTitle(title, subtitle: subtitle, dot: dot)
                 }
                 if let onMore {
                     ToolbarItem(placement: .topBarTrailing) { MoreButton(action: onMore) }
                 }
             }
+    }
+}
+
+extension View {
+    /// The large heading a page's scrolling content starts with. `gone` is true while it is out of sight under the bar.
+    func pageHeading(gone: Binding<Bool>) -> some View {
+        onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView(axis: .vertical)).maxY <= 0 } action: { gone.wrappedValue = $0 }
+    }
+}
+
+/// The name in the bar over a `pageHeading`: there once the heading has gone, so that the page is not named twice.
+struct BarTitle: View {
+    let title: String
+    let shown: Bool
+
+    var body: some View {
+        NavTitle(title)
+            .opacity(shown ? 1 : 0)
+            .animation(Motion.enter(Motion.fast), value: shown)
+            .accessibilityHidden(!shown)
     }
 }
 

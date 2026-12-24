@@ -1,6 +1,6 @@
 // The dock card of what waits for you:
 // `DS.dock` ground, radius 28 on phone (22 on wide), 0.5 pt specular rim and float shadow,
-// 26 pt orange CLI icon circle in the header, `DS.code` command slot (radius 14 / 10, no `❯`),
+// 26 pt orange CLI icon circle in the header, `DS.code` command slot (radius 14 / 10),
 // and 50 pt (36 pt wide) `DS.soft` / `DS.pri` capsule buttons.
 import RACore
 import RAProto
@@ -50,37 +50,46 @@ extension View {
     func cardText() -> some View { padding(.horizontal, 2) }
 }
 
-/// The card's head: 26 pt orange CLI circle, 16 pt (15 pt wide) semibold kind title, and trailing remaining time.
+/// What an open dock item says after its type, in place of the summary.
+struct DockNote: Equatable {
+    var text = ""
+    var urgent = false
+
+    /// The note at the end of `first`, in its own colour when it is urgent.
+    func after(_ first: String) -> Text {
+        Text(first + (first.isEmpty || text.isEmpty ? "" : " · ")).foregroundStyle(DS.ink2)
+            + Text(text).foregroundStyle(urgent ? DS.waitInk : DS.ink2)
+    }
+}
+
+/// A card's head on its own page: 26 pt orange CLI circle, 16 pt (15 pt wide) semibold kind title, and `right`, under
+/// the title when it does not fit beside it.
 struct WaitingCardHead: View {
     let kind: String
     var right = ""
-    var hot = false
+    var note = DockNote()
     @Environment(\.sessionAgent) private var sessionAgent
     @Environment(\.horizontalSizeClass) private var width
 
     var body: some View {
-        let wide = width == .regular
         let type = HStack(spacing: 9) {
             TileCliCircle(agent: sessionAgent, tone: .waiting, size: 26, glyphSize: 15)
             Text(kind)
-                .scaledFont(wide ? 15 : 16, weight: .semibold, relativeTo: .headline)
+                .scaledFont(width == .regular ? 15 : 16, weight: .semibold, relativeTo: .headline)
                 .foregroundStyle(DS.ink)
                 .lineLimit(1)
         }
-        let time = Text(right)
-            .scaledFont(wide ? 13 : 14, relativeTo: .subheadline)
-            .foregroundStyle(hot ? DS.waitInk : DS.ink2)
+        let rest = note.after(right).font(.footnote)
+        let hasRest = !right.isEmpty || !note.text.isEmpty
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) {
+            HStack(spacing: 9) {
                 type
                 Spacer(minLength: 0)
-                if !right.isEmpty {
-                    time.lineLimit(1)
-                }
+                if hasRest { rest.lineLimit(1) }
             }
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 1) {
                 type
-                if !right.isEmpty { time }
+                if hasRest { rest.padding(.leading, 35) }
             }
         }
         .cardText()
@@ -88,8 +97,24 @@ struct WaitingCardHead: View {
     }
 }
 
+/// What went wrong with an answer: red words on the card itself, and at their end what to do about it.
+struct CardNote: View {
+    let text: String
+    var action: String?
+    var actionEnabled = true
+    var onAction: () -> Void = {}
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(text).font(.footnote).ink(DS.red).frame(maxWidth: .infinity, alignment: .leading)
+            if let action { TextAction(action, style: .footnote, enabled: actionEnabled, alignment: .trailing, action: onAction) }
+        }
+        .cardText()
+    }
+}
+
 /// Command block inside an approval dock:
-/// `DS.code` ground, radius 14 on phone (`10` on wide), mono `14 pt` (`13 pt` wide), no `❯` prefix.
+/// `DS.code` ground, radius 14 on phone (`10` on wide), mono `14 pt` (`13 pt` wide).
 struct CommandBlock: View {
     private let text: String
     private let lines: Int?
@@ -160,22 +185,23 @@ func linesPast(_ lines: Int, whole: CGFloat, one: CGFloat, two: CGFloat) -> Int 
     return max(0, Int(((whole - one) / step).rounded()) + 1 - lines)
 }
 
-/// A question's options on the card: one list of `DS.soft`, radius 14, a hairline between rows.
+/// A question's options: one list of `DS.soft`, radius 14 (10 on wide), a hairline between rows.
 struct OptionGroup<Content: View>: View {
     private let content: Content
+    @Environment(\.horizontalSizeClass) private var width
 
     init(@ViewBuilder content: () -> Content) { self.content = content() }
 
     var body: some View {
         VStack(spacing: 0) { content }
             .background(DS.soft)
-            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: width == .regular ? 10 : DS.Radius.small, style: .continuous))
     }
 }
 
 /// The hairline above a row of an `OptionGroup` that follows another.
 struct OptionDivider: View {
-    var body: some View { Rectangle().fill(DS.hair).frame(height: 0.5).accessibilityHidden(true) }
+    var body: some View { Rectangle().fill(DS.hair).frame(height: 0.5).padding(.horizontal, 14).accessibilityHidden(true) }
 }
 
 /// The card's buttons: primary (`pri`/`priInk`) and secondary (`soft`/`ink`).

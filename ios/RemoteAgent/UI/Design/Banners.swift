@@ -30,7 +30,7 @@ struct Banner: View {
             } else if let icon {
                 Mark(icon, color: tone == .error ? DS.red : DS.ink2, size: 13, relativeTo: .footnote)
             }
-            Text(text).font(.subheadline).ink(ink).padding(.vertical, 10).frame(maxWidth: .infinity, alignment: .leading)
+            Text(text).font(.subheadline).ink(ink).padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading)
             if let action, let onAction {
                 Button(action: onAction) {
                     Text(action).font(.subheadline.weight(.semibold)).ink(actionEnabled ? DS.link : DS.ink3).lineLimit(1).fixedSize().padding(.horizontal, 8).hitTarget()
@@ -39,8 +39,8 @@ struct Banner: View {
                 .disabled(!actionEnabled)
             }
         }
-        .padding(.leading, 14).padding(.trailing, action != nil && onAction != nil ? 6 : 14)
-        .frame(minHeight: 44)
+        .padding(.leading, DS.Space.card).padding(.trailing, action != nil && onAction != nil ? 8 : DS.Space.card)
+        .frame(minHeight: 52)
         .background {
             CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous))
         }

@@ -4,7 +4,7 @@ import RACore
 import SwiftUI
 import UIKit
 
-/// The surface of an input field: `fill`, radius 18. `background` replaces it.
+/// The surface of an input field: `soft`, radius 22. `background` replaces it.
 struct FieldBox<Content: View>: View {
     private let background: Color?
     private let content: Content
@@ -17,7 +17,7 @@ struct FieldBox<Content: View>: View {
     var body: some View {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 14).padding(.vertical, 11)
+            .padding(.horizontal, DS.Space.card).padding(.vertical, 11)
             .background(background ?? DS.soft, in: RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous))
     }
 }
@@ -55,8 +55,8 @@ struct WrappingPlaceholder<Field: View>: View {
 
 /// A text field in a `FieldBox`: an optional small label over what is
 /// typed, a placeholder, one line or growing up to `lines`. `mono` is for a
-/// key or a path; `code` for a pairing code, large, centred and checked
-/// digit by digit. `focusOnAppear` brings the keyboard up with the field.
+/// key or a path. `focusOnAppear` brings the keyboard up with the field and
+/// selects what it holds: a name is replaced by typing.
 /// `wrapPlaceholder` shows a whole instruction without changing the input's line limit.
 struct InputField: View {
     enum Look: Sendable { case text, mono }
@@ -74,6 +74,7 @@ struct InputField: View {
     private let onSubmit: (() -> Void)?
     private let focusOnAppear: Bool
     @FocusState private var focused: Bool
+    @State private var selected = false
 
     init(
         _ label: String? = nil, text: Binding<String>, placeholder: String = "", wrapPlaceholder: Bool = false, look: Look = .text,
@@ -132,6 +133,11 @@ struct InputField: View {
         .contentShape(Rectangle())
         .onTapGesture { focused = true }
         .task { if focusOnAppear { focused = true } }
+        .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { note in
+            guard focusOnAppear, !selected, let input = note.object as? UITextField else { return }
+            selected = true
+            input.selectedTextRange = input.textRange(from: input.beginningOfDocument, to: input.endOfDocument)
+        }
     }
 }
 

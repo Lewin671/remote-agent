@@ -4,44 +4,68 @@ import RACore
 // for a list that is empty, loading or failed.
 import SwiftUI
 
-/// A section label: 13 semibold muted, with an optional count at the right.
-struct SectionLabel: View {
-    private let text: String
-    private let count: Int?
-
-    init(_ text: String, count: Int? = nil) {
-        self.text = text
-        self.count = count
-    }
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(text).font(.subheadline.weight(.semibold)).ink(DS.ink2).accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 0)
-            if let count { Text("\(count)").font(.subheadline).ink(DS.ink2).lineLimit(1).fixedSize() }
-        }
-        .padding(.init(top: 14, leading: 16, bottom: 6, trailing: 16))
-    }
-}
-
-/// A label above a group (13, `ink2`): room above it apart from what is over it, a large title or the group before.
+/// The title over a group (14, `ink2`): 20 under the card before it, 12 of which that card leaves itself, and 6 over its
+/// own. At its end how many there are, or what can be done with them.
 struct GroupLabel: View {
-    private let trailing: String?
     private let text: String
+    private let trailing: String
+    private let action: String?
+    private let actionEnabled: Bool
+    private let onAction: () -> Void
 
-    init(_ text: String, trailing: String? = nil) {
-        self.trailing = trailing
+    init(_ text: String, trailing: String = "", action: String? = nil, actionEnabled: Bool = true, onAction: @escaping () -> Void = {}) {
         self.text = text
+        self.trailing = trailing
+        self.action = action
+        self.actionEnabled = actionEnabled
+        self.onAction = onAction
     }
 
     var body: some View {
-        let trailingText = trailing.flatMap { $0.isEmpty ? nil : $0 }
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(text).scaledFont(14, weight: .semibold, relativeTo: .subheadline).ink(DS.ink2).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
-            if let trailingText { Text(trailingText).scaledFont(14, relativeTo: .subheadline).ink(DS.ink2) }
+            if let action {
+                LabelAction(action, enabled: actionEnabled, action: onAction).padding(.vertical, -13)
+            } else if !trailing.isEmpty {
+                Text(trailing).scaledFont(14, relativeTo: .subheadline).ink(DS.ink2)
+            }
         }
-        .padding(.init(top: 22, leading: DS.Space.page, bottom: 6, trailing: DS.Space.page))
+        .padding(.init(top: 8, leading: DS.Space.page, bottom: 6, trailing: DS.Space.page))
+    }
+}
+
+/// What can be done with a group, at the end of its title (编辑, 有新结果, 全部标为已读): as large as the title, and 44 × 44 to the finger.
+struct LabelAction: View {
+    private let title: String
+    private let size: CGFloat
+    private let weight: Font.Weight
+    private let style: Font.TextStyle
+    private let enabled: Bool
+    private let action: () -> Void
+
+    init(_ title: String, size: CGFloat = 14, weight: Font.Weight = .semibold, relativeTo style: Font.TextStyle = .subheadline, enabled: Bool = true, action: @escaping () -> Void) {
+        self.title = title
+        self.size = size
+        self.weight = weight
+        self.style = style
+        self.enabled = enabled
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .scaledFont(size, weight: weight, relativeTo: style)
+                .foregroundStyle(enabled ? DS.link : DS.ink3)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.leading, 8)
+                .frame(minWidth: DS.minHit, minHeight: DS.minHit, alignment: .trailing)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressStyle())
+        .disabled(!enabled)
     }
 }
 
@@ -64,20 +88,23 @@ enum RowsBuilder {
     static func buildArray(_ rows: [[AnyView]]) -> [AnyView] { rows.flatMap { $0 } }
 }
 
-/// A grouped list on a grey page: card, radius 14, 16 pt in from the sides, a 1 pt line between rows.
+/// A grouped list: 16 in from the sides of the page, a hairline between its rows. `margins: false` in a column that keeps
+/// its own.
 struct GroupCard: View {
     private let rows: [AnyView]
     private let separatorLeading: CGFloat
+    private let margins: Bool
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.onSheetSurface) private var onSheet
 
-    init(separatorLeading: CGFloat = 0, @RowsBuilder rows: () -> [AnyView]) {
+    init(separatorLeading: CGFloat = 0, margins: Bool = true, @RowsBuilder rows: () -> [AnyView]) {
         self.separatorLeading = separatorLeading
+        self.margins = margins
         self.rows = rows()
     }
 
     var body: some View {
-        let radius: CGFloat = onSheet ? DS.Radius.group : (width == .regular ? DS.Radius.wide : DS.Radius.card)
+        let radius = onSheet ? DS.Radius.group : DS.Radius.page(width)
         let inset: CGFloat = separatorLeading > 0 ? separatorLeading : 16
         VStack(spacing: 0) {
             ForEach(rows.indices, id: \.self) { i in
@@ -92,7 +119,7 @@ struct GroupCard: View {
         }
         .background { CardGround(shape: RoundedRectangle(cornerRadius: radius, style: .continuous)) }
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-        .padding(.init(top: 0, leading: 16, bottom: 12, trailing: 16))
+        .padding(margins ? .init(top: 0, leading: 16, bottom: 12, trailing: 16) : .init())
     }
 }
 
@@ -140,7 +167,7 @@ private struct RowSplit: Layout {
     }
 }
 
-/// A row in a group: 15, with a value at the right.
+/// A row in a group: 17, with a value (16) at the right.
 ///
 /// The text has the row's room first: a long one runs to two lines beside
 /// a short value before either is cut, and a long value (a version, a
@@ -157,6 +184,7 @@ struct GRow: View {
     private let tagA11y: String?
     private let sub: String?
     private let value: String?
+    private let valueTail: String?
     private let chevron: Bool
     private let menu: Bool
     private let isAction: Bool
@@ -174,8 +202,9 @@ struct GRow: View {
 
     /// `sub` is a second line under the text, 13 muted: what a client runs on, a computer's quota in short.
     /// `menu` marks a value that is picked from a menu (`MenuRow`) with ⌃⌄, where `chevron` marks one that opens a page.
+    /// `valueTail` follows the value after a dot, or stands on a line of its own under it when both do not fit on one.
     init(
-        _ text: String, tag: String? = nil, tagA11y: String? = nil, sub: String? = nil, value: String? = nil, chevron: Bool = false, menu: Bool = false, action: Bool = false, danger: Bool = false,
+        _ text: String, tag: String? = nil, tagA11y: String? = nil, sub: String? = nil, value: String? = nil, valueTail: String? = nil, chevron: Bool = false, menu: Bool = false, action: Bool = false, danger: Bool = false,
         enabled: Bool = true, valueColor: Color? = nil, valueLines: Int? = 2, onTap: (() -> Void)? = nil
     ) {
         self.text = text
@@ -183,6 +212,7 @@ struct GRow: View {
         self.tagA11y = tagA11y
         self.sub = sub
         self.value = value
+        self.valueTail = valueTail
         self.chevron = chevron
         self.menu = menu
         isAction = action
@@ -236,10 +266,27 @@ struct GRow: View {
                 if chevron && isAction { Arrow(ink, style: .body).padding(.leading, 4) }
             }
             if let subView {
-                subView.font(.subheadline).lineLimit(lines)
+                subView.font(.footnote).lineLimit(lines)
             } else if let sub, !sub.isEmpty {
-                Text(sub).font(.subheadline).ink(DS.ink2).lineLimit(lines)
+                Text(sub).font(.footnote).ink(DS.ink2).lineLimit(lines)
             }
+        }
+    }
+
+    private func written(_ value: String) -> some View {
+        Text(value).font(.callout).ink(valueColor ?? DS.ink2).multilineTextAlignment(.trailing)
+    }
+
+    private var valueInOneLine: String { [value, valueTail].compactMap(\.self).joined(separator: " · ") }
+
+    @ViewBuilder private func valueText(_ value: String) -> some View {
+        if let valueTail {
+            ViewThatFits(in: .horizontal) {
+                written(valueInOneLine).lineLimit(1)
+                written(value + "\n" + valueTail).lineLimit(2)
+            }
+        } else {
+            written(value).lineLimit(valueLines)
         }
     }
 
@@ -260,20 +307,20 @@ struct GRow: View {
                     HStack(spacing: 4) {
                         Spacer(minLength: 0)
                         valueLead.padding(.trailing, 1)
-                        Text(value ?? "").font(.subheadline).ink(valueColor ?? DS.ink2).multilineTextAlignment(.trailing)
+                        written(valueInOneLine)
                         valueMark
                     }
                     HStack(alignment: .top, spacing: 4) {
                         Spacer(minLength: 0)
                         VStack(alignment: .trailing, spacing: 0) {
                             valueLead
-                            Text(value ?? "").font(.subheadline).ink(valueColor ?? DS.ink2).multilineTextAlignment(.trailing)
+                            written(valueInOneLine)
                         }
                         valueMark
                     }
                 }
             }
-            .padding(.horizontal, 14).padding(.vertical, 8)
+            .padding(.horizontal, 16).padding(.vertical, 8)
         } else {
             HStack(spacing: 10) {
                 lead
@@ -282,9 +329,11 @@ struct GRow: View {
                         title.padding(.vertical, 11)
                         HStack(spacing: 4) {
                             valueLead.padding(.trailing, 1)
-                            Text(value).font(.subheadline).ink(valueColor ?? DS.ink2).multilineTextAlignment(.trailing).lineLimit(valueLines)
+                            // The value is measured first. Two words of about one width would each be handed half, and one of them cut though both fit.
+                            valueText(value).layoutPriority(1)
                             valueMark
                         }
+                        .padding(.vertical, 8)
                     }
                     .frame(maxWidth: .infinity)
                 } else {
@@ -334,48 +383,78 @@ struct MenuRow: View {
     }
 }
 
+/// What a line of a system menu says: what it does and, under it, why it cannot be done now or how it failed.
+struct MenuLabel: View {
+    private let text: String
+    private let note: String
+    private let symbol: String
+
+    init(_ text: String, note: String, symbol: String) {
+        self.text = text
+        self.note = note
+        self.symbol = symbol
+    }
+
+    var body: some View {
+        Text(text)
+        if !note.isEmpty { Text(note) }
+        Image(systemName: symbol)
+    }
+}
+
 /// A row in a group that turns something on or off: the system's switch, green when on as in the mockup.
 struct ToggleRow: View {
     private let title: String
     private let sub: String
     @Binding private var isOn: Bool
+    private let busy: Bool
+    @Environment(\.horizontalSizeClass) private var width
 
-    init(_ title: String, sub: String = "", isOn: Binding<Bool>) {
+    /// `busy` while the change is still on its way.
+    init(_ title: String, sub: String = "", isOn: Binding<Bool>, busy: Bool = false) {
         self.title = title
         self.sub = sub
         _isOn = isOn
+        self.busy = busy
     }
 
     var body: some View {
         Toggle(isOn: $isOn) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(title).font(.body).ink(DS.ink)
-                if !sub.isEmpty { Text(sub).font(.footnote).ink(DS.ink2) }
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(.body).ink(DS.ink)
+                    if !sub.isEmpty { Text(sub).font(.footnote).ink(DS.ink2) }
+                }
+                if busy {
+                    Spacer(minLength: 0)
+                    Mark(Mark.progress, color: DS.ink2, size: 15, relativeTo: .body)
+                }
             }
         }
         .tint(DS.green)
         .padding(.horizontal, 16).padding(.vertical, 8)
-        .frame(minHeight: 54)
+        .frame(minHeight: width == .regular ? 46 : 54)
     }
 }
 
 /// A choice in a sheet's list: title, optional description, a check when chosen; `icon` goes before the title.
 struct ListItem: View {
     private let title: String
-    private let desc: String?
+    private let desc: String
     private let checked: Bool
     private let enabled: Bool
     private let danger: Bool
-    private let small: String?
+    private let small: String
     private let last: Bool
     private let icon: String?
     private let onTap: (() -> Void)?
     private var trailing: AnyView?
+    @Environment(\.horizontalSizeClass) private var width
 
     /// `small` is a note right after the title; `last` leaves out the line under the row.
     init(
-        _ title: String, desc: String? = nil, checked: Bool = false, enabled: Bool = true, danger: Bool = false,
-        small: String? = nil, last: Bool = false, icon: String? = nil, onTap: (() -> Void)? = nil
+        _ title: String, desc: String = "", checked: Bool = false, enabled: Bool = true, danger: Bool = false,
+        small: String = "", last: Bool = false, icon: String? = nil, onTap: (() -> Void)? = nil
     ) {
         self.title = title
         self.desc = desc
@@ -399,8 +478,8 @@ struct ListItem: View {
         let ink = !enabled ? DS.ink2 : danger ? DS.red : DS.ink
         let row = HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 0) {
-                let name = Text(title).font(desc != nil ? .body.weight(.semibold) : .body).ink(ink)
-                if let small {
+                let name = Text(title).font(.body).ink(ink)
+                if !small.isEmpty {
                     // Beside the title when both fit on a line, else under it: a
                     // long model name does not squeeze its note to a column.
                     ViewThatFits(in: .horizontal) {
@@ -424,16 +503,16 @@ struct ListItem: View {
                         name
                     }
                 }
-                if let desc { Text(desc).font(.footnote).ink(DS.ink2) }
+                if !desc.isEmpty { Text(desc).font(.footnote).ink(DS.ink2) }
             }
             .padding(.vertical, 8)
             Spacer(minLength: 0)
             trailing
             if checked { SymbolImage("checkmark", size: 16, color: DS.link) }
         }
-        .padding(.horizontal, 2)
-        .frame(maxWidth: .infinity, minHeight: DS.minHit, alignment: .leading)
-        .bottomLine(last ? .clear : DS.hair)
+        .padding(.horizontal, DS.Space.card)
+        .frame(maxWidth: .infinity, minHeight: width == .regular ? 46 : 52, alignment: .leading)
+        .overlay(alignment: .bottom) { if !last { RowSeparator().padding(.horizontal, DS.Space.card) } }
         Group {
             if let onTap {
                 Button(action: onTap) { row }.buttonStyle(RowPressStyle()).disabled(!enabled)
@@ -445,23 +524,38 @@ struct ListItem: View {
     }
 }
 
-/// A 12 grey caption under a sheet's content; red when it says how something failed.
+/// The last row of a list that shows only the models used most: the others open in place.
+struct AllModelsRow: View {
+    let action: () -> Void
+    @Environment(\.horizontalSizeClass) private var width
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Text(L10n.modelsAll()).font(.body).ink(DS.link).frame(maxWidth: .infinity, alignment: .leading)
+                Arrow(DS.ink3, direction: .down)
+            }
+            .padding(.horizontal, DS.Space.card)
+            .frame(minHeight: width == .regular ? 46 : 52)
+        }
+        .buttonStyle(RowPressStyle())
+    }
+}
+
+/// A 13 grey note under a card in a sheet; red when it says how something failed.
 struct Hint: View {
     private let text: String
     private let color: Color
-    private let page: Bool
     @Environment(\.onSheetSurface) private var onSheet
 
-    /// `page`: under the cards of a page, 24 in like its labels, also when the page is shown as a sheet.
-    init(_ text: String, color: Color = DS.ink2, page: Bool = false) {
+    init(_ text: String, color: Color = DS.ink2) {
         self.text = text
         self.color = color
-        self.page = page
     }
 
     var body: some View {
         Text(text).font(.footnote).ink(color).frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, page ? DS.Space.page : onSheet ? DS.Space.sheetText : 0).padding(.top, 8)
+            .padding(.horizontal, onSheet ? DS.Space.sheetText : 0).padding(.top, 8)
     }
 }
 
@@ -476,7 +570,7 @@ struct FieldLabel: View {
         Text(text).font(.footnote.weight(.semibold)).ink(DS.ink2)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, onSheet ? DS.Space.sheetText : 0)
-            .padding(.top, 12).padding(.bottom, 6)
+            .padding(.top, 16).padding(.bottom, 6)
             .accessibilityAddTraits(.isHeader)
     }
 }
@@ -488,7 +582,7 @@ struct PageNote: View {
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Text(text).font(.subheadline).ink(DS.ink2).multilineTextAlignment(.center)
+        Text(text).font(.footnote).ink(DS.ink2).multilineTextAlignment(.center)
             .frame(maxWidth: .infinity).padding(24)
     }
 }
@@ -534,21 +628,21 @@ struct EmptyState: View {
 }
 
 /// A row that says something is being read: the turning circle and 读取中….
-/// `inset` is what it keeps from the sides: the page's margin on a page,
-/// nothing in a sheet, which has its own, 30 under a group's label.
+/// It starts where a page's or a sheet's own words do; inside a card, which has margins, `inset` is 0.
 struct LoadingRow: View {
     private let suppliedText: String?
     var resolvedText: String { suppliedText ?? L10n.projectsReadingDirectory() }
-    private let inset: CGFloat
+    private let inset: CGFloat?
+    @Environment(\.onSheetSurface) private var onSheet
 
-    init(_ text: String? = nil, inset: CGFloat = DS.Space.l) {
+    init(_ text: String? = nil, inset: CGFloat? = nil) {
         self.suppliedText = text
         self.inset = inset
     }
 
     var body: some View {
         IconText(Mark.progress, resolvedText)
-            .padding(.horizontal, inset).padding(.vertical, 12)
+            .padding(.horizontal, inset ?? (onSheet ? DS.Space.sheetText : DS.Space.page)).padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -572,24 +666,5 @@ struct Skeleton: View {
         .padding(.horizontal, inset).padding(.vertical, 14)
         .accessibilityElement()
         .accessibilityLabel(L10n.commonIosLoading())
-    }
-}
-
-/// A row that says reading failed, with 重试: the error notice, at the page's side margin.
-struct ErrorRow: View {
-    private let text: String
-    private let suppliedAction: String?
-    var resolvedAction: String { suppliedAction ?? L10n.commonRetry() }
-    private let onRetry: (() -> Void)?
-
-    init(_ text: String, action: String? = nil, onRetry: (() -> Void)? = nil) {
-        self.text = text
-        self.suppliedAction = action
-        self.onRetry = onRetry
-    }
-
-    var body: some View {
-        Banner(text, tone: .error, action: onRetry == nil ? nil : resolvedAction, onAction: onRetry)
-            .padding(.horizontal, DS.Space.l).padding(.vertical, 4)
     }
 }

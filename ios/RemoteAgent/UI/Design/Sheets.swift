@@ -53,7 +53,8 @@ struct SheetBody<Content: View>: View {
         GeometryReader { screen in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) { content }
-                    .frame(maxWidth: .infinity, maxHeight: pinned ? screen.size.height - insets.top - insets.bottom : nil, alignment: .topLeading)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                    .frame(height: pinned ? max(0, screen.size.height - insets.top - insets.bottom) : nil, alignment: .top)
                     .padding(insets)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if !pinned { height = $0 } }
             }
@@ -139,20 +140,15 @@ struct SheetHead: View {
     }
 }
 
-
-extension EnvironmentValues {
-    /// A row is inside a `SheetGroup`: it keeps 16 from the card's edge and draws no line of its own.
-    @Entry var inSheetGroup = false
-}
-
-/// A list of choices in a bottom sheet (design-system §6 「弹层与对话框」): a white (`raised`) card of radius 18 on the sheet's grey, a hairline between rows.
+/// A card of rows in a bottom sheet (design-system §6 「弹层与对话框」): `group`, radius 22. It keeps no room around it,
+/// what stands next to it says how far it is; and its rows bring their own 16 from its edges, so that a pressed one
+/// is coloured from edge to edge.
 struct SheetGroup<Content: View>: View {
     private let content: Content
     private let inset: CGFloat
 
-    /// `inset`: what the card keeps from its edge for the rows. A `ListItem` has 2 of its own, which makes 16; a
-    /// `GRow` has all 16, so its group takes 0.
-    init(inset: CGFloat = 14, @ViewBuilder content: () -> Content) {
+    /// `inset`: what the card keeps from its edges for rows that bring none.
+    init(inset: CGFloat = 0, @ViewBuilder content: () -> Content) {
         self.inset = inset
         self.content = content()
     }
@@ -160,15 +156,14 @@ struct SheetGroup<Content: View>: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous)
         VStack(spacing: 0) { content }
-            .environment(\.inSheetGroup, true)
             .padding(.horizontal, inset)
             .background(DS.group, in: shape)
+            .clipShape(shape)
             .specularRim(shape)
-            .padding(.bottom, 12)
     }
 }
 
-/// A row of a `SheetGroup(inset: 0)` that holds a control of the system's (a date, a menu, a number): as tall and as
+/// A row of a `SheetGroup` that holds a control of the system's (a date, a menu, a number): as tall and as
 /// far from the card's edges as a `GRow`.
 struct SheetField<Control: View>: View {
     @ViewBuilder let control: Control

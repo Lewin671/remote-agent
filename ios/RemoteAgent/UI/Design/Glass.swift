@@ -90,6 +90,28 @@ extension View {
     func edgeFadeMask(_ edge: VerticalEdge, depth: CGFloat = 28) -> some View {
         mask { FloatingEdgeMask(edge: edge, depth: depth) }
     }
+
+    /// The scroll view a page is made of. What passes behind the navigation bar's buttons and the status bar fades
+    /// out into the wall, as under the home page's header; `pinned` stays under the bar while the rest scrolls.
+    func pageScroll<Pinned: View>(@ViewBuilder pinned: () -> Pinned) -> some View {
+        modifier(PageScroll(pinned: pinned()))
+    }
+
+    func pageScroll() -> some View { pageScroll { EmptyView() } }
+}
+
+private struct PageScroll<Pinned: View>: ViewModifier {
+    let pinned: Pinned
+
+    func body(content: Content) -> some View {
+        Group {
+            // From iOS 26 the system draws an effect of its own there, which shows as a band with a line under it.
+            if #available(iOS 26, *) { content.scrollEdgeEffectHidden(true, for: .top) } else { content }
+        }
+        .edgeFadeMask(.top, depth: ScrollEdgeFadeCurve.minDepth)
+        // The stack keeps an inset with nothing in it at no height; on its own it would take the whole page.
+        .safeAreaInset(edge: .top, spacing: 0) { VStack(spacing: 0) { pinned } }
+    }
 }
 
 private struct FloatingBar<Bar: View>: ViewModifier {
@@ -100,7 +122,7 @@ private struct FloatingBar<Bar: View>: ViewModifier {
     func body(content: Content) -> some View {
         content
             .edgeFadeMask(edge, depth: depth)
-            .safeAreaInset(edge: edge, spacing: 0) { bar }
+            .safeAreaInset(edge: edge, spacing: 0) { VStack(spacing: 0) { bar } }
     }
 }
 

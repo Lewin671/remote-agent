@@ -243,6 +243,9 @@ enum DS {
         static let card: CGFloat = 26
         static let dock: CGFloat = 28
         static let sheet: CGFloat = 34
+
+        /// A card standing on a page: tighter where the window is wide.
+        static func page(_ width: UserInterfaceSizeClass?) -> CGFloat { width == .regular ? wide : card }
     }
 
     static let minHit: CGFloat = 44
@@ -270,11 +273,9 @@ enum DS {
         )
         t.bodySize = wide ? 15 : 17
         t.bodyLineHeight = wide ? 1.62 : 1.55
-        t.headingSizes = wide ? [18, 16, 14] : [20, 17, 15]
+        t.headingSizes = wide ? [17, 15, 13] : [20, 17, 15]
         t.inlineCodeSize = wide ? 13.5 : 15
         t.largeCodeSize = wide ? 15 : 17
-        t.codeSize = wide ? 13 : 13.5
-        t.codeLineHeight = wide ? 1.65 : 1.6
         t.codeRadius = DS.Radius.code
         t.tableHeadSize = 13
         t.tableCellSize = 13
@@ -317,6 +318,7 @@ extension View {
     }
 
     /// Inset drop shadow (`18 / 20 / 18`) for floating cards, docks, glass pills, popovers, dialogs, and the wide sidebar.
+    /// In light it has a hairline round it too: a white menu over a white card has no other edge.
     /// Pass `outsideOnly: true` for translucent surfaces so the shadow never tints the interior.
     func floatShadow<S: InsettableShape>(in shape: S, outsideOnly: Bool = false) -> some View {
         modifier(InsetDropShadow(shape: shape, inset: 18, blur: 20, offsetY: 18, isLift: false, outsideOnly: outsideOnly))
@@ -360,11 +362,14 @@ private struct InsetDropShadow<S: InsettableShape>: ViewModifier {
             GeometryReader { geo in
                 let minDim = min(geo.size.width, geo.size.height)
                 let clamped = max(0, min(inset, minDim * 0.35))
-                let rawShadow = shape
-                    .inset(by: clamped)
-                    .fill(color)
-                    .blur(radius: blur)
-                    .offset(y: offsetY)
+                let rawShadow = ZStack {
+                    shape
+                        .inset(by: clamped)
+                        .fill(color)
+                        .blur(radius: blur)
+                        .offset(y: offsetY)
+                    if !isLift, !dark { shape.stroke(DS.hair, lineWidth: 1) }
+                }
                 if outsideOnly {
                     rawShadow
                         .clipShape(OutsideShapeMask(shape: shape), style: FillStyle(eoFill: true))

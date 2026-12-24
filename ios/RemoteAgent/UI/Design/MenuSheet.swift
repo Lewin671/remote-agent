@@ -1,6 +1,6 @@
-// A ⋯ menu as the system's bottom sheet (design-system §6 「弹层与对话框」):
-// what it is about in bold at the top, then groups of rows in the
-// system's inset grouped list, no centred buttons and no separate 取消.
+// A ⋯ menu as a bottom sheet as tall as its rows (design-system §6
+// 「弹层与对话框」): what it is about in bold at the top, then its rows in
+// cards, no centred buttons and no separate 取消.
 // A setting reads 「名称 …… 值 ›」; danger is red; a row that cannot be
 // chosen now is greyed with why under it; one that runs in place shows
 // its progress, and its failure in red, and the sheet stays.
@@ -40,7 +40,7 @@ private struct MenuSheetHost<Info: View>: ViewModifier {
     @State private var after = AfterDismiss()
 
     func body(content: Content) -> some View {
-        content.sheet(isPresented: $isPresented, onDismiss: { after.dismissed()?() }) {
+        content.kitSheet(isPresented: $isPresented, onDismiss: { after.dismissed()?() }) {
             MenuSheet(groups: groups.filter { !$0.isEmpty }, info: info()) { a in
                 if let now = after.choose(a.action, keepOpen: a.keepOpen) { now() } else { isPresented = false }
             }
@@ -52,60 +52,56 @@ private struct MenuSheet<Info: View>: View {
     let groups: [[SheetAction]]
     let info: Info
     let choose: (SheetAction) -> Void
+    @Environment(\.horizontalSizeClass) private var width
 
     var body: some View {
         // Leaving while a choice is running would drop its answer.
         let busy = groups.joined().contains { $0.busy }
-        List {
-            Section {
-                info.listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 8, leading: DS.Space.sheetText, bottom: 0, trailing: DS.Space.sheetText))
-            }
+        VStack(alignment: .leading, spacing: 12) {
+            // 16 to the first card, where the cards are 12 apart.
+            if Info.self != EmptyView.self { info.padding(.horizontal, DS.Space.sheetText).padding(.bottom, 4) }
             ForEach(groups.indices, id: \.self) { g in
-                Section {
-                    ForEach(groups[g].indices, id: \.self) { i in row(groups[g][i]) }
+                SheetGroup {
+                    ForEach(groups[g].indices, id: \.self) { i in
+                        if i > 0 { RowSeparator().padding(.horizontal, DS.Space.card) }
+                        row(groups[g][i])
+                    }
                 }
             }
         }
-        .listStyle(.insetGrouped)
-        .listSectionSpacing(12)
-        .scrollBounceBehavior(.basedOnSize)
-        .sheetSurface()
-        .presentationDetents([.medium, .large])
         .interactiveDismissDisabled(busy)
-        .tint(DS.link)
     }
 
     private func row(_ a: SheetAction) -> some View {
-        let ink = a.value == nil && a.danger ? DS.red : a.value == nil && a.warn ? DS.waitInk : DS.ink
+        let ink = !a.enabled ? DS.ink3 : a.busy ? DS.ink2 : a.value != nil ? DS.ink : a.danger ? DS.red : a.warn ? DS.waitInk : DS.ink
         return Button {
             if a.danger && a.value == nil { Haptics.destructive() }
             choose(a)
         } label: {
             HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 8) {
-                        if a.busy { ProgressView().controlSize(.small) }
-                        Text(a.text).foregroundStyle(a.busy ? DS.ink2 : ink).opacity(a.enabled ? 1 : 0.4)
+                        if a.busy { Spinner(color: DS.ink2).frame(width: 15, height: 15).accessibilityHidden(true) }
+                        Text(a.text).font(.body).ink(ink)
                     }
-                    if !a.note.isEmpty {
-                        Text(a.note).font(.footnote).foregroundStyle(a.noteError ? DS.red : DS.ink2)
-                    }
+                    if !a.note.isEmpty { Text(a.note).font(.footnote).ink(a.noteError ? DS.red : DS.ink2) }
                 }
                 // The name keeps its room; a long value (a model) is what gives way.
                 .layoutPriority(1)
                 Spacer(minLength: 0)
                 if let value = a.value {
-                    Text(value).foregroundStyle(a.danger ? DS.red : a.warn ? DS.waitInk : DS.ink2).lineLimit(1)
-                        .opacity(a.enabled ? 1 : 0.4)
-                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(DS.ink3)
+                    HStack(spacing: 4) {
+                        Text(value).font(.callout).ink(!a.enabled ? DS.ink3 : a.danger ? DS.red : a.warn ? DS.waitInk : DS.ink2).lineLimit(1)
+                        Arrow(DS.ink3)
+                    }
                 }
             }
-            .frame(minHeight: 30)
-            .contentShape(Rectangle())
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, DS.Space.card).padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: width == .regular ? 46 : 52, alignment: .leading)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowPressStyle())
         .disabled(!a.enabled || a.busy)
-        .listRowBackground(DS.group)
     }
 }
 
