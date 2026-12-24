@@ -8,7 +8,7 @@ import {
   type OrchestratorPanelView,
 } from "../gen/remoteagent/core/v1/new_session_view_pb";
 import { Check, ChevronLeft, ChevronRight } from "../icons";
-import { Banner, Segmented } from "../ui";
+import { Banner, LoadingRow, Segmented, useScrollEdgeFade } from "../ui";
 
 export type OrchestratorRole = "planner" | "executor";
 
@@ -29,19 +29,42 @@ export function shouldPinModelControls(bodyHeight: number, controlsHeight: numbe
 /** One scroll owner in both modes. Sticky controls avoid reparenting content on resize. */
 function ModelPanelBody({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
+  const { fadeClass, onScroll } = useScrollEdgeFade(root);
+  const opened = useRef(false);
   useLayoutEffect(() => {
     const body = root.current!;
     const controls = body.querySelector<HTMLElement>(".model-controls");
     const row = body.querySelector<HTMLElement>(".mi");
     const measure = () => {
-      body.dataset.pinned = String(!!controls && shouldPinModelControls(body.clientHeight, controls.offsetHeight, row?.getBoundingClientRect().height ?? 0));
+      const pinned = !!controls && shouldPinModelControls(body.clientHeight, controls.offsetHeight, row?.getBoundingClientRect().height ?? 0);
+      body.dataset.pinned = String(pinned);
+      if (controls && !pinned) {
+        // The keyboard leaves too little height to show two models under their controls: it goes, and the panel grows.
+        const typing = document.activeElement;
+        if (body.scrollHeight > body.clientHeight && typing instanceof HTMLTextAreaElement && !matchMedia("(min-width: 900px)").matches) typing.blur();
+        return;
+      }
+      // Two or three rows show over the keyboard: it opens on the chosen one, clear of the fade.
+      if (opened.current) return;
+      opened.current = true;
+      const chosen = body.querySelector('.model-list-scroll .mi[aria-pressed="true"]');
+      if (chosen) body.scrollTop += chosen.getBoundingClientRect().bottom + 28 - body.getBoundingClientRect().bottom;
     };
     measure();
     const observer = new ResizeObserver(measure);
     [body, controls, row].forEach((el) => el && observer.observe(el));
     return () => observer.disconnect();
   });
-  return <div className="model-panel-body" ref={root}>{children}</div>;
+  return <div className={"model-panel-body" + fadeClass} ref={root} onScroll={onScroll}>{children}</div>;
+}
+
+/** What a role runs with: the model's whole name in a row, the short one where two roles share the width. */
+export function orchestratorRoleValue(orch: OrchestratorPanelView, role: OrchestratorRole, short = false): string {
+  const [name, effort] =
+    role === "planner"
+      ? [short ? orch.plannerShortName : orch.plannerDisplayName, orch.plannerEffort]
+      : [short ? orch.executorShortName : orch.executorDisplayName, orch.executorEffort];
+  return [name, effort].filter(Boolean).join(" · ");
 }
 
 export function OrchestratorControls({
@@ -57,27 +80,17 @@ export function OrchestratorControls({
 }) {
   if (orch.mode === OrchestratorPanelMode.DUAL_ROLE) {
     const sameNote = renderText(orch.sameModelNote);
+    const roles: [OrchestratorRole, string][] = [["planner", t("models.orchestrator_planner")], ["executor", t("models.orchestrator_executor")]];
     return (
       <>
-        <div className="orch-pair">
-          <button type="button" className="orch-row" disabled={!enabled} onClick={() => onOpenRole("planner")}>
-            <span className="orch-k">{t("models.orchestrator_planner")}</span>
-            <span className="orch-v">
-              {orch.plannerDisplayName}
-              {orch.plannerEffort && <span className="orch-eff"> · {orch.plannerEffort}</span>}
-            </span>
-            <ChevronRight className="orch-chev" />
-          </button>
-          <button type="button" className="orch-row" disabled={!enabled} onClick={() => onOpenRole("executor")}>
-            <span className="orch-k">{t("models.orchestrator_executor")}</span>
-            <span className="orch-v">
-              {orch.executorDisplayName}
-              {orch.executorEffort && <span className="orch-eff"> · {orch.executorEffort}</span>}
-            </span>
-            <ChevronRight className="orch-chev" />
-          </button>
+        <div className="list orch-pair">
+          {roles.map(([role, name]) => (
+            <button key={role} type="button" className="mi" disabled={!enabled} onClick={() => onOpenRole(role)}>
+              <span className="mt">{name}</span><span className="mv">{orchestratorRoleValue(orch, role)}</span><ChevronRight className="chev" />
+            </button>
+          ))}
         </div>
-        {sameNote && <div className="hint orch-note">{sameNote}</div>}
+        {sameNote && <div className="hint">{sameNote}</div>}
       </>
     );
   }
@@ -86,7 +99,7 @@ export function OrchestratorControls({
       <>
         <div className="fl">{t("models.orchestrator_planner_model")}</div>
         <Segmented
-          className="full"
+          className="full even"
           label={t("models.orchestrator_planner_model")}
           value={orch.selectedPresetSlug}
           onChange={(model) => onSelectModel({ model })}
@@ -97,19 +110,22 @@ export function OrchestratorControls({
   }
   if (orch.mode === OrchestratorPanelMode.FIXED) {
     const fixedNote = renderText(orch.fixedNote);
-    return fixedNote ? <div className="hint orch-note">{fixedNote}</div> : null;
+    return fixedNote ? <div className="hint">{fixedNote}</div> : null;
   }
   return null;
 }
 
+/** One role of an Orchestrator at a time: how hard it thinks, then its model. In a sheet the models have a title of their own, as they do beside other settings. */
 export function OrchestratorRoleEditor({
   orch,
   role,
+  inSheet = false,
   onRoleChange,
   enabled,
   onSelect,
 }: {
   orch: OrchestratorPanelView;
+  inSheet?: boolean;
   role: OrchestratorRole;
   onRoleChange: (role: OrchestratorRole) => void;
   enabled: boolean;
@@ -121,78 +137,42 @@ export function OrchestratorRoleEditor({
   const selectedEffort = isPlanner ? orch.plannerEffort : orch.executorEffort;
   const sameNote = renderText(orch.sameModelNote);
   return (
-    <div className="orch-sub">
+    <>
       <div className="orch-tabs" role="tablist" aria-label={t("models.orchestrator_roles_label")}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={isPlanner}
-          className={"orch-tab" + (isPlanner ? " on" : "")}
-          onClick={() => onRoleChange("planner")}
-        >
-          <span className="orch-tab-k">{t("models.orchestrator_planner")}</span>
-          <span className="orch-tab-v">
-            {orch.plannerShortName}
-            {orch.plannerEffort ? ` · ${orch.plannerEffort}` : ""}
-          </span>
+        <button type="button" role="tab" aria-selected={isPlanner} className={"orch-tab" + (isPlanner ? " on" : "")} onClick={() => onRoleChange("planner")}>
+          <b>{t("models.orchestrator_planner")}</b>
+          <span>{orchestratorRoleValue(orch, "planner", true)}</span>
         </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={!isPlanner}
-          className={"orch-tab" + (!isPlanner ? " on" : "")}
-          onClick={() => onRoleChange("executor")}
-        >
-          <span className="orch-tab-k">{t("models.orchestrator_executor")}</span>
-          <span className="orch-tab-v">
-            {orch.executorShortName}
-            {orch.executorEffort ? ` · ${orch.executorEffort}` : ""}
-          </span>
+        <button type="button" role="tab" aria-selected={!isPlanner} className={"orch-tab" + (isPlanner ? "" : " on")} onClick={() => onRoleChange("executor")}>
+          <b>{t("models.orchestrator_executor")}</b>
+          <span>{orchestratorRoleValue(orch, "executor", true)}</span>
         </button>
       </div>
-      <div className="orch-desc">
-        {isPlanner ? t("models.orchestrator_planner_desc") : t("models.orchestrator_executor_desc")}
-      </div>
-      <div
-        className="list"
-        role="group"
-        aria-label={isPlanner ? t("models.orchestrator_planner_model") : t("models.orchestrator_executor_model")}
-      >
+      <div className="hint">{isPlanner ? t("models.orchestrator_planner_desc") : t("models.orchestrator_executor_desc")}</div>
+      {efforts.length > 0 && (
+        <>
+          <div className="fl">{t("models.effort")}</div>
+          <Segmented
+            className="full even"
+            label={t("models.effort")}
+            value={selectedEffort}
+            onChange={(effort) => onSelect(isPlanner ? { orchestratorPlannerEffort: effort } : { orchestratorExecutorEffort: effort })}
+            options={efforts.map((value) => ({ value, label: value, disabled: !enabled }))}
+          />
+        </>
+      )}
+      {inSheet && <div className="fl">{t("models.title")}</div>}
+      <div className="list" role="group" aria-label={isPlanner ? t("models.orchestrator_planner_model") : t("models.orchestrator_executor_model")}>
         {models.map((m) => (
-          <button
-            key={m.slug}
-            type="button"
-            className="mi"
-            disabled={!enabled}
-            aria-pressed={m.checked}
-            onClick={() =>
-              onSelect(isPlanner ? { orchestratorPlannerModel: m.slug } : { orchestratorExecutorModel: m.slug })
-            }
-          >
+          <button key={m.slug} type="button" className="mi" disabled={!enabled} aria-pressed={m.checked}
+            onClick={() => onSelect(isPlanner ? { orchestratorPlannerModel: m.slug } : { orchestratorExecutorModel: m.slug })}>
             <span className="mt">{m.displayName || m.slug}</span>
             {m.checked && <span className="ck"><Check /></span>}
           </button>
         ))}
       </div>
-      {efforts.length > 0 && (
-        <>
-          <div className="orch-div" />
-          <div className="orch-eff-block">
-            <div className="fl">{t("models.effort")}</div>
-            <Segmented
-              className="full"
-              label={t("models.effort")}
-              value={selectedEffort}
-              onChange={(effort) =>
-                onSelect(isPlanner ? { orchestratorPlannerEffort: effort } : { orchestratorExecutorEffort: effort })
-              }
-              options={efforts.map((value) => ({ value, label: value, disabled: !enabled }))}
-            />
-          </div>
-        </>
-      )}
-      {sameNote && <div className="hint orch-note">{sameNote}</div>}
-    </div>
+      {sameNote && <div className="hint">{sameNote}</div>}
+    </>
   );
 }
 
@@ -225,16 +205,16 @@ export function NewTaskModelPanel({ panel, onSelectModel, onRetryModels, onClose
     <div className="new-task-model-panel" data-page={activePage}>
       <div className="sheet-head">
         {activePage === "all" ? (
-          <button className="model-back" onClick={() => setPage("main")} aria-label={t("models.back")}><ChevronLeft />{t("models.all")}</button>
+          <><button className="sheet-back" onClick={() => setPage("main")} aria-label={t("models.back")}><ChevronLeft /></button><b>{t("models.all")}</b></>
         ) : activePage === "orch" ? (
-          <button className="model-back" onClick={() => setPage("main")} aria-label={t("models.back")}><ChevronLeft />Orchestrator</button>
+          <><button className="sheet-back" onClick={() => setPage("main")} aria-label={t("models.back")}><ChevronLeft /></button><b>Orchestrator</b></>
         ) : (
           <b>{t("models.title")}</b>
         )}
         <button className="side-act" onClick={onClose}>{t("common.done")}</button>
       </div>
-      {errMsg && <Banner kind="warn" action={t("common.retry")} onAction={onRetryModels}>{errMsg}</Banner>}
-      {isLoading && <div className="model-loading hint">{loadMsg}</div>}
+      {errMsg && <Banner kind="err" action={t("common.retry")} onAction={onRetryModels}>{errMsg}</Banner>}
+      {isLoading && <div className="model-loading"><LoadingRow text={loadMsg} /></div>}
       {isReady && activePage === "orch" && orch && (
         <ModelPanelBody key="orch">
           <OrchestratorRoleEditor
@@ -262,7 +242,7 @@ export function NewTaskModelPanel({ panel, onSelectModel, onRetryModels, onClose
                   {panel.effortChoices.length > 0 && (
                     <>
                       <div className="fl">{effortTitle}</div>
-                      <Segmented className="full" label={t("models.effort")} value={panel.selectedEffort} onChange={(effort) => onSelectModel({ effort })} options={options(panel.effortChoices)} />
+                      <Segmented className="full even" label={t("models.effort")} value={panel.selectedEffort} onChange={(effort) => onSelectModel({ effort })} options={options(panel.effortChoices)} />
                     </>
                   )}
                   {effortNote && <div className="hint">{effortNote}</div>}
@@ -274,7 +254,7 @@ export function NewTaskModelPanel({ panel, onSelectModel, onRetryModels, onClose
                 <>
                   <div className="fl">{t("models.context_window")}</div>
                   <Segmented
-                    className="full"
+                    className="full even"
                     label={t("models.context_window")}
                     value={panel.standardContext ? "standard" : "extended"}
                     onChange={(value) => onSelectModel({ standardContext: value === "standard" })}
@@ -301,7 +281,7 @@ export function NewTaskModelPanel({ panel, onSelectModel, onRetryModels, onClose
                 </button>
               ))}
               {activePage === "main" && shown.length < list.length && (
-                <button className="mi link-row" onClick={() => setPage("all")}><span className="mt">{t("models.all")}</span><ChevronRight /></button>
+                <button className="mi link-row" onClick={() => setPage("all")}><span className="mt">{t("models.all")}</span><ChevronRight className="chev" /></button>
               )}
             </div>
           </div>

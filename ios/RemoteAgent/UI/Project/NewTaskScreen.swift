@@ -6,9 +6,7 @@ import SwiftUI
 struct NewTaskScreen: View {
     @State var key: String
     @State var machine: String?
-    var cleanupPrompt: String? = nil
     let onClose: () -> Void
-    let onStarted: (String) -> Void
     @Environment(Navigator.self) private var nav
     @Environment(AccountContext.self) private var context
     @State private var settings: ProjectSettingsRequest?
@@ -41,19 +39,12 @@ struct NewTaskScreen: View {
             )
         )
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: "\(key):\(machine ?? ""):\(cleanupPrompt ?? "")") {
+        .task(id: "\(key):\(machine ?? "")") {
             await context.coreHost.showNewSession(projectKey: key)
             if let machine, !machine.isEmpty {
                 await context.coreHost.dispatch(PBCoreEvent.with {
                     $0.navigation.newSessionSelectMachine.machineID = machine
                 })
-            }
-            if let cleanupPrompt, !cleanupPrompt.isEmpty {
-                await context.coreHost.appendDraftText(
-                    scope: .newSession(key),
-                    text: cleanupPrompt,
-                    machineID: machine ?? context.core.newSession.config.machineID
-                )
             }
         }
         .onDisappear {
@@ -62,25 +53,8 @@ struct NewTaskScreen: View {
         .kitSheet(item: $settings) { request in
             CoreProjectSettingsSheet(open: request.page) { settings = nil }
         }
-        .kitSheet(isPresented: $picking, size: .large, onDismiss: { browsing = false }) {
-            Group {
-                if browsing {
-                    SheetHead(L10n.projectsNewChooseDirectory(), onBack: { browsing = false })
-                    CoreDirPicker(pickerKey: "new-task", forNewTask: true) { pickedMachine, path in
-                        choose(path, on: pickedMachine)
-                    }
-                } else {
-                    SheetHead(L10n.newSessionIosWhere(), action: L10n.commonCancel(), onAction: { picking = false })
-                    CoreProjectPickList(
-                        listing: context.core.manageProjects.listing,
-                        onSearch: { q in context.dispatch { $0.navigation.projectSetSearch.query = q } },
-                        onPick: { choose($0, on: nil) },
-                        onNew: { browsing = true }
-                    )
-                }
-            }
-            .task { await context.coreHost.setManageActive(true) }
-            .onDisappear { Task { await context.coreHost.setManageActive(false) } }
+        .kitSheet(isPresented: $picking, size: context.core.home.sidebarProjects.pickerSize(browsing: browsing), onDismiss: { browsing = false }) {
+            PickProjectSheet(pickerKey: "new-task", browsing: $browsing, onClose: { picking = false }) { choose($0.key, on: $0.machine) }
         }
         #if DEBUG
         .task {
@@ -251,7 +225,8 @@ struct NewTaskModel: View {
             .frame(minHeight: 34)
             .background(active ? DS.sel : (plain ? Color.clear : DS.soft), in: Capsule())
             .overlay { if active { Capsule().strokeBorder(DS.link.opacity(0.35), lineWidth: 1) } }
-            .contentShape(Capsule())
+            .frame(minHeight: plain ? nil : DS.minHit)
+            .contentShape(Rectangle())
         }
         .buttonStyle(plain ? AnyButtonStyle(PlainModelPressStyle()) : AnyButtonStyle(PressStyle()))
         .accessibilityLabel(summary.accessibilityLabel)
@@ -305,11 +280,11 @@ struct NewTaskToolsLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let sizes = widths(.init(width: bounds.width, height: bounds.height), subviews)
         if subviews.count == 2 {
-            subviews[0].place(at: bounds.origin, anchor: .topLeading, proposal: .init(width: sizes.cli, height: bounds.height))
+            subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: .init(width: sizes.cli, height: bounds.height))
         }
         subviews[subviews.count - 1].place(
-            at: CGPoint(x: bounds.minX + sizes.cli + (subviews.count == 2 ? 2 : 0), y: bounds.minY),
-            anchor: .topLeading,
+            at: CGPoint(x: bounds.minX + sizes.cli + (subviews.count == 2 ? 2 : 0), y: bounds.midY),
+            anchor: .leading,
             proposal: .init(width: sizes.model, height: bounds.height)
         )
     }

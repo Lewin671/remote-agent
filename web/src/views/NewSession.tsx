@@ -1,7 +1,7 @@
 import { t } from "../i18n";
 // Starting sessions backed by clientcore's NewSessionViewModel.
 
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
 import { AgentMark } from "../agent-mark";
 import type { AttachmentExecutor } from "../attachment-executor";
 import { compatWebBase, isArchivedWeb, openCompatWeb, openLatestWeb } from "../compat-web";
@@ -12,6 +12,7 @@ import {
   useCoreHost,
   useNewSessionView,
   useProjectView,
+  type CoreHost,
   type DraftCandidateEntry,
   type Go,
 } from "../core/host";
@@ -25,7 +26,7 @@ import type { Remote } from "../remote";
 import { anchorOf, Banner, isImeComposing, sendKeys, Sheet, StateMark, usePointerFine } from "../ui";
 import { AttachButton, TrayView, useDropPaste } from "./Attach";
 import { useAutoGrow } from "./Composer";
-import { ComposerPicker, keepComposerFocus } from "./ComposerPicker";
+import { ComposerPicker, keepComposerFocus, pressToType } from "./ComposerPicker";
 import { DiskFullCard } from "./DiskFullCard";
 import { NewTaskModelPanel, NewTaskTools, type ModelSelectionPatch } from "./NewTaskModels";
 import { DirPickerSheet, ProjectItem, ProjectList } from "./Projects";
@@ -49,7 +50,6 @@ export function NewBoxView(p: {
   fixed?: boolean;
   onPickProject?: () => void;
   onClose?: () => void;
-  notice?: ReactNode;
   initialConfigOpen?: boolean;
   onDraft?: () => void;
   onSelectMachine: (machineId: string) => void;
@@ -171,32 +171,9 @@ export function NewBoxView(p: {
   );
 
   const busyNotice = vm.notices.find((n) => n.kind === NoticeKind.STARTING);
-  const inlineNotices = vm.notices.filter((n) => n.kind !== NoticeKind.STARTING && n.kind !== NoticeKind.ATTACHMENTS_MOVED && !(n.kind === NoticeKind.PROJECT_REMOVED && p.notice));
+  const inlineNotices = vm.notices.filter((n) => n.kind !== NoticeKind.STARTING && n.kind !== NoticeKind.ATTACHMENTS_MOVED);
 
   const renderNotice = (n: NewSessionNoticeView, idx: number) => {
-    if (n.kind === NoticeKind.OFFLINE_DRAFT_CHOICES && n.hasDraftChoices) {
-      return (
-        <div key={`n-${n.kind}-${idx}`} className="offline-draft">
-          <Banner kind={NOTICE_KIND[n.severity]} action={vm.machineSelectable ? t("new_session.change_machine") : undefined} onAction={vm.machineSelectable ? () => setConfig("machine") : undefined}>
-            <b>{renderText(n.draftTitle) || renderText(n.text)}</b>
-            {n.draftSubtitle && <div>{renderText(n.draftSubtitle)}</div>}
-          </Banner>
-          {n.draftChoices.length > 0 ? (
-            <div className="list">
-              {n.draftChoices.map((c) => (
-                <button key={c.machineId} type="button" className="mi" onClick={() => p.onSelectMachine(c.machineId)}>
-                  <div className="mt"><b>{renderText(c.title)}</b>{c.note && <div className="md">{renderText(c.note)}</div>}</div>
-                </button>
-              ))}
-            </div>
-          ) : n.draftNoneText && (
-            <Banner kind={NOTICE_KIND[n.severity]} action={vm.machineSelectable ? t("new_session.change_machine") : undefined} onAction={vm.machineSelectable ? () => setConfig("machine") : undefined}>
-              {renderText(n.draftNoneText)}
-            </Banner>
-          )}
-        </div>
-      );
-    }
     if (n.kind === NoticeKind.DISK_FULL) {
       return <DiskFullCard key={`disk-${idx}`} onUsage={() => p.onOpenDiskUsage(n.targetMachineId || machineId)} onRetry={submit} />;
     }
@@ -230,6 +207,20 @@ export function NewBoxView(p: {
       }
     };
     const banner = <Banner key={`n-${n.kind}-${idx}`} kind={NOTICE_KIND[n.severity]} action={label} onAction={label ? runAction : undefined}>{renderText(n.text)}</Banner>;
+    if (n.draftChoices.length > 0) {
+      return (
+        <Fragment key={`n-${n.kind}-${idx}`}>
+          {banner}
+          <div className="list">
+            {n.draftChoices.map((c) => (
+              <button key={c.machineId} type="button" className="mi link-row" onClick={() => p.onSelectMachine(c.machineId)}>
+                <div className="mt">{renderText(c.title)}{c.note && <div className="md">{renderText(c.note)}</div>}</div>
+              </button>
+            ))}
+          </div>
+        </Fragment>
+      );
+    }
     if (n.kind === NoticeKind.AUTO_UNAVAILABLE && n.action === NoticeActionKind.CHANGE_MODEL) {
       return (
         <div key={`n-${n.kind}-${idx}`} style={{ display: "contents" }} data-composer-picker={phone ? "model" : undefined} onPointerDown={phone ? keepComposerFocus : undefined} onMouseDown={phone ? keepComposerFocus : undefined}>
@@ -240,7 +231,7 @@ export function NewBoxView(p: {
     return banner;
   };
 
-  const banners = (p.notice || inlineNotices.length > 0) && <div className="nt-banners">{p.notice}{inlineNotices.map(renderNotice)}</div>;
+  const banners = inlineNotices.length > 0 && <div className="nt-banners">{inlineNotices.map(renderNotice)}</div>;
   const sendTip = !phone && keys ? t("new_session.start_shortcut", { keys }) : undefined;
   const send = <button className={"snd" + (disabled ? " off" : "")} disabled={disabled} onClick={submit} aria-label={t("new_session.start")} title={sendTip}><ArrowUp /></button>;
   const many = vm.availableAgents.length > 1;
@@ -321,12 +312,12 @@ export function NewBoxView(p: {
         <span className="nt-pad" />
       </header>
       <div className="nt-body">{banners}{busyNote}</div>
-      <div className="pbox" ref={composerRef}>{field}{trayView}<div className="acc">{attach}<NewTaskTools>{cli}{summary}{vm.supportsSwarm ? renderSwarmToggle(vm, phone, p.onSetSwarm) : null}</NewTaskTools>{send}</div></div>
+      <div className="pbox" ref={composerRef} onMouseDown={pressToType}>{field}{trayView}<div className="acc">{attach}<NewTaskTools>{cli}{summary}{vm.supportsSwarm ? renderSwarmToggle(vm, phone, p.onSetSwarm) : null}</NewTaskTools>{send}</div></div>
     </div>
   ) : (
     <div className={"wstart" + (drop.over ? " drop" : "")} {...drop.props} role="group" aria-label={t("new_session.project_session_label", { name: projectName })}>
       {banners}{sentence}
-      <div className="wbox">{field}{trayView}<div className="acc">{attach}{summary}{vm.supportsSwarm ? renderSwarmToggle(vm, phone, p.onSetSwarm) : null}{send}</div></div>
+      <div className="wbox" onMouseDown={pressToType}>{field}{trayView}<div className="acc">{attach}{summary}{vm.supportsSwarm ? renderSwarmToggle(vm, phone, p.onSetSwarm) : null}{send}</div></div>
       {busyNote}
     </div>
   );
@@ -363,16 +354,17 @@ export function NewBoxView(p: {
           <div className="list">
             {(vm.modelPanel?.machineChoices ?? []).map((m) => (
               <button key={m.machineId} className={"mi" + (m.online ? "" : " dis")} disabled={!m.online} onClick={() => { p.onSelectMachine(m.machineId); setConfig(""); }}>
-                <StateMark kind={m.online ? "online" : "off"} />
                 <div className="mt">
-                  {m.selected || !m.online ? m.name : <b>{t("new_session.use_machine", { name: m.name })}</b>}
-                  {m.disambiguator && <span className="mc-tag mc-tag-inline">{m.disambiguator}</span>}
+                  {m.name}
+                  {m.disambiguator && <small>{m.disambiguator}</small>}
                   {m.note && <div className="md">{renderText(m.note)}</div>}
                 </div>
+                <StateMark kind={m.online ? "online" : "off"} />
                 {m.selected && <span className="ck"><Check /></span>}
               </button>
             ))}
           </div>
+          <p className="hint">{t("new_session.change_machine_hint")}</p>
         </Sheet>
       )}
       {config === "model" && modelPanel && (phone
@@ -383,7 +375,7 @@ export function NewBoxView(p: {
 }
 
 /** Connected new-session box backed by CoreHost. */
-export function NewBox({ remote, projectKey, go, autoFocus, variant = "sheet", fixed, onPickProject, onClose, notice, settings = false, onDraft }: { remote: Remote; projectKey: string; go: Go; autoFocus?: boolean; variant?: "sheet" | "start"; fixed?: boolean; onPickProject?: () => void; onClose?: () => void; notice?: ReactNode; settings?: boolean; onDraft?: () => void }) {
+export function NewBox({ remote, projectKey, go, autoFocus, variant = "sheet", fixed, onPickProject, onClose, settings = false, onDraft }: { remote: Remote; projectKey: string; go: Go; autoFocus?: boolean; variant?: "sheet" | "start"; fixed?: boolean; onPickProject?: () => void; onClose?: () => void; settings?: boolean; onDraft?: () => void }) {
   const host = useCoreHost(remote, go);
   const vm = useNewSessionView(host, projectKey);
   const activeKey = vm.projectKey || projectKey;
@@ -413,7 +405,6 @@ export function NewBox({ remote, projectKey, go, autoFocus, variant = "sheet", f
       fixed={fixed}
       onPickProject={onPickProject}
       onClose={onClose}
-      notice={notice}
       initialConfigOpen={settings}
       onDraft={onDraft}
       onSelectMachine={host.newSessionSelectMachine}
@@ -445,17 +436,47 @@ export function NewBox({ remote, projectKey, go, autoFocus, variant = "sheet", f
   );
 }
 
-/** 选项目: the project list rendered from Core's ProjectListingView, 新项目… at the end. */
-export function ProjectPicker({ remote, onPick, onNew, onClose, title = t("projects.choose") }: { remote: Remote; onPick: (key: string) => void; onNew: () => void; onClose: () => void; title?: string }) {
-  const host = useCoreHost(remote);
-  const manage = useProjectView(host, "", true).manage;
+/**
+ * 选项目, and behind its 新项目… the folders. With no project yet there is nothing to choose from, so the folders come
+ * first. `machineId` is the only computer to look on; without it the reader chooses one.
+ */
+export function ProjectPicker({ host, pickerKey, machineId = "", forNewTask = false, anchor, onPick, onFolder, onBack, onClose }: {
+  host: CoreHost; pickerKey: string; machineId?: string; forNewTask?: boolean; anchor?: RefObject<HTMLElement | null>;
+  onPick: (key: string) => void; onFolder: (machineId: string, path: string) => void;
+  /** Set where this is a step of another sheet: goes back to it. */
+  onBack?: () => void; onClose: () => void;
+}) {
+  const manage = useProjectView(host, "", pickerKey).manage;
+  const listing = manage?.listing;
+  const folder = manage?.dirPicker;
+  const [folderFirst] = useState(() => !manage?.projectCount && !listing?.loading);
+  const [browsing, setBrowsing] = useState(folderFirst);
+
+  useEffect(() => {
+    if (!browsing) return;
+    host.projectOpenDirPicker(forNewTask, machineId, "", pickerKey);
+    return () => { host.projectCloseDirPicker(pickerKey); };
+  }, [host, browsing, forNewTask, machineId, pickerKey]);
+
+  if (browsing && folder) {
+    return (
+      <DirPickerSheet
+        picker={folder}
+        fixedMachine={machineId || undefined}
+        onBack={folderFirst ? onBack : () => setBrowsing(false)}
+        onClose={onClose}
+        onNavigate={(mid, path) => host.projectDirNavigate(mid, path, pickerKey)}
+        onConfirm={(path) => onFolder(folder.machineId, path)}
+      />
+    );
+  }
   return (
-    <Sheet onClose={onClose} title={title} action={{ label: t("common.cancel"), onClick: onClose }} anchor={anchorOf(".wstart .sent .tok.p")}>
-      {manage?.listing && (
+    <Sheet onClose={onClose} title={t("projects.choose")} back={onBack} action={onBack ? undefined : { label: t("common.cancel"), onClick: onClose }} anchor={anchor}>
+      {listing && (
         <ProjectList
-          listing={manage.listing}
+          listing={listing}
           onSearch={host.projectSetSearch}
-          onNew={onNew}
+          onNew={() => setBrowsing(true)}
           item={(p) => <ProjectItem key={p.key} p={p} onClick={() => onPick(p.key)} end={<ChevronRight className="chev" />} />}
         />
       )}
@@ -465,42 +486,30 @@ export function ProjectPicker({ remote, onPick, onNew, onClose, title = t("proje
 
 const NEW_SESSION_PICKER_KEY = "new-session";
 
-/** The ＋ flow: pick a project, or add a folder via Core's DirPickerView; then open its new-session box. */
-export function NewFlow({ remote, go, onClose, onPicked, start }: { remote: Remote; go: Go; onClose: () => void; onPicked?: (key: string) => void; start?: "new" }) {
+/** The ＋ flow: pick a project, or add a folder; then open its new-session box. */
+export function NewFlow({ remote, go, onClose, onPicked }: { remote: Remote; go: Go; onClose: () => void; onPicked?: (key: string) => void }) {
   const host = useCoreHost(remote, go);
-  const manage = useProjectView(host, "", true, "", NEW_SESSION_PICKER_KEY).manage;
-  const pick = (manage?.projectCount ?? 0) > 0 && !start;
-  const [step, setStep] = useState<"project" | "new">(pick ? "project" : "new");
-
-  useEffect(() => {
-    if (step !== "new") return;
-    host.projectOpenDirPicker(true, "", "", NEW_SESSION_PICKER_KEY);
-    return () => { host.projectCloseDirPicker(NEW_SESSION_PICKER_KEY); };
-  }, [host, step]);
-
   const open = (key: string) => {
     if (onPicked) { onPicked(key); return; }
     remote.focusProject = key;
     go("p/" + encodeURIComponent(key));
   };
-
-  if (step === "new" && manage?.dirPicker) {
-    return (
-      <DirPickerSheet
-        picker={manage.dirPicker}
-        onBack={pick ? () => setStep("project") : undefined}
-        onClose={onClose}
-        onNavigate={(mid, path) => host.projectDirNavigate(mid, path, NEW_SESSION_PICKER_KEY)}
-        onConfirm={(path) => {
-          if (manage.dirPicker?.machineId) remote.draftMachines.set(path, manage.dirPicker.machineId);
-          host.projectAdd(path, NEW_SESSION_PICKER_KEY);
-          if (onPicked) open(path);
-          else { onClose(); remote.focusProject = path; }
-        }}
-      />
-    );
-  }
-  return <ProjectPicker remote={remote} onPick={open} onNew={() => setStep("new")} onClose={onClose} />;
+  return (
+    <ProjectPicker
+      host={host}
+      pickerKey={NEW_SESSION_PICKER_KEY}
+      forNewTask
+      anchor={anchorOf(".wstart .sent .tok.p")}
+      onClose={onClose}
+      onPick={open}
+      onFolder={(machineId, path) => {
+        if (machineId) remote.draftMachines.set(path, machineId);
+        host.projectAdd(path, NEW_SESSION_PICKER_KEY);
+        if (onPicked) open(path);
+        else { onClose(); remote.focusProject = path; }
+      }}
+    />
+  );
 }
 
 /** The model can shorten; the CLI prefix and effective effort stay whole.

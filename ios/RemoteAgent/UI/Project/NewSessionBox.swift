@@ -1,4 +1,4 @@
-// The new-session box at the bottom of a project's page (and inside NewTaskScreen):
+// 新任务's composer, on its page and in a wide window's main area:
 // renders `PBCoreNewSessionViewModel` directly and dispatches `Event`s back to `CoreHost`.
 import RACore
 import RAProto
@@ -29,11 +29,10 @@ struct NewSessionBox: View {
     var unconsumedFocusTrigger = 0
     var onConsumeFocusTrigger: (Int) -> Void = { _ in }
     var onMachine: () -> Void = {}
-    var onModel: () -> Void = {}
     var onMachineSettings: (String) -> Void = { _ in }
     var onEnableAgent: ((String, PBAgent) -> Void)? = nil
     var onMachineStatus: (String) -> Void = { _ in }
-    var sheet: NewTaskChrome?
+    let sheet: NewTaskChrome
 
     @Environment(AccountContext.self) private var context
     @Environment(\.scenePhase) private var scenePhase
@@ -122,7 +121,6 @@ struct NewSessionBox: View {
                 }
             },
             onMachine: onMachine,
-            onModel: onModel,
             onMachineSettings: onMachineSettings,
             onEnableAgent: onEnableAgent,
             onMachineStatus: onMachineStatus,
@@ -171,11 +169,10 @@ struct NewSessionContent: View {
     var onSetSwarm: (Bool) -> Void = { _ in }
     var onSubmit: () -> Void = {}
     var onMachine: () -> Void = {}
-    var onModel: () -> Void = {}
     var onMachineSettings: (String) -> Void = { _ in }
     var onEnableAgent: ((String, PBAgent) -> Void)? = nil
     var onMachineStatus: (String) -> Void = { _ in }
-    var sheet: NewTaskChrome?
+    let sheet: NewTaskChrome
 
     @FocusState private var focused: Bool
     @State private var cliViewport: CGFloat?
@@ -184,13 +181,7 @@ struct NewSessionContent: View {
 
     var body: some View {
         let canSend = vm.canStart
-        Group {
-            if let sheet {
-                taskPage(sheet, canSend: canSend)
-            } else {
-                box(canSend: canSend)
-            }
-        }
+        taskPage(canSend: canSend)
         .onChange(of: text) { _, next in
             onPromptChanged(next)
         }
@@ -233,76 +224,7 @@ struct NewSessionContent: View {
         }
     }
 
-    private func box(canSend: Bool) -> some View {
-        VStack(spacing: 0) {
-            if !vm.notices.isEmpty {
-                VStack(spacing: 6) {
-                    ForEach(Array(vm.notices.enumerated()), id: \.offset) { _, n in
-                        noticeView(n, canSend: canSend)
-                    }
-                }
-                .padding(.horizontal, 12).padding(.top, 6).padding(.bottom, 2)
-            }
-            let agents = vm.availableAgents
-            if agents.count > 1 {
-                SegPick(
-                    agents.map(\.displayName),
-                    marks: agents.map(\.agent),
-                    selected: Binding(
-                        get: { agents.firstIndex(where: { $0.selected }) ?? 0 },
-                        set: { idx in
-                            if agents.indices.contains(idx) { onSelectAgent(agents[idx].agent) }
-                        }
-                    )
-                )
-                .accessibilityLabel(L10n.newSessionIosCliLabel())
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, DS.Space.l)
-            }
-            let boxPlaceholder = vm.hasPromptPlaceholder ? vm.promptPlaceholder.rendered() : L10n.newSessionIosDescribe()
-            MessageCapsule(
-                text: $text,
-                placeholder: boxPlaceholder,
-                label: L10n.newSessionIosDescribe(),
-                identifier: "new-session-text",
-                focus: $focused
-            ) {
-                if let images { images.strip(focus: $focused) }
-            } plus: {
-                if let images {
-                    Button { images.pick() } label: { PlusCircle(dimmed: !images.canAttach) }
-                        .buttonStyle(.plain)
-                        .disabled(images.restoring)
-                        .accessibilityLabel(L10n.newSessionIosAttach())
-                }
-            } trailing: {
-                HStack(spacing: 6) {
-                    if vm.supportsSwarm {
-                        SwarmTogglePill(
-                            isOn: vm.swarmEnabled,
-                            label: vm.hasSwarmLabel ? vm.swarmLabel.rendered() : L10n.composerSwarmLabel(),
-                            a11yLabel: vm.hasSwarmA11YLabel ? vm.swarmA11YLabel.rendered() : L10n.composerSwarmA11Y(),
-                            enabled: !vm.busy
-                        ) {
-                            onSetSwarm(!vm.swarmEnabled)
-                        }
-                        .accessibilityIdentifier("new-session-swarm")
-                    }
-                    Button {
-                        focused = false
-                        onSubmit()
-                    } label: { InkCircle(symbol: "arrow.up", enabled: canSend) }
-                        .buttonStyle(.plain)
-                        .disabled(!canSend)
-                        .accessibilityLabel(L10n.newSessionIosStart())
-                        .accessibilityIdentifier("new-session-start")
-                }
-            }
-        }
-        .readableColumn()
-    }
-
-    private func taskPage(_ sheet: NewTaskChrome, canSend: Bool) -> some View {
+    private func taskPage(canSend: Bool) -> some View {
         let modelOpen = sheet.modelOpen
         let agents = vm.availableAgents
         let summary = NewTaskModelSummary(vm: vm)
@@ -340,7 +262,7 @@ struct NewSessionContent: View {
                                 .padding(.bottom, 10)
 
                                 if !vm.notices.isEmpty {
-                                    VStack(spacing: 6) {
+                                    VStack(spacing: 8) {
                                         ForEach(Array(vm.notices.enumerated()), id: \.offset) { _, n in
                                             noticeView(n, canSend: canSend)
                                         }
@@ -413,7 +335,7 @@ struct NewSessionContent: View {
             } else {
                 VStack(spacing: 0) {
                     ScrollView {
-                        VStack(spacing: 6) {
+                        VStack(spacing: 8) {
                             ForEach(Array(vm.notices.enumerated()), id: \.offset) { _, n in
                                 noticeView(n, canSend: canSend)
                             }
@@ -498,6 +420,7 @@ struct NewSessionContent: View {
                                 onRetryModels: onRetryModels,
                                 onSelectModel: onSelectModel,
                                 onSelectOrchestrator: onSelectOrchestrator,
+                                onCramped: { if keyboardVisible { focused = false } },
                                 onClose: { sheet.modelOpen = false }
                             )
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { modelPanelHeight = $0 }
@@ -553,36 +476,7 @@ struct NewSessionContent: View {
 
     @ViewBuilder private func noticeView(_ n: PBCoreNewSessionNoticeView, canSend: Bool) -> some View {
         let message = n.text.rendered()
-        if n.hasDraftChoices_p {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(n.draftTitle.rendered()).font(.subheadline).ink(DS.waitInk)
-                Text(n.draftSubtitle.rendered()).font(.footnote).ink(DS.ink2)
-                ForEach(n.draftChoices, id: \.machineID) { choice in
-                    Button {
-                        Haptics.selection()
-                        onSelectMachineChoice(choice.machineID)
-                    } label: {
-                        HStack(spacing: 8) {
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(choice.title.rendered()).font(.body.weight(.semibold)).ink(DS.ink)
-                                Text(choice.note.rendered()).font(.footnote).ink(DS.ink2)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            Arrow(DS.ink2, style: .body)
-                        }
-                        .padding(.vertical, 4)
-                        .frame(minHeight: DS.minHit)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(PressStyle())
-                }
-                let noneText = n.draftNoneText.rendered()
-                if !noneText.isEmpty { Text(noneText).font(.footnote).ink(DS.ink2) }
-            }
-            .padding(.horizontal, 12).padding(.vertical, 9)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous)) }
-        } else if n.kind == .readingPrevious {
+        if n.kind == .readingPrevious {
             EarlierTail(message, retry: false)
                 .padding(.horizontal, 4)
                 .accessibilityIdentifier("settings-unread")
@@ -599,6 +493,16 @@ struct NewSessionContent: View {
             Banner(message, tone: tone, action: actionLabel.isEmpty ? nil : actionLabel) {
                 runNoticeAction(n)
             }
+            if !n.draftChoices.isEmpty {
+                GroupCard(margins: false) {
+                    for choice in n.draftChoices {
+                        GRow(choice.title.rendered(), sub: choice.hasNote ? choice.note.rendered() : nil, action: true) {
+                            Haptics.selection()
+                            onSelectMachineChoice(choice.machineID)
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -608,8 +512,7 @@ struct NewSessionContent: View {
         case .retryStart: onSubmit()
         case .abandonStart: onAbandonStart()
         case .changeMachine: onMachine()
-        case .changeModel:
-            if let sheet { sheet.modelOpen = true } else { onModel() }
+        case .changeModel: sheet.modelOpen = true
         case .openMachineSettings: onMachineSettings(targetMachine)
         case .retrySaveConfig: onRetrySaveConfig()
         case .readdProject: onReaddProject()
@@ -620,34 +523,6 @@ struct NewSessionContent: View {
             else { onMachineSettings(targetMachine) }
         case .unspecified, .UNRECOGNIZED: break
         }
-    }
-}
-
-/// The new-session settings as a button that opens the project's settings.
-struct ProjectSummaryChip: View {
-    let summary: String
-    let action: () -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Text(summary)
-                    .font(.subheadline).ink(DS.ink).lineLimit(typeSize.isAccessibilitySize ? 4 : 2).multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                Arrow(DS.ink3)
-            }
-            .padding(.horizontal, 12).padding(.vertical, 6)
-            .frame(minHeight: 36)
-            .background(DS.soft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .padding(.vertical, 6).contentShape(Rectangle()).padding(.vertical, -6)
-        }
-        .buttonStyle(PressStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L10n.newSessionIosSettingsLabel(summary: summary))
-        .accessibilityHint(L10n.projectsIosSettings())
-        .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier("project-settings-summary")
     }
 }
 

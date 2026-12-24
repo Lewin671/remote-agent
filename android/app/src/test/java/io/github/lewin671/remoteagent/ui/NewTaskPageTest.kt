@@ -340,7 +340,7 @@ class NewTaskPageTest {
             .build()
         ui.setContent {
             RaTheme(ThemeMode.LIGHT) {
-                Column(Modifier.width(360.dp).height(320.dp)) {
+                Column(Modifier.width(360.dp).height(340.dp)) {
                     NewTaskModelPanel(panel, { _, _, _ -> }, {}, {})
                 }
             }

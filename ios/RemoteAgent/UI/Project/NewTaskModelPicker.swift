@@ -25,9 +25,11 @@ struct ModelSelectionPatch: Equatable {
     var orchestratorExecutorEffort: String? = nil
 }
 
-func orchestratorRoleValue(shortName: String, displayName: String, model: String, effort: String) -> String {
-    let name = !shortName.isEmpty ? shortName : (!displayName.isEmpty ? displayName : model)
-    return effort.isEmpty ? name : "\(name) · \(effort)"
+/// What an Orchestrator's role runs with, its model by the name the lists give it or, where two roles share a line, by the `short` one.
+func orchestratorRoleValue(_ orch: PBCoreOrchestratorPanelView, _ role: OrchestratorRole, short: Bool = false) -> String {
+    let (name, shortName, effort) =
+        role == .planner ? (orch.plannerDisplayName, orch.plannerShortName, orch.plannerEffort) : (orch.executorDisplayName, orch.executorShortName, orch.executorEffort)
+    return [short ? shortName : name, effort].filter { !$0.isEmpty }.joined(separator: " · ")
 }
 
 private var orchestratorTrackFill: Color { DS.soft }
@@ -44,67 +46,33 @@ struct OrchestratorControlsView: View {
     var body: some View {
         switch orch.mode {
         case .dualRole:
-            let plannerValue = orchestratorRoleValue(
-                shortName: orch.plannerShortName,
-                displayName: orch.plannerDisplayName,
-                model: orch.plannerModel,
-                effort: orch.plannerEffort
-            )
-            let executorValue = orchestratorRoleValue(
-                shortName: orch.executorShortName,
-                displayName: orch.executorDisplayName,
-                model: orch.executorModel,
-                effort: orch.executorEffort
-            )
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 0) {
                 VStack(spacing: 0) {
                     pairRow(
                         label: L10n.modelsOrchestratorPlanner(),
-                        value: plannerValue,
+                        value: orchestratorRoleValue(orch, .planner),
                         id: "orch-pair-planner"
                     ) { onOpenRole(.planner) }
-                    Rectangle()
-                        .fill(DS.hair)
-                        .frame(height: 0.5)
-                        .padding(.leading, 12)
+                    RowSeparator().padding(.horizontal, 12)
                     pairRow(
                         label: L10n.modelsOrchestratorExecutor(),
-                        value: executorValue,
+                        value: orchestratorRoleValue(orch, .executor),
                         id: "orch-pair-executor"
                     ) { onOpenRole(.executor) }
                 }
                 .background(DS.soft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .accessibilityIdentifier("orch-pair-card")
-                if orch.hasSameModelNote {
-                    let note = orch.sameModelNote.rendered()
-                    if !note.isEmpty {
-                        Text(note)
-                            .font(.caption)
-                            .ink(DS.ink2)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
+                let note = orch.sameModelNote.rendered()
+                if !note.isEmpty { Hint(note) }
             }
-            .padding(.bottom, 4)
 
         case .legacyPresets:
             if !orch.presets.isEmpty {
-                let labels = Dictionary(
-                    orch.presets.map { ($0.slug, $0.shortName.isEmpty ? $0.slug : $0.shortName) },
-                    uniquingKeysWith: { first, _ in first }
-                )
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(L10n.modelsOrchestratorPlannerModel()).font(.caption).ink(DS.ink2)
-                    NewTaskModelSegments(
-                        items: orch.presets.map(\.slug),
-                        selected: orch.selectedPresetSlug,
-                        label: { labels[$0] ?? $0 }
-                    ) { slug in
-                        if enabled { onSelectPreset(slug) }
-                    }
-                    .disabled(!enabled)
-                }
-                .padding(.bottom, 4)
+                NewTaskPanelLabel(L10n.modelsOrchestratorPlannerModel())
+                LevelSegments(
+                    items: orch.presets.map { $0.shortName.isEmpty ? $0.slug : $0.shortName },
+                    selected: orch.presets.firstIndex { $0.slug == orch.selectedPresetSlug }, enabled: enabled
+                ) { onSelectPreset(orch.presets[$0].slug) }
             }
 
         case .fixed:
@@ -132,16 +100,14 @@ struct OrchestratorControlsView: View {
             HStack(spacing: 8) {
                 Text(label)
                     .font(.subheadline)
-                    .ink(DS.ink2)
+                    .ink(DS.ink)
                 Spacer(minLength: 8)
                 Text(value)
-                    .font(.subheadline.weight(.medium))
-                    .ink(DS.ink)
+                    .font(.subheadline)
+                    .ink(DS.ink2)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                Image(systemName: "chevron.right")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(DS.ink3)
+                Arrow(DS.ink3)
             }
             .padding(.horizontal, 12)
             .frame(minHeight: 44)
@@ -162,36 +128,27 @@ struct OrchestratorRoleEditorView: View {
     let onSelect: (ModelSelectionPatch) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.onSheetSurface) private var onSheet
 
     var body: some View {
         let isPlanner = role == .planner
-        let plannerValue = orchestratorRoleValue(
-            shortName: orch.plannerShortName,
-            displayName: orch.plannerDisplayName,
-            model: orch.plannerModel,
-            effort: orch.plannerEffort
-        )
-        let executorValue = orchestratorRoleValue(
-            shortName: orch.executorShortName,
-            displayName: orch.executorDisplayName,
-            model: orch.executorModel,
-            effort: orch.executorEffort
-        )
         let options = isPlanner ? orch.plannerModels : orch.executorModels
         let efforts = isPlanner ? orch.plannerEffortChoices : orch.executorEffortChoices
         let selectedEffort = isPlanner ? orch.plannerEffort : orch.executorEffort
 
-        VStack(alignment: .leading, spacing: 6) {
+        let note = orch.sameModelNote.rendered()
+
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 3) {
                 roleTile(
                     title: L10n.modelsOrchestratorPlanner(),
-                    value: plannerValue,
+                    value: orchestratorRoleValue(orch, .planner, short: true),
                     active: isPlanner,
                     id: "orch-role-planner"
                 ) { onRoleChange(.planner) }
                 roleTile(
                     title: L10n.modelsOrchestratorExecutor(),
-                    value: executorValue,
+                    value: orchestratorRoleValue(orch, .executor, short: true),
                     active: !isPlanner,
                     id: "orch-role-executor"
                 ) { onRoleChange(.executor) }
@@ -200,70 +157,52 @@ struct OrchestratorRoleEditorView: View {
             .background(orchestratorTrackFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .accessibilityElement(children: .contain)
             .accessibilityLabel(L10n.modelsOrchestratorRolesLabel())
-
-            Text(isPlanner ? L10n.modelsOrchestratorPlannerDesc() : L10n.modelsOrchestratorExecutorDesc())
-                .font(.caption)
-                .ink(DS.ink2)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 2)
-
-            VStack(spacing: 0) {
-                ForEach(options, id: \.slug) { opt in
-                    Button {
-                        Haptics.selection()
-                        if isPlanner {
-                            onSelect(ModelSelectionPatch(orchestratorPlannerModel: opt.slug))
-                        } else {
-                            onSelect(ModelSelectionPatch(orchestratorExecutorModel: opt.slug))
-                        }
-                    } label: {
-                        HStack(spacing: 8) {
-                            Text(opt.displayName.isEmpty ? opt.slug : opt.displayName)
-                                .font(.subheadline)
-                                .ink(DS.ink)
-                                .lineLimit(1)
-                            Spacer(minLength: 8)
-                            if opt.checked {
-                                Image(systemName: "checkmark").foregroundStyle(DS.link)
-                            }
-                        }
-                        .frame(height: 44)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!enabled)
-                    .accessibilityAddTraits(opt.checked ? .isSelected : [])
-                }
-            }
-
+            Hint(isPlanner ? L10n.modelsOrchestratorPlannerDesc() : L10n.modelsOrchestratorExecutorDesc())
             if !efforts.isEmpty {
-                Rectangle()
-                    .fill(DS.hair)
-                    .frame(height: 0.5)
-                    .padding(.vertical, 2)
-                Text(L10n.modelsEffort()).font(.caption).ink(DS.ink2)
-                NewTaskModelSegments(items: efforts, selected: selectedEffort) { eff in
-                    if isPlanner {
-                        onSelect(ModelSelectionPatch(orchestratorPlannerEffort: eff))
-                    } else {
-                        onSelect(ModelSelectionPatch(orchestratorExecutorEffort: eff))
+                Group { if onSheet { FieldLabel(L10n.modelsEffort()) } else { NewTaskPanelLabel(L10n.modelsEffort()).padding(.top, 12) } }
+                LevelSegments(items: efforts, selected: efforts.firstIndex(of: selectedEffort), enabled: enabled) { i in
+                    onSelect(isPlanner ? ModelSelectionPatch(orchestratorPlannerEffort: efforts[i]) : ModelSelectionPatch(orchestratorExecutorEffort: efforts[i]))
+                }
+            }
+            if onSheet {
+                FieldLabel(L10n.modelsTitle())
+                SheetGroup {
+                    ForEach(Array(options.enumerated()), id: \.element.slug) { i, opt in
+                        ListItem(opt.displayName.isEmpty ? opt.slug : opt.displayName, checked: opt.checked, enabled: enabled, last: i == options.count - 1) { pick(opt.slug) }
                     }
                 }
-                .disabled(!enabled)
-            }
-
-            if orch.hasSameModelNote {
-                let note = orch.sameModelNote.rendered()
-                if !note.isEmpty {
-                    Text(note)
-                        .font(.caption)
-                        .ink(DS.ink2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 2)
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(options, id: \.slug) { opt in
+                        Button { pick(opt.slug) } label: {
+                            HStack(spacing: 8) {
+                                Text(opt.displayName.isEmpty ? opt.slug : opt.displayName)
+                                    .font(.subheadline)
+                                    .ink(DS.ink)
+                                    .lineLimit(1)
+                                Spacer(minLength: 8)
+                                if opt.checked {
+                                    Image(systemName: "checkmark").foregroundStyle(DS.link)
+                                }
+                            }
+                            .frame(height: 44)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!enabled)
+                        .accessibilityAddTraits(opt.checked ? .isSelected : [])
+                    }
                 }
+                .padding(.top, 8)
             }
+            if !note.isEmpty { Hint(note) }
         }
         .accessibilityIdentifier("orch-role-editor")
+    }
+
+    private func pick(_ slug: String) {
+        Haptics.selection()
+        onSelect(role == .planner ? ModelSelectionPatch(orchestratorPlannerModel: slug) : ModelSelectionPatch(orchestratorExecutorModel: slug))
     }
 
     private func roleTile(
@@ -279,7 +218,7 @@ struct OrchestratorRoleEditorView: View {
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.caption.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(active ? DS.ink : DS.ink2)
                     .lineLimit(1)
                 Text(value)
@@ -321,6 +260,8 @@ struct NewTaskModelPanel: View {
     let onRetryModels: () -> Void
     let onSelectModel: (_ slug: String?, _ effort: String?, _ standardContext: Bool?) -> Void
     var onSelectOrchestrator: (ModelSelectionPatch) -> Void = { _ in }
+    /// It has too little height to show two models under their controls.
+    var onCramped: () -> Void = {}
     let onClose: () -> Void
 
     private enum PanelPage: Hashable {
@@ -330,6 +271,7 @@ struct NewTaskModelPanel: View {
     @State private var page: PanelPage = .main
     @State private var orchRole: OrchestratorRole = .planner
     @State private var controlsHeight: CGFloat = 0
+    @State private var bodyHeight: CGFloat = 0
     @AccessibilityFocusState private var announced: Bool
     @Environment(\.horizontalSizeClass) private var sizeClass
 
@@ -339,6 +281,8 @@ struct NewTaskModelPanel: View {
         let controlsDisabled = !panel.panelEnabled || blocked != nil
         let showOrchPage = page == .orch && panel.hasOrchestrator && panel.orchestrator.mode == .dualRole
         let showAllPage = page == .all
+        // The lists run to the panel's edges, so that the scroll bar is clear of the ticks.
+        let inset: CGFloat = sizeClass == .regular ? 12 : 14
         NewTaskPanelLayout {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
@@ -365,13 +309,15 @@ struct NewTaskModelPanel: View {
                 .accessibilityFocused($announced)
                 if let blocked { Banner(blocked).padding(.bottom, 8) }
                 if !errorText.isEmpty {
-                    Banner(errorText, tone: .warn, action: L10n.commonRetry(), onAction: onRetryModels)
+                    Banner(errorText, tone: .error, action: L10n.commonRetry(), onAction: onRetryModels)
                         .padding(.bottom, panel.panelState == .ready ? 8 : 0)
                 }
             }
+            .padding(.horizontal, inset)
             if panel.panelState == .loading {
                 LoadingRow(panel.loadingText.rendered(), inset: 0)
                     .frame(height: 120, alignment: .top)
+                    .padding(.horizontal, inset)
             } else if panel.panelState != .error {
                 if showOrchPage {
                     ScrollView {
@@ -382,9 +328,11 @@ struct NewTaskModelPanel: View {
                             enabled: !controlsDisabled,
                             onSelect: onSelectOrchestrator
                         )
-                        .padding(.bottom, 4)
+                        .padding(.horizontal, inset).padding(.bottom, 4)
                     }
                     .id(PanelPage.orch)
+                    .scrollEdgeFades()
+                    .scrollIndicatorsFlash(onAppear: true)
                     .scrollBounceBehavior(.basedOnSize)
                     .scrollDismissesKeyboard(.never)
                     .frame(idealHeight: 330)
@@ -392,43 +340,56 @@ struct NewTaskModelPanel: View {
                 } else {
                     let shown = showAllPage ? panel.models : panel.models.filter { !$0.hiddenWhenFolded }
                     let more = !showAllPage && shown.count < panel.models.count
-                    ScrollView {
-                        VStack(spacing: 0) {
-                            if !showAllPage {
-                                controls(panel, enabled: !controlsDisabled)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
+                    let ideal = CGFloat(shown.count + 1 + (more ? 1 : 0)) * 44 + (showAllPage ? 0 : controlsHeight)
+                    let roomy = showAllPage || shouldPinModelControls(bodyHeight: bodyHeight, controlsHeight: controlsHeight)
+                    ScrollViewReader { list in
+                        ScrollView {
+                            VStack(spacing: 0) {
+                                if !showAllPage {
+                                    controls(panel, enabled: !controlsDisabled)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .disabled(controlsDisabled)
+                                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { controlsHeight = $0 }
+                                        .background(DS.pop)
+                                        .visualEffect { effect, geometry in
+                                            let pinned = shouldPinModelControls(
+                                                bodyHeight: geometry.bounds(of: .scrollView)?.height ?? 0,
+                                                controlsHeight: geometry.size.height
+                                            )
+                                            return effect.offset(y: pinned ? max(0, -geometry.frame(in: .scrollView).minY) : 0)
+                                        }
+                                        .zIndex(1)
+                                }
+                                modelRows(panel, shown: shown, more: more)
                                     .disabled(controlsDisabled)
-                                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { controlsHeight = $0 }
-                                    .background(DS.pop)
-                                    .visualEffect { effect, geometry in
-                                        let pinned = shouldPinModelControls(
-                                            bodyHeight: geometry.bounds(of: .scrollView)?.height ?? 0,
-                                            controlsHeight: geometry.size.height
-                                        )
-                                        return effect.offset(y: pinned ? max(0, -geometry.frame(in: .scrollView).minY) : 0)
-                                    }
-                                    .zIndex(1)
                             }
-                            modelRows(panel, shown: shown, more: more)
-                                .disabled(controlsDisabled)
+                            .padding(.horizontal, inset)
+                        }
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bodyHeight = $0 }
+                        .onChange(of: !roomy && bodyHeight > 0 && bodyHeight < ideal) { _, cramped in if cramped { onCramped() } }
+                        .task(id: roomy) {
+                            // Two or three rows show over the keyboard: it opens on the chosen one, clear of the fade.
+                            if roomy, let chosen = shown.first(where: \.checked) { list.scrollTo(chosen.slug, anchor: UnitPoint(x: 0.5, y: 0.88)) }
                         }
                     }
                     .id(showAllPage ? PanelPage.all : PanelPage.main)
+                    .scrollEdgeFades(top: showAllPage)
+                    .scrollIndicatorsFlash(onAppear: true)
                     .scrollBounceBehavior(.basedOnSize)
                     .scrollDismissesKeyboard(.never)
-                    .frame(idealHeight: CGFloat(shown.count + 1 + (more ? 1 : 0)) * 44 + (showAllPage ? 0 : controlsHeight))
+                    .frame(idealHeight: ideal)
                     .accessibilityIdentifier("new-model-list")
                 }
             }
         }
-        .padding(sizeClass == .regular ? 12 : 14)
-        .clipShape(RoundedRectangle(cornerRadius: sizeClass == .regular ? DS.Radius.wide : DS.Radius.card, style: .continuous))
+        .padding(.vertical, inset)
+        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.page(sizeClass), style: .continuous))
         .background {
-            RoundedRectangle(cornerRadius: sizeClass == .regular ? DS.Radius.wide : DS.Radius.card, style: .continuous)
+            RoundedRectangle(cornerRadius: DS.Radius.page(sizeClass), style: .continuous)
                 .fill(DS.pop)
         }
-        .floatShadow(in: RoundedRectangle(cornerRadius: sizeClass == .regular ? DS.Radius.wide : DS.Radius.card, style: .continuous))
-        .specularRim(RoundedRectangle(cornerRadius: sizeClass == .regular ? DS.Radius.wide : DS.Radius.card, style: .continuous))
+        .floatShadow(in: RoundedRectangle(cornerRadius: DS.Radius.page(sizeClass), style: .continuous))
+        .specularRim(RoundedRectangle(cornerRadius: DS.Radius.page(sizeClass), style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L10n.modelsIosPicker())
         .accessibilityIdentifier("new-model-popover")
@@ -452,14 +413,15 @@ struct NewTaskModelPanel: View {
                     onSelectModel(m.slug, nil, nil)
                     page = .main
                 }
+                .id(m.slug)
             }
             if more {
                 Button { page = .all } label: {
                     HStack {
-                        Text(L10n.modelsAll())
+                        Text(L10n.modelsAll()).ink(DS.link)
                         Spacer()
-                        Image(systemName: "chevron.right")
-                    }.foregroundStyle(DS.ink2).frame(height: 44).contentShape(Rectangle())
+                        Arrow(DS.ink3)
+                    }.frame(height: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("new-model-show-all")
@@ -469,7 +431,7 @@ struct NewTaskModelPanel: View {
     }
 
     @ViewBuilder private func controls(_ panel: PBCoreNewSessionModelPanelView, enabled: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 0) {
             if panel.hasOrchestrator {
                 OrchestratorControlsView(
                     orch: panel.orchestrator,
@@ -485,10 +447,9 @@ struct NewTaskModelPanel: View {
             } else if panel.hasEffortNote {
                 Text(panel.effortNote.rendered()).font(.footnote).ink(DS.ink2).padding(.vertical, 4)
             } else if !panel.effortChoices.isEmpty {
-                Text(panel.effortTitle.rendered()).font(.caption).ink(DS.ink2)
-                NewTaskModelSegments(items: panel.effortChoices, selected: panel.selectedEffort) { effort in
-                    onSelectModel(nil, effort, nil)
-                }
+                let efforts = panel.effortChoices
+                NewTaskPanelLabel(panel.effortTitle.rendered())
+                LevelSegments(items: efforts, selected: efforts.firstIndex(of: panel.selectedEffort), enabled: enabled) { onSelectModel(nil, efforts[$0], nil) }
             }
             if panel.supportsContextWindow {
                 let contextText = panel.contextNote.rendered()
@@ -497,17 +458,15 @@ struct NewTaskModelPanel: View {
                         Text(contextText).font(.footnote).ink(DS.ink2).padding(.vertical, 4)
                     }
                 } else {
-                    Text(L10n.modelsContextWindow()).font(.caption).ink(DS.ink2)
-                    NewTaskModelSegments(
-                        items: [false, true],
-                        selected: panel.standardContext,
-                        label: { $0 ? L10n.modelsStandardWindow() : L10n.modelsExtendedWindow() }
-                    ) { standard in
-                        onSelectModel(nil, nil, standard)
+                    NewTaskPanelLabel(L10n.modelsContextWindow()).padding(.top, 12)
+                    LevelSegments(items: [L10n.modelsExtendedWindow(), L10n.modelsStandardWindow()], selected: panel.standardContext ? 1 : 0, enabled: enabled) {
+                        onSelectModel(nil, nil, $0 == 1)
                     }
                 }
             }
-        }.accessibilityIdentifier("new-model-controls")
+        }
+        .padding(.bottom, 8)
+        .accessibilityIdentifier("new-model-controls")
     }
 
     private func row(_ title: String, checked: Bool, trailingHint: String = "", action: @escaping () -> Void) -> some View {
@@ -519,7 +478,7 @@ struct NewTaskModelPanel: View {
                     Image(systemName: "checkmark").foregroundStyle(DS.link)
                 } else if !trailingHint.isEmpty {
                     Text(trailingHint)
-                        .font(.caption)
+                        .font(.footnote)
                         .ink(DS.ink2)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -531,31 +490,13 @@ struct NewTaskModelPanel: View {
     }
 }
 
-struct NewTaskModelSegments<Item: Hashable>: View {
-    let items: [Item]
-    let selected: Item
-    let label: (Item) -> String
-    let onPick: (Item) -> Void
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(items, id: \.self) { item in
-                Button { Haptics.selection(); onPick(item) } label: {
-                    Text(label(item)).font(.footnote.weight(item == selected ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.75)
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                        .foregroundStyle(item == selected ? DS.ink : DS.ink2)
-                        .background(item == selected ? DS.segOn : .clear, in: RoundedRectangle(cornerRadius: 12))
-                        .padding(2).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(item == selected ? .isSelected : [])
-            }
-        }.background(DS.soft, in: RoundedRectangle(cornerRadius: 14))
-    }
-}
+/// What a choice in the panel is of: as `FieldLabel` in a sheet.
+private struct NewTaskPanelLabel: View {
+    private let text: String
+    init(_ text: String) { self.text = text }
 
-extension NewTaskModelSegments where Item == String {
-    init(items: [String], selected: String, onPick: @escaping (String) -> Void) {
-        self.init(items: items, selected: selected, label: { $0 }, onPick: onPick)
+    var body: some View {
+        Text(text).font(.footnote.weight(.semibold)).ink(DS.ink2).padding(.bottom, 6).accessibilityAddTraits(.isHeader)
     }
 }
 

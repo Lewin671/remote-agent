@@ -118,7 +118,7 @@ it("renders dual-role Orchestrator pair card, drills into role subpage, and disp
   });
   try {
     act(() => root.render(<NewTaskModelPanel panel={panel} onSelectModel={onSelectModel} onRetryModels={() => {}} onClose={() => {}} />));
-    const pairRows = host.querySelectorAll<HTMLButtonElement>(".orch-row");
+    const pairRows = host.querySelectorAll<HTMLButtonElement>(".orch-pair .mi");
     expect(pairRows.length).toBe(2);
     expect(pairRows[0].textContent).toContain("Gemini 4 Neon");
     expect(pairRows[1].textContent).toContain("Gemini 4 Hydrogen");
@@ -126,7 +126,7 @@ it("renders dual-role Orchestrator pair card, drills into role subpage, and disp
     // Tap Planner row -> enters Orchestrator subpage on planner tab
     act(() => pairRows[0].click());
     expect(host.querySelector(".new-task-model-panel")?.getAttribute("data-page")).toBe("orch");
-    const roleRows = host.querySelectorAll<HTMLButtonElement>(".orch-sub .mi");
+    const roleRows = host.querySelectorAll<HTMLButtonElement>(".list .mi");
     expect(roleRows.length).toBe(2);
     act(() => roleRows[1].click());
     expect(onSelectModel).toHaveBeenLastCalledWith({ orchestratorPlannerModel: "claude-opus-5-5" });
@@ -134,10 +134,10 @@ it("renders dual-role Orchestrator pair card, drills into role subpage, and disp
     // Switch to Executor tab and pick Claude Sonnet 5.5 + medium effort
     const tabs = host.querySelectorAll<HTMLButtonElement>(".orch-tab");
     act(() => tabs[1].click());
-    const execRows = host.querySelectorAll<HTMLButtonElement>(".orch-sub .mi");
+    const execRows = host.querySelectorAll<HTMLButtonElement>(".list .mi");
     act(() => execRows[1].click());
     expect(onSelectModel).toHaveBeenLastCalledWith({ orchestratorExecutorModel: "claude-sonnet-5-5" });
-    const effortButtons = host.querySelectorAll<HTMLButtonElement>(".orch-eff-block .seg button");
+    const effortButtons = host.querySelectorAll<HTMLButtonElement>(".seg button");
     act(() => effortButtons[1].click());
     expect(onSelectModel).toHaveBeenLastCalledWith({ orchestratorExecutorEffort: "medium" });
   } finally {
