@@ -852,7 +852,7 @@ internal fun ChatPane(
     LaunchedEffect(list) {
         snapshotFlow { list.layoutInfo.totalItemsCount to list.layoutInfo.viewportEndOffset }.collect { (count, _) ->
             if (followState.on && !list.isScrollInProgress && list.canScrollForward && count > 0) {
-                list.scrollToItem(count - 1, 1_000_000)
+                list.requestScrollToItem(count - 1, 1_000_000)
             }
         }
     }
