@@ -259,7 +259,7 @@ export function SecurityPage({
                   {vm.busy ? l10n.t("security.publishing") : l10n.t("security.saved_publish_replacement")}
                 </button>
                 <p className="gf">
-                  {l10n.t("security.nothing_is_published_before_you_save_it_an_unpublished")}
+                  {l10n.t("security.publishing_invalidates_the_old_code_leaving_keeps_it")}
                 </p>
               </>
             ) : (
@@ -332,12 +332,17 @@ export function SecurityPage({
                 >
                   {l10n.t("security.pair_again")}
                 </button>
-                <textarea
-                  className="field"
-                  aria-label={l10n.t("security.recovery_code_for_restoring_public_information")}
-                  value={profileCode}
-                  onChange={(e) => setProfileCode(e.target.value)}
-                />
+                <label className="field">
+                  <small>{l10n.t("security.recovery_code_for_restoring_public_information")}</small>
+                  <textarea
+                    className="recovery-input"
+                    rows={3}
+                    aria-label={l10n.t("security.recovery_code_for_restoring_public_information")}
+                    placeholder="XXXX-XXXX-…"
+                    value={profileCode}
+                    onChange={(e) => setProfileCode(e.target.value)}
+                  />
+                </label>
                 <button
                   className="btn pri"
                   disabled={handoff.busy || !profileCode.trim()}
@@ -367,9 +372,6 @@ export function SecurityPage({
                 >
                   {handoff.busy ? l10n.t("security.publishing") : l10n.t("security.saved_notify_managing_client")}
                 </button>
-                <p className="gf">
-                  {l10n.t("security.nothing_is_published_before_you_save_it_an_unpublished")}
-                </p>
               </>
             )}
             {!handoff.needsPublicProfileRestore && !handoff.preparedCode && handoff.hasPublishedOffer && (

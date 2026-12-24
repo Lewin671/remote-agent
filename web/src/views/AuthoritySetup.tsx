@@ -40,15 +40,15 @@ export function AccountEntry({ host }: { host: CoreHost }) {
 
   if (vm.mode === OnboardingMode.JOIN) {
     return (
-      <>
-        <NavBar
-          onBack={vm.canBack ? () => host.onboardingSetMode(OnboardingMode.ENTRY) : undefined}
-          title={l10n.t("security.join_an_existing_account")}
-        />
+      <div className="page first-run">
         <Suspense fallback={<Startup />}>
-          <Setup host={host} />
+          <Setup
+            host={host}
+            title={vm.join?.isExistingRepair ? l10n.t("security.one_time_security_setup") : l10n.t("security.join_an_existing_account")}
+            onBack={vm.canBack ? () => host.onboardingSetMode(OnboardingMode.ENTRY) : undefined}
+          />
         </Suspense>
-      </>
+      </div>
     );
   }
 
@@ -113,7 +113,7 @@ export function AccountEntry({ host }: { host: CoreHost }) {
   const recVm = vm.recovery;
 
   return (
-    <div className="setup authority-setup">
+    <div className="page first-run">
       <NavBar
         title={
           isCreate
@@ -122,172 +122,184 @@ export function AccountEntry({ host }: { host: CoreHost }) {
         }
         onBack={vm.canBack ? () => host.onboardingSetMode(OnboardingMode.ENTRY) : undefined}
       />
-      {repairBanner}
-      <Banner kind="">{BROWSER_AUTHORITY_NOTICE()}</Banner>
+      <div className="body setup authority-setup">
+        {repairBanner}
+        {(isCreate ? createVm?.step === CreateAccountStep.FORM && !createVm.hasPendingCreate : recVm?.phase === SecurityRecoveryPhase.FORM) && (
+          <Banner kind="">{BROWSER_AUTHORITY_NOTICE()}</Banner>
+        )}
 
-      {isCreate && createVm && (
-        <>
-          <form
-            className="authority-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!createVm.canSubmit) return;
-              host.onboardingCreateSubmit({
-                serverInput: createVm.serverInput,
-                setupToken: token,
-                confirmCodeSaved: createVm.step === CreateAccountStep.BACKUP_CODE && createVm.codeSavedChecked,
-              });
-            }}
-          >
-            {!createVm.showSetupReset && (
-              <label className="field">
-                <small>{l10n.t("security.server")}</small>
-                <input
-                  name="server"
-                  autoComplete="off"
-                  aria-label={l10n.t("security.server")}
-                  placeholder="https://ra.example.com"
-                  value={createVm.serverInput}
-                  onChange={(e) => host.onboardingCreateEdit({ serverInput: e.target.value.trim() })}
-                />
-              </label>
-            )}
-            {createVm.step === CreateAccountStep.MISSING_CODE_ACK && (
-              <Banner kind="warn">
-                {l10n.t("security.the_original_creation_draft_is_preserved_continue_with_the")}
-              </Banner>
-            )}
-            {createVm.hasPersistenceResult && (
-              <PersistenceResult persisted={createVm.storagePersisted} />
-            )}
-            {createVm.recoveryCode && (
-              <CodeBackup
-                code={createVm.recoveryCode}
-                saved={createVm.codeSavedChecked}
-                onSaved={(checked) => host.onboardingCreateEdit({ codeSavedChecked: checked })}
-              />
-            )}
-            {(createVm.showSetupReset || createVm.recoveryCode) && (
-              <label className="field">
-                <small>{l10n.t("security.setup_token_optional_with_open_registration")}</small>
-                <input
-                  name="setup-token"
-                  aria-label="Setup token"
-                  type="password"
-                  autoComplete="new-password"
-                  value={token}
-                  onChange={(e) => setToken(e.target.value)}
-                />
-              </label>
-            )}
-            <button
-              type="submit"
-              className="btn pri"
-              disabled={!createVm.canSubmit}
-            >
-              {createVm.busy
-                ? l10n.t("security.processing")
-                : createVm.step === CreateAccountStep.FORM && !createVm.hasPendingCreate
-                  ? l10n.t("security.generate_recovery_code")
-                  : l10n.t("security.continue_creation")}
-            </button>
-            {createVm.banner?.visible && (
-              <Banner kind={createVm.banner.tone === SecurityBannerTone.WARN ? "warn" : "err"}>
-                {renderText(createVm.banner.text)}
-              </Banner>
-            )}
-          </form>
-          {createVm.showSetupReset && <SetupReset host={host} />}
-        </>
-      )}
-      {!isCreate && recVm && (() => {
-        const statusHint = renderText(recVm.statusHintText);
-        const backupStatus = renderText(recVm.backupStatusText);
-        const primaryDisabled = !recVm.canPrimaryAction || (recVm.needsOldCodeInput && !oldCode.trim());
-        const runRecoveryAction = (kind: OnboardingRecoveryActionKind) => {
-          if (recVm.needsOldCodeInput && kind === recVm.primaryAction) {
-            const codeToSend = oldCode;
-            setOldCode("");
-            host.onboardingRecoveryAction(kind, { serverInput: recVm.serverInput, oldCode: codeToSend });
-          } else {
-            host.onboardingRecoveryAction(kind);
-          }
-        };
-        return (
+        {isCreate && createVm && (
           <>
-            {recVm.phase === SecurityRecoveryPhase.FORM && (
-              <label className="field">
-                <small>{l10n.t("security.server")}</small>
-                <input
-                  name="server"
-                  autoComplete="off"
-                  aria-label={l10n.t("security.server")}
-                  placeholder="https://ra.example.com"
-                  value={recVm.serverInput}
-                  onChange={(e) => host.onboardingRecoveryEdit({ serverInput: e.target.value.trim() })}
+            <form
+              className="authority-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!createVm.canSubmit) return;
+                host.onboardingCreateSubmit({
+                  serverInput: createVm.serverInput,
+                  setupToken: token,
+                  confirmCodeSaved: createVm.step === CreateAccountStep.BACKUP_CODE && createVm.codeSavedChecked,
+                });
+              }}
+            >
+              {createVm.resumed && (
+                <Banner kind={createVm.resumed.tone === SecurityBannerTone.WARN ? "warn" : ""}>
+                  {renderText(createVm.resumed.text)}
+                </Banner>
+              )}
+              {createVm.step === CreateAccountStep.FORM && !createVm.hasPendingCreate && (
+                <label className="field">
+                  <small>{l10n.t("security.server")}</small>
+                  <input
+                    name="server"
+                    autoComplete="off"
+                    aria-label={l10n.t("security.server")}
+                    placeholder="https://ra.example.com"
+                    value={createVm.serverInput}
+                    onChange={(e) => host.onboardingCreateEdit({ serverInput: e.target.value.trim() })}
+                  />
+                </label>
+              )}
+              {createVm.hasPersistenceResult && (
+                <PersistenceResult persisted={createVm.storagePersisted} />
+              )}
+              {createVm.recoveryCode && (
+                <CodeBackup
+                  title={l10n.t("security.recovery_code_shown_only_once")}
+                  code={createVm.recoveryCode}
+                  saved={createVm.codeSavedChecked}
+                  onSaved={(checked) => host.onboardingCreateEdit({ codeSavedChecked: checked })}
                 />
-              </label>
-            )}
-            {recVm.hasPersistenceResult && <PersistenceResult persisted={recVm.storagePersisted} />}
-            <p className="txt">{l10n.t("security.if_this_browser_is_already_a_member_recovery_will")}</p>
-            {recVm.newRecoveryCode && (
-              <CodeBackup
-                code={recVm.newRecoveryCode}
-                saved={recVm.codeSavedChecked}
-                onSaved={(checked) => host.onboardingRecoveryEdit({ codeSavedChecked: checked })}
-              />
-            )}
-            {recVm.canConfirmCodeSaved && (
+              )}
+              {createVm.showSetupToken && (
+                <label className="field">
+                  <small>{l10n.t("security.setup_token_if_required_by_the_server")}</small>
+                  <input
+                    name="setup-token"
+                    aria-label="Setup token"
+                    placeholder={l10n.t("security.optional")}
+                    type="password"
+                    autoComplete="new-password"
+                    value={token}
+                    onChange={(e) => setToken(e.target.value)}
+                  />
+                </label>
+              )}
               <button
-                className="btn"
-                disabled={recVm.busy}
-                onClick={() => host.onboardingRecoveryAction(OnboardingRecoveryActionKind.CONFIRM_CODE_SAVED)}
+                type="submit"
+                className="btn pri"
+                disabled={!createVm.canSubmit}
               >
-                {l10n.t("security.i_saved_the_new_recovery_code_offline")}
+                {createVm.busy
+                  ? l10n.t("security.processing")
+                  : createVm.step === CreateAccountStep.MISSING_CODE_ACK
+                    ? l10n.t("security.enter_the_account")
+                    : createVm.step === CreateAccountStep.FORM && !createVm.hasPendingCreate
+                      ? l10n.t("security.create_account")
+                      : l10n.t("security.continue_creation")}
               </button>
-            )}
-            {backupStatus && <p className="txt">{backupStatus}</p>}
-            {statusHint && (
-              recVm.statusTone === SecurityBannerTone.WARN || recVm.statusTone === SecurityBannerTone.ERROR
-                ? <Banner kind={recVm.statusTone === SecurityBannerTone.ERROR ? "err" : "warn"}>{statusHint}</Banner>
-                : <p className="txt">{statusHint}</p>
-            )}
-            {recVm.needsOldCodeInput && (
-              <textarea
-                className="field"
-                aria-label={l10n.t("security.original_recovery_code")}
-                placeholder={l10n.t("security.original_recovery_code")}
-                value={oldCode}
-                onChange={(e) => setOldCode(e.target.value)}
-              />
-            )}
-            {recVm.primaryAction !== OnboardingRecoveryActionKind.UNSPECIFIED && (
-              <button
-                className={recVm.phase === SecurityRecoveryPhase.REJECTED ? "btn" : "btn pri"}
-                disabled={primaryDisabled}
-                onClick={() => runRecoveryAction(recVm.primaryAction)}
-              >
-                {renderText(recVm.primaryActionLabel)}
-              </button>
-            )}
-            {recVm.secondaryAction !== OnboardingRecoveryActionKind.UNSPECIFIED && (
-              <button
-                className="btn"
-                disabled={!recVm.canSecondaryAction}
-                onClick={() => runRecoveryAction(recVm.secondaryAction)}
-              >
-                {renderText(recVm.secondaryActionLabel)}
-              </button>
-            )}
-            {recVm.banner?.visible && (
-              <Banner kind={recVm.banner.tone === SecurityBannerTone.WARN ? "warn" : "err"}>
-                {renderText(recVm.banner.text)}
-              </Banner>
-            )}
-            {recVm.showSetupReset && <SetupReset host={host} />}
+              {createVm.banner?.visible && (
+                <Banner kind={createVm.banner.tone === SecurityBannerTone.WARN ? "warn" : "err"}>
+                  {renderText(createVm.banner.text)}
+                </Banner>
+              )}
+            </form>
+            {createVm.showSetupReset && <SetupReset host={host} />}
           </>
-        );
-      })()}
+        )}
+        {!isCreate && recVm && (() => {
+          const statusHint = renderText(recVm.statusHintText);
+          const backupStatus = renderText(recVm.backupStatusText);
+          const primaryDisabled = !recVm.canPrimaryAction || (recVm.needsOldCodeInput && !oldCode.trim());
+          const runRecoveryAction = (kind: OnboardingRecoveryActionKind) => {
+            if (recVm.needsOldCodeInput && kind === recVm.primaryAction) {
+              const codeToSend = oldCode;
+              setOldCode("");
+              host.onboardingRecoveryAction(kind, { serverInput: recVm.serverInput, oldCode: codeToSend });
+            } else {
+              host.onboardingRecoveryAction(kind);
+            }
+          };
+          return (
+            <>
+              {recVm.phase === SecurityRecoveryPhase.FORM && (
+                <label className="field">
+                  <small>{l10n.t("security.server")}</small>
+                  <input
+                    name="server"
+                    autoComplete="off"
+                    aria-label={l10n.t("security.server")}
+                    placeholder="https://ra.example.com"
+                    value={recVm.serverInput}
+                    onChange={(e) => host.onboardingRecoveryEdit({ serverInput: e.target.value.trim() })}
+                  />
+                </label>
+              )}
+              {recVm.hasPersistenceResult && <PersistenceResult persisted={recVm.storagePersisted} />}
+              <p className="txt">{l10n.t("security.if_this_browser_is_already_a_member_recovery_will")}</p>
+              {recVm.newRecoveryCode && (
+                <CodeBackup
+                  code={recVm.newRecoveryCode}
+                  saved={recVm.codeSavedChecked}
+                  onSaved={(checked) => host.onboardingRecoveryEdit({ codeSavedChecked: checked })}
+                />
+              )}
+              {recVm.canConfirmCodeSaved && (
+                <button
+                  className="btn"
+                  disabled={recVm.busy}
+                  onClick={() => host.onboardingRecoveryAction(OnboardingRecoveryActionKind.CONFIRM_CODE_SAVED)}
+                >
+                  {l10n.t("security.i_saved_the_new_recovery_code_offline")}
+                </button>
+              )}
+              {backupStatus && <p className="txt">{backupStatus}</p>}
+              {statusHint && (
+                recVm.statusTone === SecurityBannerTone.WARN || recVm.statusTone === SecurityBannerTone.ERROR
+                  ? <Banner kind={recVm.statusTone === SecurityBannerTone.ERROR ? "err" : "warn"}>{statusHint}</Banner>
+                  : <p className="txt">{statusHint}</p>
+              )}
+              {recVm.needsOldCodeInput && (
+                <label className="field">
+                  <small>{l10n.t("security.original_recovery_code")}</small>
+                  <textarea
+                    className="recovery-input"
+                    rows={3}
+                    aria-label={l10n.t("security.original_recovery_code")}
+                    placeholder="XXXX-XXXX-…"
+                    value={oldCode}
+                    onChange={(e) => setOldCode(e.target.value)}
+                  />
+                </label>
+              )}
+              {recVm.primaryAction !== OnboardingRecoveryActionKind.UNSPECIFIED && (
+                <button
+                  className={recVm.phase === SecurityRecoveryPhase.REJECTED ? "btn" : "btn pri"}
+                  disabled={primaryDisabled}
+                  onClick={() => runRecoveryAction(recVm.primaryAction)}
+                >
+                  {renderText(recVm.primaryActionLabel)}
+                </button>
+              )}
+              {recVm.secondaryAction !== OnboardingRecoveryActionKind.UNSPECIFIED && (
+                <button
+                  className="btn"
+                  disabled={!recVm.canSecondaryAction}
+                  onClick={() => runRecoveryAction(recVm.secondaryAction)}
+                >
+                  {renderText(recVm.secondaryActionLabel)}
+                </button>
+              )}
+              {recVm.banner?.visible && (
+                <Banner kind={recVm.banner.tone === SecurityBannerTone.WARN ? "warn" : "err"}>
+                  {renderText(recVm.banner.text)}
+                </Banner>
+              )}
+              {recVm.showSetupReset && <SetupReset host={host} />}
+            </>
+          );
+        })()}
+      </div>
     </div>
   );
 }

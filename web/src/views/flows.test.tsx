@@ -15,7 +15,7 @@ import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import { getCoreHost, sessionDraftScope, useCoreHost, useSessionView } from "../core/host";
 import { NoticeKind } from "../gen/remoteagent/core/v1/new_session_view_pb";
 import { renderText } from "../core/text";
-import { ProjectPrefsSchema } from "../gen/remoteagent/v1/remote_pb";
+import { ProjectPrefsSchema, type ProjectPrefs } from "../gen/remoteagent/v1/remote_pb";
 import { SessionDockKind, SessionPlanDockViewSchema, SessionSimpleCommandKind, SessionDockViewSchema } from "../gen/remoteagent/core/v1/session_view_pb";
 import { TextSchema } from "../gen/remoteagent/core/v1/text_pb";
 import { EventSchema as CoreEventSchema, NewSessionOpenActionSchema, NewSessionSelectMachineActionSchema, NewSessionSelectModelActionSchema, ScreenTarget } from "../gen/remoteagent/core/v1/app_pb";
@@ -92,7 +92,7 @@ const keepOnlyMachines = (r: DemoRemote, keepId: string) => {
 };
 const pushStoredPrefs = (r: DemoRemote) => {
   const host = getCoreHost(r);
-  const stored = (r as unknown as { stored: { revision: bigint; prefs: import("../gen/remoteagent/v1/remote_pb").ProjectPrefs } }).stored;
+  const stored = (r as unknown as { stored: { revision: bigint; prefs: ProjectPrefs } }).stored;
   host.dispatch(
     create(CoreEventSchema, {
       domain: { case: "security", value: { event: {
@@ -111,7 +111,8 @@ const todoList = (r: DemoRemote) => {
 };
 import { DaemonSettingsSchema } from "../gen/remoteagent/v1/local_pb";
 import { SessionPage } from "./Session";
-import { ImageStrip, LocalThumbs } from "./Images";
+import { ImageStrip, PendingImages } from "./Images";
+import { AttachmentItemKind, OutboxAttachmentSummarySchema } from "../gen/remoteagent/core/v1/attachments_pb";
 import { SessionImageSyncState, SessionImageViewSchema } from "../gen/remoteagent/core/v1/session_view_pb";
 import { ImageFormat } from "../gen/remoteagent/v1/event_pb";
 import { useRemote } from "../ui";
@@ -174,7 +175,6 @@ function HostQuestionPage({ r, sid }: { r: DemoRemote; sid: string }) {
     <QuestionPage
       dock={vm.dock}
       q={q}
-      agentName={vm.header?.agentName || ""}
       title="t"
       onBack={() => undefined}
       onTerminal={() => undefined}
@@ -222,7 +222,6 @@ function HostModeSheet({ r, sid, onClose }: { r: DemoRemote; sid: string; onClos
   const vm = useSessionView(host, sid, undefined, { refreshModels: true });
   return (
     <ModeSheet
-      header={vm.header}
       actions={vm.actions}
       onClose={onClose}
       onSetMode={(mode) => host.sessionSetApprovalMode(sid, mode)}
@@ -353,20 +352,36 @@ it("keeps the context warning and the settings behind ⋯ on a narrow phone", as
   }
 });
 
-it("chooses the computer for a new folder with a segmented control, only where there is more than one, and has no 取消", () => {
+it("chooses the computer for a new folder with a segmented control, only where there is more than one, and goes back to the projects", async () => {
   const listing = { kind: { case: "listDirectories", value: { path: "/home/x", parent: "", dirs: [] } } } as never;
   const several = demo();
   vi.spyOn(several, "machineCommand").mockResolvedValue(listing);
-  mount(<NewFlow remote={several} go={() => undefined} start="new" onClose={() => undefined} />);
+  mount(<NewFlow remote={several} go={() => undefined} onClose={() => undefined} />);
+  expect(button(message("common.cancel", {}, "zh-CN"))).toBeTruthy();
+  await click(button(/新项目/));
   expect(document.querySelectorAll(".seg.machines button").length).toBe(demoMachines(several).size);
   expect(button(message("common.cancel", {}, "zh-CN"))).toBeUndefined();
+  await click(document.querySelector<HTMLButtonElement>(`.sheet-head [aria-label="${message("common.back", {}, "zh-CN")}"]`) ?? undefined);
+  expect(document.querySelector(".sheet .sheet-head")?.textContent).toContain(message("projects.choose", {}, "zh-CN"));
   act(() => root!.unmount());
   const one = demo();
   vi.spyOn(one, "machineCommand").mockResolvedValue(listing);
   keepOnlyMachines(one, [...demoMachines(one).keys()][0]);
-  mount(<NewFlow remote={one} go={() => undefined} start="new" onClose={() => undefined} />);
+  mount(<NewFlow remote={one} go={() => undefined} onClose={() => undefined} />);
+  await click(button(/新项目/));
   expect(document.querySelector(".seg.machines")).toBeNull();
-  expect(button(message("common.cancel", {}, "zh-CN"))).toBeUndefined();
+});
+
+it("asks for the folder at once where there is no project to choose from", () => {
+  const r = demo();
+  const vps = demoMachines(r).get("vps")!;
+  vps.meta!.projects = [];
+  (r as unknown as { stored: { prefs: ProjectPrefs } }).stored.prefs = create(ProjectPrefsSchema);
+  pushStoredPrefs(r);
+  patchSyncState(r, { sessions: new Map(), machines: new Map([["vps", vps]]) });
+  mount(<NewFlow remote={r} go={() => undefined} onClose={() => undefined} />);
+  expect(document.querySelector(".sheet .sheet-head")?.textContent).toContain(message("projects.new_choose_directory", {}, "zh-CN"));
+  expect(button(message("common.cancel", {}, "zh-CN"))).toBeTruthy();
 });
 
 it("gives an open dock about 60% of the chat column, 240 at the least, within its room", () => {
@@ -494,15 +509,14 @@ it("greys out modes a Claude Code session cannot switch to, and effort for a mod
   const r = demo();
   await mountAsync(<HostModeSheet r={r} sid="s-claude-idle" onClose={() => undefined} />);
   expect(button(new RegExp("^" + message("modes.full_access")))?.disabled).toBe(true);
-  expect(document.body.textContent).toContain(message("modes.agent_own", { agent: "Claude Code" }));
-  // The model list says which models come without auto; account restriction takes precedence.
+  expect(document.body.textContent).toContain(message("modes.full_only_at_start"));
+  // The model list says which models come without auto.
   await waitForDom(() => expect(button(new RegExp("^" + message("modes.auto")))?.disabled).toBe(true));
-  expect(document.body.textContent).toContain(message("modes.account_unsupported"));
+  expect(document.body.textContent).toContain(message("modes.model_unsupported"));
   expect(button(new RegExp("^" + message("modes.ask")))?.disabled).toBe(false);
   // acceptEdits is none of the four: nothing is ticked, and it says so.
   expect(document.querySelector(".ck")).toBeNull();
   expect(document.body.textContent).toContain(message("modes.current_terminal", {"mode":"acceptEdits"}));
-  expect(document.body.textContent).toContain("不提供切到 accept edits 的按钮");
   await act(async () => root!.render(<HostSessionSheet r={r} sid="s-claude-idle" onClose={() => undefined} />));
   await waitForDom(() => expect(document.body.textContent).toContain(message("session.no_effort_adjustment", {"model":"Haiku 4.5"})));
   expect(document.querySelector(".slider")).toBeNull();
@@ -550,9 +564,9 @@ it("shows Antigravity session settings as read-only, locks full-access modes, an
   };
   await mountAsync(<HostModeSheet r={r} sid={s.id} onClose={() => undefined} />);
   await waitForDom(() => expect(button(new RegExp("^" + message("modes.auto")))?.disabled).toBe(false));
-  expect(document.body.textContent).not.toContain(message("modes.account_unsupported"));
+  expect(document.body.textContent).not.toContain(message("modes.model_unsupported"));
   expect(button(new RegExp("^" + message("modes.full_access")))?.disabled).toBe(true);
-  expect(document.body.textContent).toContain(message("modes.agent_own", { agent: "Antigravity" }));
+  expect(document.body.textContent).toContain(message("modes.full_only_at_start"));
   expect(button(new RegExp("^" + message("modes.ask")))?.disabled).toBe(false);
 
   // When started in full access, all four modes are locked.
@@ -561,7 +575,7 @@ it("shows Antigravity session settings as read-only, locks full-access modes, an
   for (const label of [/^询问/, /^自动/, /^计划/, /^完全放行/]) {
     expect(button(label)?.disabled).toBe(true);
   }
-  expect(document.body.textContent).toContain(message("modes.agent_own", { agent: "Antigravity" }));
+  expect(document.body.textContent).toContain(message("modes.locked_note"));
 
   // Session settings show context & compact, with read-only model and effort.
   await act(async () => root!.render(<HostSessionSheet r={r} sid={s.id} onClose={() => undefined} />));
@@ -569,8 +583,9 @@ it("shows Antigravity session settings as read-only, locks full-access modes, an
   expect(document.body.textContent).toContain("28%");
   expect(button(message("session.compact"))).toBeTruthy();
   expect(document.body.textContent).toContain(message("session.model_locked"));
-  expect(document.body.textContent).toContain(message("session.effort_locked"));
-  expect(document.querySelector(".efforts")).toBeNull();
+  expect([...document.querySelectorAll(".sheet .list:not(.session-usage-entry) .mi")].map((x) => x.textContent)).toEqual([
+    message("models.title") + "Gemini 3.1 Pro (High)", message("models.effort") + "high",
+  ]);
 
   // Session ⋯ menu omits 分叉会话 for Antigravity, and plan dock shows Antigravity's note.
   await act(async () => root!.render(<SessionPage remote={r} sessionId={s.id} onBack={() => undefined} wide={false} />));
@@ -616,8 +631,8 @@ it("shows an approval's whole command before its description in the dock", async
   const cmd = scroll.querySelector("pre.cmd")!;
   expect(cmd.textContent!.split("\n")).toHaveLength(40);
   expect(cmd.nextElementSibling?.classList.contains("y")).toBe(true);
-  // Nothing of it is cut away behind a page: it scrolls with the rest.
-  expect(button(message("markdown.expand", {}, "zh-CN"))).toBeUndefined();
+  // The card holds all of it; a page of its own is one more way to read something this long.
+  expect(button(message("markdown.expand", {}, "zh-CN"))).toBeDefined();
 });
 
 it("places waiting tiles ahead of running and idle tiles on Home and navigates into the session for approval", () => {
@@ -971,7 +986,7 @@ describe("a message the session ended before sending", () => {
 
   it("says it was not sent, and can go back into the input after resuming", async () => {
     await setup(false);
-    expect(host.querySelector(".me.fail small")!.textContent).toBe(message("session.ended_message_failed") + message("composer.restore"));
+    expect(host.querySelector(".me.unsent .me-foot.err")!.textContent).toBe("没发出去 · 会话已结束" + message("composer.restore"));
     expect(host.querySelector(".queued")).toBeNull();
     await click(button(message("composer.restore")));
     expect(host.querySelector<HTMLTextAreaElement>("textarea[aria-label=消息]")!.value).toBe("顺便补一个测试");
@@ -979,7 +994,7 @@ describe("a message the session ended before sending", () => {
 
   it("waits as the draft while the session is still ended", async () => {
     const r = await setup(true);
-    expect(host.textContent).toContain(message("session.ended_message_failed"));
+    expect(host.querySelector(".me.unsent .bub")!.textContent).toBe("顺便补一个测试");
     expect(host.querySelector(".queued")).toBeNull();
     await click(button(message("composer.restore")));
     // No input while ended: the text waits as the draft for after resuming.
@@ -1383,16 +1398,17 @@ describe("sending images (v2)", () => {
 
 });
 
-it("keeps the same proportions, height and four-picture fold before and after confirmation", async () => {
-  const blobs = Array.from({ length: 6 }, () => new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: "image/png" }));
-  const sizes = blobs.map(() => ({ width: 900, height: 600 }));
-  mount(<LocalThumbs blobs={blobs} sizes={sizes} />);
-  const before = [...host.querySelectorAll<HTMLElement>(".pic")].map(p => [p.style.width, p.style.height]);
+it("keeps the same proportions, size and four-picture fold before and after confirmation", async () => {
+  const sizes = Array.from({ length: 6 }, () => ({ width: 900, height: 600 }));
+  const box = () => [...host.querySelectorAll<HTMLElement>(".pic")].map(p => [p.style.width, p.style.aspectRatio]);
+  mount(<PendingImages images={sizes.map((_, i) => create(OutboxAttachmentSummarySchema, { itemId: `i${i}`, kind: AttachmentItemKind.IMAGE, clampedAspectRatio: 1.5 }))} />);
+  const before = box();
+  expect(before[0]).toEqual(["132px", "132 / 88"]);
   expect(before).toHaveLength(4);
   expect(host.querySelector(".more")!.textContent).toBe("+2");
   const refs = sizes.map(size => create(SessionImageViewSchema, { ...size, syncState: SessionImageSyncState.SYNCED, previewFormat: ImageFormat.PNG, preview: new Uint8Array([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]), aspectRatio: size.width / size.height, clampedAspectRatio: size.width / size.height }));
   await act(async () => root!.render(<ImageStrip refs={refs} />));
-  expect([...host.querySelectorAll<HTMLElement>(".pic")].map(p => [p.style.width, p.style.height])).toEqual(before);
+  expect(box()).toEqual(before);
   expect(host.querySelector(".more")!.textContent).toBe("+2");
 });
 
@@ -1496,24 +1512,24 @@ it("shows and saves the machine's idle close setting, including a value outside 
   (r as unknown as { saved: unknown }).saved = create(DaemonSettingsSchema, { approvalTimeoutSeconds: 600, idleCloseMinutes: 90 });
   const { MachinePage } = await import("./Settings");
   mount(<MachinePage remote={r} id="mac" go={() => undefined} onBack={() => undefined} />);
-  await waitForDom(() => expect(button(/^空闲自动结束会话/)?.textContent).toBe("空闲自动结束会话90 分钟"));
-  await click(button(/^空闲自动结束会话/));
+  await waitForDom(() => expect(button(/^空闲自动结束/)?.textContent).toBe("空闲自动结束90 分钟"));
+  await click(button(/^空闲自动结束/));
   const items = () => [...document.querySelectorAll<HTMLButtonElement>(".sheet .list .mi")];
   expect(items().map((b) => b.textContent)).toEqual([message("common.close", {}, "zh-CN"), "1 小时", "90 分钟", "2 小时", "6 小时（默认）", "12 小时", "24 小时"]);
   expect(items().filter((b) => b.querySelector(".ck")).map((b) => b.textContent)).toEqual(["90 分钟"]);
   expect(document.querySelector(".sheet .hint")?.textContent).toContain("随时可以恢复，聊天记录都在");
   await click(button(message("common.close", {}, "zh-CN"), document));
-  await waitForDom(() => expect(button(/^空闲自动结束会话/)?.textContent).toBe("空闲自动结束会话关闭"));
+  await waitForDom(() => expect(button(/^空闲自动结束/)?.textContent).toBe("空闲自动结束关闭"));
   expect((r as unknown as { saved: { idleCloseMinutes: number } }).saved.idleCloseMinutes).toBe(-1);
-  await click(button(/^空闲自动结束会话/));
+  await click(button(/^空闲自动结束/));
   // Off now: the custom value is gone from the list and 关闭 is checked.
   expect(items().map((b) => b.textContent)).toEqual([message("common.close", {}, "zh-CN"), "1 小时", "2 小时", "6 小时（默认）", "12 小时", "24 小时"]);
   expect(items().filter((b) => b.querySelector(".ck")).map((b) => b.textContent)).toEqual([message("common.close", {}, "zh-CN")]);
   await click(button("12 小时", document));
-  await waitForDom(() => expect(button(/^空闲自动结束会话/)?.textContent).toBe("空闲自动结束会话12 小时"));
+  await waitForDom(() => expect(button(/^空闲自动结束/)?.textContent).toBe("空闲自动结束12 小时"));
 });
 
-it("lists installed CLIs in machine picker subtitles and explains fallback when CLI is missing", async () => {
+it("notes in the machine picker which CLI a computer without the chosen one would use", async () => {
   const r = demo();
   const { ProjectPage } = await import("./Project");
   mount(<ProjectPage remote={r} pkey="/Users/me/Code/foo" go={() => undefined} onBack={() => undefined} />);
@@ -1522,11 +1538,9 @@ it("lists installed CLIs in machine picker subtitles and explains fallback when 
   await waitForDom(() => expect(document.querySelector(".sheet")).not.toBeNull());
   const items = [...document.querySelectorAll<HTMLButtonElement>(".sheet .list .mi")];
   const macBtn = items.find((b) => b.textContent?.includes("MacBook"));
-  expect(macBtn?.querySelector(".md")?.textContent).toBe(
-    `${message("common.online", {}, "zh-CN")}${message("common.note_separator", {}, "zh-CN")}${message("new_session.reading_cli", { agent: "Antigravity" }, "zh-CN")}`,
-  );
+  expect(macBtn?.querySelector(".md")).toBeNull();
   const vpsBtn = items.find((b) => b.textContent?.includes("VPS-dev"));
-  expect(vpsBtn?.querySelector(".md")?.textContent).toBe(message("common.online", {}, "zh-CN"));
+  expect(vpsBtn?.querySelector(".md")?.textContent).toBe(message("new_session.cli_fallback", { name: "VPS-dev", missing: "Antigravity", agent: "Codex" }, "zh-CN"));
 });
 
 it("keeps the wide home default project across background uploads before a draft starts", async () => {
@@ -1571,8 +1585,8 @@ describe("the client-v7 conversation", () => {
     });
     expect(dock().classList.contains("open")).toBe(true);
     expect(dock().textContent).toContain("/etc/hosts");
-    // The last one too says only the time left.
-    expect(dock().querySelector(".pending-brief")!.textContent).toMatch(/^剩 \d+ 分钟$/);
+    // The last one says which tool's input it shows, and the time left.
+    expect(dock().querySelector(".pending-brief")!.textContent).toMatch(/^apply_patch · 剩 \d+ 分钟$/);
   });
 
   it("starts sessions only with a first message, in a sheet that stays as it is while typing", async () => {
@@ -1590,6 +1604,13 @@ describe("the client-v7 conversation", () => {
     const send = host.querySelector(".pbox .acc")!.lastElementChild!;
     expect(send.getAttribute("aria-label")).toBe(message("new_session.start", {}, "zh-CN"));
     expect(send.classList.contains("off")).toBe(true);
+    // An empty part of the card starts typing in it; a button on it does not.
+    const press = (at: Element) => act(() => { at.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true })); });
+    act(() => ask.blur());
+    press(host.querySelector(".pbox .project-summary")!);
+    expect(document.activeElement).not.toBe(ask);
+    press(host.querySelector(".pbox .acc")!);
+    expect(document.activeElement).toBe(ask);
     await click(head.firstElementChild as HTMLButtonElement);
     expect(closed).toBe(1);
   });
@@ -1956,7 +1977,7 @@ it("forks a session from ⋯: says why it cannot yet, reports a failure in the m
   await waitForDom(() => expect(host.querySelector(".sep.fork")).toBeTruthy());
   expect(host.querySelector(".ccol")?.textContent).toContain("已补充 12 个接口的说明");
   const link = host.querySelector<HTMLAnchorElement>(".sep.fork a")!;
-  expect(link.textContent).toContain("分叉自补充接口文档");
+  expect(link.textContent).toContain("分叉自「补充接口文档」");
   expect(link.getAttribute("href")).toBe("#/s/s-idle");
 });
 
@@ -1997,7 +2018,7 @@ it("holds saved launch settings while a draft is written", async () => {
   core.dispatch(create(CoreEventSchema, { domain: { case: "navigation", value: { event: { case: "newSessionSelectMachine", value: create(NewSessionSelectMachineActionSchema, { machineId: "mac" }) } } } }));
   const before = core.viewNewSession(path).config;
   core.dispatch(create(CoreEventSchema, { domain: { case: "media", value: { event: { case: "draftSetText", value: create(DraftSetTextActionSchema, { scope: create(DraftScopeSchema, { kind: DraftScopeKind.NEW_SESSION, id: path }), text: "drafting" }) } } } }));
-  const stored = (r as unknown as { stored: { revision: bigint; prefs: import("../gen/remoteagent/v1/remote_pb").ProjectPrefs } }).stored;
+  const stored = (r as unknown as { stored: { revision: bigint; prefs: ProjectPrefs } }).stored;
   stored.revision += 1n;
   const saved = stored.prefs.settings.find(s => s.path === path)!;
   saved.machineId = "imac";
@@ -2011,7 +2032,7 @@ it("keeps the remembered CLI after a temporary fallback succeeds", async () => {
   const r = demo();
   const path = "/Users/me/Code/foo";
   await waitForDom(() => expect(isPrefsReady(r)).toBe(true));
-  const stored = (r as unknown as { stored: { revision: bigint; prefs: import("../gen/remoteagent/v1/remote_pb").ProjectPrefs } }).stored;
+  const stored = (r as unknown as { stored: { revision: bigint; prefs: ProjectPrefs } }).stored;
   const saved = stored.prefs.settings.find(s => s.path === path)!;
   saved.agent = Agent.CLAUDE;
   stored.revision += 1n;
@@ -2025,7 +2046,7 @@ it("keeps the remembered CLI after a temporary fallback succeeds", async () => {
   mount(<NewBox remote={r} projectKey={path} go={() => undefined} />);
   await reviewType(host.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${message("new_session.first_message", {}, "zh-CN")}"]`)!, "task");
   await act(async () => { sendButton()!.click(); });
-  await act(async () => { await waitForDom(() => expect(core.viewProject(path, false).detail?.savingSettings).toBe(false)); });
+  await act(async () => { await waitForDom(() => expect(core.viewNewSession(path).busy).toBe(false)); });
   expect(core.viewNewSession(path).config?.agent).toBe(Agent.CODEX);
 });
 
@@ -2043,7 +2064,7 @@ it("shows failure and retry when resuming a paused message", async () => {
   const r = demo();
   r.command = async () => { throw new CommandError("unavailable", "电脑不在线"); };
   await mountAsync(<SessionPage remote={r} sessionId="s-multi" onBack={() => undefined} wide={false} />);
-  const findPaused = () => [...host.querySelectorAll<HTMLElement>(".pstream-item")].find((b) => b.textContent?.includes("中断前排着的这条消息需要手动发送。"))!;
+  const findPaused = () => [...host.querySelectorAll<HTMLElement>("[data-pending]")].find((b) => b.textContent?.includes("中断前排着的这条消息需要手动发送。"))!;
   await click(button(message("composer.send"), findPaused()));
   await waitForDom(() => expect(findPaused().textContent).toContain(message("queue.resume_failed")));
   expect(button(message("composer.send"), findPaused())).toBeTruthy();
@@ -2073,7 +2094,7 @@ it.each([['removed', 'high'], ['gpt-6-astra', 'removed']])("falls back from unav
   const r = demo();
   const path = "/Users/me/Code/foo";
   await waitForDom(() => expect(isPrefsReady(r)).toBe(true));
-  const stored = (r as unknown as { stored: { revision: bigint; prefs: import("../gen/remoteagent/v1/remote_pb").ProjectPrefs } }).stored;
+  const stored = (r as unknown as { stored: { revision: bigint; prefs: ProjectPrefs } }).stored;
   stored.revision += 1n;
   const saved = stored.prefs.settings.find(s => s.path === path)!.agents.find(a => a.agent === Agent.CODEX)!;
   saved.model = model;
@@ -2117,7 +2138,7 @@ it("keeps task-owned approvals in attention and counts while omitting idle task 
  expect(todoList(r).map(s=>s.id)).toContain(s.id);
  const core = getCoreHost(r);
  const sub = () => {
-   const list = core.viewProject("", true).manage!.listing!;
+   const list = core.viewProject().manage!.listing!;
    return renderText([...list.pinned, ...list.others].find(p => p.key === s.info!.cwd)?.subtitle);
  };
  expect(sub()).toContain(message("projects.pending_count", {"count":1}, "zh-CN"));
@@ -2166,11 +2187,11 @@ it("rejects restoring a failed file message before changing draft or dismissing 
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await click(sendButton());
-  await waitForDom(() => expect(host.querySelector(".pstream-st.err")).toBeTruthy());
+  await waitForDom(() => expect(host.querySelector(".unsent .me-foot.err")).toBeTruthy());
   core.draftSetText(scope, "existing draft");
   updateDemoMachine(r, s.machineId, (m) => { m.meta!.capabilities!.fileUpload = false; });
   const uploadSpy = vi.spyOn(r, "machineCommand");
-  await click(button(message("queue.edit"), host.querySelector(".pstream-item")!));
+  await click(button(message("queue.edit"), host.querySelector("[data-pending]")!));
   await waitForDom(() => expect(document.querySelector(".dialog")).toBeTruthy());
   await click(button(message("queue.edit_conflict_merge"), document.querySelector(".dialog")!));
   expect(host.textContent).toContain(message("session.update_computer"));
@@ -2238,8 +2259,8 @@ it("keeps focus while clicking 做完再发, and supports promoting and re-uploa
   const altBtn = host.querySelector<HTMLButtonElement>(".alt-send-menu button")!;
   expect(altBtn.textContent).toContain(message("composer.alt_queue"));
   await click(altBtn);
-  await waitForDom(() => expect([...host.querySelectorAll(".pstream-item")].some((el) => el.textContent?.includes("Promote with image"))).toBe(true));
-  const queuedRow = [...host.querySelectorAll<HTMLElement>(".pstream-item")].find((el) => el.textContent?.includes("Promote with image"))!;
+  await waitForDom(() => expect([...host.querySelectorAll("[data-pending]")].some((el) => el.textContent?.includes("Promote with image"))).toBe(true));
+  const queuedRow = [...host.querySelectorAll<HTMLElement>("[data-pending]")].find((el) => el.textContent?.includes("Promote with image"))!;
   await click(button(message("queue.send_now"), queuedRow));
   await waitForDom(() => expect(up).toBe(2));
   await waitForDom(() =>
@@ -2295,7 +2316,7 @@ it("keeps a named quota warning next to its card before the received time", asyn
     mount(<QuotaPage remote={r} id="mac" onBack={() => undefined} />);
     const text = host.textContent!;
     expect(text).toContain(message("quota.warning", {"name":"Claude Code","window":message("quota.days", { count: 7 })}));
-    expect(text.indexOf("Claude Code · 7 天额度即将用尽")).toBeLessThan(text.indexOf("最近成功收到"));
+    expect(text.indexOf("Claude Code（7 天）额度即将用尽")).toBeLessThan(text.indexOf("最近成功收到"));
     expect(host.querySelector(".qrow.warn .bar i")?.getAttribute("style")).toContain("3%");
   } finally {
     nowSpy.mockRestore();

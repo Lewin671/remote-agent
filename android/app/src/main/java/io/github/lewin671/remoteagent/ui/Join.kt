@@ -1,12 +1,12 @@
 package io.github.lewin671.remoteagent.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -238,21 +238,24 @@ internal fun OnboardingContent(
         return
     }
 
+    // Back to the entry, for as long as the core offers it.
+    val back: (() -> Unit)? =
+        if (!vm.canBack) null
+        else {
+            {
+                val toJoin = mode == OnboardingMode.ONBOARDING_MODE_RECOVERY && vm.join.isExistingRepair
+                coreHost.onboardingSetMode(if (toJoin) OnboardingMode.ONBOARDING_MODE_JOIN else OnboardingMode.ONBOARDING_MODE_ENTRY)
+            }
+        }
     if (mode == OnboardingMode.ONBOARDING_MODE_CREATE) {
         CreateAccountScreen(
             coreHost = coreHost,
-            onBack = { coreHost.onboardingSetMode(OnboardingMode.ONBOARDING_MODE_ENTRY) },
+            onBack = back,
         )
         return
     }
     if (mode == OnboardingMode.ONBOARDING_MODE_RECOVERY) {
-        RecoverScreen(
-            coreHost = coreHost,
-            onBack = {
-                val nextMode = if (vm.join.isExistingRepair) OnboardingMode.ONBOARDING_MODE_JOIN else OnboardingMode.ONBOARDING_MODE_ENTRY
-                coreHost.onboardingSetMode(nextMode)
-            },
-        )
+        RecoverScreen(coreHost = coreHost, onBack = back)
         return
     }
 
@@ -262,9 +265,6 @@ internal fun OnboardingContent(
     val step = j.step
 
     BackHandler(enabled = scanning) { scanning = false }
-    BackHandler(enabled = !scanning && step == JoinPairingStep.JOIN_PAIRING_STEP_FORM && vm.canBack) {
-        coreHost.onboardingSetMode(OnboardingMode.ONBOARDING_MODE_ENTRY)
-    }
     BackHandler(enabled = !scanning && step != JoinPairingStep.JOIN_PAIRING_STEP_FORM && j.canCancel) {
         coreHost.onboardingJoinCancel()
     }
@@ -281,44 +281,20 @@ internal fun OnboardingContent(
         return
     }
 
-    Column(
-        Modifier.fillMaxSize()
-            .pageWall(WallKind.HOME)
-            .imePadding()
-            .verticalScrollFaded(),
+    val comparing = step == JoinPairingStep.JOIN_PAIRING_STEP_COMPARE_SAS || step == JoinPairingStep.JOIN_PAIRING_STEP_WAITING_APPROVAL
+    FirstRunPage(
+        when {
+            comparing -> copy(UiMessages.securityComparePatterns())
+            j.isExistingRepair -> copy(UiMessages.securityOneTimeSecuritySetup())
+            else -> copy(UiMessages.securityJoinAnExistingAccount())
+        },
+        back,
     ) {
         when (step) {
             JoinPairingStep.JOIN_PAIRING_STEP_COMPARE_SAS,
             JoinPairingStep.JOIN_PAIRING_STEP_WAITING_APPROVAL -> {
                 val awaitingConfirm = step == JoinPairingStep.JOIN_PAIRING_STEP_COMPARE_SAS
-                PageBar(
-                    copy(UiMessages.securityComparePatterns()),
-                    null,
-                    right = {
-                        if (j.canCancel) {
-                            Text(
-                                copy(UiMessages.commonCancel()),
-                                style = T.s15,
-                                color = p.link,
-                                modifier = Modifier.clickable { coreHost.onboardingJoinCancel() },
-                            )
-                        }
-                    },
-                    more = { if (j.canCancel) coreHost.onboardingJoinCancel() },
-                )
-                Text(
-                    j.sasEmojiList.joinToString("  "),
-                    fontSize = 30.sp,
-                    modifier = Modifier.fillMaxWidth().padding(top = 40.dp, bottom = 12.dp),
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    copy(UiMessages.securityAndroidCompareThe4PatternsOnTheManagingClientIfThey()),
-                    style = T.s13,
-                    color = p.ink2,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                )
+                PatternFigure(j.sasEmojiList, copy(UiMessages.securityCompareTheManagingClientS4PatternsIfThey()))
                 if (awaitingConfirm && j.canConfirmSas) {
                     PillButton(
                         copy(UiMessages.securityPatternsMatchTrustAndContinue()),
@@ -330,54 +306,50 @@ internal fun OnboardingContent(
                 IconText(
                     Lucide.LoaderCircle,
                     if (awaitingConfirm) copy(UiMessages.securityConfirmThePatternsOnThisDeviceFirst())
-                    else copy(UiMessages.securityAndroidWaitingForManagingClientApprovalAndCompletingJoin()),
+                    else copy(UiMessages.securityConfirmedHereWaitingForManagingClientApprovalAndBinding()),
                     p.ink2,
-                    T.s13,
+                    T.s15,
                     Modifier.fillMaxWidth().padding(vertical = 20.dp).wrapContentWidth(),
                 )
                 JoinBannerNotice(j, coreHost, Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
-                if (j.showSetupReset) DiscardSetup(coreHost)
                 PillButton(
                     copy(UiMessages.securityPatternsDifferReturnToCodeEntry()),
                     { coreHost.onboardingJoinCancel() },
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     enabled = j.canCancel,
                 )
-                Hint(copy(UiMessages.securityAndroidGoingBackStopsThisWaitRejectTheOldRequestOn()))
+                Text(
+                    copy(UiMessages.securityReturningStopsThisWaitRejectTheOldRequestOn()),
+                    style = T.s13.copy(lineBreak = LineBreak.Heading),
+                    color = p.ink2,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
+                )
             }
 
             JoinPairingStep.JOIN_PAIRING_STEP_WORKING -> {
-                JoinTitle(
-                    if (j.isExistingRepair) copy(UiMessages.securityOneTimeSecuritySetup())
-                    else copy(UiMessages.securityJoinAnExistingAccount()),
-                )
                 IconText(
                     Lucide.LoaderCircle,
-                    copy(UiMessages.securityAndroidConnecting()),
+                    copy(UiMessages.securityConnecting()),
                     p.ink2,
-                    T.s13,
-                    Modifier.padding(horizontal = 16.dp),
+                    T.s15,
+                    Modifier.padding(horizontal = LocalHintInset.current),
                 )
                 JoinBannerNotice(j, coreHost, Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
-                if (j.showSetupReset) DiscardSetup(coreHost)
+                if (j.canCancel) {
+                    PillButton(copy(UiMessages.commonCancel()), { coreHost.onboardingJoinCancel() }, Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 14.dp))
+                }
             }
 
             else -> { // FORM
-                JoinTitle(
-                    if (j.isExistingRepair) copy(UiMessages.securityOneTimeSecuritySetup())
-                    else copy(UiMessages.securityJoinAnExistingAccount()),
-                )
                 LegacyRepairBanner(vm.showLegacyRepairBanner, coreHost::appRootDismissUpgradeNotice)
-                Text(
+                Prose(
                     if (j.isExistingRepair)
-                        copy(UiMessages.securityAndroidTheOriginalDeviceIdentityKeysAndHistoryAreKeptOpen())
-                    else copy(UiMessages.securityAndroidOpenSettingsAddDeviceOnTheManagingClientScanIts()),
-                    style = T.s13,
-                    color = p.ink2,
-                    modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 14.dp),
+                        copy(UiMessages.securityTheOriginalDeviceIdentityKeysAndHistoryAreKeptScan())
+                    else copy(UiMessages.securityOnTheManagingClientOpenSettingsAddDeviceScan()),
+                    Modifier.padding(top = 8.dp, bottom = 12.dp),
                 )
                 JoinBannerNotice(j, coreHost, Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp))
-                if (j.showSetupReset) DiscardSetup(coreHost)
                 val codeDisplay = j.formattedCode
                 val settledEditSeq by coreHost.settledOnboardingEditSeq.collectAsState()
                 var codeFieldState by remember {
@@ -431,7 +403,7 @@ internal fun OnboardingContent(
                         FieldBox {
                             if (codeFieldState.text.isEmpty()) {
                                 Text(
-                                    copy(UiMessages.securityAndroidEnterThe8DigitPairingCode()),
+                                    copy(UiMessages.securityEnterThe8DigitPairingCode()),
                                     style = T.s15,
                                     color = p.ink2,
                                     textAlign = TextAlign.Center,
@@ -465,20 +437,27 @@ internal fun OnboardingContent(
                     ButtonKind.INK,
                     enabled = j.canSubmit,
                 )
-                JoinLink(copy(UiMessages.securityAndroidScanQrCode())) {
+                JoinLink(copy(UiMessages.securityScanQrCode())) {
                     scanning = true
                 }
                 if (j.isExistingRepair) {
                     JoinLink(copy(UiMessages.securityRecoverManagementWithARecoveryCode())) {
                         coreHost.onboardingSetMode(OnboardingMode.ONBOARDING_MODE_RECOVERY)
                     }
-                } else if (vm.canBack) {
-                    JoinLink(copy(UiMessages.commonBack())) {
-                        coreHost.onboardingSetMode(OnboardingMode.ONBOARDING_MODE_ENTRY)
-                    }
                 }
             }
         }
+        if (j.showSetupReset) DiscardSetup(coreHost)
+    }
+}
+
+/** A page pushed from the first-run entry: its name in the bar, and the way back for as long as the core offers one. */
+@Composable
+internal fun FirstRunPage(title: String, onBack: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
+    if (onBack != null) BackHandler(onBack = onBack)
+    Column(Modifier.fillMaxSize().pageWall(WallKind.READ).imePadding()) {
+        PageBar(title, onBack, wrapTitle = true)
+        Column(Modifier.fillMaxWidth().verticalScrollFaded(), content = content)
     }
 }
 
@@ -486,16 +465,6 @@ internal fun bannerTone(tone: SecurityBannerTone): NoticeTone = when (tone) {
     SecurityBannerTone.SECURITY_BANNER_TONE_ERROR -> NoticeTone.ERROR
     SecurityBannerTone.SECURITY_BANNER_TONE_WARN -> NoticeTone.WARN
     else -> NoticeTone.PLAIN
-}
-
-@Composable
-private fun JoinTitle(text: String) {
-    Text(
-        text,
-        style = T.title,
-        color = pal.ink,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
-    )
 }
 
 @Composable

@@ -75,7 +75,7 @@ it("renders join form, forwards edits/submit, and renders SAS compare + cancel",
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  await act(async () => root!.render(<Setup host={host} />));
+  await act(async () => root!.render(<Setup host={host} title="加入已有账户" />));
 
   const submitBtn = [...container.querySelectorAll("button")].find(
     (b) => b.textContent === message("security.join"),
@@ -121,7 +121,7 @@ it("renders Core structured join banner and dispatches banner action", async () 
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  await act(async () => root!.render(<Setup host={host} />));
+  await act(async () => root!.render(<Setup host={host} title="加入已有账户" />));
 
   expect(container.textContent).toContain(message("security.the_pairing_code_is_wrong_or_has_already_been"));
   const actBtn = [...container.querySelectorAll("button")].find(
@@ -148,7 +148,7 @@ it("does not call viewOnboarding on unmount when CoreHost is already closed", as
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  await act(async () => root!.render(<Setup host={host} />));
+  await act(async () => root!.render(<Setup host={host} title="加入已有账户" />));
 
   closed = true;
   await act(async () => root!.unmount());

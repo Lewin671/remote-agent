@@ -24,7 +24,7 @@ struct HandoffScreen: View {
             case .incomingCandidate:
                 incoming(vm)
             case .unavailable, .unspecified, .UNRECOGNIZED:
-                GroupNote(addHint)
+                Prose(addHint)
             }
             let message = vm.messageBanner.rendered()
             if !message.isEmpty { GroupBanner(message) }
@@ -60,8 +60,7 @@ struct HandoffScreen: View {
 
     private func outgoing(_ vm: PBHandoffViewModel) -> some View {
         Group {
-            GroupLabel(L10n.securityTransferManagement())
-            GroupNote(L10n.securityOnceTheSuccessorDeviceJoinsAndConfirmsSavingIts())
+            Prose(L10n.securityOnceTheSuccessorDeviceJoinsAndConfirmsSavingIts())
             GroupCard {
                 ForEach(vm.candidates, id: \.deviceID) { candidate in
                     let label = candidate.displayName.rendered().or(L10n.securityClient())
@@ -91,14 +90,13 @@ struct HandoffScreen: View {
 
     private func incoming(_ vm: PBHandoffViewModel) -> some View {
         Group {
-            GroupLabel(L10n.securityTakeOverManagement())
-            GroupNote(L10n.securitySaveTheNewRecoveryCodeFirstThenAskThe())
-            GroupNote(iosAuthorityNotice)
+            Prose(L10n.securitySaveTheNewRecoveryCodeFirstThenAskThe())
+            Prose(iosAuthorityNotice)
             if !app.isDemo {
                 if vm.needsPublicProfileRestore {
                     let trimmedCode = publicCode.trimmingCharacters(in: .whitespacesAndNewlines)
                     GroupLabel(L10n.securityIosRestoreAccountPublicKeyInformation())
-                    GroupNote(L10n.securityIosIfSuccessorPreparationReportsAMissingAccountPublicKey())
+                    Prose(L10n.securityIosIfSuccessorPreparationReportsAMissingAccountPublicKey())
                     GroupCard {
                         GRow(L10n.securityIosPairAgainAndPreserveIdentity(), chevron: true) { nav.open(.rePair) }
                     }

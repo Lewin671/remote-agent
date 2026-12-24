@@ -48,7 +48,7 @@ struct AccountSecurityScreen: View {
                     Button {
                         Task { await context.coreHost.accountSecurityAction(.setSubpage, subpage: .overview) }
                     } label: {
-                        SymbolImage("chevron.left", size: 22, color: DS.link)
+                        SymbolImage("chevron.left", size: 22, color: DS.ink)
                     }
                     .accessibilityLabel(L10n.commonBack())
                 }
@@ -143,12 +143,11 @@ struct AccountSecurityScreen: View {
                 }
             }
         }
-        GroupNote(L10n.securityIosAutomaticallyRenewsWhenYouReturnToTheManagingClient())
-        GroupNote(iosAuthorityNotice)
-        let advice = vm.leaseRenewalAdvice.rendered()
-        if !isManager && !advice.isEmpty {
-            GroupNote(advice)
-        }
+        GroupNote(
+            L10n.securityIosAutomaticallyRenewsWhenYouReturnToTheManagingClient(),
+            iosAuthorityNotice,
+            isManager ? "" : vm.leaseRenewalAdvice.rendered()
+        )
         let showHandoff = !isManager && (vm.canOpenHandoff || (app.isDemo && context.core.settings.hasAccount_p && !context.core.settings.security.unlinked))
         if isManager || showHandoff {
             GroupCard {
@@ -164,16 +163,13 @@ struct AccountSecurityScreen: View {
         }
         let pqStatus = vm.pqProtectionStatus.rendered()
         if !app.isDemo && !pqStatus.isEmpty {
-            GroupCard {
-                GRow(L10n.securityPqUpgradeTitle(), value: "")
-                PqCardNote(pqStatus)
-            }
+            GroupCard { GRow(L10n.securityPqUpgradeTitle(), sub: pqStatus) }
         }
     }
 
     @ViewBuilder private func pendingOpBody(_ vm: PBAccountSecurityViewModel) -> some View {
         let op = vm.pendingOp
-        GroupNote(op.description_p.rendered())
+        Prose(op.description_p.rendered())
         Btn(op.continueLabel.rendered(), kind: .primary, enabled: op.canContinue) {
             Task { await context.coreHost.accountSecurityAction(.continuePending) }
         }
@@ -191,21 +187,22 @@ struct AccountSecurityScreen: View {
     }
 }
 
+/// A recovery code the one time it is shown: the code in a card, how to keep it, and that it is kept.
 struct RecoveryCodeFigure: View {
+    var title = L10n.securityNewRecoveryCodeShownOnlyOnce()
     let code: String
     @Binding var saved: Bool
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(code).font(.footnote.monospaced()).ink(DS.ink).textSelection(.enabled)
+        VStack(alignment: .leading, spacing: 0) {
+            GroupLabel(title)
+            Text(code).font(.subheadline.monospaced()).ink(DS.ink).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(16)
-                .background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.small)) }
+                .background { PageCardGround() }
                 .padding(.horizontal, DS.Space.card)
-            Hint(L10n.securitySaveTheRecoveryCodeOfflineAnyoneWithItCan())
-                .padding(.horizontal, DS.Space.page)
+            Prose(L10n.securitySaveTheRecoveryCodeOfflineAnyoneWithItCan()).padding(.top, 8)
             CheckRow(L10n.securityISavedTheNewRecoveryCodeOffline(), isOn: $saved)
-                .padding(.horizontal, DS.Space.page)
+                .padding(.horizontal, DS.Space.page).padding(.bottom, 12)
         }
-        .padding(.vertical, 16)
     }
 }
 
@@ -222,8 +219,9 @@ struct RecoveryCodeContent: View {
         if isManager {
             let notice = vm.rotationNotice.rendered()
             if !notice.isEmpty { GroupBanner(notice, tone: .warn) }
-            GroupLabel(L10n.securityRecoveryCode())
-            GroupNote(L10n.securityReplacingTheRecoveryCodeImmediatelyInvalidatesTheOldCode())
+            if vm.preparedCode.isEmpty {
+                Prose(L10n.securityReplacingTheRecoveryCodeImmediatelyInvalidatesTheOldCode())
+            }
             if !app.isDemo {
                 if !vm.preparedCode.isEmpty {
                     RecoveryCodeFigure(
@@ -243,6 +241,7 @@ struct RecoveryCodeContent: View {
                         onRequestPublish()
                     }
                     .padding(.horizontal, 16)
+                    Prose(L10n.securityPublishingInvalidatesTheOldCodeLeavingKeepsIt()).padding(.top, 8)
                 } else {
                     Btn(
                         L10n.securityGenerateNewRecoveryCode(),
@@ -259,22 +258,7 @@ struct RecoveryCodeContent: View {
                     .padding(.horizontal, 16).padding(.top, 8)
             }
         } else {
-            GroupNote(addHint)
+            Prose(addHint)
         }
-    }
-}
-
-/// A line of 13 muted text in the post-quantum protection status card.
-private struct PqCardNote: View {
-    private let text: String
-
-    init(_ text: String) {
-        self.text = text
-    }
-
-    var body: some View {
-        Text(text).font(.subheadline).ink(DS.ink2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 14).padding(.vertical, 10)
     }
 }

@@ -9,15 +9,19 @@ import {
   type CoreHost,
 } from "../core/host";
 import { renderText } from "../core/text";
-import { Banner } from "../ui";
+import { Banner, NavBar } from "../ui";
 import { LoaderCircle } from "../icons";
 
-/** Joins this browser with explicit approval from an enrolled device. */
+/** Joins this browser with explicit approval from an enrolled device; `title` names the page until the patterns are compared. */
 export function Setup({
   host,
+  title,
+  onBack,
   existingServer,
 }: {
   host: CoreHost;
+  title: string;
+  onBack?: VoidFunction;
   existingServer?: string;
 }) {
   const ob = useOnboardingView(host);
@@ -47,6 +51,10 @@ export function Setup({
     };
   }, [host]);
 
+  const comparing =
+    (vm?.step === JoinPairingStep.COMPARE_SAS || vm?.step === JoinPairingStep.WAITING_APPROVAL) &&
+    vm.sasEmoji.length > 0;
+  const bar = <NavBar onBack={onBack} title={comparing ? l10n.t("security.compare_patterns") : title} />;
   const bannerView = vm?.banner?.visible ? vm.banner : undefined;
   const bannerActionLabel = renderText(bannerView?.actionLabel) || undefined;
   const banner = bannerView ? (
@@ -59,101 +67,96 @@ export function Setup({
     </Banner>
   ) : null;
 
-  if (
-    vm &&
-    (vm.step === JoinPairingStep.COMPARE_SAS ||
-      vm.step === JoinPairingStep.WAITING_APPROVAL) &&
-    vm.sasEmoji.length > 0
-  ) {
+  if (comparing) {
     const isCompare = vm.step === JoinPairingStep.COMPARE_SAS;
     return (
-      <div className="setup">
-        <h3 className="hl">{l10n.t("security.compare_patterns")}</h3>
-        <div className="emoji">{vm.sasEmoji.join(" ")}</div>
-        <p className="txt center-text">
-          {l10n.t("security.compare_the_managing_client_s_4_patterns_if_they")}
-        </p>
-        {isCompare && (
-          <button
-            className="btn pri"
-            disabled={!vm.canConfirmSas}
-            onClick={() => host.onboardingJoinConfirmSas()}
-          >
-            {l10n.t("security.patterns_match_trust_and_continue")}
-          </button>
-        )}
-        <p className="wait-line">
-          <LoaderCircle />
-          {isCompare
-            ? l10n.t("security.confirm_the_patterns_on_this_device_first")
-            : l10n.t("security.confirmed_here_waiting_for_managing_client_approval_and_binding")}
-        </p>
-        {banner}
-        <div className="pair-wait-actions">
-          <button
-            className="btn"
-            disabled={!vm.canCancel}
-            onClick={() => host.onboardingJoinCancel()}
-          >
-            {l10n.t("security.patterns_differ_return_to_code_entry")}
-          </button>
-          <p className="gf center-text">
-            {l10n.t("security.returning_stops_this_wait_reject_the_old_request_on")}
+      <>
+        {bar}
+        <div className="body setup">
+          <div className="emoji">{vm.sasEmoji.join(" ")}</div>
+          <p className="txt center-text">
+            {l10n.t("security.compare_the_managing_client_s_4_patterns_if_they")}
           </p>
+          {isCompare && (
+            <button
+              className="btn pri"
+              disabled={!vm.canConfirmSas}
+              onClick={() => host.onboardingJoinConfirmSas()}
+            >
+              {l10n.t("security.patterns_match_trust_and_continue")}
+            </button>
+          )}
+          <p className="wait-line">
+            <LoaderCircle />
+            {isCompare
+              ? l10n.t("security.confirm_the_patterns_on_this_device_first")
+              : l10n.t("security.confirmed_here_waiting_for_managing_client_approval_and_binding")}
+          </p>
+          {banner}
+          <div className="pair-wait-actions">
+            <button
+              className="btn"
+              disabled={!vm.canCancel}
+              onClick={() => host.onboardingJoinCancel()}
+            >
+              {l10n.t("security.patterns_differ_return_to_code_entry")}
+            </button>
+            <p className="gf center-text">
+              {l10n.t("security.returning_stops_this_wait_reject_the_old_request_on")}
+            </p>
+          </div>
+          {vm.showSetupReset && <SetupReset host={host} />}
         </div>
-        {vm.showSetupReset && <SetupReset host={host} />}
-      </div>
+      </>
     );
   }
 
   return (
-    <div className="setup">
-      <h3 className="hl">
-        {vm?.isExistingRepair
-          ? l10n.t("security.one_time_security_setup")
-          : l10n.t("security.join_account")}
-      </h3>
-      <p className="txt lead">
-        {vm?.isExistingRepair
-          ? l10n.t("security.the_original_device_identity_keys_and_history_are_preserved")
-          : l10n.t("security.on_the_managing_client_open_settings_add_device_and")}
-      </p>
-      <input
-        className="field code-in"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        placeholder="0000 0000"
-        value={vm?.formattedCode ?? ""}
-        onChange={(e) => host.onboardingJoinEdit({ codeInput: e.target.value })}
-        aria-label={l10n.t("security.pairing_code")}
-      />
-      <label className="field">
-        <small>{l10n.t("security.server")}</small>
-        <input
-          placeholder="https://ra.example.com"
-          value={vm?.serverInput ?? ""}
-          readOnly={vm ? !vm.serverEditable : false}
-          onChange={(e) => host.onboardingJoinEdit({ serverInput: e.target.value.trim() })}
-          aria-label={l10n.t("security.server")}
-        />
-      </label>
-      {vm?.step === JoinPairingStep.WORKING && (
-        <p className="wait-line">
-          <LoaderCircle />
-          {l10n.t("security.processing")}
+    <>
+      {bar}
+      <div className="body setup">
+        <p className="txt lead">
+          {vm?.isExistingRepair
+            ? l10n.t("security.the_original_device_identity_keys_and_history_are_preserved")
+            : l10n.t("security.on_the_managing_client_open_settings_add_device_and")}
         </p>
-      )}
-      {banner}
-      <div className="setup-go">
-        <button
-          className="btn pri"
-          disabled={!vm?.canSubmit}
-          onClick={() => host.onboardingJoinSubmit()}
-        >
-          {renderText(vm?.primaryActionLabel)}
-        </button>
+        <input
+          className="field code-in"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          placeholder="0000 0000"
+          value={vm?.formattedCode ?? ""}
+          onChange={(e) => host.onboardingJoinEdit({ codeInput: e.target.value })}
+          aria-label={l10n.t("security.pairing_code")}
+        />
+        <label className="field">
+          <small>{l10n.t("security.server")}</small>
+          <input
+            placeholder="https://ra.example.com"
+            value={vm?.serverInput ?? ""}
+            readOnly={vm ? !vm.serverEditable : false}
+            onChange={(e) => host.onboardingJoinEdit({ serverInput: e.target.value.trim() })}
+            aria-label={l10n.t("security.server")}
+          />
+        </label>
+        {vm?.step === JoinPairingStep.WORKING && (
+          <p className="wait-line">
+            <LoaderCircle />
+            {l10n.t("security.connecting")}
+          </p>
+        )}
+        {banner}
+        <div className="setup-go">
+          <button
+            className="btn pri"
+            disabled={!vm?.canSubmit}
+            onClick={() => host.onboardingJoinSubmit()}
+          >
+            {renderText(vm?.primaryActionLabel)}
+          </button>
+        </div>
+        {vm?.showSetupReset && <SetupReset host={host} />}
       </div>
-      {vm?.showSetupReset && <SetupReset host={host} />}
-    </div>
+    </>
   );
 }

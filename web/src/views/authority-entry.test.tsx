@@ -100,6 +100,7 @@ it("renders create-account backup step and passes setup token on submit without 
         canSubmit: true,
         showSetupReset: true,
         hasPendingCreate: true,
+        showSetupToken: true,
       }),
     }),
   );

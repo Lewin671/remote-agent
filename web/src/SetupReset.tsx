@@ -30,7 +30,7 @@ export function SetupReset({ host }: { host: CoreHost }) {
   const vm = useExitConfirmView(host);
   return (
     <button
-      className="link mid"
+      className="link mid danger"
       disabled={vm.busy}
       onClick={() => host.exitRequest(ExitIntentKind.SETUP_RESET)}
     >

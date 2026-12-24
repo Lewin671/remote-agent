@@ -8,17 +8,19 @@ export function PersistenceResult({ persisted }: { persisted: boolean }) {
   );
 }
 export function CodeBackup({
+  title = l10n.t("security.new_recovery_code_shown_only_once"),
   code,
   saved,
   onSaved,
 }: {
+  title?: string;
   code: string;
   saved: boolean;
   onSaved: (v: boolean) => void;
 }) {
   return (
     <>
-      <div className="label">{l10n.t("security.new_recovery_code_shown_only_once")}</div>
+      <div className="label">{title}</div>
       <pre className="recovery-code" aria-label={l10n.t("security.new_recovery_code")}>
         {code}
       </pre>

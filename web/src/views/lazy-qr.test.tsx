@@ -1,10 +1,9 @@
 import { create } from "@bufbuild/protobuf";
-import { t as message } from "../i18n";
 // @vitest-environment happy-dom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { AddDeviceStep, CoreHost } from "../core/host";
+import { AddDeviceActionKind, AddDeviceStep, CoreHost } from "../core/host";
 import { ensureCore } from "../core/runtime";
 import { AddDeviceViewModelSchema } from "../gen/remoteagent/core/v1/security_view_pb";
 import { Remote } from "../remote";
@@ -51,7 +50,7 @@ it("loads QR generation on demand and reuses the result on unrelated updates", a
   try {
     await act(async () => root.render(<PairCodePage remote={remote} onBack={() => {}} />));
     expect(qr.generate).not.toHaveBeenCalled();
-    await act(async () => [...host.querySelectorAll("button")].find(b => b.textContent === message("security.generate_pairing_code"))!.click());
+    await act(async () => coreHost.addDeviceAction(AddDeviceActionKind.GENERATE));
     await act(async () => root.render(<PairCodePage remote={remote} onBack={() => {}} />));
     expect(qr.generate).toHaveBeenCalledExactlyOnceWith("https://app.example.com/#/pair?code=12345678");
     expect(host.querySelector(".security-qr")).toBeNull();

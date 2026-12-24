@@ -2,10 +2,11 @@ package io.github.lewin671.remoteagent.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -40,12 +41,12 @@ internal fun PendingSecurityOperationPage(
     var confirmAbandonOffer by remember { mutableStateOf(false) }
     val err = if (vm.errorBanner.visible) uiText(vm.errorBanner.text) else ""
     PageScaffold(copy(UiMessages.securityUnfinishedSecurityOperation()), onBack = onBack) {
-        FormColumn(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
-            Hint(uiText(op.description))
+        FormColumn(Modifier.fillMaxWidth().verticalScrollFaded().padding(top = 8.dp, bottom = 24.dp)) {
+            Prose(uiText(op.description))
             PillButton(
                 uiText(op.continueLabel),
                 onContinue,
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().padding(top = 16.dp),
                 ButtonKind.INK,
                 enabled = op.canContinue,
             )
@@ -117,9 +118,7 @@ fun RecoveryScreen() {
                 HandoffPreparation { showHandoff = false }
             } else {
                 PageScaffold(copy(UiMessages.securityTransferManagement()), onBack = { showHandoff = false }) {
-                    FormColumn(Modifier.fillMaxWidth().verticalScrollFaded().padding(vertical = 16.dp)) {
-                        HandoffControls()
-                    }
+                    Column(Modifier.fillMaxWidth().verticalScrollFaded().padding(top = 8.dp, bottom = 24.dp)) { HandoffControls() }
                 }
             }
         }
@@ -183,7 +182,7 @@ internal fun AccountSecurityContent(
     val err = if (vm.errorBanner.visible) uiText(vm.errorBanner.text) else ""
     val success = uiText(vm.successNotice)
     PageScaffold(copy(UiMessages.securityAccountSecurity()), readable = true) {
-        Column(Modifier.fillMaxWidth().verticalScrollFaded().padding(vertical = 16.dp)) {
+        Column(Modifier.fillMaxWidth().verticalScrollFaded().padding(top = 8.dp, bottom = 24.dp)) {
             for (b in vm.overviewBannersList) {
                 val actionCallback: (() -> Unit)? = when (b.action) {
                     AccountSecurityBannerAction.ACCOUNT_SECURITY_BANNER_ACTION_OPEN_ROTATE_RECOVERY -> onRecovery
@@ -209,9 +208,10 @@ internal fun AccountSecurityContent(
                     { GRow(copy(UiMessages.securityRemoteControlExpiry()), leaseExpiry) },
                 ) + if (vm.isManager) listOf<@Composable () -> Unit>({ GRow(copy(UiMessages.securityRenewNow()), action = true, enabled = vm.canRenewNow, onClick = onRenew) }) else emptyList(),
             )
-            Hint(copy(UiMessages.securityAndroidRenewsAutomaticallyWhenYouReturnToTheManagingClientAfter()), Modifier.padding(bottom = 8.dp))
-            val renewalAdvice = uiText(vm.leaseRenewalAdvice)
-            if (!vm.isManager && renewalAdvice.isNotEmpty()) Hint(renewalAdvice, Modifier.padding(bottom = 8.dp))
+            GroupNote(
+                copy(UiMessages.securityAndroidRenewsAutomaticallyWhenYouReturnToTheManagingClientAfter()),
+                if (vm.isManager) "" else uiText(vm.leaseRenewalAdvice),
+            )
             val actionRows = buildList<@Composable () -> Unit> {
                 if (vm.canOpenRecovery) {
                     add { GRow(copy(UiMessages.securityRecoveryCode()), chevron = true, onClick = onRecovery) }
@@ -230,34 +230,17 @@ internal fun AccountSecurityContent(
             }
             val pqStatus = uiText(vm.pqProtectionStatus)
             if (pqStatus.isNotEmpty()) {
-                Group(
-                    rows = listOf<@Composable () -> Unit>(
-                        { GRow(copy(UiMessages.securityPqUpgradeTitle()), "") },
-                        { PqCardNote(pqStatus) },
-                    ),
-                )
+                Group(rows = listOf { GRow(copy(UiMessages.securityPqUpgradeTitle()), sub = pqStatus) })
             }
         }
     }
-}
-
-/** A line of 13 muted text in the post-quantum protection status card. */
-@Composable
-private fun PqCardNote(text: String) {
-    Text(
-        text,
-        style = T.s13,
-        color = pal.ink2,
-        modifier = Modifier.fillMaxWidth()
-            .padding(start = 18.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
-    )
 }
 
 /** 紧急恢复: Core drives EmergencyRecoveryView and SecurityRecoveryPhase. */
 @Composable
 fun RecoverScreen(
     coreHost: CoreHost,
-    onBack: () -> Unit = {},
+    onBack: (() -> Unit)? = null,
 ) {
     val copy = uiText()
     val ob by coreHost.onboardingView.collectAsState()
@@ -284,16 +267,10 @@ fun RecoverScreen(
         }
     }
 
-    PageScaffold(copy(UiMessages.securityRecoverManagementWithARecoveryCode()), onBack = onBack, wrapTitle = true) {
+    FirstRunPage(copy(UiMessages.securityRecoverManagementWithARecoveryCode()), onBack) {
         LegacyRepairBanner(ob.showLegacyRepairBanner, coreHost::appRootDismissUpgradeNotice)
-        if ((bannerErr.isNotEmpty() || rec.showSetupReset) && !rec.busy) DiscardSetup(coreHost)
-        FormColumn(
-            Modifier.fillMaxWidth()
-                .verticalScrollFaded()
-                .imePadding(),
-        ) {
+        FormColumn(Modifier.fillMaxWidth()) {
             if (rec.newRecoveryCode.isNotEmpty()) {
-                FieldLabel(copy(UiMessages.securityNewRecoveryCodeShownOnlyOnce()))
                 RecoveryCodeFigure(rec.newRecoveryCode)
             }
             if (rec.canConfirmCodeSaved) {
@@ -315,10 +292,6 @@ fun RecoverScreen(
                     Hint(statusHint, Modifier.padding(vertical = 8.dp))
                 }
             }
-            if (bannerErr.isNotEmpty()) Notice(bannerErr, Modifier.padding(vertical = 8.dp), bannerTone(rec.banner.tone))
-            if (rec.needsOldCodeInput) {
-                SecurityField(copy(UiMessages.securityOriginalRecoveryCode()), oldCode, { oldCode = it }, "XXXX-XXXX-…", lines = 3)
-            }
             if (inForm) {
                 SecurityField(
                     copy(UiMessages.securityServer()),
@@ -327,6 +300,9 @@ fun RecoverScreen(
                     "https://",
                     editPending = settledEditSeq < serverWaitSeq,
                 )
+            }
+            if (rec.needsOldCodeInput) {
+                SecurityField(copy(UiMessages.securityOriginalRecoveryCode()), oldCode, { oldCode = it }, "XXXX-XXXX-…", lines = 3)
             }
             if (rec.primaryAction != OnboardingRecoveryActionKind.ONBOARDING_RECOVERY_ACTION_KIND_UNSPECIFIED) {
                 PillButton(
@@ -345,9 +321,8 @@ fun RecoverScreen(
                     alignment = Alignment.CenterStart,
                 )
             }
-            if (inForm) {
-                TextAction(copy(UiMessages.commonCancel()), onBack, alignment = Alignment.CenterStart)
-            }
+            if (bannerErr.isNotEmpty()) Notice(bannerErr, Modifier.padding(top = 12.dp), bannerTone(rec.banner.tone))
+            if (rec.showSetupReset && !rec.busy) DiscardSetup(coreHost)
         }
     }
 }
@@ -356,7 +331,7 @@ fun RecoverScreen(
 @Composable
 fun CreateAccountScreen(
     coreHost: CoreHost,
-    onBack: () -> Unit = {},
+    onBack: (() -> Unit)? = null,
 ) {
     val copy = uiText()
     val p = pal
@@ -366,20 +341,20 @@ fun CreateAccountScreen(
     val settledEditSeq by coreHost.settledOnboardingEditSeq.collectAsState()
     var serverWaitSeq by remember { mutableStateOf(0L) }
     val err = if (cv.banner.visible) uiText(cv.banner.text) else ""
-    val inForm = cv.step == CreateAccountStep.CREATE_ACCOUNT_STEP_FORM ||
-        cv.step == CreateAccountStep.CREATE_ACCOUNT_STEP_UNSPECIFIED
+    val backup = cv.step == CreateAccountStep.CREATE_ACCOUNT_STEP_BACKUP_CODE
+    val missing = cv.step == CreateAccountStep.CREATE_ACCOUNT_STEP_MISSING_CODE_ACK
+    val begun = cv.hasPendingCreate || backup || missing
 
-    PageScaffold(copy(UiMessages.securityCreateAccount()), onBack = onBack) {
+    FirstRunPage(copy(UiMessages.securityCreateAccount()), onBack) {
         LegacyRepairBanner(ob.showLegacyRepairBanner, coreHost::appRootDismissUpgradeNotice)
-        if ((err.isNotEmpty() || cv.showSetupReset) && !cv.busy) DiscardSetup(coreHost)
-        FormColumn(
-            Modifier.fillMaxWidth()
-                .verticalScrollFaded()
-                .imePadding(),
-        ) {
-            if (inForm) {
-                Hint(copy(UiMessages.securityAndroidThisPhoneWillBecomeTheManagingClientTheAccountRoot()), Modifier.padding(bottom = 10.dp))
-                if (err.isNotEmpty()) Notice(err, Modifier.padding(bottom = 10.dp), bannerTone(cv.banner.tone))
+        FormColumn(Modifier.fillMaxWidth()) {
+            when {
+                backup -> RecoveryCodeFigure(cv.recoveryCode, copy(UiMessages.securityRecoveryCodeShownOnlyOnce()))
+                cv.hasResumed() -> Notice(uiText(cv.resumed.text), tone = bannerTone(cv.resumed.tone))
+                else -> Prose(copy(UiMessages.securityAndroidThisPhoneWillBecomeTheManagingClientTheAccountRoot()))
+            }
+            Spacer(Modifier.height(12.dp))
+            if (!begun) {
                 SecurityField(
                     copy(UiMessages.securityServer()),
                     cv.serverInput,
@@ -387,32 +362,26 @@ fun CreateAccountScreen(
                     "https://",
                     editPending = settledEditSeq < serverWaitSeq,
                 )
-                SecurityField(copy(UiMessages.securityAndroidSetupTokenIfRequiredByTheServer()), setupToken, { setupToken = it }, copy(UiMessages.securityAndroidOptional()))
-                PillButton(
-                    if (cv.busy) copy(UiMessages.scheduleCreating()) else copy(UiMessages.securityAndroidCreateAccount()),
-                    { coreHost.onboardingCreateSubmit(serverInput = cv.serverInput.trim(), setupToken = setupToken.trim(), confirmCodeSaved = false) },
-                    Modifier.fillMaxWidth().padding(top = 8.dp),
-                    ButtonKind.INK,
-                    enabled = cv.canSubmit,
-                )
-            } else {
-                if (cv.recoveryCode.isNotEmpty()) {
-                    FieldLabel(copy(UiMessages.securityAndroidRecoveryCodeShownOnlyOnce()))
-                    RecoveryCodeFigure(cv.recoveryCode)
-                    Hint(copy(UiMessages.securityAndroidUseThisToRecoverManagementIfTheManagingClientIs()), Modifier)
-                } else {
-                    Hint(copy(UiMessages.securityTheOriginalCreationDraftIsPreservedContinueWithThe()), Modifier)
-                }
-                SecurityField(copy(UiMessages.securityAndroidSetupTokenIfRequiredByTheServer()), setupToken, { setupToken = it }, copy(UiMessages.securityAndroidOptional()))
-                if (err.isNotEmpty()) Notice(err, Modifier.padding(vertical = 8.dp), bannerTone(cv.banner.tone))
-                PillButton(
-                    if (cv.busy) copy(UiMessages.securityAndroidSaving()) else copy(UiMessages.securityAndroidISavedItStartUsingTheApp()),
-                    { coreHost.onboardingCreateSubmit(serverInput = cv.serverInput.trim(), setupToken = setupToken.trim(), confirmCodeSaved = true) },
-                    Modifier.fillMaxWidth().padding(top = 12.dp),
-                    ButtonKind.INK,
-                    enabled = !cv.busy,
-                )
             }
+            if (cv.showSetupToken) {
+                SecurityField(copy(UiMessages.securitySetupTokenIfRequiredByTheServer()), setupToken, { setupToken = it }, copy(UiMessages.securityOptional()))
+            }
+            PillButton(
+                when {
+                    cv.busy -> copy(if (backup) UiMessages.securityAndroidSaving() else UiMessages.scheduleCreating())
+                    backup -> copy(UiMessages.securityAndroidISavedItStartUsingTheApp())
+                    missing -> copy(UiMessages.securityEnterTheAccount())
+                    begun -> copy(UiMessages.securityContinueCreation())
+                    else -> copy(UiMessages.securityCreateAccount())
+                },
+                { coreHost.onboardingCreateSubmit(serverInput = cv.serverInput.trim(), setupToken = setupToken.trim(), confirmCodeSaved = backup) },
+                Modifier.fillMaxWidth(),
+                ButtonKind.INK,
+                // Pressing the button on the backup step is what says that the code is kept.
+                enabled = if (backup) !cv.busy else cv.canSubmit,
+            )
+            if (err.isNotEmpty()) Notice(err, Modifier.padding(top = 12.dp), bannerTone(cv.banner.tone))
+            if (cv.showSetupReset && !cv.busy) DiscardSetup(coreHost)
         }
     }
 }
@@ -473,9 +442,8 @@ internal fun RotateRecoveryContent(
                     enabled = vm.canPrepareRotation && !vm.busy,
                 )
             } else {
-                FieldLabel(copy(UiMessages.securityNewRecoveryCodeShownOnlyOnce()))
                 RecoveryCodeFigure(vm.preparedCode)
-                Hint(copy(UiMessages.securityAndroidWriteItDownOrPhotographItBeforePublishingPublishingImmediately()), Modifier)
+                Hint(copy(UiMessages.securityPublishingInvalidatesTheOldCodeLeavingKeepsIt()), Modifier)
                 if (err.isNotEmpty()) Notice(err, Modifier.padding(vertical = 8.dp), bannerTone(vm.errorBanner.tone))
                 PillButton(
                     if (vm.busy) copy(UiMessages.securityAndroidPublishing()) else copy(UiMessages.securitySavedPublishReplacement()),

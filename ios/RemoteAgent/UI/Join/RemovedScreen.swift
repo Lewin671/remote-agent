@@ -48,6 +48,7 @@ struct RemovedScreen: View {
                 }
                 .padding(16)
             }
+            .pageScroll()
         }
         .debugSignal("removed.retry") { model.retryLogin() }
     }

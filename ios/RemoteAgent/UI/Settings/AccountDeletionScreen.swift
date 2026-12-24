@@ -40,6 +40,7 @@ struct AccountDeletionScreen: View {
                     }
                 }.padding(20)
             }
+            .pageScroll()
             .navigationTitle(L10n.securityIosDeleteAccount())
             .navigationBarTitleDisplayMode(.inline)
             .sheetSurface()

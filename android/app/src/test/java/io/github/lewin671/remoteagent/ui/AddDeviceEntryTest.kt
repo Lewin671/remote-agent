@@ -100,7 +100,7 @@ class AddDeviceEntryTest {
             .setMessage(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral(addHintText))
             .setCanAddDevice(true)
             .build()
-        show { EmptyHomeView(emptyView, onPair = { nav.pair() }, onRetry = {}) }
+        show { EmptyHomeView("", emptyView, onPair = { nav.pair() }, onRetry = {}) }
         ui.onNodeWithText("添加设备").performClick()
         assertEquals(1, paired)
         ui.onNodeWithText(noMachinesHintText).assertDoesNotExist()
@@ -112,7 +112,7 @@ class AddDeviceEntryTest {
             .setKind(io.github.lewin671.remoteagent.core.proto.HomeEmptyKind.HOME_EMPTY_KIND_NO_MACHINES_MEMBER)
             .setMessage(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral(noMachinesHintText))
             .build()
-        show { EmptyHomeView(memberView, onPair = { nav.pair() }, onRetry = {}) }
+        show { EmptyHomeView("", memberView, onPair = { nav.pair() }, onRetry = {}) }
         ui.onNodeWithText("添加设备").assertDoesNotExist()
         ui.onNodeWithText(noMachinesHintText).assertExists()
     }

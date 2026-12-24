@@ -13,7 +13,7 @@ import { useConnectionView, useCoreHost, useSchedulesView, type CoreHost } from 
 import { renderText } from "./core/text";
 import { Plus } from "./icons";
 import { setWallKind, type WallKind } from "./theme";
-import { NavBar, useTopScrollFade, useWide } from "./ui";
+import { useTopScrollFade, useWide } from "./ui";
 
 const str = renderText;
 
@@ -198,11 +198,9 @@ export default function Workspace({ remote }: { remote: Remote }) {
     page = <ManagePage remote={remote} machineId={rest[0] ? safeDecodeURIComponent(rest[0]) : ""} go={go} onBack={back} />;
   }
   else if (kind === "settings" && arg === "rejoin") {
-    const navTitle = l10n.t("security.pair_again");
     page = (
       <div className="page">
-        <NavBar title={navTitle} onBack={back} />
-        <Suspense fallback={loading}><Setup host={host} existingServer={remote.account.server} /></Suspense>
+        <Suspense fallback={loading}><Setup host={host} title={l10n.t("security.pair_again")} onBack={back} existingServer={remote.account.server} /></Suspense>
       </div>
     );
   }

@@ -4,53 +4,63 @@ import RACore
 import RAProto
 import SwiftUI
 
+/// The way out of a setup stopped half way, at the foot of its page; it asks before it does anything.
+struct StartOver: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        TextAction(L10n.securityExitAndStartOver(), color: DS.red, alignment: .center) {
+            Task { await app.coreHost.exitRequest(intent: .setupReset) }
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
 struct CreateAccountScreen: View {
     @Environment(AppModel.self) private var app
     let vm: PBOnboardingViewModel
     @State private var localServer = ""
     @State private var lastServerEditSeq: UInt64 = 0
     @State private var setupToken = ""
-    @State private var acknowledgeMissing = false
 
     var body: some View {
         let create = vm.create
-        Page(wall: .home, gray: true) {
+        Page(gray: true) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    LargeTitle(L10n.securityCreateAccount())
                     LegacyRepairBanner(show: vm.showLegacyRepairBanner) {
                         Task { await app.coreHost.appRootDismissUpgradeNotice() }
                     }
-                    GroupNote(iosAuthorityNotice)
-                    switch create.step {
-                    case .form, .unspecified, .UNRECOGNIZED:
-                        createForm(create)
-                    case .backupCode:
-                        backupCodeStep(create)
-                    case .missingCodeAck:
-                        missingCodeAckStep(create)
+                    if create.step == .backupCode {
+                        RecoveryCodeFigure(
+                            title: L10n.securityRecoveryCodeShownOnlyOnce(),
+                            code: create.recoveryCode,
+                            saved: Binding(
+                                get: { create.codeSavedChecked },
+                                set: { checked in
+                                    Task { await app.coreHost.onboardingCreateEdit(codeSavedChecked: checked) }
+                                }
+                            )
+                        )
+                        .privacySensitive()
+                    } else if create.hasResumed {
+                        SecurityBanner(banner: create.resumed).padding(.horizontal, 16).padding(.bottom, 12)
+                    } else {
+                        Prose(iosAuthorityNotice)
                     }
+                    form(create)
                     if create.busy { LoadingRow() }
                     SecurityBanner(banner: create.banner)
                         .padding(.horizontal, 16).padding(.top, 8)
-                    if create.showSetupReset {
-                        Button(L10n.securityExitAndStartOver(), role: .destructive) {
-                            Task { await app.coreHost.exitRequest(intent: .setupReset) }
-                        }
-                        .padding(16)
-                    }
-                    if vm.canBack {
-                        TextAction(L10n.commonBack()) {
-                            Task { await app.coreHost.onboardingSetMode(.entry) }
-                        }
-                        .padding(.horizontal, 16)
-                    }
+                    if create.showSetupReset { StartOver().padding(.top, 8) }
                 }
                 .frame(maxWidth: 480)
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
+            .pageScroll()
         }
+        .navBar(L10n.securityCreateAccount())
         .onChange(of: create.serverInput, initial: true) { _, next in
             if app.screens.settledOnboardingEditSeq >= lastServerEditSeq && localServer != next {
                 localServer = next
@@ -58,9 +68,10 @@ struct CreateAccountScreen: View {
         }
     }
 
-    private func createForm(_ create: PBCreateAccountView) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if !create.hasPendingCreate_p {
+    private func form(_ create: PBCreateAccountView) -> some View {
+        let begun = create.hasPendingCreate_p || create.step == .backupCode || create.step == .missingCodeAck
+        return VStack(alignment: .leading, spacing: 12) {
+            if !begun {
                 InputField(
                     L10n.securityServer(),
                     text: Binding(
@@ -76,83 +87,27 @@ struct CreateAccountScreen: View {
                     placeholder: "https://",
                     keyboard: .URL
                 )
-            } else {
-                GroupNote(L10n.securityIosRecoveryCodeConfirmedSavedOfflineContinueTheOriginalRequest())
             }
-            InputField(
-                L10n.securityIosSetupTokenIfRequired(),
-                text: $setupToken,
-                placeholder: L10n.securityIosSetupToken()
-            )
-            .privacySensitive()
-            Btn(
-                create.hasPendingCreate_p ? L10n.securityIosContinueCreatingAccount() : L10n.securityIosPrepareAccount(),
-                kind: .primary,
-                enabled: create.canSubmit && !create.busy
-            ) {
-                let srv = localServer
-                let tok = setupToken
-                Task { await app.coreHost.onboardingCreateSubmit(serverInput: srv, setupToken: tok) }
-            }
-        }
-        .padding(16)
-    }
-
-    private func backupCodeStep(_ create: PBCreateAccountView) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            GroupLabel(L10n.securityIosSaveTheNewRecoveryCode())
-            RecoveryCodeFigure(
-                code: create.recoveryCode,
-                saved: Binding(
-                    get: { create.codeSavedChecked },
-                    set: { checked in
-                        Task { await app.coreHost.onboardingCreateEdit(codeSavedChecked: checked) }
-                    }
+            if create.showSetupToken {
+                InputField(
+                    L10n.securitySetupTokenIfRequiredByTheServer(),
+                    text: $setupToken,
+                    placeholder: L10n.securityOptional()
                 )
-            )
-            .privacySensitive()
-            InputField(
-                L10n.securityIosSetupTokenIfRequired(),
-                text: $setupToken,
-                placeholder: L10n.securityIosSetupToken()
-            )
-            .padding(.horizontal, 16)
-            .privacySensitive()
+                .privacySensitive()
+            }
             Btn(
-                L10n.securityIosContinueCreatingAccount(),
+                create.step == .missingCodeAck ? L10n.securityEnterTheAccount() : begun ? L10n.securityContinueCreation() : L10n.securityCreateAccount(),
                 kind: .primary,
                 enabled: create.canSubmit && !create.busy
             ) {
-                let srv = create.serverInput
-                let tok = setupToken
-                let confirmed = create.codeSavedChecked
-                Task {
-                    await app.coreHost.onboardingCreateSubmit(
-                        serverInput: srv,
-                        setupToken: tok,
-                        confirmCodeSaved: confirmed
-                    )
-                }
+                let server = begun ? create.serverInput : localServer
+                let token = setupToken
+                let saved = create.step == .backupCode && create.codeSavedChecked
+                Task { await app.coreHost.onboardingCreateSubmit(serverInput: server, setupToken: token, confirmCodeSaved: saved) }
             }
-            .padding(16)
         }
-    }
-
-    private func missingCodeAckStep(_ create: PBCreateAccountView) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            GroupBanner(L10n.securityIosThePreviouslyDisplayedRecoveryCodeCannotBeShownAgain(), tone: .warn)
-            CheckRow(L10n.securityIosIUnderstandThereIsNoBackupReplaceTheCode(), isOn: $acknowledgeMissing)
-                .padding(.horizontal, DS.Space.page)
-                .padding(.vertical, 8)
-            Btn(
-                L10n.securityIosContinueCreatingAccount(),
-                kind: .primary,
-                enabled: acknowledgeMissing && create.canSubmit && !create.busy
-            ) {
-                Task { await app.coreHost.onboardingCreateSubmit() }
-            }
-            .padding(16)
-        }
+        .padding(.horizontal, 16).padding(.bottom, 16)
     }
 }
 
@@ -168,16 +123,14 @@ struct EmergencyRecoveryScreen: View {
         let inForm = rec.phase == .form || rec.phase == .unspecified
         let statusHint = rec.statusHintText.rendered()
         let backupStatus = rec.backupStatusText.rendered()
-        Page(wall: .home, gray: true) {
+        Page(gray: true) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    LargeTitle(L10n.securityRecoverManagementWithARecoveryCode())
                     LegacyRepairBanner(show: vm.showLegacyRepairBanner) {
                         Task { await app.coreHost.appRootDismissUpgradeNotice() }
                     }
-                    GroupNote(iosAuthorityNotice)
+                    if inForm { Prose(iosAuthorityNotice) }
                     if !rec.newRecoveryCode.isEmpty {
-                        GroupLabel(L10n.securityIosSaveTheNewRecoveryCode())
                         RecoveryCodeFigure(
                             code: rec.newRecoveryCode,
                             saved: Binding(
@@ -196,13 +149,13 @@ struct EmergencyRecoveryScreen: View {
                         }
                     }
                     if !backupStatus.isEmpty {
-                        GroupNote(backupStatus)
+                        Prose(backupStatus)
                     }
                     if !statusHint.isEmpty {
                         if rec.statusTone == .warn || rec.statusTone == .error {
                             GroupBanner(statusHint, tone: rec.statusTone == .error ? .error : .warn)
                         } else {
-                            GroupNote(statusHint)
+                            Prose(statusHint)
                         }
                     }
                     VStack(alignment: .leading, spacing: 12) {
@@ -225,9 +178,9 @@ struct EmergencyRecoveryScreen: View {
                         }
                         if rec.needsOldCodeInput {
                             InputField(
-                                L10n.securityIosCurrentRecoveryCode(),
+                                L10n.securityOriginalRecoveryCode(),
                                 text: $oldCode,
-                                placeholder: L10n.securityRecoveryCode(),
+                                placeholder: "XXXX-XXXX-…",
                                 look: .mono,
                                 lines: 2...6
                             )
@@ -253,28 +206,19 @@ struct EmergencyRecoveryScreen: View {
                             }
                         }
                     }
-                    .padding(16)
+                    .padding(.horizontal, 16).padding(.bottom, 16)
                     if rec.busy { LoadingRow() }
                     SecurityBanner(banner: rec.banner)
                         .padding(.horizontal, 16).padding(.top, 8)
-                    if rec.showSetupReset {
-                        Button(L10n.securityExitAndStartOver(), role: .destructive) {
-                            Task { await app.coreHost.exitRequest(intent: .setupReset) }
-                        }
-                        .padding(16)
-                    }
-                    if vm.canBack {
-                        TextAction(L10n.commonBack()) {
-                            Task { await app.coreHost.onboardingSetMode(.entry) }
-                        }
-                        .padding(.horizontal, 16)
-                    }
+                    if rec.showSetupReset { StartOver().padding(.top, 8) }
                 }
                 .frame(maxWidth: 480)
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
+            .pageScroll()
         }
+        .navBar(L10n.securityRecoverManagementWithARecoveryCode())
         .onChange(of: rec.serverInput, initial: true) { _, next in
             if app.screens.settledOnboardingEditSeq >= lastServerEditSeq && localServer != next {
                 localServer = next

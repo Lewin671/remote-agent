@@ -9,8 +9,7 @@ struct RePairScreen: View {
 
     var body: some View {
         let vm = app.screens.onboarding
-        CoreJoinFlow(vm: vm.join, showLegacyRepairBanner: false, canBack: false)
-            .navBar(L10n.securityIosPairAgainAndPreserveIdentity())
+        CoreJoinFlow(vm: vm.join, title: L10n.securityIosPairAgainAndPreserveIdentity(), showLegacyRepairBanner: false)
             .task {
                 guard !app.isDemo else { return }
                 await context.coreHost.onboardingSetMode(

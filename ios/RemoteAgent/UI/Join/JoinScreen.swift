@@ -51,27 +51,60 @@ struct SecurityBanner: View {
     }
 }
 
-/// First run: entry, create, join, or emergency recovery — routed strictly by `OnboardingViewModel.mode`.
+/// First run: the entry, and create, join or emergency recovery pushed from it — routed strictly by `OnboardingViewModel.mode`.
 struct JoinScreen: View {
     @Environment(AppModel.self) private var app
+    /// Follows the core's mode; the system's own way back empties it, and the core is told.
+    @State private var path: [PBOnboardingMode] = []
 
     var body: some View {
         let vm = app.screens.onboarding
-        Group {
-            switch vm.mode {
-            case .entry, .unspecified, .UNRECOGNIZED:
-                OnboardingEntryView(vm: vm)
-            case .create:
-                CreateAccountScreen(vm: vm)
-            case .recovery:
-                EmergencyRecoveryScreen(vm: vm)
-            case .join:
-                CoreJoinFlow(vm: vm.join, showLegacyRepairBanner: vm.showLegacyRepairBanner, canBack: vm.canBack)
-            }
+        NavigationStack(path: $path) {
+            OnboardingEntryView(vm: vm)
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(for: PBOnboardingMode.self) { OnboardingStep(mode: $0) }
+        }
+        .onChange(of: vm.mode, initial: true) { _, mode in path = mode.isPushed ? [mode] : [] }
+        .onChange(of: path) { _, shown in
+            guard shown.isEmpty, app.screens.onboarding.mode.isPushed else { return }
+            Task { await app.coreHost.onboardingSetMode(.entry) }
         }
         .task {
             await LaunchDriver.driveOnboarding(app)
         }
+    }
+}
+
+private extension PBOnboardingMode {
+    /// Whether this is a page over the entry, not the entry itself.
+    var isPushed: Bool {
+        switch self {
+        case .create, .join, .recovery: true
+        case .entry, .unspecified, .UNRECOGNIZED: false
+        }
+    }
+}
+
+/// One page pushed from the first-run entry, with a way back for as long as the core offers it.
+private struct OnboardingStep: View {
+    @Environment(AppModel.self) private var app
+    let mode: PBOnboardingMode
+
+    var body: some View {
+        let vm = app.screens.onboarding
+        Group {
+            switch mode {
+            case .create: CreateAccountScreen(vm: vm)
+            case .recovery: EmergencyRecoveryScreen(vm: vm)
+            default:
+                CoreJoinFlow(
+                    vm: vm.join,
+                    title: vm.join.isExistingRepair ? L10n.securityOneTimeSecuritySetup() : L10n.securityJoinAnExistingAccount(),
+                    showLegacyRepairBanner: vm.showLegacyRepairBanner
+                )
+            }
+        }
+        .navigationBarBackButtonHidden(vm.mode == mode && !vm.canBack)
     }
 }
 
@@ -82,7 +115,7 @@ private struct OnboardingEntryView: View {
 
     var body: some View {
         let wide = sizeClass == .regular
-        let cardRadius: CGFloat = wide ? DS.Radius.wide : DS.Radius.card
+        let cardRadius = DS.Radius.page(sizeClass)
         Page(wall: .home) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
@@ -115,14 +148,14 @@ private struct OnboardingEntryView: View {
                             ) {
                                 Task { await app.coreHost.onboardingSetMode(.create) }
                             }
-                            Rectangle().fill(DS.hair).frame(height: 0.5).padding(.leading, 18)
+                            RowSeparator().padding(.horizontal, DS.Space.card)
                             EntryRow(
                                 title: L10n.securityJoinAnExistingAccount(),
                                 subtitle: L10n.securityJoinWithACodeFromTheManagingClient()
                             ) {
                                 Task { await app.coreHost.onboardingSetMode(.join) }
                             }
-                            Rectangle().fill(DS.hair).frame(height: 0.5).padding(.leading, 18)
+                            RowSeparator().padding(.horizontal, DS.Space.card)
                             EntryRow(
                                 title: L10n.securityRecoverManagementWithARecoveryCode(),
                                 subtitle: L10n.securityUseWhenTheManagingClientIsLost()
@@ -147,6 +180,7 @@ private struct OnboardingEntryView: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
+            .pageScroll()
         }
     }
 }
@@ -155,11 +189,12 @@ private struct OnboardingEntryView: View {
 struct CoreJoinFlow: View {
     @Environment(AppModel.self) private var app
     let vm: PBJoinPairingView
+    let title: String
     let showLegacyRepairBanner: Bool
-    let canBack: Bool
     @State private var scanning = false
 
     var body: some View {
+        let comparing = vm.step == .compareSas || vm.step == .waitingApproval
         Group {
             if scanning {
                 QRScanner(
@@ -185,26 +220,14 @@ struct CoreJoinFlow: View {
                             case .compareSas, .waitingApproval:
                                 JoinCompareView(vm: vm)
                             }
-                            if vm.showSetupReset {
-                                Button(L10n.securityExitAndStartOver(), role: .destructive) {
-                                    Task { await app.coreHost.exitRequest(intent: .setupReset) }
-                                }
-                                .padding(.horizontal, 16)
-                                .padding(.top, 12)
-                            }
+                            if vm.showSetupReset { StartOver().padding(.top, 8) }
                         }
                         .frame(maxWidth: 480)
                         .frame(maxWidth: .infinity)
                     }
                     .scrollDismissesKeyboard(.interactively)
                     .scrollBounceBehavior(.basedOnSize)
-                }
-                .safeAreaInset(edge: .bottom) {
-                    if canBack {
-                        TextAction(L10n.commonBack(), alignment: .center) {
-                            Task { await app.coreHost.onboardingSetMode(.entry) }
-                        }
-                    }
+                    .pageScroll()
                 }
                 .debugSignal("join.cancel") {
                     Task { await app.coreHost.onboardingJoinCancel() }
@@ -214,6 +237,8 @@ struct CoreJoinFlow: View {
                 }
             }
         }
+        .navBar(comparing ? L10n.securityComparePatterns() : title)
+        .toolbar(scanning ? .hidden : .automatic, for: .navigationBar)
         .onDisappear {
             let cur = app.screens.onboarding.join
             if cur.canCancel && (cur.step == .working || cur.step == .compareSas || cur.step == .waitingApproval) {
@@ -221,27 +246,6 @@ struct CoreJoinFlow: View {
                 Task { await host.onboardingJoinCancel() }
             }
         }
-    }
-}
-
-private struct JoinTitle: View {
-    let text: String
-
-    var body: some View {
-        Text(text).font(.largeTitle.bold()).ink(DS.ink)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.init(top: 24, leading: 16, bottom: 6, trailing: 16))
-            .accessibilityAddTraits(.isHeader)
-    }
-}
-
-private struct JoinText: View {
-    let text: String
-
-    var body: some View {
-        Text(text).font(.subheadline).ink(DS.ink2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16).padding(.bottom, 16)
     }
 }
 
@@ -263,14 +267,13 @@ private struct JoinFormView: View {
     @State private var lastServerEditSeq: UInt64 = 0
 
     var body: some View {
-        JoinTitle(text: vm.isExistingRepair ? L10n.securityOneTimeSecuritySetup() : L10n.securityJoinAccount())
         LegacyRepairBanner(show: showLegacyRepairBanner) {
             Task { await app.coreHost.appRootDismissUpgradeNotice() }
         }
-        JoinText(
-            text: vm.isExistingRepair
-                ? L10n.securityIosTheOriginalDeviceIdentityKeysAndHistoryArePreserved()
-                : L10n.securityIosOnTheManagingClientOpenSettingsAddDeviceScan()
+        Prose(
+            vm.isExistingRepair
+                ? L10n.securityTheOriginalDeviceIdentityKeysAndHistoryAreKeptScan()
+                : L10n.securityOnTheManagingClientOpenSettingsAddDeviceScan()
         )
         SecurityBanner(banner: vm.banner) {
             Task { await app.coreHost.onboardingJoinBannerAction() }
@@ -279,7 +282,7 @@ private struct JoinFormView: View {
         PairingCodeField(
             formattedCode: vm.formattedCode,
             settledEditSeq: app.screens.settledOnboardingEditSeq,
-            placeholder: L10n.securityIosEnter8DigitPairingCode(),
+            placeholder: L10n.securityEnterThe8DigitPairingCode(),
             onEdit: { raw in
                 let seq = app.coreHost.nextOnboardingEditSeq()
                 Task { await app.coreHost.onboardingJoinEdit(codeInput: raw, seq: seq) }
@@ -328,7 +331,7 @@ private struct JoinFormView: View {
             Task { await app.coreHost.onboardingJoinSubmit() }
         }
         .padding(.horizontal, 16).padding(.top, 6)
-        JoinLink(text: L10n.securityIosScanQrCode(), action: onOpenScanner).padding(.top, 8)
+        JoinLink(text: L10n.securityScanQrCode(), action: onOpenScanner).padding(.top, 8)
     }
 }
 
@@ -337,9 +340,8 @@ private struct JoinWorkingView: View {
     let vm: PBJoinPairingView
 
     var body: some View {
-        JoinTitle(text: vm.isExistingRepair ? L10n.securityOneTimeSecuritySetup() : L10n.securityJoinAccount())
         if vm.busy {
-            IconText(Mark.progress, L10n.securityIosConnecting())
+            IconText(Mark.progress, L10n.securityConnecting())
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16).padding(.top, 4)
         }
@@ -356,62 +358,60 @@ private struct JoinWorkingView: View {
     }
 }
 
-private struct JoinCompareView: View {
-    @Environment(AppModel.self) private var app
-    let vm: PBJoinPairingView
+/// The 4 patterns two devices compare, the same picture on both, with what to do about them under it.
+struct PatternFigure: View {
+    let emoji: [String]
+    let text: String
     @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 40
 
     var body: some View {
-        let emoji = vm.sasEmoji
-        let comparisonPending = vm.step == .compareSas
-        ZStack {
-            Text(L10n.securityComparePatterns()).font(.body.weight(.semibold)).ink(DS.ink).accessibilityAddTraits(.isHeader)
-            HStack {
-                Spacer()
-                if vm.canCancel {
-                    TextAction(L10n.commonCancel(), style: .body, alignment: .center) {
-                        Task { await app.coreHost.onboardingJoinCancel() }
-                    }
-                    .padding(.trailing, 8)
+        VStack(spacing: 12) {
+            HStack(spacing: 12) {
+                ForEach(Array(emoji.enumerated()), id: \.offset) { _, e in
+                    Text(e).font(.system(size: min(size, 64)))
                 }
             }
+            .lineLimit(1).minimumScaleFactor(0.5)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(L10n.securityIosPairPatterns(patterns: emoji.joined(separator: L10n.commonIosSpokenSeparator())))
+            Text(text).font(.footnote).ink(DS.ink2).multilineTextAlignment(.center)
         }
-        .frame(maxWidth: .infinity, minHeight: DS.minHit)
-        HStack(spacing: 12) {
-            ForEach(Array(emoji.enumerated()), id: \.offset) { _, e in
-                Text(e).font(.system(size: min(size, 64)))
-            }
-        }
-        .lineLimit(1).minimumScaleFactor(0.5)
         .frame(maxWidth: .infinity)
-        .padding(.top, 40).padding(.bottom, 12)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(L10n.securityIosPairPatterns(patterns: emoji.joined(separator: L10n.commonIosSpokenSeparator())))
-        Text(L10n.securityIosCompareTheManagingClientS4PatternsIfThey())
-            .font(.subheadline).ink(DS.ink2).multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity).padding(.horizontal, 24)
+        .padding(.init(top: 28, leading: DS.Space.page, bottom: 16, trailing: DS.Space.page))
+    }
+}
+
+private struct JoinCompareView: View {
+    @Environment(AppModel.self) private var app
+    let vm: PBJoinPairingView
+
+    var body: some View {
+        let comparisonPending = vm.step == .compareSas
+        PatternFigure(emoji: vm.sasEmoji, text: L10n.securityCompareTheManagingClientS4PatternsIfThey())
         if comparisonPending {
             Btn(L10n.securityPatternsMatchTrustAndContinue(), kind: .primary, enabled: vm.canConfirmSas && !vm.busy) {
                 Task { await app.coreHost.onboardingJoinConfirmSAS() }
             }
-            .padding(.horizontal, 16).padding(.top, 16)
+            .padding(.horizontal, 16)
         }
         IconText(
             Mark.progress,
-            comparisonPending ? L10n.securityConfirmThePatternsOnThisDeviceFirst() : L10n.securityIosWaitingForManagingClientApprovalAndBinding()
+            comparisonPending ? L10n.securityConfirmThePatternsOnThisDeviceFirst() : L10n.securityConfirmedHereWaitingForManagingClientApprovalAndBinding()
         )
-        .frame(maxWidth: .infinity).padding(.top, 24)
+        .frame(maxWidth: .infinity).padding(.vertical, 20)
         SecurityBanner(banner: vm.banner) {
             Task { await app.coreHost.onboardingJoinBannerAction() }
         }
-        .padding(.horizontal, 16).padding(.top, 16)
-        VStack(spacing: 0) {
+        .padding(.horizontal, 16).padding(.bottom, 16)
+        VStack(spacing: 8) {
             Btn(L10n.securityPatternsDifferReturnToCodeEntry(), enabled: vm.canCancel) {
                 Task { await app.coreHost.onboardingJoinCancel() }
             }
-            Hint(L10n.securityReturningStopsThisWaitRejectTheOldRequestOn())
+            Text(L10n.securityReturningStopsThisWaitRejectTheOldRequestOn())
+                .font(.footnote).ink(DS.ink2).multilineTextAlignment(.center)
+                .padding(.horizontal, 8)
         }
-        .padding(.init(top: 24, leading: 16, bottom: 16, trailing: 16))
+        .padding(.horizontal, 16).padding(.bottom, 16)
     }
 }
 
@@ -436,7 +436,7 @@ private struct EntryRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Arrow(DS.ink3)
             }
-            .padding(.init(top: 12, leading: 18, bottom: 12, trailing: 16))
+            .padding(.vertical, 12).padding(.horizontal, DS.Space.card)
             .frame(minHeight: 50)
             .contentShape(Rectangle())
         }

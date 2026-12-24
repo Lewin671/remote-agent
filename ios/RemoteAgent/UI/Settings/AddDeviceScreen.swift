@@ -10,18 +10,18 @@ struct AddDeviceScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(AccountContext.self) private var context
     @Environment(Navigator.self) private var nav
+    @ScaledMetric(relativeTo: .largeTitle) private var codeSize: CGFloat = 40
 
     var body: some View {
         let vm = context.core.addDevice
         let isManager = app.isDemo ? context.core.settings.isManager : (vm.step != .notManager)
-        let nonManagerHint = vm.nonManagerHint.rendered()
-            .or(context.core.settings.addDeviceHint.rendered())
-            .or(L10n.securityAddOnAuthority(name: context.core.settings.authorityName))
+        let nonManagerHint = vm.nonManagerHint.rendered().or(context.core.settings.addDeviceHint.rendered())
         SettingsPage {
             if !isManager {
-                GroupNote(nonManagerHint)
+                Prose(nonManagerHint)
             } else {
-                GroupNote(L10n.securityComputerRunRemoteAgentAccountJoinAndEnterThe())
+                let howTo = app.isDemo ? L10n.securityComputerRunRemoteAgentAccountJoinAndEnterThe() : vm.howTo.rendered()
+                if !howTo.isEmpty { Prose(howTo) }
                 if !app.isDemo {
                     stepContent(vm)
                     SecurityBanner(banner: vm.banner) {
@@ -77,10 +77,7 @@ struct AddDeviceScreen: View {
         .task {
             await context.coreHost.openSettings()
             guard !app.isDemo else { return }
-            await context.coreHost.addDeviceOpen(
-                replacesDeviceID: replacing,
-                autoStart: false
-            )
+            await context.coreHost.addDeviceOpen(replacesDeviceID: replacing)
         }
         .onDisappear {
             guard !app.isDemo else { return }
@@ -92,42 +89,37 @@ struct AddDeviceScreen: View {
 
     @ViewBuilder private func stepContent(_ vm: PBAddDeviceViewModel) -> some View {
         switch vm.step {
-        case .notManager:
+        case .notManager, .failed:
+            // What went wrong is on the banner, with the way to try again.
             EmptyView()
-        case .idle, .unspecified, .UNRECOGNIZED:
-            Btn(L10n.securityGeneratePairingCode(), kind: .primary, enabled: vm.canGenerate && !vm.busy) {
-                Task { await context.coreHost.addDeviceAction(.generate) }
-            }
-            .padding(16)
-        case .generating:
+        case .idle, .generating, .unspecified, .UNRECOGNIZED:
             LoadingRow()
         case .waitingJoiner:
-            VStack(spacing: 12) {
+            VStack(spacing: 0) {
                 if !vm.qrURL.isEmpty {
                     QRCodeView(text: vm.qrURL, label: L10n.securityQrCodeForAddingADevice())
                 }
                 Text(vm.formattedCode)
-                    .font(.title2.monospaced().weight(.semibold))
+                    .font(.system(size: min(codeSize, 56), weight: .semibold, design: .monospaced))
+                    .kerning(2.4).lineLimit(1).minimumScaleFactor(0.5)
                     .ink(DS.ink)
                     .textSelection(.enabled)
+                    .padding(.top, 20)
                 let validText = vm.validUntilText.rendered()
                 if !validText.isEmpty {
-                    Text(validText).font(.footnote).ink(DS.ink2)
+                    Text(validText).font(.footnote).ink(DS.ink2).padding(.top, 8)
                 }
-                Btn(L10n.securityIosCopyPairingCode()) {
+                IconText(Mark.progress, L10n.securityWaitingForTheNewDeviceToEnterThePairing()).padding(.top, 14)
+                // Leaving the page takes the code back.
+                TextAction(L10n.securityIosCopyPairingCode(), alignment: .center) {
                     UIPasteboard.general.string = vm.rawCode
                 }
-                Btn(L10n.securityCancelPairing(), enabled: vm.canCancel && !vm.busy) {
-                    Task { await context.coreHost.addDeviceAction(.cancel) }
-                }
+                .padding(.top, 8)
             }
+            .frame(maxWidth: .infinity)
             .padding(16)
         case .compareSas:
-            GroupLabel(L10n.securityComparePatterns())
-            Text(vm.sasEmoji.joined(separator: " "))
-                .font(.system(size: 36)).minimumScaleFactor(0.5).lineLimit(1)
-                .frame(maxWidth: .infinity).padding(16)
-            GroupNote(L10n.securityCompareThe4PatternsOnTheNewDeviceConfirm())
+            PatternFigure(emoji: vm.sasEmoji, text: L10n.securityCompareThe4PatternsOnTheNewDeviceConfirm())
             if !vm.replacementCandidates.isEmpty {
                 let headerLabel = vm.replaceOldLabel.rendered().or(L10n.securityAlsoRemoveOldDevices())
                 let hintText = vm.replaceOldHint.rendered()
@@ -136,15 +128,15 @@ struct AddDeviceScreen: View {
                         .font(.body.weight(.medium))
                         .ink(DS.ink)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 14)
+                        .padding(.horizontal, 16)
                         .padding(.top, 12)
                         .padding(.bottom, hintText.isEmpty ? 6 : 4)
                     if !hintText.isEmpty {
                         Text(hintText)
-                            .font(.subheadline)
+                            .font(.footnote)
                             .ink(DS.ink2)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 14)
+                            .padding(.horizontal, 16)
                             .padding(.bottom, 8)
                     }
                     ForEach(vm.replacementCandidates, id: \.deviceID) { cand in
@@ -186,55 +178,58 @@ struct AddDeviceScreen: View {
                 )
             )
             .padding(.horizontal, DS.Space.page).padding(.bottom, 12)
-            Btn(L10n.securityAllowToJoin(), kind: .primary, enabled: vm.canApprove && !vm.busy) {
-                Task { await context.coreHost.addDeviceAction(.approve) }
-            }
-            .padding(.horizontal, 16)
-            Btn(L10n.approvalDeny(), kind: .negative, enabled: vm.canCancel && !vm.busy) {
-                Task { await context.coreHost.addDeviceAction(.cancel) }
-            }
-            .padding(16)
-        case .approving, .delivering:
-            if !vm.sasEmoji.isEmpty {
-                GroupLabel(L10n.securityComparePatterns())
-                Text(vm.sasEmoji.joined(separator: " "))
-                    .font(.system(size: 36)).minimumScaleFactor(0.5).lineLimit(1)
-                    .frame(maxWidth: .infinity).padding(16)
-            }
-            GroupNote(L10n.securityIosApprovedVerifyingDeliveryToTheDeviceContinueTheOriginal())
-            if vm.canRetry {
-                Btn(L10n.commonRetry(), kind: .secondary, enabled: !vm.busy) {
-                    Task { await context.coreHost.addDeviceAction(.retry) }
+            HStack(spacing: 10) {
+                Btn(L10n.approvalDeny(), kind: .secondary, enabled: vm.canCancel && !vm.busy) {
+                    Task { await context.coreHost.addDeviceAction(.cancel) }
+                    nav.back(from: .addDevice(replacing: replacing))
                 }
-                .padding(16)
+                Btn(L10n.securityAllowToJoin(), kind: .primary, enabled: vm.canApprove && !vm.busy) {
+                    Task { await context.coreHost.addDeviceAction(.approve) }
+                }
+            }
+            .padding(.horizontal, 16).padding(.bottom, 16)
+        case .approving, .delivering:
+            // Held up, there is nothing left to wait for or to compare: only what went wrong, on the banner.
+            if !vm.banner.visible {
+                if !vm.sasEmoji.isEmpty {
+                    PatternFigure(emoji: vm.sasEmoji, text: L10n.securityApprovedConfirmThePatternsOnTheNewDevice())
+                }
+                IconText(Mark.progress, L10n.securityApprovedWaitingForTheNewDeviceToFinishBinding())
+                    .frame(maxWidth: .infinity).padding(.vertical, 12)
             }
         case .done:
-            GroupBanner(L10n.securityIosDeviceJoined(), tone: .plain)
+            DoneFigure(text: L10n.securityDeviceJoined())
             let warning = vm.removeOldWarning.rendered()
             if !warning.isEmpty {
                 GroupBanner(warning, tone: .warn)
             }
-            Btn(L10n.securityIosAddAnotherDevice(), kind: .primary, enabled: vm.canGenerate && !vm.busy) {
-                if replacing.isEmpty {
-                    Task { await context.coreHost.addDeviceAction(.generate) }
-                } else {
-                    nav.open(.addDevice())
-                }
-            }
-            .padding(16)
-        case .failed:
-            if vm.canRetry {
-                Btn(L10n.commonRetry(), kind: .primary, enabled: !vm.busy) {
-                    Task { await context.coreHost.addDeviceAction(.retry) }
-                }
-                .padding(.horizontal, 16).padding(.top, 12)
-            }
-            if vm.canGenerate {
-                TextAction(L10n.securityIosGenerateAnotherPairingCode(), enabled: !vm.busy) {
-                    Task { await context.coreHost.addDeviceAction(.generate) }
-                }
+            Btn(L10n.commonDone(), kind: .primary) { nav.back(from: .addDevice(replacing: replacing)) }
                 .padding(.horizontal, 16).padding(.top, 8)
+            if replacing.isEmpty {
+                TextAction(L10n.securityAddAnotherDevice(), enabled: vm.canGenerate && !vm.busy, alignment: .center) {
+                    Task { await context.coreHost.addDeviceAction(.generate) }
+                }
+                .frame(maxWidth: .infinity).padding(.top, 8)
             }
         }
+    }
+}
+
+/// What a pairing ends on: a check, and what has come of it.
+private struct DoneFigure: View {
+    let text: String
+    @ScaledMetric(relativeTo: .largeTitle) private var side: CGFloat = 52
+
+    var body: some View {
+        let side = min(side, 76)
+        VStack(spacing: 14) {
+            Image(systemName: "checkmark").font(.system(size: side * 0.42, weight: .bold)).foregroundStyle(DS.priInk)
+                .frame(width: side, height: side)
+                .background { Circle().fill(DS.pri) }
+                .accessibilityHidden(true)
+            Text(text).font(.body.weight(.semibold)).ink(DS.ink).multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.init(top: 28, leading: DS.Space.page, bottom: 16, trailing: DS.Space.page))
     }
 }

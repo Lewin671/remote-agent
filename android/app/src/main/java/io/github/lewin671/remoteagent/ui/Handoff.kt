@@ -2,7 +2,6 @@ package io.github.lewin671.remoteagent.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -76,16 +75,12 @@ internal fun HandoffPreparationContent(
     val msg = uiText(vm.messageBanner)
     var profileCode by remember { mutableStateOf("") }
     PageScaffold(copy(UiMessages.securityTakeOverManagement()), onBack = onBack) {
-        FormColumn(Modifier.fillMaxWidth().verticalScrollFaded().padding(vertical = 16.dp)) {
-            Text(
-                copy(UiMessages.securitySaveTheNewRecoveryCodeFirstThenAskThe()),
-                style = T.s13,
-                color = pal.ink2,
-            )
+        FormColumn(Modifier.fillMaxWidth().verticalScrollFaded().padding(top = 8.dp, bottom = 24.dp)) {
+            Prose(copy(UiMessages.securitySaveTheNewRecoveryCodeFirstThenAskThe()), Modifier.padding(bottom = 12.dp))
             when {
                 vm.needsPublicProfileRestore -> {
-                    GLabel(copy(UiMessages.securityRestoreAccountPublicKey()))
-                    Hint(copy(UiMessages.securityBeforeSuccessionPairAgainAfterwardEnterTheNewRecovery()), Modifier)
+                    SectionLabel(copy(UiMessages.securityRestoreAccountPublicKey()))
+                    Prose(copy(UiMessages.securityBeforeSuccessionPairAgainAfterwardEnterTheNewRecovery()))
                     PillButton(
                         copy(UiMessages.securityPairAgain()),
                         onRePair,
@@ -172,26 +167,23 @@ internal fun HandoffControlsContent(
     val copy = uiText()
     val err = if (vm.errorBanner.visible) uiText(vm.errorBanner.text) else ""
     val msg = uiText(vm.messageBanner)
-    GLabel(copy(UiMessages.securityTransferManagement()))
-    Hint(copy(UiMessages.securityOnceTheSuccessorDeviceJoinsAndConfirmsSavingIts()), Modifier)
-    for (c in vm.candidatesList) {
-        val label = uiText(c.displayName).ifEmpty { c.deviceId }
-        PillButton(
-            copy(UiMessages.securityAndroidTransferTo(label)),
-            { onRequestTransfer(c.deviceId) },
-            Modifier.fillMaxWidth().padding(top = 8.dp),
-            ButtonKind.SECONDARY,
-            enabled = vm.canTransfer && !vm.busy,
-        )
+    Prose(copy(UiMessages.securityOnceTheSuccessorDeviceJoinsAndConfirmsSavingIts()), Modifier.padding(bottom = 12.dp))
+    val rows = buildList<@Composable () -> Unit> {
+        for (c in vm.candidatesList) add {
+            val label = uiText(c.displayName).ifEmpty { c.deviceId }
+            GRow(
+                copy(UiMessages.securityAndroidTransferTo(label)),
+                chevron = true,
+                enabled = vm.canTransfer && !vm.busy,
+                onClick = { onRequestTransfer(c.deviceId) },
+            )
+        }
+        if (vm.canRefresh) add { GRow(copy(UiMessages.securityRefreshSuccessorDevices()), action = true, enabled = !vm.busy, onClick = onRefresh) }
     }
-    if (vm.candidatesList.isEmpty()) {
-        Hint(copy(UiMessages.securityWaitingForTheSuccessorDeviceToGenerateAndSave()), Modifier.padding(vertical = 8.dp))
-    }
-    if (vm.canRefresh) {
-        TextAction(copy(UiMessages.securityRefreshSuccessorDevices()), onRefresh, enabled = !vm.busy)
-    }
-    if (msg.isNotEmpty()) Notice(msg, Modifier.padding(vertical = 8.dp), NoticeTone.PLAIN)
-    if (err.isNotEmpty()) Notice(err, Modifier.padding(vertical = 8.dp), bannerTone(vm.errorBanner.tone))
+    if (rows.isNotEmpty()) Group(rows = rows)
+    if (vm.candidatesList.isEmpty()) GroupNote(copy(UiMessages.securityWaitingForTheSuccessorDeviceToGenerateAndSave()))
+    if (msg.isNotEmpty()) Notice(msg, Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp), NoticeTone.PLAIN)
+    if (err.isNotEmpty()) Notice(err, Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp), bannerTone(vm.errorBanner.tone))
     if (vm.confirmingTargetId.isNotEmpty()) {
         val targetId = vm.confirmingTargetId
         Alert(
