@@ -500,6 +500,15 @@ func TestAdditionalProjectionRules(t *testing.T) {
 		if stNil := r.CurrentActions(nil); stNil.Plan != nil || len(stNil.Approvals) != 0 || len(stNil.Questions) != 0 {
 			t.Fatal("expected nil live to clear pending actions")
 		}
+		// Answered: the plan is over at once, although the last live snapshot still shows its prompt.
+		answered := append(slices.Clone(events), &v1.Event{Seq: 6, Kind: &v1.Event_PlanAnswered{PlanAnswered: &v1.PlanAnswered{}}})
+		if st := CurrentActions(r.Snapshot(), live, answered); st.Plan != nil {
+			t.Fatalf("expected no plan once it is answered, got %v", st.Plan)
+		}
+		live.PlanEventSeq = 7
+		if st := CurrentActions(r.Snapshot(), live, append(answered, &v1.Event{Seq: 7, Kind: events[3].Kind})); st.Plan == nil {
+			t.Fatal("expected the next plan to show after an answered one")
+		}
 	})
 
 	t.Run("pendingInputDefaultSendMode", func(t *testing.T) {

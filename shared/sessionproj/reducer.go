@@ -921,7 +921,7 @@ func Derive(events []*v1.Event, agent v1.Agent) *State {
 
 // CurrentActions overlays live onto a historical ProjectionState, looking up plan text from events or snapshot state.
 func CurrentActions(history *State, live *v1.LiveSnapshot, events []*v1.Event) *State {
-	return applyLiveSnapshot(cloneStateShallowForActions(history), live, func(seq uint64) (string, bool) {
+	out := applyLiveSnapshot(cloneStateShallowForActions(history), live, func(seq uint64) (string, bool) {
 		if seq > 0 && seq-1 < uint64(len(events)) {
 			if e := events[seq-1]; e != nil && e.Seq == seq {
 				if p := e.GetPlanProposed(); p != nil {
@@ -948,6 +948,27 @@ func CurrentActions(history *State, live *v1.LiveSnapshot, events []*v1.Event) *
 		}
 		return "", false
 	})
+	if out.Plan != nil && planAnsweredAfter(events, live.PlanEventSeq) {
+		out.Plan = nil
+	}
+	return out
+}
+
+// planAnsweredAfter reports whether events hold an answer to the plan prompt asked at seq. The
+// computer notices that the prompt has closed only when it next reads the screen, seconds later.
+func planAnsweredAfter(events []*v1.Event, seq uint64) bool {
+	for _, e := range slices.Backward(events) {
+		if e == nil {
+			continue
+		}
+		if e.Seq <= seq {
+			return false
+		}
+		if e.GetPlanAnswered() != nil {
+			return true
+		}
+	}
+	return false
 }
 
 func cloneStateShallowForActions(s *State) *State {

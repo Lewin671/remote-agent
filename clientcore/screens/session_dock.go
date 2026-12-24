@@ -42,7 +42,8 @@ func buildSessionDock(
 	}
 
 	// Count total waiting items across approvals + questions + plan so more_count matches shells.
-	hasPlan := p.Plan != nil
+	// A plan's text is in the history; until that is read there is only the terminal's screen to show for it.
+	hasPlan := p.Plan != nil && !SessionOpeningWaiting(in, ui)
 	var metaInfo *v1.Session
 	if ls != nil && ls.Info != nil {
 		metaInfo = ls.Info
