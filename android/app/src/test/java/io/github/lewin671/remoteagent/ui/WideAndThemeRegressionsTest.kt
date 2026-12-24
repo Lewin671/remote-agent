@@ -66,6 +66,9 @@ import io.github.lewin671.remoteagent.core.proto.AttachmentItemKind
 import io.github.lewin671.remoteagent.core.proto.AttachmentItemState
 import io.github.lewin671.remoteagent.core.proto.BannerAction
 import io.github.lewin671.remoteagent.core.proto.BannerView
+import io.github.lewin671.remoteagent.core.proto.HomeEmptyKind
+import io.github.lewin671.remoteagent.core.proto.HomeEmptyView
+import io.github.lewin671.remoteagent.core.proto.HomeHeadlineView
 import io.github.lewin671.remoteagent.core.proto.HomeViewModel
 import io.github.lewin671.remoteagent.core.proto.NewSessionConfig
 import io.github.lewin671.remoteagent.core.proto.NewSessionNoticeView
@@ -274,6 +277,30 @@ class WideAndThemeRegressionsTest {
         ui.onNodeWithContentDescription("按标题筛选").performClick()
         ui.onNodeWithContentDescription("关闭").performClick()
         ui.onNodeWithTag("title-filter").assertDoesNotExist()
+    }
+
+    /** The empty sidebar only says why; the heading and the one primary button are in the main column beside it. */
+    @Test
+    fun emptySidebarLeavesTheButtonToTheMainColumn() {
+        val vm = HomeViewModel.newBuilder()
+            .setHeadline(HomeHeadlineView.newBuilder().setTitle(lit("还没有会话")))
+            .setEmpty(
+                HomeEmptyView.newBuilder()
+                    .setKind(HomeEmptyKind.HOME_EMPTY_KIND_NO_MACHINES)
+                    .setMessage(lit("这个账户还没有电脑"))
+                    .setCanAddDevice(true),
+            )
+            .build()
+        ui.setContent {
+            RaTheme(ThemeMode.DARK) {
+                CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav, LocalMessageLocale provides "zh-CN") {
+                    Box(Modifier.width(292.dp)) { HomeScreenContent(vm, sidebar = true) }
+                }
+            }
+        }
+        ui.onNodeWithText("这个账户还没有电脑").assertIsDisplayed()
+        ui.onNodeWithText("还没有会话").assertDoesNotExist()
+        ui.onNodeWithText("添加设备").assertDoesNotExist()
     }
 
     /** Wide sidebar displays disk reminders and prefs_load_failed / clock_skew banners at the top of the list. */

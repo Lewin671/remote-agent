@@ -269,12 +269,9 @@ internal fun HomeScreenContent(
                     item(key = "loading") { DelayedHomeSkeleton() }
                 } else if (!hasSidebarRows && emptyKind != HomeEmptyKind.HOME_EMPTY_KIND_UNSPECIFIED && emptyKind != HomeEmptyKind.HOME_EMPTY_KIND_NONE) {
                     item(key = "empty") {
-                        EmptyHomeView(
-                            heading = uiText(vm.headline.title),
-                            empty = vm.empty,
-                            onPair = nav.pair,
-                            onRetry = { remote.coreHost.retryHomeLoad() },
-                        )
+                        // The main column has the heading and the button; without a reason the note is what that heading says.
+                        val note = uiText(vm.empty.message).ifEmpty { uiText(vm.headline.title) }
+                        if (note.isNotEmpty()) ListMore(note, onClick = null)
                     }
                 }
                 if (vm.attentionCount > 0) {
@@ -1100,17 +1097,16 @@ internal fun EmptyHomeView(
 ) {
     val p = pal
     val msg = uiText(empty.message)
-    val sidebar = LocalSidebar.current
     Column(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = if (sidebar) 18.dp else 44.dp, vertical = 16.dp),
+            .padding(horizontal = 44.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (heading.isNotEmpty()) {
             Text(
                 heading,
-                style = (if (sidebar) T.s17b else T.h24).copy(lineBreak = LineBreak.Heading),
+                style = T.h24.copy(lineBreak = LineBreak.Heading),
                 color = p.ink,
                 textAlign = TextAlign.Center,
             )
@@ -1118,7 +1114,7 @@ internal fun EmptyHomeView(
         if (msg.isNotEmpty()) {
             Text(
                 msg,
-                style = ts(if (sidebar) 14.sp else 16.5.sp, lineHeight = 1.55f).copy(lineBreak = LineBreak.Heading),
+                style = ts(16.5.sp, lineHeight = 1.55f).copy(lineBreak = LineBreak.Heading),
                 color = p.ink2,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = if (heading.isNotEmpty()) 8.dp else 0.dp),
