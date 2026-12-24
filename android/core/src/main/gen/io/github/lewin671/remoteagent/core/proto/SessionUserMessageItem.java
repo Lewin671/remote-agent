@@ -21,7 +21,6 @@ public  final class SessionUserMessageItem extends
     scheduledRunId_ = "";
     textSegments_ = emptyProtobufList();
     imageViews_ = emptyProtobufList();
-    originRequestId_ = "";
   }
   private int bitField0_;
   public static final int TEXT_FIELD_NUMBER = 1;
@@ -557,54 +556,6 @@ public  final class SessionUserMessageItem extends
   private void removeImageViews(int index) {
     ensureImageViewsIsMutable();
     imageViews_.remove(index);
-  }
-
-  public static final int ORIGIN_REQUEST_ID_FIELD_NUMBER = 21;
-  private java.lang.String originRequestId_;
-  /**
-   * <code>string origin_request_id = 21 [json_name = "originRequestId"];</code>
-   * @return The originRequestId.
-   */
-  @java.lang.Override
-  public java.lang.String getOriginRequestId() {
-    return originRequestId_;
-  }
-  /**
-   * <code>string origin_request_id = 21 [json_name = "originRequestId"];</code>
-   * @return The bytes for originRequestId.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getOriginRequestIdBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(originRequestId_);
-  }
-  /**
-   * <code>string origin_request_id = 21 [json_name = "originRequestId"];</code>
-   * @param value The originRequestId to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setOriginRequestId(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    originRequestId_ = value;
-  }
-  /**
-   * <code>string origin_request_id = 21 [json_name = "originRequestId"];</code>
-   */
-  private void clearOriginRequestId() {
-
-    originRequestId_ = getDefaultInstance().getOriginRequestId();
-  }
-  /**
-   * <code>string origin_request_id = 21 [json_name = "originRequestId"];</code>
-   * @param value The bytes for originRequestId to set.
-   */
-  private void setOriginRequestIdBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    originRequestId_ = value.toStringUtf8();
-
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionUserMessageItem parseFrom(
@@ -1260,55 +1211,6 @@ public  final class SessionUserMessageItem extends
       return this;
     }
 
-    /**
-     * <code>string origin_request_id = 21 [json_name = "originRequestId"];</code>
-     * @return The originRequestId.
-     */
-    @java.lang.Override
-    public java.lang.String getOriginRequestId() {
-      return instance.getOriginRequestId();
-    }
-    /**
-     * <code>string origin_request_id = 21 [json_name = "originRequestId"];</code>
-     * @return The bytes for originRequestId.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getOriginRequestIdBytes() {
-      return instance.getOriginRequestIdBytes();
-    }
-    /**
-     * <code>string origin_request_id = 21 [json_name = "originRequestId"];</code>
-     * @param value The originRequestId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setOriginRequestId(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setOriginRequestId(value);
-      return this;
-    }
-    /**
-     * <code>string origin_request_id = 21 [json_name = "originRequestId"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearOriginRequestId() {
-      copyOnWrite();
-      instance.clearOriginRequestId();
-      return this;
-    }
-    /**
-     * <code>string origin_request_id = 21 [json_name = "originRequestId"];</code>
-     * @param value The bytes for originRequestId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setOriginRequestIdBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setOriginRequestIdBytes(value);
-      return this;
-    }
-
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionUserMessageItem)
   }
   @java.lang.Override
@@ -1338,12 +1240,10 @@ public  final class SessionUserMessageItem extends
             io.github.lewin671.remoteagent.core.proto.SessionMessageTextSegment.class,
             "imageViews_",
             io.github.lewin671.remoteagent.core.proto.SessionImageView.class,
-            "originRequestId_",
           };
           java.lang.String info =
-              "\u0000\n\u0000\u0001\u0001\u0015\n\u0000\u0003\u0000\u0001\u0208\u0003\u001b\u0005" +
-              "\u1009\u0000\u0006\u0208\u0007\u0208\b\u0007\t\u0007\n\u001b\u0014\u001b\u0015\u0208" +
-              "";
+              "\u0000\t\u0000\u0001\u0001\u0014\t\u0000\u0003\u0000\u0001\u0208\u0003\u001b\u0005" +
+              "\u1009\u0000\u0006\u0208\u0007\u0208\b\u0007\t\u0007\n\u001b\u0014\u001b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -67,7 +67,6 @@ public enum PBCoreNoticeKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   case unspecified // = 0
   case attachmentsMoved // = 1
   case readingPrevious // = 2
-  case offlineDraftChoices // = 3
   case machineOffline // = 4
   case protocolMismatch // = 5
   case missingAgent // = 6
@@ -92,7 +91,6 @@ public enum PBCoreNoticeKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     case 0: self = .unspecified
     case 1: self = .attachmentsMoved
     case 2: self = .readingPrevious
-    case 3: self = .offlineDraftChoices
     case 4: self = .machineOffline
     case 5: self = .protocolMismatch
     case 6: self = .missingAgent
@@ -115,7 +113,6 @@ public enum PBCoreNoticeKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     case .unspecified: return 0
     case .attachmentsMoved: return 1
     case .readingPrevious: return 2
-    case .offlineDraftChoices: return 3
     case .machineOffline: return 4
     case .protocolMismatch: return 5
     case .missingAgent: return 6
@@ -138,7 +135,6 @@ public enum PBCoreNoticeKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     .unspecified,
     .attachmentsMoved,
     .readingPrevious,
-    .offlineDraftChoices,
     .machineOffline,
     .protocolMismatch,
     .missingAgent,
@@ -430,6 +426,7 @@ public struct PBCoreNewSessionConfig: Sendable {
   fileprivate var _orchestrator: PBCoreOrchestratorConfig? = nil
 }
 
+/// A computer to go on with in the place of the one that is offline.
 public struct PBCoreOfflineMachineChoiceView: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -457,15 +454,6 @@ public struct PBCoreOfflineMachineChoiceView: @unchecked Sendable {
   public var hasNote: Bool {return _storage._note != nil}
   /// Clears the value of `note`. Subsequent reads from it will return its default value.
   public mutating func clearNote() {_uniqueStorage()._note = nil}
-
-  public var config: PBCoreNewSessionConfig {
-    get {return _storage._config ?? PBCoreNewSessionConfig()}
-    set {_uniqueStorage()._config = newValue}
-  }
-  /// Returns true if `config` has been explicitly set.
-  public var hasConfig: Bool {return _storage._config != nil}
-  /// Clears the value of `config`. Subsequent reads from it will return its default value.
-  public mutating func clearConfig() {_uniqueStorage()._config = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -508,42 +496,10 @@ public struct PBCoreNewSessionNoticeView: @unchecked Sendable {
     set {_uniqueStorage()._targetMachineID = newValue}
   }
 
-  public var hasDraftChoices_p: Bool {
-    get {return _storage._hasDraftChoices_p}
-    set {_uniqueStorage()._hasDraftChoices_p = newValue}
-  }
-
-  public var draftTitle: PBCoreText {
-    get {return _storage._draftTitle ?? PBCoreText()}
-    set {_uniqueStorage()._draftTitle = newValue}
-  }
-  /// Returns true if `draftTitle` has been explicitly set.
-  public var hasDraftTitle: Bool {return _storage._draftTitle != nil}
-  /// Clears the value of `draftTitle`. Subsequent reads from it will return its default value.
-  public mutating func clearDraftTitle() {_uniqueStorage()._draftTitle = nil}
-
-  public var draftSubtitle: PBCoreText {
-    get {return _storage._draftSubtitle ?? PBCoreText()}
-    set {_uniqueStorage()._draftSubtitle = newValue}
-  }
-  /// Returns true if `draftSubtitle` has been explicitly set.
-  public var hasDraftSubtitle: Bool {return _storage._draftSubtitle != nil}
-  /// Clears the value of `draftSubtitle`. Subsequent reads from it will return its default value.
-  public mutating func clearDraftSubtitle() {_uniqueStorage()._draftSubtitle = nil}
-
   public var draftChoices: [PBCoreOfflineMachineChoiceView] {
     get {return _storage._draftChoices}
     set {_uniqueStorage()._draftChoices = newValue}
   }
-
-  public var draftNoneText: PBCoreText {
-    get {return _storage._draftNoneText ?? PBCoreText()}
-    set {_uniqueStorage()._draftNoneText = newValue}
-  }
-  /// Returns true if `draftNoneText` has been explicitly set.
-  public var hasDraftNoneText: Bool {return _storage._draftNoneText != nil}
-  /// Clears the value of `draftNoneText`. Subsequent reads from it will return its default value.
-  public mutating func clearDraftNoneText() {_uniqueStorage()._draftNoneText = nil}
 
   public var targetAgent: PBAgent {
     get {return _storage._targetAgent}
@@ -593,20 +549,7 @@ public struct PBCoreModelOptionView: Sendable {
 
   public var displayName: String = String()
 
-  public var fixedEffortNote: PBCoreText {
-    get {return _fixedEffortNote ?? PBCoreText()}
-    set {_fixedEffortNote = newValue}
-  }
-  /// Returns true if `fixedEffortNote` has been explicitly set.
-  public var hasFixedEffortNote: Bool {return self._fixedEffortNote != nil}
-  /// Clears the value of `fixedEffortNote`. Subsequent reads from it will return its default value.
-  public mutating func clearFixedEffortNote() {self._fixedEffortNote = nil}
-
   public var checked: Bool = false
-
-  public var supportsAuto: Bool = false
-
-  public var supports1M: Bool = false
 
   public var hiddenWhenFolded: Bool = false
 
@@ -615,8 +558,6 @@ public struct PBCoreModelOptionView: Sendable {
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
-
-  fileprivate var _fixedEffortNote: PBCoreText? = nil
 }
 
 public struct PBCoreOrchestratorRoleOptionView: Sendable {
@@ -1034,15 +975,6 @@ public struct PBCoreNewSessionViewModel: @unchecked Sendable {
   /// Clears the value of `defaultMode`. Subsequent reads from it will return its default value.
   public mutating func clearDefaultMode() {_uniqueStorage()._defaultMode = nil}
 
-  public var locationText: PBCoreText {
-    get {return _storage._locationText ?? PBCoreText()}
-    set {_uniqueStorage()._locationText = newValue}
-  }
-  /// Returns true if `locationText` has been explicitly set.
-  public var hasLocationText: Bool {return _storage._locationText != nil}
-  /// Clears the value of `locationText`. Subsequent reads from it will return its default value.
-  public mutating func clearLocationText() {_uniqueStorage()._locationText = nil}
-
   public var notices: [PBCoreNewSessionNoticeView] {
     get {return _storage._notices}
     set {_uniqueStorage()._notices = newValue}
@@ -1282,7 +1214,7 @@ extension PBCoreAutoIssueKind: SwiftProtobuf._ProtoNameProviding {
 }
 
 extension PBCoreNoticeKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0NOTICE_KIND_UNSPECIFIED\0\u{1}NOTICE_KIND_ATTACHMENTS_MOVED\0\u{1}NOTICE_KIND_READING_PREVIOUS\0\u{1}NOTICE_KIND_OFFLINE_DRAFT_CHOICES\0\u{1}NOTICE_KIND_MACHINE_OFFLINE\0\u{1}NOTICE_KIND_PROTOCOL_MISMATCH\0\u{1}NOTICE_KIND_MISSING_AGENT\0\u{1}NOTICE_KIND_CONFIG_FALLBACK\0\u{1}NOTICE_KIND_AUTO_UNAVAILABLE\0\u{1}NOTICE_KIND_CONFIG_SAVE_ERROR\0\u{1}NOTICE_KIND_STARTING\0\u{1}NOTICE_KIND_FAILED\0\u{1}NOTICE_KIND_DISK_FULL\0\u{1}NOTICE_KIND_UNKNOWN_START\0\u{1}NOTICE_KIND_PROJECT_REMOVED\0\u{1}NOTICE_KIND_NO_ONLINE_MACHINES\0\u{1}NOTICE_KIND_AGENT_DISABLED_FALLBACK\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0NOTICE_KIND_UNSPECIFIED\0\u{1}NOTICE_KIND_ATTACHMENTS_MOVED\0\u{1}NOTICE_KIND_READING_PREVIOUS\0\u{2}\u{2}NOTICE_KIND_MACHINE_OFFLINE\0\u{1}NOTICE_KIND_PROTOCOL_MISMATCH\0\u{1}NOTICE_KIND_MISSING_AGENT\0\u{1}NOTICE_KIND_CONFIG_FALLBACK\0\u{1}NOTICE_KIND_AUTO_UNAVAILABLE\0\u{1}NOTICE_KIND_CONFIG_SAVE_ERROR\0\u{1}NOTICE_KIND_STARTING\0\u{1}NOTICE_KIND_FAILED\0\u{1}NOTICE_KIND_DISK_FULL\0\u{1}NOTICE_KIND_UNKNOWN_START\0\u{1}NOTICE_KIND_PROJECT_REMOVED\0\u{1}NOTICE_KIND_NO_ONLINE_MACHINES\0\u{1}NOTICE_KIND_AGENT_DISABLED_FALLBACK\0")
 }
 
 extension PBCoreNoticeSeverity: SwiftProtobuf._ProtoNameProviding {
@@ -1461,13 +1393,12 @@ extension PBCoreNewSessionConfig: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBCoreOfflineMachineChoiceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".OfflineMachineChoiceView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}title\0\u{1}note\0\u{1}config\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}title\0\u{1}note\0\u{b}config\0\u{c}\u{4}\u{1}")
 
   fileprivate class _StorageClass {
     var _machineID: String = String()
     var _title: PBCoreText? = nil
     var _note: PBCoreText? = nil
-    var _config: PBCoreNewSessionConfig? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1481,7 +1412,6 @@ extension PBCoreOfflineMachineChoiceView: SwiftProtobuf.Message, SwiftProtobuf._
       _machineID = source._machineID
       _title = source._title
       _note = source._note
-      _config = source._config
     }
   }
 
@@ -1503,7 +1433,6 @@ extension PBCoreOfflineMachineChoiceView: SwiftProtobuf.Message, SwiftProtobuf._
         case 1: try { try decoder.decodeSingularStringField(value: &_storage._machineID) }()
         case 2: try { try decoder.decodeSingularMessageField(value: &_storage._title) }()
         case 3: try { try decoder.decodeSingularMessageField(value: &_storage._note) }()
-        case 4: try { try decoder.decodeSingularMessageField(value: &_storage._config) }()
         default: break
         }
       }
@@ -1525,9 +1454,6 @@ extension PBCoreOfflineMachineChoiceView: SwiftProtobuf.Message, SwiftProtobuf._
       try { if let v = _storage._note {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
       } }()
-      try { if let v = _storage._config {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
-      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1540,7 +1466,6 @@ extension PBCoreOfflineMachineChoiceView: SwiftProtobuf.Message, SwiftProtobuf._
         if _storage._machineID != rhs_storage._machineID {return false}
         if _storage._title != rhs_storage._title {return false}
         if _storage._note != rhs_storage._note {return false}
-        if _storage._config != rhs_storage._config {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -1552,7 +1477,7 @@ extension PBCoreOfflineMachineChoiceView: SwiftProtobuf.Message, SwiftProtobuf._
 
 extension PBCoreNewSessionNoticeView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".NewSessionNoticeView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}severity\0\u{1}text\0\u{1}action\0\u{3}target_machine_id\0\u{3}has_draft_choices\0\u{3}draft_title\0\u{3}draft_subtitle\0\u{3}draft_choices\0\u{3}draft_none_text\0\u{3}target_agent\0\u{3}action_label\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}severity\0\u{1}text\0\u{1}action\0\u{3}target_machine_id\0\u{4}\u{4}draft_choices\0\u{4}\u{2}target_agent\0\u{3}action_label\0\u{b}has_draft_choices\0\u{b}draft_title\0\u{b}draft_subtitle\0\u{b}draft_none_text\0\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{a}\u{1}")
 
   fileprivate class _StorageClass {
     var _kind: PBCoreNoticeKind = .unspecified
@@ -1560,11 +1485,7 @@ extension PBCoreNewSessionNoticeView: SwiftProtobuf.Message, SwiftProtobuf._Mess
     var _text: PBCoreText? = nil
     var _action: PBCoreNoticeActionKind = .unspecified
     var _targetMachineID: String = String()
-    var _hasDraftChoices_p: Bool = false
-    var _draftTitle: PBCoreText? = nil
-    var _draftSubtitle: PBCoreText? = nil
     var _draftChoices: [PBCoreOfflineMachineChoiceView] = []
-    var _draftNoneText: PBCoreText? = nil
     var _targetAgent: PBAgent = .unspecified
     var _actionLabel: PBCoreText? = nil
 
@@ -1582,11 +1503,7 @@ extension PBCoreNewSessionNoticeView: SwiftProtobuf.Message, SwiftProtobuf._Mess
       _text = source._text
       _action = source._action
       _targetMachineID = source._targetMachineID
-      _hasDraftChoices_p = source._hasDraftChoices_p
-      _draftTitle = source._draftTitle
-      _draftSubtitle = source._draftSubtitle
       _draftChoices = source._draftChoices
-      _draftNoneText = source._draftNoneText
       _targetAgent = source._targetAgent
       _actionLabel = source._actionLabel
     }
@@ -1612,11 +1529,7 @@ extension PBCoreNewSessionNoticeView: SwiftProtobuf.Message, SwiftProtobuf._Mess
         case 3: try { try decoder.decodeSingularMessageField(value: &_storage._text) }()
         case 4: try { try decoder.decodeSingularEnumField(value: &_storage._action) }()
         case 5: try { try decoder.decodeSingularStringField(value: &_storage._targetMachineID) }()
-        case 6: try { try decoder.decodeSingularBoolField(value: &_storage._hasDraftChoices_p) }()
-        case 7: try { try decoder.decodeSingularMessageField(value: &_storage._draftTitle) }()
-        case 8: try { try decoder.decodeSingularMessageField(value: &_storage._draftSubtitle) }()
         case 9: try { try decoder.decodeRepeatedMessageField(value: &_storage._draftChoices) }()
-        case 10: try { try decoder.decodeSingularMessageField(value: &_storage._draftNoneText) }()
         case 11: try { try decoder.decodeSingularEnumField(value: &_storage._targetAgent) }()
         case 12: try { try decoder.decodeSingularMessageField(value: &_storage._actionLabel) }()
         default: break
@@ -1646,21 +1559,9 @@ extension PBCoreNewSessionNoticeView: SwiftProtobuf.Message, SwiftProtobuf._Mess
       if !_storage._targetMachineID.isEmpty {
         try visitor.visitSingularStringField(value: _storage._targetMachineID, fieldNumber: 5)
       }
-      if _storage._hasDraftChoices_p != false {
-        try visitor.visitSingularBoolField(value: _storage._hasDraftChoices_p, fieldNumber: 6)
-      }
-      try { if let v = _storage._draftTitle {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
-      } }()
-      try { if let v = _storage._draftSubtitle {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
-      } }()
       if !_storage._draftChoices.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._draftChoices, fieldNumber: 9)
       }
-      try { if let v = _storage._draftNoneText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
-      } }()
       if _storage._targetAgent != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._targetAgent, fieldNumber: 11)
       }
@@ -1681,11 +1582,7 @@ extension PBCoreNewSessionNoticeView: SwiftProtobuf.Message, SwiftProtobuf._Mess
         if _storage._text != rhs_storage._text {return false}
         if _storage._action != rhs_storage._action {return false}
         if _storage._targetMachineID != rhs_storage._targetMachineID {return false}
-        if _storage._hasDraftChoices_p != rhs_storage._hasDraftChoices_p {return false}
-        if _storage._draftTitle != rhs_storage._draftTitle {return false}
-        if _storage._draftSubtitle != rhs_storage._draftSubtitle {return false}
         if _storage._draftChoices != rhs_storage._draftChoices {return false}
-        if _storage._draftNoneText != rhs_storage._draftNoneText {return false}
         if _storage._targetAgent != rhs_storage._targetAgent {return false}
         if _storage._actionLabel != rhs_storage._actionLabel {return false}
         return true
@@ -1744,7 +1641,7 @@ extension PBCoreAgentOptionView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBCoreModelOptionView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ModelOptionView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}slug\0\u{3}display_name\0\u{3}fixed_effort_note\0\u{1}checked\0\u{3}supports_auto\0\u{3}supports_1m\0\u{3}hidden_when_folded\0\u{3}trailing_hint\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}slug\0\u{3}display_name\0\u{2}\u{2}checked\0\u{4}\u{3}hidden_when_folded\0\u{3}trailing_hint\0\u{b}fixed_effort_note\0\u{b}supports_auto\0\u{b}supports_1m\0\u{c}\u{3}\u{1}\u{c}\u{5}\u{1}\u{c}\u{6}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1754,10 +1651,7 @@ extension PBCoreModelOptionView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.slug) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.displayName) }()
-      case 3: try { try decoder.decodeSingularMessageField(value: &self._fixedEffortNote) }()
       case 4: try { try decoder.decodeSingularBoolField(value: &self.checked) }()
-      case 5: try { try decoder.decodeSingularBoolField(value: &self.supportsAuto) }()
-      case 6: try { try decoder.decodeSingularBoolField(value: &self.supports1M) }()
       case 7: try { try decoder.decodeSingularBoolField(value: &self.hiddenWhenFolded) }()
       case 8: try { try decoder.decodeSingularStringField(value: &self.trailingHint) }()
       default: break
@@ -1766,27 +1660,14 @@ extension PBCoreModelOptionView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.slug.isEmpty {
       try visitor.visitSingularStringField(value: self.slug, fieldNumber: 1)
     }
     if !self.displayName.isEmpty {
       try visitor.visitSingularStringField(value: self.displayName, fieldNumber: 2)
     }
-    try { if let v = self._fixedEffortNote {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
-    } }()
     if self.checked != false {
       try visitor.visitSingularBoolField(value: self.checked, fieldNumber: 4)
-    }
-    if self.supportsAuto != false {
-      try visitor.visitSingularBoolField(value: self.supportsAuto, fieldNumber: 5)
-    }
-    if self.supports1M != false {
-      try visitor.visitSingularBoolField(value: self.supports1M, fieldNumber: 6)
     }
     if self.hiddenWhenFolded != false {
       try visitor.visitSingularBoolField(value: self.hiddenWhenFolded, fieldNumber: 7)
@@ -1800,10 +1681,7 @@ extension PBCoreModelOptionView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
   public static func ==(lhs: PBCoreModelOptionView, rhs: PBCoreModelOptionView) -> Bool {
     if lhs.slug != rhs.slug {return false}
     if lhs.displayName != rhs.displayName {return false}
-    if lhs._fixedEffortNote != rhs._fixedEffortNote {return false}
     if lhs.checked != rhs.checked {return false}
-    if lhs.supportsAuto != rhs.supportsAuto {return false}
-    if lhs.supports1M != rhs.supports1M {return false}
     if lhs.hiddenWhenFolded != rhs.hiddenWhenFolded {return false}
     if lhs.trailingHint != rhs.trailingHint {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -2338,7 +2216,7 @@ extension PBCoreNewSessionModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._
 
 extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".NewSessionViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_selectable\0\u{3}project_key\0\u{3}project_name\0\u{3}short_path\0\u{3}has_projects\0\u{1}prompt\0\u{1}drafting\0\u{1}busy\0\u{1}settled\0\u{1}frozen\0\u{1}config\0\u{3}machine_name\0\u{3}machine_selectable\0\u{3}agent_name\0\u{3}available_agents\0\u{3}model_label\0\u{3}effort_label\0\u{3}default_mode\0\u{3}location_text\0\u{1}notices\0\u{3}can_start\0\u{3}disabled_reason\0\u{3}model_panel\0\u{3}project_removed\0\u{3}auto_issue\0\u{3}prefs_blocked\0\u{3}prefs_blocked_reason\0\u{3}capabilities_loaded\0\u{3}supports_images\0\u{3}supports_files\0\u{3}max_images\0\u{3}max_files\0\u{3}max_file_bytes\0\u{3}image_upload_blocked_reason\0\u{3}disk_full\0\u{3}file_upload_blocked_reason\0\u{3}gallery_allows_video\0\u{3}gallery_accept_mime\0\u{3}max_file_name_bytes\0\u{3}max_file_size_text\0\u{3}original_image_max_bytes\0\u{3}original_image_hint\0\u{3}file_metadata_notice\0\u{1}draft\0\u{3}orchestrator_summary\0\u{3}model_summary_a11y\0\u{3}supports_swarm\0\u{3}swarm_enabled\0\u{3}swarm_label\0\u{3}swarm_a11y_label\0\u{3}prompt_placeholder\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_selectable\0\u{3}project_key\0\u{3}project_name\0\u{3}short_path\0\u{3}has_projects\0\u{1}prompt\0\u{1}drafting\0\u{1}busy\0\u{1}settled\0\u{1}frozen\0\u{1}config\0\u{3}machine_name\0\u{3}machine_selectable\0\u{3}agent_name\0\u{3}available_agents\0\u{3}model_label\0\u{3}effort_label\0\u{3}default_mode\0\u{2}\u{2}notices\0\u{3}can_start\0\u{3}disabled_reason\0\u{3}model_panel\0\u{3}project_removed\0\u{3}auto_issue\0\u{3}prefs_blocked\0\u{3}prefs_blocked_reason\0\u{3}capabilities_loaded\0\u{3}supports_images\0\u{3}supports_files\0\u{3}max_images\0\u{3}max_files\0\u{3}max_file_bytes\0\u{3}image_upload_blocked_reason\0\u{3}disk_full\0\u{3}file_upload_blocked_reason\0\u{3}gallery_allows_video\0\u{3}gallery_accept_mime\0\u{3}max_file_name_bytes\0\u{3}max_file_size_text\0\u{3}original_image_max_bytes\0\u{3}original_image_hint\0\u{3}file_metadata_notice\0\u{1}draft\0\u{3}orchestrator_summary\0\u{3}model_summary_a11y\0\u{3}supports_swarm\0\u{3}swarm_enabled\0\u{3}swarm_label\0\u{3}swarm_a11y_label\0\u{3}prompt_placeholder\0\u{b}location_text\0\u{c}\u{13}\u{1}")
 
   fileprivate class _StorageClass {
     var _projectSelectable: Bool = false
@@ -2359,7 +2237,6 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
     var _modelLabel: PBCoreText? = nil
     var _effortLabel: String = String()
     var _defaultMode: PBCoreDefaultModeInfo? = nil
-    var _locationText: PBCoreText? = nil
     var _notices: [PBCoreNewSessionNoticeView] = []
     var _canStart: Bool = false
     var _disabledReason: PBCoreText? = nil
@@ -2420,7 +2297,6 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
       _modelLabel = source._modelLabel
       _effortLabel = source._effortLabel
       _defaultMode = source._defaultMode
-      _locationText = source._locationText
       _notices = source._notices
       _canStart = source._canStart
       _disabledReason = source._disabledReason
@@ -2489,7 +2365,6 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
         case 16: try { try decoder.decodeSingularMessageField(value: &_storage._modelLabel) }()
         case 17: try { try decoder.decodeSingularStringField(value: &_storage._effortLabel) }()
         case 18: try { try decoder.decodeSingularMessageField(value: &_storage._defaultMode) }()
-        case 19: try { try decoder.decodeSingularMessageField(value: &_storage._locationText) }()
         case 20: try { try decoder.decodeRepeatedMessageField(value: &_storage._notices) }()
         case 21: try { try decoder.decodeSingularBoolField(value: &_storage._canStart) }()
         case 22: try { try decoder.decodeSingularMessageField(value: &_storage._disabledReason) }()
@@ -2587,9 +2462,6 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
       }
       try { if let v = _storage._defaultMode {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
-      } }()
-      try { if let v = _storage._locationText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
       } }()
       if !_storage._notices.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._notices, fieldNumber: 20)
@@ -2714,7 +2586,6 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
         if _storage._modelLabel != rhs_storage._modelLabel {return false}
         if _storage._effortLabel != rhs_storage._effortLabel {return false}
         if _storage._defaultMode != rhs_storage._defaultMode {return false}
-        if _storage._locationText != rhs_storage._locationText {return false}
         if _storage._notices != rhs_storage._notices {return false}
         if _storage._canStart != rhs_storage._canStart {return false}
         if _storage._disabledReason != rhs_storage._disabledReason {return false}

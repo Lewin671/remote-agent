@@ -67,34 +67,6 @@ public interface NewSessionNoticeViewOrBuilder extends
       getTargetMachineIdBytes();
 
   /**
-   * <code>bool has_draft_choices = 6 [json_name = "hasDraftChoices"];</code>
-   * @return The hasDraftChoices.
-   */
-  boolean getHasDraftChoices();
-
-  /**
-   * <code>.remoteagent.core.v1.Text draft_title = 7 [json_name = "draftTitle"];</code>
-   * @return Whether the draftTitle field is set.
-   */
-  boolean hasDraftTitle();
-  /**
-   * <code>.remoteagent.core.v1.Text draft_title = 7 [json_name = "draftTitle"];</code>
-   * @return The draftTitle.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getDraftTitle();
-
-  /**
-   * <code>.remoteagent.core.v1.Text draft_subtitle = 8 [json_name = "draftSubtitle"];</code>
-   * @return Whether the draftSubtitle field is set.
-   */
-  boolean hasDraftSubtitle();
-  /**
-   * <code>.remoteagent.core.v1.Text draft_subtitle = 8 [json_name = "draftSubtitle"];</code>
-   * @return The draftSubtitle.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getDraftSubtitle();
-
-  /**
    * <code>repeated .remoteagent.core.v1.OfflineMachineChoiceView draft_choices = 9 [json_name = "draftChoices"];</code>
    */
   java.util.List<io.github.lewin671.remoteagent.core.proto.OfflineMachineChoiceView> 
@@ -107,17 +79,6 @@ public interface NewSessionNoticeViewOrBuilder extends
    * <code>repeated .remoteagent.core.v1.OfflineMachineChoiceView draft_choices = 9 [json_name = "draftChoices"];</code>
    */
   int getDraftChoicesCount();
-
-  /**
-   * <code>.remoteagent.core.v1.Text draft_none_text = 10 [json_name = "draftNoneText"];</code>
-   * @return Whether the draftNoneText field is set.
-   */
-  boolean hasDraftNoneText();
-  /**
-   * <code>.remoteagent.core.v1.Text draft_none_text = 10 [json_name = "draftNoneText"];</code>
-   * @return The draftNoneText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getDraftNoneText();
 
   /**
    * <code>.remoteagent.v1.Agent target_agent = 11 [json_name = "targetAgent"];</code>

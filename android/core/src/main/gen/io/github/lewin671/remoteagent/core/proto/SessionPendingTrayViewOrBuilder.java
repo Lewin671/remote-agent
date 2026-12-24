@@ -45,31 +45,8 @@ public interface SessionPendingTrayViewOrBuilder extends
   int getTotalCount();
 
   /**
-   * <code>int32 failed_count = 4 [json_name = "failedCount"];</code>
-   * @return The failedCount.
-   */
-  int getFailedCount();
-
-  /**
    * <code>bool offline = 5 [json_name = "offline"];</code>
    * @return The offline.
    */
   boolean getOffline();
-
-  /**
-   * <code>.remoteagent.core.v1.SessionTrayUndoView undo = 6 [json_name = "undo"];</code>
-   * @return Whether the undo field is set.
-   */
-  boolean hasUndo();
-  /**
-   * <code>.remoteagent.core.v1.SessionTrayUndoView undo = 6 [json_name = "undo"];</code>
-   * @return The undo.
-   */
-  io.github.lewin671.remoteagent.core.proto.SessionTrayUndoView getUndo();
-
-  /**
-   * <code>int32 collapsed_visible_count = 7 [json_name = "collapsedVisibleCount"];</code>
-   * @return The collapsedVisibleCount.
-   */
-  int getCollapsedVisibleCount();
 }

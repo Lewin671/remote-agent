@@ -408,32 +408,6 @@ public  final class ScheduleModelPanelView extends
     panelEnabled_ = false;
   }
 
-  public static final int HAS_MORE_MODELS_FIELD_NUMBER = 9;
-  private boolean hasMoreModels_;
-  /**
-   * <code>bool has_more_models = 9 [json_name = "hasMoreModels"];</code>
-   * @return The hasMoreModels.
-   */
-  @java.lang.Override
-  public boolean getHasMoreModels() {
-    return hasMoreModels_;
-  }
-  /**
-   * <code>bool has_more_models = 9 [json_name = "hasMoreModels"];</code>
-   * @param value The hasMoreModels to set.
-   */
-  private void setHasMoreModels(boolean value) {
-    
-    hasMoreModels_ = value;
-  }
-  /**
-   * <code>bool has_more_models = 9 [json_name = "hasMoreModels"];</code>
-   */
-  private void clearHasMoreModels() {
-
-    hasMoreModels_ = false;
-  }
-
   public static final int PANEL_STATE_FIELD_NUMBER = 10;
   private int panelState_;
   /**
@@ -618,6 +592,54 @@ public  final class ScheduleModelPanelView extends
   private void clearOrchestrator() {
     orchestrator_ = null;
     bitField0_ = (bitField0_ & ~0x00000010);
+  }
+
+  public static final int EFFORT_TITLE_FIELD_NUMBER = 14;
+  private io.github.lewin671.remoteagent.core.proto.Text effortTitle_;
+  /**
+   * <code>.remoteagent.core.v1.Text effort_title = 14 [json_name = "effortTitle"];</code>
+   */
+  @java.lang.Override
+  public boolean hasEffortTitle() {
+    return ((bitField0_ & 0x00000020) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text effort_title = 14 [json_name = "effortTitle"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getEffortTitle() {
+    return effortTitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : effortTitle_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text effort_title = 14 [json_name = "effortTitle"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setEffortTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    effortTitle_ = value;
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text effort_title = 14 [json_name = "effortTitle"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeEffortTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (effortTitle_ != null &&
+        effortTitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      effortTitle_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(effortTitle_).mergeFrom(value).buildPartial();
+    } else {
+      effortTitle_ = value;
+    }
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text effort_title = 14 [json_name = "effortTitle"];</code>
+   */
+  private void clearEffortTitle() {
+    effortTitle_ = null;
+    bitField0_ = (bitField0_ & ~0x00000020);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.ScheduleModelPanelView parseFrom(
@@ -1111,34 +1133,6 @@ public  final class ScheduleModelPanelView extends
     }
 
     /**
-     * <code>bool has_more_models = 9 [json_name = "hasMoreModels"];</code>
-     * @return The hasMoreModels.
-     */
-    @java.lang.Override
-    public boolean getHasMoreModels() {
-      return instance.getHasMoreModels();
-    }
-    /**
-     * <code>bool has_more_models = 9 [json_name = "hasMoreModels"];</code>
-     * @param value The hasMoreModels to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHasMoreModels(boolean value) {
-      copyOnWrite();
-      instance.setHasMoreModels(value);
-      return this;
-    }
-    /**
-     * <code>bool has_more_models = 9 [json_name = "hasMoreModels"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHasMoreModels() {
-      copyOnWrite();
-      instance.clearHasMoreModels();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.NewSessionModelPanelState panel_state = 10 [json_name = "panelState"];</code>
      * @return The enum numeric value on the wire for panelState.
      */
@@ -1325,6 +1319,53 @@ public  final class ScheduleModelPanelView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text effort_title = 14 [json_name = "effortTitle"];</code>
+     */
+    @java.lang.Override
+    public boolean hasEffortTitle() {
+      return instance.hasEffortTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text effort_title = 14 [json_name = "effortTitle"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getEffortTitle() {
+      return instance.getEffortTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text effort_title = 14 [json_name = "effortTitle"];</code>
+     */
+    public Builder setEffortTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setEffortTitle(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text effort_title = 14 [json_name = "effortTitle"];</code>
+     */
+    public Builder setEffortTitle(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setEffortTitle(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text effort_title = 14 [json_name = "effortTitle"];</code>
+     */
+    public Builder mergeEffortTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeEffortTitle(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text effort_title = 14 [json_name = "effortTitle"];</code>
+     */
+    public Builder clearEffortTitle() {  copyOnWrite();
+      instance.clearEffortTitle();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ScheduleModelPanelView)
   }
   @java.lang.Override
@@ -1350,16 +1391,16 @@ public  final class ScheduleModelPanelView extends
             "effortChoices_",
             "selectedEffort_",
             "panelEnabled_",
-            "hasMoreModels_",
             "panelState_",
             "loadingText_",
             "effortNote_",
             "orchestrator_",
+            "effortTitle_",
           };
           java.lang.String info =
-              "\u0000\f\u0000\u0001\u0002\r\f\u0000\u0002\u0000\u0002\u1009\u0000\u0003\u1009\u0001" +
-              "\u0004\u0007\u0005\u001b\u0006\u021a\u0007\u0208\b\u0007\t\u0007\n\f\u000b\u1009" +
-              "\u0002\f\u1009\u0003\r\u1009\u0004";
+              "\u0000\f\u0000\u0001\u0002\u000e\f\u0000\u0002\u0000\u0002\u1009\u0000\u0003\u1009" +
+              "\u0001\u0004\u0007\u0005\u001b\u0006\u021a\u0007\u0208\b\u0007\n\f\u000b\u1009\u0002" +
+              "\f\u1009\u0003\r\u1009\u0004\u000e\u1009\u0005";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -17,32 +17,6 @@ public  final class ConnectionGroupView extends
   private ConnectionGroupView() {
   }
   private int bitField0_;
-  public static final int TOGGLE_VISIBLE_FIELD_NUMBER = 1;
-  private boolean toggleVisible_;
-  /**
-   * <code>bool toggle_visible = 1 [json_name = "toggleVisible"];</code>
-   * @return The toggleVisible.
-   */
-  @java.lang.Override
-  public boolean getToggleVisible() {
-    return toggleVisible_;
-  }
-  /**
-   * <code>bool toggle_visible = 1 [json_name = "toggleVisible"];</code>
-   * @param value The toggleVisible to set.
-   */
-  private void setToggleVisible(boolean value) {
-    
-    toggleVisible_ = value;
-  }
-  /**
-   * <code>bool toggle_visible = 1 [json_name = "toggleVisible"];</code>
-   */
-  private void clearToggleVisible() {
-
-    toggleVisible_ = false;
-  }
-
   public static final int TOGGLE_ENABLED_FIELD_NUMBER = 2;
   private boolean toggleEnabled_;
   /**
@@ -685,34 +659,6 @@ public  final class ConnectionGroupView extends
 
 
     /**
-     * <code>bool toggle_visible = 1 [json_name = "toggleVisible"];</code>
-     * @return The toggleVisible.
-     */
-    @java.lang.Override
-    public boolean getToggleVisible() {
-      return instance.getToggleVisible();
-    }
-    /**
-     * <code>bool toggle_visible = 1 [json_name = "toggleVisible"];</code>
-     * @param value The toggleVisible to set.
-     * @return This builder for chaining.
-     */
-    public Builder setToggleVisible(boolean value) {
-      copyOnWrite();
-      instance.setToggleVisible(value);
-      return this;
-    }
-    /**
-     * <code>bool toggle_visible = 1 [json_name = "toggleVisible"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearToggleVisible() {
-      copyOnWrite();
-      instance.clearToggleVisible();
-      return this;
-    }
-
-    /**
      * <code>bool toggle_enabled = 2 [json_name = "toggleEnabled"];</code>
      * @return The toggleEnabled.
      */
@@ -1289,7 +1235,6 @@ public  final class ConnectionGroupView extends
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
             "bitField0_",
-            "toggleVisible_",
             "toggleEnabled_",
             "toggleChecked_",
             "stage_",
@@ -1306,10 +1251,9 @@ public  final class ConnectionGroupView extends
             "showStatus_",
           };
           java.lang.String info =
-              "\u0000\u000f\u0000\u0001\u0001\u0011\u000f\u0000\u0000\u0000\u0001\u0007\u0002\u0007" +
-              "\u0003\u0007\u0004\f\u0005\f\u0006\u1009\u0000\u0007\u1009\u0001\b\u1009\u0002\u000b" +
-              "\u0007\f\u1009\u0003\r\f\u000e\u0007\u000f\u1009\u0004\u0010\u1009\u0005\u0011\u0007" +
-              "";
+              "\u0000\u000e\u0000\u0001\u0002\u0011\u000e\u0000\u0000\u0000\u0002\u0007\u0003\u0007" +
+              "\u0004\f\u0005\f\u0006\u1009\u0000\u0007\u1009\u0001\b\u1009\u0002\u000b\u0007\f" +
+              "\u1009\u0003\r\f\u000e\u0007\u000f\u1009\u0004\u0010\u1009\u0005\u0011\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

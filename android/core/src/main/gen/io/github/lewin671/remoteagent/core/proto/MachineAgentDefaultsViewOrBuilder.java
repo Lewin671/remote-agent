@@ -122,28 +122,6 @@ public interface MachineAgentDefaultsViewOrBuilder extends
   int getModeChoicesCount();
 
   /**
-   * <code>.remoteagent.core.v1.Text auto_unavailable_notice = 10 [json_name = "autoUnavailableNotice"];</code>
-   * @return Whether the autoUnavailableNotice field is set.
-   */
-  boolean hasAutoUnavailableNotice();
-  /**
-   * <code>.remoteagent.core.v1.Text auto_unavailable_notice = 10 [json_name = "autoUnavailableNotice"];</code>
-   * @return The autoUnavailableNotice.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getAutoUnavailableNotice();
-
-  /**
-   * <code>.remoteagent.core.v1.Text footer_text = 11 [json_name = "footerText"];</code>
-   * @return Whether the footerText field is set.
-   */
-  boolean hasFooterText();
-  /**
-   * <code>.remoteagent.core.v1.Text footer_text = 11 [json_name = "footerText"];</code>
-   * @return The footerText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getFooterText();
-
-  /**
    * <code>.remoteagent.core.v1.OrchestratorPanelView orchestrator = 12 [json_name = "orchestrator"];</code>
    * @return Whether the orchestrator field is set.
    */

@@ -199,32 +199,6 @@ public  final class MachineSettingsViewModel extends
     online_ = false;
   }
 
-  public static final int UNLINKED_FIELD_NUMBER = 6;
-  private boolean unlinked_;
-  /**
-   * <code>bool unlinked = 6 [json_name = "unlinked"];</code>
-   * @return The unlinked.
-   */
-  @java.lang.Override
-  public boolean getUnlinked() {
-    return unlinked_;
-  }
-  /**
-   * <code>bool unlinked = 6 [json_name = "unlinked"];</code>
-   * @param value The unlinked to set.
-   */
-  private void setUnlinked(boolean value) {
-    
-    unlinked_ = value;
-  }
-  /**
-   * <code>bool unlinked = 6 [json_name = "unlinked"];</code>
-   */
-  private void clearUnlinked() {
-
-    unlinked_ = false;
-  }
-
   public static final int PROTOCOL_MISMATCH_FIELD_NUMBER = 7;
   private int protocolMismatch_;
   /**
@@ -912,54 +886,6 @@ public  final class MachineSettingsViewModel extends
     bitField0_ = (bitField0_ & ~0x00000010);
   }
 
-  public static final int AGENT_DEFAULTS_FIELD_NUMBER = 24;
-  private io.github.lewin671.remoteagent.core.proto.MachineAgentDefaultsView agentDefaults_;
-  /**
-   * <code>.remoteagent.core.v1.MachineAgentDefaultsView agent_defaults = 24 [json_name = "agentDefaults"];</code>
-   */
-  @java.lang.Override
-  public boolean hasAgentDefaults() {
-    return ((bitField0_ & 0x00000020) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.MachineAgentDefaultsView agent_defaults = 24 [json_name = "agentDefaults"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.MachineAgentDefaultsView getAgentDefaults() {
-    return agentDefaults_ == null ? io.github.lewin671.remoteagent.core.proto.MachineAgentDefaultsView.getDefaultInstance() : agentDefaults_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.MachineAgentDefaultsView agent_defaults = 24 [json_name = "agentDefaults"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setAgentDefaults(io.github.lewin671.remoteagent.core.proto.MachineAgentDefaultsView value) {
-    value.getClass();  // minimal bytecode null check
-    agentDefaults_ = value;
-    bitField0_ |= 0x00000020;
-  }
-  /**
-   * <code>.remoteagent.core.v1.MachineAgentDefaultsView agent_defaults = 24 [json_name = "agentDefaults"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeAgentDefaults(io.github.lewin671.remoteagent.core.proto.MachineAgentDefaultsView value) {
-    value.getClass();  // minimal bytecode null check
-    if (agentDefaults_ != null &&
-        agentDefaults_ != io.github.lewin671.remoteagent.core.proto.MachineAgentDefaultsView.getDefaultInstance()) {
-      agentDefaults_ =
-        io.github.lewin671.remoteagent.core.proto.MachineAgentDefaultsView.newBuilder(agentDefaults_).mergeFrom(value).buildPartial();
-    } else {
-      agentDefaults_ = value;
-    }
-    bitField0_ |= 0x00000020;
-  }
-  /**
-   * <code>.remoteagent.core.v1.MachineAgentDefaultsView agent_defaults = 24 [json_name = "agentDefaults"];</code>
-   */
-  private void clearAgentDefaults() {
-    agentDefaults_ = null;
-    bitField0_ = (bitField0_ & ~0x00000020);
-  }
-
   public static final int APPROVAL_TIMEOUT_CHOICES_FIELD_NUMBER = 25;
   private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.TimeoutChoiceView> approvalTimeoutChoices_;
   /**
@@ -1055,32 +981,6 @@ public  final class MachineSettingsViewModel extends
   private void removeApprovalTimeoutChoices(int index) {
     ensureApprovalTimeoutChoicesIsMutable();
     approvalTimeoutChoices_.remove(index);
-  }
-
-  public static final int SELECTED_APPROVAL_TIMEOUT_SECONDS_FIELD_NUMBER = 26;
-  private int selectedApprovalTimeoutSeconds_;
-  /**
-   * <code>int32 selected_approval_timeout_seconds = 26 [json_name = "selectedApprovalTimeoutSeconds"];</code>
-   * @return The selectedApprovalTimeoutSeconds.
-   */
-  @java.lang.Override
-  public int getSelectedApprovalTimeoutSeconds() {
-    return selectedApprovalTimeoutSeconds_;
-  }
-  /**
-   * <code>int32 selected_approval_timeout_seconds = 26 [json_name = "selectedApprovalTimeoutSeconds"];</code>
-   * @param value The selectedApprovalTimeoutSeconds to set.
-   */
-  private void setSelectedApprovalTimeoutSeconds(int value) {
-    
-    selectedApprovalTimeoutSeconds_ = value;
-  }
-  /**
-   * <code>int32 selected_approval_timeout_seconds = 26 [json_name = "selectedApprovalTimeoutSeconds"];</code>
-   */
-  private void clearSelectedApprovalTimeoutSeconds() {
-
-    selectedApprovalTimeoutSeconds_ = 0;
   }
 
   public static final int IDLE_CLOSE_CHOICES_FIELD_NUMBER = 27;
@@ -1180,32 +1080,6 @@ public  final class MachineSettingsViewModel extends
     idleCloseChoices_.remove(index);
   }
 
-  public static final int SELECTED_IDLE_CLOSE_MINUTES_FIELD_NUMBER = 28;
-  private int selectedIdleCloseMinutes_;
-  /**
-   * <code>int32 selected_idle_close_minutes = 28 [json_name = "selectedIdleCloseMinutes"];</code>
-   * @return The selectedIdleCloseMinutes.
-   */
-  @java.lang.Override
-  public int getSelectedIdleCloseMinutes() {
-    return selectedIdleCloseMinutes_;
-  }
-  /**
-   * <code>int32 selected_idle_close_minutes = 28 [json_name = "selectedIdleCloseMinutes"];</code>
-   * @param value The selectedIdleCloseMinutes to set.
-   */
-  private void setSelectedIdleCloseMinutes(int value) {
-    
-    selectedIdleCloseMinutes_ = value;
-  }
-  /**
-   * <code>int32 selected_idle_close_minutes = 28 [json_name = "selectedIdleCloseMinutes"];</code>
-   */
-  private void clearSelectedIdleCloseMinutes() {
-
-    selectedIdleCloseMinutes_ = 0;
-  }
-
   public static final int ATTACHMENT_STORAGE_FIELD_NUMBER = 29;
   private io.github.lewin671.remoteagent.core.proto.AttachmentStorageView attachmentStorage_;
   /**
@@ -1213,7 +1087,7 @@ public  final class MachineSettingsViewModel extends
    */
   @java.lang.Override
   public boolean hasAttachmentStorage() {
-    return ((bitField0_ & 0x00000040) != 0);
+    return ((bitField0_ & 0x00000020) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.AttachmentStorageView attachment_storage = 29 [json_name = "attachmentStorage"];</code>
@@ -1229,7 +1103,7 @@ public  final class MachineSettingsViewModel extends
   private void setAttachmentStorage(io.github.lewin671.remoteagent.core.proto.AttachmentStorageView value) {
     value.getClass();  // minimal bytecode null check
     attachmentStorage_ = value;
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.AttachmentStorageView attachment_storage = 29 [json_name = "attachmentStorage"];</code>
@@ -1244,14 +1118,14 @@ public  final class MachineSettingsViewModel extends
     } else {
       attachmentStorage_ = value;
     }
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.AttachmentStorageView attachment_storage = 29 [json_name = "attachmentStorage"];</code>
    */
   private void clearAttachmentStorage() {
     attachmentStorage_ = null;
-    bitField0_ = (bitField0_ & ~0x00000040);
+    bitField0_ = (bitField0_ & ~0x00000020);
   }
 
   public static final int MANAGEMENT_FIELD_NUMBER = 31;
@@ -1261,7 +1135,7 @@ public  final class MachineSettingsViewModel extends
    */
   @java.lang.Override
   public boolean hasManagement() {
-    return ((bitField0_ & 0x00000080) != 0);
+    return ((bitField0_ & 0x00000040) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.DeviceManagementActionsView management = 31 [json_name = "management"];</code>
@@ -1277,7 +1151,7 @@ public  final class MachineSettingsViewModel extends
   private void setManagement(io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView value) {
     value.getClass();  // minimal bytecode null check
     management_ = value;
-    bitField0_ |= 0x00000080;
+    bitField0_ |= 0x00000040;
   }
   /**
    * <code>.remoteagent.core.v1.DeviceManagementActionsView management = 31 [json_name = "management"];</code>
@@ -1292,14 +1166,14 @@ public  final class MachineSettingsViewModel extends
     } else {
       management_ = value;
     }
-    bitField0_ |= 0x00000080;
+    bitField0_ |= 0x00000040;
   }
   /**
    * <code>.remoteagent.core.v1.DeviceManagementActionsView management = 31 [json_name = "management"];</code>
    */
   private void clearManagement() {
     management_ = null;
-    bitField0_ = (bitField0_ & ~0x00000080);
+    bitField0_ = (bitField0_ & ~0x00000040);
   }
 
   public static final int LOADING_FIELD_NUMBER = 32;
@@ -1328,32 +1202,6 @@ public  final class MachineSettingsViewModel extends
     loading_ = false;
   }
 
-  public static final int SHOW_CLI_SWITCHES_FIELD_NUMBER = 33;
-  private boolean showCliSwitches_;
-  /**
-   * <code>bool show_cli_switches = 33 [json_name = "showCliSwitches"];</code>
-   * @return The showCliSwitches.
-   */
-  @java.lang.Override
-  public boolean getShowCliSwitches() {
-    return showCliSwitches_;
-  }
-  /**
-   * <code>bool show_cli_switches = 33 [json_name = "showCliSwitches"];</code>
-   * @param value The showCliSwitches to set.
-   */
-  private void setShowCliSwitches(boolean value) {
-    
-    showCliSwitches_ = value;
-  }
-  /**
-   * <code>bool show_cli_switches = 33 [json_name = "showCliSwitches"];</code>
-   */
-  private void clearShowCliSwitches() {
-
-    showCliSwitches_ = false;
-  }
-
   public static final int CLI_SWITCHES_DISABLED_REASON_FIELD_NUMBER = 36;
   private io.github.lewin671.remoteagent.core.proto.Text cliSwitchesDisabledReason_;
   /**
@@ -1361,7 +1209,7 @@ public  final class MachineSettingsViewModel extends
    */
   @java.lang.Override
   public boolean hasCliSwitchesDisabledReason() {
-    return ((bitField0_ & 0x00000100) != 0);
+    return ((bitField0_ & 0x00000080) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text cli_switches_disabled_reason = 36 [json_name = "cliSwitchesDisabledReason"];</code>
@@ -1377,7 +1225,7 @@ public  final class MachineSettingsViewModel extends
   private void setCliSwitchesDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     cliSwitchesDisabledReason_ = value;
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000080;
   }
   /**
    * <code>.remoteagent.core.v1.Text cli_switches_disabled_reason = 36 [json_name = "cliSwitchesDisabledReason"];</code>
@@ -1392,62 +1240,108 @@ public  final class MachineSettingsViewModel extends
     } else {
       cliSwitchesDisabledReason_ = value;
     }
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000080;
   }
   /**
    * <code>.remoteagent.core.v1.Text cli_switches_disabled_reason = 36 [json_name = "cliSwitchesDisabledReason"];</code>
    */
   private void clearCliSwitchesDisabledReason() {
     cliSwitchesDisabledReason_ = null;
+    bitField0_ = (bitField0_ & ~0x00000080);
+  }
+
+  public static final int CLI_SWITCHES_BANNER_FIELD_NUMBER = 37;
+  private io.github.lewin671.remoteagent.core.proto.Text cliSwitchesBanner_;
+  /**
+   * <pre>
+   * Another client changed the switches first, or a change was not carried out (`cli_switches_banner_is_error`).
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text cli_switches_banner = 37 [json_name = "cliSwitchesBanner"];</code>
+   */
+  @java.lang.Override
+  public boolean hasCliSwitchesBanner() {
+    return ((bitField0_ & 0x00000100) != 0);
+  }
+  /**
+   * <pre>
+   * Another client changed the switches first, or a change was not carried out (`cli_switches_banner_is_error`).
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text cli_switches_banner = 37 [json_name = "cliSwitchesBanner"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getCliSwitchesBanner() {
+    return cliSwitchesBanner_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : cliSwitchesBanner_;
+  }
+  /**
+   * <pre>
+   * Another client changed the switches first, or a change was not carried out (`cli_switches_banner_is_error`).
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text cli_switches_banner = 37 [json_name = "cliSwitchesBanner"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setCliSwitchesBanner(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    cliSwitchesBanner_ = value;
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <pre>
+   * Another client changed the switches first, or a change was not carried out (`cli_switches_banner_is_error`).
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text cli_switches_banner = 37 [json_name = "cliSwitchesBanner"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeCliSwitchesBanner(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (cliSwitchesBanner_ != null &&
+        cliSwitchesBanner_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      cliSwitchesBanner_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(cliSwitchesBanner_).mergeFrom(value).buildPartial();
+    } else {
+      cliSwitchesBanner_ = value;
+    }
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <pre>
+   * Another client changed the switches first, or a change was not carried out (`cli_switches_banner_is_error`).
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text cli_switches_banner = 37 [json_name = "cliSwitchesBanner"];</code>
+   */
+  private void clearCliSwitchesBanner() {
+    cliSwitchesBanner_ = null;
     bitField0_ = (bitField0_ & ~0x00000100);
   }
 
-  public static final int CLI_SWITCHES_CONFLICT_BANNER_FIELD_NUMBER = 37;
-  private io.github.lewin671.remoteagent.core.proto.Text cliSwitchesConflictBanner_;
+  public static final int CLI_SWITCHES_BANNER_IS_ERROR_FIELD_NUMBER = 57;
+  private boolean cliSwitchesBannerIsError_;
   /**
-   * <code>.remoteagent.core.v1.Text cli_switches_conflict_banner = 37 [json_name = "cliSwitchesConflictBanner"];</code>
+   * <code>bool cli_switches_banner_is_error = 57 [json_name = "cliSwitchesBannerIsError"];</code>
+   * @return The cliSwitchesBannerIsError.
    */
   @java.lang.Override
-  public boolean hasCliSwitchesConflictBanner() {
-    return ((bitField0_ & 0x00000200) != 0);
+  public boolean getCliSwitchesBannerIsError() {
+    return cliSwitchesBannerIsError_;
   }
   /**
-   * <code>.remoteagent.core.v1.Text cli_switches_conflict_banner = 37 [json_name = "cliSwitchesConflictBanner"];</code>
+   * <code>bool cli_switches_banner_is_error = 57 [json_name = "cliSwitchesBannerIsError"];</code>
+   * @param value The cliSwitchesBannerIsError to set.
    */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getCliSwitchesConflictBanner() {
-    return cliSwitchesConflictBanner_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : cliSwitchesConflictBanner_;
+  private void setCliSwitchesBannerIsError(boolean value) {
+    
+    cliSwitchesBannerIsError_ = value;
   }
   /**
-   * <code>.remoteagent.core.v1.Text cli_switches_conflict_banner = 37 [json_name = "cliSwitchesConflictBanner"];</code>
+   * <code>bool cli_switches_banner_is_error = 57 [json_name = "cliSwitchesBannerIsError"];</code>
    */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setCliSwitchesConflictBanner(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    cliSwitchesConflictBanner_ = value;
-    bitField0_ |= 0x00000200;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text cli_switches_conflict_banner = 37 [json_name = "cliSwitchesConflictBanner"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeCliSwitchesConflictBanner(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (cliSwitchesConflictBanner_ != null &&
-        cliSwitchesConflictBanner_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      cliSwitchesConflictBanner_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(cliSwitchesConflictBanner_).mergeFrom(value).buildPartial();
-    } else {
-      cliSwitchesConflictBanner_ = value;
-    }
-    bitField0_ |= 0x00000200;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text cli_switches_conflict_banner = 37 [json_name = "cliSwitchesConflictBanner"];</code>
-   */
-  private void clearCliSwitchesConflictBanner() {
-    cliSwitchesConflictBanner_ = null;
-    bitField0_ = (bitField0_ & ~0x00000200);
+  private void clearCliSwitchesBannerIsError() {
+
+    cliSwitchesBannerIsError_ = false;
   }
 
   public static final int CLI_SWITCHES_FOOTER_FIELD_NUMBER = 38;
@@ -1457,7 +1351,7 @@ public  final class MachineSettingsViewModel extends
    */
   @java.lang.Override
   public boolean hasCliSwitchesFooter() {
-    return ((bitField0_ & 0x00000400) != 0);
+    return ((bitField0_ & 0x00000200) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text cli_switches_footer = 38 [json_name = "cliSwitchesFooter"];</code>
@@ -1473,7 +1367,7 @@ public  final class MachineSettingsViewModel extends
   private void setCliSwitchesFooter(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     cliSwitchesFooter_ = value;
-    bitField0_ |= 0x00000400;
+    bitField0_ |= 0x00000200;
   }
   /**
    * <code>.remoteagent.core.v1.Text cli_switches_footer = 38 [json_name = "cliSwitchesFooter"];</code>
@@ -1488,14 +1382,14 @@ public  final class MachineSettingsViewModel extends
     } else {
       cliSwitchesFooter_ = value;
     }
-    bitField0_ |= 0x00000400;
+    bitField0_ |= 0x00000200;
   }
   /**
    * <code>.remoteagent.core.v1.Text cli_switches_footer = 38 [json_name = "cliSwitchesFooter"];</code>
    */
   private void clearCliSwitchesFooter() {
     cliSwitchesFooter_ = null;
-    bitField0_ = (bitField0_ & ~0x00000400);
+    bitField0_ = (bitField0_ & ~0x00000200);
   }
 
   public static final int HEADER_DOT_FIELD_NUMBER = 39;
@@ -1547,7 +1441,7 @@ public  final class MachineSettingsViewModel extends
    */
   @java.lang.Override
   public boolean hasHeaderSubtitle() {
-    return ((bitField0_ & 0x00000800) != 0);
+    return ((bitField0_ & 0x00000400) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text header_subtitle = 40 [json_name = "headerSubtitle"];</code>
@@ -1563,7 +1457,7 @@ public  final class MachineSettingsViewModel extends
   private void setHeaderSubtitle(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     headerSubtitle_ = value;
-    bitField0_ |= 0x00000800;
+    bitField0_ |= 0x00000400;
   }
   /**
    * <code>.remoteagent.core.v1.Text header_subtitle = 40 [json_name = "headerSubtitle"];</code>
@@ -1578,14 +1472,14 @@ public  final class MachineSettingsViewModel extends
     } else {
       headerSubtitle_ = value;
     }
-    bitField0_ |= 0x00000800;
+    bitField0_ |= 0x00000400;
   }
   /**
    * <code>.remoteagent.core.v1.Text header_subtitle = 40 [json_name = "headerSubtitle"];</code>
    */
   private void clearHeaderSubtitle() {
     headerSubtitle_ = null;
-    bitField0_ = (bitField0_ & ~0x00000800);
+    bitField0_ = (bitField0_ & ~0x00000400);
   }
 
   public static final int STATUS_CARD_DOT_FIELD_NUMBER = 41;
@@ -1637,7 +1531,7 @@ public  final class MachineSettingsViewModel extends
    */
   @java.lang.Override
   public boolean hasStatusCardBadge() {
-    return ((bitField0_ & 0x00001000) != 0);
+    return ((bitField0_ & 0x00000800) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text status_card_badge = 42 [json_name = "statusCardBadge"];</code>
@@ -1653,7 +1547,7 @@ public  final class MachineSettingsViewModel extends
   private void setStatusCardBadge(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     statusCardBadge_ = value;
-    bitField0_ |= 0x00001000;
+    bitField0_ |= 0x00000800;
   }
   /**
    * <code>.remoteagent.core.v1.Text status_card_badge = 42 [json_name = "statusCardBadge"];</code>
@@ -1668,14 +1562,14 @@ public  final class MachineSettingsViewModel extends
     } else {
       statusCardBadge_ = value;
     }
-    bitField0_ |= 0x00001000;
+    bitField0_ |= 0x00000800;
   }
   /**
    * <code>.remoteagent.core.v1.Text status_card_badge = 42 [json_name = "statusCardBadge"];</code>
    */
   private void clearStatusCardBadge() {
     statusCardBadge_ = null;
-    bitField0_ = (bitField0_ & ~0x00001000);
+    bitField0_ = (bitField0_ & ~0x00000800);
   }
 
   public static final int STATUS_CARD_WARN_FIELD_NUMBER = 43;
@@ -1737,7 +1631,7 @@ public  final class MachineSettingsViewModel extends
    */
   @java.lang.Override
   public boolean hasUsageEmptyText() {
-    return ((bitField0_ & 0x00002000) != 0);
+    return ((bitField0_ & 0x00001000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text usage_empty_text = 48 [json_name = "usageEmptyText"];</code>
@@ -1753,7 +1647,7 @@ public  final class MachineSettingsViewModel extends
   private void setUsageEmptyText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     usageEmptyText_ = value;
-    bitField0_ |= 0x00002000;
+    bitField0_ |= 0x00001000;
   }
   /**
    * <code>.remoteagent.core.v1.Text usage_empty_text = 48 [json_name = "usageEmptyText"];</code>
@@ -1768,14 +1662,14 @@ public  final class MachineSettingsViewModel extends
     } else {
       usageEmptyText_ = value;
     }
-    bitField0_ |= 0x00002000;
+    bitField0_ |= 0x00001000;
   }
   /**
    * <code>.remoteagent.core.v1.Text usage_empty_text = 48 [json_name = "usageEmptyText"];</code>
    */
   private void clearUsageEmptyText() {
     usageEmptyText_ = null;
-    bitField0_ = (bitField0_ & ~0x00002000);
+    bitField0_ = (bitField0_ & ~0x00001000);
   }
 
   public static final int PROJECT_COUNT_FIELD_NUMBER = 49;
@@ -1811,7 +1705,7 @@ public  final class MachineSettingsViewModel extends
    */
   @java.lang.Override
   public boolean hasProjectCountText() {
-    return ((bitField0_ & 0x00004000) != 0);
+    return ((bitField0_ & 0x00002000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text project_count_text = 50 [json_name = "projectCountText"];</code>
@@ -1827,7 +1721,7 @@ public  final class MachineSettingsViewModel extends
   private void setProjectCountText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     projectCountText_ = value;
-    bitField0_ |= 0x00004000;
+    bitField0_ |= 0x00002000;
   }
   /**
    * <code>.remoteagent.core.v1.Text project_count_text = 50 [json_name = "projectCountText"];</code>
@@ -1842,14 +1736,14 @@ public  final class MachineSettingsViewModel extends
     } else {
       projectCountText_ = value;
     }
-    bitField0_ |= 0x00004000;
+    bitField0_ |= 0x00002000;
   }
   /**
    * <code>.remoteagent.core.v1.Text project_count_text = 50 [json_name = "projectCountText"];</code>
    */
   private void clearProjectCountText() {
     projectCountText_ = null;
-    bitField0_ = (bitField0_ & ~0x00004000);
+    bitField0_ = (bitField0_ & ~0x00002000);
   }
 
   public static final int SHORT_ID_FIELD_NUMBER = 51;
@@ -1959,7 +1853,7 @@ public  final class MachineSettingsViewModel extends
    */
   @java.lang.Override
   public boolean hasUsageTokensText() {
-    return ((bitField0_ & 0x00008000) != 0);
+    return ((bitField0_ & 0x00004000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text usage_tokens_text = 54 [json_name = "usageTokensText"];</code>
@@ -1975,7 +1869,7 @@ public  final class MachineSettingsViewModel extends
   private void setUsageTokensText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     usageTokensText_ = value;
-    bitField0_ |= 0x00008000;
+    bitField0_ |= 0x00004000;
   }
   /**
    * <code>.remoteagent.core.v1.Text usage_tokens_text = 54 [json_name = "usageTokensText"];</code>
@@ -1990,14 +1884,14 @@ public  final class MachineSettingsViewModel extends
     } else {
       usageTokensText_ = value;
     }
-    bitField0_ |= 0x00008000;
+    bitField0_ |= 0x00004000;
   }
   /**
    * <code>.remoteagent.core.v1.Text usage_tokens_text = 54 [json_name = "usageTokensText"];</code>
    */
   private void clearUsageTokensText() {
     usageTokensText_ = null;
-    bitField0_ = (bitField0_ & ~0x00008000);
+    bitField0_ = (bitField0_ & ~0x00004000);
   }
 
   public static final int USAGE_SUMMARY_TEXT_FIELD_NUMBER = 56;
@@ -2007,7 +1901,7 @@ public  final class MachineSettingsViewModel extends
    */
   @java.lang.Override
   public boolean hasUsageSummaryText() {
-    return ((bitField0_ & 0x00010000) != 0);
+    return ((bitField0_ & 0x00008000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text usage_summary_text = 56 [json_name = "usageSummaryText"];</code>
@@ -2023,7 +1917,7 @@ public  final class MachineSettingsViewModel extends
   private void setUsageSummaryText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     usageSummaryText_ = value;
-    bitField0_ |= 0x00010000;
+    bitField0_ |= 0x00008000;
   }
   /**
    * <code>.remoteagent.core.v1.Text usage_summary_text = 56 [json_name = "usageSummaryText"];</code>
@@ -2038,14 +1932,14 @@ public  final class MachineSettingsViewModel extends
     } else {
       usageSummaryText_ = value;
     }
-    bitField0_ |= 0x00010000;
+    bitField0_ |= 0x00008000;
   }
   /**
    * <code>.remoteagent.core.v1.Text usage_summary_text = 56 [json_name = "usageSummaryText"];</code>
    */
   private void clearUsageSummaryText() {
     usageSummaryText_ = null;
-    bitField0_ = (bitField0_ & ~0x00010000);
+    bitField0_ = (bitField0_ & ~0x00008000);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.MachineSettingsViewModel parseFrom(
@@ -2324,34 +2218,6 @@ public  final class MachineSettingsViewModel extends
     public Builder clearOnline() {
       copyOnWrite();
       instance.clearOnline();
-      return this;
-    }
-
-    /**
-     * <code>bool unlinked = 6 [json_name = "unlinked"];</code>
-     * @return The unlinked.
-     */
-    @java.lang.Override
-    public boolean getUnlinked() {
-      return instance.getUnlinked();
-    }
-    /**
-     * <code>bool unlinked = 6 [json_name = "unlinked"];</code>
-     * @param value The unlinked to set.
-     * @return This builder for chaining.
-     */
-    public Builder setUnlinked(boolean value) {
-      copyOnWrite();
-      instance.setUnlinked(value);
-      return this;
-    }
-    /**
-     * <code>bool unlinked = 6 [json_name = "unlinked"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearUnlinked() {
-      copyOnWrite();
-      instance.clearUnlinked();
       return this;
     }
 
@@ -3065,53 +2931,6 @@ public  final class MachineSettingsViewModel extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.MachineAgentDefaultsView agent_defaults = 24 [json_name = "agentDefaults"];</code>
-     */
-    @java.lang.Override
-    public boolean hasAgentDefaults() {
-      return instance.hasAgentDefaults();
-    }
-    /**
-     * <code>.remoteagent.core.v1.MachineAgentDefaultsView agent_defaults = 24 [json_name = "agentDefaults"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.MachineAgentDefaultsView getAgentDefaults() {
-      return instance.getAgentDefaults();
-    }
-    /**
-     * <code>.remoteagent.core.v1.MachineAgentDefaultsView agent_defaults = 24 [json_name = "agentDefaults"];</code>
-     */
-    public Builder setAgentDefaults(io.github.lewin671.remoteagent.core.proto.MachineAgentDefaultsView value) {
-      copyOnWrite();
-      instance.setAgentDefaults(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.MachineAgentDefaultsView agent_defaults = 24 [json_name = "agentDefaults"];</code>
-     */
-    public Builder setAgentDefaults(
-        io.github.lewin671.remoteagent.core.proto.MachineAgentDefaultsView.Builder builderForValue) {
-      copyOnWrite();
-      instance.setAgentDefaults(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.MachineAgentDefaultsView agent_defaults = 24 [json_name = "agentDefaults"];</code>
-     */
-    public Builder mergeAgentDefaults(io.github.lewin671.remoteagent.core.proto.MachineAgentDefaultsView value) {
-      copyOnWrite();
-      instance.mergeAgentDefaults(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.MachineAgentDefaultsView agent_defaults = 24 [json_name = "agentDefaults"];</code>
-     */
-    public Builder clearAgentDefaults() {  copyOnWrite();
-      instance.clearAgentDefaults();
-      return this;
-    }
-
-    /**
      * <code>repeated .remoteagent.core.v1.TimeoutChoiceView approval_timeout_choices = 25 [json_name = "approvalTimeoutChoices"];</code>
      */
     @java.lang.Override
@@ -3214,34 +3033,6 @@ public  final class MachineSettingsViewModel extends
     }
 
     /**
-     * <code>int32 selected_approval_timeout_seconds = 26 [json_name = "selectedApprovalTimeoutSeconds"];</code>
-     * @return The selectedApprovalTimeoutSeconds.
-     */
-    @java.lang.Override
-    public int getSelectedApprovalTimeoutSeconds() {
-      return instance.getSelectedApprovalTimeoutSeconds();
-    }
-    /**
-     * <code>int32 selected_approval_timeout_seconds = 26 [json_name = "selectedApprovalTimeoutSeconds"];</code>
-     * @param value The selectedApprovalTimeoutSeconds to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSelectedApprovalTimeoutSeconds(int value) {
-      copyOnWrite();
-      instance.setSelectedApprovalTimeoutSeconds(value);
-      return this;
-    }
-    /**
-     * <code>int32 selected_approval_timeout_seconds = 26 [json_name = "selectedApprovalTimeoutSeconds"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSelectedApprovalTimeoutSeconds() {
-      copyOnWrite();
-      instance.clearSelectedApprovalTimeoutSeconds();
-      return this;
-    }
-
-    /**
      * <code>repeated .remoteagent.core.v1.IdleCloseChoiceView idle_close_choices = 27 [json_name = "idleCloseChoices"];</code>
      */
     @java.lang.Override
@@ -3340,34 +3131,6 @@ public  final class MachineSettingsViewModel extends
     public Builder removeIdleCloseChoices(int index) {
       copyOnWrite();
       instance.removeIdleCloseChoices(index);
-      return this;
-    }
-
-    /**
-     * <code>int32 selected_idle_close_minutes = 28 [json_name = "selectedIdleCloseMinutes"];</code>
-     * @return The selectedIdleCloseMinutes.
-     */
-    @java.lang.Override
-    public int getSelectedIdleCloseMinutes() {
-      return instance.getSelectedIdleCloseMinutes();
-    }
-    /**
-     * <code>int32 selected_idle_close_minutes = 28 [json_name = "selectedIdleCloseMinutes"];</code>
-     * @param value The selectedIdleCloseMinutes to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSelectedIdleCloseMinutes(int value) {
-      copyOnWrite();
-      instance.setSelectedIdleCloseMinutes(value);
-      return this;
-    }
-    /**
-     * <code>int32 selected_idle_close_minutes = 28 [json_name = "selectedIdleCloseMinutes"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSelectedIdleCloseMinutes() {
-      copyOnWrite();
-      instance.clearSelectedIdleCloseMinutes();
       return this;
     }
 
@@ -3494,34 +3257,6 @@ public  final class MachineSettingsViewModel extends
     }
 
     /**
-     * <code>bool show_cli_switches = 33 [json_name = "showCliSwitches"];</code>
-     * @return The showCliSwitches.
-     */
-    @java.lang.Override
-    public boolean getShowCliSwitches() {
-      return instance.getShowCliSwitches();
-    }
-    /**
-     * <code>bool show_cli_switches = 33 [json_name = "showCliSwitches"];</code>
-     * @param value The showCliSwitches to set.
-     * @return This builder for chaining.
-     */
-    public Builder setShowCliSwitches(boolean value) {
-      copyOnWrite();
-      instance.setShowCliSwitches(value);
-      return this;
-    }
-    /**
-     * <code>bool show_cli_switches = 33 [json_name = "showCliSwitches"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearShowCliSwitches() {
-      copyOnWrite();
-      instance.clearShowCliSwitches();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text cli_switches_disabled_reason = 36 [json_name = "cliSwitchesDisabledReason"];</code>
      */
     @java.lang.Override
@@ -3569,49 +3304,101 @@ public  final class MachineSettingsViewModel extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text cli_switches_conflict_banner = 37 [json_name = "cliSwitchesConflictBanner"];</code>
+     * <pre>
+     * Another client changed the switches first, or a change was not carried out (`cli_switches_banner_is_error`).
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text cli_switches_banner = 37 [json_name = "cliSwitchesBanner"];</code>
      */
     @java.lang.Override
-    public boolean hasCliSwitchesConflictBanner() {
-      return instance.hasCliSwitchesConflictBanner();
+    public boolean hasCliSwitchesBanner() {
+      return instance.hasCliSwitchesBanner();
     }
     /**
-     * <code>.remoteagent.core.v1.Text cli_switches_conflict_banner = 37 [json_name = "cliSwitchesConflictBanner"];</code>
+     * <pre>
+     * Another client changed the switches first, or a change was not carried out (`cli_switches_banner_is_error`).
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text cli_switches_banner = 37 [json_name = "cliSwitchesBanner"];</code>
      */
     @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getCliSwitchesConflictBanner() {
-      return instance.getCliSwitchesConflictBanner();
+    public io.github.lewin671.remoteagent.core.proto.Text getCliSwitchesBanner() {
+      return instance.getCliSwitchesBanner();
     }
     /**
-     * <code>.remoteagent.core.v1.Text cli_switches_conflict_banner = 37 [json_name = "cliSwitchesConflictBanner"];</code>
+     * <pre>
+     * Another client changed the switches first, or a change was not carried out (`cli_switches_banner_is_error`).
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text cli_switches_banner = 37 [json_name = "cliSwitchesBanner"];</code>
      */
-    public Builder setCliSwitchesConflictBanner(io.github.lewin671.remoteagent.core.proto.Text value) {
+    public Builder setCliSwitchesBanner(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
-      instance.setCliSwitchesConflictBanner(value);
+      instance.setCliSwitchesBanner(value);
       return this;
       }
     /**
-     * <code>.remoteagent.core.v1.Text cli_switches_conflict_banner = 37 [json_name = "cliSwitchesConflictBanner"];</code>
+     * <pre>
+     * Another client changed the switches first, or a change was not carried out (`cli_switches_banner_is_error`).
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text cli_switches_banner = 37 [json_name = "cliSwitchesBanner"];</code>
      */
-    public Builder setCliSwitchesConflictBanner(
+    public Builder setCliSwitchesBanner(
         io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
       copyOnWrite();
-      instance.setCliSwitchesConflictBanner(builderForValue.build());
+      instance.setCliSwitchesBanner(builderForValue.build());
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text cli_switches_conflict_banner = 37 [json_name = "cliSwitchesConflictBanner"];</code>
+     * <pre>
+     * Another client changed the switches first, or a change was not carried out (`cli_switches_banner_is_error`).
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text cli_switches_banner = 37 [json_name = "cliSwitchesBanner"];</code>
      */
-    public Builder mergeCliSwitchesConflictBanner(io.github.lewin671.remoteagent.core.proto.Text value) {
+    public Builder mergeCliSwitchesBanner(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
-      instance.mergeCliSwitchesConflictBanner(value);
+      instance.mergeCliSwitchesBanner(value);
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text cli_switches_conflict_banner = 37 [json_name = "cliSwitchesConflictBanner"];</code>
+     * <pre>
+     * Another client changed the switches first, or a change was not carried out (`cli_switches_banner_is_error`).
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text cli_switches_banner = 37 [json_name = "cliSwitchesBanner"];</code>
      */
-    public Builder clearCliSwitchesConflictBanner() {  copyOnWrite();
-      instance.clearCliSwitchesConflictBanner();
+    public Builder clearCliSwitchesBanner() {  copyOnWrite();
+      instance.clearCliSwitchesBanner();
+      return this;
+    }
+
+    /**
+     * <code>bool cli_switches_banner_is_error = 57 [json_name = "cliSwitchesBannerIsError"];</code>
+     * @return The cliSwitchesBannerIsError.
+     */
+    @java.lang.Override
+    public boolean getCliSwitchesBannerIsError() {
+      return instance.getCliSwitchesBannerIsError();
+    }
+    /**
+     * <code>bool cli_switches_banner_is_error = 57 [json_name = "cliSwitchesBannerIsError"];</code>
+     * @param value The cliSwitchesBannerIsError to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCliSwitchesBannerIsError(boolean value) {
+      copyOnWrite();
+      instance.setCliSwitchesBannerIsError(value);
+      return this;
+    }
+    /**
+     * <code>bool cli_switches_banner_is_error = 57 [json_name = "cliSwitchesBannerIsError"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCliSwitchesBannerIsError() {
+      copyOnWrite();
+      instance.clearCliSwitchesBannerIsError();
       return this;
     }
 
@@ -4247,7 +4034,6 @@ public  final class MachineSettingsViewModel extends
             "found_",
             "member_",
             "online_",
-            "unlinked_",
             "protocolMismatch_",
             "editable_",
             "offlineOrMismatchBanner_",
@@ -4265,19 +4051,15 @@ public  final class MachineSettingsViewModel extends
             "savePending_",
             "saveUnknown_",
             "saveError_",
-            "agentDefaults_",
             "approvalTimeoutChoices_",
             io.github.lewin671.remoteagent.core.proto.TimeoutChoiceView.class,
-            "selectedApprovalTimeoutSeconds_",
             "idleCloseChoices_",
             io.github.lewin671.remoteagent.core.proto.IdleCloseChoiceView.class,
-            "selectedIdleCloseMinutes_",
             "attachmentStorage_",
             "management_",
             "loading_",
-            "showCliSwitches_",
             "cliSwitchesDisabledReason_",
-            "cliSwitchesConflictBanner_",
+            "cliSwitchesBanner_",
             "cliSwitchesFooter_",
             "headerDot_",
             "headerSubtitle_",
@@ -4293,15 +4075,16 @@ public  final class MachineSettingsViewModel extends
             "isManager_",
             "usageTokensText_",
             "usageSummaryText_",
+            "cliSwitchesBannerIsError_",
           };
           java.lang.String info =
-              "\u0000.\u0000\u0001\u00018.\u0000\u0005\u0000\u0001\u0208\u0002\u0208\u0003\u0007" +
-              "\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0004\b\u0007\t\u1009\u0000\n\u1009\u0001" +
-              "\u000b\u0007\f\u001b\r\u001b\u000e\u1009\u0002\u000f\u001b\u0011\u0007\u0012\u1009" +
-              "\u0003\u0013\u0007\u0014\u0007\u0015\u1009\u0004\u0018\u1009\u0005\u0019\u001b\u001a" +
-              "\u0004\u001b\u001b\u001c\u0004\u001d\u1009\u0006\u001f\u1009\u0007 \u0007!\u0007" +
-              "$\u1009\b%\u1009\t&\u1009\n\'\f(\u1009\u000b)\f*\u1009\f+\u0007,\u00070\u1009\r1" +
-              "\u00042\u1009\u000e3\u02084\u00075\u00076\u1009\u000f8\u1009\u0010";
+              "\u0000*\u0000\u0001\u00019*\u0000\u0005\u0000\u0001\u0208\u0002\u0208\u0003\u0007" +
+              "\u0004\u0007\u0005\u0007\u0007\u0004\b\u0007\t\u1009\u0000\n\u1009\u0001\u000b\u0007" +
+              "\f\u001b\r\u001b\u000e\u1009\u0002\u000f\u001b\u0011\u0007\u0012\u1009\u0003\u0013" +
+              "\u0007\u0014\u0007\u0015\u1009\u0004\u0019\u001b\u001b\u001b\u001d\u1009\u0005\u001f" +
+              "\u1009\u0006 \u0007$\u1009\u0007%\u1009\b&\u1009\t\'\f(\u1009\n)\f*\u1009\u000b+" +
+              "\u0007,\u00070\u1009\f1\u00042\u1009\r3\u02084\u00075\u00076\u1009\u000e8\u1009\u000f" +
+              "9\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

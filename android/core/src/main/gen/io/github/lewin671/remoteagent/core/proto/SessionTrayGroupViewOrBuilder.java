@@ -22,43 +22,23 @@ public interface SessionTrayGroupViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SessionTrayGroupKind getKind();
 
   /**
-   * <code>.remoteagent.core.v1.SessionTrayTone tone = 2 [json_name = "tone"];</code>
-   * @return The enum numeric value on the wire for tone.
-   */
-  int getToneValue();
-  /**
-   * <code>.remoteagent.core.v1.SessionTrayTone tone = 2 [json_name = "tone"];</code>
-   * @return The tone.
-   */
-  io.github.lewin671.remoteagent.core.proto.SessionTrayTone getTone();
-
-  /**
+   * <pre>
+   * The divider before the group; without one the group follows the chat directly.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text title = 3 [json_name = "title"];</code>
    * @return Whether the title field is set.
    */
   boolean hasTitle();
   /**
+   * <pre>
+   * The divider before the group; without one the group follows the chat directly.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text title = 3 [json_name = "title"];</code>
    * @return The title.
    */
   io.github.lewin671.remoteagent.core.proto.Text getTitle();
-
-  /**
-   * <code>.remoteagent.core.v1.Text header_text = 4 [json_name = "headerText"];</code>
-   * @return Whether the headerText field is set.
-   */
-  boolean hasHeaderText();
-  /**
-   * <code>.remoteagent.core.v1.Text header_text = 4 [json_name = "headerText"];</code>
-   * @return The headerText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getHeaderText();
-
-  /**
-   * <code>int32 total_count = 5 [json_name = "totalCount"];</code>
-   * @return The totalCount.
-   */
-  int getTotalCount();
 
   /**
    * <code>bool can_cancel_all = 6 [json_name = "canCancelAll"];</code>

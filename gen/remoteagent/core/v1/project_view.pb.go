@@ -21,343 +21,6 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type ProjectViewKind int32
-
-const (
-	ProjectViewKind_PROJECT_VIEW_KIND_UNSPECIFIED ProjectViewKind = 0
-	ProjectViewKind_PROJECT_VIEW_KIND_DETAIL      ProjectViewKind = 1
-	ProjectViewKind_PROJECT_VIEW_KIND_MANAGE      ProjectViewKind = 2
-)
-
-// Enum value maps for ProjectViewKind.
-var (
-	ProjectViewKind_name = map[int32]string{
-		0: "PROJECT_VIEW_KIND_UNSPECIFIED",
-		1: "PROJECT_VIEW_KIND_DETAIL",
-		2: "PROJECT_VIEW_KIND_MANAGE",
-	}
-	ProjectViewKind_value = map[string]int32{
-		"PROJECT_VIEW_KIND_UNSPECIFIED": 0,
-		"PROJECT_VIEW_KIND_DETAIL":      1,
-		"PROJECT_VIEW_KIND_MANAGE":      2,
-	}
-)
-
-func (x ProjectViewKind) Enum() *ProjectViewKind {
-	p := new(ProjectViewKind)
-	*p = x
-	return p
-}
-
-func (x ProjectViewKind) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (ProjectViewKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_project_view_proto_enumTypes[0].Descriptor()
-}
-
-func (ProjectViewKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_project_view_proto_enumTypes[0]
-}
-
-func (x ProjectViewKind) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use ProjectViewKind.Descriptor instead.
-func (ProjectViewKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_project_view_proto_rawDescGZIP(), []int{0}
-}
-
-type HiddenProjectNoticeView struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Active        bool                   `protobuf:"varint,1,opt,name=active,proto3" json:"active,omitempty"`
-	Text          *Text                  `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
-	ActionEnabled bool                   `protobuf:"varint,3,opt,name=action_enabled,json=actionEnabled,proto3" json:"action_enabled,omitempty"`
-	Busy          bool                   `protobuf:"varint,4,opt,name=busy,proto3" json:"busy,omitempty"`
-	Error         *Text                  `protobuf:"bytes,5,opt,name=error,proto3" json:"error,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *HiddenProjectNoticeView) Reset() {
-	*x = HiddenProjectNoticeView{}
-	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *HiddenProjectNoticeView) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*HiddenProjectNoticeView) ProtoMessage() {}
-
-func (x *HiddenProjectNoticeView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use HiddenProjectNoticeView.ProtoReflect.Descriptor instead.
-func (*HiddenProjectNoticeView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_project_view_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *HiddenProjectNoticeView) GetActive() bool {
-	if x != nil {
-		return x.Active
-	}
-	return false
-}
-
-func (x *HiddenProjectNoticeView) GetText() *Text {
-	if x != nil {
-		return x.Text
-	}
-	return nil
-}
-
-func (x *HiddenProjectNoticeView) GetActionEnabled() bool {
-	if x != nil {
-		return x.ActionEnabled
-	}
-	return false
-}
-
-func (x *HiddenProjectNoticeView) GetBusy() bool {
-	if x != nil {
-		return x.Busy
-	}
-	return false
-}
-
-func (x *HiddenProjectNoticeView) GetError() *Text {
-	if x != nil {
-		return x.Error
-	}
-	return nil
-}
-
-type ProjectDetailView struct {
-	state          protoimpl.MessageState   `protogen:"open.v1"`
-	Key            string                   `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
-	Name           *Text                    `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	ShortPath      string                   `protobuf:"bytes,3,opt,name=short_path,json=shortPath,proto3" json:"short_path,omitempty"`
-	Subtitle       *Text                    `protobuf:"bytes,4,opt,name=subtitle,proto3" json:"subtitle,omitempty"`
-	MachineIds     []string                 `protobuf:"bytes,5,rep,name=machine_ids,json=machineIds,proto3" json:"machine_ids,omitempty"`
-	MachineNames   []string                 `protobuf:"bytes,6,rep,name=machine_names,json=machineNames,proto3" json:"machine_names,omitempty"`
-	AnyOnline      bool                     `protobuf:"varint,7,opt,name=any_online,json=anyOnline,proto3" json:"any_online,omitempty"`
-	ActiveCount    int32                    `protobuf:"varint,8,opt,name=active_count,json=activeCount,proto3" json:"active_count,omitempty"`
-	EndedTotal     int32                    `protobuf:"varint,9,opt,name=ended_total,json=endedTotal,proto3" json:"ended_total,omitempty"`
-	Active         []*SessionRowView        `protobuf:"bytes,10,rep,name=active,proto3" json:"active,omitempty"`
-	Ended          []*EndedRowView          `protobuf:"bytes,11,rep,name=ended,proto3" json:"ended,omitempty"`
-	Tail           *TailRowView             `protobuf:"bytes,13,opt,name=tail,proto3" json:"tail,omitempty"`
-	EmptyNote      *Text                    `protobuf:"bytes,14,opt,name=empty_note,json=emptyNote,proto3" json:"empty_note,omitempty"`
-	IsHidden       bool                     `protobuf:"varint,15,opt,name=is_hidden,json=isHidden,proto3" json:"is_hidden,omitempty"`
-	IsPinned       bool                     `protobuf:"varint,16,opt,name=is_pinned,json=isPinned,proto3" json:"is_pinned,omitempty"`
-	HiddenNotice   *HiddenProjectNoticeView `protobuf:"bytes,17,opt,name=hidden_notice,json=hiddenNotice,proto3" json:"hidden_notice,omitempty"`
-	SavingSettings bool                     `protobuf:"varint,18,opt,name=saving_settings,json=savingSettings,proto3" json:"saving_settings,omitempty"`
-	SettingsError  *Text                    `protobuf:"bytes,19,opt,name=settings_error,json=settingsError,proto3" json:"settings_error,omitempty"`
-	CanStart       bool                     `protobuf:"varint,20,opt,name=can_start,json=canStart,proto3" json:"can_start,omitempty"`
-	CanPin         bool                     `protobuf:"varint,21,opt,name=can_pin,json=canPin,proto3" json:"can_pin,omitempty"`
-	CanRemove      bool                     `protobuf:"varint,22,opt,name=can_remove,json=canRemove,proto3" json:"can_remove,omitempty"`
-	SaveStatus     *Text                    `protobuf:"bytes,23,opt,name=save_status,json=saveStatus,proto3" json:"save_status,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *ProjectDetailView) Reset() {
-	*x = ProjectDetailView{}
-	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ProjectDetailView) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ProjectDetailView) ProtoMessage() {}
-
-func (x *ProjectDetailView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ProjectDetailView.ProtoReflect.Descriptor instead.
-func (*ProjectDetailView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_project_view_proto_rawDescGZIP(), []int{1}
-}
-
-func (x *ProjectDetailView) GetKey() string {
-	if x != nil {
-		return x.Key
-	}
-	return ""
-}
-
-func (x *ProjectDetailView) GetName() *Text {
-	if x != nil {
-		return x.Name
-	}
-	return nil
-}
-
-func (x *ProjectDetailView) GetShortPath() string {
-	if x != nil {
-		return x.ShortPath
-	}
-	return ""
-}
-
-func (x *ProjectDetailView) GetSubtitle() *Text {
-	if x != nil {
-		return x.Subtitle
-	}
-	return nil
-}
-
-func (x *ProjectDetailView) GetMachineIds() []string {
-	if x != nil {
-		return x.MachineIds
-	}
-	return nil
-}
-
-func (x *ProjectDetailView) GetMachineNames() []string {
-	if x != nil {
-		return x.MachineNames
-	}
-	return nil
-}
-
-func (x *ProjectDetailView) GetAnyOnline() bool {
-	if x != nil {
-		return x.AnyOnline
-	}
-	return false
-}
-
-func (x *ProjectDetailView) GetActiveCount() int32 {
-	if x != nil {
-		return x.ActiveCount
-	}
-	return 0
-}
-
-func (x *ProjectDetailView) GetEndedTotal() int32 {
-	if x != nil {
-		return x.EndedTotal
-	}
-	return 0
-}
-
-func (x *ProjectDetailView) GetActive() []*SessionRowView {
-	if x != nil {
-		return x.Active
-	}
-	return nil
-}
-
-func (x *ProjectDetailView) GetEnded() []*EndedRowView {
-	if x != nil {
-		return x.Ended
-	}
-	return nil
-}
-
-func (x *ProjectDetailView) GetTail() *TailRowView {
-	if x != nil {
-		return x.Tail
-	}
-	return nil
-}
-
-func (x *ProjectDetailView) GetEmptyNote() *Text {
-	if x != nil {
-		return x.EmptyNote
-	}
-	return nil
-}
-
-func (x *ProjectDetailView) GetIsHidden() bool {
-	if x != nil {
-		return x.IsHidden
-	}
-	return false
-}
-
-func (x *ProjectDetailView) GetIsPinned() bool {
-	if x != nil {
-		return x.IsPinned
-	}
-	return false
-}
-
-func (x *ProjectDetailView) GetHiddenNotice() *HiddenProjectNoticeView {
-	if x != nil {
-		return x.HiddenNotice
-	}
-	return nil
-}
-
-func (x *ProjectDetailView) GetSavingSettings() bool {
-	if x != nil {
-		return x.SavingSettings
-	}
-	return false
-}
-
-func (x *ProjectDetailView) GetSettingsError() *Text {
-	if x != nil {
-		return x.SettingsError
-	}
-	return nil
-}
-
-func (x *ProjectDetailView) GetCanStart() bool {
-	if x != nil {
-		return x.CanStart
-	}
-	return false
-}
-
-func (x *ProjectDetailView) GetCanPin() bool {
-	if x != nil {
-		return x.CanPin
-	}
-	return false
-}
-
-func (x *ProjectDetailView) GetCanRemove() bool {
-	if x != nil {
-		return x.CanRemove
-	}
-	return false
-}
-
-func (x *ProjectDetailView) GetSaveStatus() *Text {
-	if x != nil {
-		return x.SaveStatus
-	}
-	return nil
-}
-
 type DirPickerMachineView struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	MachineId     string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
@@ -371,7 +34,7 @@ type DirPickerMachineView struct {
 
 func (x *DirPickerMachineView) Reset() {
 	*x = DirPickerMachineView{}
-	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[2]
+	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -383,7 +46,7 @@ func (x *DirPickerMachineView) String() string {
 func (*DirPickerMachineView) ProtoMessage() {}
 
 func (x *DirPickerMachineView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[2]
+	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -396,7 +59,7 @@ func (x *DirPickerMachineView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirPickerMachineView.ProtoReflect.Descriptor instead.
 func (*DirPickerMachineView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_project_view_proto_rawDescGZIP(), []int{2}
+	return file_remoteagent_core_v1_project_view_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *DirPickerMachineView) GetMachineId() string {
@@ -444,7 +107,7 @@ type DirCrumbView struct {
 
 func (x *DirCrumbView) Reset() {
 	*x = DirCrumbView{}
-	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[3]
+	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -456,7 +119,7 @@ func (x *DirCrumbView) String() string {
 func (*DirCrumbView) ProtoMessage() {}
 
 func (x *DirCrumbView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[3]
+	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -469,7 +132,7 @@ func (x *DirCrumbView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirCrumbView.ProtoReflect.Descriptor instead.
 func (*DirCrumbView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_project_view_proto_rawDescGZIP(), []int{3}
+	return file_remoteagent_core_v1_project_view_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *DirCrumbView) GetLabel() *Text {
@@ -496,7 +159,7 @@ type DirEntryView struct {
 
 func (x *DirEntryView) Reset() {
 	*x = DirEntryView{}
-	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[4]
+	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -508,7 +171,7 @@ func (x *DirEntryView) String() string {
 func (*DirEntryView) ProtoMessage() {}
 
 func (x *DirEntryView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[4]
+	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -521,7 +184,7 @@ func (x *DirEntryView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirEntryView.ProtoReflect.Descriptor instead.
 func (*DirEntryView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_project_view_proto_rawDescGZIP(), []int{4}
+	return file_remoteagent_core_v1_project_view_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *DirEntryView) GetName() string {
@@ -561,7 +224,7 @@ type DirPickerView struct {
 
 func (x *DirPickerView) Reset() {
 	*x = DirPickerView{}
-	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[5]
+	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -573,7 +236,7 @@ func (x *DirPickerView) String() string {
 func (*DirPickerView) ProtoMessage() {}
 
 func (x *DirPickerView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[5]
+	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -586,7 +249,7 @@ func (x *DirPickerView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirPickerView.ProtoReflect.Descriptor instead.
 func (*DirPickerView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_project_view_proto_rawDescGZIP(), []int{5}
+	return file_remoteagent_core_v1_project_view_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *DirPickerView) GetOpen() bool {
@@ -710,7 +373,7 @@ type ManageProjectsView struct {
 
 func (x *ManageProjectsView) Reset() {
 	*x = ManageProjectsView{}
-	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[6]
+	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -722,7 +385,7 @@ func (x *ManageProjectsView) String() string {
 func (*ManageProjectsView) ProtoMessage() {}
 
 func (x *ManageProjectsView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[6]
+	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -735,7 +398,7 @@ func (x *ManageProjectsView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ManageProjectsView.ProtoReflect.Descriptor instead.
 func (*ManageProjectsView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_project_view_proto_rawDescGZIP(), []int{6}
+	return file_remoteagent_core_v1_project_view_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ManageProjectsView) GetListing() *ProjectListingView {
@@ -796,8 +459,6 @@ func (x *ManageProjectsView) GetBanners() []*BannerView {
 
 type ProjectViewModel struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Kind          ProjectViewKind        `protobuf:"varint,1,opt,name=kind,proto3,enum=remoteagent.core.v1.ProjectViewKind" json:"kind,omitempty"`
-	Detail        *ProjectDetailView     `protobuf:"bytes,2,opt,name=detail,proto3" json:"detail,omitempty"`
 	Manage        *ManageProjectsView    `protobuf:"bytes,3,opt,name=manage,proto3" json:"manage,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -805,7 +466,7 @@ type ProjectViewModel struct {
 
 func (x *ProjectViewModel) Reset() {
 	*x = ProjectViewModel{}
-	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[7]
+	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -817,7 +478,7 @@ func (x *ProjectViewModel) String() string {
 func (*ProjectViewModel) ProtoMessage() {}
 
 func (x *ProjectViewModel) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[7]
+	mi := &file_remoteagent_core_v1_project_view_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -830,21 +491,7 @@ func (x *ProjectViewModel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectViewModel.ProtoReflect.Descriptor instead.
 func (*ProjectViewModel) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_project_view_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *ProjectViewModel) GetKind() ProjectViewKind {
-	if x != nil {
-		return x.Kind
-	}
-	return ProjectViewKind_PROJECT_VIEW_KIND_UNSPECIFIED
-}
-
-func (x *ProjectViewModel) GetDetail() *ProjectDetailView {
-	if x != nil {
-		return x.Detail
-	}
-	return nil
+	return file_remoteagent_core_v1_project_view_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ProjectViewModel) GetManage() *ManageProjectsView {
@@ -858,44 +505,7 @@ var File_remoteagent_core_v1_project_view_proto protoreflect.FileDescriptor
 
 const file_remoteagent_core_v1_project_view_proto_rawDesc = "" +
 	"\n" +
-	"&remoteagent/core/v1/project_view.proto\x12\x13remoteagent.core.v1\x1a#remoteagent/core/v1/home_view.proto\x1a\x1eremoteagent/core/v1/text.proto\"\xcc\x01\n" +
-	"\x17HiddenProjectNoticeView\x12\x16\n" +
-	"\x06active\x18\x01 \x01(\bR\x06active\x12-\n" +
-	"\x04text\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x04text\x12%\n" +
-	"\x0eaction_enabled\x18\x03 \x01(\bR\ractionEnabled\x12\x12\n" +
-	"\x04busy\x18\x04 \x01(\bR\x04busy\x12/\n" +
-	"\x05error\x18\x05 \x01(\v2\x19.remoteagent.core.v1.TextR\x05error\"\xf0\a\n" +
-	"\x11ProjectDetailView\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12-\n" +
-	"\x04name\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x04name\x12\x1d\n" +
-	"\n" +
-	"short_path\x18\x03 \x01(\tR\tshortPath\x125\n" +
-	"\bsubtitle\x18\x04 \x01(\v2\x19.remoteagent.core.v1.TextR\bsubtitle\x12\x1f\n" +
-	"\vmachine_ids\x18\x05 \x03(\tR\n" +
-	"machineIds\x12#\n" +
-	"\rmachine_names\x18\x06 \x03(\tR\fmachineNames\x12\x1d\n" +
-	"\n" +
-	"any_online\x18\a \x01(\bR\tanyOnline\x12!\n" +
-	"\factive_count\x18\b \x01(\x05R\vactiveCount\x12\x1f\n" +
-	"\vended_total\x18\t \x01(\x05R\n" +
-	"endedTotal\x12;\n" +
-	"\x06active\x18\n" +
-	" \x03(\v2#.remoteagent.core.v1.SessionRowViewR\x06active\x127\n" +
-	"\x05ended\x18\v \x03(\v2!.remoteagent.core.v1.EndedRowViewR\x05ended\x124\n" +
-	"\x04tail\x18\r \x01(\v2 .remoteagent.core.v1.TailRowViewR\x04tail\x128\n" +
-	"\n" +
-	"empty_note\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\temptyNote\x12\x1b\n" +
-	"\tis_hidden\x18\x0f \x01(\bR\bisHidden\x12\x1b\n" +
-	"\tis_pinned\x18\x10 \x01(\bR\bisPinned\x12Q\n" +
-	"\rhidden_notice\x18\x11 \x01(\v2,.remoteagent.core.v1.HiddenProjectNoticeViewR\fhiddenNotice\x12'\n" +
-	"\x0fsaving_settings\x18\x12 \x01(\bR\x0esavingSettings\x12@\n" +
-	"\x0esettings_error\x18\x13 \x01(\v2\x19.remoteagent.core.v1.TextR\rsettingsError\x12\x1b\n" +
-	"\tcan_start\x18\x14 \x01(\bR\bcanStart\x12\x17\n" +
-	"\acan_pin\x18\x15 \x01(\bR\x06canPin\x12\x1d\n" +
-	"\n" +
-	"can_remove\x18\x16 \x01(\bR\tcanRemove\x12:\n" +
-	"\vsave_status\x18\x17 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
-	"saveStatusJ\x04\b\f\x10\rJ\x04\b\x18\x10\x19R\x10can_load_earlierR\x0ehas_more_ended\"\xb1\x01\n" +
+	"&remoteagent/core/v1/project_view.proto\x12\x13remoteagent.core.v1\x1a#remoteagent/core/v1/home_view.proto\x1a\x1eremoteagent/core/v1/text.proto\"\xb1\x01\n" +
 	"\x14DirPickerMachineView\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x12\n" +
@@ -944,15 +554,9 @@ const file_remoteagent_core_v1_project_view_proto_rawDesc = "" +
 	"\x13filter_machine_name\x18\n" +
 	" \x01(\tR\x11filterMachineName\x129\n" +
 	"\abanners\x18\v \x03(\v2\x1f.remoteagent.core.v1.BannerViewR\abannersJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\x11changed_elsewhereR\asyncingR\n" +
-	"save_error\"\xcd\x01\n" +
-	"\x10ProjectViewModel\x128\n" +
-	"\x04kind\x18\x01 \x01(\x0e2$.remoteagent.core.v1.ProjectViewKindR\x04kind\x12>\n" +
-	"\x06detail\x18\x02 \x01(\v2&.remoteagent.core.v1.ProjectDetailViewR\x06detail\x12?\n" +
-	"\x06manage\x18\x03 \x01(\v2'.remoteagent.core.v1.ManageProjectsViewR\x06manage*p\n" +
-	"\x0fProjectViewKind\x12!\n" +
-	"\x1dPROJECT_VIEW_KIND_UNSPECIFIED\x10\x00\x12\x1c\n" +
-	"\x18PROJECT_VIEW_KIND_DETAIL\x10\x01\x12\x1c\n" +
-	"\x18PROJECT_VIEW_KIND_MANAGE\x10\x02B\xda\x01\n" +
+	"save_error\"m\n" +
+	"\x10ProjectViewModel\x12?\n" +
+	"\x06manage\x18\x03 \x01(\v2'.remoteagent.core.v1.ManageProjectsViewR\x06manageJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03R\x04kindR\x06detailB\xda\x01\n" +
 	"\x17com.remoteagent.core.v1B\x10ProjectViewProtoP\x01Z?github.com/Lewin671/remote-agent/gen/remoteagent/core/v1;corev1\xa2\x02\x03RCX\xaa\x02\x13Remoteagent.Core.V1\xca\x02\x13Remoteagent\\Core\\V1\xe2\x02\x1fRemoteagent\\Core\\V1\\GPBMetadata\xea\x02\x15Remoteagent::Core::V1b\x06proto3"
 
 var (
@@ -967,57 +571,37 @@ func file_remoteagent_core_v1_project_view_proto_rawDescGZIP() []byte {
 	return file_remoteagent_core_v1_project_view_proto_rawDescData
 }
 
-var file_remoteagent_core_v1_project_view_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_remoteagent_core_v1_project_view_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_remoteagent_core_v1_project_view_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_remoteagent_core_v1_project_view_proto_goTypes = []any{
-	(ProjectViewKind)(0),            // 0: remoteagent.core.v1.ProjectViewKind
-	(*HiddenProjectNoticeView)(nil), // 1: remoteagent.core.v1.HiddenProjectNoticeView
-	(*ProjectDetailView)(nil),       // 2: remoteagent.core.v1.ProjectDetailView
-	(*DirPickerMachineView)(nil),    // 3: remoteagent.core.v1.DirPickerMachineView
-	(*DirCrumbView)(nil),            // 4: remoteagent.core.v1.DirCrumbView
-	(*DirEntryView)(nil),            // 5: remoteagent.core.v1.DirEntryView
-	(*DirPickerView)(nil),           // 6: remoteagent.core.v1.DirPickerView
-	(*ManageProjectsView)(nil),      // 7: remoteagent.core.v1.ManageProjectsView
-	(*ProjectViewModel)(nil),        // 8: remoteagent.core.v1.ProjectViewModel
-	(*Text)(nil),                    // 9: remoteagent.core.v1.Text
-	(*SessionRowView)(nil),          // 10: remoteagent.core.v1.SessionRowView
-	(*EndedRowView)(nil),            // 11: remoteagent.core.v1.EndedRowView
-	(*TailRowView)(nil),             // 12: remoteagent.core.v1.TailRowView
-	(*ProjectListingView)(nil),      // 13: remoteagent.core.v1.ProjectListingView
-	(*BannerView)(nil),              // 14: remoteagent.core.v1.BannerView
+	(*DirPickerMachineView)(nil), // 0: remoteagent.core.v1.DirPickerMachineView
+	(*DirCrumbView)(nil),         // 1: remoteagent.core.v1.DirCrumbView
+	(*DirEntryView)(nil),         // 2: remoteagent.core.v1.DirEntryView
+	(*DirPickerView)(nil),        // 3: remoteagent.core.v1.DirPickerView
+	(*ManageProjectsView)(nil),   // 4: remoteagent.core.v1.ManageProjectsView
+	(*ProjectViewModel)(nil),     // 5: remoteagent.core.v1.ProjectViewModel
+	(*Text)(nil),                 // 6: remoteagent.core.v1.Text
+	(*ProjectListingView)(nil),   // 7: remoteagent.core.v1.ProjectListingView
+	(*BannerView)(nil),           // 8: remoteagent.core.v1.BannerView
 }
 var file_remoteagent_core_v1_project_view_proto_depIdxs = []int32{
-	9,  // 0: remoteagent.core.v1.HiddenProjectNoticeView.text:type_name -> remoteagent.core.v1.Text
-	9,  // 1: remoteagent.core.v1.HiddenProjectNoticeView.error:type_name -> remoteagent.core.v1.Text
-	9,  // 2: remoteagent.core.v1.ProjectDetailView.name:type_name -> remoteagent.core.v1.Text
-	9,  // 3: remoteagent.core.v1.ProjectDetailView.subtitle:type_name -> remoteagent.core.v1.Text
-	10, // 4: remoteagent.core.v1.ProjectDetailView.active:type_name -> remoteagent.core.v1.SessionRowView
-	11, // 5: remoteagent.core.v1.ProjectDetailView.ended:type_name -> remoteagent.core.v1.EndedRowView
-	12, // 6: remoteagent.core.v1.ProjectDetailView.tail:type_name -> remoteagent.core.v1.TailRowView
-	9,  // 7: remoteagent.core.v1.ProjectDetailView.empty_note:type_name -> remoteagent.core.v1.Text
-	1,  // 8: remoteagent.core.v1.ProjectDetailView.hidden_notice:type_name -> remoteagent.core.v1.HiddenProjectNoticeView
-	9,  // 9: remoteagent.core.v1.ProjectDetailView.settings_error:type_name -> remoteagent.core.v1.Text
-	9,  // 10: remoteagent.core.v1.ProjectDetailView.save_status:type_name -> remoteagent.core.v1.Text
-	9,  // 11: remoteagent.core.v1.DirPickerMachineView.status_text:type_name -> remoteagent.core.v1.Text
-	9,  // 12: remoteagent.core.v1.DirCrumbView.label:type_name -> remoteagent.core.v1.Text
-	3,  // 13: remoteagent.core.v1.DirPickerView.machines:type_name -> remoteagent.core.v1.DirPickerMachineView
-	4,  // 14: remoteagent.core.v1.DirPickerView.crumbs:type_name -> remoteagent.core.v1.DirCrumbView
-	5,  // 15: remoteagent.core.v1.DirPickerView.dirs:type_name -> remoteagent.core.v1.DirEntryView
-	9,  // 16: remoteagent.core.v1.DirPickerView.error:type_name -> remoteagent.core.v1.Text
-	9,  // 17: remoteagent.core.v1.DirPickerView.confirm_label:type_name -> remoteagent.core.v1.Text
-	9,  // 18: remoteagent.core.v1.DirPickerView.status_note:type_name -> remoteagent.core.v1.Text
-	13, // 19: remoteagent.core.v1.ManageProjectsView.listing:type_name -> remoteagent.core.v1.ProjectListingView
-	9,  // 20: remoteagent.core.v1.ManageProjectsView.blocked_reason:type_name -> remoteagent.core.v1.Text
-	6,  // 21: remoteagent.core.v1.ManageProjectsView.dir_picker:type_name -> remoteagent.core.v1.DirPickerView
-	14, // 22: remoteagent.core.v1.ManageProjectsView.banners:type_name -> remoteagent.core.v1.BannerView
-	0,  // 23: remoteagent.core.v1.ProjectViewModel.kind:type_name -> remoteagent.core.v1.ProjectViewKind
-	2,  // 24: remoteagent.core.v1.ProjectViewModel.detail:type_name -> remoteagent.core.v1.ProjectDetailView
-	7,  // 25: remoteagent.core.v1.ProjectViewModel.manage:type_name -> remoteagent.core.v1.ManageProjectsView
-	26, // [26:26] is the sub-list for method output_type
-	26, // [26:26] is the sub-list for method input_type
-	26, // [26:26] is the sub-list for extension type_name
-	26, // [26:26] is the sub-list for extension extendee
-	0,  // [0:26] is the sub-list for field type_name
+	6,  // 0: remoteagent.core.v1.DirPickerMachineView.status_text:type_name -> remoteagent.core.v1.Text
+	6,  // 1: remoteagent.core.v1.DirCrumbView.label:type_name -> remoteagent.core.v1.Text
+	0,  // 2: remoteagent.core.v1.DirPickerView.machines:type_name -> remoteagent.core.v1.DirPickerMachineView
+	1,  // 3: remoteagent.core.v1.DirPickerView.crumbs:type_name -> remoteagent.core.v1.DirCrumbView
+	2,  // 4: remoteagent.core.v1.DirPickerView.dirs:type_name -> remoteagent.core.v1.DirEntryView
+	6,  // 5: remoteagent.core.v1.DirPickerView.error:type_name -> remoteagent.core.v1.Text
+	6,  // 6: remoteagent.core.v1.DirPickerView.confirm_label:type_name -> remoteagent.core.v1.Text
+	6,  // 7: remoteagent.core.v1.DirPickerView.status_note:type_name -> remoteagent.core.v1.Text
+	7,  // 8: remoteagent.core.v1.ManageProjectsView.listing:type_name -> remoteagent.core.v1.ProjectListingView
+	6,  // 9: remoteagent.core.v1.ManageProjectsView.blocked_reason:type_name -> remoteagent.core.v1.Text
+	3,  // 10: remoteagent.core.v1.ManageProjectsView.dir_picker:type_name -> remoteagent.core.v1.DirPickerView
+	8,  // 11: remoteagent.core.v1.ManageProjectsView.banners:type_name -> remoteagent.core.v1.BannerView
+	4,  // 12: remoteagent.core.v1.ProjectViewModel.manage:type_name -> remoteagent.core.v1.ManageProjectsView
+	13, // [13:13] is the sub-list for method output_type
+	13, // [13:13] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_project_view_proto_init() }
@@ -1032,14 +616,13 @@ func file_remoteagent_core_v1_project_view_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_project_view_proto_rawDesc), len(file_remoteagent_core_v1_project_view_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   8,
+			NumEnums:      0,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
 		GoTypes:           file_remoteagent_core_v1_project_view_proto_goTypes,
 		DependencyIndexes: file_remoteagent_core_v1_project_view_proto_depIdxs,
-		EnumInfos:         file_remoteagent_core_v1_project_view_proto_enumTypes,
 		MessageInfos:      file_remoteagent_core_v1_project_view_proto_msgTypes,
 	}.Build()
 	File_remoteagent_core_v1_project_view_proto = out.File

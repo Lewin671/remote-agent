@@ -32,15 +32,4 @@ public interface SessionPlanItemOrBuilder extends
    * @return The document.
    */
   io.github.lewin671.remoteagent.core.proto.MarkdownDocument getDocument();
-
-  /**
-   * <code>.remoteagent.core.v1.MarkdownDocument folded_document = 3 [json_name = "foldedDocument"];</code>
-   * @return Whether the foldedDocument field is set.
-   */
-  boolean hasFoldedDocument();
-  /**
-   * <code>.remoteagent.core.v1.MarkdownDocument folded_document = 3 [json_name = "foldedDocument"];</code>
-   * @return The foldedDocument.
-   */
-  io.github.lewin671.remoteagent.core.proto.MarkdownDocument getFoldedDocument();
 }

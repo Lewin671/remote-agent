@@ -28,7 +28,6 @@ public  final class NavigationEvent extends
     PROJECT_TOGGLE_PIN(12),
     PROJECT_TOGGLE_HIDE(13),
     PROJECT_ADD(14),
-    PROJECT_LOAD_MORE_ENDED(15),
     PROJECT_OPEN_DIR_PICKER(16),
     PROJECT_DIR_NAVIGATE(17),
     PROJECT_CLOSE_DIR_PICKER(18),
@@ -67,7 +66,6 @@ public  final class NavigationEvent extends
         case 12: return PROJECT_TOGGLE_PIN;
         case 13: return PROJECT_TOGGLE_HIDE;
         case 14: return PROJECT_ADD;
-        case 15: return PROJECT_LOAD_MORE_ENDED;
         case 16: return PROJECT_OPEN_DIR_PICKER;
         case 17: return PROJECT_DIR_NAVIGATE;
         case 18: return PROJECT_CLOSE_DIR_PICKER;
@@ -566,58 +564,6 @@ public  final class NavigationEvent extends
    */
   private void clearProjectAdd() {
     if (eventCase_ == 14) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
-  public static final int PROJECT_LOAD_MORE_ENDED_FIELD_NUMBER = 15;
-  /**
-   * <code>.remoteagent.core.v1.ProjectKeyAction project_load_more_ended = 15 [json_name = "projectLoadMoreEnded"];</code>
-   */
-  @java.lang.Override
-  public boolean hasProjectLoadMoreEnded() {
-    return eventCase_ == 15;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ProjectKeyAction project_load_more_ended = 15 [json_name = "projectLoadMoreEnded"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.ProjectKeyAction getProjectLoadMoreEnded() {
-    if (eventCase_ == 15) {
-       return (io.github.lewin671.remoteagent.core.proto.ProjectKeyAction) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.ProjectKeyAction.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.ProjectKeyAction project_load_more_ended = 15 [json_name = "projectLoadMoreEnded"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setProjectLoadMoreEnded(io.github.lewin671.remoteagent.core.proto.ProjectKeyAction value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 15;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ProjectKeyAction project_load_more_ended = 15 [json_name = "projectLoadMoreEnded"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeProjectLoadMoreEnded(io.github.lewin671.remoteagent.core.proto.ProjectKeyAction value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 15 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.ProjectKeyAction.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.ProjectKeyAction.newBuilder((io.github.lewin671.remoteagent.core.proto.ProjectKeyAction) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 15;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ProjectKeyAction project_load_more_ended = 15 [json_name = "projectLoadMoreEnded"];</code>
-   */
-  private void clearProjectLoadMoreEnded() {
-    if (eventCase_ == 15) {
       eventCase_ = 0;
       event_ = null;
     }
@@ -1893,54 +1839,6 @@ public  final class NavigationEvent extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.ProjectKeyAction project_load_more_ended = 15 [json_name = "projectLoadMoreEnded"];</code>
-     */
-    @java.lang.Override
-    public boolean hasProjectLoadMoreEnded() {
-      return instance.hasProjectLoadMoreEnded();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ProjectKeyAction project_load_more_ended = 15 [json_name = "projectLoadMoreEnded"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.ProjectKeyAction getProjectLoadMoreEnded() {
-      return instance.getProjectLoadMoreEnded();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ProjectKeyAction project_load_more_ended = 15 [json_name = "projectLoadMoreEnded"];</code>
-     */
-    public Builder setProjectLoadMoreEnded(io.github.lewin671.remoteagent.core.proto.ProjectKeyAction value) {
-      copyOnWrite();
-      instance.setProjectLoadMoreEnded(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ProjectKeyAction project_load_more_ended = 15 [json_name = "projectLoadMoreEnded"];</code>
-     */
-    public Builder setProjectLoadMoreEnded(
-        io.github.lewin671.remoteagent.core.proto.ProjectKeyAction.Builder builderForValue) {
-      copyOnWrite();
-      instance.setProjectLoadMoreEnded(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ProjectKeyAction project_load_more_ended = 15 [json_name = "projectLoadMoreEnded"];</code>
-     */
-    public Builder mergeProjectLoadMoreEnded(io.github.lewin671.remoteagent.core.proto.ProjectKeyAction value) {
-      copyOnWrite();
-      instance.mergeProjectLoadMoreEnded(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ProjectKeyAction project_load_more_ended = 15 [json_name = "projectLoadMoreEnded"];</code>
-     */
-    public Builder clearProjectLoadMoreEnded() {
-      copyOnWrite();
-      instance.clearProjectLoadMoreEnded();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.DirPickerOpenAction project_open_dir_picker = 16 [json_name = "projectOpenDirPicker"];</code>
      */
     @java.lang.Override
@@ -2639,7 +2537,6 @@ public  final class NavigationEvent extends
             io.github.lewin671.remoteagent.core.proto.ProjectKeyAction.class,
             io.github.lewin671.remoteagent.core.proto.ProjectKeyAction.class,
             io.github.lewin671.remoteagent.core.proto.ProjectAddAction.class,
-            io.github.lewin671.remoteagent.core.proto.ProjectKeyAction.class,
             io.github.lewin671.remoteagent.core.proto.DirPickerOpenAction.class,
             io.github.lewin671.remoteagent.core.proto.DirNavigateAction.class,
             io.github.lewin671.remoteagent.core.proto.DirPickerCloseAction.class,
@@ -2656,11 +2553,11 @@ public  final class NavigationEvent extends
             io.github.lewin671.remoteagent.core.proto.NewSessionSetSwarmAction.class,
           };
           java.lang.String info =
-              "\u0000\u0018\u0001\u0000\u0001\u001d\u0018\u0000\u0000\u0000\u0001<\u0000\u0002<" +
+              "\u0000\u0017\u0001\u0000\u0001\u001d\u0017\u0000\u0000\u0000\u0001<\u0000\u0002<" +
               "\u0000\u0003<\u0000\u0004<\u0000\u0005<\u0000\u000b<\u0000\f<\u0000\r<\u0000\u000e" +
-              "<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012<\u0000\u0013<\u0000\u0014<\u0000" +
-              "\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b" +
-              "<\u0000\u001c<\u0000\u001d<\u0000";
+              "<\u0000\u0010<\u0000\u0011<\u0000\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000" +
+              "\u0016<\u0000\u0017<\u0000\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c" +
+              "<\u0000\u001d<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

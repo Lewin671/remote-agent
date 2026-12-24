@@ -34,12 +34,6 @@ public interface OutboxAttachmentSummaryOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.AttachmentItemKind getKind();
 
   /**
-   * <code>bool is_video = 3 [json_name = "isVideo"];</code>
-   * @return The isVideo.
-   */
-  boolean getIsVideo();
-
-  /**
    * <code>string display_name = 4 [json_name = "displayName"];</code>
    * @return The displayName.
    */
@@ -52,12 +46,6 @@ public interface OutboxAttachmentSummaryOrBuilder extends
       getDisplayNameBytes();
 
   /**
-   * <code>int64 size_bytes = 5 [json_name = "sizeBytes"];</code>
-   * @return The sizeBytes.
-   */
-  long getSizeBytes();
-
-  /**
    * <code>.remoteagent.core.v1.Text size_text = 6 [json_name = "sizeText"];</code>
    * @return Whether the sizeText field is set.
    */
@@ -67,18 +55,6 @@ public interface OutboxAttachmentSummaryOrBuilder extends
    * @return The sizeText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getSizeText();
-
-  /**
-   * <code>int32 width = 7 [json_name = "width"];</code>
-   * @return The width.
-   */
-  int getWidth();
-
-  /**
-   * <code>int32 height = 8 [json_name = "height"];</code>
-   * @return The height.
-   */
-  int getHeight();
 
   /**
    * <code>string thumb_ref = 9 [json_name = "thumbRef"];</code>
@@ -93,20 +69,12 @@ public interface OutboxAttachmentSummaryOrBuilder extends
       getThumbRefBytes();
 
   /**
-   * <code>string remote_id = 10 [json_name = "remoteId"];</code>
-   * @return The remoteId.
+   * <pre>
+   * An image's, held between 0.4 and 2.5 as SessionImageView's is.
+   * </pre>
+   *
+   * <code>double clamped_aspect_ratio = 12 [json_name = "clampedAspectRatio"];</code>
+   * @return The clampedAspectRatio.
    */
-  java.lang.String getRemoteId();
-  /**
-   * <code>string remote_id = 10 [json_name = "remoteId"];</code>
-   * @return The bytes for remoteId.
-   */
-  com.google.protobuf.ByteString
-      getRemoteIdBytes();
-
-  /**
-   * <code>bool has_local_copy = 11 [json_name = "hasLocalCopy"];</code>
-   * @return The hasLocalCopy.
-   */
-  boolean getHasLocalCopy();
+  double getClampedAspectRatio();
 }

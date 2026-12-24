@@ -19,7 +19,6 @@ public  final class ModelOptionView extends
     displayName_ = "";
     trailingHint_ = "";
   }
-  private int bitField0_;
   public static final int SLUG_FIELD_NUMBER = 1;
   private java.lang.String slug_;
   /**
@@ -116,54 +115,6 @@ public  final class ModelOptionView extends
 
   }
 
-  public static final int FIXED_EFFORT_NOTE_FIELD_NUMBER = 3;
-  private io.github.lewin671.remoteagent.core.proto.Text fixedEffortNote_;
-  /**
-   * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-   */
-  @java.lang.Override
-  public boolean hasFixedEffortNote() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getFixedEffortNote() {
-    return fixedEffortNote_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : fixedEffortNote_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setFixedEffortNote(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    fixedEffortNote_ = value;
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeFixedEffortNote(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (fixedEffortNote_ != null &&
-        fixedEffortNote_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      fixedEffortNote_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(fixedEffortNote_).mergeFrom(value).buildPartial();
-    } else {
-      fixedEffortNote_ = value;
-    }
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-   */
-  private void clearFixedEffortNote() {
-    fixedEffortNote_ = null;
-    bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
   public static final int CHECKED_FIELD_NUMBER = 4;
   private boolean checked_;
   /**
@@ -188,58 +139,6 @@ public  final class ModelOptionView extends
   private void clearChecked() {
 
     checked_ = false;
-  }
-
-  public static final int SUPPORTS_AUTO_FIELD_NUMBER = 5;
-  private boolean supportsAuto_;
-  /**
-   * <code>bool supports_auto = 5 [json_name = "supportsAuto"];</code>
-   * @return The supportsAuto.
-   */
-  @java.lang.Override
-  public boolean getSupportsAuto() {
-    return supportsAuto_;
-  }
-  /**
-   * <code>bool supports_auto = 5 [json_name = "supportsAuto"];</code>
-   * @param value The supportsAuto to set.
-   */
-  private void setSupportsAuto(boolean value) {
-    
-    supportsAuto_ = value;
-  }
-  /**
-   * <code>bool supports_auto = 5 [json_name = "supportsAuto"];</code>
-   */
-  private void clearSupportsAuto() {
-
-    supportsAuto_ = false;
-  }
-
-  public static final int SUPPORTS_1M_FIELD_NUMBER = 6;
-  private boolean supports1M_;
-  /**
-   * <code>bool supports_1m = 6 [json_name = "supports1m"];</code>
-   * @return The supports1m.
-   */
-  @java.lang.Override
-  public boolean getSupports1M() {
-    return supports1M_;
-  }
-  /**
-   * <code>bool supports_1m = 6 [json_name = "supports1m"];</code>
-   * @param value The supports1m to set.
-   */
-  private void setSupports1M(boolean value) {
-    
-    supports1M_ = value;
-  }
-  /**
-   * <code>bool supports_1m = 6 [json_name = "supports1m"];</code>
-   */
-  private void clearSupports1M() {
-
-    supports1M_ = false;
   }
 
   public static final int HIDDEN_WHEN_FOLDED_FIELD_NUMBER = 7;
@@ -512,53 +411,6 @@ public  final class ModelOptionView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-     */
-    @java.lang.Override
-    public boolean hasFixedEffortNote() {
-      return instance.hasFixedEffortNote();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getFixedEffortNote() {
-      return instance.getFixedEffortNote();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-     */
-    public Builder setFixedEffortNote(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setFixedEffortNote(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-     */
-    public Builder setFixedEffortNote(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setFixedEffortNote(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-     */
-    public Builder mergeFixedEffortNote(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeFixedEffortNote(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-     */
-    public Builder clearFixedEffortNote() {  copyOnWrite();
-      instance.clearFixedEffortNote();
-      return this;
-    }
-
-    /**
      * <code>bool checked = 4 [json_name = "checked"];</code>
      * @return The checked.
      */
@@ -583,62 +435,6 @@ public  final class ModelOptionView extends
     public Builder clearChecked() {
       copyOnWrite();
       instance.clearChecked();
-      return this;
-    }
-
-    /**
-     * <code>bool supports_auto = 5 [json_name = "supportsAuto"];</code>
-     * @return The supportsAuto.
-     */
-    @java.lang.Override
-    public boolean getSupportsAuto() {
-      return instance.getSupportsAuto();
-    }
-    /**
-     * <code>bool supports_auto = 5 [json_name = "supportsAuto"];</code>
-     * @param value The supportsAuto to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSupportsAuto(boolean value) {
-      copyOnWrite();
-      instance.setSupportsAuto(value);
-      return this;
-    }
-    /**
-     * <code>bool supports_auto = 5 [json_name = "supportsAuto"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSupportsAuto() {
-      copyOnWrite();
-      instance.clearSupportsAuto();
-      return this;
-    }
-
-    /**
-     * <code>bool supports_1m = 6 [json_name = "supports1m"];</code>
-     * @return The supports1m.
-     */
-    @java.lang.Override
-    public boolean getSupports1M() {
-      return instance.getSupports1M();
-    }
-    /**
-     * <code>bool supports_1m = 6 [json_name = "supports1m"];</code>
-     * @param value The supports1m to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSupports1M(boolean value) {
-      copyOnWrite();
-      instance.setSupports1M(value);
-      return this;
-    }
-    /**
-     * <code>bool supports_1m = 6 [json_name = "supports1m"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSupports1M() {
-      copyOnWrite();
-      instance.clearSupports1M();
       return this;
     }
 
@@ -735,19 +531,15 @@ public  final class ModelOptionView extends
       }
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
-            "bitField0_",
             "slug_",
             "displayName_",
-            "fixedEffortNote_",
             "checked_",
-            "supportsAuto_",
-            "supports1M_",
             "hiddenWhenFolded_",
             "trailingHint_",
           };
           java.lang.String info =
-              "\u0000\b\u0000\u0001\u0001\b\b\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003\u1009" +
-              "\u0000\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u0208";
+              "\u0000\u0005\u0000\u0000\u0001\b\u0005\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0004\u0007\u0007\u0007\b\u0208";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

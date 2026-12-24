@@ -18,7 +18,6 @@ public  final class SessionPendingTrayView extends
     groups_ = emptyProtobufList();
     orderedItems_ = emptyProtobufList();
   }
-  private int bitField0_;
   public static final int GROUPS_FIELD_NUMBER = 1;
   private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.SessionTrayGroupView> groups_;
   /**
@@ -239,32 +238,6 @@ public  final class SessionPendingTrayView extends
     totalCount_ = 0;
   }
 
-  public static final int FAILED_COUNT_FIELD_NUMBER = 4;
-  private int failedCount_;
-  /**
-   * <code>int32 failed_count = 4 [json_name = "failedCount"];</code>
-   * @return The failedCount.
-   */
-  @java.lang.Override
-  public int getFailedCount() {
-    return failedCount_;
-  }
-  /**
-   * <code>int32 failed_count = 4 [json_name = "failedCount"];</code>
-   * @param value The failedCount to set.
-   */
-  private void setFailedCount(int value) {
-    
-    failedCount_ = value;
-  }
-  /**
-   * <code>int32 failed_count = 4 [json_name = "failedCount"];</code>
-   */
-  private void clearFailedCount() {
-
-    failedCount_ = 0;
-  }
-
   public static final int OFFLINE_FIELD_NUMBER = 5;
   private boolean offline_;
   /**
@@ -289,80 +262,6 @@ public  final class SessionPendingTrayView extends
   private void clearOffline() {
 
     offline_ = false;
-  }
-
-  public static final int UNDO_FIELD_NUMBER = 6;
-  private io.github.lewin671.remoteagent.core.proto.SessionTrayUndoView undo_;
-  /**
-   * <code>.remoteagent.core.v1.SessionTrayUndoView undo = 6 [json_name = "undo"];</code>
-   */
-  @java.lang.Override
-  public boolean hasUndo() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionTrayUndoView undo = 6 [json_name = "undo"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.SessionTrayUndoView getUndo() {
-    return undo_ == null ? io.github.lewin671.remoteagent.core.proto.SessionTrayUndoView.getDefaultInstance() : undo_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionTrayUndoView undo = 6 [json_name = "undo"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setUndo(io.github.lewin671.remoteagent.core.proto.SessionTrayUndoView value) {
-    value.getClass();  // minimal bytecode null check
-    undo_ = value;
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionTrayUndoView undo = 6 [json_name = "undo"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeUndo(io.github.lewin671.remoteagent.core.proto.SessionTrayUndoView value) {
-    value.getClass();  // minimal bytecode null check
-    if (undo_ != null &&
-        undo_ != io.github.lewin671.remoteagent.core.proto.SessionTrayUndoView.getDefaultInstance()) {
-      undo_ =
-        io.github.lewin671.remoteagent.core.proto.SessionTrayUndoView.newBuilder(undo_).mergeFrom(value).buildPartial();
-    } else {
-      undo_ = value;
-    }
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionTrayUndoView undo = 6 [json_name = "undo"];</code>
-   */
-  private void clearUndo() {
-    undo_ = null;
-    bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
-  public static final int COLLAPSED_VISIBLE_COUNT_FIELD_NUMBER = 7;
-  private int collapsedVisibleCount_;
-  /**
-   * <code>int32 collapsed_visible_count = 7 [json_name = "collapsedVisibleCount"];</code>
-   * @return The collapsedVisibleCount.
-   */
-  @java.lang.Override
-  public int getCollapsedVisibleCount() {
-    return collapsedVisibleCount_;
-  }
-  /**
-   * <code>int32 collapsed_visible_count = 7 [json_name = "collapsedVisibleCount"];</code>
-   * @param value The collapsedVisibleCount to set.
-   */
-  private void setCollapsedVisibleCount(int value) {
-    
-    collapsedVisibleCount_ = value;
-  }
-  /**
-   * <code>int32 collapsed_visible_count = 7 [json_name = "collapsedVisibleCount"];</code>
-   */
-  private void clearCollapsedVisibleCount() {
-
-    collapsedVisibleCount_ = 0;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionPendingTrayView parseFrom(
@@ -695,34 +594,6 @@ public  final class SessionPendingTrayView extends
     }
 
     /**
-     * <code>int32 failed_count = 4 [json_name = "failedCount"];</code>
-     * @return The failedCount.
-     */
-    @java.lang.Override
-    public int getFailedCount() {
-      return instance.getFailedCount();
-    }
-    /**
-     * <code>int32 failed_count = 4 [json_name = "failedCount"];</code>
-     * @param value The failedCount to set.
-     * @return This builder for chaining.
-     */
-    public Builder setFailedCount(int value) {
-      copyOnWrite();
-      instance.setFailedCount(value);
-      return this;
-    }
-    /**
-     * <code>int32 failed_count = 4 [json_name = "failedCount"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearFailedCount() {
-      copyOnWrite();
-      instance.clearFailedCount();
-      return this;
-    }
-
-    /**
      * <code>bool offline = 5 [json_name = "offline"];</code>
      * @return The offline.
      */
@@ -750,81 +621,6 @@ public  final class SessionPendingTrayView extends
       return this;
     }
 
-    /**
-     * <code>.remoteagent.core.v1.SessionTrayUndoView undo = 6 [json_name = "undo"];</code>
-     */
-    @java.lang.Override
-    public boolean hasUndo() {
-      return instance.hasUndo();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionTrayUndoView undo = 6 [json_name = "undo"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.SessionTrayUndoView getUndo() {
-      return instance.getUndo();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionTrayUndoView undo = 6 [json_name = "undo"];</code>
-     */
-    public Builder setUndo(io.github.lewin671.remoteagent.core.proto.SessionTrayUndoView value) {
-      copyOnWrite();
-      instance.setUndo(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.SessionTrayUndoView undo = 6 [json_name = "undo"];</code>
-     */
-    public Builder setUndo(
-        io.github.lewin671.remoteagent.core.proto.SessionTrayUndoView.Builder builderForValue) {
-      copyOnWrite();
-      instance.setUndo(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionTrayUndoView undo = 6 [json_name = "undo"];</code>
-     */
-    public Builder mergeUndo(io.github.lewin671.remoteagent.core.proto.SessionTrayUndoView value) {
-      copyOnWrite();
-      instance.mergeUndo(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionTrayUndoView undo = 6 [json_name = "undo"];</code>
-     */
-    public Builder clearUndo() {  copyOnWrite();
-      instance.clearUndo();
-      return this;
-    }
-
-    /**
-     * <code>int32 collapsed_visible_count = 7 [json_name = "collapsedVisibleCount"];</code>
-     * @return The collapsedVisibleCount.
-     */
-    @java.lang.Override
-    public int getCollapsedVisibleCount() {
-      return instance.getCollapsedVisibleCount();
-    }
-    /**
-     * <code>int32 collapsed_visible_count = 7 [json_name = "collapsedVisibleCount"];</code>
-     * @param value The collapsedVisibleCount to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCollapsedVisibleCount(int value) {
-      copyOnWrite();
-      instance.setCollapsedVisibleCount(value);
-      return this;
-    }
-    /**
-     * <code>int32 collapsed_visible_count = 7 [json_name = "collapsedVisibleCount"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCollapsedVisibleCount() {
-      copyOnWrite();
-      instance.clearCollapsedVisibleCount();
-      return this;
-    }
-
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionPendingTrayView)
   }
   @java.lang.Override
@@ -841,20 +637,16 @@ public  final class SessionPendingTrayView extends
       }
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
-            "bitField0_",
             "groups_",
             io.github.lewin671.remoteagent.core.proto.SessionTrayGroupView.class,
             "orderedItems_",
             io.github.lewin671.remoteagent.core.proto.SessionTrayItemView.class,
             "totalCount_",
-            "failedCount_",
             "offline_",
-            "undo_",
-            "collapsedVisibleCount_",
           };
           java.lang.String info =
-              "\u0000\u0007\u0000\u0001\u0001\u0007\u0007\u0000\u0002\u0000\u0001\u001b\u0002\u001b" +
-              "\u0003\u0004\u0004\u0004\u0005\u0007\u0006\u1009\u0000\u0007\u0004";
+              "\u0000\u0004\u0000\u0000\u0001\u0005\u0004\u0000\u0002\u0000\u0001\u001b\u0002\u001b" +
+              "\u0003\u0004\u0005\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -11,24 +11,6 @@ public interface ProjectScreenRequestOrBuilder extends
     com.google.protobuf.MessageLiteOrBuilder {
 
   /**
-   * <code>string project_key = 1 [json_name = "projectKey"];</code>
-   * @return The projectKey.
-   */
-  java.lang.String getProjectKey();
-  /**
-   * <code>string project_key = 1 [json_name = "projectKey"];</code>
-   * @return The bytes for projectKey.
-   */
-  com.google.protobuf.ByteString
-      getProjectKeyBytes();
-
-  /**
-   * <code>bool manage = 2 [json_name = "manage"];</code>
-   * @return The manage.
-   */
-  boolean getManage();
-
-  /**
    * <code>string machine_id = 4 [json_name = "machineId"];</code>
    * @return The machineId.
    */

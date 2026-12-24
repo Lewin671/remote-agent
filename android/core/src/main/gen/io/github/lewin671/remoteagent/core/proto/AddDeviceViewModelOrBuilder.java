@@ -34,17 +34,6 @@ public interface AddDeviceViewModelOrBuilder extends
       getReplacesDeviceIdBytes();
 
   /**
-   * <code>.remoteagent.core.v1.Text replaces_machine_name = 3 [json_name = "replacesMachineName"];</code>
-   * @return Whether the replacesMachineName field is set.
-   */
-  boolean hasReplacesMachineName();
-  /**
-   * <code>.remoteagent.core.v1.Text replaces_machine_name = 3 [json_name = "replacesMachineName"];</code>
-   * @return The replacesMachineName.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getReplacesMachineName();
-
-  /**
    * <code>.remoteagent.core.v1.Text non_manager_hint = 4 [json_name = "nonManagerHint"];</code>
    * @return Whether the nonManagerHint field is set.
    */
@@ -205,12 +194,6 @@ public interface AddDeviceViewModelOrBuilder extends
   boolean getCanCancel();
 
   /**
-   * <code>bool can_retry = 20 [json_name = "canRetry"];</code>
-   * @return The canRetry.
-   */
-  boolean getCanRetry();
-
-  /**
    * <code>bool busy = 21 [json_name = "busy"];</code>
    * @return The busy.
    */
@@ -237,4 +220,23 @@ public interface AddDeviceViewModelOrBuilder extends
    * @return The banner.
    */
   io.github.lewin671.remoteagent.core.proto.SecurityBannerView getBanner();
+
+  /**
+   * <pre>
+   * What to do with the code, for as long as there is one to use or to wait for.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text how_to = 24 [json_name = "howTo"];</code>
+   * @return Whether the howTo field is set.
+   */
+  boolean hasHowTo();
+  /**
+   * <pre>
+   * What to do with the code, for as long as there is one to use or to wait for.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text how_to = 24 [json_name = "howTo"];</code>
+   * @return The howTo.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getHowTo();
 }

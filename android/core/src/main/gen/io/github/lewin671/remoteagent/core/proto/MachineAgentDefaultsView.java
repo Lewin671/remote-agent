@@ -590,102 +590,6 @@ public  final class MachineAgentDefaultsView extends
     modeChoices_.remove(index);
   }
 
-  public static final int AUTO_UNAVAILABLE_NOTICE_FIELD_NUMBER = 10;
-  private io.github.lewin671.remoteagent.core.proto.Text autoUnavailableNotice_;
-  /**
-   * <code>.remoteagent.core.v1.Text auto_unavailable_notice = 10 [json_name = "autoUnavailableNotice"];</code>
-   */
-  @java.lang.Override
-  public boolean hasAutoUnavailableNotice() {
-    return ((bitField0_ & 0x00000002) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text auto_unavailable_notice = 10 [json_name = "autoUnavailableNotice"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getAutoUnavailableNotice() {
-    return autoUnavailableNotice_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : autoUnavailableNotice_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text auto_unavailable_notice = 10 [json_name = "autoUnavailableNotice"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setAutoUnavailableNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    autoUnavailableNotice_ = value;
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text auto_unavailable_notice = 10 [json_name = "autoUnavailableNotice"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeAutoUnavailableNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (autoUnavailableNotice_ != null &&
-        autoUnavailableNotice_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      autoUnavailableNotice_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(autoUnavailableNotice_).mergeFrom(value).buildPartial();
-    } else {
-      autoUnavailableNotice_ = value;
-    }
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text auto_unavailable_notice = 10 [json_name = "autoUnavailableNotice"];</code>
-   */
-  private void clearAutoUnavailableNotice() {
-    autoUnavailableNotice_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
-  }
-
-  public static final int FOOTER_TEXT_FIELD_NUMBER = 11;
-  private io.github.lewin671.remoteagent.core.proto.Text footerText_;
-  /**
-   * <code>.remoteagent.core.v1.Text footer_text = 11 [json_name = "footerText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasFooterText() {
-    return ((bitField0_ & 0x00000004) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text footer_text = 11 [json_name = "footerText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getFooterText() {
-    return footerText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : footerText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text footer_text = 11 [json_name = "footerText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setFooterText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    footerText_ = value;
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text footer_text = 11 [json_name = "footerText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeFooterText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (footerText_ != null &&
-        footerText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      footerText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(footerText_).mergeFrom(value).buildPartial();
-    } else {
-      footerText_ = value;
-    }
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text footer_text = 11 [json_name = "footerText"];</code>
-   */
-  private void clearFooterText() {
-    footerText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
-  }
-
   public static final int ORCHESTRATOR_FIELD_NUMBER = 12;
   private io.github.lewin671.remoteagent.core.proto.OrchestratorPanelView orchestrator_;
   /**
@@ -693,7 +597,7 @@ public  final class MachineAgentDefaultsView extends
    */
   @java.lang.Override
   public boolean hasOrchestrator() {
-    return ((bitField0_ & 0x00000008) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.OrchestratorPanelView orchestrator = 12 [json_name = "orchestrator"];</code>
@@ -709,7 +613,7 @@ public  final class MachineAgentDefaultsView extends
   private void setOrchestrator(io.github.lewin671.remoteagent.core.proto.OrchestratorPanelView value) {
     value.getClass();  // minimal bytecode null check
     orchestrator_ = value;
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.OrchestratorPanelView orchestrator = 12 [json_name = "orchestrator"];</code>
@@ -724,14 +628,14 @@ public  final class MachineAgentDefaultsView extends
     } else {
       orchestrator_ = value;
     }
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.OrchestratorPanelView orchestrator = 12 [json_name = "orchestrator"];</code>
    */
   private void clearOrchestrator() {
     orchestrator_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
+    bitField0_ = (bitField0_ & ~0x00000002);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.MachineAgentDefaultsView parseFrom(
@@ -1424,100 +1328,6 @@ public  final class MachineAgentDefaultsView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text auto_unavailable_notice = 10 [json_name = "autoUnavailableNotice"];</code>
-     */
-    @java.lang.Override
-    public boolean hasAutoUnavailableNotice() {
-      return instance.hasAutoUnavailableNotice();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text auto_unavailable_notice = 10 [json_name = "autoUnavailableNotice"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getAutoUnavailableNotice() {
-      return instance.getAutoUnavailableNotice();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text auto_unavailable_notice = 10 [json_name = "autoUnavailableNotice"];</code>
-     */
-    public Builder setAutoUnavailableNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setAutoUnavailableNotice(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text auto_unavailable_notice = 10 [json_name = "autoUnavailableNotice"];</code>
-     */
-    public Builder setAutoUnavailableNotice(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setAutoUnavailableNotice(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text auto_unavailable_notice = 10 [json_name = "autoUnavailableNotice"];</code>
-     */
-    public Builder mergeAutoUnavailableNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeAutoUnavailableNotice(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text auto_unavailable_notice = 10 [json_name = "autoUnavailableNotice"];</code>
-     */
-    public Builder clearAutoUnavailableNotice() {  copyOnWrite();
-      instance.clearAutoUnavailableNotice();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text footer_text = 11 [json_name = "footerText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasFooterText() {
-      return instance.hasFooterText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text footer_text = 11 [json_name = "footerText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getFooterText() {
-      return instance.getFooterText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text footer_text = 11 [json_name = "footerText"];</code>
-     */
-    public Builder setFooterText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setFooterText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text footer_text = 11 [json_name = "footerText"];</code>
-     */
-    public Builder setFooterText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setFooterText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text footer_text = 11 [json_name = "footerText"];</code>
-     */
-    public Builder mergeFooterText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeFooterText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text footer_text = 11 [json_name = "footerText"];</code>
-     */
-    public Builder clearFooterText() {  copyOnWrite();
-      instance.clearFooterText();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.OrchestratorPanelView orchestrator = 12 [json_name = "orchestrator"];</code>
      */
     @java.lang.Override
@@ -1593,14 +1403,12 @@ public  final class MachineAgentDefaultsView extends
             "selectedMode_",
             "modeChoices_",
             io.github.lewin671.remoteagent.core.proto.ModeChoiceView.class,
-            "autoUnavailableNotice_",
-            "footerText_",
             "orchestrator_",
           };
           java.lang.String info =
-              "\u0000\f\u0000\u0001\u0001\f\f\u0000\u0003\u0000\u0001\f\u0002\u0208\u0003\u0208" +
-              "\u0004\u1009\u0000\u0005\u001b\u0006\u0208\u0007\u001b\b\f\t\u001b\n\u1009\u0001" +
-              "\u000b\u1009\u0002\f\u1009\u0003";
+              "\u0000\n\u0000\u0001\u0001\f\n\u0000\u0003\u0000\u0001\f\u0002\u0208\u0003\u0208" +
+              "\u0004\u1009\u0000\u0005\u001b\u0006\u0208\u0007\u001b\b\f\t\u001b\f\u1009\u0001" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

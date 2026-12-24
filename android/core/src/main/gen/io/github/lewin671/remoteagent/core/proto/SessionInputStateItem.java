@@ -6,6 +6,10 @@
 package io.github.lewin671.remoteagent.core.proto;
 
 /**
+ * <pre>
+ * A message that never went, in its place in the chat of a session that has ended: it looks as it did while it waited.
+ * </pre>
+ *
  * Protobuf type {@code remoteagent.core.v1.SessionInputStateItem}
  */
 @com.google.protobuf.Generated
@@ -19,48 +23,6 @@ public  final class SessionInputStateItem extends
     preview_ = "";
   }
   private int bitField0_;
-  public static final int KIND_FIELD_NUMBER = 1;
-  private int kind_;
-  /**
-   * <code>.remoteagent.core.v1.SessionInputNoticeKind kind = 1 [json_name = "kind"];</code>
-   * @return The enum numeric value on the wire for kind.
-   */
-  @java.lang.Override
-  public int getKindValue() {
-    return kind_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionInputNoticeKind kind = 1 [json_name = "kind"];</code>
-   * @return The kind.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.SessionInputNoticeKind getKind() {
-    io.github.lewin671.remoteagent.core.proto.SessionInputNoticeKind result = io.github.lewin671.remoteagent.core.proto.SessionInputNoticeKind.forNumber(kind_);
-    return result == null ? io.github.lewin671.remoteagent.core.proto.SessionInputNoticeKind.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionInputNoticeKind kind = 1 [json_name = "kind"];</code>
-   * @param value The enum numeric value on the wire for kind to set.
-   */
-  private void setKindValue(int value) {
-      kind_ = value;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionInputNoticeKind kind = 1 [json_name = "kind"];</code>
-   * @param value The kind to set.
-   */
-  private void setKind(io.github.lewin671.remoteagent.core.proto.SessionInputNoticeKind value) {
-    kind_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionInputNoticeKind kind = 1 [json_name = "kind"];</code>
-   */
-  private void clearKind() {
-
-    kind_ = 0;
-  }
-
   public static final int REQUEST_ID_FIELD_NUMBER = 2;
   private java.lang.String requestId_;
   /**
@@ -205,32 +167,6 @@ public  final class SessionInputStateItem extends
     bitField0_ = (bitField0_ & ~0x00000001);
   }
 
-  public static final int IS_ERROR_FIELD_NUMBER = 6;
-  private boolean isError_;
-  /**
-   * <code>bool is_error = 6 [json_name = "isError"];</code>
-   * @return The isError.
-   */
-  @java.lang.Override
-  public boolean getIsError() {
-    return isError_;
-  }
-  /**
-   * <code>bool is_error = 6 [json_name = "isError"];</code>
-   * @param value The isError to set.
-   */
-  private void setIsError(boolean value) {
-    
-    isError_ = value;
-  }
-  /**
-   * <code>bool is_error = 6 [json_name = "isError"];</code>
-   */
-  private void clearIsError() {
-
-    isError_ = false;
-  }
-
   public static final int CAN_RESTORE_FIELD_NUMBER = 7;
   private boolean canRestore_;
   /**
@@ -281,6 +217,48 @@ public  final class SessionInputStateItem extends
   private void clearCanOpenTerminal() {
 
     canOpenTerminal_ = false;
+  }
+
+  public static final int TONE_FIELD_NUMBER = 9;
+  private int tone_;
+  /**
+   * <code>.remoteagent.core.v1.SessionTrayTone tone = 9 [json_name = "tone"];</code>
+   * @return The enum numeric value on the wire for tone.
+   */
+  @java.lang.Override
+  public int getToneValue() {
+    return tone_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionTrayTone tone = 9 [json_name = "tone"];</code>
+   * @return The tone.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.SessionTrayTone getTone() {
+    io.github.lewin671.remoteagent.core.proto.SessionTrayTone result = io.github.lewin671.remoteagent.core.proto.SessionTrayTone.forNumber(tone_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.SessionTrayTone.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionTrayTone tone = 9 [json_name = "tone"];</code>
+   * @param value The enum numeric value on the wire for tone to set.
+   */
+  private void setToneValue(int value) {
+      tone_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionTrayTone tone = 9 [json_name = "tone"];</code>
+   * @param value The tone to set.
+   */
+  private void setTone(io.github.lewin671.remoteagent.core.proto.SessionTrayTone value) {
+    tone_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionTrayTone tone = 9 [json_name = "tone"];</code>
+   */
+  private void clearTone() {
+
+    tone_ = 0;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionInputStateItem parseFrom(
@@ -367,6 +345,10 @@ public  final class SessionInputStateItem extends
   }
 
   /**
+   * <pre>
+   * A message that never went, in its place in the chat of a session that has ended: it looks as it did while it waited.
+   * </pre>
+   *
    * Protobuf type {@code remoteagent.core.v1.SessionInputStateItem}
    */
   public static final class Builder extends
@@ -379,52 +361,6 @@ public  final class SessionInputStateItem extends
       super(DEFAULT_INSTANCE);
     }
 
-
-    /**
-     * <code>.remoteagent.core.v1.SessionInputNoticeKind kind = 1 [json_name = "kind"];</code>
-     * @return The enum numeric value on the wire for kind.
-     */
-    @java.lang.Override
-    public int getKindValue() {
-      return instance.getKindValue();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionInputNoticeKind kind = 1 [json_name = "kind"];</code>
-     * @param value The kind to set.
-     * @return This builder for chaining.
-     */
-    public Builder setKindValue(int value) {
-      copyOnWrite();
-      instance.setKindValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionInputNoticeKind kind = 1 [json_name = "kind"];</code>
-     * @return The kind.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.SessionInputNoticeKind getKind() {
-      return instance.getKind();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionInputNoticeKind kind = 1 [json_name = "kind"];</code>
-     * @param value The enum numeric value on the wire for kind to set.
-     * @return This builder for chaining.
-     */
-    public Builder setKind(io.github.lewin671.remoteagent.core.proto.SessionInputNoticeKind value) {
-      copyOnWrite();
-      instance.setKind(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionInputNoticeKind kind = 1 [json_name = "kind"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearKind() {
-      copyOnWrite();
-      instance.clearKind();
-      return this;
-    }
 
     /**
      * <code>string request_id = 2 [json_name = "requestId"];</code>
@@ -572,34 +508,6 @@ public  final class SessionInputStateItem extends
     }
 
     /**
-     * <code>bool is_error = 6 [json_name = "isError"];</code>
-     * @return The isError.
-     */
-    @java.lang.Override
-    public boolean getIsError() {
-      return instance.getIsError();
-    }
-    /**
-     * <code>bool is_error = 6 [json_name = "isError"];</code>
-     * @param value The isError to set.
-     * @return This builder for chaining.
-     */
-    public Builder setIsError(boolean value) {
-      copyOnWrite();
-      instance.setIsError(value);
-      return this;
-    }
-    /**
-     * <code>bool is_error = 6 [json_name = "isError"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearIsError() {
-      copyOnWrite();
-      instance.clearIsError();
-      return this;
-    }
-
-    /**
      * <code>bool can_restore = 7 [json_name = "canRestore"];</code>
      * @return The canRestore.
      */
@@ -655,6 +563,52 @@ public  final class SessionInputStateItem extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.SessionTrayTone tone = 9 [json_name = "tone"];</code>
+     * @return The enum numeric value on the wire for tone.
+     */
+    @java.lang.Override
+    public int getToneValue() {
+      return instance.getToneValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionTrayTone tone = 9 [json_name = "tone"];</code>
+     * @param value The tone to set.
+     * @return This builder for chaining.
+     */
+    public Builder setToneValue(int value) {
+      copyOnWrite();
+      instance.setToneValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionTrayTone tone = 9 [json_name = "tone"];</code>
+     * @return The tone.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.SessionTrayTone getTone() {
+      return instance.getTone();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionTrayTone tone = 9 [json_name = "tone"];</code>
+     * @param value The enum numeric value on the wire for tone to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTone(io.github.lewin671.remoteagent.core.proto.SessionTrayTone value) {
+      copyOnWrite();
+      instance.setTone(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionTrayTone tone = 9 [json_name = "tone"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearTone() {
+      copyOnWrite();
+      instance.clearTone();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionInputStateItem)
   }
   @java.lang.Override
@@ -672,17 +626,16 @@ public  final class SessionInputStateItem extends
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
             "bitField0_",
-            "kind_",
             "requestId_",
             "preview_",
             "statusText_",
-            "isError_",
             "canRestore_",
             "canOpenTerminal_",
+            "tone_",
           };
           java.lang.String info =
-              "\u0000\u0007\u0000\u0001\u0001\b\u0007\u0000\u0000\u0000\u0001\f\u0002\u0208\u0003" +
-              "\u0208\u0004\u1009\u0000\u0006\u0007\u0007\u0007\b\u0007";
+              "\u0000\u0006\u0000\u0001\u0002\t\u0006\u0000\u0000\u0000\u0002\u0208\u0003\u0208" +
+              "\u0004\u1009\u0000\u0007\u0007\b\u0007\t\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

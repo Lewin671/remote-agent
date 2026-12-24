@@ -96,12 +96,6 @@ public interface ScheduleModelPanelViewOrBuilder extends
   boolean getPanelEnabled();
 
   /**
-   * <code>bool has_more_models = 9 [json_name = "hasMoreModels"];</code>
-   * @return The hasMoreModels.
-   */
-  boolean getHasMoreModels();
-
-  /**
    * <code>.remoteagent.core.v1.NewSessionModelPanelState panel_state = 10 [json_name = "panelState"];</code>
    * @return The enum numeric value on the wire for panelState.
    */
@@ -144,4 +138,15 @@ public interface ScheduleModelPanelViewOrBuilder extends
    * @return The orchestrator.
    */
   io.github.lewin671.remoteagent.core.proto.OrchestratorPanelView getOrchestrator();
+
+  /**
+   * <code>.remoteagent.core.v1.Text effort_title = 14 [json_name = "effortTitle"];</code>
+   * @return Whether the effortTitle field is set.
+   */
+  boolean hasEffortTitle();
+  /**
+   * <code>.remoteagent.core.v1.Text effort_title = 14 [json_name = "effortTitle"];</code>
+   * @return The effortTitle.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getEffortTitle();
 }

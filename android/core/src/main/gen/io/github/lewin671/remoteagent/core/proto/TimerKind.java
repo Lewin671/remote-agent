@@ -52,10 +52,6 @@ public enum TimerKind
    */
   TIMER_KIND_COMMAND_RETRY(9),
   /**
-   * <code>TIMER_KIND_SESSION_UNDO = 10;</code>
-   */
-  TIMER_KIND_SESSION_UNDO(10),
-  /**
    * <code>TIMER_KIND_SESSION_STEER_GRACE = 11;</code>
    */
   TIMER_KIND_SESSION_STEER_GRACE(11),
@@ -151,10 +147,6 @@ public enum TimerKind
    */
   public static final int TIMER_KIND_COMMAND_RETRY_VALUE = 9;
   /**
-   * <code>TIMER_KIND_SESSION_UNDO = 10;</code>
-   */
-  public static final int TIMER_KIND_SESSION_UNDO_VALUE = 10;
-  /**
    * <code>TIMER_KIND_SESSION_STEER_GRACE = 11;</code>
    */
   public static final int TIMER_KIND_SESSION_STEER_GRACE_VALUE = 11;
@@ -239,7 +231,6 @@ public enum TimerKind
       case 7: return TIMER_KIND_HISTORY_SWEEP;
       case 8: return TIMER_KIND_LIVE_POLL;
       case 9: return TIMER_KIND_COMMAND_RETRY;
-      case 10: return TIMER_KIND_SESSION_UNDO;
       case 11: return TIMER_KIND_SESSION_STEER_GRACE;
       case 12: return TIMER_KIND_DIRECT_ENGINE;
       case 13: return TIMER_KIND_DIRECT_SESSION;

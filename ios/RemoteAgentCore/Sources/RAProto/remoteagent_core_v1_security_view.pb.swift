@@ -1252,11 +1252,25 @@ public struct PBCreateAccountView: Sendable {
 
   public var hasPendingCreate_p: Bool = false
 
+  /// Ask for the setup token: on the form, and on the backup step only once something went wrong there.
+  public var showSetupToken: Bool = false
+
+  /// What a creation picked up again says first: where it stands, and what became of its recovery code.
+  public var resumed: PBSecurityBannerView {
+    get {return _resumed ?? PBSecurityBannerView()}
+    set {_resumed = newValue}
+  }
+  /// Returns true if `resumed` has been explicitly set.
+  public var hasResumed: Bool {return self._resumed != nil}
+  /// Clears the value of `resumed`. Subsequent reads from it will return its default value.
+  public mutating func clearResumed() {self._resumed = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _banner: PBSecurityBannerView? = nil
+  fileprivate var _resumed: PBSecurityBannerView? = nil
 }
 
 public struct PBJoinPairingView: @unchecked Sendable {
@@ -1486,51 +1500,58 @@ public struct PBEmergencyRecoveryView: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-public struct PBOnboardingViewModel: Sendable {
+public struct PBOnboardingViewModel: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var mode: PBOnboardingMode = .unspecified
+  public var mode: PBOnboardingMode {
+    get {return _storage._mode}
+    set {_uniqueStorage()._mode = newValue}
+  }
 
-  public var canBack: Bool = false
+  public var canBack: Bool {
+    get {return _storage._canBack}
+    set {_uniqueStorage()._canBack = newValue}
+  }
 
-  public var showLegacyRepairBanner: Bool = false
+  public var showLegacyRepairBanner: Bool {
+    get {return _storage._showLegacyRepairBanner}
+    set {_uniqueStorage()._showLegacyRepairBanner = newValue}
+  }
 
   public var create: PBCreateAccountView {
-    get {return _create ?? PBCreateAccountView()}
-    set {_create = newValue}
+    get {return _storage._create ?? PBCreateAccountView()}
+    set {_uniqueStorage()._create = newValue}
   }
   /// Returns true if `create` has been explicitly set.
-  public var hasCreate: Bool {return self._create != nil}
+  public var hasCreate: Bool {return _storage._create != nil}
   /// Clears the value of `create`. Subsequent reads from it will return its default value.
-  public mutating func clearCreate() {self._create = nil}
+  public mutating func clearCreate() {_uniqueStorage()._create = nil}
 
   public var join: PBJoinPairingView {
-    get {return _join ?? PBJoinPairingView()}
-    set {_join = newValue}
+    get {return _storage._join ?? PBJoinPairingView()}
+    set {_uniqueStorage()._join = newValue}
   }
   /// Returns true if `join` has been explicitly set.
-  public var hasJoin: Bool {return self._join != nil}
+  public var hasJoin: Bool {return _storage._join != nil}
   /// Clears the value of `join`. Subsequent reads from it will return its default value.
-  public mutating func clearJoin() {self._join = nil}
+  public mutating func clearJoin() {_uniqueStorage()._join = nil}
 
   public var recovery: PBEmergencyRecoveryView {
-    get {return _recovery ?? PBEmergencyRecoveryView()}
-    set {_recovery = newValue}
+    get {return _storage._recovery ?? PBEmergencyRecoveryView()}
+    set {_uniqueStorage()._recovery = newValue}
   }
   /// Returns true if `recovery` has been explicitly set.
-  public var hasRecovery: Bool {return self._recovery != nil}
+  public var hasRecovery: Bool {return _storage._recovery != nil}
   /// Clears the value of `recovery`. Subsequent reads from it will return its default value.
-  public mutating func clearRecovery() {self._recovery = nil}
+  public mutating func clearRecovery() {_uniqueStorage()._recovery = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _create: PBCreateAccountView? = nil
-  fileprivate var _join: PBJoinPairingView? = nil
-  fileprivate var _recovery: PBEmergencyRecoveryView? = nil
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 public struct PBPairingCandidateItemView: Sendable {
@@ -1574,15 +1595,6 @@ public struct PBAddDeviceViewModel: @unchecked Sendable {
     get {return _storage._replacesDeviceID}
     set {_uniqueStorage()._replacesDeviceID = newValue}
   }
-
-  public var replacesMachineName: PBCoreText {
-    get {return _storage._replacesMachineName ?? PBCoreText()}
-    set {_uniqueStorage()._replacesMachineName = newValue}
-  }
-  /// Returns true if `replacesMachineName` has been explicitly set.
-  public var hasReplacesMachineName: Bool {return _storage._replacesMachineName != nil}
-  /// Clears the value of `replacesMachineName`. Subsequent reads from it will return its default value.
-  public mutating func clearReplacesMachineName() {_uniqueStorage()._replacesMachineName = nil}
 
   public var nonManagerHint: PBCoreText {
     get {return _storage._nonManagerHint ?? PBCoreText()}
@@ -1675,11 +1687,6 @@ public struct PBAddDeviceViewModel: @unchecked Sendable {
     set {_uniqueStorage()._canCancel = newValue}
   }
 
-  public var canRetry: Bool {
-    get {return _storage._canRetry}
-    set {_uniqueStorage()._canRetry = newValue}
-  }
-
   public var busy: Bool {
     get {return _storage._busy}
     set {_uniqueStorage()._busy = newValue}
@@ -1702,6 +1709,16 @@ public struct PBAddDeviceViewModel: @unchecked Sendable {
   public var hasBanner: Bool {return _storage._banner != nil}
   /// Clears the value of `banner`. Subsequent reads from it will return its default value.
   public mutating func clearBanner() {_uniqueStorage()._banner = nil}
+
+  /// What to do with the code, for as long as there is one to use or to wait for.
+  public var howTo: PBCoreText {
+    get {return _storage._howTo ?? PBCoreText()}
+    set {_uniqueStorage()._howTo = newValue}
+  }
+  /// Returns true if `howTo` has been explicitly set.
+  public var hasHowTo: Bool {return _storage._howTo != nil}
+  /// Clears the value of `howTo`. Subsequent reads from it will return its default value.
+  public mutating func clearHowTo() {_uniqueStorage()._howTo = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -3361,7 +3378,7 @@ extension PBAppRootViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 extension PBCreateAccountView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CreateAccountView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}step\0\u{3}server_input\0\u{3}recovery_code\0\u{3}code_saved_checked\0\u{3}has_persistence_result\0\u{3}storage_persisted\0\u{3}can_submit\0\u{2}\u{2}busy\0\u{1}banner\0\u{3}show_setup_reset\0\u{3}has_pending_create\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}step\0\u{3}server_input\0\u{3}recovery_code\0\u{3}code_saved_checked\0\u{3}has_persistence_result\0\u{3}storage_persisted\0\u{3}can_submit\0\u{2}\u{2}busy\0\u{1}banner\0\u{3}show_setup_reset\0\u{3}has_pending_create\0\u{3}show_setup_token\0\u{1}resumed\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3380,6 +3397,8 @@ extension PBCreateAccountView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       case 10: try { try decoder.decodeSingularMessageField(value: &self._banner) }()
       case 11: try { try decoder.decodeSingularBoolField(value: &self.showSetupReset) }()
       case 12: try { try decoder.decodeSingularBoolField(value: &self.hasPendingCreate_p) }()
+      case 13: try { try decoder.decodeSingularBoolField(value: &self.showSetupToken) }()
+      case 14: try { try decoder.decodeSingularMessageField(value: &self._resumed) }()
       default: break
       }
     }
@@ -3423,6 +3442,12 @@ extension PBCreateAccountView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     if self.hasPendingCreate_p != false {
       try visitor.visitSingularBoolField(value: self.hasPendingCreate_p, fieldNumber: 12)
     }
+    if self.showSetupToken != false {
+      try visitor.visitSingularBoolField(value: self.showSetupToken, fieldNumber: 13)
+    }
+    try { if let v = self._resumed {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -3438,6 +3463,8 @@ extension PBCreateAccountView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     if lhs._banner != rhs._banner {return false}
     if lhs.showSetupReset != rhs.showSetupReset {return false}
     if lhs.hasPendingCreate_p != rhs.hasPendingCreate_p {return false}
+    if lhs.showSetupToken != rhs.showSetupToken {return false}
+    if lhs._resumed != rhs._resumed {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -3818,56 +3845,102 @@ extension PBOnboardingViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
   public static let protoMessageName: String = _protobuf_package + ".OnboardingViewModel"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}mode\0\u{3}can_back\0\u{3}show_legacy_repair_banner\0\u{1}create\0\u{1}join\0\u{1}recovery\0")
 
+  fileprivate class _StorageClass {
+    var _mode: PBOnboardingMode = .unspecified
+    var _canBack: Bool = false
+    var _showLegacyRepairBanner: Bool = false
+    var _create: PBCreateAccountView? = nil
+    var _join: PBJoinPairingView? = nil
+    var _recovery: PBEmergencyRecoveryView? = nil
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _mode = source._mode
+      _canBack = source._canBack
+      _showLegacyRepairBanner = source._showLegacyRepairBanner
+      _create = source._create
+      _join = source._join
+      _recovery = source._recovery
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularEnumField(value: &self.mode) }()
-      case 2: try { try decoder.decodeSingularBoolField(value: &self.canBack) }()
-      case 3: try { try decoder.decodeSingularBoolField(value: &self.showLegacyRepairBanner) }()
-      case 4: try { try decoder.decodeSingularMessageField(value: &self._create) }()
-      case 5: try { try decoder.decodeSingularMessageField(value: &self._join) }()
-      case 6: try { try decoder.decodeSingularMessageField(value: &self._recovery) }()
-      default: break
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularEnumField(value: &_storage._mode) }()
+        case 2: try { try decoder.decodeSingularBoolField(value: &_storage._canBack) }()
+        case 3: try { try decoder.decodeSingularBoolField(value: &_storage._showLegacyRepairBanner) }()
+        case 4: try { try decoder.decodeSingularMessageField(value: &_storage._create) }()
+        case 5: try { try decoder.decodeSingularMessageField(value: &_storage._join) }()
+        case 6: try { try decoder.decodeSingularMessageField(value: &_storage._recovery) }()
+        default: break
+        }
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    if self.mode != .unspecified {
-      try visitor.visitSingularEnumField(value: self.mode, fieldNumber: 1)
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if _storage._mode != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._mode, fieldNumber: 1)
+      }
+      if _storage._canBack != false {
+        try visitor.visitSingularBoolField(value: _storage._canBack, fieldNumber: 2)
+      }
+      if _storage._showLegacyRepairBanner != false {
+        try visitor.visitSingularBoolField(value: _storage._showLegacyRepairBanner, fieldNumber: 3)
+      }
+      try { if let v = _storage._create {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+      } }()
+      try { if let v = _storage._join {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+      } }()
+      try { if let v = _storage._recovery {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+      } }()
     }
-    if self.canBack != false {
-      try visitor.visitSingularBoolField(value: self.canBack, fieldNumber: 2)
-    }
-    if self.showLegacyRepairBanner != false {
-      try visitor.visitSingularBoolField(value: self.showLegacyRepairBanner, fieldNumber: 3)
-    }
-    try { if let v = self._create {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
-    } }()
-    try { if let v = self._join {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
-    } }()
-    try { if let v = self._recovery {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
-    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBOnboardingViewModel, rhs: PBOnboardingViewModel) -> Bool {
-    if lhs.mode != rhs.mode {return false}
-    if lhs.canBack != rhs.canBack {return false}
-    if lhs.showLegacyRepairBanner != rhs.showLegacyRepairBanner {return false}
-    if lhs._create != rhs._create {return false}
-    if lhs._join != rhs._join {return false}
-    if lhs._recovery != rhs._recovery {return false}
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._mode != rhs_storage._mode {return false}
+        if _storage._canBack != rhs_storage._canBack {return false}
+        if _storage._showLegacyRepairBanner != rhs_storage._showLegacyRepairBanner {return false}
+        if _storage._create != rhs_storage._create {return false}
+        if _storage._join != rhs_storage._join {return false}
+        if _storage._recovery != rhs_storage._recovery {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -3924,12 +3997,11 @@ extension PBPairingCandidateItemView: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBAddDeviceViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AddDeviceViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}step\0\u{3}replaces_device_id\0\u{3}replaces_machine_name\0\u{3}non_manager_hint\0\u{3}raw_code\0\u{3}formatted_code\0\u{3}qr_url\0\u{3}expires_ms\0\u{3}valid_until_text\0\u{3}sas_emoji\0\u{3}joiner_kind\0\u{3}sas_confirmed_checked\0\u{4}\u{2}replace_old_label\0\u{3}replace_old_hint\0\u{3}replacement_candidates\0\u{3}can_generate\0\u{3}can_approve\0\u{3}can_cancel\0\u{3}can_retry\0\u{1}busy\0\u{3}remove_old_warning\0\u{1}banner\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}step\0\u{3}replaces_device_id\0\u{4}\u{2}non_manager_hint\0\u{3}raw_code\0\u{3}formatted_code\0\u{3}qr_url\0\u{3}expires_ms\0\u{3}valid_until_text\0\u{3}sas_emoji\0\u{3}joiner_kind\0\u{3}sas_confirmed_checked\0\u{4}\u{2}replace_old_label\0\u{3}replace_old_hint\0\u{3}replacement_candidates\0\u{3}can_generate\0\u{3}can_approve\0\u{3}can_cancel\0\u{2}\u{2}busy\0\u{3}remove_old_warning\0\u{1}banner\0\u{3}how_to\0\u{b}replaces_machine_name\0\u{b}can_retry\0\u{c}\u{3}\u{1}\u{c}\u{14}\u{1}")
 
   fileprivate class _StorageClass {
     var _step: PBAddDeviceStep = .unspecified
     var _replacesDeviceID: String = String()
-    var _replacesMachineName: PBCoreText? = nil
     var _nonManagerHint: PBCoreText? = nil
     var _rawCode: String = String()
     var _formattedCode: String = String()
@@ -3945,10 +4017,10 @@ extension PBAddDeviceViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     var _canGenerate: Bool = false
     var _canApprove: Bool = false
     var _canCancel: Bool = false
-    var _canRetry: Bool = false
     var _busy: Bool = false
     var _removeOldWarning: PBCoreText? = nil
     var _banner: PBSecurityBannerView? = nil
+    var _howTo: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -3961,7 +4033,6 @@ extension PBAddDeviceViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     init(copying source: _StorageClass) {
       _step = source._step
       _replacesDeviceID = source._replacesDeviceID
-      _replacesMachineName = source._replacesMachineName
       _nonManagerHint = source._nonManagerHint
       _rawCode = source._rawCode
       _formattedCode = source._formattedCode
@@ -3977,10 +4048,10 @@ extension PBAddDeviceViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       _canGenerate = source._canGenerate
       _canApprove = source._canApprove
       _canCancel = source._canCancel
-      _canRetry = source._canRetry
       _busy = source._busy
       _removeOldWarning = source._removeOldWarning
       _banner = source._banner
+      _howTo = source._howTo
     }
   }
 
@@ -4001,7 +4072,6 @@ extension PBAddDeviceViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         switch fieldNumber {
         case 1: try { try decoder.decodeSingularEnumField(value: &_storage._step) }()
         case 2: try { try decoder.decodeSingularStringField(value: &_storage._replacesDeviceID) }()
-        case 3: try { try decoder.decodeSingularMessageField(value: &_storage._replacesMachineName) }()
         case 4: try { try decoder.decodeSingularMessageField(value: &_storage._nonManagerHint) }()
         case 5: try { try decoder.decodeSingularStringField(value: &_storage._rawCode) }()
         case 6: try { try decoder.decodeSingularStringField(value: &_storage._formattedCode) }()
@@ -4017,10 +4087,10 @@ extension PBAddDeviceViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         case 17: try { try decoder.decodeSingularBoolField(value: &_storage._canGenerate) }()
         case 18: try { try decoder.decodeSingularBoolField(value: &_storage._canApprove) }()
         case 19: try { try decoder.decodeSingularBoolField(value: &_storage._canCancel) }()
-        case 20: try { try decoder.decodeSingularBoolField(value: &_storage._canRetry) }()
         case 21: try { try decoder.decodeSingularBoolField(value: &_storage._busy) }()
         case 22: try { try decoder.decodeSingularMessageField(value: &_storage._removeOldWarning) }()
         case 23: try { try decoder.decodeSingularMessageField(value: &_storage._banner) }()
+        case 24: try { try decoder.decodeSingularMessageField(value: &_storage._howTo) }()
         default: break
         }
       }
@@ -4039,9 +4109,6 @@ extension PBAddDeviceViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       if !_storage._replacesDeviceID.isEmpty {
         try visitor.visitSingularStringField(value: _storage._replacesDeviceID, fieldNumber: 2)
       }
-      try { if let v = _storage._replacesMachineName {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
-      } }()
       try { if let v = _storage._nonManagerHint {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
       } }()
@@ -4087,9 +4154,6 @@ extension PBAddDeviceViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       if _storage._canCancel != false {
         try visitor.visitSingularBoolField(value: _storage._canCancel, fieldNumber: 19)
       }
-      if _storage._canRetry != false {
-        try visitor.visitSingularBoolField(value: _storage._canRetry, fieldNumber: 20)
-      }
       if _storage._busy != false {
         try visitor.visitSingularBoolField(value: _storage._busy, fieldNumber: 21)
       }
@@ -4098,6 +4162,9 @@ extension PBAddDeviceViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       } }()
       try { if let v = _storage._banner {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
+      } }()
+      try { if let v = _storage._howTo {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
       } }()
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -4110,7 +4177,6 @@ extension PBAddDeviceViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         let rhs_storage = _args.1
         if _storage._step != rhs_storage._step {return false}
         if _storage._replacesDeviceID != rhs_storage._replacesDeviceID {return false}
-        if _storage._replacesMachineName != rhs_storage._replacesMachineName {return false}
         if _storage._nonManagerHint != rhs_storage._nonManagerHint {return false}
         if _storage._rawCode != rhs_storage._rawCode {return false}
         if _storage._formattedCode != rhs_storage._formattedCode {return false}
@@ -4126,10 +4192,10 @@ extension PBAddDeviceViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         if _storage._canGenerate != rhs_storage._canGenerate {return false}
         if _storage._canApprove != rhs_storage._canApprove {return false}
         if _storage._canCancel != rhs_storage._canCancel {return false}
-        if _storage._canRetry != rhs_storage._canRetry {return false}
         if _storage._busy != rhs_storage._busy {return false}
         if _storage._removeOldWarning != rhs_storage._removeOldWarning {return false}
         if _storage._banner != rhs_storage._banner {return false}
+        if _storage._howTo != rhs_storage._howTo {return false}
         return true
       }
       if !storagesAreEqual {return false}

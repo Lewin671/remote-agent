@@ -110,16 +110,4 @@ public interface SessionUserMessageItemOrBuilder extends
    * <code>repeated .remoteagent.core.v1.SessionImageView image_views = 20 [json_name = "imageViews"];</code>
    */
   int getImageViewsCount();
-
-  /**
-   * <code>string origin_request_id = 21 [json_name = "originRequestId"];</code>
-   * @return The originRequestId.
-   */
-  java.lang.String getOriginRequestId();
-  /**
-   * <code>string origin_request_id = 21 [json_name = "originRequestId"];</code>
-   * @return The bytes for originRequestId.
-   */
-  com.google.protobuf.ByteString
-      getOriginRequestIdBytes();
 }

@@ -283,6 +283,44 @@ public  final class ScheduleActiveRunView extends
     canOpenSession_ = false;
   }
 
+  public static final int WAITING_FIELD_NUMBER = 8;
+  private boolean waiting_;
+  /**
+   * <pre>
+   * The run waits for the user: something to approve or answer, or a dialog in the terminal.
+   * </pre>
+   *
+   * <code>bool waiting = 8 [json_name = "waiting"];</code>
+   * @return The waiting.
+   */
+  @java.lang.Override
+  public boolean getWaiting() {
+    return waiting_;
+  }
+  /**
+   * <pre>
+   * The run waits for the user: something to approve or answer, or a dialog in the terminal.
+   * </pre>
+   *
+   * <code>bool waiting = 8 [json_name = "waiting"];</code>
+   * @param value The waiting to set.
+   */
+  private void setWaiting(boolean value) {
+    
+    waiting_ = value;
+  }
+  /**
+   * <pre>
+   * The run waits for the user: something to approve or answer, or a dialog in the terminal.
+   * </pre>
+   *
+   * <code>bool waiting = 8 [json_name = "waiting"];</code>
+   */
+  private void clearWaiting() {
+
+    waiting_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.ScheduleActiveRunView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -655,6 +693,46 @@ public  final class ScheduleActiveRunView extends
       return this;
     }
 
+    /**
+     * <pre>
+     * The run waits for the user: something to approve or answer, or a dialog in the terminal.
+     * </pre>
+     *
+     * <code>bool waiting = 8 [json_name = "waiting"];</code>
+     * @return The waiting.
+     */
+    @java.lang.Override
+    public boolean getWaiting() {
+      return instance.getWaiting();
+    }
+    /**
+     * <pre>
+     * The run waits for the user: something to approve or answer, or a dialog in the terminal.
+     * </pre>
+     *
+     * <code>bool waiting = 8 [json_name = "waiting"];</code>
+     * @param value The waiting to set.
+     * @return This builder for chaining.
+     */
+    public Builder setWaiting(boolean value) {
+      copyOnWrite();
+      instance.setWaiting(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * The run waits for the user: something to approve or answer, or a dialog in the terminal.
+     * </pre>
+     *
+     * <code>bool waiting = 8 [json_name = "waiting"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearWaiting() {
+      copyOnWrite();
+      instance.clearWaiting();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ScheduleActiveRunView)
   }
   @java.lang.Override
@@ -679,10 +757,11 @@ public  final class ScheduleActiveRunView extends
             "status_",
             "statusText_",
             "canOpenSession_",
+            "waiting_",
           };
           java.lang.String info =
-              "\u0000\u0007\u0000\u0001\u0001\u0007\u0007\u0000\u0000\u0000\u0001\u0007\u0002\u0208" +
-              "\u0003\u0208\u0004\u0003\u0005\f\u0006\u1009\u0000\u0007\u0007";
+              "\u0000\b\u0000\u0001\u0001\b\b\u0000\u0000\u0000\u0001\u0007\u0002\u0208\u0003\u0208" +
+              "\u0004\u0003\u0005\f\u0006\u1009\u0000\u0007\u0007\b\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

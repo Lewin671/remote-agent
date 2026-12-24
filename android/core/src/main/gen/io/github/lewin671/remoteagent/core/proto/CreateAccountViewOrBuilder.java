@@ -97,4 +97,33 @@ public interface CreateAccountViewOrBuilder extends
    * @return The hasPendingCreate.
    */
   boolean getHasPendingCreate();
+
+  /**
+   * <pre>
+   * Ask for the setup token: on the form, and on the backup step only once something went wrong there.
+   * </pre>
+   *
+   * <code>bool show_setup_token = 13 [json_name = "showSetupToken"];</code>
+   * @return The showSetupToken.
+   */
+  boolean getShowSetupToken();
+
+  /**
+   * <pre>
+   * What a creation picked up again says first: where it stands, and what became of its recovery code.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.SecurityBannerView resumed = 14 [json_name = "resumed"];</code>
+   * @return Whether the resumed field is set.
+   */
+  boolean hasResumed();
+  /**
+   * <pre>
+   * What a creation picked up again says first: where it stands, and what became of its recovery code.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.SecurityBannerView resumed = 14 [json_name = "resumed"];</code>
+   * @return The resumed.
+   */
+  io.github.lewin671.remoteagent.core.proto.SecurityBannerView getResumed();
 }

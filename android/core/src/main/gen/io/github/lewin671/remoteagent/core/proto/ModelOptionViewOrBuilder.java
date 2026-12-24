@@ -35,33 +35,10 @@ public interface ModelOptionViewOrBuilder extends
       getDisplayNameBytes();
 
   /**
-   * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-   * @return Whether the fixedEffortNote field is set.
-   */
-  boolean hasFixedEffortNote();
-  /**
-   * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-   * @return The fixedEffortNote.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getFixedEffortNote();
-
-  /**
    * <code>bool checked = 4 [json_name = "checked"];</code>
    * @return The checked.
    */
   boolean getChecked();
-
-  /**
-   * <code>bool supports_auto = 5 [json_name = "supportsAuto"];</code>
-   * @return The supportsAuto.
-   */
-  boolean getSupportsAuto();
-
-  /**
-   * <code>bool supports_1m = 6 [json_name = "supports1m"];</code>
-   * @return The supports1m.
-   */
-  boolean getSupports1M();
 
   /**
    * <code>bool hidden_when_folded = 7 [json_name = "hiddenWhenFolded"];</code>

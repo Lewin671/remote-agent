@@ -96,7 +96,6 @@ const (
 	TimerKind_TIMER_KIND_HISTORY_SWEEP               TimerKind = 7
 	TimerKind_TIMER_KIND_LIVE_POLL                   TimerKind = 8
 	TimerKind_TIMER_KIND_COMMAND_RETRY               TimerKind = 9
-	TimerKind_TIMER_KIND_SESSION_UNDO                TimerKind = 10
 	TimerKind_TIMER_KIND_SESSION_STEER_GRACE         TimerKind = 11
 	TimerKind_TIMER_KIND_DIRECT_ENGINE               TimerKind = 12
 	TimerKind_TIMER_KIND_DIRECT_SESSION              TimerKind = 13
@@ -125,7 +124,6 @@ var (
 		7:  "TIMER_KIND_HISTORY_SWEEP",
 		8:  "TIMER_KIND_LIVE_POLL",
 		9:  "TIMER_KIND_COMMAND_RETRY",
-		10: "TIMER_KIND_SESSION_UNDO",
 		11: "TIMER_KIND_SESSION_STEER_GRACE",
 		12: "TIMER_KIND_DIRECT_ENGINE",
 		13: "TIMER_KIND_DIRECT_SESSION",
@@ -151,7 +149,6 @@ var (
 		"TIMER_KIND_HISTORY_SWEEP":               7,
 		"TIMER_KIND_LIVE_POLL":                   8,
 		"TIMER_KIND_COMMAND_RETRY":               9,
-		"TIMER_KIND_SESSION_UNDO":                10,
 		"TIMER_KIND_SESSION_STEER_GRACE":         11,
 		"TIMER_KIND_DIRECT_ENGINE":               12,
 		"TIMER_KIND_DIRECT_SESSION":              13,
@@ -575,8 +572,6 @@ func (x *HomeScreenRequest) GetEndedLimit() int32 {
 
 type ProjectScreenRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	ProjectKey    string                 `protobuf:"bytes,1,opt,name=project_key,json=projectKey,proto3" json:"project_key,omitempty"`
-	Manage        bool                   `protobuf:"varint,2,opt,name=manage,proto3" json:"manage,omitempty"`
 	MachineId     string                 `protobuf:"bytes,4,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
 	PickerKey     string                 `protobuf:"bytes,5,opt,name=picker_key,json=pickerKey,proto3" json:"picker_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -611,20 +606,6 @@ func (x *ProjectScreenRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use ProjectScreenRequest.ProtoReflect.Descriptor instead.
 func (*ProjectScreenRequest) Descriptor() ([]byte, []int) {
 	return file_remoteagent_core_v1_app_proto_rawDescGZIP(), []int{1}
-}
-
-func (x *ProjectScreenRequest) GetProjectKey() string {
-	if x != nil {
-		return x.ProjectKey
-	}
-	return ""
-}
-
-func (x *ProjectScreenRequest) GetManage() bool {
-	if x != nil {
-		return x.Manage
-	}
-	return false
 }
 
 func (x *ProjectScreenRequest) GetMachineId() string {
@@ -3684,7 +3665,6 @@ type NavigationEvent struct {
 	//	*NavigationEvent_ProjectTogglePin
 	//	*NavigationEvent_ProjectToggleHide
 	//	*NavigationEvent_ProjectAdd
-	//	*NavigationEvent_ProjectLoadMoreEnded
 	//	*NavigationEvent_ProjectOpenDirPicker
 	//	*NavigationEvent_ProjectDirNavigate
 	//	*NavigationEvent_ProjectCloseDirPicker
@@ -3817,15 +3797,6 @@ func (x *NavigationEvent) GetProjectAdd() *ProjectAddAction {
 	if x != nil {
 		if x, ok := x.Event.(*NavigationEvent_ProjectAdd); ok {
 			return x.ProjectAdd
-		}
-	}
-	return nil
-}
-
-func (x *NavigationEvent) GetProjectLoadMoreEnded() *ProjectKeyAction {
-	if x != nil {
-		if x, ok := x.Event.(*NavigationEvent_ProjectLoadMoreEnded); ok {
-			return x.ProjectLoadMoreEnded
 		}
 	}
 	return nil
@@ -3997,10 +3968,6 @@ type NavigationEvent_ProjectAdd struct {
 	ProjectAdd *ProjectAddAction `protobuf:"bytes,14,opt,name=project_add,json=projectAdd,proto3,oneof"`
 }
 
-type NavigationEvent_ProjectLoadMoreEnded struct {
-	ProjectLoadMoreEnded *ProjectKeyAction `protobuf:"bytes,15,opt,name=project_load_more_ended,json=projectLoadMoreEnded,proto3,oneof"`
-}
-
 type NavigationEvent_ProjectOpenDirPicker struct {
 	ProjectOpenDirPicker *DirPickerOpenAction `protobuf:"bytes,16,opt,name=project_open_dir_picker,json=projectOpenDirPicker,proto3,oneof"`
 }
@@ -4075,8 +4042,6 @@ func (*NavigationEvent_ProjectToggleHide) isNavigationEvent_Event() {}
 
 func (*NavigationEvent_ProjectAdd) isNavigationEvent_Event() {}
 
-func (*NavigationEvent_ProjectLoadMoreEnded) isNavigationEvent_Event() {}
-
 func (*NavigationEvent_ProjectOpenDirPicker) isNavigationEvent_Event() {}
 
 func (*NavigationEvent_ProjectDirNavigate) isNavigationEvent_Event() {}
@@ -4121,7 +4086,6 @@ type SessionEvent struct {
 	//	*SessionEvent_SessionRetryTrayItem
 	//	*SessionEvent_SessionResumeTrayItem
 	//	*SessionEvent_SessionCancelAllPaused
-	//	*SessionEvent_SessionUndoCancel
 	//	*SessionEvent_SessionRetryLoad
 	//	*SessionEvent_SessionImageViewerOpen
 	//	*SessionEvent_SessionImageViewerNavigate
@@ -4284,15 +4248,6 @@ func (x *SessionEvent) GetSessionCancelAllPaused() *SessionTraySessionAction {
 	if x != nil {
 		if x, ok := x.Event.(*SessionEvent_SessionCancelAllPaused); ok {
 			return x.SessionCancelAllPaused
-		}
-	}
-	return nil
-}
-
-func (x *SessionEvent) GetSessionUndoCancel() *SessionTraySessionAction {
-	if x != nil {
-		if x, ok := x.Event.(*SessionEvent_SessionUndoCancel); ok {
-			return x.SessionUndoCancel
 		}
 	}
 	return nil
@@ -4503,10 +4458,6 @@ type SessionEvent_SessionCancelAllPaused struct {
 	SessionCancelAllPaused *SessionTraySessionAction `protobuf:"bytes,13,opt,name=session_cancel_all_paused,json=sessionCancelAllPaused,proto3,oneof"`
 }
 
-type SessionEvent_SessionUndoCancel struct {
-	SessionUndoCancel *SessionTraySessionAction `protobuf:"bytes,14,opt,name=session_undo_cancel,json=sessionUndoCancel,proto3,oneof"`
-}
-
 type SessionEvent_SessionRetryLoad struct {
 	SessionRetryLoad *SessionRetryLoadAction `protobuf:"bytes,15,opt,name=session_retry_load,json=sessionRetryLoad,proto3,oneof"`
 }
@@ -4598,8 +4549,6 @@ func (*SessionEvent_SessionRetryTrayItem) isSessionEvent_Event() {}
 func (*SessionEvent_SessionResumeTrayItem) isSessionEvent_Event() {}
 
 func (*SessionEvent_SessionCancelAllPaused) isSessionEvent_Event() {}
-
-func (*SessionEvent_SessionUndoCancel) isSessionEvent_Event() {}
 
 func (*SessionEvent_SessionRetryLoad) isSessionEvent_Event() {}
 
@@ -11109,15 +11058,12 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\x1dremoteagent/core/v1/app.proto\x12\x13remoteagent.core.v1\x1a%remoteagent/core/v1/attachments.proto\x1a)remoteagent/core/v1/connection_view.proto\x1a#remoteagent/core/v1/home_view.proto\x1a&remoteagent/core/v1/machine_view.proto\x1a*remoteagent/core/v1/new_session_view.proto\x1a&remoteagent/core/v1/project_view.proto\x1a$remoteagent/core/v1/relay_pipe.proto\x1a'remoteagent/core/v1/settings_view.proto\x1a&remoteagent/core/v1/session_view.proto\x1a&remoteagent/core/v1/shared_files.proto\x1a(remoteagent/core/v1/schedules_view.proto\x1a\"remoteagent/core/v1/security.proto\x1a'remoteagent/core/v1/security_view.proto\x1a*remoteagent/core/v1/terminal_history.proto\x1a#remoteagent/core/v1/transport.proto\x1a$remoteagent/core/v1/usage_view.proto\x1a\x1aremoteagent/v1/event.proto\"4\n" +
 	"\x11HomeScreenRequest\x12\x1f\n" +
 	"\vended_limit\x18\x01 \x01(\x05R\n" +
-	"endedLimit\"\xa0\x01\n" +
-	"\x14ProjectScreenRequest\x12\x1f\n" +
-	"\vproject_key\x18\x01 \x01(\tR\n" +
-	"projectKey\x12\x16\n" +
-	"\x06manage\x18\x02 \x01(\bR\x06manage\x12\x1d\n" +
+	"endedLimit\"\x88\x01\n" +
+	"\x14ProjectScreenRequest\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x04 \x01(\tR\tmachineId\x12\x1d\n" +
 	"\n" +
-	"picker_key\x18\x05 \x01(\tR\tpickerKeyJ\x04\b\x03\x10\x04R\vended_limit\":\n" +
+	"picker_key\x18\x05 \x01(\tR\tpickerKeyJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\vproject_keyR\x06manageR\vended_limit\":\n" +
 	"\x17NewSessionScreenRequest\x12\x1f\n" +
 	"\vproject_key\x18\x01 \x01(\tR\n" +
 	"projectKey\"\xf8\x0f\n" +
@@ -11369,7 +11315,7 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\x13cache_events_loaded\x18\a \x01(\v2+.remoteagent.core.v1.CacheEventsLoadedEventH\x00R\x11cacheEventsLoaded\x12P\n" +
 	"\x0elocale_changed\x18\b \x01(\v2'.remoteagent.core.v1.LocaleChangedEventH\x00R\rlocaleChanged\x12m\n" +
 	"\x18resolve_notification_tap\x18\t \x01(\v21.remoteagent.core.v1.ResolveNotificationTapActionH\x00R\x16resolveNotificationTapB\a\n" +
-	"\x05event\"\xba\x13\n" +
+	"\x05event\"\xf9\x12\n" +
 	"\x0fNavigationEvent\x12O\n" +
 	"\x0ehome_set_scope\x18\x01 \x01(\v2'.remoteagent.core.v1.HomeSetScopeActionH\x00R\fhomeSetScope\x12R\n" +
 	"\x0fhome_set_filter\x18\x02 \x01(\v2(.remoteagent.core.v1.HomeSetFilterActionH\x00R\rhomeSetFilter\x12_\n" +
@@ -11380,8 +11326,7 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\x12project_toggle_pin\x18\f \x01(\v2%.remoteagent.core.v1.ProjectKeyActionH\x00R\x10projectTogglePin\x12W\n" +
 	"\x13project_toggle_hide\x18\r \x01(\v2%.remoteagent.core.v1.ProjectKeyActionH\x00R\x11projectToggleHide\x12H\n" +
 	"\vproject_add\x18\x0e \x01(\v2%.remoteagent.core.v1.ProjectAddActionH\x00R\n" +
-	"projectAdd\x12^\n" +
-	"\x17project_load_more_ended\x18\x0f \x01(\v2%.remoteagent.core.v1.ProjectKeyActionH\x00R\x14projectLoadMoreEnded\x12a\n" +
+	"projectAdd\x12a\n" +
 	"\x17project_open_dir_picker\x18\x10 \x01(\v2(.remoteagent.core.v1.DirPickerOpenActionH\x00R\x14projectOpenDirPicker\x12Z\n" +
 	"\x14project_dir_navigate\x18\x11 \x01(\v2&.remoteagent.core.v1.DirNavigateActionH\x00R\x12projectDirNavigate\x12d\n" +
 	"\x18project_close_dir_picker\x18\x12 \x01(\v2).remoteagent.core.v1.DirPickerCloseActionH\x00R\x15projectCloseDirPicker\x12U\n" +
@@ -11398,7 +11343,7 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\x15new_session_set_swarm\x18\x1d \x01(\v2-.remoteagent.core.v1.NewSessionSetSwarmActionH\x00R\x12newSessionSetSwarmB\a\n" +
 	"\x05eventJ\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"J\x04\b\n" +
-	"\x10\vR\x15home_resolve_approvalR\x17home_edit_approval_denyR\x14home_answer_questionR\x14home_retry_attentionR\x16home_abandon_attention\"\x95\x18\n" +
+	"\x10\vJ\x04\b\x0f\x10\x10R\x15home_resolve_approvalR\x17home_edit_approval_denyR\x14home_answer_questionR\x14home_retry_attentionR\x16home_abandon_attentionR\x17project_load_more_ended\"\xcf\x17\n" +
 	"\fSessionEvent\x12M\n" +
 	"\rsession_watch\x18\x01 \x01(\v2&.remoteagent.core.v1.SessionWatchEventH\x00R\fsessionWatch\x12`\n" +
 	"\x17session_abandon_command\x18\x03 \x01(\v2&.remoteagent.core.v1.SessionSlotActionH\x00R\x15sessionAbandonCommand\x12K\n" +
@@ -11412,8 +11357,7 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	" \x01(\v2*.remoteagent.core.v1.SessionTrayItemActionH\x00R\x16sessionRestoreTrayItem\x12c\n" +
 	"\x17session_retry_tray_item\x18\v \x01(\v2*.remoteagent.core.v1.SessionTrayItemActionH\x00R\x14sessionRetryTrayItem\x12e\n" +
 	"\x18session_resume_tray_item\x18\f \x01(\v2*.remoteagent.core.v1.SessionTrayItemActionH\x00R\x15sessionResumeTrayItem\x12j\n" +
-	"\x19session_cancel_all_paused\x18\r \x01(\v2-.remoteagent.core.v1.SessionTraySessionActionH\x00R\x16sessionCancelAllPaused\x12_\n" +
-	"\x13session_undo_cancel\x18\x0e \x01(\v2-.remoteagent.core.v1.SessionTraySessionActionH\x00R\x11sessionUndoCancel\x12[\n" +
+	"\x19session_cancel_all_paused\x18\r \x01(\v2-.remoteagent.core.v1.SessionTraySessionActionH\x00R\x16sessionCancelAllPaused\x12[\n" +
 	"\x12session_retry_load\x18\x0f \x01(\v2+.remoteagent.core.v1.SessionRetryLoadActionH\x00R\x10sessionRetryLoad\x12n\n" +
 	"\x19session_image_viewer_open\x18\x10 \x01(\v21.remoteagent.core.v1.SessionImageViewerOpenActionH\x00R\x16sessionImageViewerOpen\x12z\n" +
 	"\x1dsession_image_viewer_navigate\x18\x11 \x01(\v25.remoteagent.core.v1.SessionImageViewerNavigateActionH\x00R\x1asessionImageViewerNavigate\x12q\n" +
@@ -11431,7 +11375,7 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\x13set_visible_session\x18\x1d \x01(\v2,.remoteagent.core.v1.SetVisibleSessionActionH\x00R\x11setVisibleSession\x12b\n" +
 	"\x15session_set_dock_fold\x18\x1e \x01(\v2-.remoteagent.core.v1.SessionSetDockFoldActionH\x00R\x12sessionSetDockFold\x12X\n" +
 	"\x11session_set_swarm\x18\x1f \x01(\v2*.remoteagent.core.v1.SessionSetSwarmActionH\x00R\x0fsessionSetSwarmB\a\n" +
-	"\x05eventJ\x04\b\x02\x10\x03R\rfetch_session\"\xcc!\n" +
+	"\x05eventJ\x04\b\x02\x10\x03J\x04\b\x0e\x10\x0fR\rfetch_sessionR\x13session_undo_cancel\"\xcc!\n" +
 	"\n" +
 	"MediaEvent\x12^\n" +
 	"\x13session_fetch_image\x18\x01 \x01(\v2,.remoteagent.core.v1.SessionFetchImageActionH\x00R\x11sessionFetchImage\x12Z\n" +
@@ -11882,7 +11826,7 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\x1eSYNC_LIFECYCLE_KIND_FOREGROUND\x10\x03\x12\"\n" +
 	"\x1eSYNC_LIFECYCLE_KIND_BACKGROUND\x10\x04\x12%\n" +
 	"!SYNC_LIFECYCLE_KIND_RECONNECT_NOW\x10\x05\x12#\n" +
-	"\x1fSYNC_LIFECYCLE_KIND_RETRY_LOGIN\x10\x06*\x8e\x06\n" +
+	"\x1fSYNC_LIFECYCLE_KIND_RETRY_LOGIN\x10\x06*\x90\x06\n" +
 	"\tTimerKind\x12\x1a\n" +
 	"\x16TIMER_KIND_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14TIMER_KIND_RECONNECT\x10\x01\x12\x1a\n" +
@@ -11893,9 +11837,7 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\x16TIMER_KIND_PREFS_RETRY\x10\x06\x12\x1c\n" +
 	"\x18TIMER_KIND_HISTORY_SWEEP\x10\a\x12\x18\n" +
 	"\x14TIMER_KIND_LIVE_POLL\x10\b\x12\x1c\n" +
-	"\x18TIMER_KIND_COMMAND_RETRY\x10\t\x12\x1b\n" +
-	"\x17TIMER_KIND_SESSION_UNDO\x10\n" +
-	"\x12\"\n" +
+	"\x18TIMER_KIND_COMMAND_RETRY\x10\t\x12\"\n" +
 	"\x1eTIMER_KIND_SESSION_STEER_GRACE\x10\v\x12\x1c\n" +
 	"\x18TIMER_KIND_DIRECT_ENGINE\x10\f\x12\x1d\n" +
 	"\x19TIMER_KIND_DIRECT_SESSION\x10\r\x12\x1c\n" +
@@ -11908,7 +11850,9 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\x17TIMER_KIND_UI_TRANSIENT\x10\x15\x12\x1c\n" +
 	"\x18TIMER_KIND_TERMINAL_OPEN\x10\x16\x12\x19\n" +
 	"\x15TIMER_KIND_PUSH_RETRY\x10\x17\x12\x1b\n" +
-	"\x17TIMER_KIND_EVENTS_RETRY\x10\x18\"\x04\b\x0e\x10\x0e*\x1aTIMER_KIND_TERMINAL_REOPEN*\xa5\x02\n" +
+	"\x17TIMER_KIND_EVENTS_RETRY\x10\x18\"\x04\b\n" +
+	"\x10\n" +
+	"\"\x04\b\x0e\x10\x0e*\x17TIMER_KIND_SESSION_UNDO*\x1aTIMER_KIND_TERMINAL_REOPEN*\xa5\x02\n" +
 	"\x11StreamCloseReason\x12#\n" +
 	"\x1fSTREAM_CLOSE_REASON_UNSPECIFIED\x10\x00\x12$\n" +
 	" STREAM_CLOSE_REASON_DISCONNECTED\x10\x01\x12(\n" +
@@ -12442,350 +12386,348 @@ var file_remoteagent_core_v1_app_proto_depIdxs = []int32{
 	31,  // 70: remoteagent.core.v1.NavigationEvent.project_toggle_pin:type_name -> remoteagent.core.v1.ProjectKeyAction
 	31,  // 71: remoteagent.core.v1.NavigationEvent.project_toggle_hide:type_name -> remoteagent.core.v1.ProjectKeyAction
 	32,  // 72: remoteagent.core.v1.NavigationEvent.project_add:type_name -> remoteagent.core.v1.ProjectAddAction
-	31,  // 73: remoteagent.core.v1.NavigationEvent.project_load_more_ended:type_name -> remoteagent.core.v1.ProjectKeyAction
-	33,  // 74: remoteagent.core.v1.NavigationEvent.project_open_dir_picker:type_name -> remoteagent.core.v1.DirPickerOpenAction
-	34,  // 75: remoteagent.core.v1.NavigationEvent.project_dir_navigate:type_name -> remoteagent.core.v1.DirNavigateAction
-	35,  // 76: remoteagent.core.v1.NavigationEvent.project_close_dir_picker:type_name -> remoteagent.core.v1.DirPickerCloseAction
-	36,  // 77: remoteagent.core.v1.NavigationEvent.new_session_open:type_name -> remoteagent.core.v1.NewSessionOpenAction
-	37,  // 78: remoteagent.core.v1.NavigationEvent.new_session_close:type_name -> remoteagent.core.v1.NewSessionCloseAction
-	38,  // 79: remoteagent.core.v1.NavigationEvent.new_session_select_project:type_name -> remoteagent.core.v1.NewSessionSelectProjectAction
-	39,  // 80: remoteagent.core.v1.NavigationEvent.new_session_select_machine:type_name -> remoteagent.core.v1.NewSessionSelectMachineAction
-	40,  // 81: remoteagent.core.v1.NavigationEvent.new_session_select_agent:type_name -> remoteagent.core.v1.NewSessionSelectAgentAction
-	41,  // 82: remoteagent.core.v1.NavigationEvent.new_session_select_model:type_name -> remoteagent.core.v1.NewSessionSelectModelAction
-	42,  // 83: remoteagent.core.v1.NavigationEvent.new_session_retry_models:type_name -> remoteagent.core.v1.NewSessionProjectAction
-	42,  // 84: remoteagent.core.v1.NavigationEvent.new_session_retry_save_config:type_name -> remoteagent.core.v1.NewSessionProjectAction
-	43,  // 85: remoteagent.core.v1.NavigationEvent.new_session_submit:type_name -> remoteagent.core.v1.NewSessionSubmitAction
-	42,  // 86: remoteagent.core.v1.NavigationEvent.new_session_abandon_start:type_name -> remoteagent.core.v1.NewSessionProjectAction
-	126, // 87: remoteagent.core.v1.NavigationEvent.new_session_set_swarm:type_name -> remoteagent.core.v1.NewSessionSetSwarmAction
-	24,  // 88: remoteagent.core.v1.SessionEvent.session_watch:type_name -> remoteagent.core.v1.SessionWatchEvent
-	127, // 89: remoteagent.core.v1.SessionEvent.session_abandon_command:type_name -> remoteagent.core.v1.SessionSlotAction
-	128, // 90: remoteagent.core.v1.SessionEvent.session_open:type_name -> remoteagent.core.v1.SessionOpenAction
-	129, // 91: remoteagent.core.v1.SessionEvent.session_set_question_index:type_name -> remoteagent.core.v1.SessionQuestionStepAction
-	130, // 92: remoteagent.core.v1.SessionEvent.session_load_earlier:type_name -> remoteagent.core.v1.SessionLoadEarlierAction
-	131, // 93: remoteagent.core.v1.SessionEvent.session_cancel_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
-	131, // 94: remoteagent.core.v1.SessionEvent.session_ignore_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
-	131, // 95: remoteagent.core.v1.SessionEvent.session_promote_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
-	131, // 96: remoteagent.core.v1.SessionEvent.session_restore_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
-	131, // 97: remoteagent.core.v1.SessionEvent.session_retry_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
-	131, // 98: remoteagent.core.v1.SessionEvent.session_resume_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
-	132, // 99: remoteagent.core.v1.SessionEvent.session_cancel_all_paused:type_name -> remoteagent.core.v1.SessionTraySessionAction
-	132, // 100: remoteagent.core.v1.SessionEvent.session_undo_cancel:type_name -> remoteagent.core.v1.SessionTraySessionAction
-	133, // 101: remoteagent.core.v1.SessionEvent.session_retry_load:type_name -> remoteagent.core.v1.SessionRetryLoadAction
-	134, // 102: remoteagent.core.v1.SessionEvent.session_image_viewer_open:type_name -> remoteagent.core.v1.SessionImageViewerOpenAction
-	135, // 103: remoteagent.core.v1.SessionEvent.session_image_viewer_navigate:type_name -> remoteagent.core.v1.SessionImageViewerNavigateAction
-	136, // 104: remoteagent.core.v1.SessionEvent.session_image_viewer_close:type_name -> remoteagent.core.v1.SessionImageViewerCloseAction
-	137, // 105: remoteagent.core.v1.SessionEvent.session_approval_ui:type_name -> remoteagent.core.v1.SessionApprovalUiAction
-	138, // 106: remoteagent.core.v1.SessionEvent.session_resolve_approval:type_name -> remoteagent.core.v1.SessionResolveApprovalAction
-	139, // 107: remoteagent.core.v1.SessionEvent.session_toggle_question_option:type_name -> remoteagent.core.v1.SessionToggleQuestionOptionAction
-	140, // 108: remoteagent.core.v1.SessionEvent.session_answer_question:type_name -> remoteagent.core.v1.SessionAnswerQuestionAction
-	141, // 109: remoteagent.core.v1.SessionEvent.session_answer_plan:type_name -> remoteagent.core.v1.SessionAnswerPlanAction
-	142, // 110: remoteagent.core.v1.SessionEvent.session_simple_command:type_name -> remoteagent.core.v1.SessionSimpleCommandAction
-	143, // 111: remoteagent.core.v1.SessionEvent.session_rename:type_name -> remoteagent.core.v1.SessionRenameAction
-	144, // 112: remoteagent.core.v1.SessionEvent.session_set_approval_mode:type_name -> remoteagent.core.v1.SessionSetApprovalModeAction
-	145, // 113: remoteagent.core.v1.SessionEvent.session_set_model:type_name -> remoteagent.core.v1.SessionSetModelAction
-	146, // 114: remoteagent.core.v1.SessionEvent.session_retry_command:type_name -> remoteagent.core.v1.SessionRetryCommandAction
-	147, // 115: remoteagent.core.v1.SessionEvent.set_visible_session:type_name -> remoteagent.core.v1.SetVisibleSessionAction
-	148, // 116: remoteagent.core.v1.SessionEvent.session_set_dock_fold:type_name -> remoteagent.core.v1.SessionSetDockFoldAction
-	149, // 117: remoteagent.core.v1.SessionEvent.session_set_swarm:type_name -> remoteagent.core.v1.SessionSetSwarmAction
-	150, // 118: remoteagent.core.v1.MediaEvent.session_fetch_image:type_name -> remoteagent.core.v1.SessionFetchImageAction
-	151, // 119: remoteagent.core.v1.MediaEvent.shared_file_config:type_name -> remoteagent.core.v1.SharedFileConfigEvent
-	152, // 120: remoteagent.core.v1.MediaEvent.shared_file_local_scanned:type_name -> remoteagent.core.v1.SharedFileLocalScannedEvent
-	153, // 121: remoteagent.core.v1.MediaEvent.shared_file_start_download:type_name -> remoteagent.core.v1.SharedFileStartDownloadAction
-	154, // 122: remoteagent.core.v1.MediaEvent.shared_file_pause_download:type_name -> remoteagent.core.v1.SharedFilePauseDownloadAction
-	155, // 123: remoteagent.core.v1.MediaEvent.shared_file_cancel_download:type_name -> remoteagent.core.v1.SharedFileCancelDownloadAction
-	156, // 124: remoteagent.core.v1.MediaEvent.shared_file_delete_local:type_name -> remoteagent.core.v1.SharedFileDeleteLocalAction
-	157, // 125: remoteagent.core.v1.MediaEvent.shared_file_forget_session:type_name -> remoteagent.core.v1.SharedFileForgetSessionAction
-	158, // 126: remoteagent.core.v1.MediaEvent.shared_file_duration_probed:type_name -> remoteagent.core.v1.SharedFileDurationProbedEvent
-	159, // 127: remoteagent.core.v1.MediaEvent.shared_file_local_missing:type_name -> remoteagent.core.v1.SharedFileLocalMissingEvent
-	160, // 128: remoteagent.core.v1.MediaEvent.shared_file_clear_all:type_name -> remoteagent.core.v1.SharedFileClearAllAction
-	161, // 129: remoteagent.core.v1.MediaEvent.shared_file_disk_inspected:type_name -> remoteagent.core.v1.SharedFileDiskInspectedEvent
-	162, // 130: remoteagent.core.v1.MediaEvent.shared_file_write_chunk_result:type_name -> remoteagent.core.v1.SharedFileWriteChunkResultEvent
-	163, // 131: remoteagent.core.v1.MediaEvent.shared_file_verify_and_commit_result:type_name -> remoteagent.core.v1.SharedFileVerifyAndCommitResultEvent
-	164, // 132: remoteagent.core.v1.MediaEvent.attachment_config:type_name -> remoteagent.core.v1.AttachmentConfigEvent
-	165, // 133: remoteagent.core.v1.MediaEvent.draft_storage_listed:type_name -> remoteagent.core.v1.DraftStorageListedEvent
-	166, // 134: remoteagent.core.v1.MediaEvent.draft_storage_read_result:type_name -> remoteagent.core.v1.DraftStorageReadResultEvent
-	167, // 135: remoteagent.core.v1.MediaEvent.draft_storage_write_result:type_name -> remoteagent.core.v1.DraftStorageWriteResultEvent
-	168, // 136: remoteagent.core.v1.MediaEvent.draft_open:type_name -> remoteagent.core.v1.DraftOpenAction
-	169, // 137: remoteagent.core.v1.MediaEvent.draft_set_text:type_name -> remoteagent.core.v1.DraftSetTextAction
-	170, // 138: remoteagent.core.v1.MediaEvent.draft_reserve_slots:type_name -> remoteagent.core.v1.DraftReserveSlotsAction
-	171, // 139: remoteagent.core.v1.MediaEvent.draft_release_slots:type_name -> remoteagent.core.v1.DraftReleaseSlotsAction
-	172, // 140: remoteagent.core.v1.MediaEvent.draft_add_items:type_name -> remoteagent.core.v1.DraftAddItemsAction
-	173, // 141: remoteagent.core.v1.MediaEvent.draft_remove_item:type_name -> remoteagent.core.v1.DraftRemoveItemAction
-	174, // 142: remoteagent.core.v1.MediaEvent.draft_retry_item:type_name -> remoteagent.core.v1.DraftRetryItemAction
-	175, // 143: remoteagent.core.v1.MediaEvent.draft_set_original:type_name -> remoteagent.core.v1.DraftSetOriginalAction
-	176, // 144: remoteagent.core.v1.MediaEvent.draft_forget_session:type_name -> remoteagent.core.v1.DraftForgetSessionAction
-	177, // 145: remoteagent.core.v1.MediaEvent.draft_clear_all:type_name -> remoteagent.core.v1.DraftClearAllAction
-	178, // 146: remoteagent.core.v1.MediaEvent.attachment_pause_upload:type_name -> remoteagent.core.v1.AttachmentPauseUploadAction
-	179, // 147: remoteagent.core.v1.MediaEvent.attachment_resume_upload:type_name -> remoteagent.core.v1.AttachmentResumeUploadAction
-	180, // 148: remoteagent.core.v1.MediaEvent.attachment_prepare_image_result:type_name -> remoteagent.core.v1.AttachmentPrepareImageResultEvent
-	181, // 149: remoteagent.core.v1.MediaEvent.attachment_hash_file_result:type_name -> remoteagent.core.v1.AttachmentHashFileResultEvent
-	182, // 150: remoteagent.core.v1.MediaEvent.attachment_read_chunk_result:type_name -> remoteagent.core.v1.AttachmentReadChunkResultEvent
-	183, // 151: remoteagent.core.v1.MediaEvent.draft_send_session:type_name -> remoteagent.core.v1.DraftSendSessionAction
-	184, // 152: remoteagent.core.v1.MediaEvent.draft_put_back_input:type_name -> remoteagent.core.v1.DraftPutBackInputAction
-	185, // 153: remoteagent.core.v1.MediaEvent.draft_image_viewer_open:type_name -> remoteagent.core.v1.DraftImageViewerOpenAction
-	186, // 154: remoteagent.core.v1.MediaEvent.draft_image_viewer_navigate:type_name -> remoteagent.core.v1.DraftImageViewerNavigateAction
-	187, // 155: remoteagent.core.v1.MediaEvent.draft_image_viewer_close:type_name -> remoteagent.core.v1.DraftImageViewerCloseAction
-	188, // 156: remoteagent.core.v1.MediaEvent.draft_append_text:type_name -> remoteagent.core.v1.DraftAppendTextAction
-	189, // 157: remoteagent.core.v1.MediaEvent.draft_show_notice:type_name -> remoteagent.core.v1.DraftShowNoticeAction
-	190, // 158: remoteagent.core.v1.ScheduleEvent.schedule_cache_loaded:type_name -> remoteagent.core.v1.ScheduleCacheLoadedEvent
-	191, // 159: remoteagent.core.v1.ScheduleEvent.schedule_cache_written:type_name -> remoteagent.core.v1.ScheduleCacheWrittenEvent
-	192, // 160: remoteagent.core.v1.ScheduleEvent.schedule_seen_loaded:type_name -> remoteagent.core.v1.ScheduleSeenLoadedEvent
-	193, // 161: remoteagent.core.v1.ScheduleEvent.schedule_local_context:type_name -> remoteagent.core.v1.ScheduleLocalContextEvent
-	194, // 162: remoteagent.core.v1.ScheduleEvent.schedule_refresh:type_name -> remoteagent.core.v1.ScheduleStringAction
-	195, // 163: remoteagent.core.v1.ScheduleEvent.schedule_list_open:type_name -> remoteagent.core.v1.ScheduleBoolAction
-	196, // 164: remoteagent.core.v1.ScheduleEvent.schedule_select_task:type_name -> remoteagent.core.v1.ScheduleTaskRef
-	197, // 165: remoteagent.core.v1.ScheduleEvent.schedule_mark_read:type_name -> remoteagent.core.v1.ScheduleMarkReadAction
-	198, // 166: remoteagent.core.v1.ScheduleEvent.schedule_mark_unread:type_name -> remoteagent.core.v1.ScheduleTaskBoolAction
-	196, // 167: remoteagent.core.v1.ScheduleEvent.schedule_detail_open:type_name -> remoteagent.core.v1.ScheduleTaskRef
-	196, // 168: remoteagent.core.v1.ScheduleEvent.schedule_detail_hide:type_name -> remoteagent.core.v1.ScheduleTaskRef
-	196, // 169: remoteagent.core.v1.ScheduleEvent.schedule_detail_close:type_name -> remoteagent.core.v1.ScheduleTaskRef
-	196, // 170: remoteagent.core.v1.ScheduleEvent.schedule_detail_show_latest_result:type_name -> remoteagent.core.v1.ScheduleTaskRef
-	199, // 171: remoteagent.core.v1.ScheduleEvent.schedule_detail_toggle_quiet_group:type_name -> remoteagent.core.v1.ScheduleTaskStringAction
-	198, // 172: remoteagent.core.v1.ScheduleEvent.schedule_detail_show_all_runs:type_name -> remoteagent.core.v1.ScheduleTaskBoolAction
-	199, // 173: remoteagent.core.v1.ScheduleEvent.schedule_detail_open_run:type_name -> remoteagent.core.v1.ScheduleTaskStringAction
-	200, // 174: remoteagent.core.v1.ScheduleEvent.schedule_operate:type_name -> remoteagent.core.v1.ScheduleOperateAction
-	198, // 175: remoteagent.core.v1.ScheduleEvent.schedule_set_notify:type_name -> remoteagent.core.v1.ScheduleTaskBoolAction
-	201, // 176: remoteagent.core.v1.ScheduleEvent.schedule_abandon_mutation:type_name -> remoteagent.core.v1.ScheduleMutationRef
-	201, // 177: remoteagent.core.v1.ScheduleEvent.schedule_retry_mutation:type_name -> remoteagent.core.v1.ScheduleMutationRef
-	202, // 178: remoteagent.core.v1.ScheduleEvent.schedule_form_open:type_name -> remoteagent.core.v1.ScheduleFormOpenAction
-	203, // 179: remoteagent.core.v1.ScheduleEvent.schedule_form_close:type_name -> remoteagent.core.v1.ScheduleFormBoolAction
-	204, // 180: remoteagent.core.v1.ScheduleEvent.schedule_form_set_message:type_name -> remoteagent.core.v1.ScheduleFormStringAction
-	204, // 181: remoteagent.core.v1.ScheduleEvent.schedule_form_set_title:type_name -> remoteagent.core.v1.ScheduleFormStringAction
-	203, // 182: remoteagent.core.v1.ScheduleEvent.schedule_form_set_notify:type_name -> remoteagent.core.v1.ScheduleFormBoolAction
-	205, // 183: remoteagent.core.v1.ScheduleEvent.schedule_form_select_project:type_name -> remoteagent.core.v1.ScheduleFormSelectProjectAction
-	204, // 184: remoteagent.core.v1.ScheduleEvent.schedule_form_select_machine:type_name -> remoteagent.core.v1.ScheduleFormStringAction
-	206, // 185: remoteagent.core.v1.ScheduleEvent.schedule_form_select_agent:type_name -> remoteagent.core.v1.ScheduleFormSelectAgentAction
-	207, // 186: remoteagent.core.v1.ScheduleEvent.schedule_form_select_model:type_name -> remoteagent.core.v1.ScheduleFormSelectModelAction
-	208, // 187: remoteagent.core.v1.ScheduleEvent.schedule_form_update_timing:type_name -> remoteagent.core.v1.ScheduleFormUpdateTimingAction
-	203, // 188: remoteagent.core.v1.ScheduleEvent.schedule_form_submit:type_name -> remoteagent.core.v1.ScheduleFormBoolAction
-	204, // 189: remoteagent.core.v1.ScheduleEvent.schedule_form_retry_models:type_name -> remoteagent.core.v1.ScheduleFormStringAction
-	209, // 190: remoteagent.core.v1.SettingsEvent.machine_status_watch:type_name -> remoteagent.core.v1.MachineStatusWatchEvent
-	210, // 191: remoteagent.core.v1.SettingsEvent.machine_status_retry:type_name -> remoteagent.core.v1.MachineStatusRetryEvent
-	211, // 192: remoteagent.core.v1.SettingsEvent.machine_status_tab:type_name -> remoteagent.core.v1.MachineStatusTabEvent
-	212, // 193: remoteagent.core.v1.SettingsEvent.machine_status_scrub:type_name -> remoteagent.core.v1.MachineStatusScrubEvent
-	213, // 194: remoteagent.core.v1.SettingsEvent.machine_status_cleanup:type_name -> remoteagent.core.v1.MachineStatusCleanupEvent
-	214, // 195: remoteagent.core.v1.SettingsEvent.machine_status_poll_tick:type_name -> remoteagent.core.v1.MachineStatusPollTickEvent
-	215, // 196: remoteagent.core.v1.SettingsEvent.machine_settings_open:type_name -> remoteagent.core.v1.MachineSettingsOpenEvent
-	216, // 197: remoteagent.core.v1.SettingsEvent.machine_settings_select_agent:type_name -> remoteagent.core.v1.MachineSettingsSelectAgentEvent
-	217, // 198: remoteagent.core.v1.SettingsEvent.update_machine_agent_defaults:type_name -> remoteagent.core.v1.UpdateMachineAgentDefaultsEvent
-	218, // 199: remoteagent.core.v1.SettingsEvent.update_machine_daemon_settings:type_name -> remoteagent.core.v1.UpdateMachineDaemonSettingsEvent
-	219, // 200: remoteagent.core.v1.SettingsEvent.update_direct_preference:type_name -> remoteagent.core.v1.UpdateDirectPreferenceEvent
-	220, // 201: remoteagent.core.v1.SettingsEvent.toggle_machine_agent:type_name -> remoteagent.core.v1.ToggleMachineAgentEvent
-	221, // 202: remoteagent.core.v1.SettingsEvent.usage_screen_open:type_name -> remoteagent.core.v1.UsageScreenOpenEvent
-	222, // 203: remoteagent.core.v1.SettingsEvent.usage_screen_retry:type_name -> remoteagent.core.v1.UsageScreenRetryEvent
-	223, // 204: remoteagent.core.v1.SettingsEvent.usage_cache_loaded:type_name -> remoteagent.core.v1.UsageCacheLoadedEvent
-	224, // 205: remoteagent.core.v1.SettingsEvent.usage_screen_select_sort:type_name -> remoteagent.core.v1.UsageScreenSelectSortEvent
-	225, // 206: remoteagent.core.v1.SettingsEvent.usage_screen_select_series:type_name -> remoteagent.core.v1.UsageScreenSelectSeriesEvent
-	226, // 207: remoteagent.core.v1.SettingsEvent.usage_screen_scrub:type_name -> remoteagent.core.v1.UsageScreenScrubEvent
-	227, // 208: remoteagent.core.v1.SettingsEvent.usage_cache_written:type_name -> remoteagent.core.v1.UsageCacheWrittenEvent
-	228, // 209: remoteagent.core.v1.SettingsEvent.conn_check_start:type_name -> remoteagent.core.v1.ConnCheckStartEvent
-	229, // 210: remoteagent.core.v1.SettingsEvent.conn_check_stop:type_name -> remoteagent.core.v1.ConnCheckStopEvent
-	230, // 211: remoteagent.core.v1.SettingsEvent.update_client_name:type_name -> remoteagent.core.v1.UpdateClientNameEvent
-	231, // 212: remoteagent.core.v1.SettingsEvent.set_notification_pref:type_name -> remoteagent.core.v1.SetNotificationPrefEvent
-	232, // 213: remoteagent.core.v1.SettingsEvent.set_appearance_pref:type_name -> remoteagent.core.v1.SetAppearancePrefEvent
-	233, // 214: remoteagent.core.v1.SettingsEvent.client_update_state:type_name -> remoteagent.core.v1.ClientUpdateStateEvent
-	234, // 215: remoteagent.core.v1.SettingsEvent.check_for_updates:type_name -> remoteagent.core.v1.CheckForUpdatesEvent
-	235, // 216: remoteagent.core.v1.SettingsEvent.push_prefs_applied:type_name -> remoteagent.core.v1.PushPrefsAppliedEvent
-	236, // 217: remoteagent.core.v1.SettingsEvent.remove_device:type_name -> remoteagent.core.v1.RemoveDeviceAction
-	237, // 218: remoteagent.core.v1.SettingsEvent.delete_machine_records:type_name -> remoteagent.core.v1.DeleteMachineRecordsAction
-	238, // 219: remoteagent.core.v1.SettingsEvent.clear_device_action:type_name -> remoteagent.core.v1.ClearDeviceActionEvent
-	239, // 220: remoteagent.core.v1.SettingsEvent.connection_quality_loaded:type_name -> remoteagent.core.v1.ConnectionQualityLoadedEvent
-	240, // 221: remoteagent.core.v1.SettingsEvent.connection_quality_reset:type_name -> remoteagent.core.v1.ConnectionQualityResetAction
-	241, // 222: remoteagent.core.v1.SettingsEvent.machine_status_main_metric:type_name -> remoteagent.core.v1.MachineStatusMainMetricEvent
-	242, // 223: remoteagent.core.v1.SettingsEvent.report_local_storage:type_name -> remoteagent.core.v1.ReportLocalStorageEvent
-	243, // 224: remoteagent.core.v1.SettingsEvent.usage_screen_close:type_name -> remoteagent.core.v1.UsageScreenCloseEvent
-	244, // 225: remoteagent.core.v1.SettingsEvent.set_running_send_pref:type_name -> remoteagent.core.v1.SetRunningSendPrefEvent
-	245, // 226: remoteagent.core.v1.SettingsEvent.set_palette_pref:type_name -> remoteagent.core.v1.SetPalettePrefEvent
-	21,  // 227: remoteagent.core.v1.TransportEvent.stream_ready:type_name -> remoteagent.core.v1.StreamReadyEvent
-	22,  // 228: remoteagent.core.v1.TransportEvent.stream_closed:type_name -> remoteagent.core.v1.StreamClosedEvent
-	246, // 229: remoteagent.core.v1.TransportEvent.stream_raw_frame:type_name -> remoteagent.core.v1.StreamRawFrameEvent
-	23,  // 230: remoteagent.core.v1.TransportEvent.command_outcome:type_name -> remoteagent.core.v1.CommandOutcomeEvent
-	247, // 231: remoteagent.core.v1.TransportEvent.relay_rpc_result:type_name -> remoteagent.core.v1.RelayRpcResultEvent
-	248, // 232: remoteagent.core.v1.TransportEvent.refresh_devices:type_name -> remoteagent.core.v1.RefreshDevicesAction
-	249, // 233: remoteagent.core.v1.TransportEvent.push_rpc:type_name -> remoteagent.core.v1.PushRpcAction
-	250, // 234: remoteagent.core.v1.TransportEvent.transport_config:type_name -> remoteagent.core.v1.TransportConfigEvent
-	251, // 235: remoteagent.core.v1.TransportEvent.direct_preferences_loaded:type_name -> remoteagent.core.v1.DirectPreferencesLoadedEvent
-	252, // 236: remoteagent.core.v1.TransportEvent.direct_pc_created:type_name -> remoteagent.core.v1.DirectPcCreatedEvent
-	253, // 237: remoteagent.core.v1.TransportEvent.direct_pc_description:type_name -> remoteagent.core.v1.DirectPcDescriptionEvent
-	254, // 238: remoteagent.core.v1.TransportEvent.direct_pc_remote_set:type_name -> remoteagent.core.v1.DirectPcRemoteSetEvent
-	255, // 239: remoteagent.core.v1.TransportEvent.direct_pc_candidates_added:type_name -> remoteagent.core.v1.DirectPcCandidatesAddedEvent
-	256, // 240: remoteagent.core.v1.TransportEvent.direct_pc_local_candidate:type_name -> remoteagent.core.v1.DirectPcLocalCandidateEvent
-	257, // 241: remoteagent.core.v1.TransportEvent.direct_pc_state:type_name -> remoteagent.core.v1.DirectPcStateEvent
-	258, // 242: remoteagent.core.v1.TransportEvent.direct_pc_stun_error:type_name -> remoteagent.core.v1.DirectPcStunErrorEvent
-	259, // 243: remoteagent.core.v1.TransportEvent.direct_pc_closed:type_name -> remoteagent.core.v1.DirectPcClosedEvent
-	260, // 244: remoteagent.core.v1.TransportEvent.direct_pc_probe_received:type_name -> remoteagent.core.v1.DirectPcProbeReceivedEvent
-	261, // 245: remoteagent.core.v1.TransportEvent.direct_dc_state:type_name -> remoteagent.core.v1.DirectDcStateEvent
-	262, // 246: remoteagent.core.v1.TransportEvent.direct_dc_stats:type_name -> remoteagent.core.v1.DirectDcStatsEvent
-	263, // 247: remoteagent.core.v1.TransportEvent.direct_retry_now:type_name -> remoteagent.core.v1.DirectRetryNowAction
-	264, // 248: remoteagent.core.v1.TransportEvent.direct_diagnostics_watch:type_name -> remoteagent.core.v1.DirectDiagnosticsWatchEvent
-	265, // 249: remoteagent.core.v1.TransportEvent.terminal_stream:type_name -> remoteagent.core.v1.TerminalStreamEvent
-	266, // 250: remoteagent.core.v1.TransportEvent.terminal_history:type_name -> remoteagent.core.v1.TerminalHistoryEvent
-	267, // 251: remoteagent.core.v1.TransportEvent.terminal_open:type_name -> remoteagent.core.v1.TerminalOpenAction
-	268, // 252: remoteagent.core.v1.TransportEvent.terminal_close:type_name -> remoteagent.core.v1.TerminalCloseAction
-	269, // 253: remoteagent.core.v1.TransportEvent.terminal_socket:type_name -> remoteagent.core.v1.TerminalSocketEvent
-	270, // 254: remoteagent.core.v1.TransportEvent.terminal_inbound_bytes:type_name -> remoteagent.core.v1.TerminalInboundBytesEvent
-	271, // 255: remoteagent.core.v1.TransportEvent.terminal_input:type_name -> remoteagent.core.v1.TerminalInputAction
-	272, // 256: remoteagent.core.v1.TransportEvent.terminal_confirm_rebuild:type_name -> remoteagent.core.v1.TerminalConfirmRebuildAction
-	273, // 257: remoteagent.core.v1.TransportEvent.direct_dc_message_received:type_name -> remoteagent.core.v1.DirectDcMessageReceivedEvent
-	274, // 258: remoteagent.core.v1.TransportEvent.direct_dc_send_result:type_name -> remoteagent.core.v1.DirectDcSendResultEvent
-	275, // 259: remoteagent.core.v1.SecurityEvent.security_config:type_name -> remoteagent.core.v1.SecurityConfigEvent
-	276, // 260: remoteagent.core.v1.SecurityEvent.security_key_signed:type_name -> remoteagent.core.v1.SecurityKeySignedEvent
-	277, // 261: remoteagent.core.v1.SecurityEvent.security_key_agreed:type_name -> remoteagent.core.v1.SecurityKeyAgreedEvent
-	278, // 262: remoteagent.core.v1.SecurityEvent.security_crypto_batch_done:type_name -> remoteagent.core.v1.SecurityCryptoBatchDoneEvent
-	279, // 263: remoteagent.core.v1.SecurityEvent.seed_demo_world:type_name -> remoteagent.core.v1.SeedDemoWorldEvent
-	280, // 264: remoteagent.core.v1.SecurityEvent.security_key_generated:type_name -> remoteagent.core.v1.SecurityKeyGeneratedEvent
-	281, // 265: remoteagent.core.v1.SecurityEvent.security_key_encapsulated:type_name -> remoteagent.core.v1.SecurityKeyEncapsulatedEvent
-	282, // 266: remoteagent.core.v1.SecurityEvent.security_storage_result:type_name -> remoteagent.core.v1.SecurityStorageResultEvent
-	283, // 267: remoteagent.core.v1.SecurityEvent.security_foreground:type_name -> remoteagent.core.v1.SecurityForegroundEvent
-	284, // 268: remoteagent.core.v1.SecurityEvent.security_action:type_name -> remoteagent.core.v1.SecurityWorkflowActionEvent
-	285, // 269: remoteagent.core.v1.SecurityEvent.security_open_notify:type_name -> remoteagent.core.v1.SecurityOpenNotifyEvent
-	286, // 270: remoteagent.core.v1.SecurityEvent.client_init:type_name -> remoteagent.core.v1.ClientInitEvent
-	287, // 271: remoteagent.core.v1.SecurityEvent.storage_persist_result:type_name -> remoteagent.core.v1.StoragePersistResultEvent
-	288, // 272: remoteagent.core.v1.SecurityEvent.push_unregistered:type_name -> remoteagent.core.v1.PushUnregisteredEvent
-	289, // 273: remoteagent.core.v1.SecurityEvent.account_caches_cleared:type_name -> remoteagent.core.v1.AccountCachesClearedEvent
-	290, // 274: remoteagent.core.v1.SecurityEvent.app_root_retry_bootstrap:type_name -> remoteagent.core.v1.AppRootRetryBootstrapAction
-	291, // 275: remoteagent.core.v1.SecurityEvent.app_root_verify_pending_op:type_name -> remoteagent.core.v1.AppRootVerifyPendingOpAction
-	292, // 276: remoteagent.core.v1.SecurityEvent.app_root_dismiss_upgrade_notice:type_name -> remoteagent.core.v1.AppRootDismissUpgradeNoticeAction
-	293, // 277: remoteagent.core.v1.SecurityEvent.onboarding_set_mode:type_name -> remoteagent.core.v1.OnboardingSetModeAction
-	294, // 278: remoteagent.core.v1.SecurityEvent.onboarding_create_edit:type_name -> remoteagent.core.v1.OnboardingCreateEditAction
-	295, // 279: remoteagent.core.v1.SecurityEvent.onboarding_create_submit:type_name -> remoteagent.core.v1.OnboardingCreateSubmitAction
-	296, // 280: remoteagent.core.v1.SecurityEvent.onboarding_join_edit:type_name -> remoteagent.core.v1.OnboardingJoinEditAction
-	297, // 281: remoteagent.core.v1.SecurityEvent.onboarding_join_submit:type_name -> remoteagent.core.v1.OnboardingJoinSubmitAction
-	298, // 282: remoteagent.core.v1.SecurityEvent.onboarding_join_confirm_sas:type_name -> remoteagent.core.v1.OnboardingJoinConfirmSasAction
-	299, // 283: remoteagent.core.v1.SecurityEvent.onboarding_join_cancel:type_name -> remoteagent.core.v1.OnboardingJoinCancelAction
-	300, // 284: remoteagent.core.v1.SecurityEvent.onboarding_join_banner_action:type_name -> remoteagent.core.v1.OnboardingJoinBannerAction
-	301, // 285: remoteagent.core.v1.SecurityEvent.onboarding_recovery_edit:type_name -> remoteagent.core.v1.OnboardingRecoveryEditAction
-	302, // 286: remoteagent.core.v1.SecurityEvent.onboarding_recovery_action:type_name -> remoteagent.core.v1.OnboardingRecoveryAction
-	303, // 287: remoteagent.core.v1.SecurityEvent.add_device_open:type_name -> remoteagent.core.v1.AddDeviceOpenAction
-	304, // 288: remoteagent.core.v1.SecurityEvent.add_device_close:type_name -> remoteagent.core.v1.AddDeviceCloseAction
-	305, // 289: remoteagent.core.v1.SecurityEvent.add_device_action:type_name -> remoteagent.core.v1.AddDeviceAction
-	306, // 290: remoteagent.core.v1.SecurityEvent.account_security_open:type_name -> remoteagent.core.v1.AccountSecurityOpenAction
-	307, // 291: remoteagent.core.v1.SecurityEvent.account_security_action:type_name -> remoteagent.core.v1.AccountSecurityAction
-	308, // 292: remoteagent.core.v1.SecurityEvent.account_security_close:type_name -> remoteagent.core.v1.AccountSecurityCloseAction
-	309, // 293: remoteagent.core.v1.SecurityEvent.handoff_action:type_name -> remoteagent.core.v1.HandoffAction
-	310, // 294: remoteagent.core.v1.SecurityEvent.external_logout:type_name -> remoteagent.core.v1.ExternalLogoutEvent
-	311, // 295: remoteagent.core.v1.SecurityEvent.exit_request:type_name -> remoteagent.core.v1.ExitRequestAction
-	312, // 296: remoteagent.core.v1.SecurityEvent.exit_confirm:type_name -> remoteagent.core.v1.ExitConfirmAction
-	313, // 297: remoteagent.core.v1.SecurityEvent.delete_account:type_name -> remoteagent.core.v1.DeleteAccountAction
-	44,  // 298: remoteagent.core.v1.Event.lifecycle:type_name -> remoteagent.core.v1.LifecycleEvent
-	45,  // 299: remoteagent.core.v1.Event.navigation:type_name -> remoteagent.core.v1.NavigationEvent
-	46,  // 300: remoteagent.core.v1.Event.session:type_name -> remoteagent.core.v1.SessionEvent
-	47,  // 301: remoteagent.core.v1.Event.media:type_name -> remoteagent.core.v1.MediaEvent
-	48,  // 302: remoteagent.core.v1.Event.schedules:type_name -> remoteagent.core.v1.ScheduleEvent
-	49,  // 303: remoteagent.core.v1.Event.settings:type_name -> remoteagent.core.v1.SettingsEvent
-	50,  // 304: remoteagent.core.v1.Event.transport:type_name -> remoteagent.core.v1.TransportEvent
-	51,  // 305: remoteagent.core.v1.Event.security:type_name -> remoteagent.core.v1.SecurityEvent
-	4,   // 306: remoteagent.core.v1.RenderEffect.screens:type_name -> remoteagent.core.v1.ScreenTarget
-	1,   // 307: remoteagent.core.v1.ScheduleTimerEffect.kind:type_name -> remoteagent.core.v1.TimerKind
-	1,   // 308: remoteagent.core.v1.CancelTimerEffect.kind:type_name -> remoteagent.core.v1.TimerKind
-	58,  // 309: remoteagent.core.v1.CacheReadEffect.bootstrap:type_name -> remoteagent.core.v1.CacheReadBootstrap
-	59,  // 310: remoteagent.core.v1.CacheReadEffect.events:type_name -> remoteagent.core.v1.CacheReadEvents
-	61,  // 311: remoteagent.core.v1.CacheWriteEffect.set_session_open:type_name -> remoteagent.core.v1.CacheSessionOpen
-	314, // 312: remoteagent.core.v1.CacheWriteEffect.write_stored_events:type_name -> remoteagent.core.v1.CacheWriteStoredEvents
-	62,  // 313: remoteagent.core.v1.CacheWriteEffect.put_machine:type_name -> remoteagent.core.v1.CacheWriteMachine
-	63,  // 314: remoteagent.core.v1.CacheWriteEffect.put_session:type_name -> remoteagent.core.v1.CacheWriteSession
-	64,  // 315: remoteagent.core.v1.CacheWriteEffect.keep_owner:type_name -> remoteagent.core.v1.CacheKeepSessionOwner
-	5,   // 316: remoteagent.core.v1.DispatchCommandEffect.route_hint:type_name -> remoteagent.core.v1.CommandRouteHint
-	6,   // 317: remoteagent.core.v1.NavigateEffect.route:type_name -> remoteagent.core.v1.NavigateRoute
-	53,  // 318: remoteagent.core.v1.LifecycleEffect.render:type_name -> remoteagent.core.v1.RenderEffect
-	56,  // 319: remoteagent.core.v1.LifecycleEffect.schedule_timer:type_name -> remoteagent.core.v1.ScheduleTimerEffect
-	57,  // 320: remoteagent.core.v1.LifecycleEffect.cancel_timer:type_name -> remoteagent.core.v1.CancelTimerEffect
-	69,  // 321: remoteagent.core.v1.LifecycleEffect.navigate:type_name -> remoteagent.core.v1.NavigateEffect
-	70,  // 322: remoteagent.core.v1.LifecycleEffect.request_entropy:type_name -> remoteagent.core.v1.RequestEntropyEffect
-	60,  // 323: remoteagent.core.v1.StorageEffect.cache_read:type_name -> remoteagent.core.v1.CacheReadEffect
-	65,  // 324: remoteagent.core.v1.StorageEffect.cache_write:type_name -> remoteagent.core.v1.CacheWriteEffect
-	66,  // 325: remoteagent.core.v1.StorageEffect.cache_delete:type_name -> remoteagent.core.v1.CacheDeleteEffect
-	68,  // 326: remoteagent.core.v1.StorageEffect.save_home_scope:type_name -> remoteagent.core.v1.SaveHomeScopeEffect
-	315, // 327: remoteagent.core.v1.StorageEffect.check_updates:type_name -> remoteagent.core.v1.CheckUpdatesEffect
-	316, // 328: remoteagent.core.v1.StorageEffect.persist_client_prefs:type_name -> remoteagent.core.v1.PersistClientPrefsEffect
-	317, // 329: remoteagent.core.v1.StorageEffect.usage_cache_write:type_name -> remoteagent.core.v1.UsageCacheWriteEffect
-	318, // 330: remoteagent.core.v1.StorageEffect.usage_cache_request:type_name -> remoteagent.core.v1.UsageCacheRequestEffect
-	319, // 331: remoteagent.core.v1.StorageEffect.sync_push_subscription:type_name -> remoteagent.core.v1.SyncPushSubscriptionEffect
-	320, // 332: remoteagent.core.v1.StorageEffect.schedule_read_cache:type_name -> remoteagent.core.v1.ScheduleReadCacheEffect
-	321, // 333: remoteagent.core.v1.StorageEffect.schedule_write_cache:type_name -> remoteagent.core.v1.ScheduleWriteCacheEffect
-	322, // 334: remoteagent.core.v1.StorageEffect.schedule_delete_cache:type_name -> remoteagent.core.v1.ScheduleDeleteCacheEffect
-	323, // 335: remoteagent.core.v1.StorageEffect.schedule_load_seen:type_name -> remoteagent.core.v1.ScheduleLoadSeenEffect
-	324, // 336: remoteagent.core.v1.StorageEffect.schedule_save_seen:type_name -> remoteagent.core.v1.ScheduleSaveSeenEffect
-	325, // 337: remoteagent.core.v1.StorageEffect.schedule_dismiss_notifications:type_name -> remoteagent.core.v1.ScheduleDismissNotificationsEffect
-	326, // 338: remoteagent.core.v1.StorageEffect.schedule_navigate:type_name -> remoteagent.core.v1.ScheduleNavigateEffect
-	327, // 339: remoteagent.core.v1.StorageEffect.connection_quality_store:type_name -> remoteagent.core.v1.ConnectionQualityStoreEffect
-	328, // 340: remoteagent.core.v1.MediaEffect.session_image_loaded:type_name -> remoteagent.core.v1.SessionImageLoadedEffect
-	329, // 341: remoteagent.core.v1.MediaEffect.session_restore_composer:type_name -> remoteagent.core.v1.SessionRestoreComposerEffect
-	330, // 342: remoteagent.core.v1.MediaEffect.shared_file_scan_local:type_name -> remoteagent.core.v1.SharedFileScanLocalEffect
-	331, // 343: remoteagent.core.v1.MediaEffect.shared_file_inspect_disk:type_name -> remoteagent.core.v1.SharedFileInspectDiskEffect
-	332, // 344: remoteagent.core.v1.MediaEffect.shared_file_write_chunk:type_name -> remoteagent.core.v1.SharedFileWriteChunkEffect
-	333, // 345: remoteagent.core.v1.MediaEffect.shared_file_verify_and_commit:type_name -> remoteagent.core.v1.SharedFileVerifyAndCommitEffect
-	334, // 346: remoteagent.core.v1.MediaEffect.shared_file_delete_partial:type_name -> remoteagent.core.v1.SharedFileDeletePartialEffect
-	335, // 347: remoteagent.core.v1.MediaEffect.shared_file_delete_local:type_name -> remoteagent.core.v1.SharedFileDeleteLocalEffect
-	336, // 348: remoteagent.core.v1.MediaEffect.shared_file_delete_session:type_name -> remoteagent.core.v1.SharedFileDeleteSessionEffect
-	337, // 349: remoteagent.core.v1.MediaEffect.shared_file_clear_all:type_name -> remoteagent.core.v1.SharedFileClearAllEffect
-	338, // 350: remoteagent.core.v1.MediaEffect.shared_file_completed:type_name -> remoteagent.core.v1.SharedFileCompletedEffect
-	339, // 351: remoteagent.core.v1.MediaEffect.draft_storage_list:type_name -> remoteagent.core.v1.DraftStorageListEffect
-	340, // 352: remoteagent.core.v1.MediaEffect.draft_storage_read:type_name -> remoteagent.core.v1.DraftStorageReadEffect
-	341, // 353: remoteagent.core.v1.MediaEffect.draft_storage_write:type_name -> remoteagent.core.v1.DraftStorageWriteEffect
-	342, // 354: remoteagent.core.v1.MediaEffect.draft_storage_delete:type_name -> remoteagent.core.v1.DraftStorageDeleteEffect
-	343, // 355: remoteagent.core.v1.MediaEffect.draft_storage_clear_all:type_name -> remoteagent.core.v1.DraftStorageClearAllEffect
-	344, // 356: remoteagent.core.v1.MediaEffect.attachment_prepare_image:type_name -> remoteagent.core.v1.AttachmentPrepareImageEffect
-	345, // 357: remoteagent.core.v1.MediaEffect.attachment_hash_file:type_name -> remoteagent.core.v1.AttachmentHashFileEffect
-	346, // 358: remoteagent.core.v1.MediaEffect.attachment_read_chunk:type_name -> remoteagent.core.v1.AttachmentReadChunkEffect
-	347, // 359: remoteagent.core.v1.MediaEffect.attachment_release_local:type_name -> remoteagent.core.v1.AttachmentReleaseLocalEffect
-	54,  // 360: remoteagent.core.v1.TransportEffect.open_stream:type_name -> remoteagent.core.v1.OpenStreamEffect
-	55,  // 361: remoteagent.core.v1.TransportEffect.close_stream:type_name -> remoteagent.core.v1.CloseStreamEffect
-	67,  // 362: remoteagent.core.v1.TransportEffect.dispatch_command:type_name -> remoteagent.core.v1.DispatchCommandEffect
-	348, // 363: remoteagent.core.v1.TransportEffect.relay_rpc:type_name -> remoteagent.core.v1.RelayRpcEffect
-	349, // 364: remoteagent.core.v1.TransportEffect.relay_rpc_cancel:type_name -> remoteagent.core.v1.RelayRpcCancelEffect
-	350, // 365: remoteagent.core.v1.TransportEffect.push_rpc_result:type_name -> remoteagent.core.v1.PushRpcResultEffect
-	351, // 366: remoteagent.core.v1.TransportEffect.schedule_machine_poll:type_name -> remoteagent.core.v1.ScheduleMachinePollEffect
-	352, // 367: remoteagent.core.v1.TransportEffect.prepare_cleanup_session:type_name -> remoteagent.core.v1.PrepareCleanupSessionEffect
-	353, // 368: remoteagent.core.v1.TransportEffect.direct_preference:type_name -> remoteagent.core.v1.DirectPreferenceEffect
-	354, // 369: remoteagent.core.v1.TransportEffect.direct_signal_send:type_name -> remoteagent.core.v1.DirectSignalSendEffect
-	355, // 370: remoteagent.core.v1.TransportEffect.direct_pc_create:type_name -> remoteagent.core.v1.DirectPcCreateEffect
-	356, // 371: remoteagent.core.v1.TransportEffect.direct_pc_describe:type_name -> remoteagent.core.v1.DirectPcDescribeEffect
-	357, // 372: remoteagent.core.v1.TransportEffect.direct_pc_set_remote:type_name -> remoteagent.core.v1.DirectPcSetRemoteEffect
-	358, // 373: remoteagent.core.v1.TransportEffect.direct_pc_add_candidates:type_name -> remoteagent.core.v1.DirectPcAddCandidatesEffect
-	359, // 374: remoteagent.core.v1.TransportEffect.direct_pc_confirm:type_name -> remoteagent.core.v1.DirectPcConfirmEffect
-	360, // 375: remoteagent.core.v1.TransportEffect.direct_pc_close:type_name -> remoteagent.core.v1.DirectPcCloseEffect
-	361, // 376: remoteagent.core.v1.TransportEffect.direct_pc_send_probe:type_name -> remoteagent.core.v1.DirectPcSendProbeEffect
-	362, // 377: remoteagent.core.v1.TransportEffect.direct_dc_read_stats:type_name -> remoteagent.core.v1.DirectDcReadStatsEffect
-	363, // 378: remoteagent.core.v1.TransportEffect.direct_retry_now_result:type_name -> remoteagent.core.v1.DirectRetryNowResultEffect
-	364, // 379: remoteagent.core.v1.TransportEffect.terminal_reopen:type_name -> remoteagent.core.v1.TerminalReopenEffect
-	365, // 380: remoteagent.core.v1.TransportEffect.terminal_history_send_request:type_name -> remoteagent.core.v1.TerminalHistorySendRequestEffect
-	366, // 381: remoteagent.core.v1.TransportEffect.terminal_history_updated:type_name -> remoteagent.core.v1.TerminalHistoryUpdatedEffect
-	367, // 382: remoteagent.core.v1.TransportEffect.terminal_open_socket:type_name -> remoteagent.core.v1.TerminalOpenSocketEffect
-	368, // 383: remoteagent.core.v1.TransportEffect.terminal_close_socket:type_name -> remoteagent.core.v1.TerminalCloseSocketEffect
-	369, // 384: remoteagent.core.v1.TransportEffect.terminal_deliver_output:type_name -> remoteagent.core.v1.TerminalDeliverOutputEffect
-	370, // 385: remoteagent.core.v1.TransportEffect.terminal_state_changed:type_name -> remoteagent.core.v1.TerminalStateChangedEffect
-	371, // 386: remoteagent.core.v1.TransportEffect.direct_dc_send_message:type_name -> remoteagent.core.v1.DirectDcSendMessageEffect
-	372, // 387: remoteagent.core.v1.TransportEffect.direct_dc_cancel_send:type_name -> remoteagent.core.v1.DirectDcCancelSendEffect
-	373, // 388: remoteagent.core.v1.TransportEffect.terminal_relay_send:type_name -> remoteagent.core.v1.TerminalRelaySendEffect
-	374, // 389: remoteagent.core.v1.SecurityEffect.security_key_sign:type_name -> remoteagent.core.v1.SecurityKeySignEffect
-	375, // 390: remoteagent.core.v1.SecurityEffect.security_key_agree:type_name -> remoteagent.core.v1.SecurityKeyAgreeEffect
-	376, // 391: remoteagent.core.v1.SecurityEffect.security_crypto_batch:type_name -> remoteagent.core.v1.SecurityCryptoBatchEffect
-	377, // 392: remoteagent.core.v1.SecurityEffect.security_key_generate:type_name -> remoteagent.core.v1.SecurityKeyGenerateEffect
-	378, // 393: remoteagent.core.v1.SecurityEffect.security_key_encapsulate:type_name -> remoteagent.core.v1.SecurityKeyEncapsulateEffect
-	379, // 394: remoteagent.core.v1.SecurityEffect.security_key_discard:type_name -> remoteagent.core.v1.SecurityKeyDiscardEffect
-	380, // 395: remoteagent.core.v1.SecurityEffect.security_storage:type_name -> remoteagent.core.v1.SecurityStorageEffect
-	381, // 396: remoteagent.core.v1.SecurityEffect.security_workflow_result:type_name -> remoteagent.core.v1.SecurityWorkflowResultEffect
-	382, // 397: remoteagent.core.v1.SecurityEffect.security_status_changed:type_name -> remoteagent.core.v1.SecurityStatusChangedEffect
-	383, // 398: remoteagent.core.v1.SecurityEffect.security_notify_opened:type_name -> remoteagent.core.v1.SecurityNotifyOpenedEffect
-	384, // 399: remoteagent.core.v1.SecurityEffect.security_token_updated:type_name -> remoteagent.core.v1.SecurityTokenUpdatedEffect
-	385, // 400: remoteagent.core.v1.SecurityEffect.request_storage_persist:type_name -> remoteagent.core.v1.RequestStoragePersistEffect
-	386, // 401: remoteagent.core.v1.SecurityEffect.unregister_push_on_exit:type_name -> remoteagent.core.v1.UnregisterPushOnExitEffect
-	387, // 402: remoteagent.core.v1.SecurityEffect.clear_account_caches:type_name -> remoteagent.core.v1.ClearAccountCachesEffect
-	388, // 403: remoteagent.core.v1.SecurityEffect.account_runtime_changed:type_name -> remoteagent.core.v1.AccountRuntimeChangedEffect
-	389, // 404: remoteagent.core.v1.SecurityEffect.dismiss_upgrade_notice:type_name -> remoteagent.core.v1.DismissUpgradeNoticeEffect
-	390, // 405: remoteagent.core.v1.SecurityEffect.persist_last_server:type_name -> remoteagent.core.v1.PersistLastServerEffect
-	71,  // 406: remoteagent.core.v1.Effect.lifecycle:type_name -> remoteagent.core.v1.LifecycleEffect
-	72,  // 407: remoteagent.core.v1.Effect.storage:type_name -> remoteagent.core.v1.StorageEffect
-	73,  // 408: remoteagent.core.v1.Effect.media:type_name -> remoteagent.core.v1.MediaEffect
-	74,  // 409: remoteagent.core.v1.Effect.transport:type_name -> remoteagent.core.v1.TransportEffect
-	75,  // 410: remoteagent.core.v1.Effect.security:type_name -> remoteagent.core.v1.SecurityEffect
-	76,  // 411: remoteagent.core.v1.EffectBatch.effects:type_name -> remoteagent.core.v1.Effect
-	412, // [412:412] is the sub-list for method output_type
-	412, // [412:412] is the sub-list for method input_type
-	412, // [412:412] is the sub-list for extension type_name
-	412, // [412:412] is the sub-list for extension extendee
-	0,   // [0:412] is the sub-list for field type_name
+	33,  // 73: remoteagent.core.v1.NavigationEvent.project_open_dir_picker:type_name -> remoteagent.core.v1.DirPickerOpenAction
+	34,  // 74: remoteagent.core.v1.NavigationEvent.project_dir_navigate:type_name -> remoteagent.core.v1.DirNavigateAction
+	35,  // 75: remoteagent.core.v1.NavigationEvent.project_close_dir_picker:type_name -> remoteagent.core.v1.DirPickerCloseAction
+	36,  // 76: remoteagent.core.v1.NavigationEvent.new_session_open:type_name -> remoteagent.core.v1.NewSessionOpenAction
+	37,  // 77: remoteagent.core.v1.NavigationEvent.new_session_close:type_name -> remoteagent.core.v1.NewSessionCloseAction
+	38,  // 78: remoteagent.core.v1.NavigationEvent.new_session_select_project:type_name -> remoteagent.core.v1.NewSessionSelectProjectAction
+	39,  // 79: remoteagent.core.v1.NavigationEvent.new_session_select_machine:type_name -> remoteagent.core.v1.NewSessionSelectMachineAction
+	40,  // 80: remoteagent.core.v1.NavigationEvent.new_session_select_agent:type_name -> remoteagent.core.v1.NewSessionSelectAgentAction
+	41,  // 81: remoteagent.core.v1.NavigationEvent.new_session_select_model:type_name -> remoteagent.core.v1.NewSessionSelectModelAction
+	42,  // 82: remoteagent.core.v1.NavigationEvent.new_session_retry_models:type_name -> remoteagent.core.v1.NewSessionProjectAction
+	42,  // 83: remoteagent.core.v1.NavigationEvent.new_session_retry_save_config:type_name -> remoteagent.core.v1.NewSessionProjectAction
+	43,  // 84: remoteagent.core.v1.NavigationEvent.new_session_submit:type_name -> remoteagent.core.v1.NewSessionSubmitAction
+	42,  // 85: remoteagent.core.v1.NavigationEvent.new_session_abandon_start:type_name -> remoteagent.core.v1.NewSessionProjectAction
+	126, // 86: remoteagent.core.v1.NavigationEvent.new_session_set_swarm:type_name -> remoteagent.core.v1.NewSessionSetSwarmAction
+	24,  // 87: remoteagent.core.v1.SessionEvent.session_watch:type_name -> remoteagent.core.v1.SessionWatchEvent
+	127, // 88: remoteagent.core.v1.SessionEvent.session_abandon_command:type_name -> remoteagent.core.v1.SessionSlotAction
+	128, // 89: remoteagent.core.v1.SessionEvent.session_open:type_name -> remoteagent.core.v1.SessionOpenAction
+	129, // 90: remoteagent.core.v1.SessionEvent.session_set_question_index:type_name -> remoteagent.core.v1.SessionQuestionStepAction
+	130, // 91: remoteagent.core.v1.SessionEvent.session_load_earlier:type_name -> remoteagent.core.v1.SessionLoadEarlierAction
+	131, // 92: remoteagent.core.v1.SessionEvent.session_cancel_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
+	131, // 93: remoteagent.core.v1.SessionEvent.session_ignore_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
+	131, // 94: remoteagent.core.v1.SessionEvent.session_promote_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
+	131, // 95: remoteagent.core.v1.SessionEvent.session_restore_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
+	131, // 96: remoteagent.core.v1.SessionEvent.session_retry_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
+	131, // 97: remoteagent.core.v1.SessionEvent.session_resume_tray_item:type_name -> remoteagent.core.v1.SessionTrayItemAction
+	132, // 98: remoteagent.core.v1.SessionEvent.session_cancel_all_paused:type_name -> remoteagent.core.v1.SessionTraySessionAction
+	133, // 99: remoteagent.core.v1.SessionEvent.session_retry_load:type_name -> remoteagent.core.v1.SessionRetryLoadAction
+	134, // 100: remoteagent.core.v1.SessionEvent.session_image_viewer_open:type_name -> remoteagent.core.v1.SessionImageViewerOpenAction
+	135, // 101: remoteagent.core.v1.SessionEvent.session_image_viewer_navigate:type_name -> remoteagent.core.v1.SessionImageViewerNavigateAction
+	136, // 102: remoteagent.core.v1.SessionEvent.session_image_viewer_close:type_name -> remoteagent.core.v1.SessionImageViewerCloseAction
+	137, // 103: remoteagent.core.v1.SessionEvent.session_approval_ui:type_name -> remoteagent.core.v1.SessionApprovalUiAction
+	138, // 104: remoteagent.core.v1.SessionEvent.session_resolve_approval:type_name -> remoteagent.core.v1.SessionResolveApprovalAction
+	139, // 105: remoteagent.core.v1.SessionEvent.session_toggle_question_option:type_name -> remoteagent.core.v1.SessionToggleQuestionOptionAction
+	140, // 106: remoteagent.core.v1.SessionEvent.session_answer_question:type_name -> remoteagent.core.v1.SessionAnswerQuestionAction
+	141, // 107: remoteagent.core.v1.SessionEvent.session_answer_plan:type_name -> remoteagent.core.v1.SessionAnswerPlanAction
+	142, // 108: remoteagent.core.v1.SessionEvent.session_simple_command:type_name -> remoteagent.core.v1.SessionSimpleCommandAction
+	143, // 109: remoteagent.core.v1.SessionEvent.session_rename:type_name -> remoteagent.core.v1.SessionRenameAction
+	144, // 110: remoteagent.core.v1.SessionEvent.session_set_approval_mode:type_name -> remoteagent.core.v1.SessionSetApprovalModeAction
+	145, // 111: remoteagent.core.v1.SessionEvent.session_set_model:type_name -> remoteagent.core.v1.SessionSetModelAction
+	146, // 112: remoteagent.core.v1.SessionEvent.session_retry_command:type_name -> remoteagent.core.v1.SessionRetryCommandAction
+	147, // 113: remoteagent.core.v1.SessionEvent.set_visible_session:type_name -> remoteagent.core.v1.SetVisibleSessionAction
+	148, // 114: remoteagent.core.v1.SessionEvent.session_set_dock_fold:type_name -> remoteagent.core.v1.SessionSetDockFoldAction
+	149, // 115: remoteagent.core.v1.SessionEvent.session_set_swarm:type_name -> remoteagent.core.v1.SessionSetSwarmAction
+	150, // 116: remoteagent.core.v1.MediaEvent.session_fetch_image:type_name -> remoteagent.core.v1.SessionFetchImageAction
+	151, // 117: remoteagent.core.v1.MediaEvent.shared_file_config:type_name -> remoteagent.core.v1.SharedFileConfigEvent
+	152, // 118: remoteagent.core.v1.MediaEvent.shared_file_local_scanned:type_name -> remoteagent.core.v1.SharedFileLocalScannedEvent
+	153, // 119: remoteagent.core.v1.MediaEvent.shared_file_start_download:type_name -> remoteagent.core.v1.SharedFileStartDownloadAction
+	154, // 120: remoteagent.core.v1.MediaEvent.shared_file_pause_download:type_name -> remoteagent.core.v1.SharedFilePauseDownloadAction
+	155, // 121: remoteagent.core.v1.MediaEvent.shared_file_cancel_download:type_name -> remoteagent.core.v1.SharedFileCancelDownloadAction
+	156, // 122: remoteagent.core.v1.MediaEvent.shared_file_delete_local:type_name -> remoteagent.core.v1.SharedFileDeleteLocalAction
+	157, // 123: remoteagent.core.v1.MediaEvent.shared_file_forget_session:type_name -> remoteagent.core.v1.SharedFileForgetSessionAction
+	158, // 124: remoteagent.core.v1.MediaEvent.shared_file_duration_probed:type_name -> remoteagent.core.v1.SharedFileDurationProbedEvent
+	159, // 125: remoteagent.core.v1.MediaEvent.shared_file_local_missing:type_name -> remoteagent.core.v1.SharedFileLocalMissingEvent
+	160, // 126: remoteagent.core.v1.MediaEvent.shared_file_clear_all:type_name -> remoteagent.core.v1.SharedFileClearAllAction
+	161, // 127: remoteagent.core.v1.MediaEvent.shared_file_disk_inspected:type_name -> remoteagent.core.v1.SharedFileDiskInspectedEvent
+	162, // 128: remoteagent.core.v1.MediaEvent.shared_file_write_chunk_result:type_name -> remoteagent.core.v1.SharedFileWriteChunkResultEvent
+	163, // 129: remoteagent.core.v1.MediaEvent.shared_file_verify_and_commit_result:type_name -> remoteagent.core.v1.SharedFileVerifyAndCommitResultEvent
+	164, // 130: remoteagent.core.v1.MediaEvent.attachment_config:type_name -> remoteagent.core.v1.AttachmentConfigEvent
+	165, // 131: remoteagent.core.v1.MediaEvent.draft_storage_listed:type_name -> remoteagent.core.v1.DraftStorageListedEvent
+	166, // 132: remoteagent.core.v1.MediaEvent.draft_storage_read_result:type_name -> remoteagent.core.v1.DraftStorageReadResultEvent
+	167, // 133: remoteagent.core.v1.MediaEvent.draft_storage_write_result:type_name -> remoteagent.core.v1.DraftStorageWriteResultEvent
+	168, // 134: remoteagent.core.v1.MediaEvent.draft_open:type_name -> remoteagent.core.v1.DraftOpenAction
+	169, // 135: remoteagent.core.v1.MediaEvent.draft_set_text:type_name -> remoteagent.core.v1.DraftSetTextAction
+	170, // 136: remoteagent.core.v1.MediaEvent.draft_reserve_slots:type_name -> remoteagent.core.v1.DraftReserveSlotsAction
+	171, // 137: remoteagent.core.v1.MediaEvent.draft_release_slots:type_name -> remoteagent.core.v1.DraftReleaseSlotsAction
+	172, // 138: remoteagent.core.v1.MediaEvent.draft_add_items:type_name -> remoteagent.core.v1.DraftAddItemsAction
+	173, // 139: remoteagent.core.v1.MediaEvent.draft_remove_item:type_name -> remoteagent.core.v1.DraftRemoveItemAction
+	174, // 140: remoteagent.core.v1.MediaEvent.draft_retry_item:type_name -> remoteagent.core.v1.DraftRetryItemAction
+	175, // 141: remoteagent.core.v1.MediaEvent.draft_set_original:type_name -> remoteagent.core.v1.DraftSetOriginalAction
+	176, // 142: remoteagent.core.v1.MediaEvent.draft_forget_session:type_name -> remoteagent.core.v1.DraftForgetSessionAction
+	177, // 143: remoteagent.core.v1.MediaEvent.draft_clear_all:type_name -> remoteagent.core.v1.DraftClearAllAction
+	178, // 144: remoteagent.core.v1.MediaEvent.attachment_pause_upload:type_name -> remoteagent.core.v1.AttachmentPauseUploadAction
+	179, // 145: remoteagent.core.v1.MediaEvent.attachment_resume_upload:type_name -> remoteagent.core.v1.AttachmentResumeUploadAction
+	180, // 146: remoteagent.core.v1.MediaEvent.attachment_prepare_image_result:type_name -> remoteagent.core.v1.AttachmentPrepareImageResultEvent
+	181, // 147: remoteagent.core.v1.MediaEvent.attachment_hash_file_result:type_name -> remoteagent.core.v1.AttachmentHashFileResultEvent
+	182, // 148: remoteagent.core.v1.MediaEvent.attachment_read_chunk_result:type_name -> remoteagent.core.v1.AttachmentReadChunkResultEvent
+	183, // 149: remoteagent.core.v1.MediaEvent.draft_send_session:type_name -> remoteagent.core.v1.DraftSendSessionAction
+	184, // 150: remoteagent.core.v1.MediaEvent.draft_put_back_input:type_name -> remoteagent.core.v1.DraftPutBackInputAction
+	185, // 151: remoteagent.core.v1.MediaEvent.draft_image_viewer_open:type_name -> remoteagent.core.v1.DraftImageViewerOpenAction
+	186, // 152: remoteagent.core.v1.MediaEvent.draft_image_viewer_navigate:type_name -> remoteagent.core.v1.DraftImageViewerNavigateAction
+	187, // 153: remoteagent.core.v1.MediaEvent.draft_image_viewer_close:type_name -> remoteagent.core.v1.DraftImageViewerCloseAction
+	188, // 154: remoteagent.core.v1.MediaEvent.draft_append_text:type_name -> remoteagent.core.v1.DraftAppendTextAction
+	189, // 155: remoteagent.core.v1.MediaEvent.draft_show_notice:type_name -> remoteagent.core.v1.DraftShowNoticeAction
+	190, // 156: remoteagent.core.v1.ScheduleEvent.schedule_cache_loaded:type_name -> remoteagent.core.v1.ScheduleCacheLoadedEvent
+	191, // 157: remoteagent.core.v1.ScheduleEvent.schedule_cache_written:type_name -> remoteagent.core.v1.ScheduleCacheWrittenEvent
+	192, // 158: remoteagent.core.v1.ScheduleEvent.schedule_seen_loaded:type_name -> remoteagent.core.v1.ScheduleSeenLoadedEvent
+	193, // 159: remoteagent.core.v1.ScheduleEvent.schedule_local_context:type_name -> remoteagent.core.v1.ScheduleLocalContextEvent
+	194, // 160: remoteagent.core.v1.ScheduleEvent.schedule_refresh:type_name -> remoteagent.core.v1.ScheduleStringAction
+	195, // 161: remoteagent.core.v1.ScheduleEvent.schedule_list_open:type_name -> remoteagent.core.v1.ScheduleBoolAction
+	196, // 162: remoteagent.core.v1.ScheduleEvent.schedule_select_task:type_name -> remoteagent.core.v1.ScheduleTaskRef
+	197, // 163: remoteagent.core.v1.ScheduleEvent.schedule_mark_read:type_name -> remoteagent.core.v1.ScheduleMarkReadAction
+	198, // 164: remoteagent.core.v1.ScheduleEvent.schedule_mark_unread:type_name -> remoteagent.core.v1.ScheduleTaskBoolAction
+	196, // 165: remoteagent.core.v1.ScheduleEvent.schedule_detail_open:type_name -> remoteagent.core.v1.ScheduleTaskRef
+	196, // 166: remoteagent.core.v1.ScheduleEvent.schedule_detail_hide:type_name -> remoteagent.core.v1.ScheduleTaskRef
+	196, // 167: remoteagent.core.v1.ScheduleEvent.schedule_detail_close:type_name -> remoteagent.core.v1.ScheduleTaskRef
+	196, // 168: remoteagent.core.v1.ScheduleEvent.schedule_detail_show_latest_result:type_name -> remoteagent.core.v1.ScheduleTaskRef
+	199, // 169: remoteagent.core.v1.ScheduleEvent.schedule_detail_toggle_quiet_group:type_name -> remoteagent.core.v1.ScheduleTaskStringAction
+	198, // 170: remoteagent.core.v1.ScheduleEvent.schedule_detail_show_all_runs:type_name -> remoteagent.core.v1.ScheduleTaskBoolAction
+	199, // 171: remoteagent.core.v1.ScheduleEvent.schedule_detail_open_run:type_name -> remoteagent.core.v1.ScheduleTaskStringAction
+	200, // 172: remoteagent.core.v1.ScheduleEvent.schedule_operate:type_name -> remoteagent.core.v1.ScheduleOperateAction
+	198, // 173: remoteagent.core.v1.ScheduleEvent.schedule_set_notify:type_name -> remoteagent.core.v1.ScheduleTaskBoolAction
+	201, // 174: remoteagent.core.v1.ScheduleEvent.schedule_abandon_mutation:type_name -> remoteagent.core.v1.ScheduleMutationRef
+	201, // 175: remoteagent.core.v1.ScheduleEvent.schedule_retry_mutation:type_name -> remoteagent.core.v1.ScheduleMutationRef
+	202, // 176: remoteagent.core.v1.ScheduleEvent.schedule_form_open:type_name -> remoteagent.core.v1.ScheduleFormOpenAction
+	203, // 177: remoteagent.core.v1.ScheduleEvent.schedule_form_close:type_name -> remoteagent.core.v1.ScheduleFormBoolAction
+	204, // 178: remoteagent.core.v1.ScheduleEvent.schedule_form_set_message:type_name -> remoteagent.core.v1.ScheduleFormStringAction
+	204, // 179: remoteagent.core.v1.ScheduleEvent.schedule_form_set_title:type_name -> remoteagent.core.v1.ScheduleFormStringAction
+	203, // 180: remoteagent.core.v1.ScheduleEvent.schedule_form_set_notify:type_name -> remoteagent.core.v1.ScheduleFormBoolAction
+	205, // 181: remoteagent.core.v1.ScheduleEvent.schedule_form_select_project:type_name -> remoteagent.core.v1.ScheduleFormSelectProjectAction
+	204, // 182: remoteagent.core.v1.ScheduleEvent.schedule_form_select_machine:type_name -> remoteagent.core.v1.ScheduleFormStringAction
+	206, // 183: remoteagent.core.v1.ScheduleEvent.schedule_form_select_agent:type_name -> remoteagent.core.v1.ScheduleFormSelectAgentAction
+	207, // 184: remoteagent.core.v1.ScheduleEvent.schedule_form_select_model:type_name -> remoteagent.core.v1.ScheduleFormSelectModelAction
+	208, // 185: remoteagent.core.v1.ScheduleEvent.schedule_form_update_timing:type_name -> remoteagent.core.v1.ScheduleFormUpdateTimingAction
+	203, // 186: remoteagent.core.v1.ScheduleEvent.schedule_form_submit:type_name -> remoteagent.core.v1.ScheduleFormBoolAction
+	204, // 187: remoteagent.core.v1.ScheduleEvent.schedule_form_retry_models:type_name -> remoteagent.core.v1.ScheduleFormStringAction
+	209, // 188: remoteagent.core.v1.SettingsEvent.machine_status_watch:type_name -> remoteagent.core.v1.MachineStatusWatchEvent
+	210, // 189: remoteagent.core.v1.SettingsEvent.machine_status_retry:type_name -> remoteagent.core.v1.MachineStatusRetryEvent
+	211, // 190: remoteagent.core.v1.SettingsEvent.machine_status_tab:type_name -> remoteagent.core.v1.MachineStatusTabEvent
+	212, // 191: remoteagent.core.v1.SettingsEvent.machine_status_scrub:type_name -> remoteagent.core.v1.MachineStatusScrubEvent
+	213, // 192: remoteagent.core.v1.SettingsEvent.machine_status_cleanup:type_name -> remoteagent.core.v1.MachineStatusCleanupEvent
+	214, // 193: remoteagent.core.v1.SettingsEvent.machine_status_poll_tick:type_name -> remoteagent.core.v1.MachineStatusPollTickEvent
+	215, // 194: remoteagent.core.v1.SettingsEvent.machine_settings_open:type_name -> remoteagent.core.v1.MachineSettingsOpenEvent
+	216, // 195: remoteagent.core.v1.SettingsEvent.machine_settings_select_agent:type_name -> remoteagent.core.v1.MachineSettingsSelectAgentEvent
+	217, // 196: remoteagent.core.v1.SettingsEvent.update_machine_agent_defaults:type_name -> remoteagent.core.v1.UpdateMachineAgentDefaultsEvent
+	218, // 197: remoteagent.core.v1.SettingsEvent.update_machine_daemon_settings:type_name -> remoteagent.core.v1.UpdateMachineDaemonSettingsEvent
+	219, // 198: remoteagent.core.v1.SettingsEvent.update_direct_preference:type_name -> remoteagent.core.v1.UpdateDirectPreferenceEvent
+	220, // 199: remoteagent.core.v1.SettingsEvent.toggle_machine_agent:type_name -> remoteagent.core.v1.ToggleMachineAgentEvent
+	221, // 200: remoteagent.core.v1.SettingsEvent.usage_screen_open:type_name -> remoteagent.core.v1.UsageScreenOpenEvent
+	222, // 201: remoteagent.core.v1.SettingsEvent.usage_screen_retry:type_name -> remoteagent.core.v1.UsageScreenRetryEvent
+	223, // 202: remoteagent.core.v1.SettingsEvent.usage_cache_loaded:type_name -> remoteagent.core.v1.UsageCacheLoadedEvent
+	224, // 203: remoteagent.core.v1.SettingsEvent.usage_screen_select_sort:type_name -> remoteagent.core.v1.UsageScreenSelectSortEvent
+	225, // 204: remoteagent.core.v1.SettingsEvent.usage_screen_select_series:type_name -> remoteagent.core.v1.UsageScreenSelectSeriesEvent
+	226, // 205: remoteagent.core.v1.SettingsEvent.usage_screen_scrub:type_name -> remoteagent.core.v1.UsageScreenScrubEvent
+	227, // 206: remoteagent.core.v1.SettingsEvent.usage_cache_written:type_name -> remoteagent.core.v1.UsageCacheWrittenEvent
+	228, // 207: remoteagent.core.v1.SettingsEvent.conn_check_start:type_name -> remoteagent.core.v1.ConnCheckStartEvent
+	229, // 208: remoteagent.core.v1.SettingsEvent.conn_check_stop:type_name -> remoteagent.core.v1.ConnCheckStopEvent
+	230, // 209: remoteagent.core.v1.SettingsEvent.update_client_name:type_name -> remoteagent.core.v1.UpdateClientNameEvent
+	231, // 210: remoteagent.core.v1.SettingsEvent.set_notification_pref:type_name -> remoteagent.core.v1.SetNotificationPrefEvent
+	232, // 211: remoteagent.core.v1.SettingsEvent.set_appearance_pref:type_name -> remoteagent.core.v1.SetAppearancePrefEvent
+	233, // 212: remoteagent.core.v1.SettingsEvent.client_update_state:type_name -> remoteagent.core.v1.ClientUpdateStateEvent
+	234, // 213: remoteagent.core.v1.SettingsEvent.check_for_updates:type_name -> remoteagent.core.v1.CheckForUpdatesEvent
+	235, // 214: remoteagent.core.v1.SettingsEvent.push_prefs_applied:type_name -> remoteagent.core.v1.PushPrefsAppliedEvent
+	236, // 215: remoteagent.core.v1.SettingsEvent.remove_device:type_name -> remoteagent.core.v1.RemoveDeviceAction
+	237, // 216: remoteagent.core.v1.SettingsEvent.delete_machine_records:type_name -> remoteagent.core.v1.DeleteMachineRecordsAction
+	238, // 217: remoteagent.core.v1.SettingsEvent.clear_device_action:type_name -> remoteagent.core.v1.ClearDeviceActionEvent
+	239, // 218: remoteagent.core.v1.SettingsEvent.connection_quality_loaded:type_name -> remoteagent.core.v1.ConnectionQualityLoadedEvent
+	240, // 219: remoteagent.core.v1.SettingsEvent.connection_quality_reset:type_name -> remoteagent.core.v1.ConnectionQualityResetAction
+	241, // 220: remoteagent.core.v1.SettingsEvent.machine_status_main_metric:type_name -> remoteagent.core.v1.MachineStatusMainMetricEvent
+	242, // 221: remoteagent.core.v1.SettingsEvent.report_local_storage:type_name -> remoteagent.core.v1.ReportLocalStorageEvent
+	243, // 222: remoteagent.core.v1.SettingsEvent.usage_screen_close:type_name -> remoteagent.core.v1.UsageScreenCloseEvent
+	244, // 223: remoteagent.core.v1.SettingsEvent.set_running_send_pref:type_name -> remoteagent.core.v1.SetRunningSendPrefEvent
+	245, // 224: remoteagent.core.v1.SettingsEvent.set_palette_pref:type_name -> remoteagent.core.v1.SetPalettePrefEvent
+	21,  // 225: remoteagent.core.v1.TransportEvent.stream_ready:type_name -> remoteagent.core.v1.StreamReadyEvent
+	22,  // 226: remoteagent.core.v1.TransportEvent.stream_closed:type_name -> remoteagent.core.v1.StreamClosedEvent
+	246, // 227: remoteagent.core.v1.TransportEvent.stream_raw_frame:type_name -> remoteagent.core.v1.StreamRawFrameEvent
+	23,  // 228: remoteagent.core.v1.TransportEvent.command_outcome:type_name -> remoteagent.core.v1.CommandOutcomeEvent
+	247, // 229: remoteagent.core.v1.TransportEvent.relay_rpc_result:type_name -> remoteagent.core.v1.RelayRpcResultEvent
+	248, // 230: remoteagent.core.v1.TransportEvent.refresh_devices:type_name -> remoteagent.core.v1.RefreshDevicesAction
+	249, // 231: remoteagent.core.v1.TransportEvent.push_rpc:type_name -> remoteagent.core.v1.PushRpcAction
+	250, // 232: remoteagent.core.v1.TransportEvent.transport_config:type_name -> remoteagent.core.v1.TransportConfigEvent
+	251, // 233: remoteagent.core.v1.TransportEvent.direct_preferences_loaded:type_name -> remoteagent.core.v1.DirectPreferencesLoadedEvent
+	252, // 234: remoteagent.core.v1.TransportEvent.direct_pc_created:type_name -> remoteagent.core.v1.DirectPcCreatedEvent
+	253, // 235: remoteagent.core.v1.TransportEvent.direct_pc_description:type_name -> remoteagent.core.v1.DirectPcDescriptionEvent
+	254, // 236: remoteagent.core.v1.TransportEvent.direct_pc_remote_set:type_name -> remoteagent.core.v1.DirectPcRemoteSetEvent
+	255, // 237: remoteagent.core.v1.TransportEvent.direct_pc_candidates_added:type_name -> remoteagent.core.v1.DirectPcCandidatesAddedEvent
+	256, // 238: remoteagent.core.v1.TransportEvent.direct_pc_local_candidate:type_name -> remoteagent.core.v1.DirectPcLocalCandidateEvent
+	257, // 239: remoteagent.core.v1.TransportEvent.direct_pc_state:type_name -> remoteagent.core.v1.DirectPcStateEvent
+	258, // 240: remoteagent.core.v1.TransportEvent.direct_pc_stun_error:type_name -> remoteagent.core.v1.DirectPcStunErrorEvent
+	259, // 241: remoteagent.core.v1.TransportEvent.direct_pc_closed:type_name -> remoteagent.core.v1.DirectPcClosedEvent
+	260, // 242: remoteagent.core.v1.TransportEvent.direct_pc_probe_received:type_name -> remoteagent.core.v1.DirectPcProbeReceivedEvent
+	261, // 243: remoteagent.core.v1.TransportEvent.direct_dc_state:type_name -> remoteagent.core.v1.DirectDcStateEvent
+	262, // 244: remoteagent.core.v1.TransportEvent.direct_dc_stats:type_name -> remoteagent.core.v1.DirectDcStatsEvent
+	263, // 245: remoteagent.core.v1.TransportEvent.direct_retry_now:type_name -> remoteagent.core.v1.DirectRetryNowAction
+	264, // 246: remoteagent.core.v1.TransportEvent.direct_diagnostics_watch:type_name -> remoteagent.core.v1.DirectDiagnosticsWatchEvent
+	265, // 247: remoteagent.core.v1.TransportEvent.terminal_stream:type_name -> remoteagent.core.v1.TerminalStreamEvent
+	266, // 248: remoteagent.core.v1.TransportEvent.terminal_history:type_name -> remoteagent.core.v1.TerminalHistoryEvent
+	267, // 249: remoteagent.core.v1.TransportEvent.terminal_open:type_name -> remoteagent.core.v1.TerminalOpenAction
+	268, // 250: remoteagent.core.v1.TransportEvent.terminal_close:type_name -> remoteagent.core.v1.TerminalCloseAction
+	269, // 251: remoteagent.core.v1.TransportEvent.terminal_socket:type_name -> remoteagent.core.v1.TerminalSocketEvent
+	270, // 252: remoteagent.core.v1.TransportEvent.terminal_inbound_bytes:type_name -> remoteagent.core.v1.TerminalInboundBytesEvent
+	271, // 253: remoteagent.core.v1.TransportEvent.terminal_input:type_name -> remoteagent.core.v1.TerminalInputAction
+	272, // 254: remoteagent.core.v1.TransportEvent.terminal_confirm_rebuild:type_name -> remoteagent.core.v1.TerminalConfirmRebuildAction
+	273, // 255: remoteagent.core.v1.TransportEvent.direct_dc_message_received:type_name -> remoteagent.core.v1.DirectDcMessageReceivedEvent
+	274, // 256: remoteagent.core.v1.TransportEvent.direct_dc_send_result:type_name -> remoteagent.core.v1.DirectDcSendResultEvent
+	275, // 257: remoteagent.core.v1.SecurityEvent.security_config:type_name -> remoteagent.core.v1.SecurityConfigEvent
+	276, // 258: remoteagent.core.v1.SecurityEvent.security_key_signed:type_name -> remoteagent.core.v1.SecurityKeySignedEvent
+	277, // 259: remoteagent.core.v1.SecurityEvent.security_key_agreed:type_name -> remoteagent.core.v1.SecurityKeyAgreedEvent
+	278, // 260: remoteagent.core.v1.SecurityEvent.security_crypto_batch_done:type_name -> remoteagent.core.v1.SecurityCryptoBatchDoneEvent
+	279, // 261: remoteagent.core.v1.SecurityEvent.seed_demo_world:type_name -> remoteagent.core.v1.SeedDemoWorldEvent
+	280, // 262: remoteagent.core.v1.SecurityEvent.security_key_generated:type_name -> remoteagent.core.v1.SecurityKeyGeneratedEvent
+	281, // 263: remoteagent.core.v1.SecurityEvent.security_key_encapsulated:type_name -> remoteagent.core.v1.SecurityKeyEncapsulatedEvent
+	282, // 264: remoteagent.core.v1.SecurityEvent.security_storage_result:type_name -> remoteagent.core.v1.SecurityStorageResultEvent
+	283, // 265: remoteagent.core.v1.SecurityEvent.security_foreground:type_name -> remoteagent.core.v1.SecurityForegroundEvent
+	284, // 266: remoteagent.core.v1.SecurityEvent.security_action:type_name -> remoteagent.core.v1.SecurityWorkflowActionEvent
+	285, // 267: remoteagent.core.v1.SecurityEvent.security_open_notify:type_name -> remoteagent.core.v1.SecurityOpenNotifyEvent
+	286, // 268: remoteagent.core.v1.SecurityEvent.client_init:type_name -> remoteagent.core.v1.ClientInitEvent
+	287, // 269: remoteagent.core.v1.SecurityEvent.storage_persist_result:type_name -> remoteagent.core.v1.StoragePersistResultEvent
+	288, // 270: remoteagent.core.v1.SecurityEvent.push_unregistered:type_name -> remoteagent.core.v1.PushUnregisteredEvent
+	289, // 271: remoteagent.core.v1.SecurityEvent.account_caches_cleared:type_name -> remoteagent.core.v1.AccountCachesClearedEvent
+	290, // 272: remoteagent.core.v1.SecurityEvent.app_root_retry_bootstrap:type_name -> remoteagent.core.v1.AppRootRetryBootstrapAction
+	291, // 273: remoteagent.core.v1.SecurityEvent.app_root_verify_pending_op:type_name -> remoteagent.core.v1.AppRootVerifyPendingOpAction
+	292, // 274: remoteagent.core.v1.SecurityEvent.app_root_dismiss_upgrade_notice:type_name -> remoteagent.core.v1.AppRootDismissUpgradeNoticeAction
+	293, // 275: remoteagent.core.v1.SecurityEvent.onboarding_set_mode:type_name -> remoteagent.core.v1.OnboardingSetModeAction
+	294, // 276: remoteagent.core.v1.SecurityEvent.onboarding_create_edit:type_name -> remoteagent.core.v1.OnboardingCreateEditAction
+	295, // 277: remoteagent.core.v1.SecurityEvent.onboarding_create_submit:type_name -> remoteagent.core.v1.OnboardingCreateSubmitAction
+	296, // 278: remoteagent.core.v1.SecurityEvent.onboarding_join_edit:type_name -> remoteagent.core.v1.OnboardingJoinEditAction
+	297, // 279: remoteagent.core.v1.SecurityEvent.onboarding_join_submit:type_name -> remoteagent.core.v1.OnboardingJoinSubmitAction
+	298, // 280: remoteagent.core.v1.SecurityEvent.onboarding_join_confirm_sas:type_name -> remoteagent.core.v1.OnboardingJoinConfirmSasAction
+	299, // 281: remoteagent.core.v1.SecurityEvent.onboarding_join_cancel:type_name -> remoteagent.core.v1.OnboardingJoinCancelAction
+	300, // 282: remoteagent.core.v1.SecurityEvent.onboarding_join_banner_action:type_name -> remoteagent.core.v1.OnboardingJoinBannerAction
+	301, // 283: remoteagent.core.v1.SecurityEvent.onboarding_recovery_edit:type_name -> remoteagent.core.v1.OnboardingRecoveryEditAction
+	302, // 284: remoteagent.core.v1.SecurityEvent.onboarding_recovery_action:type_name -> remoteagent.core.v1.OnboardingRecoveryAction
+	303, // 285: remoteagent.core.v1.SecurityEvent.add_device_open:type_name -> remoteagent.core.v1.AddDeviceOpenAction
+	304, // 286: remoteagent.core.v1.SecurityEvent.add_device_close:type_name -> remoteagent.core.v1.AddDeviceCloseAction
+	305, // 287: remoteagent.core.v1.SecurityEvent.add_device_action:type_name -> remoteagent.core.v1.AddDeviceAction
+	306, // 288: remoteagent.core.v1.SecurityEvent.account_security_open:type_name -> remoteagent.core.v1.AccountSecurityOpenAction
+	307, // 289: remoteagent.core.v1.SecurityEvent.account_security_action:type_name -> remoteagent.core.v1.AccountSecurityAction
+	308, // 290: remoteagent.core.v1.SecurityEvent.account_security_close:type_name -> remoteagent.core.v1.AccountSecurityCloseAction
+	309, // 291: remoteagent.core.v1.SecurityEvent.handoff_action:type_name -> remoteagent.core.v1.HandoffAction
+	310, // 292: remoteagent.core.v1.SecurityEvent.external_logout:type_name -> remoteagent.core.v1.ExternalLogoutEvent
+	311, // 293: remoteagent.core.v1.SecurityEvent.exit_request:type_name -> remoteagent.core.v1.ExitRequestAction
+	312, // 294: remoteagent.core.v1.SecurityEvent.exit_confirm:type_name -> remoteagent.core.v1.ExitConfirmAction
+	313, // 295: remoteagent.core.v1.SecurityEvent.delete_account:type_name -> remoteagent.core.v1.DeleteAccountAction
+	44,  // 296: remoteagent.core.v1.Event.lifecycle:type_name -> remoteagent.core.v1.LifecycleEvent
+	45,  // 297: remoteagent.core.v1.Event.navigation:type_name -> remoteagent.core.v1.NavigationEvent
+	46,  // 298: remoteagent.core.v1.Event.session:type_name -> remoteagent.core.v1.SessionEvent
+	47,  // 299: remoteagent.core.v1.Event.media:type_name -> remoteagent.core.v1.MediaEvent
+	48,  // 300: remoteagent.core.v1.Event.schedules:type_name -> remoteagent.core.v1.ScheduleEvent
+	49,  // 301: remoteagent.core.v1.Event.settings:type_name -> remoteagent.core.v1.SettingsEvent
+	50,  // 302: remoteagent.core.v1.Event.transport:type_name -> remoteagent.core.v1.TransportEvent
+	51,  // 303: remoteagent.core.v1.Event.security:type_name -> remoteagent.core.v1.SecurityEvent
+	4,   // 304: remoteagent.core.v1.RenderEffect.screens:type_name -> remoteagent.core.v1.ScreenTarget
+	1,   // 305: remoteagent.core.v1.ScheduleTimerEffect.kind:type_name -> remoteagent.core.v1.TimerKind
+	1,   // 306: remoteagent.core.v1.CancelTimerEffect.kind:type_name -> remoteagent.core.v1.TimerKind
+	58,  // 307: remoteagent.core.v1.CacheReadEffect.bootstrap:type_name -> remoteagent.core.v1.CacheReadBootstrap
+	59,  // 308: remoteagent.core.v1.CacheReadEffect.events:type_name -> remoteagent.core.v1.CacheReadEvents
+	61,  // 309: remoteagent.core.v1.CacheWriteEffect.set_session_open:type_name -> remoteagent.core.v1.CacheSessionOpen
+	314, // 310: remoteagent.core.v1.CacheWriteEffect.write_stored_events:type_name -> remoteagent.core.v1.CacheWriteStoredEvents
+	62,  // 311: remoteagent.core.v1.CacheWriteEffect.put_machine:type_name -> remoteagent.core.v1.CacheWriteMachine
+	63,  // 312: remoteagent.core.v1.CacheWriteEffect.put_session:type_name -> remoteagent.core.v1.CacheWriteSession
+	64,  // 313: remoteagent.core.v1.CacheWriteEffect.keep_owner:type_name -> remoteagent.core.v1.CacheKeepSessionOwner
+	5,   // 314: remoteagent.core.v1.DispatchCommandEffect.route_hint:type_name -> remoteagent.core.v1.CommandRouteHint
+	6,   // 315: remoteagent.core.v1.NavigateEffect.route:type_name -> remoteagent.core.v1.NavigateRoute
+	53,  // 316: remoteagent.core.v1.LifecycleEffect.render:type_name -> remoteagent.core.v1.RenderEffect
+	56,  // 317: remoteagent.core.v1.LifecycleEffect.schedule_timer:type_name -> remoteagent.core.v1.ScheduleTimerEffect
+	57,  // 318: remoteagent.core.v1.LifecycleEffect.cancel_timer:type_name -> remoteagent.core.v1.CancelTimerEffect
+	69,  // 319: remoteagent.core.v1.LifecycleEffect.navigate:type_name -> remoteagent.core.v1.NavigateEffect
+	70,  // 320: remoteagent.core.v1.LifecycleEffect.request_entropy:type_name -> remoteagent.core.v1.RequestEntropyEffect
+	60,  // 321: remoteagent.core.v1.StorageEffect.cache_read:type_name -> remoteagent.core.v1.CacheReadEffect
+	65,  // 322: remoteagent.core.v1.StorageEffect.cache_write:type_name -> remoteagent.core.v1.CacheWriteEffect
+	66,  // 323: remoteagent.core.v1.StorageEffect.cache_delete:type_name -> remoteagent.core.v1.CacheDeleteEffect
+	68,  // 324: remoteagent.core.v1.StorageEffect.save_home_scope:type_name -> remoteagent.core.v1.SaveHomeScopeEffect
+	315, // 325: remoteagent.core.v1.StorageEffect.check_updates:type_name -> remoteagent.core.v1.CheckUpdatesEffect
+	316, // 326: remoteagent.core.v1.StorageEffect.persist_client_prefs:type_name -> remoteagent.core.v1.PersistClientPrefsEffect
+	317, // 327: remoteagent.core.v1.StorageEffect.usage_cache_write:type_name -> remoteagent.core.v1.UsageCacheWriteEffect
+	318, // 328: remoteagent.core.v1.StorageEffect.usage_cache_request:type_name -> remoteagent.core.v1.UsageCacheRequestEffect
+	319, // 329: remoteagent.core.v1.StorageEffect.sync_push_subscription:type_name -> remoteagent.core.v1.SyncPushSubscriptionEffect
+	320, // 330: remoteagent.core.v1.StorageEffect.schedule_read_cache:type_name -> remoteagent.core.v1.ScheduleReadCacheEffect
+	321, // 331: remoteagent.core.v1.StorageEffect.schedule_write_cache:type_name -> remoteagent.core.v1.ScheduleWriteCacheEffect
+	322, // 332: remoteagent.core.v1.StorageEffect.schedule_delete_cache:type_name -> remoteagent.core.v1.ScheduleDeleteCacheEffect
+	323, // 333: remoteagent.core.v1.StorageEffect.schedule_load_seen:type_name -> remoteagent.core.v1.ScheduleLoadSeenEffect
+	324, // 334: remoteagent.core.v1.StorageEffect.schedule_save_seen:type_name -> remoteagent.core.v1.ScheduleSaveSeenEffect
+	325, // 335: remoteagent.core.v1.StorageEffect.schedule_dismiss_notifications:type_name -> remoteagent.core.v1.ScheduleDismissNotificationsEffect
+	326, // 336: remoteagent.core.v1.StorageEffect.schedule_navigate:type_name -> remoteagent.core.v1.ScheduleNavigateEffect
+	327, // 337: remoteagent.core.v1.StorageEffect.connection_quality_store:type_name -> remoteagent.core.v1.ConnectionQualityStoreEffect
+	328, // 338: remoteagent.core.v1.MediaEffect.session_image_loaded:type_name -> remoteagent.core.v1.SessionImageLoadedEffect
+	329, // 339: remoteagent.core.v1.MediaEffect.session_restore_composer:type_name -> remoteagent.core.v1.SessionRestoreComposerEffect
+	330, // 340: remoteagent.core.v1.MediaEffect.shared_file_scan_local:type_name -> remoteagent.core.v1.SharedFileScanLocalEffect
+	331, // 341: remoteagent.core.v1.MediaEffect.shared_file_inspect_disk:type_name -> remoteagent.core.v1.SharedFileInspectDiskEffect
+	332, // 342: remoteagent.core.v1.MediaEffect.shared_file_write_chunk:type_name -> remoteagent.core.v1.SharedFileWriteChunkEffect
+	333, // 343: remoteagent.core.v1.MediaEffect.shared_file_verify_and_commit:type_name -> remoteagent.core.v1.SharedFileVerifyAndCommitEffect
+	334, // 344: remoteagent.core.v1.MediaEffect.shared_file_delete_partial:type_name -> remoteagent.core.v1.SharedFileDeletePartialEffect
+	335, // 345: remoteagent.core.v1.MediaEffect.shared_file_delete_local:type_name -> remoteagent.core.v1.SharedFileDeleteLocalEffect
+	336, // 346: remoteagent.core.v1.MediaEffect.shared_file_delete_session:type_name -> remoteagent.core.v1.SharedFileDeleteSessionEffect
+	337, // 347: remoteagent.core.v1.MediaEffect.shared_file_clear_all:type_name -> remoteagent.core.v1.SharedFileClearAllEffect
+	338, // 348: remoteagent.core.v1.MediaEffect.shared_file_completed:type_name -> remoteagent.core.v1.SharedFileCompletedEffect
+	339, // 349: remoteagent.core.v1.MediaEffect.draft_storage_list:type_name -> remoteagent.core.v1.DraftStorageListEffect
+	340, // 350: remoteagent.core.v1.MediaEffect.draft_storage_read:type_name -> remoteagent.core.v1.DraftStorageReadEffect
+	341, // 351: remoteagent.core.v1.MediaEffect.draft_storage_write:type_name -> remoteagent.core.v1.DraftStorageWriteEffect
+	342, // 352: remoteagent.core.v1.MediaEffect.draft_storage_delete:type_name -> remoteagent.core.v1.DraftStorageDeleteEffect
+	343, // 353: remoteagent.core.v1.MediaEffect.draft_storage_clear_all:type_name -> remoteagent.core.v1.DraftStorageClearAllEffect
+	344, // 354: remoteagent.core.v1.MediaEffect.attachment_prepare_image:type_name -> remoteagent.core.v1.AttachmentPrepareImageEffect
+	345, // 355: remoteagent.core.v1.MediaEffect.attachment_hash_file:type_name -> remoteagent.core.v1.AttachmentHashFileEffect
+	346, // 356: remoteagent.core.v1.MediaEffect.attachment_read_chunk:type_name -> remoteagent.core.v1.AttachmentReadChunkEffect
+	347, // 357: remoteagent.core.v1.MediaEffect.attachment_release_local:type_name -> remoteagent.core.v1.AttachmentReleaseLocalEffect
+	54,  // 358: remoteagent.core.v1.TransportEffect.open_stream:type_name -> remoteagent.core.v1.OpenStreamEffect
+	55,  // 359: remoteagent.core.v1.TransportEffect.close_stream:type_name -> remoteagent.core.v1.CloseStreamEffect
+	67,  // 360: remoteagent.core.v1.TransportEffect.dispatch_command:type_name -> remoteagent.core.v1.DispatchCommandEffect
+	348, // 361: remoteagent.core.v1.TransportEffect.relay_rpc:type_name -> remoteagent.core.v1.RelayRpcEffect
+	349, // 362: remoteagent.core.v1.TransportEffect.relay_rpc_cancel:type_name -> remoteagent.core.v1.RelayRpcCancelEffect
+	350, // 363: remoteagent.core.v1.TransportEffect.push_rpc_result:type_name -> remoteagent.core.v1.PushRpcResultEffect
+	351, // 364: remoteagent.core.v1.TransportEffect.schedule_machine_poll:type_name -> remoteagent.core.v1.ScheduleMachinePollEffect
+	352, // 365: remoteagent.core.v1.TransportEffect.prepare_cleanup_session:type_name -> remoteagent.core.v1.PrepareCleanupSessionEffect
+	353, // 366: remoteagent.core.v1.TransportEffect.direct_preference:type_name -> remoteagent.core.v1.DirectPreferenceEffect
+	354, // 367: remoteagent.core.v1.TransportEffect.direct_signal_send:type_name -> remoteagent.core.v1.DirectSignalSendEffect
+	355, // 368: remoteagent.core.v1.TransportEffect.direct_pc_create:type_name -> remoteagent.core.v1.DirectPcCreateEffect
+	356, // 369: remoteagent.core.v1.TransportEffect.direct_pc_describe:type_name -> remoteagent.core.v1.DirectPcDescribeEffect
+	357, // 370: remoteagent.core.v1.TransportEffect.direct_pc_set_remote:type_name -> remoteagent.core.v1.DirectPcSetRemoteEffect
+	358, // 371: remoteagent.core.v1.TransportEffect.direct_pc_add_candidates:type_name -> remoteagent.core.v1.DirectPcAddCandidatesEffect
+	359, // 372: remoteagent.core.v1.TransportEffect.direct_pc_confirm:type_name -> remoteagent.core.v1.DirectPcConfirmEffect
+	360, // 373: remoteagent.core.v1.TransportEffect.direct_pc_close:type_name -> remoteagent.core.v1.DirectPcCloseEffect
+	361, // 374: remoteagent.core.v1.TransportEffect.direct_pc_send_probe:type_name -> remoteagent.core.v1.DirectPcSendProbeEffect
+	362, // 375: remoteagent.core.v1.TransportEffect.direct_dc_read_stats:type_name -> remoteagent.core.v1.DirectDcReadStatsEffect
+	363, // 376: remoteagent.core.v1.TransportEffect.direct_retry_now_result:type_name -> remoteagent.core.v1.DirectRetryNowResultEffect
+	364, // 377: remoteagent.core.v1.TransportEffect.terminal_reopen:type_name -> remoteagent.core.v1.TerminalReopenEffect
+	365, // 378: remoteagent.core.v1.TransportEffect.terminal_history_send_request:type_name -> remoteagent.core.v1.TerminalHistorySendRequestEffect
+	366, // 379: remoteagent.core.v1.TransportEffect.terminal_history_updated:type_name -> remoteagent.core.v1.TerminalHistoryUpdatedEffect
+	367, // 380: remoteagent.core.v1.TransportEffect.terminal_open_socket:type_name -> remoteagent.core.v1.TerminalOpenSocketEffect
+	368, // 381: remoteagent.core.v1.TransportEffect.terminal_close_socket:type_name -> remoteagent.core.v1.TerminalCloseSocketEffect
+	369, // 382: remoteagent.core.v1.TransportEffect.terminal_deliver_output:type_name -> remoteagent.core.v1.TerminalDeliverOutputEffect
+	370, // 383: remoteagent.core.v1.TransportEffect.terminal_state_changed:type_name -> remoteagent.core.v1.TerminalStateChangedEffect
+	371, // 384: remoteagent.core.v1.TransportEffect.direct_dc_send_message:type_name -> remoteagent.core.v1.DirectDcSendMessageEffect
+	372, // 385: remoteagent.core.v1.TransportEffect.direct_dc_cancel_send:type_name -> remoteagent.core.v1.DirectDcCancelSendEffect
+	373, // 386: remoteagent.core.v1.TransportEffect.terminal_relay_send:type_name -> remoteagent.core.v1.TerminalRelaySendEffect
+	374, // 387: remoteagent.core.v1.SecurityEffect.security_key_sign:type_name -> remoteagent.core.v1.SecurityKeySignEffect
+	375, // 388: remoteagent.core.v1.SecurityEffect.security_key_agree:type_name -> remoteagent.core.v1.SecurityKeyAgreeEffect
+	376, // 389: remoteagent.core.v1.SecurityEffect.security_crypto_batch:type_name -> remoteagent.core.v1.SecurityCryptoBatchEffect
+	377, // 390: remoteagent.core.v1.SecurityEffect.security_key_generate:type_name -> remoteagent.core.v1.SecurityKeyGenerateEffect
+	378, // 391: remoteagent.core.v1.SecurityEffect.security_key_encapsulate:type_name -> remoteagent.core.v1.SecurityKeyEncapsulateEffect
+	379, // 392: remoteagent.core.v1.SecurityEffect.security_key_discard:type_name -> remoteagent.core.v1.SecurityKeyDiscardEffect
+	380, // 393: remoteagent.core.v1.SecurityEffect.security_storage:type_name -> remoteagent.core.v1.SecurityStorageEffect
+	381, // 394: remoteagent.core.v1.SecurityEffect.security_workflow_result:type_name -> remoteagent.core.v1.SecurityWorkflowResultEffect
+	382, // 395: remoteagent.core.v1.SecurityEffect.security_status_changed:type_name -> remoteagent.core.v1.SecurityStatusChangedEffect
+	383, // 396: remoteagent.core.v1.SecurityEffect.security_notify_opened:type_name -> remoteagent.core.v1.SecurityNotifyOpenedEffect
+	384, // 397: remoteagent.core.v1.SecurityEffect.security_token_updated:type_name -> remoteagent.core.v1.SecurityTokenUpdatedEffect
+	385, // 398: remoteagent.core.v1.SecurityEffect.request_storage_persist:type_name -> remoteagent.core.v1.RequestStoragePersistEffect
+	386, // 399: remoteagent.core.v1.SecurityEffect.unregister_push_on_exit:type_name -> remoteagent.core.v1.UnregisterPushOnExitEffect
+	387, // 400: remoteagent.core.v1.SecurityEffect.clear_account_caches:type_name -> remoteagent.core.v1.ClearAccountCachesEffect
+	388, // 401: remoteagent.core.v1.SecurityEffect.account_runtime_changed:type_name -> remoteagent.core.v1.AccountRuntimeChangedEffect
+	389, // 402: remoteagent.core.v1.SecurityEffect.dismiss_upgrade_notice:type_name -> remoteagent.core.v1.DismissUpgradeNoticeEffect
+	390, // 403: remoteagent.core.v1.SecurityEffect.persist_last_server:type_name -> remoteagent.core.v1.PersistLastServerEffect
+	71,  // 404: remoteagent.core.v1.Effect.lifecycle:type_name -> remoteagent.core.v1.LifecycleEffect
+	72,  // 405: remoteagent.core.v1.Effect.storage:type_name -> remoteagent.core.v1.StorageEffect
+	73,  // 406: remoteagent.core.v1.Effect.media:type_name -> remoteagent.core.v1.MediaEffect
+	74,  // 407: remoteagent.core.v1.Effect.transport:type_name -> remoteagent.core.v1.TransportEffect
+	75,  // 408: remoteagent.core.v1.Effect.security:type_name -> remoteagent.core.v1.SecurityEffect
+	76,  // 409: remoteagent.core.v1.EffectBatch.effects:type_name -> remoteagent.core.v1.Effect
+	410, // [410:410] is the sub-list for method output_type
+	410, // [410:410] is the sub-list for method input_type
+	410, // [410:410] is the sub-list for extension type_name
+	410, // [410:410] is the sub-list for extension extendee
+	0,   // [0:410] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_app_proto_init() }
@@ -12883,7 +12825,6 @@ func file_remoteagent_core_v1_app_proto_init() {
 		(*NavigationEvent_ProjectTogglePin)(nil),
 		(*NavigationEvent_ProjectToggleHide)(nil),
 		(*NavigationEvent_ProjectAdd)(nil),
-		(*NavigationEvent_ProjectLoadMoreEnded)(nil),
 		(*NavigationEvent_ProjectOpenDirPicker)(nil),
 		(*NavigationEvent_ProjectDirNavigate)(nil),
 		(*NavigationEvent_ProjectCloseDirPicker)(nil),
@@ -12912,7 +12853,6 @@ func file_remoteagent_core_v1_app_proto_init() {
 		(*SessionEvent_SessionRetryTrayItem)(nil),
 		(*SessionEvent_SessionResumeTrayItem)(nil),
 		(*SessionEvent_SessionCancelAllPaused)(nil),
-		(*SessionEvent_SessionUndoCancel)(nil),
 		(*SessionEvent_SessionRetryLoad)(nil),
 		(*SessionEvent_SessionImageViewerOpen)(nil),
 		(*SessionEvent_SessionImageViewerNavigate)(nil),

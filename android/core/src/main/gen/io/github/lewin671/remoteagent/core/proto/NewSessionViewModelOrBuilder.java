@@ -183,17 +183,6 @@ public interface NewSessionViewModelOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.DefaultModeInfo getDefaultMode();
 
   /**
-   * <code>.remoteagent.core.v1.Text location_text = 19 [json_name = "locationText"];</code>
-   * @return Whether the locationText field is set.
-   */
-  boolean hasLocationText();
-  /**
-   * <code>.remoteagent.core.v1.Text location_text = 19 [json_name = "locationText"];</code>
-   * @return The locationText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getLocationText();
-
-  /**
    * <code>repeated .remoteagent.core.v1.NewSessionNoticeView notices = 20 [json_name = "notices"];</code>
    */
   java.util.List<io.github.lewin671.remoteagent.core.proto.NewSessionNoticeView> 

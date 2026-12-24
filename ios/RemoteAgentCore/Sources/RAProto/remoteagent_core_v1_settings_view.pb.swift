@@ -2105,11 +2105,6 @@ public struct PBConnectionGroupView: @unchecked Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var toggleVisible: Bool {
-    get {return _storage._toggleVisible}
-    set {_uniqueStorage()._toggleVisible = newValue}
-  }
-
   public var toggleEnabled: Bool {
     get {return _storage._toggleEnabled}
     set {_uniqueStorage()._toggleEnabled = newValue}
@@ -2236,15 +2231,6 @@ public struct PBCliVersionView: @unchecked Sendable {
     set {_uniqueStorage()._verified = newValue}
   }
 
-  public var unverifiedLabel: PBCoreText {
-    get {return _storage._unverifiedLabel ?? PBCoreText()}
-    set {_uniqueStorage()._unverifiedLabel = newValue}
-  }
-  /// Returns true if `unverifiedLabel` has been explicitly set.
-  public var hasUnverifiedLabel: Bool {return _storage._unverifiedLabel != nil}
-  /// Clears the value of `unverifiedLabel`. Subsequent reads from it will return its default value.
-  public mutating func clearUnverifiedLabel() {_uniqueStorage()._unverifiedLabel = nil}
-
   public var enabled: Bool {
     get {return _storage._enabled}
     set {_uniqueStorage()._enabled = newValue}
@@ -2333,8 +2319,6 @@ public struct PBModelChoiceView: Sendable {
   public var hasLabel: Bool {return self._label != nil}
   /// Clears the value of `label`. Subsequent reads from it will return its default value.
   public mutating func clearLabel() {self._label = nil}
-
-  public var desc: String = String()
 
   public var selected: Bool = false
 
@@ -2477,24 +2461,6 @@ public struct PBMachineAgentDefaultsView: @unchecked Sendable {
     get {return _storage._modeChoices}
     set {_uniqueStorage()._modeChoices = newValue}
   }
-
-  public var autoUnavailableNotice: PBCoreText {
-    get {return _storage._autoUnavailableNotice ?? PBCoreText()}
-    set {_uniqueStorage()._autoUnavailableNotice = newValue}
-  }
-  /// Returns true if `autoUnavailableNotice` has been explicitly set.
-  public var hasAutoUnavailableNotice: Bool {return _storage._autoUnavailableNotice != nil}
-  /// Clears the value of `autoUnavailableNotice`. Subsequent reads from it will return its default value.
-  public mutating func clearAutoUnavailableNotice() {_uniqueStorage()._autoUnavailableNotice = nil}
-
-  public var footerText: PBCoreText {
-    get {return _storage._footerText ?? PBCoreText()}
-    set {_uniqueStorage()._footerText = newValue}
-  }
-  /// Returns true if `footerText` has been explicitly set.
-  public var hasFooterText: Bool {return _storage._footerText != nil}
-  /// Clears the value of `footerText`. Subsequent reads from it will return its default value.
-  public mutating func clearFooterText() {_uniqueStorage()._footerText = nil}
 
   public var orchestrator: PBCoreOrchestratorPanelView {
     get {return _storage._orchestrator ?? PBCoreOrchestratorPanelView()}
@@ -2961,11 +2927,6 @@ public struct PBMachineSettingsViewModel: @unchecked Sendable {
     set {_uniqueStorage()._online = newValue}
   }
 
-  public var unlinked: Bool {
-    get {return _storage._unlinked}
-    set {_uniqueStorage()._unlinked = newValue}
-  }
-
   public var protocolMismatch: Int32 {
     get {return _storage._protocolMismatch}
     set {_uniqueStorage()._protocolMismatch = newValue}
@@ -3056,33 +3017,14 @@ public struct PBMachineSettingsViewModel: @unchecked Sendable {
   /// Clears the value of `saveError`. Subsequent reads from it will return its default value.
   public mutating func clearSaveError() {_uniqueStorage()._saveError = nil}
 
-  public var agentDefaults: PBMachineAgentDefaultsView {
-    get {return _storage._agentDefaults ?? PBMachineAgentDefaultsView()}
-    set {_uniqueStorage()._agentDefaults = newValue}
-  }
-  /// Returns true if `agentDefaults` has been explicitly set.
-  public var hasAgentDefaults: Bool {return _storage._agentDefaults != nil}
-  /// Clears the value of `agentDefaults`. Subsequent reads from it will return its default value.
-  public mutating func clearAgentDefaults() {_uniqueStorage()._agentDefaults = nil}
-
   public var approvalTimeoutChoices: [PBTimeoutChoiceView] {
     get {return _storage._approvalTimeoutChoices}
     set {_uniqueStorage()._approvalTimeoutChoices = newValue}
   }
 
-  public var selectedApprovalTimeoutSeconds: Int32 {
-    get {return _storage._selectedApprovalTimeoutSeconds}
-    set {_uniqueStorage()._selectedApprovalTimeoutSeconds = newValue}
-  }
-
   public var idleCloseChoices: [PBIdleCloseChoiceView] {
     get {return _storage._idleCloseChoices}
     set {_uniqueStorage()._idleCloseChoices = newValue}
-  }
-
-  public var selectedIdleCloseMinutes: Int32 {
-    get {return _storage._selectedIdleCloseMinutes}
-    set {_uniqueStorage()._selectedIdleCloseMinutes = newValue}
   }
 
   public var attachmentStorage: PBAttachmentStorageView {
@@ -3108,11 +3050,6 @@ public struct PBMachineSettingsViewModel: @unchecked Sendable {
     set {_uniqueStorage()._loading = newValue}
   }
 
-  public var showCliSwitches: Bool {
-    get {return _storage._showCliSwitches}
-    set {_uniqueStorage()._showCliSwitches = newValue}
-  }
-
   public var cliSwitchesDisabledReason: PBCoreText {
     get {return _storage._cliSwitchesDisabledReason ?? PBCoreText()}
     set {_uniqueStorage()._cliSwitchesDisabledReason = newValue}
@@ -3122,14 +3059,20 @@ public struct PBMachineSettingsViewModel: @unchecked Sendable {
   /// Clears the value of `cliSwitchesDisabledReason`. Subsequent reads from it will return its default value.
   public mutating func clearCliSwitchesDisabledReason() {_uniqueStorage()._cliSwitchesDisabledReason = nil}
 
-  public var cliSwitchesConflictBanner: PBCoreText {
-    get {return _storage._cliSwitchesConflictBanner ?? PBCoreText()}
-    set {_uniqueStorage()._cliSwitchesConflictBanner = newValue}
+  /// Another client changed the switches first, or a change was not carried out (`cli_switches_banner_is_error`).
+  public var cliSwitchesBanner: PBCoreText {
+    get {return _storage._cliSwitchesBanner ?? PBCoreText()}
+    set {_uniqueStorage()._cliSwitchesBanner = newValue}
   }
-  /// Returns true if `cliSwitchesConflictBanner` has been explicitly set.
-  public var hasCliSwitchesConflictBanner: Bool {return _storage._cliSwitchesConflictBanner != nil}
-  /// Clears the value of `cliSwitchesConflictBanner`. Subsequent reads from it will return its default value.
-  public mutating func clearCliSwitchesConflictBanner() {_uniqueStorage()._cliSwitchesConflictBanner = nil}
+  /// Returns true if `cliSwitchesBanner` has been explicitly set.
+  public var hasCliSwitchesBanner: Bool {return _storage._cliSwitchesBanner != nil}
+  /// Clears the value of `cliSwitchesBanner`. Subsequent reads from it will return its default value.
+  public mutating func clearCliSwitchesBanner() {_uniqueStorage()._cliSwitchesBanner = nil}
+
+  public var cliSwitchesBannerIsError: Bool {
+    get {return _storage._cliSwitchesBannerIsError}
+    set {_uniqueStorage()._cliSwitchesBannerIsError = newValue}
+  }
 
   public var cliSwitchesFooter: PBCoreText {
     get {return _storage._cliSwitchesFooter ?? PBCoreText()}
@@ -6615,10 +6558,9 @@ extension PBDirectRouteReport: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBConnectionGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ConnectionGroupView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}toggle_visible\0\u{3}toggle_enabled\0\u{3}toggle_checked\0\u{1}stage\0\u{1}tone\0\u{3}status_text\0\u{3}metric_text\0\u{3}detail_text\0\u{4}\u{3}show_diagnostics_entry\0\u{3}footer_text\0\u{3}row_dot\0\u{3}row_spinning\0\u{3}row_value_text\0\u{3}row_subtitle_text\0\u{3}show_status\0\u{b}file_speed_text\0\u{b}read_latency_text\0\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{2}toggle_enabled\0\u{3}toggle_checked\0\u{1}stage\0\u{1}tone\0\u{3}status_text\0\u{3}metric_text\0\u{3}detail_text\0\u{4}\u{3}show_diagnostics_entry\0\u{3}footer_text\0\u{3}row_dot\0\u{3}row_spinning\0\u{3}row_value_text\0\u{3}row_subtitle_text\0\u{3}show_status\0\u{b}toggle_visible\0\u{b}file_speed_text\0\u{b}read_latency_text\0\u{c}\u{1}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}")
 
   fileprivate class _StorageClass {
-    var _toggleVisible: Bool = false
     var _toggleEnabled: Bool = false
     var _toggleChecked: Bool = false
     var _stage: PBConnectionGroupStage = .unspecified
@@ -6643,7 +6585,6 @@ extension PBConnectionGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     private init() {}
 
     init(copying source: _StorageClass) {
-      _toggleVisible = source._toggleVisible
       _toggleEnabled = source._toggleEnabled
       _toggleChecked = source._toggleChecked
       _stage = source._stage
@@ -6676,7 +6617,6 @@ extension PBConnectionGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         // allocates stack space for every case branch when no optimizations are
         // enabled. https://github.com/apple/swift-protobuf/issues/1034
         switch fieldNumber {
-        case 1: try { try decoder.decodeSingularBoolField(value: &_storage._toggleVisible) }()
         case 2: try { try decoder.decodeSingularBoolField(value: &_storage._toggleEnabled) }()
         case 3: try { try decoder.decodeSingularBoolField(value: &_storage._toggleChecked) }()
         case 4: try { try decoder.decodeSingularEnumField(value: &_storage._stage) }()
@@ -6703,9 +6643,6 @@ extension PBConnectionGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       // allocates stack space for every if/case branch local when no optimizations
       // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
       // https://github.com/apple/swift-protobuf/issues/1182
-      if _storage._toggleVisible != false {
-        try visitor.visitSingularBoolField(value: _storage._toggleVisible, fieldNumber: 1)
-      }
       if _storage._toggleEnabled != false {
         try visitor.visitSingularBoolField(value: _storage._toggleEnabled, fieldNumber: 2)
       }
@@ -6757,7 +6694,6 @@ extension PBConnectionGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
         let _storage = _args.0
         let rhs_storage = _args.1
-        if _storage._toggleVisible != rhs_storage._toggleVisible {return false}
         if _storage._toggleEnabled != rhs_storage._toggleEnabled {return false}
         if _storage._toggleChecked != rhs_storage._toggleChecked {return false}
         if _storage._stage != rhs_storage._stage {return false}
@@ -6783,14 +6719,13 @@ extension PBConnectionGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBCliVersionView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CliVersionView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}agent\0\u{1}name\0\u{1}version\0\u{1}verified\0\u{3}unverified_label\0\u{1}enabled\0\u{3}locked_last_enabled\0\u{1}saving\0\u{3}default_model_label\0\u{3}default_mode_label\0\u{3}default_mode_danger\0\u{3}disabled_label\0\u{1}defaults\0\u{3}can_toggle\0\u{3}show_toggle\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}agent\0\u{1}name\0\u{1}version\0\u{1}verified\0\u{2}\u{2}enabled\0\u{3}locked_last_enabled\0\u{1}saving\0\u{3}default_model_label\0\u{3}default_mode_label\0\u{3}default_mode_danger\0\u{3}disabled_label\0\u{1}defaults\0\u{3}can_toggle\0\u{3}show_toggle\0\u{b}unverified_label\0\u{c}\u{5}\u{1}")
 
   fileprivate class _StorageClass {
     var _agent: PBAgent = .unspecified
     var _name: String = String()
     var _version: String = String()
     var _verified: Bool = false
-    var _unverifiedLabel: PBCoreText? = nil
     var _enabled: Bool = false
     var _lockedLastEnabled: Bool = false
     var _saving: Bool = false
@@ -6815,7 +6750,6 @@ extension PBCliVersionView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
       _name = source._name
       _version = source._version
       _verified = source._verified
-      _unverifiedLabel = source._unverifiedLabel
       _enabled = source._enabled
       _lockedLastEnabled = source._lockedLastEnabled
       _saving = source._saving
@@ -6848,7 +6782,6 @@ extension PBCliVersionView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
         case 2: try { try decoder.decodeSingularStringField(value: &_storage._name) }()
         case 3: try { try decoder.decodeSingularStringField(value: &_storage._version) }()
         case 4: try { try decoder.decodeSingularBoolField(value: &_storage._verified) }()
-        case 5: try { try decoder.decodeSingularMessageField(value: &_storage._unverifiedLabel) }()
         case 6: try { try decoder.decodeSingularBoolField(value: &_storage._enabled) }()
         case 7: try { try decoder.decodeSingularBoolField(value: &_storage._lockedLastEnabled) }()
         case 8: try { try decoder.decodeSingularBoolField(value: &_storage._saving) }()
@@ -6883,9 +6816,6 @@ extension PBCliVersionView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
       if _storage._verified != false {
         try visitor.visitSingularBoolField(value: _storage._verified, fieldNumber: 4)
       }
-      try { if let v = _storage._unverifiedLabel {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
-      } }()
       if _storage._enabled != false {
         try visitor.visitSingularBoolField(value: _storage._enabled, fieldNumber: 6)
       }
@@ -6929,7 +6859,6 @@ extension PBCliVersionView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
         if _storage._name != rhs_storage._name {return false}
         if _storage._version != rhs_storage._version {return false}
         if _storage._verified != rhs_storage._verified {return false}
-        if _storage._unverifiedLabel != rhs_storage._unverifiedLabel {return false}
         if _storage._enabled != rhs_storage._enabled {return false}
         if _storage._lockedLastEnabled != rhs_storage._lockedLastEnabled {return false}
         if _storage._saving != rhs_storage._saving {return false}
@@ -6951,7 +6880,7 @@ extension PBCliVersionView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
 
 extension PBModelChoiceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ModelChoiceView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}label\0\u{1}desc\0\u{1}selected\0\u{3}is_default\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}label\0\u{2}\u{2}selected\0\u{3}is_default\0\u{b}desc\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -6961,7 +6890,6 @@ extension PBModelChoiceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
       case 2: try { try decoder.decodeSingularMessageField(value: &self._label) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.desc) }()
       case 4: try { try decoder.decodeSingularBoolField(value: &self.selected) }()
       case 5: try { try decoder.decodeSingularBoolField(value: &self.isDefault) }()
       default: break
@@ -6980,9 +6908,6 @@ extension PBModelChoiceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
     try { if let v = self._label {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
     } }()
-    if !self.desc.isEmpty {
-      try visitor.visitSingularStringField(value: self.desc, fieldNumber: 3)
-    }
     if self.selected != false {
       try visitor.visitSingularBoolField(value: self.selected, fieldNumber: 4)
     }
@@ -6995,7 +6920,6 @@ extension PBModelChoiceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
   public static func ==(lhs: PBModelChoiceView, rhs: PBModelChoiceView) -> Bool {
     if lhs.id != rhs.id {return false}
     if lhs._label != rhs._label {return false}
-    if lhs.desc != rhs.desc {return false}
     if lhs.selected != rhs.selected {return false}
     if lhs.isDefault != rhs.isDefault {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -7159,7 +7083,7 @@ extension PBModeChoiceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
 
 extension PBMachineAgentDefaultsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineAgentDefaultsView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}agent\0\u{3}agent_name\0\u{3}selected_model\0\u{3}selected_model_label\0\u{3}model_choices\0\u{3}selected_effort\0\u{3}effort_choices\0\u{3}selected_mode\0\u{3}mode_choices\0\u{3}auto_unavailable_notice\0\u{3}footer_text\0\u{1}orchestrator\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}agent\0\u{3}agent_name\0\u{3}selected_model\0\u{3}selected_model_label\0\u{3}model_choices\0\u{3}selected_effort\0\u{3}effort_choices\0\u{3}selected_mode\0\u{3}mode_choices\0\u{2}\u{3}orchestrator\0\u{b}auto_unavailable_notice\0\u{b}footer_text\0\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}")
 
   fileprivate class _StorageClass {
     var _agent: PBAgent = .unspecified
@@ -7171,8 +7095,6 @@ extension PBMachineAgentDefaultsView: SwiftProtobuf.Message, SwiftProtobuf._Mess
     var _effortChoices: [PBEffortChoiceView] = []
     var _selectedMode: PBApprovalMode = .unspecified
     var _modeChoices: [PBModeChoiceView] = []
-    var _autoUnavailableNotice: PBCoreText? = nil
-    var _footerText: PBCoreText? = nil
     var _orchestrator: PBCoreOrchestratorPanelView? = nil
 
       // This property is used as the initial default value for new instances of the type.
@@ -7193,8 +7115,6 @@ extension PBMachineAgentDefaultsView: SwiftProtobuf.Message, SwiftProtobuf._Mess
       _effortChoices = source._effortChoices
       _selectedMode = source._selectedMode
       _modeChoices = source._modeChoices
-      _autoUnavailableNotice = source._autoUnavailableNotice
-      _footerText = source._footerText
       _orchestrator = source._orchestrator
     }
   }
@@ -7223,8 +7143,6 @@ extension PBMachineAgentDefaultsView: SwiftProtobuf.Message, SwiftProtobuf._Mess
         case 7: try { try decoder.decodeRepeatedMessageField(value: &_storage._effortChoices) }()
         case 8: try { try decoder.decodeSingularEnumField(value: &_storage._selectedMode) }()
         case 9: try { try decoder.decodeRepeatedMessageField(value: &_storage._modeChoices) }()
-        case 10: try { try decoder.decodeSingularMessageField(value: &_storage._autoUnavailableNotice) }()
-        case 11: try { try decoder.decodeSingularMessageField(value: &_storage._footerText) }()
         case 12: try { try decoder.decodeSingularMessageField(value: &_storage._orchestrator) }()
         default: break
         }
@@ -7265,12 +7183,6 @@ extension PBMachineAgentDefaultsView: SwiftProtobuf.Message, SwiftProtobuf._Mess
       if !_storage._modeChoices.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._modeChoices, fieldNumber: 9)
       }
-      try { if let v = _storage._autoUnavailableNotice {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
-      } }()
-      try { if let v = _storage._footerText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
-      } }()
       try { if let v = _storage._orchestrator {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
       } }()
@@ -7292,8 +7204,6 @@ extension PBMachineAgentDefaultsView: SwiftProtobuf.Message, SwiftProtobuf._Mess
         if _storage._effortChoices != rhs_storage._effortChoices {return false}
         if _storage._selectedMode != rhs_storage._selectedMode {return false}
         if _storage._modeChoices != rhs_storage._modeChoices {return false}
-        if _storage._autoUnavailableNotice != rhs_storage._autoUnavailableNotice {return false}
-        if _storage._footerText != rhs_storage._footerText {return false}
         if _storage._orchestrator != rhs_storage._orchestrator {return false}
         return true
       }
@@ -7970,7 +7880,7 @@ extension PBDeviceManagementActionsView: SwiftProtobuf.Message, SwiftProtobuf._M
 
 extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineSettingsViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}name\0\u{1}found\0\u{1}member\0\u{1}online\0\u{1}unlinked\0\u{3}protocol_mismatch\0\u{1}editable\0\u{3}offline_or_mismatch_banner\0\u{3}removed_banner\0\u{3}show_status_entry\0\u{3}status_rings\0\u{3}quota_rows\0\u{1}connection\0\u{3}cli_versions\0\u{4}\u{2}settings_loading\0\u{3}settings_error\0\u{3}save_pending\0\u{3}save_unknown\0\u{3}save_error\0\u{4}\u{3}agent_defaults\0\u{3}approval_timeout_choices\0\u{3}selected_approval_timeout_seconds\0\u{3}idle_close_choices\0\u{3}selected_idle_close_minutes\0\u{3}attachment_storage\0\u{2}\u{2}management\0\u{1}loading\0\u{3}show_cli_switches\0\u{4}\u{3}cli_switches_disabled_reason\0\u{3}cli_switches_conflict_banner\0\u{3}cli_switches_footer\0\u{3}header_dot\0\u{3}header_subtitle\0\u{3}status_card_dot\0\u{3}status_card_badge\0\u{3}status_card_warn\0\u{3}show_usage_entry\0\u{4}\u{4}usage_empty_text\0\u{3}project_count\0\u{3}project_count_text\0\u{3}short_id\0\u{3}app_online\0\u{3}is_manager\0\u{3}usage_tokens_text\0\u{4}\u{2}usage_summary_text\0\u{b}has_unverified_cli\0\u{b}available_agents\0\u{b}selected_agent\0\u{b}projects\0\u{b}cli_switches_editable\0\u{b}cli_switches_lease_expired\0\u{b}usage_total_tokens\0\u{b}usage_fallback_thirty_days\0\u{b}usage_cached_offline\0\u{b}device_action\0\u{c}\u{10}\u{1}\u{c}\u{16}\u{1}\u{c}\u{17}\u{1}\u{c}\u{1e}\u{1}\u{c}\"\u{1}\u{c}#\u{1}\u{c}-\u{1}\u{c}.\u{1}\u{c}/\u{1}\u{c}7\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}name\0\u{1}found\0\u{1}member\0\u{1}online\0\u{4}\u{2}protocol_mismatch\0\u{1}editable\0\u{3}offline_or_mismatch_banner\0\u{3}removed_banner\0\u{3}show_status_entry\0\u{3}status_rings\0\u{3}quota_rows\0\u{1}connection\0\u{3}cli_versions\0\u{4}\u{2}settings_loading\0\u{3}settings_error\0\u{3}save_pending\0\u{3}save_unknown\0\u{3}save_error\0\u{4}\u{4}approval_timeout_choices\0\u{4}\u{2}idle_close_choices\0\u{4}\u{2}attachment_storage\0\u{2}\u{2}management\0\u{1}loading\0\u{4}\u{4}cli_switches_disabled_reason\0\u{3}cli_switches_banner\0\u{3}cli_switches_footer\0\u{3}header_dot\0\u{3}header_subtitle\0\u{3}status_card_dot\0\u{3}status_card_badge\0\u{3}status_card_warn\0\u{3}show_usage_entry\0\u{4}\u{4}usage_empty_text\0\u{3}project_count\0\u{3}project_count_text\0\u{3}short_id\0\u{3}app_online\0\u{3}is_manager\0\u{3}usage_tokens_text\0\u{4}\u{2}usage_summary_text\0\u{3}cli_switches_banner_is_error\0\u{b}unlinked\0\u{b}has_unverified_cli\0\u{b}available_agents\0\u{b}selected_agent\0\u{b}agent_defaults\0\u{b}selected_approval_timeout_seconds\0\u{b}selected_idle_close_minutes\0\u{b}projects\0\u{b}show_cli_switches\0\u{b}cli_switches_editable\0\u{b}cli_switches_lease_expired\0\u{b}usage_total_tokens\0\u{b}usage_fallback_thirty_days\0\u{b}usage_cached_offline\0\u{b}device_action\0\u{c}\u{6}\u{1}\u{c}\u{10}\u{1}\u{c}\u{16}\u{1}\u{c}\u{17}\u{1}\u{c}\u{18}\u{1}\u{c}\u{1a}\u{1}\u{c}\u{1c}\u{1}\u{c}\u{1e}\u{1}\u{c}!\u{1}\u{c}\"\u{1}\u{c}#\u{1}\u{c}-\u{1}\u{c}.\u{1}\u{c}/\u{1}\u{c}7\u{1}")
 
   fileprivate class _StorageClass {
     var _machineID: String = String()
@@ -7978,7 +7888,6 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
     var _found: Bool = false
     var _member: Bool = false
     var _online: Bool = false
-    var _unlinked: Bool = false
     var _protocolMismatch: Int32 = 0
     var _editable: Bool = false
     var _offlineOrMismatchBanner: PBCoreText? = nil
@@ -7993,17 +7902,14 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
     var _savePending: Bool = false
     var _saveUnknown: Bool = false
     var _saveError: PBCoreText? = nil
-    var _agentDefaults: PBMachineAgentDefaultsView? = nil
     var _approvalTimeoutChoices: [PBTimeoutChoiceView] = []
-    var _selectedApprovalTimeoutSeconds: Int32 = 0
     var _idleCloseChoices: [PBIdleCloseChoiceView] = []
-    var _selectedIdleCloseMinutes: Int32 = 0
     var _attachmentStorage: PBAttachmentStorageView? = nil
     var _management: PBDeviceManagementActionsView? = nil
     var _loading: Bool = false
-    var _showCliSwitches: Bool = false
     var _cliSwitchesDisabledReason: PBCoreText? = nil
-    var _cliSwitchesConflictBanner: PBCoreText? = nil
+    var _cliSwitchesBanner: PBCoreText? = nil
+    var _cliSwitchesBannerIsError: Bool = false
     var _cliSwitchesFooter: PBCoreText? = nil
     var _headerDot: PBMachineStatusDot = .unspecified
     var _headerSubtitle: PBCoreText? = nil
@@ -8034,7 +7940,6 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
       _found = source._found
       _member = source._member
       _online = source._online
-      _unlinked = source._unlinked
       _protocolMismatch = source._protocolMismatch
       _editable = source._editable
       _offlineOrMismatchBanner = source._offlineOrMismatchBanner
@@ -8049,17 +7954,14 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
       _savePending = source._savePending
       _saveUnknown = source._saveUnknown
       _saveError = source._saveError
-      _agentDefaults = source._agentDefaults
       _approvalTimeoutChoices = source._approvalTimeoutChoices
-      _selectedApprovalTimeoutSeconds = source._selectedApprovalTimeoutSeconds
       _idleCloseChoices = source._idleCloseChoices
-      _selectedIdleCloseMinutes = source._selectedIdleCloseMinutes
       _attachmentStorage = source._attachmentStorage
       _management = source._management
       _loading = source._loading
-      _showCliSwitches = source._showCliSwitches
       _cliSwitchesDisabledReason = source._cliSwitchesDisabledReason
-      _cliSwitchesConflictBanner = source._cliSwitchesConflictBanner
+      _cliSwitchesBanner = source._cliSwitchesBanner
+      _cliSwitchesBannerIsError = source._cliSwitchesBannerIsError
       _cliSwitchesFooter = source._cliSwitchesFooter
       _headerDot = source._headerDot
       _headerSubtitle = source._headerSubtitle
@@ -8098,7 +8000,6 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
         case 3: try { try decoder.decodeSingularBoolField(value: &_storage._found) }()
         case 4: try { try decoder.decodeSingularBoolField(value: &_storage._member) }()
         case 5: try { try decoder.decodeSingularBoolField(value: &_storage._online) }()
-        case 6: try { try decoder.decodeSingularBoolField(value: &_storage._unlinked) }()
         case 7: try { try decoder.decodeSingularInt32Field(value: &_storage._protocolMismatch) }()
         case 8: try { try decoder.decodeSingularBoolField(value: &_storage._editable) }()
         case 9: try { try decoder.decodeSingularMessageField(value: &_storage._offlineOrMismatchBanner) }()
@@ -8113,17 +8014,13 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
         case 19: try { try decoder.decodeSingularBoolField(value: &_storage._savePending) }()
         case 20: try { try decoder.decodeSingularBoolField(value: &_storage._saveUnknown) }()
         case 21: try { try decoder.decodeSingularMessageField(value: &_storage._saveError) }()
-        case 24: try { try decoder.decodeSingularMessageField(value: &_storage._agentDefaults) }()
         case 25: try { try decoder.decodeRepeatedMessageField(value: &_storage._approvalTimeoutChoices) }()
-        case 26: try { try decoder.decodeSingularInt32Field(value: &_storage._selectedApprovalTimeoutSeconds) }()
         case 27: try { try decoder.decodeRepeatedMessageField(value: &_storage._idleCloseChoices) }()
-        case 28: try { try decoder.decodeSingularInt32Field(value: &_storage._selectedIdleCloseMinutes) }()
         case 29: try { try decoder.decodeSingularMessageField(value: &_storage._attachmentStorage) }()
         case 31: try { try decoder.decodeSingularMessageField(value: &_storage._management) }()
         case 32: try { try decoder.decodeSingularBoolField(value: &_storage._loading) }()
-        case 33: try { try decoder.decodeSingularBoolField(value: &_storage._showCliSwitches) }()
         case 36: try { try decoder.decodeSingularMessageField(value: &_storage._cliSwitchesDisabledReason) }()
-        case 37: try { try decoder.decodeSingularMessageField(value: &_storage._cliSwitchesConflictBanner) }()
+        case 37: try { try decoder.decodeSingularMessageField(value: &_storage._cliSwitchesBanner) }()
         case 38: try { try decoder.decodeSingularMessageField(value: &_storage._cliSwitchesFooter) }()
         case 39: try { try decoder.decodeSingularEnumField(value: &_storage._headerDot) }()
         case 40: try { try decoder.decodeSingularMessageField(value: &_storage._headerSubtitle) }()
@@ -8139,6 +8036,7 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
         case 53: try { try decoder.decodeSingularBoolField(value: &_storage._isManager) }()
         case 54: try { try decoder.decodeSingularMessageField(value: &_storage._usageTokensText) }()
         case 56: try { try decoder.decodeSingularMessageField(value: &_storage._usageSummaryText) }()
+        case 57: try { try decoder.decodeSingularBoolField(value: &_storage._cliSwitchesBannerIsError) }()
         default: break
         }
       }
@@ -8165,9 +8063,6 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
       }
       if _storage._online != false {
         try visitor.visitSingularBoolField(value: _storage._online, fieldNumber: 5)
-      }
-      if _storage._unlinked != false {
-        try visitor.visitSingularBoolField(value: _storage._unlinked, fieldNumber: 6)
       }
       if _storage._protocolMismatch != 0 {
         try visitor.visitSingularInt32Field(value: _storage._protocolMismatch, fieldNumber: 7)
@@ -8211,20 +8106,11 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
       try { if let v = _storage._saveError {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
       } }()
-      try { if let v = _storage._agentDefaults {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
-      } }()
       if !_storage._approvalTimeoutChoices.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._approvalTimeoutChoices, fieldNumber: 25)
       }
-      if _storage._selectedApprovalTimeoutSeconds != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._selectedApprovalTimeoutSeconds, fieldNumber: 26)
-      }
       if !_storage._idleCloseChoices.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._idleCloseChoices, fieldNumber: 27)
-      }
-      if _storage._selectedIdleCloseMinutes != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._selectedIdleCloseMinutes, fieldNumber: 28)
       }
       try { if let v = _storage._attachmentStorage {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 29)
@@ -8235,13 +8121,10 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
       if _storage._loading != false {
         try visitor.visitSingularBoolField(value: _storage._loading, fieldNumber: 32)
       }
-      if _storage._showCliSwitches != false {
-        try visitor.visitSingularBoolField(value: _storage._showCliSwitches, fieldNumber: 33)
-      }
       try { if let v = _storage._cliSwitchesDisabledReason {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 36)
       } }()
-      try { if let v = _storage._cliSwitchesConflictBanner {
+      try { if let v = _storage._cliSwitchesBanner {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 37)
       } }()
       try { if let v = _storage._cliSwitchesFooter {
@@ -8289,6 +8172,9 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
       try { if let v = _storage._usageSummaryText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 56)
       } }()
+      if _storage._cliSwitchesBannerIsError != false {
+        try visitor.visitSingularBoolField(value: _storage._cliSwitchesBannerIsError, fieldNumber: 57)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -8303,7 +8189,6 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
         if _storage._found != rhs_storage._found {return false}
         if _storage._member != rhs_storage._member {return false}
         if _storage._online != rhs_storage._online {return false}
-        if _storage._unlinked != rhs_storage._unlinked {return false}
         if _storage._protocolMismatch != rhs_storage._protocolMismatch {return false}
         if _storage._editable != rhs_storage._editable {return false}
         if _storage._offlineOrMismatchBanner != rhs_storage._offlineOrMismatchBanner {return false}
@@ -8318,17 +8203,14 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
         if _storage._savePending != rhs_storage._savePending {return false}
         if _storage._saveUnknown != rhs_storage._saveUnknown {return false}
         if _storage._saveError != rhs_storage._saveError {return false}
-        if _storage._agentDefaults != rhs_storage._agentDefaults {return false}
         if _storage._approvalTimeoutChoices != rhs_storage._approvalTimeoutChoices {return false}
-        if _storage._selectedApprovalTimeoutSeconds != rhs_storage._selectedApprovalTimeoutSeconds {return false}
         if _storage._idleCloseChoices != rhs_storage._idleCloseChoices {return false}
-        if _storage._selectedIdleCloseMinutes != rhs_storage._selectedIdleCloseMinutes {return false}
         if _storage._attachmentStorage != rhs_storage._attachmentStorage {return false}
         if _storage._management != rhs_storage._management {return false}
         if _storage._loading != rhs_storage._loading {return false}
-        if _storage._showCliSwitches != rhs_storage._showCliSwitches {return false}
         if _storage._cliSwitchesDisabledReason != rhs_storage._cliSwitchesDisabledReason {return false}
-        if _storage._cliSwitchesConflictBanner != rhs_storage._cliSwitchesConflictBanner {return false}
+        if _storage._cliSwitchesBanner != rhs_storage._cliSwitchesBanner {return false}
+        if _storage._cliSwitchesBannerIsError != rhs_storage._cliSwitchesBannerIsError {return false}
         if _storage._cliSwitchesFooter != rhs_storage._cliSwitchesFooter {return false}
         if _storage._headerDot != rhs_storage._headerDot {return false}
         if _storage._headerSubtitle != rhs_storage._headerSubtitle {return false}

@@ -118,19 +118,6 @@ enum ScheduleFormNoticeSeverity {
   SCHEDULE_FORM_NOTICE_SEVERITY_ERROR = 3;
 }
 
-enum ScheduleFormNoticeKind {
-  reserved 8;
-  reserved "SCHEDULE_FORM_NOTICE_KIND_FROZEN_ATTEMPT";
-  SCHEDULE_FORM_NOTICE_KIND_UNSPECIFIED = 0;
-  SCHEDULE_FORM_NOTICE_KIND_UNSUPPORTED_MACHINE = 1;
-  SCHEDULE_FORM_NOTICE_KIND_MACHINE_OFFLINE = 2;
-  SCHEDULE_FORM_NOTICE_KIND_PLAN_MODE_BLOCKED = 3;
-  SCHEDULE_FORM_NOTICE_KIND_MODE_REQUIRED = 4;
-  SCHEDULE_FORM_NOTICE_KIND_READING_PREVIOUS = 5;
-  SCHEDULE_FORM_NOTICE_KIND_INTERVAL_HINT = 6;
-  SCHEDULE_FORM_NOTICE_KIND_TARGET_INFO_HINT = 7;
-}
-
 enum ScheduleNavigateRoute {
   SCHEDULE_NAVIGATE_ROUTE_UNSPECIFIED = 0;
   SCHEDULE_NAVIGATE_ROUTE_LIST = 1;
@@ -355,6 +342,8 @@ message ScheduleActiveRunView {
   ScheduleRunStatus status = 5;
   Text status_text = 6;
   bool can_open_session = 7;
+  // The run waits for the user: something to approve or answer, or a dialog in the terminal.
+  bool waiting = 8;
 }
 
 message ScheduleResultCardView {
@@ -439,10 +428,9 @@ message ScheduleDetailViewModel {
   bool permissions_is_danger = 39;
   bool can_edit_permissions = 40;
   string task_name = 41;
-  reserved 44, 46, 47;
-  reserved "source", "scoped_session_id", "scoped_mode";
+  reserved 43, 44, 46, 47;
+  reserved "run_once_footer", "source", "scoped_session_id", "scoped_mode";
   Text creation_footer = 42;
-  Text run_once_footer = 43;
   ScheduleTakeoverView takeover = 45;
   ScheduleTaskActionsView actions = 48;
   Text menu_subtitle = 49;
@@ -453,6 +441,8 @@ message ScheduleDetailViewModel {
   Text detail_subtitle_rest = 54;
   remoteagent.v1.Agent cli = 55;
   Text latest_result_title = 56;
+  // The title over earlier_groups: 更早 under a result or a run in progress, 运行记录 when it stands alone.
+  Text earlier_title = 57;
 }
 
 // --- Form Screen ViewModel ---
@@ -497,13 +487,6 @@ message ScheduleTimingDraftView {
   int32 until_default_second = 32;
 }
 
-message ScheduleProjectOptionView {
-  string project_key = 1;
-  Text name = 2;
-  string short_path = 3;
-  bool selected = 4;
-}
-
 message ScheduleMachineOptionView {
   string machine_id = 1;
   string name = 2;
@@ -523,8 +506,8 @@ message ScheduleModeOptionView {
 }
 
 message ScheduleModelPanelView {
-  reserved 1;
-  reserved "models_loading";
+  reserved 1, 9;
+  reserved "models_loading", "has_more_models";
   Text models_error = 2;
   Text default_model_label = 3;
   bool default_model_checked = 4;
@@ -532,22 +515,23 @@ message ScheduleModelPanelView {
   repeated string effort_choices = 6;
   string selected_effort = 7;
   bool panel_enabled = 8;
-  bool has_more_models = 9;
   NewSessionModelPanelState panel_state = 10;
   Text loading_text = 11;
   Text effort_note = 12;
   OrchestratorPanelView orchestrator = 13;
+  Text effort_title = 14;
 }
 
 message ScheduleFormNoticeView {
-  ScheduleFormNoticeKind kind = 1;
+  reserved 1;
+  reserved "kind";
   ScheduleFormNoticeSeverity severity = 2;
   Text text = 3;
 }
 
 message ScheduleFormViewModel {
-  reserved 10, 20;
-  reserved "message_valid", "project_short_path";
+  reserved 10, 20, 22, 39;
+  reserved "message_valid", "project_short_path", "project_choices", "location_text";
   string form_key = 1;
   ScheduleFormMode mode = 2;
   bool open = 3;
@@ -567,7 +551,6 @@ message ScheduleFormViewModel {
   ScheduleTimingDraftView timing = 18;
   Text project_name = 19;
   bool has_project = 21;
-  repeated ScheduleProjectOptionView project_choices = 22;
   string machine_name = 23;
   bool machine_selectable = 24;
   repeated ScheduleMachineOptionView machine_choices = 25;
@@ -584,7 +567,6 @@ message ScheduleFormViewModel {
   bool approval_mode_is_danger = 36;
   repeated ScheduleModeOptionView mode_choices = 37;
   bool requires_full_access_confirm = 38;
-  Text location_text = 39;
   bool editable = 40;
   bool can_submit = 41;
   Text submit_label = 42;

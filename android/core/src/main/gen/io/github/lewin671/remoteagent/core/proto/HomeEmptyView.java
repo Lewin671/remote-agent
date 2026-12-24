@@ -15,9 +15,6 @@ public  final class HomeEmptyView extends
     // @@protoc_insertion_point(message_implements:remoteagent.core.v1.HomeEmptyView)
     HomeEmptyViewOrBuilder {
   private HomeEmptyView() {
-    command_ = "";
-    readyMachineId_ = "";
-    readyMachineName_ = "";
   }
   private int bitField0_;
   public static final int KIND_FIELD_NUMBER = 1;
@@ -65,6 +62,10 @@ public  final class HomeEmptyView extends
   public static final int MESSAGE_FIELD_NUMBER = 2;
   private io.github.lewin671.remoteagent.core.proto.Text message_;
   /**
+   * <pre>
+   * Under the headline's title, which heads the empty page.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text message = 2 [json_name = "message"];</code>
    */
   @java.lang.Override
@@ -72,6 +73,10 @@ public  final class HomeEmptyView extends
     return ((bitField0_ & 0x00000001) != 0);
   }
   /**
+   * <pre>
+   * Under the headline's title, which heads the empty page.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text message = 2 [json_name = "message"];</code>
    */
   @java.lang.Override
@@ -79,6 +84,10 @@ public  final class HomeEmptyView extends
     return message_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : message_;
   }
   /**
+   * <pre>
+   * Under the headline's title, which heads the empty page.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text message = 2 [json_name = "message"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
@@ -88,6 +97,10 @@ public  final class HomeEmptyView extends
     bitField0_ |= 0x00000001;
   }
   /**
+   * <pre>
+   * Under the headline's title, which heads the empty page.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text message = 2 [json_name = "message"];</code>
    */
   @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
@@ -103,155 +116,15 @@ public  final class HomeEmptyView extends
     bitField0_ |= 0x00000001;
   }
   /**
+   * <pre>
+   * Under the headline's title, which heads the empty page.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text message = 2 [json_name = "message"];</code>
    */
   private void clearMessage() {
     message_ = null;
     bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
-  public static final int COMMAND_FIELD_NUMBER = 3;
-  private java.lang.String command_;
-  /**
-   * <code>string command = 3 [json_name = "command"];</code>
-   * @return The command.
-   */
-  @java.lang.Override
-  public java.lang.String getCommand() {
-    return command_;
-  }
-  /**
-   * <code>string command = 3 [json_name = "command"];</code>
-   * @return The bytes for command.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getCommandBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(command_);
-  }
-  /**
-   * <code>string command = 3 [json_name = "command"];</code>
-   * @param value The command to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setCommand(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    command_ = value;
-  }
-  /**
-   * <code>string command = 3 [json_name = "command"];</code>
-   */
-  private void clearCommand() {
-
-    command_ = getDefaultInstance().getCommand();
-  }
-  /**
-   * <code>string command = 3 [json_name = "command"];</code>
-   * @param value The bytes for command to set.
-   */
-  private void setCommandBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    command_ = value.toStringUtf8();
-
-  }
-
-  public static final int READY_MACHINE_ID_FIELD_NUMBER = 4;
-  private java.lang.String readyMachineId_;
-  /**
-   * <code>string ready_machine_id = 4 [json_name = "readyMachineId"];</code>
-   * @return The readyMachineId.
-   */
-  @java.lang.Override
-  public java.lang.String getReadyMachineId() {
-    return readyMachineId_;
-  }
-  /**
-   * <code>string ready_machine_id = 4 [json_name = "readyMachineId"];</code>
-   * @return The bytes for readyMachineId.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getReadyMachineIdBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(readyMachineId_);
-  }
-  /**
-   * <code>string ready_machine_id = 4 [json_name = "readyMachineId"];</code>
-   * @param value The readyMachineId to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setReadyMachineId(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    readyMachineId_ = value;
-  }
-  /**
-   * <code>string ready_machine_id = 4 [json_name = "readyMachineId"];</code>
-   */
-  private void clearReadyMachineId() {
-
-    readyMachineId_ = getDefaultInstance().getReadyMachineId();
-  }
-  /**
-   * <code>string ready_machine_id = 4 [json_name = "readyMachineId"];</code>
-   * @param value The bytes for readyMachineId to set.
-   */
-  private void setReadyMachineIdBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    readyMachineId_ = value.toStringUtf8();
-
-  }
-
-  public static final int READY_MACHINE_NAME_FIELD_NUMBER = 5;
-  private java.lang.String readyMachineName_;
-  /**
-   * <code>string ready_machine_name = 5 [json_name = "readyMachineName"];</code>
-   * @return The readyMachineName.
-   */
-  @java.lang.Override
-  public java.lang.String getReadyMachineName() {
-    return readyMachineName_;
-  }
-  /**
-   * <code>string ready_machine_name = 5 [json_name = "readyMachineName"];</code>
-   * @return The bytes for readyMachineName.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getReadyMachineNameBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(readyMachineName_);
-  }
-  /**
-   * <code>string ready_machine_name = 5 [json_name = "readyMachineName"];</code>
-   * @param value The readyMachineName to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setReadyMachineName(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    readyMachineName_ = value;
-  }
-  /**
-   * <code>string ready_machine_name = 5 [json_name = "readyMachineName"];</code>
-   */
-  private void clearReadyMachineName() {
-
-    readyMachineName_ = getDefaultInstance().getReadyMachineName();
-  }
-  /**
-   * <code>string ready_machine_name = 5 [json_name = "readyMachineName"];</code>
-   * @param value The bytes for readyMachineName to set.
-   */
-  private void setReadyMachineNameBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    readyMachineName_ = value.toStringUtf8();
-
   }
 
   public static final int CAN_ADD_DEVICE_FIELD_NUMBER = 6;
@@ -278,32 +151,6 @@ public  final class HomeEmptyView extends
   private void clearCanAddDevice() {
 
     canAddDevice_ = false;
-  }
-
-  public static final int CAN_START_FIRST_FIELD_NUMBER = 7;
-  private boolean canStartFirst_;
-  /**
-   * <code>bool can_start_first = 7 [json_name = "canStartFirst"];</code>
-   * @return The canStartFirst.
-   */
-  @java.lang.Override
-  public boolean getCanStartFirst() {
-    return canStartFirst_;
-  }
-  /**
-   * <code>bool can_start_first = 7 [json_name = "canStartFirst"];</code>
-   * @param value The canStartFirst to set.
-   */
-  private void setCanStartFirst(boolean value) {
-    
-    canStartFirst_ = value;
-  }
-  /**
-   * <code>bool can_start_first = 7 [json_name = "canStartFirst"];</code>
-   */
-  private void clearCanStartFirst() {
-
-    canStartFirst_ = false;
   }
 
   public static final int CAN_RETRY_FIELD_NUMBER = 8;
@@ -476,6 +323,10 @@ public  final class HomeEmptyView extends
     }
 
     /**
+     * <pre>
+     * Under the headline's title, which heads the empty page.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text message = 2 [json_name = "message"];</code>
      */
     @java.lang.Override
@@ -483,6 +334,10 @@ public  final class HomeEmptyView extends
       return instance.hasMessage();
     }
     /**
+     * <pre>
+     * Under the headline's title, which heads the empty page.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text message = 2 [json_name = "message"];</code>
      */
     @java.lang.Override
@@ -490,6 +345,10 @@ public  final class HomeEmptyView extends
       return instance.getMessage();
     }
     /**
+     * <pre>
+     * Under the headline's title, which heads the empty page.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text message = 2 [json_name = "message"];</code>
      */
     public Builder setMessage(io.github.lewin671.remoteagent.core.proto.Text value) {
@@ -498,6 +357,10 @@ public  final class HomeEmptyView extends
       return this;
       }
     /**
+     * <pre>
+     * Under the headline's title, which heads the empty page.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text message = 2 [json_name = "message"];</code>
      */
     public Builder setMessage(
@@ -507,6 +370,10 @@ public  final class HomeEmptyView extends
       return this;
     }
     /**
+     * <pre>
+     * Under the headline's title, which heads the empty page.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text message = 2 [json_name = "message"];</code>
      */
     public Builder mergeMessage(io.github.lewin671.remoteagent.core.proto.Text value) {
@@ -515,157 +382,14 @@ public  final class HomeEmptyView extends
       return this;
     }
     /**
+     * <pre>
+     * Under the headline's title, which heads the empty page.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text message = 2 [json_name = "message"];</code>
      */
     public Builder clearMessage() {  copyOnWrite();
       instance.clearMessage();
-      return this;
-    }
-
-    /**
-     * <code>string command = 3 [json_name = "command"];</code>
-     * @return The command.
-     */
-    @java.lang.Override
-    public java.lang.String getCommand() {
-      return instance.getCommand();
-    }
-    /**
-     * <code>string command = 3 [json_name = "command"];</code>
-     * @return The bytes for command.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getCommandBytes() {
-      return instance.getCommandBytes();
-    }
-    /**
-     * <code>string command = 3 [json_name = "command"];</code>
-     * @param value The command to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCommand(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setCommand(value);
-      return this;
-    }
-    /**
-     * <code>string command = 3 [json_name = "command"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCommand() {
-      copyOnWrite();
-      instance.clearCommand();
-      return this;
-    }
-    /**
-     * <code>string command = 3 [json_name = "command"];</code>
-     * @param value The bytes for command to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCommandBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setCommandBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>string ready_machine_id = 4 [json_name = "readyMachineId"];</code>
-     * @return The readyMachineId.
-     */
-    @java.lang.Override
-    public java.lang.String getReadyMachineId() {
-      return instance.getReadyMachineId();
-    }
-    /**
-     * <code>string ready_machine_id = 4 [json_name = "readyMachineId"];</code>
-     * @return The bytes for readyMachineId.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getReadyMachineIdBytes() {
-      return instance.getReadyMachineIdBytes();
-    }
-    /**
-     * <code>string ready_machine_id = 4 [json_name = "readyMachineId"];</code>
-     * @param value The readyMachineId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setReadyMachineId(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setReadyMachineId(value);
-      return this;
-    }
-    /**
-     * <code>string ready_machine_id = 4 [json_name = "readyMachineId"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearReadyMachineId() {
-      copyOnWrite();
-      instance.clearReadyMachineId();
-      return this;
-    }
-    /**
-     * <code>string ready_machine_id = 4 [json_name = "readyMachineId"];</code>
-     * @param value The bytes for readyMachineId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setReadyMachineIdBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setReadyMachineIdBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>string ready_machine_name = 5 [json_name = "readyMachineName"];</code>
-     * @return The readyMachineName.
-     */
-    @java.lang.Override
-    public java.lang.String getReadyMachineName() {
-      return instance.getReadyMachineName();
-    }
-    /**
-     * <code>string ready_machine_name = 5 [json_name = "readyMachineName"];</code>
-     * @return The bytes for readyMachineName.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getReadyMachineNameBytes() {
-      return instance.getReadyMachineNameBytes();
-    }
-    /**
-     * <code>string ready_machine_name = 5 [json_name = "readyMachineName"];</code>
-     * @param value The readyMachineName to set.
-     * @return This builder for chaining.
-     */
-    public Builder setReadyMachineName(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setReadyMachineName(value);
-      return this;
-    }
-    /**
-     * <code>string ready_machine_name = 5 [json_name = "readyMachineName"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearReadyMachineName() {
-      copyOnWrite();
-      instance.clearReadyMachineName();
-      return this;
-    }
-    /**
-     * <code>string ready_machine_name = 5 [json_name = "readyMachineName"];</code>
-     * @param value The bytes for readyMachineName to set.
-     * @return This builder for chaining.
-     */
-    public Builder setReadyMachineNameBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setReadyMachineNameBytes(value);
       return this;
     }
 
@@ -694,34 +418,6 @@ public  final class HomeEmptyView extends
     public Builder clearCanAddDevice() {
       copyOnWrite();
       instance.clearCanAddDevice();
-      return this;
-    }
-
-    /**
-     * <code>bool can_start_first = 7 [json_name = "canStartFirst"];</code>
-     * @return The canStartFirst.
-     */
-    @java.lang.Override
-    public boolean getCanStartFirst() {
-      return instance.getCanStartFirst();
-    }
-    /**
-     * <code>bool can_start_first = 7 [json_name = "canStartFirst"];</code>
-     * @param value The canStartFirst to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCanStartFirst(boolean value) {
-      copyOnWrite();
-      instance.setCanStartFirst(value);
-      return this;
-    }
-    /**
-     * <code>bool can_start_first = 7 [json_name = "canStartFirst"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCanStartFirst() {
-      copyOnWrite();
-      instance.clearCanStartFirst();
       return this;
     }
 
@@ -772,16 +468,12 @@ public  final class HomeEmptyView extends
             "bitField0_",
             "kind_",
             "message_",
-            "command_",
-            "readyMachineId_",
-            "readyMachineName_",
             "canAddDevice_",
-            "canStartFirst_",
             "canRetry_",
           };
           java.lang.String info =
-              "\u0000\b\u0000\u0001\u0001\b\b\u0000\u0000\u0000\u0001\f\u0002\u1009\u0000\u0003" +
-              "\u0208\u0004\u0208\u0005\u0208\u0006\u0007\u0007\u0007\b\u0007";
+              "\u0000\u0004\u0000\u0001\u0001\b\u0004\u0000\u0000\u0000\u0001\f\u0002\u1009\u0000" +
+              "\u0006\u0007\b\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

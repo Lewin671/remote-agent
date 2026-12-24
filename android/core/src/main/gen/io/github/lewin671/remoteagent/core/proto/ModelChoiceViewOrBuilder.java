@@ -34,18 +34,6 @@ public interface ModelChoiceViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getLabel();
 
   /**
-   * <code>string desc = 3 [json_name = "desc"];</code>
-   * @return The desc.
-   */
-  java.lang.String getDesc();
-  /**
-   * <code>string desc = 3 [json_name = "desc"];</code>
-   * @return The bytes for desc.
-   */
-  com.google.protobuf.ByteString
-      getDescBytes();
-
-  /**
    * <code>bool selected = 4 [json_name = "selected"];</code>
    * @return The selected.
    */

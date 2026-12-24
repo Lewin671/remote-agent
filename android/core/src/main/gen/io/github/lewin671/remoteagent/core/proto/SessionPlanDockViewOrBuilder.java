@@ -65,18 +65,6 @@ public interface SessionPlanDockViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.MarkdownDocument getDocument();
 
   /**
-   * <code>string plain_preview = 8 [json_name = "plainPreview"];</code>
-   * @return The plainPreview.
-   */
-  java.lang.String getPlainPreview();
-  /**
-   * <code>string plain_preview = 8 [json_name = "plainPreview"];</code>
-   * @return The bytes for plainPreview.
-   */
-  com.google.protobuf.ByteString
-      getPlainPreviewBytes();
-
-  /**
    * <code>.remoteagent.core.v1.PlanRecoveryLayout recovery_layout = 9 [json_name = "recoveryLayout"];</code>
    * @return The enum numeric value on the wire for recoveryLayout.
    */

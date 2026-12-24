@@ -31,7 +31,6 @@ public  final class SessionEvent extends
     SESSION_RETRY_TRAY_ITEM(11),
     SESSION_RESUME_TRAY_ITEM(12),
     SESSION_CANCEL_ALL_PAUSED(13),
-    SESSION_UNDO_CANCEL(14),
     SESSION_RETRY_LOAD(15),
     SESSION_IMAGE_VIEWER_OPEN(16),
     SESSION_IMAGE_VIEWER_NAVIGATE(17),
@@ -76,7 +75,6 @@ public  final class SessionEvent extends
         case 11: return SESSION_RETRY_TRAY_ITEM;
         case 12: return SESSION_RESUME_TRAY_ITEM;
         case 13: return SESSION_CANCEL_ALL_PAUSED;
-        case 14: return SESSION_UNDO_CANCEL;
         case 15: return SESSION_RETRY_LOAD;
         case 16: return SESSION_IMAGE_VIEWER_OPEN;
         case 17: return SESSION_IMAGE_VIEWER_NAVIGATE;
@@ -734,58 +732,6 @@ public  final class SessionEvent extends
    */
   private void clearSessionCancelAllPaused() {
     if (eventCase_ == 13) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
-  public static final int SESSION_UNDO_CANCEL_FIELD_NUMBER = 14;
-  /**
-   * <code>.remoteagent.core.v1.SessionTraySessionAction session_undo_cancel = 14 [json_name = "sessionUndoCancel"];</code>
-   */
-  @java.lang.Override
-  public boolean hasSessionUndoCancel() {
-    return eventCase_ == 14;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionTraySessionAction session_undo_cancel = 14 [json_name = "sessionUndoCancel"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.SessionTraySessionAction getSessionUndoCancel() {
-    if (eventCase_ == 14) {
-       return (io.github.lewin671.remoteagent.core.proto.SessionTraySessionAction) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.SessionTraySessionAction.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionTraySessionAction session_undo_cancel = 14 [json_name = "sessionUndoCancel"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setSessionUndoCancel(io.github.lewin671.remoteagent.core.proto.SessionTraySessionAction value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 14;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionTraySessionAction session_undo_cancel = 14 [json_name = "sessionUndoCancel"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeSessionUndoCancel(io.github.lewin671.remoteagent.core.proto.SessionTraySessionAction value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 14 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.SessionTraySessionAction.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.SessionTraySessionAction.newBuilder((io.github.lewin671.remoteagent.core.proto.SessionTraySessionAction) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 14;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionTraySessionAction session_undo_cancel = 14 [json_name = "sessionUndoCancel"];</code>
-   */
-  private void clearSessionUndoCancel() {
-    if (eventCase_ == 14) {
       eventCase_ = 0;
       event_ = null;
     }
@@ -2361,54 +2307,6 @@ public  final class SessionEvent extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.SessionTraySessionAction session_undo_cancel = 14 [json_name = "sessionUndoCancel"];</code>
-     */
-    @java.lang.Override
-    public boolean hasSessionUndoCancel() {
-      return instance.hasSessionUndoCancel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionTraySessionAction session_undo_cancel = 14 [json_name = "sessionUndoCancel"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.SessionTraySessionAction getSessionUndoCancel() {
-      return instance.getSessionUndoCancel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionTraySessionAction session_undo_cancel = 14 [json_name = "sessionUndoCancel"];</code>
-     */
-    public Builder setSessionUndoCancel(io.github.lewin671.remoteagent.core.proto.SessionTraySessionAction value) {
-      copyOnWrite();
-      instance.setSessionUndoCancel(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionTraySessionAction session_undo_cancel = 14 [json_name = "sessionUndoCancel"];</code>
-     */
-    public Builder setSessionUndoCancel(
-        io.github.lewin671.remoteagent.core.proto.SessionTraySessionAction.Builder builderForValue) {
-      copyOnWrite();
-      instance.setSessionUndoCancel(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionTraySessionAction session_undo_cancel = 14 [json_name = "sessionUndoCancel"];</code>
-     */
-    public Builder mergeSessionUndoCancel(io.github.lewin671.remoteagent.core.proto.SessionTraySessionAction value) {
-      copyOnWrite();
-      instance.mergeSessionUndoCancel(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionTraySessionAction session_undo_cancel = 14 [json_name = "sessionUndoCancel"];</code>
-     */
-    public Builder clearSessionUndoCancel() {
-      copyOnWrite();
-      instance.clearSessionUndoCancel();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.SessionRetryLoadAction session_retry_load = 15 [json_name = "sessionRetryLoad"];</code>
      */
     @java.lang.Override
@@ -3254,7 +3152,6 @@ public  final class SessionEvent extends
             io.github.lewin671.remoteagent.core.proto.SessionTrayItemAction.class,
             io.github.lewin671.remoteagent.core.proto.SessionTrayItemAction.class,
             io.github.lewin671.remoteagent.core.proto.SessionTraySessionAction.class,
-            io.github.lewin671.remoteagent.core.proto.SessionTraySessionAction.class,
             io.github.lewin671.remoteagent.core.proto.SessionRetryLoadAction.class,
             io.github.lewin671.remoteagent.core.proto.SessionImageViewerOpenAction.class,
             io.github.lewin671.remoteagent.core.proto.SessionImageViewerNavigateAction.class,
@@ -3274,12 +3171,12 @@ public  final class SessionEvent extends
             io.github.lewin671.remoteagent.core.proto.SessionSetSwarmAction.class,
           };
           java.lang.String info =
-              "\u0000\u001e\u0001\u0000\u0001\u001f\u001e\u0000\u0000\u0000\u0001<\u0000\u0003<" +
+              "\u0000\u001d\u0001\u0000\u0001\u001f\u001d\u0000\u0000\u0000\u0001<\u0000\u0003<" +
               "\u0000\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000\t<\u0000\n<\u0000" +
-              "\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000" +
-              "\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018" +
-              "<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000" +
-              "\u001f<\u0000";
+              "\u000b<\u0000\f<\u0000\r<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012<\u0000" +
+              "\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018<\u0000\u0019" +
+              "<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f<\u0000" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

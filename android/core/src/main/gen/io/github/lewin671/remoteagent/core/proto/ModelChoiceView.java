@@ -16,7 +16,6 @@ public  final class ModelChoiceView extends
     ModelChoiceViewOrBuilder {
   private ModelChoiceView() {
     id_ = "";
-    desc_ = "";
   }
   private int bitField0_;
   public static final int ID_FIELD_NUMBER = 1;
@@ -113,54 +112,6 @@ public  final class ModelChoiceView extends
   private void clearLabel() {
     label_ = null;
     bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
-  public static final int DESC_FIELD_NUMBER = 3;
-  private java.lang.String desc_;
-  /**
-   * <code>string desc = 3 [json_name = "desc"];</code>
-   * @return The desc.
-   */
-  @java.lang.Override
-  public java.lang.String getDesc() {
-    return desc_;
-  }
-  /**
-   * <code>string desc = 3 [json_name = "desc"];</code>
-   * @return The bytes for desc.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getDescBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(desc_);
-  }
-  /**
-   * <code>string desc = 3 [json_name = "desc"];</code>
-   * @param value The desc to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setDesc(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    desc_ = value;
-  }
-  /**
-   * <code>string desc = 3 [json_name = "desc"];</code>
-   */
-  private void clearDesc() {
-
-    desc_ = getDefaultInstance().getDesc();
-  }
-  /**
-   * <code>string desc = 3 [json_name = "desc"];</code>
-   * @param value The bytes for desc to set.
-   */
-  private void setDescBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    desc_ = value.toStringUtf8();
-
   }
 
   public static final int SELECTED_FIELD_NUMBER = 4;
@@ -409,55 +360,6 @@ public  final class ModelChoiceView extends
     }
 
     /**
-     * <code>string desc = 3 [json_name = "desc"];</code>
-     * @return The desc.
-     */
-    @java.lang.Override
-    public java.lang.String getDesc() {
-      return instance.getDesc();
-    }
-    /**
-     * <code>string desc = 3 [json_name = "desc"];</code>
-     * @return The bytes for desc.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getDescBytes() {
-      return instance.getDescBytes();
-    }
-    /**
-     * <code>string desc = 3 [json_name = "desc"];</code>
-     * @param value The desc to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDesc(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setDesc(value);
-      return this;
-    }
-    /**
-     * <code>string desc = 3 [json_name = "desc"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearDesc() {
-      copyOnWrite();
-      instance.clearDesc();
-      return this;
-    }
-    /**
-     * <code>string desc = 3 [json_name = "desc"];</code>
-     * @param value The bytes for desc to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDescBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setDescBytes(value);
-      return this;
-    }
-
-    /**
      * <code>bool selected = 4 [json_name = "selected"];</code>
      * @return The selected.
      */
@@ -532,13 +434,12 @@ public  final class ModelChoiceView extends
             "bitField0_",
             "id_",
             "label_",
-            "desc_",
             "selected_",
             "isDefault_",
           };
           java.lang.String info =
-              "\u0000\u0005\u0000\u0001\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0208\u0002\u1009" +
-              "\u0000\u0003\u0208\u0004\u0007\u0005\u0007";
+              "\u0000\u0004\u0000\u0001\u0001\u0005\u0004\u0000\u0000\u0000\u0001\u0208\u0002\u1009" +
+              "\u0000\u0004\u0007\u0005\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

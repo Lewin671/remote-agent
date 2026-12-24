@@ -241,128 +241,6 @@ public  final class NewSessionNoticeView extends
 
   }
 
-  public static final int HAS_DRAFT_CHOICES_FIELD_NUMBER = 6;
-  private boolean hasDraftChoices_;
-  /**
-   * <code>bool has_draft_choices = 6 [json_name = "hasDraftChoices"];</code>
-   * @return The hasDraftChoices.
-   */
-  @java.lang.Override
-  public boolean getHasDraftChoices() {
-    return hasDraftChoices_;
-  }
-  /**
-   * <code>bool has_draft_choices = 6 [json_name = "hasDraftChoices"];</code>
-   * @param value The hasDraftChoices to set.
-   */
-  private void setHasDraftChoices(boolean value) {
-    
-    hasDraftChoices_ = value;
-  }
-  /**
-   * <code>bool has_draft_choices = 6 [json_name = "hasDraftChoices"];</code>
-   */
-  private void clearHasDraftChoices() {
-
-    hasDraftChoices_ = false;
-  }
-
-  public static final int DRAFT_TITLE_FIELD_NUMBER = 7;
-  private io.github.lewin671.remoteagent.core.proto.Text draftTitle_;
-  /**
-   * <code>.remoteagent.core.v1.Text draft_title = 7 [json_name = "draftTitle"];</code>
-   */
-  @java.lang.Override
-  public boolean hasDraftTitle() {
-    return ((bitField0_ & 0x00000002) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text draft_title = 7 [json_name = "draftTitle"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getDraftTitle() {
-    return draftTitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : draftTitle_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text draft_title = 7 [json_name = "draftTitle"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setDraftTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    draftTitle_ = value;
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text draft_title = 7 [json_name = "draftTitle"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeDraftTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (draftTitle_ != null &&
-        draftTitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      draftTitle_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(draftTitle_).mergeFrom(value).buildPartial();
-    } else {
-      draftTitle_ = value;
-    }
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text draft_title = 7 [json_name = "draftTitle"];</code>
-   */
-  private void clearDraftTitle() {
-    draftTitle_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
-  }
-
-  public static final int DRAFT_SUBTITLE_FIELD_NUMBER = 8;
-  private io.github.lewin671.remoteagent.core.proto.Text draftSubtitle_;
-  /**
-   * <code>.remoteagent.core.v1.Text draft_subtitle = 8 [json_name = "draftSubtitle"];</code>
-   */
-  @java.lang.Override
-  public boolean hasDraftSubtitle() {
-    return ((bitField0_ & 0x00000004) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text draft_subtitle = 8 [json_name = "draftSubtitle"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getDraftSubtitle() {
-    return draftSubtitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : draftSubtitle_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text draft_subtitle = 8 [json_name = "draftSubtitle"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setDraftSubtitle(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    draftSubtitle_ = value;
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text draft_subtitle = 8 [json_name = "draftSubtitle"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeDraftSubtitle(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (draftSubtitle_ != null &&
-        draftSubtitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      draftSubtitle_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(draftSubtitle_).mergeFrom(value).buildPartial();
-    } else {
-      draftSubtitle_ = value;
-    }
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text draft_subtitle = 8 [json_name = "draftSubtitle"];</code>
-   */
-  private void clearDraftSubtitle() {
-    draftSubtitle_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
-  }
-
   public static final int DRAFT_CHOICES_FIELD_NUMBER = 9;
   private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.OfflineMachineChoiceView> draftChoices_;
   /**
@@ -460,54 +338,6 @@ public  final class NewSessionNoticeView extends
     draftChoices_.remove(index);
   }
 
-  public static final int DRAFT_NONE_TEXT_FIELD_NUMBER = 10;
-  private io.github.lewin671.remoteagent.core.proto.Text draftNoneText_;
-  /**
-   * <code>.remoteagent.core.v1.Text draft_none_text = 10 [json_name = "draftNoneText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasDraftNoneText() {
-    return ((bitField0_ & 0x00000008) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text draft_none_text = 10 [json_name = "draftNoneText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getDraftNoneText() {
-    return draftNoneText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : draftNoneText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text draft_none_text = 10 [json_name = "draftNoneText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setDraftNoneText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    draftNoneText_ = value;
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text draft_none_text = 10 [json_name = "draftNoneText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeDraftNoneText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (draftNoneText_ != null &&
-        draftNoneText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      draftNoneText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(draftNoneText_).mergeFrom(value).buildPartial();
-    } else {
-      draftNoneText_ = value;
-    }
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text draft_none_text = 10 [json_name = "draftNoneText"];</code>
-   */
-  private void clearDraftNoneText() {
-    draftNoneText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
-  }
-
   public static final int TARGET_AGENT_FIELD_NUMBER = 11;
   private int targetAgent_;
   /**
@@ -557,7 +387,7 @@ public  final class NewSessionNoticeView extends
    */
   @java.lang.Override
   public boolean hasActionLabel() {
-    return ((bitField0_ & 0x00000010) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text action_label = 12 [json_name = "actionLabel"];</code>
@@ -573,7 +403,7 @@ public  final class NewSessionNoticeView extends
   private void setActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     actionLabel_ = value;
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text action_label = 12 [json_name = "actionLabel"];</code>
@@ -588,14 +418,14 @@ public  final class NewSessionNoticeView extends
     } else {
       actionLabel_ = value;
     }
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text action_label = 12 [json_name = "actionLabel"];</code>
    */
   private void clearActionLabel() {
     actionLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
+    bitField0_ = (bitField0_ & ~0x00000002);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.NewSessionNoticeView parseFrom(
@@ -930,128 +760,6 @@ public  final class NewSessionNoticeView extends
     }
 
     /**
-     * <code>bool has_draft_choices = 6 [json_name = "hasDraftChoices"];</code>
-     * @return The hasDraftChoices.
-     */
-    @java.lang.Override
-    public boolean getHasDraftChoices() {
-      return instance.getHasDraftChoices();
-    }
-    /**
-     * <code>bool has_draft_choices = 6 [json_name = "hasDraftChoices"];</code>
-     * @param value The hasDraftChoices to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHasDraftChoices(boolean value) {
-      copyOnWrite();
-      instance.setHasDraftChoices(value);
-      return this;
-    }
-    /**
-     * <code>bool has_draft_choices = 6 [json_name = "hasDraftChoices"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHasDraftChoices() {
-      copyOnWrite();
-      instance.clearHasDraftChoices();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text draft_title = 7 [json_name = "draftTitle"];</code>
-     */
-    @java.lang.Override
-    public boolean hasDraftTitle() {
-      return instance.hasDraftTitle();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text draft_title = 7 [json_name = "draftTitle"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getDraftTitle() {
-      return instance.getDraftTitle();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text draft_title = 7 [json_name = "draftTitle"];</code>
-     */
-    public Builder setDraftTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setDraftTitle(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text draft_title = 7 [json_name = "draftTitle"];</code>
-     */
-    public Builder setDraftTitle(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setDraftTitle(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text draft_title = 7 [json_name = "draftTitle"];</code>
-     */
-    public Builder mergeDraftTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeDraftTitle(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text draft_title = 7 [json_name = "draftTitle"];</code>
-     */
-    public Builder clearDraftTitle() {  copyOnWrite();
-      instance.clearDraftTitle();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text draft_subtitle = 8 [json_name = "draftSubtitle"];</code>
-     */
-    @java.lang.Override
-    public boolean hasDraftSubtitle() {
-      return instance.hasDraftSubtitle();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text draft_subtitle = 8 [json_name = "draftSubtitle"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getDraftSubtitle() {
-      return instance.getDraftSubtitle();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text draft_subtitle = 8 [json_name = "draftSubtitle"];</code>
-     */
-    public Builder setDraftSubtitle(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setDraftSubtitle(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text draft_subtitle = 8 [json_name = "draftSubtitle"];</code>
-     */
-    public Builder setDraftSubtitle(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setDraftSubtitle(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text draft_subtitle = 8 [json_name = "draftSubtitle"];</code>
-     */
-    public Builder mergeDraftSubtitle(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeDraftSubtitle(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text draft_subtitle = 8 [json_name = "draftSubtitle"];</code>
-     */
-    public Builder clearDraftSubtitle() {  copyOnWrite();
-      instance.clearDraftSubtitle();
-      return this;
-    }
-
-    /**
      * <code>repeated .remoteagent.core.v1.OfflineMachineChoiceView draft_choices = 9 [json_name = "draftChoices"];</code>
      */
     @java.lang.Override
@@ -1150,53 +858,6 @@ public  final class NewSessionNoticeView extends
     public Builder removeDraftChoices(int index) {
       copyOnWrite();
       instance.removeDraftChoices(index);
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text draft_none_text = 10 [json_name = "draftNoneText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasDraftNoneText() {
-      return instance.hasDraftNoneText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text draft_none_text = 10 [json_name = "draftNoneText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getDraftNoneText() {
-      return instance.getDraftNoneText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text draft_none_text = 10 [json_name = "draftNoneText"];</code>
-     */
-    public Builder setDraftNoneText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setDraftNoneText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text draft_none_text = 10 [json_name = "draftNoneText"];</code>
-     */
-    public Builder setDraftNoneText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setDraftNoneText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text draft_none_text = 10 [json_name = "draftNoneText"];</code>
-     */
-    public Builder mergeDraftNoneText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeDraftNoneText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text draft_none_text = 10 [json_name = "draftNoneText"];</code>
-     */
-    public Builder clearDraftNoneText() {  copyOnWrite();
-      instance.clearDraftNoneText();
       return this;
     }
 
@@ -1315,19 +976,14 @@ public  final class NewSessionNoticeView extends
             "text_",
             "action_",
             "targetMachineId_",
-            "hasDraftChoices_",
-            "draftTitle_",
-            "draftSubtitle_",
             "draftChoices_",
             io.github.lewin671.remoteagent.core.proto.OfflineMachineChoiceView.class,
-            "draftNoneText_",
             "targetAgent_",
             "actionLabel_",
           };
           java.lang.String info =
-              "\u0000\f\u0000\u0001\u0001\f\f\u0000\u0001\u0000\u0001\f\u0002\f\u0003\u1009\u0000" +
-              "\u0004\f\u0005\u0208\u0006\u0007\u0007\u1009\u0001\b\u1009\u0002\t\u001b\n\u1009" +
-              "\u0003\u000b\f\f\u1009\u0004";
+              "\u0000\b\u0000\u0001\u0001\f\b\u0000\u0001\u0000\u0001\f\u0002\f\u0003\u1009\u0000" +
+              "\u0004\f\u0005\u0208\t\u001b\u000b\f\f\u1009\u0001";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

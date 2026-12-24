@@ -11,28 +11,6 @@ public interface ProjectViewModelOrBuilder extends
     com.google.protobuf.MessageLiteOrBuilder {
 
   /**
-   * <code>.remoteagent.core.v1.ProjectViewKind kind = 1 [json_name = "kind"];</code>
-   * @return The enum numeric value on the wire for kind.
-   */
-  int getKindValue();
-  /**
-   * <code>.remoteagent.core.v1.ProjectViewKind kind = 1 [json_name = "kind"];</code>
-   * @return The kind.
-   */
-  io.github.lewin671.remoteagent.core.proto.ProjectViewKind getKind();
-
-  /**
-   * <code>.remoteagent.core.v1.ProjectDetailView detail = 2 [json_name = "detail"];</code>
-   * @return Whether the detail field is set.
-   */
-  boolean hasDetail();
-  /**
-   * <code>.remoteagent.core.v1.ProjectDetailView detail = 2 [json_name = "detail"];</code>
-   * @return The detail.
-   */
-  io.github.lewin671.remoteagent.core.proto.ProjectDetailView getDetail();
-
-  /**
    * <code>.remoteagent.core.v1.ManageProjectsView manage = 3 [json_name = "manage"];</code>
    * @return Whether the manage field is set.
    */

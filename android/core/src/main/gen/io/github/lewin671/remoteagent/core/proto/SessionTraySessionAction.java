@@ -7,7 +7,7 @@ package io.github.lewin671.remoteagent.core.proto;
 
 /**
  * <pre>
- * SessionTraySessionAction acts on session-wide pending tray state (cancel all paused / undo).
+ * SessionTraySessionAction deletes every paused message of a session.
  * </pre>
  *
  * Protobuf type {@code remoteagent.core.v1.SessionTraySessionAction}
@@ -154,7 +154,7 @@ public  final class SessionTraySessionAction extends
 
   /**
    * <pre>
-   * SessionTraySessionAction acts on session-wide pending tray state (cancel all paused / undo).
+   * SessionTraySessionAction deletes every paused message of a session.
    * </pre>
    *
    * Protobuf type {@code remoteagent.core.v1.SessionTraySessionAction}

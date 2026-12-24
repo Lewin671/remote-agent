@@ -2,9 +2,9 @@
 // @generated from file remoteagent/core/v1/project_view.proto (package remoteagent.core.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
-import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
-import type { BannerView, EndedRowView, ProjectListingView, SessionRowView, TailRowView } from "./home_view_pb";
+import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
+import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
+import type { BannerView, ProjectListingView } from "./home_view_pb";
 import { file_remoteagent_core_v1_home_view } from "./home_view_pb";
 import type { Text } from "./text_pb";
 import { file_remoteagent_core_v1_text } from "./text_pb";
@@ -14,166 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file remoteagent/core/v1/project_view.proto.
  */
 export const file_remoteagent_core_v1_project_view: GenFile = /*@__PURE__*/
-  fileDesc("CiZyZW1vdGVhZ2VudC9jb3JlL3YxL3Byb2plY3Rfdmlldy5wcm90bxITcmVtb3RlYWdlbnQuY29yZS52MSKiAQoXSGlkZGVuUHJvamVjdE5vdGljZVZpZXcSDgoGYWN0aXZlGAEgASgIEicKBHRleHQYAiABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSFgoOYWN0aW9uX2VuYWJsZWQYAyABKAgSDAoEYnVzeRgEIAEoCBIoCgVlcnJvchgFIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dCKIBgoRUHJvamVjdERldGFpbFZpZXcSCwoDa2V5GAEgASgJEicKBG5hbWUYAiABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSEgoKc2hvcnRfcGF0aBgDIAEoCRIrCghzdWJ0aXRsZRgEIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBITCgttYWNoaW5lX2lkcxgFIAMoCRIVCg1tYWNoaW5lX25hbWVzGAYgAygJEhIKCmFueV9vbmxpbmUYByABKAgSFAoMYWN0aXZlX2NvdW50GAggASgFEhMKC2VuZGVkX3RvdGFsGAkgASgFEjMKBmFjdGl2ZRgKIAMoCzIjLnJlbW90ZWFnZW50LmNvcmUudjEuU2Vzc2lvblJvd1ZpZXcSMAoFZW5kZWQYCyADKAsyIS5yZW1vdGVhZ2VudC5jb3JlLnYxLkVuZGVkUm93VmlldxIuCgR0YWlsGA0gASgLMiAucmVtb3RlYWdlbnQuY29yZS52MS5UYWlsUm93VmlldxItCgplbXB0eV9ub3RlGA4gASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EhEKCWlzX2hpZGRlbhgPIAEoCBIRCglpc19waW5uZWQYECABKAgSQwoNaGlkZGVuX25vdGljZRgRIAEoCzIsLnJlbW90ZWFnZW50LmNvcmUudjEuSGlkZGVuUHJvamVjdE5vdGljZVZpZXcSFwoPc2F2aW5nX3NldHRpbmdzGBIgASgIEjEKDnNldHRpbmdzX2Vycm9yGBMgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EhEKCWNhbl9zdGFydBgUIAEoCBIPCgdjYW5fcGluGBUgASgIEhIKCmNhbl9yZW1vdmUYFiABKAgSLgoLc2F2ZV9zdGF0dXMYFyABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHRKBAgMEA1KBAgYEBlSEGNhbl9sb2FkX2VhcmxpZXJSDmhhc19tb3JlX2VuZGVkIoYBChREaXJQaWNrZXJNYWNoaW5lVmlldxISCgptYWNoaW5lX2lkGAEgASgJEgwKBG5hbWUYAiABKAkSDgoGb25saW5lGAMgASgIEi4KC3N0YXR1c190ZXh0GAQgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EgwKBGhvbWUYBSABKAkiRgoMRGlyQ3J1bWJWaWV3EigKBWxhYmVsGAEgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EgwKBHBhdGgYAiABKAkiKgoMRGlyRW50cnlWaWV3EgwKBG5hbWUYASABKAkSDAoEcGF0aBgCIAEoCSLvAwoNRGlyUGlja2VyVmlldxIMCgRvcGVuGAEgASgIEhQKDGZvcl9uZXdfdGFzaxgCIAEoCBI7CghtYWNoaW5lcxgDIAMoCzIpLnJlbW90ZWFnZW50LmNvcmUudjEuRGlyUGlja2VyTWFjaGluZVZpZXcSEgoKbWFjaGluZV9pZBgEIAEoCRIUCgxjdXJyZW50X3BhdGgYBSABKAkSMQoGY3J1bWJzGAYgAygLMiEucmVtb3RlYWdlbnQuY29yZS52MS5EaXJDcnVtYlZpZXcSEwoLcGFyZW50X3BhdGgYByABKAkSLwoEZGlycxgIIAMoCzIhLnJlbW90ZWFnZW50LmNvcmUudjEuRGlyRW50cnlWaWV3Eg8KB2xvYWRpbmcYCSABKAgSKAoFZXJyb3IYCiABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSMAoNY29uZmlybV9sYWJlbBgLIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBITCgtjYW5fY29uZmlybRgMIAEoCBISCgpwaWNrZXJfa2V5GA0gASgJEi4KC3N0YXR1c19ub3RlGA4gASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EhQKDHNob3dfYnJvd3NlchgPIAEoCCKGAwoSTWFuYWdlUHJvamVjdHNWaWV3EjgKB2xpc3RpbmcYASABKAsyJy5yZW1vdGVhZ2VudC5jb3JlLnYxLlByb2plY3RMaXN0aW5nVmlldxIQCghjYW5fZWRpdBgCIAEoCBIxCg5ibG9ja2VkX3JlYXNvbhgDIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBI2CgpkaXJfcGlja2VyGAcgASgLMiIucmVtb3RlYWdlbnQuY29yZS52MS5EaXJQaWNrZXJWaWV3EhUKDXByb2plY3RfY291bnQYCCABKAUSGQoRZmlsdGVyX21hY2hpbmVfaWQYCSABKAkSGwoTZmlsdGVyX21hY2hpbmVfbmFtZRgKIAEoCRIwCgdiYW5uZXJzGAsgAygLMh8ucmVtb3RlYWdlbnQuY29yZS52MS5CYW5uZXJWaWV3SgQIBBAFSgQIBRAGSgQIBhAHUhFjaGFuZ2VkX2Vsc2V3aGVyZVIHc3luY2luZ1IKc2F2ZV9lcnJvciK3AQoQUHJvamVjdFZpZXdNb2RlbBIyCgRraW5kGAEgASgOMiQucmVtb3RlYWdlbnQuY29yZS52MS5Qcm9qZWN0Vmlld0tpbmQSNgoGZGV0YWlsGAIgASgLMiYucmVtb3RlYWdlbnQuY29yZS52MS5Qcm9qZWN0RGV0YWlsVmlldxI3CgZtYW5hZ2UYAyABKAsyJy5yZW1vdGVhZ2VudC5jb3JlLnYxLk1hbmFnZVByb2plY3RzVmlldypwCg9Qcm9qZWN0Vmlld0tpbmQSIQodUFJPSkVDVF9WSUVXX0tJTkRfVU5TUEVDSUZJRUQQABIcChhQUk9KRUNUX1ZJRVdfS0lORF9ERVRBSUwQARIcChhQUk9KRUNUX1ZJRVdfS0lORF9NQU5BR0UQAmIGcHJvdG8z", [file_remoteagent_core_v1_home_view, file_remoteagent_core_v1_text]);
-
-/**
- * @generated from message remoteagent.core.v1.HiddenProjectNoticeView
- */
-export type HiddenProjectNoticeView = Message<"remoteagent.core.v1.HiddenProjectNoticeView"> & {
-  /**
-   * @generated from field: bool active = 1;
-   */
-  active: boolean;
-
-  /**
-   * @generated from field: remoteagent.core.v1.Text text = 2;
-   */
-  text?: Text | undefined;
-
-  /**
-   * @generated from field: bool action_enabled = 3;
-   */
-  actionEnabled: boolean;
-
-  /**
-   * @generated from field: bool busy = 4;
-   */
-  busy: boolean;
-
-  /**
-   * @generated from field: remoteagent.core.v1.Text error = 5;
-   */
-  error?: Text | undefined;
-};
-
-/**
- * Describes the message remoteagent.core.v1.HiddenProjectNoticeView.
- * Use `create(HiddenProjectNoticeViewSchema)` to create a new message.
- */
-export const HiddenProjectNoticeViewSchema: GenMessage<HiddenProjectNoticeView> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_project_view, 0);
-
-/**
- * @generated from message remoteagent.core.v1.ProjectDetailView
- */
-export type ProjectDetailView = Message<"remoteagent.core.v1.ProjectDetailView"> & {
-  /**
-   * @generated from field: string key = 1;
-   */
-  key: string;
-
-  /**
-   * @generated from field: remoteagent.core.v1.Text name = 2;
-   */
-  name?: Text | undefined;
-
-  /**
-   * @generated from field: string short_path = 3;
-   */
-  shortPath: string;
-
-  /**
-   * @generated from field: remoteagent.core.v1.Text subtitle = 4;
-   */
-  subtitle?: Text | undefined;
-
-  /**
-   * @generated from field: repeated string machine_ids = 5;
-   */
-  machineIds: string[];
-
-  /**
-   * @generated from field: repeated string machine_names = 6;
-   */
-  machineNames: string[];
-
-  /**
-   * @generated from field: bool any_online = 7;
-   */
-  anyOnline: boolean;
-
-  /**
-   * @generated from field: int32 active_count = 8;
-   */
-  activeCount: number;
-
-  /**
-   * @generated from field: int32 ended_total = 9;
-   */
-  endedTotal: number;
-
-  /**
-   * @generated from field: repeated remoteagent.core.v1.SessionRowView active = 10;
-   */
-  active: SessionRowView[];
-
-  /**
-   * @generated from field: repeated remoteagent.core.v1.EndedRowView ended = 11;
-   */
-  ended: EndedRowView[];
-
-  /**
-   * @generated from field: remoteagent.core.v1.TailRowView tail = 13;
-   */
-  tail?: TailRowView | undefined;
-
-  /**
-   * @generated from field: remoteagent.core.v1.Text empty_note = 14;
-   */
-  emptyNote?: Text | undefined;
-
-  /**
-   * @generated from field: bool is_hidden = 15;
-   */
-  isHidden: boolean;
-
-  /**
-   * @generated from field: bool is_pinned = 16;
-   */
-  isPinned: boolean;
-
-  /**
-   * @generated from field: remoteagent.core.v1.HiddenProjectNoticeView hidden_notice = 17;
-   */
-  hiddenNotice?: HiddenProjectNoticeView | undefined;
-
-  /**
-   * @generated from field: bool saving_settings = 18;
-   */
-  savingSettings: boolean;
-
-  /**
-   * @generated from field: remoteagent.core.v1.Text settings_error = 19;
-   */
-  settingsError?: Text | undefined;
-
-  /**
-   * @generated from field: bool can_start = 20;
-   */
-  canStart: boolean;
-
-  /**
-   * @generated from field: bool can_pin = 21;
-   */
-  canPin: boolean;
-
-  /**
-   * @generated from field: bool can_remove = 22;
-   */
-  canRemove: boolean;
-
-  /**
-   * @generated from field: remoteagent.core.v1.Text save_status = 23;
-   */
-  saveStatus?: Text | undefined;
-};
-
-/**
- * Describes the message remoteagent.core.v1.ProjectDetailView.
- * Use `create(ProjectDetailViewSchema)` to create a new message.
- */
-export const ProjectDetailViewSchema: GenMessage<ProjectDetailView> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_project_view, 1);
+  fileDesc("CiZyZW1vdGVhZ2VudC9jb3JlL3YxL3Byb2plY3Rfdmlldy5wcm90bxITcmVtb3RlYWdlbnQuY29yZS52MSKGAQoURGlyUGlja2VyTWFjaGluZVZpZXcSEgoKbWFjaGluZV9pZBgBIAEoCRIMCgRuYW1lGAIgASgJEg4KBm9ubGluZRgDIAEoCBIuCgtzdGF0dXNfdGV4dBgEIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIMCgRob21lGAUgASgJIkYKDERpckNydW1iVmlldxIoCgVsYWJlbBgBIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIMCgRwYXRoGAIgASgJIioKDERpckVudHJ5VmlldxIMCgRuYW1lGAEgASgJEgwKBHBhdGgYAiABKAki7wMKDURpclBpY2tlclZpZXcSDAoEb3BlbhgBIAEoCBIUCgxmb3JfbmV3X3Rhc2sYAiABKAgSOwoIbWFjaGluZXMYAyADKAsyKS5yZW1vdGVhZ2VudC5jb3JlLnYxLkRpclBpY2tlck1hY2hpbmVWaWV3EhIKCm1hY2hpbmVfaWQYBCABKAkSFAoMY3VycmVudF9wYXRoGAUgASgJEjEKBmNydW1icxgGIAMoCzIhLnJlbW90ZWFnZW50LmNvcmUudjEuRGlyQ3J1bWJWaWV3EhMKC3BhcmVudF9wYXRoGAcgASgJEi8KBGRpcnMYCCADKAsyIS5yZW1vdGVhZ2VudC5jb3JlLnYxLkRpckVudHJ5VmlldxIPCgdsb2FkaW5nGAkgASgIEigKBWVycm9yGAogASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EjAKDWNvbmZpcm1fbGFiZWwYCyABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSEwoLY2FuX2NvbmZpcm0YDCABKAgSEgoKcGlja2VyX2tleRgNIAEoCRIuCgtzdGF0dXNfbm90ZRgOIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIUCgxzaG93X2Jyb3dzZXIYDyABKAgihgMKEk1hbmFnZVByb2plY3RzVmlldxI4CgdsaXN0aW5nGAEgASgLMicucmVtb3RlYWdlbnQuY29yZS52MS5Qcm9qZWN0TGlzdGluZ1ZpZXcSEAoIY2FuX2VkaXQYAiABKAgSMQoOYmxvY2tlZF9yZWFzb24YAyABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSNgoKZGlyX3BpY2tlchgHIAEoCzIiLnJlbW90ZWFnZW50LmNvcmUudjEuRGlyUGlja2VyVmlldxIVCg1wcm9qZWN0X2NvdW50GAggASgFEhkKEWZpbHRlcl9tYWNoaW5lX2lkGAkgASgJEhsKE2ZpbHRlcl9tYWNoaW5lX25hbWUYCiABKAkSMAoHYmFubmVycxgLIAMoCzIfLnJlbW90ZWFnZW50LmNvcmUudjEuQmFubmVyVmlld0oECAQQBUoECAUQBkoECAYQB1IRY2hhbmdlZF9lbHNld2hlcmVSB3N5bmNpbmdSCnNhdmVfZXJyb3IiZQoQUHJvamVjdFZpZXdNb2RlbBI3CgZtYW5hZ2UYAyABKAsyJy5yZW1vdGVhZ2VudC5jb3JlLnYxLk1hbmFnZVByb2plY3RzVmlld0oECAEQAkoECAIQA1IEa2luZFIGZGV0YWlsYgZwcm90bzM", [file_remoteagent_core_v1_home_view, file_remoteagent_core_v1_text]);
 
 /**
  * @generated from message remoteagent.core.v1.DirPickerMachineView
@@ -210,7 +51,7 @@ export type DirPickerMachineView = Message<"remoteagent.core.v1.DirPickerMachine
  * Use `create(DirPickerMachineViewSchema)` to create a new message.
  */
 export const DirPickerMachineViewSchema: GenMessage<DirPickerMachineView> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_project_view, 2);
+  messageDesc(file_remoteagent_core_v1_project_view, 0);
 
 /**
  * @generated from message remoteagent.core.v1.DirCrumbView
@@ -232,7 +73,7 @@ export type DirCrumbView = Message<"remoteagent.core.v1.DirCrumbView"> & {
  * Use `create(DirCrumbViewSchema)` to create a new message.
  */
 export const DirCrumbViewSchema: GenMessage<DirCrumbView> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_project_view, 3);
+  messageDesc(file_remoteagent_core_v1_project_view, 1);
 
 /**
  * @generated from message remoteagent.core.v1.DirEntryView
@@ -254,7 +95,7 @@ export type DirEntryView = Message<"remoteagent.core.v1.DirEntryView"> & {
  * Use `create(DirEntryViewSchema)` to create a new message.
  */
 export const DirEntryViewSchema: GenMessage<DirEntryView> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_project_view, 4);
+  messageDesc(file_remoteagent_core_v1_project_view, 2);
 
 /**
  * @generated from message remoteagent.core.v1.DirPickerView
@@ -341,7 +182,7 @@ export type DirPickerView = Message<"remoteagent.core.v1.DirPickerView"> & {
  * Use `create(DirPickerViewSchema)` to create a new message.
  */
 export const DirPickerViewSchema: GenMessage<DirPickerView> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_project_view, 5);
+  messageDesc(file_remoteagent_core_v1_project_view, 3);
 
 /**
  * @generated from message remoteagent.core.v1.ManageProjectsView
@@ -393,22 +234,12 @@ export type ManageProjectsView = Message<"remoteagent.core.v1.ManageProjectsView
  * Use `create(ManageProjectsViewSchema)` to create a new message.
  */
 export const ManageProjectsViewSchema: GenMessage<ManageProjectsView> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_project_view, 6);
+  messageDesc(file_remoteagent_core_v1_project_view, 4);
 
 /**
  * @generated from message remoteagent.core.v1.ProjectViewModel
  */
 export type ProjectViewModel = Message<"remoteagent.core.v1.ProjectViewModel"> & {
-  /**
-   * @generated from field: remoteagent.core.v1.ProjectViewKind kind = 1;
-   */
-  kind: ProjectViewKind;
-
-  /**
-   * @generated from field: remoteagent.core.v1.ProjectDetailView detail = 2;
-   */
-  detail?: ProjectDetailView | undefined;
-
   /**
    * @generated from field: remoteagent.core.v1.ManageProjectsView manage = 3;
    */
@@ -420,31 +251,5 @@ export type ProjectViewModel = Message<"remoteagent.core.v1.ProjectViewModel"> &
  * Use `create(ProjectViewModelSchema)` to create a new message.
  */
 export const ProjectViewModelSchema: GenMessage<ProjectViewModel> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_project_view, 7);
-
-/**
- * @generated from enum remoteagent.core.v1.ProjectViewKind
- */
-export enum ProjectViewKind {
-  /**
-   * @generated from enum value: PROJECT_VIEW_KIND_UNSPECIFIED = 0;
-   */
-  UNSPECIFIED = 0,
-
-  /**
-   * @generated from enum value: PROJECT_VIEW_KIND_DETAIL = 1;
-   */
-  DETAIL = 1,
-
-  /**
-   * @generated from enum value: PROJECT_VIEW_KIND_MANAGE = 2;
-   */
-  MANAGE = 2,
-}
-
-/**
- * Describes the enum remoteagent.core.v1.ProjectViewKind.
- */
-export const ProjectViewKindSchema: GenEnum<ProjectViewKind> = /*@__PURE__*/
-  enumDesc(file_remoteagent_core_v1_project_view, 0);
+  messageDesc(file_remoteagent_core_v1_project_view, 5);
 

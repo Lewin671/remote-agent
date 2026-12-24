@@ -73,4 +73,14 @@ public interface ScheduleActiveRunViewOrBuilder extends
    * @return The canOpenSession.
    */
   boolean getCanOpenSession();
+
+  /**
+   * <pre>
+   * The run waits for the user: something to approve or answer, or a dialog in the terminal.
+   * </pre>
+   *
+   * <code>bool waiting = 8 [json_name = "waiting"];</code>
+   * @return The waiting.
+   */
+  boolean getWaiting();
 }

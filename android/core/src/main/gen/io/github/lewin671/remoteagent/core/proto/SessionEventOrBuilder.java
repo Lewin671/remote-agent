@@ -143,17 +143,6 @@ public interface SessionEventOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SessionTraySessionAction getSessionCancelAllPaused();
 
   /**
-   * <code>.remoteagent.core.v1.SessionTraySessionAction session_undo_cancel = 14 [json_name = "sessionUndoCancel"];</code>
-   * @return Whether the sessionUndoCancel field is set.
-   */
-  boolean hasSessionUndoCancel();
-  /**
-   * <code>.remoteagent.core.v1.SessionTraySessionAction session_undo_cancel = 14 [json_name = "sessionUndoCancel"];</code>
-   * @return The sessionUndoCancel.
-   */
-  io.github.lewin671.remoteagent.core.proto.SessionTraySessionAction getSessionUndoCancel();
-
-  /**
    * <code>.remoteagent.core.v1.SessionRetryLoadAction session_retry_load = 15 [json_name = "sessionRetryLoad"];</code>
    * @return Whether the sessionRetryLoad field is set.
    */

@@ -87,7 +87,6 @@ public enum PBCoreTimerKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   case historySweep // = 7
   case livePoll // = 8
   case commandRetry // = 9
-  case sessionUndo // = 10
   case sessionSteerGrace // = 11
   case directEngine // = 12
   case directSession // = 13
@@ -119,7 +118,6 @@ public enum PBCoreTimerKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     case 7: self = .historySweep
     case 8: self = .livePoll
     case 9: self = .commandRetry
-    case 10: self = .sessionUndo
     case 11: self = .sessionSteerGrace
     case 12: self = .directEngine
     case 13: self = .directSession
@@ -149,7 +147,6 @@ public enum PBCoreTimerKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     case .historySweep: return 7
     case .livePoll: return 8
     case .commandRetry: return 9
-    case .sessionUndo: return 10
     case .sessionSteerGrace: return 11
     case .directEngine: return 12
     case .directSession: return 13
@@ -179,7 +176,6 @@ public enum PBCoreTimerKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     .historySweep,
     .livePoll,
     .commandRetry,
-    .sessionUndo,
     .sessionSteerGrace,
     .directEngine,
     .directSession,
@@ -521,10 +517,6 @@ public struct PBCoreProjectScreenRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
-
-  public var projectKey: String = String()
-
-  public var manage: Bool = false
 
   public var machineID: String = String()
 
@@ -1774,14 +1766,6 @@ public struct PBCoreNavigationEvent: Sendable {
     set {event = .projectAdd(newValue)}
   }
 
-  public var projectLoadMoreEnded: PBCoreProjectKeyAction {
-    get {
-      if case .projectLoadMoreEnded(let v)? = event {return v}
-      return PBCoreProjectKeyAction()
-    }
-    set {event = .projectLoadMoreEnded(newValue)}
-  }
-
   public var projectOpenDirPicker: PBCoreDirPickerOpenAction {
     get {
       if case .projectOpenDirPicker(let v)? = event {return v}
@@ -1906,7 +1890,6 @@ public struct PBCoreNavigationEvent: Sendable {
     case projectTogglePin(PBCoreProjectKeyAction)
     case projectToggleHide(PBCoreProjectKeyAction)
     case projectAdd(PBCoreProjectAddAction)
-    case projectLoadMoreEnded(PBCoreProjectKeyAction)
     case projectOpenDirPicker(PBCoreDirPickerOpenAction)
     case projectDirNavigate(PBCoreDirNavigateAction)
     case projectCloseDirPicker(PBCoreDirPickerCloseAction)
@@ -2028,14 +2011,6 @@ public struct PBCoreSessionEvent: Sendable {
       return PBSessionTraySessionAction()
     }
     set {event = .sessionCancelAllPaused(newValue)}
-  }
-
-  public var sessionUndoCancel: PBSessionTraySessionAction {
-    get {
-      if case .sessionUndoCancel(let v)? = event {return v}
-      return PBSessionTraySessionAction()
-    }
-    set {event = .sessionUndoCancel(newValue)}
   }
 
   public var sessionRetryLoad: PBSessionRetryLoadAction {
@@ -2189,7 +2164,6 @@ public struct PBCoreSessionEvent: Sendable {
     case sessionRetryTrayItem(PBSessionTrayItemAction)
     case sessionResumeTrayItem(PBSessionTrayItemAction)
     case sessionCancelAllPaused(PBSessionTraySessionAction)
-    case sessionUndoCancel(PBSessionTraySessionAction)
     case sessionRetryLoad(PBSessionRetryLoadAction)
     case sessionImageViewerOpen(PBSessionImageViewerOpenAction)
     case sessionImageViewerNavigate(PBSessionImageViewerNavigateAction)
@@ -5404,7 +5378,7 @@ extension PBCoreSyncLifecycleKind: SwiftProtobuf._ProtoNameProviding {
 }
 
 extension PBCoreTimerKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TIMER_KIND_UNSPECIFIED\0\u{1}TIMER_KIND_RECONNECT\0\u{1}TIMER_KIND_STREAM_OPEN\0\u{1}TIMER_KIND_LIVENESS\0\u{1}TIMER_KIND_LINK_GRACE\0\u{1}TIMER_KIND_LIST_RETRY\0\u{1}TIMER_KIND_PREFS_RETRY\0\u{1}TIMER_KIND_HISTORY_SWEEP\0\u{1}TIMER_KIND_LIVE_POLL\0\u{1}TIMER_KIND_COMMAND_RETRY\0\u{1}TIMER_KIND_SESSION_UNDO\0\u{1}TIMER_KIND_SESSION_STEER_GRACE\0\u{1}TIMER_KIND_DIRECT_ENGINE\0\u{1}TIMER_KIND_DIRECT_SESSION\0\u{2}\u{2}TIMER_KIND_SECURITY_POLL\0\u{1}TIMER_KIND_SHARED_FILE_RECONNECT\0\u{1}TIMER_KIND_ATTACHMENT_UPLOAD_POLL\0\u{1}TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT\0\u{1}TIMER_KIND_DRAFT_EXPIRY\0\u{1}TIMER_KIND_TERMINAL_HISTORY_TIMEOUT\0\u{1}TIMER_KIND_UI_TRANSIENT\0\u{1}TIMER_KIND_TERMINAL_OPEN\0\u{1}TIMER_KIND_PUSH_RETRY\0\u{1}TIMER_KIND_EVENTS_RETRY\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TIMER_KIND_UNSPECIFIED\0\u{1}TIMER_KIND_RECONNECT\0\u{1}TIMER_KIND_STREAM_OPEN\0\u{1}TIMER_KIND_LIVENESS\0\u{1}TIMER_KIND_LINK_GRACE\0\u{1}TIMER_KIND_LIST_RETRY\0\u{1}TIMER_KIND_PREFS_RETRY\0\u{1}TIMER_KIND_HISTORY_SWEEP\0\u{1}TIMER_KIND_LIVE_POLL\0\u{1}TIMER_KIND_COMMAND_RETRY\0\u{2}\u{2}TIMER_KIND_SESSION_STEER_GRACE\0\u{1}TIMER_KIND_DIRECT_ENGINE\0\u{1}TIMER_KIND_DIRECT_SESSION\0\u{2}\u{2}TIMER_KIND_SECURITY_POLL\0\u{1}TIMER_KIND_SHARED_FILE_RECONNECT\0\u{1}TIMER_KIND_ATTACHMENT_UPLOAD_POLL\0\u{1}TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT\0\u{1}TIMER_KIND_DRAFT_EXPIRY\0\u{1}TIMER_KIND_TERMINAL_HISTORY_TIMEOUT\0\u{1}TIMER_KIND_UI_TRANSIENT\0\u{1}TIMER_KIND_TERMINAL_OPEN\0\u{1}TIMER_KIND_PUSH_RETRY\0\u{1}TIMER_KIND_EVENTS_RETRY\0")
 }
 
 extension PBCoreStreamCloseReason: SwiftProtobuf._ProtoNameProviding {
@@ -5459,7 +5433,7 @@ extension PBCoreHomeScreenRequest: SwiftProtobuf.Message, SwiftProtobuf._Message
 
 extension PBCoreProjectScreenRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProjectScreenRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_key\0\u{1}manage\0\u{4}\u{2}machine_id\0\u{3}picker_key\0\u{b}ended_limit\0\u{c}\u{3}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{4}machine_id\0\u{3}picker_key\0\u{b}project_key\0\u{b}manage\0\u{b}ended_limit\0\u{c}\u{1}\u{1}\u{c}\u{2}\u{1}\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -5467,8 +5441,6 @@ extension PBCoreProjectScreenRequest: SwiftProtobuf.Message, SwiftProtobuf._Mess
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.projectKey) }()
-      case 2: try { try decoder.decodeSingularBoolField(value: &self.manage) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.machineID) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.pickerKey) }()
       default: break
@@ -5477,12 +5449,6 @@ extension PBCoreProjectScreenRequest: SwiftProtobuf.Message, SwiftProtobuf._Mess
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.projectKey.isEmpty {
-      try visitor.visitSingularStringField(value: self.projectKey, fieldNumber: 1)
-    }
-    if self.manage != false {
-      try visitor.visitSingularBoolField(value: self.manage, fieldNumber: 2)
-    }
     if !self.machineID.isEmpty {
       try visitor.visitSingularStringField(value: self.machineID, fieldNumber: 4)
     }
@@ -5493,8 +5459,6 @@ extension PBCoreProjectScreenRequest: SwiftProtobuf.Message, SwiftProtobuf._Mess
   }
 
   public static func ==(lhs: PBCoreProjectScreenRequest, rhs: PBCoreProjectScreenRequest) -> Bool {
-    if lhs.projectKey != rhs.projectKey {return false}
-    if lhs.manage != rhs.manage {return false}
     if lhs.machineID != rhs.machineID {return false}
     if lhs.pickerKey != rhs.pickerKey {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -7875,7 +7839,7 @@ extension PBCoreLifecycleEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension PBCoreNavigationEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".NavigationEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}home_set_scope\0\u{3}home_set_filter\0\u{3}home_load_more_ended\0\u{3}home_retry_load\0\u{3}home_select_session\0\u{4}\u{6}project_set_search\0\u{3}project_toggle_pin\0\u{3}project_toggle_hide\0\u{3}project_add\0\u{3}project_load_more_ended\0\u{3}project_open_dir_picker\0\u{3}project_dir_navigate\0\u{3}project_close_dir_picker\0\u{3}new_session_open\0\u{3}new_session_close\0\u{3}new_session_select_project\0\u{3}new_session_select_machine\0\u{3}new_session_select_agent\0\u{3}new_session_select_model\0\u{3}new_session_retry_models\0\u{3}new_session_retry_save_config\0\u{3}new_session_submit\0\u{3}new_session_abandon_start\0\u{3}new_session_set_swarm\0\u{b}home_resolve_approval\0\u{b}home_edit_approval_deny\0\u{b}home_answer_question\0\u{b}home_retry_attention\0\u{b}home_abandon_attention\0\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}home_set_scope\0\u{3}home_set_filter\0\u{3}home_load_more_ended\0\u{3}home_retry_load\0\u{3}home_select_session\0\u{4}\u{6}project_set_search\0\u{3}project_toggle_pin\0\u{3}project_toggle_hide\0\u{3}project_add\0\u{4}\u{2}project_open_dir_picker\0\u{3}project_dir_navigate\0\u{3}project_close_dir_picker\0\u{3}new_session_open\0\u{3}new_session_close\0\u{3}new_session_select_project\0\u{3}new_session_select_machine\0\u{3}new_session_select_agent\0\u{3}new_session_select_model\0\u{3}new_session_retry_models\0\u{3}new_session_retry_save_config\0\u{3}new_session_submit\0\u{3}new_session_abandon_start\0\u{3}new_session_set_swarm\0\u{b}home_resolve_approval\0\u{b}home_edit_approval_deny\0\u{b}home_answer_question\0\u{b}home_retry_attention\0\u{b}home_abandon_attention\0\u{b}project_load_more_ended\0\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}\u{c}\u{f}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -7998,19 +7962,6 @@ extension PBCoreNavigationEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.event = .projectAdd(v)
-        }
-      }()
-      case 15: try {
-        var v: PBCoreProjectKeyAction?
-        var hadOneofValue = false
-        if let current = self.event {
-          hadOneofValue = true
-          if case .projectLoadMoreEnded(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.event = .projectLoadMoreEnded(v)
         }
       }()
       case 16: try {
@@ -8242,10 +8193,6 @@ extension PBCoreNavigationEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       guard case .projectAdd(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
     }()
-    case .projectLoadMoreEnded?: try {
-      guard case .projectLoadMoreEnded(let v)? = self.event else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
-    }()
     case .projectOpenDirPicker?: try {
       guard case .projectOpenDirPicker(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
@@ -8316,7 +8263,7 @@ extension PBCoreNavigationEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBCoreSessionEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_watch\0\u{4}\u{2}session_abandon_command\0\u{3}session_open\0\u{3}session_set_question_index\0\u{3}session_load_earlier\0\u{3}session_cancel_tray_item\0\u{3}session_ignore_tray_item\0\u{3}session_promote_tray_item\0\u{3}session_restore_tray_item\0\u{3}session_retry_tray_item\0\u{3}session_resume_tray_item\0\u{3}session_cancel_all_paused\0\u{3}session_undo_cancel\0\u{3}session_retry_load\0\u{3}session_image_viewer_open\0\u{3}session_image_viewer_navigate\0\u{3}session_image_viewer_close\0\u{3}session_approval_ui\0\u{3}session_resolve_approval\0\u{3}session_toggle_question_option\0\u{3}session_answer_question\0\u{3}session_answer_plan\0\u{3}session_simple_command\0\u{3}session_rename\0\u{3}session_set_approval_mode\0\u{3}session_set_model\0\u{3}session_retry_command\0\u{3}set_visible_session\0\u{3}session_set_dock_fold\0\u{3}session_set_swarm\0\u{b}fetch_session\0\u{c}\u{2}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_watch\0\u{4}\u{2}session_abandon_command\0\u{3}session_open\0\u{3}session_set_question_index\0\u{3}session_load_earlier\0\u{3}session_cancel_tray_item\0\u{3}session_ignore_tray_item\0\u{3}session_promote_tray_item\0\u{3}session_restore_tray_item\0\u{3}session_retry_tray_item\0\u{3}session_resume_tray_item\0\u{3}session_cancel_all_paused\0\u{4}\u{2}session_retry_load\0\u{3}session_image_viewer_open\0\u{3}session_image_viewer_navigate\0\u{3}session_image_viewer_close\0\u{3}session_approval_ui\0\u{3}session_resolve_approval\0\u{3}session_toggle_question_option\0\u{3}session_answer_question\0\u{3}session_answer_plan\0\u{3}session_simple_command\0\u{3}session_rename\0\u{3}session_set_approval_mode\0\u{3}session_set_model\0\u{3}session_retry_command\0\u{3}set_visible_session\0\u{3}session_set_dock_fold\0\u{3}session_set_swarm\0\u{b}fetch_session\0\u{b}session_undo_cancel\0\u{c}\u{2}\u{1}\u{c}\u{e}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -8478,19 +8425,6 @@ extension PBCoreSessionEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.event = .sessionCancelAllPaused(v)
-        }
-      }()
-      case 14: try {
-        var v: PBSessionTraySessionAction?
-        var hadOneofValue = false
-        if let current = self.event {
-          hadOneofValue = true
-          if case .sessionUndoCancel(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.event = .sessionUndoCancel(v)
         }
       }()
       case 15: try {
@@ -8772,10 +8706,6 @@ extension PBCoreSessionEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
     case .sessionCancelAllPaused?: try {
       guard case .sessionCancelAllPaused(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
-    }()
-    case .sessionUndoCancel?: try {
-      guard case .sessionUndoCancel(let v)? = self.event else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
     }()
     case .sessionRetryLoad?: try {
       guard case .sessionRetryLoad(let v)? = self.event else { preconditionFailure() }

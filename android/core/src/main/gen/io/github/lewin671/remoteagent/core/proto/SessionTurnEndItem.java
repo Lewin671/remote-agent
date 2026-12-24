@@ -133,32 +133,6 @@ public  final class SessionTurnEndItem extends
     bitField0_ = (bitField0_ & ~0x00000001);
   }
 
-  public static final int INTERRUPTED_FIELD_NUMBER = 5;
-  private boolean interrupted_;
-  /**
-   * <code>bool interrupted = 5 [json_name = "interrupted"];</code>
-   * @return The interrupted.
-   */
-  @java.lang.Override
-  public boolean getInterrupted() {
-    return interrupted_;
-  }
-  /**
-   * <code>bool interrupted = 5 [json_name = "interrupted"];</code>
-   * @param value The interrupted to set.
-   */
-  private void setInterrupted(boolean value) {
-    
-    interrupted_ = value;
-  }
-  /**
-   * <code>bool interrupted = 5 [json_name = "interrupted"];</code>
-   */
-  private void clearInterrupted() {
-
-    interrupted_ = false;
-  }
-
   public static final int IS_SESSION_ENDED_FIELD_NUMBER = 6;
   private boolean isSessionEnded_;
   /**
@@ -404,34 +378,6 @@ public  final class SessionTurnEndItem extends
     }
 
     /**
-     * <code>bool interrupted = 5 [json_name = "interrupted"];</code>
-     * @return The interrupted.
-     */
-    @java.lang.Override
-    public boolean getInterrupted() {
-      return instance.getInterrupted();
-    }
-    /**
-     * <code>bool interrupted = 5 [json_name = "interrupted"];</code>
-     * @param value The interrupted to set.
-     * @return This builder for chaining.
-     */
-    public Builder setInterrupted(boolean value) {
-      copyOnWrite();
-      instance.setInterrupted(value);
-      return this;
-    }
-    /**
-     * <code>bool interrupted = 5 [json_name = "interrupted"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearInterrupted() {
-      copyOnWrite();
-      instance.clearInterrupted();
-      return this;
-    }
-
-    /**
      * <code>bool is_session_ended = 6 [json_name = "isSessionEnded"];</code>
      * @return The isSessionEnded.
      */
@@ -479,12 +425,11 @@ public  final class SessionTurnEndItem extends
             "outcome_",
             "durationMs_",
             "label_",
-            "interrupted_",
             "isSessionEnded_",
           };
           java.lang.String info =
-              "\u0000\u0005\u0000\u0001\u0001\u0006\u0005\u0000\u0000\u0000\u0001\f\u0002\u0002" +
-              "\u0004\u1009\u0000\u0005\u0007\u0006\u0007";
+              "\u0000\u0004\u0000\u0001\u0001\u0006\u0004\u0000\u0000\u0000\u0001\f\u0002\u0002" +
+              "\u0004\u1009\u0000\u0006\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

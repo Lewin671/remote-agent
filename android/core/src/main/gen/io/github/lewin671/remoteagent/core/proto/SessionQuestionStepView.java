@@ -287,32 +287,6 @@ public  final class SessionQuestionStepView extends
     bitField0_ = (bitField0_ & ~0x00000001);
   }
 
-  public static final int IS_LONG_FIELD_NUMBER = 7;
-  private boolean isLong_;
-  /**
-   * <code>bool is_long = 7 [json_name = "isLong"];</code>
-   * @return The isLong.
-   */
-  @java.lang.Override
-  public boolean getIsLong() {
-    return isLong_;
-  }
-  /**
-   * <code>bool is_long = 7 [json_name = "isLong"];</code>
-   * @param value The isLong to set.
-   */
-  private void setIsLong(boolean value) {
-    
-    isLong_ = value;
-  }
-  /**
-   * <code>bool is_long = 7 [json_name = "isLong"];</code>
-   */
-  private void clearIsLong() {
-
-    isLong_ = false;
-  }
-
   public static io.github.lewin671.remoteagent.core.proto.SessionQuestionStepView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -685,34 +659,6 @@ public  final class SessionQuestionStepView extends
       return this;
     }
 
-    /**
-     * <code>bool is_long = 7 [json_name = "isLong"];</code>
-     * @return The isLong.
-     */
-    @java.lang.Override
-    public boolean getIsLong() {
-      return instance.getIsLong();
-    }
-    /**
-     * <code>bool is_long = 7 [json_name = "isLong"];</code>
-     * @param value The isLong to set.
-     * @return This builder for chaining.
-     */
-    public Builder setIsLong(boolean value) {
-      copyOnWrite();
-      instance.setIsLong(value);
-      return this;
-    }
-    /**
-     * <code>bool is_long = 7 [json_name = "isLong"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearIsLong() {
-      copyOnWrite();
-      instance.clearIsLong();
-      return this;
-    }
-
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionQuestionStepView)
   }
   @java.lang.Override
@@ -736,11 +682,10 @@ public  final class SessionQuestionStepView extends
             "options_",
             io.github.lewin671.remoteagent.core.proto.SessionQuestionOptionView.class,
             "questionDocument_",
-            "isLong_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0001\u0001\u0007\u0006\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u0007\u0004\u001b\u0006\u1009\u0000\u0007\u0007";
+              "\u0000\u0005\u0000\u0001\u0001\u0006\u0005\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
+              "\u0003\u0007\u0004\u001b\u0006\u1009\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

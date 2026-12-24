@@ -183,54 +183,6 @@ public  final class CliVersionView extends
     verified_ = false;
   }
 
-  public static final int UNVERIFIED_LABEL_FIELD_NUMBER = 5;
-  private io.github.lewin671.remoteagent.core.proto.Text unverifiedLabel_;
-  /**
-   * <code>.remoteagent.core.v1.Text unverified_label = 5 [json_name = "unverifiedLabel"];</code>
-   */
-  @java.lang.Override
-  public boolean hasUnverifiedLabel() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text unverified_label = 5 [json_name = "unverifiedLabel"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getUnverifiedLabel() {
-    return unverifiedLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : unverifiedLabel_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text unverified_label = 5 [json_name = "unverifiedLabel"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setUnverifiedLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    unverifiedLabel_ = value;
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text unverified_label = 5 [json_name = "unverifiedLabel"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeUnverifiedLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (unverifiedLabel_ != null &&
-        unverifiedLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      unverifiedLabel_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(unverifiedLabel_).mergeFrom(value).buildPartial();
-    } else {
-      unverifiedLabel_ = value;
-    }
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text unverified_label = 5 [json_name = "unverifiedLabel"];</code>
-   */
-  private void clearUnverifiedLabel() {
-    unverifiedLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
   public static final int ENABLED_FIELD_NUMBER = 6;
   private boolean enabled_;
   /**
@@ -316,7 +268,7 @@ public  final class CliVersionView extends
    */
   @java.lang.Override
   public boolean hasDefaultModelLabel() {
-    return ((bitField0_ & 0x00000002) != 0);
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text default_model_label = 9 [json_name = "defaultModelLabel"];</code>
@@ -332,7 +284,7 @@ public  final class CliVersionView extends
   private void setDefaultModelLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     defaultModelLabel_ = value;
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text default_model_label = 9 [json_name = "defaultModelLabel"];</code>
@@ -347,14 +299,14 @@ public  final class CliVersionView extends
     } else {
       defaultModelLabel_ = value;
     }
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text default_model_label = 9 [json_name = "defaultModelLabel"];</code>
    */
   private void clearDefaultModelLabel() {
     defaultModelLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static final int DEFAULT_MODE_LABEL_FIELD_NUMBER = 10;
@@ -364,7 +316,7 @@ public  final class CliVersionView extends
    */
   @java.lang.Override
   public boolean hasDefaultModeLabel() {
-    return ((bitField0_ & 0x00000004) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text default_mode_label = 10 [json_name = "defaultModeLabel"];</code>
@@ -380,7 +332,7 @@ public  final class CliVersionView extends
   private void setDefaultModeLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     defaultModeLabel_ = value;
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text default_mode_label = 10 [json_name = "defaultModeLabel"];</code>
@@ -395,14 +347,14 @@ public  final class CliVersionView extends
     } else {
       defaultModeLabel_ = value;
     }
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text default_mode_label = 10 [json_name = "defaultModeLabel"];</code>
    */
   private void clearDefaultModeLabel() {
     defaultModeLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
+    bitField0_ = (bitField0_ & ~0x00000002);
   }
 
   public static final int DEFAULT_MODE_DANGER_FIELD_NUMBER = 11;
@@ -438,7 +390,7 @@ public  final class CliVersionView extends
    */
   @java.lang.Override
   public boolean hasDisabledLabel() {
-    return ((bitField0_ & 0x00000008) != 0);
+    return ((bitField0_ & 0x00000004) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text disabled_label = 12 [json_name = "disabledLabel"];</code>
@@ -454,7 +406,7 @@ public  final class CliVersionView extends
   private void setDisabledLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     disabledLabel_ = value;
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text disabled_label = 12 [json_name = "disabledLabel"];</code>
@@ -469,14 +421,14 @@ public  final class CliVersionView extends
     } else {
       disabledLabel_ = value;
     }
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text disabled_label = 12 [json_name = "disabledLabel"];</code>
    */
   private void clearDisabledLabel() {
     disabledLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
+    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
   public static final int DEFAULTS_FIELD_NUMBER = 13;
@@ -486,7 +438,7 @@ public  final class CliVersionView extends
    */
   @java.lang.Override
   public boolean hasDefaults() {
-    return ((bitField0_ & 0x00000010) != 0);
+    return ((bitField0_ & 0x00000008) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.MachineAgentDefaultsView defaults = 13 [json_name = "defaults"];</code>
@@ -502,7 +454,7 @@ public  final class CliVersionView extends
   private void setDefaults(io.github.lewin671.remoteagent.core.proto.MachineAgentDefaultsView value) {
     value.getClass();  // minimal bytecode null check
     defaults_ = value;
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.MachineAgentDefaultsView defaults = 13 [json_name = "defaults"];</code>
@@ -517,14 +469,14 @@ public  final class CliVersionView extends
     } else {
       defaults_ = value;
     }
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.MachineAgentDefaultsView defaults = 13 [json_name = "defaults"];</code>
    */
   private void clearDefaults() {
     defaults_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
+    bitField0_ = (bitField0_ & ~0x00000008);
   }
 
   public static final int CAN_TOGGLE_FIELD_NUMBER = 14;
@@ -845,53 +797,6 @@ public  final class CliVersionView extends
     public Builder clearVerified() {
       copyOnWrite();
       instance.clearVerified();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text unverified_label = 5 [json_name = "unverifiedLabel"];</code>
-     */
-    @java.lang.Override
-    public boolean hasUnverifiedLabel() {
-      return instance.hasUnverifiedLabel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text unverified_label = 5 [json_name = "unverifiedLabel"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getUnverifiedLabel() {
-      return instance.getUnverifiedLabel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text unverified_label = 5 [json_name = "unverifiedLabel"];</code>
-     */
-    public Builder setUnverifiedLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setUnverifiedLabel(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text unverified_label = 5 [json_name = "unverifiedLabel"];</code>
-     */
-    public Builder setUnverifiedLabel(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setUnverifiedLabel(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text unverified_label = 5 [json_name = "unverifiedLabel"];</code>
-     */
-    public Builder mergeUnverifiedLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeUnverifiedLabel(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text unverified_label = 5 [json_name = "unverifiedLabel"];</code>
-     */
-    public Builder clearUnverifiedLabel() {  copyOnWrite();
-      instance.clearUnverifiedLabel();
       return this;
     }
 
@@ -1272,7 +1177,6 @@ public  final class CliVersionView extends
             "name_",
             "version_",
             "verified_",
-            "unverifiedLabel_",
             "enabled_",
             "lockedLastEnabled_",
             "saving_",
@@ -1285,10 +1189,9 @@ public  final class CliVersionView extends
             "showToggle_",
           };
           java.lang.String info =
-              "\u0000\u000f\u0000\u0001\u0001\u000f\u000f\u0000\u0000\u0000\u0001\f\u0002\u0208" +
-              "\u0003\u0208\u0004\u0007\u0005\u1009\u0000\u0006\u0007\u0007\u0007\b\u0007\t\u1009" +
-              "\u0001\n\u1009\u0002\u000b\u0007\f\u1009\u0003\r\u1009\u0004\u000e\u0007\u000f\u0007" +
-              "";
+              "\u0000\u000e\u0000\u0001\u0001\u000f\u000e\u0000\u0000\u0000\u0001\f\u0002\u0208" +
+              "\u0003\u0208\u0004\u0007\u0006\u0007\u0007\u0007\b\u0007\t\u1009\u0000\n\u1009\u0001" +
+              "\u000b\u0007\f\u1009\u0002\r\u1009\u0003\u000e\u0007\u000f\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

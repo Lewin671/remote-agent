@@ -64,10 +64,4 @@ public interface SessionQuestionStepViewOrBuilder extends
    * @return The questionDocument.
    */
   io.github.lewin671.remoteagent.core.proto.MarkdownDocument getQuestionDocument();
-
-  /**
-   * <code>bool is_long = 7 [json_name = "isLong"];</code>
-   * @return The isLong.
-   */
-  boolean getIsLong();
 }

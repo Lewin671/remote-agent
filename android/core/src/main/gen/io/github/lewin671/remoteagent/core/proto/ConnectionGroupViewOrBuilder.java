@@ -11,12 +11,6 @@ public interface ConnectionGroupViewOrBuilder extends
     com.google.protobuf.MessageLiteOrBuilder {
 
   /**
-   * <code>bool toggle_visible = 1 [json_name = "toggleVisible"];</code>
-   * @return The toggleVisible.
-   */
-  boolean getToggleVisible();
-
-  /**
    * <code>bool toggle_enabled = 2 [json_name = "toggleEnabled"];</code>
    * @return The toggleEnabled.
    */

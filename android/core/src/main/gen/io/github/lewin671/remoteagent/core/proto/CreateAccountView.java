@@ -387,6 +387,112 @@ public  final class CreateAccountView extends
     hasPendingCreate_ = false;
   }
 
+  public static final int SHOW_SETUP_TOKEN_FIELD_NUMBER = 13;
+  private boolean showSetupToken_;
+  /**
+   * <pre>
+   * Ask for the setup token: on the form, and on the backup step only once something went wrong there.
+   * </pre>
+   *
+   * <code>bool show_setup_token = 13 [json_name = "showSetupToken"];</code>
+   * @return The showSetupToken.
+   */
+  @java.lang.Override
+  public boolean getShowSetupToken() {
+    return showSetupToken_;
+  }
+  /**
+   * <pre>
+   * Ask for the setup token: on the form, and on the backup step only once something went wrong there.
+   * </pre>
+   *
+   * <code>bool show_setup_token = 13 [json_name = "showSetupToken"];</code>
+   * @param value The showSetupToken to set.
+   */
+  private void setShowSetupToken(boolean value) {
+    
+    showSetupToken_ = value;
+  }
+  /**
+   * <pre>
+   * Ask for the setup token: on the form, and on the backup step only once something went wrong there.
+   * </pre>
+   *
+   * <code>bool show_setup_token = 13 [json_name = "showSetupToken"];</code>
+   */
+  private void clearShowSetupToken() {
+
+    showSetupToken_ = false;
+  }
+
+  public static final int RESUMED_FIELD_NUMBER = 14;
+  private io.github.lewin671.remoteagent.core.proto.SecurityBannerView resumed_;
+  /**
+   * <pre>
+   * What a creation picked up again says first: where it stands, and what became of its recovery code.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.SecurityBannerView resumed = 14 [json_name = "resumed"];</code>
+   */
+  @java.lang.Override
+  public boolean hasResumed() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <pre>
+   * What a creation picked up again says first: where it stands, and what became of its recovery code.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.SecurityBannerView resumed = 14 [json_name = "resumed"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.SecurityBannerView getResumed() {
+    return resumed_ == null ? io.github.lewin671.remoteagent.core.proto.SecurityBannerView.getDefaultInstance() : resumed_;
+  }
+  /**
+   * <pre>
+   * What a creation picked up again says first: where it stands, and what became of its recovery code.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.SecurityBannerView resumed = 14 [json_name = "resumed"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setResumed(io.github.lewin671.remoteagent.core.proto.SecurityBannerView value) {
+    value.getClass();  // minimal bytecode null check
+    resumed_ = value;
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <pre>
+   * What a creation picked up again says first: where it stands, and what became of its recovery code.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.SecurityBannerView resumed = 14 [json_name = "resumed"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeResumed(io.github.lewin671.remoteagent.core.proto.SecurityBannerView value) {
+    value.getClass();  // minimal bytecode null check
+    if (resumed_ != null &&
+        resumed_ != io.github.lewin671.remoteagent.core.proto.SecurityBannerView.getDefaultInstance()) {
+      resumed_ =
+        io.github.lewin671.remoteagent.core.proto.SecurityBannerView.newBuilder(resumed_).mergeFrom(value).buildPartial();
+    } else {
+      resumed_ = value;
+    }
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <pre>
+   * What a creation picked up again says first: where it stands, and what became of its recovery code.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.SecurityBannerView resumed = 14 [json_name = "resumed"];</code>
+   */
+  private void clearResumed() {
+    resumed_ = null;
+    bitField0_ = (bitField0_ & ~0x00000002);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.CreateAccountView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -871,6 +977,117 @@ public  final class CreateAccountView extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Ask for the setup token: on the form, and on the backup step only once something went wrong there.
+     * </pre>
+     *
+     * <code>bool show_setup_token = 13 [json_name = "showSetupToken"];</code>
+     * @return The showSetupToken.
+     */
+    @java.lang.Override
+    public boolean getShowSetupToken() {
+      return instance.getShowSetupToken();
+    }
+    /**
+     * <pre>
+     * Ask for the setup token: on the form, and on the backup step only once something went wrong there.
+     * </pre>
+     *
+     * <code>bool show_setup_token = 13 [json_name = "showSetupToken"];</code>
+     * @param value The showSetupToken to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShowSetupToken(boolean value) {
+      copyOnWrite();
+      instance.setShowSetupToken(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Ask for the setup token: on the form, and on the backup step only once something went wrong there.
+     * </pre>
+     *
+     * <code>bool show_setup_token = 13 [json_name = "showSetupToken"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearShowSetupToken() {
+      copyOnWrite();
+      instance.clearShowSetupToken();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * What a creation picked up again says first: where it stands, and what became of its recovery code.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.SecurityBannerView resumed = 14 [json_name = "resumed"];</code>
+     */
+    @java.lang.Override
+    public boolean hasResumed() {
+      return instance.hasResumed();
+    }
+    /**
+     * <pre>
+     * What a creation picked up again says first: where it stands, and what became of its recovery code.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.SecurityBannerView resumed = 14 [json_name = "resumed"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.SecurityBannerView getResumed() {
+      return instance.getResumed();
+    }
+    /**
+     * <pre>
+     * What a creation picked up again says first: where it stands, and what became of its recovery code.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.SecurityBannerView resumed = 14 [json_name = "resumed"];</code>
+     */
+    public Builder setResumed(io.github.lewin671.remoteagent.core.proto.SecurityBannerView value) {
+      copyOnWrite();
+      instance.setResumed(value);
+      return this;
+      }
+    /**
+     * <pre>
+     * What a creation picked up again says first: where it stands, and what became of its recovery code.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.SecurityBannerView resumed = 14 [json_name = "resumed"];</code>
+     */
+    public Builder setResumed(
+        io.github.lewin671.remoteagent.core.proto.SecurityBannerView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setResumed(builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * What a creation picked up again says first: where it stands, and what became of its recovery code.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.SecurityBannerView resumed = 14 [json_name = "resumed"];</code>
+     */
+    public Builder mergeResumed(io.github.lewin671.remoteagent.core.proto.SecurityBannerView value) {
+      copyOnWrite();
+      instance.mergeResumed(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * What a creation picked up again says first: where it stands, and what became of its recovery code.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.SecurityBannerView resumed = 14 [json_name = "resumed"];</code>
+     */
+    public Builder clearResumed() {  copyOnWrite();
+      instance.clearResumed();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.CreateAccountView)
   }
   @java.lang.Override
@@ -899,11 +1116,13 @@ public  final class CreateAccountView extends
             "banner_",
             "showSetupReset_",
             "hasPendingCreate_",
+            "showSetupToken_",
+            "resumed_",
           };
           java.lang.String info =
-              "\u0000\u000b\u0000\u0001\u0001\f\u000b\u0000\u0000\u0000\u0001\f\u0002\u0208\u0003" +
-              "\u0208\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\t\u0007\n\u1009\u0000\u000b" +
-              "\u0007\f\u0007";
+              "\u0000\r\u0000\u0001\u0001\u000e\r\u0000\u0000\u0000\u0001\f\u0002\u0208\u0003\u0208" +
+              "\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\t\u0007\n\u1009\u0000\u000b\u0007" +
+              "\f\u0007\r\u0007\u000e\u1009\u0001";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

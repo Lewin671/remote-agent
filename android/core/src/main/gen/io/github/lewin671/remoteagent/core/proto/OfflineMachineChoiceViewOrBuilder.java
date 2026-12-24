@@ -43,15 +43,4 @@ public interface OfflineMachineChoiceViewOrBuilder extends
    * @return The note.
    */
   io.github.lewin671.remoteagent.core.proto.Text getNote();
-
-  /**
-   * <code>.remoteagent.core.v1.NewSessionConfig config = 4 [json_name = "config"];</code>
-   * @return Whether the config field is set.
-   */
-  boolean hasConfig();
-  /**
-   * <code>.remoteagent.core.v1.NewSessionConfig config = 4 [json_name = "config"];</code>
-   * @return The config.
-   */
-  io.github.lewin671.remoteagent.core.proto.NewSessionConfig getConfig();
 }

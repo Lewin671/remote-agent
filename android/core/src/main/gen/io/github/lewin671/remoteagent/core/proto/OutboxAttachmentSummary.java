@@ -18,7 +18,6 @@ public  final class OutboxAttachmentSummary extends
     itemId_ = "";
     displayName_ = "";
     thumbRef_ = "";
-    remoteId_ = "";
   }
   private int bitField0_;
   public static final int ITEM_ID_FIELD_NUMBER = 1;
@@ -111,32 +110,6 @@ public  final class OutboxAttachmentSummary extends
     kind_ = 0;
   }
 
-  public static final int IS_VIDEO_FIELD_NUMBER = 3;
-  private boolean isVideo_;
-  /**
-   * <code>bool is_video = 3 [json_name = "isVideo"];</code>
-   * @return The isVideo.
-   */
-  @java.lang.Override
-  public boolean getIsVideo() {
-    return isVideo_;
-  }
-  /**
-   * <code>bool is_video = 3 [json_name = "isVideo"];</code>
-   * @param value The isVideo to set.
-   */
-  private void setIsVideo(boolean value) {
-    
-    isVideo_ = value;
-  }
-  /**
-   * <code>bool is_video = 3 [json_name = "isVideo"];</code>
-   */
-  private void clearIsVideo() {
-
-    isVideo_ = false;
-  }
-
   public static final int DISPLAY_NAME_FIELD_NUMBER = 4;
   private java.lang.String displayName_;
   /**
@@ -183,32 +156,6 @@ public  final class OutboxAttachmentSummary extends
     checkByteStringIsUtf8(value);
     displayName_ = value.toStringUtf8();
 
-  }
-
-  public static final int SIZE_BYTES_FIELD_NUMBER = 5;
-  private long sizeBytes_;
-  /**
-   * <code>int64 size_bytes = 5 [json_name = "sizeBytes"];</code>
-   * @return The sizeBytes.
-   */
-  @java.lang.Override
-  public long getSizeBytes() {
-    return sizeBytes_;
-  }
-  /**
-   * <code>int64 size_bytes = 5 [json_name = "sizeBytes"];</code>
-   * @param value The sizeBytes to set.
-   */
-  private void setSizeBytes(long value) {
-    
-    sizeBytes_ = value;
-  }
-  /**
-   * <code>int64 size_bytes = 5 [json_name = "sizeBytes"];</code>
-   */
-  private void clearSizeBytes() {
-
-    sizeBytes_ = 0L;
   }
 
   public static final int SIZE_TEXT_FIELD_NUMBER = 6;
@@ -259,58 +206,6 @@ public  final class OutboxAttachmentSummary extends
     bitField0_ = (bitField0_ & ~0x00000001);
   }
 
-  public static final int WIDTH_FIELD_NUMBER = 7;
-  private int width_;
-  /**
-   * <code>int32 width = 7 [json_name = "width"];</code>
-   * @return The width.
-   */
-  @java.lang.Override
-  public int getWidth() {
-    return width_;
-  }
-  /**
-   * <code>int32 width = 7 [json_name = "width"];</code>
-   * @param value The width to set.
-   */
-  private void setWidth(int value) {
-    
-    width_ = value;
-  }
-  /**
-   * <code>int32 width = 7 [json_name = "width"];</code>
-   */
-  private void clearWidth() {
-
-    width_ = 0;
-  }
-
-  public static final int HEIGHT_FIELD_NUMBER = 8;
-  private int height_;
-  /**
-   * <code>int32 height = 8 [json_name = "height"];</code>
-   * @return The height.
-   */
-  @java.lang.Override
-  public int getHeight() {
-    return height_;
-  }
-  /**
-   * <code>int32 height = 8 [json_name = "height"];</code>
-   * @param value The height to set.
-   */
-  private void setHeight(int value) {
-    
-    height_ = value;
-  }
-  /**
-   * <code>int32 height = 8 [json_name = "height"];</code>
-   */
-  private void clearHeight() {
-
-    height_ = 0;
-  }
-
   public static final int THUMB_REF_FIELD_NUMBER = 9;
   private java.lang.String thumbRef_;
   /**
@@ -359,78 +254,42 @@ public  final class OutboxAttachmentSummary extends
 
   }
 
-  public static final int REMOTE_ID_FIELD_NUMBER = 10;
-  private java.lang.String remoteId_;
+  public static final int CLAMPED_ASPECT_RATIO_FIELD_NUMBER = 12;
+  private double clampedAspectRatio_;
   /**
-   * <code>string remote_id = 10 [json_name = "remoteId"];</code>
-   * @return The remoteId.
+   * <pre>
+   * An image's, held between 0.4 and 2.5 as SessionImageView's is.
+   * </pre>
+   *
+   * <code>double clamped_aspect_ratio = 12 [json_name = "clampedAspectRatio"];</code>
+   * @return The clampedAspectRatio.
    */
   @java.lang.Override
-  public java.lang.String getRemoteId() {
-    return remoteId_;
+  public double getClampedAspectRatio() {
+    return clampedAspectRatio_;
   }
   /**
-   * <code>string remote_id = 10 [json_name = "remoteId"];</code>
-   * @return The bytes for remoteId.
+   * <pre>
+   * An image's, held between 0.4 and 2.5 as SessionImageView's is.
+   * </pre>
+   *
+   * <code>double clamped_aspect_ratio = 12 [json_name = "clampedAspectRatio"];</code>
+   * @param value The clampedAspectRatio to set.
    */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getRemoteIdBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(remoteId_);
-  }
-  /**
-   * <code>string remote_id = 10 [json_name = "remoteId"];</code>
-   * @param value The remoteId to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setRemoteId(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    remoteId_ = value;
-  }
-  /**
-   * <code>string remote_id = 10 [json_name = "remoteId"];</code>
-   */
-  private void clearRemoteId() {
-
-    remoteId_ = getDefaultInstance().getRemoteId();
-  }
-  /**
-   * <code>string remote_id = 10 [json_name = "remoteId"];</code>
-   * @param value The bytes for remoteId to set.
-   */
-  private void setRemoteIdBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    remoteId_ = value.toStringUtf8();
-
-  }
-
-  public static final int HAS_LOCAL_COPY_FIELD_NUMBER = 11;
-  private boolean hasLocalCopy_;
-  /**
-   * <code>bool has_local_copy = 11 [json_name = "hasLocalCopy"];</code>
-   * @return The hasLocalCopy.
-   */
-  @java.lang.Override
-  public boolean getHasLocalCopy() {
-    return hasLocalCopy_;
-  }
-  /**
-   * <code>bool has_local_copy = 11 [json_name = "hasLocalCopy"];</code>
-   * @param value The hasLocalCopy to set.
-   */
-  private void setHasLocalCopy(boolean value) {
+  private void setClampedAspectRatio(double value) {
     
-    hasLocalCopy_ = value;
+    clampedAspectRatio_ = value;
   }
   /**
-   * <code>bool has_local_copy = 11 [json_name = "hasLocalCopy"];</code>
+   * <pre>
+   * An image's, held between 0.4 and 2.5 as SessionImageView's is.
+   * </pre>
+   *
+   * <code>double clamped_aspect_ratio = 12 [json_name = "clampedAspectRatio"];</code>
    */
-  private void clearHasLocalCopy() {
+  private void clearClampedAspectRatio() {
 
-    hasLocalCopy_ = false;
+    clampedAspectRatio_ = 0D;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.OutboxAttachmentSummary parseFrom(
@@ -626,34 +485,6 @@ public  final class OutboxAttachmentSummary extends
     }
 
     /**
-     * <code>bool is_video = 3 [json_name = "isVideo"];</code>
-     * @return The isVideo.
-     */
-    @java.lang.Override
-    public boolean getIsVideo() {
-      return instance.getIsVideo();
-    }
-    /**
-     * <code>bool is_video = 3 [json_name = "isVideo"];</code>
-     * @param value The isVideo to set.
-     * @return This builder for chaining.
-     */
-    public Builder setIsVideo(boolean value) {
-      copyOnWrite();
-      instance.setIsVideo(value);
-      return this;
-    }
-    /**
-     * <code>bool is_video = 3 [json_name = "isVideo"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearIsVideo() {
-      copyOnWrite();
-      instance.clearIsVideo();
-      return this;
-    }
-
-    /**
      * <code>string display_name = 4 [json_name = "displayName"];</code>
      * @return The displayName.
      */
@@ -703,34 +534,6 @@ public  final class OutboxAttachmentSummary extends
     }
 
     /**
-     * <code>int64 size_bytes = 5 [json_name = "sizeBytes"];</code>
-     * @return The sizeBytes.
-     */
-    @java.lang.Override
-    public long getSizeBytes() {
-      return instance.getSizeBytes();
-    }
-    /**
-     * <code>int64 size_bytes = 5 [json_name = "sizeBytes"];</code>
-     * @param value The sizeBytes to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSizeBytes(long value) {
-      copyOnWrite();
-      instance.setSizeBytes(value);
-      return this;
-    }
-    /**
-     * <code>int64 size_bytes = 5 [json_name = "sizeBytes"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSizeBytes() {
-      copyOnWrite();
-      instance.clearSizeBytes();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text size_text = 6 [json_name = "sizeText"];</code>
      */
     @java.lang.Override
@@ -774,62 +577,6 @@ public  final class OutboxAttachmentSummary extends
      */
     public Builder clearSizeText() {  copyOnWrite();
       instance.clearSizeText();
-      return this;
-    }
-
-    /**
-     * <code>int32 width = 7 [json_name = "width"];</code>
-     * @return The width.
-     */
-    @java.lang.Override
-    public int getWidth() {
-      return instance.getWidth();
-    }
-    /**
-     * <code>int32 width = 7 [json_name = "width"];</code>
-     * @param value The width to set.
-     * @return This builder for chaining.
-     */
-    public Builder setWidth(int value) {
-      copyOnWrite();
-      instance.setWidth(value);
-      return this;
-    }
-    /**
-     * <code>int32 width = 7 [json_name = "width"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearWidth() {
-      copyOnWrite();
-      instance.clearWidth();
-      return this;
-    }
-
-    /**
-     * <code>int32 height = 8 [json_name = "height"];</code>
-     * @return The height.
-     */
-    @java.lang.Override
-    public int getHeight() {
-      return instance.getHeight();
-    }
-    /**
-     * <code>int32 height = 8 [json_name = "height"];</code>
-     * @param value The height to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHeight(int value) {
-      copyOnWrite();
-      instance.setHeight(value);
-      return this;
-    }
-    /**
-     * <code>int32 height = 8 [json_name = "height"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHeight() {
-      copyOnWrite();
-      instance.clearHeight();
       return this;
     }
 
@@ -883,79 +630,42 @@ public  final class OutboxAttachmentSummary extends
     }
 
     /**
-     * <code>string remote_id = 10 [json_name = "remoteId"];</code>
-     * @return The remoteId.
+     * <pre>
+     * An image's, held between 0.4 and 2.5 as SessionImageView's is.
+     * </pre>
+     *
+     * <code>double clamped_aspect_ratio = 12 [json_name = "clampedAspectRatio"];</code>
+     * @return The clampedAspectRatio.
      */
     @java.lang.Override
-    public java.lang.String getRemoteId() {
-      return instance.getRemoteId();
+    public double getClampedAspectRatio() {
+      return instance.getClampedAspectRatio();
     }
     /**
-     * <code>string remote_id = 10 [json_name = "remoteId"];</code>
-     * @return The bytes for remoteId.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getRemoteIdBytes() {
-      return instance.getRemoteIdBytes();
-    }
-    /**
-     * <code>string remote_id = 10 [json_name = "remoteId"];</code>
-     * @param value The remoteId to set.
+     * <pre>
+     * An image's, held between 0.4 and 2.5 as SessionImageView's is.
+     * </pre>
+     *
+     * <code>double clamped_aspect_ratio = 12 [json_name = "clampedAspectRatio"];</code>
+     * @param value The clampedAspectRatio to set.
      * @return This builder for chaining.
      */
-    public Builder setRemoteId(
-        java.lang.String value) {
+    public Builder setClampedAspectRatio(double value) {
       copyOnWrite();
-      instance.setRemoteId(value);
+      instance.setClampedAspectRatio(value);
       return this;
     }
     /**
-     * <code>string remote_id = 10 [json_name = "remoteId"];</code>
+     * <pre>
+     * An image's, held between 0.4 and 2.5 as SessionImageView's is.
+     * </pre>
+     *
+     * <code>double clamped_aspect_ratio = 12 [json_name = "clampedAspectRatio"];</code>
      * @return This builder for chaining.
      */
-    public Builder clearRemoteId() {
+    public Builder clearClampedAspectRatio() {
       copyOnWrite();
-      instance.clearRemoteId();
-      return this;
-    }
-    /**
-     * <code>string remote_id = 10 [json_name = "remoteId"];</code>
-     * @param value The bytes for remoteId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRemoteIdBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setRemoteIdBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>bool has_local_copy = 11 [json_name = "hasLocalCopy"];</code>
-     * @return The hasLocalCopy.
-     */
-    @java.lang.Override
-    public boolean getHasLocalCopy() {
-      return instance.getHasLocalCopy();
-    }
-    /**
-     * <code>bool has_local_copy = 11 [json_name = "hasLocalCopy"];</code>
-     * @param value The hasLocalCopy to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHasLocalCopy(boolean value) {
-      copyOnWrite();
-      instance.setHasLocalCopy(value);
-      return this;
-    }
-    /**
-     * <code>bool has_local_copy = 11 [json_name = "hasLocalCopy"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHasLocalCopy() {
-      copyOnWrite();
-      instance.clearHasLocalCopy();
+      instance.clearClampedAspectRatio();
       return this;
     }
 
@@ -978,20 +688,14 @@ public  final class OutboxAttachmentSummary extends
             "bitField0_",
             "itemId_",
             "kind_",
-            "isVideo_",
             "displayName_",
-            "sizeBytes_",
             "sizeText_",
-            "width_",
-            "height_",
             "thumbRef_",
-            "remoteId_",
-            "hasLocalCopy_",
+            "clampedAspectRatio_",
           };
           java.lang.String info =
-              "\u0000\u000b\u0000\u0001\u0001\u000b\u000b\u0000\u0000\u0000\u0001\u0208\u0002\f" +
-              "\u0003\u0007\u0004\u0208\u0005\u0002\u0006\u1009\u0000\u0007\u0004\b\u0004\t\u0208" +
-              "\n\u0208\u000b\u0007";
+              "\u0000\u0006\u0000\u0001\u0001\f\u0006\u0000\u0000\u0000\u0001\u0208\u0002\f\u0004" +
+              "\u0208\u0006\u1009\u0000\t\u0208\f\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -15,84 +15,9 @@ public  final class ProjectScreenRequest extends
     // @@protoc_insertion_point(message_implements:remoteagent.core.v1.ProjectScreenRequest)
     ProjectScreenRequestOrBuilder {
   private ProjectScreenRequest() {
-    projectKey_ = "";
     machineId_ = "";
     pickerKey_ = "";
   }
-  public static final int PROJECT_KEY_FIELD_NUMBER = 1;
-  private java.lang.String projectKey_;
-  /**
-   * <code>string project_key = 1 [json_name = "projectKey"];</code>
-   * @return The projectKey.
-   */
-  @java.lang.Override
-  public java.lang.String getProjectKey() {
-    return projectKey_;
-  }
-  /**
-   * <code>string project_key = 1 [json_name = "projectKey"];</code>
-   * @return The bytes for projectKey.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getProjectKeyBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(projectKey_);
-  }
-  /**
-   * <code>string project_key = 1 [json_name = "projectKey"];</code>
-   * @param value The projectKey to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setProjectKey(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    projectKey_ = value;
-  }
-  /**
-   * <code>string project_key = 1 [json_name = "projectKey"];</code>
-   */
-  private void clearProjectKey() {
-
-    projectKey_ = getDefaultInstance().getProjectKey();
-  }
-  /**
-   * <code>string project_key = 1 [json_name = "projectKey"];</code>
-   * @param value The bytes for projectKey to set.
-   */
-  private void setProjectKeyBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    projectKey_ = value.toStringUtf8();
-
-  }
-
-  public static final int MANAGE_FIELD_NUMBER = 2;
-  private boolean manage_;
-  /**
-   * <code>bool manage = 2 [json_name = "manage"];</code>
-   * @return The manage.
-   */
-  @java.lang.Override
-  public boolean getManage() {
-    return manage_;
-  }
-  /**
-   * <code>bool manage = 2 [json_name = "manage"];</code>
-   * @param value The manage to set.
-   */
-  private void setManage(boolean value) {
-    
-    manage_ = value;
-  }
-  /**
-   * <code>bool manage = 2 [json_name = "manage"];</code>
-   */
-  private void clearManage() {
-
-    manage_ = false;
-  }
-
   public static final int MACHINE_ID_FIELD_NUMBER = 4;
   private java.lang.String machineId_;
   /**
@@ -287,83 +212,6 @@ public  final class ProjectScreenRequest extends
 
 
     /**
-     * <code>string project_key = 1 [json_name = "projectKey"];</code>
-     * @return The projectKey.
-     */
-    @java.lang.Override
-    public java.lang.String getProjectKey() {
-      return instance.getProjectKey();
-    }
-    /**
-     * <code>string project_key = 1 [json_name = "projectKey"];</code>
-     * @return The bytes for projectKey.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getProjectKeyBytes() {
-      return instance.getProjectKeyBytes();
-    }
-    /**
-     * <code>string project_key = 1 [json_name = "projectKey"];</code>
-     * @param value The projectKey to set.
-     * @return This builder for chaining.
-     */
-    public Builder setProjectKey(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setProjectKey(value);
-      return this;
-    }
-    /**
-     * <code>string project_key = 1 [json_name = "projectKey"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearProjectKey() {
-      copyOnWrite();
-      instance.clearProjectKey();
-      return this;
-    }
-    /**
-     * <code>string project_key = 1 [json_name = "projectKey"];</code>
-     * @param value The bytes for projectKey to set.
-     * @return This builder for chaining.
-     */
-    public Builder setProjectKeyBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setProjectKeyBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>bool manage = 2 [json_name = "manage"];</code>
-     * @return The manage.
-     */
-    @java.lang.Override
-    public boolean getManage() {
-      return instance.getManage();
-    }
-    /**
-     * <code>bool manage = 2 [json_name = "manage"];</code>
-     * @param value The manage to set.
-     * @return This builder for chaining.
-     */
-    public Builder setManage(boolean value) {
-      copyOnWrite();
-      instance.setManage(value);
-      return this;
-    }
-    /**
-     * <code>bool manage = 2 [json_name = "manage"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearManage() {
-      copyOnWrite();
-      instance.clearManage();
-      return this;
-    }
-
-    /**
      * <code>string machine_id = 4 [json_name = "machineId"];</code>
      * @return The machineId.
      */
@@ -477,14 +325,12 @@ public  final class ProjectScreenRequest extends
       }
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
-            "projectKey_",
-            "manage_",
             "machineId_",
             "pickerKey_",
           };
           java.lang.String info =
-              "\u0000\u0004\u0000\u0000\u0001\u0005\u0004\u0000\u0000\u0000\u0001\u0208\u0002\u0007" +
-              "\u0004\u0208\u0005\u0208";
+              "\u0000\u0002\u0000\u0000\u0004\u0005\u0002\u0000\u0000\u0000\u0004\u0208\u0005\u0208" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

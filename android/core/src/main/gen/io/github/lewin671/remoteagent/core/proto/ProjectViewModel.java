@@ -17,96 +17,6 @@ public  final class ProjectViewModel extends
   private ProjectViewModel() {
   }
   private int bitField0_;
-  public static final int KIND_FIELD_NUMBER = 1;
-  private int kind_;
-  /**
-   * <code>.remoteagent.core.v1.ProjectViewKind kind = 1 [json_name = "kind"];</code>
-   * @return The enum numeric value on the wire for kind.
-   */
-  @java.lang.Override
-  public int getKindValue() {
-    return kind_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ProjectViewKind kind = 1 [json_name = "kind"];</code>
-   * @return The kind.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.ProjectViewKind getKind() {
-    io.github.lewin671.remoteagent.core.proto.ProjectViewKind result = io.github.lewin671.remoteagent.core.proto.ProjectViewKind.forNumber(kind_);
-    return result == null ? io.github.lewin671.remoteagent.core.proto.ProjectViewKind.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ProjectViewKind kind = 1 [json_name = "kind"];</code>
-   * @param value The enum numeric value on the wire for kind to set.
-   */
-  private void setKindValue(int value) {
-      kind_ = value;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ProjectViewKind kind = 1 [json_name = "kind"];</code>
-   * @param value The kind to set.
-   */
-  private void setKind(io.github.lewin671.remoteagent.core.proto.ProjectViewKind value) {
-    kind_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.core.v1.ProjectViewKind kind = 1 [json_name = "kind"];</code>
-   */
-  private void clearKind() {
-
-    kind_ = 0;
-  }
-
-  public static final int DETAIL_FIELD_NUMBER = 2;
-  private io.github.lewin671.remoteagent.core.proto.ProjectDetailView detail_;
-  /**
-   * <code>.remoteagent.core.v1.ProjectDetailView detail = 2 [json_name = "detail"];</code>
-   */
-  @java.lang.Override
-  public boolean hasDetail() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.ProjectDetailView detail = 2 [json_name = "detail"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.ProjectDetailView getDetail() {
-    return detail_ == null ? io.github.lewin671.remoteagent.core.proto.ProjectDetailView.getDefaultInstance() : detail_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ProjectDetailView detail = 2 [json_name = "detail"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setDetail(io.github.lewin671.remoteagent.core.proto.ProjectDetailView value) {
-    value.getClass();  // minimal bytecode null check
-    detail_ = value;
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ProjectDetailView detail = 2 [json_name = "detail"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeDetail(io.github.lewin671.remoteagent.core.proto.ProjectDetailView value) {
-    value.getClass();  // minimal bytecode null check
-    if (detail_ != null &&
-        detail_ != io.github.lewin671.remoteagent.core.proto.ProjectDetailView.getDefaultInstance()) {
-      detail_ =
-        io.github.lewin671.remoteagent.core.proto.ProjectDetailView.newBuilder(detail_).mergeFrom(value).buildPartial();
-    } else {
-      detail_ = value;
-    }
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ProjectDetailView detail = 2 [json_name = "detail"];</code>
-   */
-  private void clearDetail() {
-    detail_ = null;
-    bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
   public static final int MANAGE_FIELD_NUMBER = 3;
   private io.github.lewin671.remoteagent.core.proto.ManageProjectsView manage_;
   /**
@@ -114,7 +24,7 @@ public  final class ProjectViewModel extends
    */
   @java.lang.Override
   public boolean hasManage() {
-    return ((bitField0_ & 0x00000002) != 0);
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.ManageProjectsView manage = 3 [json_name = "manage"];</code>
@@ -130,7 +40,7 @@ public  final class ProjectViewModel extends
   private void setManage(io.github.lewin671.remoteagent.core.proto.ManageProjectsView value) {
     value.getClass();  // minimal bytecode null check
     manage_ = value;
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.ManageProjectsView manage = 3 [json_name = "manage"];</code>
@@ -145,14 +55,14 @@ public  final class ProjectViewModel extends
     } else {
       manage_ = value;
     }
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.ManageProjectsView manage = 3 [json_name = "manage"];</code>
    */
   private void clearManage() {
     manage_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.ProjectViewModel parseFrom(
@@ -253,99 +163,6 @@ public  final class ProjectViewModel extends
 
 
     /**
-     * <code>.remoteagent.core.v1.ProjectViewKind kind = 1 [json_name = "kind"];</code>
-     * @return The enum numeric value on the wire for kind.
-     */
-    @java.lang.Override
-    public int getKindValue() {
-      return instance.getKindValue();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ProjectViewKind kind = 1 [json_name = "kind"];</code>
-     * @param value The kind to set.
-     * @return This builder for chaining.
-     */
-    public Builder setKindValue(int value) {
-      copyOnWrite();
-      instance.setKindValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ProjectViewKind kind = 1 [json_name = "kind"];</code>
-     * @return The kind.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.ProjectViewKind getKind() {
-      return instance.getKind();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ProjectViewKind kind = 1 [json_name = "kind"];</code>
-     * @param value The enum numeric value on the wire for kind to set.
-     * @return This builder for chaining.
-     */
-    public Builder setKind(io.github.lewin671.remoteagent.core.proto.ProjectViewKind value) {
-      copyOnWrite();
-      instance.setKind(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ProjectViewKind kind = 1 [json_name = "kind"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearKind() {
-      copyOnWrite();
-      instance.clearKind();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.ProjectDetailView detail = 2 [json_name = "detail"];</code>
-     */
-    @java.lang.Override
-    public boolean hasDetail() {
-      return instance.hasDetail();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ProjectDetailView detail = 2 [json_name = "detail"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.ProjectDetailView getDetail() {
-      return instance.getDetail();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ProjectDetailView detail = 2 [json_name = "detail"];</code>
-     */
-    public Builder setDetail(io.github.lewin671.remoteagent.core.proto.ProjectDetailView value) {
-      copyOnWrite();
-      instance.setDetail(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.ProjectDetailView detail = 2 [json_name = "detail"];</code>
-     */
-    public Builder setDetail(
-        io.github.lewin671.remoteagent.core.proto.ProjectDetailView.Builder builderForValue) {
-      copyOnWrite();
-      instance.setDetail(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ProjectDetailView detail = 2 [json_name = "detail"];</code>
-     */
-    public Builder mergeDetail(io.github.lewin671.remoteagent.core.proto.ProjectDetailView value) {
-      copyOnWrite();
-      instance.mergeDetail(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ProjectDetailView detail = 2 [json_name = "detail"];</code>
-     */
-    public Builder clearDetail() {  copyOnWrite();
-      instance.clearDetail();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.ManageProjectsView manage = 3 [json_name = "manage"];</code>
      */
     @java.lang.Override
@@ -409,13 +226,10 @@ public  final class ProjectViewModel extends
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
             "bitField0_",
-            "kind_",
-            "detail_",
             "manage_",
           };
           java.lang.String info =
-              "\u0000\u0003\u0000\u0001\u0001\u0003\u0003\u0000\u0000\u0000\u0001\f\u0002\u1009" +
-              "\u0000\u0003\u1009\u0001";
+              "\u0000\u0001\u0000\u0001\u0003\u0003\u0001\u0000\u0000\u0000\u0003\u1009\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

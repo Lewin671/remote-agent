@@ -203,20 +203,6 @@ public interface ScheduleFormViewModelOrBuilder extends
   boolean getHasProject();
 
   /**
-   * <code>repeated .remoteagent.core.v1.ScheduleProjectOptionView project_choices = 22 [json_name = "projectChoices"];</code>
-   */
-  java.util.List<io.github.lewin671.remoteagent.core.proto.ScheduleProjectOptionView> 
-      getProjectChoicesList();
-  /**
-   * <code>repeated .remoteagent.core.v1.ScheduleProjectOptionView project_choices = 22 [json_name = "projectChoices"];</code>
-   */
-  io.github.lewin671.remoteagent.core.proto.ScheduleProjectOptionView getProjectChoices(int index);
-  /**
-   * <code>repeated .remoteagent.core.v1.ScheduleProjectOptionView project_choices = 22 [json_name = "projectChoices"];</code>
-   */
-  int getProjectChoicesCount();
-
-  /**
    * <code>string machine_name = 23 [json_name = "machineName"];</code>
    * @return The machineName.
    */
@@ -390,17 +376,6 @@ public interface ScheduleFormViewModelOrBuilder extends
    * @return The requiresFullAccessConfirm.
    */
   boolean getRequiresFullAccessConfirm();
-
-  /**
-   * <code>.remoteagent.core.v1.Text location_text = 39 [json_name = "locationText"];</code>
-   * @return Whether the locationText field is set.
-   */
-  boolean hasLocationText();
-  /**
-   * <code>.remoteagent.core.v1.Text location_text = 39 [json_name = "locationText"];</code>
-   * @return The locationText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getLocationText();
 
   /**
    * <code>bool editable = 40 [json_name = "editable"];</code>

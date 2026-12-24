@@ -22,63 +22,29 @@ public interface HomeEmptyViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.HomeEmptyKind getKind();
 
   /**
+   * <pre>
+   * Under the headline's title, which heads the empty page.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text message = 2 [json_name = "message"];</code>
    * @return Whether the message field is set.
    */
   boolean hasMessage();
   /**
+   * <pre>
+   * Under the headline's title, which heads the empty page.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text message = 2 [json_name = "message"];</code>
    * @return The message.
    */
   io.github.lewin671.remoteagent.core.proto.Text getMessage();
 
   /**
-   * <code>string command = 3 [json_name = "command"];</code>
-   * @return The command.
-   */
-  java.lang.String getCommand();
-  /**
-   * <code>string command = 3 [json_name = "command"];</code>
-   * @return The bytes for command.
-   */
-  com.google.protobuf.ByteString
-      getCommandBytes();
-
-  /**
-   * <code>string ready_machine_id = 4 [json_name = "readyMachineId"];</code>
-   * @return The readyMachineId.
-   */
-  java.lang.String getReadyMachineId();
-  /**
-   * <code>string ready_machine_id = 4 [json_name = "readyMachineId"];</code>
-   * @return The bytes for readyMachineId.
-   */
-  com.google.protobuf.ByteString
-      getReadyMachineIdBytes();
-
-  /**
-   * <code>string ready_machine_name = 5 [json_name = "readyMachineName"];</code>
-   * @return The readyMachineName.
-   */
-  java.lang.String getReadyMachineName();
-  /**
-   * <code>string ready_machine_name = 5 [json_name = "readyMachineName"];</code>
-   * @return The bytes for readyMachineName.
-   */
-  com.google.protobuf.ByteString
-      getReadyMachineNameBytes();
-
-  /**
    * <code>bool can_add_device = 6 [json_name = "canAddDevice"];</code>
    * @return The canAddDevice.
    */
   boolean getCanAddDevice();
-
-  /**
-   * <code>bool can_start_first = 7 [json_name = "canStartFirst"];</code>
-   * @return The canStartFirst.
-   */
-  boolean getCanStartFirst();
 
   /**
    * <code>bool can_retry = 8 [json_name = "canRetry"];</code>

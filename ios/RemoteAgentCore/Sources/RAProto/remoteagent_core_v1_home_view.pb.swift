@@ -795,6 +795,7 @@ public struct PBCoreHomeEmptyView: Sendable {
 
   public var kind: PBCoreHomeEmptyKind = .unspecified
 
+  /// Under the headline's title, which heads the empty page.
   public var message: PBCoreText {
     get {return _message ?? PBCoreText()}
     set {_message = newValue}
@@ -804,15 +805,7 @@ public struct PBCoreHomeEmptyView: Sendable {
   /// Clears the value of `message`. Subsequent reads from it will return its default value.
   public mutating func clearMessage() {self._message = nil}
 
-  public var command: String = String()
-
-  public var readyMachineID: String = String()
-
-  public var readyMachineName: String = String()
-
   public var canAddDevice: Bool = false
-
-  public var canStartFirst: Bool = false
 
   public var canRetry: Bool = false
 
@@ -2225,7 +2218,7 @@ extension PBCoreHomeHeadlineView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBCoreHomeEmptyView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HomeEmptyView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}message\0\u{1}command\0\u{3}ready_machine_id\0\u{3}ready_machine_name\0\u{3}can_add_device\0\u{3}can_start_first\0\u{3}can_retry\0\u{b}loading\0\u{c}\u{9}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}message\0\u{4}\u{4}can_add_device\0\u{4}\u{2}can_retry\0\u{b}command\0\u{b}ready_machine_id\0\u{b}ready_machine_name\0\u{b}can_start_first\0\u{b}loading\0\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}\u{c}\u{7}\u{1}\u{c}\u{9}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2235,11 +2228,7 @@ extension PBCoreHomeEmptyView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
       case 2: try { try decoder.decodeSingularMessageField(value: &self._message) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.command) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.readyMachineID) }()
-      case 5: try { try decoder.decodeSingularStringField(value: &self.readyMachineName) }()
       case 6: try { try decoder.decodeSingularBoolField(value: &self.canAddDevice) }()
-      case 7: try { try decoder.decodeSingularBoolField(value: &self.canStartFirst) }()
       case 8: try { try decoder.decodeSingularBoolField(value: &self.canRetry) }()
       default: break
       }
@@ -2257,20 +2246,8 @@ extension PBCoreHomeEmptyView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     try { if let v = self._message {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
     } }()
-    if !self.command.isEmpty {
-      try visitor.visitSingularStringField(value: self.command, fieldNumber: 3)
-    }
-    if !self.readyMachineID.isEmpty {
-      try visitor.visitSingularStringField(value: self.readyMachineID, fieldNumber: 4)
-    }
-    if !self.readyMachineName.isEmpty {
-      try visitor.visitSingularStringField(value: self.readyMachineName, fieldNumber: 5)
-    }
     if self.canAddDevice != false {
       try visitor.visitSingularBoolField(value: self.canAddDevice, fieldNumber: 6)
-    }
-    if self.canStartFirst != false {
-      try visitor.visitSingularBoolField(value: self.canStartFirst, fieldNumber: 7)
     }
     if self.canRetry != false {
       try visitor.visitSingularBoolField(value: self.canRetry, fieldNumber: 8)
@@ -2281,11 +2258,7 @@ extension PBCoreHomeEmptyView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
   public static func ==(lhs: PBCoreHomeEmptyView, rhs: PBCoreHomeEmptyView) -> Bool {
     if lhs.kind != rhs.kind {return false}
     if lhs._message != rhs._message {return false}
-    if lhs.command != rhs.command {return false}
-    if lhs.readyMachineID != rhs.readyMachineID {return false}
-    if lhs.readyMachineName != rhs.readyMachineName {return false}
     if lhs.canAddDevice != rhs.canAddDevice {return false}
-    if lhs.canStartFirst != rhs.canStartFirst {return false}
     if lhs.canRetry != rhs.canRetry {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true

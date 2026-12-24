@@ -187,17 +187,6 @@ public interface SessionActionsViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SessionUsageEntryView getUsageEntry();
 
   /**
-   * <code>.remoteagent.core.v1.Text mode_permission_notice = 32 [json_name = "modePermissionNotice"];</code>
-   * @return Whether the modePermissionNotice field is set.
-   */
-  boolean hasModePermissionNotice();
-  /**
-   * <code>.remoteagent.core.v1.Text mode_permission_notice = 32 [json_name = "modePermissionNotice"];</code>
-   * @return The modePermissionNotice.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getModePermissionNotice();
-
-  /**
    * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 33 [json_name = "menuItems"];</code>
    */
   java.util.List<io.github.lewin671.remoteagent.core.proto.SessionMenuItemView> 

@@ -27,10 +27,8 @@ message HomeScreenRequest {
 }
 
 message ProjectScreenRequest {
-  reserved 3;
-  reserved "ended_limit";
-  string project_key = 1;
-  bool manage = 2;
+  reserved 1, 2, 3;
+  reserved "project_key", "manage", "ended_limit";
   string machine_id = 4;
   string picker_key = 5;
 }
@@ -176,11 +174,10 @@ enum TimerKind {
   TIMER_KIND_HISTORY_SWEEP = 7;
   TIMER_KIND_LIVE_POLL = 8;
   TIMER_KIND_COMMAND_RETRY = 9;
-  TIMER_KIND_SESSION_UNDO = 10;
   TIMER_KIND_SESSION_STEER_GRACE = 11;
   TIMER_KIND_DIRECT_ENGINE = 12;
-  reserved 14;
-  reserved "TIMER_KIND_TERMINAL_REOPEN";
+  reserved 10, 14;
+  reserved "TIMER_KIND_SESSION_UNDO", "TIMER_KIND_TERMINAL_REOPEN";
   TIMER_KIND_DIRECT_SESSION = 13;
   TIMER_KIND_SECURITY_POLL = 15;
   TIMER_KIND_SHARED_FILE_RECONNECT = 16;
@@ -390,9 +387,9 @@ message LifecycleEvent {
 }
 
 message NavigationEvent {
-  reserved 6, 7, 8, 9, 10;
+  reserved 6, 7, 8, 9, 10, 15;
   reserved "home_resolve_approval", "home_edit_approval_deny", "home_answer_question",
-      "home_retry_attention", "home_abandon_attention";
+      "home_retry_attention", "home_abandon_attention", "project_load_more_ended";
   oneof event {
     HomeSetScopeAction home_set_scope = 1;
     HomeSetFilterAction home_set_filter = 2;
@@ -403,7 +400,6 @@ message NavigationEvent {
     ProjectKeyAction project_toggle_pin = 12;
     ProjectKeyAction project_toggle_hide = 13;
     ProjectAddAction project_add = 14;
-    ProjectKeyAction project_load_more_ended = 15;
     DirPickerOpenAction project_open_dir_picker = 16;
     DirNavigateAction project_dir_navigate = 17;
     DirPickerCloseAction project_close_dir_picker = 18;
@@ -422,8 +418,8 @@ message NavigationEvent {
 }
 
 message SessionEvent {
-  reserved 2;
-  reserved "fetch_session";
+  reserved 2, 14;
+  reserved "fetch_session", "session_undo_cancel";
   oneof event {
     SessionWatchEvent session_watch = 1;
     SessionSlotAction session_abandon_command = 3;
@@ -437,7 +433,6 @@ message SessionEvent {
     SessionTrayItemAction session_retry_tray_item = 11;
     SessionTrayItemAction session_resume_tray_item = 12;
     SessionTraySessionAction session_cancel_all_paused = 13;
-    SessionTraySessionAction session_undo_cancel = 14;
     SessionRetryLoadAction session_retry_load = 15;
     SessionImageViewerOpenAction session_image_viewer_open = 16;
     SessionImageViewerNavigateAction session_image_viewer_navigate = 17;

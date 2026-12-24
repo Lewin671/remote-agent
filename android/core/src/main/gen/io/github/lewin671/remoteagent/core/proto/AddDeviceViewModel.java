@@ -113,54 +113,6 @@ public  final class AddDeviceViewModel extends
 
   }
 
-  public static final int REPLACES_MACHINE_NAME_FIELD_NUMBER = 3;
-  private io.github.lewin671.remoteagent.core.proto.Text replacesMachineName_;
-  /**
-   * <code>.remoteagent.core.v1.Text replaces_machine_name = 3 [json_name = "replacesMachineName"];</code>
-   */
-  @java.lang.Override
-  public boolean hasReplacesMachineName() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text replaces_machine_name = 3 [json_name = "replacesMachineName"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getReplacesMachineName() {
-    return replacesMachineName_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : replacesMachineName_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text replaces_machine_name = 3 [json_name = "replacesMachineName"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setReplacesMachineName(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    replacesMachineName_ = value;
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text replaces_machine_name = 3 [json_name = "replacesMachineName"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeReplacesMachineName(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (replacesMachineName_ != null &&
-        replacesMachineName_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      replacesMachineName_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(replacesMachineName_).mergeFrom(value).buildPartial();
-    } else {
-      replacesMachineName_ = value;
-    }
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text replaces_machine_name = 3 [json_name = "replacesMachineName"];</code>
-   */
-  private void clearReplacesMachineName() {
-    replacesMachineName_ = null;
-    bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
   public static final int NON_MANAGER_HINT_FIELD_NUMBER = 4;
   private io.github.lewin671.remoteagent.core.proto.Text nonManagerHint_;
   /**
@@ -168,7 +120,7 @@ public  final class AddDeviceViewModel extends
    */
   @java.lang.Override
   public boolean hasNonManagerHint() {
-    return ((bitField0_ & 0x00000002) != 0);
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text non_manager_hint = 4 [json_name = "nonManagerHint"];</code>
@@ -184,7 +136,7 @@ public  final class AddDeviceViewModel extends
   private void setNonManagerHint(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     nonManagerHint_ = value;
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text non_manager_hint = 4 [json_name = "nonManagerHint"];</code>
@@ -199,14 +151,14 @@ public  final class AddDeviceViewModel extends
     } else {
       nonManagerHint_ = value;
     }
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text non_manager_hint = 4 [json_name = "nonManagerHint"];</code>
    */
   private void clearNonManagerHint() {
     nonManagerHint_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static final int RAW_CODE_FIELD_NUMBER = 5;
@@ -386,7 +338,7 @@ public  final class AddDeviceViewModel extends
    */
   @java.lang.Override
   public boolean hasValidUntilText() {
-    return ((bitField0_ & 0x00000004) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text valid_until_text = 9 [json_name = "validUntilText"];</code>
@@ -402,7 +354,7 @@ public  final class AddDeviceViewModel extends
   private void setValidUntilText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     validUntilText_ = value;
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text valid_until_text = 9 [json_name = "validUntilText"];</code>
@@ -417,14 +369,14 @@ public  final class AddDeviceViewModel extends
     } else {
       validUntilText_ = value;
     }
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text valid_until_text = 9 [json_name = "validUntilText"];</code>
    */
   private void clearValidUntilText() {
     validUntilText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
+    bitField0_ = (bitField0_ & ~0x00000002);
   }
 
   public static final int SAS_EMOJI_FIELD_NUMBER = 10;
@@ -597,7 +549,7 @@ public  final class AddDeviceViewModel extends
    */
   @java.lang.Override
   public boolean hasReplaceOldLabel() {
-    return ((bitField0_ & 0x00000008) != 0);
+    return ((bitField0_ & 0x00000004) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text replace_old_label = 14 [json_name = "replaceOldLabel"];</code>
@@ -613,7 +565,7 @@ public  final class AddDeviceViewModel extends
   private void setReplaceOldLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     replaceOldLabel_ = value;
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text replace_old_label = 14 [json_name = "replaceOldLabel"];</code>
@@ -628,14 +580,14 @@ public  final class AddDeviceViewModel extends
     } else {
       replaceOldLabel_ = value;
     }
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text replace_old_label = 14 [json_name = "replaceOldLabel"];</code>
    */
   private void clearReplaceOldLabel() {
     replaceOldLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
+    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
   public static final int REPLACE_OLD_HINT_FIELD_NUMBER = 15;
@@ -645,7 +597,7 @@ public  final class AddDeviceViewModel extends
    */
   @java.lang.Override
   public boolean hasReplaceOldHint() {
-    return ((bitField0_ & 0x00000010) != 0);
+    return ((bitField0_ & 0x00000008) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text replace_old_hint = 15 [json_name = "replaceOldHint"];</code>
@@ -661,7 +613,7 @@ public  final class AddDeviceViewModel extends
   private void setReplaceOldHint(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     replaceOldHint_ = value;
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.Text replace_old_hint = 15 [json_name = "replaceOldHint"];</code>
@@ -676,14 +628,14 @@ public  final class AddDeviceViewModel extends
     } else {
       replaceOldHint_ = value;
     }
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.Text replace_old_hint = 15 [json_name = "replaceOldHint"];</code>
    */
   private void clearReplaceOldHint() {
     replaceOldHint_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
+    bitField0_ = (bitField0_ & ~0x00000008);
   }
 
   public static final int REPLACEMENT_CANDIDATES_FIELD_NUMBER = 16;
@@ -861,32 +813,6 @@ public  final class AddDeviceViewModel extends
     canCancel_ = false;
   }
 
-  public static final int CAN_RETRY_FIELD_NUMBER = 20;
-  private boolean canRetry_;
-  /**
-   * <code>bool can_retry = 20 [json_name = "canRetry"];</code>
-   * @return The canRetry.
-   */
-  @java.lang.Override
-  public boolean getCanRetry() {
-    return canRetry_;
-  }
-  /**
-   * <code>bool can_retry = 20 [json_name = "canRetry"];</code>
-   * @param value The canRetry to set.
-   */
-  private void setCanRetry(boolean value) {
-    
-    canRetry_ = value;
-  }
-  /**
-   * <code>bool can_retry = 20 [json_name = "canRetry"];</code>
-   */
-  private void clearCanRetry() {
-
-    canRetry_ = false;
-  }
-
   public static final int BUSY_FIELD_NUMBER = 21;
   private boolean busy_;
   /**
@@ -920,7 +846,7 @@ public  final class AddDeviceViewModel extends
    */
   @java.lang.Override
   public boolean hasRemoveOldWarning() {
-    return ((bitField0_ & 0x00000020) != 0);
+    return ((bitField0_ & 0x00000010) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text remove_old_warning = 22 [json_name = "removeOldWarning"];</code>
@@ -936,7 +862,7 @@ public  final class AddDeviceViewModel extends
   private void setRemoveOldWarning(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     removeOldWarning_ = value;
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.Text remove_old_warning = 22 [json_name = "removeOldWarning"];</code>
@@ -951,14 +877,14 @@ public  final class AddDeviceViewModel extends
     } else {
       removeOldWarning_ = value;
     }
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.Text remove_old_warning = 22 [json_name = "removeOldWarning"];</code>
    */
   private void clearRemoveOldWarning() {
     removeOldWarning_ = null;
-    bitField0_ = (bitField0_ & ~0x00000020);
+    bitField0_ = (bitField0_ & ~0x00000010);
   }
 
   public static final int BANNER_FIELD_NUMBER = 23;
@@ -968,7 +894,7 @@ public  final class AddDeviceViewModel extends
    */
   @java.lang.Override
   public boolean hasBanner() {
-    return ((bitField0_ & 0x00000040) != 0);
+    return ((bitField0_ & 0x00000020) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.SecurityBannerView banner = 23 [json_name = "banner"];</code>
@@ -984,7 +910,7 @@ public  final class AddDeviceViewModel extends
   private void setBanner(io.github.lewin671.remoteagent.core.proto.SecurityBannerView value) {
     value.getClass();  // minimal bytecode null check
     banner_ = value;
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.SecurityBannerView banner = 23 [json_name = "banner"];</code>
@@ -999,13 +925,81 @@ public  final class AddDeviceViewModel extends
     } else {
       banner_ = value;
     }
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.SecurityBannerView banner = 23 [json_name = "banner"];</code>
    */
   private void clearBanner() {
     banner_ = null;
+    bitField0_ = (bitField0_ & ~0x00000020);
+  }
+
+  public static final int HOW_TO_FIELD_NUMBER = 24;
+  private io.github.lewin671.remoteagent.core.proto.Text howTo_;
+  /**
+   * <pre>
+   * What to do with the code, for as long as there is one to use or to wait for.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text how_to = 24 [json_name = "howTo"];</code>
+   */
+  @java.lang.Override
+  public boolean hasHowTo() {
+    return ((bitField0_ & 0x00000040) != 0);
+  }
+  /**
+   * <pre>
+   * What to do with the code, for as long as there is one to use or to wait for.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text how_to = 24 [json_name = "howTo"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getHowTo() {
+    return howTo_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : howTo_;
+  }
+  /**
+   * <pre>
+   * What to do with the code, for as long as there is one to use or to wait for.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text how_to = 24 [json_name = "howTo"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setHowTo(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    howTo_ = value;
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <pre>
+   * What to do with the code, for as long as there is one to use or to wait for.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text how_to = 24 [json_name = "howTo"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeHowTo(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (howTo_ != null &&
+        howTo_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      howTo_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(howTo_).mergeFrom(value).buildPartial();
+    } else {
+      howTo_ = value;
+    }
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <pre>
+   * What to do with the code, for as long as there is one to use or to wait for.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text how_to = 24 [json_name = "howTo"];</code>
+   */
+  private void clearHowTo() {
+    howTo_ = null;
     bitField0_ = (bitField0_ & ~0x00000040);
   }
 
@@ -1198,53 +1192,6 @@ public  final class AddDeviceViewModel extends
         com.google.protobuf.ByteString value) {
       copyOnWrite();
       instance.setReplacesDeviceIdBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text replaces_machine_name = 3 [json_name = "replacesMachineName"];</code>
-     */
-    @java.lang.Override
-    public boolean hasReplacesMachineName() {
-      return instance.hasReplacesMachineName();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text replaces_machine_name = 3 [json_name = "replacesMachineName"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getReplacesMachineName() {
-      return instance.getReplacesMachineName();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text replaces_machine_name = 3 [json_name = "replacesMachineName"];</code>
-     */
-    public Builder setReplacesMachineName(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setReplacesMachineName(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text replaces_machine_name = 3 [json_name = "replacesMachineName"];</code>
-     */
-    public Builder setReplacesMachineName(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setReplacesMachineName(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text replaces_machine_name = 3 [json_name = "replacesMachineName"];</code>
-     */
-    public Builder mergeReplacesMachineName(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeReplacesMachineName(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text replaces_machine_name = 3 [json_name = "replacesMachineName"];</code>
-     */
-    public Builder clearReplacesMachineName() {  copyOnWrite();
-      instance.clearReplacesMachineName();
       return this;
     }
 
@@ -1964,34 +1911,6 @@ public  final class AddDeviceViewModel extends
     }
 
     /**
-     * <code>bool can_retry = 20 [json_name = "canRetry"];</code>
-     * @return The canRetry.
-     */
-    @java.lang.Override
-    public boolean getCanRetry() {
-      return instance.getCanRetry();
-    }
-    /**
-     * <code>bool can_retry = 20 [json_name = "canRetry"];</code>
-     * @param value The canRetry to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCanRetry(boolean value) {
-      copyOnWrite();
-      instance.setCanRetry(value);
-      return this;
-    }
-    /**
-     * <code>bool can_retry = 20 [json_name = "canRetry"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCanRetry() {
-      copyOnWrite();
-      instance.clearCanRetry();
-      return this;
-    }
-
-    /**
      * <code>bool busy = 21 [json_name = "busy"];</code>
      * @return The busy.
      */
@@ -2113,6 +2032,77 @@ public  final class AddDeviceViewModel extends
       return this;
     }
 
+    /**
+     * <pre>
+     * What to do with the code, for as long as there is one to use or to wait for.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text how_to = 24 [json_name = "howTo"];</code>
+     */
+    @java.lang.Override
+    public boolean hasHowTo() {
+      return instance.hasHowTo();
+    }
+    /**
+     * <pre>
+     * What to do with the code, for as long as there is one to use or to wait for.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text how_to = 24 [json_name = "howTo"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getHowTo() {
+      return instance.getHowTo();
+    }
+    /**
+     * <pre>
+     * What to do with the code, for as long as there is one to use or to wait for.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text how_to = 24 [json_name = "howTo"];</code>
+     */
+    public Builder setHowTo(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setHowTo(value);
+      return this;
+      }
+    /**
+     * <pre>
+     * What to do with the code, for as long as there is one to use or to wait for.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text how_to = 24 [json_name = "howTo"];</code>
+     */
+    public Builder setHowTo(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setHowTo(builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * What to do with the code, for as long as there is one to use or to wait for.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text how_to = 24 [json_name = "howTo"];</code>
+     */
+    public Builder mergeHowTo(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeHowTo(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * What to do with the code, for as long as there is one to use or to wait for.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text how_to = 24 [json_name = "howTo"];</code>
+     */
+    public Builder clearHowTo() {  copyOnWrite();
+      instance.clearHowTo();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.AddDeviceViewModel)
   }
   @java.lang.Override
@@ -2132,7 +2122,6 @@ public  final class AddDeviceViewModel extends
             "bitField0_",
             "step_",
             "replacesDeviceId_",
-            "replacesMachineName_",
             "nonManagerHint_",
             "rawCode_",
             "formattedCode_",
@@ -2149,17 +2138,17 @@ public  final class AddDeviceViewModel extends
             "canGenerate_",
             "canApprove_",
             "canCancel_",
-            "canRetry_",
             "busy_",
             "removeOldWarning_",
             "banner_",
+            "howTo_",
           };
           java.lang.String info =
-              "\u0000\u0016\u0000\u0001\u0001\u0017\u0016\u0000\u0002\u0000\u0001\f\u0002\u0208" +
-              "\u0003\u1009\u0000\u0004\u1009\u0001\u0005\u0208\u0006\u0208\u0007\u0208\b\u0002" +
-              "\t\u1009\u0002\n\u021a\u000b\f\f\u0007\u000e\u1009\u0003\u000f\u1009\u0004\u0010" +
-              "\u001b\u0011\u0007\u0012\u0007\u0013\u0007\u0014\u0007\u0015\u0007\u0016\u1009\u0005" +
-              "\u0017\u1009\u0006";
+              "\u0000\u0015\u0000\u0001\u0001\u0018\u0015\u0000\u0002\u0000\u0001\f\u0002\u0208" +
+              "\u0004\u1009\u0000\u0005\u0208\u0006\u0208\u0007\u0208\b\u0002\t\u1009\u0001\n\u021a" +
+              "\u000b\f\f\u0007\u000e\u1009\u0002\u000f\u1009\u0003\u0010\u001b\u0011\u0007\u0012" +
+              "\u0007\u0013\u0007\u0015\u0007\u0016\u1009\u0004\u0017\u1009\u0005\u0018\u1009\u0006" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

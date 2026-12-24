@@ -787,54 +787,6 @@ public  final class NewSessionViewModel extends
     bitField0_ = (bitField0_ & ~0x00000008);
   }
 
-  public static final int LOCATION_TEXT_FIELD_NUMBER = 19;
-  private io.github.lewin671.remoteagent.core.proto.Text locationText_;
-  /**
-   * <code>.remoteagent.core.v1.Text location_text = 19 [json_name = "locationText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasLocationText() {
-    return ((bitField0_ & 0x00000010) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text location_text = 19 [json_name = "locationText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getLocationText() {
-    return locationText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : locationText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text location_text = 19 [json_name = "locationText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setLocationText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    locationText_ = value;
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text location_text = 19 [json_name = "locationText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeLocationText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (locationText_ != null &&
-        locationText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      locationText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(locationText_).mergeFrom(value).buildPartial();
-    } else {
-      locationText_ = value;
-    }
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text location_text = 19 [json_name = "locationText"];</code>
-   */
-  private void clearLocationText() {
-    locationText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
-  }
-
   public static final int NOTICES_FIELD_NUMBER = 20;
   private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.NewSessionNoticeView> notices_;
   /**
@@ -965,7 +917,7 @@ public  final class NewSessionViewModel extends
    */
   @java.lang.Override
   public boolean hasDisabledReason() {
-    return ((bitField0_ & 0x00000020) != 0);
+    return ((bitField0_ & 0x00000010) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text disabled_reason = 22 [json_name = "disabledReason"];</code>
@@ -981,7 +933,7 @@ public  final class NewSessionViewModel extends
   private void setDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     disabledReason_ = value;
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.Text disabled_reason = 22 [json_name = "disabledReason"];</code>
@@ -996,14 +948,14 @@ public  final class NewSessionViewModel extends
     } else {
       disabledReason_ = value;
     }
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.Text disabled_reason = 22 [json_name = "disabledReason"];</code>
    */
   private void clearDisabledReason() {
     disabledReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000020);
+    bitField0_ = (bitField0_ & ~0x00000010);
   }
 
   public static final int MODEL_PANEL_FIELD_NUMBER = 23;
@@ -1013,7 +965,7 @@ public  final class NewSessionViewModel extends
    */
   @java.lang.Override
   public boolean hasModelPanel() {
-    return ((bitField0_ & 0x00000040) != 0);
+    return ((bitField0_ & 0x00000020) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.NewSessionModelPanelView model_panel = 23 [json_name = "modelPanel"];</code>
@@ -1029,7 +981,7 @@ public  final class NewSessionViewModel extends
   private void setModelPanel(io.github.lewin671.remoteagent.core.proto.NewSessionModelPanelView value) {
     value.getClass();  // minimal bytecode null check
     modelPanel_ = value;
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.NewSessionModelPanelView model_panel = 23 [json_name = "modelPanel"];</code>
@@ -1044,14 +996,14 @@ public  final class NewSessionViewModel extends
     } else {
       modelPanel_ = value;
     }
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.NewSessionModelPanelView model_panel = 23 [json_name = "modelPanel"];</code>
    */
   private void clearModelPanel() {
     modelPanel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000040);
+    bitField0_ = (bitField0_ & ~0x00000020);
   }
 
   public static final int PROJECT_REMOVED_FIELD_NUMBER = 24;
@@ -1155,7 +1107,7 @@ public  final class NewSessionViewModel extends
    */
   @java.lang.Override
   public boolean hasPrefsBlockedReason() {
-    return ((bitField0_ & 0x00000080) != 0);
+    return ((bitField0_ & 0x00000040) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text prefs_blocked_reason = 27 [json_name = "prefsBlockedReason"];</code>
@@ -1171,7 +1123,7 @@ public  final class NewSessionViewModel extends
   private void setPrefsBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     prefsBlockedReason_ = value;
-    bitField0_ |= 0x00000080;
+    bitField0_ |= 0x00000040;
   }
   /**
    * <code>.remoteagent.core.v1.Text prefs_blocked_reason = 27 [json_name = "prefsBlockedReason"];</code>
@@ -1186,14 +1138,14 @@ public  final class NewSessionViewModel extends
     } else {
       prefsBlockedReason_ = value;
     }
-    bitField0_ |= 0x00000080;
+    bitField0_ |= 0x00000040;
   }
   /**
    * <code>.remoteagent.core.v1.Text prefs_blocked_reason = 27 [json_name = "prefsBlockedReason"];</code>
    */
   private void clearPrefsBlockedReason() {
     prefsBlockedReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000080);
+    bitField0_ = (bitField0_ & ~0x00000040);
   }
 
   public static final int CAPABILITIES_LOADED_FIELD_NUMBER = 28;
@@ -1359,7 +1311,7 @@ public  final class NewSessionViewModel extends
    */
   @java.lang.Override
   public boolean hasImageUploadBlockedReason() {
-    return ((bitField0_ & 0x00000100) != 0);
+    return ((bitField0_ & 0x00000080) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 34 [json_name = "imageUploadBlockedReason"];</code>
@@ -1375,7 +1327,7 @@ public  final class NewSessionViewModel extends
   private void setImageUploadBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     imageUploadBlockedReason_ = value;
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000080;
   }
   /**
    * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 34 [json_name = "imageUploadBlockedReason"];</code>
@@ -1390,14 +1342,14 @@ public  final class NewSessionViewModel extends
     } else {
       imageUploadBlockedReason_ = value;
     }
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000080;
   }
   /**
    * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 34 [json_name = "imageUploadBlockedReason"];</code>
    */
   private void clearImageUploadBlockedReason() {
     imageUploadBlockedReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000100);
+    bitField0_ = (bitField0_ & ~0x00000080);
   }
 
   public static final int DISK_FULL_FIELD_NUMBER = 35;
@@ -1433,7 +1385,7 @@ public  final class NewSessionViewModel extends
    */
   @java.lang.Override
   public boolean hasFileUploadBlockedReason() {
-    return ((bitField0_ & 0x00000200) != 0);
+    return ((bitField0_ & 0x00000100) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 36 [json_name = "fileUploadBlockedReason"];</code>
@@ -1449,7 +1401,7 @@ public  final class NewSessionViewModel extends
   private void setFileUploadBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     fileUploadBlockedReason_ = value;
-    bitField0_ |= 0x00000200;
+    bitField0_ |= 0x00000100;
   }
   /**
    * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 36 [json_name = "fileUploadBlockedReason"];</code>
@@ -1464,14 +1416,14 @@ public  final class NewSessionViewModel extends
     } else {
       fileUploadBlockedReason_ = value;
     }
-    bitField0_ |= 0x00000200;
+    bitField0_ |= 0x00000100;
   }
   /**
    * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 36 [json_name = "fileUploadBlockedReason"];</code>
    */
   private void clearFileUploadBlockedReason() {
     fileUploadBlockedReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000200);
+    bitField0_ = (bitField0_ & ~0x00000100);
   }
 
   public static final int GALLERY_ALLOWS_VIDEO_FIELD_NUMBER = 37;
@@ -1655,7 +1607,7 @@ public  final class NewSessionViewModel extends
    */
   @java.lang.Override
   public boolean hasOriginalImageHint() {
-    return ((bitField0_ & 0x00000400) != 0);
+    return ((bitField0_ & 0x00000200) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text original_image_hint = 42 [json_name = "originalImageHint"];</code>
@@ -1671,7 +1623,7 @@ public  final class NewSessionViewModel extends
   private void setOriginalImageHint(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     originalImageHint_ = value;
-    bitField0_ |= 0x00000400;
+    bitField0_ |= 0x00000200;
   }
   /**
    * <code>.remoteagent.core.v1.Text original_image_hint = 42 [json_name = "originalImageHint"];</code>
@@ -1686,14 +1638,14 @@ public  final class NewSessionViewModel extends
     } else {
       originalImageHint_ = value;
     }
-    bitField0_ |= 0x00000400;
+    bitField0_ |= 0x00000200;
   }
   /**
    * <code>.remoteagent.core.v1.Text original_image_hint = 42 [json_name = "originalImageHint"];</code>
    */
   private void clearOriginalImageHint() {
     originalImageHint_ = null;
-    bitField0_ = (bitField0_ & ~0x00000400);
+    bitField0_ = (bitField0_ & ~0x00000200);
   }
 
   public static final int FILE_METADATA_NOTICE_FIELD_NUMBER = 43;
@@ -1703,7 +1655,7 @@ public  final class NewSessionViewModel extends
    */
   @java.lang.Override
   public boolean hasFileMetadataNotice() {
-    return ((bitField0_ & 0x00000800) != 0);
+    return ((bitField0_ & 0x00000400) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text file_metadata_notice = 43 [json_name = "fileMetadataNotice"];</code>
@@ -1719,7 +1671,7 @@ public  final class NewSessionViewModel extends
   private void setFileMetadataNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     fileMetadataNotice_ = value;
-    bitField0_ |= 0x00000800;
+    bitField0_ |= 0x00000400;
   }
   /**
    * <code>.remoteagent.core.v1.Text file_metadata_notice = 43 [json_name = "fileMetadataNotice"];</code>
@@ -1734,14 +1686,14 @@ public  final class NewSessionViewModel extends
     } else {
       fileMetadataNotice_ = value;
     }
-    bitField0_ |= 0x00000800;
+    bitField0_ |= 0x00000400;
   }
   /**
    * <code>.remoteagent.core.v1.Text file_metadata_notice = 43 [json_name = "fileMetadataNotice"];</code>
    */
   private void clearFileMetadataNotice() {
     fileMetadataNotice_ = null;
-    bitField0_ = (bitField0_ & ~0x00000800);
+    bitField0_ = (bitField0_ & ~0x00000400);
   }
 
   public static final int DRAFT_FIELD_NUMBER = 44;
@@ -1751,7 +1703,7 @@ public  final class NewSessionViewModel extends
    */
   @java.lang.Override
   public boolean hasDraft() {
-    return ((bitField0_ & 0x00001000) != 0);
+    return ((bitField0_ & 0x00000800) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.AttachmentDraftView draft = 44 [json_name = "draft"];</code>
@@ -1767,7 +1719,7 @@ public  final class NewSessionViewModel extends
   private void setDraft(io.github.lewin671.remoteagent.core.proto.AttachmentDraftView value) {
     value.getClass();  // minimal bytecode null check
     draft_ = value;
-    bitField0_ |= 0x00001000;
+    bitField0_ |= 0x00000800;
   }
   /**
    * <code>.remoteagent.core.v1.AttachmentDraftView draft = 44 [json_name = "draft"];</code>
@@ -1782,14 +1734,14 @@ public  final class NewSessionViewModel extends
     } else {
       draft_ = value;
     }
-    bitField0_ |= 0x00001000;
+    bitField0_ |= 0x00000800;
   }
   /**
    * <code>.remoteagent.core.v1.AttachmentDraftView draft = 44 [json_name = "draft"];</code>
    */
   private void clearDraft() {
     draft_ = null;
-    bitField0_ = (bitField0_ & ~0x00001000);
+    bitField0_ = (bitField0_ & ~0x00000800);
   }
 
   public static final int ORCHESTRATOR_SUMMARY_FIELD_NUMBER = 45;
@@ -1847,7 +1799,7 @@ public  final class NewSessionViewModel extends
    */
   @java.lang.Override
   public boolean hasModelSummaryA11Y() {
-    return ((bitField0_ & 0x00002000) != 0);
+    return ((bitField0_ & 0x00001000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text model_summary_a11y = 46 [json_name = "modelSummaryA11y"];</code>
@@ -1863,7 +1815,7 @@ public  final class NewSessionViewModel extends
   private void setModelSummaryA11Y(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     modelSummaryA11Y_ = value;
-    bitField0_ |= 0x00002000;
+    bitField0_ |= 0x00001000;
   }
   /**
    * <code>.remoteagent.core.v1.Text model_summary_a11y = 46 [json_name = "modelSummaryA11y"];</code>
@@ -1878,14 +1830,14 @@ public  final class NewSessionViewModel extends
     } else {
       modelSummaryA11Y_ = value;
     }
-    bitField0_ |= 0x00002000;
+    bitField0_ |= 0x00001000;
   }
   /**
    * <code>.remoteagent.core.v1.Text model_summary_a11y = 46 [json_name = "modelSummaryA11y"];</code>
    */
   private void clearModelSummaryA11Y() {
     modelSummaryA11Y_ = null;
-    bitField0_ = (bitField0_ & ~0x00002000);
+    bitField0_ = (bitField0_ & ~0x00001000);
   }
 
   public static final int SUPPORTS_SWARM_FIELD_NUMBER = 47;
@@ -1947,7 +1899,7 @@ public  final class NewSessionViewModel extends
    */
   @java.lang.Override
   public boolean hasSwarmLabel() {
-    return ((bitField0_ & 0x00004000) != 0);
+    return ((bitField0_ & 0x00002000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text swarm_label = 49 [json_name = "swarmLabel"];</code>
@@ -1963,7 +1915,7 @@ public  final class NewSessionViewModel extends
   private void setSwarmLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     swarmLabel_ = value;
-    bitField0_ |= 0x00004000;
+    bitField0_ |= 0x00002000;
   }
   /**
    * <code>.remoteagent.core.v1.Text swarm_label = 49 [json_name = "swarmLabel"];</code>
@@ -1978,14 +1930,14 @@ public  final class NewSessionViewModel extends
     } else {
       swarmLabel_ = value;
     }
-    bitField0_ |= 0x00004000;
+    bitField0_ |= 0x00002000;
   }
   /**
    * <code>.remoteagent.core.v1.Text swarm_label = 49 [json_name = "swarmLabel"];</code>
    */
   private void clearSwarmLabel() {
     swarmLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00004000);
+    bitField0_ = (bitField0_ & ~0x00002000);
   }
 
   public static final int SWARM_A11Y_LABEL_FIELD_NUMBER = 50;
@@ -1995,7 +1947,7 @@ public  final class NewSessionViewModel extends
    */
   @java.lang.Override
   public boolean hasSwarmA11YLabel() {
-    return ((bitField0_ & 0x00008000) != 0);
+    return ((bitField0_ & 0x00004000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text swarm_a11y_label = 50 [json_name = "swarmA11yLabel"];</code>
@@ -2011,7 +1963,7 @@ public  final class NewSessionViewModel extends
   private void setSwarmA11YLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     swarmA11YLabel_ = value;
-    bitField0_ |= 0x00008000;
+    bitField0_ |= 0x00004000;
   }
   /**
    * <code>.remoteagent.core.v1.Text swarm_a11y_label = 50 [json_name = "swarmA11yLabel"];</code>
@@ -2026,14 +1978,14 @@ public  final class NewSessionViewModel extends
     } else {
       swarmA11YLabel_ = value;
     }
-    bitField0_ |= 0x00008000;
+    bitField0_ |= 0x00004000;
   }
   /**
    * <code>.remoteagent.core.v1.Text swarm_a11y_label = 50 [json_name = "swarmA11yLabel"];</code>
    */
   private void clearSwarmA11YLabel() {
     swarmA11YLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00008000);
+    bitField0_ = (bitField0_ & ~0x00004000);
   }
 
   public static final int PROMPT_PLACEHOLDER_FIELD_NUMBER = 51;
@@ -2043,7 +1995,7 @@ public  final class NewSessionViewModel extends
    */
   @java.lang.Override
   public boolean hasPromptPlaceholder() {
-    return ((bitField0_ & 0x00010000) != 0);
+    return ((bitField0_ & 0x00008000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text prompt_placeholder = 51 [json_name = "promptPlaceholder"];</code>
@@ -2059,7 +2011,7 @@ public  final class NewSessionViewModel extends
   private void setPromptPlaceholder(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     promptPlaceholder_ = value;
-    bitField0_ |= 0x00010000;
+    bitField0_ |= 0x00008000;
   }
   /**
    * <code>.remoteagent.core.v1.Text prompt_placeholder = 51 [json_name = "promptPlaceholder"];</code>
@@ -2074,14 +2026,14 @@ public  final class NewSessionViewModel extends
     } else {
       promptPlaceholder_ = value;
     }
-    bitField0_ |= 0x00010000;
+    bitField0_ |= 0x00008000;
   }
   /**
    * <code>.remoteagent.core.v1.Text prompt_placeholder = 51 [json_name = "promptPlaceholder"];</code>
    */
   private void clearPromptPlaceholder() {
     promptPlaceholder_ = null;
-    bitField0_ = (bitField0_ & ~0x00010000);
+    bitField0_ = (bitField0_ & ~0x00008000);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.NewSessionViewModel parseFrom(
@@ -2958,53 +2910,6 @@ public  final class NewSessionViewModel extends
      */
     public Builder clearDefaultMode() {  copyOnWrite();
       instance.clearDefaultMode();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text location_text = 19 [json_name = "locationText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasLocationText() {
-      return instance.hasLocationText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text location_text = 19 [json_name = "locationText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getLocationText() {
-      return instance.getLocationText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text location_text = 19 [json_name = "locationText"];</code>
-     */
-    public Builder setLocationText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setLocationText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text location_text = 19 [json_name = "locationText"];</code>
-     */
-    public Builder setLocationText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setLocationText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text location_text = 19 [json_name = "locationText"];</code>
-     */
-    public Builder mergeLocationText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeLocationText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text location_text = 19 [json_name = "locationText"];</code>
-     */
-    public Builder clearLocationText() {  copyOnWrite();
-      instance.clearLocationText();
       return this;
     }
 
@@ -4323,7 +4228,6 @@ public  final class NewSessionViewModel extends
             "modelLabel_",
             "effortLabel_",
             "defaultMode_",
-            "locationText_",
             "notices_",
             io.github.lewin671.remoteagent.core.proto.NewSessionNoticeView.class,
             "canStart_",
@@ -4359,14 +4263,14 @@ public  final class NewSessionViewModel extends
             "promptPlaceholder_",
           };
           java.lang.String info =
-              "\u00003\u0000\u0001\u000133\u0000\u0002\u0000\u0001\u0007\u0002\u0208\u0003\u1009" +
+              "\u00002\u0000\u0001\u000132\u0000\u0002\u0000\u0001\u0007\u0002\u0208\u0003\u1009" +
               "\u0000\u0004\u0208\u0005\u0007\u0006\u0208\u0007\u0007\b\u0007\t\u0007\n\u0007\u000b" +
               "\u1009\u0001\f\u0208\r\u0007\u000e\u0208\u000f\u001b\u0010\u1009\u0002\u0011\u0208" +
-              "\u0012\u1009\u0003\u0013\u1009\u0004\u0014\u001b\u0015\u0007\u0016\u1009\u0005\u0017" +
-              "\u1009\u0006\u0018\u0007\u0019\f\u001a\u0007\u001b\u1009\u0007\u001c\u0007\u001d" +
-              "\u0007\u001e\u0007\u001f\u0004 \u0004!\u0002\"\u1009\b#\u0007$\u1009\t%\u0007&\u0208" +
-              "\'\u0004(\u0208)\u0002*\u1009\n+\u1009\u000b,\u1009\f-\u0208.\u1009\r/\u00070\u0007" +
-              "1\u1009\u000e2\u1009\u000f3\u1009\u0010";
+              "\u0012\u1009\u0003\u0014\u001b\u0015\u0007\u0016\u1009\u0004\u0017\u1009\u0005\u0018" +
+              "\u0007\u0019\f\u001a\u0007\u001b\u1009\u0006\u001c\u0007\u001d\u0007\u001e\u0007" +
+              "\u001f\u0004 \u0004!\u0002\"\u1009\u0007#\u0007$\u1009\b%\u0007&\u0208\'\u0004(\u0208" +
+              ")\u0002*\u1009\t+\u1009\n,\u1009\u000b-\u0208.\u1009\f/\u00070\u00071\u1009\r2\u1009" +
+              "\u000e3\u1009\u000f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

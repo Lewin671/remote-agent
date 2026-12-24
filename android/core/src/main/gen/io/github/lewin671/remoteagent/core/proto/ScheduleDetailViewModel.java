@@ -1705,54 +1705,6 @@ public  final class ScheduleDetailViewModel extends
     bitField0_ = (bitField0_ & ~0x00020000);
   }
 
-  public static final int RUN_ONCE_FOOTER_FIELD_NUMBER = 43;
-  private io.github.lewin671.remoteagent.core.proto.Text runOnceFooter_;
-  /**
-   * <code>.remoteagent.core.v1.Text run_once_footer = 43 [json_name = "runOnceFooter"];</code>
-   */
-  @java.lang.Override
-  public boolean hasRunOnceFooter() {
-    return ((bitField0_ & 0x00040000) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text run_once_footer = 43 [json_name = "runOnceFooter"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getRunOnceFooter() {
-    return runOnceFooter_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : runOnceFooter_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text run_once_footer = 43 [json_name = "runOnceFooter"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setRunOnceFooter(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    runOnceFooter_ = value;
-    bitField0_ |= 0x00040000;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text run_once_footer = 43 [json_name = "runOnceFooter"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeRunOnceFooter(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (runOnceFooter_ != null &&
-        runOnceFooter_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      runOnceFooter_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(runOnceFooter_).mergeFrom(value).buildPartial();
-    } else {
-      runOnceFooter_ = value;
-    }
-    bitField0_ |= 0x00040000;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text run_once_footer = 43 [json_name = "runOnceFooter"];</code>
-   */
-  private void clearRunOnceFooter() {
-    runOnceFooter_ = null;
-    bitField0_ = (bitField0_ & ~0x00040000);
-  }
-
   public static final int TAKEOVER_FIELD_NUMBER = 45;
   private io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverView takeover_;
   /**
@@ -1760,7 +1712,7 @@ public  final class ScheduleDetailViewModel extends
    */
   @java.lang.Override
   public boolean hasTakeover() {
-    return ((bitField0_ & 0x00080000) != 0);
+    return ((bitField0_ & 0x00040000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.ScheduleTakeoverView takeover = 45 [json_name = "takeover"];</code>
@@ -1776,7 +1728,7 @@ public  final class ScheduleDetailViewModel extends
   private void setTakeover(io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverView value) {
     value.getClass();  // minimal bytecode null check
     takeover_ = value;
-    bitField0_ |= 0x00080000;
+    bitField0_ |= 0x00040000;
   }
   /**
    * <code>.remoteagent.core.v1.ScheduleTakeoverView takeover = 45 [json_name = "takeover"];</code>
@@ -1791,14 +1743,14 @@ public  final class ScheduleDetailViewModel extends
     } else {
       takeover_ = value;
     }
-    bitField0_ |= 0x00080000;
+    bitField0_ |= 0x00040000;
   }
   /**
    * <code>.remoteagent.core.v1.ScheduleTakeoverView takeover = 45 [json_name = "takeover"];</code>
    */
   private void clearTakeover() {
     takeover_ = null;
-    bitField0_ = (bitField0_ & ~0x00080000);
+    bitField0_ = (bitField0_ & ~0x00040000);
   }
 
   public static final int ACTIONS_FIELD_NUMBER = 48;
@@ -1808,7 +1760,7 @@ public  final class ScheduleDetailViewModel extends
    */
   @java.lang.Override
   public boolean hasActions() {
-    return ((bitField0_ & 0x00100000) != 0);
+    return ((bitField0_ & 0x00080000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.ScheduleTaskActionsView actions = 48 [json_name = "actions"];</code>
@@ -1824,7 +1776,7 @@ public  final class ScheduleDetailViewModel extends
   private void setActions(io.github.lewin671.remoteagent.core.proto.ScheduleTaskActionsView value) {
     value.getClass();  // minimal bytecode null check
     actions_ = value;
-    bitField0_ |= 0x00100000;
+    bitField0_ |= 0x00080000;
   }
   /**
    * <code>.remoteagent.core.v1.ScheduleTaskActionsView actions = 48 [json_name = "actions"];</code>
@@ -1839,14 +1791,14 @@ public  final class ScheduleDetailViewModel extends
     } else {
       actions_ = value;
     }
-    bitField0_ |= 0x00100000;
+    bitField0_ |= 0x00080000;
   }
   /**
    * <code>.remoteagent.core.v1.ScheduleTaskActionsView actions = 48 [json_name = "actions"];</code>
    */
   private void clearActions() {
     actions_ = null;
-    bitField0_ = (bitField0_ & ~0x00100000);
+    bitField0_ = (bitField0_ & ~0x00080000);
   }
 
   public static final int MENU_SUBTITLE_FIELD_NUMBER = 49;
@@ -1856,7 +1808,7 @@ public  final class ScheduleDetailViewModel extends
    */
   @java.lang.Override
   public boolean hasMenuSubtitle() {
-    return ((bitField0_ & 0x00200000) != 0);
+    return ((bitField0_ & 0x00100000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text menu_subtitle = 49 [json_name = "menuSubtitle"];</code>
@@ -1872,7 +1824,7 @@ public  final class ScheduleDetailViewModel extends
   private void setMenuSubtitle(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     menuSubtitle_ = value;
-    bitField0_ |= 0x00200000;
+    bitField0_ |= 0x00100000;
   }
   /**
    * <code>.remoteagent.core.v1.Text menu_subtitle = 49 [json_name = "menuSubtitle"];</code>
@@ -1887,14 +1839,14 @@ public  final class ScheduleDetailViewModel extends
     } else {
       menuSubtitle_ = value;
     }
-    bitField0_ |= 0x00200000;
+    bitField0_ |= 0x00100000;
   }
   /**
    * <code>.remoteagent.core.v1.Text menu_subtitle = 49 [json_name = "menuSubtitle"];</code>
    */
   private void clearMenuSubtitle() {
     menuSubtitle_ = null;
-    bitField0_ = (bitField0_ & ~0x00200000);
+    bitField0_ = (bitField0_ & ~0x00100000);
   }
 
   public static final int INITIAL_LOADED_FIELD_NUMBER = 50;
@@ -1982,7 +1934,7 @@ public  final class ScheduleDetailViewModel extends
    */
   @java.lang.Override
   public boolean hasStoppedLead() {
-    return ((bitField0_ & 0x00400000) != 0);
+    return ((bitField0_ & 0x00200000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text stopped_lead = 53 [json_name = "stoppedLead"];</code>
@@ -1998,7 +1950,7 @@ public  final class ScheduleDetailViewModel extends
   private void setStoppedLead(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     stoppedLead_ = value;
-    bitField0_ |= 0x00400000;
+    bitField0_ |= 0x00200000;
   }
   /**
    * <code>.remoteagent.core.v1.Text stopped_lead = 53 [json_name = "stoppedLead"];</code>
@@ -2013,14 +1965,14 @@ public  final class ScheduleDetailViewModel extends
     } else {
       stoppedLead_ = value;
     }
-    bitField0_ |= 0x00400000;
+    bitField0_ |= 0x00200000;
   }
   /**
    * <code>.remoteagent.core.v1.Text stopped_lead = 53 [json_name = "stoppedLead"];</code>
    */
   private void clearStoppedLead() {
     stoppedLead_ = null;
-    bitField0_ = (bitField0_ & ~0x00400000);
+    bitField0_ = (bitField0_ & ~0x00200000);
   }
 
   public static final int DETAIL_SUBTITLE_REST_FIELD_NUMBER = 54;
@@ -2030,7 +1982,7 @@ public  final class ScheduleDetailViewModel extends
    */
   @java.lang.Override
   public boolean hasDetailSubtitleRest() {
-    return ((bitField0_ & 0x00800000) != 0);
+    return ((bitField0_ & 0x00400000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text detail_subtitle_rest = 54 [json_name = "detailSubtitleRest"];</code>
@@ -2046,7 +1998,7 @@ public  final class ScheduleDetailViewModel extends
   private void setDetailSubtitleRest(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     detailSubtitleRest_ = value;
-    bitField0_ |= 0x00800000;
+    bitField0_ |= 0x00400000;
   }
   /**
    * <code>.remoteagent.core.v1.Text detail_subtitle_rest = 54 [json_name = "detailSubtitleRest"];</code>
@@ -2061,14 +2013,14 @@ public  final class ScheduleDetailViewModel extends
     } else {
       detailSubtitleRest_ = value;
     }
-    bitField0_ |= 0x00800000;
+    bitField0_ |= 0x00400000;
   }
   /**
    * <code>.remoteagent.core.v1.Text detail_subtitle_rest = 54 [json_name = "detailSubtitleRest"];</code>
    */
   private void clearDetailSubtitleRest() {
     detailSubtitleRest_ = null;
-    bitField0_ = (bitField0_ & ~0x00800000);
+    bitField0_ = (bitField0_ & ~0x00400000);
   }
 
   public static final int CLI_FIELD_NUMBER = 55;
@@ -2120,7 +2072,7 @@ public  final class ScheduleDetailViewModel extends
    */
   @java.lang.Override
   public boolean hasLatestResultTitle() {
-    return ((bitField0_ & 0x01000000) != 0);
+    return ((bitField0_ & 0x00800000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text latest_result_title = 56 [json_name = "latestResultTitle"];</code>
@@ -2136,7 +2088,7 @@ public  final class ScheduleDetailViewModel extends
   private void setLatestResultTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     latestResultTitle_ = value;
-    bitField0_ |= 0x01000000;
+    bitField0_ |= 0x00800000;
   }
   /**
    * <code>.remoteagent.core.v1.Text latest_result_title = 56 [json_name = "latestResultTitle"];</code>
@@ -2151,13 +2103,81 @@ public  final class ScheduleDetailViewModel extends
     } else {
       latestResultTitle_ = value;
     }
-    bitField0_ |= 0x01000000;
+    bitField0_ |= 0x00800000;
   }
   /**
    * <code>.remoteagent.core.v1.Text latest_result_title = 56 [json_name = "latestResultTitle"];</code>
    */
   private void clearLatestResultTitle() {
     latestResultTitle_ = null;
+    bitField0_ = (bitField0_ & ~0x00800000);
+  }
+
+  public static final int EARLIER_TITLE_FIELD_NUMBER = 57;
+  private io.github.lewin671.remoteagent.core.proto.Text earlierTitle_;
+  /**
+   * <pre>
+   * The title over earlier_groups: 更早 under a result or a run in progress, 运行记录 when it stands alone.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text earlier_title = 57 [json_name = "earlierTitle"];</code>
+   */
+  @java.lang.Override
+  public boolean hasEarlierTitle() {
+    return ((bitField0_ & 0x01000000) != 0);
+  }
+  /**
+   * <pre>
+   * The title over earlier_groups: 更早 under a result or a run in progress, 运行记录 when it stands alone.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text earlier_title = 57 [json_name = "earlierTitle"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getEarlierTitle() {
+    return earlierTitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : earlierTitle_;
+  }
+  /**
+   * <pre>
+   * The title over earlier_groups: 更早 under a result or a run in progress, 运行记录 when it stands alone.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text earlier_title = 57 [json_name = "earlierTitle"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setEarlierTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    earlierTitle_ = value;
+    bitField0_ |= 0x01000000;
+  }
+  /**
+   * <pre>
+   * The title over earlier_groups: 更早 under a result or a run in progress, 运行记录 when it stands alone.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text earlier_title = 57 [json_name = "earlierTitle"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeEarlierTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (earlierTitle_ != null &&
+        earlierTitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      earlierTitle_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(earlierTitle_).mergeFrom(value).buildPartial();
+    } else {
+      earlierTitle_ = value;
+    }
+    bitField0_ |= 0x01000000;
+  }
+  /**
+   * <pre>
+   * The title over earlier_groups: 更早 under a result or a run in progress, 运行记录 when it stands alone.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text earlier_title = 57 [json_name = "earlierTitle"];</code>
+   */
+  private void clearEarlierTitle() {
+    earlierTitle_ = null;
     bitField0_ = (bitField0_ & ~0x01000000);
   }
 
@@ -3967,53 +3987,6 @@ public  final class ScheduleDetailViewModel extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text run_once_footer = 43 [json_name = "runOnceFooter"];</code>
-     */
-    @java.lang.Override
-    public boolean hasRunOnceFooter() {
-      return instance.hasRunOnceFooter();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text run_once_footer = 43 [json_name = "runOnceFooter"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getRunOnceFooter() {
-      return instance.getRunOnceFooter();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text run_once_footer = 43 [json_name = "runOnceFooter"];</code>
-     */
-    public Builder setRunOnceFooter(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setRunOnceFooter(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text run_once_footer = 43 [json_name = "runOnceFooter"];</code>
-     */
-    public Builder setRunOnceFooter(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setRunOnceFooter(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text run_once_footer = 43 [json_name = "runOnceFooter"];</code>
-     */
-    public Builder mergeRunOnceFooter(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeRunOnceFooter(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text run_once_footer = 43 [json_name = "runOnceFooter"];</code>
-     */
-    public Builder clearRunOnceFooter() {  copyOnWrite();
-      instance.clearRunOnceFooter();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.ScheduleTakeoverView takeover = 45 [json_name = "takeover"];</code>
      */
     @java.lang.Override
@@ -4425,6 +4398,77 @@ public  final class ScheduleDetailViewModel extends
       return this;
     }
 
+    /**
+     * <pre>
+     * The title over earlier_groups: 更早 under a result or a run in progress, 运行记录 when it stands alone.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text earlier_title = 57 [json_name = "earlierTitle"];</code>
+     */
+    @java.lang.Override
+    public boolean hasEarlierTitle() {
+      return instance.hasEarlierTitle();
+    }
+    /**
+     * <pre>
+     * The title over earlier_groups: 更早 under a result or a run in progress, 运行记录 when it stands alone.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text earlier_title = 57 [json_name = "earlierTitle"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getEarlierTitle() {
+      return instance.getEarlierTitle();
+    }
+    /**
+     * <pre>
+     * The title over earlier_groups: 更早 under a result or a run in progress, 运行记录 when it stands alone.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text earlier_title = 57 [json_name = "earlierTitle"];</code>
+     */
+    public Builder setEarlierTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setEarlierTitle(value);
+      return this;
+      }
+    /**
+     * <pre>
+     * The title over earlier_groups: 更早 under a result or a run in progress, 运行记录 when it stands alone.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text earlier_title = 57 [json_name = "earlierTitle"];</code>
+     */
+    public Builder setEarlierTitle(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setEarlierTitle(builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * The title over earlier_groups: 更早 under a result or a run in progress, 运行记录 when it stands alone.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text earlier_title = 57 [json_name = "earlierTitle"];</code>
+     */
+    public Builder mergeEarlierTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeEarlierTitle(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * The title over earlier_groups: 更早 under a result or a run in progress, 运行记录 when it stands alone.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text earlier_title = 57 [json_name = "earlierTitle"];</code>
+     */
+    public Builder clearEarlierTitle() {  copyOnWrite();
+      instance.clearEarlierTitle();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ScheduleDetailViewModel)
   }
   @java.lang.Override
@@ -4484,7 +4528,6 @@ public  final class ScheduleDetailViewModel extends
             "canEditPermissions_",
             "taskName_",
             "creationFooter_",
-            "runOnceFooter_",
             "takeover_",
             "actions_",
             "menuSubtitle_",
@@ -4495,16 +4538,17 @@ public  final class ScheduleDetailViewModel extends
             "detailSubtitleRest_",
             "cli_",
             "latestResultTitle_",
+            "earlierTitle_",
           };
           java.lang.String info =
-              "\u00004\u0000\u0001\u000184\u0000\u0001\u0000\u0001\u0007\u0002\u0007\u0003\u1009" +
+              "\u00004\u0000\u0001\u000194\u0000\u0001\u0000\u0001\u0007\u0002\u0007\u0003\u1009" +
               "\u0000\u0004\u0208\u0005\u0208\u0006\u0003\u0007\u0208\b\u1009\u0001\t\u1009\u0002" +
               "\n\u0007\f\u0007\r\u1009\u0003\u000e\u1009\u0004\u000f\u0007\u0010\u1009\u0005\u0011" +
               "\u1009\u0006\u0012\u1009\u0007\u0013\u1009\b\u0014\u001b\u0015\u0004\u0016\u0007" +
               "\u0017\u0007\u0018\u1009\t\u0019\u1009\n\u001a\u0007\u001b\u1009\u000b\u001c\u0208" +
               "\u001d\u1009\f\u001e\u0007\u001f\u0007 \u1009\r!\f\"\u0208#\u1009\u000e$\u1009\u000f" +
-              "%\u0007&\u1009\u0010\'\u0007(\u0007)\u0208*\u1009\u0011+\u1009\u0012-\u1009\u0013" +
-              "0\u1009\u00141\u1009\u00152\u00073\u00074\u00075\u1009\u00166\u1009\u00177\f8\u1009" +
+              "%\u0007&\u1009\u0010\'\u0007(\u0007)\u0208*\u1009\u0011-\u1009\u00120\u1009\u0013" +
+              "1\u1009\u00142\u00073\u00074\u00075\u1009\u00156\u1009\u00167\f8\u1009\u00179\u1009" +
               "\u0018";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }

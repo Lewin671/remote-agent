@@ -34,42 +34,6 @@ public interface SessionToolCallItemOrBuilder extends
   io.github.lewin671.remoteagent.proto.ToolKind getToolKind();
 
   /**
-   * <code>string item_type = 3 [json_name = "itemType"];</code>
-   * @return The itemType.
-   */
-  java.lang.String getItemType();
-  /**
-   * <code>string item_type = 3 [json_name = "itemType"];</code>
-   * @return The bytes for itemType.
-   */
-  com.google.protobuf.ByteString
-      getItemTypeBytes();
-
-  /**
-   * <code>string title = 4 [json_name = "title"];</code>
-   * @return The title.
-   */
-  java.lang.String getTitle();
-  /**
-   * <code>string title = 4 [json_name = "title"];</code>
-   * @return The bytes for title.
-   */
-  com.google.protobuf.ByteString
-      getTitleBytes();
-
-  /**
-   * <code>string detail = 6 [json_name = "detail"];</code>
-   * @return The detail.
-   */
-  java.lang.String getDetail();
-  /**
-   * <code>string detail = 6 [json_name = "detail"];</code>
-   * @return The bytes for detail.
-   */
-  com.google.protobuf.ByteString
-      getDetailBytes();
-
-  /**
    * <code>.remoteagent.core.v1.SessionToolStatus status = 7 [json_name = "status"];</code>
    * @return The enum numeric value on the wire for status.
    */
@@ -79,40 +43,6 @@ public interface SessionToolCallItemOrBuilder extends
    * @return The status.
    */
   io.github.lewin671.remoteagent.core.proto.SessionToolStatus getStatus();
-
-  /**
-   * <code>bool is_background = 13 [json_name = "isBackground"];</code>
-   * @return The isBackground.
-   */
-  boolean getIsBackground();
-
-  /**
-   * <code>.remoteagent.core.v1.Text background_label = 14 [json_name = "backgroundLabel"];</code>
-   * @return Whether the backgroundLabel field is set.
-   */
-  boolean hasBackgroundLabel();
-  /**
-   * <code>.remoteagent.core.v1.Text background_label = 14 [json_name = "backgroundLabel"];</code>
-   * @return The backgroundLabel.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getBackgroundLabel();
-
-  /**
-   * <code>.remoteagent.core.v1.Text decision_label = 17 [json_name = "decisionLabel"];</code>
-   * @return Whether the decisionLabel field is set.
-   */
-  boolean hasDecisionLabel();
-  /**
-   * <code>.remoteagent.core.v1.Text decision_label = 17 [json_name = "decisionLabel"];</code>
-   * @return The decisionLabel.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getDecisionLabel();
-
-  /**
-   * <code>bool decision_allowed = 18 [json_name = "decisionAllowed"];</code>
-   * @return The decisionAllowed.
-   */
-  boolean getDecisionAllowed();
 
   /**
    * <code>uint64 seq = 22 [json_name = "seq"];</code>
@@ -135,22 +65,19 @@ public interface SessionToolCallItemOrBuilder extends
   int getImageViewsCount();
 
   /**
-   * <code>.remoteagent.core.v1.Text status_label = 24 [json_name = "statusLabel"];</code>
-   * @return Whether the statusLabel field is set.
-   */
-  boolean hasStatusLabel();
-  /**
-   * <code>.remoteagent.core.v1.Text status_label = 24 [json_name = "statusLabel"];</code>
-   * @return The statusLabel.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getStatusLabel();
-
-  /**
+   * <pre>
+   * The whole of what it ran.
+   * </pre>
+   *
    * <code>string command_text = 25 [json_name = "commandText"];</code>
    * @return The commandText.
    */
   java.lang.String getCommandText();
   /**
+   * <pre>
+   * The whole of what it ran.
+   * </pre>
+   *
    * <code>string command_text = 25 [json_name = "commandText"];</code>
    * @return The bytes for commandText.
    */
@@ -158,41 +85,69 @@ public interface SessionToolCallItemOrBuilder extends
       getCommandTextBytes();
 
   /**
-   * <code>.remoteagent.core.v1.Text running_preview = 26 [json_name = "runningPreview"];</code>
-   * @return Whether the runningPreview field is set.
-   */
-  boolean hasRunningPreview();
-  /**
-   * <code>.remoteagent.core.v1.Text running_preview = 26 [json_name = "runningPreview"];</code>
-   * @return The runningPreview.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getRunningPreview();
-
-  /**
-   * <code>.remoteagent.core.v1.Text completed_meta_text = 27 [json_name = "completedMetaText"];</code>
-   * @return Whether the completedMetaText field is set.
-   */
-  boolean hasCompletedMetaText();
-  /**
-   * <code>.remoteagent.core.v1.Text completed_meta_text = 27 [json_name = "completedMetaText"];</code>
-   * @return The completedMetaText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getCompletedMetaText();
-
-  /**
-   * <code>.remoteagent.core.v1.Text running_meta_text = 28 [json_name = "runningMetaText"];</code>
-   * @return Whether the runningMetaText field is set.
-   */
-  boolean hasRunningMetaText();
-  /**
-   * <code>.remoteagent.core.v1.Text running_meta_text = 28 [json_name = "runningMetaText"];</code>
-   * @return The runningMetaText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getRunningMetaText();
-
-  /**
+   * <pre>
+   * Running on a computer out of reach: its mark stands still.
+   * </pre>
+   *
    * <code>bool running_frozen = 29 [json_name = "runningFrozen"];</code>
    * @return The runningFrozen.
    */
   boolean getRunningFrozen();
+
+  /**
+   * <pre>
+   * What it does, in one line. Never empty.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text line = 30 [json_name = "line"];</code>
+   * @return Whether the line field is set.
+   */
+  boolean hasLine();
+  /**
+   * <pre>
+   * What it does, in one line. Never empty.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text line = 30 [json_name = "line"];</code>
+   * @return The line.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getLine();
+
+  /**
+   * <pre>
+   * How it goes or how it ended, at the end of the line.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text meta = 31 [json_name = "meta"];</code>
+   * @return Whether the meta field is set.
+   */
+  boolean hasMeta();
+  /**
+   * <pre>
+   * How it goes or how it ended, at the end of the line.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text meta = 31 [json_name = "meta"];</code>
+   * @return The meta.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getMeta();
+
+  /**
+   * <pre>
+   * Said under the opened command: what the line has no room for.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text note = 32 [json_name = "note"];</code>
+   * @return Whether the note field is set.
+   */
+  boolean hasNote();
+  /**
+   * <pre>
+   * Said under the opened command: what the line has no room for.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text note = 32 [json_name = "note"];</code>
+   * @return The note.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getNote();
 }

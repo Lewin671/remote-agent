@@ -24,10 +24,6 @@ public enum NoticeKind
    */
   NOTICE_KIND_READING_PREVIOUS(2),
   /**
-   * <code>NOTICE_KIND_OFFLINE_DRAFT_CHOICES = 3;</code>
-   */
-  NOTICE_KIND_OFFLINE_DRAFT_CHOICES(3),
-  /**
    * <code>NOTICE_KIND_MACHINE_OFFLINE = 4;</code>
    */
   NOTICE_KIND_MACHINE_OFFLINE(4),
@@ -94,10 +90,6 @@ public enum NoticeKind
    * <code>NOTICE_KIND_READING_PREVIOUS = 2;</code>
    */
   public static final int NOTICE_KIND_READING_PREVIOUS_VALUE = 2;
-  /**
-   * <code>NOTICE_KIND_OFFLINE_DRAFT_CHOICES = 3;</code>
-   */
-  public static final int NOTICE_KIND_OFFLINE_DRAFT_CHOICES_VALUE = 3;
   /**
    * <code>NOTICE_KIND_MACHINE_OFFLINE = 4;</code>
    */
@@ -176,7 +168,6 @@ public enum NoticeKind
       case 0: return NOTICE_KIND_UNSPECIFIED;
       case 1: return NOTICE_KIND_ATTACHMENTS_MOVED;
       case 2: return NOTICE_KIND_READING_PREVIOUS;
-      case 3: return NOTICE_KIND_OFFLINE_DRAFT_CHOICES;
       case 4: return NOTICE_KIND_MACHINE_OFFLINE;
       case 5: return NOTICE_KIND_PROTOCOL_MISMATCH;
       case 6: return NOTICE_KIND_MISSING_AGENT;

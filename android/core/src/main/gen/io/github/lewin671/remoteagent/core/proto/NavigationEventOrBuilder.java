@@ -110,17 +110,6 @@ public interface NavigationEventOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.ProjectAddAction getProjectAdd();
 
   /**
-   * <code>.remoteagent.core.v1.ProjectKeyAction project_load_more_ended = 15 [json_name = "projectLoadMoreEnded"];</code>
-   * @return Whether the projectLoadMoreEnded field is set.
-   */
-  boolean hasProjectLoadMoreEnded();
-  /**
-   * <code>.remoteagent.core.v1.ProjectKeyAction project_load_more_ended = 15 [json_name = "projectLoadMoreEnded"];</code>
-   * @return The projectLoadMoreEnded.
-   */
-  io.github.lewin671.remoteagent.core.proto.ProjectKeyAction getProjectLoadMoreEnded();
-
-  /**
    * <code>.remoteagent.core.v1.DirPickerOpenAction project_open_dir_picker = 16 [json_name = "projectOpenDirPicker"];</code>
    * @return Whether the projectOpenDirPicker field is set.
    */

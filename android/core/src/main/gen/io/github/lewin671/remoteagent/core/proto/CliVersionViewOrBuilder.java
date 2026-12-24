@@ -52,17 +52,6 @@ public interface CliVersionViewOrBuilder extends
   boolean getVerified();
 
   /**
-   * <code>.remoteagent.core.v1.Text unverified_label = 5 [json_name = "unverifiedLabel"];</code>
-   * @return Whether the unverifiedLabel field is set.
-   */
-  boolean hasUnverifiedLabel();
-  /**
-   * <code>.remoteagent.core.v1.Text unverified_label = 5 [json_name = "unverifiedLabel"];</code>
-   * @return The unverifiedLabel.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getUnverifiedLabel();
-
-  /**
    * <code>bool enabled = 6 [json_name = "enabled"];</code>
    * @return The enabled.
    */

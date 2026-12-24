@@ -97,15 +97,12 @@ enum HomeEmptyKind {
 }
 
 message HomeEmptyView {
-  reserved 9;
-  reserved "loading";
+  reserved 3, 4, 5, 7, 9;
+  reserved "command", "ready_machine_id", "ready_machine_name", "can_start_first", "loading";
   HomeEmptyKind kind = 1;
+  // Under the headline's title, which heads the empty page.
   Text message = 2;
-  string command = 3;
-  string ready_machine_id = 4;
-  string ready_machine_name = 5;
   bool can_add_device = 6;
-  bool can_start_first = 7;
   bool can_retry = 8;
 }
 

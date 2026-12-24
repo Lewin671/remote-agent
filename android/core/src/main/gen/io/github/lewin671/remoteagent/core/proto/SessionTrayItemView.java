@@ -203,58 +203,6 @@ public  final class SessionTrayItemView extends
     tone_ = 0;
   }
 
-  public static final int QUEUE_NUMBER_FIELD_NUMBER = 6;
-  private int queueNumber_;
-  /**
-   * <code>int32 queue_number = 6 [json_name = "queueNumber"];</code>
-   * @return The queueNumber.
-   */
-  @java.lang.Override
-  public int getQueueNumber() {
-    return queueNumber_;
-  }
-  /**
-   * <code>int32 queue_number = 6 [json_name = "queueNumber"];</code>
-   * @param value The queueNumber to set.
-   */
-  private void setQueueNumber(int value) {
-    
-    queueNumber_ = value;
-  }
-  /**
-   * <code>int32 queue_number = 6 [json_name = "queueNumber"];</code>
-   */
-  private void clearQueueNumber() {
-
-    queueNumber_ = 0;
-  }
-
-  public static final int SHOW_SPINNER_FIELD_NUMBER = 7;
-  private boolean showSpinner_;
-  /**
-   * <code>bool show_spinner = 7 [json_name = "showSpinner"];</code>
-   * @return The showSpinner.
-   */
-  @java.lang.Override
-  public boolean getShowSpinner() {
-    return showSpinner_;
-  }
-  /**
-   * <code>bool show_spinner = 7 [json_name = "showSpinner"];</code>
-   * @param value The showSpinner to set.
-   */
-  private void setShowSpinner(boolean value) {
-    
-    showSpinner_ = value;
-  }
-  /**
-   * <code>bool show_spinner = 7 [json_name = "showSpinner"];</code>
-   */
-  private void clearShowSpinner() {
-
-    showSpinner_ = false;
-  }
-
   public static final int TEXT_FIELD_NUMBER = 8;
   private java.lang.String text_;
   /**
@@ -301,106 +249,6 @@ public  final class SessionTrayItemView extends
     checkByteStringIsUtf8(value);
     text_ = value.toStringUtf8();
 
-  }
-
-  public static final int SOURCE_LABEL_FIELD_NUMBER = 9;
-  private io.github.lewin671.remoteagent.core.proto.Text sourceLabel_;
-  /**
-   * <code>.remoteagent.core.v1.Text source_label = 9 [json_name = "sourceLabel"];</code>
-   */
-  @java.lang.Override
-  public boolean hasSourceLabel() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text source_label = 9 [json_name = "sourceLabel"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getSourceLabel() {
-    return sourceLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : sourceLabel_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text source_label = 9 [json_name = "sourceLabel"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setSourceLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    sourceLabel_ = value;
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text source_label = 9 [json_name = "sourceLabel"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeSourceLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (sourceLabel_ != null &&
-        sourceLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      sourceLabel_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(sourceLabel_).mergeFrom(value).buildPartial();
-    } else {
-      sourceLabel_ = value;
-    }
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text source_label = 9 [json_name = "sourceLabel"];</code>
-   */
-  private void clearSourceLabel() {
-    sourceLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
-  public static final int FOREIGN_DIMMED_FIELD_NUMBER = 10;
-  private boolean foreignDimmed_;
-  /**
-   * <code>bool foreign_dimmed = 10 [json_name = "foreignDimmed"];</code>
-   * @return The foreignDimmed.
-   */
-  @java.lang.Override
-  public boolean getForeignDimmed() {
-    return foreignDimmed_;
-  }
-  /**
-   * <code>bool foreign_dimmed = 10 [json_name = "foreignDimmed"];</code>
-   * @param value The foreignDimmed to set.
-   */
-  private void setForeignDimmed(boolean value) {
-    
-    foreignDimmed_ = value;
-  }
-  /**
-   * <code>bool foreign_dimmed = 10 [json_name = "foreignDimmed"];</code>
-   */
-  private void clearForeignDimmed() {
-
-    foreignDimmed_ = false;
-  }
-
-  public static final int ATTACHMENT_COUNT_FIELD_NUMBER = 11;
-  private int attachmentCount_;
-  /**
-   * <code>int32 attachment_count = 11 [json_name = "attachmentCount"];</code>
-   * @return The attachmentCount.
-   */
-  @java.lang.Override
-  public int getAttachmentCount() {
-    return attachmentCount_;
-  }
-  /**
-   * <code>int32 attachment_count = 11 [json_name = "attachmentCount"];</code>
-   * @param value The attachmentCount to set.
-   */
-  private void setAttachmentCount(int value) {
-    
-    attachmentCount_ = value;
-  }
-  /**
-   * <code>int32 attachment_count = 11 [json_name = "attachmentCount"];</code>
-   */
-  private void clearAttachmentCount() {
-
-    attachmentCount_ = 0;
   }
 
   public static final int IMAGE_IDS_FIELD_NUMBER = 14;
@@ -635,54 +483,6 @@ public  final class SessionTrayItemView extends
     mode_ = 0;
   }
 
-  public static final int REASON_TEXT_FIELD_NUMBER = 17;
-  private io.github.lewin671.remoteagent.core.proto.Text reasonText_;
-  /**
-   * <code>.remoteagent.core.v1.Text reason_text = 17 [json_name = "reasonText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasReasonText() {
-    return ((bitField0_ & 0x00000002) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text reason_text = 17 [json_name = "reasonText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getReasonText() {
-    return reasonText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : reasonText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text reason_text = 17 [json_name = "reasonText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setReasonText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    reasonText_ = value;
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text reason_text = 17 [json_name = "reasonText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeReasonText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (reasonText_ != null &&
-        reasonText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      reasonText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(reasonText_).mergeFrom(value).buildPartial();
-    } else {
-      reasonText_ = value;
-    }
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text reason_text = 17 [json_name = "reasonText"];</code>
-   */
-  private void clearReasonText() {
-    reasonText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
-  }
-
   public static final int CAN_CANCEL_FIELD_NUMBER = 18;
   private boolean canCancel_;
   /**
@@ -842,6 +642,10 @@ public  final class SessionTrayItemView extends
   public static final int CAN_RESTORE_FIELD_NUMBER = 24;
   private boolean canRestore_;
   /**
+   * <pre>
+   * It can go back into the message box to be changed.
+   * </pre>
+   *
    * <code>bool can_restore = 24 [json_name = "canRestore"];</code>
    * @return The canRestore.
    */
@@ -850,6 +654,10 @@ public  final class SessionTrayItemView extends
     return canRestore_;
   }
   /**
+   * <pre>
+   * It can go back into the message box to be changed.
+   * </pre>
+   *
    * <code>bool can_restore = 24 [json_name = "canRestore"];</code>
    * @param value The canRestore to set.
    */
@@ -858,6 +666,10 @@ public  final class SessionTrayItemView extends
     canRestore_ = value;
   }
   /**
+   * <pre>
+   * It can go back into the message box to be changed.
+   * </pre>
+   *
    * <code>bool can_restore = 24 [json_name = "canRestore"];</code>
    */
   private void clearCanRestore() {
@@ -917,35 +729,13 @@ public  final class SessionTrayItemView extends
     serverBacked_ = false;
   }
 
-  public static final int IS_SKELETON_FIELD_NUMBER = 27;
-  private boolean isSkeleton_;
-  /**
-   * <code>bool is_skeleton = 27 [json_name = "isSkeleton"];</code>
-   * @return The isSkeleton.
-   */
-  @java.lang.Override
-  public boolean getIsSkeleton() {
-    return isSkeleton_;
-  }
-  /**
-   * <code>bool is_skeleton = 27 [json_name = "isSkeleton"];</code>
-   * @param value The isSkeleton to set.
-   */
-  private void setIsSkeleton(boolean value) {
-    
-    isSkeleton_ = value;
-  }
-  /**
-   * <code>bool is_skeleton = 27 [json_name = "isSkeleton"];</code>
-   */
-  private void clearIsSkeleton() {
-
-    isSkeleton_ = false;
-  }
-
   public static final int LOCAL_ATTACHMENTS_FIELD_NUMBER = 28;
   private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.OutboxAttachmentSummary> localAttachments_;
   /**
+   * <pre>
+   * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+   * </pre>
+   *
    * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
    */
   @java.lang.Override
@@ -953,6 +743,10 @@ public  final class SessionTrayItemView extends
     return localAttachments_;
   }
   /**
+   * <pre>
+   * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+   * </pre>
+   *
    * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
    */
   public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.OutboxAttachmentSummaryOrBuilder> 
@@ -960,6 +754,10 @@ public  final class SessionTrayItemView extends
     return localAttachments_;
   }
   /**
+   * <pre>
+   * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+   * </pre>
+   *
    * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
    */
   @java.lang.Override
@@ -967,6 +765,10 @@ public  final class SessionTrayItemView extends
     return localAttachments_.size();
   }
   /**
+   * <pre>
+   * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+   * </pre>
+   *
    * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
    */
   @java.lang.Override
@@ -974,6 +776,10 @@ public  final class SessionTrayItemView extends
     return localAttachments_.get(index);
   }
   /**
+   * <pre>
+   * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+   * </pre>
+   *
    * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
    */
   public io.github.lewin671.remoteagent.core.proto.OutboxAttachmentSummaryOrBuilder getLocalAttachmentsOrBuilder(
@@ -989,6 +795,10 @@ public  final class SessionTrayItemView extends
   }
 
   /**
+   * <pre>
+   * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+   * </pre>
+   *
    * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
@@ -999,6 +809,10 @@ public  final class SessionTrayItemView extends
     localAttachments_.set(index, value);
   }
   /**
+   * <pre>
+   * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+   * </pre>
+   *
    * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
@@ -1008,6 +822,10 @@ public  final class SessionTrayItemView extends
     localAttachments_.add(value);
   }
   /**
+   * <pre>
+   * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+   * </pre>
+   *
    * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
@@ -1018,6 +836,10 @@ public  final class SessionTrayItemView extends
     localAttachments_.add(index, value);
   }
   /**
+   * <pre>
+   * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+   * </pre>
+   *
    * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
    */
   private void addAllLocalAttachments(
@@ -1027,12 +849,20 @@ public  final class SessionTrayItemView extends
         values, localAttachments_);
   }
   /**
+   * <pre>
+   * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+   * </pre>
+   *
    * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
    */
   private void clearLocalAttachments() {
     localAttachments_ = emptyProtobufList();
   }
   /**
+   * <pre>
+   * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+   * </pre>
+   *
    * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
    */
   private void removeLocalAttachments(int index) {
@@ -1040,42 +870,24 @@ public  final class SessionTrayItemView extends
     localAttachments_.remove(index);
   }
 
-  public static final int RESTORED_FROM_CRASH_FIELD_NUMBER = 29;
-  private boolean restoredFromCrash_;
-  /**
-   * <code>bool restored_from_crash = 29 [json_name = "restoredFromCrash"];</code>
-   * @return The restoredFromCrash.
-   */
-  @java.lang.Override
-  public boolean getRestoredFromCrash() {
-    return restoredFromCrash_;
-  }
-  /**
-   * <code>bool restored_from_crash = 29 [json_name = "restoredFromCrash"];</code>
-   * @param value The restoredFromCrash to set.
-   */
-  private void setRestoredFromCrash(boolean value) {
-    
-    restoredFromCrash_ = value;
-  }
-  /**
-   * <code>bool restored_from_crash = 29 [json_name = "restoredFromCrash"];</code>
-   */
-  private void clearRestoredFromCrash() {
-
-    restoredFromCrash_ = false;
-  }
-
   public static final int BODY_TEXT_FIELD_NUMBER = 30;
   private io.github.lewin671.remoteagent.core.proto.Text bodyText_;
   /**
+   * <pre>
+   * The words in the bubble; without them and without a clip there is no bubble.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
    */
   @java.lang.Override
   public boolean hasBodyText() {
-    return ((bitField0_ & 0x00000004) != 0);
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
+   * <pre>
+   * The words in the bubble; without them and without a clip there is no bubble.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
    */
   @java.lang.Override
@@ -1083,15 +895,23 @@ public  final class SessionTrayItemView extends
     return bodyText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : bodyText_;
   }
   /**
+   * <pre>
+   * The words in the bubble; without them and without a clip there is no bubble.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
   private void setBodyText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     bodyText_ = value;
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000001;
   }
   /**
+   * <pre>
+   * The words in the bubble; without them and without a clip there is no bubble.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
    */
   @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
@@ -1104,88 +924,56 @@ public  final class SessionTrayItemView extends
     } else {
       bodyText_ = value;
     }
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000001;
   }
   /**
+   * <pre>
+   * The words in the bubble; without them and without a clip there is no bubble.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
    */
   private void clearBodyText() {
     bodyText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
-  public static final int ACTIVITY_TEXT_FIELD_NUMBER = 31;
-  private io.github.lewin671.remoteagent.core.proto.Text activityText_;
+  public static final int DIMMED_FIELD_NUMBER = 45;
+  private boolean dimmed_;
   /**
-   * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
+   * <pre>
+   * The words stand in for what is not here: another client's message, one still being fetched, a count of images.
+   * </pre>
+   *
+   * <code>bool dimmed = 45 [json_name = "dimmed"];</code>
+   * @return The dimmed.
    */
   @java.lang.Override
-  public boolean hasActivityText() {
-    return ((bitField0_ & 0x00000008) != 0);
+  public boolean getDimmed() {
+    return dimmed_;
   }
   /**
-   * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
+   * <pre>
+   * The words stand in for what is not here: another client's message, one still being fetched, a count of images.
+   * </pre>
+   *
+   * <code>bool dimmed = 45 [json_name = "dimmed"];</code>
+   * @param value The dimmed to set.
    */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getActivityText() {
-    return activityText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : activityText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setActivityText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    activityText_ = value;
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeActivityText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (activityText_ != null &&
-        activityText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      activityText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(activityText_).mergeFrom(value).buildPartial();
-    } else {
-      activityText_ = value;
-    }
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
-   */
-  private void clearActivityText() {
-    activityText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
-  }
-
-  public static final int HAS_EXPAND_ACTIONS_FIELD_NUMBER = 32;
-  private boolean hasExpandActions_;
-  /**
-   * <code>bool has_expand_actions = 32 [json_name = "hasExpandActions"];</code>
-   * @return The hasExpandActions.
-   */
-  @java.lang.Override
-  public boolean getHasExpandActions() {
-    return hasExpandActions_;
-  }
-  /**
-   * <code>bool has_expand_actions = 32 [json_name = "hasExpandActions"];</code>
-   * @param value The hasExpandActions to set.
-   */
-  private void setHasExpandActions(boolean value) {
+  private void setDimmed(boolean value) {
     
-    hasExpandActions_ = value;
+    dimmed_ = value;
   }
   /**
-   * <code>bool has_expand_actions = 32 [json_name = "hasExpandActions"];</code>
+   * <pre>
+   * The words stand in for what is not here: another client's message, one still being fetched, a count of images.
+   * </pre>
+   *
+   * <code>bool dimmed = 45 [json_name = "dimmed"];</code>
    */
-  private void clearHasExpandActions() {
+  private void clearDimmed() {
 
-    hasExpandActions_ = false;
+    dimmed_ = false;
   }
 
   public static final int CANCEL_DISABLED_FIELD_NUMBER = 33;
@@ -1344,42 +1132,26 @@ public  final class SessionTrayItemView extends
     restoreDisabled_ = false;
   }
 
-  public static final int IS_HELD_FIELD_NUMBER = 40;
-  private boolean isHeld_;
-  /**
-   * <code>bool is_held = 40 [json_name = "isHeld"];</code>
-   * @return The isHeld.
-   */
-  @java.lang.Override
-  public boolean getIsHeld() {
-    return isHeld_;
-  }
-  /**
-   * <code>bool is_held = 40 [json_name = "isHeld"];</code>
-   * @param value The isHeld to set.
-   */
-  private void setIsHeld(boolean value) {
-    
-    isHeld_ = value;
-  }
-  /**
-   * <code>bool is_held = 40 [json_name = "isHeld"];</code>
-   */
-  private void clearIsHeld() {
-
-    isHeld_ = false;
-  }
-
   public static final int STATUS_TEXT_FIELD_NUMBER = 41;
   private io.github.lewin671.remoteagent.core.proto.Text statusText_;
   /**
+   * <pre>
+   * Who sent it when it was not from here, where it stands and, when it did not go, why. Empty when the divider above
+   * says it all.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
    */
   @java.lang.Override
   public boolean hasStatusText() {
-    return ((bitField0_ & 0x00000010) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
+   * <pre>
+   * Who sent it when it was not from here, where it stands and, when it did not go, why. Empty when the divider above
+   * says it all.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
    */
   @java.lang.Override
@@ -1387,15 +1159,25 @@ public  final class SessionTrayItemView extends
     return statusText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : statusText_;
   }
   /**
+   * <pre>
+   * Who sent it when it was not from here, where it stands and, when it did not go, why. Empty when the divider above
+   * says it all.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
   private void setStatusText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     statusText_ = value;
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000002;
   }
   /**
+   * <pre>
+   * Who sent it when it was not from here, where it stands and, when it did not go, why. Empty when the divider above
+   * says it all.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
    */
   @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
@@ -1408,40 +1190,99 @@ public  final class SessionTrayItemView extends
     } else {
       statusText_ = value;
     }
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000002;
   }
   /**
+   * <pre>
+   * Who sent it when it was not from here, where it stands and, when it did not go, why. Empty when the divider above
+   * says it all.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
    */
   private void clearStatusText() {
     statusText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
+    bitField0_ = (bitField0_ & ~0x00000002);
   }
 
-  public static final int IMAGES_WAIT_IDLE_FIELD_NUMBER = 42;
-  private boolean imagesWaitIdle_;
+  public static final int DOT_FIELD_NUMBER = 43;
+  private int dot_;
   /**
-   * <code>bool images_wait_idle = 42 [json_name = "imagesWaitIdle"];</code>
-   * @return The imagesWaitIdle.
+   * <code>.remoteagent.core.v1.SessionTrayDot dot = 43 [json_name = "dot"];</code>
+   * @return The enum numeric value on the wire for dot.
    */
   @java.lang.Override
-  public boolean getImagesWaitIdle() {
-    return imagesWaitIdle_;
+  public int getDotValue() {
+    return dot_;
   }
   /**
-   * <code>bool images_wait_idle = 42 [json_name = "imagesWaitIdle"];</code>
-   * @param value The imagesWaitIdle to set.
+   * <code>.remoteagent.core.v1.SessionTrayDot dot = 43 [json_name = "dot"];</code>
+   * @return The dot.
    */
-  private void setImagesWaitIdle(boolean value) {
-    
-    imagesWaitIdle_ = value;
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.SessionTrayDot getDot() {
+    io.github.lewin671.remoteagent.core.proto.SessionTrayDot result = io.github.lewin671.remoteagent.core.proto.SessionTrayDot.forNumber(dot_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.SessionTrayDot.UNRECOGNIZED : result;
   }
   /**
-   * <code>bool images_wait_idle = 42 [json_name = "imagesWaitIdle"];</code>
+   * <code>.remoteagent.core.v1.SessionTrayDot dot = 43 [json_name = "dot"];</code>
+   * @param value The enum numeric value on the wire for dot to set.
    */
-  private void clearImagesWaitIdle() {
+  private void setDotValue(int value) {
+      dot_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionTrayDot dot = 43 [json_name = "dot"];</code>
+   * @param value The dot to set.
+   */
+  private void setDot(io.github.lewin671.remoteagent.core.proto.SessionTrayDot value) {
+    dot_ = value.getNumber();
 
-    imagesWaitIdle_ = false;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionTrayDot dot = 43 [json_name = "dot"];</code>
+   */
+  private void clearDot() {
+
+    dot_ = 0;
+  }
+
+  public static final int CLIP_COUNT_FIELD_NUMBER = 44;
+  private int clipCount_;
+  /**
+   * <pre>
+   * Attachments this device has no copy of, noted with a paperclip after the words.
+   * </pre>
+   *
+   * <code>int32 clip_count = 44 [json_name = "clipCount"];</code>
+   * @return The clipCount.
+   */
+  @java.lang.Override
+  public int getClipCount() {
+    return clipCount_;
+  }
+  /**
+   * <pre>
+   * Attachments this device has no copy of, noted with a paperclip after the words.
+   * </pre>
+   *
+   * <code>int32 clip_count = 44 [json_name = "clipCount"];</code>
+   * @param value The clipCount to set.
+   */
+  private void setClipCount(int value) {
+    
+    clipCount_ = value;
+  }
+  /**
+   * <pre>
+   * Attachments this device has no copy of, noted with a paperclip after the words.
+   * </pre>
+   *
+   * <code>int32 clip_count = 44 [json_name = "clipCount"];</code>
+   */
+  private void clearClipCount() {
+
+    clipCount_ = 0;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionTrayItemView parseFrom(
@@ -1732,62 +1573,6 @@ public  final class SessionTrayItemView extends
     }
 
     /**
-     * <code>int32 queue_number = 6 [json_name = "queueNumber"];</code>
-     * @return The queueNumber.
-     */
-    @java.lang.Override
-    public int getQueueNumber() {
-      return instance.getQueueNumber();
-    }
-    /**
-     * <code>int32 queue_number = 6 [json_name = "queueNumber"];</code>
-     * @param value The queueNumber to set.
-     * @return This builder for chaining.
-     */
-    public Builder setQueueNumber(int value) {
-      copyOnWrite();
-      instance.setQueueNumber(value);
-      return this;
-    }
-    /**
-     * <code>int32 queue_number = 6 [json_name = "queueNumber"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearQueueNumber() {
-      copyOnWrite();
-      instance.clearQueueNumber();
-      return this;
-    }
-
-    /**
-     * <code>bool show_spinner = 7 [json_name = "showSpinner"];</code>
-     * @return The showSpinner.
-     */
-    @java.lang.Override
-    public boolean getShowSpinner() {
-      return instance.getShowSpinner();
-    }
-    /**
-     * <code>bool show_spinner = 7 [json_name = "showSpinner"];</code>
-     * @param value The showSpinner to set.
-     * @return This builder for chaining.
-     */
-    public Builder setShowSpinner(boolean value) {
-      copyOnWrite();
-      instance.setShowSpinner(value);
-      return this;
-    }
-    /**
-     * <code>bool show_spinner = 7 [json_name = "showSpinner"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearShowSpinner() {
-      copyOnWrite();
-      instance.clearShowSpinner();
-      return this;
-    }
-
-    /**
      * <code>string text = 8 [json_name = "text"];</code>
      * @return The text.
      */
@@ -1833,109 +1618,6 @@ public  final class SessionTrayItemView extends
         com.google.protobuf.ByteString value) {
       copyOnWrite();
       instance.setTextBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text source_label = 9 [json_name = "sourceLabel"];</code>
-     */
-    @java.lang.Override
-    public boolean hasSourceLabel() {
-      return instance.hasSourceLabel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text source_label = 9 [json_name = "sourceLabel"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getSourceLabel() {
-      return instance.getSourceLabel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text source_label = 9 [json_name = "sourceLabel"];</code>
-     */
-    public Builder setSourceLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setSourceLabel(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text source_label = 9 [json_name = "sourceLabel"];</code>
-     */
-    public Builder setSourceLabel(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setSourceLabel(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text source_label = 9 [json_name = "sourceLabel"];</code>
-     */
-    public Builder mergeSourceLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeSourceLabel(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text source_label = 9 [json_name = "sourceLabel"];</code>
-     */
-    public Builder clearSourceLabel() {  copyOnWrite();
-      instance.clearSourceLabel();
-      return this;
-    }
-
-    /**
-     * <code>bool foreign_dimmed = 10 [json_name = "foreignDimmed"];</code>
-     * @return The foreignDimmed.
-     */
-    @java.lang.Override
-    public boolean getForeignDimmed() {
-      return instance.getForeignDimmed();
-    }
-    /**
-     * <code>bool foreign_dimmed = 10 [json_name = "foreignDimmed"];</code>
-     * @param value The foreignDimmed to set.
-     * @return This builder for chaining.
-     */
-    public Builder setForeignDimmed(boolean value) {
-      copyOnWrite();
-      instance.setForeignDimmed(value);
-      return this;
-    }
-    /**
-     * <code>bool foreign_dimmed = 10 [json_name = "foreignDimmed"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearForeignDimmed() {
-      copyOnWrite();
-      instance.clearForeignDimmed();
-      return this;
-    }
-
-    /**
-     * <code>int32 attachment_count = 11 [json_name = "attachmentCount"];</code>
-     * @return The attachmentCount.
-     */
-    @java.lang.Override
-    public int getAttachmentCount() {
-      return instance.getAttachmentCount();
-    }
-    /**
-     * <code>int32 attachment_count = 11 [json_name = "attachmentCount"];</code>
-     * @param value The attachmentCount to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAttachmentCount(int value) {
-      copyOnWrite();
-      instance.setAttachmentCount(value);
-      return this;
-    }
-    /**
-     * <code>int32 attachment_count = 11 [json_name = "attachmentCount"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAttachmentCount() {
-      copyOnWrite();
-      instance.clearAttachmentCount();
       return this;
     }
 
@@ -2170,53 +1852,6 @@ public  final class SessionTrayItemView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text reason_text = 17 [json_name = "reasonText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasReasonText() {
-      return instance.hasReasonText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text reason_text = 17 [json_name = "reasonText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getReasonText() {
-      return instance.getReasonText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text reason_text = 17 [json_name = "reasonText"];</code>
-     */
-    public Builder setReasonText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setReasonText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text reason_text = 17 [json_name = "reasonText"];</code>
-     */
-    public Builder setReasonText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setReasonText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text reason_text = 17 [json_name = "reasonText"];</code>
-     */
-    public Builder mergeReasonText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeReasonText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text reason_text = 17 [json_name = "reasonText"];</code>
-     */
-    public Builder clearReasonText() {  copyOnWrite();
-      instance.clearReasonText();
-      return this;
-    }
-
-    /**
      * <code>bool can_cancel = 18 [json_name = "canCancel"];</code>
      * @return The canCancel.
      */
@@ -2385,6 +2020,10 @@ public  final class SessionTrayItemView extends
     }
 
     /**
+     * <pre>
+     * It can go back into the message box to be changed.
+     * </pre>
+     *
      * <code>bool can_restore = 24 [json_name = "canRestore"];</code>
      * @return The canRestore.
      */
@@ -2393,6 +2032,10 @@ public  final class SessionTrayItemView extends
       return instance.getCanRestore();
     }
     /**
+     * <pre>
+     * It can go back into the message box to be changed.
+     * </pre>
+     *
      * <code>bool can_restore = 24 [json_name = "canRestore"];</code>
      * @param value The canRestore to set.
      * @return This builder for chaining.
@@ -2403,6 +2046,10 @@ public  final class SessionTrayItemView extends
       return this;
     }
     /**
+     * <pre>
+     * It can go back into the message box to be changed.
+     * </pre>
+     *
      * <code>bool can_restore = 24 [json_name = "canRestore"];</code>
      * @return This builder for chaining.
      */
@@ -2469,34 +2116,10 @@ public  final class SessionTrayItemView extends
     }
 
     /**
-     * <code>bool is_skeleton = 27 [json_name = "isSkeleton"];</code>
-     * @return The isSkeleton.
-     */
-    @java.lang.Override
-    public boolean getIsSkeleton() {
-      return instance.getIsSkeleton();
-    }
-    /**
-     * <code>bool is_skeleton = 27 [json_name = "isSkeleton"];</code>
-     * @param value The isSkeleton to set.
-     * @return This builder for chaining.
-     */
-    public Builder setIsSkeleton(boolean value) {
-      copyOnWrite();
-      instance.setIsSkeleton(value);
-      return this;
-    }
-    /**
-     * <code>bool is_skeleton = 27 [json_name = "isSkeleton"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearIsSkeleton() {
-      copyOnWrite();
-      instance.clearIsSkeleton();
-      return this;
-    }
-
-    /**
+     * <pre>
+     * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+     * </pre>
+     *
      * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
      */
     @java.lang.Override
@@ -2505,12 +2128,20 @@ public  final class SessionTrayItemView extends
           instance.getLocalAttachmentsList());
     }
     /**
+     * <pre>
+     * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+     * </pre>
+     *
      * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
      */
     @java.lang.Override
     public int getLocalAttachmentsCount() {
       return instance.getLocalAttachmentsCount();
     }/**
+     * <pre>
+     * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+     * </pre>
+     *
      * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
      */
     @java.lang.Override
@@ -2518,6 +2149,10 @@ public  final class SessionTrayItemView extends
       return instance.getLocalAttachments(index);
     }
     /**
+     * <pre>
+     * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+     * </pre>
+     *
      * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
      */
     public Builder setLocalAttachments(
@@ -2527,6 +2162,10 @@ public  final class SessionTrayItemView extends
       return this;
     }
     /**
+     * <pre>
+     * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+     * </pre>
+     *
      * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
      */
     public Builder setLocalAttachments(
@@ -2537,6 +2176,10 @@ public  final class SessionTrayItemView extends
       return this;
     }
     /**
+     * <pre>
+     * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+     * </pre>
+     *
      * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
      */
     public Builder addLocalAttachments(io.github.lewin671.remoteagent.core.proto.OutboxAttachmentSummary value) {
@@ -2545,6 +2188,10 @@ public  final class SessionTrayItemView extends
       return this;
     }
     /**
+     * <pre>
+     * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+     * </pre>
+     *
      * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
      */
     public Builder addLocalAttachments(
@@ -2554,6 +2201,10 @@ public  final class SessionTrayItemView extends
       return this;
     }
     /**
+     * <pre>
+     * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+     * </pre>
+     *
      * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
      */
     public Builder addLocalAttachments(
@@ -2563,6 +2214,10 @@ public  final class SessionTrayItemView extends
       return this;
     }
     /**
+     * <pre>
+     * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+     * </pre>
+     *
      * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
      */
     public Builder addLocalAttachments(
@@ -2573,6 +2228,10 @@ public  final class SessionTrayItemView extends
       return this;
     }
     /**
+     * <pre>
+     * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+     * </pre>
+     *
      * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
      */
     public Builder addAllLocalAttachments(
@@ -2582,6 +2241,10 @@ public  final class SessionTrayItemView extends
       return this;
     }
     /**
+     * <pre>
+     * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+     * </pre>
+     *
      * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
      */
     public Builder clearLocalAttachments() {
@@ -2590,6 +2253,10 @@ public  final class SessionTrayItemView extends
       return this;
     }
     /**
+     * <pre>
+     * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+     * </pre>
+     *
      * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
      */
     public Builder removeLocalAttachments(int index) {
@@ -2599,34 +2266,10 @@ public  final class SessionTrayItemView extends
     }
 
     /**
-     * <code>bool restored_from_crash = 29 [json_name = "restoredFromCrash"];</code>
-     * @return The restoredFromCrash.
-     */
-    @java.lang.Override
-    public boolean getRestoredFromCrash() {
-      return instance.getRestoredFromCrash();
-    }
-    /**
-     * <code>bool restored_from_crash = 29 [json_name = "restoredFromCrash"];</code>
-     * @param value The restoredFromCrash to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRestoredFromCrash(boolean value) {
-      copyOnWrite();
-      instance.setRestoredFromCrash(value);
-      return this;
-    }
-    /**
-     * <code>bool restored_from_crash = 29 [json_name = "restoredFromCrash"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRestoredFromCrash() {
-      copyOnWrite();
-      instance.clearRestoredFromCrash();
-      return this;
-    }
-
-    /**
+     * <pre>
+     * The words in the bubble; without them and without a clip there is no bubble.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
      */
     @java.lang.Override
@@ -2634,6 +2277,10 @@ public  final class SessionTrayItemView extends
       return instance.hasBodyText();
     }
     /**
+     * <pre>
+     * The words in the bubble; without them and without a clip there is no bubble.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
      */
     @java.lang.Override
@@ -2641,6 +2288,10 @@ public  final class SessionTrayItemView extends
       return instance.getBodyText();
     }
     /**
+     * <pre>
+     * The words in the bubble; without them and without a clip there is no bubble.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
      */
     public Builder setBodyText(io.github.lewin671.remoteagent.core.proto.Text value) {
@@ -2649,6 +2300,10 @@ public  final class SessionTrayItemView extends
       return this;
       }
     /**
+     * <pre>
+     * The words in the bubble; without them and without a clip there is no bubble.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
      */
     public Builder setBodyText(
@@ -2658,6 +2313,10 @@ public  final class SessionTrayItemView extends
       return this;
     }
     /**
+     * <pre>
+     * The words in the bubble; without them and without a clip there is no bubble.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
      */
     public Builder mergeBodyText(io.github.lewin671.remoteagent.core.proto.Text value) {
@@ -2666,6 +2325,10 @@ public  final class SessionTrayItemView extends
       return this;
     }
     /**
+     * <pre>
+     * The words in the bubble; without them and without a clip there is no bubble.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
      */
     public Builder clearBodyText() {  copyOnWrite();
@@ -2674,77 +2337,42 @@ public  final class SessionTrayItemView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
+     * <pre>
+     * The words stand in for what is not here: another client's message, one still being fetched, a count of images.
+     * </pre>
+     *
+     * <code>bool dimmed = 45 [json_name = "dimmed"];</code>
+     * @return The dimmed.
      */
     @java.lang.Override
-    public boolean hasActivityText() {
-      return instance.hasActivityText();
+    public boolean getDimmed() {
+      return instance.getDimmed();
     }
     /**
-     * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getActivityText() {
-      return instance.getActivityText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
-     */
-    public Builder setActivityText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setActivityText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
-     */
-    public Builder setActivityText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setActivityText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
-     */
-    public Builder mergeActivityText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeActivityText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
-     */
-    public Builder clearActivityText() {  copyOnWrite();
-      instance.clearActivityText();
-      return this;
-    }
-
-    /**
-     * <code>bool has_expand_actions = 32 [json_name = "hasExpandActions"];</code>
-     * @return The hasExpandActions.
-     */
-    @java.lang.Override
-    public boolean getHasExpandActions() {
-      return instance.getHasExpandActions();
-    }
-    /**
-     * <code>bool has_expand_actions = 32 [json_name = "hasExpandActions"];</code>
-     * @param value The hasExpandActions to set.
+     * <pre>
+     * The words stand in for what is not here: another client's message, one still being fetched, a count of images.
+     * </pre>
+     *
+     * <code>bool dimmed = 45 [json_name = "dimmed"];</code>
+     * @param value The dimmed to set.
      * @return This builder for chaining.
      */
-    public Builder setHasExpandActions(boolean value) {
+    public Builder setDimmed(boolean value) {
       copyOnWrite();
-      instance.setHasExpandActions(value);
+      instance.setDimmed(value);
       return this;
     }
     /**
-     * <code>bool has_expand_actions = 32 [json_name = "hasExpandActions"];</code>
+     * <pre>
+     * The words stand in for what is not here: another client's message, one still being fetched, a count of images.
+     * </pre>
+     *
+     * <code>bool dimmed = 45 [json_name = "dimmed"];</code>
      * @return This builder for chaining.
      */
-    public Builder clearHasExpandActions() {
+    public Builder clearDimmed() {
       copyOnWrite();
-      instance.clearHasExpandActions();
+      instance.clearDimmed();
       return this;
     }
 
@@ -2917,34 +2545,11 @@ public  final class SessionTrayItemView extends
     }
 
     /**
-     * <code>bool is_held = 40 [json_name = "isHeld"];</code>
-     * @return The isHeld.
-     */
-    @java.lang.Override
-    public boolean getIsHeld() {
-      return instance.getIsHeld();
-    }
-    /**
-     * <code>bool is_held = 40 [json_name = "isHeld"];</code>
-     * @param value The isHeld to set.
-     * @return This builder for chaining.
-     */
-    public Builder setIsHeld(boolean value) {
-      copyOnWrite();
-      instance.setIsHeld(value);
-      return this;
-    }
-    /**
-     * <code>bool is_held = 40 [json_name = "isHeld"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearIsHeld() {
-      copyOnWrite();
-      instance.clearIsHeld();
-      return this;
-    }
-
-    /**
+     * <pre>
+     * Who sent it when it was not from here, where it stands and, when it did not go, why. Empty when the divider above
+     * says it all.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
      */
     @java.lang.Override
@@ -2952,6 +2557,11 @@ public  final class SessionTrayItemView extends
       return instance.hasStatusText();
     }
     /**
+     * <pre>
+     * Who sent it when it was not from here, where it stands and, when it did not go, why. Empty when the divider above
+     * says it all.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
      */
     @java.lang.Override
@@ -2959,6 +2569,11 @@ public  final class SessionTrayItemView extends
       return instance.getStatusText();
     }
     /**
+     * <pre>
+     * Who sent it when it was not from here, where it stands and, when it did not go, why. Empty when the divider above
+     * says it all.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
      */
     public Builder setStatusText(io.github.lewin671.remoteagent.core.proto.Text value) {
@@ -2967,6 +2582,11 @@ public  final class SessionTrayItemView extends
       return this;
       }
     /**
+     * <pre>
+     * Who sent it when it was not from here, where it stands and, when it did not go, why. Empty when the divider above
+     * says it all.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
      */
     public Builder setStatusText(
@@ -2976,6 +2596,11 @@ public  final class SessionTrayItemView extends
       return this;
     }
     /**
+     * <pre>
+     * Who sent it when it was not from here, where it stands and, when it did not go, why. Empty when the divider above
+     * says it all.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
      */
     public Builder mergeStatusText(io.github.lewin671.remoteagent.core.proto.Text value) {
@@ -2984,6 +2609,11 @@ public  final class SessionTrayItemView extends
       return this;
     }
     /**
+     * <pre>
+     * Who sent it when it was not from here, where it stands and, when it did not go, why. Empty when the divider above
+     * says it all.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
      */
     public Builder clearStatusText() {  copyOnWrite();
@@ -2992,30 +2622,88 @@ public  final class SessionTrayItemView extends
     }
 
     /**
-     * <code>bool images_wait_idle = 42 [json_name = "imagesWaitIdle"];</code>
-     * @return The imagesWaitIdle.
+     * <code>.remoteagent.core.v1.SessionTrayDot dot = 43 [json_name = "dot"];</code>
+     * @return The enum numeric value on the wire for dot.
      */
     @java.lang.Override
-    public boolean getImagesWaitIdle() {
-      return instance.getImagesWaitIdle();
+    public int getDotValue() {
+      return instance.getDotValue();
     }
     /**
-     * <code>bool images_wait_idle = 42 [json_name = "imagesWaitIdle"];</code>
-     * @param value The imagesWaitIdle to set.
+     * <code>.remoteagent.core.v1.SessionTrayDot dot = 43 [json_name = "dot"];</code>
+     * @param value The dot to set.
      * @return This builder for chaining.
      */
-    public Builder setImagesWaitIdle(boolean value) {
+    public Builder setDotValue(int value) {
       copyOnWrite();
-      instance.setImagesWaitIdle(value);
+      instance.setDotValue(value);
       return this;
     }
     /**
-     * <code>bool images_wait_idle = 42 [json_name = "imagesWaitIdle"];</code>
+     * <code>.remoteagent.core.v1.SessionTrayDot dot = 43 [json_name = "dot"];</code>
+     * @return The dot.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.SessionTrayDot getDot() {
+      return instance.getDot();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionTrayDot dot = 43 [json_name = "dot"];</code>
+     * @param value The enum numeric value on the wire for dot to set.
      * @return This builder for chaining.
      */
-    public Builder clearImagesWaitIdle() {
+    public Builder setDot(io.github.lewin671.remoteagent.core.proto.SessionTrayDot value) {
       copyOnWrite();
-      instance.clearImagesWaitIdle();
+      instance.setDot(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionTrayDot dot = 43 [json_name = "dot"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearDot() {
+      copyOnWrite();
+      instance.clearDot();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * Attachments this device has no copy of, noted with a paperclip after the words.
+     * </pre>
+     *
+     * <code>int32 clip_count = 44 [json_name = "clipCount"];</code>
+     * @return The clipCount.
+     */
+    @java.lang.Override
+    public int getClipCount() {
+      return instance.getClipCount();
+    }
+    /**
+     * <pre>
+     * Attachments this device has no copy of, noted with a paperclip after the words.
+     * </pre>
+     *
+     * <code>int32 clip_count = 44 [json_name = "clipCount"];</code>
+     * @param value The clipCount to set.
+     * @return This builder for chaining.
+     */
+    public Builder setClipCount(int value) {
+      copyOnWrite();
+      instance.setClipCount(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Attachments this device has no copy of, noted with a paperclip after the words.
+     * </pre>
+     *
+     * <code>int32 clip_count = 44 [json_name = "clipCount"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearClipCount() {
+      copyOnWrite();
+      instance.clearClipCount();
       return this;
     }
 
@@ -3040,16 +2728,10 @@ public  final class SessionTrayItemView extends
             "slotKey_",
             "group_",
             "tone_",
-            "queueNumber_",
-            "showSpinner_",
             "text_",
-            "sourceLabel_",
-            "foreignDimmed_",
-            "attachmentCount_",
             "imageIds_",
             "fileIds_",
             "mode_",
-            "reasonText_",
             "canCancel_",
             "canResume_",
             "canRetry_",
@@ -3059,30 +2741,26 @@ public  final class SessionTrayItemView extends
             "canRestore_",
             "networkActionsDisabled_",
             "serverBacked_",
-            "isSkeleton_",
             "localAttachments_",
             io.github.lewin671.remoteagent.core.proto.OutboxAttachmentSummary.class,
-            "restoredFromCrash_",
             "bodyText_",
-            "activityText_",
-            "hasExpandActions_",
             "cancelDisabled_",
             "resumeDisabled_",
             "retryDisabled_",
             "openTerminalDisabled_",
             "promoteDisabled_",
             "restoreDisabled_",
-            "isHeld_",
             "statusText_",
-            "imagesWaitIdle_",
+            "dot_",
+            "clipCount_",
+            "dimmed_",
           };
           java.lang.String info =
-              "\u0000&\u0000\u0001\u0001*&\u0000\u0003\u0000\u0001\u0208\u0002\u0208\u0003\f\u0004" +
-              "\f\u0006\u0004\u0007\u0007\b\u0208\t\u1009\u0000\n\u0007\u000b\u0004\u000e\u021a" +
-              "\u000f\u021a\u0010\f\u0011\u1009\u0001\u0012\u0007\u0013\u0007\u0014\u0007\u0015" +
-              "\u0007\u0016\u0007\u0017\u0007\u0018\u0007\u0019\u0007\u001a\u0007\u001b\u0007\u001c" +
-              "\u001b\u001d\u0007\u001e\u1009\u0002\u001f\u1009\u0003 \u0007!\u0007\"\u0007#\u0007" +
-              "$\u0007&\u0007\'\u0007(\u0007)\u1009\u0004*\u0007";
+              "\u0000\u001d\u0000\u0001\u0001-\u001d\u0000\u0003\u0000\u0001\u0208\u0002\u0208\u0003" +
+              "\f\u0004\f\b\u0208\u000e\u021a\u000f\u021a\u0010\f\u0012\u0007\u0013\u0007\u0014" +
+              "\u0007\u0015\u0007\u0016\u0007\u0017\u0007\u0018\u0007\u0019\u0007\u001a\u0007\u001c" +
+              "\u001b\u001e\u1009\u0000!\u0007\"\u0007#\u0007$\u0007&\u0007\'\u0007)\u1009\u0001" +
+              "+\f,\u0004-\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -80,7 +80,6 @@ const (
 	NoticeKind_NOTICE_KIND_UNSPECIFIED             NoticeKind = 0
 	NoticeKind_NOTICE_KIND_ATTACHMENTS_MOVED       NoticeKind = 1
 	NoticeKind_NOTICE_KIND_READING_PREVIOUS        NoticeKind = 2
-	NoticeKind_NOTICE_KIND_OFFLINE_DRAFT_CHOICES   NoticeKind = 3
 	NoticeKind_NOTICE_KIND_MACHINE_OFFLINE         NoticeKind = 4
 	NoticeKind_NOTICE_KIND_PROTOCOL_MISMATCH       NoticeKind = 5
 	NoticeKind_NOTICE_KIND_MISSING_AGENT           NoticeKind = 6
@@ -102,7 +101,6 @@ var (
 		0:  "NOTICE_KIND_UNSPECIFIED",
 		1:  "NOTICE_KIND_ATTACHMENTS_MOVED",
 		2:  "NOTICE_KIND_READING_PREVIOUS",
-		3:  "NOTICE_KIND_OFFLINE_DRAFT_CHOICES",
 		4:  "NOTICE_KIND_MACHINE_OFFLINE",
 		5:  "NOTICE_KIND_PROTOCOL_MISMATCH",
 		6:  "NOTICE_KIND_MISSING_AGENT",
@@ -121,7 +119,6 @@ var (
 		"NOTICE_KIND_UNSPECIFIED":             0,
 		"NOTICE_KIND_ATTACHMENTS_MOVED":       1,
 		"NOTICE_KIND_READING_PREVIOUS":        2,
-		"NOTICE_KIND_OFFLINE_DRAFT_CHOICES":   3,
 		"NOTICE_KIND_MACHINE_OFFLINE":         4,
 		"NOTICE_KIND_PROTOCOL_MISMATCH":       5,
 		"NOTICE_KIND_MISSING_AGENT":           6,
@@ -622,12 +619,12 @@ func (x *NewSessionConfig) GetOrchestrator() *OrchestratorConfig {
 	return nil
 }
 
+// A computer to go on with in the place of the one that is offline.
 type OfflineMachineChoiceView struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	MachineId     string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
 	Title         *Text                  `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
 	Note          *Text                  `protobuf:"bytes,3,opt,name=note,proto3" json:"note,omitempty"`
-	Config        *NewSessionConfig      `protobuf:"bytes,4,opt,name=config,proto3" json:"config,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -683,13 +680,6 @@ func (x *OfflineMachineChoiceView) GetNote() *Text {
 	return nil
 }
 
-func (x *OfflineMachineChoiceView) GetConfig() *NewSessionConfig {
-	if x != nil {
-		return x.Config
-	}
-	return nil
-}
-
 type NewSessionNoticeView struct {
 	state           protoimpl.MessageState      `protogen:"open.v1"`
 	Kind            NoticeKind                  `protobuf:"varint,1,opt,name=kind,proto3,enum=remoteagent.core.v1.NoticeKind" json:"kind,omitempty"`
@@ -697,11 +687,7 @@ type NewSessionNoticeView struct {
 	Text            *Text                       `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
 	Action          NoticeActionKind            `protobuf:"varint,4,opt,name=action,proto3,enum=remoteagent.core.v1.NoticeActionKind" json:"action,omitempty"`
 	TargetMachineId string                      `protobuf:"bytes,5,opt,name=target_machine_id,json=targetMachineId,proto3" json:"target_machine_id,omitempty"`
-	HasDraftChoices bool                        `protobuf:"varint,6,opt,name=has_draft_choices,json=hasDraftChoices,proto3" json:"has_draft_choices,omitempty"`
-	DraftTitle      *Text                       `protobuf:"bytes,7,opt,name=draft_title,json=draftTitle,proto3" json:"draft_title,omitempty"`
-	DraftSubtitle   *Text                       `protobuf:"bytes,8,opt,name=draft_subtitle,json=draftSubtitle,proto3" json:"draft_subtitle,omitempty"`
 	DraftChoices    []*OfflineMachineChoiceView `protobuf:"bytes,9,rep,name=draft_choices,json=draftChoices,proto3" json:"draft_choices,omitempty"`
-	DraftNoneText   *Text                       `protobuf:"bytes,10,opt,name=draft_none_text,json=draftNoneText,proto3" json:"draft_none_text,omitempty"`
 	TargetAgent     v1.Agent                    `protobuf:"varint,11,opt,name=target_agent,json=targetAgent,proto3,enum=remoteagent.v1.Agent" json:"target_agent,omitempty"`
 	ActionLabel     *Text                       `protobuf:"bytes,12,opt,name=action_label,json=actionLabel,proto3" json:"action_label,omitempty"`
 	unknownFields   protoimpl.UnknownFields
@@ -773,37 +759,9 @@ func (x *NewSessionNoticeView) GetTargetMachineId() string {
 	return ""
 }
 
-func (x *NewSessionNoticeView) GetHasDraftChoices() bool {
-	if x != nil {
-		return x.HasDraftChoices
-	}
-	return false
-}
-
-func (x *NewSessionNoticeView) GetDraftTitle() *Text {
-	if x != nil {
-		return x.DraftTitle
-	}
-	return nil
-}
-
-func (x *NewSessionNoticeView) GetDraftSubtitle() *Text {
-	if x != nil {
-		return x.DraftSubtitle
-	}
-	return nil
-}
-
 func (x *NewSessionNoticeView) GetDraftChoices() []*OfflineMachineChoiceView {
 	if x != nil {
 		return x.DraftChoices
-	}
-	return nil
-}
-
-func (x *NewSessionNoticeView) GetDraftNoneText() *Text {
-	if x != nil {
-		return x.DraftNoneText
 	}
 	return nil
 }
@@ -894,10 +852,7 @@ type ModelOptionView struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	Slug             string                 `protobuf:"bytes,1,opt,name=slug,proto3" json:"slug,omitempty"`
 	DisplayName      string                 `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
-	FixedEffortNote  *Text                  `protobuf:"bytes,3,opt,name=fixed_effort_note,json=fixedEffortNote,proto3" json:"fixed_effort_note,omitempty"`
 	Checked          bool                   `protobuf:"varint,4,opt,name=checked,proto3" json:"checked,omitempty"`
-	SupportsAuto     bool                   `protobuf:"varint,5,opt,name=supports_auto,json=supportsAuto,proto3" json:"supports_auto,omitempty"`
-	Supports_1M      bool                   `protobuf:"varint,6,opt,name=supports_1m,json=supports1m,proto3" json:"supports_1m,omitempty"`
 	HiddenWhenFolded bool                   `protobuf:"varint,7,opt,name=hidden_when_folded,json=hiddenWhenFolded,proto3" json:"hidden_when_folded,omitempty"`
 	TrailingHint     string                 `protobuf:"bytes,8,opt,name=trailing_hint,json=trailingHint,proto3" json:"trailing_hint,omitempty"`
 	unknownFields    protoimpl.UnknownFields
@@ -948,30 +903,9 @@ func (x *ModelOptionView) GetDisplayName() string {
 	return ""
 }
 
-func (x *ModelOptionView) GetFixedEffortNote() *Text {
-	if x != nil {
-		return x.FixedEffortNote
-	}
-	return nil
-}
-
 func (x *ModelOptionView) GetChecked() bool {
 	if x != nil {
 		return x.Checked
-	}
-	return false
-}
-
-func (x *ModelOptionView) GetSupportsAuto() bool {
-	if x != nil {
-		return x.SupportsAuto
-	}
-	return false
-}
-
-func (x *ModelOptionView) GetSupports_1M() bool {
-	if x != nil {
-		return x.Supports_1M
 	}
 	return false
 }
@@ -1590,7 +1524,6 @@ type NewSessionViewModel struct {
 	ModelLabel               *Text                     `protobuf:"bytes,16,opt,name=model_label,json=modelLabel,proto3" json:"model_label,omitempty"`
 	EffortLabel              string                    `protobuf:"bytes,17,opt,name=effort_label,json=effortLabel,proto3" json:"effort_label,omitempty"`
 	DefaultMode              *DefaultModeInfo          `protobuf:"bytes,18,opt,name=default_mode,json=defaultMode,proto3" json:"default_mode,omitempty"`
-	LocationText             *Text                     `protobuf:"bytes,19,opt,name=location_text,json=locationText,proto3" json:"location_text,omitempty"`
 	Notices                  []*NewSessionNoticeView   `protobuf:"bytes,20,rep,name=notices,proto3" json:"notices,omitempty"`
 	CanStart                 bool                      `protobuf:"varint,21,opt,name=can_start,json=canStart,proto3" json:"can_start,omitempty"`
 	DisabledReason           *Text                     `protobuf:"bytes,22,opt,name=disabled_reason,json=disabledReason,proto3" json:"disabled_reason,omitempty"`
@@ -1779,13 +1712,6 @@ func (x *NewSessionViewModel) GetEffortLabel() string {
 func (x *NewSessionViewModel) GetDefaultMode() *DefaultModeInfo {
 	if x != nil {
 		return x.DefaultMode
-	}
-	return nil
-}
-
-func (x *NewSessionViewModel) GetLocationText() *Text {
-	if x != nil {
-		return x.LocationText
 	}
 	return nil
 }
@@ -2090,43 +2016,33 @@ const file_remoteagent_core_v1_new_session_view_proto_rawDesc = "" +
 	"\x06effort\x18\x04 \x01(\tR\x06effort\x12)\n" +
 	"\x10standard_context\x18\x05 \x01(\bR\x0fstandardContext\x120\n" +
 	"\x04mode\x18\x06 \x01(\x0e2\x1c.remoteagent.v1.ApprovalModeR\x04mode\x12K\n" +
-	"\forchestrator\x18\a \x01(\v2'.remoteagent.core.v1.OrchestratorConfigR\forchestrator\"\xd8\x01\n" +
+	"\forchestrator\x18\a \x01(\v2'.remoteagent.core.v1.OrchestratorConfigR\forchestrator\"\xa7\x01\n" +
 	"\x18OfflineMachineChoiceView\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12/\n" +
 	"\x05title\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x05title\x12-\n" +
-	"\x04note\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\x04note\x12=\n" +
-	"\x06config\x18\x04 \x01(\v2%.remoteagent.core.v1.NewSessionConfigR\x06config\"\xdf\x05\n" +
+	"\x04note\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\x04noteJ\x04\b\x04\x10\x05R\x06config\"\xcb\x04\n" +
 	"\x14NewSessionNoticeView\x123\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x1f.remoteagent.core.v1.NoticeKindR\x04kind\x12?\n" +
 	"\bseverity\x18\x02 \x01(\x0e2#.remoteagent.core.v1.NoticeSeverityR\bseverity\x12-\n" +
 	"\x04text\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\x04text\x12=\n" +
 	"\x06action\x18\x04 \x01(\x0e2%.remoteagent.core.v1.NoticeActionKindR\x06action\x12*\n" +
-	"\x11target_machine_id\x18\x05 \x01(\tR\x0ftargetMachineId\x12*\n" +
-	"\x11has_draft_choices\x18\x06 \x01(\bR\x0fhasDraftChoices\x12:\n" +
-	"\vdraft_title\x18\a \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
-	"draftTitle\x12@\n" +
-	"\x0edraft_subtitle\x18\b \x01(\v2\x19.remoteagent.core.v1.TextR\rdraftSubtitle\x12R\n" +
-	"\rdraft_choices\x18\t \x03(\v2-.remoteagent.core.v1.OfflineMachineChoiceViewR\fdraftChoices\x12A\n" +
-	"\x0fdraft_none_text\x18\n" +
-	" \x01(\v2\x19.remoteagent.core.v1.TextR\rdraftNoneText\x128\n" +
+	"\x11target_machine_id\x18\x05 \x01(\tR\x0ftargetMachineId\x12R\n" +
+	"\rdraft_choices\x18\t \x03(\v2-.remoteagent.core.v1.OfflineMachineChoiceViewR\fdraftChoices\x128\n" +
 	"\ftarget_agent\x18\v \x01(\x0e2\x15.remoteagent.v1.AgentR\vtargetAgent\x12<\n" +
-	"\faction_label\x18\f \x01(\v2\x19.remoteagent.core.v1.TextR\vactionLabel\"\x9b\x01\n" +
+	"\faction_label\x18\f \x01(\v2\x19.remoteagent.core.v1.TextR\vactionLabelJ\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\n" +
+	"\x10\vR\x11has_draft_choicesR\vdraft_titleR\x0edraft_subtitleR\x0fdraft_none_text\"\x9b\x01\n" +
 	"\x0fAgentOptionView\x12+\n" +
 	"\x05agent\x18\x01 \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\x12!\n" +
 	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12\x1c\n" +
 	"\tinstalled\x18\x03 \x01(\bR\tinstalled\x12\x1a\n" +
-	"\bselected\x18\x04 \x01(\bR\bselected\"\xc2\x02\n" +
+	"\bselected\x18\x04 \x01(\bR\bselected\"\xf6\x01\n" +
 	"\x0fModelOptionView\x12\x12\n" +
 	"\x04slug\x18\x01 \x01(\tR\x04slug\x12!\n" +
-	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12E\n" +
-	"\x11fixed_effort_note\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\x0ffixedEffortNote\x12\x18\n" +
-	"\achecked\x18\x04 \x01(\bR\achecked\x12#\n" +
-	"\rsupports_auto\x18\x05 \x01(\bR\fsupportsAuto\x12\x1f\n" +
-	"\vsupports_1m\x18\x06 \x01(\bR\n" +
-	"supports1m\x12,\n" +
+	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12\x18\n" +
+	"\achecked\x18\x04 \x01(\bR\achecked\x12,\n" +
 	"\x12hidden_when_folded\x18\a \x01(\bR\x10hiddenWhenFolded\x12#\n" +
-	"\rtrailing_hint\x18\b \x01(\tR\ftrailingHint\"\xcd\x01\n" +
+	"\rtrailing_hint\x18\b \x01(\tR\ftrailingHintJ\x04\b\x03\x10\x04J\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\x11fixed_effort_noteR\rsupports_autoR\vsupports_1m\"\xcd\x01\n" +
 	"\x1aOrchestratorRoleOptionView\x12\x12\n" +
 	"\x04slug\x18\x01 \x01(\tR\x04slug\x12!\n" +
 	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12\x1d\n" +
@@ -2189,7 +2105,7 @@ const file_remoteagent_core_v1_new_session_view_proto_rawDesc = "" +
 	"\floading_text\x18\x11 \x01(\v2\x19.remoteagent.core.v1.TextR\vloadingText\x12:\n" +
 	"\veffort_note\x18\x12 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
 	"effortNote\x12N\n" +
-	"\forchestrator\x18\x13 \x01(\v2*.remoteagent.core.v1.OrchestratorPanelViewR\forchestratorJ\x04\b\x01\x10\x02R\x0emodels_loading\"\xb0\x14\n" +
+	"\forchestrator\x18\x13 \x01(\v2*.remoteagent.core.v1.OrchestratorPanelViewR\forchestratorJ\x04\b\x01\x10\x02R\x0emodels_loading\"\x85\x14\n" +
 	"\x13NewSessionViewModel\x12-\n" +
 	"\x12project_selectable\x18\x01 \x01(\bR\x11projectSelectable\x12\x1f\n" +
 	"\vproject_key\x18\x02 \x01(\tR\n" +
@@ -2213,8 +2129,7 @@ const file_remoteagent_core_v1_new_session_view_proto_rawDesc = "" +
 	"\vmodel_label\x18\x10 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
 	"modelLabel\x12!\n" +
 	"\feffort_label\x18\x11 \x01(\tR\veffortLabel\x12G\n" +
-	"\fdefault_mode\x18\x12 \x01(\v2$.remoteagent.core.v1.DefaultModeInfoR\vdefaultMode\x12>\n" +
-	"\rlocation_text\x18\x13 \x01(\v2\x19.remoteagent.core.v1.TextR\flocationText\x12C\n" +
+	"\fdefault_mode\x18\x12 \x01(\v2$.remoteagent.core.v1.DefaultModeInfoR\vdefaultMode\x12C\n" +
 	"\anotices\x18\x14 \x03(\v2).remoteagent.core.v1.NewSessionNoticeViewR\anotices\x12\x1b\n" +
 	"\tcan_start\x18\x15 \x01(\bR\bcanStart\x12B\n" +
 	"\x0fdisabled_reason\x18\x16 \x01(\v2\x19.remoteagent.core.v1.TextR\x0edisabledReason\x12N\n" +
@@ -2250,7 +2165,7 @@ const file_remoteagent_core_v1_new_session_view_proto_rawDesc = "" +
 	"\vswarm_label\x181 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
 	"swarmLabel\x12C\n" +
 	"\x10swarm_a11y_label\x182 \x01(\v2\x19.remoteagent.core.v1.TextR\x0eswarmA11yLabel\x12H\n" +
-	"\x12prompt_placeholder\x183 \x01(\v2\x19.remoteagent.core.v1.TextR\x11promptPlaceholder\"U\n" +
+	"\x12prompt_placeholder\x183 \x01(\v2\x19.remoteagent.core.v1.TextR\x11promptPlaceholderJ\x04\b\x13\x10\x14R\rlocation_text\"U\n" +
 	"\x18NewSessionSetSwarmAction\x12\x1f\n" +
 	"\vproject_key\x18\x01 \x01(\tR\n" +
 	"projectKey\x12\x18\n" +
@@ -2259,13 +2174,12 @@ const file_remoteagent_core_v1_new_session_view_proto_rawDesc = "" +
 	"\x1bAUTO_ISSUE_KIND_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14AUTO_ISSUE_KIND_NONE\x10\x01\x12\x19\n" +
 	"\x15AUTO_ISSUE_KIND_MODEL\x10\x02\x12\x1b\n" +
-	"\x17AUTO_ISSUE_KIND_ACCOUNT\x10\x03*\xb8\x04\n" +
+	"\x17AUTO_ISSUE_KIND_ACCOUNT\x10\x03*\xba\x04\n" +
 	"\n" +
 	"NoticeKind\x12\x1b\n" +
 	"\x17NOTICE_KIND_UNSPECIFIED\x10\x00\x12!\n" +
 	"\x1dNOTICE_KIND_ATTACHMENTS_MOVED\x10\x01\x12 \n" +
-	"\x1cNOTICE_KIND_READING_PREVIOUS\x10\x02\x12%\n" +
-	"!NOTICE_KIND_OFFLINE_DRAFT_CHOICES\x10\x03\x12\x1f\n" +
+	"\x1cNOTICE_KIND_READING_PREVIOUS\x10\x02\x12\x1f\n" +
 	"\x1bNOTICE_KIND_MACHINE_OFFLINE\x10\x04\x12!\n" +
 	"\x1dNOTICE_KIND_PROTOCOL_MISMATCH\x10\x05\x12\x1d\n" +
 	"\x19NOTICE_KIND_MISSING_AGENT\x10\x06\x12\x1f\n" +
@@ -2279,7 +2193,7 @@ const file_remoteagent_core_v1_new_session_view_proto_rawDesc = "" +
 	"\x19NOTICE_KIND_UNKNOWN_START\x10\r\x12\x1f\n" +
 	"\x1bNOTICE_KIND_PROJECT_REMOVED\x10\x0e\x12\"\n" +
 	"\x1eNOTICE_KIND_NO_ONLINE_MACHINES\x10\x0f\x12'\n" +
-	"#NOTICE_KIND_AGENT_DISABLED_FALLBACK\x10\x10*\x80\x01\n" +
+	"#NOTICE_KIND_AGENT_DISABLED_FALLBACK\x10\x10\"\x04\b\x03\x10\x03*!NOTICE_KIND_OFFLINE_DRAFT_CHOICES*\x80\x01\n" +
 	"\x0eNoticeSeverity\x12\x1f\n" +
 	"\x1bNOTICE_SEVERITY_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14NOTICE_SEVERITY_INFO\x10\x01\x12\x18\n" +
@@ -2358,61 +2272,55 @@ var file_remoteagent_core_v1_new_session_view_proto_depIdxs = []int32{
 	7,  // 4: remoteagent.core.v1.NewSessionConfig.orchestrator:type_name -> remoteagent.core.v1.OrchestratorConfig
 	21, // 5: remoteagent.core.v1.OfflineMachineChoiceView.title:type_name -> remoteagent.core.v1.Text
 	21, // 6: remoteagent.core.v1.OfflineMachineChoiceView.note:type_name -> remoteagent.core.v1.Text
-	8,  // 7: remoteagent.core.v1.OfflineMachineChoiceView.config:type_name -> remoteagent.core.v1.NewSessionConfig
-	1,  // 8: remoteagent.core.v1.NewSessionNoticeView.kind:type_name -> remoteagent.core.v1.NoticeKind
-	2,  // 9: remoteagent.core.v1.NewSessionNoticeView.severity:type_name -> remoteagent.core.v1.NoticeSeverity
-	21, // 10: remoteagent.core.v1.NewSessionNoticeView.text:type_name -> remoteagent.core.v1.Text
-	3,  // 11: remoteagent.core.v1.NewSessionNoticeView.action:type_name -> remoteagent.core.v1.NoticeActionKind
-	21, // 12: remoteagent.core.v1.NewSessionNoticeView.draft_title:type_name -> remoteagent.core.v1.Text
-	21, // 13: remoteagent.core.v1.NewSessionNoticeView.draft_subtitle:type_name -> remoteagent.core.v1.Text
-	9,  // 14: remoteagent.core.v1.NewSessionNoticeView.draft_choices:type_name -> remoteagent.core.v1.OfflineMachineChoiceView
-	21, // 15: remoteagent.core.v1.NewSessionNoticeView.draft_none_text:type_name -> remoteagent.core.v1.Text
-	22, // 16: remoteagent.core.v1.NewSessionNoticeView.target_agent:type_name -> remoteagent.v1.Agent
-	21, // 17: remoteagent.core.v1.NewSessionNoticeView.action_label:type_name -> remoteagent.core.v1.Text
-	22, // 18: remoteagent.core.v1.AgentOptionView.agent:type_name -> remoteagent.v1.Agent
-	21, // 19: remoteagent.core.v1.ModelOptionView.fixed_effort_note:type_name -> remoteagent.core.v1.Text
-	4,  // 20: remoteagent.core.v1.OrchestratorPanelView.mode:type_name -> remoteagent.core.v1.OrchestratorPanelMode
-	13, // 21: remoteagent.core.v1.OrchestratorPanelView.planner_models:type_name -> remoteagent.core.v1.OrchestratorRoleOptionView
-	13, // 22: remoteagent.core.v1.OrchestratorPanelView.executor_models:type_name -> remoteagent.core.v1.OrchestratorRoleOptionView
-	21, // 23: remoteagent.core.v1.OrchestratorPanelView.same_model_note:type_name -> remoteagent.core.v1.Text
-	14, // 24: remoteagent.core.v1.OrchestratorPanelView.presets:type_name -> remoteagent.core.v1.OrchestratorPresetOptionView
-	21, // 25: remoteagent.core.v1.OrchestratorPanelView.fixed_note:type_name -> remoteagent.core.v1.Text
-	21, // 26: remoteagent.core.v1.MachineChoiceView.note:type_name -> remoteagent.core.v1.Text
-	21, // 27: remoteagent.core.v1.NewSessionModelPanelView.models_error:type_name -> remoteagent.core.v1.Text
-	21, // 28: remoteagent.core.v1.NewSessionModelPanelView.default_model_label:type_name -> remoteagent.core.v1.Text
-	12, // 29: remoteagent.core.v1.NewSessionModelPanelView.models:type_name -> remoteagent.core.v1.ModelOptionView
-	21, // 30: remoteagent.core.v1.NewSessionModelPanelView.effort_title:type_name -> remoteagent.core.v1.Text
-	21, // 31: remoteagent.core.v1.NewSessionModelPanelView.context_note:type_name -> remoteagent.core.v1.Text
-	16, // 32: remoteagent.core.v1.NewSessionModelPanelView.machine_choices:type_name -> remoteagent.core.v1.MachineChoiceView
-	5,  // 33: remoteagent.core.v1.NewSessionModelPanelView.panel_state:type_name -> remoteagent.core.v1.NewSessionModelPanelState
-	21, // 34: remoteagent.core.v1.NewSessionModelPanelView.loading_text:type_name -> remoteagent.core.v1.Text
-	21, // 35: remoteagent.core.v1.NewSessionModelPanelView.effort_note:type_name -> remoteagent.core.v1.Text
-	15, // 36: remoteagent.core.v1.NewSessionModelPanelView.orchestrator:type_name -> remoteagent.core.v1.OrchestratorPanelView
-	21, // 37: remoteagent.core.v1.NewSessionViewModel.project_name:type_name -> remoteagent.core.v1.Text
-	8,  // 38: remoteagent.core.v1.NewSessionViewModel.config:type_name -> remoteagent.core.v1.NewSessionConfig
-	11, // 39: remoteagent.core.v1.NewSessionViewModel.available_agents:type_name -> remoteagent.core.v1.AgentOptionView
-	21, // 40: remoteagent.core.v1.NewSessionViewModel.model_label:type_name -> remoteagent.core.v1.Text
-	6,  // 41: remoteagent.core.v1.NewSessionViewModel.default_mode:type_name -> remoteagent.core.v1.DefaultModeInfo
-	21, // 42: remoteagent.core.v1.NewSessionViewModel.location_text:type_name -> remoteagent.core.v1.Text
-	10, // 43: remoteagent.core.v1.NewSessionViewModel.notices:type_name -> remoteagent.core.v1.NewSessionNoticeView
-	21, // 44: remoteagent.core.v1.NewSessionViewModel.disabled_reason:type_name -> remoteagent.core.v1.Text
-	17, // 45: remoteagent.core.v1.NewSessionViewModel.model_panel:type_name -> remoteagent.core.v1.NewSessionModelPanelView
-	0,  // 46: remoteagent.core.v1.NewSessionViewModel.auto_issue:type_name -> remoteagent.core.v1.AutoIssueKind
-	21, // 47: remoteagent.core.v1.NewSessionViewModel.prefs_blocked_reason:type_name -> remoteagent.core.v1.Text
-	21, // 48: remoteagent.core.v1.NewSessionViewModel.image_upload_blocked_reason:type_name -> remoteagent.core.v1.Text
-	21, // 49: remoteagent.core.v1.NewSessionViewModel.file_upload_blocked_reason:type_name -> remoteagent.core.v1.Text
-	21, // 50: remoteagent.core.v1.NewSessionViewModel.original_image_hint:type_name -> remoteagent.core.v1.Text
-	21, // 51: remoteagent.core.v1.NewSessionViewModel.file_metadata_notice:type_name -> remoteagent.core.v1.Text
-	23, // 52: remoteagent.core.v1.NewSessionViewModel.draft:type_name -> remoteagent.core.v1.AttachmentDraftView
-	21, // 53: remoteagent.core.v1.NewSessionViewModel.model_summary_a11y:type_name -> remoteagent.core.v1.Text
-	21, // 54: remoteagent.core.v1.NewSessionViewModel.swarm_label:type_name -> remoteagent.core.v1.Text
-	21, // 55: remoteagent.core.v1.NewSessionViewModel.swarm_a11y_label:type_name -> remoteagent.core.v1.Text
-	21, // 56: remoteagent.core.v1.NewSessionViewModel.prompt_placeholder:type_name -> remoteagent.core.v1.Text
-	57, // [57:57] is the sub-list for method output_type
-	57, // [57:57] is the sub-list for method input_type
-	57, // [57:57] is the sub-list for extension type_name
-	57, // [57:57] is the sub-list for extension extendee
-	0,  // [0:57] is the sub-list for field type_name
+	1,  // 7: remoteagent.core.v1.NewSessionNoticeView.kind:type_name -> remoteagent.core.v1.NoticeKind
+	2,  // 8: remoteagent.core.v1.NewSessionNoticeView.severity:type_name -> remoteagent.core.v1.NoticeSeverity
+	21, // 9: remoteagent.core.v1.NewSessionNoticeView.text:type_name -> remoteagent.core.v1.Text
+	3,  // 10: remoteagent.core.v1.NewSessionNoticeView.action:type_name -> remoteagent.core.v1.NoticeActionKind
+	9,  // 11: remoteagent.core.v1.NewSessionNoticeView.draft_choices:type_name -> remoteagent.core.v1.OfflineMachineChoiceView
+	22, // 12: remoteagent.core.v1.NewSessionNoticeView.target_agent:type_name -> remoteagent.v1.Agent
+	21, // 13: remoteagent.core.v1.NewSessionNoticeView.action_label:type_name -> remoteagent.core.v1.Text
+	22, // 14: remoteagent.core.v1.AgentOptionView.agent:type_name -> remoteagent.v1.Agent
+	4,  // 15: remoteagent.core.v1.OrchestratorPanelView.mode:type_name -> remoteagent.core.v1.OrchestratorPanelMode
+	13, // 16: remoteagent.core.v1.OrchestratorPanelView.planner_models:type_name -> remoteagent.core.v1.OrchestratorRoleOptionView
+	13, // 17: remoteagent.core.v1.OrchestratorPanelView.executor_models:type_name -> remoteagent.core.v1.OrchestratorRoleOptionView
+	21, // 18: remoteagent.core.v1.OrchestratorPanelView.same_model_note:type_name -> remoteagent.core.v1.Text
+	14, // 19: remoteagent.core.v1.OrchestratorPanelView.presets:type_name -> remoteagent.core.v1.OrchestratorPresetOptionView
+	21, // 20: remoteagent.core.v1.OrchestratorPanelView.fixed_note:type_name -> remoteagent.core.v1.Text
+	21, // 21: remoteagent.core.v1.MachineChoiceView.note:type_name -> remoteagent.core.v1.Text
+	21, // 22: remoteagent.core.v1.NewSessionModelPanelView.models_error:type_name -> remoteagent.core.v1.Text
+	21, // 23: remoteagent.core.v1.NewSessionModelPanelView.default_model_label:type_name -> remoteagent.core.v1.Text
+	12, // 24: remoteagent.core.v1.NewSessionModelPanelView.models:type_name -> remoteagent.core.v1.ModelOptionView
+	21, // 25: remoteagent.core.v1.NewSessionModelPanelView.effort_title:type_name -> remoteagent.core.v1.Text
+	21, // 26: remoteagent.core.v1.NewSessionModelPanelView.context_note:type_name -> remoteagent.core.v1.Text
+	16, // 27: remoteagent.core.v1.NewSessionModelPanelView.machine_choices:type_name -> remoteagent.core.v1.MachineChoiceView
+	5,  // 28: remoteagent.core.v1.NewSessionModelPanelView.panel_state:type_name -> remoteagent.core.v1.NewSessionModelPanelState
+	21, // 29: remoteagent.core.v1.NewSessionModelPanelView.loading_text:type_name -> remoteagent.core.v1.Text
+	21, // 30: remoteagent.core.v1.NewSessionModelPanelView.effort_note:type_name -> remoteagent.core.v1.Text
+	15, // 31: remoteagent.core.v1.NewSessionModelPanelView.orchestrator:type_name -> remoteagent.core.v1.OrchestratorPanelView
+	21, // 32: remoteagent.core.v1.NewSessionViewModel.project_name:type_name -> remoteagent.core.v1.Text
+	8,  // 33: remoteagent.core.v1.NewSessionViewModel.config:type_name -> remoteagent.core.v1.NewSessionConfig
+	11, // 34: remoteagent.core.v1.NewSessionViewModel.available_agents:type_name -> remoteagent.core.v1.AgentOptionView
+	21, // 35: remoteagent.core.v1.NewSessionViewModel.model_label:type_name -> remoteagent.core.v1.Text
+	6,  // 36: remoteagent.core.v1.NewSessionViewModel.default_mode:type_name -> remoteagent.core.v1.DefaultModeInfo
+	10, // 37: remoteagent.core.v1.NewSessionViewModel.notices:type_name -> remoteagent.core.v1.NewSessionNoticeView
+	21, // 38: remoteagent.core.v1.NewSessionViewModel.disabled_reason:type_name -> remoteagent.core.v1.Text
+	17, // 39: remoteagent.core.v1.NewSessionViewModel.model_panel:type_name -> remoteagent.core.v1.NewSessionModelPanelView
+	0,  // 40: remoteagent.core.v1.NewSessionViewModel.auto_issue:type_name -> remoteagent.core.v1.AutoIssueKind
+	21, // 41: remoteagent.core.v1.NewSessionViewModel.prefs_blocked_reason:type_name -> remoteagent.core.v1.Text
+	21, // 42: remoteagent.core.v1.NewSessionViewModel.image_upload_blocked_reason:type_name -> remoteagent.core.v1.Text
+	21, // 43: remoteagent.core.v1.NewSessionViewModel.file_upload_blocked_reason:type_name -> remoteagent.core.v1.Text
+	21, // 44: remoteagent.core.v1.NewSessionViewModel.original_image_hint:type_name -> remoteagent.core.v1.Text
+	21, // 45: remoteagent.core.v1.NewSessionViewModel.file_metadata_notice:type_name -> remoteagent.core.v1.Text
+	23, // 46: remoteagent.core.v1.NewSessionViewModel.draft:type_name -> remoteagent.core.v1.AttachmentDraftView
+	21, // 47: remoteagent.core.v1.NewSessionViewModel.model_summary_a11y:type_name -> remoteagent.core.v1.Text
+	21, // 48: remoteagent.core.v1.NewSessionViewModel.swarm_label:type_name -> remoteagent.core.v1.Text
+	21, // 49: remoteagent.core.v1.NewSessionViewModel.swarm_a11y_label:type_name -> remoteagent.core.v1.Text
+	21, // 50: remoteagent.core.v1.NewSessionViewModel.prompt_placeholder:type_name -> remoteagent.core.v1.Text
+	51, // [51:51] is the sub-list for method output_type
+	51, // [51:51] is the sub-list for method input_type
+	51, // [51:51] is the sub-list for extension type_name
+	51, // [51:51] is the sub-list for extension extendee
+	0,  // [0:51] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_new_session_view_proto_init() }

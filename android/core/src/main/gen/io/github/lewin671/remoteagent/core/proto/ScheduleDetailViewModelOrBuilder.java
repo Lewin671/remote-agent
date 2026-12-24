@@ -396,17 +396,6 @@ public interface ScheduleDetailViewModelOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getCreationFooter();
 
   /**
-   * <code>.remoteagent.core.v1.Text run_once_footer = 43 [json_name = "runOnceFooter"];</code>
-   * @return Whether the runOnceFooter field is set.
-   */
-  boolean hasRunOnceFooter();
-  /**
-   * <code>.remoteagent.core.v1.Text run_once_footer = 43 [json_name = "runOnceFooter"];</code>
-   * @return The runOnceFooter.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getRunOnceFooter();
-
-  /**
    * <code>.remoteagent.core.v1.ScheduleTakeoverView takeover = 45 [json_name = "takeover"];</code>
    * @return Whether the takeover field is set.
    */
@@ -500,4 +489,23 @@ public interface ScheduleDetailViewModelOrBuilder extends
    * @return The latestResultTitle.
    */
   io.github.lewin671.remoteagent.core.proto.Text getLatestResultTitle();
+
+  /**
+   * <pre>
+   * The title over earlier_groups: 更早 under a result or a run in progress, 运行记录 when it stands alone.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text earlier_title = 57 [json_name = "earlierTitle"];</code>
+   * @return Whether the earlierTitle field is set.
+   */
+  boolean hasEarlierTitle();
+  /**
+   * <pre>
+   * The title over earlier_groups: 更早 under a result or a run in progress, 运行记录 when it stands alone.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text earlier_title = 57 [json_name = "earlierTitle"];</code>
+   * @return The earlierTitle.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getEarlierTitle();
 }

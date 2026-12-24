@@ -57,18 +57,6 @@ public interface SessionTrayItemViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SessionTrayTone getTone();
 
   /**
-   * <code>int32 queue_number = 6 [json_name = "queueNumber"];</code>
-   * @return The queueNumber.
-   */
-  int getQueueNumber();
-
-  /**
-   * <code>bool show_spinner = 7 [json_name = "showSpinner"];</code>
-   * @return The showSpinner.
-   */
-  boolean getShowSpinner();
-
-  /**
    * <code>string text = 8 [json_name = "text"];</code>
    * @return The text.
    */
@@ -79,29 +67,6 @@ public interface SessionTrayItemViewOrBuilder extends
    */
   com.google.protobuf.ByteString
       getTextBytes();
-
-  /**
-   * <code>.remoteagent.core.v1.Text source_label = 9 [json_name = "sourceLabel"];</code>
-   * @return Whether the sourceLabel field is set.
-   */
-  boolean hasSourceLabel();
-  /**
-   * <code>.remoteagent.core.v1.Text source_label = 9 [json_name = "sourceLabel"];</code>
-   * @return The sourceLabel.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getSourceLabel();
-
-  /**
-   * <code>bool foreign_dimmed = 10 [json_name = "foreignDimmed"];</code>
-   * @return The foreignDimmed.
-   */
-  boolean getForeignDimmed();
-
-  /**
-   * <code>int32 attachment_count = 11 [json_name = "attachmentCount"];</code>
-   * @return The attachmentCount.
-   */
-  int getAttachmentCount();
 
   /**
    * <code>repeated string image_ids = 14 [json_name = "imageIds"];</code>
@@ -165,17 +130,6 @@ public interface SessionTrayItemViewOrBuilder extends
   io.github.lewin671.remoteagent.proto.SendMode getMode();
 
   /**
-   * <code>.remoteagent.core.v1.Text reason_text = 17 [json_name = "reasonText"];</code>
-   * @return Whether the reasonText field is set.
-   */
-  boolean hasReasonText();
-  /**
-   * <code>.remoteagent.core.v1.Text reason_text = 17 [json_name = "reasonText"];</code>
-   * @return The reasonText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getReasonText();
-
-  /**
    * <code>bool can_cancel = 18 [json_name = "canCancel"];</code>
    * @return The canCancel.
    */
@@ -212,6 +166,10 @@ public interface SessionTrayItemViewOrBuilder extends
   boolean getCanPromote();
 
   /**
+   * <pre>
+   * It can go back into the message box to be changed.
+   * </pre>
+   *
    * <code>bool can_restore = 24 [json_name = "canRestore"];</code>
    * @return The canRestore.
    */
@@ -230,58 +188,59 @@ public interface SessionTrayItemViewOrBuilder extends
   boolean getServerBacked();
 
   /**
-   * <code>bool is_skeleton = 27 [json_name = "isSkeleton"];</code>
-   * @return The isSkeleton.
-   */
-  boolean getIsSkeleton();
-
-  /**
+   * <pre>
+   * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+   * </pre>
+   *
    * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
    */
   java.util.List<io.github.lewin671.remoteagent.core.proto.OutboxAttachmentSummary> 
       getLocalAttachmentsList();
   /**
+   * <pre>
+   * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+   * </pre>
+   *
    * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
    */
   io.github.lewin671.remoteagent.core.proto.OutboxAttachmentSummary getLocalAttachments(int index);
   /**
+   * <pre>
+   * What this device has a copy of, drawn above the bubble as on a message that has been sent.
+   * </pre>
+   *
    * <code>repeated .remoteagent.core.v1.OutboxAttachmentSummary local_attachments = 28 [json_name = "localAttachments"];</code>
    */
   int getLocalAttachmentsCount();
 
   /**
-   * <code>bool restored_from_crash = 29 [json_name = "restoredFromCrash"];</code>
-   * @return The restoredFromCrash.
-   */
-  boolean getRestoredFromCrash();
-
-  /**
+   * <pre>
+   * The words in the bubble; without them and without a clip there is no bubble.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
    * @return Whether the bodyText field is set.
    */
   boolean hasBodyText();
   /**
+   * <pre>
+   * The words in the bubble; without them and without a clip there is no bubble.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
    * @return The bodyText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getBodyText();
 
   /**
-   * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
-   * @return Whether the activityText field is set.
+   * <pre>
+   * The words stand in for what is not here: another client's message, one still being fetched, a count of images.
+   * </pre>
+   *
+   * <code>bool dimmed = 45 [json_name = "dimmed"];</code>
+   * @return The dimmed.
    */
-  boolean hasActivityText();
-  /**
-   * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
-   * @return The activityText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getActivityText();
-
-  /**
-   * <code>bool has_expand_actions = 32 [json_name = "hasExpandActions"];</code>
-   * @return The hasExpandActions.
-   */
-  boolean getHasExpandActions();
+  boolean getDimmed();
 
   /**
    * <code>bool cancel_disabled = 33 [json_name = "cancelDisabled"];</code>
@@ -320,25 +279,44 @@ public interface SessionTrayItemViewOrBuilder extends
   boolean getRestoreDisabled();
 
   /**
-   * <code>bool is_held = 40 [json_name = "isHeld"];</code>
-   * @return The isHeld.
-   */
-  boolean getIsHeld();
-
-  /**
+   * <pre>
+   * Who sent it when it was not from here, where it stands and, when it did not go, why. Empty when the divider above
+   * says it all.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
    * @return Whether the statusText field is set.
    */
   boolean hasStatusText();
   /**
+   * <pre>
+   * Who sent it when it was not from here, where it stands and, when it did not go, why. Empty when the divider above
+   * says it all.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text status_text = 41 [json_name = "statusText"];</code>
    * @return The statusText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getStatusText();
 
   /**
-   * <code>bool images_wait_idle = 42 [json_name = "imagesWaitIdle"];</code>
-   * @return The imagesWaitIdle.
+   * <code>.remoteagent.core.v1.SessionTrayDot dot = 43 [json_name = "dot"];</code>
+   * @return The enum numeric value on the wire for dot.
    */
-  boolean getImagesWaitIdle();
+  int getDotValue();
+  /**
+   * <code>.remoteagent.core.v1.SessionTrayDot dot = 43 [json_name = "dot"];</code>
+   * @return The dot.
+   */
+  io.github.lewin671.remoteagent.core.proto.SessionTrayDot getDot();
+
+  /**
+   * <pre>
+   * Attachments this device has no copy of, noted with a paperclip after the words.
+   * </pre>
+   *
+   * <code>int32 clip_count = 44 [json_name = "clipCount"];</code>
+   * @return The clipCount.
+   */
+  int getClipCount();
 }

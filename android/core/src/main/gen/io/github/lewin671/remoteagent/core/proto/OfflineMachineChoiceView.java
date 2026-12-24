@@ -6,6 +6,10 @@
 package io.github.lewin671.remoteagent.core.proto;
 
 /**
+ * <pre>
+ * A computer to go on with in the place of the one that is offline.
+ * </pre>
+ *
  * Protobuf type {@code remoteagent.core.v1.OfflineMachineChoiceView}
  */
 @com.google.protobuf.Generated
@@ -162,54 +166,6 @@ public  final class OfflineMachineChoiceView extends
     bitField0_ = (bitField0_ & ~0x00000002);
   }
 
-  public static final int CONFIG_FIELD_NUMBER = 4;
-  private io.github.lewin671.remoteagent.core.proto.NewSessionConfig config_;
-  /**
-   * <code>.remoteagent.core.v1.NewSessionConfig config = 4 [json_name = "config"];</code>
-   */
-  @java.lang.Override
-  public boolean hasConfig() {
-    return ((bitField0_ & 0x00000004) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.NewSessionConfig config = 4 [json_name = "config"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.NewSessionConfig getConfig() {
-    return config_ == null ? io.github.lewin671.remoteagent.core.proto.NewSessionConfig.getDefaultInstance() : config_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.NewSessionConfig config = 4 [json_name = "config"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setConfig(io.github.lewin671.remoteagent.core.proto.NewSessionConfig value) {
-    value.getClass();  // minimal bytecode null check
-    config_ = value;
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.NewSessionConfig config = 4 [json_name = "config"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeConfig(io.github.lewin671.remoteagent.core.proto.NewSessionConfig value) {
-    value.getClass();  // minimal bytecode null check
-    if (config_ != null &&
-        config_ != io.github.lewin671.remoteagent.core.proto.NewSessionConfig.getDefaultInstance()) {
-      config_ =
-        io.github.lewin671.remoteagent.core.proto.NewSessionConfig.newBuilder(config_).mergeFrom(value).buildPartial();
-    } else {
-      config_ = value;
-    }
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.NewSessionConfig config = 4 [json_name = "config"];</code>
-   */
-  private void clearConfig() {
-    config_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
-  }
-
   public static io.github.lewin671.remoteagent.core.proto.OfflineMachineChoiceView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -294,6 +250,10 @@ public  final class OfflineMachineChoiceView extends
   }
 
   /**
+   * <pre>
+   * A computer to go on with in the place of the one that is offline.
+   * </pre>
+   *
    * Protobuf type {@code remoteagent.core.v1.OfflineMachineChoiceView}
    */
   public static final class Builder extends
@@ -450,53 +410,6 @@ public  final class OfflineMachineChoiceView extends
       return this;
     }
 
-    /**
-     * <code>.remoteagent.core.v1.NewSessionConfig config = 4 [json_name = "config"];</code>
-     */
-    @java.lang.Override
-    public boolean hasConfig() {
-      return instance.hasConfig();
-    }
-    /**
-     * <code>.remoteagent.core.v1.NewSessionConfig config = 4 [json_name = "config"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.NewSessionConfig getConfig() {
-      return instance.getConfig();
-    }
-    /**
-     * <code>.remoteagent.core.v1.NewSessionConfig config = 4 [json_name = "config"];</code>
-     */
-    public Builder setConfig(io.github.lewin671.remoteagent.core.proto.NewSessionConfig value) {
-      copyOnWrite();
-      instance.setConfig(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.NewSessionConfig config = 4 [json_name = "config"];</code>
-     */
-    public Builder setConfig(
-        io.github.lewin671.remoteagent.core.proto.NewSessionConfig.Builder builderForValue) {
-      copyOnWrite();
-      instance.setConfig(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.NewSessionConfig config = 4 [json_name = "config"];</code>
-     */
-    public Builder mergeConfig(io.github.lewin671.remoteagent.core.proto.NewSessionConfig value) {
-      copyOnWrite();
-      instance.mergeConfig(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.NewSessionConfig config = 4 [json_name = "config"];</code>
-     */
-    public Builder clearConfig() {  copyOnWrite();
-      instance.clearConfig();
-      return this;
-    }
-
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.OfflineMachineChoiceView)
   }
   @java.lang.Override
@@ -517,11 +430,10 @@ public  final class OfflineMachineChoiceView extends
             "machineId_",
             "title_",
             "note_",
-            "config_",
           };
           java.lang.String info =
-              "\u0000\u0004\u0000\u0001\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u0208\u0002\u1009" +
-              "\u0000\u0003\u1009\u0001\u0004\u1009\u0002";
+              "\u0000\u0003\u0000\u0001\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0208\u0002\u1009" +
+              "\u0000\u0003\u1009\u0001";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

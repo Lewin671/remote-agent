@@ -11,17 +11,6 @@ public interface SessionInputStateItemOrBuilder extends
     com.google.protobuf.MessageLiteOrBuilder {
 
   /**
-   * <code>.remoteagent.core.v1.SessionInputNoticeKind kind = 1 [json_name = "kind"];</code>
-   * @return The enum numeric value on the wire for kind.
-   */
-  int getKindValue();
-  /**
-   * <code>.remoteagent.core.v1.SessionInputNoticeKind kind = 1 [json_name = "kind"];</code>
-   * @return The kind.
-   */
-  io.github.lewin671.remoteagent.core.proto.SessionInputNoticeKind getKind();
-
-  /**
    * <code>string request_id = 2 [json_name = "requestId"];</code>
    * @return The requestId.
    */
@@ -57,12 +46,6 @@ public interface SessionInputStateItemOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getStatusText();
 
   /**
-   * <code>bool is_error = 6 [json_name = "isError"];</code>
-   * @return The isError.
-   */
-  boolean getIsError();
-
-  /**
    * <code>bool can_restore = 7 [json_name = "canRestore"];</code>
    * @return The canRestore.
    */
@@ -73,4 +56,15 @@ public interface SessionInputStateItemOrBuilder extends
    * @return The canOpenTerminal.
    */
   boolean getCanOpenTerminal();
+
+  /**
+   * <code>.remoteagent.core.v1.SessionTrayTone tone = 9 [json_name = "tone"];</code>
+   * @return The enum numeric value on the wire for tone.
+   */
+  int getToneValue();
+  /**
+   * <code>.remoteagent.core.v1.SessionTrayTone tone = 9 [json_name = "tone"];</code>
+   * @return The tone.
+   */
+  io.github.lewin671.remoteagent.core.proto.SessionTrayTone getTone();
 }

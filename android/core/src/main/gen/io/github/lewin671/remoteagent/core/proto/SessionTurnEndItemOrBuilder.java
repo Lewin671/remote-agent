@@ -39,12 +39,6 @@ public interface SessionTurnEndItemOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getLabel();
 
   /**
-   * <code>bool interrupted = 5 [json_name = "interrupted"];</code>
-   * @return The interrupted.
-   */
-  boolean getInterrupted();
-
-  /**
    * <code>bool is_session_ended = 6 [json_name = "isSessionEnded"];</code>
    * @return The isSessionEnded.
    */

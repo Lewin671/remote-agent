@@ -189,17 +189,15 @@ message PersistedOutboxRecord {
 // ---- ViewModel Types (Core -> Shell) ----
 
 message OutboxAttachmentSummary {
+  reserved 3, 5, 7, 8, 10, 11;
+  reserved "is_video", "size_bytes", "width", "height", "remote_id", "has_local_copy";
   string item_id = 1;
   AttachmentItemKind kind = 2;
-  bool is_video = 3;
   string display_name = 4;
-  int64 size_bytes = 5;
   Text size_text = 6;
-  int32 width = 7;
-  int32 height = 8;
   string thumb_ref = 9;
-  string remote_id = 10;
-  bool has_local_copy = 11;
+  // An image's, held between 0.4 and 2.5 as SessionImageView's is.
+  double clamped_aspect_ratio = 12;
 }
 
 message AttachmentDraftItemView {

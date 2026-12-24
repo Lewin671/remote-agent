@@ -228,8 +228,8 @@ message SessionUsageEntryView {
 }
 
 message SessionActionsView {
-  reserved 3, 6, 7, 8, 11, 12, 15, 18, 20, 21, 25, 26, 30, 31;
-  reserved "can_end", "can_resume", "resume", "resume_note", "can_fork", "fork_blocked_reason", "compact_blocked_reason", "model_switch_blocked_reason", "models_loading", "models_loaded", "can_switch_mode", "mode_switch_blocked_reason", "fork_action", "mode_locked";
+  reserved 3, 6, 7, 8, 11, 12, 15, 18, 20, 21, 25, 26, 30, 31, 32;
+  reserved "can_end", "can_resume", "resume", "resume_note", "can_fork", "fork_blocked_reason", "compact_blocked_reason", "model_switch_blocked_reason", "models_loading", "models_loaded", "can_switch_mode", "mode_switch_blocked_reason", "fork_action", "mode_locked", "mode_permission_notice";
   bool can_interrupt = 1;
   SessionCommandState interrupt = 2;
 
@@ -253,7 +253,6 @@ message SessionActionsView {
   SessionCommandState set_mode = 27;
   repeated SessionModeChoiceView mode_choices = 28;
   SessionUsageEntryView usage_entry = 29;
-  Text mode_permission_notice = 32;
   repeated SessionMenuItemView menu_items = 33;
   repeated SessionModelChoiceView folded_model_choices = 34;
   bool has_more_models = 35;
@@ -341,14 +340,13 @@ message SessionQuestionOptionView {
 }
 
 message SessionQuestionStepView {
-  reserved 5;
-  reserved "can_free_text";
+  reserved 5, 7;
+  reserved "can_free_text", "is_long";
   string header = 1;
   string question_text = 2;
   bool multi_select = 3;
   repeated SessionQuestionOptionView options = 4;
   MarkdownDocument question_document = 6;
-  bool is_long = 7;
 }
 
 message SessionQuestionDockView {
@@ -383,14 +381,13 @@ enum PlanRecoveryLayout {
 }
 
 message SessionPlanDockView {
-  reserved 4, 6;
-  reserved "clear_context_available", "submitted_choice";
+  reserved 4, 6, 8;
+  reserved "clear_context_available", "submitted_choice", "plain_preview";
   string markdown = 1;
   bytes screen_hash = 2;
   Text note = 3;
   repeated SessionPlanChoiceOptionView choices = 5;
   MarkdownDocument document = 7;
-  string plain_preview = 8;
   PlanRecoveryLayout recovery_layout = 9;
   bool show_retry = 10;
   bool retry_enabled = 11;
@@ -424,75 +421,75 @@ enum SessionTrayTone {
   SESSION_TRAY_TONE_ORANGE = 3;
 }
 
+// The dot before what is said under a pending message.
+enum SessionTrayDot {
+  SESSION_TRAY_DOT_UNSPECIFIED = 0;
+  SESSION_TRAY_DOT_STILL = 1;
+  // It is being delivered right now.
+  SESSION_TRAY_DOT_PULSING = 2;
+}
+
 message SessionTrayItemView {
-  reserved 5, 12, 13, 37;
-  reserved "activity", "image_count", "file_count", "ignore_disabled";
+  reserved 5, 6, 7, 9, 10, 11, 12, 13, 17, 27, 29, 31, 32, 37, 40, 42;
+  reserved "activity", "source_label", "attachment_count", "image_count", "file_count", "ignore_disabled", "queue_number",
+      "show_spinner", "reason_text", "restored_from_crash", "activity_text", "has_expand_actions", "is_held",
+      "images_wait_idle", "foreign_dimmed", "is_skeleton";
   string request_id = 1;
   string slot_key = 2;
   SessionTrayGroupKind group = 3;
   SessionTrayTone tone = 4;
-  int32 queue_number = 6;
-  bool show_spinner = 7;
   string text = 8;
-  Text source_label = 9;
-  bool foreign_dimmed = 10;
-  int32 attachment_count = 11;
   repeated string image_ids = 14;
   repeated string file_ids = 15;
   remoteagent.v1.SendMode mode = 16;
-  Text reason_text = 17;
   bool can_cancel = 18;
   bool can_resume = 19;
   bool can_retry = 20;
   bool can_open_terminal = 21;
   bool can_ignore = 22;
   bool can_promote = 23;
+  // It can go back into the message box to be changed.
   bool can_restore = 24;
   bool network_actions_disabled = 25;
   bool server_backed = 26;
-  bool is_skeleton = 27;
+  // What this device has a copy of, drawn above the bubble as on a message that has been sent.
   repeated OutboxAttachmentSummary local_attachments = 28;
-  bool restored_from_crash = 29;
+  // The words in the bubble; without them and without a clip there is no bubble.
   Text body_text = 30;
-  Text activity_text = 31;
-  bool has_expand_actions = 32;
+  // The words stand in for what is not here: another client's message, one still being fetched, a count of images.
+  bool dimmed = 45;
   bool cancel_disabled = 33;
   bool resume_disabled = 34;
   bool retry_disabled = 35;
   bool open_terminal_disabled = 36;
   bool promote_disabled = 38;
   bool restore_disabled = 39;
-  bool is_held = 40;
+  // Who sent it when it was not from here, where it stands and, when it did not go, why. Empty when the divider above
+  // says it all.
   Text status_text = 41;
-  bool images_wait_idle = 42;
+  SessionTrayDot dot = 43;
+  // Attachments this device has no copy of, noted with a paperclip after the words.
+  int32 clip_count = 44;
 }
 
 message SessionTrayGroupView {
+  reserved 2, 4, 5;
+  reserved "tone", "header_text", "total_count";
   SessionTrayGroupKind kind = 1;
-  SessionTrayTone tone = 2;
+  // The divider before the group; without one the group follows the chat directly.
   Text title = 3;
-  Text header_text = 4;
-  int32 total_count = 5;
   bool can_cancel_all = 6;
   repeated SessionTrayItemView items = 7;
   bool cancel_all_disabled = 8;
 }
 
-message SessionTrayUndoView {
-  bool visible = 1;
-  int32 count = 2;
-  Text label = 3;
-  bool can_undo = 4;
-}
-
 message SessionPendingTrayView {
+  reserved 4, 6, 7;
+  reserved "failed_count", "undo", "collapsed_visible_count";
   repeated SessionTrayGroupView groups = 1;
   repeated SessionTrayItemView ordered_items = 2;
   int32 total_count = 3;
-  int32 failed_count = 4;
   bool offline = 5;
-  SessionTrayUndoView undo = 6;
-  int32 collapsed_visible_count = 7;
 }
 
 message SessionComposerView {
@@ -641,8 +638,8 @@ message SessionImageView {
 }
 
 message SessionUserMessageItem {
-  reserved 2, 4;
-  reserved "images", "origin";
+  reserved 2, 4, 21;
+  reserved "images", "origin", "origin_request_id";
   string text = 1;
   repeated SessionFileRefView files = 3;
   Text origin_caption = 5;
@@ -652,7 +649,6 @@ message SessionUserMessageItem {
   bool typed_locally = 9;
   repeated SessionMessageTextSegment text_segments = 10;
   repeated SessionImageView image_views = 20;
-  string origin_request_id = 21;
 }
 
 message SessionAgentMessageItem {
@@ -679,27 +675,26 @@ enum SessionToolStatus {
   SESSION_TOOL_STATUS_BACKGROUND = 6;
 }
 
+// A call of a tool: one line in the chat, and what it ran once that line is opened
+// (design-components.md 「对话里的行」).
 message SessionToolCallItem {
-  reserved 5, 8, 9, 10, 11, 12, 15, 16, 19, 20, 21;
-  reserved "raw_input", "exit_code", "has_exit_code", "elapsed_ms", "since_ms", "frozen_at_ms", "unconfirmed", "no_result", "images", "background_kind", "background_id";
+  reserved 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 24, 26, 27, 28;
+  reserved "item_type", "title", "raw_input", "detail", "exit_code", "has_exit_code", "elapsed_ms", "since_ms", "frozen_at_ms", "is_background", "background_label", "unconfirmed", "no_result", "decision_label", "decision_allowed", "images", "background_kind", "background_id", "status_label", "running_preview", "completed_meta_text", "running_meta_text";
   string call_id = 1;
   remoteagent.v1.ToolKind tool_kind = 2;
-  string item_type = 3;
-  string title = 4;
-  string detail = 6;
   SessionToolStatus status = 7;
-  bool is_background = 13;
-  Text background_label = 14;
-  Text decision_label = 17;
-  bool decision_allowed = 18;
   uint64 seq = 22;
   repeated SessionImageView image_views = 23;
-  Text status_label = 24;
+  // The whole of what it ran.
   string command_text = 25;
-  Text running_preview = 26;
-  Text completed_meta_text = 27;
-  Text running_meta_text = 28;
+  // Running on a computer out of reach: its mark stands still.
   bool running_frozen = 29;
+  // What it does, in one line. Never empty.
+  Text line = 30;
+  // How it goes or how it ended, at the end of the line.
+  Text meta = 31;
+  // Said under the opened command: what the line has no room for.
+  Text note = 32;
 }
 
 message SessionToolGroupItem {
@@ -876,9 +871,10 @@ message SessionAsyncQuestionItem {
 }
 
 message SessionPlanItem {
+  reserved 3;
+  reserved "folded_document";
   string markdown = 1;
   MarkdownDocument document = 2;
-  MarkdownDocument folded_document = 3;
 }
 
 enum SessionNoteTone {
@@ -930,12 +926,11 @@ message SessionNotifyReceiptItem {
 }
 
 message SessionTurnEndItem {
-  reserved 3;
-  reserved "turn_tokens";
+  reserved 3, 5;
+  reserved "turn_tokens", "interrupted";
   remoteagent.v1.TurnOutcome outcome = 1;
   int64 duration_ms = 2;
   Text label = 4;
-  bool interrupted = 5;
   bool is_session_ended = 6;
 }
 
@@ -951,26 +946,16 @@ message SessionForkItem {
   Text text = 3;
 }
 
-enum SessionInputNoticeKind {
-  reserved 2;
-  reserved "SESSION_INPUT_NOTICE_KIND_CANCELED";
-  SESSION_INPUT_NOTICE_KIND_UNSPECIFIED = 0;
-  SESSION_INPUT_NOTICE_KIND_UNSENT_ON_EXIT = 1;
-  SESSION_INPUT_NOTICE_KIND_FAILED = 3;
-  SESSION_INPUT_NOTICE_KIND_NEEDS_TERMINAL = 4;
-  SESSION_INPUT_NOTICE_KIND_UNCONFIRMED = 5;
-}
-
+// A message that never went, in its place in the chat of a session that has ended: it looks as it did while it waited.
 message SessionInputStateItem {
-  reserved 5;
-  reserved "reason_text";
-  SessionInputNoticeKind kind = 1;
+  reserved 1, 5, 6;
+  reserved "kind", "reason_text", "is_error";
   string request_id = 2;
   string preview = 3;
   Text status_text = 4;
-  bool is_error = 6;
   bool can_restore = 7;
   bool can_open_terminal = 8;
+  SessionTrayTone tone = 9;
 }
 
 message SessionQuietScheduledGroupItem {
@@ -1010,7 +995,7 @@ message SessionTrayItemAction {
   bool replace_draft = 3;
 }
 
-// SessionTraySessionAction acts on session-wide pending tray state (cancel all paused / undo).
+// SessionTraySessionAction deletes every paused message of a session.
 message SessionTraySessionAction {
   string session_id = 1;
 }

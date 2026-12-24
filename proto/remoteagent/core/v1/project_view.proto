@@ -5,47 +5,6 @@ package remoteagent.core.v1;
 import "remoteagent/core/v1/home_view.proto";
 import "remoteagent/core/v1/text.proto";
 
-enum ProjectViewKind {
-  PROJECT_VIEW_KIND_UNSPECIFIED = 0;
-  PROJECT_VIEW_KIND_DETAIL = 1;
-  PROJECT_VIEW_KIND_MANAGE = 2;
-}
-
-message HiddenProjectNoticeView {
-  bool active = 1;
-  Text text = 2;
-  bool action_enabled = 3;
-  bool busy = 4;
-  Text error = 5;
-}
-
-message ProjectDetailView {
-  reserved 12, 24;
-  reserved "can_load_earlier", "has_more_ended";
-  string key = 1;
-  Text name = 2;
-  string short_path = 3;
-  Text subtitle = 4;
-  repeated string machine_ids = 5;
-  repeated string machine_names = 6;
-  bool any_online = 7;
-  int32 active_count = 8;
-  int32 ended_total = 9;
-  repeated SessionRowView active = 10;
-  repeated EndedRowView ended = 11;
-  TailRowView tail = 13;
-  Text empty_note = 14;
-  bool is_hidden = 15;
-  bool is_pinned = 16;
-  HiddenProjectNoticeView hidden_notice = 17;
-  bool saving_settings = 18;
-  Text settings_error = 19;
-  bool can_start = 20;
-  bool can_pin = 21;
-  bool can_remove = 22;
-  Text save_status = 23;
-}
-
 message DirPickerMachineView {
   string machine_id = 1;
   string name = 2;
@@ -96,7 +55,7 @@ message ManageProjectsView {
 }
 
 message ProjectViewModel {
-  ProjectViewKind kind = 1;
-  ProjectDetailView detail = 2;
+  reserved 1, 2;
+  reserved "kind", "detail";
   ManageProjectsView manage = 3;
 }

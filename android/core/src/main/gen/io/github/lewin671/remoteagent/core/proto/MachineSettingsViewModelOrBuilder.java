@@ -53,12 +53,6 @@ public interface MachineSettingsViewModelOrBuilder extends
   boolean getOnline();
 
   /**
-   * <code>bool unlinked = 6 [json_name = "unlinked"];</code>
-   * @return The unlinked.
-   */
-  boolean getUnlinked();
-
-  /**
    * <code>int32 protocol_mismatch = 7 [json_name = "protocolMismatch"];</code>
    * @return The protocolMismatch.
    */
@@ -192,17 +186,6 @@ public interface MachineSettingsViewModelOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getSaveError();
 
   /**
-   * <code>.remoteagent.core.v1.MachineAgentDefaultsView agent_defaults = 24 [json_name = "agentDefaults"];</code>
-   * @return Whether the agentDefaults field is set.
-   */
-  boolean hasAgentDefaults();
-  /**
-   * <code>.remoteagent.core.v1.MachineAgentDefaultsView agent_defaults = 24 [json_name = "agentDefaults"];</code>
-   * @return The agentDefaults.
-   */
-  io.github.lewin671.remoteagent.core.proto.MachineAgentDefaultsView getAgentDefaults();
-
-  /**
    * <code>repeated .remoteagent.core.v1.TimeoutChoiceView approval_timeout_choices = 25 [json_name = "approvalTimeoutChoices"];</code>
    */
   java.util.List<io.github.lewin671.remoteagent.core.proto.TimeoutChoiceView> 
@@ -217,12 +200,6 @@ public interface MachineSettingsViewModelOrBuilder extends
   int getApprovalTimeoutChoicesCount();
 
   /**
-   * <code>int32 selected_approval_timeout_seconds = 26 [json_name = "selectedApprovalTimeoutSeconds"];</code>
-   * @return The selectedApprovalTimeoutSeconds.
-   */
-  int getSelectedApprovalTimeoutSeconds();
-
-  /**
    * <code>repeated .remoteagent.core.v1.IdleCloseChoiceView idle_close_choices = 27 [json_name = "idleCloseChoices"];</code>
    */
   java.util.List<io.github.lewin671.remoteagent.core.proto.IdleCloseChoiceView> 
@@ -235,12 +212,6 @@ public interface MachineSettingsViewModelOrBuilder extends
    * <code>repeated .remoteagent.core.v1.IdleCloseChoiceView idle_close_choices = 27 [json_name = "idleCloseChoices"];</code>
    */
   int getIdleCloseChoicesCount();
-
-  /**
-   * <code>int32 selected_idle_close_minutes = 28 [json_name = "selectedIdleCloseMinutes"];</code>
-   * @return The selectedIdleCloseMinutes.
-   */
-  int getSelectedIdleCloseMinutes();
 
   /**
    * <code>.remoteagent.core.v1.AttachmentStorageView attachment_storage = 29 [json_name = "attachmentStorage"];</code>
@@ -271,12 +242,6 @@ public interface MachineSettingsViewModelOrBuilder extends
   boolean getLoading();
 
   /**
-   * <code>bool show_cli_switches = 33 [json_name = "showCliSwitches"];</code>
-   * @return The showCliSwitches.
-   */
-  boolean getShowCliSwitches();
-
-  /**
    * <code>.remoteagent.core.v1.Text cli_switches_disabled_reason = 36 [json_name = "cliSwitchesDisabledReason"];</code>
    * @return Whether the cliSwitchesDisabledReason field is set.
    */
@@ -288,15 +253,29 @@ public interface MachineSettingsViewModelOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getCliSwitchesDisabledReason();
 
   /**
-   * <code>.remoteagent.core.v1.Text cli_switches_conflict_banner = 37 [json_name = "cliSwitchesConflictBanner"];</code>
-   * @return Whether the cliSwitchesConflictBanner field is set.
+   * <pre>
+   * Another client changed the switches first, or a change was not carried out (`cli_switches_banner_is_error`).
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text cli_switches_banner = 37 [json_name = "cliSwitchesBanner"];</code>
+   * @return Whether the cliSwitchesBanner field is set.
    */
-  boolean hasCliSwitchesConflictBanner();
+  boolean hasCliSwitchesBanner();
   /**
-   * <code>.remoteagent.core.v1.Text cli_switches_conflict_banner = 37 [json_name = "cliSwitchesConflictBanner"];</code>
-   * @return The cliSwitchesConflictBanner.
+   * <pre>
+   * Another client changed the switches first, or a change was not carried out (`cli_switches_banner_is_error`).
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text cli_switches_banner = 37 [json_name = "cliSwitchesBanner"];</code>
+   * @return The cliSwitchesBanner.
    */
-  io.github.lewin671.remoteagent.core.proto.Text getCliSwitchesConflictBanner();
+  io.github.lewin671.remoteagent.core.proto.Text getCliSwitchesBanner();
+
+  /**
+   * <code>bool cli_switches_banner_is_error = 57 [json_name = "cliSwitchesBannerIsError"];</code>
+   * @return The cliSwitchesBannerIsError.
+   */
+  boolean getCliSwitchesBannerIsError();
 
   /**
    * <code>.remoteagent.core.v1.Text cli_switches_footer = 38 [json_name = "cliSwitchesFooter"];</code>

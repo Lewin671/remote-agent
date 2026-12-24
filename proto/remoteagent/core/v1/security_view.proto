@@ -129,6 +129,10 @@ message CreateAccountView {
   SecurityBannerView banner = 10;
   bool show_setup_reset = 11;
   bool has_pending_create = 12;
+  // Ask for the setup token: on the form, and on the backup step only once something went wrong there.
+  bool show_setup_token = 13;
+  // What a creation picked up again says first: where it stands, and what became of its recovery code.
+  SecurityBannerView resumed = 14;
 }
 
 enum JoinPairingStep {
@@ -224,9 +228,10 @@ message PairingCandidateItemView {
 }
 
 message AddDeviceViewModel {
+  reserved 3, 20;
+  reserved "replaces_machine_name", "can_retry";
   AddDeviceStep step = 1;
   string replaces_device_id = 2;
-  Text replaces_machine_name = 3;
   Text non_manager_hint = 4;
   string raw_code = 5;
   string formatted_code = 6;
@@ -242,10 +247,11 @@ message AddDeviceViewModel {
   bool can_generate = 17;
   bool can_approve = 18;
   bool can_cancel = 19;
-  bool can_retry = 20;
   bool busy = 21;
   Text remove_old_warning = 22;
   SecurityBannerView banner = 23;
+  // What to do with the code, for as long as there is one to use or to wait for.
+  Text how_to = 24;
 }
 
 // ---- AccountSecurityViewModel (Screen 53) ----

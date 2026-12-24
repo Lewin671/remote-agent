@@ -11,17 +11,6 @@ public interface ScheduleFormNoticeViewOrBuilder extends
     com.google.protobuf.MessageLiteOrBuilder {
 
   /**
-   * <code>.remoteagent.core.v1.ScheduleFormNoticeKind kind = 1 [json_name = "kind"];</code>
-   * @return The enum numeric value on the wire for kind.
-   */
-  int getKindValue();
-  /**
-   * <code>.remoteagent.core.v1.ScheduleFormNoticeKind kind = 1 [json_name = "kind"];</code>
-   * @return The kind.
-   */
-  io.github.lewin671.remoteagent.core.proto.ScheduleFormNoticeKind getKind();
-
-  /**
    * <code>.remoteagent.core.v1.ScheduleFormNoticeSeverity severity = 2 [json_name = "severity"];</code>
    * @return The enum numeric value on the wire for severity.
    */

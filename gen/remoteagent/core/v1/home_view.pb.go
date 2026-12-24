@@ -952,17 +952,14 @@ func (x *HomeHeadlineView) GetIsConnecting() bool {
 }
 
 type HomeEmptyView struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	Kind             HomeEmptyKind          `protobuf:"varint,1,opt,name=kind,proto3,enum=remoteagent.core.v1.HomeEmptyKind" json:"kind,omitempty"`
-	Message          *Text                  `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	Command          string                 `protobuf:"bytes,3,opt,name=command,proto3" json:"command,omitempty"`
-	ReadyMachineId   string                 `protobuf:"bytes,4,opt,name=ready_machine_id,json=readyMachineId,proto3" json:"ready_machine_id,omitempty"`
-	ReadyMachineName string                 `protobuf:"bytes,5,opt,name=ready_machine_name,json=readyMachineName,proto3" json:"ready_machine_name,omitempty"`
-	CanAddDevice     bool                   `protobuf:"varint,6,opt,name=can_add_device,json=canAddDevice,proto3" json:"can_add_device,omitempty"`
-	CanStartFirst    bool                   `protobuf:"varint,7,opt,name=can_start_first,json=canStartFirst,proto3" json:"can_start_first,omitempty"`
-	CanRetry         bool                   `protobuf:"varint,8,opt,name=can_retry,json=canRetry,proto3" json:"can_retry,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Kind  HomeEmptyKind          `protobuf:"varint,1,opt,name=kind,proto3,enum=remoteagent.core.v1.HomeEmptyKind" json:"kind,omitempty"`
+	// Under the headline's title, which heads the empty page.
+	Message       *Text `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	CanAddDevice  bool  `protobuf:"varint,6,opt,name=can_add_device,json=canAddDevice,proto3" json:"can_add_device,omitempty"`
+	CanRetry      bool  `protobuf:"varint,8,opt,name=can_retry,json=canRetry,proto3" json:"can_retry,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *HomeEmptyView) Reset() {
@@ -1009,37 +1006,9 @@ func (x *HomeEmptyView) GetMessage() *Text {
 	return nil
 }
 
-func (x *HomeEmptyView) GetCommand() string {
-	if x != nil {
-		return x.Command
-	}
-	return ""
-}
-
-func (x *HomeEmptyView) GetReadyMachineId() string {
-	if x != nil {
-		return x.ReadyMachineId
-	}
-	return ""
-}
-
-func (x *HomeEmptyView) GetReadyMachineName() string {
-	if x != nil {
-		return x.ReadyMachineName
-	}
-	return ""
-}
-
 func (x *HomeEmptyView) GetCanAddDevice() bool {
 	if x != nil {
 		return x.CanAddDevice
-	}
-	return false
-}
-
-func (x *HomeEmptyView) GetCanStartFirst() bool {
-	if x != nil {
-		return x.CanStartFirst
 	}
 	return false
 }
@@ -2894,17 +2863,13 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"\bunlinked\x18\b \x01(\bR\bunlinked\x12#\n" +
 	"\rhighlight_arg\x18\t \x01(\tR\fhighlightArg\x12#\n" +
 	"\ris_connecting\x18\n" +
-	" \x01(\bR\fisConnecting\"\xe8\x02\n" +
+	" \x01(\bR\fisConnecting\"\xa6\x02\n" +
 	"\rHomeEmptyView\x126\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\".remoteagent.core.v1.HomeEmptyKindR\x04kind\x123\n" +
-	"\amessage\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\amessage\x12\x18\n" +
-	"\acommand\x18\x03 \x01(\tR\acommand\x12(\n" +
-	"\x10ready_machine_id\x18\x04 \x01(\tR\x0ereadyMachineId\x12,\n" +
-	"\x12ready_machine_name\x18\x05 \x01(\tR\x10readyMachineName\x12$\n" +
-	"\x0ecan_add_device\x18\x06 \x01(\bR\fcanAddDevice\x12&\n" +
-	"\x0fcan_start_first\x18\a \x01(\bR\rcanStartFirst\x12\x1b\n" +
-	"\tcan_retry\x18\b \x01(\bR\bcanRetryJ\x04\b\t\x10\n" +
-	"R\aloading\"\xec\x04\n" +
+	"\amessage\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\amessage\x12$\n" +
+	"\x0ecan_add_device\x18\x06 \x01(\bR\fcanAddDevice\x12\x1b\n" +
+	"\tcan_retry\x18\b \x01(\bR\bcanRetryJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\a\x10\bJ\x04\b\t\x10\n" +
+	"R\acommandR\x10ready_machine_idR\x12ready_machine_nameR\x0fcan_start_firstR\aloading\"\xec\x04\n" +
 	"\x13SessionCommandState\x12\x19\n" +
 	"\bslot_key\x18\x01 \x01(\tR\aslotKey\x12\x1d\n" +
 	"\n" +

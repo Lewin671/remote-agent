@@ -1752,8 +1752,12 @@ type CreateAccountView struct {
 	Banner               *SecurityBannerView    `protobuf:"bytes,10,opt,name=banner,proto3" json:"banner,omitempty"`
 	ShowSetupReset       bool                   `protobuf:"varint,11,opt,name=show_setup_reset,json=showSetupReset,proto3" json:"show_setup_reset,omitempty"`
 	HasPendingCreate     bool                   `protobuf:"varint,12,opt,name=has_pending_create,json=hasPendingCreate,proto3" json:"has_pending_create,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// Ask for the setup token: on the form, and on the backup step only once something went wrong there.
+	ShowSetupToken bool `protobuf:"varint,13,opt,name=show_setup_token,json=showSetupToken,proto3" json:"show_setup_token,omitempty"`
+	// What a creation picked up again says first: where it stands, and what became of its recovery code.
+	Resumed       *SecurityBannerView `protobuf:"bytes,14,opt,name=resumed,proto3" json:"resumed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreateAccountView) Reset() {
@@ -1861,6 +1865,20 @@ func (x *CreateAccountView) GetHasPendingCreate() bool {
 		return x.HasPendingCreate
 	}
 	return false
+}
+
+func (x *CreateAccountView) GetShowSetupToken() bool {
+	if x != nil {
+		return x.ShowSetupToken
+	}
+	return false
+}
+
+func (x *CreateAccountView) GetResumed() *SecurityBannerView {
+	if x != nil {
+		return x.Resumed
+	}
+	return nil
 }
 
 type JoinPairingView struct {
@@ -2371,7 +2389,6 @@ type AddDeviceViewModel struct {
 	state                 protoimpl.MessageState      `protogen:"open.v1"`
 	Step                  AddDeviceStep               `protobuf:"varint,1,opt,name=step,proto3,enum=remoteagent.core.v1.AddDeviceStep" json:"step,omitempty"`
 	ReplacesDeviceId      string                      `protobuf:"bytes,2,opt,name=replaces_device_id,json=replacesDeviceId,proto3" json:"replaces_device_id,omitempty"`
-	ReplacesMachineName   *Text                       `protobuf:"bytes,3,opt,name=replaces_machine_name,json=replacesMachineName,proto3" json:"replaces_machine_name,omitempty"`
 	NonManagerHint        *Text                       `protobuf:"bytes,4,opt,name=non_manager_hint,json=nonManagerHint,proto3" json:"non_manager_hint,omitempty"`
 	RawCode               string                      `protobuf:"bytes,5,opt,name=raw_code,json=rawCode,proto3" json:"raw_code,omitempty"`
 	FormattedCode         string                      `protobuf:"bytes,6,opt,name=formatted_code,json=formattedCode,proto3" json:"formatted_code,omitempty"`
@@ -2387,12 +2404,13 @@ type AddDeviceViewModel struct {
 	CanGenerate           bool                        `protobuf:"varint,17,opt,name=can_generate,json=canGenerate,proto3" json:"can_generate,omitempty"`
 	CanApprove            bool                        `protobuf:"varint,18,opt,name=can_approve,json=canApprove,proto3" json:"can_approve,omitempty"`
 	CanCancel             bool                        `protobuf:"varint,19,opt,name=can_cancel,json=canCancel,proto3" json:"can_cancel,omitempty"`
-	CanRetry              bool                        `protobuf:"varint,20,opt,name=can_retry,json=canRetry,proto3" json:"can_retry,omitempty"`
 	Busy                  bool                        `protobuf:"varint,21,opt,name=busy,proto3" json:"busy,omitempty"`
 	RemoveOldWarning      *Text                       `protobuf:"bytes,22,opt,name=remove_old_warning,json=removeOldWarning,proto3" json:"remove_old_warning,omitempty"`
 	Banner                *SecurityBannerView         `protobuf:"bytes,23,opt,name=banner,proto3" json:"banner,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	// What to do with the code, for as long as there is one to use or to wait for.
+	HowTo         *Text `protobuf:"bytes,24,opt,name=how_to,json=howTo,proto3" json:"how_to,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AddDeviceViewModel) Reset() {
@@ -2437,13 +2455,6 @@ func (x *AddDeviceViewModel) GetReplacesDeviceId() string {
 		return x.ReplacesDeviceId
 	}
 	return ""
-}
-
-func (x *AddDeviceViewModel) GetReplacesMachineName() *Text {
-	if x != nil {
-		return x.ReplacesMachineName
-	}
-	return nil
 }
 
 func (x *AddDeviceViewModel) GetNonManagerHint() *Text {
@@ -2551,13 +2562,6 @@ func (x *AddDeviceViewModel) GetCanCancel() bool {
 	return false
 }
 
-func (x *AddDeviceViewModel) GetCanRetry() bool {
-	if x != nil {
-		return x.CanRetry
-	}
-	return false
-}
-
 func (x *AddDeviceViewModel) GetBusy() bool {
 	if x != nil {
 		return x.Busy
@@ -2575,6 +2579,13 @@ func (x *AddDeviceViewModel) GetRemoveOldWarning() *Text {
 func (x *AddDeviceViewModel) GetBanner() *SecurityBannerView {
 	if x != nil {
 		return x.Banner
+	}
+	return nil
+}
+
+func (x *AddDeviceViewModel) GetHowTo() *Text {
+	if x != nil {
+		return x.HowTo
 	}
 	return nil
 }
@@ -5194,7 +5205,7 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x0fbootstrap_error\x18\x06 \x01(\v2'.remoteagent.core.v1.BootstrapErrorViewR\x0ebootstrapError\x12P\n" +
 	"\x0fretained_denied\x18\a \x01(\v2'.remoteagent.core.v1.RetainedDeniedViewR\x0eretainedDenied\x12@\n" +
 	"\aremoved\x18\b \x01(\v2&.remoteagent.core.v1.RemovedDeviceViewR\aremoved\x12Y\n" +
-	"\x12shell_requirements\x18\t \x01(\v2*.remoteagent.core.v1.CoreShellRequirementsR\x11shellRequirements\"\xf4\x03\n" +
+	"\x12shell_requirements\x18\t \x01(\v2*.remoteagent.core.v1.CoreShellRequirementsR\x11shellRequirements\"\xe1\x04\n" +
 	"\x11CreateAccountView\x12:\n" +
 	"\x04step\x18\x01 \x01(\x0e2&.remoteagent.core.v1.CreateAccountStepR\x04step\x12!\n" +
 	"\fserver_input\x18\x02 \x01(\tR\vserverInput\x12#\n" +
@@ -5208,7 +5219,9 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x06banner\x18\n" +
 	" \x01(\v2'.remoteagent.core.v1.SecurityBannerViewR\x06banner\x12(\n" +
 	"\x10show_setup_reset\x18\v \x01(\bR\x0eshowSetupReset\x12,\n" +
-	"\x12has_pending_create\x18\f \x01(\bR\x10hasPendingCreate\"\xee\x04\n" +
+	"\x12has_pending_create\x18\f \x01(\bR\x10hasPendingCreate\x12(\n" +
+	"\x10show_setup_token\x18\r \x01(\bR\x0eshowSetupToken\x12A\n" +
+	"\aresumed\x18\x0e \x01(\v2'.remoteagent.core.v1.SecurityBannerViewR\aresumed\"\xee\x04\n" +
 	"\x0fJoinPairingView\x128\n" +
 	"\x04step\x18\x01 \x01(\x0e2$.remoteagent.core.v1.JoinPairingStepR\x04step\x12,\n" +
 	"\x12is_existing_repair\x18\x02 \x01(\bR\x10isExistingRepair\x121\n" +
@@ -5261,11 +5274,10 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x125\n" +
 	"\bsubtitle\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\bsubtitle\x12\x1a\n" +
-	"\bselected\x18\x04 \x01(\bR\bselected\"\xe9\b\n" +
+	"\bselected\x18\x04 \x01(\bR\bselected\"\xdd\b\n" +
 	"\x12AddDeviceViewModel\x126\n" +
 	"\x04step\x18\x01 \x01(\x0e2\".remoteagent.core.v1.AddDeviceStepR\x04step\x12,\n" +
-	"\x12replaces_device_id\x18\x02 \x01(\tR\x10replacesDeviceId\x12M\n" +
-	"\x15replaces_machine_name\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\x13replacesMachineName\x12C\n" +
+	"\x12replaces_device_id\x18\x02 \x01(\tR\x10replacesDeviceId\x12C\n" +
 	"\x10non_manager_hint\x18\x04 \x01(\v2\x19.remoteagent.core.v1.TextR\x0enonManagerHint\x12\x19\n" +
 	"\braw_code\x18\x05 \x01(\tR\arawCode\x12%\n" +
 	"\x0eformatted_code\x18\x06 \x01(\tR\rformattedCode\x12\x15\n" +
@@ -5285,11 +5297,11 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\vcan_approve\x18\x12 \x01(\bR\n" +
 	"canApprove\x12\x1d\n" +
 	"\n" +
-	"can_cancel\x18\x13 \x01(\bR\tcanCancel\x12\x1b\n" +
-	"\tcan_retry\x18\x14 \x01(\bR\bcanRetry\x12\x12\n" +
+	"can_cancel\x18\x13 \x01(\bR\tcanCancel\x12\x12\n" +
 	"\x04busy\x18\x15 \x01(\bR\x04busy\x12G\n" +
 	"\x12remove_old_warning\x18\x16 \x01(\v2\x19.remoteagent.core.v1.TextR\x10removeOldWarning\x12?\n" +
-	"\x06banner\x18\x17 \x01(\v2'.remoteagent.core.v1.SecurityBannerViewR\x06banner\"\x8f\x02\n" +
+	"\x06banner\x18\x17 \x01(\v2'.remoteagent.core.v1.SecurityBannerViewR\x06banner\x120\n" +
+	"\x06how_to\x18\x18 \x01(\v2\x19.remoteagent.core.v1.TextR\x05howToJ\x04\b\x03\x10\x04J\x04\b\x14\x10\x15R\x15replaces_machine_nameR\tcan_retry\"\x8f\x02\n" +
 	"\x19AccountSecurityBannerView\x12;\n" +
 	"\x04tone\x18\x01 \x01(\x0e2'.remoteagent.core.v1.SecurityBannerToneR\x04tone\x12-\n" +
 	"\x04text\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x04text\x12H\n" +
@@ -5737,25 +5749,25 @@ var file_remoteagent_core_v1_security_view_proto_depIdxs = []int32{
 	28, // 13: remoteagent.core.v1.AppRootViewModel.shell_requirements:type_name -> remoteagent.core.v1.CoreShellRequirements
 	4,  // 14: remoteagent.core.v1.CreateAccountView.step:type_name -> remoteagent.core.v1.CreateAccountStep
 	24, // 15: remoteagent.core.v1.CreateAccountView.banner:type_name -> remoteagent.core.v1.SecurityBannerView
-	5,  // 16: remoteagent.core.v1.JoinPairingView.step:type_name -> remoteagent.core.v1.JoinPairingStep
-	24, // 17: remoteagent.core.v1.JoinPairingView.banner:type_name -> remoteagent.core.v1.SecurityBannerView
-	76, // 18: remoteagent.core.v1.JoinPairingView.primary_action_label:type_name -> remoteagent.core.v1.Text
-	6,  // 19: remoteagent.core.v1.EmergencyRecoveryView.phase:type_name -> remoteagent.core.v1.SecurityRecoveryPhase
-	76, // 20: remoteagent.core.v1.EmergencyRecoveryView.status_hint_text:type_name -> remoteagent.core.v1.Text
-	24, // 21: remoteagent.core.v1.EmergencyRecoveryView.banner:type_name -> remoteagent.core.v1.SecurityBannerView
-	0,  // 22: remoteagent.core.v1.EmergencyRecoveryView.status_tone:type_name -> remoteagent.core.v1.SecurityBannerTone
-	76, // 23: remoteagent.core.v1.EmergencyRecoveryView.backup_status_text:type_name -> remoteagent.core.v1.Text
-	14, // 24: remoteagent.core.v1.EmergencyRecoveryView.primary_action:type_name -> remoteagent.core.v1.OnboardingRecoveryActionKind
-	76, // 25: remoteagent.core.v1.EmergencyRecoveryView.primary_action_label:type_name -> remoteagent.core.v1.Text
-	14, // 26: remoteagent.core.v1.EmergencyRecoveryView.secondary_action:type_name -> remoteagent.core.v1.OnboardingRecoveryActionKind
-	76, // 27: remoteagent.core.v1.EmergencyRecoveryView.secondary_action_label:type_name -> remoteagent.core.v1.Text
-	3,  // 28: remoteagent.core.v1.OnboardingViewModel.mode:type_name -> remoteagent.core.v1.OnboardingMode
-	30, // 29: remoteagent.core.v1.OnboardingViewModel.create:type_name -> remoteagent.core.v1.CreateAccountView
-	31, // 30: remoteagent.core.v1.OnboardingViewModel.join:type_name -> remoteagent.core.v1.JoinPairingView
-	32, // 31: remoteagent.core.v1.OnboardingViewModel.recovery:type_name -> remoteagent.core.v1.EmergencyRecoveryView
-	76, // 32: remoteagent.core.v1.PairingCandidateItemView.subtitle:type_name -> remoteagent.core.v1.Text
-	7,  // 33: remoteagent.core.v1.AddDeviceViewModel.step:type_name -> remoteagent.core.v1.AddDeviceStep
-	76, // 34: remoteagent.core.v1.AddDeviceViewModel.replaces_machine_name:type_name -> remoteagent.core.v1.Text
+	24, // 16: remoteagent.core.v1.CreateAccountView.resumed:type_name -> remoteagent.core.v1.SecurityBannerView
+	5,  // 17: remoteagent.core.v1.JoinPairingView.step:type_name -> remoteagent.core.v1.JoinPairingStep
+	24, // 18: remoteagent.core.v1.JoinPairingView.banner:type_name -> remoteagent.core.v1.SecurityBannerView
+	76, // 19: remoteagent.core.v1.JoinPairingView.primary_action_label:type_name -> remoteagent.core.v1.Text
+	6,  // 20: remoteagent.core.v1.EmergencyRecoveryView.phase:type_name -> remoteagent.core.v1.SecurityRecoveryPhase
+	76, // 21: remoteagent.core.v1.EmergencyRecoveryView.status_hint_text:type_name -> remoteagent.core.v1.Text
+	24, // 22: remoteagent.core.v1.EmergencyRecoveryView.banner:type_name -> remoteagent.core.v1.SecurityBannerView
+	0,  // 23: remoteagent.core.v1.EmergencyRecoveryView.status_tone:type_name -> remoteagent.core.v1.SecurityBannerTone
+	76, // 24: remoteagent.core.v1.EmergencyRecoveryView.backup_status_text:type_name -> remoteagent.core.v1.Text
+	14, // 25: remoteagent.core.v1.EmergencyRecoveryView.primary_action:type_name -> remoteagent.core.v1.OnboardingRecoveryActionKind
+	76, // 26: remoteagent.core.v1.EmergencyRecoveryView.primary_action_label:type_name -> remoteagent.core.v1.Text
+	14, // 27: remoteagent.core.v1.EmergencyRecoveryView.secondary_action:type_name -> remoteagent.core.v1.OnboardingRecoveryActionKind
+	76, // 28: remoteagent.core.v1.EmergencyRecoveryView.secondary_action_label:type_name -> remoteagent.core.v1.Text
+	3,  // 29: remoteagent.core.v1.OnboardingViewModel.mode:type_name -> remoteagent.core.v1.OnboardingMode
+	30, // 30: remoteagent.core.v1.OnboardingViewModel.create:type_name -> remoteagent.core.v1.CreateAccountView
+	31, // 31: remoteagent.core.v1.OnboardingViewModel.join:type_name -> remoteagent.core.v1.JoinPairingView
+	32, // 32: remoteagent.core.v1.OnboardingViewModel.recovery:type_name -> remoteagent.core.v1.EmergencyRecoveryView
+	76, // 33: remoteagent.core.v1.PairingCandidateItemView.subtitle:type_name -> remoteagent.core.v1.Text
+	7,  // 34: remoteagent.core.v1.AddDeviceViewModel.step:type_name -> remoteagent.core.v1.AddDeviceStep
 	76, // 35: remoteagent.core.v1.AddDeviceViewModel.non_manager_hint:type_name -> remoteagent.core.v1.Text
 	76, // 36: remoteagent.core.v1.AddDeviceViewModel.valid_until_text:type_name -> remoteagent.core.v1.Text
 	77, // 37: remoteagent.core.v1.AddDeviceViewModel.joiner_kind:type_name -> remoteagent.v1.DeviceKind
@@ -5764,54 +5776,55 @@ var file_remoteagent_core_v1_security_view_proto_depIdxs = []int32{
 	34, // 40: remoteagent.core.v1.AddDeviceViewModel.replacement_candidates:type_name -> remoteagent.core.v1.PairingCandidateItemView
 	76, // 41: remoteagent.core.v1.AddDeviceViewModel.remove_old_warning:type_name -> remoteagent.core.v1.Text
 	24, // 42: remoteagent.core.v1.AddDeviceViewModel.banner:type_name -> remoteagent.core.v1.SecurityBannerView
-	0,  // 43: remoteagent.core.v1.AccountSecurityBannerView.tone:type_name -> remoteagent.core.v1.SecurityBannerTone
-	76, // 44: remoteagent.core.v1.AccountSecurityBannerView.text:type_name -> remoteagent.core.v1.Text
-	9,  // 45: remoteagent.core.v1.AccountSecurityBannerView.action:type_name -> remoteagent.core.v1.AccountSecurityBannerAction
-	76, // 46: remoteagent.core.v1.AccountSecurityBannerView.action_label:type_name -> remoteagent.core.v1.Text
-	76, // 47: remoteagent.core.v1.AccountSecurityPendingOpView.description:type_name -> remoteagent.core.v1.Text
-	76, // 48: remoteagent.core.v1.AccountSecurityPendingOpView.continue_label:type_name -> remoteagent.core.v1.Text
-	76, // 49: remoteagent.core.v1.AccountSecurityPendingOpView.discard_label:type_name -> remoteagent.core.v1.Text
-	76, // 50: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_title:type_name -> remoteagent.core.v1.Text
-	76, // 51: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_body:type_name -> remoteagent.core.v1.Text
-	76, // 52: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_ok:type_name -> remoteagent.core.v1.Text
-	8,  // 53: remoteagent.core.v1.AccountSecurityViewModel.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
-	76, // 54: remoteagent.core.v1.AccountSecurityViewModel.manager_display:type_name -> remoteagent.core.v1.Text
-	76, // 55: remoteagent.core.v1.AccountSecurityViewModel.lease_expiry_text:type_name -> remoteagent.core.v1.Text
-	76, // 56: remoteagent.core.v1.AccountSecurityViewModel.lease_renewal_advice:type_name -> remoteagent.core.v1.Text
-	76, // 57: remoteagent.core.v1.AccountSecurityViewModel.success_notice:type_name -> remoteagent.core.v1.Text
-	24, // 58: remoteagent.core.v1.AccountSecurityViewModel.error_banner:type_name -> remoteagent.core.v1.SecurityBannerView
-	76, // 59: remoteagent.core.v1.AccountSecurityViewModel.delete_account_error:type_name -> remoteagent.core.v1.Text
-	36, // 60: remoteagent.core.v1.AccountSecurityViewModel.overview_banners:type_name -> remoteagent.core.v1.AccountSecurityBannerView
-	76, // 61: remoteagent.core.v1.AccountSecurityViewModel.rotation_notice:type_name -> remoteagent.core.v1.Text
-	37, // 62: remoteagent.core.v1.AccountSecurityViewModel.pending_op:type_name -> remoteagent.core.v1.AccountSecurityPendingOpView
-	76, // 63: remoteagent.core.v1.AccountSecurityViewModel.pq_protection_status:type_name -> remoteagent.core.v1.Text
-	76, // 64: remoteagent.core.v1.HandoffCandidateItemView.display_name:type_name -> remoteagent.core.v1.Text
-	10, // 65: remoteagent.core.v1.HandoffViewModel.role:type_name -> remoteagent.core.v1.HandoffRole
-	39, // 66: remoteagent.core.v1.HandoffViewModel.candidates:type_name -> remoteagent.core.v1.HandoffCandidateItemView
-	76, // 67: remoteagent.core.v1.HandoffViewModel.confirm_dialog_body:type_name -> remoteagent.core.v1.Text
-	76, // 68: remoteagent.core.v1.HandoffViewModel.message_banner:type_name -> remoteagent.core.v1.Text
-	24, // 69: remoteagent.core.v1.HandoffViewModel.error_banner:type_name -> remoteagent.core.v1.SecurityBannerView
-	11, // 70: remoteagent.core.v1.ExitConfirmView.intent:type_name -> remoteagent.core.v1.ExitIntentKind
-	12, // 71: remoteagent.core.v1.ExitConfirmView.step:type_name -> remoteagent.core.v1.ExitConfirmStep
-	76, // 72: remoteagent.core.v1.ExitConfirmView.warning_body:type_name -> remoteagent.core.v1.Text
-	76, // 73: remoteagent.core.v1.ExitConfirmView.title:type_name -> remoteagent.core.v1.Text
-	76, // 74: remoteagent.core.v1.ExitConfirmView.confirm_label:type_name -> remoteagent.core.v1.Text
-	13, // 75: remoteagent.core.v1.ClientInitEvent.exit_push_unregister_mode:type_name -> remoteagent.core.v1.ExitPushUnregisterMode
-	78, // 76: remoteagent.core.v1.ClientInitEvent.theme:type_name -> remoteagent.core.v1.ThemePreference
-	79, // 77: remoteagent.core.v1.ClientInitEvent.palette:type_name -> remoteagent.core.v1.PalettePreference
-	3,  // 78: remoteagent.core.v1.OnboardingSetModeAction.mode:type_name -> remoteagent.core.v1.OnboardingMode
-	14, // 79: remoteagent.core.v1.OnboardingRecoveryAction.kind:type_name -> remoteagent.core.v1.OnboardingRecoveryActionKind
-	15, // 80: remoteagent.core.v1.AddDeviceAction.kind:type_name -> remoteagent.core.v1.AddDeviceActionKind
-	8,  // 81: remoteagent.core.v1.AccountSecurityOpenAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
-	16, // 82: remoteagent.core.v1.AccountSecurityAction.kind:type_name -> remoteagent.core.v1.AccountSecurityActionKind
-	8,  // 83: remoteagent.core.v1.AccountSecurityAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
-	17, // 84: remoteagent.core.v1.HandoffAction.kind:type_name -> remoteagent.core.v1.HandoffActionKind
-	11, // 85: remoteagent.core.v1.ExitRequestAction.intent:type_name -> remoteagent.core.v1.ExitIntentKind
-	86, // [86:86] is the sub-list for method output_type
-	86, // [86:86] is the sub-list for method input_type
-	86, // [86:86] is the sub-list for extension type_name
-	86, // [86:86] is the sub-list for extension extendee
-	0,  // [0:86] is the sub-list for field type_name
+	76, // 43: remoteagent.core.v1.AddDeviceViewModel.how_to:type_name -> remoteagent.core.v1.Text
+	0,  // 44: remoteagent.core.v1.AccountSecurityBannerView.tone:type_name -> remoteagent.core.v1.SecurityBannerTone
+	76, // 45: remoteagent.core.v1.AccountSecurityBannerView.text:type_name -> remoteagent.core.v1.Text
+	9,  // 46: remoteagent.core.v1.AccountSecurityBannerView.action:type_name -> remoteagent.core.v1.AccountSecurityBannerAction
+	76, // 47: remoteagent.core.v1.AccountSecurityBannerView.action_label:type_name -> remoteagent.core.v1.Text
+	76, // 48: remoteagent.core.v1.AccountSecurityPendingOpView.description:type_name -> remoteagent.core.v1.Text
+	76, // 49: remoteagent.core.v1.AccountSecurityPendingOpView.continue_label:type_name -> remoteagent.core.v1.Text
+	76, // 50: remoteagent.core.v1.AccountSecurityPendingOpView.discard_label:type_name -> remoteagent.core.v1.Text
+	76, // 51: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_title:type_name -> remoteagent.core.v1.Text
+	76, // 52: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_body:type_name -> remoteagent.core.v1.Text
+	76, // 53: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_ok:type_name -> remoteagent.core.v1.Text
+	8,  // 54: remoteagent.core.v1.AccountSecurityViewModel.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
+	76, // 55: remoteagent.core.v1.AccountSecurityViewModel.manager_display:type_name -> remoteagent.core.v1.Text
+	76, // 56: remoteagent.core.v1.AccountSecurityViewModel.lease_expiry_text:type_name -> remoteagent.core.v1.Text
+	76, // 57: remoteagent.core.v1.AccountSecurityViewModel.lease_renewal_advice:type_name -> remoteagent.core.v1.Text
+	76, // 58: remoteagent.core.v1.AccountSecurityViewModel.success_notice:type_name -> remoteagent.core.v1.Text
+	24, // 59: remoteagent.core.v1.AccountSecurityViewModel.error_banner:type_name -> remoteagent.core.v1.SecurityBannerView
+	76, // 60: remoteagent.core.v1.AccountSecurityViewModel.delete_account_error:type_name -> remoteagent.core.v1.Text
+	36, // 61: remoteagent.core.v1.AccountSecurityViewModel.overview_banners:type_name -> remoteagent.core.v1.AccountSecurityBannerView
+	76, // 62: remoteagent.core.v1.AccountSecurityViewModel.rotation_notice:type_name -> remoteagent.core.v1.Text
+	37, // 63: remoteagent.core.v1.AccountSecurityViewModel.pending_op:type_name -> remoteagent.core.v1.AccountSecurityPendingOpView
+	76, // 64: remoteagent.core.v1.AccountSecurityViewModel.pq_protection_status:type_name -> remoteagent.core.v1.Text
+	76, // 65: remoteagent.core.v1.HandoffCandidateItemView.display_name:type_name -> remoteagent.core.v1.Text
+	10, // 66: remoteagent.core.v1.HandoffViewModel.role:type_name -> remoteagent.core.v1.HandoffRole
+	39, // 67: remoteagent.core.v1.HandoffViewModel.candidates:type_name -> remoteagent.core.v1.HandoffCandidateItemView
+	76, // 68: remoteagent.core.v1.HandoffViewModel.confirm_dialog_body:type_name -> remoteagent.core.v1.Text
+	76, // 69: remoteagent.core.v1.HandoffViewModel.message_banner:type_name -> remoteagent.core.v1.Text
+	24, // 70: remoteagent.core.v1.HandoffViewModel.error_banner:type_name -> remoteagent.core.v1.SecurityBannerView
+	11, // 71: remoteagent.core.v1.ExitConfirmView.intent:type_name -> remoteagent.core.v1.ExitIntentKind
+	12, // 72: remoteagent.core.v1.ExitConfirmView.step:type_name -> remoteagent.core.v1.ExitConfirmStep
+	76, // 73: remoteagent.core.v1.ExitConfirmView.warning_body:type_name -> remoteagent.core.v1.Text
+	76, // 74: remoteagent.core.v1.ExitConfirmView.title:type_name -> remoteagent.core.v1.Text
+	76, // 75: remoteagent.core.v1.ExitConfirmView.confirm_label:type_name -> remoteagent.core.v1.Text
+	13, // 76: remoteagent.core.v1.ClientInitEvent.exit_push_unregister_mode:type_name -> remoteagent.core.v1.ExitPushUnregisterMode
+	78, // 77: remoteagent.core.v1.ClientInitEvent.theme:type_name -> remoteagent.core.v1.ThemePreference
+	79, // 78: remoteagent.core.v1.ClientInitEvent.palette:type_name -> remoteagent.core.v1.PalettePreference
+	3,  // 79: remoteagent.core.v1.OnboardingSetModeAction.mode:type_name -> remoteagent.core.v1.OnboardingMode
+	14, // 80: remoteagent.core.v1.OnboardingRecoveryAction.kind:type_name -> remoteagent.core.v1.OnboardingRecoveryActionKind
+	15, // 81: remoteagent.core.v1.AddDeviceAction.kind:type_name -> remoteagent.core.v1.AddDeviceActionKind
+	8,  // 82: remoteagent.core.v1.AccountSecurityOpenAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
+	16, // 83: remoteagent.core.v1.AccountSecurityAction.kind:type_name -> remoteagent.core.v1.AccountSecurityActionKind
+	8,  // 84: remoteagent.core.v1.AccountSecurityAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
+	17, // 85: remoteagent.core.v1.HandoffAction.kind:type_name -> remoteagent.core.v1.HandoffActionKind
+	11, // 86: remoteagent.core.v1.ExitRequestAction.intent:type_name -> remoteagent.core.v1.ExitIntentKind
+	87, // [87:87] is the sub-list for method output_type
+	87, // [87:87] is the sub-list for method input_type
+	87, // [87:87] is the sub-list for extension type_name
+	87, // [87:87] is the sub-list for extension extendee
+	0,  // [0:87] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_security_view_proto_init() }

@@ -60,51 +60,13 @@ public  final class SessionTrayGroupView extends
     kind_ = 0;
   }
 
-  public static final int TONE_FIELD_NUMBER = 2;
-  private int tone_;
-  /**
-   * <code>.remoteagent.core.v1.SessionTrayTone tone = 2 [json_name = "tone"];</code>
-   * @return The enum numeric value on the wire for tone.
-   */
-  @java.lang.Override
-  public int getToneValue() {
-    return tone_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionTrayTone tone = 2 [json_name = "tone"];</code>
-   * @return The tone.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.SessionTrayTone getTone() {
-    io.github.lewin671.remoteagent.core.proto.SessionTrayTone result = io.github.lewin671.remoteagent.core.proto.SessionTrayTone.forNumber(tone_);
-    return result == null ? io.github.lewin671.remoteagent.core.proto.SessionTrayTone.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionTrayTone tone = 2 [json_name = "tone"];</code>
-   * @param value The enum numeric value on the wire for tone to set.
-   */
-  private void setToneValue(int value) {
-      tone_ = value;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionTrayTone tone = 2 [json_name = "tone"];</code>
-   * @param value The tone to set.
-   */
-  private void setTone(io.github.lewin671.remoteagent.core.proto.SessionTrayTone value) {
-    tone_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionTrayTone tone = 2 [json_name = "tone"];</code>
-   */
-  private void clearTone() {
-
-    tone_ = 0;
-  }
-
   public static final int TITLE_FIELD_NUMBER = 3;
   private io.github.lewin671.remoteagent.core.proto.Text title_;
   /**
+   * <pre>
+   * The divider before the group; without one the group follows the chat directly.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text title = 3 [json_name = "title"];</code>
    */
   @java.lang.Override
@@ -112,6 +74,10 @@ public  final class SessionTrayGroupView extends
     return ((bitField0_ & 0x00000001) != 0);
   }
   /**
+   * <pre>
+   * The divider before the group; without one the group follows the chat directly.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text title = 3 [json_name = "title"];</code>
    */
   @java.lang.Override
@@ -119,6 +85,10 @@ public  final class SessionTrayGroupView extends
     return title_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : title_;
   }
   /**
+   * <pre>
+   * The divider before the group; without one the group follows the chat directly.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text title = 3 [json_name = "title"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
@@ -128,6 +98,10 @@ public  final class SessionTrayGroupView extends
     bitField0_ |= 0x00000001;
   }
   /**
+   * <pre>
+   * The divider before the group; without one the group follows the chat directly.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text title = 3 [json_name = "title"];</code>
    */
   @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
@@ -143,85 +117,15 @@ public  final class SessionTrayGroupView extends
     bitField0_ |= 0x00000001;
   }
   /**
+   * <pre>
+   * The divider before the group; without one the group follows the chat directly.
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.Text title = 3 [json_name = "title"];</code>
    */
   private void clearTitle() {
     title_ = null;
     bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
-  public static final int HEADER_TEXT_FIELD_NUMBER = 4;
-  private io.github.lewin671.remoteagent.core.proto.Text headerText_;
-  /**
-   * <code>.remoteagent.core.v1.Text header_text = 4 [json_name = "headerText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasHeaderText() {
-    return ((bitField0_ & 0x00000002) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text header_text = 4 [json_name = "headerText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getHeaderText() {
-    return headerText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : headerText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text header_text = 4 [json_name = "headerText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setHeaderText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    headerText_ = value;
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text header_text = 4 [json_name = "headerText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeHeaderText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (headerText_ != null &&
-        headerText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      headerText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(headerText_).mergeFrom(value).buildPartial();
-    } else {
-      headerText_ = value;
-    }
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text header_text = 4 [json_name = "headerText"];</code>
-   */
-  private void clearHeaderText() {
-    headerText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
-  }
-
-  public static final int TOTAL_COUNT_FIELD_NUMBER = 5;
-  private int totalCount_;
-  /**
-   * <code>int32 total_count = 5 [json_name = "totalCount"];</code>
-   * @return The totalCount.
-   */
-  @java.lang.Override
-  public int getTotalCount() {
-    return totalCount_;
-  }
-  /**
-   * <code>int32 total_count = 5 [json_name = "totalCount"];</code>
-   * @param value The totalCount to set.
-   */
-  private void setTotalCount(int value) {
-    
-    totalCount_ = value;
-  }
-  /**
-   * <code>int32 total_count = 5 [json_name = "totalCount"];</code>
-   */
-  private void clearTotalCount() {
-
-    totalCount_ = 0;
   }
 
   public static final int CAN_CANCEL_ALL_FIELD_NUMBER = 6;
@@ -517,52 +421,10 @@ public  final class SessionTrayGroupView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.SessionTrayTone tone = 2 [json_name = "tone"];</code>
-     * @return The enum numeric value on the wire for tone.
-     */
-    @java.lang.Override
-    public int getToneValue() {
-      return instance.getToneValue();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionTrayTone tone = 2 [json_name = "tone"];</code>
-     * @param value The tone to set.
-     * @return This builder for chaining.
-     */
-    public Builder setToneValue(int value) {
-      copyOnWrite();
-      instance.setToneValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionTrayTone tone = 2 [json_name = "tone"];</code>
-     * @return The tone.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.SessionTrayTone getTone() {
-      return instance.getTone();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionTrayTone tone = 2 [json_name = "tone"];</code>
-     * @param value The enum numeric value on the wire for tone to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTone(io.github.lewin671.remoteagent.core.proto.SessionTrayTone value) {
-      copyOnWrite();
-      instance.setTone(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionTrayTone tone = 2 [json_name = "tone"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTone() {
-      copyOnWrite();
-      instance.clearTone();
-      return this;
-    }
-
-    /**
+     * <pre>
+     * The divider before the group; without one the group follows the chat directly.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text title = 3 [json_name = "title"];</code>
      */
     @java.lang.Override
@@ -570,6 +432,10 @@ public  final class SessionTrayGroupView extends
       return instance.hasTitle();
     }
     /**
+     * <pre>
+     * The divider before the group; without one the group follows the chat directly.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text title = 3 [json_name = "title"];</code>
      */
     @java.lang.Override
@@ -577,6 +443,10 @@ public  final class SessionTrayGroupView extends
       return instance.getTitle();
     }
     /**
+     * <pre>
+     * The divider before the group; without one the group follows the chat directly.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text title = 3 [json_name = "title"];</code>
      */
     public Builder setTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
@@ -585,6 +455,10 @@ public  final class SessionTrayGroupView extends
       return this;
       }
     /**
+     * <pre>
+     * The divider before the group; without one the group follows the chat directly.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text title = 3 [json_name = "title"];</code>
      */
     public Builder setTitle(
@@ -594,6 +468,10 @@ public  final class SessionTrayGroupView extends
       return this;
     }
     /**
+     * <pre>
+     * The divider before the group; without one the group follows the chat directly.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text title = 3 [json_name = "title"];</code>
      */
     public Builder mergeTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
@@ -602,85 +480,14 @@ public  final class SessionTrayGroupView extends
       return this;
     }
     /**
+     * <pre>
+     * The divider before the group; without one the group follows the chat directly.
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.Text title = 3 [json_name = "title"];</code>
      */
     public Builder clearTitle() {  copyOnWrite();
       instance.clearTitle();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text header_text = 4 [json_name = "headerText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasHeaderText() {
-      return instance.hasHeaderText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text header_text = 4 [json_name = "headerText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getHeaderText() {
-      return instance.getHeaderText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text header_text = 4 [json_name = "headerText"];</code>
-     */
-    public Builder setHeaderText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setHeaderText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text header_text = 4 [json_name = "headerText"];</code>
-     */
-    public Builder setHeaderText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setHeaderText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text header_text = 4 [json_name = "headerText"];</code>
-     */
-    public Builder mergeHeaderText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeHeaderText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text header_text = 4 [json_name = "headerText"];</code>
-     */
-    public Builder clearHeaderText() {  copyOnWrite();
-      instance.clearHeaderText();
-      return this;
-    }
-
-    /**
-     * <code>int32 total_count = 5 [json_name = "totalCount"];</code>
-     * @return The totalCount.
-     */
-    @java.lang.Override
-    public int getTotalCount() {
-      return instance.getTotalCount();
-    }
-    /**
-     * <code>int32 total_count = 5 [json_name = "totalCount"];</code>
-     * @param value The totalCount to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTotalCount(int value) {
-      copyOnWrite();
-      instance.setTotalCount(value);
-      return this;
-    }
-    /**
-     * <code>int32 total_count = 5 [json_name = "totalCount"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTotalCount() {
-      copyOnWrite();
-      instance.clearTotalCount();
       return this;
     }
 
@@ -860,18 +667,15 @@ public  final class SessionTrayGroupView extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "bitField0_",
             "kind_",
-            "tone_",
             "title_",
-            "headerText_",
-            "totalCount_",
             "canCancelAll_",
             "items_",
             io.github.lewin671.remoteagent.core.proto.SessionTrayItemView.class,
             "cancelAllDisabled_",
           };
           java.lang.String info =
-              "\u0000\b\u0000\u0001\u0001\b\b\u0000\u0001\u0000\u0001\f\u0002\f\u0003\u1009\u0000" +
-              "\u0004\u1009\u0001\u0005\u0004\u0006\u0007\u0007\u001b\b\u0007";
+              "\u0000\u0005\u0000\u0001\u0001\b\u0005\u0000\u0001\u0000\u0001\f\u0003\u1009\u0000" +
+              "\u0006\u0007\u0007\u001b\b\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

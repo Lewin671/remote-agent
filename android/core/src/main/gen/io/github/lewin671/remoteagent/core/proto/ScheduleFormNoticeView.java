@@ -17,48 +17,6 @@ public  final class ScheduleFormNoticeView extends
   private ScheduleFormNoticeView() {
   }
   private int bitField0_;
-  public static final int KIND_FIELD_NUMBER = 1;
-  private int kind_;
-  /**
-   * <code>.remoteagent.core.v1.ScheduleFormNoticeKind kind = 1 [json_name = "kind"];</code>
-   * @return The enum numeric value on the wire for kind.
-   */
-  @java.lang.Override
-  public int getKindValue() {
-    return kind_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleFormNoticeKind kind = 1 [json_name = "kind"];</code>
-   * @return The kind.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.ScheduleFormNoticeKind getKind() {
-    io.github.lewin671.remoteagent.core.proto.ScheduleFormNoticeKind result = io.github.lewin671.remoteagent.core.proto.ScheduleFormNoticeKind.forNumber(kind_);
-    return result == null ? io.github.lewin671.remoteagent.core.proto.ScheduleFormNoticeKind.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleFormNoticeKind kind = 1 [json_name = "kind"];</code>
-   * @param value The enum numeric value on the wire for kind to set.
-   */
-  private void setKindValue(int value) {
-      kind_ = value;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleFormNoticeKind kind = 1 [json_name = "kind"];</code>
-   * @param value The kind to set.
-   */
-  private void setKind(io.github.lewin671.remoteagent.core.proto.ScheduleFormNoticeKind value) {
-    kind_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleFormNoticeKind kind = 1 [json_name = "kind"];</code>
-   */
-  private void clearKind() {
-
-    kind_ = 0;
-  }
-
   public static final int SEVERITY_FIELD_NUMBER = 2;
   private int severity_;
   /**
@@ -247,52 +205,6 @@ public  final class ScheduleFormNoticeView extends
 
 
     /**
-     * <code>.remoteagent.core.v1.ScheduleFormNoticeKind kind = 1 [json_name = "kind"];</code>
-     * @return The enum numeric value on the wire for kind.
-     */
-    @java.lang.Override
-    public int getKindValue() {
-      return instance.getKindValue();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleFormNoticeKind kind = 1 [json_name = "kind"];</code>
-     * @param value The kind to set.
-     * @return This builder for chaining.
-     */
-    public Builder setKindValue(int value) {
-      copyOnWrite();
-      instance.setKindValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleFormNoticeKind kind = 1 [json_name = "kind"];</code>
-     * @return The kind.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.ScheduleFormNoticeKind getKind() {
-      return instance.getKind();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleFormNoticeKind kind = 1 [json_name = "kind"];</code>
-     * @param value The enum numeric value on the wire for kind to set.
-     * @return This builder for chaining.
-     */
-    public Builder setKind(io.github.lewin671.remoteagent.core.proto.ScheduleFormNoticeKind value) {
-      copyOnWrite();
-      instance.setKind(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleFormNoticeKind kind = 1 [json_name = "kind"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearKind() {
-      copyOnWrite();
-      instance.clearKind();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.ScheduleFormNoticeSeverity severity = 2 [json_name = "severity"];</code>
      * @return The enum numeric value on the wire for severity.
      */
@@ -402,13 +314,12 @@ public  final class ScheduleFormNoticeView extends
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
             "bitField0_",
-            "kind_",
             "severity_",
             "text_",
           };
           java.lang.String info =
-              "\u0000\u0003\u0000\u0001\u0001\u0003\u0003\u0000\u0000\u0000\u0001\f\u0002\f\u0003" +
-              "\u1009\u0000";
+              "\u0000\u0002\u0000\u0001\u0002\u0003\u0002\u0000\u0000\u0000\u0002\f\u0003\u1009" +
+              "\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

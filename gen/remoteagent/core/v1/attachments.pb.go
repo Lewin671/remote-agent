@@ -1285,20 +1285,16 @@ func (x *PersistedOutboxRecord) GetCreatedMs() int64 {
 }
 
 type OutboxAttachmentSummary struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ItemId        string                 `protobuf:"bytes,1,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
-	Kind          AttachmentItemKind     `protobuf:"varint,2,opt,name=kind,proto3,enum=remoteagent.core.v1.AttachmentItemKind" json:"kind,omitempty"`
-	IsVideo       bool                   `protobuf:"varint,3,opt,name=is_video,json=isVideo,proto3" json:"is_video,omitempty"`
-	DisplayName   string                 `protobuf:"bytes,4,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
-	SizeBytes     int64                  `protobuf:"varint,5,opt,name=size_bytes,json=sizeBytes,proto3" json:"size_bytes,omitempty"`
-	SizeText      *Text                  `protobuf:"bytes,6,opt,name=size_text,json=sizeText,proto3" json:"size_text,omitempty"`
-	Width         int32                  `protobuf:"varint,7,opt,name=width,proto3" json:"width,omitempty"`
-	Height        int32                  `protobuf:"varint,8,opt,name=height,proto3" json:"height,omitempty"`
-	ThumbRef      string                 `protobuf:"bytes,9,opt,name=thumb_ref,json=thumbRef,proto3" json:"thumb_ref,omitempty"`
-	RemoteId      string                 `protobuf:"bytes,10,opt,name=remote_id,json=remoteId,proto3" json:"remote_id,omitempty"`
-	HasLocalCopy  bool                   `protobuf:"varint,11,opt,name=has_local_copy,json=hasLocalCopy,proto3" json:"has_local_copy,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	ItemId      string                 `protobuf:"bytes,1,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
+	Kind        AttachmentItemKind     `protobuf:"varint,2,opt,name=kind,proto3,enum=remoteagent.core.v1.AttachmentItemKind" json:"kind,omitempty"`
+	DisplayName string                 `protobuf:"bytes,4,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	SizeText    *Text                  `protobuf:"bytes,6,opt,name=size_text,json=sizeText,proto3" json:"size_text,omitempty"`
+	ThumbRef    string                 `protobuf:"bytes,9,opt,name=thumb_ref,json=thumbRef,proto3" json:"thumb_ref,omitempty"`
+	// An image's, held between 0.4 and 2.5 as SessionImageView's is.
+	ClampedAspectRatio float64 `protobuf:"fixed64,12,opt,name=clamped_aspect_ratio,json=clampedAspectRatio,proto3" json:"clamped_aspect_ratio,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *OutboxAttachmentSummary) Reset() {
@@ -1345,25 +1341,11 @@ func (x *OutboxAttachmentSummary) GetKind() AttachmentItemKind {
 	return AttachmentItemKind_ATTACHMENT_ITEM_KIND_UNSPECIFIED
 }
 
-func (x *OutboxAttachmentSummary) GetIsVideo() bool {
-	if x != nil {
-		return x.IsVideo
-	}
-	return false
-}
-
 func (x *OutboxAttachmentSummary) GetDisplayName() string {
 	if x != nil {
 		return x.DisplayName
 	}
 	return ""
-}
-
-func (x *OutboxAttachmentSummary) GetSizeBytes() int64 {
-	if x != nil {
-		return x.SizeBytes
-	}
-	return 0
 }
 
 func (x *OutboxAttachmentSummary) GetSizeText() *Text {
@@ -1373,20 +1355,6 @@ func (x *OutboxAttachmentSummary) GetSizeText() *Text {
 	return nil
 }
 
-func (x *OutboxAttachmentSummary) GetWidth() int32 {
-	if x != nil {
-		return x.Width
-	}
-	return 0
-}
-
-func (x *OutboxAttachmentSummary) GetHeight() int32 {
-	if x != nil {
-		return x.Height
-	}
-	return 0
-}
-
 func (x *OutboxAttachmentSummary) GetThumbRef() string {
 	if x != nil {
 		return x.ThumbRef
@@ -1394,18 +1362,11 @@ func (x *OutboxAttachmentSummary) GetThumbRef() string {
 	return ""
 }
 
-func (x *OutboxAttachmentSummary) GetRemoteId() string {
+func (x *OutboxAttachmentSummary) GetClampedAspectRatio() float64 {
 	if x != nil {
-		return x.RemoteId
+		return x.ClampedAspectRatio
 	}
-	return ""
-}
-
-func (x *OutboxAttachmentSummary) GetHasLocalCopy() bool {
-	if x != nil {
-		return x.HasLocalCopy
-	}
-	return false
+	return 0
 }
 
 type AttachmentDraftItemView struct {
@@ -4936,21 +4897,16 @@ const file_remoteagent_core_v1_attachments_proto_rawDesc = "" +
 	"\x05items\x18\n" +
 	" \x03(\v2,.remoteagent.core.v1.PersistedAttachmentItemR\x05items\x12\x1d\n" +
 	"\n" +
-	"created_ms\x18\v \x01(\x03R\tcreatedMs\"\x92\x03\n" +
+	"created_ms\x18\v \x01(\x03R\tcreatedMs\"\xfd\x02\n" +
 	"\x17OutboxAttachmentSummary\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x12;\n" +
-	"\x04kind\x18\x02 \x01(\x0e2'.remoteagent.core.v1.AttachmentItemKindR\x04kind\x12\x19\n" +
-	"\bis_video\x18\x03 \x01(\bR\aisVideo\x12!\n" +
-	"\fdisplay_name\x18\x04 \x01(\tR\vdisplayName\x12\x1d\n" +
-	"\n" +
-	"size_bytes\x18\x05 \x01(\x03R\tsizeBytes\x126\n" +
-	"\tsize_text\x18\x06 \x01(\v2\x19.remoteagent.core.v1.TextR\bsizeText\x12\x14\n" +
-	"\x05width\x18\a \x01(\x05R\x05width\x12\x16\n" +
-	"\x06height\x18\b \x01(\x05R\x06height\x12\x1b\n" +
-	"\tthumb_ref\x18\t \x01(\tR\bthumbRef\x12\x1b\n" +
-	"\tremote_id\x18\n" +
-	" \x01(\tR\bremoteId\x12$\n" +
-	"\x0ehas_local_copy\x18\v \x01(\bR\fhasLocalCopy\"\xf0\t\n" +
+	"\x04kind\x18\x02 \x01(\x0e2'.remoteagent.core.v1.AttachmentItemKindR\x04kind\x12!\n" +
+	"\fdisplay_name\x18\x04 \x01(\tR\vdisplayName\x126\n" +
+	"\tsize_text\x18\x06 \x01(\v2\x19.remoteagent.core.v1.TextR\bsizeText\x12\x1b\n" +
+	"\tthumb_ref\x18\t \x01(\tR\bthumbRef\x120\n" +
+	"\x14clamped_aspect_ratio\x18\f \x01(\x01R\x12clampedAspectRatioJ\x04\b\x03\x10\x04J\x04\b\x05\x10\x06J\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\n" +
+	"\x10\vJ\x04\b\v\x10\fR\bis_videoR\n" +
+	"size_bytesR\x05widthR\x06heightR\tremote_idR\x0ehas_local_copy\"\xf0\t\n" +
 	"\x17AttachmentDraftItemView\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x12;\n" +
 	"\x04kind\x18\x02 \x01(\x0e2'.remoteagent.core.v1.AttachmentItemKindR\x04kind\x12\x19\n" +
