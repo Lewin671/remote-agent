@@ -306,6 +306,9 @@ func TestRecoveryCodePQAndClassicRejection(t *testing.T) {
 	if classicCode == pqCode {
 		t.Fatal("PQ recovery code must differ from classic 0b0000 recovery code")
 	}
+	if lines := strings.Split(pqCode, "\n"); len(lines) != 5 || len(lines[0]) != 19 || len(lines[4]) != 4 {
+		t.Fatalf("recovery code is not four groups to a line: %q", pqCode)
+	}
 
 	// PQ decoder accepts pad=1 and rejects classic pad=0.
 	if s, p, ok := DecodeRecoveryCodePQ(pqCode); !ok || s != seed || !bytes.Equal(p[:], gen[:10]) {

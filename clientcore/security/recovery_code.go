@@ -53,7 +53,10 @@ func encodeRecoveryCodeWithPad(seed, genesis [32]byte, padBits uint32) string {
 	var out strings.Builder
 	out.Grow(rawLen + rawLen/4)
 	for i := range rawLen {
-		if i > 0 && i%4 == 0 {
+		// Groups of four, four groups to a line, so that it reads and copies the same on every screen.
+		if i > 0 && i%16 == 0 {
+			out.WriteByte('\n')
+		} else if i > 0 && i%4 == 0 {
 			out.WriteByte('-')
 		}
 		out.WriteByte(raw[i])
