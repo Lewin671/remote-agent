@@ -440,6 +440,10 @@ func TestMachineStatusRawValuesUnitsAndTopUsageBars(t *testing.T) {
 	if len(cpuRows) != 2 || cpuRows[0].BarFraction != 1.0 || cpuRows[1].BarFraction != 0.25 || cpuRows[0].GetValueText().GetLiteral() != "80%" {
 		t.Fatalf("unexpected CPU usage rows: %+v", cpuRows)
 	}
+	idleRows, _ := BuildUsageRows(nil, []*v1.ResourceUsage{{Id: "a", CpuPercent: 0.3}, {Id: "b", CpuPercent: 0.1}}, true, corev1.MachineChartKind_MACHINE_CHART_KIND_CPU, nil, lists.Calendar{})
+	if idleRows[0].GetValueText().GetLiteral() != "0%" || idleRows[0].BarFraction > 0.05 {
+		t.Fatalf("a row reading 0%% must not have a full bar: %+v", idleRows[0])
+	}
 	memRows, _ := BuildUsageRows(nil, rawRows, true, corev1.MachineChartKind_MACHINE_CHART_KIND_MEMORY, nil, lists.Calendar{})
 	if len(memRows) != 2 || memRows[0].BarFraction != 0.5 || memRows[1].BarFraction != 1.0 || memRows[0].GetValueText().GetKey() != text.KeyMachineStatusSizeGb {
 		t.Fatalf("unexpected Memory usage rows: %+v", memRows)

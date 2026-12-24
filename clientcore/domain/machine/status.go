@@ -28,6 +28,10 @@ const (
 
 	TopUsageLimit = 8
 
+	// idleCPUPercent is the least a full CPU bar stands for: with everything below it, the bars stay
+	// short instead of blowing up fractions of a percent.
+	idleCPUPercent float64 = 10
+
 	gibBytes = 1024 * 1024 * 1024
 	mibBytes = 1024 * 1024
 	gbBytes  = 1_000_000_000
@@ -641,7 +645,7 @@ func BuildUsageRows(
 		ordered = ordered[:TopUsageLimit]
 	}
 
-	var maxCPU float64
+	maxCPU := idleCPUPercent
 	var maxMem uint64
 	for _, r := range ordered {
 		if r.CpuPercent > maxCPU {
@@ -687,9 +691,7 @@ func BuildUsageRows(
 		cpuTxt := text.Plain(pctText(r.CpuPercent))
 		memTxt := FormatBinarySize(r.MemoryBytes)
 		var cpuFrac, memFrac float64
-		if maxCPU > 0 {
-			cpuFrac = clampUnit(r.CpuPercent / maxCPU)
-		}
+		cpuFrac = clampUnit(r.CpuPercent / maxCPU)
 		if maxMem > 0 {
 			memFrac = clampUnit(float64(r.MemoryBytes) / float64(maxMem))
 		}
