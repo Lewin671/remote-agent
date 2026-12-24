@@ -150,12 +150,10 @@ func TestSessionActionsLockedOrchestrator(t *testing.T) {
 	if !acts.HasLockedOrchestrator {
 		t.Fatal("expected HasLockedOrchestrator=true")
 	}
-	if acts.LockedOrchestratorPlanner == nil || acts.LockedOrchestratorPlanner.Key != text.KeyModelsOrchestratorPlannerLine ||
-		len(acts.LockedOrchestratorPlanner.Args) != 1 || acts.LockedOrchestratorPlanner.Args[0].GetStrValue() != "Claude Opus 5.5 (high)" {
+	if acts.LockedOrchestratorPlanner.GetLiteral() != "Claude Opus 5.5 (high)" {
 		t.Fatalf("planner line = %+v", acts.LockedOrchestratorPlanner)
 	}
-	if acts.LockedOrchestratorExecutor == nil || acts.LockedOrchestratorExecutor.Key != text.KeyModelsOrchestratorExecutorLine ||
-		len(acts.LockedOrchestratorExecutor.Args) != 1 || acts.LockedOrchestratorExecutor.Args[0].GetStrValue() != "Gemini 4 Hydrogen (medium)" {
+	if acts.LockedOrchestratorExecutor.GetLiteral() != "Gemini 4 Hydrogen (medium)" {
 		t.Fatalf("executor line = %+v", acts.LockedOrchestratorExecutor)
 	}
 }

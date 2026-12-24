@@ -83,10 +83,7 @@ func buildSessionActions(
 	})
 
 	out.CanInterrupt = gate.canInterrupt
-	machineDisplay := lists.MachineName(lm, "")
-	if machineDisplay != "" {
-		out.EndConfirmNote = text.Msg(text.KeySessionEndNote, text.Str("agent", caps.Name), text.Str("name", machineDisplay))
-	}
+	out.EndConfirmNote = text.Msg(text.KeySessionEndNote, text.Str("agent", caps.Name), text.ArgText("name", header.ComputerName))
 	out.CanRename = gate.canRename
 	if reason := commandFailedReason(out.Rename); reason != nil {
 		out.RenameErrorText = text.Msg(text.KeyCommonSaveFailed, text.ArgText("reason", reason))
@@ -120,6 +117,7 @@ func buildSessionActions(
 
 	if !caps.SwitchesModelInSession {
 		out.ModelSheetState = corev1.SessionModelSheetState_SESSION_MODEL_SHEET_STATE_LOCKED
+		out.ModelFooterText = text.Msg(text.KeySessionModelLocked)
 		switch {
 		case picked != nil && picked.DisplayName != "":
 			out.LockedModelLabel = text.Plain(picked.DisplayName)
@@ -157,10 +155,10 @@ func buildSessionActions(
 		if sessOrch != nil && (sessOrch.PlannerModel != "" || sessOrch.ExecutorModel != "") {
 			out.HasLockedOrchestrator = true
 			if pVal := lists.FormatOrchestratorRoleValue(modelSlice, rolePlanners, sessOrch.PlannerModel, sessOrch.PlannerEffort); pVal != "" {
-				out.LockedOrchestratorPlanner = text.Msg(text.KeyModelsOrchestratorPlannerLine, text.Str("value", pVal))
+				out.LockedOrchestratorPlanner = text.Plain(pVal)
 			}
 			if eVal := lists.FormatOrchestratorRoleValue(modelSlice, roleExecutors, sessOrch.ExecutorModel, sessOrch.ExecutorEffort); eVal != "" {
-				out.LockedOrchestratorExecutor = text.Msg(text.KeyModelsOrchestratorExecutorLine, text.Str("value", eVal))
+				out.LockedOrchestratorExecutor = text.Plain(eVal)
 			}
 		}
 	} else {
@@ -272,9 +270,6 @@ func buildSessionActions(
 	if _, rawMode := lists.SessionMode(ls); header.ApprovalMode == v1.ApprovalMode_APPROVAL_MODE_UNSPECIFIED && rawMode != "" {
 		out.ModeTerminalNotice = text.Msg(text.KeyModesCurrentTerminal, text.Str("mode", rawMode))
 	}
-	if caps.Agent == v1.Agent_AGENT_CLAUDE {
-		out.ModePermissionNotice = text.Msg(text.KeyModesPermissionNotice)
-	}
 	switch {
 	case modeBusy:
 		out.ModeFooterText = text.Msg(text.KeyModesSwitching)
@@ -295,7 +290,7 @@ func buildSessionActions(
 		reason := lists.SessionModeUnavailableReason(m, modeLocked, fullAccessUnavailable, header.Model, modelSlice, hasModels)
 		enabled := reason == lists.ModeAvailable && canSwitchMode && !modeBusy
 		selected := header.ApprovalMode == m
-		note := modeUnavailableText(reason, caps.Name)
+		note := modeUnavailableText(reason)
 		if note == nil {
 			note = modeNoteText(caps, m)
 		}
@@ -750,7 +745,7 @@ func buildSessionMenuItems(
 		items = append(items, &corev1.SessionMenuItemView{
 			Kind:    corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_PROJECT_SETTINGS,
 			Group:   1,
-			Label:   text.Msg(text.KeyProjectsAndroidSettings),
+			Label:   text.Msg(text.KeyProjectsSettings),
 			Enabled: !forking,
 		})
 	}
@@ -968,14 +963,16 @@ func modeNoteText(caps lists.AgentCapabilities, mode v1.ApprovalMode) *corev1.Te
 	}
 }
 
-func modeUnavailableText(r lists.ModeUnavailableReason, agentName string) *corev1.Text {
+// modeUnavailableText says why one mode cannot be chosen. A session locked in full access says it once for
+// all of them, under the list.
+func modeUnavailableText(r lists.ModeUnavailableReason) *corev1.Text {
 	switch r {
 	case lists.ModeAccountNoAuto:
-		return text.Msg(text.KeyModesAccountNoAuto)
-	case lists.ModeModelNoAuto:
 		return text.Msg(text.KeyModesAccountUnsupported)
-	case lists.ModeLockedFullAccess, lists.ModeFullAccessRequiresStart:
-		return text.Msg(text.KeyModesAgentOwn, text.Str("agent", agentName))
+	case lists.ModeModelNoAuto:
+		return text.Msg(text.KeyModesModelUnsupported)
+	case lists.ModeFullAccessRequiresStart:
+		return text.Msg(text.KeyModesFullOnlyAtStart)
 	default:
 		return nil
 	}

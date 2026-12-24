@@ -1637,9 +1637,6 @@ func TestSessionModeSheetProjection(t *testing.T) {
 		if acts.GetModeTerminalNotice().GetKey() != text.KeyModesCurrentTerminal {
 			t.Fatalf("expected mode_terminal_notice, got %+v", acts.GetModeTerminalNotice())
 		}
-		if acts.GetModePermissionNotice().GetKey() != text.KeyModesPermissionNotice {
-			t.Fatalf("expected mode_permission_notice for Claude, got %+v", acts.GetModePermissionNotice())
-		}
 		if acts.GetModeFooterText().GetKey() != text.KeySessionOnlyCurrent {
 			t.Fatalf("expected session.only_current footer, got %+v", acts.GetModeFooterText())
 		}
@@ -1652,7 +1649,7 @@ func TestSessionModeSheetProjection(t *testing.T) {
 				fullChoice = ch
 			}
 		}
-		if fullChoice == nil || fullChoice.Enabled || fullChoice.Danger || fullChoice.GetNote().GetKey() != text.KeyModesAgentOwn {
+		if fullChoice == nil || fullChoice.Enabled || fullChoice.Danger || fullChoice.GetNote().GetKey() != text.KeyModesFullOnlyAtStart {
 			t.Fatalf("unexpected unavailable full_access choice: %+v", fullChoice)
 		}
 
@@ -1692,9 +1689,6 @@ func TestSessionModeSheetProjection(t *testing.T) {
 		actsLocked := vmLocked.GetSession().GetActions()
 		if actsLocked.GetModeFooterText().GetKey() != text.KeyModesLockedNote {
 			t.Fatalf("expected modes.locked_note footer, got %+v", actsLocked.GetModeFooterText())
-		}
-		if actsLocked.GetModePermissionNotice() != nil {
-			t.Fatalf("expected no permission notice for Codex, got %+v", actsLocked.GetModePermissionNotice())
 		}
 		for _, ch := range actsLocked.GetModeChoices() {
 			if ch.Enabled || ch.Danger {
@@ -1847,7 +1841,7 @@ func TestSessionModelSheetProjection(t *testing.T) {
 		t.Fatalf("blocked compact slot must populate plain compact_note_text, got %+v", actsRaw.GetCompactNoteText())
 	}
 
-	// 5) Antigravity produces LOCKED state with locked model/effort labels and no footer hint.
+	// 5) Antigravity produces LOCKED state with locked model/effort labels and why they cannot change.
 	sAgy := testrelay.DemoSession("s-agy", "m-on", 0, 1_791_078_060_000, 0, &v1.Session{
 		Id: "s-agy", Cwd: "/work/app", Agent: v1.Agent_AGENT_ANTIGRAVITY, Model: "gemini-3.1-pro", Effort: "high",
 	}, nil)
@@ -1862,8 +1856,8 @@ func TestSessionModelSheetProjection(t *testing.T) {
 	if actsAgy.GetLockedModelLabel().GetLiteral() != "Gemini 3.1 Pro" || actsAgy.GetLockedEffortLabel().GetLiteral() != "high" {
 		t.Fatalf("unexpected locked labels: model=%+v effort=%+v", actsAgy.GetLockedModelLabel(), actsAgy.GetLockedEffortLabel())
 	}
-	if actsAgy.GetModelFooterText() != nil {
-		t.Fatalf("expected nil model_footer_text for LOCKED state, got %+v", actsAgy.GetModelFooterText())
+	if actsAgy.GetModelFooterText().GetKey() != text.KeySessionModelLocked {
+		t.Fatalf("expected session.model_locked footer for LOCKED state, got %+v", actsAgy.GetModelFooterText())
 	}
 }
 
@@ -2107,8 +2101,8 @@ func TestSessionRunningToolTickLifecycle(t *testing.T) {
 	vmTick, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-tool"}}})
 	var gotDur string
 	for _, it := range vmTick.GetSession().GetTimeline().GetItems() {
-		if tc := it.GetToolCall(); tc != nil && len(tc.GetRunningMetaText().GetArgs()) > 0 {
-			gotDur = tc.GetRunningMetaText().GetArgs()[0].GetStrValue()
+		if tc := it.GetToolCall(); tc != nil && len(tc.GetMeta().GetArgs()) > 0 {
+			gotDur = tc.GetMeta().GetArgs()[0].GetStrValue()
 		}
 	}
 	if gotDur != "0:01" {
