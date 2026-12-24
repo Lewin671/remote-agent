@@ -2,7 +2,7 @@ import * as i18n from "../../i18n";
 import type { AttachmentExecutor } from "../../attachment-executor";
 import { getCoreHost, sessionDraftScope, type Go } from "../../core/host";
 import { renderText } from "../../core/text";
-import type { AttachmentDraftView, OutboxAttachmentSummary } from "../../gen/remoteagent/core/v1/attachments_pb";
+import type { AttachmentDraftView } from "../../gen/remoteagent/core/v1/attachments_pb";
 import { SessionCommandStatus } from "../../gen/remoteagent/core/v1/home_view_pb";
 import {
   SessionDockKind,
@@ -115,8 +115,7 @@ export interface SessionScreenViewProps {
   onRetryTrayItem?: (requestId: string) => void;
   onResumeTrayItem?: (requestId: string) => void;
   onCancelAllPaused?: () => void;
-  onUndoCancel?: () => void;
-  onRestoreText?: (text: string, requestId?: string) => void;
+  onRestoreText?: (requestId: string) => void;
   onLoadEarlier: (auto?: boolean, windowFirstSeq?: bigint) => void;
   onRetrySession?: () => void;
   onRefreshModels?: () => void;
@@ -174,7 +173,6 @@ export function SessionScreenView({
   onRetryTrayItem = noopStr,
   onResumeTrayItem = noopStr,
   onCancelAllPaused = noop,
-  onUndoCancel = noop,
   onRestoreText,
   onLoadEarlier,
   onRetrySession,
@@ -189,7 +187,6 @@ export function SessionScreenView({
   const header = vm.header;
   const actions = vm.actions;
   const dock = vm.dock;
-  const composer = vm.composer;
   const timeline = vm.timeline;
 
   const approvalsRef = useRef({ seen: new Set([] as string[]), resolved: new Set([] as string[]) });
@@ -363,15 +360,6 @@ export function SessionScreenView({
     }),
     [openSharedFile, onToast],
   );
-  const outboxAttachments = useMemo(() => {
-    const map = new Map<string, readonly OutboxAttachmentSummary[]>();
-    for (const it of composer?.pendingTray?.orderedItems ?? []) {
-      if (it.requestId && it.localAttachments.length > 0) {
-        map.set(it.requestId, it.localAttachments);
-      }
-    }
-    return map;
-  }, [composer?.pendingTray?.orderedItems]);
 
   if (
     header?.absentStage === SessionOpeningStage.MISSING ||
@@ -381,14 +369,12 @@ export function SessionScreenView({
   }
 
   const title = renderText(header?.title) || i18n.t("common.loading");
-  const agentLabel = header?.agentName || "";
 
   const dockPage = renderSessionDockPage({
     page,
     dock,
     agent: header?.agent,
     title,
-    agentLabel,
     approvalReason,
     onApprovalReasonChange,
     onClosePage: () => setPage(""),
@@ -449,7 +435,7 @@ export function SessionScreenView({
               onOpenMenu={() => setMenu(true)}
             />
             {remote && <ConnBar remote={remote} />}
-            {remote && scheduleTaskCount > 0 && (
+            {remote && scheduleTaskCount > 0 && tab !== "term" && (
               <Suspense fallback={<div className="schedule-strip" aria-hidden />}>
                 <ScheduleStrip
                   remote={remote}
@@ -474,7 +460,6 @@ export function SessionScreenView({
                   onDraft={onDraft}
                   draftView={draftView}
                   attachments={attachments}
-                  outboxAttachments={outboxAttachments}
                   retainedReasons={retainedReasons}
                   trayView={trayView}
                   attach={attach}
@@ -510,7 +495,6 @@ export function SessionScreenView({
                   onRetryTrayItem={onRetryTrayItem}
                   onResumeTrayItem={onResumeTrayItem}
                   onCancelAllPaused={onCancelAllPaused}
-                  onUndoCancel={onUndoCancel}
                   onRestoreText={onRestoreText}
                   onLoadEarlier={onLoadEarlier}
                   onRetrySession={onRetrySession}

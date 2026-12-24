@@ -182,19 +182,13 @@ export function SessionPage({
   const onRetryTrayItem = useCallback((reqId: string) => host.sessionRetryTrayItem(sessionId, reqId), [host, sessionId]);
   const onResumeTrayItem = useCallback((reqId: string) => host.sessionResumeTrayItem(sessionId, reqId), [host, sessionId]);
   const onCancelAllPaused = useCallback(() => host.sessionCancelAllPaused(sessionId), [host, sessionId]);
-  const onUndoCancel = useCallback(() => host.sessionUndoCancel(sessionId), [host, sessionId]);
-  const onRestoreText = useCallback(
-    (_text: string, reqId?: string) => {
-      if (reqId) host.draftPutBackInput(sessionId, reqId);
-    },
-    [host, sessionId],
-  );
+  const onRestoreText = useCallback((reqId: string) => host.draftPutBackInput(sessionId, reqId), [host, sessionId]);
   const onDraft = useCallback((text: string) => host.draftSetText(scope, text), [host, scope]);
   const onLoadEarlier = useCallback((auto = false, windowFirstSeq = 0n) => host.sessionLoadEarlier(sessionId, auto, windowFirstSeq), [host, sessionId]);
   const onRetrySession = useCallback(() => host.retrySession(sessionId), [host, sessionId]);
   const onRefreshModels = useCallback(() => host.sessionOpen(sessionId, true), [host, sessionId]);
   const onExpandGroup = useCallback(
-    (groupId: string) => setExpandedGroups((old) => (old.includes(groupId) ? old : [...old, groupId])),
+    (groupId: string) => setExpandedGroups((old) => (old.includes(groupId) ? old.filter((id) => id !== groupId) : [...old, groupId])),
     [],
   );
   const onScheduleRevealed = useCallback(() => host.clearScheduleFocus(sessionId), [host, sessionId]);
@@ -258,7 +252,6 @@ export function SessionPage({
       onRetryTrayItem={onRetryTrayItem}
       onResumeTrayItem={onResumeTrayItem}
       onCancelAllPaused={onCancelAllPaused}
-      onUndoCancel={onUndoCancel}
       onRestoreText={onRestoreText}
       onLoadEarlier={onLoadEarlier}
       onRetrySession={onRetrySession}

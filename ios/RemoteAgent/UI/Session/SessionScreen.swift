@@ -2,7 +2,6 @@
 // chat or the terminal, driven directly by Core's `PBSessionViewModel` and
 // `CoreHost`.
 import RACore
-import RAMarkdownUI
 import RAProto
 import SwiftUI
 
@@ -226,7 +225,6 @@ struct SessionScreen: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .markdownTheme(DS.markdown(wide: wide))
         .floatingBar(.top) {
             VStack(spacing: 8) {
                 if !wide {
@@ -242,7 +240,8 @@ struct SessionScreen: View {
                     GlassStrip(text: notice.text, symbol: notice.symbol, tone: notice.failed ? .error : .plain)
                         .transition(Motion.appear(rise: -Motion.bubbleRise))
                 }
-                SessionScheduleBar(sessionID: id)
+                // The terminal alone keeps its lines for itself.
+                if !term { SessionScheduleBar(sessionID: id) }
             }
             .padding(.horizontal, DS.Space.m)
             .padding(.top, 4).padding(.bottom, 8)
@@ -252,6 +251,7 @@ struct SessionScreen: View {
             PageWall(kind: .read)
         }
         .tint(DS.link)
+        .modifier(SessionScheduleWatch(sessionID: id))
         .task(id: header.scheduledTaskID) {
             // Going back leads to the task, or to the list when the run was opened there. A wide window
             // keeps the list beside it, so back always leads to the task.
@@ -343,17 +343,15 @@ struct SessionScreen: View {
         .menuSheet(isPresented: $menu, groups: groups(actions: actions)) {
             let computerText = header.hasComputerName ? header.computerName.rendered() : L10n.commonUnknownComputer()
             let projectText = header.hasProjectName ? header.projectName.rendered() : projectName(header.projectKey)
-            let parts = [header.agentName.isEmpty ? agentName(header.agent) : header.agentName, projectText]
-                + (header.multipleMachines ? [computerText] : [])
+            let title = [header.agentName.isEmpty ? agentName(header.agent) : header.agentName, projectText]
+            let place = [header.multipleMachines ? computerText : "", header.shortPath]
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
                     AgentMark(header.agent, style: .headline, named: true)
-                    Text(parts.filter { !$0.isEmpty }.joined(separator: " · "))
+                    Text(title.filter { !$0.isEmpty }.joined(separator: " · "))
                 }
                 .font(.headline).foregroundStyle(DS.ink)
-                if !header.shortPath.isEmpty {
-                    Text(header.shortPath).font(.footnote.monospaced()).foregroundStyle(DS.ink2)
-                }
+                Text(place.filter { !$0.isEmpty }.joined(separator: " · ")).font(.footnote).foregroundStyle(DS.ink2)
             }
         }
         .onChange(of: actions.fork.succeededSeq) { old, new in
@@ -383,20 +381,16 @@ struct SessionScreen: View {
                     }
             }
         }
-        .sheet(isPresented: $scheduleSending) {
-            NavigationStack {
-                NewScheduleScreen(sessionID: id, onClose: { scheduleSending = false })
-            }
-            .onAppear { context.dismissNewSchedule = { scheduleSending = false } }
-            .onDisappear { context.dismissNewSchedule = nil }
-            .sheetSurface()
-            .presentationDetents([.large])
+        .kitSheet(isPresented: $scheduleSending) {
+            NewScheduleScreen(sessionID: id, onClose: { scheduleSending = false })
+                .onAppear { context.dismissNewSchedule = { scheduleSending = false } }
+                .onDisappear { context.dismissNewSchedule = nil }
         }
         .sessionRename(isPresented: $rename, sessionID: id)
         .confirm(
             isPresented: $confirmStop,
             title: L10n.sessionEndTitle(),
-            text: actions.hasEndConfirmNote ? actions.endConfirmNote.rendered() : L10n.sessionEndNote(agent: header.agentName, name: header.computerName.rendered()),
+            text: actions.endConfirmNote.rendered(),
             confirm: L10n.sessionEnd(),
             danger: true
         ) {
@@ -465,8 +459,9 @@ struct SessionScreen: View {
                 .filter { $0.group == Int32(grp) }
                 .map { item in
                     let labelText = item.label.rendered()
-                    let renderedValue = item.hasValueText ? item.valueText.rendered() : ""
-                    let value: String? = !renderedValue.isEmpty ? renderedValue : (item.kind == .model ? "" : nil)
+                    let renderedValue = item.valueText.rendered()
+                    // What opens a page of its own ends in an arrow, with or without something to say before it.
+                    let value: String? = renderedValue.isEmpty && item.kind != .model && item.kind != .projectSettings ? nil : renderedValue
                     let noteText = item.hasNoteText ? item.noteText.rendered() : ""
                     return SheetAction(
                         labelText,

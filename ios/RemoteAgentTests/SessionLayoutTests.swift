@@ -33,10 +33,12 @@ import UIKit
             more: more,
             note: DockNote(text: note),
             open: .constant(open),
-            onOpen: {}
+            onOpen: {},
+            onPage: {},
+            full: .never
         ) {
             EmptyView()
-        } actions: {
+        } actions: { _ in
             EmptyView()
         }
         .environment(\.dynamicTypeSize, size)
@@ -200,8 +202,9 @@ import UIKit
         let open = dock(more: 3, size: .large, brief: "换成哪一种缓存？", open: true, note: "第 1 题，共 2 题 · 可多选")
         let took = try await fitted(open, width: 390, settle: true)
         // Long fixed progress is now complete rather than truncated to preserve one line.
-        let bare = try await fitted(dock(more: 0, size: .large, brief: "", open: true), width: 390, settle: true)
-        let short = try await fitted(dock(more: 0, size: .large, brief: "", open: true, note: "第 1 题，共 2 题"), width: 390, settle: true)
+        let title = L10n.listStateRequestCommandPlain()
+        let bare = try await fitted(dock(more: 0, size: .large, brief: "", open: true, title: title), width: 390, settle: true)
+        let short = try await fitted(dock(more: 0, size: .large, brief: "", open: true, note: "第 1 题，共 2 题", title: title), width: 390, settle: true)
         #expect(took.width <= 390.5 && took.height > bare.height + 1)
         #expect(abs(short.height - bare.height) < 0.5)
         let metrics = ["short": short.height, "bare": bare.height, "long": took.height]
@@ -218,7 +221,7 @@ import UIKit
         let names = ["Codex", "Claude Code", "Antigravity"]
         for size in [DynamicTypeSize.accessibility3, .accessibility5] {
             for width in [320.0, 390] {
-                let pick = SegPick(names, marks: [.codex, .claude, .antigravity], selected: .constant(0)).environment(\.dynamicTypeSize, size)
+                let pick = SegPick(names, selected: .constant(0)).environment(\.dynamicTypeSize, size)
                 let picked = try await fitted(pick, width: width)
                 #expect(picked.width <= width + 0.5, "\(size) in \(width): the CLI picker is wider than the screen")
                 let heading = GroupLabel("Computer", trailing: "All devices").environment(\.dynamicTypeSize, size)
@@ -230,8 +233,8 @@ import UIKit
             }
         }
         // At the regular size it is still one line.
-        let regular = try await fitted(SegPick(names, marks: [.codex, .claude, .antigravity], selected: .constant(0)), width: 390)
-        let one = try await fitted(SegPick(["Codex"], marks: [.codex], selected: .constant(0)), width: 390)
+        let regular = try await fitted(SegPick(names, selected: .constant(0)), width: 390)
+        let one = try await fitted(SegPick(["Codex"], selected: .constant(0)), width: 390)
         #expect(abs(regular.height - one.height) < 0.5)
     }
 
@@ -367,5 +370,31 @@ import UIKit
         )
         #expect(narrowZh.width <= 320.5 && narrowZh.height > oneLine.height + 10)
         #expect(narrowEn.width <= 320.5 && narrowEn.height > oneLine.height + 10)
+    }
+
+    private struct Pushed<P: View>: View {
+        let page: P
+        @State private var path: [Int] = []
+
+        var body: some View {
+            NavigationStack(path: $path) {
+                Color.clear.navigationDestination(for: Int.self) { _ in page.navigationTitle("审批详情") }
+            }
+            .onAppear { path = [1] }
+        }
+    }
+
+    /// 允许 waits for the whole command, on its page as in the dock. A page being pushed is laid out without its bars
+    /// first, where the command may fit, and that must not count as seen.
+    @Test(arguments: [480.0, 520]) func aCommandTallerThanItsPageIsNotSeenBeforeItIsScrolled(height: Double) async throws {
+        var seen: [Bool] = []
+        let page = WaitingPageCard(head: WaitingCardHead(kind: "审批"), onRead: { seen.append(!$0.overflows || $0.atBottom) }) {
+            Color.clear.frame(height: height)
+        } actions: { _ in
+            Color.clear.frame(height: 50)
+        }
+        try await show(Pushed(page: page), width: 402) { !seen.isEmpty }
+        try await waitForDisplayFrames(10)
+        #expect(seen.allSatisfy { !$0 })
     }
 }

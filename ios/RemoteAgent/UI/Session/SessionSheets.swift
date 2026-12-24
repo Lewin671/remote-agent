@@ -27,10 +27,11 @@ struct SessionModeSheet: View {
     var body: some View {
         let choices = actions.modeChoices
         let cmd = actions.setMode
-        Group {
+        // One view and not a `Group`: what is put on a group goes on each of its parts.
+        VStack(alignment: .leading, spacing: 0) {
             SheetHead(L10n.modesTitle())
             if actions.hasModeTerminalNotice {
-                Text(actions.modeTerminalNotice.rendered()).font(.footnote).ink(DS.ink2).padding(.horizontal, DS.Space.sheetText).padding(.bottom, 4)
+                Text(actions.modeTerminalNotice.rendered()).font(.footnote).ink(DS.ink2).padding(.horizontal, DS.Space.sheetText).padding(.bottom, 8)
             }
             SheetGroup {
                 ForEach(Array(choices.enumerated()), id: \.offset) { i, choice in
@@ -52,9 +53,6 @@ struct SessionModeSheet: View {
                             : nil
                     )
                 }
-            }
-            if actions.hasModePermissionNotice {
-                Hint(actions.modePermissionNotice.rendered())
             }
             if actions.hasModeFooterText {
                 Hint(actions.modeFooterText.rendered())
@@ -119,7 +117,7 @@ struct SessionModelSheet: View {
     var body: some View {
         let modelCmd = actions.setModel
         let compactCmd = actions.compact
-        Group {
+        VStack(alignment: .leading, spacing: 0) {
             SheetHead(L10n.sessionSettings())
             if header.hasContext_p {
                 ContextBox(
@@ -141,30 +139,19 @@ struct SessionModelSheet: View {
                     Hint(actions.compactErrorText.rendered(), color: DS.red)
                 }
             }
-            FieldLabel(L10n.modelsTitle())
             if actions.modelSheetState == .locked {
-                SheetGroup { ListItem(actions.lockedModelLabel.rendered(), desc: L10n.sessionModelLocked(), enabled: false, last: true) }
-                if actions.hasLockedOrchestrator_p {
-                    FieldLabel(L10n.modelsOrchestratorPairTitle())
-                    let lines = [
-                        actions.hasLockedOrchestratorPlanner ? actions.lockedOrchestratorPlanner.rendered() : "",
-                        actions.hasLockedOrchestratorExecutor ? actions.lockedOrchestratorExecutor.rendered() : "",
-                    ].filter { !$0.isEmpty }.joined(separator: "\n")
-                    SheetGroup { ListItem(lines, desc: L10n.sessionEffortLocked(), enabled: false, last: true) }
-                } else {
-                    FieldLabel(L10n.modelsEffort())
-                    SheetGroup { ListItem(actions.lockedEffortLabel.rendered(), desc: L10n.sessionEffortLocked(), enabled: false, last: true) }
-                }
+                locked.padding(.top, header.hasContext_p ? 12 : 0)
             } else {
                 if actions.hasModelsError {
                     Banner(actions.modelsError.rendered(), tone: .error, action: L10n.commonRetry()) {
                         Task { await context.coreHost.openSession(sessionID, refreshModels: true) }
                     }
+                    .padding(.top, header.hasContext_p ? 12 : 0)
                 }
                 if actions.modelSheetState == .loading {
-                    LoadingRow(L10n.sessionReadingModels(), inset: 0)
+                    LoadingRow(L10n.sessionReadingModels())
                 } else if actions.modelSheetState != .error {
-                    list()
+                    choices
                 }
             }
             if actions.hasModelFooterText {
@@ -177,7 +164,7 @@ struct SessionModelSheet: View {
                 Hint(actions.modelErrorText.rendered(), color: DS.red)
             }
             if actions.hasUsageEntry && actions.usageEntry.visible {
-                usageEntrySection(actions.usageEntry)
+                usage(actions.usageEntry)
             }
         }
         .onAppear {
@@ -201,67 +188,58 @@ struct SessionModelSheet: View {
         }
     }
 
-    @ViewBuilder private func usageEntrySection(_ entry: PBSessionUsageEntryView) -> some View {
-        FieldLabel(L10n.usageTitle())
-        if entry.loading {
-            LoadingRow(inset: 0)
-        } else {
-            let valueStr = entry.hasValueText ? entry.valueText.rendered() : ""
-            let descStr = entry.hasSubtitle ? entry.subtitle.rendered() : ""
-            SheetGroup {
-                ListItem(
-                    L10n.usageTitle(),
-                    desc: descStr,
-                    enabled: entry.supported && onUsage != nil,
-                    small: valueStr.isEmpty ? nil : valueStr,
-                    last: true,
-                    onTap: entry.supported ? onUsage : nil
-                )
-            }
-            if entry.hasFootnote {
-                let foot = entry.footnote.rendered()
-                if !foot.isEmpty { Hint(foot) }
+    /// What the session runs with where its CLI cannot change it: read, not chosen.
+    private var locked: some View {
+        let rows = [(L10n.modelsTitle(), actions.lockedModelLabel)]
+            + (actions.hasLockedOrchestrator_p
+                ? [(L10n.modelsOrchestratorPlanner(), actions.lockedOrchestratorPlanner), (L10n.modelsOrchestratorExecutor(), actions.lockedOrchestratorExecutor)]
+                : [(L10n.modelsEffort(), actions.lockedEffortLabel)])
+        return SheetGroup {
+            ForEach(rows.indices, id: \.self) { i in
+                if i > 0 { RowSeparator().padding(.horizontal, DS.Space.card) }
+                GRow(rows[i].0, value: rows[i].1.rendered())
             }
         }
     }
 
-    @ViewBuilder private func list() -> some View {
+    @ViewBuilder private var choices: some View {
         let enabled = actions.canSwitchModel
-        let offered = actions.modelChoices
-        let folded = actions.foldedModelChoices
-        let shown = (all || folded.isEmpty) ? offered : folded
-        let hasMore = !all && actions.hasMoreModels_p
-        SheetGroup {
-            ForEach(Array(shown.enumerated()), id: \.element.slug) { i, m in
-                let note = m.hasNote ? m.note.rendered() : ""
-                ListItem(
-                    m.displayName,
-                    checked: m.selected,
-                    enabled: enabled,
-                    small: note.isEmpty ? nil : note,
-                    last: i == shown.count - 1
-                ) {
-                    if !m.selected {
-                        setModel(m.slug, "")
-                    }
-                }
-            }
-        }
-        if hasMore { TextAction(L10n.modelsAll(), style: .body, arrow: true) { all = true }.padding(.leading, DS.Space.sheetText) }
         let efforts = actions.effortChoices
         if !efforts.isEmpty {
             FieldLabel(L10n.modelsEffort())
-            let labels = Dictionary(efforts.map { ($0.id, $0.label.rendered()) }, uniquingKeysWith: { first, _ in first })
-            ChoiceGrid(
-                efforts.map(\.id),
-                selected: efforts.first(where: \.selected)?.id,
-                enabled: enabled,
-                label: { labels[$0] ?? $0 }
-            ) { setModel("", $0) }
-        } else if actions.hasEffortNote {
-            FieldLabel(L10n.modelsEffort())
-            Hint(actions.effortNote.rendered())
+            LevelSegments(items: efforts.map { $0.label.rendered() }, selected: efforts.firstIndex(where: \.selected), enabled: enabled) {
+                setModel("", efforts[$0].id)
+            }
         }
+        let offered = actions.modelChoices
+        let folded = actions.foldedModelChoices
+        let shown = (all || folded.isEmpty) ? offered : folded
+        let more = !all && actions.hasMoreModels_p
+        FieldLabel(L10n.modelsTitle())
+        SheetGroup {
+            ForEach(Array(shown.enumerated()), id: \.element.slug) { i, m in
+                ListItem(m.displayName, checked: m.selected, enabled: enabled, small: m.note.rendered(), last: i == shown.count - 1 && !more) {
+                    if !m.selected { setModel(m.slug, "") }
+                }
+            }
+            if more { AllModelsRow { all = true } }
+        }
+        if efforts.isEmpty, actions.hasEffortNote { Hint(actions.effortNote.rendered()) }
+    }
+
+    @ViewBuilder private func usage(_ entry: PBSessionUsageEntryView) -> some View {
+        let value = entry.valueText.rendered(), foot = entry.footnote.rendered()
+        SheetGroup {
+            if entry.loading {
+                GRow(L10n.sessionUsageEntryTitle()).trailing { Spinner(color: DS.ink2).frame(width: 15, height: 15).accessibilityLabel(L10n.commonIosLoading()) }
+            } else {
+                GRow(
+                    L10n.sessionUsageEntryTitle(), sub: entry.subtitle.rendered(), value: value.isEmpty ? nil : value, chevron: true,
+                    enabled: entry.supported && onUsage != nil, onTap: onUsage)
+            }
+        }
+        .padding(.top, 20)
+        if !foot.isEmpty { Hint(foot) }
     }
 }
 
@@ -312,10 +290,9 @@ private struct SessionRename: ViewModifier {
                 isPresented: $isPresented,
                 title: L10n.sessionRenameTitle(),
                 initial: state.initialTitle,
-                placeholder: L10n.sessionIosTitleField(),
+                placeholder: L10n.sessionTitleLabel(),
                 text: L10n.sessionAutoTitleHint(),
                 limit: state.limit,
-                lines: 1...1,
                 filter: { state.filter($0) },
                 debugSignal: "session.rename.save",
                 debugText: { SessionDebug.text },

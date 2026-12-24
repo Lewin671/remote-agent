@@ -5,11 +5,11 @@ import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,11 +63,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -98,7 +97,7 @@ import io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem
 import io.github.lewin671.remoteagent.core.proto.SessionSimpleCommandKind
 import io.github.lewin671.remoteagent.core.proto.SessionTimelineItem
 import io.github.lewin671.remoteagent.core.proto.SessionTimelineView
-import io.github.lewin671.remoteagent.core.proto.SessionTrayGroupKind
+import io.github.lewin671.remoteagent.core.proto.SessionPendingTrayView
 import io.github.lewin671.remoteagent.core.proto.SessionViewModel
 import io.github.lewin671.remoteagent.core.proto.SessionWindowRequest
 import io.github.lewin671.remoteagent.core.sessionDraftScope
@@ -320,11 +319,8 @@ fun SessionScreen(sid: String, embedded: Boolean = false) {
         } else {
             Row(Modifier.weight(1f)) {
                 Column(Modifier.weight(1f)) {
-                    val note = Modifier.padding(horizontal = ChatSide)
                     val tl = vm.timeline
-                    if (tl.hasHistoryNotice()) {
-                        Hint(uiText(tl.historyNotice), note, inset = 0.dp)
-                    }
+                    if (tl.hasHistoryNotice()) ChatNote(uiText(tl.historyNotice))
                     ChatPane(
                         sid = sid,
                         vm = vm,
@@ -509,7 +505,7 @@ internal fun SessionTopBar(
     var menu by remember(sid) { mutableStateOf(false) }
     var confirmStop by remember(sid) { mutableStateOf(false) }
     var rename by remember(sid) { mutableStateOf(false) }
-    var sheet by remember(sid) { mutableStateOf(0) } // 1 mode, 2 model, 3 project settings
+    var sheet by remember(sid) { mutableStateOf(0) } // 1 mode, 2 model, 3 project settings, 4 a scheduled message
 
     val forkSlot = actions.fork
     var lastForkSucceededSeq by remember(sid) { mutableLongStateOf(forkSlot.succeededSeq) }
@@ -629,9 +625,8 @@ internal fun SessionTopBar(
                 properties = PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true),
             ) {
                 val popShape = if (wideWindow()) Radii.R14 else Radii.R26
-                Column(
+                PopMenuRoom({ directOpen = false }, Modifier.padding(top = 58.dp, start = 20.dp, end = 20.dp)) { Column(
                     Modifier
-                        .padding(top = 58.dp, start = 20.dp, end = 20.dp)
                         .widthIn(max = 332.dp)
                         .fillMaxWidth()
                         .floating(p, popShape)
@@ -672,17 +667,15 @@ internal fun SessionTopBar(
                             arrow = true,
                         )
                     }
-                }
+                } }
             }
         }
     }
 
     if (menu) {
-        val menuTitle = listOfNotNull(
-            header.agentName.ifEmpty { null },
-            uiText(header.projectName).ifEmpty { null },
-            computer.takeIf { it.isNotEmpty() && header.multipleMachines },
-        ).joinToString(" · ")
+        val menuTitle = listOf(header.agentName, uiText(header.projectName)).filter { it.isNotEmpty() }.joinToString(" · ")
+        val menuPlace = listOf(if (header.multipleMachines) computer else "", header.shortPath.ifEmpty { header.cwd })
+            .filter { it.isNotEmpty() }.joinToString(" · ")
 
         val menuGroups = (0..2).map { grp ->
             actions.menuItemsList
@@ -690,7 +683,10 @@ internal fun SessionTopBar(
                 .map { item ->
                     SheetAction(
                         uiText(item.label),
-                        value = uiText(item.valueText),
+                        // A setting without a value to show still has an arrow; what acts at once has none.
+                        value = uiText(item.valueText).takeIf {
+                            it.isNotEmpty() || item.kind == SessionMenuItemKind.SESSION_MENU_ITEM_KIND_MODEL || item.kind == SessionMenuItemKind.SESSION_MENU_ITEM_KIND_PROJECT_SETTINGS
+                        },
                         danger = item.danger,
                         warn = item.warn,
                         enabled = item.enabled,
@@ -710,7 +706,7 @@ internal fun SessionTopBar(
                             SessionMenuItemKind.SESSION_MENU_ITEM_KIND_ABANDON_FORK -> {
                                 if (forkSlot.slotKey.isNotEmpty()) remote.abandonSessionCommand(sid, forkSlot.slotKey)
                             }
-                            SessionMenuItemKind.SESSION_MENU_ITEM_KIND_SCHEDULE -> nav.newTask(sid)
+                            SessionMenuItemKind.SESSION_MENU_ITEM_KIND_SCHEDULE -> sheet = 4
                             SessionMenuItemKind.SESSION_MENU_ITEM_KIND_INTERRUPT ->
                                 remote.sessionSimpleCommand(sid, SessionSimpleCommandKind.SESSION_SIMPLE_COMMAND_KIND_INTERRUPT)
                             SessionMenuItemKind.SESSION_MENU_ITEM_KIND_END_SESSION -> confirmStop = true
@@ -724,8 +720,7 @@ internal fun SessionTopBar(
             info = {
                 SheetInfo(
                     menuTitle,
-                    header.shortPath.ifEmpty { header.cwd },
-                    mono = true,
+                    menuPlace,
                     lead = { AgentMarkLead(header.agent, T.s17b, p.ink) },
                 )
             },
@@ -749,6 +744,7 @@ internal fun SessionTopBar(
         3 -> header.projectKey.takeIf { it.isNotEmpty() }?.let { key ->
             CoreProjectSettingsSheet(projectKey = key, onClose = { sheet = 0 })
         }
+        4 -> NewScheduleScreen(sid, onClose = { sheet = 0 })
     }
 
     val endSlot = actions.end
@@ -758,7 +754,7 @@ internal fun SessionTopBar(
     if (confirmStop) {
         Alert(
             copy(UiMessages.sessionEndTitle()),
-            if (actions.hasEndConfirmNote()) uiText(actions.endConfirmNote) else copy(UiMessages.sessionEnd()),
+            uiText(actions.endConfirmNote),
             copy(UiMessages.sessionEnd()),
             danger = true,
             onDismiss = { confirmStop = false },
@@ -796,9 +792,16 @@ internal fun ChatPane(
     val showTopEarlierRow = tl.loadingEarlier || topBanner != null || (tl.canLoadEarlier && items.isNotEmpty())
     val canAutoLoadEarlier = tl.canAutoLoadEarlier
 
+    val pending = if (vm.composer.trayVisible) vm.composer.pendingTray else SessionPendingTrayView.getDefaultInstance()
+    val pendingKeys = remember(pending) {
+        pending.groupsList.flatMap { g ->
+            (if (g.hasTitle()) listOf(PENDING_RULE + g.kindValue) else emptyList()) + g.itemsList.map { PENDING_ROW + it.requestId }
+        }
+    }
+
     val timelineTracker = remember(sid) { TimelineScrollTracker() }
     SideEffect {
-        if (timelineTracker.lastTimeline !== tl) {
+        if (timelineTracker.lastTimeline !== tl || timelineTracker.lastPending != pendingKeys) {
             val ids = items.map { it.id }
             val firstSeq = tl.windowFirstSeq
             val joined = timelineTracker.lastFirstSeq > 0L && firstSeq > 0L && firstSeq < timelineTracker.lastFirstSeq
@@ -807,14 +810,15 @@ internal fun ChatPane(
                 list.keepPlace(timelineTracker.lastIds, ids, n, headerCount = if (showTopEarlierRow) 1 else 0)
                 unseen.joined(n)
             }
-            entrances.rows(items, joined)
+            entrances.rows(items, pendingKeys, joined)
+            timelineTracker.lastPending = pendingKeys
             timelineTracker.lastTimeline = tl
             timelineTracker.lastIds = ids
             if (firstSeq > 0L) timelineTracker.lastFirstSeq = firstSeq
         }
     }
 
-    val trayItems = vm.composer.pendingTray.orderedItemsList
+    val trayItems = pending.orderedItemsList
     var draftHasContent by remember(sid) { mutableStateOf(false) }
     var editConflictReqId by remember(sid) { mutableStateOf<String?>(null) }
     LaunchedEffect(editConflictReqId, trayItems) {
@@ -828,7 +832,7 @@ internal fun ChatPane(
     val dragged by list.interactionSource.collectIsDraggedAsState()
     LaunchedEffect(dragged, atBottom) { followState.observe(dragged, atBottom) }
     val follow = followState.on
-    val endIndex by rememberUpdatedState(items.size + 5)
+    val endIndex by rememberUpdatedState(items.size + pendingKeys.size + 5)
     val ime = WindowInsets.ime.getBottom(LocalDensity.current)
 
     LaunchedEffect(
@@ -853,6 +857,7 @@ internal fun ChatPane(
         }
     }
     LaunchedEffect(atBottom) { if (atBottom) unseen.saw(items.size) }
+    val away = farFromEnd(list)
 
     val canAutoLoadState = rememberUpdatedState(canAutoLoadEarlier)
     val itemCountState = rememberUpdatedState(items.size)
@@ -908,6 +913,8 @@ internal fun ChatPane(
     var shownHeight by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
     val dockMax = with(density) { maxOf(240.dp, (shownHeight * 0.6f).toDp()) }
+    var typing by remember(sid) { mutableStateOf(false) }
+    val dockLow = typing && with(density) { shownHeight.toDp() } < 430.dp
 
     Column(modifier.clipToBounds().onSizeChanged { shownHeight = it.height }) {
         val sharedItemsById = remember(tl.allSharedFilesList) {
@@ -952,9 +959,7 @@ internal fun ChatPane(
                             )
                             item(key = "load-earlier") {
                                 if (tl.loadingEarlier) {
-                                    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                                        Text(uiText(tl.loadingEarlierLabel), style = T.s13, color = p.ink2)
-                                    }
+                                    ChatNote(uiText(tl.loadingEarlierLabel))
                                 } else if (topBanner != null) {
                                     Notice(
                                         uiText(topBanner.text),
@@ -976,10 +981,10 @@ internal fun ChatPane(
                                                 loadedTopKey = currentTopKey()
                                                 onLoadEarlierWindow(false, 0L)
                                             }
-                                            .padding(vertical = 8.dp),
+                                            .heightIn(min = 44.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        Text(uiText(tl.loadEarlierLabel), style = T.s13, color = p.ink2)
+                                        Text(uiText(tl.loadEarlierLabel), style = T.s13, color = p.link)
                                     }
                                 }
                             }
@@ -1004,9 +1009,7 @@ internal fun ChatPane(
                                     item = item,
                                     receiptBefore = i > 0 && items[i - 1].kindCase == SessionTimelineItem.KindCase.NOTIFY_RECEIPT,
                                     receiptAfter = i + 1 < items.size && items[i + 1].kindCase == SessionTimelineItem.KindCase.NOTIFY_RECEIPT,
-                                    onRestoreInput = { reqId, _ ->
-                                        remote.putBackDraftInput(sid, reqId)
-                                    },
+                                    onRestoreInput = { remote.putBackDraftInput(sid, it) },
                                     onTerminalPopup = if (header.capabilities.terminalAvailable) onTerminal else null,
                                 )
                             }
@@ -1023,47 +1026,58 @@ internal fun ChatPane(
                                 )
                             }
                         }
-                        if (vm.composer.trayVisible && vm.composer.pendingTray.totalCount > 0) {
-                            item(key = "pending-stream") {
-                                PendingTray(
-                                    tray = vm.composer.pendingTray,
-                                    onTerminal = if (header.exited) null else onTerminal,
-                                    onCancelItem = { remote.cancelTrayItem(sid, it) },
-                                    onIgnoreItem = { remote.ignoreTrayItem(sid, it) },
-                                    onPromoteItem = { remote.promoteTrayItem(sid, it) },
-                                    onRestoreItem = { reqId ->
-                                        if (draftHasContent) {
-                                            editConflictReqId = reqId
-                                        } else {
-                                            remote.restoreTrayItem(sid, reqId, replaceDraft = false)
-                                        }
-                                    },
-                                    onRetryItem = { remote.retryTrayItem(sid, it) },
-                                    onResumeItem = { remote.resumeTrayItem(sid, it) },
-                                    onCancelAllPaused = { remote.cancelAllPaused(sid) },
-                                )
+                        pending.groupsList.forEach { group ->
+                            if (group.hasTitle()) {
+                                val key = PENDING_RULE + group.kindValue
+                                item(key = key) {
+                                    Box(Modifier.entrance(remember { entrances.take(key) })) {
+                                        SepLine(
+                                            uiText(group.title),
+                                            action = if (group.canCancelAll) copy(UiMessages.queueCancelAll()) else "",
+                                            enabled = !group.cancelAllDisabled,
+                                        ) { remote.cancelAllPaused(sid) }
+                                    }
+                                }
+                            }
+                            items(group.itemsList, key = { PENDING_ROW + it.requestId }) { waiting ->
+                                Box(Modifier.entrance(remember(waiting.requestId) { entrances.take(PENDING_ROW + waiting.requestId) })) {
+                                    PendingBubble(
+                                        waiting,
+                                        onTerminal = if (header.exited || !header.capabilities.terminalAvailable) null else onTerminal,
+                                        onCancel = { remote.cancelTrayItem(sid, it) },
+                                        onIgnore = { remote.ignoreTrayItem(sid, it) },
+                                        onPromote = { remote.promoteTrayItem(sid, it) },
+                                        onEdit = {
+                                            if (draftHasContent) editConflictReqId = it
+                                            else remote.restoreTrayItem(sid, it, replaceDraft = false)
+                                        },
+                                        onRetry = { remote.retryTrayItem(sid, it) },
+                                        onResume = { remote.resumeTrayItem(sid, it) },
+                                    )
+                                }
                             }
                         }
-                        item(key = "end-spacer") { Spacer(Modifier.height(8.dp)) }
+                        // The dock keeps this gap itself: over the keyboard it can reach the tabs.
+                        if (!vm.dock.hasItem && !vm.dock.hasExternalResolution()) item(key = "end-spacer") { Spacer(Modifier.height(8.dp)) }
                     }
                 }
                 val fresh = unseen.count(items.size)
-                var shownFresh by remember { mutableIntStateOf(0) }
-                if (fresh > 0) shownFresh = fresh
+                val behind = !follow && (away || !atBottom && fresh > 0)
+                // What it said stays while it leaves.
+                var said by remember { mutableIntStateOf(0) }
+                if (behind) said = fresh
                 Reveal(
-                    visible = !follow && !atBottom && fresh > 0,
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
+                    visible = behind,
+                    // Its glass is 6 inside what can be touched.
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp),
                     enter = Motion.appear(Motion.BASE, riseDp = Motion.BUBBLE_RISE_DP),
                     exit = Motion.vanish(Motion.BASE, shrink = false),
                 ) {
-                    GlassCapsule({ scope.launch { list.animateScrollToItem((list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)) } }) {
-                        Spacer(Modifier.width(6.dp))
-                        IconText(Lucide.ArrowDown, copy(UiMessages.sessionNewMessages(count = shownFresh)), p.ink, T.s13)
-                    }
+                    ToLatest(said) { scope.launch { list.animateScrollToItem((list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)) } }
                 }
             }
         }
-        CompositionLocalProvider(LocalDockMax provides dockMax) {
+        CompositionLocalProvider(LocalDockMax provides dockMax, LocalDockLow provides dockLow) {
             if (header.taskOwned) {
                 Hint(copy(UiMessages.sessionReplyMoves()), Modifier.padding(horizontal = ChatSide), inset = 0.dp)
             }
@@ -1075,12 +1089,10 @@ internal fun ChatPane(
                 onQuestion = { qid -> nav.question(sid, qid) },
                 onApproval = { aid -> nav.approval(sid, aid) },
                 onSent = followState::sent,
+                onFocus = { typing = it },
                 onDraftHasContent = { draftHasContent = it },
                 onEditLatest = {
-                    val latest = trayItems.lastOrNull { it ->
-                        it.canRestore && !it.restoreDisabled &&
-                            (it.group != SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_UNSURE || it.restoredFromCrash)
-                    }
+                    val latest = trayItems.lastOrNull { it.canRestore && !it.restoreDisabled }
                     if (latest != null) {
                         remote.restoreTrayItem(sid, latest.requestId, replaceDraft = false)
                     }
@@ -1112,20 +1124,7 @@ private fun EditConflictDialog(
 ) {
     val copy = uiText()
     DialogCard(onDismiss = onDismiss) {
-        Text(
-            copy(UiMessages.queueEditConflictTitle()),
-            style = T.s17b,
-            color = pal.ink,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
-        )
-        Text(
-            copy(UiMessages.queueEditConflictBody()),
-            style = T.s15,
-            color = pal.ink2,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp),
-        )
+        DialogWords(copy(UiMessages.queueEditConflictTitle()), copy(UiMessages.queueEditConflictBody()))
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PillButton(copy(UiMessages.queueEditConflictMerge()), onMerge, Modifier.fillMaxWidth(), ButtonKind.INK)
             PillButton(copy(UiMessages.queueEditConflictReplace()), onReplace, Modifier.fillMaxWidth(), ButtonKind.SECONDARY)
@@ -1143,6 +1142,7 @@ private fun BottomArea(
     onQuestion: (String) -> Unit,
     onApproval: (String) -> Unit,
     onSent: () -> Unit,
+    onFocus: (Boolean) -> Unit,
     onDraftHasContent: (Boolean) -> Unit = {},
     onEditLatest: () -> Unit = {},
 ) {
@@ -1192,12 +1192,14 @@ private fun BottomArea(
         )
     }
 
+    // The box goes while the card's own takes its place, and does not say that it lost the focus.
+    LaunchedEffect(dockDenying) { if (dockDenying) onFocus(false) }
     if (!dockDenying) {
         Composer(
             sid = sid,
             vm = vm,
             onSent = onSent,
-            onFocus = {},
+            onFocus = onFocus,
             onDraftHasContent = onDraftHasContent,
             onEditLatest = onEditLatest,
             demoted = showDock && dockOpen,
@@ -1360,6 +1362,57 @@ fun Skeleton() {
     }
 }
 
+/** The way back to the end of the chat: how many rows came since, or with none only the arrow. */
+@Composable
+private fun ToLatest(fresh: Int, onClick: () -> Unit) {
+    val p = pal
+    val copy = uiText()
+    val alone = copy(UiMessages.sessionLatest())
+    Box(
+        Modifier.scaleClickable(onClick = onClick).then(if (fresh > 0) Modifier else Modifier.semantics { contentDescription = alone }),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            Modifier
+                .glass(p, Radii.Pill, solid = true)
+                .animateContentSize(Motion.enter(Motion.BASE), Alignment.Center)
+                .defaultMinSize(minWidth = 36.dp, minHeight = 36.dp)
+                .padding(horizontal = if (fresh > 0) 14.dp else 0.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (fresh > 0) {
+                IconText(Lucide.ArrowDown, copy(UiMessages.sessionNewMessages(count = fresh)), p.ink, T.s13b)
+            } else {
+                Ic(Lucide.ArrowDown, 17.dp, p.ink)
+            }
+        }
+    }
+}
+
+/**
+ * Whether the end of the chat is further below the screen than a short glance up. A list knows only
+ * the rows on the screen, so each row's height is kept, counted from the end, for when it is below it.
+ */
+@Composable
+private fun farFromEnd(list: LazyListState): Boolean {
+    val far = with(LocalDensity.current) { 240.dp.roundToPx() }
+    var away by remember(list) { mutableStateOf(false) }
+    LaunchedEffect(list, far) {
+        val heights = HashMap<Int, Int>()
+        snapshotFlow { list.layoutInfo }.collect { info ->
+            val rows = info.visibleItemsInfo
+            val last = rows.lastOrNull() ?: return@collect
+            rows.forEach { heights[info.totalItemsCount - 1 - it.index] = it.size }
+            var below = last.offset + last.size - info.viewportEndOffset
+            var next = info.totalItemsCount - 2 - last.index
+            while (next >= 0 && below < far) below += heights[next--] ?: far
+            away = below >= far
+        }
+    }
+    return away
+}
+
 class Follow {
     var on by mutableStateOf(true)
         private set
@@ -1397,6 +1450,7 @@ fun rowsInFront(before: List<String>, after: List<String>): Int {
 
 private class TimelineScrollTracker {
     var lastTimeline: SessionTimelineView? = null
+    var lastPending: List<String> = emptyList()
     var lastIds: List<String> = emptyList()
     var lastFirstSeq: Long = 0L
 }

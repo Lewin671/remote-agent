@@ -113,7 +113,7 @@ private struct ComposerWrapper: View {
                                 open: .constant(true),
                                 onOpen: {},
                                 onTerminal: {},
-                                onLong: {}
+                                onFull: {}
                             )
                             .environment(model)
                             .environment(context)
@@ -425,28 +425,6 @@ private struct ComposerWrapper: View {
             $0.errorCode = "ERR_OFFLINE"
         }
         #expect(codeFallback.renderedErrorText == "ERR_OFFLINE")
-    }
-
-    @Test func dockScrollStateGeometryThresholds() {
-        let shortScroll = DockScrollState.fromScrollGeometry(
-            contentHeight: 120, visibleHeight: 240, offsetY: 0, topInset: 0, bottomInset: 0
-        )
-        #expect(shortScroll.measured && !shortScroll.needsScroll && shortScroll.isAtBottom)
-
-        let topScroll = DockScrollState.fromScrollGeometry(
-            contentHeight: 600, visibleHeight: 240, offsetY: 0, topInset: 0, bottomInset: 0
-        )
-        #expect(topScroll.measured && topScroll.needsScroll && !topScroll.isAtBottom)
-
-        let bottomScroll = DockScrollState.fromScrollGeometry(
-            contentHeight: 600, visibleHeight: 240, offsetY: 356, topInset: 0, bottomInset: 0
-        )
-        #expect(bottomScroll.measured && bottomScroll.isAtBottom)
-
-        let frameTop = DockScrollState.fromContentFrame(CGRect(x: 0, y: 0, width: 320, height: 600), visibleHeight: 240)
-        #expect(frameTop.needsScroll && !frameTop.isAtBottom)
-        let frameBottom = DockScrollState.fromContentFrame(CGRect(x: 0, y: -360, width: 320, height: 600), visibleHeight: 240)
-        #expect(frameBottom.isAtBottom)
     }
 }
 #endif

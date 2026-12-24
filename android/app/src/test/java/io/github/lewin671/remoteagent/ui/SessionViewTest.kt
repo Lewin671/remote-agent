@@ -35,6 +35,7 @@ import io.github.lewin671.remoteagent.core.proto.SessionHeaderView
 import io.github.lewin671.remoteagent.core.proto.SessionPendingTrayView
 import io.github.lewin671.remoteagent.core.proto.SessionTimelineItem
 import io.github.lewin671.remoteagent.core.proto.SessionTimelineView
+import io.github.lewin671.remoteagent.core.proto.SessionTrayDot
 import io.github.lewin671.remoteagent.core.proto.SessionTrayGroupKind
 import io.github.lewin671.remoteagent.core.proto.SessionTrayGroupView
 import io.github.lewin671.remoteagent.core.proto.SessionTrayItemView
@@ -140,34 +141,23 @@ class SessionViewTest {
     }
 
     @Test
-    fun pendingTrayRendersGroupHeaderAndOriginOnce() {
-        val origin = Text.newBuilder().setLiteral("MyPhone").build()
+    fun aWaitingMessageStandsAtTheEndOfTheChatWithWhereItIs() {
         val item = SessionTrayItemView.newBuilder()
             .setRequestId("req-1")
             .setGroup(SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_STEER)
             .setTone(SessionTrayTone.SESSION_TRAY_TONE_NEUTRAL)
-            .setShowSpinner(true)
-            .setStatusText(Text.newBuilder().setKey("queue.status_steer"))
+            .setDot(SessionTrayDot.SESSION_TRAY_DOT_PULSING)
+            .setStatusText(Text.newBuilder().setLiteral("MyPhone · 本步后插入"))
             .setText("hi")
             .setBodyText(Text.newBuilder().setLiteral("hi"))
             .setMode(SendMode.SEND_MODE_STEER)
-            .setSourceLabel(origin)
             .setCanCancel(true)
             .setCanRestore(true)
-            .setHasExpandActions(true)
             .build()
         val tray = SessionPendingTrayView.newBuilder()
             .setTotalCount(1)
             .addOrderedItems(item)
-            .addGroups(
-                SessionTrayGroupView.newBuilder()
-                    .setKind(SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_STEER)
-                    .setTone(SessionTrayTone.SESSION_TRAY_TONE_NEUTRAL)
-                    .setTitle(Text.newBuilder().setKey("queue.group_steer"))
-                    .setHeaderText(Text.newBuilder().setKey("queue.group_steer"))
-                    .setTotalCount(1)
-                    .addItems(item),
-            )
+            .addGroups(SessionTrayGroupView.newBuilder().setKind(SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_STEER).addItems(item))
             .build()
         val vm = SessionViewModel.newBuilder()
             .setSessionId("s-pending-cap")
@@ -214,8 +204,8 @@ class SessionViewTest {
                 }
             }
             ui.waitForIdle()
-            ui.onNodeWithText("MyPhone · hi").assertIsDisplayed()
-            ui.onNodeWithText("本步后插入").assertIsDisplayed()
+            ui.onNodeWithText("hi").assertIsDisplayed()
+            ui.onNodeWithText("MyPhone · 本步后插入").assertIsDisplayed()
         } finally {
             remote.close()
         }
