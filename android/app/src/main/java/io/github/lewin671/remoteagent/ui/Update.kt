@@ -1,9 +1,7 @@
 package io.github.lewin671.remoteagent.ui
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -163,12 +161,12 @@ internal fun UpdateSheetContent(
     Sheet(onClose) {
         if (!update.hasUpdate) {
             SheetHead(copy(UiMessages.settingsAndroidVersion()), copy(UiMessages.commonDone()), onClose)
-            Text(listOf(productName, installedVersion).filter { it.isNotEmpty() }.joinToString(" "), style = T.s15, color = p.ink)
+            Prose(listOf(productName, installedVersion).filter { it.isNotEmpty() }.joinToString(" "), style = T.s15, color = p.ink)
             if (!update.checking && update.statusText.isCoreTextNotEmpty()) {
-                Text(uiText(update.statusText), style = T.s13, color = p.ink2, modifier = Modifier.padding(top = 6.dp))
+                Prose(uiText(update.statusText), Modifier.padding(top = 6.dp))
             }
             if (update.errorText.isCoreTextNotEmpty()) {
-                Text(uiText(update.errorText), style = T.s13, color = p.red, modifier = Modifier.padding(top = 6.dp))
+                Prose(uiText(update.errorText), Modifier.padding(top = 6.dp), color = p.red)
             }
             PillButton(
                 checkLabel,
@@ -179,17 +177,13 @@ internal fun UpdateSheetContent(
             return@Sheet
         }
         SheetHead(copy(UiMessages.settingsAndroidNewVersionValue1(update.availableVersion)), copy(UiMessages.settingsAndroidLater()), onLater)
-        Column {
-            Text(copy(UiMessages.settingsAndroidCurrentVersionValue1(installedVersion)), style = T.s13, color = p.ink2)
-            if (releaseNotes.isNotEmpty()) Text(releaseNotes, style = T.s15, color = p.ink, modifier = Modifier.padding(top = 8.dp))
-            if (update.protocolChanged) {
-                Notice(copy(UiMessages.settingsAndroidThisReleaseChangesTheProtocolAfterInstallingAlsoUpdateRemote()), Modifier.padding(top = 10.dp), tone = NoticeTone.WARN)
-            }
+        Prose(copy(UiMessages.settingsAndroidCurrentVersionValue1(installedVersion)))
+        if (releaseNotes.isNotEmpty()) Prose(releaseNotes, Modifier.padding(top = 8.dp), style = T.s15, color = p.ink)
+        if (update.protocolChanged) {
+            Notice(copy(UiMessages.settingsAndroidThisReleaseChangesTheProtocolAfterInstallingAlsoUpdateRemote()), Modifier.padding(top = 10.dp), tone = NoticeTone.WARN)
         }
-        if (update.downloadErrorText.isCoreTextNotEmpty()) {
-            Text(uiText(update.downloadErrorText), style = T.s13, color = p.red, modifier = Modifier.padding(top = 10.dp))
-        }
-        installNote?.let { Text(copy(it.message), style = T.s13, color = if (it.error) p.red else p.waitInk, modifier = Modifier.padding(top = 10.dp)) }
+        if (update.downloadErrorText.isCoreTextNotEmpty()) Prose(uiText(update.downloadErrorText), Modifier.padding(top = 10.dp), color = p.red)
+        installNote?.let { Prose(copy(it.message), Modifier.padding(top = 10.dp), color = if (it.error) p.red else p.waitInk) }
         PillButton(
             if (installNote == InstallNote.PERMISSION) copy(UiMessages.settingsAndroidAllowInSettings()) else uiText(update.primaryActionLabel),
             onPrimaryAction,
@@ -199,8 +193,8 @@ internal fun UpdateSheetContent(
         )
         Hint(copy(UiMessages.settingsAndroidTheSystemWillConfirmInstallationAfterDownloadingTheFirstTime()))
         when {
-            update.errorText.isCoreTextNotEmpty() -> Text(uiText(update.errorText), style = T.s13, color = p.red, modifier = Modifier.padding(top = 6.dp))
-            update.checkUpToDate -> Text(copy(UiMessages.settingsAndroidAlreadyOnTheLatestPublishedVersion()), style = T.s13, color = p.ink2, modifier = Modifier.padding(top = 6.dp))
+            update.errorText.isCoreTextNotEmpty() -> Prose(uiText(update.errorText), Modifier.padding(top = 6.dp), color = p.red)
+            update.checkUpToDate -> Prose(copy(UiMessages.settingsAndroidAlreadyOnTheLatestPublishedVersion()), Modifier.padding(top = 6.dp))
         }
         TextAction(
             checkLabel,

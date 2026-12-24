@@ -187,24 +187,13 @@ internal fun SettingsScreenContent(
                 LargeTitle(copy(UiMessages.commonSettings()))
             }
             ConnBanner(connView)
-            val recMsg = uiText(vm.recoveryBannerText)
-            if (recMsg.isNotEmpty()) {
-                Notice(
-                    recMsg,
-                    Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    NoticeTone.WARN,
-                    action = if (vm.recoveryPending && vm.isManager) copy(UiMessages.dockHandle()) else null,
-                    onAction = if (vm.recoveryPending && vm.isManager) onRecovery else null,
-                )
+            val recovery = uiText(vm.recoveryBannerText)
+            if (recovery.isNotEmpty()) {
+                val mine = vm.recoveryPending && vm.isManager
+                PageNotice(recovery, NoticeTone.WARN, if (mine) copy(UiMessages.dockHandle()) else null, onRecovery)
             }
-            val unlinkedMsg = uiText(vm.unlinkedBannerText)
-            if (vm.unlinked && unlinkedMsg.isNotEmpty()) {
-                Notice(
-                    unlinkedMsg,
-                    Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    NoticeTone.WARN,
-                )
-            }
+            val left = uiText(vm.unlinkedBannerText)
+            if (vm.unlinked && left.isNotEmpty()) PageNotice(left)
 
             // Group 1: 电脑
             MachinesGroup(vm, onDevice = onDevice, onPair = onPair)
@@ -293,7 +282,7 @@ internal fun SettingsScreenContent(
                     },
                     {
                         GRow(
-                            copy(UiMessages.settingsAccountSecurityTitle()),
+                            copy(UiMessages.securityAccountSecurity()),
                             uiText(vm.security.summaryText),
                             valueColor = if (vm.security.recoveryPending) p.waitInk else null,
                             onClick = onRecovery,

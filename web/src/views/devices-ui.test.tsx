@@ -62,11 +62,20 @@ it("shows a QR code and dispatches SAS confirmation, approve, and replacement ca
   vi.spyOn(coreHost, "addDeviceOpen").mockImplementation(() => undefined);
   vi.spyOn(coreHost, "addDeviceClose").mockImplementation(() => undefined);
   const actSpy = vi.spyOn(coreHost, "addDeviceAction").mockImplementation(() => undefined);
-  vi.spyOn(coreHost, "viewAddDevice").mockReturnValue(
+  const code = { formattedCode: "1234 5678", qrUrl: "https://app.example.com/#/pair?code=12345678" };
+  const vmSpy = vi.spyOn(coreHost, "viewAddDevice").mockReturnValue(
+    create(AddDeviceViewModelSchema, { step: AddDeviceStep.WAITING_JOINER, ...code }),
+  );
+  await mount(<PairCodePage remote={r} onBack={() => {}} />);
+  expect(qr.generate).toHaveBeenCalledExactlyOnceWith("https://app.example.com/#/pair?code=12345678");
+  expect(host.querySelector(".security-qr")?.getAttribute("src")).toBe("data:image/gif;base64,pairing-fixture");
+  expect(host.textContent).toContain("1234 5678");
+
+  // The code is used up once a device asks to join.
+  vmSpy.mockReturnValue(
     create(AddDeviceViewModelSchema, {
       step: AddDeviceStep.COMPARE_SAS,
-      formattedCode: "1234 5678",
-      qrUrl: "https://app.example.com/#/pair?code=12345678",
+      ...code,
       sasEmoji: ["🚀", "🧭", "🔑", "🧩"],
       sasConfirmedChecked: false,
       canApprove: false,
@@ -102,9 +111,9 @@ it("shows a QR code and dispatches SAS confirmation, approve, and replacement ca
     }),
   );
 
-  await mount(<PairCodePage remote={r} onBack={() => {}} />);
-  expect(qr.generate).toHaveBeenCalledExactlyOnceWith("https://app.example.com/#/pair?code=12345678");
-  expect(host.querySelector(".security-qr")?.getAttribute("src")).toBe("data:image/gif;base64,pairing-fixture");
+  await act(async () => root.render(<PairCodePage key="compare" remote={r} onBack={() => {}} />));
+  expect(host.querySelector(".security-qr")).toBeNull();
+  expect(host.textContent).not.toContain("1234 5678");
   expect(host.textContent).toContain(message("security.also_remove_old_devices"));
   expect(host.textContent).toContain("Android 14 · Pixel 3");
   expect(host.textContent).toContain("old-pix1");
@@ -115,14 +124,12 @@ it("shows a QR code and dispatches SAS confirmation, approve, and replacement ca
 
   const checkboxes = [...host.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
   expect(checkboxes).toHaveLength(3);
-  expect(checkboxes[0].checked).toBe(false);
-  expect(checkboxes[1].checked).toBe(true);
-  expect(checkboxes[2].checked).toBe(false);
+  expect(checkboxes.map((box) => box.checked)).toEqual([true, false, false]);
 
-  await act(async () => checkboxes[0].click());
+  await act(async () => checkboxes[2].click());
   expect(actSpy).toHaveBeenCalledWith(AddDeviceActionKind.SET_SAS_CONFIRMED, { flag: true });
 
-  await act(async () => checkboxes[1].click());
+  await act(async () => checkboxes[0].click());
   expect(actSpy).toHaveBeenCalledWith(AddDeviceActionKind.TOGGLE_REMOVE_CANDIDATE, {
     deviceId: "old-pixel-stale",
     flag: false,
@@ -174,11 +181,11 @@ it("closes the rename sheet in demo mode and preserves the renamed name across l
     setter.call(input, "Demo Desk");
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  const saveBtn = [...document.querySelectorAll<HTMLButtonElement>(".sheet button.pri")].find((b) =>
+  const saveBtn = [...document.querySelectorAll<HTMLButtonElement>(".dialog button.pri")].find((b) =>
     b.textContent === message("common.save"),
   )!;
   await act(async () => saveBtn.click());
-  expect(document.querySelector(".sheet")).toBeNull();
+  expect(document.querySelector(".dialog")).toBeNull();
   expect(host.querySelector(".navbar")?.textContent).toContain("Demo Desk");
 
   // Re-syncing demo fixtures via loadDevices / syncDemoToCore must NOT revert the rename.
@@ -188,10 +195,11 @@ it("closes the rename sheet in demo mode and preserves the renamed name across l
   expect(host.querySelector(".navbar")?.textContent).toContain("Demo Desk");
 });
 
-it("dispatches AddDeviceActionKind.RETRY in DELIVERING and FAILED steps", async () => {
+it("retries from the banner that says what went wrong", async () => {
   const { create } = await import("@bufbuild/protobuf");
   const { AddDeviceActionKind, AddDeviceStep, getCoreHost } = await import("../core/host");
-  const { AddDeviceViewModelSchema } = await import("../gen/remoteagent/core/v1/security_view_pb");
+  const { AddDeviceViewModelSchema, SecurityBannerViewSchema } = await import("../gen/remoteagent/core/v1/security_view_pb");
+  const { TextSchema } = await import("../gen/remoteagent/core/v1/text_pb");
 
   const r = demo("role=authority");
   const coreHost = getCoreHost(r);
@@ -199,27 +207,19 @@ it("dispatches AddDeviceActionKind.RETRY in DELIVERING and FAILED steps", async 
   vi.spyOn(coreHost, "addDeviceClose").mockImplementation(() => undefined);
   const actSpy = vi.spyOn(coreHost, "addDeviceAction").mockImplementation(() => undefined);
 
-  const vmSpy = vi.spyOn(coreHost, "viewAddDevice").mockReturnValue(
+  vi.spyOn(coreHost, "viewAddDevice").mockReturnValue(
     create(AddDeviceViewModelSchema, {
       step: AddDeviceStep.DELIVERING,
       formattedCode: "1234 5678",
       sasEmoji: ["🚀", "🧭", "🔑", "🧩"],
-      canRetry: true,
-      canCancel: true,
+      banner: create(SecurityBannerViewSchema, {
+        visible: true,
+        text: create(TextSchema, { literal: "relay down" }),
+        actionLabel: create(TextSchema, { key: "common.retry" }),
+      }),
     }),
   );
   await mount(<PairCodePage remote={r} onBack={() => {}} />);
-  await click(message("common.retry"));
-  expect(actSpy).toHaveBeenCalledWith(AddDeviceActionKind.RETRY);
-
-  actSpy.mockClear();
-  vmSpy.mockReturnValue(
-    create(AddDeviceViewModelSchema, {
-      step: AddDeviceStep.FAILED,
-      canRetry: true,
-    }),
-  );
-  await act(async () => root.render(<PairCodePage key="failed" remote={r} onBack={() => {}} />));
   await click(message("common.retry"));
   expect(actSpy).toHaveBeenCalledWith(AddDeviceActionKind.RETRY);
 });
@@ -269,11 +269,11 @@ it("exposes native unchecked checkbox role and accessible label text across all 
   const pairChecks = [...host.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
   expect(pairChecks).toHaveLength(2);
   expect(pairChecks[0].checked).toBe(false);
-  expect(pairChecks[0].closest("label")?.textContent).toContain(
+  expect(pairChecks[0].closest("label")?.textContent).toContain("Old Phone");
+  expect(pairChecks[1].checked).toBe(false);
+  expect(pairChecks[1].closest("label")?.textContent).toContain(
     message("security.patterns_match_the_new_device_confirmed_first"),
   );
-  expect(pairChecks[1].checked).toBe(false);
-  expect(pairChecks[1].closest("label")?.textContent).toContain("Old Phone");
 
   // 3) Multi-select Question dock options expose role="checkbox" + aria-checked="false" when unchecked
   const qDock = create(SessionDockViewSchema, {

@@ -78,6 +78,8 @@ import Testing
             * https://example.com/a
         ANY KIND,
         EXPRESS OR IMPLIED
+        STRICT LIABILITY, OR TORT, WHATEVER THE THEORY OF LIABILITY MAY BE
+        (INCLUDING NEGLIGENCE OR OTHERWISE)
         """
         let shown = Licenses.display(wrapped)
         #expect(shown.contains("Apache License\nVersion 2.0, January 2004\n\n1. Definitions.\n\n"))
@@ -86,6 +88,7 @@ import Testing
         #expect(shown.contains("migueldeicaza)\nCopyright (c) 2017-2019"))
         #expect(shown.contains("surely\n* https://example.com/a"))
         #expect(shown.contains("ANY KIND,\nEXPRESS OR IMPLIED"))
+        #expect(shown.contains("MAY BE (INCLUDING NEGLIGENCE"))
         // Only white space differs, in every bundled text.
         func words(_ s: String) -> [Substring] { s.split(whereSeparator: \.isWhitespace) }
         #expect(words(shown) == words(wrapped))

@@ -158,11 +158,10 @@ struct UsageScreenContent: View {
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.bottom, 24)
             }
-            if let onRefresh {
-                scroll.refreshable { await onRefresh() }
-            } else {
-                scroll
+            Group {
+                if let onRefresh { scroll.refreshable { await onRefresh() } } else { scroll }
             }
+            .pageScroll()
         }
     }
 
@@ -190,6 +189,7 @@ struct UsageScreenContent: View {
                     }
                     .padding(.bottom, 22)
                 }
+                .scrollEdgeFades()
                 .frame(maxWidth: 600)
                 .layoutPriority(1)
 
@@ -205,6 +205,7 @@ struct UsageScreenContent: View {
                     .padding(.top, 20)
                     .padding(.bottom, 22)
                 }
+                .scrollEdgeFades()
                 .frame(minWidth: 260, maxWidth: .infinity)
             }
             .padding(.horizontal, 28)
@@ -320,7 +321,7 @@ struct UsageScreenContent: View {
         if !vm.banners.isEmpty {
             VStack(spacing: 8) {
                 ForEach(Array(vm.banners.enumerated()), id: \.offset) { _, b in
-                    let tone: BannerTone = b.isError ? .error : (b.kind == .offlineCached ? .warn : .plain)
+                    let tone: BannerTone = b.isError ? .error : .plain
                     GroupBanner(
                         b.text.rendered(),
                         tone: tone,
@@ -334,8 +335,7 @@ struct UsageScreenContent: View {
     }
 
     @ViewBuilder private var skeletonCard: some View {
-        RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
-            .fill(DS.card)
+        PageCardGround()
             .frame(height: 260)
             .padding(.top, 16)
             .accessibilityLabel(L10n.commonIosLoading())
@@ -357,9 +357,9 @@ struct UsageScreenContent: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
+            .padding(16)
         }
-        .padding(.top, 14)
+        .padding(.top, 12)
     }
 
     @ViewBuilder private var customRangeSheet: some View {
@@ -370,7 +370,7 @@ struct UsageScreenContent: View {
                 let eMs = Int64(Calendar.current.startOfDay(for: draftEndDate).timeIntervalSince1970 * 1000)
                 onSelectCustomDates(sMs, eMs)
             }
-            SheetGroup(inset: 0) {
+            SheetGroup {
                 SheetField {
                     DatePicker(
                         L10n.usageCustomStartLabel(),

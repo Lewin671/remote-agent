@@ -65,7 +65,7 @@ internal fun NotificationsScreenContent(
         copy(UiMessages.settingsNotificationsTitle()),
         subtitle = copy(UiMessages.settingsNotificationsSubtitle()),
     ) {
-        Column(Modifier.weight(1f).settingsReadableColumn().verticalScrollFaded()) {
+        Column(Modifier.weight(1f).settingsReadableColumn().verticalScrollFaded().padding(top = 8.dp, bottom = 24.dp)) {
             notifications.bannersList.forEach { banner ->
                 NotificationBanner(banner, onAction = onFixPush)
             }
@@ -118,7 +118,7 @@ internal fun NotificationsScreenContent(
                     )
                 },
             )
-            Hint(copy(UiMessages.settingsNotificationsSecurityFooter()), Modifier.padding(bottom = 24.dp), inset = 32.dp)
+            GroupNote(copy(UiMessages.settingsNotificationsSecurityFooter()))
         }
     }
 }

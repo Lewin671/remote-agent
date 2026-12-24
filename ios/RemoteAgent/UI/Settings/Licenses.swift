@@ -53,7 +53,7 @@ enum Licenses {
             out += line
             guard i + 1 < lines.count else { break }
             let next = lines[i + 1]
-            let wrapped = line.count >= 60 && !next.isEmpty && !startsItem(next)
+            let wrapped = line.count >= 55 && !next.isEmpty && !startsItem(next)
             out += wrapped ? " " : "\n"
         }
         return out
@@ -61,12 +61,8 @@ enum Licenses {
 
     /// The line begins something of its own: a list item, a numbered clause, a copyright line, a heading.
     private static func startsItem(_ line: String) -> Bool {
-        if line.hasPrefix("Copyright") || line.hasPrefix("#") || line.hasPrefix("---") { return true }
-        guard let first = line.unicodeScalars.first else { return false }
-        if "*-•(".unicodeScalars.contains(first) { return true }
-        // 1. Definitions.
-        let digits = line.prefix { $0.isNumber }
-        return !digits.isEmpty && line.dropFirst(digits.count).hasPrefix(".")
+        // The last part: "1. Definitions.", "(a) You must…"; not "(INCLUDING…", which goes on.
+        line.firstMatch(of: #/^(Copyright|#|---|[*•-]|\(?(\d{1,3}|[a-z]|[ivx]{1,4})[.)]\s)/#) != nil
     }
 
     /// A licence's texts, one after the other, or nil when a file is not in the bundle.

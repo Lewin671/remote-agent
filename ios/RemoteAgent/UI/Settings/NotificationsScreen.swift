@@ -12,7 +12,7 @@ struct NotificationsScreen: View {
     var body: some View {
         SettingsPage {
             GroupLabel(L10n.settingsNotificationsOnThisClient())
-            GroupNote(L10n.settingsIosThisIosVersionCannotSendAlertsYetYouWill())
+            Prose(L10n.settingsIosThisIosVersionCannotSendAlertsYetYouWill())
             GroupLabel(L10n.settingsIosHowToKnowSomethingNeedsAttentionNow())
             GroupCard {
                 Fact(L10n.settingsIosWhileTheAppIsOpen(), L10n.settingsIosApprovalsQuestionsAndPlansWaitingForYouAppearAt())
@@ -38,10 +38,10 @@ private struct Fact: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.body).ink(DS.ink)
-            Text(text).font(.subheadline).ink(DS.ink2)
+            Text(text).font(.footnote).ink(DS.ink2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 14).padding(.vertical, 10)
+        .padding(.horizontal, 16).padding(.vertical, 10)
         .accessibilityElement(children: .combine)
     }
 }

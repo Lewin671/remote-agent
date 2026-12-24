@@ -39,12 +39,12 @@ struct QuotaScreenContent: View {
     @ViewBuilder private func content(_ vm: PBQuotaViewModel) -> some View {
         let offlineNotice = vm.offlineNotice.rendered()
         if !offlineNotice.isEmpty {
-            GroupNote(offlineNotice, color: DS.waitInk)
+            GroupBanner(offlineNotice)
         }
         if vm.hasBanner {
             let msg = vm.banner.message.rendered()
             if !msg.isEmpty {
-                GroupNote(msg, color: vm.banner.severity == .full ? DS.red : DS.waitInk)
+                GroupBanner(msg, tone: vm.banner.severity == .full ? .error : .warn)
             }
         }
         ForEach(Array(vm.sections.enumerated()), id: \.offset) { _, section in
@@ -54,11 +54,11 @@ struct QuotaScreenContent: View {
         }
         let emptyText = vm.emptyText.rendered()
         if vm.sections.isEmpty && !emptyText.isEmpty {
-            GroupNote(emptyText)
+            Prose(emptyText)
         }
         let footer = vm.footerNote.rendered()
         if !footer.isEmpty {
-            GroupNote(footer)
+            Prose(footer)
         }
     }
 
@@ -68,7 +68,7 @@ struct QuotaScreenContent: View {
             ForEach(Array(acct.groups.enumerated()), id: \.offset) { idx, group in
                 GroupLabel(group.headerText.rendered())
                 if idx == 0 && !error.isEmpty {
-                    GroupNote(error, color: DS.red)
+                    Prose(error, color: DS.red)
                 }
                 GroupCard {
                     for row in group.rows {
@@ -83,14 +83,7 @@ struct QuotaScreenContent: View {
             }
         }
 
-        let freshness = acct.freshnessText.rendered()
-        if !freshness.isEmpty {
-            GroupNote(freshness)
-        }
-        let status = acct.statusText.rendered()
-        if !status.isEmpty {
-            GroupNote(status)
-        }
+        GroupNote(acct.freshnessText.rendered(), acct.statusText.rendered())
     }
 }
 
@@ -114,7 +107,7 @@ private struct QuotaState: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 14).padding(.vertical, 10)
+        .padding(.horizontal, 16).padding(.vertical, 10)
         .accessibilityElement(children: .combine)
     }
 }
@@ -161,7 +154,7 @@ private struct QuotaWindow: View {
             if !meta.isEmpty { Text(meta).font(.footnote).ink(DS.ink2).padding(.top, 8) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 14).padding(.vertical, 10)
+        .padding(.horizontal, 16).padding(.vertical, 10)
         .accessibilityElement(children: .combine)
     }
 }

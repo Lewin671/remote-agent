@@ -4,13 +4,11 @@ import io.github.lewin671.remoteagent.core.UiMessages
 
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,7 +21,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -43,7 +40,6 @@ fun DevicesScreen() {
     val initialVm = remember(remote) { remote.coreHost.snapshotDevicesView() }
     val rawVm by remote.devicesView.collectAsState()
     val vm = if (rawVm != DevicesViewModel.getDefaultInstance()) rawVm else initialVm
-    val settingsView by remote.settingsView.collectAsState()
     LaunchedEffect(Unit) {
         remote.coreHost.openDevices()
         if (vm.online) remote.refreshDevices()
@@ -53,9 +49,6 @@ fun DevicesScreen() {
     }
     DevicesScreenContent(
         vm = vm,
-        clockSkewBannerText = uiText(settingsView.clockSkewBannerText),
-        recoveryBannerText = if (settingsView.isManager) uiText(settingsView.recoveryBannerText) else "",
-        onRecovery = { nav.recovery() },
         onClientClick = { nav.client(it) },
         onPair = { nav.pair() },
     )
@@ -64,11 +57,6 @@ fun DevicesScreen() {
 @Composable
 internal fun DevicesScreenContent(
     vm: DevicesViewModel,
-    clockWarning: Boolean = vm.clockSkewed,
-    recoveryPending: Boolean = vm.isManager && vm.recoveryPending,
-    clockSkewBannerText: String = "",
-    recoveryBannerText: String = "",
-    onRecovery: () -> Unit = {},
     onClientClick: (String) -> Unit = {},
     onPair: () -> Unit = {},
 ) {
@@ -80,39 +68,22 @@ internal fun DevicesScreenContent(
                 .settingsReadableColumn()
                 .verticalScrollFaded(),
         ) {
-            if (clockWarning) {
-                Notice(
-                    clockSkewBannerText.ifEmpty { copy(UiMessages.settingsAndroidThePhoneClockIsAheadOfTheServerRemoteControl()) },
-                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    NoticeTone.WARN,
-                )
-            }
-            if (recoveryPending || recoveryBannerText.isNotEmpty()) {
-                Notice(
-                    recoveryBannerText.ifEmpty { copy(UiMessages.securityAndroidSomeoneIsRequestingManagementTakeoverWithARecoveryCodeVeto()) },
-                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    NoticeTone.WARN,
-                    action = if (recoveryPending) copy(UiMessages.dockHandle()) else null,
-                    onAction = if (recoveryPending) onRecovery else null,
-                )
-            }
             val err = uiText(vm.errorText)
-            if (err.isNotEmpty()) {
-                Notice(
-                    err,
-                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    NoticeTone.ERROR,
-                )
-            }
+            if (err.isNotEmpty()) PageNotice(err, NoticeTone.ERROR)
             val actErr = uiText(vm.deviceAction.errorText)
-            if (actErr.isNotEmpty()) {
-                Notice(actErr, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), NoticeTone.ERROR)
-            }
+            if (actErr.isNotEmpty()) PageNotice(actErr, NoticeTone.ERROR)
             val actDone = uiText(vm.deviceAction.succeededText)
-            if (actDone.isNotEmpty()) {
-                Notice(actDone, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-            }
+            if (actDone.isNotEmpty()) PageNotice(actDone)
 
+            if (vm.unfinishedPairingsList.isNotEmpty()) {
+                SectionLabel(uiText(vm.unfinishedGroupLabel))
+                ClientsAlignedCard(
+                    rows = vm.unfinishedPairingsList.map { u ->
+                        @Composable { DeviceClientRow(u, onClick = { onClientClick(u.deviceId) }) }
+                    },
+                )
+                GroupNote(uiText(vm.unfinishedGroupHint))
+            }
             SectionLabel(
                 uiText(vm.clientsGroupLabel),
                 trailing = uiText(vm.clientCountText),
@@ -128,7 +99,7 @@ internal fun DevicesScreenContent(
                             role = androidx.compose.ui.semantics.Role.Button,
                             leading = { Ic(Lucide.Plus, 18.dp, p.link) },
                         ) {
-                            Text(copy(UiMessages.settingsClientsAddClient()), style = T.s17, color = p.link)
+                            Text(copy(UiMessages.settingsClientsAddClient()), style = rowTitleStyle, color = p.link)
                         }
                     }
                 }
@@ -136,40 +107,11 @@ internal fun DevicesScreenContent(
             if (pairedRows.isNotEmpty()) {
                 ClientsAlignedCard(rows = pairedRows)
             }
-            val noteInset = if (wideWindow()) 32.dp else 24.dp
-            if (!vm.canAddDevice) {
-                val addHint = uiText(vm.addDeviceHint)
-                if (addHint.isNotEmpty()) {
-                    Hint(addHint, Modifier.padding(bottom = 8.dp), inset = noteInset)
-                }
-            }
-
-            if (vm.unfinishedPairingsList.isNotEmpty()) {
-                SectionLabel(uiText(vm.unfinishedGroupLabel))
-                ClientsAlignedCard(
-                    rows = vm.unfinishedPairingsList.map { u ->
-                        @Composable { DeviceClientRow(u, onClick = { onClientClick(u.deviceId) }) }
-                    },
-                )
-                Hint(
-                    uiText(vm.unfinishedGroupHint),
-                    Modifier.padding(bottom = 8.dp),
-                    inset = noteInset,
-                )
-            }
-
-            if (vm.isManager) {
-                val leaseEnd = uiText(vm.leaseEndText)
-                Hint(
-                    if (leaseEnd.isNotEmpty()) {
-                        copy(UiMessages.securityAndroidControlValidityAdvice(leaseEnd))
-                    } else {
-                        copy(UiMessages.securityAndroidReadingMembershipState())
-                    },
-                    inset = noteInset,
-                )
-            }
-            Hint(copy(UiMessages.settingsClientsFooterRedesign()), Modifier.padding(bottom = 8.dp), inset = noteInset)
+            GroupNote(
+                if (vm.canAddDevice) "" else uiText(vm.addDeviceHint),
+                // The words at the right of this device's own row are not a time.
+                if (vm.clientsList.any { !it.isSelf }) copy(UiMessages.settingsClientsFooterRedesign()) else "",
+            )
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -212,7 +154,7 @@ private fun DeviceClientRow(c: ClientRowView, onClick: () -> Unit) {
             Arrow(p.ink3, T.s15)
         },
     ) {
-        Text(c.displayName, style = T.s17m, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(c.displayName.ifEmpty { uiText(UiMessages.securityNewDevice()) }, style = T.s17m, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (subtitle.isNotEmpty()) {
             Text(
                 subtitle,
@@ -300,7 +242,7 @@ internal fun ClientScreenContent(
     OnDeviceActionSucceeded(vm.deviceId, mgmt.action.succeededSeq, onRemoved)
     val canRemoveNow = mgmt.canRemove && !removeBusy
     PageScaffold(
-        vm.displayName,
+        vm.displayName.ifEmpty { copy(UiMessages.securityNewDevice()) },
         subtitle = if (vm.found) uiText(vm.roleLabel).ifEmpty { null } else null,
     ) {
         if (!vm.found) {
@@ -308,8 +250,7 @@ internal fun ClientScreenContent(
             return@PageScaffold
         }
         val addedWord = uiText(vm.addedText)
-        Column(Modifier.weight(1f).verticalScrollFaded()) {
-            GLabel(uiText(vm.roleLabel))
+        Column(Modifier.weight(1f).settingsReadableColumn().verticalScrollFaded().padding(top = 8.dp, bottom = 24.dp)) {
             Group(
                 rows =
                     listOfNotNull<@Composable () -> Unit>(
@@ -357,42 +298,12 @@ internal fun ClientScreenContent(
                     Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
                     NoticeTone.ERROR,
                 )
-            val mgmtHint = uiText(vm.managementHint)
-            if (mgmtHint.isNotEmpty()) {
-                Hint(
-                    mgmtHint,
-                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-            }
+            GroupNote(uiText(vm.managementHint))
             if (vm.showExitAction) {
-                Box(
-                    Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                        .heightIn(min = 44.dp)
-                        .clickable { onSettings() },
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    ArrowText(copy(UiMessages.securityAndroidExitAndDeleteLocalKeysInSettings()), p.ink2, T.s15)
-                }
+                Group(rows = listOf { GRow(copy(UiMessages.securityAndroidExitAndDeleteLocalKeysInSettings()), chevron = true, onClick = onSettings) })
             } else if (mgmt.canRemove) {
-                Box(
-                    Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                        .heightIn(min = 44.dp)
-                        .clickable(enabled = canRemoveNow) { confirmRemove = true },
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    Text(
-                        uiText(mgmt.removeLabel),
-                        style = T.s15,
-                        color = p.red.copy(alpha = if (canRemoveNow) 1f else 0.4f),
-                    )
-                }
-                val expHint = uiText(mgmt.explanationText)
-                if (expHint.isNotEmpty()) {
-                    Hint(
-                        expHint,
-                        Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                    )
-                }
+                Group(rows = listOf { GRow(uiText(mgmt.removeLabel), onClick = { confirmRemove = true }, danger = true, enabled = canRemoveNow) })
+                GroupNote(uiText(mgmt.explanationText))
             }
             if (removeError.isNotEmpty())
                 Notice(removeError, Modifier.padding(16.dp), NoticeTone.ERROR)
@@ -417,17 +328,16 @@ internal fun ClientScreenContent(
             title = copy(UiMessages.settingsClientName()),
             initial = vm.customName,
             placeholder = vm.defaultName,
-            confirm = if (renameBusy) copy(UiMessages.commonSaving()) else copy(UiMessages.commonSave()),
+            note = copy(UiMessages.settingsSavingBlankUsesTheDefaultName()),
+            confirm = copy(if (renameBusy) UiMessages.commonSaving() else UiMessages.commonSave()),
             onDismiss = {
                 editing = false
                 onClearRenameError()
             },
             error = renameError,
-            confirmEnabled = !renameBusy,
-            maxLength = vm.maxNameLength,
-        ) { name ->
-            onRename(name, false)
-        }
+            busy = renameBusy,
+            clean = { it.take(if (vm.maxNameLength > 0) vm.maxNameLength else 40) },
+        ) { onRename(it, false) }
 }
 
 @Composable

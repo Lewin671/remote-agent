@@ -42,9 +42,7 @@ struct DeviceManagementActions: View {
                 }
             }
         }
-        if !explanation.isEmpty {
-            GroupNote(explanation)
-        }
+        GroupNote(explanation)
         if !errorText.isEmpty { GroupBanner(errorText, tone: .error) }
         if !doneText.isEmpty { GroupBanner(doneText) }
         Color.clear.frame(height: 0)

@@ -42,7 +42,6 @@ struct DevicesScreen: View {
     var body: some View {
         let vm = context.core.devices
         let remote = context.remote
-        let subtitle = vm.clientCountText.rendered()
         let detail = context.core.clientDetail
         let renameID = renaming?.deviceID ?? ""
         let renameMatches = !renameID.isEmpty && detail.deviceID == renameID
@@ -52,7 +51,7 @@ struct DevicesScreen: View {
         SettingsPage(refresh: refresh(vm.online)) {
             list(vm)
         }
-        .navBar(L10n.settingsClientsTitle(), subtitle: subtitle.isEmpty ? nil : subtitle)
+        .navBar(L10n.settingsClientsTitle())
         .task(id: vm.online) {
             await context.coreHost.openDevices()
             if vm.online && !model.isDemo { await remote.refreshDevices() }
@@ -62,7 +61,7 @@ struct DevicesScreen: View {
             title: L10n.settingsClientName(),
             initial: detail.customName,
             placeholder: detail.defaultName,
-            text: L10n.settingsIosLeaveBlankForTheDefaultName(),
+            text: L10n.settingsSavingBlankUsesTheDefaultName(),
             limit: detail.maxNameLength > 0 ? Int(detail.maxNameLength) : 40,
             running: renameSaving,
             error: renameErr
@@ -139,9 +138,6 @@ struct DevicesScreen: View {
         if !actionErr.isEmpty { GroupBanner(actionErr, tone: .error) }
         if !actionDone.isEmpty { GroupBanner(actionDone) }
 
-        let selfClients = vm.clients.filter(\.isSelf)
-        let pairedClients = vm.clients.filter { !$0.isSelf }
-
         if !vm.unfinishedPairings.isEmpty {
             GroupLabel(vm.unfinishedGroupLabel.rendered())
             GroupCard(separatorLeading: 46) {
@@ -155,23 +151,13 @@ struct DevicesScreen: View {
             GroupNote(vm.unfinishedGroupHint.rendered())
         }
 
-        if !selfClients.isEmpty {
+        if !vm.clients.isEmpty || vm.canAddDevice {
+            GroupLabel(vm.clientsGroupLabel.rendered(), trailing: vm.clientCountText.rendered())
             GroupCard(separatorLeading: 46) {
-                ForEach(selfClients, id: \.deviceID) { c in
+                ForEach(vm.clients, id: \.deviceID) { c in
                     ClientRow(
                         client: c,
-                        onRename: vm.online ? { startRename(c) } : nil
-                    )
-                }
-            }
-        }
-
-        if !pairedClients.isEmpty {
-            GroupLabel(vm.clientsGroupLabel.rendered())
-            GroupCard(separatorLeading: 46) {
-                ForEach(pairedClients, id: \.deviceID) { c in
-                    ClientRow(
-                        client: c,
+                        onRename: c.isSelf && vm.online ? { startRename(c) } : nil,
                         onRemove: c.canRemove && !actionBusy ? { removing = c } : nil
                     )
                 }
@@ -185,23 +171,12 @@ struct DevicesScreen: View {
                     }
                 }
             }
-        } else if vm.canAddDevice {
-            GroupCard(separatorLeading: 46) {
-                GRow(L10n.settingsClientsAddClient(), action: true) {
-                    nav.open(.addDevice())
-                }
-                .lead {
-                    SymbolImage("plus", size: 17, color: DS.link)
-                        .frame(width: 22, alignment: .center)
-                }
-            }
         }
 
-        if !vm.canAddDevice {
-            let hint = vm.addDeviceHint.rendered()
-            if !hint.isEmpty { GroupNote(hint) }
-        }
-
-        GroupNote(L10n.settingsClientsFooterRedesign())
+        GroupNote(
+            vm.canAddDevice ? "" : vm.addDeviceHint.rendered(),
+            // The words at the right of this device's own row are not a time.
+            vm.clients.contains { !$0.isSelf } ? L10n.settingsClientsFooterRedesign() : ""
+        )
     }
 }

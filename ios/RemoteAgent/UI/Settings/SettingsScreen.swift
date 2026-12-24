@@ -32,6 +32,7 @@ struct SettingsScreen: View {
                 }
             }
             .startAtEndForScreenshots()
+            .pageScroll()
         }
         .sheet(isPresented: $deletingAccount) { AccountDeletionScreen() }
         // Read each time the page comes back: an image may have been viewed or sent meanwhile.
@@ -124,10 +125,12 @@ struct SettingsScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 18)
             .padding(.vertical, 20)
-            .background { CardGround(shape: RoundedRectangle(cornerRadius: wide ? DS.Radius.wide : DS.Radius.card, style: .continuous)) }
+            .background { PageCardGround() }
             .padding(.horizontal, 16)
             .padding(.bottom, 12)
         } else {
+            // The button that adds a device follows as one more card; a note counts on the 12 a card leaves.
+            let below: CGFloat = vm.canAddDevice ? 10 : 12
             if wide && vm.machines.count >= 2 {
                 let pairs = stride(from: 0, to: vm.machines.count, by: 2).map { idx in
                     Array(vm.machines[idx..<min(idx + 2, vm.machines.count)])
@@ -148,13 +151,13 @@ struct SettingsScreen: View {
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.bottom, 10)
+                .padding(.bottom, below)
             } else {
                 VStack(spacing: 10) {
                     ForEach(vm.machines, id: \.machineID) { MachineCard(machine: $0) }
                 }
                 .padding(.horizontal, 16)
-                .padding(.bottom, 10)
+                .padding(.bottom, below)
             }
             if vm.canAddDevice {
                 Button {
@@ -167,15 +170,14 @@ struct SettingsScreen: View {
                             .foregroundStyle(DS.link)
                     }
                     .frame(maxWidth: .infinity, minHeight: wide ? 44 : 50)
-                    .background { CardGround(shape: RoundedRectangle(cornerRadius: wide ? DS.Radius.wide : DS.Radius.card, style: .continuous)) }
-                    .contentShape(RoundedRectangle(cornerRadius: wide ? DS.Radius.wide : DS.Radius.card, style: .continuous))
+                    .background { PageCardGround() }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(PressScale())
                 .padding(.horizontal, 16)
                 .padding(.bottom, 12)
             } else {
-                let hint = vm.addDeviceHint.rendered()
-                if !hint.isEmpty { GroupNote(hint) }
+                GroupNote(vm.addDeviceHint.rendered())
             }
         }
     }
@@ -194,6 +196,7 @@ struct SettingsScreen: View {
             }
             themeRow(vm)
             paletteRow(vm)
+            runningSendRow(vm)
             let cacheSummary = vm.localStorage.summaryText.rendered()
             GRow(L10n.settingsLocalCache(), value: cacheSummary.isEmpty ? nil : cacheSummary, chevron: true) {
                 nav.open(.imageStorage)
@@ -214,7 +217,7 @@ struct SettingsScreen: View {
                 nav.open(.devices)
             }
             GRow(
-                L10n.settingsAccountSecurityTitle(),
+                L10n.securityAccountSecurity(),
                 value: vm.security.summaryText.rendered(),
                 chevron: true,
                 valueColor: vm.security.recoveryPending ? DS.waitInk : DS.ink2
@@ -260,25 +263,24 @@ struct SettingsScreen: View {
         .padding(.top, 8)
     }
 
-    @ViewBuilder private func themeRow(_ vm: PBSettingsViewModel) -> some View {
+    private func themeRow(_ vm: PBSettingsViewModel) -> some View {
         let modes: [(PBThemePreference, String)] = [(.auto, L10n.modesAuto()), (.light, L10n.settingsLight()), (.dark, L10n.settingsDark())]
-        let selected = Binding<Int>(
-            get: { modes.firstIndex { $0.0 == vm.appearance.theme } ?? 0 },
-            set: { i in context.dispatch { $0.settings.setAppearancePref.theme = modes[i].0 } })
-        let pick = SegPick(modes.map(\.1), selected: selected).accessibilityLabel(L10n.settingsAppearance())
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) {
-                Text(L10n.settingsAppearance()).font(.body).ink(DS.ink).lineLimit(1).fixedSize()
-                Spacer(minLength: 10)
-                pick
-            }
-            VStack(alignment: .leading, spacing: 0) {
-                Text(L10n.settingsAppearance()).font(.body).ink(DS.ink).padding(.top, 8)
-                ScrollView(.horizontal, showsIndicators: false) { pick }
-            }
+        return segmentRow(L10n.settingsAppearance(), modes, selected: vm.appearance.theme) { theme in
+            context.dispatch { $0.settings.setAppearancePref.theme = theme }
         }
-        .padding(.horizontal, 16)
-        .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+    }
+
+    private func runningSendRow(_ vm: PBSettingsViewModel) -> some View {
+        let modes: [(PBRunningSendPreference, String)] = [(.steer, L10n.settingsRunningSendSteer()), (.queue, L10n.settingsRunningSendQueue())]
+        return segmentRow(L10n.settingsRunningSend(), modes, selected: vm.runningSendMode.normalized) { mode in
+            context.dispatch { $0.settings.setRunningSendPref.mode = mode }
+        }
+    }
+
+    private func segmentRow<Value: Equatable>(_ title: String, _ options: [(Value, String)], selected: Value, onSelect: @escaping (Value) -> Void) -> some View {
+        SegRow(title, options.map(\.1), selected: Binding(
+            get: { options.firstIndex { $0.0 == selected } ?? 0 },
+            set: { onSelect(options[$0].0) }))
     }
 
     @ViewBuilder private func paletteRow(_ vm: PBSettingsViewModel) -> some View {

@@ -9,11 +9,6 @@ import RAProto
 import SwiftUI
 import UIKit
 
-/// How this device is called in iOS-specific sentences ("这台手机" / "这台 iPad").
-@MainActor var thisDeviceWord: String {
-    UIDevice.current.userInterfaceIdiom == .pad ? L10n.securityIosThisIpad() : L10n.securityIosThisPhone()
-}
-
 /// The connection notice of a page, under its navigation bar, in from the page's sides.
 struct ConnectionBar: View {
     var body: some View { ConnectionStrip(inset: true) }

@@ -11,7 +11,6 @@ import { ChevronDown } from "../icons";
 import { renderText } from "../core/text";
 import { t, useLocale, type Locale } from "../i18n";
 import {
-  UsageBannerKind,
   UsageEmptyKind,
   type UsageAxisTickView,
   type UsageBarBucketView,
@@ -38,7 +37,6 @@ const RANGE_OPTIONS: Array<{ value: string; preset: UsageRangePreset; label: (lo
   { value: String(UsageRangePreset.CUSTOM), preset: UsageRangePreset.CUSTOM, label: (locale) => t("usage.range_custom", undefined, locale) },
 ];
 
-const WARN_BANNER_KIND = "warn" as const;
 const USAGE_TABLE_MIN_INLINE_PX = 302;
 
 /** Caps the single-column Usage model table at 130% effective magnification when
@@ -880,7 +878,7 @@ export function UsageScreenView({
             {vm.banners.map((b, idx) => (
               <Banner
                 key={`${b.kind}-${idx}`}
-                kind={b.isError ? "err" : b.kind === UsageBannerKind.OFFLINE_CACHED ? WARN_BANNER_KIND : undefined}
+                kind={b.isError ? "err" : ""}
                 action={b.canRetry ? t("common.retry", undefined, locale) : undefined}
                 onAction={b.canRetry ? onRetry : undefined}
               >

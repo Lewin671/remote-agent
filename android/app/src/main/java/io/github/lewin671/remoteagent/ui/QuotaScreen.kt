@@ -105,27 +105,14 @@ internal fun QuotaScreenContent(view: QuotaViewModel) {
             PageNote(uiText(view.emptyText))
             return@PageScaffold
         }
-        val notePad = if (wideWindow()) 32.dp else 24.dp
-        Column(Modifier.verticalScrollFaded()) {
+        Column(Modifier.verticalScrollFaded().padding(top = 8.dp)) {
             val offlineNotice = uiText(view.offlineNotice)
-            if (offlineNotice.isNotEmpty()) {
-                Text(
-                    offlineNotice,
-                    style = T.s13,
-                    color = p.waitInk,
-                    modifier = Modifier.padding(start = notePad, end = notePad, bottom = 6.dp),
-                )
-            }
+            val strip = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)
+            if (offlineNotice.isNotEmpty()) Notice(offlineNotice, strip)
             if (view.hasBanner()) {
                 val bannerText = uiText(view.banner.message)
                 if (bannerText.isNotEmpty()) {
-                    val color = if (view.banner.severity == QuotaBannerSeverity.QUOTA_BANNER_SEVERITY_FULL) p.red else p.waitInk
-                    Text(
-                        bannerText,
-                        style = T.s13,
-                        color = color,
-                        modifier = Modifier.padding(start = notePad, end = notePad, bottom = 10.dp),
-                    )
+                    Notice(bannerText, strip, if (view.banner.severity == QuotaBannerSeverity.QUOTA_BANNER_SEVERITY_FULL) NoticeTone.ERROR else NoticeTone.WARN)
                 }
             }
             val emptyTop = uiText(view.emptyText)
@@ -135,18 +122,18 @@ internal fun QuotaScreenContent(view: QuotaViewModel) {
             for (sec in view.sectionsList) {
                 for (acct in sec.accountsList) {
                     if (acct.groupsList.isEmpty()) {
-                        GLabel(uiText(acct.headerText))
+                        SectionLabel(uiText(acct.headerText))
                         val title = uiText(acct.emptyTitle)
                         val detail = uiText(acct.emptyDetail)
                         if (title.isNotEmpty() || detail.isNotEmpty()) {
                             Group(
                                 rows = listOf {
-                                    Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                                    Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                                         if (title.isNotEmpty()) {
                                             Text(title, style = T.s15b, color = if (acct.emptyIsError) p.red else p.ink)
                                         }
                                         if (detail.isNotEmpty()) {
-                                            Text(detail, style = T.s12, color = p.ink2)
+                                            Text(detail, style = T.s13, color = p.ink2)
                                         }
                                     }
                                 },
@@ -155,39 +142,18 @@ internal fun QuotaScreenContent(view: QuotaViewModel) {
                     } else {
                         val acctErr = uiText(acct.errorText)
                         for ((idx, wg) in acct.groupsList.withIndex()) {
-                            GLabel(uiText(wg.headerText))
-                            if (idx == 0 && acctErr.isNotEmpty()) {
-                                Text(
-                                    acctErr,
-                                    style = T.s13,
-                                    color = p.red,
-                                    modifier = Modifier.padding(start = notePad, end = notePad, bottom = 6.dp),
-                                )
-                            }
+                            SectionLabel(uiText(wg.headerText))
+                            if (idx == 0 && acctErr.isNotEmpty()) Prose(acctErr, Modifier.padding(bottom = 6.dp), color = p.red)
                             if (wg.rowsList.isNotEmpty()) {
                                 Group(rows = wg.rowsList.map { r -> @Composable { QuotaRowItem(r) } })
                             }
                         }
                     }
-                    val freshnessLine = uiText(acct.freshnessText)
-                    if (freshnessLine.isNotEmpty()) {
-                        Text(freshnessLine, style = T.s12, color = p.ink2, modifier = Modifier.padding(start = notePad, end = notePad, bottom = 6.dp))
-                    }
-                    val statusLine = uiText(acct.statusText)
-                    if (statusLine.isNotEmpty()) {
-                        Text(statusLine, style = T.s12, color = p.ink2, modifier = Modifier.padding(start = notePad, end = notePad, bottom = 10.dp))
-                    }
+                    GroupNote(uiText(acct.freshnessText), uiText(acct.statusText))
                 }
             }
             val footer = uiText(view.footerNote)
-            if (footer.isNotEmpty()) {
-                Text(
-                    footer,
-                    style = T.s13,
-                    color = p.ink2,
-                    modifier = Modifier.padding(horizontal = notePad, vertical = 4.dp),
-                )
-            }
+            if (footer.isNotEmpty()) Prose(footer, Modifier.padding(bottom = 24.dp))
         }
     }
 }

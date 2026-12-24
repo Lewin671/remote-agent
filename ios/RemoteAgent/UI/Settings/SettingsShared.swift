@@ -32,19 +32,47 @@ struct SettingsPage<Content: View>: View {
                 }
                 .padding(.top, 8)
             }
-            if let refresh {
-                list.refreshable { await refresh() }.startAtEndForScreenshots()
-            } else {
-                list.startAtEndForScreenshots()
+            Group {
+                if let refresh { list.refreshable { await refresh() } } else { list }
             }
+            .startAtEndForScreenshots()
+            .pageScroll()
         }
     }
 }
 
-/// The grey explanation under a group (design-system §1, level three): 13
-/// muted, in line with the group's label. Orange or red only when it warns
-/// of something the rows above cannot say.
+/// What the group above needs said (design-system §1, level three): 13
+/// muted, in line with the groups' labels. It sits 8 under its own card and
+/// 20 over the next one, so that it reads as the first one's; several
+/// follow each other 6 apart. Empty ones are left out.
 struct GroupNote: View {
+    private let notes: [String]
+    private let color: Color
+
+    init(_ notes: String..., color: Color = DS.ink2) { self.init(notes, color: color) }
+
+    init(_ notes: [String], color: Color = DS.ink2) {
+        self.notes = notes.filter { !$0.isEmpty }
+        self.color = color
+    }
+
+    var body: some View {
+        if !notes.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(notes.indices, id: \.self) { Text(notes[$0]).font(.footnote).ink(color) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, DS.Space.page)
+            // A card leaves 12 under itself; a note takes 4 of them back.
+            .padding(.top, -4).padding(.bottom, 20)
+        }
+    }
+}
+
+/// Words that stand on their own on a page (what it is for, what is
+/// missing): 13 muted, where the groups' labels start. Orange or red only
+/// when they warn.
+struct Prose: View {
     private let text: String
     private let color: Color
 
@@ -54,7 +82,7 @@ struct GroupNote: View {
     }
 
     var body: some View {
-        Text(text).font(.subheadline).ink(color)
+        Text(text).font(.footnote).ink(color)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, DS.Space.page).padding(.bottom, 12)
     }
@@ -88,13 +116,12 @@ extension String {
     func or(_ other: @autoclosure () -> String) -> String { isEmpty ? other() : self }
 }
 
-/// Bytes of images as the storage rows write them (Android's `imageBytes`):
-/// one decimal, and anything under a tenth of a MiB said as such rather
-/// than as 0.0.
+/// Bytes as Core writes them on the storage rows: one decimal, and anything under a tenth of a MB said as such.
 func imageBytes(_ n: Int64) -> String {
+    if n == 0 { return "0 MB" }
     if n >= 1 && n < 104_858 { return L10n.settingsLessThan01Mib() }
-    if n >= 1 << 30 { return String(format: "%.1f GiB", Double(n) / 1_073_741_824) }
-    return String(format: "%.1f MiB", Double(n) / 1_048_576)
+    if n >= 1 << 30 { return String(format: "%.1f GB", Double(n) / 1_073_741_824) }
+    return String(format: "%.1f MB", Double(n) / 1_048_576)
 }
 
 extension PBMachineStatusDot {
@@ -142,7 +169,7 @@ struct ClientRow: View {
         let sub = client.subtitleText.rendered()
         let trailing = client.trailingText.rendered()
         GRow(
-            client.displayName,
+            client.displayName.or(L10n.securityNewDevice()),
             sub: sub.isEmpty ? nil : sub,
             value: trailing.isEmpty ? nil : trailing,
             chevron: true,
@@ -422,3 +449,29 @@ extension View {
         }
     }
 #endif
+
+/// What keeps a computer's settings from being changed at all: it left the account, it is away, or one side needs an update.
+struct MachineStateBanner: View {
+    let vm: PBMachineSettingsViewModel
+
+    var body: some View {
+        let text = (vm.hasRemovedBanner ? vm.removedBanner : vm.offlineOrMismatchBanner).rendered()
+        // Only an update is for the user to do.
+        if !text.isEmpty { GroupBanner(text, tone: vm.member && vm.online && vm.protocolMismatch != 0 ? .warn : .plain) }
+    }
+}
+
+/// What went wrong reading or saving a computer's settings.
+struct MachineSettingsBanners: View {
+    let vm: PBMachineSettingsViewModel
+    let onRetry: () -> Void
+
+    var body: some View {
+        let unread = vm.settingsError.rendered(), unsaved = vm.saveError.rendered()
+        if vm.online && !unread.isEmpty { GroupBanner(unread, tone: .error, action: L10n.commonRetry(), onAction: onRetry) }
+        if !unsaved.isEmpty {
+            // Nobody knows whether it was saved: reading it again tells.
+            GroupBanner(unsaved, tone: vm.saveUnknown ? .warn : .error, action: vm.saveUnknown ? L10n.settingsIosReload() : nil, onAction: vm.saveUnknown ? onRetry : nil)
+        }
+    }
+}

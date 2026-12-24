@@ -3,8 +3,6 @@ package io.github.lewin671.remoteagent.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,50 +52,46 @@ private fun bundledCoreLibraries(copy: MessageResolver) =
         ),
     )
 
+/**
+ * A licence's text as a phone shows it: the files are wrapped at about 75 characters, so a full line that goes on runs
+ * into the next. Short lines, blank ones, list items and each copyright line stay as written.
+ */
+private fun unwrapped(text: String): String {
+    val lines = text.lines().map { it.trim() }
+    val item = Regex("""^(Copyright|#|---|[*•-]|\(?(\d{1,3}|[a-z]|[ivx]{1,4})[.)]\s)""")
+    return buildString {
+        lines.forEachIndexed { i, line ->
+            append(line)
+            val next = lines.getOrNull(i + 1) ?: return@forEachIndexed
+            append(if (line.length >= 55 && next.isNotEmpty() && !item.containsMatchIn(next)) " " else "\n")
+        }
+    }
+}
+
 @Composable
-fun LicensesPage(onBack: () -> Unit) {
+fun LicensesPage() {
     val copy = uiText()
-    val p = pal
     val res = LocalContext.current.resources
-    var open by remember { mutableStateOf<Int?>(null) }
-    PageScaffold(copy(UiMessages.settingsAndroidOpenSourceLicenses()), onBack = onBack) {
-        Column(Modifier.verticalScrollFaded()) {
+    var open by remember { mutableStateOf<Triple<String, String, Int>?>(null) }
+    PageScaffold(copy(UiMessages.settingsAndroidOpenSourceLicenses())) {
+        Column(Modifier.weight(1f).settingsReadableColumn().verticalScrollFaded()) {
             for ((label, items) in
                 listOf(
                     copy(UiMessages.settingsAndroidFontsSilOpenFontLicense11()) to bundledFonts(copy),
                     copy(UiMessages.settingsAndroidIconsIscLicense()) to bundledIcons(copy),
                     copy(UiMessages.settingsAndroidCoreLibrariesBsd3Clause()) to bundledCoreLibraries(copy),
                 )) {
-                GLabel(label)
-                Group(
-                    rows =
-                        items.map { (name, use, id) ->
-                            @Composable {
-                                GRow(
-                                    name,
-                                    use,
-                                    onClick = { open = if (open == id) null else id },
-                                )
-                            }
-                        },
-                )
-                // The text opens under the group its row is in.
-                open
-                    ?.takeIf { id -> items.any { it.third == id } }
-                    ?.let { id ->
-                        val text =
-                            remember(id) {
-                                res.openRawResource(id).bufferedReader().use { it.readText() }
-                            }
-                        Text(
-                            text,
-                            style = T.s12,
-                            color = p.ink,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        )
-                    }
+                SectionLabel(label)
+                Group(rows = items.map { item -> @Composable { GRow(item.first, sub = item.second, chevron = true, onClick = { open = item }) } })
             }
             Spacer(Modifier.height(24.dp))
+        }
+    }
+    open?.let { (name, _, id) ->
+        val text = remember(id) { unwrapped(res.openRawResource(id).bufferedReader().use { it.readText() }) }
+        Sheet(onClose = { open = null }) {
+            SheetHead(name, copy(UiMessages.commonDone()), { open = null })
+            Prose(text)
         }
     }
 }

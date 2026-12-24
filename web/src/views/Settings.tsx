@@ -46,7 +46,7 @@ import type { Remote } from "../remote";
 import { DeviceActions, useDeviceActionSucceeded } from "./DeviceManagement";
 import { RejoinButton } from "../Rejoin";
 import { applyUpdate, useUpdate } from "../update";
-import { Banner, GlassButton, NavBar, Segmented, Sheet, Switch } from "../ui";
+import { Banner, GlassButton, InputDialog, NavBar, Segmented, Switch } from "../ui";
 import { ConnCheck } from "./ConnCheck";
 import { Globe as LGlobe, Smartphone as LSmartphone, Tablet as LTablet } from "lucide-react";
 import {
@@ -318,7 +318,7 @@ export function SettingsScreenView({
             <Banner kind="warn">{clockSkewBanner}</Banner>
           )}
           {unlinkedBanner && (
-            <Banner kind="warn">{unlinkedBanner}</Banner>
+            <Banner>{unlinkedBanner}</Banner>
           )}
         </div>
       )}
@@ -682,7 +682,7 @@ export function ClientsScreenView({
                   <div key={d.deviceId} className="row has-ic">
                     <span className="lead">{d.kind === DeviceKind.MACHINE ? <Laptop /> : <Smartphone />}</span>
                     <span className="row-name">
-                      <b>{d.displayName || d.description || d.deviceId}</b>
+                      <b>{d.displayName || l10n.t("security.new_device")}</b>
                       {sub && <small>{sub}</small>}
                     </span>
                     {trailing && <span className={d.trailingWarning ? "v warn-txt" : "v"}>{trailing}</span>}
@@ -735,7 +735,8 @@ export function ClientsScreenView({
           )}
         </div>
         {!vm.isManager && (managementStandaloneSlot ?? (renderText(vm.addDeviceHint) ? <p className="gf">{renderText(vm.addDeviceHint)}</p> : null))}
-        <div className="gf">{l10n.t("settings.clients_footer_redesign")}</div>
+        {/* The words at the right of this device's own row are not a time. */}
+        {vm.clients.some((c) => !c.isSelf) && <div className="gf">{l10n.t("settings.clients_footer_redesign")}</div>}
       </div>
     </div>
   );
@@ -762,7 +763,6 @@ export function ClientsPage({
   const unfinishedSlot = vm.unfinishedPairings.length > 0 && (
     <>
       <div className="label">{unfinishedGroupLabel}</div>
-      <p className="gf">{unfinishedHint}</p>
       {vm.unfinishedPairings.map((d) => {
         const sub = renderText(d.subtitleText);
         const trailing = renderText(d.trailingText);
@@ -774,7 +774,7 @@ export function ClientsPage({
                   {d.kind === DeviceKind.MACHINE ? <Laptop /> : <Smartphone />}
                 </span>
                 <span className="row-name">
-                  <b>{d.kind === DeviceKind.MACHINE ? l10n.t("settings.computer") : l10n.t("security.client")}</b>
+                  <b>{d.displayName || l10n.t("security.new_device")}</b>
                   {sub && <small>{sub}</small>}
                 </span>
                 {trailing && <span className={d.trailingWarning ? "v warn-txt" : "v"}>{trailing}</span>}
@@ -784,6 +784,7 @@ export function ClientsPage({
           </div>
         );
       })}
+      <p className="gf">{unfinishedHint}</p>
     </>
   );
 
@@ -850,7 +851,7 @@ export function ClientDetailScreenView({
     );
   }
 
-  const title = vm.displayName || vm.defaultName || vm.description || vm.shortId;
+  const title = vm.displayName || l10n.t("security.new_device");
   const sub = renderText(vm.roleLabel);
 
   return (
@@ -925,28 +926,18 @@ export function ClientDetailScreenView({
         ) : null}
       </div>
       {renaming && (
-        <Sheet onClose={closeRename} title={l10n.t("settings.client_name")}>
-          <input
-            className="field"
-            autoFocus
-            value={draft}
-            placeholder={vm.defaultName}
-            maxLength={vm.maxNameLength || 40}
-            aria-label={l10n.t("settings.client_name")}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229 && !renameSaving) onUpdateName(draft, false);
-            }}
-          />
-          <div className="hint">{l10n.t("settings.names_sync_encrypted_the_server_cannot_read_them_leave")}</div>
-          {renameError && <Banner kind="err">{renameError}</Banner>}
-          <div className="btns sheet-foot">
-            <button type="button" className="btn" onClick={closeRename}>{l10n.t("common.cancel")}</button>
-            <button type="button" className="btn pri" disabled={renameSaving} onClick={() => onUpdateName(draft, false)}>
-              {renameSaving ? l10n.t("common.ios_saving") : l10n.t("common.save")}
-            </button>
-          </div>
-        </Sheet>
+        <InputDialog
+          title={l10n.t("settings.client_name")}
+          label={l10n.t("settings.client_name")}
+          placeholder={vm.defaultName}
+          value={draft}
+          note={l10n.t("settings.saving_blank_uses_the_default_name")}
+          error={renameError}
+          busy={renameSaving}
+          onChange={(v) => setDraft([...v].slice(0, vm.maxNameLength || 40).join(""))}
+          onSave={() => onUpdateName(draft, false)}
+          onClose={closeRename}
+        />
       )}
     </div>
   );
@@ -1014,7 +1005,7 @@ export function QuotaScreenView({
       <div className="body set">
         {offlineNotice && (
           <div className="set-banners">
-            <Banner kind="warn">{offlineNotice}</Banner>
+            <Banner>{offlineNotice}</Banner>
           </div>
         )}
         {vm.banner && bannerMsg && (
@@ -1022,7 +1013,7 @@ export function QuotaScreenView({
             <Banner kind={bannerKind(vm.banner.severity)}>{bannerMsg}</Banner>
           </div>
         )}
-        {vm.sections.length === 0 && emptyTop && <div className="gf">{emptyTop}</div>}
+        {vm.sections.length === 0 && emptyTop && <div className="txt">{emptyTop}</div>}
         {vm.sections.map((sec) => (
           <QuotaSectionView key={sec.agent} sec={sec} />
         ))}

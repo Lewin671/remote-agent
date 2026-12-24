@@ -3,7 +3,7 @@ import RACore
 import RAProto
 import SwiftUI
 
-/// 附件存储 · 这台手机 (Android's PhoneImageStoragePage): what the images
+/// 本机缓存 (Android's PhoneImageStoragePage): what the images
 /// waiting to be sent take, and what the cache of viewed images takes, each
 /// against its own limit. Clearing the cache keeps the images waiting.
 struct ImageStorageScreen: View {
@@ -15,7 +15,6 @@ struct ImageStorageScreen: View {
         let ls = context.core.settings.localStorage
         let err = ls.errorText.rendered()
         SettingsPage {
-            GroupLabel(L10n.imageIosAttachmentStorage(value: String(describing: thisDeviceWord)))
             GroupCard {
                 GRow(L10n.imageIosPendingAndUnconfirmedAttachments(), value: ls.pendingText.rendered())
                 GRow(L10n.imageIosViewingCache(), value: ls.cacheText.rendered())
@@ -29,7 +28,7 @@ struct ImageStorageScreen: View {
             GroupNote(L10n.imageIosDraftsAreClearedAfter7IdleDaysUnconfirmedMessages())
             if !err.isEmpty { GroupBanner(err, tone: .error) }
         }
-        .navBar(L10n.settingsAttachmentStorage())
+        .navBar(L10n.settingsLocalCache())
         // What 清理 in the confirmation does (debug builds).
         .debugSignal("images.clear") {
             Task { await clearAndReport() }

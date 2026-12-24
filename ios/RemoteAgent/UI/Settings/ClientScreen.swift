@@ -40,7 +40,7 @@ struct ClientScreen: View {
             }
         }
         .navBar(
-            vm.displayName,
+            vm.displayName.or(L10n.securityNewDevice()),
             subtitle: !vm.found ? nil : vm.roleLabel.rendered()
         )
         .onDeviceActionSucceeded(id: id, seq: actionSeq) { nav.back() }
@@ -53,7 +53,7 @@ struct ClientScreen: View {
             title: L10n.settingsClientName(),
             initial: vm.customName,
             placeholder: vm.defaultName,
-            text: L10n.settingsIosLeaveBlankForTheDefaultName(),
+            text: L10n.settingsSavingBlankUsesTheDefaultName(),
             limit: vm.maxNameLength > 0 ? Int(vm.maxNameLength) : 40,
             running: renameSaving,
             error: renameErr
@@ -140,11 +140,7 @@ struct ClientScreen: View {
         if !editing && !renameErr.isEmpty {
             GroupBanner(renameErr, tone: .error)
         }
-        let hint = vm.managementHint.rendered()
-        if !hint.isEmpty {
-            GroupNote(hint)
-        }
-
+        GroupNote(vm.managementHint.rendered())
         if vm.showExitAction {
             GroupCard {
                 GRow(L10n.settingsIosExitAndDeleteLocalKeysFromSettings(), chevron: true) { nav.open(.settings) }

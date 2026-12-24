@@ -1,8 +1,8 @@
 import * as l10n from "../i18n";
 import { isArchivedWeb } from "../compat-web";
 import { pairingQRCode } from "../qr-code";
-import { LoaderCircle } from "../icons";
-import { useEffect, useRef, useState } from "react";
+import { Check, LoaderCircle } from "../icons";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   AddDeviceActionKind,
   AddDeviceStep,
@@ -125,11 +125,12 @@ export function PairCodePage({
   const [qr, setQr] = useState<{ url: string; src: string }>();
   const [qrError, setQrError] = useState("");
 
-  useEffect(() => {
+  // Before the first paint: opening asks for a code, so the button that asks for one is not seen on the way.
+  useLayoutEffect(() => {
     host.addDeviceOpen({
       replacesDeviceId: replaces,
       webOrigin: location.origin + (isArchivedWeb() ? "/" : location.pathname),
-      autoStart: false,
+      autoStart: true,
     });
     return () => host.addDeviceClose(replaces);
   }, [host, replaces]);
@@ -159,19 +160,21 @@ export function PairCodePage({
       <div className="page set">
         <NavBar title={l10n.t("home.add_device")} onBack={onBack} />
         <div className="body">
-          <p className="gf">{fmt(vm.nonManagerHint)}</p>
+          <p className="txt">{fmt(vm.nonManagerHint)}</p>
         </div>
       </div>
     );
   }
 
+  /** Let in already: the wait is for the new device to confirm the patterns itself. */
+  const allowed = vm.step === AddDeviceStep.APPROVING || vm.step === AddDeviceStep.DELIVERING;
   const showCode =
-    vm.step === AddDeviceStep.WAITING_JOINER ||
-    vm.step === AddDeviceStep.COMPARE_SAS ||
-    vm.step === AddDeviceStep.APPROVING ||
-    vm.step === AddDeviceStep.DELIVERING;
+    allowed || vm.step === AddDeviceStep.WAITING_JOINER || vm.step === AddDeviceStep.COMPARE_SAS;
   const bannerText = qrError || (vm.banner?.visible ? fmt(vm.banner.text) : "");
   const bannerKind = !qrError && vm.banner?.tone === SecurityBannerTone.WARN ? "warn" : "err";
+  const bannerAction = qrError ? "" : fmt(vm.banner?.actionLabel);
+  /** Let in and then held up, there is nothing left to wait for or to compare: only what went wrong. */
+  const held = allowed && !!bannerText;
 
   return (
     <div className="page set">
@@ -180,70 +183,61 @@ export function PairCodePage({
         onBack={onBack}
       />
       <div className="body security-body">
-        <p className="txt">{l10n.t("security.computer_run_remote_agent_account_join_and_enter_the")}</p>
+        {fmt(vm.howTo) && <p className="txt">{fmt(vm.howTo)}</p>}
         {vm.step === AddDeviceStep.DONE && (
           <>
-            <Banner kind="">{l10n.t("security.device_joined")}</Banner>
+            <div className="done-figure" role="status">
+              <span aria-hidden="true"><Check /></span>
+              {l10n.t("security.device_joined")}
+            </div>
             {fmt(vm.removeOldWarning) && (
               <Banner kind="warn">{fmt(vm.removeOldWarning)}</Banner>
             )}
-          </>
-        )}
-        {vm.step !== AddDeviceStep.DONE && !showCode && (
-          <>
-            {replaces && (
-              <p className="txt">
-                {l10n.t("security.only_this_computer_can_rejoin_its_original_archive_with")}
-              </p>
-            )}
-            {vm.step === AddDeviceStep.FAILED && vm.canRetry ? (
+            <button className="btn pri" onClick={onBack}>{l10n.t("common.done")}</button>
+            {!replaces && (
               <button
-                className="btn pri"
-                disabled={vm.busy}
-                onClick={() => host.addDeviceAction(AddDeviceActionKind.RETRY)}
-              >
-                {l10n.t("common.retry")}
-              </button>
-            ) : (
-              <button
-                className="btn pri"
+                className="link mid"
                 disabled={!vm.canGenerate}
                 onClick={() => host.addDeviceAction(AddDeviceActionKind.GENERATE)}
               >
-                {vm.busy ? l10n.t("security.generating") : l10n.t("security.generate_pairing_code")}
+                {l10n.t("security.add_another_device")}
               </button>
             )}
           </>
         )}
-        {vm.step !== AddDeviceStep.DONE && showCode && (
+        {(vm.step === AddDeviceStep.IDLE || vm.step === AddDeviceStep.GENERATING) && (
+          <p role="status" className="wait-line">
+            <LoaderCircle />
+            {l10n.t("security.generating")}
+          </p>
+        )}
+        {showCode && !held && (
           <>
-            {qr?.url === vm.qrUrl && (
-              <img className="security-qr" src={qr.src} alt={l10n.t("security.qr_code_for_adding_a_device")} />
-            )}
-            {vm.formattedCode && <div className="pair-code">{vm.formattedCode}</div>}
-            {fmt(vm.validUntilText) && <p className="pcs">{fmt(vm.validUntilText)}</p>}
-
-            {vm.sasEmoji.length > 0 ? (
+            {vm.step === AddDeviceStep.WAITING_JOINER && (
               <>
-                <div className="emoji">{vm.sasEmoji.join(" ")}</div>
-                <p className="txt center-text">
-                  {l10n.t("security.compare_the_4_patterns_on_the_new_device_confirm")}
-                </p>
+                {qr?.url === vm.qrUrl && (
+                  <img className="security-qr" src={qr.src} alt={l10n.t("security.qr_code_for_adding_a_device")} />
+                )}
+                {vm.formattedCode && <div className="pair-code">{vm.formattedCode}</div>}
+                {fmt(vm.validUntilText) && <p className="pcs">{fmt(vm.validUntilText)}</p>}
+              </>
+            )}
+
+            {allowed || vm.sasEmoji.length > 0 ? (
+              <>
+                {/* A page opened again while the device is still on its way has no patterns to show. */}
+                {vm.sasEmoji.length > 0 && (
+                  <>
+                    <div className="emoji">{vm.sasEmoji.join(" ")}</div>
+                    <p className="txt center-text">
+                      {allowed
+                        ? l10n.t("security.approved_confirm_the_patterns_on_the_new_device")
+                        : l10n.t("security.compare_the_4_patterns_on_the_new_device_confirm")}
+                    </p>
+                  </>
+                )}
                 {vm.step === AddDeviceStep.COMPARE_SAS && (
                   <>
-                    <div className="grp">
-                      <label className="row backup-check">
-                        <RoundCheck
-                          checked={vm.sasConfirmedChecked}
-                          onChange={(checked) =>
-                            host.addDeviceAction(AddDeviceActionKind.SET_SAS_CONFIRMED, {
-                              flag: checked,
-                            })
-                          }
-                        />
-                        {l10n.t("security.patterns_match_the_new_device_confirmed_first")}
-                      </label>
-                    </div>
                     {vm.replacementCandidates.length > 0 && (
                       <div className="grp">
                         <div className="row">
@@ -274,31 +268,45 @@ export function PairCodePage({
                         })}
                       </div>
                     )}
-                    <button
-                      className="btn pri"
-                      disabled={!vm.canApprove}
-                      onClick={() => host.addDeviceAction(AddDeviceActionKind.APPROVE)}
-                    >
-                      {l10n.t("security.allow_to_join")}
-                    </button>
-                  </>
-                )}
-                {(vm.step === AddDeviceStep.APPROVING || vm.step === AddDeviceStep.DELIVERING) && (
-                  <>
-                    <p role="status" className="wait-line">
-                      <LoaderCircle />
-                      {l10n.t("security.approved_waiting_for_the_new_device_to_finish_binding")}
-                    </p>
-                    {vm.canRetry && (
+                    <div className="grp">
+                      <label className="row backup-check">
+                        <RoundCheck
+                          checked={vm.sasConfirmedChecked}
+                          onChange={(checked) =>
+                            host.addDeviceAction(AddDeviceActionKind.SET_SAS_CONFIRMED, {
+                              flag: checked,
+                            })
+                          }
+                        />
+                        {l10n.t("security.patterns_match_the_new_device_confirmed_first")}
+                      </label>
+                    </div>
+                    <div className="btns">
                       <button
                         className="btn"
-                        disabled={vm.busy}
-                        onClick={() => host.addDeviceAction(AddDeviceActionKind.RETRY)}
+                        disabled={!vm.canCancel || vm.busy}
+                        onClick={() => {
+                          host.addDeviceAction(AddDeviceActionKind.CANCEL);
+                          onBack();
+                        }}
                       >
-                        {l10n.t("common.retry")}
+                        {l10n.t("approval.deny")}
                       </button>
-                    )}
+                      <button
+                        className="btn pri"
+                        disabled={!vm.canApprove}
+                        onClick={() => host.addDeviceAction(AddDeviceActionKind.APPROVE)}
+                      >
+                        {l10n.t("security.allow_to_join")}
+                      </button>
+                    </div>
                   </>
+                )}
+                {allowed && (
+                  <p role="status" className="wait-line">
+                    <LoaderCircle />
+                    {l10n.t("security.approved_waiting_for_the_new_device_to_finish_binding")}
+                  </p>
                 )}
               </>
             ) : (
@@ -307,18 +315,19 @@ export function PairCodePage({
                 {l10n.t("security.waiting_for_the_new_device_to_enter_the_pairing")}
               </p>
             )}
-            {vm.canCancel && (
-              <button
-                className="btn"
-                disabled={vm.busy}
-                onClick={() => host.addDeviceAction(AddDeviceActionKind.CANCEL)}
-              >
-                {l10n.t("security.cancel_pairing")}
-              </button>
-            )}
           </>
         )}
-        {bannerText && <div className="set-banners"><Banner kind={bannerKind}>{bannerText}</Banner></div>}
+        {bannerText && (
+          <div className="set-banners">
+            <Banner
+              kind={bannerKind}
+              action={bannerAction || undefined}
+              onAction={bannerAction ? () => host.addDeviceAction(AddDeviceActionKind.RETRY) : undefined}
+            >
+              {bannerText}
+            </Banner>
+          </div>
+        )}
       </div>
     </div>
   );

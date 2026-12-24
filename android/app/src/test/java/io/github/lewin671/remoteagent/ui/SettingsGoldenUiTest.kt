@@ -66,7 +66,7 @@ class SettingsGoldenUiTest {
                     SettingsScreenContent(
                         vm = vmState.value,
                         serverDisplay = "example.com",
-                        localCacheText = "12.0 MiB",
+                        localCacheText = "12.0 MB",
                         updaterEnabled = true,
                         onNotifications = { openedNotifications++ },
                         onDevices = { openedClients++ },
@@ -81,7 +81,7 @@ class SettingsGoldenUiTest {
         ui.onNodeWithText("BackupMac").performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("本机").performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("本机缓存").performScrollTo().assertIsDisplayed()
-        ui.onNodeWithText("12.0 MiB").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("12.0 MB").performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("账户与设备").performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("关于").performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("v0.32.4").performScrollTo().assertIsDisplayed()
@@ -184,11 +184,11 @@ class SettingsGoldenUiTest {
         ui.onNodeWithText("电脑状态").assertIsDisplayed()
         ui.onNodeWithText("用量与速度").performScrollTo().assertIsDisplayed()
         ui.onAllNodesWithText("Claude Code").onLast().performScrollTo().performClick()
+        ui.waitForIdle()
         assertEquals(Agent.AGENT_CLAUDE, selectedAgent)
 
         ui.onNodeWithText("模型").performClick()
-        val claudeDefaults = initial.cliVersionsList.firstOrNull { it.agent == Agent.AGENT_CLAUDE }
-            ?.takeIf { it.hasDefaults() }?.defaults ?: initial.agentDefaults
+        val claudeDefaults = initial.cliVersionsList.first { it.agent == Agent.AGENT_CLAUDE }.defaults
         val firstModelLabel = claudeDefaults.modelChoicesList.first().label.let {
             sessionText(io.github.lewin671.remoteagent.core.UiMessages.modelsDefault())
         }
@@ -219,9 +219,6 @@ class SettingsGoldenUiTest {
     fun machineSettingsRendersCompactQuotaFallbackAndSingleSeparatorForUnverifiedCli() {
         val base = ScreenGoldenLoader.machineSettingsView("machine_settings_edit", "initialLoaded")
         val longMsg = "尚未收到 Claude Code 的额度。仅从这台电脑上由 remote-agent 管理的 CLI 会话读取；安装 CLI 或在其他会话中使用不会触发这里更新。"
-        val unvText = io.github.lewin671.remoteagent.core.proto.Text.newBuilder()
-            .setKey("settings.unverified")
-            .build()
         val vm = base.toBuilder()
             .clearQuotaRows()
             .addQuotaRows(
@@ -242,7 +239,6 @@ class SettingsGoldenUiTest {
                     .setName("Codex")
                     .setVersion("0.166.0")
                     .setVerified(false)
-                    .setUnverifiedLabel(unvText)
                     .build(),
             )
             .build()

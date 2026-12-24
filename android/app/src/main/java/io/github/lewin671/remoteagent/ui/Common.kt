@@ -2,12 +2,10 @@ package io.github.lewin671.remoteagent.ui
 
 import io.github.lewin671.remoteagent.core.UiMessages
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -25,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.lewin671.remoteagent.core.Remote
@@ -198,32 +195,13 @@ internal fun ServerDetails(conn: ConnectionViewModel, onClose: () -> Unit) {
     val reason = if (d.hasReasonText()) uiText(d.reasonText) else ""
     Sheet(onClose) {
         SheetHead(uiText(UiMessages.connectionNoServer()))
-        Text(
-            uiText(UiMessages.connectionAndroidExplanation()),
-            style = T.s13,
-            color = p.ink,
-        )
-        Text(
-            uiText(UiMessages.connectionAndroidServer(name = remote.account.server.substringAfter("://"))),
-            style = T.s13,
-            color = p.ink2,
-            modifier = Modifier.padding(top = 10.dp),
-        )
+        Prose(uiText(UiMessages.connectionAndroidExplanation()), color = pal.ink)
+        Prose(uiText(UiMessages.connectionAndroidServer(name = remote.account.server.substringAfter("://"))), Modifier.padding(top = 10.dp))
         // Since start nothing was reached: when it was last is not known here.
         if (d.hasDisconnectedDurationText())
-            Text(
-                uiText(UiMessages.connectionAndroidDisconnectedAt(time = uiText(d.disconnectedDurationText))),
-                style = T.s13,
-                color = p.ink2,
-                modifier = Modifier.padding(top = 2.dp),
-            )
+            Prose(uiText(UiMessages.connectionAndroidDisconnectedAt(time = uiText(d.disconnectedDurationText))), Modifier.padding(top = 2.dp))
         if (reason.isNotEmpty())
-            Text(
-                uiText(UiMessages.connectionAndroidReason(reason = reason)),
-                style = T.s13,
-                color = p.ink2,
-                modifier = Modifier.padding(top = 2.dp),
-            )
+            Prose(uiText(UiMessages.connectionAndroidReason(reason = reason)), Modifier.padding(top = 2.dp))
         PillButton(
             uiText(UiMessages.connectionAndroidRetryNow()),
             {

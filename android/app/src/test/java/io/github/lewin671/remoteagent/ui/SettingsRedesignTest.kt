@@ -155,7 +155,7 @@ class SettingsRedesignTest {
                             )
                             .build(),
                         serverDisplay = "example.com",
-                        localCacheText = "8.4 MiB",
+                        localCacheText = "8.4 MB",
                     )
                 }
             }
@@ -181,7 +181,7 @@ class SettingsRedesignTest {
         // Group 2: 本机 with unreachable push override
         ui.onNodeWithText("本机").performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("收不到推送").performScrollTo().assertIsDisplayed()
-        ui.onNodeWithText("8.4 MiB").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("8.4 MB").performScrollTo().assertIsDisplayed()
 
         // Group 3: 账户与设备
         ui.onNodeWithText("账户与设备").performScrollTo().assertIsDisplayed()
@@ -496,7 +496,6 @@ class SettingsRedesignTest {
             .setUsageSummaryText(lit("近 7 天 240万"))
             .setConnection(
                 ConnectionGroupView.newBuilder()
-                    .setToggleVisible(true)
                     .setToggleEnabled(true)
                     .setToggleChecked(true)
                     .setStage(ConnectionGroupStage.CONNECTION_GROUP_STAGE_RELAY_FAILED)
@@ -506,7 +505,6 @@ class SettingsRedesignTest {
                     .setRowSubtitleText(lit("未能建立直连"))
                     .setShowDiagnosticsEntry(true),
             )
-            .setShowCliSwitches(true)
             .addCliVersions(
                 CliVersionView.newBuilder()
                     .setAgent(Agent.AGENT_CODEX)
@@ -550,7 +548,7 @@ class SettingsRedesignTest {
             .setAttachmentStorage(
                 AttachmentStorageView.newBuilder()
                     .setLoaded(true)
-                    .setSummaryText(lit("17 MiB / 1 GiB · 预留启用"))
+                    .setSummaryText(lit("17 MB / 1 GB · 预留启用"))
                     .setSummaryWarn(true),
             )
             .setProjectCount(4)
@@ -633,19 +631,19 @@ class SettingsRedesignTest {
             .setAttachmentStorage(
                 AttachmentStorageView.newBuilder()
                     .setLoaded(true)
-                    .setUsedTotalText(lit("640 MiB"))
-                    .setLimitLabel(lit("1 GiB"))
+                    .setUsedTotalText(lit("640 MB"))
+                    .setLimitLabel(lit("1 GB"))
                     .setUploadedPercent(45)
                     .setPreviewPercent(15)
                     .setReservePercent(10)
-                    .setUploadedText(lit("500 MiB"))
-                    .setPreviewCacheText(lit("140 MiB"))
+                    .setUploadedText(lit("500 MB"))
+                    .setPreviewCacheText(lit("140 MB"))
                     .setShowEmergencyReserve(true)
-                    .setEmergencyReserveText(lit("64 MiB"))
-                    .setClearButtonLabel(lit("可释放 220 MiB"))
+                    .setEmergencyReserveText(lit("64 MB"))
+                    .setClearButtonLabel(lit("可释放 220 MB"))
                     .setCanClear(true)
-                    .addQuotaChoices(QuotaSizeChoiceView.newBuilder().setBytes(1L shl 30).setLabel(lit("1 GiB")).setSelected(true))
-                    .addQuotaChoices(QuotaSizeChoiceView.newBuilder().setBytes(2L shl 30).setLabel(lit("2 GiB"))),
+                    .addQuotaChoices(QuotaSizeChoiceView.newBuilder().setBytes(1L shl 30).setLabel(lit("1 GB")).setSelected(true))
+                    .addQuotaChoices(QuotaSizeChoiceView.newBuilder().setBytes(2L shl 30).setLabel(lit("2 GB"))),
             )
             .build()
         val nav = Nav({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {})
@@ -660,13 +658,13 @@ class SettingsRedesignTest {
                 }
             }
         }
-        ui.onNodeWithText("已占用 640 MiB").assertIsDisplayed()
-        ui.onNodeWithText("上限 1 GiB").assertIsDisplayed()
+        ui.onNodeWithText("已占用 640 MB").assertIsDisplayed()
+        ui.onNodeWithText("上限 1 GB").assertIsDisplayed()
         ui.onNodeWithText("上传附件").assertIsDisplayed()
         ui.onAllNodesWithText("预览缓存")[0].assertIsDisplayed()
         ui.onAllNodesWithText("应急预留")[0].assertIsDisplayed()
         ui.onNodeWithText("存储上限").performScrollTo().performClick()
-        ui.onNodeWithText("2 GiB").performClick()
+        ui.onNodeWithText("2 GB").performClick()
         assertEquals(2L shl 30, pickedQuota)
 
         ui.onNodeWithText("清理可释放空间…").performScrollTo().performClick()
@@ -708,15 +706,15 @@ class SettingsRedesignTest {
     }
 
     @Test
-    fun crossPageJumpsOpenStorageDirectAndTargetCliSheet() {
-        // Jump 1: Home DiskReminderCards navigates to deviceStorage(machineId)
-        var storageTarget = ""
+    fun crossPageJumpsOpenStatusDirectAndTargetCliSheet() {
+        // Jump 1: a disk reminder on the home opens that computer's status, where the space can be looked into and cleaned
+        var statusTarget = ""
         var directTarget = ""
         var cliJump: Pair<String, Agent>? = null
         val nav = Nav(
             back = {}, session = {}, project = {}, projectNew = {}, home = {},
             settings = {}, device = {}, pair = {}, approval = { _, _ -> }, plan = {}, newProject = {}, pickProject = {},
-            deviceStorage = { storageTarget = it },
+            machineStatus = { statusTarget = it },
             deviceConnection = { directTarget = it },
             deviceForAgent = { id, ag -> cliJump = id to ag },
         )
@@ -726,7 +724,7 @@ class SettingsRedesignTest {
                 .setMachineName("StudioBox")
                 .setCritical(true)
                 .setTitle(lit("StudioBox 磁盘空间不足"))
-                .setDetail(lit("轻点清理附件"))
+                .setDetail(lit("还剩 1.2 GB"))
                 .build(),
         )
         var step by mutableStateOf(0)
@@ -737,7 +735,6 @@ class SettingsRedesignTest {
             .setMember(true)
             .setOnline(true)
             .setEditable(true)
-            .setShowCliSwitches(true)
             .addCliVersions(
                 CliVersionView.newBuilder().setAgent(Agent.AGENT_CLAUDE).setName("Claude Code").setVersion("1.0").setVerified(true).setEnabled(true).setShowToggle(true).setCanToggle(true),
             )
@@ -746,7 +743,6 @@ class SettingsRedesignTest {
             )
             .setConnection(
                 ConnectionGroupView.newBuilder()
-                    .setToggleVisible(true)
                     .setToggleEnabled(true)
                     .setToggleChecked(true)
                     .setStage(ConnectionGroupStage.CONNECTION_GROUP_STAGE_RELAY_FAILED)
@@ -789,7 +785,7 @@ class SettingsRedesignTest {
             }
         }
         ui.onNodeWithText("StudioBox 磁盘空间不足").performClick()
-        assertEquals("m-disk", storageTarget)
+        assertEquals("m-disk", statusTarget)
         ui.onNodeWithText(sessionText(UiMessages.newSessionEnableAgent())).performClick()
         assertEquals("m1" to Agent.AGENT_CODEX, cliJump)
 
@@ -803,7 +799,7 @@ class SettingsRedesignTest {
         ui.runOnUiThread { step = 2 }
         ui.waitForIdle()
         ui.onNodeWithText("在此电脑启用").assertIsDisplayed()
-        ui.onNodeWithText("停用后不出现在这台电脑的新任务、新定时、额度和用量与速度里；停用前已创建的会话和历史照常可用。").assertIsDisplayed()
+        ui.onNodeWithText("新项目默认值").assertDoesNotExist()
     }
 
     @Test
@@ -817,8 +813,7 @@ class SettingsRedesignTest {
             .setMember(true)
             .setOnline(true)
             .setEditable(true)
-            .setShowCliSwitches(true)
-            .setCliSwitchesConflictBanner(lit("开关配置在其他设备修改过"))
+            .setCliSwitchesBanner(lit("开关配置在其他设备修改过"))
             .addCliVersions(
                 CliVersionView.newBuilder()
                     .setAgent(Agent.AGENT_CODEX)

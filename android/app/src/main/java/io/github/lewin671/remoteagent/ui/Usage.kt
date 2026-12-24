@@ -27,13 +27,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DateRangePicker
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -80,7 +74,6 @@ import androidx.compose.ui.unit.sp
 import io.github.lewin671.remoteagent.core.MessageResolver
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.UsageAxisTickView
-import io.github.lewin671.remoteagent.core.proto.UsageBannerKind
 import io.github.lewin671.remoteagent.core.proto.UsageBannerView
 import io.github.lewin671.remoteagent.core.proto.UsageBarBucketView
 import io.github.lewin671.remoteagent.core.proto.UsageEmptyKind
@@ -94,7 +87,6 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.ZoneOffset
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -231,7 +223,7 @@ fun UsageScreenContent(
                         ) {
                             Column(
                                 Modifier.weight(0.54f).widthIn(max = 600.dp)
-                                    .verticalScroll(leftScroll)
+                                    .scrollEdgeFades(leftScroll).verticalScroll(leftScroll)
                                     .padding(bottom = 22.dp),
                             ) {
                                 UsageHeroBlock(
@@ -250,7 +242,7 @@ fun UsageScreenContent(
                             }
                             Column(
                                 Modifier.weight(0.46f)
-                                    .verticalScroll(rightScroll)
+                                    .scrollEdgeFades(rightScroll).verticalScroll(rightScroll)
                                     .padding(top = 20.dp, bottom = 22.dp),
                             ) {
                                 UsageModelTable(
@@ -272,7 +264,7 @@ fun UsageScreenContent(
                         Modifier
                             .widthIn(max = 560.dp)
                             .fillMaxSize()
-                            .verticalScroll(scrollState),
+                            .scrollEdgeFades(scrollState).verticalScroll(scrollState),
                     ) {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                             if (!isWide) {
@@ -307,22 +299,13 @@ fun UsageScreenContent(
                                 UsageEmptyKind.USAGE_EMPTY_KIND_OFFLINE_EMPTY,
                                 UsageEmptyKind.USAGE_EMPTY_KIND_LOAD_ERROR,
                                 UsageEmptyKind.USAGE_EMPTY_KIND_ALL_SOURCES_UNAVAILABLE -> {
-                                    Spacer(Modifier.height(14.dp))
-                                    val msg = listOf(uiText(vm.emptyTitle), uiText(vm.emptyBody))
-                                        .filter { it.isNotEmpty() }
-                                        .joinToString("\n")
-                                    val tone = when (vm.emptyKind) {
-                                        UsageEmptyKind.USAGE_EMPTY_KIND_LOAD_ERROR -> NoticeTone.ERROR
-                                        UsageEmptyKind.USAGE_EMPTY_KIND_UNSUPPORTED,
-                                        UsageEmptyKind.USAGE_EMPTY_KIND_OFFLINE_EMPTY -> NoticeTone.WARN
-                                        else -> NoticeTone.PLAIN
-                                    }
-                                    Notice(
-                                        msg,
-                                        tone = tone,
-                                        action = if (vm.emptyCanRetry) copy(UiMessages.commonRetry()) else null,
-                                        onAction = if (vm.emptyCanRetry) onRetry else null,
-                                    )
+                                    GroupCard(Modifier.padding(top = 12.dp), listOf {
+                                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text(uiText(vm.emptyTitle), style = if (wideWindow()) T.s15b else T.s17b, color = p.ink)
+                                            Text(uiText(vm.emptyBody), style = if (wideWindow()) T.s13 else T.s15, color = p.ink2)
+                                            if (vm.emptyCanRetry) PillButton(copy(UiMessages.commonRetry()), onRetry, Modifier.fillMaxWidth().padding(top = 8.dp), ButtonKind.INK)
+                                        }
+                                    })
                                 }
                                 UsageEmptyKind.USAGE_EMPTY_KIND_NO_RECORDS -> {
                                     UsageEmptyRecordsView(vm = vm, copy = copy)
@@ -370,12 +353,8 @@ fun UsageScreenContent(
     }
 
     if (customPickerOpen) {
-        UsageCustomRangeDialog(
-            initialStartMs = vm.customStartMs,
-            initialEndMs = vm.customEndMs,
-            minDayMs = vm.minDayMs,
-            maxDayMs = vm.maxDayMs,
-            copy = copy,
+        UsageCustomRangeSheet(
+            vm,
             onApply = { s, e ->
                 customPickerOpen = false
                 onSelectCustomRange(s, e)
@@ -454,14 +433,9 @@ private fun UsageBanners(
         for (banner in banners) {
             val text = uiText(banner.text)
             if (text.isEmpty()) continue
-            val tone = when {
-                banner.isError -> NoticeTone.ERROR
-                banner.kind == UsageBannerKind.USAGE_BANNER_KIND_OFFLINE_CACHED -> NoticeTone.WARN
-                else -> NoticeTone.PLAIN
-            }
             Notice(
                 text,
-                tone = tone,
+                tone = if (banner.isError) NoticeTone.ERROR else NoticeTone.PLAIN,
                 action = if (banner.canRetry) copy(UiMessages.commonRetry()) else null,
                 onAction = if (banner.canRetry) onRetry else null,
             )
@@ -1288,74 +1262,37 @@ private fun UsageLoadingSkeleton() {
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** 自定义: the first and the last day, each picked on the calendar from the days that can have numbers. */
 @Composable
-private fun UsageCustomRangeDialog(
-    initialStartMs: Long,
-    initialEndMs: Long,
-    minDayMs: Long,
-    maxDayMs: Long,
-    copy: MessageResolver,
-    onApply: (Long, Long) -> Unit,
-    onDismiss: () -> Unit,
-) {
+private fun UsageCustomRangeSheet(vm: UsageViewModel, onApply: (Long, Long) -> Unit, onDismiss: () -> Unit) {
+    if (vm.minDayMs <= 0L || vm.maxDayMs < vm.minDayMs) return
+    val copy = uiText()
     val zone = ZoneId.systemDefault()
-    val maxDay = if (maxDayMs != 0L) Instant.ofEpochMilli(maxDayMs).atZone(zone).toLocalDate() else LocalDate.now(zone)
-    val minDay = if (minDayMs != 0L) Instant.ofEpochMilli(minDayMs).atZone(zone).toLocalDate() else null
-    val minUtcMs = minDay?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
-    val maxUtcMs = maxDay.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    fun day(ms: Long): LocalDate = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
+    fun ms(day: LocalDate): Long = day.atStartOfDay(zone).toInstant().toEpochMilli()
+    fun label(day: LocalDate) = copy(UiMessages.usageCustomRangeSingleDay(day = day.dayOfMonth, month = day.monthValue, year = day.year))
+    val first = day(vm.minDayMs)
+    val last = day(vm.maxDayMs)
+    var start by remember { mutableStateOf((if (vm.customStartMs > 0L) day(vm.customStartMs) else first).coerceIn(first, last)) }
+    var end by remember { mutableStateOf((if (vm.customEndMs > 0L) day(vm.customEndMs) else last).coerceIn(start, last)) }
+    var pickingStart by remember { mutableStateOf(false) }
+    var pickingEnd by remember { mutableStateOf(false) }
 
-    fun localMsToUtcPickerMs(ms: Long): Long? {
-        if (ms <= 0L) return null
-        val d = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
-        return d.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    Sheet(onDismiss) {
+        SheetHead(copy(UiMessages.usageRangeCustom()), copy(UiMessages.commonDone()), { onApply(ms(start), ms(end)) })
+        GroupCard(rows = listOf(
+            { GRow(copy(UiMessages.usageCustomStartLabel()), label(start), { pickingStart = true }, chevron = true) },
+            { GRow(copy(UiMessages.usageCustomEndLabel()), label(end), { pickingEnd = true }, chevron = true) },
+        ))
+        Hint(copy(UiMessages.usageCustomRangeLimitHint()))
     }
-
-    fun utcPickerMsToLocalMs(utcMs: Long): Long {
-        val d = Instant.ofEpochMilli(utcMs).atZone(ZoneOffset.UTC).toLocalDate()
-        return d.atStartOfDay(zone).toInstant().toEpochMilli()
+    if (pickingStart) DateDialog(start, { pickingStart = false }, within = first..last) {
+        pickingStart = false
+        start = it
+        end = maxOf(end, it)
     }
-
-    val pickerState = rememberDateRangePickerState(
-        initialSelectedStartDateMillis = localMsToUtcPickerMs(initialStartMs),
-        initialSelectedEndDateMillis = localMsToUtcPickerMs(initialEndMs),
-        selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long): Boolean =
-                (minUtcMs == null || utcTimeMillis >= minUtcMs) && utcTimeMillis <= maxUtcMs
-            override fun isSelectableYear(year: Int): Boolean =
-                (minDay == null || year >= minDay.year) && year <= maxDay.year
-        },
-    )
-
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val rawStart = pickerState.selectedStartDateMillis?.let(::utcPickerMsToLocalMs) ?: initialStartMs
-                    val rawEnd = pickerState.selectedEndDateMillis?.let(::utcPickerMsToLocalMs) ?: rawStart
-                    onApply(rawStart, rawEnd)
-                },
-            ) {
-                Text(copy(UiMessages.commonDone()))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(copy(UiMessages.commonCancel()))
-            }
-        },
-    ) {
-        DateRangePicker(
-            state = pickerState,
-            title = {
-                Text(
-                    copy(UiMessages.usageCustomRangeLimitHint()),
-                    style = T.s13,
-                    color = pal.ink2,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
-                )
-            },
-        )
+    if (pickingEnd) DateDialog(end, { pickingEnd = false }, within = start..last) {
+        pickingEnd = false
+        end = it
     }
 }

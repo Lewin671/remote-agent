@@ -378,7 +378,8 @@ describe("Pure Clients page (settings/clients)", () => {
     expect(host.textContent).toContain(message("settings.clients_pairing_incomplete_badge"));
     expect(host.textContent).toContain(message("settings.clients_pairing_incomplete_desc"));
     expect(host.textContent).toContain(message("settings.clients_add_client"));
-    expect(host.textContent).toContain(message("settings.clients_footer_redesign"));
+    // The words at the right of this device's own row are not a time.
+    expect(host.textContent).not.toContain(message("settings.clients_footer_redesign"));
     expect(host.textContent).not.toContain("MacBook");
     expect(host.textContent).not.toContain("Mac mini");
 
@@ -474,6 +475,7 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
       mode: ApprovalMode.FULL_ACCESS,
       label: create(TextSchema, { literal: "完全放行" }),
       selected: true,
+      danger: true,
     });
     const askModeChoice = create(ModeChoiceViewSchema, {
       mode: ApprovalMode.ASK,
@@ -505,7 +507,6 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
       showUsageEntry: true,
       usageTokensText: create(TextSchema, { literal: "3.4亿" }),
       usageSummaryText: create(TextSchema, { literal: "近 30 天 3.4亿" }),
-      showCliSwitches: true,
       cliVersions: [
         create(CliVersionViewSchema, {
           agent: Agent.CODEX,
@@ -624,7 +625,7 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
     const modeRow = [...document.querySelectorAll<HTMLButtonElement>(".sheet button.row")].find((b) =>
       b.textContent?.includes(message("settings.cli_sheet_mode")),
     )!;
-    expect(modeRow.querySelector(".red-txt .nowrap")?.textContent).toBe("完全放行");
+    expect(modeRow.querySelector(".v.red-txt")?.textContent).toBe("完全放行");
     await act(async () => modeRow.click());
     const askChoice = [...document.querySelectorAll<HTMLButtonElement>(".sheet [role='radio']")].find((b) =>
       b.textContent?.includes("询问"),
@@ -660,6 +661,7 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
         id="mac"
         vm={vm}
         onBack={() => undefined}
+        onRetrySettings={() => undefined}
         onUpdateDaemonSettings={onUpdate}
       />,
     );
@@ -702,13 +704,14 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
         onBack={vi.fn()}
       />,
     );
-    expect(host.querySelector(".proj-filter-bar")?.textContent).toContain("MacBook");
-    const resetBtn = host.querySelector<HTMLButtonElement>(".proj-filter-bar button.link")!;
+    expect(host.querySelector(".manage > .banner")?.textContent).toContain("MacBook");
+    const resetBtn = host.querySelector<HTMLButtonElement>(".manage > .banner button")!;
     expect(resetBtn.textContent).toBe(message("projects.filter_show_all"));
     await act(async () => resetBtn.click());
     expect(onResetFilter).toHaveBeenCalledTimes(1);
 
-    // Deep link section="cli" subParam="2" opens Claude Code CLI sheet automatically
+    // Deep link section="cli" subParam="2" opens Claude Code CLI sheet automatically, and the sheet asks for its models
+    const onSelectAgent = vi.fn();
     await mountAsync(
       <MachineSettingsScreenView
         id="mac"
@@ -721,11 +724,13 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
         go={go}
         onBack={vi.fn()}
         onRetrySettings={vi.fn()}
+        onSelectAgent={onSelectAgent}
         onUpdateAgentDefaults={vi.fn()}
         onUpdateDaemonSettings={vi.fn()}
       />,
     );
-    expect(document.querySelector(".sheet .cli-sh-ttl")?.textContent).toContain("Claude Code");
+    expect(document.querySelector(".sheet .sheet-head b")?.textContent).toBe("Claude Code");
+    expect(onSelectAgent.mock.calls).toEqual([[Agent.CLAUDE]]);
   });
 
   it("renders client row subtitle and trailing from core, hides single effort choice, and allows unloaded storage retry", async () => {
@@ -770,7 +775,6 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
       member: true,
       online: true,
       editable: true,
-      showCliSwitches: true,
       cliSwitchesFooter: create(TextSchema, { literal: "停用只影响新建会话选项" }),
       cliVersions: [
         create(CliVersionViewSchema, {
@@ -834,7 +838,7 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
       />,
     );
     expect(host.textContent).toContain("读取设置失败");
-    const retryBtn = host.querySelector<HTMLButtonElement>("button.link")!;
+    const retryBtn = host.querySelector<HTMLButtonElement>(".banner.err button")!;
     await act(async () => retryBtn.click());
     expect(onRetry).toHaveBeenCalled();
   });
@@ -844,11 +848,11 @@ describe("Stylesheet invariants (46px/34px alignment, desktop 640px pane, 200% w
   it("enforces design-system CSS tokens and container wrapping rules in styles.css", () => {
     const css = readFileSync("src/styles.css", "utf8");
     expect(css).toMatch(/\.set\s+\.row\.has-ic\s*\+\s*\.row\.has-ic::before\s*\{[^}]*left:\s*46px/);
-    expect(css).toMatch(/\.diag-check\s*\+\s*\.diag-check::before\s*\{[^}]*left:\s*34px/);
+    expect(css).toMatch(/\.dx\s*\+\s*\.dx::before\s*\{[^}]*left:\s*34px/);
     expect(css).toContain("calc((100% - 640px) / 2)");
     expect(css).toMatch(/@container\s*\(max-width:\s*21rem\)/);
     expect(css).toMatch(/\.nowrap\s*\{[^}]*white-space:\s*nowrap/);
-    expect(css).toMatch(/\.cli-sw-row\.locked\s+\.sw\s*\{[^}]*opacity:\s*\.4/);
+    expect(css).toMatch(/\.sw:disabled:not\(\[aria-busy\]\)\s*\{[^}]*opacity:\s*\.4/);
   });
 
   it("renders five palette swatches from Core paletteChoices in exact order and forwards selection to Core", async () => {
@@ -945,7 +949,7 @@ describe("Browser notification prefs sync on direct subroute visit and visibilit
     }
   });
 
-  it("does not submit client rename on Enter while IME is composing or renameSaving is active", async () => {
+  it("saves a client's new name once, and not again while it is being saved", async () => {
     const onUpdateName = vi.fn();
     const baseVm = create(ClientDetailViewModelSchema, {
       found: true,
@@ -967,23 +971,12 @@ describe("Browser notification prefs sync on direct subroute visit and visibilit
       b.textContent?.includes(message("settings.name")),
     )!;
     await act(async () => nameRow.click());
-    const input = document.querySelector<HTMLInputElement>(".sheet input.field")!;
-    expect(input).toBeTruthy();
-
-    // IME composing Enter must NOT submit.
-    await act(async () => {
-      const ev = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, isComposing: true });
-      input.dispatchEvent(ev);
+    const submit = () => act(async () => {
+      document.querySelector(".input-dialog")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     });
-    expect(onUpdateName).not.toHaveBeenCalled();
-
-    // Normal Enter submits once.
-    await act(async () => {
-      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, isComposing: false }));
-    });
+    await submit();
     expect(onUpdateName).toHaveBeenCalledTimes(1);
 
-    // While renameSaving=true on the same mounted sheet, Enter must NOT submit a second time.
     await act(async () => {
       root!.render(
         <ClientDetailScreenView
@@ -993,11 +986,7 @@ describe("Browser notification prefs sync on direct subroute visit and visibilit
         />,
       );
     });
-    const savingInput = document.querySelector<HTMLInputElement>(".sheet input.field")!;
-    expect(savingInput).toBeTruthy();
-    await act(async () => {
-      savingInput.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, isComposing: false }));
-    });
+    await submit();
     expect(onUpdateName).toHaveBeenCalledTimes(1);
   });
 });
