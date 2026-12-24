@@ -533,7 +533,7 @@ func buildAttentionRowView(item *lists.SessionItem, meta lists.RowMeta, cal list
 			sidebarLead = summary
 			detailParts = append(detailParts, text.Plain(cmd))
 		} else if p.ApprovalToolName != "" {
-			tool := lists.ApprovalDisplay(p.ApprovalToolName)
+			tool := lists.ApprovalTool(p.ApprovalToolName)
 			kindText = text.Msg(text.KeyListStateRequestPermissionPlain)
 			summary = text.Msg(text.KeyListStateRequestPermission, text.Str("tool", tool))
 			sidebarLead = summary

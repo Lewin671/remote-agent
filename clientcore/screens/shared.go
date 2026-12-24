@@ -264,7 +264,7 @@ func buildSessionRow(item *lists.SessionItem, meta lists.RowMeta, cal lists.Cale
 			if item.Session.Pending.ApprovalCommand != "" {
 				preview = text.Msg(text.KeyListStateRequestCommand, text.Str("command", lists.ApprovalDisplay(item.Session.Pending.ApprovalCommand)))
 			} else if item.Session.Pending.ApprovalToolName != "" {
-				preview = text.Msg(text.KeyListStateRequestPermission, text.Str("tool", lists.ApprovalDisplay(item.Session.Pending.ApprovalToolName)))
+				preview = text.Msg(text.KeyListStateRequestPermission, text.Str("tool", lists.ApprovalTool(item.Session.Pending.ApprovalToolName)))
 			}
 		}
 	}

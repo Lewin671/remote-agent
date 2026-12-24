@@ -571,24 +571,6 @@ func Plain(text string, listSeparator ...string) string {
 	return stripPlainMarkdown(PreviewTableText(text, sep))
 }
 
-// PlainMultiline converts Markdown into newline-separated plain lines for dock previews,
-// flattening table rows and dropping alignment and blank lines.
-func PlainMultiline(text string, listSeparator ...string) string {
-	sep := "、"
-	if len(listSeparator) > 0 && listSeparator[0] != "" {
-		sep = listSeparator[0]
-	}
-	normalized := strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\r", "\n")
-	s := PreviewTableText(normalized, sep)
-	var out []string
-	for _, line := range strings.Split(s, "\n") {
-		if p := stripPlainMarkdown(line); p != "" {
-			out = append(out, p)
-		}
-	}
-	return strings.Join(out, "\n")
-}
-
 // --- Approval / Skeleton / Title display helpers ---
 
 // ApprovalDisplay escapes control and bidi characters in approval text without altering the payload.
@@ -613,6 +595,14 @@ func ApprovalDisplay(text string) string {
 		}
 	}
 	return b.String()
+}
+
+// ApprovalTool is how an approval names its tool. An MCP tool reads the way its calls do in the chat: server.tool.
+func ApprovalTool(name string) string {
+	if tool, ok := strings.CutPrefix(name, "mcp__"); ok {
+		name = strings.Replace(tool, "__", ".", 1)
+	}
+	return ApprovalDisplay(name)
 }
 
 // ApprovalBody returns the escaped command or tool_input_json for an approval request.

@@ -455,7 +455,7 @@ func BuildNotifyDisplay(o security.NotifyOutcome) *corev1.SecurityNotifyDisplay 
 			cmdTrim := strings.TrimSpace(lists.ApprovalDisplay(o.ApprovalCommand))
 			inputTrim := strings.TrimSpace(lists.ApprovalDisplay(o.ApprovalToolInput))
 			descTrim := strings.TrimSpace(lists.ApprovalDisplay(o.ApprovalDescription))
-			tool := strings.TrimSpace(lists.ApprovalDisplay(o.ApprovalToolName))
+			tool := strings.TrimSpace(lists.ApprovalTool(o.ApprovalToolName))
 			var bodyStr string
 			if cmdTrim != "" {
 				out.Title = text.Msg(text.KeyListStateRequestCommandPlain)

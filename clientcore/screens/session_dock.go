@@ -73,7 +73,7 @@ func buildSessionDock(
 		if a != nil {
 			cmdPreview = lists.ShortenPaths(lists.ApprovalDisplay(a.Command), cwd, home)
 			desc = lists.ShortenPaths(lists.ApprovalDisplay(a.Description), cwd, home)
-			toolName = lists.ApprovalDisplay(a.ToolName)
+			toolName = lists.ApprovalTool(a.ToolName)
 			if a.Deadline != nil {
 				deadlineMs = a.Deadline.Seconds*1000 + int64(a.Deadline.Nanos)/1_000_000
 			}
@@ -87,7 +87,6 @@ func buildSessionDock(
 		}
 		out.Title = text.Msg(text.KeyApprovalTitle)
 		out.Summary = text.Plain(summary)
-		out.Meta = text.Plain(toolName)
 		out.FoldKey = sid + "|approval|" + pa.ApprovalId
 		deadlineExpired := deadlineMs > 0 && st != nil && st.Cal.NowMs > 0 && st.Cal.NowMs >= deadlineMs
 		if deadlineMs > 0 && st != nil && st.Cal.NowMs > 0 && deadlineMs > st.Cal.NowMs {
@@ -107,6 +106,10 @@ func buildSessionDock(
 		var truncated, skeleton bool
 		if a != nil {
 			body, truncated, skeleton = lists.ShortenPaths(lists.ApprovalBody(a), cwd, home), lists.ApprovalTruncated(a), lists.IsApprovalSkeleton(a)
+		}
+		// A command speaks for itself. Of any other tool the card shows only the input, so its head says whose it is.
+		if body != "" && cmdPreview == "" {
+			out.Meta = text.Plain(toolName)
 		}
 		if body == "" {
 			body = cmdPreview
@@ -210,10 +213,11 @@ func buildSessionDock(
 			text.Msg(text.KeyDockAndroidAnswerExpired, text.ArgText("answer", ansText)),
 			text.Msg(text.KeyDockAndroidAnswerUnknown, text.ArgText("answer", ansText)),
 			func(reason *corev1.Text) *corev1.Text {
-				if reason != nil {
-					return text.Msg(text.KeyDockAndroidQuestionChanged, text.ArgText("reason", reason))
+				// The computer's own words are a diagnostic, in English; the sentence says enough without them.
+				if reason.GetKey() == "" {
+					return text.Msg(text.KeyDockQuestionChanged)
 				}
-				return text.Msg(text.KeyDockQuestionChanged)
+				return text.Msg(text.KeyDockAndroidQuestionChanged, text.ArgText("reason", reason))
 			},
 		)
 		var drafted []int32
@@ -283,8 +287,11 @@ func buildSessionDock(
 		if in.Checkpoint != nil {
 			out.ObservedSeq = in.Checkpoint.PlanEventSeq
 		}
-		out.Title = text.Msg(text.KeyDockPlanTitle, text.Str("title", caps.Name))
+		out.Title = text.Msg(text.KeyListStatePlan)
 		out.Summary = text.Msg(text.KeyDockPlanUnread)
+		if brief := lists.Plain(p.Plan.Text); brief != "" {
+			out.Summary = text.Plain(brief)
+		}
 		out.FoldKey = sid + "|plan|" + fnv64aHex(p.Plan.Text)
 		slotKey := "plan:" + sid
 		rec := commandRec(ui, slotKey)
@@ -314,12 +321,11 @@ func buildSessionDock(
 			submittedChoice = rec.SubmittedPlanChoice
 		}
 		planView := &corev1.SessionPlanDockView{
-			Markdown:     p.Plan.Text,
-			ScreenHash:   screenHash,
-			Note:         note,
-			Choices:      buildPlanChoices(caps, out.Command != nil && out.Command.Busy, submittedChoice),
-			Document:     parseScreenMarkdown(st, p.Plan.Text),
-			PlainPreview: lists.PlainMultiline(p.Plan.Text),
+			Markdown:   p.Plan.Text,
+			ScreenHash: screenHash,
+			Note:       note,
+			Choices:    buildPlanChoices(caps, out.Command != nil && out.Command.Busy, submittedChoice),
+			Document:   parseScreenMarkdown(st, p.Plan.Text),
 		}
 		applyPlanRecovery(planView, out.Command, canSend)
 		out.Detail = &corev1.SessionDockView_Plan{Plan: planView}
@@ -695,7 +701,7 @@ func formatApprovalNotifyBigText(command, toolInput, description, toolName strin
 		payload = strings.TrimSpace(lists.ApprovalDisplay(toolInput))
 	}
 	desc := strings.TrimSpace(lists.ApprovalDisplay(description))
-	tool := strings.TrimSpace(lists.ApprovalDisplay(toolName))
+	tool := strings.TrimSpace(lists.ApprovalTool(toolName))
 	switch {
 	case desc != "" && payload != "" && desc != payload:
 		return desc + "\n" + payload
@@ -828,13 +834,11 @@ func buildQuestionStep(st *State, q *v1.Question) *corev1.SessionQuestionStepVie
 		return nil
 	}
 	opts := make([]*corev1.SessionQuestionOptionView, 0, len(q.Options))
-	optRunes := 0
 	for i, opt := range q.Options {
 		if opt == nil {
 			continue
 		}
 		label, rec := lists.OptionLabel(opt.Label)
-		optRunes += utf8.RuneCountInString(label) + utf8.RuneCountInString(opt.Description)
 		opts = append(opts, &corev1.SessionQuestionOptionView{
 			OptionNum:   int32(i + 1),
 			Label:       label,
@@ -842,14 +846,12 @@ func buildQuestionStep(st *State, q *v1.Question) *corev1.SessionQuestionStepVie
 			Recommended: rec,
 		})
 	}
-	isLong := utf8.RuneCountInString(q.Text) > 120 || len(opts) > 4 || optRunes > 400
 	return &corev1.SessionQuestionStepView{
 		Header:           q.Header,
 		QuestionText:     q.Text,
 		MultiSelect:      q.MultiSelect,
 		Options:          opts,
 		QuestionDocument: parseScreenMarkdown(st, q.Text),
-		IsLong:           isLong,
 	}
 }
 
