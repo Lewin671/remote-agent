@@ -167,7 +167,6 @@ class DirectTransportUiTest {
         fun lit(s: String) = io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral(s).build()
         ui.runOnUiThread {
             viewState.value = io.github.lewin671.remoteagent.core.proto.ConnectionGroupView.newBuilder()
-                .setToggleVisible(true)
                 .setToggleEnabled(true)
                 .setToggleChecked(true)
                 .setStage(io.github.lewin671.remoteagent.core.proto.ConnectionGroupStage.CONNECTION_GROUP_STAGE_MEASURING)
@@ -183,7 +182,6 @@ class DirectTransportUiTest {
 
         ui.runOnUiThread {
             viewState.value = io.github.lewin671.remoteagent.core.proto.ConnectionGroupView.newBuilder()
-                .setToggleVisible(true)
                 .setToggleEnabled(true)
                 .setToggleChecked(true)
                 .setStage(io.github.lewin671.remoteagent.core.proto.ConnectionGroupStage.CONNECTION_GROUP_STAGE_DIRECT)
@@ -201,7 +199,6 @@ class DirectTransportUiTest {
 
         ui.runOnUiThread {
             viewState.value = io.github.lewin671.remoteagent.core.proto.ConnectionGroupView.newBuilder()
-                .setToggleVisible(true)
                 .setToggleEnabled(true)
                 .setToggleChecked(true)
                 .setStage(io.github.lewin671.remoteagent.core.proto.ConnectionGroupStage.CONNECTION_GROUP_STAGE_OFFLINE)
@@ -214,7 +211,6 @@ class DirectTransportUiTest {
 
         ui.runOnUiThread {
             viewState.value = io.github.lewin671.remoteagent.core.proto.ConnectionGroupView.newBuilder()
-                .setToggleVisible(false)
                 .setStage(io.github.lewin671.remoteagent.core.proto.ConnectionGroupStage.CONNECTION_GROUP_STAGE_UNSUPPORTED)
                 .setTone(io.github.lewin671.remoteagent.core.proto.ConnectionGroupTone.CONNECTION_GROUP_TONE_MUTED)
                 .setStatusText(lit("这台设备不支持直连"))
@@ -430,7 +426,6 @@ class DirectTransportUiTest {
     fun unifiedDirectSheetHidesDiagnosticsWhenConnected() {
         fun lit(s: String) = CoreText.newBuilder().setLiteral(s).build()
         val diagView = ConnectionGroupView.newBuilder()
-            .setToggleVisible(true)
             .setToggleEnabled(true)
             .setToggleChecked(true)
             .setStage(ConnectionGroupStage.CONNECTION_GROUP_STAGE_DIRECT)
@@ -470,7 +465,6 @@ class DirectTransportUiTest {
         fun lit(s: String) = CoreText.newBuilder().setLiteral(s).build()
         val dropSummary = "连上 4.2 秒后断开 · 探测连续 3 次无回应"
         val view = ConnectionGroupView.newBuilder()
-            .setToggleVisible(true)
             .setToggleEnabled(true)
             .setToggleChecked(true)
             .setStage(ConnectionGroupStage.CONNECTION_GROUP_STAGE_RELAY_FAILED)

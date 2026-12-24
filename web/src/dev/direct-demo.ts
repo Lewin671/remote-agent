@@ -95,7 +95,6 @@ function buildConnectionGroup(spec: DemoDirectSpec): ConnectionGroupView {
   const footer = tk("transport.footer");
   if (offline) {
     return create(ConnectionGroupViewSchema, {
-      toggleVisible: true,
       toggleEnabled: true,
       toggleChecked: preset !== "off",
       stage: ConnectionGroupStage.OFFLINE,
@@ -109,7 +108,6 @@ function buildConnectionGroup(spec: DemoDirectSpec): ConnectionGroupView {
   switch (preset) {
     case "unsupported":
       return create(ConnectionGroupViewSchema, {
-        toggleVisible: true,
         toggleEnabled: false,
         toggleChecked: false,
         stage: ConnectionGroupStage.UNSUPPORTED,
@@ -124,7 +122,6 @@ function buildConnectionGroup(spec: DemoDirectSpec): ConnectionGroupView {
       });
     case "off":
       return create(ConnectionGroupViewSchema, {
-        toggleVisible: true,
         toggleEnabled: true,
         toggleChecked: false,
         stage: ConnectionGroupStage.DISABLED,
@@ -137,7 +134,6 @@ function buildConnectionGroup(spec: DemoDirectSpec): ConnectionGroupView {
       });
     case "trying":
       return create(ConnectionGroupViewSchema, {
-        toggleVisible: true,
         toggleEnabled: true,
         toggleChecked: true,
         stage: ConnectionGroupStage.CONNECTING,
@@ -151,7 +147,6 @@ function buildConnectionGroup(spec: DemoDirectSpec): ConnectionGroupView {
       });
     case "none":
       return create(ConnectionGroupViewSchema, {
-        toggleVisible: true,
         toggleEnabled: true,
         toggleChecked: true,
         stage: ConnectionGroupStage.RELAY,
@@ -166,7 +161,6 @@ function buildConnectionGroup(spec: DemoDirectSpec): ConnectionGroupView {
       });
     case "direct":
       return create(ConnectionGroupViewSchema, {
-        toggleVisible: true,
         toggleEnabled: true,
         toggleChecked: true,
         stage: ConnectionGroupStage.DIRECT,
@@ -180,7 +174,6 @@ function buildConnectionGroup(spec: DemoDirectSpec): ConnectionGroupView {
       });
     case "file":
       return create(ConnectionGroupViewSchema, {
-        toggleVisible: true,
         toggleEnabled: true,
         toggleChecked: true,
         stage: ConnectionGroupStage.DIRECT,
@@ -197,7 +190,6 @@ function buildConnectionGroup(spec: DemoDirectSpec): ConnectionGroupView {
     case "read":
     case "file-fallback":
       return create(ConnectionGroupViewSchema, {
-        toggleVisible: true,
         toggleEnabled: true,
         toggleChecked: true,
         stage: ConnectionGroupStage.DIRECT,
@@ -213,7 +205,6 @@ function buildConnectionGroup(spec: DemoDirectSpec): ConnectionGroupView {
       });
     case "measuring":
       return create(ConnectionGroupViewSchema, {
-        toggleVisible: true,
         toggleEnabled: true,
         toggleChecked: true,
         stage: ConnectionGroupStage.MEASURING,
@@ -228,7 +219,6 @@ function buildConnectionGroup(spec: DemoDirectSpec): ConnectionGroupView {
     case "relay":
     case "relay-faster":
       return create(ConnectionGroupViewSchema, {
-        toggleVisible: true,
         toggleEnabled: true,
         toggleChecked: true,
         stage: ConnectionGroupStage.RELAY,
@@ -254,7 +244,6 @@ function buildConnectionGroup(spec: DemoDirectSpec): ConnectionGroupView {
                 ? "transport.reason_lost_retry"
                 : "transport.reason_failed";
       return create(ConnectionGroupViewSchema, {
-        toggleVisible: true,
         toggleEnabled: true,
         toggleChecked: true,
         stage: ConnectionGroupStage.RELAY,

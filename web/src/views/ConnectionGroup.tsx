@@ -32,16 +32,14 @@ function SubLine({ text, enter }: { text: string; enter: boolean }) {
   return <small ref={ref}><Swap k={text} tier="base">{text}</Swap></small>;
 }
 
-function DiagCheckItem({ mark, label, detail, status }: { mark: DiagCheckMark; label: string; detail: string; status: string }) {
+/** A state of the way there: its mark, what it is with a line under it, and how it stands at the end. */
+function DirectRow({ mark, value, children }: { mark: Mark; value: string; children: ReactNode }) {
   return (
-    <div className="diag-check">
-      <StateMark kind={checkMarkKind(mark)} />
-      <div className="diag-check-b">
-        <b>{label}</b>
-        {detail && <small>{detail}</small>}
-      </div>
-      <span className="diag-check-st">{status}</span>
-    </div>
+    <>
+      <span className="dx-mark"><StateMark kind={mark} /></span>
+      <span className="dx-text">{children}</span>
+      {value && <span className="dx-val">{value}</span>}
+    </>
   );
 }
 
@@ -133,15 +131,11 @@ export function DirectSettingsSheet({
           />
         </div>
         {cg.showStatus && (
-          <GroupRow className="row dx" enter={enter}>
-            <span className="dx-mark">
-              <StateMark kind={stageToMark(cg.stage)} />
-            </span>
-            <span className="dx-text">
+          <GroupRow className="dx now" enter={enter}>
+            <DirectRow mark={stageToMark(cg.stage)} value={metricText}>
               <Swap k={`${cg.stage}:${statusText}`} tier="base">{statusText}</Swap>
               {detailText && <SubLine text={detailText} enter={enter} />}
-            </span>
-            {metricText && <span className="v dx-rtt">{metricText}</span>}
+            </DirectRow>
           </GroupRow>
         )}
       </div>
@@ -149,21 +143,23 @@ export function DirectSettingsSheet({
         <>
           <div className="fl">{t("transport.diag_section_auto")}</div>
           {diagBody && <p className="diag-body" aria-live="polite">{diagBody}</p>}
-          <div className="diag-checks">
-            {diagVm.checks.map((c, i) => (
-              <DiagCheckItem
-                key={i}
-                mark={c.mark}
-                label={renderCoreMsg(c.labelText)}
-                detail={renderCoreMsg(c.detailText)}
-                status={renderCoreMsg(c.statusText)}
-              />
-            ))}
+          <div className="grp diag-checks">
+            {diagVm.checks.map((c, i) => {
+              const detail = renderCoreMsg(c.detailText);
+              return (
+                <div key={i} className="dx">
+                  <DirectRow mark={checkMarkKind(c.mark)} value={renderCoreMsg(c.statusText)}>
+                    {renderCoreMsg(c.labelText)}
+                    {detail && <small>{detail}</small>}
+                  </DirectRow>
+                </div>
+              );
+            })}
           </div>
           <div className="diag-actions">
             <button
               type="button"
-              className="diag-retry"
+              className="btn pri"
               disabled={!diagVm.canRetry}
               onClick={() => {
                 if (!diagVm.canRetry) return;
@@ -192,7 +188,7 @@ export function DirectSettingsSheet({
           <span className="sr-only" aria-live="polite">{liveMsg}</span>
         </>
       )}
-      {footer && <p className="gf">{footer}</p>}
+      {footer && <p className="hint">{footer}</p>}
     </Sheet>
   );
 }

@@ -35,7 +35,6 @@ import io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsViewModel
 import io.github.lewin671.remoteagent.core.proto.MachinePollMode
 import io.github.lewin671.remoteagent.core.proto.MachineSettingsViewModel
 import io.github.lewin671.remoteagent.core.proto.MachineStatusDot
-import io.github.lewin671.remoteagent.core.proto.OrchestratorPanelMode
 import io.github.lewin671.remoteagent.proto.Agent
 import io.github.lewin671.remoteagent.proto.ApprovalMode
 import java.util.UUID
@@ -151,7 +150,7 @@ internal fun DeviceScreenContent(
     onRemove: () -> Unit = {},
     onDeleteRecords: () -> Unit = {},
     onRemoved: () -> Unit = {},
-    onToggleAgent: ((Agent, Boolean) -> Unit)? = null,
+    onToggleAgent: (Agent, Boolean) -> Unit = { _, _ -> },
 ) {
     val copy = uiText()
     val p = pal
@@ -170,11 +169,6 @@ internal fun DeviceScreenContent(
             },
         )
     }
-    var pickModelAgent by remember(vm.machineId) { mutableStateOf<Agent?>(null) }
-    var pickEffortAgent by remember(vm.machineId) { mutableStateOf<Agent?>(null) }
-    var pickModeAgent by remember(vm.machineId) { mutableStateOf<Agent?>(null) }
-    var pickOrchRoleTarget by remember(vm.machineId) { mutableStateOf<Pair<Agent, OrchestratorRole>?>(null) }
-    var pickOrchPresetAgent by remember(vm.machineId) { mutableStateOf<Agent?>(null) }
     var pickTimeout by remember(vm.machineId) { mutableStateOf(false) }
     var pickIdleClose by remember(vm.machineId) { mutableStateOf(false) }
 
@@ -186,11 +180,8 @@ internal fun DeviceScreenContent(
             PageNote(actionDone.ifEmpty { uiText(vm.offlineOrMismatchBanner) })
             return@PageScaffold
         }
-        Column(Modifier.weight(1f).settingsReadableColumn().verticalScrollFaded()) {
-            val topBanner = uiText(vm.removedBanner).ifEmpty { uiText(vm.offlineOrMismatchBanner) }
-            if (topBanner.isNotEmpty()) {
-                Notice(topBanner, Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp))
-            }
+        Column(Modifier.weight(1f).settingsReadableColumn().verticalScrollFaded().padding(top = 8.dp)) {
+            MachineStateNotice(vm)
 
             // Module 0: 电脑状态
             if (vm.showStatusEntry) {
@@ -228,10 +219,10 @@ internal fun DeviceScreenContent(
                             AlignedNavRow(
                                 onClick = onOpenQuota,
                                 leading = { AgentMarks.of(sec.agent)?.let { Icon(it, null, Modifier.size(20.dp), p.ink2) } },
-                                value = { if (trailingText.isNotEmpty()) Text(trailingText, style = T.s15.digits(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                value = { if (trailingText.isNotEmpty()) Text(trailingText, style = rowValueStyle.digits(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 trailing = { Arrow(p.ink3, T.s15) },
                             ) {
-                                Text(sec.agentName, style = T.s17, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(sec.agentName, style = rowTitleStyle, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -243,10 +234,10 @@ internal fun DeviceScreenContent(
                             AlignedNavRow(
                                 onClick = onOpenUsage,
                                 leading = { Ic(Lucide.Gauge, 20.dp, p.ink2) },
-                                value = { if (usageSummary.isNotEmpty()) Text(usageSummary, style = T.s15.digits(), color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                value = { if (usageSummary.isNotEmpty()) Text(usageSummary, style = rowValueStyle.digits(), color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 trailing = { Arrow(p.ink3, T.s15) },
                             ) {
-                                Text(copy(UiMessages.settingsUsageAndSpeed()), style = T.s17, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(copy(UiMessages.settingsUsageAndSpeed()), style = rowTitleStyle, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -257,25 +248,15 @@ internal fun DeviceScreenContent(
             // Module 2: 编程 CLI
             if (vm.cliVersionsList.isNotEmpty()) {
                 SectionLabel(copy(UiMessages.settingsSectionCodingClis()))
-                val conflictBanner = uiText(vm.cliSwitchesConflictBanner)
-                if (conflictBanner.isNotEmpty()) {
-                    Notice(
-                        conflictBanner,
-                        Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
-                        tone = NoticeTone.WARN,
-                    )
-                }
+                val changed = uiText(vm.cliSwitchesBanner)
+                if (changed.isNotEmpty()) PageNotice(changed, if (vm.cliSwitchesBannerIsError) NoticeTone.ERROR else NoticeTone.PLAIN)
                 ClientsAlignedCard(
                     rows = vm.cliVersionsList.map { cli ->
                         @Composable {
-                            val verText = cli.version.ifEmpty { copy(UiMessages.settingsAndroidUnknown()) }
                             val modelLbl = uiText(cli.defaultModelLabel)
                             val modeLbl = uiText(cli.defaultModeLabel)
                             AlignedNavRow(
-                                onClick = {
-                                    onSelectAgent(cli.agent)
-                                    openCliAgent = cli.agent
-                                },
+                                onClick = { openCliAgent = cli.agent },
                                 leading = {
                                     AgentMarks.of(cli.agent)?.let {
                                         Icon(it, null, Modifier.size(20.dp), if (cli.enabled) p.ink2 else p.ink3)
@@ -284,16 +265,16 @@ internal fun DeviceScreenContent(
                                 value = { CliDefaults(cli.enabled, uiText(cli.disabledLabel), modelLbl, modeLbl, cli.defaultModeDanger) },
                                 trailing = { Arrow(p.ink3, T.s15) },
                             ) {
-                                Text(cli.name, style = T.s17, color = if (cli.enabled) p.ink else p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(cli.name, style = rowTitleStyle, color = if (cli.enabled) p.ink else p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 if (!cli.verified) {
                                     Text(
                                         buildAnnotatedString {
-                                            withStyle(SpanStyle(color = p.ink2, fontWeight = FontWeight.SemiBold)) {
-                                                append(copy(UiMessages.settingsCliUnverifiedShort()))
-                                            }
-                                            withStyle(SpanStyle(color = p.ink2)) { append(" · "); append(verText) }
+                                            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(copy(UiMessages.settingsCliUnverifiedShort())) }
+                                            // No version read: only the word, not 「· —」.
+                                            if (cli.version.isNotEmpty()) append(" · " + cli.version)
                                         },
                                         style = T.s13,
+                                        color = p.ink2,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.padding(top = 2.dp),
@@ -306,96 +287,58 @@ internal fun DeviceScreenContent(
             }
 
             // Module 3: 运行与存储
-            val readError = uiText(vm.settingsError)
-            val saveErr = uiText(vm.saveError)
-            val editableControls = vm.editable && !vm.savePending
-            if (vm.online && readError.isNotEmpty()) {
-                Notice(
-                    readError,
-                    Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
-                    NoticeTone.ERROR,
-                    action = copy(UiMessages.commonRetry()),
-                    onAction = onRetrySettings,
-                )
-            }
-            if (vm.saveUnknown && saveErr.isNotEmpty()) {
-                Notice(
-                    saveErr,
-                    Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
-                    NoticeTone.WARN,
-                    action = copy(UiMessages.settingsIosReload()),
-                    onAction = onRetrySettings,
-                )
-            } else if (saveErr.isNotEmpty()) {
-                Notice(
-                    saveErr,
-                    Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
-                    NoticeTone.ERROR,
-                )
-            }
+            MachineSettingsNotices(vm, onRetrySettings)
             SectionLabel(copy(UiMessages.settingsSectionRuntimeAndStorage()))
-            val timeoutLabel = vm.approvalTimeoutChoicesList.firstOrNull { it.selected }?.let { uiText(it.label) }
-                ?: if (vm.settingsLoading && vm.approvalTimeoutChoicesList.isEmpty()) copy(UiMessages.projectsReadingDirectory()) else "—"
-            val idleLabel = vm.idleCloseChoicesList.firstOrNull { it.selected }?.let { uiText(it.label) }
-                ?: if (vm.settingsLoading && vm.idleCloseChoicesList.isEmpty()) copy(UiMessages.projectsReadingDirectory()) else "—"
-            val storageSummary = uiText(vm.attachmentStorage.summaryText).ifEmpty { "—" }
-            val runtimeRows: List<@Composable () -> Unit> = buildList {
-                if (vm.member && vm.hasConnection()) {
-                    add {
-                        val conn = vm.connection
-                        val rowVal = uiText(conn.rowValueText).ifEmpty { uiText(conn.statusText) }
-                        val rowSub = uiText(conn.rowSubtitleText)
-                        AlignedNavRow(
-                            onClick = { showDirectSheet = true },
-                            trailing = {
-                                when {
-                                    conn.rowSpinning -> Spinner(p.ink2, size = 12.dp)
-                                    conn.rowDot != MachineStatusDot.MACHINE_STATUS_DOT_UNSPECIFIED ->
-                                        StatusDotView(conn.rowDot, size = 7.dp)
-                                }
-                                if (rowVal.isNotEmpty()) {
-                                    Text(rowVal, style = T.s15.digits(), color = p.ink2, maxLines = 1)
-                                }
-                                Arrow(p.ink3, T.s15)
-                            },
-                        ) {
-                            Text(copy(UiMessages.transportDirect()), style = T.s17, color = p.ink, maxLines = 1)
-                            if (rowSub.isNotEmpty()) {
-                                Text(rowSub, style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                    }
-                }
-                add {
+            // Where the computer has not said what a row is set to, the row says 「—」 and cannot be opened.
+            val editable = vm.editable && !vm.savePending
+            Group(rows = buildList {
+                if (vm.member && vm.hasConnection()) add {
+                    val conn = vm.connection
                     GRow(
-                        copy(UiMessages.settingsApprovalTimeout()),
-                        timeoutLabel,
-                        singleLineValue = true,
-                        onClick = if (editableControls && vm.approvalTimeoutChoicesList.isNotEmpty()) ({ pickTimeout = true }) else null,
+                        copy(UiMessages.transportDirect()),
+                        uiText(conn.rowValueText),
+                        onClick = { showDirectSheet = true },
                         chevron = true,
+                        singleLineValue = true,
+                        sub = uiText(conn.rowSubtitleText).ifEmpty { null },
+                        valueLead = {
+                            if (conn.rowSpinning) Spinner(p.ink2, size = 13.dp)
+                            else if (conn.rowDot != MachineStatusDot.MACHINE_STATUS_DOT_UNSPECIFIED) StatusDotView(conn.rowDot, size = 8.dp)
+                        },
                     )
                 }
                 add {
                     GRow(
-                        copy(UiMessages.settingsAutomaticallyEndIdleSessions()),
-                        idleLabel,
-                        singleLineValue = true,
-                        onClick = if (editableControls && vm.idleCloseChoicesList.isNotEmpty()) ({ pickIdleClose = true }) else null,
+                        copy(UiMessages.settingsApprovalTimeout()),
+                        vm.approvalTimeoutChoicesList.firstOrNull { it.selected }?.let { uiText(it.label) } ?: "—",
+                        onClick = { pickTimeout = true },
                         chevron = true,
+                        enabled = editable && vm.approvalTimeoutChoicesCount > 0,
+                        singleLineValue = true,
+                    )
+                }
+                add {
+                    GRow(
+                        copy(UiMessages.settingsIdleCloseShort()),
+                        vm.idleCloseChoicesList.firstOrNull { it.selected }?.let { uiText(it.label) } ?: "—",
+                        onClick = { pickIdleClose = true },
+                        chevron = true,
+                        enabled = editable && vm.idleCloseChoicesCount > 0,
+                        singleLineValue = true,
                     )
                 }
                 add {
                     GRow(
                         copy(UiMessages.settingsAttachmentStorage()),
-                        storageSummary,
+                        uiText(vm.attachmentStorage.summaryText).ifEmpty { "—" },
+                        onClick = onOpenStorage,
+                        chevron = true,
+                        enabled = vm.member && vm.protocolMismatch == 0,
                         valueColor = if (vm.attachmentStorage.summaryWarn) p.waitInk else null,
                         singleLineValue = true,
-                        onClick = if (vm.member && vm.protocolMismatch == 0) onOpenStorage else null,
-                        chevron = true,
                     )
                 }
-            }
-            Group(rows = runtimeRows)
+            })
 
             // Module 4: 管理 + Bottom Danger
             SectionLabel(copy(UiMessages.settingsSectionManagement()))
@@ -418,7 +361,7 @@ internal fun DeviceScreenContent(
                         trailing = {
                             Text(
                                 vm.shortId,
-                                style = T.s13.copy(fontFamily = FontFamily.Monospace),
+                                style = rowValueStyle.copy(fontFamily = FontFamily.Monospace),
                                 color = p.ink2,
                                 maxLines = 1,
                             )
@@ -437,16 +380,9 @@ internal fun DeviceScreenContent(
             if (mgmt.canRemove) {
                 Group(rows = listOf { GRow(uiText(mgmt.removeLabel), onClick = { confirmRemove = true }, danger = true, enabled = !actionBusy) })
             }
-            val expHint = uiText(mgmt.explanationText)
-            if (expHint.isNotEmpty()) {
-                Hint(expHint, Modifier.padding(bottom = 8.dp), inset = if (wideWindow()) 32.dp else 24.dp)
-            }
-            if (actionError.isNotEmpty()) {
-                Notice(actionError, Modifier.padding(16.dp), NoticeTone.ERROR)
-            }
-            if (actionDone.isNotEmpty()) {
-                Notice(actionDone, Modifier.padding(16.dp))
-            }
+            GroupNote(uiText(mgmt.explanationText))
+            if (actionError.isNotEmpty()) PageNotice(actionError, NoticeTone.ERROR)
+            if (actionDone.isNotEmpty()) PageNotice(actionDone)
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -481,16 +417,11 @@ internal fun DeviceScreenContent(
         CliSettingsSheet(
             vm = vm,
             cli = openCli,
-            editableDefaults = vm.editable && !vm.savePending,
-            readError = uiText(vm.settingsError),
-            onRetrySettings = onRetrySettings,
+            onSelectAgent = onSelectAgent,
             onToggleAgent = onToggleAgent,
-            onPickModel = { pickModelAgent = openCli.agent },
-            onPickEffort = { pickEffortAgent = openCli.agent },
-            onPickMode = { pickModeAgent = openCli.agent },
+            onUpdateDefaults = onUpdateAgentDefaults,
+            onUpdateOrchestrator = onUpdateAgentOrchestrator,
             onClose = { openCliAgent = null },
-            onPickOrchestratorRole = { role -> pickOrchRoleTarget = openCli.agent to role },
-            onPickOrchestratorPreset = { pickOrchPresetAgent = openCli.agent },
         )
     }
 
@@ -504,98 +435,6 @@ internal fun DeviceScreenContent(
             onOpenDiag = onOpenDirectDiag,
             onCloseDiag = onCloseDirectDiag,
             onClose = { showDirectSheet = false },
-        )
-    }
-
-    fun defaultsFor(agent: Agent?) = agent?.let { ag ->
-        vm.cliVersionsList.firstOrNull { it.agent == ag && it.hasDefaults() }?.let { ag to it.defaults }
-    }
-
-    val modelTarget = defaultsFor(pickModelAgent)
-    if (modelTarget != null && modelTarget.second.modelChoicesList.isNotEmpty()) {
-        val (targetAgent, d) = modelTarget
-        val opts = d.modelChoicesList.map { uiText(it.label) to it.desc.ifEmpty { null } }
-        ChoiceSheet(
-            copy(UiMessages.settingsAndroidValue1DefaultModelForNewSessions(d.agentName)),
-            opts,
-            d.modelChoicesList.indexOfFirst { it.selected }.coerceAtLeast(0),
-            onPick = { i ->
-                pickModelAgent = null
-                onUpdateAgentDefaults(targetAgent, d.modelChoicesList[i].id, "", null)
-            },
-            onClose = { pickModelAgent = null },
-        )
-    }
-
-    val orchRoleTarget = pickOrchRoleTarget?.let { (ag, role) ->
-        defaultsFor(ag)?.takeIf { it.second.hasOrchestrator() && it.second.orchestrator.mode == OrchestratorPanelMode.ORCHESTRATOR_PANEL_MODE_DUAL_ROLE }?.let { Triple(ag, it.second, role) }
-    }
-    if (orchRoleTarget != null) {
-        val (targetAgent, d, initialRole) = orchRoleTarget
-        var activeRole by remember(targetAgent, initialRole) { mutableStateOf(initialRole) }
-        Sheet(onClose = { pickOrchRoleTarget = null }) {
-            SheetHead("Orchestrator", copy(UiMessages.commonDone()), { pickOrchRoleTarget = null }, onBack = { pickOrchRoleTarget = null })
-            OrchestratorRoleEditor(
-                orch = d.orchestrator,
-                role = activeRole,
-                onRoleChange = { activeRole = it },
-                enabled = vm.editable && !vm.savePending,
-                onSelect = { patch -> onUpdateAgentOrchestrator(targetAgent, patch) },
-            )
-        }
-    }
-
-    val orchPresetTarget = defaultsFor(pickOrchPresetAgent)?.takeIf { it.second.hasOrchestrator() && it.second.orchestrator.presetsCount > 0 }
-    if (orchPresetTarget != null) {
-        val (targetAgent, d) = orchPresetTarget
-        val presets = d.orchestrator.presetsList
-        ChoiceSheet(
-            copy(UiMessages.modelsOrchestratorPlannerModel()),
-            presets.map { it.shortName to null },
-            presets.indexOfFirst { it.checked }.coerceAtLeast(0),
-            onPick = { i ->
-                pickOrchPresetAgent = null
-                onUpdateAgentDefaults(targetAgent, presets[i].slug, "", null)
-            },
-            onClose = { pickOrchPresetAgent = null },
-        )
-    }
-
-    val effortTarget = defaultsFor(pickEffortAgent)
-    if (effortTarget != null && effortTarget.second.effortChoicesList.isNotEmpty()) {
-        val (targetAgent, d) = effortTarget
-        val opts = d.effortChoicesList.map { uiText(it.label) to null }
-        ChoiceSheet(
-            copy(UiMessages.modelsEffort()),
-            opts,
-            d.effortChoicesList.indexOfFirst { it.selected }.coerceAtLeast(0),
-            onPick = { i ->
-                pickEffortAgent = null
-                onUpdateAgentDefaults(targetAgent, d.selectedModel, d.effortChoicesList[i].id, null)
-            },
-            onClose = { pickEffortAgent = null },
-        )
-    }
-
-    val modeTarget = defaultsFor(pickModeAgent)
-    if (modeTarget != null && modeTarget.second.modeChoicesList.isNotEmpty()) {
-        val (targetAgent, d) = modeTarget
-        val autoNotice = uiText(d.autoUnavailableNotice)
-        val opts = d.modeChoicesList.map { c ->
-            val reason = uiText(c.disabledReason).ifEmpty { if (c.disabled) autoNotice else "" }
-            uiText(c.label) to reason.ifEmpty { null }
-        }
-        ChoiceSheet(
-            copy(UiMessages.settingsAndroidValue1ApprovalMode(d.agentName)),
-            opts,
-            d.modeChoicesList.indexOfFirst { it.selected }.coerceAtLeast(0),
-            enabled = { i -> !d.modeChoicesList[i].disabled },
-            danger = { i -> d.modeChoicesList[i].danger },
-            onPick = { i ->
-                pickModeAgent = null
-                onUpdateAgentDefaults(targetAgent, null, null, d.modeChoicesList[i].mode)
-            },
-            onClose = { pickModeAgent = null },
         )
     }
 
@@ -614,10 +453,10 @@ internal fun DeviceScreenContent(
     }
     if (pickIdleClose && vm.idleCloseChoicesList.isNotEmpty()) {
         ChoiceSheet(
-            copy(UiMessages.settingsAutomaticallyEndIdleSessions()),
+            copy(UiMessages.settingsIdleCloseShort()),
             vm.idleCloseChoicesList.map { uiText(it.label) to null },
             vm.idleCloseChoicesList.indexOfFirst { it.selected }.coerceAtLeast(0),
-            footer = copy(UiMessages.settingsAndroidSessionsEndAutomaticallyAfterProlongedInactivityNotRunningNoPending()),
+            footer = copy(UiMessages.settingsSessionsEndAutomaticallyAfterThisMuchInactivityNotRunning()),
             onPick = { i ->
                 pickIdleClose = false
                 onUpdateDaemonSettings(null, vm.idleCloseChoicesList[i].minutes, null, false)
@@ -634,8 +473,29 @@ internal fun DeviceScreenContent(
 @Composable
 private fun RowScope.CliDefaults(enabled: Boolean, disabled: String, model: String, mode: String, danger: Boolean) {
     val p = pal
-    if (!enabled) return Text(disabled, style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+    if (!enabled) return Text(disabled, style = rowValueStyle, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
     val before = if (danger) (if (model.isNotEmpty() && mode.isNotEmpty()) "$model ·" else model) else listOf(model, mode).filter { it.isNotEmpty() }.joinToString(" · ")
-    if (before.isNotEmpty()) Text(before, style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-    if (danger && mode.isNotEmpty()) Text(mode, style = T.s13, color = p.red, softWrap = false, maxLines = 1)
+    if (before.isNotEmpty()) Text(before, style = rowValueStyle, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+    if (danger && mode.isNotEmpty()) Text(mode, style = rowValueStyle, color = p.red, softWrap = false, maxLines = 1)
+}
+
+/** What keeps a computer's settings from being changed at all: it left the account, it is away, or one side needs an update. */
+@Composable
+internal fun MachineStateNotice(vm: MachineSettingsViewModel) {
+    val text = uiText(vm.removedBanner).ifEmpty { uiText(vm.offlineOrMismatchBanner) }
+    // Only an update is for the user to do.
+    if (text.isNotEmpty()) PageNotice(text, if (vm.member && vm.online && vm.protocolMismatch != 0) NoticeTone.WARN else NoticeTone.PLAIN)
+}
+
+/** What went wrong reading or saving a computer's settings. */
+@Composable
+internal fun MachineSettingsNotices(vm: MachineSettingsViewModel, onRetry: () -> Unit) {
+    val unread = uiText(vm.settingsError)
+    val unsaved = uiText(vm.saveError)
+    if (vm.online && unread.isNotEmpty()) PageNotice(unread, NoticeTone.ERROR, uiText(UiMessages.commonRetry()), onRetry)
+    if (unsaved.isNotEmpty()) {
+        // Nobody knows whether it was saved: reading it again tells.
+        if (vm.saveUnknown) PageNotice(unsaved, NoticeTone.WARN, uiText(UiMessages.settingsIosReload()), onRetry)
+        else PageNotice(unsaved, NoticeTone.ERROR)
+    }
 }

@@ -110,7 +110,7 @@ import {
   CheckForUpdatesEventSchema, ClearDeviceActionEventSchema, ClientDetailScreenRequestSchema,
   ClientUpdateStateEventSchema, ConnCheckStartEventSchema, ConnCheckStopEventSchema,
   ConnectionQualityResetActionSchema, DeleteMachineRecordsActionSchema, DirectDiagnosticsScreenRequestSchema,
-  MachineSettingsOpenEventSchema, MachineSettingsScreenRequestSchema,
+  MachineSettingsOpenEventSchema, MachineSettingsScreenRequestSchema, MachineSettingsSelectAgentEventSchema,
   RemoveDeviceActionSchema, RunningSendPreference, SetAppearancePrefEventSchema,
   SetNotificationPrefEventSchema, SetPalettePrefEventSchema, SetRunningSendPrefEventSchema,
   PalettePreference, ThemePreference, ToggleMachineAgentEventSchema, UpdateClientNameEventSchema,
@@ -910,6 +910,8 @@ export class CoreHost {
   stepMachineStatusScrub(machineId: string, kind: MachineChartKind, stepDelta: number): void { if (machineId && !this.closed) this.dispatchSettings({ case: "machineStatusScrub", value: create(MachineStatusScrubEventSchema, { machineId, kind, stepDelta }) }); }
   cleanupMachineStatus(machineId: string): void { if (machineId && !this.closed) this.dispatchSettings({ case: "machineStatusCleanup", value: create(MachineStatusCleanupEventSchema, { machineId }) }); }
   machineSettingsOpen(machineId: string): void { if (machineId && !this.closed) this.dispatchSettings({ case: "machineSettingsOpen", value: create(MachineSettingsOpenEventSchema, { machineId }) }); }
+  /** Asks for the models of one CLI, for a computer that had not sent them when its page opened. */
+  machineSettingsSelectAgent(machineId: string, agent: Agent): void { if (machineId && !this.closed) this.dispatchSettings({ case: "machineSettingsSelectAgent", value: create(MachineSettingsSelectAgentEventSchema, { machineId, agent }) }); }
   toggleMachineAgent(machineId: string, agent: Agent, enabled: boolean): void { if (machineId && !this.closed) this.dispatchSettings({ case: "toggleMachineAgent", value: create(ToggleMachineAgentEventSchema, { machineId, agent, enabled }) }); }
   updateMachineAgentDefaults(machineId: string, agent: Agent, patch: {
     model?: string;

@@ -9,18 +9,16 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -31,18 +29,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.ConnectionGroupStage
-import io.github.lewin671.remoteagent.core.proto.ConnectionGroupTone
 import io.github.lewin671.remoteagent.core.proto.ConnectionGroupView
 import io.github.lewin671.remoteagent.core.proto.DiagCheckMark
 import io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsViewModel
@@ -67,10 +63,6 @@ internal fun DirectConnectionSheet(
 ) {
     val copy = uiText()
     val p = pal
-    val statusText = uiText(view.statusText)
-    val detailText = uiText(view.detailText)
-    val metricText = uiText(view.metricText)
-    val showStatus = view.showStatus
 
     val enter = if (Motion.reduced) fadeIn(tween(150)) else expandVertically(tween(200)) + fadeIn(tween(200))
     val exit = if (Motion.reduced) fadeOut(tween(150)) else shrinkVertically(tween(200)) + fadeOut(tween(200))
@@ -103,150 +95,83 @@ internal fun DirectConnectionSheet(
         }
     }
 
-    Sheet(onClose = onClose, scroll = true) {
+    Sheet(onClose) {
         SheetHead(copy(UiMessages.transportDirect()), copy(UiMessages.commonDone()), onClose)
-        if (prefError.isNotEmpty()) {
-            Notice(prefError, Modifier.padding(bottom = 10.dp), NoticeTone.ERROR)
-        }
+        if (prefError.isNotEmpty()) Notice(prefError, Modifier.padding(bottom = 12.dp), NoticeTone.ERROR)
         SheetList {
-            if (view.toggleVisible) {
-                ToggleRow(
-                    copy(UiMessages.transportRowAllowDirect()),
-                    "",
-                    value = view.toggleChecked,
-                    enabled = view.toggleEnabled,
-                    onChange = onToggle,
-                )
-            }
-            AnimatedVisibility(visible = showStatus, enter = enter, exit = exit) {
-                Box(if (view.toggleVisible) Modifier.topLine(p.hair, 16.dp) else Modifier) {
-                    DirectStatusRow(view.stage, view.tone, statusText, detailText, metricText)
+            ToggleRow(copy(UiMessages.transportRowAllowDirect()), "", view.toggleChecked, view.toggleEnabled, onChange = onToggle)
+            AnimatedVisibility(visible = view.showStatus, enter = enter, exit = exit) {
+                val mark = when (view.stage) {
+                    ConnectionGroupStage.CONNECTION_GROUP_STAGE_DIRECT -> DiagCheckMark.DIAG_CHECK_MARK_ONLINE
+                    ConnectionGroupStage.CONNECTION_GROUP_STAGE_CONNECTING,
+                    ConnectionGroupStage.CONNECTION_GROUP_STAGE_MEASURING -> DiagCheckMark.DIAG_CHECK_MARK_RUN
+                    else -> DiagCheckMark.DIAG_CHECK_MARK_OFF
                 }
+                DirectRow(mark, uiText(view.statusText), uiText(view.detailText), uiText(view.metricText), Modifier.topLine(p.hair, 16.dp), p.ink2)
             }
         }
         if (matchingDiag && diagVm.showDiagnostics) {
             FieldLabel(copy(UiMessages.transportDiagSectionAuto()))
             if (body.isNotEmpty()) {
-                Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }.padding(horizontal = 12.dp, vertical = 2.dp)) {
-                    Text(body, style = T.s13, color = p.ink2)
-                }
-                Spacer(Modifier.height(6.dp))
-            }
-            if (checks.isNotEmpty()) {
-                SheetList {
-                    checks.forEachIndexed { idx, c ->
-                        val mark = when (c.mark) {
-                            DiagCheckMark.DIAG_CHECK_MARK_ONLINE -> MarkKind.ONLINE
-                            DiagCheckMark.DIAG_CHECK_MARK_RUN -> MarkKind.RUNNING
-                            else -> MarkKind.OFF
-                        }
-                        val detail = uiText(c.detailText)
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 50.dp)
-                                .then(if (idx > 0) Modifier.topLine(p.hair, start = 34.dp, end = 16.dp) else Modifier)
-                                .padding(horizontal = 16.dp, vertical = 10.dp)
-                                .semantics(mergeDescendants = true) {},
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Box(Modifier.width(8.dp), contentAlignment = Alignment.Center) {
-                                StatusMark(mark, color = if (mark == MarkKind.ONLINE) p.green else if (mark == MarkKind.RUNNING) p.ink else p.faint)
-                            }
-                            Column(Modifier.weight(1f)) {
-                                Text(uiText(c.labelText), style = T.s15, color = p.ink)
-                                if (detail.isNotEmpty()) Text(detail, style = T.s13, color = p.ink2)
-                            }
-                            Text(uiText(c.statusText), style = T.s13, color = p.ink2)
-                        }
-                    }
-                }
-                Spacer(Modifier.height(14.dp))
-            }
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                    .disabledAlpha(canRetry)
-                    .clip(Radii.Pill)
-                    .background(p.pri)
-                    .clickable(enabled = canRetry, role = Role.Button, onClick = onRetry)
-                    .padding(horizontal = 22.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            ) {
-                if (retrying) Spinner(p.priInk, size = 16.dp)
                 Text(
-                    retryLabel,
-                    style = T.s17b,
-                    color = p.priInk,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
+                    body,
+                    style = T.s13,
+                    color = p.ink2,
+                    modifier = Modifier.padding(horizontal = 8.dp).padding(bottom = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
-            Box(
-                Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(role = Role.Button) {
+            SheetList {
+                checks.forEachIndexed { idx, c ->
+                    // The line starts where the words do.
+                    DirectRow(c.mark, uiText(c.labelText), uiText(c.detailText), uiText(c.statusText), if (idx > 0) Modifier.topLine(p.hair, start = 34.dp, end = 16.dp) else Modifier)
+                }
+            }
+            PillButton(retryLabel, onRetry, Modifier.fillMaxWidth().padding(top = 16.dp), ButtonKind.INK, enabled = canRetry, busy = retrying)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) {
                     runCatching { clipboard.setText(AnnotatedString(reportPayload)) }
                         .onSuccess { copyFeedback = CopyFeedback.OK }
                         .onFailure { copyFeedback = CopyFeedback.FAIL }
                 },
-                contentAlignment = Alignment.Center,
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    when (copyFeedback) {
-                        CopyFeedback.OK -> {
-                            Ic(Lucide.Check, 15.dp, p.ink2)
-                            Text(copy(UiMessages.transportRowDiagCopied()), style = T.s15, color = p.ink2)
-                        }
-                        CopyFeedback.FAIL -> {
-                            Text(copy(UiMessages.transportDiagCopyPermission()), style = T.s15, color = p.red)
-                        }
-                        CopyFeedback.IDLE -> {
-                            Ic(Lucide.Copy, 15.dp, p.link)
-                            Text(copy(UiMessages.transportRowDiagCopySupport()), style = T.s15b, color = p.link)
-                        }
-                    }
+                val (icon, words, color) = when (copyFeedback) {
+                    CopyFeedback.OK -> Triple(Lucide.Check, UiMessages.transportRowDiagCopied(), p.ink2)
+                    CopyFeedback.FAIL -> Triple(null, UiMessages.transportDiagCopyPermission(), p.red)
+                    CopyFeedback.IDLE -> Triple(Lucide.Copy, UiMessages.transportRowDiagCopySupport(), p.link)
                 }
+                if (icon != null) Ic(icon, 15.dp, color)
+                Text(copy(words), style = T.s15b, color = color)
             }
         }
-        if (footerText.isNotEmpty()) {
-            Hint(footerText)
-        }
+        if (footerText.isNotEmpty()) Hint(footerText)
     }
 }
 
+/** A state of the way there: its mark, what it is with a line under it, and how it stands at the end. */
 @Composable
-private fun DirectStatusRow(
-    stage: ConnectionGroupStage,
-    tone: ConnectionGroupTone,
-    word: String,
-    detail: String,
-    metric: String,
-) {
+private fun DirectRow(mark: DiagCheckMark, title: String, detail: String, value: String, modifier: Modifier = Modifier, color: Color = pal.ink) {
     val p = pal
-    val mark = when (stage) {
-        ConnectionGroupStage.CONNECTION_GROUP_STAGE_DIRECT -> MarkKind.ONLINE
-        ConnectionGroupStage.CONNECTION_GROUP_STAGE_CONNECTING,
-        ConnectionGroupStage.CONNECTION_GROUP_STAGE_MEASURING -> MarkKind.RUNNING
-        else -> MarkKind.OFF
-    }
-    val wordColor = when (tone) {
-        ConnectionGroupTone.CONNECTION_GROUP_TONE_WARN -> p.waitInk
-        ConnectionGroupTone.CONNECTION_GROUP_TONE_LIVE -> p.ink
-        else -> p.ink2
-    }
-    Column(
-        Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(start = 16.dp, end = 16.dp, top = 11.dp, bottom = 11.dp),
-        verticalArrangement = Arrangement.Center,
+    Row(
+        modifier.fillMaxWidth().heightIn(min = if (wideWindow()) 46.dp else 52.dp).padding(horizontal = 16.dp, vertical = 8.dp).semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatusMark(mark)
-            Crossfade(targetState = stage to word, animationSpec = tween(200), modifier = Modifier.weight(1f)) { (_, w) ->
-                Text(w, style = T.s17, color = wordColor)
-            }
-            if (metric.isNotEmpty()) {
-                Text(metric, style = T.s13.digits(), color = p.ink2)
+        // The ring of a try is wider than the dot it replaces; the words stay where they are.
+        Box(Modifier.width(8.dp).wrapContentWidth(unbounded = true)) {
+            when (mark) {
+                DiagCheckMark.DIAG_CHECK_MARK_ONLINE -> StatusMark(MarkKind.ONLINE, size = 8.dp)
+                DiagCheckMark.DIAG_CHECK_MARK_RUN -> Spinner(p.ink, size = 13.dp)
+                else -> StatusMark(MarkKind.OFF, size = 8.dp)
             }
         }
-        if (detail.isNotEmpty()) {
-            Text(detail, style = T.s13, color = p.ink2, modifier = Modifier.padding(start = 19.dp, top = 3.dp))
+        Crossfade(targetState = title to detail, animationSpec = tween(200), modifier = Modifier.weight(1f), label = "direct-words") { (words, under) ->
+            Column {
+                Text(words, style = rowTitleStyle, color = color)
+                if (under.isNotEmpty()) Text(under, style = T.s13, color = p.ink2)
+            }
         }
+        if (value.isNotEmpty()) Text(value, style = rowValueStyle.digits(), color = p.ink2)
     }
 }

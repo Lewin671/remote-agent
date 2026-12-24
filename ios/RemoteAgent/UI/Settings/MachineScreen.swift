@@ -202,7 +202,7 @@ struct MachineScreenContent<Management: View>: View {
         .onChange(of: vm.cliVersions.count, initial: true) { _, _ in
             tryConsumeInitialDeepLink(found: vm.found, cliVersions: vm.cliVersions)
         }
-        .sheet(item: $cliSheetAgent) { item in
+        .kitSheet(item: $cliSheetAgent) { item in
             CliSettingsSheet(
                 vm: vm,
                 agent: item.agent,
@@ -210,11 +210,10 @@ struct MachineScreenContent<Management: View>: View {
                 onToggleAgent: onToggleAgent,
                 onUpdateDefaults: onUpdateAgentDefaults,
                 onUpdateOrchestrator: onUpdateAgentOrchestrator,
-                onRetrySettings: onRetrySettings,
                 onClose: { cliSheetAgent = nil }
             )
         }
-        .sheet(isPresented: $directSheetOpen) {
+        .kitSheet(isPresented: $directSheetOpen) {
             DirectSettingsSheet(
                 machineID: vm.machineID,
                 view: vm.connection,
@@ -241,7 +240,7 @@ struct MachineScreenContent<Management: View>: View {
     private func tryConsumeInitialDeepLink(found: Bool, cliVersions: [PBCliVersionView]) {
         guard found, !handledInitialDeepLink else { return }
         if initialDirect {
-            if vm.member && vm.hasConnection && vm.connection.toggleVisible {
+            if vm.member && vm.hasConnection {
                 handledInitialDeepLink = true
                 directSheetOpen = true
             }
@@ -251,7 +250,6 @@ struct MachineScreenContent<Management: View>: View {
             guard !cliVersions.isEmpty else { return }
             handledInitialDeepLink = true
             if cliVersions.contains(where: { $0.agent == target }) {
-                onSelectAgent(target)
                 cliSheetAgent = CliSheetAgent(agent: target)
             }
             return
@@ -287,14 +285,7 @@ struct MachineScreenContent<Management: View>: View {
     // MARK: Sections
 
     @ViewBuilder private func details(_ vm: PBMachineSettingsViewModel) -> some View {
-        let name = vm.name.or(vm.machineID)
-        let removed = vm.removedBanner.rendered()
-        let banner = vm.offlineOrMismatchBanner.rendered()
-        if !removed.isEmpty {
-            GroupBanner(removed, tone: .error)
-        } else if !banner.isEmpty {
-            GroupBanner(banner, tone: vm.protocolMismatch != 0 ? .warn : .plain)
-        }
+        MachineStateBanner(vm: vm)
 
         // Module 0: 电脑状态 overview card
         if vm.showStatusEntry {
@@ -317,7 +308,7 @@ struct MachineScreenContent<Management: View>: View {
         codingCliModule(vm)
 
         // Module 3: 运行与存储
-        runtimeAndStorageModule(vm, name: name)
+        runtimeAndStorageModule(vm)
 
         // Module 4: 管理 + Bottom Danger
         managementModule(vm)
@@ -364,10 +355,10 @@ struct MachineScreenContent<Management: View>: View {
             }
             .valueLead {
                 Text(rem)
-                    .font(.subheadline)
+                    .font(.callout)
                     .fontWeight(warn ? .semibold : .regular)
                     .ink(warn ? DS.waitInk : DS.ink2)
-                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                    .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
             }
         } else {
             GRow(
@@ -393,24 +384,12 @@ struct MachineScreenContent<Management: View>: View {
     @ViewBuilder private func codingCliModule(_ vm: PBMachineSettingsViewModel) -> some View {
         if !vm.cliVersions.isEmpty {
             GroupLabel(L10n.settingsSectionCodingClis())
-            let conflictBanner = vm.cliSwitchesConflictBanner.rendered()
-            if !conflictBanner.isEmpty {
-                GroupBanner(conflictBanner, tone: .warn)
-            }
-            let disabledReason = vm.cliSwitchesDisabledReason.rendered()
-            if !disabledReason.isEmpty {
-                GroupBanner(disabledReason, tone: .warn)
-            }
-
+            let changed = vm.cliSwitchesBanner.rendered()
+            if !changed.isEmpty { GroupBanner(changed, tone: vm.cliSwitchesBannerIsError ? .error : .plain) }
             GroupCard(separatorLeading: 46) {
                 ForEach(Array(vm.cliVersions.enumerated()), id: \.offset) { _, a in
                     cliRow(a)
                 }
-            }
-
-            let switchesFooter = vm.cliSwitchesFooter.rendered()
-            if !switchesFooter.isEmpty {
-                GroupNote(switchesFooter)
             }
         }
     }
@@ -442,7 +421,6 @@ struct MachineScreenContent<Management: View>: View {
             valueColor: trailingColor,
             valueLines: 1
         ) {
-            onSelectAgent(a.agent)
             cliSheetAgent = CliSheetAgent(agent: a.agent)
         }
         .lead {
@@ -462,7 +440,7 @@ struct MachineScreenContent<Management: View>: View {
         .valueLead {
             if let leadValue {
                 Text(leadValue)
-                    .font(.subheadline)
+                    .font(.callout)
                     .foregroundStyle(DS.ink2)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -470,86 +448,57 @@ struct MachineScreenContent<Management: View>: View {
         }
     }
 
-    @ViewBuilder private func runtimeAndStorageModule(_ vm: PBMachineSettingsViewModel, name: String) -> some View {
-        let busy = vm.savePending || !vm.editable
-        let readError = vm.settingsError.rendered()
-        let saveErr = vm.saveError.rendered()
-        let showDirect = vm.member && vm.hasConnection && vm.connection.toggleVisible
-        let showStorage = vm.hasAttachmentStorage
-        let showDaemonPickers = vm.editable && !vm.settingsLoading && !vm.approvalTimeoutChoices.isEmpty
-
-        if showDirect || showStorage || vm.editable || !vm.online || vm.unlinked {
-            GroupLabel(L10n.settingsSectionRuntimeAndStorage())
-            GroupCard {
-                if showDirect {
-                    let sub = vm.connection.rowSubtitleText.rendered()
-                    GRow(
-                        L10n.transportDirect(),
-                        sub: sub.isEmpty ? nil : sub,
-                        value: vm.connection.rowValueText.rendered(),
-                        chevron: true,
-                        valueLines: 1
-                    ) {
-                        directSheetOpen = true
-                    }
-                    .valueLead {
-                        if vm.connection.rowSpinning {
-                            ProgressView().controlSize(.small)
-                        } else {
-                            machineStatusDotView(vm.connection.rowDot, size: 8)
-                        }
-                    }
+    /// Where the computer has not said what a row is set to, the row says 「—」 and cannot be opened.
+    @ViewBuilder private func runtimeAndStorageModule(_ vm: PBMachineSettingsViewModel) -> some View {
+        let enabled = vm.editable && !vm.savePending
+        let storage = vm.attachmentStorage
+        MachineSettingsBanners(vm: vm, onRetry: onRetrySettings)
+        GroupLabel(L10n.settingsSectionRuntimeAndStorage())
+        GroupCard {
+            if vm.member && vm.hasConnection {
+                let sub = vm.connection.rowSubtitleText.rendered()
+                GRow(
+                    L10n.transportDirect(),
+                    sub: sub.isEmpty ? nil : sub,
+                    value: vm.connection.rowValueText.rendered(),
+                    chevron: true,
+                    valueLines: 1
+                ) {
+                    directSheetOpen = true
                 }
-                if showDaemonPickers {
-                    let timeoutValue = vm.approvalTimeoutChoices.first(where: \.selected)?.label.rendered()
-                        ?? L10n.quotaMin(count: Int(vm.selectedApprovalTimeoutSeconds / 60))
-                    let idleValue = vm.idleCloseChoices.first(where: \.selected)?.label.rendered() ?? ""
-                    GRow(L10n.settingsApprovalTimeout(), value: timeoutValue, chevron: true, enabled: !busy) {
-                        daemonPick = .timeout
-                    }
-                    GRow(L10n.settingsIdleCloseShort(), value: idleValue, chevron: true, enabled: !busy) {
-                        daemonPick = .idleClose
-                    }
-                }
-                if showStorage {
-                    let s = vm.attachmentStorage
-                    GRow(
-                        L10n.settingsAttachmentStorage(),
-                        value: s.summaryText.rendered().or("—"),
-                        chevron: true,
-                        valueColor: (s.loaded && s.summaryWarn) ? DS.waitInk : DS.ink2,
-                        valueLines: 1
-                    ) {
-                        onOpenStorage()
+                .valueLead {
+                    if vm.connection.rowSpinning {
+                        Mark(Mark.progress, color: DS.ink2, size: 13, relativeTo: .callout)
+                    } else {
+                        machineStatusDotView(vm.connection.rowDot, size: 8)
                     }
                 }
             }
-
-            if !vm.editable {
-                if vm.protocolMismatch == 0 && !vm.online {
-                    GroupNote(L10n.settingsIosIsOfflineConnectToReadAndEditNewSession(value: name))
-                } else if vm.protocolMismatch == 0 && vm.unlinked {
-                    GroupNote(L10n.settingsIosConnectToTheServerToReadAndEditNew())
-                }
-            } else if vm.settingsLoading {
-                LoadingRow(inset: 30).padding(.bottom, 4)
-            } else {
-                if vm.savePending {
-                    LoadingRow(L10n.settingsIosSaving(), inset: 30).padding(.bottom, 4)
-                }
-                if vm.saveUnknown && !saveErr.isEmpty {
-                    GroupBanner(
-                        saveErr,
-                        tone: .warn,
-                        action: L10n.settingsIosReload(),
-                        onAction: onRetrySettings
-                    )
-                } else if !saveErr.isEmpty {
-                    GroupBanner(saveErr, tone: .error)
-                }
-                if !readError.isEmpty {
-                    GroupBanner(readError, tone: .error, action: L10n.commonRetry(), onAction: onRetrySettings)
-                }
+            GRow(
+                L10n.settingsApprovalTimeout(),
+                value: vm.approvalTimeoutChoices.first(where: \.selected)?.label.rendered() ?? "—",
+                chevron: true,
+                enabled: enabled && !vm.approvalTimeoutChoices.isEmpty
+            ) {
+                daemonPick = .timeout
+            }
+            GRow(
+                L10n.settingsIdleCloseShort(),
+                value: vm.idleCloseChoices.first(where: \.selected)?.label.rendered() ?? "—",
+                chevron: true,
+                enabled: enabled && !vm.idleCloseChoices.isEmpty
+            ) {
+                daemonPick = .idleClose
+            }
+            GRow(
+                L10n.settingsAttachmentStorage(),
+                value: storage.summaryText.rendered().or("—"),
+                chevron: true,
+                enabled: vm.member && vm.protocolMismatch == 0,
+                valueColor: storage.loaded && storage.summaryWarn ? DS.waitInk : DS.ink2,
+                valueLines: 1
+            ) {
+                onOpenStorage()
             }
         }
     }
@@ -571,7 +520,7 @@ struct MachineScreenContent<Management: View>: View {
             GRow(L10n.settingsDeviceId()) {}
                 .trailing {
                     Text(shortIdText)
-                        .font(.subheadline.monospaced())
+                        .font(.callout.monospaced())
                         .foregroundStyle(DS.ink2)
                 }
                 .contextMenu {
@@ -614,460 +563,7 @@ struct MachineScreenContent<Management: View>: View {
                     }
                 }
             }
-            Hint(L10n.settingsIosSessionsEndAutomaticallyAfterThisMuchInactivityNotRunning())
-        }
-    }
-}
-
-// MARK: - CLI Settings Sheet
-
-private struct CliSettingsSheet: View {
-    let vm: PBMachineSettingsViewModel
-    let agent: PBAgent
-    let onSelectAgent: (PBAgent) -> Void
-    let onToggleAgent: (PBAgent, Bool) -> Void
-    let onUpdateDefaults: (PBAgent, String?, String?, PBApprovalMode?) -> Void
-    var onUpdateOrchestrator: (PBAgent, ModelSelectionPatch) -> Void = { _, _ in }
-    let onRetrySettings: () -> Void
-    let onClose: () -> Void
-
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var subpage: Subpage = .root
-    @State private var orchRole: OrchestratorRole = .planner
-
-    private enum Subpage: Equatable {
-        case root, model, effort, mode, orchRole, orchPreset
-    }
-
-    private var cli: PBCliVersionView? {
-        vm.cliVersions.first { $0.agent == agent }
-    }
-
-    private var defaultsView: PBMachineAgentDefaultsView? {
-        if let cli, cli.hasDefaults {
-            return cli.defaults
-        }
-        if vm.hasAgentDefaults && vm.agentDefaults.agent == agent {
-            return vm.agentDefaults
-        }
-        return nil
-    }
-
-    var body: some View {
-        let name = cli?.name.or(agentName(agent)) ?? agentName(agent)
-        let busy = vm.savePending || !vm.editable
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                if subpage == .root {
-                    SheetHead(name, action: L10n.commonDone(), onAction: onClose).padding(.horizontal, 16)
-                    rootBody(cli: cli, busy: busy)
-                } else {
-                    VStack(alignment: .leading, spacing: 0) { choices(name: name, busy: busy) }.padding(.horizontal, 16)
-                }
-            }
-            // The cards, labels and notes of the first page keep their own distance from the sides.
-            .padding(.top, 26).padding(.bottom, 24)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .sheetSurface()
-        .tint(DS.link)
-        .adaptiveModalPresentation(sizeClass: sizeClass)
-        .onAppear { onSelectAgent(agent) }
-    }
-
-    @ViewBuilder private func choices(name: String, busy: Bool) -> some View {
-        switch subpage {
-        case .root:
-            EmptyView()
-        case .model:
-            SheetHead(L10n.settingsIosDefaultModelForNewSessions(value: name), onBack: { subpage = .root })
-            modelPicker
-        case .effort:
-            SheetHead(L10n.modelsEffort(), onBack: { subpage = .root })
-            effortPicker
-        case .mode:
-            SheetHead(L10n.settingsDefaultApprovalMode(), onBack: { subpage = .root })
-            modePicker
-        case .orchRole:
-            SheetHead("Orchestrator", action: L10n.commonDone(), onAction: onClose, onBack: { subpage = .root })
-            orchRolePicker(busy: busy)
-        case .orchPreset:
-            SheetHead(L10n.modelsOrchestratorPlannerModel(), onBack: { subpage = .root })
-            orchPresetPicker
-        }
-    }
-
-    @ViewBuilder private func rootBody(cli: PBCliVersionView?, busy: Bool) -> some View {
-        let ver = cli?.version.or(L10n.settingsIosUnknown()) ?? L10n.settingsIosUnknown()
-        let verified = cli?.verified ?? true
-        let enabled = cli?.enabled ?? true
-        let locked = cli?.lockedLastEnabled ?? false
-        let saving = cli?.saving ?? false
-        let showSwitch = cli?.showToggle ?? false
-        let canToggle = cli?.canToggle ?? false
-        let conflictBanner = vm.cliSwitchesConflictBanner.rendered()
-        let disabledReason = vm.cliSwitchesDisabledReason.rendered()
-        let switchesFooter = vm.cliSwitchesFooter.rendered()
-        let readError = vm.settingsError.rendered()
-
-        if showSwitch && !conflictBanner.isEmpty {
-            GroupBanner(conflictBanner, tone: .warn)
-        }
-        if showSwitch && !disabledReason.isEmpty {
-            GroupBanner(disabledReason, tone: .warn)
-        }
-
-        GroupCard {
-            if showSwitch {
-                HStack(spacing: 10) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L10n.settingsCliEnableOnComputer())
-                            .font(.body)
-                            .foregroundStyle(DS.ink)
-                        if locked {
-                            Text(L10n.settingsCliSwitchesKeepOne())
-                                .font(.footnote)
-                                .foregroundStyle(DS.ink2)
-                        }
-                    }
-                    Spacer(minLength: 8)
-                    if saving {
-                        ProgressView().controlSize(.small)
-                    }
-                    Toggle("", isOn: Binding(
-                        get: { enabled },
-                        set: { onToggleAgent(agent, $0) }
-                    ))
-                    .labelsHidden()
-                    .tint(locked ? DS.green.opacity(0.4) : DS.green)
-                    .disabled(!canToggle)
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .frame(minHeight: DS.minHit)
-            }
-
-            GRow(L10n.settingsCliInstalledVersion(), value: ver)
-                .valueLead {
-                    if !verified {
-                        Text(L10n.settingsCliUnverifiedBadge())
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(DS.waitInk)
-                            .padding(.trailing, 2)
-                    }
-                }
-        }
-
-        if !verified {
-            GroupNote(L10n.settingsIosForUnverifiedVersionsRunRemoteAgentDoctorOnThe())
-        }
-        if showSwitch && !switchesFooter.isEmpty {
-            GroupNote(switchesFooter)
-        }
-
-        if !enabled {
-            GroupNote(L10n.settingsCliDisabledExplanation())
-        } else if let d = defaultsView, cli?.hasDefaults != false {
-            let modelValue = d.selectedModelLabel.rendered().or(d.selectedModel).or(L10n.modelsDefault())
-            let selectedEffort = d.effortChoices.first(where: \.selected)
-            let effortValue = selectedEffort?.label.rendered().or(d.selectedEffort) ?? d.selectedEffort.or(L10n.modelsDefault())
-            let modeValue = d.modeChoices.first(where: \.selected)?.label.rendered() ?? ""
-
-            GroupLabel(L10n.settingsNewProjectDefaults())
-            GroupCard {
-                GRow(L10n.settingsCliSheetModel(), value: modelValue, chevron: true, enabled: !busy) {
-                    subpage = .model
-                }
-                if d.hasOrchestrator {
-                    let orch = d.orchestrator
-                    if orch.mode == .dualRole {
-                        let plannerVal = orchestratorRoleValue(
-                            shortName: orch.plannerShortName,
-                            displayName: orch.plannerDisplayName,
-                            model: orch.plannerModel,
-                            effort: orch.plannerEffort
-                        )
-                        let executorVal = orchestratorRoleValue(
-                            shortName: orch.executorShortName,
-                            displayName: orch.executorDisplayName,
-                            model: orch.executorModel,
-                            effort: orch.executorEffort
-                        )
-                        GRow(L10n.modelsOrchestratorPlannerModel(), value: plannerVal, chevron: true, enabled: !busy) {
-                            orchRole = .planner
-                            subpage = .orchRole
-                        }
-                        GRow(L10n.modelsOrchestratorExecutorModel(), value: executorVal, chevron: true, enabled: !busy) {
-                            orchRole = .executor
-                            subpage = .orchRole
-                        }
-                    } else if orch.mode == .legacyPresets && !orch.presets.isEmpty {
-                        let selPreset = orch.presets.first(where: \.checked)?.shortName
-                            ?? orch.presets.first?.shortName ?? ""
-                        GRow(L10n.modelsOrchestratorPlannerModel(), value: selPreset, chevron: true, enabled: !busy) {
-                            subpage = .orchPreset
-                        }
-                    }
-                } else if d.effortChoices.count > 1 {
-                    GRow(L10n.settingsCliSheetEffort(), value: effortValue, chevron: true, enabled: !busy) {
-                        subpage = .effort
-                    }
-                }
-                GRow(
-                    L10n.settingsCliSheetMode(),
-                    value: modeValue,
-                    chevron: true,
-                    enabled: !busy,
-                    valueColor: d.selectedMode == .fullAccess ? DS.red : nil
-                ) {
-                    subpage = .mode
-                }
-            }
-            if d.hasOrchestrator {
-                if d.orchestrator.mode == .dualRole && d.orchestrator.hasSameModelNote {
-                    let note = d.orchestrator.sameModelNote.rendered()
-                    if !note.isEmpty { GroupNote(note) }
-                } else if d.orchestrator.mode == .fixed && d.orchestrator.hasFixedNote {
-                    let note = d.orchestrator.fixedNote.rendered()
-                    if !note.isEmpty { GroupNote(note) }
-                }
-            }
-            GroupNote(L10n.settingsCliNewProjectDefaultsFooter())
-        } else if !readError.isEmpty {
-            GroupBanner(readError, tone: .error, action: L10n.commonRetry(), onAction: onRetrySettings)
-        }
-    }
-
-    @ViewBuilder private var modelPicker: some View {
-        if let d = defaultsView {
-            SheetGroup {
-                ForEach(Array(d.modelChoices.enumerated()), id: \.offset) { idx, c in
-                    ListItem(
-                        c.label.rendered().or(c.id),
-                        checked: c.selected,
-                        small: c.desc.isEmpty ? nil : c.desc,
-                        last: idx == d.modelChoices.count - 1
-                    ) {
-                        onUpdateDefaults(agent, c.id, nil, nil)
-                        subpage = .root
-                    }
-                }
-            }
-            let footer = d.footerText.rendered()
-            if !footer.isEmpty { Hint(footer) }
-        }
-    }
-
-    @ViewBuilder private var effortPicker: some View {
-        if let d = defaultsView {
-            SheetGroup {
-                ForEach(Array(d.effortChoices.enumerated()), id: \.offset) { idx, c in
-                    ListItem(
-                        c.label.rendered().or(c.id),
-                        checked: c.selected,
-                        last: idx == d.effortChoices.count - 1
-                    ) {
-                        onUpdateDefaults(agent, nil, c.id, nil)
-                        subpage = .root
-                    }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder private var modePicker: some View {
-        if let d = defaultsView {
-            SheetGroup {
-                ForEach(Array(d.modeChoices.enumerated()), id: \.offset) { idx, c in
-                    let disabledReason = c.disabledReason.rendered()
-                    ListItem(
-                        c.label.rendered(),
-                        checked: c.selected,
-                        enabled: !c.disabled,
-                        danger: c.danger,
-                        small: disabledReason.isEmpty ? nil : disabledReason,
-                        last: idx == d.modeChoices.count - 1
-                    ) {
-                        onUpdateDefaults(agent, nil, nil, c.mode)
-                        subpage = .root
-                    }
-                }
-            }
-            let notice = d.autoUnavailableNotice.rendered()
-            if !notice.isEmpty { Hint(notice) }
-        }
-    }
-
-    @ViewBuilder private func orchRolePicker(busy: Bool) -> some View {
-        if let d = defaultsView, d.hasOrchestrator, d.orchestrator.mode == .dualRole {
-            OrchestratorRoleEditorView(
-                orch: d.orchestrator,
-                role: orchRole,
-                onRoleChange: { orchRole = $0 },
-                enabled: !busy
-            ) { patch in
-                onUpdateOrchestrator(agent, patch)
-            }
-        }
-    }
-
-    @ViewBuilder private var orchPresetPicker: some View {
-        if let d = defaultsView, d.hasOrchestrator {
-            SheetGroup {
-                ForEach(Array(d.orchestrator.presets.enumerated()), id: \.element.slug) { idx, p in
-                    ListItem(
-                        p.shortName.isEmpty ? p.slug : p.shortName,
-                        checked: p.checked,
-                        last: idx == d.orchestrator.presets.count - 1
-                    ) {
-                        onUpdateDefaults(agent, p.slug, nil, nil)
-                        subpage = .root
-                    }
-                }
-            }
-        }
-    }
-}
-
-// MARK: - Unified Direct Connection Sheet
-
-private struct DirectSettingsSheet: View {
-    let machineID: String
-    let view: PBConnectionGroupView
-    let diag: PBDirectDiagnosticsViewModel
-    let onToggle: (Bool) -> Void
-    let onRetry: () -> Void
-    let onOpenDiag: () -> Void
-    let onCloseDiag: () -> Void
-    let onClose: () -> Void
-
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var copied = false
-
-    var body: some View {
-        let supported = view.toggleVisible
-        let status = view.statusText.rendered()
-        let detail = view.detailText.rendered()
-        let metric = view.metricText.rendered()
-        let matchingDiag = diag.machineID.isEmpty || diag.machineID == machineID
-        let prefError = matchingDiag ? diag.prefError.rendered() : ""
-        let explanation = matchingDiag ? diag.bodyText.rendered() : ""
-        let footer = (matchingDiag && diag.hasEffectiveFooterText ? diag.effectiveFooterText : view.footerText).rendered()
-
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                SheetHead(L10n.transportDirect(), action: L10n.commonDone(), onAction: onClose).padding(.horizontal, 16)
-
-                if !prefError.isEmpty {
-                    GroupBanner(prefError, tone: .error)
-                }
-
-                GroupCard {
-                    ToggleRow(
-                        L10n.transportRowAllowDirect(),
-                        isOn: Binding(
-                            get: { supported && view.toggleChecked },
-                            set: { onToggle($0) }
-                        )
-                    )
-                    .disabled(!view.toggleEnabled)
-                    .opacity(supported ? 1 : 0.4)
-
-                    if view.showStatus {
-                        DirectStatusRow(stage: view.stage, tone: view.tone, status: status, detail: detail, metric: metric)
-                    }
-                }
-
-                if matchingDiag && diag.showDiagnostics {
-                    GroupLabel(L10n.transportDiagSectionAuto())
-                    if !explanation.isEmpty {
-                        Text(explanation)
-                            .font(.subheadline)
-                            .foregroundStyle(DS.ink2)
-                            .padding(.horizontal, DS.Space.page)
-                            .padding(.bottom, 10)
-                    }
-                    if !diag.checks.isEmpty {
-                        GroupCard(separatorLeading: 34) {
-                            ForEach(Array(diag.checks.enumerated()), id: \.offset) { _, row in
-                                let detailText = row.detailText.rendered()
-                                HStack(alignment: .center, spacing: 10) {
-                                    if row.mark == .run {
-                                        Mark(Mark.progress, color: DS.ink, size: 13, relativeTo: .body)
-                                    } else {
-                                        Dot(row.mark == .online ? DS.green : DS.ink3, size: 8)
-                                    }
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(row.labelText.rendered()).font(.body).foregroundStyle(DS.ink)
-                                        if !detailText.isEmpty {
-                                            Text(detailText).font(.footnote).foregroundStyle(DS.ink2)
-                                        }
-                                    }
-                                    Spacer(minLength: 8)
-                                    Text(row.statusText.rendered()).font(.subheadline).foregroundStyle(DS.ink2)
-                                }
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 10)
-                                .frame(minHeight: DS.minHit)
-                            }
-                        }
-                    }
-
-                    VStack(spacing: 10) {
-                        Btn(
-                            diag.retryLabel.rendered(),
-                            kind: .primary,
-                            enabled: diag.canRetry,
-                            busy: diag.trying,
-                            action: onRetry
-                        )
-                        Btn(
-                            copied ? L10n.transportRowDiagCopied() : L10n.transportRowDiagCopySupport(),
-                            kind: .secondary
-                        ) {
-                            UIPasteboard.general.string = diag.reportText.rendered()
-                            copied = true
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 12)
-                }
-
-                if !footer.isEmpty {
-                    GroupNote(footer)
-                }
-            }
-            // The cards, labels and notes keep their own distance from the sides.
-            .padding(.top, 26).padding(.bottom, 24)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .sheetSurface()
-        .tint(DS.link)
-        .adaptiveModalPresentation(sizeClass: sizeClass)
-        .task(id: machineID) {
-            onOpenDiag()
-        }
-        .task(id: copied) {
-            guard copied else { return }
-            try? await Task.sleep(for: .seconds(1.5))
-            if !Task.isCancelled { copied = false }
-        }
-        .onDisappear {
-            onCloseDiag()
-        }
-    }
-}
-
-private extension View {
-    @ViewBuilder func adaptiveModalPresentation(sizeClass: UserInterfaceSizeClass?) -> some View {
-        if sizeClass == .regular {
-            if #available(iOS 18.0, *) {
-                self.presentationSizing(.form)
-            } else {
-                self
-            }
-        } else {
-            self.presentationDetents([.medium, .large])
+            Hint(L10n.settingsSessionsEndAutomaticallyAfterThisMuchInactivityNotRunning())
         }
     }
 }

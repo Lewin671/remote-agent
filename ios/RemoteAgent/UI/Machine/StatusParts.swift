@@ -67,23 +67,18 @@ extension View {
         modifier(StatusFigure(size: size, weight: weight, rounded: true, style: style, limit: limit))
     }
 
-    /// A card of 电脑状态: radius 22, `lift`, and in the light theme the mockup's soft shadow.
+    /// A card of 电脑状态.
     func statusCard() -> some View { modifier(StatusCardSurface()) }
 }
 
 private struct StatusCardSurface: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var width
+
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: DS.Radius.page(width), style: .continuous)
         content
             .background { CardGround(shape: shape) }
             .clipShape(shape)
-    }
-}
-
-/// The surface alone, for a card whose content is laid out apart from it (the swap).
-struct StatusCardBackground: View {
-    var body: some View {
-        CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
     }
 }
 
@@ -171,14 +166,14 @@ struct MachineRingsCard: View {
                                 .fontWeight(statusWarn ? .semibold : .regular)
                         }
                         if online {
-                            Arrow(DS.ink2)
+                            Arrow(DS.ink3)
                         }
                     }
                 }
-                .padding(.horizontal, 14)
+                .padding(.horizontal, 16)
                 .padding(.vertical, 12)
                 Rectangle().fill(DS.hair).frame(height: 0.5)
-                    .padding(.horizontal, 14)
+                    .padding(.horizontal, 16)
                     .accessibilityHidden(true)
             }
             if typeSize.isAccessibilitySize {
@@ -218,7 +213,7 @@ struct MachineRingsCard: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)) }
+        .background { PageCardGround() }
         .opacity(online ? 1 : 0.55)
         .ringsCardAction(enabled: online, action: onOpen)
         .padding(.init(top: 0, leading: 16, bottom: 12, trailing: 16))
@@ -230,7 +225,7 @@ private extension View {
     @ViewBuilder func ringsCardAction(enabled: Bool, action: @escaping () -> Void) -> some View {
         if enabled {
             self
-                .contentShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+                .contentShape(Rectangle())
                 .onTapGesture { action() }
                 .accessibilityAction { action() }
         } else {

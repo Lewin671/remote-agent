@@ -20,9 +20,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -119,7 +117,7 @@ fun MachineRingsCard(
         modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .padding(bottom = 14.dp)
+            .padding(bottom = 12.dp)
             .clip(shape)
             .background(p.groupSurface())
             .rim(p.dark, shape)
@@ -356,7 +354,7 @@ private fun HeroCard(
     val chartKind = if (metric == StatusMetric.CPU) MachineChartKind.MACHINE_CHART_KIND_CPU else MachineChartKind.MACHINE_CHART_KIND_MEMORY
     val chart = if (metric == StatusMetric.CPU) view.cpu.chart else view.memory.chart
     val toneColor = if (metric == StatusMetric.MEMORY) p.pressureToneInk(view.memory.pressure, p.ink) else p.ink
-    val accent = if (dim) p.ink3 else if (metric == StatusMetric.MEMORY && toneColor != p.ink) toneColor else p.data
+    val accent = if (dim) p.ink3 else if (metric == StatusMetric.MEMORY) toneColor else p.ink
     val ink = if (dim) p.ink3 else toneColor
     val ink2 = if (dim) p.ink3 else p.ink2
     val label = copy(if (metric == StatusMetric.CPU) UiMessages.machineStatusCpu() else UiMessages.machineStatusMemory())
@@ -730,7 +728,7 @@ fun MachineStatusContent(
         BackRow(onBack)
         when (view.screenState) {
             MachineStatusScreenState.MACHINE_STATUS_SCREEN_STATE_LOADING, MachineStatusScreenState.MACHINE_STATUS_SCREEN_STATE_UNSPECIFIED -> {
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Column(Modifier.weight(1f).verticalScrollFaded().padding(horizontal = 16.dp, vertical = 4.dp)) {
                     StatusHeader(view.machineName, copy(UiMessages.machineStatusLoading()), MachineStatusDot.MACHINE_STATUS_DOT_GRAY_STATIC, p)
                     HeroSkeleton(main, copy, Modifier.padding(top = 18.dp))
                     StatusAdaptiveRow(Modifier.padding(top = 12.dp)) { tile ->
@@ -769,7 +767,7 @@ fun MachineStatusContent(
                 val showingSessions = view.topUsage.selectedTab != MachineUsageTab.MACHINE_USAGE_TAB_PROCESSES
                 val toggleTab = if (showingSessions) MachineUsageTab.MACHINE_USAGE_TAB_PROCESSES else MachineUsageTab.MACHINE_USAGE_TAB_SESSIONS
 
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Column(Modifier.weight(1f).verticalScrollFaded().padding(horizontal = 16.dp, vertical = 4.dp)) {
                     StatusHeader(view.machineName, headerBadge, view.statusDot, p)
                     SwapCard(main, true, swap, Modifier.padding(top = 18.dp)) { asHero -> if (asHero) hero(main) else tileOf(main) }
                     StatusAdaptiveRow(Modifier.padding(top = 12.dp)) { tile ->
@@ -857,7 +855,7 @@ private fun ModelUsagePreviewSection(
 ) {
     val copy = uiText()
     val p = pal
-    Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 24.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             copy(UiMessages.machineStatusModelUsageTitle()),
             style = T.h20,
@@ -886,18 +884,16 @@ private fun ModelUsagePreviewSection(
             }
         } else if (mu.hasData && mu.rowsList.isNotEmpty()) {
             mu.rowsList.forEachIndexed { idx, row ->
-                if (idx > 0) {
-                    Box(Modifier.padding(start = 54.dp).fillMaxWidth().height(0.5.dp).background(p.hair))
-                }
                 val meta = uiText(row.metaText)
                 val tokenStr = uiText(row.totalTokensText)
                 val pairLabel = uiText(row.titleText)
                 Row(
                     Modifier.fillMaxWidth()
+                        .then(if (idx > 0) Modifier.topLine(p.hair, start = 58.dp, end = 16.dp) else Modifier)
                         .clickable(role = Role.Button) { onOpenUsage(row.agent, row.model) }
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Box(
                         Modifier.size(30.dp).clip(Radii.R8).background(p.soft),

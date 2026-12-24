@@ -490,7 +490,7 @@ const MACHINE_STATUS_PICKER_KEY = "machine-status";
 export function MachineStatusPage({ remote, id, go, onBack }: { remote: Remote; id: string; go: Go; onBack: () => void }) {
   const host = useCoreHost(remote, go), visible = usePageVisible(), reduced = useReducedMotion();
   const vm = useMachineStatusView(host, id, visible ? MachinePollMode.LIVE : MachinePollMode.OFF);
-  const picker = useProjectView(host, "", true, "", MACHINE_STATUS_PICKER_KEY).manage?.dirPicker;
+  const picker = useProjectView(host, "", MACHINE_STATUS_PICKER_KEY).manage?.dirPicker;
   const [cleanupPrompt, setCleanupPrompt] = useState<string | null>(null);
   useEffect(() => host.onCleanupPicker((eff) => {
     if (eff.machineId === id) {
@@ -515,7 +515,6 @@ export function MachineStatusPage({ remote, id, go, onBack }: { remote: Remote; 
         <DirPickerSheet
           picker={picker}
           fixedMachine={id}
-          title={t("projects.choose_directory")}
           onNavigate={(mid, path) => host.projectDirNavigate(mid, path, MACHINE_STATUS_PICKER_KEY)}
           onClose={closeCleanupPicker}
           onConfirm={(path) => {

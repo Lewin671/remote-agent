@@ -8,7 +8,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -18,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -218,32 +218,20 @@ fun PressureScale(position: Float, modifier: Modifier = Modifier) {
         targetValue = clamped,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
     )
-    val green = p.green
-    val yellow = p.warn
-    val red = p.red
-    val paper = p.card
     Canvas(modifier.fillMaxWidth().height(12.dp)) {
         val barH = 6.dp.toPx()
         val top = (size.height - barH) / 2f
         val r = barH / 2f
         drawRoundRect(
-            brush = Brush.horizontalGradient(listOf(green, yellow, red)),
+            brush = Brush.horizontalGradient(0f to p.green, .45f to p.green, .7f to p.warn, 1f to p.red),
             topLeft = Offset(0f, top),
             size = Size(size.width, barH),
             cornerRadius = CornerRadius(r, r),
         )
         val cx = (size.width * animated).coerceIn(6.dp.toPx(), size.width - 6.dp.toPx())
-        val cy = size.height / 2f
-        drawCircle(paper, radius = 6.dp.toPx(), center = Offset(cx, cy))
-        drawCircle(
-            when {
-                animated >= 0.72f -> red
-                animated >= 0.45f -> yellow
-                else -> green
-            },
-            radius = 3.dp.toPx(),
-            center = Offset(cx, cy),
-        )
+        val at = Offset(cx, size.height / 2f)
+        drawCircle(p.base, radius = 9.dp.toPx(), center = at)
+        drawCircle(p.ink, radius = 6.dp.toPx(), center = at)
     }
 }
 
@@ -267,21 +255,12 @@ fun DiskBar(usedFraction: Float, state: DiskPressureState, modifier: Modifier = 
 @Composable
 fun UsageMeter(fraction: Float, top: Boolean, dim: Boolean, secondary: String, modifier: Modifier = Modifier) {
     val p = pal
-    val barColor = when {
-        dim -> p.ink3
-        top -> p.data
-        else -> p.ink3
-    }
-    val track = p.soft
+    // The shortest bar is still 5 dp long, and the figure stands right after it.
+    val share = fraction.coerceIn(.02f, 1f)
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f).height(5.dp).clip(Radii.Pill).background(track)) {
-            val w = fraction.coerceIn(0f, 1f)
-            if (w > 0.005f) Box(Modifier.fillMaxHeight().fillMaxWidth(w).background(barColor))
-        }
-        if (secondary.isNotEmpty()) {
-            Spacer(Modifier.width(8.dp))
-            Text(secondary, style = T.s12.digits(), color = p.ink3, maxLines = 1)
-        }
+        Box(Modifier.weight(share).height(5.dp).clip(Radii.Pill).background(if (top && !dim) p.data else p.ink3))
+        if (secondary.isNotEmpty()) Text(secondary, style = T.s13.digits(), color = if (dim) p.ink3 else p.ink2, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
+        if (share < 1f) Spacer(Modifier.weight(1f - share))
     }
 }
 
@@ -630,7 +609,7 @@ fun StatusChart(
                         drawPath(
                             path = fill,
                             brush = Brush.verticalGradient(
-                                colors = listOf(accent.copy(alpha = 0.22f), accent.copy(alpha = 0.0f)),
+                                colors = listOf(accent.copy(alpha = 0.16f), accent.copy(alpha = 0.0f)),
                                 startY = padY,
                                 endY = padY + h,
                             ),

@@ -43,26 +43,16 @@ struct ConnectionCheckScreen: View {
                     }
                 }
             }
-            .padding(.top, 4)
-            if !isConnected {
-                let notice = cc.disconnectedHintText.rendered()
-                if !notice.isEmpty {
-                    GroupNote(notice)
-                }
-            }
-            let foot = cc.footerText.rendered()
-            if !foot.isEmpty {
-                GroupNote(foot)
-            }
+            GroupNote(isConnected ? "" : cc.disconnectedHintText.rendered(), cc.footerText.rendered())
             if !isConnected {
                 Btns {
                     Btn(L10n.connectionReconnectNow(), kind: .primary) { model.reconnectNow() }
                     Btn(L10n.connectionTestAgain(), enabled: !busy) { run += 1 }
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 16).padding(.bottom, 12)
             } else {
                 Btn(L10n.connectionTestAgain(), kind: .primary, enabled: !busy) { run += 1 }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, 16).padding(.bottom, 12)
             }
             if !qualityGroups.isEmpty {
                 ForEach(Array(qualityGroups.enumerated()), id: \.offset) { _, group in
@@ -70,7 +60,8 @@ struct ConnectionCheckScreen: View {
                     if !title.isEmpty { GroupLabel(title) }
                     GroupCard {
                         for row in group.rows {
-                            GRow(row.labelText.rendered(), value: row.valueText.rendered(), valueLines: nil)
+                            // Long as they are, the numbers go under what they count.
+                            GRow(row.labelText.rendered(), sub: row.valueText.rendered())
                         }
                     }
                 }
@@ -201,7 +192,7 @@ private struct ConnCheckMachineRow: View {
                             .padding(.top, lat.segments.isEmpty ? 0 : 2)
                     }
                 }
-                .padding(.horizontal, 14)
+                .padding(.horizontal, 16)
                 .padding(.top, -4)
                 .padding(.bottom, 11)
             }

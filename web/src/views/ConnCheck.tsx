@@ -203,7 +203,7 @@ export function ConnCheckScreenView({
 
   return (
     <>
-      <Sheet className="conn-sheet" onClose={onClose} title={l10n.t("home.connection_check")} action={{ label: l10n.t("common.done"), onClick: onClose }}>
+      <Sheet onClose={onClose} title={l10n.t("home.connection_check")} action={{ label: l10n.t("common.done"), onClick: onClose }}>
         {down && noticeText && (
           <div className="set-banners">
             <Banner>
@@ -251,8 +251,7 @@ export function ConnCheckScreenView({
                   <div className="list conn-check conn-quality">
                     {group.rows.map((row, ri) => (
                       <div key={ri} className="mi">
-                        <span className="mt">{fmt(row.labelText)}</span>
-                        <span className="mv">{fmt(row.valueText)}</span>
+                        <span className="mt">{fmt(row.labelText)}<small>{fmt(row.valueText)}</small></span>
                       </div>
                     ))}
                   </div>

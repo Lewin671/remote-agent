@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -174,8 +175,7 @@ class UsageAndCliSwitchesTest {
             .setFound(true)
             .setOnline(true)
             .setEditable(true)
-            .setShowCliSwitches(true)
-            .setCliSwitchesConflictBanner(coreLit(conflictBanner))
+            .setCliSwitchesBanner(coreLit(conflictBanner))
             .addCliVersions(
                 CliVersionView.newBuilder()
                     .setAgent(Agent.AGENT_CLAUDE)
@@ -199,14 +199,12 @@ class UsageAndCliSwitchesTest {
                     .setShowToggle(true)
                     .setCanToggle(true),
             )
-            .setAgentDefaults(claudeDefaults)
             .build()
         val legacyVm = MachineSettingsViewModel.newBuilder()
             .setMachineId("m2")
             .setName("Old Daemon")
             .setFound(true)
             .setOnline(true)
-            .setShowCliSwitches(false)
             .addCliVersions(
                 CliVersionView.newBuilder()
                     .setAgent(Agent.AGENT_CLAUDE)
@@ -235,28 +233,18 @@ class UsageAndCliSwitchesTest {
         val keepOneText = messageTextForTest(UiMessages.settingsCliSwitchesKeepOne())
         val installedLabel = messageTextForTest(UiMessages.settingsCliInstalledVersion())
         val defaultsSection = messageTextForTest(UiMessages.settingsNewProjectDefaults())
-        val lockedA11y = messageTextForTest(UiMessages.settingsCliSwitchesA11YLocked("Claude Code", "1.0.50"))
-        val codexA11y = messageTextForTest(
-            UiMessages.settingsCliSwitchesA11YRow(
-                name = "Codex",
-                state = messageTextForTest(UiMessages.settingsCliSwitchesStateOff()),
-                version = "0.20.0",
-            ),
-        )
-
         ui.onNodeWithText(conflictBanner).performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("Claude Code").performScrollTo().performClick()
         ui.waitForIdle()
-        ui.onNodeWithContentDescription(lockedA11y).assertIsNotEnabled()
-        ui.onNodeWithText(keepOneText).assertIsDisplayed()
+        ui.onNode(hasText(enableLabel) and hasText(keepOneText)).assertIsNotEnabled()
         ui.onNodeWithText(defaultsSection).assertIsDisplayed()
         ui.onNodeWithText(messageTextForTest(UiMessages.commonDone())).performClick()
         ui.waitForIdle()
 
         ui.onNodeWithText("Codex").performScrollTo().performClick()
         ui.waitForIdle()
-        ui.onNodeWithText(messageTextForTest(UiMessages.settingsCliDisabledExplanation())).assertIsDisplayed()
-        ui.onNodeWithContentDescription(codexA11y).performClick()
+        ui.onNodeWithText(defaultsSection).assertDoesNotExist()
+        ui.onNodeWithText(enableLabel).performClick()
         ui.waitForIdle()
         assertEquals(listOf(Agent.AGENT_CODEX to true), toggles)
         ui.onNodeWithText(messageTextForTest(UiMessages.commonDone())).performClick()
@@ -429,7 +417,7 @@ class UsageAndCliSwitchesTest {
             showSheet.value = true
             ui.waitForIdle()
             val entryTitle = messageTextForTest(UiMessages.sessionUsageEntryTitle())
-            ui.onNodeWithContentDescription("$entryTitle · 最近 7 天 · 12.5万 · 82% · 68 tok/s").performScrollTo().performClick()
+            ui.onNode(hasText(entryTitle) and hasText("最近 7 天") and hasText("12.5万 · 82% · 68 tok/s")).performScrollTo().performClick()
             ui.waitForIdle()
             assertTrue(closedSheet)
             assertTrue(openedFromSession)

@@ -3,7 +3,7 @@ import RAProto
 import SwiftUI
 
 /// Dedicated Attachment Storage management screen (`.machineStorage(id:)`), reachable
-/// from Computer Screen -> 附件存储, HomeDiskReminders, and MachineStatusScreen disk card.
+/// from Computer Screen -> 附件存储 and MachineStatusScreen disk card.
 struct MachineStorageScreen: View {
     let id: String
     @Environment(AccountContext.self) private var context
@@ -74,8 +74,8 @@ struct MachineStorageContent: View {
         }
         .confirm(
             isPresented: $confirmingClear,
-            title: L10n.settingsIosClearReclaimableImages(),
-            text: L10n.settingsIosClearsReclaimableOriginalsAndCacheUnsyncedFullSizeImages(),
+            title: L10n.settingsClearReclaimableAttachmentsAndCache(),
+            text: L10n.settingsClearsReclaimableOriginalsPreviewsAndUnsyncedLargeImageCache(),
             confirm: L10n.settingsClearSettings()
         ) {
             onClear()
@@ -83,35 +83,12 @@ struct MachineStorageContent: View {
     }
 
     @ViewBuilder private func content(_ vm: PBMachineSettingsViewModel) -> some View {
-        let removed = vm.removedBanner.rendered()
-        let banner = vm.offlineOrMismatchBanner.rendered()
-        let readError = vm.settingsError.rendered()
-        let saveErr = vm.saveError.rendered()
-
-        if !removed.isEmpty {
-            GroupBanner(removed, tone: .error)
-        } else if !banner.isEmpty {
-            GroupBanner(banner, tone: vm.protocolMismatch != 0 ? .warn : .plain)
-        }
-        if vm.saveUnknown && !saveErr.isEmpty {
-            GroupBanner(
-                saveErr,
-                tone: .warn,
-                action: L10n.settingsIosReload(),
-                onAction: onRetry
-            )
-        } else if !saveErr.isEmpty {
-            GroupBanner(saveErr, tone: .error)
-        }
-
-        if vm.hasAttachmentStorage && vm.attachmentStorage.loaded {
+        MachineStateBanner(vm: vm)
+        MachineSettingsBanners(vm: vm, onRetry: onRetry)
+        if vm.attachmentStorage.loaded {
             loadedStorage(vm, s: vm.attachmentStorage)
-        } else if vm.settingsLoading {
-            LoadingRow(inset: 30)
-        } else if !readError.isEmpty {
-            GroupBanner(readError, tone: .error, action: L10n.commonRetry(), onAction: onRetry)
-        } else if !vm.editable && vm.protocolMismatch == 0 && !vm.online {
-            GroupNote(L10n.settingsIosIsOfflineConnectToReadAndEditNewSession(value: vm.name.or(vm.machineID)))
+        } else if vm.online && !vm.hasSettingsError {
+            PageNote(L10n.commonLoading())
         }
     }
 
@@ -124,8 +101,7 @@ struct MachineStorageContent: View {
         let uploaded = s.uploadedText.rendered().or("—")
         let uploadedDetail = s.uploadedDetail.rendered()
         let previewCache = s.previewCacheText.rendered().or("—")
-        let clearLabel = s.clearButtonLabel_p.rendered().or(L10n.settingsNothingToClear())
-        let footer = s.footerText.rendered().or(L10n.settingsStoragePageFooter())
+        let footer = s.footerText.rendered()
 
         GroupCard {
             VStack(alignment: .leading, spacing: 12) {
@@ -154,8 +130,7 @@ struct MachineStorageContent: View {
                     Spacer(minLength: 0)
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 14)
+            .padding(16)
         }
 
         GroupLabel(L10n.settingsStorageSectionDetails())
@@ -178,7 +153,7 @@ struct MachineStorageContent: View {
         GroupCard {
             GRow(
                 L10n.settingsStorageClearRow(),
-                value: clearLabel,
+                value: s.clearButtonLabel_p.rendered(),
                 action: true,
                 enabled: enabled && s.canClear && !s.cleaning
             ) {
@@ -186,16 +161,12 @@ struct MachineStorageContent: View {
             }
         }
 
-        if vm.savePending || s.cleaning {
-            LoadingRow(L10n.settingsIosSaving(), inset: 30).padding(.bottom, 4)
-        }
-
         GroupNote(footer)
     }
 
     @ViewBuilder private func quotaPickerSheet(_ s: PBAttachmentStorageView) -> some View {
         let choices = s.quotaChoices
-        SheetHead(L10n.settingsStorageLimit())
+        SheetHead(L10n.settingsStorageLimitRow())
         SheetGroup {
             ForEach(Array(choices.enumerated()), id: \.offset) { idx, c in
                 ListItem(
@@ -222,28 +193,26 @@ private struct StorageCompositionBar: View {
         let r = max(0, reservePercent)
         GeometryReader { geo in
             let w = geo.size.width
-            ZStack(alignment: .leading) {
-                Capsule().fill(DS.soft)
-                HStack(spacing: 1) {
-                    if u > 0 {
-                        Rectangle()
-                            .fill(DS.data)
-                            .frame(width: max(3, w * CGFloat(min(100, u)) / 100))
-                    }
-                    if p > 0 {
-                        Rectangle()
-                            .fill(DS.ink3)
-                            .frame(width: max(3, w * CGFloat(min(100, p)) / 100))
-                    }
-                    if r > 0 {
-                        Rectangle()
-                            .fill(DS.faint)
-                            .frame(width: max(3, w * CGFloat(min(100, r)) / 100))
-                    }
-                    Spacer(minLength: 0)
+            // The track is only under what is free, so that each part has the colour of its legend.
+            HStack(spacing: 1) {
+                if u > 0 {
+                    Rectangle()
+                        .fill(DS.data)
+                        .frame(width: max(3, w * CGFloat(min(100, u)) / 100))
                 }
-                .clipShape(Capsule())
+                if p > 0 {
+                    Rectangle()
+                        .fill(DS.ink3)
+                        .frame(width: max(3, w * CGFloat(min(100, p)) / 100))
+                }
+                if r > 0 {
+                    Rectangle()
+                        .fill(DS.faint)
+                        .frame(width: max(3, w * CGFloat(min(100, r)) / 100))
+                }
+                Rectangle().fill(DS.soft)
             }
+            .clipShape(Capsule())
         }
         .frame(height: 10)
         .accessibilityHidden(true)
@@ -271,12 +240,12 @@ private struct StorageReserveRow: View {
                 Text(L10n.machineStatusEmergencyReserve()).font(.body).foregroundStyle(DS.ink)
                 Spacer(minLength: 0)
                 if !text.isEmpty {
-                    Text(text).font(.subheadline).foregroundStyle(DS.ink2)
+                    Text(text).font(.callout).foregroundStyle(DS.ink2)
                 }
             }
             Text(L10n.machineStatusEmergencyReserveNote()).font(.footnote).foregroundStyle(DS.ink2)
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 16)
         .padding(.vertical, 11)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)

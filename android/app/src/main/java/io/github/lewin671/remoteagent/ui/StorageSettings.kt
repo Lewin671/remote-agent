@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -65,50 +64,22 @@ internal fun MachineAttachmentStorageScreenContent(
     val copy = uiText()
     val subtitle = vm.name.ifEmpty { null }
     PageScaffold(copy(UiMessages.settingsAttachmentStorage()), subtitle = subtitle) {
-        if (!vm.found && vm.loading) {
-            PageNote(copy(UiMessages.commonLoading()))
+        if (!vm.found) {
+            PageNote(uiText(vm.offlineOrMismatchBanner))
             return@PageScaffold
         }
-        Column(Modifier.weight(1f).settingsReadableColumn().verticalScrollFaded()) {
-            val topBanner = uiText(vm.removedBanner).ifEmpty { uiText(vm.offlineOrMismatchBanner) }
-            if (topBanner.isNotEmpty()) {
-                Notice(topBanner, Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp))
-            }
-            val saveErr = uiText(vm.saveError)
-            if (vm.saveUnknown && saveErr.isNotEmpty()) {
-                Notice(
-                    saveErr,
-                    Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
-                    NoticeTone.WARN,
-                    action = copy(UiMessages.settingsIosReload()),
-                    onAction = onRetry,
-                )
-            } else if (saveErr.isNotEmpty()) {
-                Notice(saveErr, Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp), NoticeTone.ERROR)
-            }
-            val readError = uiText(vm.settingsError)
-            val editableControls = vm.editable && !vm.savePending
-            if (!vm.attachmentStorage.loaded) {
-                if (readError.isNotEmpty()) {
-                    Notice(
-                        readError,
-                        Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
-                        NoticeTone.ERROR,
-                        action = copy(UiMessages.commonRetry()),
-                        onAction = onRetry,
-                    )
-                } else if (!vm.online) {
-                    PageNote(copy(UiMessages.settingsAndroidValue1IsOfflineConnectToReadAndEditNewSession(vm.name.ifEmpty { vm.machineId })))
-                } else {
-                    PageNote(copy(UiMessages.commonLoading()))
-                }
-            } else {
+        Column(Modifier.weight(1f).settingsReadableColumn().verticalScrollFaded().padding(top = 8.dp)) {
+            MachineStateNotice(vm)
+            MachineSettingsNotices(vm, onRetry)
+            if (vm.attachmentStorage.loaded) {
                 MachineAttachmentStorage(
                     storage = vm.attachmentStorage,
-                    enabled = editableControls && !vm.attachmentStorage.cleaning,
+                    enabled = vm.editable && !vm.savePending && !vm.attachmentStorage.cleaning,
                     onQuota = onQuota,
                     onClean = onClean,
                 )
+            } else if (vm.online && uiText(vm.settingsError).isEmpty()) {
+                PageNote(copy(UiMessages.commonLoading()))
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -128,7 +99,6 @@ internal fun MachineAttachmentStorage(
     var limit by remember { mutableStateOf(false) }
     val uploaded = uiText(storage.uploadedText)
     val detail = uiText(storage.uploadedDetail)
-    val uploadedValue = listOf(uploaded, detail).filter { it.isNotEmpty() }.joinToString(" · ")
     val limitHeadline = uiText(storage.limitLabel)
     val quotaLabel = storage.quotaChoicesList.firstOrNull { it.selected }?.let { uiText(it.label) } ?: limitHeadline
     val previewCache = uiText(storage.previewCacheText)
@@ -141,61 +111,52 @@ internal fun MachineAttachmentStorage(
     val resPct = if (storage.showEmergencyReserve) storage.reservePercent.coerceIn(0, 100 - upPct - prePct) else 0
     val remPct = (100 - upPct - prePct - resPct).coerceAtLeast(0)
 
-    // Composition stacked bar card
-    Column(
-        Modifier.fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
-            .clip(Radii.R18)
-            .background(p.card)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-            Text(
-                copy(UiMessages.settingsStorageUsedHeadline(usedTotal)),
-                style = T.s17b.digits(),
-                color = p.ink,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                copy(UiMessages.settingsStorageLimitHeadline(limitHeadline)),
-                style = T.s13.digits(),
-                color = p.ink2,
-            )
-        }
-        Box(
-            Modifier.fillMaxWidth()
-                .height(10.dp)
-                .clip(RoundedCornerShape(5.dp))
-                .background(p.soft),
-        ) {
-            Row(Modifier.fillMaxSize()) {
-                if (upPct > 0) Box(Modifier.weight(upPct.toFloat()).fillMaxHeight().background(p.ink))
-                if (prePct > 0) Box(Modifier.weight(prePct.toFloat()).fillMaxHeight().background(p.ink3))
-                if (resPct > 0) Box(Modifier.weight(resPct.toFloat()).fillMaxHeight().background(p.faint))
-                if (remPct > 0) Spacer(Modifier.weight(remPct.toFloat()))
+    Group(
+        rows = listOf {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        copy(UiMessages.settingsStorageUsedHeadline(usedTotal)),
+                        style = (if (wideWindow()) T.s15b else T.s17b).digits(),
+                        color = p.ink,
+                        modifier = Modifier.weight(1f).alignByBaseline(),
+                    )
+                    Text(
+                        copy(UiMessages.settingsStorageLimitHeadline(limitHeadline)),
+                        style = (if (wideWindow()) T.s13 else T.s15).digits(),
+                        color = if (storage.summaryWarn) p.waitInk else p.ink2,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                }
+                // The track is only under what is free, so that each part has the colour of its legend.
+                Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                    if (upPct > 0) Box(Modifier.weight(upPct.toFloat()).fillMaxHeight().background(p.data))
+                    if (prePct > 0) Box(Modifier.weight(prePct.toFloat()).fillMaxHeight().background(p.ink3))
+                    if (resPct > 0) Box(Modifier.weight(resPct.toFloat()).fillMaxHeight().background(p.faint))
+                    if (remPct > 0) Box(Modifier.weight(remPct.toFloat()).fillMaxHeight().background(p.soft))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    StorageLegendDot(p.data, copy(UiMessages.settingsStorageLegendUploaded()))
+                    StorageLegendDot(p.ink3, copy(UiMessages.settingsStorageLegendPreview()))
+                    if (storage.showEmergencyReserve) {
+                        StorageLegendDot(p.faint, copy(UiMessages.settingsStorageLegendReserve()))
+                    }
+                }
             }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            StorageLegendDot(p.ink, copy(UiMessages.settingsStorageLegendUploaded()))
-            StorageLegendDot(p.ink3, copy(UiMessages.settingsStorageLegendPreview()))
-            if (storage.showEmergencyReserve) {
-                StorageLegendDot(p.faint, copy(UiMessages.settingsStorageLegendReserve()))
-            }
-        }
-    }
+        },
+    )
 
     SectionLabel(copy(UiMessages.settingsStorageSectionDetails()))
     Group(
         rows = buildList {
-            add { GRow(copy(UiMessages.settingsUploadedImagesAndFiles()), uploadedValue, singleLineValue = true) }
+            add { GRow(copy(UiMessages.settingsUploadedImagesAndFiles()), uploaded, singleLineValue = true, sub = detail.ifEmpty { null }) }
             add { GRow(copy(UiMessages.settingsPreviewCache()), previewCache, singleLineValue = true) }
             if (storage.showEmergencyReserve && emergencyText.isNotEmpty()) {
                 add {
-                    Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 16.dp, top = 11.dp, bottom = 11.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(copy(UiMessages.machineStatusEmergencyReserve()), style = T.s17, color = p.ink, modifier = Modifier.weight(1f))
-                            Text(emergencyText, style = T.s17.digits(), color = p.ink2)
+                            Text(copy(UiMessages.machineStatusEmergencyReserve()), style = rowTitleStyle, color = p.ink, modifier = Modifier.weight(1f))
+                            Text(emergencyText, style = rowValueStyle.digits(), color = p.ink2)
                         }
                         Text(copy(UiMessages.machineStatusEmergencyReserveNote()), style = T.s13, color = p.ink2, modifier = Modifier.padding(top = 2.dp))
                     }
@@ -206,7 +167,8 @@ internal fun MachineAttachmentStorage(
                     copy(UiMessages.settingsStorageLimitRow()),
                     quotaLabel,
                     singleLineValue = true,
-                    onClick = if (enabled && storage.quotaChoicesList.isNotEmpty()) ({ limit = true }) else null,
+                    onClick = { limit = true },
+                    enabled = enabled && storage.quotaChoicesCount > 0,
                     chevron = true,
                 )
             }
@@ -225,7 +187,7 @@ internal fun MachineAttachmentStorage(
             )
         },
     )
-    Hint(copy(UiMessages.settingsStoragePageFooter()), Modifier.padding(bottom = 12.dp), inset = 32.dp)
+    GroupNote(uiText(storage.footerText))
 
     if (limit && storage.quotaChoicesList.isNotEmpty()) {
         ChoiceSheet(
@@ -241,8 +203,8 @@ internal fun MachineAttachmentStorage(
     }
     if (clean) {
         Alert(
-            copy(UiMessages.settingsAndroidCleanUpReclaimableImages()),
-            copy(UiMessages.settingsAndroidRemoveReclaimableOriginalsAndCacheLargeImagesNotYetSynced()),
+            copy(UiMessages.settingsClearReclaimableAttachmentsAndCache()),
+            copy(UiMessages.settingsClearsReclaimableOriginalsPreviewsAndUnsyncedLargeImageCache()),
             copy(UiMessages.settingsClearSettings()),
             onDismiss = { clean = false },
         ) {
@@ -261,11 +223,11 @@ private fun StorageLegendDot(color: Color, label: String) {
 }
 
 /**
- * 附件存储 · 这台手机 (Android): drafts and the viewing cache, limited apart; clearing the cache keeps
+ * 本机缓存 (Android): drafts and the viewing cache, limited apart; clearing the cache keeps
  * drafts.
  */
 @Composable
-fun PhoneImageStoragePage(onBack: () -> Unit) {
+fun PhoneImageStoragePage() {
     val copy = uiText()
     val app = RaApp.instance
     val remote = LocalRemote.current
@@ -298,35 +260,27 @@ fun PhoneImageStoragePage(onBack: () -> Unit) {
         scanAndReport()
     }
 
-    PageScaffold(copy(UiMessages.settingsAttachmentStorage()), onBack = onBack) {
-        GLabel(copy(UiMessages.settingsAndroidAttachmentStorageThisPhone()))
-        Group(
-            rows =
-                listOf(
-                    { GRow(copy(UiMessages.settingsAndroidPendingAndUnconfirmedAttachments()), uiText(ls.pendingText)) },
-                    {
-                        Text(
-                            copy(UiMessages.settingsAndroidImageDraftsAndFileSourceInformationAreClearedAfter7()),
-                            style = T.s12,
-                            color = p.ink2,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                        )
-                    },
-                    { GRow(copy(UiMessages.settingsAndroidViewingCache()), uiText(ls.cacheText)) },
-                    { GRow(copy(UiMessages.sharedFileStorageReceivedFiles()), uiText(ls.receivedText)) },
-                    {
-                        GRow(
-                            uiText(ls.actionLabel),
-                            onClick = if (ls.canClear) ({ confirming = true }) else null,
-                            action = true,
-                            enabled = ls.canClear,
-                        )
-                    },
-                ),
-        )
-        val err = uiText(ls.errorText)
-        if (err.isNotEmpty()) {
-            Notice(err, Modifier.padding(horizontal = 16.dp), NoticeTone.ERROR)
+    PageScaffold(copy(UiMessages.settingsLocalCache())) {
+        Column(Modifier.weight(1f).settingsReadableColumn().verticalScrollFaded().padding(top = 8.dp)) {
+            Group(
+                rows =
+                    listOf(
+                        { GRow(copy(UiMessages.settingsAndroidPendingAndUnconfirmedAttachments()), uiText(ls.pendingText)) },
+                        { GRow(copy(UiMessages.settingsAndroidViewingCache()), uiText(ls.cacheText)) },
+                        { GRow(copy(UiMessages.sharedFileStorageReceivedFiles()), uiText(ls.receivedText)) },
+                        {
+                            GRow(
+                                uiText(ls.actionLabel),
+                                onClick = if (ls.canClear) ({ confirming = true }) else null,
+                                action = true,
+                                enabled = ls.canClear,
+                            )
+                        },
+                    ),
+            )
+            GroupNote(copy(UiMessages.settingsAndroidImageDraftsAndFileSourceInformationAreClearedAfter7()))
+            val err = uiText(ls.errorText)
+            if (err.isNotEmpty()) Notice(err, Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp), NoticeTone.ERROR)
         }
     }
     if (confirming) {

@@ -31,21 +31,19 @@ import { renderText } from "../core/text";
 import type { Remote } from "../remote";
 import { DirectSettingsSheet } from "./ConnectionGroup";
 import { DeviceActions, useDeviceActionSucceeded } from "./DeviceManagement";
-import { OrchestratorRoleEditor, type ModelSelectionPatch, type OrchestratorRole } from "./NewTaskModels";
+import { OrchestratorRoleEditor, orchestratorRoleValue, type ModelSelectionPatch, type OrchestratorRole } from "./NewTaskModels";
 import { Cpu as LCpu, Gauge as LGauge, MemoryStick as LMemoryStick } from "lucide-react";
 import {
   Check,
-  ChevronLeft,
   ChevronRight,
   DiskIcon,
   icon,
-  LoaderCircle,
 } from "../icons";
 
 const CpuIcon = icon(LCpu);
 const Gauge = icon(LGauge);
 const MemoryIcon = icon(LMemoryStick);
-import { Alert, Banner, NavBar, Sheet, StateMark, type Mark } from "../ui";
+import { Alert, Banner, NavBar, Sheet, StateMark, Switch, type Mark } from "../ui";
 
 const RING_R = 23;
 const RING_C = 2 * Math.PI * RING_R;
@@ -157,337 +155,205 @@ function MachineStatusOverviewCard({
   );
 }
 
-export function ChoiceSheet({
-  title,
-  hint,
-  items,
-  back,
-  onClose,
-}: {
-  title: string;
-  hint?: string;
-  back?: () => void;
-  onClose: () => void;
-  items: {
-    key: string | number;
-    label: string;
-    desc?: string;
-    disabled?: boolean;
-    danger?: boolean;
-    selected: boolean;
-    onPick: () => void;
-  }[];
-}) {
+interface Choice {
+  key: string | number;
+  label: string;
+  desc?: string;
+  disabled?: boolean;
+  danger?: boolean;
+  selected: boolean;
+  onPick: () => void;
+}
+
+function ChoiceList({ label, items }: { label: string; items: Choice[] }) {
   return (
-    <Sheet onClose={onClose} back={back} title={title}>
-      <div className="list" role="radiogroup" aria-label={title}>
-        {items.map((o) => (
-          <button
-            key={o.key}
-            type="button"
-            role="radio"
-            aria-checked={o.selected}
-            className={"mi" + (o.danger ? " danger" : "")}
-            disabled={o.disabled}
-            onClick={o.onPick}
-          >
-            <div className="mt">
-              <b className={o.danger ? "nowrap" : undefined}>{o.label}</b>
-              {o.desc && <div className="md">{o.desc}</div>}
-            </div>
-            {o.selected && (
-              <span className="ck">
-                <Check />
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+    <div className="list" role="radiogroup" aria-label={label}>
+      {items.map((o) => (
+        <button
+          key={o.key}
+          type="button"
+          role="radio"
+          aria-checked={o.selected}
+          className={"mi" + (o.danger ? " danger" : "")}
+          disabled={o.disabled}
+          onClick={o.onPick}
+        >
+          <div className="mt">
+            <b className={o.danger ? "nowrap" : undefined}>{o.label}</b>
+            {o.desc && <div className="md">{o.desc}</div>}
+          </div>
+          {o.selected && <span className="ck"><Check /></span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ChoiceSheet({ title, hint, items, onClose }: { title: string; hint?: string; items: Choice[]; onClose: () => void }) {
+  return (
+    <Sheet onClose={onClose} title={title}>
+      <ChoiceList label={title} items={items} />
       {hint && <div className="hint">{hint}</div>}
     </Sheet>
   );
 }
 
+/** What keeps a computer from being used, one at a time: it was removed, it is away, or its version cannot be talked to. Only an update is for the user to do. */
+function MachineStateBanner({ vm }: { vm: MachineSettingsViewModel }) {
+  const text = renderText(vm.removedBanner) || renderText(vm.offlineOrMismatchBanner);
+  if (!text) return null;
+  const skew = vm.member && vm.online ? vm.protocolMismatch : 0;
+  const compat = skew < 0 && !!compatWebBase(), latest = skew > 0 && isArchivedWeb();
+  return (
+    <div className="set-banners">
+      <Banner
+        kind={skew !== 0 ? "warn" : ""}
+        action={compat ? t("common.web_open_compat") : latest ? t("common.web_open_latest") : undefined}
+        onAction={compat ? () => openCompatWeb() : latest ? openLatestWeb : undefined}
+      >
+        {text}
+      </Banner>
+    </div>
+  );
+}
+
+/** What went wrong reading or saving a computer's settings. */
+function MachineSettingsBanners({ vm, onRetry }: { vm: MachineSettingsViewModel; onRetry: () => void }) {
+  const unread = vm.online ? renderText(vm.settingsError) : "", unsaved = renderText(vm.saveError);
+  if (!unread && !unsaved) return null;
+  return (
+    <div className="set-banners">
+      {unread && <Banner kind="err" action={t("common.retry")} onAction={onRetry}>{unread}</Banner>}
+      {/* Nobody knows whether it was saved: reading it again tells. */}
+      {unsaved && (
+        <Banner kind={vm.saveUnknown ? "warn" : "err"} action={vm.saveUnknown ? t("settings.ios_reload") : undefined} onAction={vm.saveUnknown ? onRetry : undefined}>
+          {unsaved}
+        </Banner>
+      )}
+    </div>
+  );
+}
+
+/** One coding CLI on one computer: whether it is offered there, its version, and what a new project starts with. */
 function CliSettingsSheet({
   cli,
   vm,
   onClose,
+  onSelectAgent,
   onToggleAgent,
   onUpdateAgentDefaults,
 }: {
   cli: CliVersionView;
   vm: MachineSettingsViewModel;
   onClose: () => void;
-  onToggleAgent?: (agent: Agent, enabled: boolean) => void;
+  onSelectAgent: (agent: Agent) => void;
+  onToggleAgent: (agent: Agent, enabled: boolean) => void;
   onUpdateAgentDefaults: (agent: Agent, patch: ModelSelectionPatch & { mode?: ApprovalMode }) => void;
 }) {
-  const [subPicker, setSubPicker] = useState<"model" | "effort" | "mode" | "orch-preset" | "orch-role">();
-  const [orchRole, setOrchRole] = useState<OrchestratorRole>("planner");
-  const locked = cli.lockedLastEnabled;
-  const ad = cli.defaults;
-  const orch = ad?.orchestrator;
+  const [page, setPage] = useState<"model" | "effort" | "mode" | "preset" | "role">();
+  const [role, setRole] = useState<OrchestratorRole>("planner");
+  const { agent, defaults: d } = cli;
+  const orch = d?.orchestrator;
+  const enabled = vm.editable && !vm.savePending;
+  const select = useRef(onSelectAgent);
+  select.current = onSelectAgent;
+  // A computer that was away when its page opened has not sent the models yet.
+  useEffect(() => select.current(agent), [agent]);
 
-  if (subPicker === "orch-role" && ad && orch?.mode === OrchestratorPanelMode.DUAL_ROLE) {
+  const back = () => setPage(undefined);
+  const pick = (patch: ModelSelectionPatch & { mode?: ApprovalMode }) => () => {
+    onUpdateAgentDefaults(agent, patch);
+    back();
+  };
+
+  if (d && orch && page === "role") {
     return (
-      <Sheet
-        onClose={onClose}
-        title={
-          <button type="button" className="choice-back" onClick={() => setSubPicker(undefined)}>
-            <ChevronLeft />
-            <span>Orchestrator</span>
-          </button>
-        }
-        action={{ label: l10n.t("common.done"), onClick: onClose }}
-      >
-        <OrchestratorRoleEditor
-          orch={orch}
-          role={orchRole}
-          onRoleChange={setOrchRole}
-          enabled={vm.editable && !vm.savePending}
-          onSelect={(patch) => onUpdateAgentDefaults(cli.agent, patch)}
-        />
+      <Sheet onClose={onClose} title="Orchestrator" back={back}>
+        <OrchestratorRoleEditor inSheet orch={orch} role={role} onRoleChange={setRole} enabled={enabled} onSelect={(patch) => onUpdateAgentDefaults(agent, patch)} />
+      </Sheet>
+    );
+  }
+  if (d && page) {
+    const [title, items]: [string, Choice[]] =
+      page === "model"
+        ? [t("settings.cli_sheet_model"), d.modelChoices.map((o) => ({ key: o.id, label: renderText(o.label), selected: o.selected, onPick: pick({ model: o.id }) }))]
+        : page === "effort"
+          ? [t("settings.cli_sheet_effort"), d.effortChoices.map((o) => ({ key: o.id, label: renderText(o.label), selected: o.selected, onPick: pick({ effort: o.id }) }))]
+          : page === "preset"
+            ? [t("models.orchestrator_planner_model"), (orch?.presets ?? []).map((o) => ({ key: o.slug, label: o.shortName, selected: o.checked, onPick: pick({ model: o.slug }) }))]
+            : [t("settings.cli_sheet_mode"), d.modeChoices.map((o) => ({
+                key: o.mode, label: renderText(o.label), desc: renderText(o.disabledReason), disabled: o.disabled, danger: o.danger, selected: o.selected, onPick: pick({ mode: o.mode }),
+              }))];
+    return (
+      <Sheet onClose={onClose} title={title} back={back}>
+        <ChoiceList label={title} items={items} />
       </Sheet>
     );
   }
 
-  if (subPicker && ad) {
-    const pickerTitle =
-      subPicker === "model"
-        ? l10n.t("settings.cli_sheet_model")
-        : subPicker === "effort"
-          ? l10n.t("settings.cli_sheet_effort")
-          : subPicker === "orch-preset"
-            ? l10n.t("models.orchestrator_planner_model")
-            : l10n.t("settings.cli_sheet_mode");
-    const items =
-      subPicker === "model"
-        ? ad.modelChoices.map((o) => ({
-            key: o.id,
-            label: renderText(o.label),
-            desc: o.desc,
-            disabled: false,
-            danger: false,
-            selected: o.selected,
-            onPick: () => {
-              onUpdateAgentDefaults(cli.agent, { model: o.id });
-              setSubPicker(undefined);
-            },
-          }))
-        : subPicker === "orch-preset"
-          ? (orch?.presets ?? []).map((p) => ({
-              key: p.slug,
-              label: p.shortName,
-              desc: undefined,
-              disabled: false,
-              danger: false,
-              selected: p.checked,
-              onPick: () => {
-                onUpdateAgentDefaults(cli.agent, { model: p.slug });
-                setSubPicker(undefined);
-              },
-            }))
-        : subPicker === "effort"
-          ? ad.effortChoices.map((e) => ({
-              key: e.id,
-              label: renderText(e.label),
-              desc: undefined,
-              disabled: false,
-              danger: false,
-              selected: e.selected,
-              onPick: () => {
-                onUpdateAgentDefaults(cli.agent, { effort: e.id });
-                setSubPicker(undefined);
-              },
-            }))
-          : ad.modeChoices.map((m) => ({
-              key: m.mode,
-              label: renderText(m.label),
-              desc: renderText(m.disabledReason),
-              disabled: m.disabled,
-              danger: m.mode === ApprovalMode.FULL_ACCESS,
-              selected: m.selected,
-              onPick: () => {
-                onUpdateAgentDefaults(cli.agent, { mode: m.mode });
-                setSubPicker(undefined);
-              },
-            }));
-
-    return (
-      <ChoiceSheet
-        title={pickerTitle}
-        back={() => setSubPicker(undefined)}
-        onClose={onClose}
-        items={items}
-      />
+  const changed = cli.showToggle && renderText(vm.cliSwitchesBanner);
+  const frozen = cli.showToggle && renderText(vm.cliSwitchesDisabledReason);
+  const footer = cli.showToggle && renderText(vm.cliSwitchesFooter);
+  const mode = d?.modeChoices.find((o) => o.selected);
+  const modeRow = { name: t("settings.cli_sheet_mode"), value: renderText(mode?.label), danger: mode?.danger, open: () => setPage("mode") };
+  const rows: { name: string; value: string; danger?: boolean; open: () => void }[] = [
+    { name: t("settings.cli_sheet_model"), value: renderText(d?.selectedModelLabel), open: () => setPage("model") },
+  ];
+  if (orch?.mode === OrchestratorPanelMode.DUAL_ROLE) {
+    const edit = (r: OrchestratorRole) => () => { setRole(r); setPage("role"); };
+    rows.push(
+      { name: t("models.orchestrator_planner_model"), value: orchestratorRoleValue(orch, "planner"), open: edit("planner") },
+      { name: t("models.orchestrator_executor_model"), value: orchestratorRoleValue(orch, "executor"), open: edit("executor") },
     );
+  } else if (orch?.mode === OrchestratorPanelMode.LEGACY_PRESETS && orch.presets.length > 0) {
+    rows.push({ name: t("models.orchestrator_planner_model"), value: (orch.presets.find((p) => p.checked) ?? orch.presets[0]).shortName, open: () => setPage("preset") });
+  } else if (orch?.mode !== OrchestratorPanelMode.FIXED && (d?.effortChoices.length ?? 0) > 1) {
+    rows.push({ name: t("settings.cli_sheet_effort"), value: renderText(d?.effortChoices.find((o) => o.selected)?.label), open: () => setPage("effort") });
   }
-
-  const a11y = locked
-    ? l10n.t("settings.cli_switches_a11y_locked", { name: cli.name, version: cli.version })
-    : l10n.t("settings.cli_switches_a11y_row", {
-        name: cli.name,
-        version: cli.version,
-        state: cli.enabled ? l10n.t("settings.cli_switches_state_on") : l10n.t("settings.cli_switches_state_off"),
-      });
-  const modeLabel =
-    (ad && renderText(ad.modeChoices.find((m) => m.selected)?.label)) ||
-    renderText(cli.defaultModeLabel) ||
-    l10n.t("models.default");
-  const modeDanger = cli.defaultModeDanger || ad?.selectedMode === ApprovalMode.FULL_ACCESS;
+  rows.push(modeRow);
+  const orchNote = renderText(orch?.mode === OrchestratorPanelMode.DUAL_ROLE ? orch.sameModelNote : orch?.fixedNote);
 
   return (
-    <Sheet
-      onClose={onClose}
-      title={
-        <span className="cli-sh-ttl">
-          <AgentMark agent={cli.agent} named />
-          <span>{cli.name}</span>
-        </span>
-      }
-      action={{ label: l10n.t("common.done"), onClick: onClose }}
-    >
-      {cli.showToggle && renderText(vm.cliSwitchesConflictBanner) && (
+    <Sheet onClose={onClose} title={cli.name} action={{ label: t("common.done"), onClick: onClose }}>
+      {(changed || frozen) && (
         <div className="set-banners">
-          <Banner kind="warn">{renderText(vm.cliSwitchesConflictBanner)}</Banner>
+          {changed && <Banner kind={vm.cliSwitchesBannerIsError ? "err" : ""}>{changed}</Banner>}
+          {frozen && <Banner>{frozen}</Banner>}
         </div>
       )}
-      {cli.showToggle && renderText(vm.cliSwitchesDisabledReason) && (
-        <div className="set-banners">
-          <Banner kind="warn">{renderText(vm.cliSwitchesDisabledReason)}</Banner>
-        </div>
-      )}
-      <div className="grp cli-sw-grp">
+      <div className="grp">
         {cli.showToggle && (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={cli.enabled}
-            aria-label={a11y}
-            className={"row cli-sw-row" + (locked ? " locked" : "")}
-            disabled={!cli.canToggle || !onToggleAgent}
-            onClick={() => onToggleAgent?.(cli.agent, !cli.enabled)}
-          >
-            <span className="row-name cli-sw-nm">
-              <b>{l10n.t("settings.cli_enable_on_computer")}</b>
-              {locked && <small>{l10n.t("settings.cli_switches_keep_one")}</small>}
+          <div className="row col-sw">
+            <span className="row-name">
+              {t("settings.cli_enable_on_computer")}
+              {cli.lockedLastEnabled && <small>{t("settings.cli_switches_keep_one")}</small>}
             </span>
-            {cli.saving && <LoaderCircle />}
-            <span className={"sw" + (cli.enabled ? "" : " off") + (locked ? " locked" : "")} aria-hidden="true" />
-          </button>
+            <Switch on={cli.enabled} busy={cli.saving} disabled={!cli.canToggle} onChange={(on) => onToggleAgent(agent, on)} label={t("settings.cli_enable_on_computer")} />
+          </div>
         )}
         <div className="row">
-          <span className="row-name">{l10n.t("settings.cli_installed_version")}</span>
-          <span className="v">
-            {!cli.verified && (
-              <>
-                <span>{l10n.t("settings.cli_unverified_short")}</span>
-                <span>·</span>
-              </>
-            )}
-            <span className="mono">{cli.version || "—"}</span>
-          </span>
+          <span className="row-name">{t("settings.cli_installed_version")}</span>
+          <span className="v">{(cli.verified ? "" : t("settings.cli_unverified_short") + " · ") + (cli.version || "—")}</span>
         </div>
       </div>
-      {!cli.verified && (
-        <div className="gf">{l10n.t("settings.version_unverified_run_remote_agent_doctor_on_this_computer")}</div>
-      )}
-      {cli.showToggle && renderText(vm.cliSwitchesFooter) && (
-        <div className="gf">{renderText(vm.cliSwitchesFooter)}</div>
-      )}
-      {cli.enabled && ad ? (
+      {!cli.verified && <div className="hint">{t("settings.version_unverified_run_remote_agent_doctor_on_this_computer")}</div>}
+      {footer && <div className="hint">{footer}</div>}
+      {cli.enabled && (
         <>
-          <div className="fl">{l10n.t("settings.new_project_defaults")}</div>
+          <div className="fl">{t("settings.new_project_defaults")}</div>
           <div className="grp">
-            <button
-              type="button"
-              className="row"
-              disabled={!vm.editable || vm.savePending}
-              onClick={() => setSubPicker("model")}
-            >
-              <span className="row-name">{l10n.t("settings.cli_sheet_model")}</span>
-              <span className="v">{renderText(ad.selectedModelLabel) || l10n.t("models.default")}</span>
-              <ChevronRight className="chev" />
-            </button>
-            {orch?.mode === OrchestratorPanelMode.DUAL_ROLE ? (
-              <>
-                <button
-                  type="button"
-                  className="row"
-                  disabled={!vm.editable || vm.savePending}
-                  onClick={() => { setOrchRole("planner"); setSubPicker("orch-role"); }}
-                >
-                  <span className="row-name">{l10n.t("models.orchestrator_planner_model")}</span>
-                  <span className="v">
-                    {orch.plannerDisplayName}
-                    {orch.plannerEffort ? ` · ${orch.plannerEffort}` : ""}
-                  </span>
-                  <ChevronRight className="chev" />
-                </button>
-                <button
-                  type="button"
-                  className="row"
-                  disabled={!vm.editable || vm.savePending}
-                  onClick={() => { setOrchRole("executor"); setSubPicker("orch-role"); }}
-                >
-                  <span className="row-name">{l10n.t("models.orchestrator_executor_model")}</span>
-                  <span className="v">
-                    {orch.executorDisplayName}
-                    {orch.executorEffort ? ` · ${orch.executorEffort}` : ""}
-                  </span>
-                  <ChevronRight className="chev" />
-                </button>
-                {renderText(orch.sameModelNote) && (
-                  <div className="row help">{renderText(orch.sameModelNote)}</div>
-                )}
-              </>
-            ) : orch?.mode === OrchestratorPanelMode.LEGACY_PRESETS && orch.presets.length > 0 ? (
-              <button
-                type="button"
-                className="row"
-                disabled={!vm.editable || vm.savePending}
-                onClick={() => setSubPicker("orch-preset")}
-              >
-                <span className="row-name">{l10n.t("models.orchestrator_planner_model")}</span>
-                <span className="v">
-                  {orch.presets.find((p) => p.checked)?.shortName || orch.presets[0].shortName}
-                </span>
+            {rows.map((r) => (
+              <button key={r.name} type="button" className="row" disabled={!enabled} onClick={r.open}>
+                <span className="row-name">{r.name}</span>
+                <span className={"v" + (r.danger ? " red-txt" : "")}><span className="vt">{r.value}</span></span>
                 <ChevronRight className="chev" />
               </button>
-            ) : orch?.mode === OrchestratorPanelMode.FIXED ? (
-              renderText(orch.fixedNote) && <div className="row help">{renderText(orch.fixedNote)}</div>
-            ) : ad.effortChoices.length > 1 ? (
-              <button
-                type="button"
-                className="row"
-                disabled={!vm.editable || vm.savePending}
-                onClick={() => setSubPicker("effort")}
-              >
-                <span className="row-name">{l10n.t("settings.cli_sheet_effort")}</span>
-                <span className="v">{renderText(ad.effortChoices.find((e) => e.selected)?.label) || l10n.t("models.default")}</span>
-                <ChevronRight className="chev" />
-              </button>
-            ) : null}
-            <button
-              type="button"
-              className="row"
-              disabled={!vm.editable || vm.savePending}
-              onClick={() => setSubPicker("mode")}
-            >
-              <span className="row-name">{l10n.t("settings.cli_sheet_mode")}</span>
-              <span className={"v" + (modeDanger ? " red-txt" : "")}>
-                <span className="nowrap">{modeLabel}</span>
-              </span>
-              <ChevronRight className="chev" />
-            </button>
-            {renderText(ad.autoUnavailableNotice) && (
-              <div className="row help">{renderText(ad.autoUnavailableNotice)}</div>
-            )}
+            ))}
           </div>
-          <div className="gf">{l10n.t("settings.cli_new_project_defaults_footer")}</div>
+          {orchNote && <div className="hint">{orchNote}</div>}
+          <div className="hint">{t("settings.cli_new_project_defaults_footer")}</div>
         </>
-      ) : !cli.enabled ? (
-        <div className="gf">{l10n.t("settings.cli_disabled_explanation")}</div>
-      ) : null}
+      )}
     </Sheet>
   );
 }
@@ -503,7 +369,7 @@ export function AttachmentStorageScreenView({
   id: string;
   vm: MachineSettingsViewModel;
   onBack: () => void;
-  onRetrySettings?: () => void;
+  onRetrySettings: () => void;
   onUpdateDaemonSettings: (patch: { imageUploadQuotaBytes?: bigint; cleanImages?: boolean }) => void;
 }) {
   const [pickingLimit, setPickingLimit] = useState(false);
@@ -511,8 +377,6 @@ export function AttachmentStorageScreenView({
   const name = vm.name || id;
   const storage = vm.attachmentStorage;
   const editable = vm.editable && !vm.savePending;
-  const reloadLabel = t("settings.ios_reload");
-  const saveMsg = renderText(vm.saveError);
 
   if (!vm.found) {
     return (
@@ -525,68 +389,25 @@ export function AttachmentStorageScreenView({
     );
   }
 
-  const limitChoice =
-    storage?.quotaChoices.find((c) => c.bytes === storage.selectedQuotaBytes) ??
-    storage?.quotaChoices[0];
-  const limitLabel =
-    (limitChoice && renderText(limitChoice.label)) ||
-    renderText(storage?.limitLabel) ||
-    "—";
+  const limitLabel = renderText(storage?.limitLabel) || renderText(storage?.quotaChoices.find((c) => c.selected)?.label) || "—";
   const usedLabel = renderText(storage?.usedTotalText) || renderText(storage?.uploadedText) || "—";
 
   return (
     <div className="page set">
       <NavBar onBack={onBack} title={l10n.t("settings.attachment_storage")} sub={name} />
       <div className="body set">
-        {renderText(vm.offlineOrMismatchBanner) && (
-          <div className="set-banners">
-            <Banner
-              kind="warn"
-              action={vm.protocolMismatch < 0 && compatWebBase() ? t("common.web_open_compat") : vm.protocolMismatch > 0 && isArchivedWeb() ? t("common.web_open_latest") : undefined}
-              onAction={vm.protocolMismatch < 0 && compatWebBase() ? () => openCompatWeb() : vm.protocolMismatch > 0 && isArchivedWeb() ? openLatestWeb : undefined}
-            >
-              {renderText(vm.offlineOrMismatchBanner)}
-            </Banner>
-          </div>
-        )}
-        {renderText(vm.removedBanner) && (
-          <div className="set-banners"><Banner kind="warn">{renderText(vm.removedBanner)}</Banner></div>
-        )}
-        {saveMsg && (
-          <div className="set-banners">
-            <Banner
-              kind={vm.saveUnknown ? "warn" : "err"}
-              action={vm.saveUnknown && onRetrySettings ? reloadLabel : undefined}
-              onAction={vm.saveUnknown ? onRetrySettings : undefined}
-            >
-              {saveMsg}
-            </Banner>
-          </div>
-        )}
+        <MachineStateBanner vm={vm} />
+        <MachineSettingsBanners vm={vm} onRetry={onRetrySettings} />
         {!storage?.loaded ? (
-          renderText(vm.settingsError) ? (
-            <div className="center muted">
-              {renderText(vm.settingsError)}
-              {onRetrySettings && (
-                <>
-                  {" "}
-                  <button type="button" className="link" onClick={onRetrySettings}>{t("common.retry")}</button>
-                </>
-              )}
-            </div>
-          ) : !vm.online ? (
-            <div className="center muted">{l10n.t("settings.offline")}</div>
-          ) : (
-            <div className="center muted" data-late={vm.settingsLoading ? "1" : undefined}>
-              {l10n.t("common.loading")}
-            </div>
+          vm.online && !renderText(vm.settingsError) && (
+            <div className="center muted" data-late={vm.settingsLoading ? "1" : undefined}>{l10n.t("common.loading")}</div>
           )
         ) : (
           <>
             <div className="grp stor-card">
               <div className="stor-hd">
                 <b>{l10n.t("settings.storage_used_headline", { used: usedLabel })}</b>
-                <span>{l10n.t("settings.storage_limit_headline", { limit: limitLabel })}</span>
+                <span className={storage.summaryWarn ? "warn-txt" : undefined}>{l10n.t("settings.storage_limit_headline", { limit: limitLabel })}</span>
               </div>
               <div className="stor-bar" aria-hidden="true">
                 {storage.uploadedPercent > 0 && <i className="u" style={{ width: `${storage.uploadedPercent}%` }} />}
@@ -648,13 +469,11 @@ export function AttachmentStorageScreenView({
                 onClick={() => setClearConfirm(true)}
               >
                 <span className="row-name">{l10n.t("settings.storage_clear_row")}</span>
-                {renderText(storage.clearButtonLabel) && (
-                  <span className="v">{renderText(storage.clearButtonLabel)}</span>
-                )}
+                <span className="v">{renderText(storage.clearButtonLabel)}</span>
               </button>
             </div>
             <div className="gf">
-              {renderText(storage.footerText) || l10n.t("settings.storage_page_footer")}
+              {renderText(storage.footerText)}
             </div>
           </>
         )}
@@ -666,7 +485,7 @@ export function AttachmentStorageScreenView({
           items={storage.quotaChoices.map((c) => ({
             key: String(c.bytes),
             label: renderText(c.label),
-            selected: c.bytes === storage.selectedQuotaBytes,
+            selected: c.selected,
             onPick: () => {
               onUpdateDaemonSettings({ imageUploadQuotaBytes: c.bytes });
               setPickingLimit(false);
@@ -720,7 +539,8 @@ export function MachineSettingsScreenView({
   go,
   onBack,
   onRetrySettings,
-  onToggleAgent,
+  onSelectAgent = () => undefined,
+  onToggleAgent = () => undefined,
   onUpdateAgentDefaults,
   onUpdateDaemonSettings,
   statusRingsOverride,
@@ -735,6 +555,7 @@ export function MachineSettingsScreenView({
   go: Go;
   onBack: () => void;
   onRetrySettings: () => void;
+  onSelectAgent?: (agent: Agent) => void;
   onToggleAgent?: (agent: Agent, enabled: boolean) => void;
   onUpdateAgentDefaults: (agent: Agent, patch: ModelSelectionPatch & { mode?: ApprovalMode }) => void;
   onUpdateDaemonSettings: (patch: { approvalTimeoutSeconds?: number; idleCloseMinutes?: number; imageUploadQuotaBytes?: bigint; cleanImages?: boolean }) => void;
@@ -808,20 +629,11 @@ export function MachineSettingsScreenView({
   const directUnsupported = cg?.stage === ConnectionGroupStage.UNSUPPORTED;
   const directSpinning = !!cg?.rowSpinning;
   const directDot = !directUnsupported && cg && cg.rowDot !== MachineStatusDot.UNSPECIFIED ? cg.rowDot : undefined;
-  const directValue = renderText(cg?.rowValueText) || renderText(cg?.statusText) || "—";
   const directSub = renderText(cg?.rowSubtitleText);
 
-  const timeoutChoice =
-    vm.approvalTimeoutChoices.find((c) => c.selected) ??
-    vm.approvalTimeoutChoices.find((c) => c.seconds === vm.selectedApprovalTimeoutSeconds);
-  const idleChoice =
-    vm.idleCloseChoices.find((c) => c.selected) ??
-    vm.idleCloseChoices.find((c) => c.minutes === vm.selectedIdleCloseMinutes);
+  const editable = vm.editable && !vm.savePending;
+  const timeout = vm.approvalTimeoutChoices.find((c) => c.selected), idle = vm.idleCloseChoices.find((c) => c.selected);
   const storage = vm.attachmentStorage;
-  const storageSummary = storage
-    ? renderText(storage.summaryText) || (storage.loaded ? renderText(storage.limitLabel) : "") || "—"
-    : "";
-  const canOpenStorage = !!storage && vm.member && vm.protocolMismatch === 0;
 
   const usageSummaryText = vm.showUsageEntry
     ? renderText(vm.usageSummaryText) || renderText(vm.usageEmptyText) || l10n.t("settings.usage_summary_empty")
@@ -832,8 +644,6 @@ export function MachineSettingsScreenView({
     (vm.projectCount > 0 ? l10n.t("settings.project_count_value", { count: vm.projectCount }) : "");
 
   const shortIdText = vm.shortId || "—";
-  const reloadLabel = t("settings.ios_reload");
-  const saveMsg = renderText(vm.saveError);
 
   const activeCli = activeCliAgent !== undefined
     ? vm.cliVersions.find((v) => v.agent === activeCliAgent)
@@ -843,34 +653,7 @@ export function MachineSettingsScreenView({
     <div className="page set">
       <NavBar onBack={onBack} title={name} sub={headerSub} />
       <div className="body set">
-        {renderText(vm.offlineOrMismatchBanner) && (
-          <div className="set-banners">
-            <Banner
-              kind="warn"
-              action={vm.protocolMismatch < 0 && compatWebBase() ? t("common.web_open_compat") : vm.protocolMismatch > 0 && isArchivedWeb() ? t("common.web_open_latest") : undefined}
-              onAction={vm.protocolMismatch < 0 && compatWebBase() ? () => openCompatWeb() : vm.protocolMismatch > 0 && isArchivedWeb() ? openLatestWeb : undefined}
-            >
-              {renderText(vm.offlineOrMismatchBanner)}
-            </Banner>
-          </div>
-        )}
-        {renderText(vm.removedBanner) && (
-          <div className="set-banners"><Banner kind="warn">{renderText(vm.removedBanner)}</Banner></div>
-        )}
-        {renderText(vm.settingsError) && (
-          <div className="set-banners"><Banner kind="err" action={t("common.retry")} onAction={onRetrySettings}>{renderText(vm.settingsError)}</Banner></div>
-        )}
-        {saveMsg && (
-          <div className="set-banners">
-            <Banner
-              kind={vm.saveUnknown ? "warn" : "err"}
-              action={vm.saveUnknown ? reloadLabel : undefined}
-              onAction={vm.saveUnknown ? onRetrySettings : undefined}
-            >
-              {saveMsg}
-            </Banner>
-          </div>
-        )}
+        <MachineStateBanner vm={vm} />
 
         {/* Module 0: Computer status overview rings */}
         <MachineStatusOverviewCard
@@ -924,8 +707,8 @@ export function MachineSettingsScreenView({
         {vm.cliVersions.length > 0 && (
           <>
             <div className="label">{l10n.t("settings.section_coding_clis")}</div>
-            {renderText(vm.cliSwitchesConflictBanner) && (
-              <div className="set-banners"><Banner kind="warn">{renderText(vm.cliSwitchesConflictBanner)}</Banner></div>
+            {renderText(vm.cliSwitchesBanner) && (
+              <div className="set-banners"><Banner kind={vm.cliSwitchesBannerIsError ? "err" : ""}>{renderText(vm.cliSwitchesBanner)}</Banner></div>
             )}
             <div className="grp">
               {vm.cliVersions.map((v) => {
@@ -972,23 +755,24 @@ export function MachineSettingsScreenView({
           </>
         )}
 
-        {/* Module 3: Runtime & Storage */}
+        {/* Module 3: Runtime & Storage. Where the computer has not said what a row is set to, the row says 「—」 and cannot be opened. */}
+        <MachineSettingsBanners vm={vm} onRetry={onRetrySettings} />
         <div className="label">{l10n.t("settings.section_runtime_and_storage")}</div>
         <div className="grp">
-          {cg && (
+          {vm.member && cg && (
             <button
               type="button"
               className="row"
               onClick={() => setDirectOpen(true)}
             >
               <span className="row-name">
-                <b>{l10n.t("transport.direct")}</b>
+                {l10n.t("transport.direct")}
                 {directSub && <small>{directSub}</small>}
               </span>
               <span className="v">
                 {directSpinning && <StateMark kind="run" />}
                 {!directSpinning && directDot && <StatusDotMark dot={directDot} />}
-                <span className="vt">{directValue}</span>
+                <span className="vt">{renderText(cg.rowValueText)}</span>
               </span>
               <ChevronRight className="chev" />
             </button>
@@ -996,37 +780,33 @@ export function MachineSettingsScreenView({
           <button
             type="button"
             className="row"
-            disabled={!vm.editable || vm.savePending}
+            disabled={!editable || !timeout}
             onClick={() => setRuntimeSheet("timeout")}
           >
             <span className="row-name">{l10n.t("settings.approval_timeout")}</span>
-            <span className="v">{timeoutChoice ? renderText(timeoutChoice.label) : "—"}</span>
+            <span className="v">{renderText(timeout?.label) || "—"}</span>
             <ChevronRight className="chev" />
           </button>
           <button
             type="button"
             className="row"
-            disabled={!vm.editable || vm.savePending}
+            disabled={!editable || !idle}
             onClick={() => setRuntimeSheet("idle")}
           >
-            <span className="row-name">{l10n.t("settings.automatically_end_idle_sessions")}</span>
-            <span className="v">{idleChoice ? renderText(idleChoice.label) : "—"}</span>
+            <span className="row-name">{l10n.t("settings.idle_close_short")}</span>
+            <span className="v">{renderText(idle?.label) || "—"}</span>
             <ChevronRight className="chev" />
           </button>
-          {storage && (
-            <button
-              type="button"
-              className="row"
-              disabled={!canOpenStorage}
-              onClick={() => go(routeForMachineStorage(id))}
-            >
-              <span className="row-name">{l10n.t("settings.attachment_storage")}</span>
-              <span className={"v" + (storage.summaryWarn && storage.loaded && canOpenStorage ? " warn-txt" : "")}>
-                {storageSummary}
-              </span>
-              <ChevronRight className="chev" />
-            </button>
-          )}
+          <button
+            type="button"
+            className="row"
+            disabled={!vm.member || vm.protocolMismatch !== 0}
+            onClick={() => go(routeForMachineStorage(id))}
+          >
+            <span className="row-name">{l10n.t("settings.attachment_storage")}</span>
+            <span className={"v" + (storage?.loaded && storage.summaryWarn ? " warn-txt" : "")}>{renderText(storage?.summaryText) || "—"}</span>
+            <ChevronRight className="chev" />
+          </button>
         </div>
 
         {/* Module 4: Management */}
@@ -1057,6 +837,7 @@ export function MachineSettingsScreenView({
           cli={activeCli}
           vm={vm}
           onClose={() => setActiveCliAgent(undefined)}
+          onSelectAgent={onSelectAgent}
           onToggleAgent={onToggleAgent}
           onUpdateAgentDefaults={onUpdateAgentDefaults}
         />
@@ -1065,7 +846,7 @@ export function MachineSettingsScreenView({
       {runtimeSheet === "timeout" && (
         <ChoiceSheet
           title={l10n.t("settings.approval_timeout")}
-          hint={l10n.t("settings.unanswered_approvals_are_denied_after_this_time")}
+          hint={l10n.t("settings.timeout_footer")}
           onClose={() => setRuntimeSheet(undefined)}
           items={vm.approvalTimeoutChoices.map((c) => ({
             key: c.seconds,
@@ -1080,7 +861,7 @@ export function MachineSettingsScreenView({
       )}
       {runtimeSheet === "idle" && (
         <ChoiceSheet
-          title={l10n.t("settings.automatically_end_idle_sessions")}
+          title={l10n.t("settings.idle_close_short")}
           hint={l10n.t("settings.sessions_end_automatically_after_this_much_inactivity_not_running")}
           onClose={() => setRuntimeSheet(undefined)}
           items={vm.idleCloseChoices.map((c) => ({
@@ -1127,6 +908,7 @@ export function MachinePage({
       go={go}
       onBack={onBack}
       onRetrySettings={() => host.machineSettingsOpen(id)}
+      onSelectAgent={(a) => host.machineSettingsSelectAgent(id, a)}
       onToggleAgent={(a, enabled) => host.toggleMachineAgent(id, a, enabled)}
       onUpdateAgentDefaults={(a, p) => host.updateMachineAgentDefaults(id, a, p)}
       onUpdateDaemonSettings={(p) => host.updateMachineDaemonSettings(id, p)}

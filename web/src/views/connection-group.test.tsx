@@ -46,7 +46,7 @@ function show(r: DemoRemote, spec: DemoDirectSpec | Parameters<typeof setDemoDir
 }
 const summaryRow = () =>
   [...host.querySelectorAll<HTMLButtonElement>("button.row")].find(
-    (b) => b.querySelector(".row-name b")?.textContent === message("transport.direct"),
+    (b) => b.querySelector(".row-name")?.firstChild?.textContent === message("transport.direct"),
   )!;
 const openSheet = (id = "mac", query = ""): DemoRemote => {
   const r = open(id, query);
@@ -56,8 +56,8 @@ const openSheet = (id = "mac", query = ""): DemoRemote => {
 const sheet = () => document.querySelector<HTMLElement>(".sheet");
 const group = () => document.querySelector<HTMLElement>(".sheet .conn-grp")!;
 const sw = () => group().querySelector<HTMLButtonElement>('[role="switch"]')!;
-const statusRow = () => group().querySelector<HTMLElement>(".row.dx");
-const footer = () => document.querySelector(".sheet .gf")!.textContent;
+const statusRow = () => group().querySelector<HTMLElement>(".dx.now");
+const footer = () => document.querySelector(".sheet > .hint")!.textContent;
 
 describe("the Module 3 summary row & unified Direct sheet frame", () => {
   it("shows a compact 直连 summary row on MachinePage and opens the unified sheet with 允许直连 switch", () => {
@@ -93,13 +93,13 @@ describe("summary row + unified sheet status row", () => {
     expect(row.querySelector("i.mark")!.className).toContain("online");
     expect(row.querySelector(".dx-text")!.textContent).toBe("正在用直连");
     expect(row.querySelector("small")).toBeNull();
-    expect(row.querySelector(".dx-rtt")).toBeNull();
+    expect(row.querySelector(".dx-val")).toBeNull();
 
     show(r, { preset: "read", rttMs: 16 });
     expect(summaryRow().querySelector(".vt")!.textContent).toBe("正在使用 · 16 ms");
     expect(summaryRow().querySelector("small")!.textContent).toBe("用于加载");
     expect(statusRow()!.querySelector("small")!.textContent).toBe("用于加载");
-    expect(statusRow()!.querySelector(".dx-rtt")!.textContent).toBe("16 ms");
+    expect(statusRow()!.querySelector(".dx-val")!.textContent).toBe("16 ms");
 
     show(r, "file");
     expect(statusRow()!.querySelector("small")!.textContent).toBe("用于文件");
@@ -113,7 +113,7 @@ describe("summary row + unified sheet status row", () => {
     expect(statusRow()!.querySelector("i.mark")!.className).toContain("off");
     expect(statusRow()!.querySelector(".dx-text > .mo-swap")!.textContent).toBe("正在用中继");
     expect(statusRow()!.querySelector("small")!.textContent).toBe("直连较慢，暂时改用中继");
-    expect(statusRow()!.querySelector(".dx-rtt")!.textContent).toBe("40 ms");
+    expect(statusRow()!.querySelector(".dx-val")!.textContent).toBe("40 ms");
     expect(group().textContent).not.toContain("MiB/s");
   });
 
@@ -136,7 +136,7 @@ describe("summary row + unified sheet status row", () => {
     expect(sheet()!.querySelector(".diag-checks")).toBeNull();
     show(r, "no_traversal");
     expect(sheet()!.querySelector(".diag-checks")).not.toBeNull();
-    expect(sheet()!.querySelectorAll(".diag-check")).toHaveLength(3);
+    expect(sheet()!.querySelectorAll(".diag-checks .dx")).toHaveLength(3);
     expect(document.querySelectorAll(".sheet")).toHaveLength(1);
   });
 
@@ -147,7 +147,7 @@ describe("summary row + unified sheet status row", () => {
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
 
     await act(async () => {
-      sheet()!.querySelector<HTMLButtonElement>(".diag-retry")!.click();
+      sheet()!.querySelector<HTMLButtonElement>(".diag-actions .btn.pri")!.click();
     });
     expect(retrySpy).toHaveBeenCalledWith("mac");
 

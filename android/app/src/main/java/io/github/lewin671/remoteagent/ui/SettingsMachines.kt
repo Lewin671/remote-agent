@@ -1,8 +1,6 @@
 package io.github.lewin671.remoteagent.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,8 +36,8 @@ import io.github.lewin671.remoteagent.core.proto.MachineStatusDot
 import io.github.lewin671.remoteagent.core.proto.SettingsViewModel
 
 /**
- * Settings Group 1 `电脑` (Plan B): standalone device cards (R24 on phone, R14 2-column grid on wide screens)
- * with full-width 4 dp CLI quota bars, orange-soft embedded alert strips, and a standalone `＋ 添加设备` row.
+ * The computers of the settings page: a card for each (two columns in a wide window) with its CLIs' quota bars and
+ * what needs attention, then the row that adds a device.
  */
 @Composable
 internal fun MachinesGroup(
@@ -92,9 +90,11 @@ internal fun MachinesGroup(
         return
     }
 
+    // The row that adds a device follows as one more card; a note counts on the 12 a group leaves.
+    val below = if (vm.canAddDevice) 10.dp else 12.dp
     if (wide && vm.machinesList.size >= 2) {
         Column(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = below),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             for (pair in vm.machinesList.chunked(2)) {
@@ -123,7 +123,7 @@ internal fun MachinesGroup(
         }
     } else {
         Column(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = below),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             for (m in vm.machinesList) {
@@ -155,8 +155,7 @@ internal fun MachinesGroup(
             )
         }
     } else {
-        val addHint = uiText(vm.addDeviceHint)
-        if (addHint.isNotEmpty()) Hint(addHint, Modifier.padding(bottom = 8.dp), inset = if (wide) 32.dp else 24.dp)
+        GroupNote(uiText(vm.addDeviceHint))
     }
 }
 

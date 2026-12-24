@@ -130,7 +130,7 @@ describe("Per-machine CLI switches and entry points", () => {
     await flushUi();
     sw = document.querySelector<HTMLButtonElement>('.sheet [role="switch"]')!;
     expect(sw.getAttribute("aria-checked")).toBe("false");
-    expect(document.querySelector(".sheet")!.textContent).toContain(message("settings.cli_disabled_explanation"));
+    expect(document.querySelector(".sheet")!.textContent).not.toContain(message("settings.new_project_defaults"));
     await closeSheet();
 
     // Disable Claude -> Codex becomes locked last enabled
@@ -145,9 +145,7 @@ describe("Per-machine CLI switches and entry points", () => {
     const codexSw = document.querySelector<HTMLButtonElement>('.sheet [role="switch"]')!;
     expect(codexSw.disabled).toBe(true);
     expect(codexSw.getAttribute("aria-checked")).toBe("true");
-    expect(codexSw.textContent).toContain(message("settings.cli_switches_keep_one"));
-    expect(codexSw.getAttribute("aria-label")).toContain(message("settings.cli_switches_keep_one"));
-    expect(codexSw.querySelector(".sw.locked")).toBeTruthy();
+    expect(codexSw.closest(".row")!.textContent).toContain(message("settings.cli_switches_keep_one"));
   });
 
   it("shows offline, lease-expired, and conflict states and falls back cleanly on legacy machines", async () => {
@@ -437,7 +435,7 @@ describe("Usage & Output Speed screen", () => {
     await flushUi(10);
     expect(hostEl.textContent).toContain("gpt-6-astra");
     expect(hostEl.textContent).toContain(message("usage.subtitle_offline", { name: "MacBook" }));
-    expect(hostEl.querySelector(".u-banners .banner.warn")).toBeTruthy();
+    expect(hostEl.querySelector(".u-banners .banner:not(.warn, .err)")).toBeTruthy();
 
     act(() => root?.unmount());
     hostEl.remove();

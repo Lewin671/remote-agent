@@ -35,7 +35,7 @@ struct MachineCard: View {
         let wide = sizeClass == .regular
         let isRemoved = machine.appearance == .removed
         let isDimmed = isRemoved || machine.appearance == .offline || machine.dimmed
-        let radius: CGFloat = wide ? DS.Radius.wide : DS.Radius.card
+        let radius = DS.Radius.page(sizeClass)
         let useOutline = !wide && isDimmed
 
         Button {

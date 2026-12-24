@@ -130,19 +130,12 @@ struct MachineStatusScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(AccountContext.self) private var context
     @Environment(Navigator.self) private var nav
-    @State private var cleanup: CleanupStep?
+    /// The words that ask for a clean-up, the list of folders when there is no project yet to ask in, and the folder
+    /// chosen there, whose 新任务 opens once that list has gone.
+    @State private var cleanupPrompt = ""
+    @State private var choosingFolder = false
+    @State private var chosenFolder: NewTaskTarget?
     @State private var screenVisible = true
-
-    private enum CleanupStep: Identifiable {
-        case pickFolder(prompt: String)
-        case task(key: String, machine: String, prompt: String)
-        var id: Int {
-            switch self {
-            case .pickFolder: 0
-            case .task: 1
-            }
-        }
-    }
 
     private var displayedViewModel: PBMachineStatusViewModel {
         let current = context.core.machineStatus
@@ -209,33 +202,30 @@ struct MachineStatusScreen: View {
         .onChange(of: context.core.pendingCleanup?.id) { _, _ in
             guard let pending = context.core.pendingCleanup, pending.effect.machineID == id else { return }
             context.core.consumeCleanup(pending.id)
-            let eff = pending.effect
-            let prompt = eff.promptText.rendered()
-            if eff.needsDirectoryPicker {
-                cleanup = .pickFolder(prompt: prompt)
+            cleanupPrompt = pending.effect.promptText.rendered()
+            if pending.effect.needsDirectoryPicker {
+                choosingFolder = true
             } else {
-                cleanup = .task(key: eff.projectKey, machine: eff.machineID, prompt: prompt)
+                askForCleanup(in: NewTaskTarget(key: pending.effect.projectKey, machine: id))
             }
         }
-        .sheet(item: $cleanup) { step in
-            NavigationStack {
-                switch step {
-                case .pickFolder(let prompt):
-                    VStack(spacing: 0) {
-                        SheetHead(L10n.projectsNewChooseDirectory(), action: L10n.commonCancel()) { cleanup = nil }
-                        CoreDirPicker(pickerKey: "machine-status-\(id)", machine: id, forNewTask: true) { pickedMachine, path in
-                            cleanup = .task(key: path, machine: pickedMachine, prompt: prompt)
-                        }
-                    }
-                case .task(let key, let machine, let prompt):
-                    NewTaskScreen(key: key, machine: machine, cleanupPrompt: prompt, onClose: { cleanup = nil }) { sid in
-                        cleanup = nil
-                        nav.open(.session(id: sid))
-                    }
-                }
+        .kitSheet(isPresented: $choosingFolder, size: .large, onDismiss: {
+            if let chosenFolder { askForCleanup(in: chosenFolder) }
+            chosenFolder = nil
+        }) {
+            SheetHead(L10n.projectsNewChooseDirectory(), action: L10n.commonCancel()) { choosingFolder = false }
+            CoreDirPicker(pickerKey: "machine-status-\(id)", machine: id) { machine, path in
+                chosenFolder = NewTaskTarget(key: path, machine: machine)
+                choosingFolder = false
             }
-            .sheetSurface()
-            .presentationDetents([.large])
+        }
+    }
+
+    /// 新任务 in that project, with the words that ask for the clean-up in its draft.
+    private func askForCleanup(in target: NewTaskTarget) {
+        Task {
+            await context.coreHost.appendDraftText(scope: .newSession(target.key), text: cleanupPrompt, machineID: id)
+            nav.openNewTask(target)
         }
     }
 
@@ -282,6 +272,7 @@ struct MachineStatusScreenContent: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var position = 0.0
     @State private var linear = 1.0
+    @State private var headingGone = false
     @State private var swapping = false
 
     private struct SwapTrigger: Equatable {
@@ -303,7 +294,7 @@ struct MachineStatusScreenContent: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
         .navigationTitle(name)
-        .toolbar { ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) } }
+        .toolbar { ToolbarItem(placement: .principal) { BarTitle(title: name, shown: headingGone) } }
         .onAppear {
             position = main == .memory ? 1 : 0
             applyDebugSwapLaunch()
@@ -323,6 +314,7 @@ struct MachineStatusScreenContent: View {
                     .padding(.bottom, 30)
                     .frame(maxWidth: DS.column)
             }
+            .pageScroll()
         case .unavailable:
             VStack(alignment: .leading, spacing: 0) {
                 header(name: name, badge: vm.statusBadge.rendered(), dot: vm.statusDot)
@@ -350,6 +342,7 @@ struct MachineStatusScreenContent: View {
             }
             .frame(maxWidth: .infinity)
             .startAtEndForScreenshots()
+            .pageScroll()
         }
     }
 
@@ -365,8 +358,9 @@ struct MachineStatusScreenContent: View {
                 LiveLine(dot: dot, text: badge)
             }
         }
-        .padding(.horizontal, 4).padding(.top, 6)
+        .padding(.horizontal, DS.Space.page - DS.Space.card).padding(.top, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .pageHeading(gone: $headingGone)
     }
 
     private func skeleton(name: String) -> some View {
@@ -442,7 +436,7 @@ struct MachineStatusScreenContent: View {
         let moving = vm.pollState == .live && visible && !vm.dim && !reduce && !HomeLaunch.flag("-machineFrozen")
         return SwapLayout(t: position, stacked: typeSize.isAccessibilitySize) {
             ForEach([StatusMetric.cpu, .memory], id: \.self) { m in
-                StatusCardBackground().layoutValue(key: SwapRoleKey.self, value: .bg(m))
+                PageCardGround().layoutValue(key: SwapRoleKey.self, value: .bg(m))
                 tileContent(m, hero: true, vm: vm, moving: moving)
                     .modifier(SwapFade(t: linear, isNew: main == m))
                     .allowsHitTesting(main == m)
@@ -508,7 +502,7 @@ struct MachineStatusScreenContent: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(RowPressStyle())
-            Rectangle().fill(DS.hair).frame(height: 0.5).padding(.leading, 16)
+            RowSeparator().padding(.horizontal, 16)
             Button(action: onOpenStorage) {
                 HStack(spacing: 8) {
                     Text(disk.agentUsageLabel.rendered())
@@ -559,7 +553,7 @@ struct MachineStatusScreenContent: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, 4).padding(.bottom, -2)
+        .padding(.horizontal, DS.Space.page - DS.Space.card).padding(.bottom, -2)
     }
 
     private func usageList(_ top: PBMachineTopUsageSection, dim: Bool) -> some View {
@@ -623,7 +617,7 @@ struct MachineStatusScreenContent: View {
                         .foregroundStyle(DS.ink2)
                 }
             }
-            .padding(.horizontal, 4)
+            .padding(.horizontal, DS.Space.page - DS.Space.card)
             .padding(.bottom, 6)
 
             VStack(spacing: 0) {
@@ -666,7 +660,7 @@ struct MachineStatusScreenContent: View {
                             .contentShape(Rectangle())
                             .overlay(alignment: .bottom) {
                                 if idx < preview.rows.count - 1 {
-                                    Rectangle().fill(DS.hair).frame(height: 0.5).padding(.leading, 16)
+                                    RowSeparator().padding(.horizontal, 16)
                                 }
                             }
                         }
@@ -691,7 +685,7 @@ struct MachineStatusScreenContent: View {
                     Text(footnote)
                         .font(.footnote)
                         .foregroundStyle(DS.ink2)
-                        .padding(.horizontal, 4)
+                        .padding(.horizontal, DS.Space.page - DS.Space.card)
                         .padding(.top, 8)
                 }
             }
@@ -1066,7 +1060,7 @@ private struct DiskTile: View {
             }
             .padding(.init(top: 14, leading: 16, bottom: 15, trailing: 16))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(StatusCardBackground())
+            .background(PageCardGround())
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

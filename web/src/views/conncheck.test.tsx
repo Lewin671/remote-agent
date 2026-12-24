@@ -330,8 +330,8 @@ describe("connection check event wiring and core integration", () => {
 
     expect(document.querySelector(".conn-quality-group .fl")?.textContent).toBe("近 14 天（记录 2 天）");
     const rows = [...document.querySelectorAll<HTMLElement>(".conn-quality .mi")].map((el) => [
-      el.querySelector(".mt")?.textContent,
-      el.querySelector(".mv")?.textContent,
+      el.querySelector(".mt")?.firstChild?.textContent,
+      el.querySelector(".mt small")?.textContent,
     ]);
     expect(rows).toEqual([
       ["意外断开", "3 次（含活性探测 1）"],
