@@ -128,12 +128,9 @@
       },
       "views": [
         {
-          "name": "detailInitial",
+          "name": "manageInitial",
           "screen": {
-            "project": {
-              "manage": false,
-              "projectKey": "/Users/me/Code/alpha"
-            }
+            "project": {}
           }
         }
       ]
@@ -173,10 +170,7 @@
         {
           "name": "managePinning",
           "screen": {
-            "project": {
-              "manage": true,
-              "projectKey": ""
-            }
+            "project": {}
           }
         }
       ]
@@ -216,9 +210,7 @@
           "name": "manageDirPicker",
           "screen": {
             "project": {
-              "manage": true,
-              "pickerKey": "manage",
-              "projectKey": ""
+              "pickerKey": "manage"
             }
           }
         }
@@ -258,12 +250,9 @@
       },
       "views": [
         {
-          "name": "detailAfterAdd",
+          "name": "manageAfterAdd",
           "screen": {
-            "project": {
-              "manage": false,
-              "projectKey": "/Users/me/Code/delta"
-            }
+            "project": {}
           }
         }
       ]
@@ -303,9 +292,7 @@
           "name": "manageDirPickerRoot",
           "screen": {
             "project": {
-              "manage": true,
-              "pickerKey": "manage",
-              "projectKey": ""
+              "pickerKey": "manage"
             }
           }
         }
