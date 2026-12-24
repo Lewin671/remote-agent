@@ -25,26 +25,17 @@
 //   -landscape                       the window on its side, which a script cannot do to a simulator (an iPhone's;
 //                                    an iPad's window does not take the request)
 //
-// Joining and adding a device (here)
-//   -joinStep <step>                 the join flow in a fixed state: form, filled, error, cancelled,
-//                                    working, emoji, registering, secret, secretError, scan, scanDenied, scanMissing
-//
 // Home and projects, with -demo (UI/Home/HomeLaunch.swift)
 //   -homeScope <all|path>            the scope the home page opens on
 //   -homeScopeTarget <all|path>      the scope the signal home.scope chooses
 //   -newTask <project path>         新任务 open in that project
-//   -homeSheet <scope|browse|pick|pickBrowse|newSchedule>   看哪个项目, 新会话 · 选项目, either on 新项目 · 选目录, or 新定时
+//   -homeSheet <scope|browse|pick|pickBrowse|newSchedule>   看哪个项目, 选项目, either on 新项目 · 选目录, or 新定时
 //   -homeFilter <text>               something typed in the title filter
 //   -homeEnd                         the home page scrolled to its end
-//   -homeCard <full|deny>            the home page's dark card with its command opened, or writing why not
-//   -projectSheet <main|machine|model|context|mode>   项目设置 on a page
 //   -projectDraft <text>             something written in the new-session box
-//   -projectStart <running|failed|diskFull|unknown|expired>   how a start stands
-//   -projectEnded                    a project's 已结束 opened
 //   -projectsMenu <path> / -projectsRemove <path> / -projectsAdd / -projectsElsewhere
 //                                    项目管理's menu, dialog, sheet, notice
 //   -projectsTarget <path>           the project the signals projects.* act on
-//   -prefsSaving <path> / -prefsFailed <path>   a change to a project's preferences on its way, or failed
 //   -dirPath <path> / -dirError      the folder 新项目 · 选目录 opens on, or a listing that fails
 //   -settingsEdit <a,b,…>            what the signal settings.apply chooses in 项目设置: full, auto, ask, standard,
 //                                    effort=<e>, model=<slug>
@@ -95,7 +86,6 @@
 //   -imageDraft <state>              with -demo: the strip in a fixed state: ready, crowded, uploading, failed,
 //                                    original, full, notice
 //   images.expire                    force the on-screen draft upload deadline (debug signal)
-//   -imageOutgoing                   with -demo: a message with images on its way, in the session shown
 //   -viewerState <state>             with -demo: the viewer's display copy: loading, ready, notSynced, expired,
 //                                    offline, failed, corrupt
 //
@@ -116,6 +106,7 @@
 //   projects.pin, projects.remove, projects.remove.confirm   项目管理, on the project -projectsTarget names
 //   dir.first, dir.up, dir.choose               选目录: into the first folder, up, 选这个目录
 //   session.draft, session.send, session.queue, session.interrupt   the message box (draft types debug.sessionText)
+//                       (queue takes the other moment held behind ↑ while a turn runs)
 //   session.allow, session.deny                 the docked approval (deny with debug.sessionText as its reason)
 //   session.cancel, session.resume              the last waiting message
 //   session.menu, session.mode, session.model, session.rename, session.project, session.close
@@ -166,6 +157,7 @@ enum LaunchDriver {
     static let startRoute: Route? = (value("-demoRoute") ?? value("-route")).flatMap(Route.init(path:))
     private static var code = value("-joinCode")
     private static var reset = args.contains("-resetAccount")
+    private static var resetting: Task<Void, Never>?
 
     /// Called once, before the first frame: puts the model in sample mode when asked to.
     static func prepare(_ model: AppModel) {
@@ -199,9 +191,7 @@ enum LaunchDriver {
             )
             if let host = model.context?.coreHost {
                 Task { @MainActor in
-                    for _ in 0..<200 where !(await host.isDemoSeeded()) {
-                        try? await Task.sleep(for: .milliseconds(25))
-                    }
+                    await host.untilDemoSeeded()
                     try? await Task.sleep(for: .milliseconds(350))
                     try? Data("ok".utf8).write(to: readyURL, options: .atomic)
                 }
@@ -216,7 +206,9 @@ enum LaunchDriver {
         guard model.screens.appRoot.stage == .ready, !model.isDemo else { return }
         if reset {
             reset = false
-            await model.resetLocalAccountAndLogout()
+            let task = Task { await model.resetLocalAccountAndLogout() }
+            resetting = task
+            await task.value
         }
     }
 
@@ -224,6 +216,8 @@ enum LaunchDriver {
     static func driveOnboarding(_ model: AppModel) async {
         if let digits = code, let server = value("-joinServer") {
             code = nil
+            // The join page is up before the old account's keys are erased: joining then would lose the new ones with them.
+            await resetting?.value
             await model.coreHost.onboardingSetMode(.join)
             await model.coreHost.onboardingJoinSubmit(serverInput: server, codeInput: digits)
         }

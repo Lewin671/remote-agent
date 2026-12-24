@@ -109,7 +109,7 @@ class I18nBatchATest(private val locale: String) {
     @Test fun projectSettings() { show { CoreProjectSettingsSheet(path, onClose = {}) }; shot("project-settings") }
     @Test fun projectModels() { show { CoreProjectSettingsSheet(path, open = "model", onClose = {}) }; shot("project-models") }
     @Test fun machineChoice() { show { CoreProjectSettingsSheet(path, open = "machine", onClose = {}) }; shot("choose-machine") }
-    @Test fun projectChoice() { show { PickProjectSheet(remote.homeView.collectAsState().value.sidebarProjects, {}) }; shot("choose-project") }
+    @Test fun projectChoice() { show { PickProjectSheet(remote.homeView.collectAsState().value.sidebarProjects, {}) {} }; shot("choose-project") }
     @Test fun directoryOffline() {
         val picker = io.github.lewin671.remoteagent.core.proto.DirPickerView.newBuilder()
             .setOpen(true)

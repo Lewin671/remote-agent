@@ -171,7 +171,7 @@ class I18nBatchCTest(private val locale: String) {
             .setMember(true)
             .setOnline(true)
             .setEditable(true)
-            .setAgentDefaults(
+            .addCliVersions(io.github.lewin671.remoteagent.core.proto.CliVersionView.newBuilder().setAgent(Agent.AGENT_CLAUDE).setName("Claude Code").setVerified(true).setEnabled(true).setDefaults(
                 io.github.lewin671.remoteagent.core.proto.MachineAgentDefaultsView.newBuilder()
                     .setAgent(Agent.AGENT_CLAUDE)
                     .setAgentName("Claude Code")
@@ -184,7 +184,7 @@ class I18nBatchCTest(private val locale: String) {
                             .setLabel(keyText(UiMessages.modesAsk()))
                             .setSelected(true),
                     ),
-            )
+            ))
             .addApprovalTimeoutChoices(
                 io.github.lewin671.remoteagent.core.proto.TimeoutChoiceView.newBuilder()
                     .setSeconds(600)
@@ -200,15 +200,15 @@ class I18nBatchCTest(private val locale: String) {
             .setAttachmentStorage(
                 io.github.lewin671.remoteagent.core.proto.AttachmentStorageView.newBuilder()
                     .setLoaded(true)
-                    .setUploadedText(lit("14.0 MiB"))
-                    .setUploadedDetail(keyText(UiMessages.settingsCanClear("2.0 MiB")))
-                    .setPreviewCacheText(lit("3.0 MiB"))
-                    .setClearButtonLabel(keyText(UiMessages.settingsCanFree("5.0 MiB")))
+                    .setUploadedText(lit("14.0 MB"))
+                    .setUploadedDetail(keyText(UiMessages.settingsCanClear("2.0 MB")))
+                    .setPreviewCacheText(lit("3.0 MB"))
+                    .setClearButtonLabel(keyText(UiMessages.settingsCanFree("5.0 MB")))
                     .setCanClear(true)
                     .addQuotaChoices(
                         io.github.lewin671.remoteagent.core.proto.QuotaSizeChoiceView.newBuilder()
                             .setBytes(1L shl 30)
-                            .setLabel(lit("1 GiB"))
+                            .setLabel(lit("1 GB"))
                             .setSelected(true),
                     ),
             )
@@ -229,18 +229,18 @@ class I18nBatchCTest(private val locale: String) {
     }
     @Test fun idleClose() {
         show { DeviceScreenContent(machineSettingsFixture()) }
-        ui.onNodeWithText(text(UiMessages.settingsAutomaticallyEndIdleSessions())).performScrollTo().performClick(); shot("idle-close")
+        ui.onNodeWithText(text(UiMessages.settingsIdleCloseShort())).performScrollTo().performClick(); shot("idle-close")
     }
     @Test fun quota() { show { QuotaScreen("m") }; shot("quota") }
     @Test fun licenses() {
-        show { LicensesPage {} }; shot("licenses")
+        show { LicensesPage() }; shot("licenses")
         ui.onNodeWithText(text(UiMessages.settingsAndroidCoreLibrariesBsd3Clause())).performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("The Go Programming Language").performScrollTo().performClick()
         ui.onNodeWithText("Copyright 2009 The Go Authors.", substring = true).performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("Protocol Buffers for Go (google.golang.org/protobuf)").performScrollTo().performClick()
         ui.onNodeWithText("Copyright (c) 2018 The Go Authors.", substring = true).performScrollTo().assertIsDisplayed()
     }
-    @Test fun storage() { show { PhoneImageStoragePage {} }; shot("phone-storage") }
+    @Test fun storage() { show { PhoneImageStoragePage() }; shot("phone-storage") }
     @Test fun devices() { show { DevicesScreen() }; shot("devices") }
     @Test fun client() { show { ClientScreen(client.id) }; shot("client") }
     @Test fun security() {

@@ -30,6 +30,7 @@ import io.github.lewin671.remoteagent.core.proto.SessionTimelineView
 import io.github.lewin671.remoteagent.core.proto.SessionToolCallItem
 import io.github.lewin671.remoteagent.core.proto.SessionToolGroupItem
 import io.github.lewin671.remoteagent.core.proto.SessionToolStatus
+import io.github.lewin671.remoteagent.core.proto.SessionTrayDot
 import io.github.lewin671.remoteagent.core.proto.SessionTrayGroupKind
 import io.github.lewin671.remoteagent.core.proto.SessionTrayGroupView
 import io.github.lewin671.remoteagent.core.proto.SessionTrayItemView
@@ -148,9 +149,8 @@ internal fun sessionFixtureVm(
                 val callItem = SessionToolCallItem.newBuilder()
                     .setCallId(tc.callId)
                     .setToolKind(tc.kind)
-                    .setTitle(tc.title)
+                    .setLine(Text.newBuilder().setLiteral(tc.title))
                     .setCommandText(tc.input)
-                    .setDetail(tc.output)
                     .setStatus(status)
                     .build()
                 if (tc.kind == ToolKind.TOOL_KIND_FILE_CHANGE) {
@@ -169,7 +169,7 @@ internal fun sessionFixtureVm(
                         SessionToolCallItem.newBuilder()
                             .setCallId(ts.callId)
                             .setToolKind(ts.kind)
-                            .setTitle(ts.title)
+                            .setLine(Text.newBuilder().setLiteral(ts.title))
                             .setCommandText(ts.input)
                             .setStatus(SessionToolStatus.SESSION_TOOL_STATUS_RUNNING),
                     )
@@ -202,7 +202,7 @@ internal fun sessionFixtureVm(
                         .setRequestId(ip.requestId)
                         .setGroup(group)
                         .setTone(SessionTrayTone.SESSION_TRAY_TONE_NEUTRAL)
-                        .setShowSpinner(group == SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_STEER)
+                        .setDot(if (group == SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_STEER) SessionTrayDot.SESSION_TRAY_DOT_PULSING else SessionTrayDot.SESSION_TRAY_DOT_STILL)
                         .setText(itemText)
                         .apply {
                             if (itemText.isNotBlank()) setBodyText(Text.newBuilder().setLiteral(itemText))
@@ -213,10 +213,9 @@ internal fun sessionFixtureVm(
                         .setCanResume(ip.paused)
                         .setCanPromote(group == SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_QUEUE)
                         .setCanRestore(true)
-                        .setHasExpandActions(true)
                         .setServerBacked(true)
                         .apply {
-                            if (scheduled && e.hasTime()) setSourceLabel(Text.newBuilder().setLiteral("定时 15:00"))
+                            if (scheduled && e.hasTime()) setStatusText(Text.newBuilder().setLiteral("定时 15:00"))
                         }
                         .build()
                 } else {
@@ -322,6 +321,8 @@ internal fun sessionFixtureVm(
                 .setComputerOnline(machine?.online ?: online)
                 .setConnState(if (online) ProtoConnState.CONN_STATE_CONNECTED else ProtoConnState.CONN_STATE_OFFLINE)
                 .setExited(exited)
+                .setTaskOwned(info?.taskOwned == true)
+                .setScheduledTaskId(info?.scheduledTaskId.orEmpty())
                 .setEndedAtMs(if (exited) System.currentTimeMillis() else 0L)
                 .setCapabilities(
                     SessionCapabilitiesView.newBuilder()
@@ -363,29 +364,22 @@ internal fun sessionFixtureVm(
                             byGroup.getOrPut(it.group) { ArrayList() } += it
                         }
                         for ((g, list) in byGroup) {
-                            val items = if (g == SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_QUEUE) {
-                                list.mapIndexed { idx, it -> it.toBuilder().setQueueNumber(idx + 1).build() }
-                            } else list
-                            val key = when (g) {
+                            ordered += list
+                            val rule = when (g) {
                                 SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_PAUSED -> UiMessages.queueGroupPaused().key
-                                SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_QUEUE -> UiMessages.queueGroupQueue().key
-                                else -> UiMessages.queueGroupSteer().key
+                                SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_QUEUE -> UiMessages.queueDividerAfterTurn().key
+                                else -> null
                             }
-                            ordered += items
                             trayB.addGroups(
                                 SessionTrayGroupView.newBuilder()
                                     .setKind(g)
-                                    .setTone(SessionTrayTone.SESSION_TRAY_TONE_NEUTRAL)
-                                    .setTitle(Text.newBuilder().setKey(key))
-                                    .setHeaderText(Text.newBuilder().setKey(key))
-                                    .setTotalCount(items.size)
-                                    .setCanCancelAll(g == SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_PAUSED && items.size > 1)
-                                    .addAllItems(items),
+                                    .apply { if (rule != null) setTitle(Text.newBuilder().setKey(rule)) }
+                                    .setCanCancelAll(g == SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_PAUSED && list.size > 1)
+                                    .addAllItems(list),
                             )
                         }
                         trayB.addAllOrderedItems(ordered)
                             .setTotalCount(ordered.size)
-                            .setCollapsedVisibleCount(if (ordered.size > 3) 2 else ordered.size)
                         setPendingTray(trayB)
                         setTrayVisible(ordered.isNotEmpty())
                     }

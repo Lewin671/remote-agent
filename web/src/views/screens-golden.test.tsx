@@ -19,7 +19,7 @@ import { ThemePreference } from "../core/host";
 import { HomeView, SidebarView } from "./Home";
 import { TrayView } from "./Attach";
 import { NewBoxView } from "./NewSession";
-import { ManageProjectsScreen, RemovedNotice } from "./Projects";
+import { ManageProjectsScreen } from "./Projects";
 import {
   ScheduleDetailView,
   ScheduleFormView,
@@ -60,7 +60,7 @@ function loadGolden(name: string): GoldenDoc {
 
 const homeTimelineGolden = loadGolden("home_timeline");
 const homeEmptyGolden = loadGolden("home_empty_errors");
-const projectManageGolden = loadGolden("project_manage_detail");
+const projectManageGolden = loadGolden("project_manage");
 const newSessionGolden = loadGolden("new_session_lifecycle");
 const sessionApprovalGolden = loadGolden("session_approval_flow");
 const sessionCliErrorGolden = loadGolden("session_cli_error_turn");
@@ -237,7 +237,7 @@ describe("golden ViewModel layout and interaction", () => {
     expect(host.querySelector(".home-empty b")?.textContent || host.querySelector(".home-sub")?.textContent).toBeTruthy();
   });
 
-  it("renders ManageProjectsScreen & RemovedNotice from project_manage_detail.golden.pb", () => {
+  it("renders ManageProjectsScreen from project_manage.golden.pb", () => {
     const manage = goldenView(projectManageGolden as GoldenDoc, "managePinning");
     if (manage.view.case !== "project" || !manage.view.value.manage) {
       throw new Error("expected project manage view");
@@ -274,19 +274,6 @@ describe("golden ViewModel layout and interaction", () => {
 
     act(() => host.querySelector<HTMLButtonElement>(".pi.add")!.click());
     expect(onOpenDirPicker).toHaveBeenCalled();
-
-    const detail = goldenView(projectManageGolden as GoldenDoc, "detailInitial");
-    if (detail.view.case !== "project" || !detail.view.value.detail) {
-      throw new Error("expected project detail view");
-    }
-    const onReadd = vi.fn();
-    const hiddenNotice = {
-      ...detail.view.value.detail.hiddenNotice!,
-      active: true,
-    };
-    act(() => root!.render(<RemovedNotice notice={hiddenNotice} onReadd={onReadd} />));
-    act(() => host.querySelector<HTMLButtonElement>(".banner button")!.click());
-    expect(onReadd).toHaveBeenCalled();
   });
 
   it("renders NewBoxView from new_session_lifecycle.golden.pb and dispatches actions", () => {
@@ -360,7 +347,6 @@ function renderSessionGolden(vm: SessionViewModel, overrides: Partial<SessionScr
     onRetryTrayItem: vi.fn(),
     onResumeTrayItem: vi.fn(),
     onCancelAllPaused: vi.fn(),
-    onUndoCancel: vi.fn(),
     onLoadEarlier: vi.fn(),
     onExpandGroup: vi.fn(),
     ...overrides,
@@ -452,7 +438,7 @@ describe("golden SessionScreenView layout and interaction", () => {
     )!;
     expect(busyOpt).toBeTruthy();
     expect(busyOpt.disabled).toBe(true);
-    expect(busyOpt.querySelector("small")?.textContent).toBe(t("dock.submitting"));
+    expect(busyOpt.querySelector("small:last-of-type")?.textContent).toBe(t("dock.submitting"));
 
     const q1Vm = sessionGoldenView(sessionQuestionPlanGolden as GoldenDoc, "questionStep1");
     renderSessionGolden(q1Vm, { onAnswerQuestion, onRetryCommand, onAbandonCommand });
@@ -487,29 +473,26 @@ describe("golden SessionScreenView layout and interaction", () => {
     const bothVm = sessionGoldenView(sessionQueueRetryGolden as GoldenDoc, "outgoingFailedAndUnknown");
     renderSessionGolden(bothVm, { onCancelTrayItem, onIgnoreTrayItem, onRestoreTrayItem, onRetryTrayItem });
 
-    expect(host.querySelector(".pstream")?.textContent).toContain("steer failed msg");
-    expect(host.querySelector(".pstream")?.textContent).toContain("queued second");
-    expect(host.querySelector(".pstream-st.err")).toBeTruthy();
-    expect(host.querySelector(".pstream-st.warn")).toBeTruthy();
-    expect(host.querySelector(".pstream")?.textContent).toContain(t("errors.disconnected_from_server"));
-    expect(host.querySelector(".pstream")?.textContent).toContain(
+    const rows = [...host.querySelectorAll<HTMLElement>("[data-pending]")];
+    expect(rows.map((r) => r.querySelector(".bub")?.textContent)).toEqual(["steer failed msg", "queued second"]);
+    expect(rows[0].querySelector(".me-foot.err")?.textContent).toContain(t("errors.disconnected_from_server"));
+    expect(rows[1].querySelector(".me-foot.warn")?.textContent).toContain(
       t("errors.the_computer_s_reply_could_not_be_verified_command"),
     );
 
-    const rows = [...host.querySelectorAll<HTMLElement>(".pstream-item")];
-    const restoreBtn = [...rows[0].querySelectorAll<HTMLButtonElement>(".pstream-meta button")].find((b) =>
+    const restoreBtn = [...rows[0].querySelectorAll<HTMLButtonElement>(".me-foot button")].find((b) =>
       b.textContent?.includes(t("queue.edit")),
     )!;
     act(() => restoreBtn.click());
     expect(onRestoreTrayItem).toHaveBeenCalledWith("msg-fail", false);
 
-    const retryBtn = [...rows[0].querySelectorAll<HTMLButtonElement>(".pstream-meta button")].find((b) =>
+    const retryBtn = [...rows[0].querySelectorAll<HTMLButtonElement>(".me-foot button")].find((b) =>
       b.textContent?.includes(t("common.retry")),
     )!;
     act(() => retryBtn.click());
     expect(onRetryTrayItem).toHaveBeenCalledWith("msg-fail");
 
-    const ignoreBtn = [...rows[1].querySelectorAll<HTMLButtonElement>(".pstream-meta button")].find((b) =>
+    const ignoreBtn = [...rows[1].querySelectorAll<HTMLButtonElement>(".me-foot button")].find((b) =>
       b.textContent?.includes(t("queue.ignore")),
     )!;
     act(() => ignoreBtn.click());
@@ -517,11 +500,11 @@ describe("golden SessionScreenView layout and interaction", () => {
 
     const queuedVm = sessionGoldenView(sessionQueueRetryGolden as GoldenDoc, "queuedPendingAndFailedOutgoing");
     renderSessionGolden(queuedVm, { onCancelTrayItem, onIgnoreTrayItem, onRestoreTrayItem, onRetryTrayItem });
-    const queuedRow = [...host.querySelectorAll<HTMLElement>(".pstream-item")].find((el) =>
+    const queuedRow = [...host.querySelectorAll<HTMLElement>("[data-pending]")].find((el) =>
       el.textContent?.includes("queued second"),
     )!;
-    expect(host.querySelector(".stream-rule")?.textContent).toContain(t("queue.divider_after_turn"));
-    const cancelQueueBtn = [...queuedRow.querySelectorAll<HTMLButtonElement>(".pstream-meta button")].find((b) =>
+    expect(host.querySelector(".sep")?.textContent).toContain(t("queue.divider_after_turn"));
+    const cancelQueueBtn = [...queuedRow.querySelectorAll<HTMLButtonElement>(".me-foot button")].find((b) =>
       b.textContent === t("queue.delete"),
     )!;
     act(() => cancelQueueBtn.click());
@@ -534,7 +517,7 @@ describe("golden SessionScreenView layout and interaction", () => {
     renderSessionGolden(foldedVm, { onExpandGroup });
 
     const foldBtn = host.querySelector<HTMLButtonElement>("button.schedule-quiet")!;
-    expect(foldBtn).toBeTruthy();
+    expect(foldBtn.getAttribute("aria-expanded")).toBe("false");
     expect(host.textContent).toContain("Alert: disk usage 95%!");
     // The agent's short push renders as a receipt line that cannot open.
     expect(host.querySelector(".nt:not(.can) .tx")?.textContent).toMatch(/ · Disk warning sent$/);
@@ -543,7 +526,7 @@ describe("golden SessionScreenView layout and interaction", () => {
 
     const revealedVm = sessionGoldenView(sessionScheduledFoldGolden as GoldenDoc, "revealedRun2");
     renderSessionGolden(revealedVm, { onExpandGroup });
-    expect(host.querySelector("button.schedule-quiet")).toBeNull();
+    expect(host.querySelector("button.schedule-quiet")?.getAttribute("aria-expanded")).toBe("true");
     expect([...host.querySelectorAll(".me")].filter((m) => m.textContent?.includes("Check health"))).toHaveLength(4);
   });
 
@@ -848,13 +831,13 @@ describe("golden SessionScreenView layout and interaction", () => {
     act(() => selfRenameBtn.click());
     const input = document.querySelector<HTMLInputElement>("input.field")!;
     expect(input).toBeTruthy();
-    const saveBtn = [...document.querySelectorAll<HTMLButtonElement>(".sheet button.pri")].find((b) =>
+    const saveBtn = [...document.querySelectorAll<HTMLButtonElement>(".dialog button.pri")].find((b) =>
       b.textContent === t("common.save"),
     )!;
     act(() => saveBtn.click());
     expect(onRename).toHaveBeenCalledTimes(1);
 
-    const cancelBtn = [...document.querySelectorAll<HTMLButtonElement>(".sheet button.btn")].find((b) =>
+    const cancelBtn = [...document.querySelectorAll<HTMLButtonElement>(".dialog button.btn")].find((b) =>
       b.textContent === t("common.cancel"),
     )!;
     const clearCallsBeforeCancel = onClearRenameError.mock.calls.length;
@@ -1125,6 +1108,6 @@ describe("golden SessionScreenView layout and interaction", () => {
 
     const afterSendVm = sessionGoldenView(sessionAttachmentsDraftGolden as GoldenDoc, "session_after_send");
     renderSessionGolden(afterSendVm);
-    expect(host.querySelector(".pstream")?.textContent).toContain("review screenshot");
+    expect(host.querySelector("[data-pending]")?.textContent).toContain("review screenshot");
   });
 });

@@ -55,7 +55,8 @@ class LayoutTest {
                     )
                     host.openSettings()
                     host.reportClientUpdateState(SettingsExecutor.buildUpdateStateEvent(RaApp.instance, liveState, liveCheck))
-                    host.snapshotSettingsView().update
+                    // The host takes events on its own thread: the view is the one asked for once the version has arrived.
+                    generateSequence { host.snapshotSettingsView().update }.first { it.currentVersion.isNotEmpty() }
                 } finally {
                     host.close()
                 }
@@ -76,7 +77,7 @@ class LayoutTest {
     @Test fun aKnownUpdateKeepsItsStepAndOffersALightweightCheck() {
         showUpdate(UpdateState.Available(newer))
         ui.onNodeWithText("新版本 0.36.2").assertIsDisplayed()
-        ui.onNodeWithText("下载并安装（5.7 MiB）").assertIsDisplayed().assertIsEnabled()
+        ui.onNodeWithText("下载并安装（5.7 MB）").assertIsDisplayed().assertIsEnabled()
         ui.onNodeWithText("检查更新").assertIsDisplayed().assertIsEnabled()
         // Downloaded and verified: the step is the install, and the check is still there.
         ui.runOnIdle { Updater.showForTest(UpdateState.Ready(newer, File("update.apk"))) }
@@ -86,7 +87,7 @@ class LayoutTest {
 
     @Test fun downloadingLeavesNeitherTheStepNorTheCheckUsable() {
         showUpdate(UpdateState.Downloading(newer, 2_097_152))
-        ui.onNodeWithText("正在下载 2.0 MiB / 5.7 MiB").assertIsDisplayed().assertIsNotEnabled()
+        ui.onNodeWithText("正在下载 2.0 MB / 5.7 MB").assertIsDisplayed().assertIsNotEnabled()
         ui.onNodeWithText("检查更新").assertIsDisplayed().assertIsNotEnabled()
     }
 
@@ -94,7 +95,7 @@ class LayoutTest {
         showUpdate(UpdateState.Available(newer), UpdateCheck(running = true))
         ui.onNodeWithText("新版本 0.36.2").assertIsDisplayed()
         ui.onNodeWithText("更新说明").assertIsDisplayed()
-        ui.onNodeWithText("下载并安装（5.7 MiB）").assertIsDisplayed().assertIsNotEnabled()
+        ui.onNodeWithText("下载并安装（5.7 MB）").assertIsDisplayed().assertIsNotEnabled()
         ui.onNodeWithText("正在检查更新…").assertIsDisplayed().assertIsNotEnabled()
     }
 
@@ -108,7 +109,7 @@ class LayoutTest {
     @Test fun aLookThatFailsShowsWhyAndCanBeTriedAgain() {
         showUpdate(UpdateState.Available(newer), UpdateCheck(error = "连不上发布地址"))
         ui.onNodeWithText("没能检查更新：连不上发布地址").assertIsDisplayed()
-        ui.onNodeWithText("下载并安装（5.7 MiB）").assertIsDisplayed().assertIsEnabled()
+        ui.onNodeWithText("下载并安装（5.7 MB）").assertIsDisplayed().assertIsEnabled()
         ui.onNodeWithText("检查更新").assertIsDisplayed().assertIsEnabled()
     }
 
@@ -136,7 +137,7 @@ class LayoutTest {
             RaTheme(if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
                 CompositionLocalProvider(LocalDensity provides Density(base.density, 2f)) {
                     Column(Modifier.testTag("frame").width(320.dp).background(pal.base)) {
-                        GLabel("本客户端的通知")
+                        GroupTitle("本客户端的通知")
                         Group(rows = listOf { Text("等我处理时", Modifier.padding(14.dp), color = pal.ink, style = T.s15) })
                         NotificationBanner(
                             io.github.lewin671.remoteagent.core.proto.BannerView.newBuilder()
@@ -194,7 +195,7 @@ class LayoutTest {
                 }
             }
         }
-        ui.onNodeWithText("所有操作都不审批").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("完全放行").performScrollTo().assertIsDisplayed()
     }
     @Test fun narrowComposerPreservesControlsAtTwoHundredPercentFont() {
         val vm = sessionFixtureVm("s", session())
@@ -209,10 +210,8 @@ class LayoutTest {
                 }
             }
         }
-        ui.onNodeWithContentDescription("发送").assertIsDisplayed()
-        ui.onNodeWithContentDescription("添加图片").assertIsDisplayed()
-        val send = ui.onNodeWithContentDescription("发送").fetchSemanticsNode().boundsInRoot
-        val menu = ui.onNodeWithContentDescription("添加图片").fetchSemanticsNode().boundsInRoot
+        val send = ui.onNodeWithContentDescription("发送").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val menu = ui.onNodeWithContentDescription("添加附件").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val root = ui.onNodeWithTag("frame").fetchSemanticsNode().boundsInRoot
         assertTrue(send.right <= root.right && menu.right <= send.left)
         screenshot("composer-dark-large")
@@ -387,7 +386,7 @@ class LayoutTest {
                 // Wider than the emulator's screen: laid out, if not all drawn.
                 Column(Modifier.testTag("frame").requiredWidth(1000.dp).background(pal.card)) {
                     Column(Modifier.fillMaxWidth().readableColumn()) {
-                        GLabel("外观")
+                        GroupTitle("外观")
                         Group(Modifier.testTag("group"), rows = listOf {
                             Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(horizontal = 14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 Text("主题", Modifier.weight(1f))
@@ -421,16 +420,12 @@ class LayoutTest {
                 .setOnline(isOnline)
                 .setMember(true)
                 .setDimmed(!isOnline)
-                .setStatusText(
-                    io.github.lewin671.remoteagent.core.proto.Text.newBuilder()
-                        .setLiteral(if (isOnline) "在线" else "2 小时前在线"),
-                )
-                .addQuotaItems(
-                    io.github.lewin671.remoteagent.core.proto.MachineCardQuotaItem.newBuilder()
-                        .setAgent(Agent.AGENT_CODEX)
-                        .setAgentName("Codex")
-                        .setRemainingPercent(38)
-                        .setValueText(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral("剩 38%")),
+                .setStatusDot(if (isOnline) io.github.lewin671.remoteagent.core.proto.MachineStatusDot.MACHINE_STATUS_DOT_GREEN_LIVE else io.github.lewin671.remoteagent.core.proto.MachineStatusDot.MACHINE_STATUS_DOT_GRAY_STATIC)
+                .setMetaSeparator("·")
+                .addAllMetaSegments(
+                    (if (isOnline) listOf("在线", "Codex 剩 38%", "Claude Code 剩 100%") else listOf("2 小时前在线")).map {
+                        io.github.lewin671.remoteagent.core.proto.MachineCardMetaSegment.newBuilder().setText(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral(it)).build()
+                    },
                 )
                 .build()
             return io.github.lewin671.remoteagent.core.proto.SettingsViewModel.newBuilder()
@@ -459,14 +454,12 @@ class LayoutTest {
                 assertTrue("title outside card", title.right <= frame.right)
                 assertTrue("status outside card", status.right <= frame.right)
                 if (connected) {
-                    val quota = ui.onNodeWithText("剩 38%", useUnmergedTree = true).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-                    assertTrue("quota above status", quota.top >= status.bottom)
-                    assertTrue("quota outside card", quota.right <= frame.right)
-                    // A long reset time goes under the bar, so it never squeezes the CLI's name.
-                    val reset = ui.onNodeWithText("重置", substring = true, useUnmergedTree = true).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-                    assertTrue("reset beside the name", reset.top >= quota.bottom)
-                } else {
-                    ui.onNodeWithText("剩 38%", useUnmergedTree = true).assertDoesNotExist()
+                    // What does not fit beside the status wraps whole, inside the card.
+                    for (quota in listOf("Codex 剩 38%", "Claude Code 剩 100%")) {
+                        val at = ui.onNodeWithText(quota, useUnmergedTree = true).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                        assertTrue("$quota above status", at.top >= status.top)
+                        assertTrue("$quota outside card", at.right <= frame.right)
+                    }
                 }
             }
         }

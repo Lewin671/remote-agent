@@ -133,7 +133,7 @@ class I18nBatchBTest(private val locale: String) {
                 .apply {
                     if (pendingTray != null) {
                         setPendingTray(pendingTray)
-                        setTrayVisible(pendingTray.totalCount > 0 || (pendingTray.hasUndo() && pendingTray.undo.visible))
+                        setTrayVisible(pendingTray.totalCount > 0)
                     }
                 },
         )
@@ -149,8 +149,8 @@ class I18nBatchBTest(private val locale: String) {
         tl(3, "e3") {
             toolGroup = SessionToolGroupItem.newBuilder()
                 .setSummary(Text.newBuilder().setKey(UiMessages.toolsCompletedCommands(2).key).addArgs(TextArg.newBuilder().setName("count").setIntValue(2)))
-                .addCalls(SessionToolCallItem.newBuilder().setCallId("c1").setToolKind(ToolKind.TOOL_KIND_COMMAND).setTitle("git status --short").setStatus(SessionToolStatus.SESSION_TOOL_STATUS_OK))
-                .addCalls(SessionToolCallItem.newBuilder().setCallId("c2").setToolKind(ToolKind.TOOL_KIND_COMMAND).setTitle("git diff --stat").setStatus(SessionToolStatus.SESSION_TOOL_STATUS_OK))
+                .addCalls(SessionToolCallItem.newBuilder().setCallId("c1").setToolKind(ToolKind.TOOL_KIND_COMMAND).setLine(Text.newBuilder().setLiteral("git status --short")).setStatus(SessionToolStatus.SESSION_TOOL_STATUS_OK))
+                .addCalls(SessionToolCallItem.newBuilder().setCallId("c2").setToolKind(ToolKind.TOOL_KIND_COMMAND).setLine(Text.newBuilder().setLiteral("git diff --stat")).setStatus(SessionToolStatus.SESSION_TOOL_STATUS_OK))
                 .build()
         },
         tl(5, "e5") {
@@ -241,10 +241,7 @@ class I18nBatchBTest(private val locale: String) {
             .addGroups(
                 SessionTrayGroupView.newBuilder()
                     .setKind(SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_PAUSED)
-                    .setTone(SessionTrayTone.SESSION_TRAY_TONE_NEUTRAL)
                     .setTitle(Text.newBuilder().setKey(UiMessages.queueGroupPaused().key))
-                    .setHeaderText(Text.newBuilder().setKey(UiMessages.queueGroupPaused().key))
-                    .setTotalCount(1)
                     .addItems(pausedItem),
             )
             .build()
@@ -310,7 +307,6 @@ class I18nBatchBTest(private val locale: String) {
             .setPlan(
                 SessionPlanDockView.newBuilder()
                     .setMarkdown(samplePlanMarkdown)
-                    .setPlainPreview("Proposed plan\n1. Inspect the implementation\n2. Apply a focused change\n3. Verify behavior")
                     .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_IMPLEMENT).setLabel(Text.newBuilder().setLiteral("Implement plan"))),
             )
             .build()
@@ -462,7 +458,6 @@ class I18nBatchBTest(private val locale: String) {
         for (count in listOf(0, 1, 2, 1000)) {
             val rendered = text(UiMessages.toolsCompletedCommands(count)); Assert.assertTrue(rendered.contains(count.toString()))
             if (locale == "en") Assert.assertEquals("Ran $count ${if (count == 1) "command" else "commands"}", rendered)
-            Assert.assertTrue(text(UiMessages.queueMoreItems(count)).contains(count.toString()))
             Assert.assertTrue(text(UiMessages.imagePosition(count, 1)).contains(count.toString()))
         }
         Assert.assertEquals(text(UiMessages.terminalAndroidClosed()), UiMessages.terminalAndroidClosed().messageText().resolve(::text))

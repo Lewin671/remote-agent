@@ -1388,25 +1388,27 @@ func withHarness<T>(
         }
     }
 
-    @Test func persistClientPrefsWithUnspecifiedFieldsPreservesThemeAndPaletteIndependently() async throws {
+    @Test func persistClientPrefsLeavesUnspecifiedFieldsAsTheyAre() async throws {
         defer { DS.setPalette(.defaultPalette) }
         try await withHarness { h in
             try await h.activateSyntheticAccount()
             h.settings.update {
                 $0.theme = .dark
                 $0.palette = .green
+                $0.runningSend = .queue
             }
-            #expect(h.settings.settings == LocalSettings(theme: .dark, palette: .green))
+            #expect(h.settings.settings == LocalSettings(theme: .dark, palette: .green, runningSend: .queue))
 
             await h.model.coreHost.processEffectBatchForTesting([
                 PBCoreEffect.with {
                     $0.storage.persistClientPrefs = .with {
                         $0.theme = .unspecified
                         $0.palette = .unspecified
+                        $0.runningSendMode = .unspecified
                     }
                 },
             ])
-            #expect(h.settings.settings == LocalSettings(theme: .dark, palette: .green))
+            #expect(h.settings.settings == LocalSettings(theme: .dark, palette: .green, runningSend: .queue))
 
             await h.model.coreHost.processEffectBatchForTesting([
                 PBCoreEffect.with {
@@ -1415,7 +1417,7 @@ func withHarness<T>(
                     }
                 },
             ])
-            #expect(h.settings.settings == LocalSettings(theme: .light, palette: .green))
+            #expect(h.settings.settings == LocalSettings(theme: .light, palette: .green, runningSend: .queue))
 
             await h.model.coreHost.processEffectBatchForTesting([
                 PBCoreEffect.with {
@@ -1424,8 +1426,13 @@ func withHarness<T>(
                     }
                 },
             ])
-            #expect(h.settings.settings == LocalSettings(theme: .light, palette: .wine))
+            #expect(h.settings.settings == LocalSettings(theme: .light, palette: .wine, runningSend: .queue))
             #expect(DS.palette == .wine)
+
+            await h.model.coreHost.processEffectBatchForTesting([
+                PBCoreEffect.with { $0.storage.persistClientPrefs.runningSendMode = .steer },
+            ])
+            #expect(h.settings.settings == LocalSettings(theme: .light, palette: .wine, runningSend: .steer))
         }
     }
 }

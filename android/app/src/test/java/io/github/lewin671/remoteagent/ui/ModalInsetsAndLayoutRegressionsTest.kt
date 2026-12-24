@@ -414,7 +414,7 @@ class ModalInsetsAndLayoutRegressionsTest {
         ui.waitForIdle()
         assertFalse(dirtyEditorClosed)
         ui.onNodeWithText("放弃修改", substring = true).assertIsDisplayed()
-        ui.onNodeWithText("放弃").performClick()
+        ui.onNodeWithText("放弃修改").performClick()
         ui.waitForIdle()
         assertTrue(dirtyEditorClosed)
 
@@ -1285,14 +1285,14 @@ class ModalInsetsAndLayoutRegressionsTest {
     /** PendingCoreDock scrollable body enables scrollEdgeFades and PlanButtons preserves Core's exact choice order without re-sorting. */
     @Test
     fun pendingDockScrollableBodyAndPlanButtonsPreserveCoreChoiceOrder() {
-        val longPreview = (1..30).joinToString("\n") { "Step $it: validate migration invariants across shards" }
+        val longPlan = (1..30).joinToString("\n") { "Step $it: validate migration invariants across shards" }
         val planDock = SessionDockView.newBuilder()
             .setHasItem(true)
             .setKind(SessionDockKind.SESSION_DOCK_KIND_PLAN)
             .setTitle(textLit("计划"))
             .setPlan(
                 SessionPlanDockView.newBuilder()
-                    .setPlainPreview(longPreview)
+                    .setMarkdown(longPlan)
                     // Put recommended FIRST intentionally to verify UI does NOT re-sort behind Core's back
                     .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_IMPLEMENT).setLabel(textLit("FirstChoice")).setRecommended(true))
                     .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_KEEP_PLANNING).setLabel(textLit("SecondChoice"))),

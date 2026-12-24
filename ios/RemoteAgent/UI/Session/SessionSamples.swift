@@ -78,11 +78,9 @@ enum SessionSamples {
 
     /// Adds the sample sessions to what the sample `CoreHost` shows, once.
     static func install(_ coreHost: CoreHost) async {
-        guard !installed else { return }
+        await coreHost.untilDemoSeeded()
+        guard !installed, !Task.isCancelled else { return }
         installed = true
-        for _ in 0..<100 where !(await coreHost.isDemoSeeded()) {
-            try? await Task.sleep(for: .milliseconds(20))
-        }
         let now = nowMs()
         var world = await coreHost.currentDemoWorld()
         for m in machines(now) { world.machines[m.machineID] = m }
@@ -201,25 +199,23 @@ enum SessionSamples {
                     $0.abortBlobWrite = .init()
                 })
             case .send(let s)?:
-                switch s.requestID {
-                case "s1":
+                switch s.text {
+                case Self.held:
                     return .hold
-                case "s2":
+                case Self.refused:
                     return .respond(.with {
                         $0.requestID = eff.requestID; $0.attemptID = eff.attemptID
                         $0.source = .transport; $0.notForwarded = true
                         $0.transportCode = "unavailable"
                         $0.transportDetail = "电脑不在线，指令没有发出"
                     })
-                case "s3":
+                case Self.unsure:
                     return .respond(.with {
                         $0.requestID = eff.requestID; $0.attemptID = eff.attemptID
                         $0.source = .transport; $0.notForwarded = false
                         $0.transportCode = "network"
                         $0.transportDetail = "不确定电脑有没有执行：连接中途断了"
                     })
-                case "f1", "f2", "f3", "u1":
-                    return .respond(CoreHost.demoExecutedOutcome(for: eff))
                 default:
                     return nil
                 }
@@ -743,21 +739,17 @@ enum SessionSamples {
 
     /// What this client itself holds for the samples: messages on their way, sent via Core.
     private static func local(_ coreHost: CoreHost) async {
-        let items: [(sid: String, id: String, body: String)] = [
-            ("sample-send", "f1", "修掉它"),
-            ("sample-send", "f2", "然后重新跑 CI"),
-            ("sample-send", "f3", "跑完告诉我"),
-            ("sample-send", "s1", "这条还在路上"),
-            ("sample-send", "s2", "这条没送到电脑"),
-            ("sample-send", "s3", "这条不确定送没送到"),
-            ("sample-ended", "u1", "再把采样率调到 100%"),
-        ]
-        for item in items {
-            let scope = PBDraftScope.session(item.sid)
-            await coreHost.setDraftText(scope: scope, text: item.body)
-            await coreHost.sendSessionDraft(sessionID: item.sid, mode: .steer)
+        let sid = "sample-send"
+        for words in [refused, unsure, held] {
+            await coreHost.setDraftText(scope: .session(sid), text: words)
+            await coreHost.sendSessionDraft(sessionID: sid, mode: .steer)
         }
     }
+
+    // What this device sends in sample-send, and with it how it ends.
+    private static let held = "这条还在路上"
+    private static let refused = "这条没送到电脑"
+    private static let unsure = "这条不确定送没送到"
 
     // MARK: Playing a turn
 

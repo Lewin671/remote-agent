@@ -123,7 +123,8 @@ class ClientV56Test {
                     .setCanSwitchModel(false)
                     .setModelSheetState(io.github.lewin671.remoteagent.core.proto.SessionModelSheetState.SESSION_MODEL_SHEET_STATE_LOCKED)
                     .setLockedModelLabel(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral("gemini-2.5-pro"))
-                    .setLockedEffortLabel(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral("high")),
+                    .setLockedEffortLabel(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral("high"))
+                    .setModelFooterText(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral("运行中不能换")),
             )
             .build()
         remote.showForTest(RemoteState())
@@ -135,8 +136,9 @@ class ClientV56Test {
             }
         }
 
-        ui.onNodeWithText("运行中不能换模型，新建会话时可选").assertIsDisplayed()
-        ui.onNodeWithText("运行中不能换推理强度").assertIsDisplayed()
+        ui.onNodeWithText("gemini-2.5-pro").assertIsDisplayed()
+        ui.onNodeWithText("high").assertIsDisplayed()
+        ui.onNodeWithText("运行中不能换").assertIsDisplayed()
     }
 
     @Test

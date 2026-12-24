@@ -3,11 +3,9 @@ package io.github.lewin671.remoteagent.ui
 import io.github.lewin671.remoteagent.core.showForTest
 
 import android.app.Application
+import androidx.activity.ComponentDialog
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -31,7 +29,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -53,13 +50,13 @@ import io.github.lewin671.remoteagent.core.proto.SessionCommandState
 import io.github.lewin671.remoteagent.core.proto.SessionCommandStatus
 import io.github.lewin671.remoteagent.core.proto.SessionDockKind
 import io.github.lewin671.remoteagent.core.proto.SessionDockView
-import io.github.lewin671.remoteagent.core.proto.SessionInputNoticeKind
 import io.github.lewin671.remoteagent.core.proto.SessionInputStateItem
 import io.github.lewin671.remoteagent.core.proto.SessionMenuItemKind
 import io.github.lewin671.remoteagent.core.proto.SessionMenuItemView
 import io.github.lewin671.remoteagent.core.proto.SessionTimelineItem
 import io.github.lewin671.remoteagent.core.proto.SessionViewModel
 import io.github.lewin671.remoteagent.core.proto.SessionDirectChipView
+import io.github.lewin671.remoteagent.core.proto.SessionTrayTone
 import io.github.lewin671.remoteagent.core.proto.Text as CoreText
 import io.github.lewin671.remoteagent.data.ThemeMode
 import org.junit.After
@@ -71,6 +68,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
@@ -304,6 +302,12 @@ class V63UiInteractionsTest {
         dirty = true
         ui.waitForIdle()
 
+        // Back asks as well, and the sheet is still there afterwards.
+        ui.runOnUiThread { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+        ui.waitForIdle()
+        ui.onNodeWithText("继续编辑").performClick()
+        ui.onNodeWithText("表单内容").assertIsDisplayed()
+
         val scrimMatcher = hasClickAction().and(
             SemanticsMatcher("sheet scrim") { node ->
                 node.config.getOrNull(SemanticsProperties.ContentDescription)?.any { desc ->
@@ -430,11 +434,10 @@ class V63UiInteractionsTest {
             .setId("is:nt1")
             .setInputState(
                 SessionInputStateItem.newBuilder()
-                    .setKind(SessionInputNoticeKind.SESSION_INPUT_NOTICE_KIND_NEEDS_TERMINAL)
                     .setRequestId("nt1")
                     .setPreview("rerun tests")
                     .setStatusText(coreLit("写入终端失败"))
-                    .setIsError(false)
+                    .setTone(SessionTrayTone.SESSION_TRAY_TONE_ORANGE)
                     .setCanRestore(true)
                     .setCanOpenTerminal(true),
             )
@@ -445,7 +448,7 @@ class V63UiInteractionsTest {
             RaTheme(ThemeMode.LIGHT) {
                 TimelineItemView(
                     item = needsTerminalItem,
-                    onRestoreInput = { id, _ -> restoredId = id },
+                    onRestoreInput = { restoredId = it },
                     onTerminalPopup = { terminalClicks++ },
                 )
             }

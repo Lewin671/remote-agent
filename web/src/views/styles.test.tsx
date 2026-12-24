@@ -80,7 +80,7 @@ it("wraps a docked approval command anywhere without clamping lines or scrolling
 
 it("uses one shared 5-segment ease-in-out scroll-edge mask (56px above bottom bar, >=24px elsewhere)", () => {
   const css = readFileSync("src/styles.css", "utf8");
-  expect(css).toContain(".home-flow, .chatwrap, .list.dirs, .pending-scroll, .side .scroll, .body:not(.chat):not(.settings) {");
+  expect(css).toContain(".home-flow, .chatwrap, .list.dirs, .pending-scroll, .model-panel-body, .side .scroll, .body:not(.chat):not(.settings) {");
   expect(css).toContain("--scroll-edge-mask: linear-gradient(");
   // Must NOT sit on :root where var(--fade-top/--fade-bottom) would freeze at 0px before inheritance.
   expect(getComputedStyle(document.documentElement).getPropertyValue("--scroll-edge-mask").trim()).toBe("");
@@ -206,16 +206,14 @@ it("uses zero-specificity :where() for specular-rim relative positioning, border
   expect(css).toContain(".desk :is(button, [role=\"button\"], select, input, textarea):disabled");
 
   document.body.innerHTML = [
-    '<div class="attach-menu glass"></div>',
-    '<div class="alt-send-menu glass"></div>',
+    '<div class="attach-menu"></div>',
+    '<div class="alt-send-menu"></div>',
     '<div class="tstate glass"></div>',
     '<div class="pop"></div>',
-    '<div class="desk"><div class="attach-menu glass"></div><div class="alt-send-menu glass"></div></div>',
     '<div class="dpop"></div>',
     '<div class="viewer"><div class="vact"><button class="glass">保存</button></div></div>',
     '<div class="composer-picker"><div class="list"><button class="mi">Codex</button></div></div>',
-    '<button class="diag-retry">重新尝试直连</button>',
-    '<div class="desk"><div class="sheet"><div class="fl">模型</div><div class="label">权限</div></div></div>',
+    '<div class="desk"><div class="sheet anchored"><div class="list"><button class="mi">Codex</button></div></div></div>',
     '<div class="desk"><div class="page usage-page u-two"><div class="navbar"><div class="title"><b>Usage &amp; speed</b><span>MacBook</span></div></div></div></div>',
     '<div class="side-top"><button class="scp"><b>All projects</b></button><div class="sp"></div></div>',
     '<span class="rcheck"><input type="checkbox"><span class="rcheck-dot"></span></span>',
@@ -229,15 +227,15 @@ it("uses zero-specificity :where() for specular-rim relative positioning, border
 
   const popBg = getComputedStyle(document.querySelector(".pop")!).backgroundColor;
   expect(popBg).not.toBe("");
-  expect(getComputedStyle(document.querySelector(".desk .attach-menu.glass")!).backgroundColor).toBe(popBg);
-  expect(getComputedStyle(document.querySelector(".desk .alt-send-menu.glass")!).backgroundColor).toBe(popBg);
+  expect(getComputedStyle(document.querySelector(".attach-menu")!).backgroundColor).toBe(popBg);
+  expect(getComputedStyle(document.querySelector(".alt-send-menu")!).backgroundColor).toBe(popBg);
   expect(getComputedStyle(document.querySelector(".dpop")!).backgroundColor).toBe(popBg);
   expect(getComputedStyle(document.querySelector(".viewer .vact button")!).justifyContent).toBe("center");
   expect(getComputedStyle(document.querySelector(".composer-picker")!).borderRadius).toBe("26px");
   expect(getComputedStyle(document.querySelector(".composer-picker .list .mi")!).borderRadius).toBe("20px");
-  expect(getComputedStyle(document.querySelector(".diag-retry")!).borderRadius).toBe("999px");
-  expect(getComputedStyle(document.querySelector(".desk .sheet .fl")!).marginLeft).toBe("16px");
-  expect(getComputedStyle(document.querySelector(".desk .sheet .label")!).paddingLeft).toBe("16px");
+  // A menu on a wide window: 8 round items, 6 from an edge of 14.
+  expect(getComputedStyle(document.querySelector(".desk .sheet.anchored")!).borderRadius).toBe("14px");
+  expect(getComputedStyle(document.querySelector(".desk .sheet.anchored .mi")!).borderRadius).toBe("8px");
   expect(getComputedStyle(document.querySelector(".usage-page.u-two .navbar .title b")!).maxWidth).toBe("none");
   expect(getComputedStyle(document.querySelector(".side-top .scp")!).paddingRight).toBe("6px");
 

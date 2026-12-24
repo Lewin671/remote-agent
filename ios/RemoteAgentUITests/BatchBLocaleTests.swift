@@ -53,13 +53,15 @@ final class BatchBLocaleTests: XCTestCase {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
             XCTAssertTrue(photosAndVideos.absent(timeout: 15))
             let send = app.buttons[try text("composer_send", locale: locale)].firstMatch
-            let sendAfter = app.buttons[try text("composer_send_after", locale: locale)].firstMatch
-            XCTAssertTrue(waitUntil(timeout: 15) {
-                app.keyboards.firstMatch.exists &&
-                send.exists && send.isEnabled &&
-                sendAfter.exists && sendAfter.isEnabled
-            })
+            XCTAssertTrue(waitUntil(timeout: 15) { app.keyboards.firstMatch.exists && send.exists && send.isEnabled })
+            send.press(forDuration: 0.8)
+            // The menu's line: the button behind ⌥↩ has the same name and cannot be touched.
+            let sendAfter = app.buttons.matching(identifier: try text("composer_alt_queue", locale: locale))
+            func menuOpen() -> Bool { sendAfter.allElementsBoundByIndex.contains { $0.isHittable } }
+            XCTAssertTrue(waitUntil(timeout: 15) { menuOpen() })
             try capture(app, name: "final-\(locale)-send-controls")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+            XCTAssertTrue(waitUntil(timeout: 15) { !menuOpen() })
             XCTAssertTrue(app.keyboards.firstMatch.exists)
             app.terminate()
         }

@@ -58,17 +58,9 @@ enum ScreenGoldens {
         return pick(all, index: index, kind: "home", name: name)
     }
 
-    static func projectDetail(_ name: String) -> PBCoreProjectDetailView {
-        let all = viewModels(named: name).compactMap { vm -> PBCoreProjectViewModel? in
-            guard case .project(let p)? = vm.view, p.kind == .detail else { return nil }
-            return p
-        }
-        return pick(all, index: nil, kind: "projectDetail", name: name).detail
-    }
-
     static func manageProjects(_ name: String) -> PBCoreManageProjectsView {
         let all = viewModels(named: name).compactMap { vm -> PBCoreProjectViewModel? in
-            guard case .project(let p)? = vm.view, p.kind == .manage else { return nil }
+            guard case .project(let p)? = vm.view, p.hasManage else { return nil }
             return p
         }
         return pick(all, index: nil, kind: "manageProjects", name: name).manage

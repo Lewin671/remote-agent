@@ -410,7 +410,11 @@ extension CoreHost {
 
     #if DEBUG
     func currentDemoWorld() -> DemoWorld { demoWorld }
-    func isDemoSeeded() -> Bool { demoSeeded }
+
+    /// Returns once the app's own sample world is in: what is added before that would be lost under it.
+    func untilDemoSeeded() async {
+        while !demoSeeded && !closed && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(20)) }
+    }
 
     private func stepDemo(_ build: (inout PBCoreEvent) -> Void) async -> [PBCoreEffect] {
         guard !closed else { return [] }
