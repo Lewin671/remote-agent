@@ -1,8 +1,8 @@
 package io.github.lewin671.remoteagent.ui
 
 import android.graphics.Bitmap
-import android.os.ParcelFileDescriptor
 import android.os.Bundle
+import android.os.Debug
 import android.system.Os
 import android.accessibilityservice.AccessibilityService
 import androidx.compose.foundation.ScrollState
@@ -177,11 +177,9 @@ class SharedPdfViewerOnDeviceTest {
         fun sample(index: Int) {
             // A host may take an independent adb dumpsys sample at each workload checkpoint.
             instrumentation.sendStatus(2, Bundle().apply { putInt("pdf_memory_page", index + 1) })
-            val dump = ParcelFileDescriptor.AutoCloseInputStream(
-                instrumentation.uiAutomation.executeShellCommand("dumpsys meminfo ${context.packageName}"),
-            ).bufferedReader().use { it.readText() }
-            val pss = Regex("TOTAL PSS:\\s+(\\d+)").find(dump)?.groupValues?.get(1)?.toLong()
-                ?: error("No TOTAL PSS in dumpsys meminfo")
+            // Of this process itself: dumpsys meminfo answers with nothing at all when pages are mapped while it reads.
+            val pss = Debug.getPss()
+            assertTrue(pss > 0)
             samples += index to pss
         }
         sample(0)
