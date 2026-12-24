@@ -24,18 +24,14 @@ export interface ApprovalCardProps {
   body: string;
   description?: string;
   truncated?: boolean;
-  isSkeleton?: boolean;
   alwaysLabel?: string;
   denyReasonPlaceholder?: string;
-  timeText?: string;
-  hot?: boolean;
   locked?: boolean;
   actions?: ApprovalActionsView;
   command?: SessionCommandState;
   reason?: string;
   onReasonChange?: (v: string) => void;
-  /** A docked card's head in place of the card's own: the dock's line,
-   * which says what else waits and folds it. */
+  /** What waits, whose input is shown and the time left; docked, also what else waits and the way to fold it. */
   head?: ReactNode;
   /** Report discrete layout measurements to Core. */
   onReportLayout?: (
@@ -59,17 +55,14 @@ export function ApprovalCard({
   body,
   description = "",
   truncated = false,
-  isSkeleton = false,
   alwaysLabel = "",
   denyReasonPlaceholder = "",
-  timeText = "",
-  hot = false,
   locked = false,
   actions,
   command,
   reason: controlledReason,
   onReasonChange,
-  head: dockHead,
+  head,
   onReportLayout,
   onDenying,
   onResolve,
@@ -85,7 +78,7 @@ export function ApprovalCard({
   const denying = !!actions?.showDenyForm;
   const submitted = !!actions?.showSubmitted;
   const needScrollToView = !!actions?.needScrollToView;
-  const fade = useScrollEdgeFade(scrollRef, [isSkeleton, submitted, body, description, denying]);
+  const fade = useScrollEdgeFade(scrollRef, [submitted, body, description, denying]);
 
   const emitLayout = useCallback(
     (aid: string, ver: string, measured: boolean, overflows: boolean, atBottom: boolean) => {
@@ -99,16 +92,16 @@ export function ApprovalCard({
   );
 
   const measureScroll = useCallback(() => {
-    if (isSkeleton || submitted || !bodyVersion) return;
+    if (submitted || !bodyVersion) return;
     const el = scrollRef.current;
     if (!el) return;
     const overflows = approvalNeedsScroll(el);
     const atBottom = isApprovalAtBottom(el);
     emitLayout(approvalId, bodyVersion, true, overflows, atBottom);
-  }, [isSkeleton, submitted, approvalId, bodyVersion, emitLayout]);
+  }, [submitted, approvalId, bodyVersion, emitLayout]);
 
   useLayoutEffect(() => {
-    if (isSkeleton || submitted || !bodyVersion) return;
+    if (submitted || !bodyVersion) return;
     const capturedApprovalId = approvalId;
     const capturedVersion = bodyVersion;
     const capturedReport = onReportLayout;
@@ -121,7 +114,7 @@ export function ApprovalCard({
       lastReport.current = "";
       capturedReport?.(capturedApprovalId, capturedVersion, false, false, false);
     };
-  }, [isSkeleton, submitted, approvalId, bodyVersion, onReportLayout, measureScroll]);
+  }, [submitted, approvalId, bodyVersion, onReportLayout, measureScroll]);
 
   useEffect(() => {
     if (!denying || typeof window === "undefined") {
@@ -156,23 +149,6 @@ export function ApprovalCard({
       <i className="dock-ic">
         <AgentMark agent={agent} named />
       </i>
-    );
-  }
-
-  const head = (right: ReactNode, isHot = false) => (
-    <div className="k">
-      {leadIcon}
-      {kind}
-      {right && <span className={isHot ? "hot" : ""}>{right}</span>}
-    </div>
-  );
-
-  if (isSkeleton) {
-    return (
-      <div className="tc">
-        {head("")}
-        <div className="y">{i18n.t("session.skeleton")}</div>
-      </div>
     );
   }
 
@@ -213,10 +189,7 @@ export function ApprovalCard({
 
   const commandBody = (
     <>
-      <pre className="cmd">
-        <b>❯ </b>
-        {body}
-      </pre>
+      <pre className="cmd">{body}</pre>
       {truncated && <div className="ml red">{i18n.t("approval.truncated")}</div>}
       {!denying && description && <div className="y">{description}</div>}
     </>
@@ -295,7 +268,7 @@ export function ApprovalCard({
 
   return (
     <div className={"tc" + (denying ? " docked-deny" : "") + (shortViewport ? " short-vp" : "")}>
-      {dockHead ?? head(timeText, hot)}
+      {head}
       <div className="pending-content">
         <div ref={scrollRef} className={"pending-scroll" + fade.fadeClass} onScroll={() => { measureScroll(); fade.onScroll(); }}>{commandBody}</div>
         <div className="pending-actions">{renderActions()}</div>

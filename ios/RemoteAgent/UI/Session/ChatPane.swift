@@ -1,6 +1,6 @@
 // The chat of a session: renders Core's `PBSessionViewModel.{timeline, dock, composer, actions}`
-// into UIKit `ChatCollection` with scroll tracking, incremental Markdown parsing cache,
-// queued/outgoing overlays, and `SessionComposer` / `SessionEndCard`.
+// into UIKit `ChatCollection` with scroll tracking, incremental Markdown parsing cache, the
+// messages still waiting at its end, and `SessionComposer` / `SessionEndCard`.
 import RACore
 import RAMarkdown
 import RAMarkdownUI
@@ -332,10 +332,11 @@ struct ChatPane: View {
     @State private var tracker = ChatScrollTracker()
     @State private var keyboard = KeyboardTrack()
     @State private var selecting: SelectedText?
+    /// The waiting message to take back into the box, while the box still has words of its own.
+    @State private var conflicting: String?
     @State private var announcer = LiveAnnouncer()
     @State private var appliedScheduledJump: String?
     @State private var announced = false
-    @State private var paneHeight: CGFloat = 0
     @State private var lastWindowFirstSeq: UInt64 = 0
     @State private var lastRowIDs: [String] = []
     @State private var joins = 0
@@ -351,6 +352,16 @@ struct ChatPane: View {
     }
 
     private func toEnd() { tracker.controller?.toEnd() }
+
+    /// Takes a waiting message back into the box, asking first when that is not empty.
+    private func edit(_ id: String) {
+        let draft = context.core.sessionDrafts[sessionID] ?? vm?.composer.draft ?? PBAttachmentDraftView()
+        if draft.hasUnsavedContent_p { conflicting = id } else { takeBack(id, false) }
+    }
+
+    private func takeBack(_ id: String, _ replaceDraft: Bool) {
+        Task { await context.coreHost.restoreTrayItem(sessionID: sessionID, requestID: id, replaceDraft: replaceDraft) }
+    }
 
     private func applyScheduledJump(rows: [ChatTimelineRow], tl: PBSessionTimelineView, jump: SessionStore.ScheduledJump?) {
         guard let jump, appliedScheduledJump != jump.runID, tl.loaded, !rows.isEmpty else { return }
@@ -375,9 +386,10 @@ struct ChatPane: View {
         dock: PBSessionDockView?,
         composer: PBSessionComposerView,
         actions: PBSessionActionsView,
-        bottomCard: PBSessionBottomCardView
+        bottomCard: PBSessionBottomCardView,
+        height: CGFloat
     ) -> some View {
-        bottom(header: header, dock: dock, composer: composer, actions: actions, bottomCard: bottomCard)
+        bottom(header: header, dock: dock, composer: composer, actions: actions, bottomCard: bottomCard, height: height)
             .frame(maxWidth: 720)
             .frame(maxWidth: .infinity)
             .overlay(alignment: .top) {
@@ -395,6 +407,14 @@ struct ChatPane: View {
     }
 
     var body: some View {
+        // Read from the place it is given, which a tall dock card cannot push apart: the card's own height follows from it.
+        GeometryReader { place in
+            pane(height: place.size.height)
+                .frame(width: place.size.width, height: place.size.height, alignment: .bottom)
+        }
+    }
+
+    private func pane(height: CGFloat) -> some View {
         let header = vm?.header ?? PBSessionHeaderView()
         let tl = vm?.timeline ?? PBSessionTimelineView()
         let composer = vm?.composer ?? PBSessionComposerView()
@@ -409,8 +429,9 @@ struct ChatPane: View {
         let ready = vm != nil && (!tl.loading || tl.loaded || !rows.isEmpty)
         let openTerminal: (@MainActor @Sendable () -> Void)? = header.capabilities.terminalAvailable ? onTerminal : nil
         let rowIDs = rows.map(\.id)
-        ChatCollection(
-            items: listItems(tl: tl, rows: rows, env: env),
+        let pending = composer.trayVisible ? composer.pendingTray : PBSessionPendingTrayView()
+        return ChatCollection(
+            items: listItems(tl: tl, rows: rows, env: env, pending: pending, onTerminal: header.exited ? nil : openTerminal),
             env: env,
             tracker: tracker,
             ready: ready,
@@ -431,7 +452,8 @@ struct ChatPane: View {
                 dock: dock,
                 composer: composer,
                 actions: actions,
-                bottomCard: vm?.bottomCard ?? PBSessionBottomCardView()
+                bottomCard: vm?.bottomCard ?? PBSessionBottomCardView(),
+                height: height
             )
         }
         .onChange(of: rowIDs, initial: true) { oldIDs, newIDs in
@@ -477,12 +499,9 @@ struct ChatPane: View {
             ChatDiagnosticRing.shared.record(.keyboardInset, Double($0))
             keyboard.inset = $0
         }
-        .onGeometryChange(for: CGFloat.self) { g in ChatDiagnosticRing.shared.measure(.paneHeight) { g.size.height } } action: {
-            ChatDiagnosticRing.shared.record(.paneHeight, Double($0)); paneHeight = $0
-        }
-        .environment(\.chatHeight, paneHeight)
+        .onChange(of: height, initial: true) { ChatDiagnosticRing.shared.record(.paneHeight, Double(height)) }
+        .environment(\.chatHeight, height)
         .environment(\.sessionAgent, env.agent)
-        .environment(\.planDockOpen, dock.map { $0.hasItem_p && $0.kind == .plan && isDockOpen($0) } ?? false)
         .environment(open)
         .environment(
             \.chatActions,
@@ -502,6 +521,7 @@ struct ChatPane: View {
         .sheet(item: $selecting) { picked in
             MessageTextSelection(text: picked.text) { selecting = nil }
         }
+        .modifier(TakeBackQuestion(sessionID: sessionID, waiting: pending.orderedItems, asking: $conflicting, onChoose: takeBack))
         .onChange(of: rows.last?.id, initial: true) { _, _ in announce(rows.last?.item, dock, header: header, ready: ready) }
         .onChange(of: dock?.itemID ?? "") { _, _ in announce(rows.last?.item, dock, header: header, ready: ready) }
         .debugSignal("session.focus") { typing = true }
@@ -536,19 +556,20 @@ struct ChatPane: View {
     private func listItems(
         tl: PBSessionTimelineView,
         rows: [ChatTimelineRow],
-        env: ChatEnv
+        env: ChatEnv,
+        pending: PBSessionPendingTrayView,
+        onTerminal: (@MainActor @Sendable () -> Void)?
     ) -> [ChatCollectionItem] {
         var items = [ChatCollectionItem("chat-top") { Color.clear.frame(height: 6) }]
         if tl.loadingEarlier {
             items.append(ChatCollectionItem("chat-earlier-loading") {
-                Text(tl.loadingEarlierLabel.rendered()).font(.footnote).ink(DS.ink2)
-                    .frame(maxWidth: .infinity).padding(.horizontal, chatMargin)
+                ChatNote(tl.loadingEarlierLabel.rendered())
             })
         } else if tl.hasTopBanner {
             items.append(ChatCollectionItem("chat-earlier-error") { errorStrip(tl.topBanner) })
         } else if tl.canLoadEarlier {
             items.append(ChatCollectionItem("chat-earlier") {
-                TextAction(tl.loadEarlierLabel.rendered(), style: .footnote.weight(.semibold), alignment: .center) {
+                TextAction(tl.loadEarlierLabel.rendered(), style: .footnote, alignment: .center) {
                     onLoadEarlier(false, 0)
                 }
                 .frame(maxWidth: .infinity).padding(.horizontal, chatMargin)
@@ -561,7 +582,7 @@ struct ChatPane: View {
         }
         if tl.hasHistoryNotice {
             items.append(ChatCollectionItem("chat-history") {
-                Text(tl.historyNotice.rendered()).font(.subheadline).ink(DS.ink2).padding(.horizontal, chatMargin)
+                ChatNote(tl.historyNotice.rendered())
             })
         }
         items += rows.map { row in
@@ -569,6 +590,16 @@ struct ChatPane: View {
         }
         if tl.hasBottomBanner {
             items.append(ChatCollectionItem("chat-fetch-error") { errorStrip(tl.bottomBanner) })
+        }
+        for group in pending.groups {
+            if group.hasTitle {
+                items.append(ChatCollectionItem("pending-rule-\(group.kind.rawValue)") { PendingRule(sessionID: sessionID, group: group) })
+            }
+            items += group.items.map { item in
+                ChatCollectionItem("pending-\(item.requestID)") {
+                    PendingBubble(sessionID: sessionID, item: item, onTerminal: onTerminal) { edit(item.requestID) }
+                }
+            }
         }
         items.append(ChatCollectionItem("chat-end") { Color.clear.frame(height: 28) })
         return items
@@ -611,16 +642,18 @@ struct ChatPane: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(L10n.sessionIosLatest())
+            .accessibilityLabel(L10n.sessionLatest())
             .transition(Motion.appear(rise: Motion.bubbleRise))
         }
     }
 
     /// The dock's card is showing in full, not folded to its single line.
-    private func isDockOpen(_ dock: PBSessionDockView) -> Bool {
+    private func isDockOpen(_ dock: PBSessionDockView, height: CGFloat) -> Bool {
         guard dock.hasItem_p else { return false }
         let folded = (pendingDockFold?.key == dock.foldKey) ? pendingDockFold!.folded : dock.folded
-        return !folded && !SessionDebug.shows("fold") && !typeSize.dockStaysLine
+        // Over the keyboard of a small phone the card would take the chat and squeeze the box being typed in: it is one line until the keyboard is down.
+        let givesWay = typing && height > 0 && height < 430
+        return !folded && !SessionDebug.shows("fold") && !typeSize.dockStaysLine && !givesWay
     }
 
     @ViewBuilder private func bottom(
@@ -628,7 +661,8 @@ struct ChatPane: View {
         dock: PBSessionDockView?,
         composer: PBSessionComposerView,
         actions: PBSessionActionsView,
-        bottomCard: PBSessionBottomCardView
+        bottomCard: PBSessionBottomCardView,
+        height: CGFloat
     ) -> some View {
         let taskOwned = header.taskOwned
         if bottomCard.visible {
@@ -655,7 +689,7 @@ struct ChatPane: View {
                 if let dock, dock.hasItem_p {
                     let hide = { typing = false }
                     let key = dock.foldKey
-                    let isOpen = isDockOpen(dock)
+                    let isOpen = isDockOpen(dock, height: height)
                     let openBinding = Binding(
                         get: { isOpen },
                         set: { next in
@@ -719,19 +753,20 @@ struct ChatPane: View {
                 }
                 if taskOwned { Text(L10n.sessionReplyMoves()).font(.footnote).foregroundStyle(DS.ink2).padding(8) }
                 // Writing why not: the reason box is the only box on the screen (design-system §6 「等待卡」), not two over the keyboard.
-                let writingReason = dock.map { $0.hasItem_p && $0.kind == .approval && isDockOpen($0) && ApprovalTarget(sessionId: sessionID, dock: $0).actions.showDenyForm } ?? false
-                if !writingReason { SessionComposer(
-                    sessionID: sessionID,
-                    header: header,
-                    composer: composer,
-                    actions: actions,
-                    focus: $typing,
-                    keyboardOpen: typing || keyboard.inset > keyboard.base + 1,
-                    dockOpen: dock.map(isDockOpen) ?? false,
-                    maxTrayHeight: paneHeight > 0 ? max(180, paneHeight * 0.5) : 340,
-                    onTerminal: onTerminal,
-                    onSent: followEnd
-                ) }
+                let writingReason = dock.map { $0.hasItem_p && $0.kind == .approval && isDockOpen($0, height: height) && ApprovalTarget(sessionId: sessionID, dock: $0).actions.showDenyForm } ?? false
+                if !writingReason {
+                    SessionComposer(
+                        sessionID: sessionID,
+                        header: header,
+                        composer: composer,
+                        actions: actions,
+                        focus: $typing,
+                        dockOpen: dock.map { isDockOpen($0, height: height) } ?? false,
+                        onSent: followEnd
+                    )
+                    // The card gets what the box leaves, not half of it all.
+                    .layoutPriority(1)
+                }
             }
             .animation(dock?.hasItem_p != true ? Motion.exit() : Motion.enter(), value: dock?.itemID ?? "")
         }

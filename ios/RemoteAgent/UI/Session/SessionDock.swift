@@ -3,6 +3,8 @@
 // `PBSessionDockView`. Commands submit via Core semantic actions and
 // command status comes from `PBSessionDockView.command`.
 import RACore
+import RAMarkdown
+import RAMarkdownUI
 import RAProto
 import SwiftUI
 import UIKit
@@ -14,59 +16,9 @@ enum SessionHaptics {
     static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
 }
 
-/// What an open dock item says after its type, in place of the summary.
-struct DockNote: Equatable {
-    var text = ""
-    var urgent = false
-}
-
 extension EnvironmentValues {
     /// How tall the chat pane is that the dock sits in: an open item's body takes up to about 60% of it.
     @Entry var chatHeight: CGFloat = 0
-}
-
-/// Scroll-gate measurements for a docked card body.
-struct DockScrollState: Equatable, Sendable {
-    var measured = false
-    var contentHeight: CGFloat = 0
-    var visibleHeight: CGFloat = 0
-    var contentMaxY: CGFloat = 0
-
-    var needsScroll: Bool {
-        measured && contentHeight > visibleHeight + 4
-    }
-
-    var isAtBottom: Bool {
-        guard measured else { return false }
-        return !needsScroll || contentMaxY <= visibleHeight + 8
-    }
-
-    static func fromScrollGeometry(
-        contentHeight: CGFloat,
-        visibleHeight: CGFloat,
-        offsetY: CGFloat,
-        topInset: CGFloat,
-        bottomInset: CGFloat
-    ) -> DockScrollState {
-        guard contentHeight > 0, visibleHeight > 0 else { return DockScrollState() }
-        let contentMaxY = contentHeight + bottomInset - (offsetY + topInset)
-        return DockScrollState(
-            measured: true,
-            contentHeight: contentHeight,
-            visibleHeight: visibleHeight,
-            contentMaxY: contentMaxY
-        )
-    }
-
-    static func fromContentFrame(_ rect: CGRect, visibleHeight: CGFloat) -> DockScrollState {
-        guard rect.height > 0, visibleHeight > 0 else { return DockScrollState() }
-        return DockScrollState(
-            measured: true,
-            contentHeight: rect.height,
-            visibleHeight: visibleHeight,
-            contentMaxY: rect.maxY
-        )
-    }
 }
 
 extension DynamicTypeSize {
@@ -74,8 +26,8 @@ extension DynamicTypeSize {
     var dockStaysLine: Bool { self >= .accessibility4 }
 }
 
-private let pendingDockScrollSpaceID = "pendingDockScroll"
-private let pendingDockBottomAnchorID = "pendingDockBottom"
+/// When the head of an open card offers 展开全文 ›, the same thing on a page of its own.
+enum DockFullLink { case always, whenCut, never }
 
 /// Open from the start, until the user folds it: one line then, 「● 类型 ·
 /// 摘要 · 处理」.
@@ -83,21 +35,21 @@ struct PendingDock<Content: View, Actions: View>: View {
     private let summaryLabel: String
     private let summaryBrief: String
     private let more: Int
+    /// The tool whose input the card shows.
+    private let lead: String
     private let note: DockNote
     @Binding private var wanted: Bool
     /// At the largest text sizes a card does not fit above the box: it stays one line, and a tap goes to its page.
     private var tooLarge: Bool { typeSize.dockStaysLine }
     private var open: Bool { wanted && !tooLarge }
-    private let onPage: (() -> Void)?
+    private let onPage: () -> Void
+    private let full: DockFullLink
     private let onOpen: () -> Void
-    private let extra: AnyView?
-    private let scrollResetID: String?
-    private let scrollToBottomToken: Int
-    private let onScrollStateChange: ((DockScrollState) -> Void)?
+    private let resetID: String
+    private let onRead: ((WaitingReading) -> Void)?
     private let content: Content
-    private let actions: Actions
-    @State private var bodyHeight: CGFloat = 0
-    @State private var contentRect: CGRect = .zero
+    private let actions: (_ toEnd: @escaping () -> Void) -> Actions
+    @State private var overflows = false
     @ScaledMetric(relativeTo: .footnote) private var least: CGFloat = 240
     @Environment(\.chatHeight) private var chatHeight
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -107,84 +59,93 @@ struct PendingDock<Content: View, Actions: View>: View {
     @Environment(\.sessionAgent) private var sessionAgent
 
     init(
-        label: String, brief: String, more: Int, note: DockNote = DockNote(),
-        open: Binding<Bool>, onOpen: @escaping () -> Void, onPage: (() -> Void)? = nil, extra: AnyView? = nil,
-        scrollResetID: String? = nil, scrollToBottomToken: Int = 0,
-        onScrollStateChange: ((DockScrollState) -> Void)? = nil,
-        @ViewBuilder content: () -> Content, @ViewBuilder actions: () -> Actions
+        label: String, brief: String, more: Int, lead: String = "", note: DockNote = DockNote(),
+        open: Binding<Bool>, onOpen: @escaping () -> Void, onPage: @escaping () -> Void, full: DockFullLink,
+        resetID: String = "", onRead: ((WaitingReading) -> Void)? = nil,
+        @ViewBuilder content: () -> Content, @ViewBuilder actions: @escaping (_ toEnd: @escaping () -> Void) -> Actions
     ) {
         self.summaryLabel = label
         self.summaryBrief = brief
         self.more = more
+        self.lead = lead
         self.note = note
         _wanted = open
         self.onPage = onPage
+        self.full = full
         self.onOpen = onOpen
-        self.extra = extra
-        self.scrollResetID = scrollResetID
-        self.scrollToBottomToken = scrollToBottomToken
-        self.onScrollStateChange = onScrollStateChange
+        self.resetID = resetID
+        self.onRead = onRead
         self.content = content()
-        self.actions = actions()
+        self.actions = actions
     }
 
+    /// What makes the 26 pt head 44 to the finger, taken out of the card's own air.
+    private let headAir: CGFloat = 9
+
     private var openHasRest: Bool {
-        more > 0 || !note.text.isEmpty
+        !lead.isEmpty || more > 0 || !note.text.isEmpty
     }
 
     private var openRestText: Text {
-        let count = more > 0 ? L10n.dockMore(count: Int(more)) : ""
-        let gap = !count.isEmpty && !note.text.isEmpty ? " · " : ""
-        return Text(count + gap).foregroundStyle(DS.ink2)
-            + Text(note.text).foregroundStyle(note.urgent ? DS.waitInk : DS.ink2)
+        note.after([lead, more > 0 ? L10n.dockMore(count: Int(more)) : ""].filter { !$0.isEmpty }.joined(separator: " · "))
     }
 
-    @ViewBuilder private var rest: some View {
-        Group {
-            if open {
-                openRestText
-                    .font(.footnote)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
-                HStack(spacing: 0) {
-                    Text(summaryBrief).font(.footnote).foregroundStyle(DS.ink2).lineLimit(1).frame(idealWidth: 0)
-                    if more > 0 {
-                        Text((summaryBrief.isEmpty ? "" : " · ") + L10n.dockMore(count: Int(more))).font(.footnote).foregroundStyle(DS.ink2).lineLimit(1).fixedSize()
-                    }
-                }
+    private var foldedRest: some View {
+        HStack(spacing: 0) {
+            Text(summaryBrief).font(.footnote).foregroundStyle(DS.ink2).lineLimit(1).frame(idealWidth: 0)
+            if more > 0 {
+                Text((summaryBrief.isEmpty ? "" : " · ") + L10n.dockMore(count: Int(more))).font(.footnote).foregroundStyle(DS.ink2).lineLimit(1).fixedSize()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func head(withToggle: Bool = true) -> some View {
-        let circleSize: CGFloat = open ? 26 : 22
-        let glyphSize: CGFloat = open ? 15 : 13
-        let badge = TileCliCircle(agent: sessionAgent, tone: .waiting, size: circleSize, glyphSize: glyphSize)
+    private var showsFull: Bool {
+        switch full {
+        case .always: true
+        case .whenCut: overflows
+        case .never: false
+        }
+    }
+
+    /// What waits, and at the end of its line whose input is shown and the time left. Those go under it, past the
+    /// circle, when they do not fit; the actions keep their corner.
+    private var openHead: some View {
+        let badge = TileCliCircle(agent: sessionAgent, tone: .waiting, size: 26, glyphSize: 15)
         let label = Text(summaryLabel)
-            .scaledFont(open ? 15 : 14, weight: .semibold, relativeTo: .subheadline)
+            .scaledFont(width == .regular ? 15 : 16, weight: .semibold, relativeTo: .headline)
             .foregroundStyle(DS.ink)
-        let toggle = Group { if withToggle { toggleText } }
         return ViewThatFits(in: .horizontal) {
-            if open {
-                HStack(spacing: 6) {
-                    HStack(spacing: 8) {
-                        badge
-                        label.lineLimit(1).fixedSize()
-                    }
-                    Spacer(minLength: 0)
-                    if openHasRest {
-                        openRestText.font(.footnote).lineLimit(1).fixedSize()
-                    }
-                    toggle
+            HStack(spacing: 9) {
+                badge
+                label.lineLimit(1).fixedSize()
+                Spacer(minLength: 0)
+                if openHasRest { openRestText.font(.footnote).lineLimit(1).fixedSize() }
+            }
+            .padding(.vertical, headAir)
+            HStack(alignment: .top, spacing: 9) {
+                badge
+                VStack(alignment: .leading, spacing: 1) {
+                    label.fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, minHeight: 26, alignment: .leading)
+                    if openHasRest { openRestText.font(.footnote).fixedSize(horizontal: false, vertical: true) }
                 }
-            } else {
-                HStack(spacing: 9) {
-                    badge
-                    label.lineLimit(1).fixedSize()
-                    rest
-                    toggle
-                }
+            }
+            .padding(.vertical, headAir)
+        }
+    }
+
+    private var foldedHead: some View {
+        let badge = TileCliCircle(agent: sessionAgent, tone: .waiting, size: 22, glyphSize: 13)
+        let label = Text(summaryLabel)
+            .scaledFont(14, weight: .semibold, relativeTo: .subheadline)
+            .foregroundStyle(DS.ink)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 9) {
+                badge
+                label.lineLimit(1).fixedSize()
+                foldedRest
+                toggleText
             }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 9) {
@@ -193,12 +154,12 @@ struct PendingDock<Content: View, Actions: View>: View {
                 }
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 6) {
-                        rest
-                        toggle
+                        foldedRest
+                        toggleText
                     }
                     VStack(alignment: .trailing, spacing: 0) {
-                        rest
-                        toggle
+                        foldedRest
+                        toggleText
                     }
                 }
             }
@@ -223,7 +184,7 @@ struct PendingDock<Content: View, Actions: View>: View {
     }
 
     private func toggle() {
-        if tooLarge, let onPage { onPage(); return }
+        if tooLarge { onPage(); return }
         if !open { onOpen() }
         withAnimation(reduceMotion ? nil : Motion.enter()) { wanted.toggle() }
     }
@@ -242,122 +203,48 @@ struct PendingDock<Content: View, Actions: View>: View {
         }
         .padding(.horizontal, DS.Space.m)
         .padding(.bottom, 8)
-        .onChange(of: scrollResetID) { _, _ in
-            bodyHeight = 0
-            contentRect = .zero
-        }
-        .onChange(of: open) { _, isOpen in
-            if !isOpen {
-                bodyHeight = 0
-                contentRect = .zero
-            }
-        }
-        .onChange(of: room) { _, newRoom in
-            guard open, onScrollStateChange != nil, bodyHeight > 0, contentRect.height > 0 else { return }
-            let visible = min(max(bodyHeight, 1), newRoom)
-            onScrollStateChange?(DockScrollState.fromContentFrame(contentRect, visibleHeight: visible))
-        }
     }
 
     private var card: some View {
         VStack(spacing: 0) {
-            if open, let extra {
-                HStack(spacing: 12) {
+            if !open {
+                Button(action: toggle) {
+                    foldedHead.frame(minHeight: DS.minHit).contentShape(Rectangle())
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityElement(children: .combine)
+                .accessibilityHint(L10n.dockHandle())
+            } else {
+                HStack(alignment: .top, spacing: 12) {
                     Button(action: toggle) {
-                        head(withToggle: false)
-                            .cardText()
-                            .frame(minHeight: DS.minHit)
-                            .contentShape(Rectangle())
+                        openHead.frame(minHeight: DS.minHit).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityElement(children: .combine)
                     .accessibilityHint(L10n.markdownCollapse())
-                    extra
+                    if showsFull {
+                        TextAction(L10n.markdownExpand(), style: .footnote, alignment: .trailing, arrow: true, action: onPage)
+                            .frame(minHeight: DS.minHit)
+                    }
                     Button(action: toggle) {
                         toggleText.frame(minHeight: DS.minHit).contentShape(Rectangle())
                     }
                     .buttonStyle(PressStyle())
                     .accessibilityHidden(true)
                 }
-            } else {
-                Button(action: toggle) {
-                    head()
-                        .padding(.horizontal, open ? 2 : 0)
-                        .frame(minHeight: DS.minHit)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(PressStyle())
-                .accessibilityElement(children: .combine)
-                .accessibilityHint(open ? L10n.markdownCollapse() : L10n.dockHandle())
-            }
-            if open {
-                VStack(spacing: 0) {
-                    ScrollViewReader { proxy in
-                        dockScrollView
-                            .id(scrollResetID)
-                            .onChange(of: scrollToBottomToken) { _, _ in
-                                withAnimation(reduceMotion ? nil : Motion.enter()) {
-                                    proxy.scrollTo(pendingDockBottomAnchorID, anchor: .bottom)
-                                }
-                            }
-                    }
-                    VStack(alignment: .leading, spacing: 0) { actions }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, 4).padding(.bottom, 4)
-                }
-                .transition(.opacity)
+                .cardText()
+                .padding(.vertical, -headAir)
+                WaitingBody(most: room, resetID: resetID, onRead: read) { content } actions: { actions($0) }
+                    .transition(.opacity)
             }
         }
     }
 
-    @ViewBuilder private var dockScrollView: some View {
-        let base = ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 0) { content }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.bottom, 6)
-                Color.clear.frame(height: 1).id(pendingDockBottomAnchorID)
-            }
-            .onGeometryChange(for: CGRect.self) { g in
-                let rect = g.frame(in: .named(pendingDockScrollSpaceID))
-                _ = ChatDiagnosticRing.shared.measure(.dockBody) { rect.height }
-                return rect
-            } action: { rect in
-                guard open else { return }
-                ChatDiagnosticRing.shared.record(.dockBody, Double(rect.height))
-                bodyHeight = rect.height
-                contentRect = rect
-                if onScrollStateChange != nil {
-                    let visible = min(max(rect.height, 1), room)
-                    onScrollStateChange?(DockScrollState.fromContentFrame(rect, visibleHeight: visible))
-                }
-            }
-        }
-        .coordinateSpace(name: pendingDockScrollSpaceID)
-        .scrollBounceBehavior(.basedOnSize)
-        .scrollEdgeFades()
-        .frame(height: min(max(bodyHeight, 1), room))
-
-        if #available(iOS 18, *), onScrollStateChange != nil {
-            base.onScrollGeometryChange(for: DockScrollState.self) { g in
-                let contentH = g.contentSize.height
-                let visibleH = min(max(contentH, 1), room)
-                guard contentH > 0, g.containerSize.height >= visibleH - 1 else { return DockScrollState() }
-                return DockScrollState.fromScrollGeometry(
-                    contentHeight: contentH,
-                    visibleHeight: g.containerSize.height,
-                    offsetY: g.contentOffset.y,
-                    topInset: g.contentInsets.top,
-                    bottomInset: g.contentInsets.bottom
-                )
-            } action: { _, state in
-                if open, state.measured {
-                    onScrollStateChange?(state)
-                }
-            }
-        } else {
-            base
-        }
+    private func read(_ reading: WaitingReading) {
+        // The card fading out as it folds is not what the user is reading.
+        guard open else { return }
+        overflows = reading.overflows
+        onRead?(reading)
     }
 }
 
@@ -442,7 +329,6 @@ struct ApprovalDock: View {
     let onOpen: () -> Void
     @Environment(AccountContext.self) private var context
     @Environment(Navigator.self) private var nav
-    @State private var scrollToBottomToken = 0
     @State private var lastReport = ""
 
     private func reportLayout(approvalID: String, bodyVersion: String, measured: Bool, overflows: Bool, atBottom: Bool) {
@@ -485,31 +371,23 @@ struct ApprovalDock: View {
                     label: dock.title.rendered(),
                     brief: dock.summary.rendered(),
                     more: Int(dock.moreCount),
+                    lead: dock.meta.rendered(),
                     note: DockNote(text: timeText, urgent: dock.urgent),
                     open: $open,
                     onOpen: onOpen,
                     onPage: { nav.open(.approval(session: sessionID, approval: approval.approvalID)) },
-                    scrollResetID: resetKey,
-                    scrollToBottomToken: scrollToBottomToken,
-                    onScrollStateChange: (dock.isSkeleton || !open || bodyVersion.isEmpty || bodyVersion == "skeleton") ? nil : { state in
-                        guard state.measured else { return }
+                    full: actions.showExpand ? .always : .never,
+                    resetID: resetKey,
+                    onRead: {
                         reportLayout(
-                            approvalID: approval.approvalID,
-                            bodyVersion: bodyVersion,
-                            measured: true,
-                            overflows: state.needsScroll,
-                            atBottom: state.isAtBottom
+                            approvalID: approval.approvalID, bodyVersion: bodyVersion,
+                            measured: true, overflows: $0.overflows, atBottom: $0.atBottom
                         )
                     }
                 ) {
                     ApprovalContent(approval: approval, isSkeleton: dock.isSkeleton, denying: actions.showDenyForm)
-                } actions: {
-                    if !dock.isSkeleton {
-                        ApprovalDecision(
-                            target: target,
-                            onScrollToBottom: { scrollToBottomToken += 1 }
-                        )
-                    }
+                } actions: { toEnd in
+                    if !dock.isSkeleton { ApprovalDecision(target: target, onScrollToBottom: toEnd) }
                 }
                 .transition(Motion.roomy())
             }
@@ -546,11 +424,10 @@ struct QuestionBody: View {
     let sessionID: String
     let dock: PBSessionDockView
     let part: Part
-    let full: Bool
     var onTerminal: () -> Void = {}
-    var onLong: () -> Void = {}
     var onAnswered: () -> Void = {}
     @Environment(AccountContext.self) private var context
+    @Environment(\.horizontalSizeClass) private var width
     @State private var initialSucceededSeq: UInt64?
 
     private var qDock: PBSessionQuestionDockView { dock.question }
@@ -605,73 +482,45 @@ struct QuestionBody: View {
     }
 
     @ViewBuilder private var content: some View {
-        let progress = qDock.hasProgressText ? qDock.progressText.rendered() : ""
         let selectedNums = Set(qDock.selectedOptionNums)
-        let answered = qDock.answered
-        if full {
-            if !progress.isEmpty { Text(progress).font(.footnote).ink(DS.ink2).padding(.top, 12) }
-        }
-        Text(cur.questionText).font(full ? .headline : .body.weight(.semibold)).ink(DS.ink).lineLimit(full ? nil : 4)
-            .padding(.horizontal, full ? 0 : 4)
-            .padding(.top, full ? 8 : 4).padding(.bottom, full ? 12 : 6)
+        Text(cur.questionText)
+            .scaledFont(width == .regular ? 15 : 17, relativeTo: .body)
+            .lineSpacing(2)
+            .foregroundStyle(DS.ink)
+            .padding(.top, 4)
+            .cardText()
             .accessibilityAddTraits(.isHeader)
-        if !full && cur.isLong {
-            Button(action: onLong) {
-                ArrowText(L10n.markdownExpand(), style: .subheadline.weight(.semibold)).padding(.bottom, 4)
-                    .padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
-            }
-            .buttonStyle(PressStyle())
-        }
-        optionList(selectedNums: selectedNums)
-        if answered && qDock.hasAnsweredText {
-            let text = qDock.answeredText.rendered()
-            if !text.isEmpty {
-                Text(text).font(.footnote).ink(DS.ink2).padding(.top, 6).padding(.horizontal, full ? 0 : 4)
-            }
-        }
-    }
-
-    @ViewBuilder private func optionList(selectedNums: Set<Int32>) -> some View {
-        let rows = ForEach(Array(cur.options.enumerated()), id: \.offset) { i, option in
-            let num = option.optionNum > 0 ? option.optionNum : Int32(i + 1)
-            let selected = selectedNums.contains(num)
-            let submittingText = (selected && cmd.busy && !cur.multiSelect) ? cmd.resultText.rendered() : ""
-            VStack(spacing: 0) {
-                if i > 0 && !full { OptionDivider() }
-                QuestionOptionRow(
-                    option: option, multi: cur.multiSelect, selected: selected, submittingText: submittingText,
-                    dark: !full
-                ) {
-                    if cur.multiSelect {
-                        toggleOption(num)
-                    } else {
-                        submitSingle(num)
+        OptionGroup {
+            ForEach(Array(cur.options.enumerated()), id: \.offset) { i, option in
+                let num = option.optionNum > 0 ? option.optionNum : Int32(i + 1)
+                let selected = selectedNums.contains(num)
+                let submittingText = (selected && cmd.busy && !cur.multiSelect) ? cmd.resultText.rendered() : ""
+                VStack(spacing: 0) {
+                    if i > 0 { OptionDivider() }
+                    QuestionOptionRow(option: option, multi: cur.multiSelect, selected: selected, submittingText: submittingText) {
+                        if cur.multiSelect { toggleOption(num) } else { submitSingle(num) }
                     }
+                    .disabled(dock.locked)
                 }
-                .disabled(dock.locked)
             }
         }
-        if full { rows } else { OptionGroup { rows } }
+        .padding(.top, 12)
+        if qDock.answered && qDock.hasAnsweredText {
+            Text(qDock.answeredText.rendered()).font(.footnote).foregroundStyle(DS.ink2).padding(.top, 10).cardText()
+        }
     }
 
-    @ViewBuilder private func primaryActionButton(_ label: String, enabled: Bool = true, action: @escaping () -> Void) -> some View {
-        if full {
-            Btn(label, kind: .primary, enabled: enabled, action: action)
-        } else {
-            Button(label, action: action)
-                .buttonStyle(.waitingCard(primary: true))
-                .disabled(!enabled)
-        }
+    private func button(_ label: String, primary: Bool = true, enabled: Bool = true, action: @escaping () -> Void) -> some View {
+        Button(label, action: action).buttonStyle(.waitingCard(primary: primary)).disabled(!enabled)
     }
 
     /// With the buttons, not after the options: a long list scrolls it out of sight.
     @ViewBuilder private var failureNote: some View {
         let msg = cmd.failed && !qDock.answered ? cmd.resultText.rendered() : ""
         if !msg.isEmpty {
-            Banner(
-                msg,
-                tone: .error,
-                action: (cmd.canAbandon && !cmd.slotKey.isEmpty) ? L10n.newSessionIosAbandon() : nil,
+            CardNote(
+                text: msg,
+                action: (cmd.canAbandon && !cmd.slotKey.isEmpty) ? L10n.newSessionAndroidAbandon() : nil,
                 onAction: {
                     Task { await context.coreHost.abandonSessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
                 }
@@ -681,40 +530,25 @@ struct QuestionBody: View {
     }
 
     @ViewBuilder private var actions: some View {
-        let picked = qDock.draftedOptionNums
+        let submits = cur.multiSelect && !(cmd.failed && cmd.frozen)
+        let retries = cmd.failed && cmd.canRetry && !cmd.slotKey.isEmpty
         failureNote
-        if cur.multiSelect && !(cmd.failed && cmd.frozen) {
-            if full {
-                primaryActionButton(qDock.submitButtonLabel.rendered(), enabled: qDock.canSubmitMulti) { submitMulti(picked) }
-                    .padding(.top, 6)
-            } else {
-                DockActionsFlow {
-                    primaryActionButton(qDock.submitButtonLabel.rendered(), enabled: qDock.canSubmitMulti) { submitMulti(picked) }
+        if submits || retries {
+            DockActionsFlow {
+                if submits {
+                    button(qDock.submitButtonLabel.rendered(), primary: !retries, enabled: qDock.canSubmitMulti) {
+                        submitMulti(qDock.draftedOptionNums)
+                    }
                 }
-                .padding(.top, 6)
-            }
-        }
-        if cmd.failed && cmd.canRetry && !cmd.slotKey.isEmpty {
-            if full {
-                primaryActionButton(L10n.commonRetry()) {
-                    Task { await context.coreHost.retrySessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
-                }
-                .padding(.top, 6)
-            } else {
-                DockActionsFlow {
-                    primaryActionButton(L10n.commonRetry()) {
+                if retries {
+                    button(L10n.commonRetry()) {
                         Task { await context.coreHost.retrySessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
                     }
                 }
-                .padding(.top, 6)
             }
+            .padding(.top, 6)
         }
-        DockFoot(
-            cur.multiSelect ? (picked.isEmpty ? "" : L10n.dockSelected(count: picked.count)) : L10n.dockNoneFit(),
-            link: L10n.dockOtherTerminal(),
-            arrow: true,
-            onLink: onTerminal
-        )
+        DockFoot(L10n.dockNoneFit(), link: L10n.dockOtherTerminal(), arrow: true, onLink: onTerminal)
     }
 }
 
@@ -723,45 +557,38 @@ private struct QuestionOptionRow: View {
     let multi: Bool
     let selected: Bool
     let submittingText: String
-    var dark = false
     let onTap: () -> Void
+    @Environment(\.horizontalSizeClass) private var width
 
     var body: some View {
-        let shape = dark ? RoundedRectangle(cornerRadius: 0) : RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous)
-        // On the card a chosen single answer is the main button's colours; a ticked multi-choice row is `fill2` with a `btn` box.
-        let filled = dark && selected && !multi
-        let ink: Color = filled ? DS.priInk : DS.ink
-        let second: Color = filled ? DS.priInk.opacity(0.65) : DS.ink2
+        // A chosen single answer is in the main button's colours; a ticked multi-choice row is `sel` with a `pri` circle.
+        let filled = selected && !multi
+        let ink = filled ? DS.priInk : DS.ink
+        let second = filled ? DS.priInk.opacity(0.65) : DS.ink2
         Button(action: onTap) {
-            HStack(alignment: .top, spacing: 8) {
-                if multi {
-                    CheckCircle(checked: selected)
-                        .padding(.top, 1)
-                } else if selected {
-                    Image(systemName: "checkmark").font(.footnote.weight(.semibold)).foregroundStyle(dark ? ink : DS.link).padding(.top, 3)
-                }
+            HStack(spacing: 10) {
+                if multi { CheckCircle(checked: selected) }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(option.label).font(dark ? .body : .footnote).foregroundStyle(ink)
-                    if !option.description_p.isEmpty { Text(option.description_p).font(dark ? .footnote : .caption).foregroundStyle(second) }
-                    if !submittingText.isEmpty { Text(submittingText).font(.caption).foregroundStyle(second) }
+                    Text(option.label).scaledFont(width == .regular ? 15 : 17, relativeTo: .body).foregroundStyle(ink)
+                    if !option.description_p.isEmpty { Text(option.description_p).font(.footnote).foregroundStyle(second) }
+                    if !submittingText.isEmpty { Text(submittingText).font(.footnote).foregroundStyle(second) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if option.recommended {
                     Text(L10n.dockRecommended()).font(.caption.weight(.semibold))
-                        .foregroundStyle(filled ? DS.priInk.opacity(0.7) : DS.ink2)
+                        .foregroundStyle(second)
                         .padding(.horizontal, 8).padding(.vertical, 2)
-                        .background(filled ? DS.priInk.opacity(0.14) : DS.sel, in: Capsule())
+                        .background(filled ? DS.priInk.opacity(0.16) : DS.sel, in: Capsule())
                 }
+                if filled { Image(systemName: "checkmark").font(.subheadline.weight(.semibold)).foregroundStyle(ink) }
             }
             .multilineTextAlignment(.leading)
-            .padding(.horizontal, dark ? 14 : 11).padding(.vertical, dark ? 11 : 8)
-            .frame(maxWidth: .infinity, minHeight: DS.minHit, alignment: .leading)
-            .background(dark ? (filled ? DS.pri : (selected ? DS.sel : Color.clear)) : (selected ? DS.soft : Color.clear), in: shape)
-            .overlay { if !dark { shape.strokeBorder(selected ? DS.link : DS.hair, lineWidth: 1) } }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .background(filled ? DS.pri : (selected ? DS.sel : Color.clear))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
-        .padding(.vertical, dark ? 0 : 3)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
@@ -773,7 +600,7 @@ struct QuestionDock: View {
     @Binding var open: Bool
     let onOpen: () -> Void
     let onTerminal: () -> Void
-    let onLong: () -> Void
+    let onFull: () -> Void
 
     var body: some View {
         let progress = dock.question.hasProgressText ? dock.question.progressText.rendered() : ""
@@ -784,11 +611,14 @@ struct QuestionDock: View {
             note: DockNote(text: progress),
             open: $open,
             onOpen: onOpen,
-            onPage: onLong
+            onPage: onFull,
+            full: .whenCut,
+            // The next question starts at its top.
+            resetID: "\(dock.question.questionID)|\(dock.question.activeIndex)"
         ) {
-            QuestionBody(sessionID: sessionID, dock: dock, part: .content, full: false, onLong: onLong)
-        } actions: {
-            QuestionBody(sessionID: sessionID, dock: dock, part: .actions, full: false, onTerminal: onTerminal)
+            QuestionBody(sessionID: sessionID, dock: dock, part: .content)
+        } actions: { _ in
+            QuestionBody(sessionID: sessionID, dock: dock, part: .actions, onTerminal: onTerminal)
         }
     }
 }
@@ -808,19 +638,25 @@ struct PlanDock: View {
             Text(L10n.sessionSkeleton()).font(.subheadline).ink(DS.ink2)
         } else {
             PendingDock(
-                label: L10n.listStatePlan(),
+                label: dock.title.rendered(),
                 brief: dock.summary.rendered(),
                 more: Int(dock.moreCount),
                 open: $open,
                 onOpen: onOpen,
                 onPage: onFull,
-                extra: AnyView(TextAction(L10n.markdownExpand(), style: .footnote, alignment: .trailing, arrow: true, action: onFull))
+                full: .always
             ) {
-                Text(plan.plainPreview).font(.subheadline).lineSpacing(3).foregroundStyle(DS.ink)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .cardText()
-                    .padding(.top, 4).padding(.bottom, 4)
-            } actions: {
+                Group {
+                    if plan.markdown.isEmpty {
+                        Text(dock.summary.rendered()).font(.subheadline).foregroundStyle(DS.ink2)
+                    } else {
+                        MarkdownView(Markdown.resolved(plan.document, hasDocument: plan.hasDocument, fallback: plan.markdown))
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .cardText()
+                .padding(.top, 4).padding(.bottom, 4)
+            } actions: { _ in
                 PlanButtons(sessionID: sessionID, dock: dock, full: false)
             }
         }
@@ -890,36 +726,25 @@ struct PlanButtons: View {
         let msg = cmd.resultText.rendered()
         switch plan.recoveryLayout {
         case .bannerOnly:
-            if !msg.isEmpty {
-                Banner(msg, tone: .error).padding(.top, 8)
-            }
+            if !msg.isEmpty { failure(msg) }
         case .inlineAction:
             if !msg.isEmpty {
-                let actionTitle = plan.showRetry ? L10n.commonRetry() : L10n.newSessionIosAbandon()
+                let actionTitle = plan.showRetry ? L10n.commonRetry() : L10n.newSessionAndroidAbandon()
                 let actionEnabled = plan.showRetry ? plan.retryEnabled : plan.abandonEnabled
-                Banner(
-                    msg,
-                    tone: .error,
-                    action: actionTitle,
-                    actionEnabled: actionEnabled,
-                    onAction: {
-                        if plan.showRetry {
-                            Task { await context.coreHost.retrySessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
-                        } else if plan.showAbandon {
-                            Task { await context.coreHost.abandonSessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
-                        }
+                failure(msg, action: actionTitle, enabled: actionEnabled) {
+                    if plan.showRetry {
+                        Task { await context.coreHost.retrySessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
+                    } else if plan.showAbandon {
+                        Task { await context.coreHost.abandonSessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
                     }
-                )
-                .padding(.top, 8)
+                }
             }
         case .actionRow:
-            if !msg.isEmpty {
-                Banner(msg, tone: .error).padding(.top, 8)
-            }
+            if !msg.isEmpty { failure(msg) }
             if full {
                 HStack(spacing: 8) {
                     if plan.showAbandon {
-                        Btn(L10n.newSessionIosAbandon(), enabled: plan.abandonEnabled) {
+                        Btn(L10n.newSessionAndroidAbandon(), enabled: plan.abandonEnabled) {
                             Task { await context.coreHost.abandonSessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
                         }
                     }
@@ -933,7 +758,7 @@ struct PlanButtons: View {
             } else {
                 DockActionsFlow {
                     if plan.showAbandon {
-                        Button(L10n.newSessionIosAbandon()) {
+                        Button(L10n.newSessionAndroidAbandon()) {
                             Task { await context.coreHost.abandonSessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
                         }
                         .buttonStyle(.waitingCard())
@@ -952,6 +777,18 @@ struct PlanButtons: View {
         default:
             EmptyView()
         }
+    }
+
+    /// On the page there is no card under it, so it brings its own.
+    @ViewBuilder private func failure(_ text: String, action: String? = nil, enabled: Bool = true, onAction: @escaping () -> Void = {}) -> some View {
+        Group {
+            if full {
+                Banner(text, tone: .error, action: action, actionEnabled: enabled, onAction: onAction)
+            } else {
+                CardNote(text: text, action: action, actionEnabled: enabled, onAction: onAction)
+            }
+        }
+        .padding(.top, 8)
     }
 
     @ViewBuilder private func darkChoices(_ items: [PBSessionPlanChoiceOptionView], locked: Bool) -> some View {
@@ -975,17 +812,18 @@ struct PopupDock: View {
         let popup = dock.terminalPopup
         // As the web: the header says what waits, once; the core's title and summary say the same words, so neither is written again. The body is only the hint, when there is one.
         PendingDock(
-            label: L10n.listStatePopup(),
+            label: dock.title.rendered(),
             brief: "",
             more: Int(dock.moreCount),
             note: DockNote(text: dock.hasMeta ? dock.meta.rendered() : ""),
             open: $open,
             onOpen: onOpen,
-            onPage: onTerminal
+            onPage: onTerminal,
+            full: .never
         ) {
             let ht = popup.hasHint ? popup.hint.rendered() : ""
             if !ht.isEmpty { Text(ht).font(.footnote).foregroundStyle(DS.ink2).cardText() }
-        } actions: {
+        } actions: { _ in
             DockActionsFlow {
                 Button(L10n.dockHandleTerminal(), action: onTerminal)
                     .buttonStyle(.waitingCard(primary: true))

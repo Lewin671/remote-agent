@@ -2,10 +2,8 @@ package io.github.lewin671.remoteagent.ui
 
 import io.github.lewin671.remoteagent.core.UiMessages
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -69,8 +67,6 @@ object CardInk {
     /** A field or a choice row on the card. */
     val field: Color @Composable get() = pal.soft
     val cmdText: Color @Composable get() = pal.ink
-    /** The ❯ at the head of a command. */
-    val prompt: Color @Composable get() = pal.ink3
 }
 
 /** The words on the card sit 2dp further in than its blocks (padding 14dp on the card, 2dp horizontal on prose). */
@@ -98,91 +94,91 @@ fun DarkCard(modifier: Modifier = Modifier, float: Boolean = false, content: @Co
 }
 
 /**
- * The card's head: a `26dp` orange `wait` CLI circle, what kind of thing
- * waits (`16 / 600` on phone, `15 / 600` on wide), and at the right [right] (`14` on phone, `13` on
- * wide), `waitInk` when [hot].
+ * The card's head: a `26dp` orange `wait` CLI circle, what kind of thing waits (`16 / 600` on phone, `15 / 600` on
+ * wide), and at the right [right] and the time [left] (`13`; the time is `waitInk` when [hot]).
+ * What does not fit beside the kind goes under it, and [trailing] keeps its corner.
  */
 @Composable
 fun DarkCardHead(
     kind: String,
     right: String = "",
+    left: String = "",
     hot: Boolean = false,
     agent: Agent = Agent.AGENT_UNSPECIFIED,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val wide = wideWindow()
-    val kindRow: @Composable (Modifier) -> Unit = { m ->
-        Row(m, verticalAlignment = Alignment.CenterVertically) {
-            CliCircleBadge(agent, CliBadgeTone.WAITING, size = 26.dp, iconSize = 15.dp)
-            Spacer(Modifier.width(9.dp))
-            Text(kind, style = if (wide) T.s15b else T.s16b, color = CardInk.text)
-        }
-    }
-    val rightText: @Composable () -> Unit = {
-        if (right.isNotEmpty()) {
-            Text(
-                right,
-                style = if (wide) T.s13 else T.s14,
-                color = if (hot) CardInk.hot else CardInk.text2,
-                textAlign = TextAlign.End,
-            )
-        }
-    }
-    // Keep the compact row when its actual contents fit. Otherwise give the
-    // title a full row; metadata and actions remain together below it.
     val largeType = LocalDensity.current.fontScale >= 1.5f
-    androidx.compose.ui.layout.Layout(
+    Layout(
         content = {
-            kindRow(Modifier)
-            FlowRow(horizontalArrangement = Arrangement.End, itemVerticalAlignment = Alignment.CenterVertically) {
-                rightText()
-                trailing?.invoke()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CliCircleBadge(agent, CliBadgeTone.WAITING, size = 26.dp, iconSize = 15.dp)
+                Spacer(Modifier.width(9.dp))
+                Text(kind, style = if (wide) T.s15b else T.s16b, color = CardInk.text)
             }
+            FlowRow(horizontalArrangement = Arrangement.End, itemVerticalAlignment = Alignment.CenterVertically) { trailing?.invoke() }
+            Text(
+                buildAnnotatedString {
+                    append(right)
+                    if (right.isNotEmpty() && left.isNotEmpty()) append(" · ")
+                    withStyle(SpanStyle(color = if (hot) CardInk.hot else CardInk.text2)) { append(left) }
+                },
+                style = T.s13,
+                color = CardInk.text2,
+            )
         },
         modifier = Modifier.fillMaxWidth().cardText().padding(top = 2.dp),
-    ) { measurables, constraints ->
+    ) { (kindRow, actions, details), constraints ->
+        val max = constraints.maxWidth
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val kind = measurables[0].measure(loose)
-        val details = measurables[1].measure(loose)
         val gap = 8.dp.roundToPx()
-        val stacked = largeType || kind.width + gap + details.width > constraints.maxWidth
-        val rowGap = if (stacked && !largeType && details.height > 0) 4.dp.roundToPx() else 0
-        val height = if (stacked) kind.height + rowGap + details.height else maxOf(kind.height, details.height)
-        layout(constraints.maxWidth, constraints.constrainHeight(height)) {
-            kind.placeRelative(0, if (stacked) 0 else (height - kind.height + 1) / 2)
-            details.placeRelative(constraints.maxWidth - details.width,
-                if (stacked) kind.height + rowGap else (height - details.height + 1) / 2)
+        val empty = right.isEmpty() && left.isEmpty()
+        val acts = actions.measure(loose)
+        val natural = kindRow.maxIntrinsicWidth(Constraints.Infinity)
+        val oneRow = empty || !largeType && natural + gap + details.maxIntrinsicWidth(Constraints.Infinity) + acts.width <= max
+        // Type so large that the kind and the actions want a row each.
+        val apart = natural + gap + acts.width > max
+        val head = kindRow.measure(if (apart) loose else loose.copy(maxWidth = max - acts.width))
+        // Under the kind's own words, past the circle.
+        val indent = if (oneRow || largeType) 0 else 35.dp.roundToPx()
+        val text = details.measure(loose.copy(maxWidth = if (oneRow) maxOf(0, max - head.width - acts.width) else max - indent))
+        val textTop = when {
+            oneRow -> (head.height - text.height) / 2
+            apart -> head.height + acts.height
+            else -> head.height + 1.dp.roundToPx()
+        }
+        // As tall as its words: the 44 dp the actions take to the finger reach into the card's own air.
+        val height = maxOf(head.height + if (apart) acts.height else 0, if (empty) 0 else textTop + text.height)
+        layout(max, constraints.constrainHeight(height)) {
+            head.placeRelative(0, 0)
+            acts.placeRelative(max - acts.width, if (apart) head.height else (head.height - acts.height) / 2)
+            text.placeRelative(if (oneRow) max - acts.width - text.width else indent, textTop)
         }
     }
 }
 
 /**
- * The command in its slot, mono 13 in ink after a grey ❯. It wraps
+ * What would run, in its slot: mono 14 (13 on wide windows) in ink. It wraps
  * anywhere and never scrolls on its own. With [maxLines] it shows that many
  * whole lines; [onLines] hears how many it takes at full length, as laid out
  * at this width.
  */
 @Composable
 fun CommandBlock(text: String, modifier: Modifier = Modifier, maxLines: Int = Int.MAX_VALUE, onLines: (Int) -> Unit = {}) {
-    val prompt = CardInk.prompt
-    val shown: AnnotatedString = remember(text, prompt) {
-        buildAnnotatedString {
-            withStyle(SpanStyle(color = prompt)) { append("❯ ") }
-            append(text)
-        }
-    }
+    val wide = wideWindow()
+    val style = if (wide) T.mono13 else T.mono14
     val measurer = rememberTextMeasurer()
     var width by remember { mutableIntStateOf(0) }
     if (width > 0) {
-        val lines = remember(shown, width) { measurer.measure(shown, T.mono13, constraints = Constraints(maxWidth = width)).lineCount }
+        val lines = remember(text, style, width) { measurer.measure(text, style, constraints = Constraints(maxWidth = width)).lineCount }
         onLines(lines)
     }
-    val cmdShape = if (wideWindow()) Radii.R10 else Radii.R14
     Box(
-        modifier.fillMaxWidth().clip(cmdShape).background(pal.code).padding(horizontal = 14.dp, vertical = 11.dp),
+        modifier.fillMaxWidth().clip(if (wide) Radii.R10 else Radii.R14).background(pal.code)
+            .padding(horizontal = 14.dp, vertical = if (wide) 10.dp else 11.dp),
     ) {
         Text(
-            shown, style = T.mono13, color = CardInk.cmdText, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
+            text, style = style, color = CardInk.cmdText, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth().onSizeChanged { width = it.width }.testTag("command"),
         )
     }
@@ -433,6 +429,7 @@ fun rememberApprovalReply(
     approvalId: String,
     cmdState: SessionCommandState?,
     fromPage: Boolean = false,
+    onSend: () -> Unit = {},
 ): ApprovalReply {
     val remote = LocalRemote.current
     val view = androidx.compose.ui.platform.LocalView.current
@@ -443,6 +440,7 @@ fun rememberApprovalReply(
         cmdState = cmdState,
         send = { allow, message, always ->
             Motion.tap(view)
+            onSend()
             remote.resolveApproval(sessionId, approvalId, allow, always, message, fromPage = fromPage)
         },
         retryAction = retry,

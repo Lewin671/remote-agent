@@ -16,7 +16,7 @@ import { type PlanChoice } from "../../gen/remoteagent/v1/local_pb";
 import { ChevronRight } from "../../icons";
 import { type Remote } from "../../remote";
 import { ModeSheet, RenameDialog, SessionSheet } from "../../sheets";
-import { ActionSheet, Alert, NavBar, OverlayPortal, PathText, Sheet, StateMark } from "../../ui";
+import { ActionSheet, Alert, NavBar, OverlayPortal, PathText, StateMark } from "../../ui";
 import { ApprovalPage, PlanPage, QuestionPage } from "../Dock";
 import { ImageViewer } from "../Images";
 import { ScheduleCreate } from "../pages";
@@ -65,7 +65,6 @@ export function renderSessionDockPage({
   dock,
   agent,
   title,
-  agentLabel,
   approvalReason,
   onApprovalReasonChange,
   onClosePage,
@@ -83,7 +82,6 @@ export function renderSessionDockPage({
   dock?: SessionDockView;
   agent?: Agent;
   title: string;
-  agentLabel: string;
   approvalReason?: string;
   onApprovalReasonChange?: (approvalId: string, v: string) => void;
   onClosePage: () => void;
@@ -123,7 +121,6 @@ export function renderSessionDockPage({
         dock={dock}
         agent={agent}
         q={dock.detail.value}
-        agentName={agentLabel}
         title={title}
         onBack={onClosePage}
         onTerminal={() => {
@@ -311,7 +308,8 @@ export function SessionOverlays({
       };
       return {
         label: renderText(item.label),
-        value: renderText(item.valueText) || undefined,
+        // The model is a setting even before what it is has been read: its row keeps the ›.
+        value: renderText(item.valueText) || (item.kind === SessionMenuItemKind.MODEL ? "" : undefined),
         note: renderText(item.noteText) || undefined,
         noteRed: item.noteError,
         red: item.danger,
@@ -334,9 +332,10 @@ export function SessionOverlays({
             <>
               <b>
                 <AgentMark agent={agent} named />
-                {[agentLabel, project, mname].filter(Boolean).join(" · ")}
+                {[agentLabel, project].filter(Boolean).join(" · ")}
               </b>
               <span className="mono">
+                {header?.multipleMachines && mname && `${mname} · `}
                 <PathText path={header?.shortPath ?? ""} />
               </span>
             </>
@@ -347,26 +346,22 @@ export function SessionOverlays({
         />
       )}
       {scheduling && remote && header && (
-        <Sheet className="schedule-session-sheet" onClose={() => onSetScheduling(false)}>
-          <div className="schedule-session-overlay">
-            <Suspense fallback={null}>
-              <ScheduleCreate
-                remote={remote}
-                sessionId={sid}
-                go={(route) => {
-                  onSetScheduling(false);
-                  location.hash = "/" + route;
-                }}
-                onBack={() => onSetScheduling(false)}
-              />
-            </Suspense>
-          </div>
-        </Sheet>
+        <Suspense fallback={null}>
+          <ScheduleCreate
+            remote={remote}
+            sessionId={sid}
+            go={(route) => {
+              onSetScheduling(false);
+              location.hash = "/" + route;
+            }}
+            onBack={() => onSetScheduling(false)}
+          />
+        </Suspense>
       )}
       {confirmEnd && (
         <Alert
           title={i18n.t("session.end_title")}
-          text={renderText(actions?.endConfirmNote) || i18n.t("session.end_note", { name: mname, agent: agentLabel })}
+          text={renderText(actions?.endConfirmNote)}
           ok={i18n.t("session.end")}
           danger
           onCancel={() => onSetConfirmEnd(false)}
@@ -386,7 +381,6 @@ export function SessionOverlays({
       )}
       {sheet === "mode" && (
         <ModeSheet
-          header={header}
           actions={actions}
           onClose={() => onSetSheet("")}
           onSetMode={onSetApprovalMode}

@@ -31,15 +31,15 @@ struct PlanScreen: View {
             return timelinePlan
         }()
         Page {
-            VStack(spacing: 0) {
-                ConnectionBar()
-                if let doc = planDoc {
-                    ScrollView {
-                        MarkdownView(doc, bleed: 16)
-                            .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 16)
-                            .readableColumn()
-                    }
-                    if let dock = openPlan {
+            if let doc = planDoc {
+                let text = ScrollView {
+                    MarkdownView(doc, bleed: 16)
+                        .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 16)
+                        .readableColumn()
+                }
+                .pageScroll { ConnectionBar() }
+                if let dock = openPlan {
+                    text.floatingBar(.bottom, depth: ScrollEdgeFadeCurve.minDepth) {
                         VStack(alignment: .leading, spacing: 0) {
                             PlanButtons(
                                 sessionID: session,
@@ -51,12 +51,18 @@ struct PlanScreen: View {
                         }
                         .padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 8)
                         .readableColumn()
-                        .topLine()
                     }
-                } else if header?.absentStage == .missing {
-                    PageNote(header?.absentTitle.rendered() ?? L10n.commonCannotFindThisSession())
                 } else {
-                    PageNote(L10n.projectsReadingDirectory())
+                    text
+                }
+            } else {
+                VStack(spacing: 0) {
+                    ConnectionBar()
+                    if header?.absentStage == .missing {
+                        PageNote(header?.absentTitle.rendered() ?? L10n.commonCannotFindThisSession())
+                    } else {
+                        PageNote(L10n.projectsReadingDirectory())
+                    }
                 }
             }
         }

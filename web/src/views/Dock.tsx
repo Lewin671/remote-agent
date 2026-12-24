@@ -4,7 +4,7 @@ import * as i18n from "../i18n";
 // shell. Only the first item is docked, open or folded to one dark line;
 // what has no room opens as a page, and the buttons stay in view.
 
-import { useCallback, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { AgentMark } from "../agent-mark";
 import { renderText } from "../core/text";
 import {
@@ -37,21 +37,41 @@ function DockLead({ agent }: { agent?: Agent }) {
   return <i />;
 }
 
-function OpenHead({ frame, agent, label, meta, extra, busy }: { frame: Frame; agent?: Agent; label: string; meta?: ReactNode; extra?: ReactNode; busy?: boolean }) {
+/** An open card's head; without a frame it is on a page of its own, where nothing folds. */
+function OpenHead({ frame, agent, label, meta, extra, busy }: { frame?: Frame; agent?: Agent; label: string; meta?: ReactNode; extra?: ReactNode; busy?: boolean }) {
   const keep = (e: { preventDefault(): void }) => e.preventDefault();
+  const name = <span className="pending-label">{label}</span>;
   return (
     <div className="k pending-head">
-      <button className="pending-sum" aria-expanded onMouseDown={keep} onClick={frame.onToggle}>
-        <DockLead agent={agent} />
-        <span className="pending-label">{label}</span>
-      </button>
-      <span className="pending-brief">{meta}</span>
+      <DockLead agent={agent} />
+      <div className="pending-words">
+        {frame ? (
+          <button className="pending-sum" aria-expanded onMouseDown={keep} onClick={frame.onToggle}>
+            {name}
+          </button>
+        ) : (
+          <div className="pending-sum">{name}</div>
+        )}
+        <span className="pending-brief">{meta}</span>
+      </div>
       {extra}
       {/* The same toggle as the label; the label is the one read aloud. */}
-      <button className="pending-action" tabIndex={-1} aria-hidden onMouseDown={keep} onClick={frame.onToggle}>
-        {busy ? i18n.t("dock.waiting_confirmation") : i18n.t("markdown.collapse")}
-      </button>
+      {frame && (
+        <button className="pending-action" tabIndex={-1} aria-hidden onMouseDown={keep} onClick={frame.onToggle}>
+          {busy ? i18n.t("dock.waiting_confirmation") : i18n.t("markdown.collapse")}
+        </button>
+      )}
     </div>
+  );
+}
+
+/** 展开全文 ›, before the head's own toggle: the same thing on a page of its own. */
+function ExpandFull({ onClick }: { onClick: () => void }) {
+  return (
+    <button className="lk pending-full" onClick={onClick}>
+      {i18n.t("markdown.expand")}
+      <ChevronRight />
+    </button>
   );
 }
 
@@ -71,13 +91,25 @@ function FoldedLine({ frame, agent, label, brief, busy }: { frame: Frame; agent?
   );
 }
 
+/** The words of a card, from their top for each step. */
+function useCardScroll(step: number, deps: readonly unknown[]) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const fade = useScrollEdgeFade(scrollRef, deps);
+  useLayoutEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [step]);
+  return { scrollRef, fade };
+}
+
 function Pending({
   frame,
   agent,
   label,
   brief,
   meta,
-  extra,
+  step = 0,
+  long,
+  onFull,
   busy,
   body,
   actions,
@@ -87,13 +119,16 @@ function Pending({
   label: string;
   brief: string;
   meta?: ReactNode;
-  extra?: ReactNode;
+  step?: number;
+  long?: boolean;
+  /** To its own page: offered when it is `long`, or when the card shows only part of it. */
+  onFull?: () => void;
   busy?: boolean;
   body: ReactNode;
   actions: ReactNode;
 }) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const fade = useScrollEdgeFade(scrollRef, [frame.open, body]);
+  const { scrollRef, fade } = useCardScroll(step, [frame.open, body]);
+  const extra = onFull && (long || fade.edges.up || fade.edges.down) ? <ExpandFull onClick={onFull} /> : undefined;
   if (!frame.open) return <FoldedLine frame={frame} agent={agent} label={label} brief={brief} busy={busy} />;
   return (
     <div className={"dock pending open" + (busy ? " submitting" : "")}>
@@ -118,12 +153,18 @@ function metaOf(...parts: ReactNode[]): ReactNode {
   ));
 }
 
+function timeLeft(dock: SessionDockView): ReactNode {
+  const text = renderText(dock.timeLeftPlain);
+  return text && dock.urgent ? <span className="hot">{text}</span> : text;
+}
+
 function ApprovalDock({
   dock,
   agent,
   approval,
   frame,
   reason,
+  onFull,
   onReasonChange,
   onEditApprovalDeny,
   onReportApprovalLayout,
@@ -136,6 +177,7 @@ function ApprovalDock({
   approval: SessionApprovalDockView;
   frame: Frame;
   reason?: string;
+  onFull: () => void;
   onReasonChange?: (v: string) => void;
   onEditApprovalDeny?: (approvalId: string, open: boolean) => void;
   onReportApprovalLayout?: (
@@ -166,7 +208,6 @@ function ApprovalDock({
     );
   }
   const title = renderText(dock.title);
-  const timeText = renderText(dock.timeLeftPlain);
   const cmd = dock.command;
   const slotKey = cmd?.slotKey ?? "";
   if (!frame.open) {
@@ -185,8 +226,6 @@ function ApprovalDock({
         truncated={approval.bodyTruncated}
         alwaysLabel={renderText(approval.alwaysLabel)}
         denyReasonPlaceholder={renderText(approval.denyReasonPlaceholder)}
-        timeText={timeText}
-        hot={dock.urgent}
         locked={dock.locked}
         actions={approval.dockActions}
         command={cmd}
@@ -202,10 +241,8 @@ function ApprovalDock({
             frame={frame}
             agent={agent}
             label={title}
-            meta={metaOf(
-              frame.more > 0 && i18n.t("dock.more", { count: frame.more }),
-              timeText && (dock.urgent ? <span className="hot">{timeText}</span> : timeText),
-            )}
+            meta={metaOf(renderText(dock.meta), frame.more > 0 && i18n.t("dock.more", { count: frame.more }), timeLeft(dock))}
+            extra={approval.dockActions?.showExpand ? <ExpandFull onClick={onFull} /> : undefined}
             busy={!!cmd?.busy}
           />
         }
@@ -232,107 +269,88 @@ function useQuestionState(
 
   const step = q.question;
   if (dock.isSkeleton || !step) {
-    return {
-      label,
-      text: i18n.t("session.skeleton"),
-      busy: false,
-      progress: "",
-      answers: null,
-      actions: (_page: boolean) => null,
-    };
+    return { label, text: i18n.t("session.skeleton"), busy: false, progress: "", answers: null, actions: null };
   }
 
   const multi = step.multiSelect;
-  const answered = q.answered;
-  const answeredLabel = renderText(q.answeredText);
-  const ticked = q.draftedOptionNums;
-  const submitLabel = renderText(q.submitButtonLabel);
-  const progress = [renderText(q.progressText) || step.header, multi ? i18n.t("dock.multiselect") : ""].filter(Boolean).join(" · ");
+  const submits = multi && !(failed && cmd?.frozen);
+  const retries = failed && !!slotKey && !!cmd?.canRetry && !!onRetryCommand;
 
   const answers = (
-    <div className="answers">
-      {step.options.map((o, idx) => {
-        const num = o.optionNum || idx + 1;
-        const on = q.selectedOptionNums.includes(num);
-        const sub = on && !multi && (failed || busy) ? resultMsg : o.description;
-        return (
-          <button
-            key={num}
-            className={"opt" + (on ? " on" : "") + (multi ? " multi" : "")}
-            role={multi ? "checkbox" : undefined}
-            aria-checked={multi ? on : undefined}
-            disabled={dock.locked}
-            onClick={() =>
-              multi
-                ? onToggleQuestionOption?.(q.questionId, num)
-                : onAnswerQuestion(q.questionId, num, [])
-            }
-          >
-            {multi && <span className={"box" + (on ? " on" : "")}>{on && <Check />}</span>}
-            <div>
-              {o.label}
-              {sub && <small className={on && !multi && failed ? "err" : undefined}>{sub}</small>}
-            </div>
-            {o.recommended && <span className="tag">{i18n.t("dock.recommended")}</span>}
-            {!multi && on && <Check className="ck" />}
-          </button>
-        );
-      })}
-    </div>
+    <>
+      <div className="answers">
+        {step.options.map((o, idx) => {
+          const num = o.optionNum || idx + 1;
+          const on = q.selectedOptionNums.includes(num);
+          return (
+            <button
+              key={num}
+              className={"opt" + (on ? " on" : "") + (multi ? " multi" : "")}
+              role={multi ? "checkbox" : undefined}
+              aria-checked={multi ? on : undefined}
+              disabled={dock.locked}
+              onClick={() =>
+                multi
+                  ? onToggleQuestionOption?.(q.questionId, num)
+                  : onAnswerQuestion(q.questionId, num, [])
+              }
+            >
+              {multi && <span className={"box" + (on ? " on" : "")}>{on && <Check />}</span>}
+              <div>
+                {o.label}
+                {o.description && <small>{o.description}</small>}
+                {on && !multi && busy && resultMsg && <small>{resultMsg}</small>}
+              </div>
+              {o.recommended && <span className="tag">{i18n.t("dock.recommended")}</span>}
+              {!multi && on && <Check className="ck" />}
+            </button>
+          );
+        })}
+      </div>
+      {q.answered && <div className="ml" role="status">{renderText(q.answeredText)}</div>}
+    </>
   );
 
-  const foot = (page: boolean) => (
-    <div className="st">
-      {failed && slotKey && ((cmd?.canRetry && onRetryCommand) || cmd?.canAbandon) ? (
-        <>
-          {cmd.canRetry && onRetryCommand && (
-            <button className="lk" onClick={() => onRetryCommand(slotKey)}>
+  // What went wrong is with the buttons, not after the options: a long list scrolls it out of sight.
+  const actions = (
+    <>
+      {failed && !q.answered && resultMsg && (
+        <div className="ml red" role="alert">
+          <span>{resultMsg}</span>
+          {slotKey && cmd?.canAbandon && (
+            <button onClick={() => onAbandonCommand(slotKey)}>{i18n.t("new_session.android_abandon")}</button>
+          )}
+        </div>
+      )}
+      {(submits || retries) && (
+        <div className="btns">
+          {submits && (
+            <button
+              className={"btn" + (retries ? "" : " pri")}
+              disabled={!q.canSubmitMulti}
+              onClick={() => onAnswerQuestion(q.questionId, 0, [...q.draftedOptionNums])}
+            >
+              {renderText(q.submitButtonLabel)}
+            </button>
+          )}
+          {retries && (
+            <button className="btn pri" onClick={() => onRetryCommand?.(slotKey)}>
               {i18n.t("common.retry")}
             </button>
           )}
-          {cmd.canAbandon && (
-            <button className="lk" onClick={() => onAbandonCommand(slotKey)}>
-              {i18n.t("common.cancel")}
-            </button>
-          )}
-        </>
-      ) : (
-        <>
-          <span>{page && multi ? (ticked.length ? i18n.t("dock.selected", { count: ticked.length }) : "") : i18n.t("dock.none_fit")}</span>
-          <button className="lk" onClick={onTerminal}>
-            {i18n.t("dock.other_terminal")}
-            <ChevronRight />
-          </button>
-        </>
+        </div>
       )}
-    </div>
+      <div className="st">
+        <span>{i18n.t("dock.none_fit")}</span>
+        <button className="lk" onClick={onTerminal}>
+          {i18n.t("dock.other_terminal")}
+          <ChevronRight />
+        </button>
+      </div>
+    </>
   );
 
-  return {
-    label,
-    text: step.questionText,
-    busy,
-    progress,
-    answers,
-    actions: (page: boolean) => (
-      <>
-        {multi && !(failed && cmd?.frozen) && (
-          <div className="btns">
-            <button
-              className="btn pri"
-              disabled={!q.canSubmitMulti}
-              onClick={() => onAnswerQuestion(q.questionId, 0, [...ticked])}
-            >
-              {submitLabel}
-            </button>
-          </div>
-        )}
-        {answered && answeredLabel ? <div className="ml" role="status">{answeredLabel}</div> : null}
-        {failed && (multi || q.selectedOptionNums.length === 0) && resultMsg && <div className="ml red">{resultMsg}</div>}
-        {foot(page)}
-      </>
-    ),
-  };
+  return { label, text: step.questionText, busy, progress: renderText(q.progressText), answers, actions };
 }
 
 function QuestionDock({
@@ -340,6 +358,7 @@ function QuestionDock({
   agent,
   q,
   frame,
+  onFull,
   onTerminal,
   onToggleQuestionOption,
   onAnswerQuestion,
@@ -350,6 +369,7 @@ function QuestionDock({
   agent?: Agent;
   q: SessionQuestionDockView;
   frame: Frame;
+  onFull: () => void;
   onTerminal: () => void;
   onToggleQuestionOption?: (questionId: string, optionNum: number) => void;
   onAnswerQuestion: (questionId: string, optionNum: number, optionNums?: number[]) => void;
@@ -365,13 +385,15 @@ function QuestionDock({
       brief={p.text}
       busy={p.busy}
       meta={metaOf(frame.more > 0 && i18n.t("dock.more", { count: frame.more }), p.progress)}
+      step={q.activeIndex}
+      onFull={onFull}
       body={
         <>
           <div className="q">{p.text}</div>
           {p.answers}
         </>
       }
-      actions={p.actions(false)}
+      actions={p.actions}
     />
   );
 }
@@ -485,24 +507,17 @@ function PlanDock({
     return <div className="dock muted">{i18n.t("session.skeleton")}</div>;
   }
   const note = renderText(plan.note);
-  const title = renderText(dock.title);
   return (
     <Pending
       frame={frame}
       agent={agent}
-      label={i18n.t("list_state.plan")}
-      brief={title}
+      label={renderText(dock.title)}
+      brief={renderText(dock.summary)}
       busy={!!dock.command?.busy}
       meta={metaOf(frame.more > 0 && i18n.t("dock.more", { count: frame.more }))}
-      extra={
-        plan.markdown ? (
-          <button className="lk pending-full" onClick={onFull}>
-            {i18n.t("markdown.expand")}
-            <ChevronRight />
-          </button>
-        ) : undefined
-      }
-      body={<div className="plan">{plan.markdown ? <Markdown doc={plan.document} text={plan.markdown} /> : renderText(dock.summary)}</div>}
+      long
+      onFull={plan.markdown ? onFull : undefined}
+      body={plan.markdown ? <div className="ai"><Markdown doc={plan.document} text={plan.markdown} /></div> : <div className="y">{renderText(dock.summary)}</div>}
       actions={
         <>
           <PlanButtons
@@ -542,7 +557,7 @@ function PopupDock({
     <Pending
       frame={frame}
       agent={agent}
-      label={i18n.t("list_state.popup")}
+      label={renderText(dock.title)}
       brief=""
       meta={metaOf(frame.more > 0 && i18n.t("dock.more", { count: frame.more }), renderText(dock.meta))}
       body={hint ? <div className="y">{formatTrustHint(hint)}</div> : undefined}
@@ -688,6 +703,7 @@ export function Dock({
           approval={a}
           frame={frame}
           reason={reason}
+          onFull={() => onDetail?.(a.approvalId)}
           onReasonChange={onReasonChange ? (v) => onReasonChange(a.approvalId, v) : undefined}
           onEditApprovalDeny={onEditApprovalDeny}
           onReportApprovalLayout={onReportApprovalLayout}
@@ -706,6 +722,7 @@ export function Dock({
           agent={agent}
           q={dock.detail.value}
           frame={frame}
+          onFull={() => onQuestion?.()}
           onTerminal={onTerminal}
           onToggleQuestionOption={onToggleQuestionOption}
           onAnswerQuestion={onAnswerQuestion}
@@ -767,7 +784,6 @@ export function QuestionPage({
   dock,
   agent,
   q,
-  agentName,
   title,
   onBack,
   onTerminal,
@@ -779,7 +795,6 @@ export function QuestionPage({
   dock: SessionDockView;
   agent?: Agent;
   q: SessionQuestionDockView;
-  agentName: string;
   title: string;
   onBack: () => void;
   onTerminal: () => void;
@@ -789,23 +804,18 @@ export function QuestionPage({
   onAbandonCommand: (slotKey: string) => void;
 }) {
   const p = useQuestionState(dock, q, onTerminal, onToggleQuestionOption, onAnswerQuestion, onRetryCommand, onAbandonCommand);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const fade = useScrollEdgeFade(scrollRef, [p.text, p.answers]);
+  const { scrollRef, fade } = useCardScroll(q.activeIndex, [p.text, p.answers]);
   return (
     <div className="page dpage">
-      <NavBar onBack={onBack} title={i18n.t("dock.answer_title")} sub={`${title} · ${agentName}`} />
+      <NavBar onBack={onBack} title={i18n.t("dock.answer_title")} sub={title} />
       <div className="tc">
-        <div className="k">
-          <DockLead agent={agent} />
-          {p.label}
-          {p.progress && <span>{p.progress}</span>}
-        </div>
+        <OpenHead agent={agent} label={p.label} meta={p.progress} />
         <div className="pending-content">
           <div ref={scrollRef} className={"pending-scroll" + fade.fadeClass} onScroll={fade.onScroll}>
             <div className="q">{p.text}</div>
             {p.answers}
           </div>
-          <div className="pending-actions">{p.actions(true)}</div>
+          <div className="pending-actions">{p.actions}</div>
         </div>
       </div>
     </div>
@@ -862,24 +872,21 @@ export function ApprovalPage({
       </div>
     );
   }
-  const timeText = renderText(dock.timeLeftPlain);
   const slotKey = dock.command?.slotKey ?? "";
-  const body = approval.body;
-  const pageClass = "page dpage";
+  const kind = renderText(dock.title);
   return (
-    <div className={pageClass}>
-      <NavBar onBack={onBack} title={i18n.t("approval.details")} sub={`${title}${timeText ? " · " + timeText : ""}`} />
+    <div className="page dpage">
+      <NavBar onBack={onBack} title={i18n.t("approval.details")} sub={title} />
       <ApprovalCard
         approvalId={approval.approvalId}
         agent={agent}
-        kind={renderText(dock.title)}
-        body={body}
+        kind={kind}
+        body={approval.body}
         description={approval.description}
         truncated={approval.bodyTruncated}
         alwaysLabel={renderText(approval.alwaysLabel)}
         denyReasonPlaceholder={renderText(approval.denyReasonPlaceholder)}
-        timeText={timeText}
-        hot={dock.urgent}
+        head={<OpenHead agent={agent} label={kind} meta={metaOf(renderText(dock.meta), timeLeft(dock))} />}
         locked={dock.locked}
         actions={approval.pageActions}
         command={dock.command}
@@ -922,7 +929,7 @@ export function PlanPage({
   }
   return (
     <div className="page">
-      <NavBar onBack={onBack} title={i18n.t("dock.plan_full")} sub={i18n.t("dock.plan_title", { title })} />
+      <NavBar onBack={onBack} title={i18n.t("dock.plan_full")} sub={title} />
       <div className="body chat">
         <div className="ai">
           <Markdown doc={plan.document} text={plan.markdown} />

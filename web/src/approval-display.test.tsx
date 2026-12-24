@@ -59,7 +59,7 @@ it("renders core-escaped approval text and submits allow decision with observed 
         />,
       ),
     );
-    expect(host.querySelector("pre")!.textContent).toBe("❯ " + approval.body);
+    expect(host.querySelector("pre")!.textContent).toBe(approval.body);
     expect(host.textContent).toContain("desc\\u2066hidden\\u2069");
     expect(host.textContent).not.toContain("以后不再问");
     act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === message("approval.allow"))!.click());

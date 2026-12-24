@@ -2,8 +2,7 @@ import RACore
 import RAProto
 import SwiftUI
 
-/// 回答提问: a long question on a page of its own, rendered directly from
-/// Core's `PBSessionViewModel.dock.question`.
+/// 回答提问: a long question on a page of its own, whole, on the card it has in the session.
 struct QuestionScreen: View {
     let session: String
     let question: String
@@ -19,42 +18,26 @@ struct QuestionScreen: View {
         let activeQuestion = dock.flatMap {
             $0.hasItem_p && $0.kind == .question && $0.question.questionID == question ? $0 : nil
         }
-        let parts = [header?.title.rendered(), header?.agentName].compactMap { ($0?.isEmpty == false) ? $0 : nil }
-        let subtitle: String? = header?.found == true && !parts.isEmpty ? parts.joined(separator: " \u{00B7} ") : nil
         Page {
             VStack(spacing: 0) {
                 ConnectionBar()
                 if let dock = activeQuestion {
-                    let toTerminal = {
-                        nav.back()
-                        nav.open(.session(id: session, terminal: true))
-                    }
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 0) {
-                            QuestionBody(
-                                sessionID: session,
-                                dock: dock,
-                                part: .content,
-                                full: true
-                            )
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 14).padding(.bottom, 12)
-                        .readableColumn()
-                    }
-                    VStack(alignment: .leading, spacing: 0) {
+                    WaitingPageCard(head: WaitingCardHead(kind: dock.title.rendered(), right: dock.meta.rendered())) {
+                        QuestionBody(sessionID: session, dock: dock, part: .content)
+                    } actions: { _ in
                         QuestionBody(
                             sessionID: session,
                             dock: dock,
                             part: .actions,
-                            full: true,
-                            onTerminal: toTerminal,
+                            onTerminal: {
+                                nav.back()
+                                nav.open(.session(id: session, terminal: true))
+                            },
                             onAnswered: { nav.back(from: page) }
                         )
                     }
-                    .padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 8)
-                    .readableColumn()
-                    .topLine()
+                    // The next question starts at its top.
+                    .id(dock.question.activeIndex)
                 } else if header?.absentStage == .missing {
                     PageNote(header?.absentTitle.rendered() ?? L10n.commonCannotFindThisSession())
                 } else if vm?.timeline.loaded == true {
@@ -64,7 +47,8 @@ struct QuestionScreen: View {
                 }
             }
         }
-        .navBar(L10n.dockAnswerTitle(), subtitle: subtitle)
+        .environment(\.sessionAgent, header.flatMap { $0.agent != .unspecified ? $0.agent : nil } ?? defaultAgent)
+        .navBar(L10n.dockAnswerTitle(), subtitle: header.flatMap { $0.found ? $0.title.rendered() : nil })
         .followCoreSession(session)
         .sessionSamples(session)
     }

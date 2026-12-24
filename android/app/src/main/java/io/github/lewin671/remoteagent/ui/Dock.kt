@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,8 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,6 +62,9 @@ import io.github.lewin671.remoteagent.proto.PlanChoice
 
 val LocalDockMax = androidx.compose.runtime.compositionLocalOf { 240.dp }
 
+/** Something is being typed and the keyboard leaves no room for an open dock over it: the dock is its line meanwhile. */
+val LocalDockLow = androidx.compose.runtime.compositionLocalOf { false }
+
 val ChatMax = 720.dp
 
 internal fun <S> androidx.compose.animation.AnimatedContentTransitionScope<S>.dockSwap(): androidx.compose.animation.ContentTransform =
@@ -77,7 +77,7 @@ fun DockShell(content: @Composable () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
-            .padding(start = if (wide) 16.dp else 12.dp, end = if (wide) 16.dp else 12.dp, bottom = 8.dp),
+            .padding(horizontal = if (wide) 16.dp else 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.TopCenter,
     ) {
         Box(Modifier.widthIn(max = ChatMax).fillMaxWidth()) { content() }
@@ -205,7 +205,9 @@ private fun PendingCoreDock(
     sid: String,
     dock: SessionDockView,
     agent: Agent = Agent.AGENT_UNSPECIFIED,
-    headExtra: (@Composable () -> Unit)? = null,
+    /** To its own page: offered in the head when it is [long], or when the card shows only part of it. */
+    onFull: (() -> Unit)? = null,
+    long: Boolean = false,
     scrollState: ScrollState = rememberScrollState(),
     scrollMinHeight: androidx.compose.ui.unit.Dp = 0.dp,
     onOpenChange: (Boolean) -> Unit = {},
@@ -216,7 +218,7 @@ private fun PendingCoreDock(
     val copy = uiText()
     val remote = LocalRemote.current
     val foldKey = dock.foldKey
-    val open = !dock.folded
+    val open = !dock.folded && !LocalDockLow.current
     DisposableEffect(open) {
         onOpenChange(open)
         onDispose { onOpenChange(false) }
@@ -229,7 +231,7 @@ private fun PendingCoreDock(
     val left = uiText(dock.timeLeftPlain)
     val moreStr = if (dock.moreCount > 0) copy(UiMessages.dockMore(count = dock.moreCount)) else ""
     val rest = if (open) {
-        listOf(meta, moreStr, left).filter { it.isNotEmpty() }.joinToString(" · ")
+        listOf(meta, moreStr).filter { it.isNotEmpty() }.joinToString(" · ")
     } else {
         listOf(summary, moreStr).filter { it.isNotEmpty() }.joinToString(" · ")
     }
@@ -244,8 +246,11 @@ private fun PendingCoreDock(
         DockShell {
             if (!isOpen) DockLine(label, rest, agent, toggle)
             else DarkCard(float = true) {
-                DarkCardHead(label, rest, hot = dock.urgent, agent = agent, trailing = {
-                    headExtra?.invoke()
+                DarkCardHead(label, rest, left, hot = dock.urgent, agent = agent, trailing = {
+                    // Before it is measured, the most it scrolls is Int.MAX_VALUE.
+                    if (onFull != null && (long || scrollState.maxValue in 1 until Int.MAX_VALUE)) {
+                        CardLink(copy(UiMessages.markdownExpand()), onFull)
+                    }
                     CardLink(copy(UiMessages.markdownCollapse()), toggle, up = true)
                 })
                 Column(Modifier.heightIn(max = LocalDockMax.current)) {
@@ -336,9 +341,8 @@ internal fun ApprovalDock(
             sid,
             dock,
             agent = vm.header.agent,
-            headExtra = if (actions.showExpand) {
-                { CardLink(copy(UiMessages.markdownExpand()), { onFull(a.approvalId) }) }
-            } else null,
+            onFull = { onFull(a.approvalId) },
+            long = actions.showExpand,
             scrollState = scrollState,
             // A command that would need 5 lines keeps that much room while the reason is being typed,
             // so it does not shrink when the 2-line description collapses; a short command stays its own height.
@@ -369,8 +373,6 @@ internal fun QuestionBody(
     sid: String,
     vm: SessionViewModel,
     onTerminal: () -> Unit,
-    full: Boolean,
-    onLong: () -> Unit = {},
     part: Int = 0,
 ) {
     val copy = uiText()
@@ -391,18 +393,16 @@ internal fun QuestionBody(
     val selectedNums = q.selectedOptionNumsList
 
     if (part != 2) {
+        val wide = wideWindow()
         Text(
             cur.questionText,
-            style = T.s17.copy(lineHeight = 24.6.sp),
+            style = if (wide) T.s15 else T.s17.copy(lineHeight = 24.6.sp),
             color = CardInk.text,
-            maxLines = if (full) Int.MAX_VALUE else 4,
-            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.cardText().padding(top = 12.dp),
         )
-        if (!full && cur.isLong) CardLink(copy(UiMessages.markdownExpand()), onLong, lead = 0.dp)
         // One grouped list (design-system §6 等待卡): only the group's outer corners round, rows meet
         // edge to edge with a thin line between, not separate rounded blocks with gaps.
-        Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
             val count = cur.optionsCount
             cur.optionsList.forEachIndexed { index, o ->
                 val sel = o.optionNum in selectedNums
@@ -439,7 +439,7 @@ internal fun QuestionBody(
                         CircleCheck(checked = sel, enabled = !dock.locked)
                     }
                     Column(Modifier.weight(1f)) {
-                        Text(o.label, style = T.s17.copy(lineHeight = 23.sp), color = ink)
+                        Text(o.label, style = if (wide) T.s15 else T.s17.copy(lineHeight = 23.sp), color = ink)
                         if (o.description.isNotEmpty()) Text(o.description, style = T.s13, color = ink2)
                         if (sel && busy && !cur.multiSelect && resultText.isNotEmpty()) Text(resultText, style = T.s13, color = ink2)
                     }
@@ -449,6 +449,7 @@ internal fun QuestionBody(
                         color = if (onPrimary) ink2 else CardInk.text2,
                         modifier = Modifier.clip(Radii.Pill).background(if (onPrimary) CardInk.onPrimary.copy(alpha = .16f) else pal.sel).padding(horizontal = 8.dp, vertical = 2.dp),
                     )
+                    if (onPrimary) Ic(Lucide.Check, 18.dp, ink)
                 }
             }
         }
@@ -494,7 +495,7 @@ internal fun QuestionBody(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(if (cur.multiSelect && pickedMulti.isNotEmpty()) copy(UiMessages.dockSelected(count = pickedMulti.size)) else copy(UiMessages.dockNoneFit()), style = T.s13, color = CardInk.text2)
+            Text(copy(UiMessages.dockNoneFit()), style = T.s13, color = CardInk.text2)
             CardLink(copy(UiMessages.dockOtherTerminal()), onTerminal)
         }
     }
@@ -507,10 +508,13 @@ private fun QuestionDock(sid: String, vm: SessionViewModel, onTerminal: () -> Un
         sid,
         vm.dock,
         agent = vm.header.agent,
+        onFull = { onQuestion(q.questionId) },
+        // The next question starts at its top.
+        scrollState = key(q.activeIndex) { rememberScrollState() },
         onOpenChange = onOpenChange,
-        body = { QuestionBody(sid, vm, onTerminal, full = false, onLong = { onQuestion(q.questionId) }, part = 1) },
+        body = { QuestionBody(sid, vm, onTerminal, part = 1) },
     ) {
-        QuestionBody(sid, vm, onTerminal, full = false, part = 2)
+        QuestionBody(sid, vm, onTerminal, part = 2)
     }
 }
 
@@ -529,11 +533,7 @@ fun QuestionPage(sid: String, qid: String) {
     LaunchedEffect(isLastStep, succeededSeq) {
         if (isLastStep && succeededSeq > initialSeq) nav.back()
     }
-    val subtitle = listOfNotNull(
-        uiText(vm.header.title).ifEmpty { null },
-        vm.header.agentName.ifEmpty { null },
-    ).joinToString(" · ").ifEmpty { null }
-    PageScaffold(copy(UiMessages.dockAnswerTitle()), subtitle = subtitle, grouped = false) {
+    PageScaffold(copy(UiMessages.dockAnswerTitle()), subtitle = uiText(vm.header.title).ifEmpty { null }, grouped = false) {
         if (!hasQuestion) {
             PageNote(
                 if (vm.timeline.loaded) copy(UiMessages.dockAndroidQuestionAnswered())
@@ -547,10 +547,12 @@ fun QuestionPage(sid: String, qid: String) {
         }
         DarkCard(Modifier.weight(1f, fill = false).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) {
             DarkCardHead(uiText(vm.dock.title), uiText(vm.dock.question.progressText), agent = vm.header.agent)
-            Column(Modifier.weight(1f, fill = false).verticalScrollFaded()) {
-                QuestionBody(sid, vm, toTerminal, full = true, part = 1)
+            key(vm.dock.question.activeIndex) {
+                Column(Modifier.weight(1f, fill = false).verticalScrollFaded()) {
+                    QuestionBody(sid, vm, toTerminal, part = 1)
+                }
             }
-            QuestionBody(sid, vm, toTerminal, full = true, part = 2)
+            QuestionBody(sid, vm, toTerminal, part = 2)
         }
     }
 }
@@ -565,15 +567,13 @@ internal fun PlanDock(sid: String, vm: SessionViewModel, onOpenChange: (Boolean)
         sid,
         dock,
         agent = vm.header.agent,
-        headExtra = { CardLink(copy(UiMessages.markdownExpand()), onFull) },
+        onFull = onFull,
+        long = true,
         onOpenChange = onOpenChange,
         body = {
-            Text(
-                plan.plainPreview,
-                style = T.s15,
-                color = CardInk.text,
-                modifier = Modifier.cardText().padding(top = 12.dp),
-            )
+            val at = Modifier.cardText().padding(top = 12.dp)
+            if (plan.markdown.isEmpty()) Text(uiText(dock.summary), style = T.s15, color = CardInk.text2, modifier = at)
+            else Markdown(rememberResolvedMarkdown(plan.document, plan.hasDocument(), plan.markdown), at)
         },
     ) {
         PlanButtons(sid, vm, full = false)

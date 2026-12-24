@@ -52,7 +52,7 @@ it.each(["approval", "question", "empty-question", "plan"])("a %s skeleton offer
         itemId: q.questionId,
         detail: { case: "question", value: q },
       });
-      return <QuestionPage dock={dock} q={q} agentName="Codex" title="session" onBack={() => undefined} onTerminal={() => undefined} onAnswerQuestion={onAction} onAbandonCommand={onAbandonCommand} />;
+      return <QuestionPage dock={dock} q={q} title="session" onBack={() => undefined} onTerminal={() => undefined} onAnswerQuestion={onAction} onAbandonCommand={onAbandonCommand} />;
     })();
     act(() => root.render(view));
     expect(host.textContent).toContain(message("session.skeleton"));

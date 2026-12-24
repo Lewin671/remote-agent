@@ -93,6 +93,7 @@ struct ApprovalTarget {
 struct ApprovalDecision: View {
     let target: ApprovalTarget
     var onScrollToBottom: () -> Void = {}
+    var onDecided: () -> Void = {}
     /// Debug override to start with the deny form open.
     var forceDenying = false
     /// The debug signals that press 允许 and 不允许 here.
@@ -110,7 +111,7 @@ struct ApprovalDecision: View {
         let failedDeny = denying && target.isFailed
         VStack(alignment: wide ? .trailing : .leading, spacing: 0) {
             if denying {
-                TextField(target.denyPlaceholder, text: reason, axis: .vertical)
+                TextField("", text: reason, prompt: Text(target.denyPlaceholder).foregroundStyle(DS.ink2), axis: .vertical)
                     .lineLimit(1...4)
                     .font(.body)
                     .foregroundStyle(sendingDeny ? DS.ink2 : DS.ink)
@@ -126,12 +127,7 @@ struct ApprovalDecision: View {
                 row(actions: actions, denying: denying, locked: locked, sendingDeny: sendingDeny, failedDeny: failedDeny)
             }
             if failedDeny && !target.resultText.isEmpty {
-                Text(target.resultText)
-                    .font(.footnote)
-                    .foregroundStyle(DS.red)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, 10)
-                    .cardText()
+                CardNote(text: target.resultText).padding(.top, 10)
             }
             if actions.showAlwaysAllow && !denying && !target.alwaysLabel.isEmpty {
                 LinkButton(target.alwaysLabel) { decide(true, always: true) }
@@ -181,6 +177,7 @@ struct ApprovalDecision: View {
     private func decide(_ allow: Bool, message: String = "", always: Bool = false) {
         guard !target.isSkeleton, !allow || target.actions.allowEnabled else { return }
         SessionHaptics.tap()
+        onDecided()
         let host = context.coreHost
         let target = target
         Task { await target.resolve(host: host, allow: allow, always: always, denyReason: message) }
